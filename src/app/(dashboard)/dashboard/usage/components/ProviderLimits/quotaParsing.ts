@@ -148,7 +148,9 @@ function normalizeQuotaEntry(name: string, quota: any = {}, extras: any = {}) {
 }
 
 function parseGeneric(data: any) {
-  const quotas = quotaEntries(data).map(([name, quota]) => normalizeQuotaEntry(name, quota));
+  const quotas = quotaEntries(data).map(([name, quota]) =>
+    normalizeQuotaEntry(name, quota, typeof quota?.unit === "string" ? { unit: quota.unit } : {})
+  );
   const bankedResetCredits = Number(data?.bankedResetCredits);
   if (Number.isFinite(bankedResetCredits) && bankedResetCredits >= 0) {
     quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
@@ -230,7 +232,7 @@ function parseAntigravity(data: any) {
     .filter(Boolean);
 }
 
-function buildBankedResetCreditsQuota(count: number) {
+function buildBankedResetCreditsQuota(count?: number) {
   return {
     name: "banked_reset_credits",
     used: 0,
@@ -241,6 +243,7 @@ function buildBankedResetCreditsQuota(count: number) {
     isResetCredits: true,
     remainingPercentage: 100,
     creditCount: count,
+    ...(count === undefined ? { resetCreditRedemptionPending: true } : {}),
   };
 }
 
@@ -252,9 +255,13 @@ function parseCodex(data: any) {
     })
   );
 
-  const bankedResetCredits = Number(data?.bankedResetCredits);
-  if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
-    quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+  if (data?.resetCreditRedemptionPending === true) {
+    quotas.push(buildBankedResetCreditsQuota());
+  } else {
+    const bankedResetCredits = Number(data?.bankedResetCredits);
+    if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
+      quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+    }
   }
 
   return quotas;
@@ -272,6 +279,9 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
   const scale = claudeExtraUsageScale(extraUsage);
   const monthlyLimit = Number(extraUsage?.monthly_limit ?? 0) / scale;
   const usedCredits = Number(extraUsage?.used_credits ?? 0) / scale;
+  const monthlySpendReported = [extraUsage?.monthly_limit, extraUsage?.used_credits].every(
+    (value) => typeof value === "number" && Number.isFinite(value) && value >= 0
+  );
   const utilization = Number(extraUsage?.utilization ?? 0);
   const remainingPercentage = Number.isFinite(utilization)
     ? Math.max(0, 100 - utilization)
@@ -282,6 +292,7 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
     used: Number.isFinite(usedCredits) ? usedCredits : 0,
     total: Number.isFinite(monthlyLimit) ? monthlyLimit : 0,
     currency: extraUsage?.currency,
+    monthlySpendReported,
   });
 }
 
@@ -297,7 +308,9 @@ function parseClaude(data: any) {
     quotas: Record<string, { fractionReported?: boolean } | null> | null | undefined
   ) =>
     Object.fromEntries(
-      Object.entries(quotas ?? {}).filter(([, quota]) => quota?.fractionReported !== false)
+      Object.entries(quotas ?? {}).filter(
+        ([, quota]) => quota != null && quota.fractionReported !== false
+      )
     );
   const quotas = quotaEntries({
     quotas: { ...visibleQuotas(data.quotas), ...visibleQuotas(data.modelQuotas) },
@@ -406,6 +419,28 @@ function parseOpenrouterQuota(quotaKey: string, quota: any) {
 }
 function parseOpenrouter(data: any) {
   return quotaEntries(data).map(([quotaKey, quota]) => parseOpenrouterQuota(quotaKey, quota));
+}
+
+// A zero Vercel balance carries an explicit unfunded/auth message. Drop the
+// quota rows so the card shows that sentence instead of a generic 0% bar.
+// The raw quotas stay on the usage object for routing.
+function parseVercelCreditRow(quotaKey: string, quota: any) {
+  const remaining = Math.max(0, Number(quota?.remaining ?? 0));
+  const remainingPercentage =
+    safePercentage(quota?.remainingPercentage) ?? (remaining > 0 ? 100 : 0);
+  return buildCreditsQuota(quotaKey, remaining, remainingPercentage, {
+    currency: quota?.currency || "USD",
+    ...(quota?.displayName ? { displayName: String(quota.displayName) } : {}),
+    ...(quota?.resetAt ? { resetAt: quota.resetAt } : {}),
+  });
+}
+
+function parseVercelAiGateway(data: any) {
+  const entries = quotaEntries(data);
+  const message = typeof data?.message === "string" ? data.message : "";
+  const hasCredit = entries.some(([, quota]) => Number(quota?.remaining) > 0);
+  if (message && !hasCredit) return [];
+  return entries.map(([quotaKey, quota]) => parseVercelCreditRow(quotaKey, quota));
 }
 
 /**
@@ -543,7 +578,7 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
   if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
-  if (providerId === "codex") return parseCodex(data);
+  if (["codex", "codex-app-server"].includes(providerId)) return parseCodex(data);
   if (providerId === "claude") return parseClaude(data);
   if (providerId === "deepseek") return parseDeepseek(data);
   if (providerId === "kilocode") return parseKilocode(data);
@@ -551,6 +586,7 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "agentrouter" || providerId === "tokenrouter") return parseAgentrouter(data);
   if (providerId === "ollama-cloud") return parseOllamaCloud(data);
   if (providerId === "openrouter") return parseOpenrouter(data);
+  if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
   return parseGeneric(data);
 }
 

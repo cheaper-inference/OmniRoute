@@ -1,3 +1,4 @@
+import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -21,15 +22,31 @@ import type {
   ProviderExecutionOutcome,
   ProviderExecutionPolicy,
 } from "./providerExecutionPipeline.ts";
-import { bufferedResponsesFailure } from "./bufferedResponsesFailure.ts";
+import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResponsesFailure.ts";
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
+import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
+import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
+import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
+import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
+import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
-import { createErrorResult, formatProviderError } from "../../utils/error.ts";
+import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
+import {
+  createErrorResult,
+  formatProviderError,
+  parseProseRetryDelayMs,
+  readErrorBodyText,
+} from "../../utils/error.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
-import { ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE } from "../../config/constants.ts";
+import { getSafeErrorMetadata } from "./streamErrorResult.ts";
+import {
+  ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
+  REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
+} from "../../config/constants.ts";
 import { unwrapClinepassEnvelope } from "../../utils/clinepassEnvelope.ts";
 import { unwrapClineNonStreamingEnvelope } from "./clineResponseEnvelope.ts";
 import {
@@ -39,6 +56,10 @@ import {
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
 import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import {
+  hasGeminiTransientFinish,
+  wantsGeminiTransientFinishRetry,
+} from "../../utils/geminiTransientFinish.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../../services/geminiThoughtSignatureStore.ts";
 import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
@@ -93,6 +114,8 @@ export interface ProviderLegInput {
   targetFormat?: string;
   clientResponseFormat?: string;
   provider?: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   model?: string;
   connectionId?: string;
   getCurrentConnectionId?: () => string;
@@ -102,6 +125,8 @@ export interface ProviderLegInput {
   customToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
+  /** Canonical requested model used by the read-side translation; defaults to `model`. */
+  reasoningCacheModel?: string;
   videoTranscriptSensitive?: boolean;
   /** Normalized OpenAI transcript reported by translateRequest for Responses-API
    *  targets (their body has `input`, not `messages`) — the replay-cache write
@@ -122,6 +147,7 @@ export interface ProviderLegInput {
 function buildReceipt(
   input: ProviderLegInput,
   params: {
+    buyerCostMicro?: number | null;
     httpStatus: number;
     errorType: string | null;
     usage: ProviderLegUsage | null;
@@ -135,6 +161,7 @@ function buildReceipt(
 ): ProviderLegReceipt {
   return {
     index: input.phase === "initial" ? 0 : 1,
+    buyerCostMicro: params.buyerCostMicro ?? null,
     connectionId: params.connectionId,
     provider: input.provider ?? "unknown",
     model: params.model,
@@ -156,12 +183,16 @@ function extractUsage(
   responseBody: Record<string, unknown>,
   provider: string
 ): ProviderLegUsage | null {
-  const raw = extractUsageFromResponse(responseBody, provider);
+  return summarizeUsage(extractUsageFromResponse(responseBody, provider));
+}
+
+function summarizeUsage(raw: unknown): ProviderLegUsage | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const pt = typeof r.prompt_tokens === "number" ? r.prompt_tokens : 0;
   const ct = typeof r.completion_tokens === "number" ? r.completion_tokens : 0;
   return {
+    ...cacheCreationFields(raw),
     prompt_tokens: pt,
     completion_tokens: ct,
     total_tokens: typeof r.total_tokens === "number" ? r.total_tokens : pt + ct,
@@ -172,6 +203,30 @@ function extractUsage(
       typeof r.cache_creation_input_tokens === "number" ? r.cache_creation_input_tokens : undefined,
     reasoning_tokens: typeof r.reasoning_tokens === "number" ? r.reasoning_tokens : undefined,
   };
+}
+
+// Errors chatCore maps itself (the four lease fence codes of managedLeaseFence.ts, semaphore 429, queued account unavailable 409). Every send must surface them as is.
+function rethrowIfOwnedByCaller(error: unknown): void {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (
+    code === "SEMAPHORE_TIMEOUT" ||
+    code === "SEMAPHORE_QUEUE_FULL" ||
+    code === "QUEUED_ACCOUNT_UNAVAILABLE" ||
+    code === "MUSE_OWNERSHIP_REJECTED" ||
+    code === "LEASE_REQUIRED" ||
+    code === "LEASE_FENCE_STALE" ||
+    code === "LEASE_AUTHORIZATION_MISMATCH" ||
+    code === "LEASE_CONNECTION_MISMATCH"
+  ) {
+    throw error;
+  }
+}
+
+// A re-send also surfaces a client abort: the first send turns it into a 499 result, but a
+// swallowed abort in a re-send would otherwise come back as a provider 502.
+function rethrowIfResendMustStop(error: unknown): void {
+  rethrowIfOwnedByCaller(error);
+  if (isLocalStreamLifecycleError(error)) throw error;
 }
 
 function legError(
@@ -237,18 +292,38 @@ function checkConnectionIdentity(
   return null;
 }
 
-function parseRetryAfterMs(response: Response): number | null {
+function parseRetryAfterHeaderMs(response: Response): number | null {
   const retryAfterHeader = response.headers?.get?.("retry-after");
-  if (!retryAfterHeader) return null;
-  const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
+  const retryAfterSec = Number.parseInt(retryAfterHeader ?? "", 10);
   if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
     return retryAfterSec * 1000;
   }
-  const retryAfterDate = new Date(retryAfterHeader).getTime();
+  const retryAfterDate = retryAfterHeader ? new Date(retryAfterHeader).getTime() : NaN;
   if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
     return retryAfterDate - Date.now();
   }
   return null;
+}
+
+/**
+ * The upstream wait in ms. With `retryAfterHeaderMaxMs` set (B12), the header is read through the
+ * per-provider ceiling for internal waits; the DigitalOcean reset fallback is never capped.
+ */
+function parseRetryAfterMs(
+  response: Response,
+  provider: string | null,
+  retryAfterHeaderMaxMs?: number
+): number | null {
+  const headerMs =
+    retryAfterHeaderMaxMs === undefined
+      ? parseRetryAfterHeaderMs(response)
+      : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now());
+  if (headerMs !== null) return headerMs;
+  const resetAt =
+    provider === "digitalocean" && response.status === 429
+      ? readDigitalOceanResetAt(response.headers)
+      : null;
+  return resetAt ? Math.min(resetAt - Date.now(), 86_400_000) : null;
 }
 
 function finishOk(
@@ -274,8 +349,13 @@ function finishOk(
     requestUrl?: string;
   }
 ): NonStreamingProviderLegResult {
+  const buyerCostMicro = readBuyerCostMicro(params.responseBody);
   const failed = bufferedResponsesFailure(input, params, { legError, extractUsage, buildReceipt });
-  if (failed) return failed;
+  if (failed) {
+    failed.buyerCostMicro = buyerCostMicro;
+    failed.receipt.buyerCostMicro = buyerCostMicro ?? null;
+    return failed;
+  }
   // F-02: restore + sanitize + translate is the only success tail.
   // Fallback/retry must not skip this with responseToolNameMap: null.
   const restoreClaudeNames = params.sourceFormat === "claude" && params.targetFormat === "claude";
@@ -292,7 +372,14 @@ function finishOk(
     params.transformedBody || params.requestBody,
     params.responsePayloadFormat
   );
-  const usage = extractUsage(body, params.provider);
+  // Full provider usage, read BEFORE translateNonStreamingClientResponse rewrites the
+  // body for the client (applyClientUsageBuffer folds in the #8331 context buffer and
+  // can swap in an estimate). Billing needs this object, not the token-only summary:
+  // it also carries provider-reported cost/credit fields and the estimate marker.
+  const billingUsage = extractUsageFromResponse(body, params.provider);
+  const usage = summarizeUsage(billingUsage);
+  const inputModel = input.model;
+  const paramsModel = params.model;
   const clientTranslate = translateNonStreamingClientResponse({
     responseBody: body,
     responsePayloadFormat: params.responsePayloadFormat,
@@ -311,6 +398,7 @@ function finishOk(
     customToolNames: input.customToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
+    reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
     videoTranscriptSensitive: input.videoTranscriptSensitive,
     clientHeaders: input.clientHeaders ?? null,
     isClaudeCodeCompatible: input.isClaudeCodeCompatible ?? false,
@@ -323,6 +411,7 @@ function finishOk(
     connectionId: params.connectionId,
   });
   const receipt = buildReceipt(input, {
+    buyerCostMicro,
     httpStatus: 200,
     errorType: null,
     usage,
@@ -333,6 +422,7 @@ function finishOk(
     connectionId: params.connectionId,
     model: params.model,
   });
+  acceptModelAvailabilityResponse(params.upstreamResponse);
   return {
     kind: "ok",
     response: clientTranslate.response,
@@ -340,6 +430,8 @@ function finishOk(
     providerBody: body,
     providerRequest: input.translatedBody ?? {},
     usage,
+    billingUsage,
+    buyerCostMicro,
     responsePayloadFormat: params.responsePayloadFormat,
     looksLikeSSE: params.looksLikeSSE,
     connectionId: params.connectionId,
@@ -466,23 +558,41 @@ export async function runNonStreamingProviderLeg(
           connectionId: outcome.connectionId || connectionId,
           model: outcome.model || currentModel,
         });
+        const sanitized = legError(
+          outcome.result.status,
+          formatted,
+          undefined,
+          // Keep the upstream retry hint on the sanitized response: the pipeline's parsed hint
+          // (header or body, restated 429), with provider-specific header fallback.
+          outcome.result.retryAfterMs ??
+            (outcome.result.response ? parseRetryAfterMs(outcome.result.response, provider) : null),
+          outcome.result.errorCode,
+          outcome.result.errorType,
+          { passthrough: input.sourceFormat === "claude" }
+        );
+        // The sanitized response still answers for the attempt's Codex owner: failure writes
+        // keyed on it must use that attempt's fence, not the invocation's original one.
+        if (outcome.result.response && sanitized.response) {
+          inheritCodexResponseFence(outcome.result.response, sanitized.response);
+        }
         return {
           kind: "error",
           upstreamHttpSelection,
           result: {
-            ...legError(
-              outcome.result.status,
-              formatted,
-              undefined,
-              // Keep the upstream retry hint on the sanitized response.
-              outcome.result.response ? parseRetryAfterMs(outcome.result.response) : null,
-              outcome.result.errorCode,
-              outcome.result.errorType,
-              { passthrough: input.sourceFormat === "claude" }
-            ),
+            ...sanitized,
             // Never relay the raw upstream Response (body, Set-Cookie, other headers) to the
             // client: legError() above built the sanitized one. Upstream headers stay on
             // `upstreamHeaders` for server-side classification only.
+            internalRetryAfterMs:
+              outcome.result.internalRetryAfterMs !== undefined
+                ? outcome.result.internalRetryAfterMs
+                : outcome.result.response && input.retryAfterHeaderMaxMs !== undefined
+                  ? parseRetryAfterMs(
+                      outcome.result.response,
+                      provider,
+                      input.retryAfterHeaderMaxMs
+                    )
+                  : undefined,
             rawMessage: outcome.result.rawMessage || outcome.result.error,
             upstreamErrorBody: outcome.result.upstreamErrorBody,
             upstreamHeaders: outcome.result.upstreamHeaders ?? outcome.result.response?.headers,
@@ -509,26 +619,23 @@ export async function runNonStreamingProviderLeg(
       );
     }
   } catch (error) {
-    if (
-      !!error &&
-      typeof error === "object" &&
-      ((error as { code?: unknown }).code === "SEMAPHORE_TIMEOUT" ||
-        (error as { code?: unknown }).code === "SEMAPHORE_QUEUE_FULL" ||
-        (error as { code?: unknown }).code === "MUSE_OWNERSHIP_REJECTED")
-    ) {
-      throw error;
-    }
+    rethrowIfOwnedByCaller(error);
     // `abort(reason)` can reject with a raw string that has no `name`/`status`, so
     // `error.name === "AbortError"` is too narrow — that shape fell through to the 502
     // provider-failure default (#7907). chatCore classified this through
     // isLocalStreamLifecycleError before this leg took over the first send; mirror it.
     const isRequestAborted = isLocalStreamLifecycleError(error);
     upstreamHttpSelection = isRequestAborted ? null : rejection.selection;
+    // Same order as the streaming leg: an executor error keeps its own HTTP error status
+    // (a revoked login stays 401, not a retryable 502).
+    const errorStatus = getSafeErrorMetadata(error).status;
     const failureStatus = isRequestAborted
       ? 499
       : error instanceof Error && error.name === "TimeoutError"
         ? 504
-        : 502;
+        : errorStatus && errorStatus >= 400 && errorStatus <= 599
+          ? errorStatus
+          : 502;
     // A client abort is not a provider failure: formatProviderError would stamp the raw
     // upstream text as `[499]: <reason>`, leaking it to the client. chatCore has always
     // normalized this to the fixed "Request aborted".
@@ -540,15 +647,25 @@ export async function runNonStreamingProviderLeg(
     // The old non-streaming path reduced every TimeoutError to a bare 504.
     // Preserve only the explicit Antigravity pre-response marker, not arbitrary
     // upstream 504s: the outer account router needs the original failure type.
+    const requestScopedTimeout =
+      failureStatus === 504 &&
+      !!error &&
+      typeof error === "object" &&
+      (error as { code?: unknown }).code === REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE;
     const preResponseTimeout =
-      provider === "antigravity" &&
+      (provider === "antigravity" || provider === "agy") &&
       failureStatus === 504 &&
       !!error &&
       typeof error === "object" &&
       (error as { code?: unknown }).code === ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE;
+    const timeoutType = requestScopedTimeout
+      ? "request_timeout"
+      : preResponseTimeout
+        ? "upstream_timeout"
+        : undefined;
     const receipt = buildReceipt(input, {
       httpStatus: failureStatus,
-      errorType: preResponseTimeout ? "upstream_timeout" : null,
+      errorType: timeoutType ?? null,
       usage: null,
       termination: "provider_error",
       latencyMs: Date.now() - startMs,
@@ -562,8 +679,12 @@ export async function runNonStreamingProviderLeg(
       failureMessage,
       error,
       null,
-      preResponseTimeout ? ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE : undefined,
-      preResponseTimeout ? "upstream_timeout" : undefined
+      requestScopedTimeout
+        ? REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE
+        : preResponseTimeout
+          ? ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE
+          : undefined,
+      timeoutType
     );
     return {
       kind: "error",
@@ -621,7 +742,7 @@ export async function runNonStreamingProviderLeg(
     let parsedErrorBody: Record<string, unknown> = {};
 
     try {
-      const errorBodyText = await providerResponse.text();
+      const errorBodyText = await readErrorBodyText(providerResponse);
       try {
         parsedErrorBody = JSON.parse(errorBodyText) as Record<string, unknown>;
       } catch {
@@ -633,14 +754,28 @@ export async function runNonStreamingProviderLeg(
         (typeof errObj?.message === "string" ? errObj.message : null) ??
         errorBodyText.slice(0, 200) ??
         "Provider request failed";
-      upstreamErrorCode = typeof errObj?.code === "string" ? errObj.code : undefined;
+      upstreamErrorCode =
+        typeof errObj?.code === "string"
+          ? errObj.code
+          : provider === "digitalocean"
+            ? readDigitalOceanError(parsedErrorBody).code
+            : undefined;
       upstreamErrorType = typeof errObj?.type === "string" ? errObj.type : undefined;
-    } catch {
-      message = "Provider request failed";
+    } catch (readErr) {
+      message =
+        readErr instanceof NonStreamingResponseTooLargeError
+          ? "Provider error body exceeded response size limit"
+          : "Provider request failed";
     }
 
     // Parse Retry-After from upstream response headers
-    retryAfterMs = parseRetryAfterMs(providerResponse);
+    // B12: the client-facing wait is read as before; only `internalRetryAfterMs` is capped.
+    retryAfterMs = parseRetryAfterMs(providerResponse, provider);
+    const internalRetryAfterMs = parseRetryAfterMs(
+      providerResponse,
+      provider,
+      input.retryAfterHeaderMaxMs
+    );
 
     // -- Model-unavailable -> family fallback (initial only) --------------------
     if (allowModelFallback && isModelUnavailableError(statusCode, message, provider)) {
@@ -711,7 +846,8 @@ export async function runNonStreamingProviderLeg(
               });
             }
           }
-        } catch {
+        } catch (resendError) {
+          rethrowIfResendMustStop(resendError);
           // fallback also failed - fall through to standard error
         }
       }
@@ -786,7 +922,8 @@ export async function runNonStreamingProviderLeg(
               });
             }
           }
-        } catch {
+        } catch (resendError) {
+          rethrowIfResendMustStop(resendError);
           // fallback also failed - fall through to standard error
         }
       }
@@ -811,7 +948,9 @@ export async function runNonStreamingProviderLeg(
     } catch {
       // usage extraction from error body is best-effort
     }
+    const buyerCostMicro = readBuyerCostMicro(parsedErrorBody);
     const receipt = buildReceipt(input, {
+      buyerCostMicro,
       httpStatus: statusCode,
       errorType: upstreamErrorCode ?? null,
       usage,
@@ -832,6 +971,7 @@ export async function runNonStreamingProviderLeg(
       { passthrough: sourceFormat === FORMATS.CLAUDE }
     );
     errorResult.rawMessage = message;
+    errorResult.internalRetryAfterMs = internalRetryAfterMs;
     errorResult.upstreamHeaders = providerResponse.headers;
     errorResult.upstreamErrorBody = parsedErrorBody;
     return {
@@ -839,6 +979,7 @@ export async function runNonStreamingProviderLeg(
       upstreamHttpSelection,
       result: errorResult as ChatCoreErrorResult,
       upstreamDiagnostic: executorResult.upstreamDiagnostic,
+      buyerCostMicro,
       receipt,
       usage,
     };
@@ -856,8 +997,9 @@ export async function runNonStreamingProviderLeg(
   });
 
   if (parsed.kind === "invalid_sse") {
+    const sseStatus = parsed.status ?? 502;
     const receipt = buildReceipt(input, {
-      httpStatus: 502,
+      httpStatus: sseStatus,
       errorType: "invalid_sse_payload",
       usage: null,
       termination: "provider_error",
@@ -868,10 +1010,11 @@ export async function runNonStreamingProviderLeg(
       model: currentModel,
     });
     const errorResult = legError(
-      502,
+      sseStatus,
       parsed.message,
       new Error(parsed.message),
-      null,
+      // #20533: a 429 error frame's "Try again in N seconds" is the wait the upstream asked for.
+      sseStatus === 429 ? parseProseRetryDelayMs(parsed.message) : null,
       "invalid_sse_payload",
       "invalid_sse_payload"
     );
@@ -917,10 +1060,82 @@ export async function runNonStreamingProviderLeg(
   const responsePayloadFormat = parsed.responsePayloadFormat;
   const looksLikeSSE = parsed.looksLikeSSE;
 
+  // -- Gemini transient finish: one retry before the client sees the synthetic failure ------
+  // MALFORMED_FUNCTION_CALL / UNEXPECTED_TOOL_CALL / MALFORMED_RESPONSE mean Gemini's parser
+  // rejected the turn; Gemini clients retry it once. A second transient finish keeps the
+  // synthetic failed tool call, and a failed retry keeps the first answer.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientResponseFormat) &&
+    hasGeminiTransientFinish(responseBody)
+  ) {
+    log?.warn?.("RETRY", "gemini turn ended with a transient finish, retrying once");
+    try {
+      const mismatchBefore = checkConnectionIdentity(
+        input,
+        startMs,
+        startedAt,
+        currentModel,
+        "before_gemini_transient_retry"
+      );
+      if (mismatchBefore) return mismatchBefore;
+      const retryResult = await input.executeProviderRequest(currentModel, false);
+      const mismatchAfter = checkConnectionIdentity(
+        input,
+        startMs,
+        startedAt,
+        currentModel,
+        "after_gemini_transient_retry"
+      );
+      if (mismatchAfter) return mismatchAfter;
+      if (retryResult?.response?.ok) {
+        const retryParsed = await parseNonStreamingResponseBody({
+          providerResponse: retryResult.response,
+          upstreamStream: undefined,
+          providerHeaders: new Headers(retryResult.headers),
+          finalBody: retryResult.transformedBody as Record<string, unknown> | null,
+          targetFormat,
+          model: currentModel,
+          log,
+        });
+        if (retryParsed.kind !== "invalid_sse" && retryParsed.kind !== "invalid_json") {
+          return finishOk(input, {
+            responseBody: retryParsed.responseBody,
+            responsePayloadFormat: retryParsed.responsePayloadFormat,
+            looksLikeSSE: retryParsed.looksLikeSSE,
+            requestBody: (retryResult.transformedBody ||
+              input.translatedBody ||
+              input.sourceBody) as Record<string, unknown>,
+            transformedBody: retryResult.transformedBody,
+            model: currentModel,
+            connectionId: input.getCurrentConnectionId?.() ?? connectionId,
+            headers: new Headers(retryResult.headers),
+            startMs,
+            startedAt,
+            sourceFormat,
+            targetFormat,
+            clientResponseFormat,
+            provider,
+            upstreamResponse: retryResult.response,
+            upstreamHttpSelection: retryResult.upstreamHttpSelection ?? null,
+            requestHeaders: retryResult.headers,
+            requestUrl: retryResult.url,
+          });
+        }
+      }
+    } catch (resendError) {
+      rethrowIfResendMustStop(resendError);
+      // the retry failed: keep the first answer
+    }
+  }
+
   // -- ClinePass envelope unwrap + retry --------------------------------------
   if (provider === "clinepass") {
     let { body: unwrapped, error: envError } = unwrapClinepassEnvelope(responseBody, provider);
-    if (envError && /empty/i.test(envError.message || "")) {
+    if (
+      envError &&
+      (envError.status == null || envError.status >= 500) &&
+      /^empty (content|response)\b/i.test(envError.message || "")
+    ) {
       log?.warn?.("RETRY", "clinepass returned empty content, retrying once after 2s");
       const sleepFn = input.sleep ?? DEFAULT_CLINEPASS_sleep;
       await sleepFn(2000);
@@ -993,13 +1208,15 @@ export async function runNonStreamingProviderLeg(
             }
           }
         }
-      } catch {
+      } catch (resendError) {
+        rethrowIfResendMustStop(resendError);
         // retry failed, fall through
       }
     }
     if (envError) {
+      const envStatus = envError.status ?? 502;
       const receipt = buildReceipt(input, {
-        httpStatus: 502,
+        httpStatus: envStatus,
         errorType: "clinepass_envelope_error",
         usage: null,
         termination: "provider_error",
@@ -1010,7 +1227,7 @@ export async function runNonStreamingProviderLeg(
         model: currentModel,
       });
       const errorResult = legError(
-        502,
+        envStatus,
         envError.message,
         envError,
         null,
@@ -1039,8 +1256,10 @@ export async function runNonStreamingProviderLeg(
     isEmptyContentResponse(responseBody, {
       provider,
       trustedEmptyTurn: hasTrustedEmptyTurn(executorResult.response),
-    })
+    }) &&
+    !readBufferedQuotaError(responseBody)
   ) {
+    const buyerCostMicro = readBuyerCostMicro(responseBody);
     const errMsg = "Provider returned empty content";
     if (allowModelFallback) {
       const triedModels = new Set<string>([currentModel]);
@@ -1115,8 +1334,10 @@ export async function runNonStreamingProviderLeg(
                 ? "invalid_sse_payload"
                 : "invalid_json_payload";
             const parseMessage = fallbackParsed.message;
+            const parseStatus =
+              (fallbackParsed.kind === "invalid_sse" && fallbackParsed.status) || 502;
             const receipt = buildReceipt(input, {
-              httpStatus: 502,
+              httpStatus: parseStatus,
               errorType: parseCode,
               usage: null,
               termination: "provider_error",
@@ -1127,7 +1348,7 @@ export async function runNonStreamingProviderLeg(
               model: nextModel,
             });
             const errorResult = legError(
-              502,
+              parseStatus,
               parseMessage,
               new Error(parseMessage),
               null,
@@ -1142,7 +1363,15 @@ export async function runNonStreamingProviderLeg(
               usage: null,
             };
           } else {
+            let buyerCostMicro: number | null | undefined;
+            try {
+              const fallbackBody = JSON.parse(await readErrorBodyText(fallbackResult.response));
+              buyerCostMicro = readBuyerCostMicro(fallbackBody);
+            } catch {
+              // An unreadable fallback body has no known charge; never reuse the original's.
+            }
             const receipt = buildReceipt(input, {
+              buyerCostMicro,
               httpStatus: 502,
               errorType: "empty_content",
               usage: null,
@@ -1153,17 +1382,20 @@ export async function runNonStreamingProviderLeg(
               connectionId: input.getCurrentConnectionId?.() ?? connectionId,
               model: nextModel,
             });
-            const errorResult = legError(502, errMsg, new Error(errMsg));
+            const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
             return {
               kind: "error",
-              upstreamHttpSelection,
+              upstreamHttpSelection: fallbackResult.upstreamHttpSelection ?? null,
               result: errorResult as ChatCoreErrorResult,
+              buyerCostMicro,
               receipt,
               usage: null,
             };
           }
-        } catch {
+        } catch (resendError) {
+          rethrowIfResendMustStop(resendError);
           const receipt = buildReceipt(input, {
+            buyerCostMicro,
             httpStatus: 502,
             errorType: "empty_content",
             usage: null,
@@ -1174,17 +1406,19 @@ export async function runNonStreamingProviderLeg(
             connectionId,
             model: currentModel,
           });
-          const errorResult = legError(502, errMsg, new Error(errMsg));
+          const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
           return {
             kind: "error",
             upstreamHttpSelection,
             result: errorResult as ChatCoreErrorResult,
+            buyerCostMicro,
             receipt,
             usage: null,
           };
         }
       } else {
         const receipt = buildReceipt(input, {
+          buyerCostMicro,
           httpStatus: 502,
           errorType: "empty_content",
           usage: null,
@@ -1195,17 +1429,19 @@ export async function runNonStreamingProviderLeg(
           connectionId,
           model: currentModel,
         });
-        const errorResult = legError(502, errMsg, new Error(errMsg));
+        const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
         return {
           kind: "error",
           upstreamHttpSelection,
           result: errorResult as ChatCoreErrorResult,
+          buyerCostMicro,
           receipt,
           usage: null,
         };
       }
     } else {
       const receipt = buildReceipt(input, {
+        buyerCostMicro,
         httpStatus: 502,
         errorType: "empty_content",
         usage: null,
@@ -1216,11 +1452,12 @@ export async function runNonStreamingProviderLeg(
         connectionId,
         model: currentModel,
       });
-      const errorResult = legError(502, errMsg, new Error(errMsg));
+      const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
       return {
         kind: "error",
         upstreamHttpSelection,
         result: errorResult as ChatCoreErrorResult,
+        buyerCostMicro,
         receipt,
         usage: null,
       };

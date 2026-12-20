@@ -246,31 +246,39 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ## 🎨 คอมโบ
 
-คุณสามารถจัดลำดับการ์ดคอมโบใหม่ได้โดยตรงใน **แดชบอร์ด → คอมโบ** ด้วยการลากจุดจับบนการ์ดแต่ละใบ ลำดับจะถูกบันทึกไว้ใน SQLite และกู้คืนเมื่อโหลดใหม่
+คุณสามารถเรียงลำดับการ์ดคอมโบได้โดยตรงใน** แดชบอร์ด → Combos** โดยการลากที่จับบนการ์ดแต่ละใบ คำสั่งซื้อจะถูกเก็บไว้ใน SQLite และกู้คืนเมื่อโหลดซ้ำ
 
-### ตัวอย่างที่ 1: ใช้การสมัครสมาชิกให้คุ้มค่าสูงสุด → ตัวสำรองราคาถูก
+### ค้นหาผู้ให้บริการ รุ่น หรือบัญชี
 
-```
-แดชบอร์ด → คอมโบ → สร้างใหม่
+ในการสร้างหรือแก้ไขคำสั่งผสม ตัวเลือกผู้ให้บริการ โมเดล บัญชี และการอ้างอิงคำสั่งผสมแบบทีละขั้นตอนจะรวมช่องค้นหาในเครื่องไว้ด้วย ค้นหาตามชื่อที่แสดง ตัวระบุ นามแฝงของผู้ให้บริการ หรือแหล่งที่มาของโมเดล จากนั้นคลิกผลลัพธ์หรือใช้ปุ่มลูกศรและ Enter คำค้นหาหลายคำต้องตรงกันทั้งหมด การล้างการค้นหาหรือการกด Escape จะทำให้ค่าที่เลือกไม่เปลี่ยนแปลง
 
-ชื่อ: premium-coding
-โมเดล:
-  1. cc/claude-opus-4-7 (โมเดลหลักจากการสมัครสมาชิก)
-  2. glm/glm-4.7 (ตัวสำรองราคาถูก, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (ตัวเลือกสำรองที่ถูกที่สุด, $0.3/1M)
+ตัวเลือกบัญชีอัตโนมัติจะมองเห็นได้ในขณะที่ค้นหา รายการข้อจำกัดบัญชีเพิ่มเติมมีตัวกรองแยกต่างหาก: บัญชีที่เลือกซึ่งอยู่นอกผลลัพธ์ที่มองเห็นได้ จะยังคงเลือกอยู่ และจำนวนจะรวมบัญชีเหล่านั้นด้วย ส่วนย่อยของอีเมลที่ซ่อนอยู่จะไม่สามารถค้นหาได้ในขณะที่ความเป็นส่วนตัวของอีเมลเปิดอยู่ เพิ่มขั้นตอนและบันทึกคำสั่งผสมตามปกติ การพิมพ์ข้อความค้นหาไม่ได้บันทึกหรือทดสอบอะไรเลย
 
-ใช้ใน CLI: premium-coding
-```
+การค้นหาในเครื่องเดียวกันนี้ใช้ได้กับโมเดลการทดสอบการเชื่อมต่อ โมเดลค่าเริ่มต้นและนามแฝง CLI ที่กำหนดเอง และตัวเลือกพร็อกซีที่บันทึกไว้ การดำเนินการบันทึก ใช้ และทดสอบที่มีอยู่จะยังคงแยกจากกัน
 
-### ตัวอย่างที่ 2: ใช้เฉพาะของฟรี (ไม่มีค่าใช้จ่าย)
+### ตัวอย่างที่ 1: เพิ่มการสมัครสมาชิกสูงสุด → การสำรองข้อมูลราคาถูก
 
 ```
-ชื่อ: free-combo
-โมเดล:
-  1. if/kimi-k2.7-code (ระบุว่าเข้าถึงได้ฟรี แต่อาจมีข้อจำกัดจากผู้ให้บริการ)
-  2. kr/qwen3-coder-next (ตัวสำรองฟรีจาก Kiro)
+Dashboard → Combos → Create New
 
-ค่าใช้จ่าย: ขณะนี้ระบุเป็น $0 แต่ข้อกำหนดและความพร้อมให้บริการอาจเปลี่ยนแปลงได้
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### ตัวอย่างที่ 2: ฟรีเท่านั้น (ไม่มีค่าใช้จ่าย)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -352,85 +360,85 @@ API Key: [จากแดชบอร์ด]
 
 ---
 
-## 🚀 การปรับใช้
+## การปรับใช้🚀
 
-### การติดตั้ง npm แบบส่วนกลาง (แนะนำ)
+### การติดตั้ง npm ทั่วโลก (แนะนำ)
 
 ```bash
 npm install -g omniroute
 
-# สร้างไดเรกทอรีการกำหนดค่า
+# Create config directory
 mkdir -p ~/.omniroute
 
-# สร้างไฟล์ .env (ดู .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# เริ่มต้นเซิร์ฟเวอร์
+# Start server
 omniroute
-# หรือใช้พอร์ตที่กำหนดเอง:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI จะโหลด `.env` จาก `~/.omniroute/.env` หรือ `./.env` โดยอัตโนมัติ
+CLI จะโหลด `.env` จาก `~/.omniroute/.env` หรือ `./.env` โดยอัตโนมัติ `./.env` ในไดเร็กทอรีการทำงานอาจตั้งค่าเฉพาะรายการคีย์ที่อนุญาตสั้นๆ (`REQUIRE_API_KEY` การตั้งค่าสถานที่ โซนเวลา และสี ไม่ใช่พอร์ต) ใส่ทุกอย่างอื่นใน `~/.omniroute/.env` ดู [สัญญาการเปิดตัว CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env)
 
-### โหมดถาดระบบ
+### โหมดถาด
 
-เริ่มต้น OmniRoute ในถาดระบบ:
+เริ่ม OmniRoute ในถาดระบบ:
 
 ```bash
 omniroute serve --tray
 ```
 
-คำสั่งจะสิ้นสุดการทำงานหลังจากเซิร์ฟเวอร์และถาดระบบพร้อมใช้งานแล้ว
+คำสั่งส่งคืนหลังจากเซิร์ฟเวอร์และถาดพร้อม
 
-เซิร์ฟเวอร์จะทำงานต่อไปโดยไม่ต้องเปิดเทอร์มินัลไว้
+เซิร์ฟเวอร์ดำเนินการต่อโดยไม่มีเทอร์มินัล
 
-โหมดถาดระบบรองรับ macOS, Windows และเซสชัน Linux แบบกราฟิก โหมดถาดระบบจะไม่เปิดแดชบอร์ดโดยอัตโนมัติ
+โหมดถาดรองรับเซสชัน macOS, Windows และ Linux แบบกราฟิก โหมดถาดไม่เปิดแดชบอร์ดโดยอัตโนมัติ
 
-ใช้เมนูถาดระบบเพื่อดำเนินการต่อไปนี้:
+ใช้เมนูถาดสำหรับการดำเนินการเหล่านี้:
 
 - เปิดแดชบอร์ด
 - เปิด `/dashboard/logs`
-- เปลี่ยนการตั้งค่าเริ่มต้นอัตโนมัติ
-- หยุด OmniRoute
+- เปลี่ยนการเริ่มต้นอัตโนมัติ
+- หยุด OmniRoute.
 
-อย่าใช้ `--tray` ร่วมกับตัวเลือกต่อไปนี้:
+อย่ารวม `--tray` กับตัวเลือกเหล่านี้:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-โหมดเหล่านี้ต้องใช้การเป็นเจ้าของโปรเซสที่แตกต่างกัน
+โหมดเหล่านี้ต้องการความเป็นเจ้าของกระบวนการที่แตกต่างกัน
 
-เปิดใช้งานการเริ่มต้นระบบเมื่อเข้าสู่ระบบเครื่องครั้งถัดไป:
+เปิดใช้งานการเริ่มต้นในการเข้าสู่ระบบเครื่องถัดไป:
 
 ```bash
 omniroute autostart enable
 ```
 
-การเริ่มต้นอัตโนมัติจะใช้โหมดถาดระบบบน macOS, Windows และเซสชัน Linux แบบกราฟิก ส่วน Linux แบบไม่มีส่วนติดต่อกราฟิกจะใช้บริการผู้ใช้ systemd ที่มีอยู่
+การเริ่มต้นอัตโนมัติใช้โหมดถาดในเซสชัน macOS, Windows และ Linux แบบกราฟิก Headless Linux ใช้บริการผู้ใช้ systemd ที่มีอยู่
 
-ปิดใช้งานการเริ่มต้นระบบเมื่อเข้าสู่ระบบ:
+ปิดการใช้งานการเริ่มต้นเมื่อเข้าสู่ระบบ:
 
 ```bash
 omniroute autostart disable
 ```
 
-### การถอนการติดตั้ง
+### กำลังถอนการติดตั้ง
 
-เมื่อคุณไม่ต้องการใช้ OmniRoute อีกต่อไป เรามีสคริปต์ด่วนสองรายการสำหรับการลบออกอย่างหมดจด:
+เมื่อคุณไม่ต้องการ OmniRoute อีกต่อไป เรามีสคริปต์สั้นๆ สองสคริปต์สำหรับการลบออกทั้งหมด:
 
-| คำสั่ง                   | การดำเนินการ                                                             |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `npm run uninstall`      | ลบแอประบบ แต่ **เก็บฐานข้อมูลและการกำหนดค่าของคุณไว้** ใน `~/.omniroute` |
-| `npm run uninstall:full` | ลบแอป และ **ลบการกำหนดค่า คีย์ และฐานข้อมูลทั้งหมดอย่างถาวร**            |
+| สั่งการ                  | การกระทำ                                                           |
+| ------------------------ | ------------------------------------------------------------------ |
+| `npm run uninstall`      | ลบแอประบบแต่** เก็บ DB และการกำหนดค่าของคุณไว้** ใน `~/.omniroute` |
+| `npm run uninstall:full` | ลบแอป AND อย่างถาวร** ลบการกำหนดค่า คีย์ และฐานข้อมูลทั้งหมด** .   |
 
-> หมายเหตุ: หากต้องการเรียกใช้คำสั่งเหล่านี้ ให้ไปยังโฟลเดอร์โปรเจกต์ OmniRoute (หากคุณโคลนโปรเจกต์ไว้) แล้วเรียกใช้คำสั่งดังกล่าว หรือหากติดตั้งแบบส่วนกลาง คุณสามารถเรียกใช้ `npm uninstall -g omniroute` ได้โดยตรง
+> หมายเหตุ: หากต้องการรันคำสั่งเหล่านี้ ให้ไปที่โฟลเดอร์โปรเจ็กต์ OmniRoute (หากคุณโคลนไว้) และรันคำสั่งเหล่านั้น หรือหากติดตั้งแบบโกลบอล คุณก็เรียกใช้ `npm uninstall -g omniroute` ได้เลย
 
-### การปรับใช้บน VPS
+### การปรับใช้VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -443,21 +451,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# หรือ: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### การปรับใช้ด้วย PM2 (หน่วยความจำน้อย)
+### การปรับใช้PM2 (หน่วยความจำต่ำ)
 
-สำหรับเซิร์ฟเวอร์ที่มี RAM จำกัด ให้ใช้ตัวเลือกจำกัดหน่วยความจำ:
+สำหรับเซิร์ฟเวอร์ที่มี RAM แบบจำกัด ให้ใช้อ็อพชันขีดจำกัดหน่วยความจำ:
 
 ```bash
-# พร้อมขีดจำกัด 512MB (ค่าเริ่มต้น)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# หรือใช้ขีดจำกัดหน่วยความจำที่กำหนดเอง
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# หรือใช้ ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -486,24 +494,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# สร้างอิมเมจ (ค่าเริ่มต้น = runner-cli ที่ติดตั้ง codex/claude/droid ไว้ล่วงหน้า)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# โหมดพกพา (แนะนำ)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-สำหรับโหมดที่ผสานรวมกับโฮสต์พร้อมไบนารี CLI โปรดดูส่วน Docker ในเอกสารหลัก
+สำหรับโหมดรวมโฮสต์ที่มีไบนารี CLI โปรดดูส่วน Docker ในเอกสารหลัก
 
-### Void Linux (xbps-src)
+### โมฆะ Linux (xbps-src)
 
-ผู้ใช้ Void Linux สามารถจัดแพ็กเกจและติดตั้ง OmniRoute แบบเนทีฟได้โดยใช้เฟรมเวิร์กการคอมไพล์ข้ามแพลตฟอร์ม `xbps-src` ซึ่งจะทำให้การสร้าง Node.js แบบสแตนด์อโลนพร้อมกับไบนารีไบน์ดิงแบบเนทีฟของ `better-sqlite3` ที่จำเป็นเป็นไปโดยอัตโนมัติ
+ผู้ใช้ Void Linux สามารถจัดทำแพ็คเกจและติดตั้ง OmniRoute แบบเนทิฟได้โดยใช้เฟรมเวิร์กการคอมไพล์ข้าม `xbps-src` สิ่งนี้จะทำให้การสร้าง Node.js แบบสแตนด์อโลนเป็นแบบอัตโนมัติพร้อมกับการผูกเนทิฟ `better-sqlite3` ที่จำเป็น
 
 <details>
 <summary><b>ดูเทมเพลต xbps-src</b></summary>
 
 ```bash
-# ไฟล์เทมเพลตสำหรับ 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -512,8 +520,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -524,7 +532,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# กำหนดสถาปัตยกรรม CPU เป้าหมายสำหรับ node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -533,29 +541,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) ติดตั้งการขึ้นต่อกันทั้งหมด – ข้ามสคริปต์
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) สร้างบันเดิล Next.js แบบสแตนด์อโลน
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) คัดลอกแอสเซ็ตแบบสแตติกไปยังสแตนด์อโลน
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) คอมไพล์ไบนารีไบน์ดิงแบบเนทีฟของ better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) วางไบนารีไบน์ดิงที่คอมไพล์แล้วลงในบันเดิลสแตนด์อโลน
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) ลบบันเดิล sharp ที่เจาะจงตามสถาปัตยกรรม
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) คัดลอกการขึ้นต่อกันขณะรันไทม์ของ pino ที่การวิเคราะห์แบบสแตติกของ Next.js ไม่ได้นำมารวมไว้:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -569,7 +577,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# ป้องกันไม่ให้ฮุกหลังการติดตั้งลบไดเรกทอรีเราเตอร์แอป Next.js ที่ว่างเปล่า
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -597,87 +605,104 @@ post_install() {
 
 ### ตัวแปรสภาพแวดล้อม
 
-| ตัวแปร                                  | ค่าเริ่มต้น                          | คำอธิบาย                                                                                                            |
-| --------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | คีย์ลับสำหรับลงนาม JWT (**ต้องเปลี่ยนในระบบที่ใช้งานจริง**)                                                         |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | รหัสผ่านสำหรับการเข้าสู่ระบบครั้งแรก                                                                                |
-| `DATA_DIR`                              | `~/.omniroute`                       | ไดเรกทอรีข้อมูล (ฐานข้อมูล ข้อมูลการใช้งาน และบันทึกเหตุการณ์)                                                      |
-| `PORT`                                  | ค่าเริ่มต้นของเฟรมเวิร์ก             | พอร์ตของบริการ (`20128` ในตัวอย่าง)                                                                                 |
-| `HOSTNAME`                              | ค่าเริ่มต้นของเฟรมเวิร์ก             | โฮสต์ที่ใช้รับการเชื่อมต่อ (Docker ใช้ค่าเริ่มต้นเป็น `0.0.0.0`)                                                    |
-| `NODE_ENV`                              | ค่าเริ่มต้นของรันไทม์                | ตั้งค่าเป็น `production` สำหรับการนำไปใช้งาน                                                                        |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | URL ฐานแบบสาธารณะที่แสดงต่อแดชบอร์ดและเปิดให้เซิร์ฟเวอร์ใช้งาน (ใช้แทน `BASE_URL` แบบเดิม)                          |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | URL ฐานของปลายทางการซิงค์กับคลาวด์ (ใช้แทน `CLOUD_URL` แบบเดิม)                                                     |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | คีย์ลับ HMAC สำหรับคีย์ API ที่สร้างขึ้น                                                                            |
-| `REQUIRE_API_KEY`                       | `false`                              | บังคับใช้คีย์ API แบบ Bearer กับ `/v1/*`                                                                            |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | อนุญาตให้ผู้ใช้แดชบอร์ดที่ผ่านการยืนยันตัวตนเปิดดูค่าคีย์ API ที่จัดเก็บไว้แบบเต็มได้ตามต้องการ                     |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | ความถี่ในการรีเฟรชข้อมูล Provider Limits ที่แคชไว้จากฝั่งเซิร์ฟเวอร์ ปุ่มรีเฟรชใน UI ยังคงเรียกใช้การซิงค์ด้วยตนเอง |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | ปิดใช้สแนปช็อต SQLite อัตโนมัติก่อนการเขียน/นำเข้า/กู้คืน โดยการสำรองข้อมูลด้วยตนเองยังคงใช้งานได้                  |
-| `APP_LOG_TO_FILE`                       | `true`                               | เปิดใช้การบันทึกเหตุการณ์ของแอปพลิเคชันและการตรวจสอบลงดิสก์                                                         |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | บังคับใช้คุกกี้การยืนยันตัวตนแบบ `Secure` (เมื่ออยู่หลังพร็อกซีย้อนกลับ HTTPS)                                      |
-| `CLOUDFLARED_BIN`                       | ไม่ได้ตั้งค่า                        | ใช้ไบนารี `cloudflared` ที่มีอยู่แทนการดาวน์โหลดที่มีการจัดการ                                                      |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | การขนส่งสำหรับ Quick Tunnels ที่มีการจัดการ (`http2`, `quic` หรือ `auto`)                                           |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | ขีดจำกัดฮีปของ Node.js หน่วยเป็น MB                                                                                 |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | จำนวนรายการสูงสุดในแคชพรอมต์                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | จำนวนรายการสูงสุดในแคชเชิงความหมาย                                                                                  |
+| ตัวแปร                                  | ค่าเริ่มต้น              | คำอธิบาย                                                                                                                                        |
+| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(สร้างอัตโนมัติ)_       | ความลับในการลงนาม JWT — สร้างขึ้นโดยอัตโนมัติในการรันครั้งแรกและคงอยู่เป็น `server.env`; ตั้งค่าอย่างชัดเจนเมื่อไดเร็กทอรีข้อมูลเป็นแบบชั่วคราว |
+| `INITIAL_PASSWORD`                      | _(ไม่ได้ตั้งค่า)_        | รหัสผ่านเข้าสู่ระบบครั้งแรก การติดตั้ง npm/source เริ่มต้นด้วย `CHANGEME`: แทนที่มัน ยกเลิกการตั้งค่า: วิซาร์ดการเริ่มต้นใช้งาน                 |
+| `DATA_DIR`                              | `~/.omniroute`           | ไดเร็กทอรีข้อมูล (db, การใช้งาน, บันทึก)                                                                                                        |
+| `PORT`                                  | ค่าเริ่มต้นของกรอบงาน    | พอร์ตบริการ (`20128` ในตัวอย่าง)                                                                                                                |
+| `HOSTNAME`                              | ค่าเริ่มต้นของกรอบงาน    | ผูกโฮสต์ (Docker มีค่าเริ่มต้นเป็น `0.0.0.0`)                                                                                                   |
+| `NODE_ENV`                              | ค่าเริ่มต้นรันไทม์       | ตั้งค่า `production` สำหรับการปรับใช้                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | URL ฐานสาธารณะปรากฏบนแดชบอร์ดและเปิดเผยต่อเซิร์ฟเวอร์ (แทนที่ `BASE_URL` เดิม)                                                                  |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | URL ฐานปลายทางการซิงค์บนคลาวด์ (แทนที่ `CLOUD_URL` เดิม)                                                                                        |
+| `API_KEY_SECRET`                        | _(สร้างอัตโนมัติ)_       | ความลับ HMAC สำหรับคีย์ API ที่สร้างขึ้น — สร้างขึ้นโดยอัตโนมัติในการรันครั้งแรกและคงอยู่ที่ `server.env`                                       |
+| `REQUIRE_API_KEY`                       | `false`                  | บังคับใช้คีย์ Bearer API บน `/v1/*`                                                                                                             |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | อนุญาตให้ผู้ใช้แดชบอร์ดที่ได้รับการรับรองความถูกต้องเปิดเผยค่าคีย์ API ที่เก็บไว้ทั้งหมดตามความต้องการ                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | จังหวะการรีเฟรชฝั่งเซิร์ฟเวอร์สำหรับข้อมูลขีดจำกัดผู้ให้บริการที่แคชไว้ ปุ่มรีเฟรช UI ยังคงทริกเกอร์การซิงค์ด้วยตนเอง                           |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | ปิดการใช้งานสแน็ปช็อต SQLite อัตโนมัติก่อน writes/import/restore; การสำรองข้อมูลด้วยตนเองยังคงใช้งานได้                                         |
+| `APP_LOG_TO_FILE`                       | `true`                   | เปิดใช้งานเอาต์พุตบันทึกแอปพลิเคชันและการตรวจสอบไปยังดิสก์                                                                                      |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | บังคับใช้คุกกี้ `Secure` auth (หลังพร็อกซีย้อนกลับ HTTPS )                                                                                      |
+| `CLOUDFLARED_BIN`                       | ไม่ได้ตั้งค่า            | ใช้ไบนารี `cloudflared` ที่มีอยู่แทนการดาวน์โหลดที่มีการจัดการ                                                                                  |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | การขนส่งสำหรับ Quick Tunnels ที่มีการจัดการ (`http2`, `quic` หรือ `auto`)                                                                       |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | ขีดจำกัดฮีป Node.js ใน MB                                                                                                                       |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | รายการแคชพร้อมท์สูงสุด                                                                                                                          |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | รายการแคชความหมายสูงสุด                                                                                                                         |
 
-สำหรับข้อมูลอ้างอิงตัวแปรสภาพแวดล้อมทั้งหมด โปรดดู [README](../README.md)
+สำหรับการอ้างอิงตัวแปรสภาพแวดล้อมแบบเต็ม โปรดดูที่ [README](../README.md)
 
 ---
 
-## 📊 โมเดลที่พร้อมใช้งาน
+## 📊 รุ่นที่มีจำหน่าย
 
 <details>
-<summary><b>ดูโมเดลที่พร้อมใช้งานทั้งหมด</b></summary>
+<summary><b>ดูรุ่นที่มีจำหน่ายทั้งหมด</b></summary>
 
-> รายการด้านล่างคัดสรรมาจาก `open-sse/config/providerRegistry.ts` สำหรับ v3.8.0 แคตตาล็อกบนคลาวด์ (Gemini, OpenRouter ฯลฯ) จะซิงค์แบบไดนามิก — หากต้องการดูแคตตาล็อกปัจจุบันทั้งหมด ให้เปิด **Dashboard → Providers → [provider] → Available Models** หรือเรียกใช้ `GET /api/models/catalog`
+> รายการด้านล่างได้รับการดูแลจัดการจาก `open-sse/config/providerRegistry.ts` สำหรับ v3.8.0 แคตตาล็อกคลาวด์ (Gemini, OpenRouter, ฯลฯ ) จะถูกซิงค์แบบไดนามิก — สำหรับแค็ตตาล็อกสดแบบเต็มที่เปิด** แดชบอร์ด → Providers → [ผู้ให้บริการ] → รุ่นที่มีจำหน่าย** หรือโทร `GET /api/models/catalog`
 >
-> หากรายการในตัวของผู้ให้บริการไม่ตรงกับข้อมูลล่าสุด ให้ใช้ **Import from /models** ในหน้านั้น (หรือเปิดใช้ **Auto-Sync**) เพื่อดึงแคตตาล็อกจาก upstream ปัจจุบัน การดำเนินการนี้ได้รับการตรวจสอบใน v3.8.50 สำหรับ LLM7.io (`gemini-3.1-flash-lite`) และ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); การเข้าถึงแบบไม่ระบุชื่อของ Pollinations ยังคงถูกจำกัดโดย upstream ในระหว่างการทดสอบรอบเดียวกัน
+> หากรายการในตัวของผู้ให้บริการลอยไป ให้ใช้** นำเข้าจาก /models** ในหน้านั้น (หรือเปิดใช้งาน** ซิงค์อัตโนมัติ** ) เพื่อดึงแค็ตตาล็อกอัพสตรีมแบบสด สิ่งนี้ได้รับการตรวจสอบในเวอร์ชัน 3.8.50 สำหรับ LLM7.io (`gemini-3.1-flash-lite`) และ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); การเข้าถึงโดยไม่ระบุชื่อการผสมเกสรยังคงจำกัดต้นน้ำในระหว่างการทดสอบผ่านการทดสอบเดียวกัน
 
-**Claude Code (`cc/`)** — OAuth สำหรับ Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**รหัส Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth สำหรับ Plus/Pro: `cx/gpt-5.5` (+ ระดับ effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth ฟรี: ใช้แคตตาล็อกปัจจุบันที่แสดงอยู่ใน **Dashboard → Providers → Kiro → Available Models** โมเดลที่พร้อมใช้งานขึ้นอยู่กับบัญชีและแพ็กเกจ
+**Kiro (`kr/`)** — FREE OAuth: ใช้แคตตาล็อกสดที่แสดงด้านล่าง** แดชบอร์ด → ผู้ให้บริการ → Kiro → รุ่นที่มีจำหน่าย** . ความพร้อมใช้งานขึ้นอยู่กับบัญชีและแผน
 
-**Qoder (`if/`)** — OAuth ฟรี: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/เดือนแบบเหมาจ่ายหรือจ่ายตามการใช้งาน: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo flat หรือต่อการใช้งาน: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — คีย์ API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — คีย์ API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — ความเร็วสูงเป็นพิเศษ: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — เร็วมาก: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok แบบ native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok พื้นเมือง: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — โฮสต์ในสหภาพยุโรป: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — โฮสต์ในสหภาพยุโรป: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral เกษียณ Codestral ในวันที่ 31-12-2569; OmniRoute ปฏิเสธด้วย 410 จากวันนั้น)
 
-**Perplexity (`pplx/`)** — เพิ่มความสามารถด้วยการค้นหา: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**ความฉงนสนเท่ห์ (`pplx/`)** — ค้นหาเสริม: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — โอเพนซอร์ส: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ฟรี), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — โอเพ่นซอร์ส: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ฟรี), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — การประมวลผลแบบอนุมานที่รวดเร็ว: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — การอนุมานอย่างรวดเร็ว: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — ระดับเวเฟอร์: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — เวเฟอร์ขนาด: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — มุ่งเน้น RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG เน้น: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — ระดับองค์กร: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** องค์กร — : `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
+**Baidu เฉียนฟาน (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama เมฆ (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: ซิงค์แบบสดตามคีย์ API จาก Google — ไม่มีรายการแบบคงที่ เชื่อมต่อคีย์ใน **Dashboard → Providers** แล้วใช้ **Available Models** เพื่อนำเข้าแคตตาล็อกปัจจุบัน (เช่น `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)
+**Gemini (Google เมฆ `gemini/`)** : ซิงค์สดต่อคีย์ API จาก Google — ไม่มีรายการคงที่ เชื่อมต่อคีย์เข้า** ผู้ให้บริการแดชบอร์ด →** จากนั้นใช้** รุ่นที่มีจำหน่าย** เพื่อนำเข้าแค็ตตาล็อกปัจจุบัน (เช่น `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)
 
-**ผู้ให้บริการอื่นที่เข้ากันได้** (บางส่วน): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (ผ่าน `aws-bedrock`), `azure-ai`, `openrouter` (แคตตาล็อกแบบ passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat` แต่ละรายจะดูแลรายการโมเดลของตนเองใน `providerRegistry.ts` และสามารถซิงค์อัตโนมัติได้เมื่อผู้ให้บริการเปิดใช้งานปลายทาง `/models`
+#### Vertex AI พร้อมข้อมูลประจำตัวเริ่มต้นของแอปพลิเคชัน
 
-**หมายเหตุเกี่ยวกับ ID โมเดล:** OmniRoute ใช้ ID แบบ native ของผู้ให้บริการ (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ID บางรายการมีเวอร์ชันคั่นด้วยจุด เนื่องจากเป็นรูปแบบที่ API upstream ต้องการ หากไม่พบโมเดลในรายการด้านบน ให้เรียกใช้ `omniroute models --search <term>` หรือเรียก `GET /api/models/catalog` เพื่อยืนยันความพร้อมใช้งาน
+ADC ปิดอยู่ตามค่าเริ่มต้น ตั้งค่า `OMNIROUTE_VERTEX_ADC=true` บนเซิร์ฟเวอร์ก่อน: อนุญาตให้การเชื่อมต่อ Vertex แบบไม่ใช้คีย์ใช้ข้อมูลประจำตัว Google Cloud ของโฮสต์ OmniRoute เอง
+
+สำหรับเซิร์ฟเวอร์ OmniRoute ภายใน ให้รันคำสั่งเหล่านี้ในฐานะผู้ใช้ที่รันเซิร์ฟเวอร์:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+เริ่ม OmniRoute ด้วยสภาพแวดล้อมนั้น ใน** ผู้ให้บริการแดชบอร์ด →** , เพิ่มก** จุดยอด AI** หรือ** พันธมิตร Vertex AI** การเชื่อมต่อ. เว้นช่องข้อมูลรับรองว่างไว้ ป้อนโปรเจ็กต์ Google Cloud ID หากคุณต้องการลบล้างโปรเจ็กต์ของเซิร์ฟเวอร์ และเลือกภูมิภาค ภูมิภาคเริ่มต้นคือ `us-central1` ใช้** ตรวจสอบ** เพื่อยืนยันว่าเซิร์ฟเวอร์สามารถรับโทเค็นก่อนบันทึก
+
+คีย์ API หรือข้อมูลรับรองบัญชีบริการที่ให้มาจะมีความสำคัญเหนือกว่า เมื่อช่องว่างเปล่า OmniRoute จะตรวจสอบ `GOOGLE_APPLICATION_CREDENTIALS` เพื่อหาบัญชีบริการหรือไฟล์ JSON ของผู้ใช้ที่ได้รับอนุญาต จากนั้นตรวจสอบไฟล์ ADC ในเครื่องที่สร้างโดย gcloud จากนั้นตรวจสอบบัญชีบริการที่แนบมาบน Google Cloud เรียกใช้ gcloud โดยที่กระบวนการ OmniRoute สามารถอ่านไฟล์ ADC ได้ สำหรับเซิร์ฟเวอร์ระยะไกลหรือคอนเทนเนอร์ ให้ระบุข้อมูลรับรองในสภาพแวดล้อมนั้น
+
+โปรเจ็กต์การเชื่อมต่อมีความสำคัญมากกว่า `GOOGLE_CLOUD_PROJECT` และ `GCLOUD_PROJECT` หากไม่มีการตั้งค่าไว้ ไฟล์บัญชีบริการหรือรันไทม์ Google Cloud จะสามารถจัดหาโปรเจ็กต์ได้ ไฟล์ ADC ของผู้ใช้ gcloud สามารถตั้งค่าโปรเจ็กต์โควต้าแยกจากโปรเจ็กต์ทรัพยากร Vertex ได้ ดู [คู่มือการตั้งค่า ADC ของ Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) และ [ข้อกำหนดโปรเจ็กต์โควต้า REST](https://docs.cloud.google.com/docs/authentication/rest)
+
+**ผู้ให้บริการรายอื่นที่เข้ากันได้** (เลือกแล้ว): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (ผ่าน `aws-bedrock`), `azure-ai`, `openrouter` (แคตตาล็อกส่งผ่าน), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat` แต่ละรายการจะรักษารายการโมเดลของตัวเองใน `providerRegistry.ts` และสามารถซิงค์อัตโนมัติได้เมื่อผู้ให้บริการเปิดเผยตำแหน่งข้อมูล `/models`
+
+**หมายเหตุเกี่ยวกับรุ่น IDs:** OmniRoute ใช้ผู้ให้บริการพื้นเมือง IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) IDs บางตัวมีเวอร์ชันจุดเพราะนั่นคือสิ่งที่ API อัปสตรีมคาดหวังไว้ หากรุ่นไม่อยู่ในรายการด้านบน ให้รัน `omniroute models --search <term>` หรือกด `GET /api/models/catalog` เพื่อยืนยันความพร้อมใช้งาน
 
 </details>
 
@@ -708,11 +733,11 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ### ผู้ให้บริการที่เข้ากันได้กับ OpenAI แบบกำหนดเอง
 
-เกตเวย์ใดๆ ที่พูด OpenAI API (พร็อกซีที่โฮสต์เอง, vLLM, ผู้รวบรวมบุคคลที่สาม) สามารถเพิ่มเป็นโหนดผู้ให้บริการของตนเองได้:
+เกตเวย์ใดๆ ที่พูด OpenAI API (พร็อกซีที่โฮสต์เอง vLLM ซึ่งเป็นผู้รวบรวมบุคคลที่สาม) สามารถเพิ่มเป็นโหนดผู้ให้บริการของตนเองได้:
 
 1. **ผู้ให้บริการ → เพิ่ม OpenAI Compatible** .
 2. **ชื่อ** : ป้ายแสดงผลสำหรับโหนด
-3. **คำนำหน้า** : ชื่อเส้นทาง ลูกค้าเรียกโมเดลว่า `<prefix>/<model>` ดังนั้นโหนดที่มีคำนำหน้า `mygw` จะทำหน้าที่ `mygw/gpt-4o-mini` ที่จำเป็น; ไม่มีการจำกัดอักขระ
+3. **คำนำหน้า** : ชื่อเส้นทาง ลูกค้าเรียกโมเดลเป็น `<prefix>/<model>` ดังนั้นโหนดที่มีคำนำหน้า `mygw` จะทำหน้าที่ `mygw/gpt-4o-mini` ที่จำเป็น; ไม่มีการจำกัดอักขระ
 4. **ประเภท API** : กลุ่มอุปกรณ์ปลายทางที่เกตเวย์ให้บริการ (การแชทเสร็จสิ้น การตอบกลับ การฝัง เสียง รูปภาพ)
 5. **ฐาน URL** : ราก API จนถึงและรวมถึง `/v1` (เช่น `https://gateway.example.com/v1`) ไม่ใช่เส้นทาง `/chat/completions` แบบเต็ม เกตเวย์ที่มีเส้นทางที่ไม่เป็นมาตรฐานกำหนดไว้ข้างใต้** การตั้งค่าขั้นสูง** (เส้นทางการแชท เส้นทางโมเดล)
 6. ที่** คีย์API (สำหรับตรวจสอบ)** ฟิลด์จะทดสอบการเชื่อมต่อเท่านั้น หลังจากสร้างโหนดแล้ว ให้เปิดและใช้งาน** เพิ่มการเชื่อมต่อ** เพื่อจัดเก็บคีย์ที่คำขอจะใช้
@@ -733,7 +758,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 คีย์เหล่านี้อยู่ใน `providerSpecificData` ของการเชื่อมต่อ (เช่นผ่าน `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (จำนวนเต็ม 1–1024) — สำหรับการเชื่อมต่อที่รองรับรูปแบบแชท OpenAI ซึ่งเกตเวย์ปฏิเสธชื่อเครื่องมือขนาดยาว ชื่อที่ยาวกว่าจะถูกส่งเป็นนามแฝงแบบสั้นและเรียกคืนในการตอบกลับ
+- `toolNameMaxLength` (จำนวนเต็ม 1–1024) — สำหรับการเชื่อมต่อที่รองรับรูปแบบแชท OpenAI ซึ่งเกตเวย์ปฏิเสธชื่อเครื่องมือขนาดยาว ชื่อที่ยาวกว่าจะถูกส่งเป็นนามแฝงแบบสั้นและเรียกคืนในการตอบกลับ OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go และ Muse Code มีชื่อนามแฝงมากกว่า 64 ตัวอักษรโดยไม่มีการตั้งค่า ค่าการเชื่อมต่อจะแทนที่ค่าเริ่มต้นของ Azure OpenAI / Azure AI Foundry (การเชื่อมต่อ Azure ที่อยู่หลังเกตเวย์ที่เข้มงวดกว่า) และกำหนดขีดจำกัดสำหรับโหนดที่เข้ากันได้แบบกำหนดเอง OpenAI, Mistral, NVIDIA, OpenCode Zen/Go และ Muse Code รักษาขีดจำกัดการลงทะเบียนและเพิกเฉยต่อมัน
 - `quotaEndpoint` — จุดสิ้นสุด quota/credits ของเกตเวย์ อ่านแถบโควต้าแดชบอร์ดและการกำหนดเส้นทางการรับรู้โควต้า ใช้งานได้กับทั้งการเชื่อมต่อที่เข้ากันได้กับ OpenAI และ Anthropic รูปร่างเต็มมีการบันทึกไว้ใน `open-sse/services/usage/openaiCompatible.ts`
 
 ```json
@@ -771,7 +796,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 เฉพาะคำขอที่ส่งไปยังเพียร์ URL ที่อนุญาตอย่างชัดเจนเท่านั้นที่จะได้รับส่วนหัว `X-OmniRoute-Peer-Trace` เกตเวย์ปฏิเสธอินสแตนซ์ซ้ำ ID หรืองบประมาณฮอปที่หมดลงด้วย HTTP `508 Loop Detected`; ผู้ให้บริการอัพสตรีมทั่วไปไม่ได้รับข้อมูลเมตาของเพียร์
 
-การผูกมัดเพียร์ไม่ใช่การจำลองฐานข้อมูลหรือโฮสต์ล้มเหลว แต่ละเกตเวย์จะรักษาสถานะ SQLite แคช ตัวนับอัตรา และเซสชันที่เป็นอิสระ ใช้พร็อกซีย้อนกลับหรือไคลเอ็นต์เฟลโอเวอร์ที่ตรวจสอบสภาพแล้วเพื่อความพร้อมใช้งาน active/passive หรือ active/active และอย่าติดตั้งฐานข้อมูล SQLite เดียวในอินสแตนซ์ OmniRoute ที่ทำงานอยู่หลายอินสแตนซ์
+การผูกมัดเพียร์ไม่ใช่การจำลองแบบฐานข้อมูลหรือโฮสต์ล้มเหลว แต่ละเกตเวย์จะรักษาสถานะ SQLite แคช ตัวนับอัตรา และเซสชันที่เป็นอิสระ ใช้พร็อกซีย้อนกลับหรือไคลเอ็นต์เฟลโอเวอร์ที่ตรวจสอบสภาพแล้วเพื่อความพร้อมใช้งาน active/passive หรือ active/active และอย่าติดตั้งฐานข้อมูล SQLite เดียวในอินสแตนซ์ OmniRoute ที่ทำงานอยู่หลายอินสแตนซ์
 
 ### เส้นทางผู้ให้บริการเฉพาะ
 
@@ -801,7 +826,7 @@ curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**ลำดับความสำคัญ:** เฉพาะคีย์ → Combo เฉพาะ → เฉพาะผู้ให้บริการ → Global → Environment
+**Precedence:** Key-specific → Combo-specific → Provider-specific → Global → Environment.
 
 ### แคตตาล็อกโมเดล API
 
@@ -831,15 +856,15 @@ curl http://localhost:20128/api/models/catalog
 
 ### LLM Gateway Intelligence (ระยะที่ 9)
 
-- **แคชความหมาย** - แคชอัตโนมัติไม่สตรีมมิ่ง อุณหภูมิ= 0 ตอบสนอง (บายพาสด้วย `X-OmniRoute-No-Cache: true`)
-- **ขอความเป็นเอกภาพ** — กรองคำขอที่ซ้ำกันภายใน 5 วินาทีผ่านส่วนหัว `Idempotency-Key` หรือ `X-Request-Id`
-- **การติดตามความคืบหน้า** — เลือกเข้าร่วมกิจกรรม SSE `event: progress` ผ่านส่วนหัว `X-OmniRoute-Progress: true`
+- **แคชความหมาย** — แคชอัตโนมัติไม่สตรีม อุณหภูมิ= 0 ตอบกลับ (บายพาสด้วย `X-OmniRoute-No-Cache: true`)
+- **ขอความเป็นเอกภาพ** — ขจัดข้อมูลซ้ำซ้อนคำขอภายใน 5 วินาทีผ่านส่วนหัว `Idempotency-Key` หรือ `X-Request-Id`
+- **การติดตามความคืบหน้า** — เลือกใช้เหตุการณ์ SSE `event: progress` ผ่านส่วนหัว `X-OmniRoute-Progress: true`
 
 ---
 
 ### สนามเด็กเล่นนักแปล
 
-เข้าถึงได้ทาง** แดชบอร์ด → นักแปล** . แก้ไขข้อบกพร่องและแสดงภาพว่า OmniRoute แปลคำขอ API ระหว่างผู้ให้บริการอย่างไร
+เข้าถึงได้ทาง** แดชบอร์ด → นักแปล** . แก้ไขข้อบกพร่องและเห็นภาพว่า OmniRoute แปลคำขอ API ระหว่างผู้ให้บริการอย่างไร
 
 | โหมด               | วัตถุประสงค์                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------- |
@@ -862,27 +887,27 @@ curl http://localhost:20128/api/models/catalog
 
 **กลยุทธ์ที่มองเห็นได้บนแดชบอร์ด (การกำหนดเส้นทางระดับบัญชี):**
 
-| กลยุทธ์                      | คำอธิบาย                                                                                                       |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **เติมก่อน**                 | ใช้บัญชีตามลำดับความสำคัญ — บัญชีหลักจะจัดการคำขอทั้งหมดจนกว่าจะไม่พร้อมใช้งาน                                 |
-| **ตัวกลม โรบิน**             | วนรอบบัญชีทั้งหมดด้วยขีดจำกัดที่กำหนดค่าได้ (ค่าเริ่มต้น: 3 สายต่อบัญชี)                                       |
-| **P2C (พลังของสองตัวเลือก)** | เลือกบัญชีแบบสุ่ม 2 บัญชีและเส้นทางไปยังบัญชีที่ดีต่อสุขภาพ — สร้างสมดุลระหว่างภาระกับความตระหนักรู้ด้านสุขภาพ |
-| **สุ่ม**                     | สุ่มเลือกบัญชีสำหรับแต่ละคำขอโดยใช้ Fisher-Yates shuffle                                                       |
-| **ใช้น้อยที่สุด**            | กำหนดเส้นทางไปยังบัญชีที่มีการประทับเวลา `lastUsedAt` เก่าที่สุด ซึ่งกระจายการรับส่งข้อมูลเท่าๆ กัน            |
-| **ปรับต้นทุนให้เหมาะสม**     | กำหนดเส้นทางไปยังบัญชีที่มีค่าลำดับความสำคัญต่ำสุด เพิ่มประสิทธิภาพสำหรับผู้ให้บริการที่มีต้นทุนต่ำที่สุด      |
+| กลยุทธ์                      | คำอธิบาย                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **เติมก่อน**                 | ใช้บัญชีในลำดับความสำคัญ บัญชีหลัก — จัดการคำขอทั้งหมดจนกว่าจะไม่พร้อมใช้งาน                                  |
+| **ตัวกลม โรบิน**             | วนรอบบัญชีทั้งหมดด้วยขีดจำกัดที่กำหนดค่าได้ (ค่าเริ่มต้น: 3 สายต่อบัญชี)                                      |
+| **P2C (พลังของสองตัวเลือก)** | เลือกบัญชีสุ่ม 2 บัญชีและเส้นทางไปยังบัญชีที่ดีต่อสุขภาพมากกว่า — สร้างสมดุลในการโหลดด้วยความตระหนักถึงสุขภาพ |
+| **สุ่ม**                     | สุ่มเลือกบัญชีสำหรับแต่ละคำขอโดยใช้ Fisher-Yates shuffle                                                      |
+| **ใช้น้อยที่สุด**            | กำหนดเส้นทางไปยังบัญชีที่มีการประทับเวลา `lastUsedAt` เก่าที่สุด ซึ่งกระจายการรับส่งข้อมูลเท่าๆ กัน           |
+| **ปรับต้นทุนให้เหมาะสม**     | กำหนดเส้นทางไปยังบัญชีที่มีค่าลำดับความสำคัญต่ำสุด เพิ่มประสิทธิภาพสำหรับผู้ให้บริการที่มีต้นทุนต่ำที่สุด     |
 
-**คอมโบขั้นสูงและกลยุทธ์อัตโนมัติ** (กำหนดค่าได้ต่อคอมโบหรือผ่านคำนำหน้า `auto/*` - ดู [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**คอมโบขั้นสูงและกลยุทธ์อัตโนมัติ** (กำหนดค่าได้ต่อคอมโบหรือผ่านคำนำหน้า `auto/*` — ดู [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` - คำสั่งที่เข้มงวด ไม่มีการปัดเศษ
-- `weighted` - การรับส่งข้อมูลตามสัดส่วนแบ่งตามน้ำหนักต่อรุ่น
-- `fill-first` — ระบายโมเดลแรกจนกว่าจะถึงขีดจำกัด
+- `priority` — คำสั่งที่เข้มงวด ห้ามปัดเศษ
+- การรับส่งข้อมูลตามสัดส่วน `weighted` — แบ่งตามน้ำหนักต่อโมเดล
+- `fill-first` — ระบายรุ่นแรกจนกว่าจะถึงขีดจำกัด
 - `round-robin` / `strict-random` / `random`
 - `p2c` (พลังของสองตัวเลือก)
 - `least-used` และ `cost-optimized`
-- `auto` — ขับเคลื่อนด้วยคะแนนจากผู้สมัครทุกคน
-- `lkgp` (Last Known Good Provider) — ปักหมุดผู้ให้บริการที่ประสบความสำเร็จรายสุดท้าย จากนั้นจึงกลับสู่กฎเกณฑ์
-- `context-optimized` — เลือกโมเดลที่มีหน้าต่างบริบทฟรีที่ใหญ่ที่สุด
-- `context-relay` - เชื่อมโยงโมเดลบริบทแบบยาวสำหรับการติดตามผล
+- `auto` — ขับเคลื่อนด้วยคะแนนจากผู้สมัครทั้งหมด
+- `lkgp` (ผู้ให้บริการที่ดีคนสุดท้าย) — ปักหมุดผู้ให้บริการที่ประสบความสำเร็จคนสุดท้าย จากนั้นกลับไปสู่กฎเกณฑ์
+- `context-optimized` — ลองใช้โมเดลที่มีหน้าต่างบริบทที่ใหญ่ที่สุดที่รู้จักก่อน
+- ลำดับความสำคัญ `context-relay` — บวกกับสรุปแฮนด์ออฟเมื่อการสนทนาย้ายไปยังบัญชีอื่น
 
 #### ส่วนหัวเซสชัน Sticky ภายนอก
 
@@ -911,7 +936,7 @@ Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 
 สัญลักษณ์ตัวแทนรองรับ `*` (อักขระใดก็ได้) และ `?` (อักขระเดี่ยว)
 
-#### โซ่ทางเลือก
+#### โซ่สำรอง
 
 กำหนดห่วงโซ่ทางเลือกส่วนกลางที่ใช้กับคำขอทั้งหมด:
 
@@ -991,28 +1016,28 @@ OmniRoute ใช้ความยืดหยุ่นระดับผู้�
 
 1. **ขอคิวและเว้นจังหวะ** — การสร้างคำขอระดับระบบ:
    - **คำขอต่อนาที (RPM)** — คำขอสูงสุดต่อนาทีต่อบัญชี
-   - **เวลาขั้นต่ำระหว่างคำขอ** — ช่องว่างขั้นต่ำเป็นมิลลิวินาทีระหว่างคำขอ
+   - **เวลาขั้นต่ำระหว่างคำขอ** — ช่องว่างขั้นต่ำในหน่วยมิลลิวินาทีระหว่างคำขอ
    - **คำขอพร้อมกันสูงสุด** — คำขอพร้อมกันสูงสุดต่อบัญชี
 
-2. **คูลดาวน์การเชื่อมต่อ** — การกำหนดค่าต่อประเภทการรับรองความถูกต้องสำหรับการเชื่อมต่อเดียวหลังจากความล้มเหลวที่ลองใหม่ได้:
+2. **คูลดาวน์การเชื่อมต่อ** — การกำหนดค่าประเภทต่อการรับรองความถูกต้องสำหรับการเชื่อมต่อเดียวหลังจากความล้มเหลวที่ลองใหม่ได้:
    - **คูลดาวน์พื้นฐาน** — หน้าต่างคูลดาวน์เริ่มต้นสำหรับความล้มเหลวของอัปสตรีมที่ลองใหม่ได้
    - **ใช้คำแนะนำในการลองอัปสตรีมอีกครั้ง** — ให้เกียรติ `Retry-After` ที่เชื่อถือได้หรือรีเซ็ตคำแนะนำเมื่อระบุไว้
    - **ขั้นตอน Backoff สูงสุด** — ระดับการถอยกลับแบบเอ็กซ์โปเนนเชียลสูงสุดสำหรับความล้มเหลวซ้ำๆ
 
-3. **ผู้ให้บริการเซอร์กิตเบรกเกอร์** — ติดตามความล้มเหลวของผู้ให้บริการแบบ end-to-end ทำเครื่องหมายผู้ให้บริการว่าลดระดับลงที่เกณฑ์คำเตือนที่กำหนดค่าไว้ และเปิดเบรกเกอร์เมื่อถึงเกณฑ์ความล้มเหลวที่กำหนดค่าไว้:
-   - **เกณฑ์การย่อยสลาย** — ความล้มเหลวของผู้ให้บริการติดต่อกันก่อนที่จะเข้าสู่ `DEGRADED`
-   - **เกณฑ์ความล้มเหลว** — ความล้มเหลวของผู้ให้บริการติดต่อกันก่อนที่จะเข้าสู่ `OPEN`
-   - **รีเซ็ตการหมดเวลา** — กรอบเวลาก่อนที่ผู้ให้บริการจะได้รับการทดสอบอีกครั้ง
-   - **CLOSED** (มีประสิทธิภาพดี) — คำขอดำเนินไปตามปกติ
-   - **DEGRADED** — คำขอยังคงดำเนินต่อไปในขณะที่มีการติดตามความล้มเหลวที่เพิ่มขึ้น
-   - **OPEN** — ผู้ให้บริการถูกบล็อคชั่วคราวหลังจากเกิดความล้มเหลวซ้ำแล้วซ้ำอีก
-   - **HALF_OPEN** — ทดสอบว่าผู้ให้บริการฟื้นตัวแล้วหรือไม่
+3. **ผู้ให้บริการเซอร์กิตเบรกเกอร์** — ติดตามความล้มเหลวของผู้ให้บริการตั้งแต่ต้นทางถึงปลายทาง ทำเครื่องหมายผู้ให้บริการว่าลดระดับลงที่เกณฑ์คำเตือนที่กำหนดค่าไว้ และเปิดเบรกเกอร์เมื่อถึงเกณฑ์ความล้มเหลวที่กำหนดค่าไว้:
+   - **เกณฑ์การย่อยสลาย** — ผู้ให้บริการล้มเหลวติดต่อกันก่อนที่จะเข้าสู่ `DEGRADED`
+   - **เกณฑ์ความล้มเหลว** — ผู้ให้บริการล้มเหลวติดต่อกันก่อนที่จะเข้าสู่ `OPEN`
+   - **รีเซ็ตการหมดเวลา** — กรอบเวลาก่อนที่ผู้ให้บริการจะถูกทดสอบอีกครั้ง
+   - **CLOSED** (สุขภาพดี) คำขอ — ไหลตามปกติ
+   - **DEGRADED** คำขอ — ยังคงดำเนินต่อไปในขณะที่มีการติดตามความล้มเหลวที่ยกระดับ
+   - **OPEN** ผู้ให้บริการ — ถูกบล็อกชั่วคราวหลังจากเกิดความล้มเหลวซ้ำแล้วซ้ำอีก
+   - **HALF_OPEN** — การทดสอบว่าผู้ให้บริการกู้คืนแล้วหรือไม่
 
    ขีดจำกัดอัตรา `429` ในขอบเขตการเชื่อมต่อยังคงอยู่** คูลดาวน์การเชื่อมต่อ** และไม่นับรวมกับเบรกเกอร์ของผู้ให้บริการ
 
    สถานะรันไทม์ของเบรกเกอร์ของผู้ให้บริการจะแสดงขึ้น** แดชบอร์ด → สุขภาพ** เท่านั้น.
 
-4. **รอคูลดาวน์** — หากทุกการเชื่อมต่อของผู้สมัครเย็นลงแล้ว OmniRoute สามารถรอคูลดาวน์แรกสุดและลองคำขอของไคลเอ็นต์เดิมอีกครั้งโดยอัตโนมัติ
+4. **รอคูลดาวน์** — หากการเชื่อมต่อของผู้สมัครทุกรายการเย็นลงแล้ว OmniRoute สามารถรอคูลดาวน์เร็วที่สุดและลองคำขอของไคลเอ็นต์เดิมอีกครั้งโดยอัตโนมัติ
 
 5. **อัตราจำกัดการตรวจจับอัตโนมัติ** — เมื่อผู้ให้บริการอัปสตรีมส่งคืนหน้าต่างรอที่ชัดเจน คำแนะนำเหล่านั้นจะแทนที่คูลดาวน์การเชื่อมต่อภายในเมื่อเปิดใช้งานการตั้งค่า
 
@@ -1044,6 +1069,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **การตรวจสอบการนำเข้า:** ไฟล์ที่นำเข้าได้รับการตรวจสอบความถูกต้อง (การตรวจสอบ SQLite pragma) ตารางที่จำเป็น (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) และขนาด (สูงสุด 100MB)
 
+**คีย์ API ของระบบ:** การดาวน์โหลดทั้งสองครั้งไม่ได้เปิดเผยความลับของคีย์ API ที่ระบบเป็นเจ้าของ (คีย์ที่ฟีเจอร์เซิร์ฟเวอร์สร้างและใช้ภายในเซิร์ฟเวอร์เท่านั้น) ไฟล์ `.sqlite` และไฟล์เก็บถาวรมีเครื่องหมายที่ไม่เป็นความลับแทน ดังนั้นหลังจากนำเข้าไฟล์ที่ดาวน์โหลดมา คีย์เหล่านั้นจะไม่สามารถใช้งานได้อีกต่อไป (`required_api_key_unavailable`) และฟีเจอร์ที่เป็นเจ้าของจะต้องผูกคีย์ใหม่ การกู้คืนข้อมูลสำรองเซิร์ฟเวอร์ด้วย id (`POST /api/db-backups`) จะเก็บไว้ คีย์ API ธรรมดาจะถูกส่งออกเหมือนเมื่อก่อน
+
 **กรณีการใช้งาน:**
 
 - ย้าย OmniRoute ระหว่างเครื่อง
@@ -1060,7 +1087,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **ทั่วไป**          | เครื่องมือจัดเก็บข้อมูลระบบ ลักษณะการทำงานเริ่มต้น การมองเห็นอุโมงค์ปลายทาง                                                                                   |
 | **รูปร่าง**         | การควบคุมธีม (light/dark/system) การมองเห็นแถบด้านข้าง การสลับแผงสำหรับการ์ดอุโมงค์ Cloudflare/Tailscale/ngrok                                                |
-| **AI**              | งบประมาณการคิด (การส่งผ่าน / แถบอัตโนมัติ / กำหนดเอง / การปรับเปลี่ยน — ดู [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), พรอมต์ระบบส่วนกลาง, สถิติแคชพร้อมต์  |
+| **AI**              | งบประมาณการคิด (ส่งผ่าน / แถบอัตโนมัติ / กำหนดเอง / แบบปรับได้ — ดู [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), พรอมต์ระบบส่วนกลาง, สถิติแคชพร้อมต์         |
 | **ความปลอดภัย**     | การตั้งค่า Login/Password, การควบคุมการเข้าถึง IP, API auth สำหรับ `/models`, การบล็อกผู้ให้บริการ, การป้องกันการฉีดพร้อมท์                                   |
 | **การกำหนดเส้นทาง** | กลยุทธ์การกำหนดเส้นทางทั่วโลก (เติมก่อน / รอบ Robin / P2C / สุ่ม / ใช้น้อยที่สุด / ปรับต้นทุนให้เหมาะสม), นามแฝงโมเดลไวด์การ์ด, เชนทางเลือก, ค่าเริ่มต้นคอมโบ |
 | **ความยืดหยุ่น**    | คำขอคิว คูลดาวน์การเชื่อมต่อ การกำหนดค่าเบรกเกอร์ของผู้ให้บริการ และพฤติกรรมการรอคูลดาวน์                                                                     |
@@ -1077,7 +1104,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | แท็บ         | วัตถุประสงค์                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------- |
 | **งบประมาณ** | กำหนดวงเงินการใช้จ่ายต่อคีย์ API ด้วยงบประมาณ daily/weekly/monthly และการติดตามแบบเรียลไทม์ |
-| **ราคา**     | ดูและแก้ไขรายการการกำหนดราคาโมเดล — ต้นทุนต่อโทเค็น input/output 1K ต่อผู้ให้บริการ         |
+| **ราคา**     | ดูและแก้ไขรายการการกำหนดราคาโมเดล ต้นทุน — ต่อโทเค็น input/output 1K ต่อผู้ให้บริการ        |
 
 ```bash
 # API: Set a budget
@@ -1155,7 +1182,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **ใช้น้อยที่สุด**        | กำหนดเส้นทางไปยังโมเดลที่มีคำขอล่าสุดน้อยที่สุด (ใช้เมตริกผสม) |
 | **ปรับต้นทุนให้เหมาะสม** | เส้นทางไปยังรุ่นที่ถูกที่สุด (ใช้ตารางราคา)                    |
 
-สามารถตั้งค่าเริ่มต้นคอมโบสากลได้** แดชบอร์ด การตั้งค่า → → การกำหนดเส้นทาง → Combo ค่าเริ่มต้น** . การหมดเวลาเป้าหมายแบบผสมสืบทอดการหมดเวลาคำขอปัจจุบันตามค่าเริ่มต้น ใช้** เป้าหมายหมดเวลา (วินาที)** ในค่าเริ่มต้นของคอมโบหรือคอมโบแต่ละรายการเฉพาะเมื่อขีดจำกัดต่อเป้าหมายที่สั้นลงควรกระตุ้นให้เกิดทางเลือกที่เร็วขึ้น
+สามารถตั้งค่าเริ่มต้นคอมโบสากลได้** แดชบอร์ด การตั้งค่า → → การกำหนดเส้นทาง → Combo ค่าเริ่มต้น** . การหมดเวลาเป้าหมายคำสั่งผสมจะสืบทอดการหมดเวลาคำขอปัจจุบันตามค่าเริ่มต้น ใช้** เป้าหมายหมดเวลา (วินาที)** ในค่าเริ่มต้นของคอมโบหรือคอมโบแต่ละรายการเฉพาะเมื่อขีดจำกัดต่อเป้าหมายที่สั้นลงควรกระตุ้นให้เกิดทางเลือกที่เร็วขึ้น
 
 เลือกใช้การเพิ่มประสิทธิภาพคอมโบแบบ Zero-latency ออกจาก** การเพิ่มประสิทธิภาพแบบ Zero-latency** ปิดการใช้งานเพื่อป้องกันคุณสมบัติเวลาแฝงเหล่านี้จากเป้าหมายทางเลือกการแข่ง ข้ามเป้าหมายตามประวัติ TTFT หรือการบีบอัดคำขอทางเลือกสำรอง การเปิดใช้งานดังกล่าวทำให้สามารถกำหนดค่าการป้องกันความเสี่ยง การข้าม TTFT ที่คาดการณ์ได้ และการบีบอัดทางเลือกเชิงรุกเพื่อแลกเปลี่ยนความเที่ยงตรง routing/request เพื่อลดเวลาแฝงที่ลดลง
 
@@ -1329,34 +1356,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 CLI ภายใน
+## 💻 ภายใน CLI
 
-OmniRoute มาพร้อม CLI ภายใน (`omniroute …`) สำหรับการตั้งค่า การวินิจฉัย และการควบคุมขณะรันไทม์ ซึ่ง **แยกจากหน้า "CLI Tools" ในแดชบอร์ด** ที่ใช้กำหนดค่า CLI ของบุคคลที่สาม (Claude Code, Cursor, Codex, Cline, …) เพื่อให้สามารถสื่อสารกับ OmniRoute ได้
+OmniRoute จัดส่ง CLI (`omniroute …`) ภายในสำหรับการตั้งค่า การวินิจฉัย และการควบคุมรันไทม์ นี่คือ** แยกจากหน้า "CLI Tools" ในแดชบอร์ด** ซึ่งกำหนดค่า CLIs บุคคลที่สาม (Claude Code, Cursor, Codex, Cline, …) เพื่อให้พวกเขาสามารถพูดคุยกับ OmniRoute ได้
 
 ```bash
-omniroute setup                    # วิซาร์ดแบบโต้ตอบ (รหัสผ่าน ผู้ให้บริการ คอมโบ)
-omniroute setup --non-interactive  # เหมาะสำหรับ CI
-omniroute doctor                   # การวินิจฉัยสถานะ (ไดเรกทอรีข้อมูล, DB, ผู้ให้บริการ, พอร์ต)
-omniroute providers available      # แสดงรายการผู้ให้บริการที่รองรับ
-omniroute providers list           # แสดงรายการการเชื่อมต่อที่กำหนดค่าไว้
-omniroute providers test <id>      # ทดสอบการเชื่อมต่อผู้ให้บริการแบบสด
-omniroute combos list              # แสดงรายการคอมโบ
-omniroute combos switch <name>     # ตั้งค่าคอมโบเริ่มต้น
-omniroute models                   # แสดงรายการโมเดลที่พร้อมใช้งาน (--json, --search)
-omniroute keys add | list | remove # จัดการคีย์ API จากเทอร์มินัล
-omniroute backup                   # สร้างสแนปช็อตการกำหนดค่า + DB
-omniroute restore [<timestamp>]    # กู้คืนจากสแนปช็อต
-omniroute health                   # สถานะโดยละเอียด (เบรกเกอร์, แคช, หน่วยความจำ)
-omniroute quota                    # การใช้โควตาของผู้ให้บริการ
-omniroute mcp status               # สถานะเซิร์ฟเวอร์ MCP
-omniroute a2a status               # สถานะเซิร์ฟเวอร์ A2A
-omniroute tunnel list|create|stop  # ทันเนล Cloudflare/Tailscale/ngrok
-omniroute reset-password           # รีเซ็ตรหัสผ่านผู้ดูแลระบบ
-omniroute --mcp                    # เริ่มเซิร์ฟเวอร์ MCP ผ่าน stdio
-omniroute --port 3000              # เริ่มเซิร์ฟเวอร์บนพอร์ตที่กำหนดเอง
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-เคล็ดลับ: ใช้ `omniroute doctor --json` ร่วมกับเครื่องมือตรวจสอบของคุณเพื่อแจ้งเตือนเมื่อการเชื่อมต่อผู้ให้บริการมีปัญหา
+เคล็ดลับ: จับคู่ `omniroute doctor --json` กับเครื่องมือตรวจสอบของคุณเพื่อแจ้งเตือนเมื่อการติดตั้งในเครื่องเสียหาย `doctor` ไม่ได้ทดสอบการเชื่อมต่อของผู้ให้บริการ ใช้ `omniroute providers test <id>` เพื่อสิ่งนั้น
 
 ---
 

@@ -10,6 +10,7 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -26,10 +27,11 @@ const TOOL_ID = "codewhale";
  * read/write that path as a legacy fallback.
  */
 const getPrimaryConfigPath = (): string =>
-  getCliPrimaryConfigPath(TOOL_ID) ?? path.join(process.env.HOME ?? "~", ".codewhale", "config.toml");
+  getCliPrimaryConfigPath(TOOL_ID) ??
+  path.join(/* turbopackIgnore: true */ process.env.HOME ?? "~", ".codewhale", "config.toml");
 
 const getLegacyConfigPath = (): string =>
-  path.join(process.env.HOME ?? "~", ".deepseek", "config.toml");
+  path.join(/* turbopackIgnore: true */ process.env.HOME ?? "~", ".deepseek", "config.toml");
 
 const getPrimaryConfigDir = () => path.dirname(getPrimaryConfigPath());
 
@@ -63,7 +65,7 @@ const hasOmniRouteConfig = (content: string | null): boolean => {
 const readConfig = async (): Promise<string | null> => {
   for (const candidate of [getPrimaryConfigPath(), getLegacyConfigPath()]) {
     try {
-      return await fs.readFile(candidate, "utf-8");
+      return await fs.readFile(/* turbopackIgnore: true */ candidate, "utf-8");
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
     }
@@ -109,10 +111,7 @@ export async function GET(request: Request) {
       configPath: getPrimaryConfigPath(),
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: { message: sanitizeErrorMessage(err) } },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
   }
 }
 
@@ -127,10 +126,7 @@ export async function POST(request: Request) {
   try {
     rawBody = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: { message: "Invalid JSON body" } },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: { message: "Invalid JSON body" } }, { status: 400 });
   }
 
   try {
@@ -156,14 +152,14 @@ export async function POST(request: Request) {
     // Always write the primary (~/.codewhale) config.
     await fs.mkdir(getPrimaryConfigDir(), { recursive: true });
     await createBackup(TOOL_ID, primaryPath);
-    await fs.writeFile(primaryPath, content, "utf-8");
+    await writeOwnerOnlyFile(primaryPath, content);
 
     // Best-effort: keep the legacy (~/.deepseek) config in sync only if it
     // already exists — never create a fresh legacy directory for new users.
     try {
       await fs.access(legacyPath);
       await createBackup(TOOL_ID, legacyPath);
-      await fs.writeFile(legacyPath, content, "utf-8");
+      await writeOwnerOnlyFile(legacyPath, content);
     } catch {
       /* legacy config not present — nothing to sync */
     }
@@ -181,10 +177,7 @@ export async function POST(request: Request) {
       configPath: primaryPath,
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: { message: sanitizeErrorMessage(err) } },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
   }
 }
 
@@ -227,9 +220,6 @@ export async function DELETE(request: Request) {
       message: "CodeWhale settings removed successfully",
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: { message: sanitizeErrorMessage(err) } },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
   }
 }

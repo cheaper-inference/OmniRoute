@@ -53,10 +53,9 @@ export class TranscriptionAudioUrlError extends Error {
 }
 
 /**
- * The SSRF-hardened downloader lives in the app layer
- * (src/shared/network/remoteImageFetch.ts) and is injected by the API route, so the
- * engine does not import from src/ (check:boundary:ratchet). These are the structural
- * subsets of fetchRemoteMedia's contract that downloadAudio actually relies on.
+ * The SSRF-hardened downloader (open-sse/utils/remoteMediaFetch.ts, re-exported by
+ * src/shared/network/remoteImageFetch.ts) is injected by the API route. These are the
+ * structural subsets of fetchRemoteMedia's contract that downloadAudio actually relies on.
  */
 export type RemoteMediaFetchOptions = {
   guard?: "none" | "public-only" | "block-metadata";
@@ -170,7 +169,16 @@ export async function resolveTranscriptionFile(
   fetcher?: RemoteMediaFetcher
 ): Promise<TranscriptionFile> {
   const suppliedFile = formData.get("file");
-  if (suppliedFile instanceof Blob) return suppliedFile as TranscriptionFile;
+  if (suppliedFile instanceof Blob) {
+    // FormData names a Blob "blob" by default. Some providers pick the decoder by extension.
+    const mime = suppliedFile.type.split(";", 1)[0].trim().toLowerCase();
+    if (suppliedFile.name === "blob" && Object.hasOwn(MIME_EXTENSIONS, mime)) {
+      return new File([suppliedFile], `audio.${MIME_EXTENSIONS[mime]}`, {
+        type: suppliedFile.type,
+      });
+    }
+    return suppliedFile;
+  }
 
   const media = await downloadAudio(parseAudioUrl(formData.get("url")), fetcher);
   const contentType = resolveAudioContentType(media);

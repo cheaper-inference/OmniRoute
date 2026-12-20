@@ -14,6 +14,7 @@ import {
   buildOAuthConnectionCreatePayload,
   buildOAuthTokenUpdate,
   findExistingOAuthConnectionMatch,
+  OAUTH_RELOGIN_UPDATE_OPTS,
 } from "@/lib/oauth/connectionPersistence";
 import { createDeviceFlowTicket, getDeviceFlowTicketStatus } from "@/lib/oauth/deviceFlowTickets";
 import {
@@ -31,6 +32,7 @@ import {
   antigravityPersistStatus,
 } from "@/lib/oauth/antigravityProjectGate";
 import { syncToCloud } from "@/lib/cloudSync";
+import { triggerAutoModelSync } from "@/lib/providerModels/autoModelSyncTrigger";
 import { startLocalServer } from "@/lib/oauth/utils/server";
 import { runWithProxyContextOrDirect } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import {
@@ -42,10 +44,15 @@ import {
 } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import {
+  isQwenworkProvider,
+  qwenworkEnterpriseDomainSchema,
+} from "@omniroute/open-sse/services/qwenwork.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { GITLAB_DUO_OAUTH_SETUP_MESSAGE } from "@/shared/constants/gitlabDuoSetupMessage";
 import { keychainImportOnlyGuard } from "./keychainImportOnly";
 import { buildRemoteOAuthHint } from "./remoteOAuthHint";
+import { authorizeM365, exchangeM365 } from "./m365Auth";
 
 // Persist one callback server per provider across Next.js HMR reloads.
 if (!globalThis.__pkceCallbackStates) {
@@ -59,6 +66,7 @@ const PKCE_CALLBACK_PROVIDERS = new Set([
   "grok-cli",
   "openference",
   "devin-desktop",
+  "inf-code",
 ]);
 
 /**
@@ -73,6 +81,7 @@ const NO_PKCE_DEVICE_CODE_PROVIDERS = new Set([
   "github",
   "kimi-coding",
   "kilocode",
+  "megabrain",
   "codebuddy-cn",
   "freebuff",
   "codebuddy-intl",
@@ -92,20 +101,15 @@ const NO_PKCE_DEVICE_CODE_PROVIDERS = new Set([
 const RETIRED_PKCE_PROVIDERS = new Set(["devin-cli"]);
 
 /** Providers that allow direct import of a raw API token (no OAuth exchange). */
-const IMPORT_TOKEN_PROVIDERS = new Set(["devin-desktop", "devin-cli", "grok-cli", "claude"]);
-
-/**
- * #10143: re-importing a token onto an existing connection must keep its persisted
- * device identity, or the account presents to the upstream as a new device.
- */
-function keepDeviceIdentity<T extends { providerSpecificData?: Record<string, unknown> }>(
-  tokenData: T,
-  existing: { providerSpecificData?: Record<string, unknown> | null } | undefined
-): T {
-  const cliUserID = existing?.providerSpecificData?.cliUserID;
-  if (typeof cliUserID !== "string" || !tokenData.providerSpecificData) return tokenData;
-  return { ...tokenData, providerSpecificData: { ...tokenData.providerSpecificData, cliUserID } };
-}
+const IMPORT_TOKEN_PROVIDERS = new Set([
+  "devin-desktop",
+  "devin-cli",
+  "grok-cli",
+  "claude",
+  "antigravity",
+  "agy",
+  "mistral-vibe",
+]);
 
 /**
  * Constant-time string comparison to prevent timing-oracle attacks (CWE-208).
@@ -190,6 +194,7 @@ export async function GET(
     const { searchParams } = new URL(request.url);
 
     if (action === "authorize") {
+      if (provider === "copilot-m365-web") return authorizeM365(searchParams);
       const requestedRedirectUri =
         searchParams.get("redirect_uri") || "http://localhost:8080/callback";
       const redirectUri = resolveBrowserOAuthRedirectUri(provider, requestedRedirectUri);
@@ -222,6 +227,15 @@ export async function GET(
           { error: "Provider does not support device code flow" },
           { status: 400 }
         );
+      }
+
+      if (isQwenworkProvider(provider)) {
+        const domain = qwenworkEnterpriseDomainSchema.safeParse(searchParams.get("domain"));
+        if (provider === "qwenwork-enterprise" && !domain.success) {
+          return errorResponse(400, "Enter a valid HTTPS enterprise hostname.");
+        }
+        const device = await requestDeviceCode(provider, null, { enterpriseDomain: domain.data });
+        return NextResponse.json(device);
       }
 
       const authData = generateAuthData(provider, null);
@@ -481,6 +495,9 @@ export async function POST(
     }
 
     let body: any = rawBody;
+    // This provider requires the exact full redirect URL and its server-issued
+    // transaction. Do not normalize it through the generic raw-code exchange.
+    if (provider === "copilot-m365-web" && action === "exchange") return exchangeM365(rawBody);
     if (action === "exchange") {
       const validation = validateBody(oauthExchangeSchema, rawBody);
       if (isValidationFailure(validation)) {
@@ -580,11 +597,15 @@ export async function POST(
         const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
-          connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(tokenData, expiresAt),
-            ...antigravityPersistStatus(degradedProject),
-            isActive: true,
-          });
+          connection = await updateProviderConnection(
+            matchId,
+            {
+              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+              isActive: true,
+            },
+            OAUTH_RELOGIN_UPDATE_OPTS
+          );
         }
       }
       if (!connection) {
@@ -594,6 +615,9 @@ export async function POST(
       }
 
       // Auto sync to Cloud if enabled
+      // A connection added here has no catalog until its first sync; the
+      // scheduler only reaches it on the next six-hour tick.
+      triggerAutoModelSync(connection);
       await syncToCloudIfEnabled();
 
       return NextResponse.json({
@@ -647,7 +671,7 @@ export async function POST(
       }
 
       if (result.success) {
-        // Normalize: if name is missing, use email as fallback display label
+        // Normalize: if name is missing, use email or displayName as fallback display label
         if (!result.tokens.name && (result.tokens.email || result.tokens.displayName)) {
           result.tokens.name = result.tokens.email || result.tokens.displayName;
         }
@@ -659,33 +683,59 @@ export async function POST(
 
         let connection: any;
         // Email-less providers: honor an explicit connectionId re-auth signal
-        // (#16984) — see the exchange branch comment above.
-        if (result.tokens.email || connectionId) {
+        // (#16984) — see the exchange branch comment above. Mistral Vibe has no
+        // email either, so also dedup by its issued API key (`accessToken`).
+        if (
+          result.tokens.email ||
+          connectionId ||
+          (provider === "mistral-vibe" && result.tokens.accessToken)
+        ) {
           const existing = await getProviderConnections({ provider });
           // Codex accounts sharing an email require workspaceId/chatgptUserId
           // agreement to be treated as the same account (#7737).
-          const match = findExistingOAuthConnectionMatch(
-            existing,
-            provider,
-            result.tokens,
-            connectionId
-          );
+          let match =
+            result.tokens.email || connectionId
+              ? findExistingOAuthConnectionMatch(existing, provider, result.tokens, connectionId)
+              : undefined;
+          if (!match && provider === "mistral-vibe" && result.tokens.accessToken) {
+            match = existing.find(
+              (c: any) =>
+                c.authType === "oauth" &&
+                typeof c.accessToken === "string" &&
+                safeEqual(c.accessToken, result.tokens.accessToken)
+            );
+          }
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
-            connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(result.tokens, expiresAt),
-              testStatus: "active",
-              isActive: true,
-            });
+            const tokensForUpdate =
+              provider === "mistral-vibe" && !result.tokens.name
+                ? { ...result.tokens, name: match?.name || "Mistral Vibe CLI" }
+                : result.tokens;
+            connection = await updateProviderConnection(
+              matchId,
+              {
+                ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
+                testStatus: "active",
+                isActive: true,
+              },
+              OAUTH_RELOGIN_UPDATE_OPTS
+            );
           }
         }
         if (!connection) {
+          const tokensForCreate =
+            provider === "mistral-vibe" && !result.tokens.name
+              ? { ...result.tokens, name: "Mistral Vibe CLI" }
+              : result.tokens;
           connection = await createProviderConnection(
-            buildOAuthConnectionCreatePayload(provider, result.tokens, expiresAt)
+            buildOAuthConnectionCreatePayload(provider, tokensForCreate, expiresAt)
           );
         }
 
         // Auto sync to Cloud if enabled
+        // A connection added here has no catalog until its first sync; the
+        // scheduler only reaches it on the next six-hour tick.
+        triggerAutoModelSync(connection);
         await syncToCloudIfEnabled();
 
         return NextResponse.json({
@@ -693,6 +743,8 @@ export async function POST(
           connection: {
             id: connection.id,
             provider: connection.provider,
+            email: connection.email,
+            displayName: connection.displayName || connection.name,
           },
         });
       }
@@ -810,11 +862,15 @@ export async function POST(
           );
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
-            connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(tokenData, expiresAt),
-              ...antigravityPersistStatus(degradedProject),
-              isActive: true,
-            });
+            connection = await updateProviderConnection(
+              matchId,
+              {
+                ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+                ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+                isActive: true,
+              },
+              OAUTH_RELOGIN_UPDATE_OPTS
+            );
           }
         }
         if (!connection) {
@@ -823,6 +879,9 @@ export async function POST(
           );
         }
 
+        // A connection added here has no catalog until its first sync; the
+        // scheduler only reaches it on the next six-hour tick.
+        triggerAutoModelSync(connection);
         await syncToCloudIfEnabled();
 
         return NextResponse.json({
@@ -880,6 +939,8 @@ export async function POST(
           ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
           : null;
 
+        const degradedProject = antigravityDegradedProjectState(provider, tokenData);
+
         // Tokens without an identity (e.g. a Claude setup-token) match on the token itself,
         // so re-pasting the same token updates its connection instead of duplicating it.
         let connection: any;
@@ -893,27 +954,43 @@ export async function POST(
         });
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
-          connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokenData, match), expiresAt),
-            testStatus: "active",
-            isActive: true,
-          });
+          const tokensForUpdate =
+            provider === "mistral-vibe" && !tokenData.name
+              ? { ...tokenData, name: match?.name || "Mistral Vibe CLI" }
+              : tokenData;
+          connection = await updateProviderConnection(
+            matchId,
+            {
+              ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+              isActive: true,
+            },
+            OAUTH_RELOGIN_UPDATE_OPTS
+          );
         }
         if (!connection) {
+          const tokensForCreate =
+            provider === "mistral-vibe" && !tokenData.name
+              ? { ...tokenData, name: "Mistral Vibe CLI" }
+              : tokenData;
           connection = await createProviderConnection(
-            buildOAuthConnectionCreatePayload(provider, tokenData, expiresAt)
+            buildOAuthConnectionCreatePayload(provider, tokensForCreate, expiresAt, degradedProject)
           );
         }
 
+        // A connection added here has no catalog until its first sync; the
+        // scheduler only reaches it on the next six-hour tick.
+        triggerAutoModelSync(connection);
         await syncToCloudIfEnabled();
 
         return NextResponse.json({
           success: true,
+          ...(degradedProject ? { warning: degradedProject.warning } : {}),
           connection: {
             id: connection.id,
             provider: connection.provider,
             email: connection.email,
-            displayName: connection.displayName,
+            displayName: connection.displayName || connection.name,
           },
         });
       } catch (importErr: any) {

@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute objavljuje npm + Docker artefakte. Ove kapije pružaju provenijenciju, inventar (SBOM) i skeniranje CVE-a, sve OSS, integrisane u tokove rada izdavanja. **Prvo savjetodavni** pristup — oni izvještavaju odmah, a promovišu u blokiranje nakon prvog uspješnog izdavanja.
+OmniRoute objavljuje npm + Docker artefakte. Ove kapije obezbeđuju provenijencija, inventar (SBOM) i CVE skeniranje, sve OSS, uključeno u tokove rada izdanja.** Savjetodavno-prvo** stav — sada prijavljuju, unaprijedite u blokiranje nakon prvog zelenog izdanja.
 
-| Kapija                | Alat                                           | Gdje                          | Blokira?                         | Izlaz                                      |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------------- | :----------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | samo ako objavljivanje ne uspije | badge npmjs / `npm audit signatures`       |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | samo ako generisanje ne uspije   | Release asset + artifact                   |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | savjetodavno                     | CycloneDX artifact                         |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | savjetodavno                     | SARIF (HIGH+CRITICAL) → Security tab       |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokirajuće**                  | `exit-code: '1'` on fixable CRITICAL       |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokirajuće**                  | podešava `metrics.vulnCount` (smjer:dolje) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | savjetodavno                     | SARIF → Security + badge                   |
+| Kapija                | Alat                                                                                  | Gdje                                           | Blokovi?                         | Izlaz                                               |
+| --------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------- | --------------------------------------------------- |
+| SLSA porijeklo (npm)  | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                              | samo ako objavljivanje ne uspije | značka npmjs / `npm audit signatures`               |
+| SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                              | samo ako generacija zakaže       | Otpustite artefakt + sredstva                       |
+| SBOM image            | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (spajanje)                | savjetodavni                     | CycloneDX artefakt                                  |
+| SBOM potvrda slike    | BuildKit preko `docker/build-push-action` (`sbom: generator=…`, zakačeni syft skener) | `docker-publish.yml` (izrada, sve 4 varijante) | samo ako izgradnja ne uspije     | SPDX SBOM prikačen na indeks slike u registru       |
+| Potvrda slike porekla | BuildKit preko `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (izrada, sve 4 varijante) | samo ako izgradnja ne uspije     | SLSA porijeklo priloženo indeksu slika u registru   |
+| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (spajanje)                | savjetodavni                     | SARIF (HIGH+CRITICAL) → Sigurnosna kartica          |
+| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (spajanje)                | **blokiranje**                   | `exit-code: '1'` na CRITICAL koji se može popraviti |
+| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                  | **blokiranje**                   | čegrtaljke `metrics.vulnCount` (smjer: dolje)       |
+| OpenSSF Scorecard     | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                         | savjetodavni                     | SARIF → Sigurnosna + značka                         |
 
-Podešavanje CVE-a slike koristi **dva koraka** u `docker-publish.yml`: SARIF korak (`HIGH,CRITICAL`, `exit-code: 0`) održava HIGH+CRITICAL vidljivim u kartici Sigurnost bez blokiranja; korak _CRITICAL kapije_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ne uspijeva izdavanje zbog KRITIČNOG CVE-a **sa dostupnom popravkom**. `ignore-unfixed` sprečava blokiranje izdavanja za CVE osnovne slike bez uzvodne zakrpe.
+I `audit:deps` i `check:vuln-ratchet` preskaču savjete obuhvaćene revidiranim unosom koji ističe u `config/quality/dependency-audit-exceptions.json` (samo putevi za razvoj, samo navedeni i nekritični savjeti). Pogledajte `docs/architecture/QUALITY_GATES.md` → "Izuzeci savjeta ovisnosti".
+
+Slika koju koristi CVE ratchet** dva koraka** u `docker-publish.yml`: korak SARIF (`HIGH,CRITICAL`, `exit-code: 0`) drži HIGH+CRITICAL vidljivim na kartici Sigurnost bez blokiranja; korak _KRITIČNE kapije_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ne uspijeva otpustiti na CRITICAL CVE** sa dostupnim popravkom** . `ignore-unfixed` sprječava blokiranje oslobađanja za osnovnu sliku CVE bez upstream zakrpe.
+
+## Provjera potvrde slike
+
+Potvrđeni SPDX SBOM pokriva završnu fazu slike, što je BuildKit default. Posao `merge` i dalje koristi `anchore/sbom-action` za objavljivanje komplementarnog CycloneDX SBOM kao artefakta pokretanja toka posla za verzije koje nisu `main`.
+
+Zamijenite `<version>` objavljenom verzijom koja uključuje potvrde i pokrenite ove naredbe.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Iste komande rade sa sufiksima oznaka `-web`, `-bun` i `-web-bun` i sa `diegosouzapw/omniroute` slikom na Docker Hub-u.
 
 ## ⚠️ Varijacija CVE-a (blokirajuće osv/Trivy kapije)
 
@@ -31,19 +48,11 @@ Kada osv ili Trivy postanu crveni zbog novootkrivenog CVE-a, rješenje je:
 
 Obje kapije **graciozno PRESKAČU** (izlaz 0) kada alat nedostaje ili mjerenje ne uspije (osv-scanner nije u PATH-u, osv.dev/network nedostupan, nevažeći JSON) — neuspjeh **mjerenja** nikada ne blokira, samo **izmjerena** regresija blokira.
 
-## Poznati prihvaćeni rizici
+## Rizik zavisnosti od penzije
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Root lockfile više ne uključuje `extract-zip` ili rub ovisnosti nakon nadogradnje zakačenog alata za razvoj promptfoo. Ovo povlači prethodno prihvaćeni `promptfoo` → `@openai/codex-security` → `extract-zip` lanac praćen u #14482. Regresijske provjere u `tests/unit/extract-zip-14482-exposure.test.ts` odbijaju njegovo ponovno uvođenje i zadržavaju zabranu uvoza iz proizvodnog koda.
 
-`extract-zip@2.0.1` sadrži dva nekrpljena savjeta o ranjivosti visoke ozbiljnosti tipa symlink-traversal. Prema grani "nema uzvodnog popravka" gore navedenog rješenja za varijancu CVE-a, ovo je **prihvaćeni rizik**, a ne nadogradnja:
-
-- **Lanac:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`. Potvrđeno putem `package-lock.json` — tačno jedan paket u cijelom stablu zavisnosti (`@openai/codex-security`) deklariše `extract-zip`, i tačno jedan paket (`promptfoo`) deklariše `@openai/codex-security`.
-- **Ne postoji popravljeno izdanje nigdje u lancu.** `extract-zip@2.0.1` (objavljen 2020.) je konačno izdanje paketa — ne održava se. Trenutni npm-latest (`0.1.29`) paketa `@openai/codex-security` i dalje povlači `extract-zip@2.0.1`.
-- **Nedostupno iz produkcije.** `promptfoo` je samo devDependency (nikada nije naveden pod `dependencies`), i nijedna datoteka pod `src/`, `open-sse/`, ili `bin/` ne uvozi `extract-zip` npm paket — OmniRoute-ov vlastiti `extractZip()` pomoćnik (`src/lib/versionManager/binaryManager.ts:93`) koristi izvorne `unzip`/`tar` komande i nije povezan. `@openai/codex-security` takođe isporučuje vlastitu zaštitu od symlink-traversal-a povrh extract-zip-ovog onEntry callback-a.
-- **Nemojte** aliasirati `extract-zip` putem `package.json` `overrides` — jedina održiva zamjena je Electron-org-internal i API-nekompatibilna je sa `@openai/codex-security` vlastitim onEntry/defaultDirMode/defaultFileMode provjerama; premošćivanje bi tiho prekinulo sigurnosne provjere tog paketa.
-- **Osnovna linija:** izmjereni osv `vulnCount` (3) je već znatno ispod zamrznute `config/quality/quality-baseline.json` osnovne linije (27) — nije potrebna promjena ratcheta.
-- **Zaštita od regresije:** `tests/unit/extract-zip-14482-exposure.test.ts` potvrđuje lanac i gore navedenu invarijantu bez uvoza u produkciju; CI ne uspijeva ako se bilo šta od toga ikada pokvari (npr. budući PR učini `extract-zip` dostupnim iz produkcije).
-- **Praćenje:** problem #14482.
+Trenutni popravak ovisnosti također obuhvata nadjačavanja kompatibilnosti za MSAL klijent Azure identiteta i FTP klijent get-uri. Akvizicija Azure tokena i preuzimanje FTP testirani su kontroliranim prijenosima; oba OpenCode paketa pokreću vlastite build i test pakete. Broj savjeta registra je mjerenje u određenom trenutku i može se promijeniti nakon što se zaključava datoteka.
 
 ## Zaostatak: Scorecard savjet → blokiranje
 

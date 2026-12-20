@@ -140,87 +140,48 @@ sesi Claude Code selama 30 menit berkurang dari `~118,000` token menjadi `~23,90
 
 ## LLMLingua-2 (Pemangkasan Semantik)
 
-Mode LLMLingua-2 melakukan **pemangkasan token semantik** pada prosa menggunakan pengklasifikasi
-token ONNX berukuran kecil, sebagai pelengkap mesin Caveman dan RTK yang berbasis aturan:
+mode LLMLingua-2 berfungsi** pemangkasan token semantik** pada prosa menggunakan pengklasifikasi token ONNX kecil, melengkapi mesin Caveman dan RTK berbasis aturan:
 
-- mengompresi prosa hanya dalam pesan non-sistem; blok kode berpagar dan konstruksi lain yang dipertahankan
-  tidak pernah diubah
-- menjalankan backend `@atjsh/llmlingua-2` (ONNX melalui `@huggingface/transformers`) dalam
-  thread pekerja, sehingga inferensi model tidak pernah memblokir event loop permintaan
-- **dapat ditumpuk** (`stackPriority` 35): dalam pipeline bertumpuk, mode ini berjalan setelah
-  mesin struktural (CCR, session-dedup, headroom, Caveman), tetapi sebelum `ultra`, karena
-  pemangkasan semantik paling efektif pada teks yang sudah dikompresi secara struktural — mis.
-  `rtk -> caveman -> llmlingua`
-- **tetap beroperasi saat terjadi kesalahan apa pun** (dependensi opsional tidak tersedia, pembuatan pekerja, pemuatan model, inferensi,
-  atau timeout) → teks asli dikembalikan tanpa perubahan, bukan kesalahan
+- mengompresi prosa hanya dalam pesan non-sistem; blok kode berpagar dan konstruksi lain yang diawetkan tidak pernah diubah
+- menjalankan backend `@atjsh/llmlingua-2` (ONNX via `@huggingface/transformers`) di thread pekerja, sehingga inferensi model tidak pernah memblokir loop peristiwa permintaan
+- adalah** dapat ditumpuk** (`stackPriority` 35): dalam pipa bertumpuk, ini berjalan setelah mesin struktural (CCR, session-dedup, headroom, Caveman) tetapi sebelum `ultra`, karena pemangkasan semantik paling efektif pada teks yang sudah dikompresi secara struktural — misalnya `rtk -> caveman -> llmlingua`
+- **gagal-terbuka pada kesalahan apa pun** (tidak ada deps opsional, kemunculan pekerja, pemuatan model, inferensi, atau batas waktu) → teks asli dikembalikan tidak berubah, tidak pernah ada kesalahan
 
-Lokasi mesin: `open-sse/services/compression/engines/llmlingua/`. Tampilan dasbornya
-berada di `Dashboard -> Context & Cache -> LLMLingua`.
+Lokasi mesin: `open-sse/services/compression/engines/llmlingua/`. Permukaan dasbornya `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Model
 
-Model default adalah **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-cepat). Model **BERT-base** dengan akurasi lebih tinggi (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) tersedia melalui kolom `model` dalam konfigurasi mesin. `@huggingface/transformers`
-mengunduh model yang dipilih secara tertunda dari HuggingFace Hub ke
-`${DATA_DIR}/models/llmlingua` pada pemanggilan pertama (`modelStore.ts`); penimpaan konfigurasi `modelPath`
-akan mengarahkannya ke salinan lokal (untuk instalasi offline / terisolasi).
+Model defaultnya adalah**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, cepat). Akurasi yang lebih tinggi** Basis BERT** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) tersedia melalui bidang konfigurasi mesin `model`. `@huggingface/transformers` mengunduh model yang dipilih dengan malas dari HuggingFace Hub ke `${DATA_DIR}/models/llmlingua` pada panggilan pertama (`modelStore.ts`); penggantian konfigurasi `modelPath` mengarahkannya ke salinan lokal (pemasangan offline/pemasangan udara).
 
-### Dependensi opsional & instalasi sesuai permintaan
+### Ketergantungan opsional & pemasangan sesuai permintaan
 
-Stack peer runtime LLMLingua yang dapat dipangkas bersifat **opsional**. Dua paket dideklarasikan sebagai
-`optionalDependencies` dalam `package.json` dan tetap **eksternal** pada build produksi
-(`scripts/build/prepublish.ts` tidak membundelkannya):
+Tumpukan peer runtime LLMLingua yang dapat dipangkas adalah** opsional** . Dua paket dideklarasikan sebagai `optionalDependencies` di `package.json` dan disimpan** luar** oleh build produksi (`scripts/build/prepublish.ts` tidak menggabungkannya):
 
-| Paket                | Versi (pin) | Catatan                                           |
-| -------------------- | ----------- | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Paket entri; mendeklarasikan lainnya sebagai peer |
-| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                         |
+| Kemasan              | Versi (pin) | Catatan                                         |
+| -------------------- | ----------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Paket masuk; menyatakan yang lain sebagai rekan |
+| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                       |
 
-`@huggingface/transformers` dipatok pada `^4.2.0` (digunakan bersama jalur embedding lokal dan
-juga ditelusuri ke dalam bundle mandiri); `@atjsh/llmlingua-2@2.0.5` menggunakan dependensi peer
-`"^3.5.2 || ^4.0.0"` untuk paket tersebut, sehingga Transformers.js v3 dan v4 sama-sama didukung. Sejak 2.0.4,
-`@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menghapus kontributor tunggal
-terbesar (TensorFlow.js) dari stack SLM. Hanya dua paket di atas yang merupakan peer SLM yang
-dapat dipangkas. `npm install` standar (dev) menginstal stack opsional secara otomatis, kecuali dependensi
-opsional dihilangkan.
+`@huggingface/transformers` disematkan di `^4.2.0` (dibagi dengan jalur penyematan lokal dan juga ditelusuri ke dalam bundel mandiri); `@atjsh/llmlingua-2@2.0.5` melakukan rekanan dengan `"^3.5.2 || ^4.0.0"`, sehingga Transformers.js v3 dan v4 didukung. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menghapus kontributor tunggal terbesar (TensorFlow.js) dari tumpukan SLM. Hanya dua paket di atas yang merupakan rekan SLM yang dapat dipangkas. `npm install` (dev) standar menginstal tumpukan opsional secara otomatis kecuali dependensi opsional dihilangkan.
 
-**Alasan instalasi sesuai permintaan:** paket yang dipublikasikan di npm, bundle mandiri, dan image Docker
-dikirim **tanpa** dependensi ini agar tetap ramping. Jika dependensi tersebut tidak tersedia, pemeriksaan
-dependensi milik pekerja (probe resolusi `@atjsh/llmlingua-2` dalam `worker.ts`) akan gagal dan mesin
-**tetap beroperasi tanpa menampilkan kesalahan** — memilih LLMLingua tidak akan melakukan apa pun (teks dikembalikan tanpa perubahan dan tidak ada
-kesalahan yang dicatat). Untuk mengaktifkannya di lingkungan yang telah dipangkas, instal stack opsional:
+**Mengapa berdasarkan permintaan:** paket yang diterbitkan npm, paket mandiri, dan pengiriman gambar Docker** tanpa** deps ini untuk tetap langsing. Ketika mereka tidak ada, gerbang ketergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` di `worker.ts`) gagal dan mesin** gagal-terbuka secara diam-diam** — memilih LLMLingua menjadi larangan operasi (teks dikembalikan tidak berubah, tidak ada kesalahan yang tercatat). Untuk mengaktifkannya di lingkungan yang dipangkas, instal tumpukan opsional:
 
 ```bash
-# patok ke versi yang dideklarasikan dalam optionalDependencies di package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Penghapusan `@tensorflow/tfjs` (2.0.4+) meniadakan kontributor yang sebelumnya dominan sebesar ~800 MB
-— ruang yang tersisa digunakan oleh runtime transformers.js + onnxruntime-node,
-ditambah model TinyBERT (~57 MB) yang diunduh saat penggunaan pertama (bukan melalui npm).
+Penghapusan `@tensorflow/tfjs` (2.0.4 +) menghilangkan kontributor ~ 800 MB yang sebelumnya dominan — jejak yang tersisa adalah runtime transformers.js + onnxruntime-node, ditambah model TinyBERT (~ 57 MB) yang diunduh pada penggunaan pertama (bukan melalui npm).
 
 Per lingkungan:
 
-- **Dev / `npm install`** — diinstal secara otomatis kecuali Anda menggunakan `--omit=optional`
-  (atau `--no-optional`). Tidak diperlukan tindakan apa pun.
-- **npm global (`npm i -g omniroute`) / mandiri** — jalankan perintah instalasi di atas di dalam
-  direktori paket yang telah diinstal, atau instal ulang tanpa menghilangkan dependensi opsional.
-- **Docker** — tambahkan perintah instalasi dalam sebuah lapisan image turunan; image yang dipublikasikan
-  sengaja dibuat ramping.
-- **VPS (PM2)** — instal ke dalam `node_modules` milik aplikasi, lalu mulai ulang proses agar
-  worker memeriksa ulang gate.
-- **Next mandiri mentah (`npm run build` → `.build/next/standalone/server.js`)** — trace
-  mandiri TIDAK menyertakan worker maupun dependensi opsional, sehingga engine secara diam-diam
-  terbuka saat gagal. `scripts/build/colocate-standalone.mjs` menerapkan kembali keduanya (esbuild worker +
-  closure dependensi opsional ke dalam struktur mandiri); skrip ini berjalan secara otomatis melalui hook npm
-  `postbuild` setelah setiap build. Idempoten, gagal secara lunak ketika dependensi tidak tersedia.
+- **Dev / `npm install`** — diinstal secara otomatis kecuali Anda melewati `--omit=optional` (atau `--no-optional`). Tidak diperlukan tindakan.
+- **Npm global (`npm i -g omniroute`) / mandiri** — jalankan perintah install di atas di dalam direktori paket yang diinstal, atau instal ulang tanpa menghilangkan deps opsional.
+- **Docker** — menambahkan perintah install di lapisan gambar turunan; gambar yang dipublikasikan dikirimkan dengan desain yang ramping.
+- **VPS (PM2)** — install ke `node_modules` aplikasi, lalu mulai ulang prosesnya sehingga pekerja memeriksa ulang gerbangnya.
+- **Next.js mandiri (`npm run build` → `.build/next/standalone/server.js`)** . Perintah ini memeriksa dependensi asli, membangun Next.js, lalu menjalankan `scripts/build/colocate-standalone.mjs` setelah pembangunan berhasil. Skrip kolokasi menggabungkan pekerja dengan esbuild dan menyalin dependensi opsionalnya ke pohon mandiri karena jejak Next.js menghilangkannya. Colocation bersifat idempoten, dan mesin gagal terbuka ketika ketergantungannya tidak ada.
 
-**Verifikasi bahwa fitur ini aktif:** saat LLMLingua dipilih, prosa nyata benar-benar menyusut (engine
-tidak lagi terbuka saat gagal), dan permintaan pertama memicu pengunduhan model ke
-`${DATA_DIR}/models/llmlingua`. Gate sengaja hanya memeriksa `@atjsh/llmlingua-2` —
-peer lainnya hanya mendukung ESM dan `require.resolve` melempar error untuk peer tersebut meskipun tersedia — sehingga
-worker tetap terbuka saat gagal jika ada peer yang benar-benar tidak tersedia pada waktu `import()`.
+**Pastikan itu aktif:** dengan LLMLingua dipilih, prosa sebenarnya sebenarnya menyusut (mesin berhenti gagal membuka), dan permintaan pertama memicu pengunduhan model ke `${DATA_DIR}/models/llmlingua`. Gerbang tersebut dengan sengaja hanya menyelidiki `@atjsh/llmlingua-2` — rekan-rekan lainnya hanya untuk ESM dan `require.resolve` melemparkannya bahkan ketika ada — sehingga pekerja masih gagal membuka jika ada rekan yang benar-benar hilang pada waktu `import()`.
 
 ## Pipeline Bertumpuk
 
@@ -304,6 +265,95 @@ Kombinasi kompresi adalah profil kompresi bernama yang dapat ditetapkan ke kombi
 - analitik mencakup `compression_combo_id` dan `engine`
 
 Lokasi di dasbor: `Dashboard -> Context & Cache -> Compression Combos`.
+
+## Prasyarat / panduan operator (CCR & sesi-dedup)
+
+CCR (`ccr`) dan `session-dedup` ganti atau hilangkan teks dan tinggalkan a** penanda** di belakang. Bagian ini adalah referensi operator untuk menghubungkan klien, membaca dua penanda, dan mengambil atau mendiagnosis konten yang dihilangkan. Mekanika masing-masing mesin dibahas di atas; ini adalah lapisan "bagaimana cara menjalankannya".
+
+### Transportasi & titik akhir
+
+Server MCP yang mengekspos alat CCR dapat dijangkau dengan tiga cara. Basis default URL adalah `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
+
+| Mengangkut                                          | URL / perintah                          | Catatan                                                                                                                                                    |
+| --------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP yang dapat dialirkan (klien, direkomendasikan) | `http://localhost:20128/api/mcp/stream` | Titik akhir yang diajak bicara oleh klien MCP saat ini.                                                                                                    |
+| SSE singleton lawas                                 | `http://localhost:20128/api/mcp/sse`    | Transportasi tunggal yang lebih tua. Dia** menutup** sesi yang dapat dialirkan; gunakan klien `streamable-http` melawan `/api/mcp/stream`, bukan yang ini. |
+| stdio                                               | `omniroute --mcp`                       | Untuk konfigurasi IDE MCP yang memunculkan proses. Tidak ada bendera `--dev` ; `omniroute --mcp` adalah titik masuk stdio.                                 |
+
+### Tingkat penyimpanan (yang bertahan jika dimulai ulang)
+
+CCR adalah a** dua tingkat** simpan, bukan hanya di memori:
+
+- **Tingkat dalam memori yang panas** — per blok tutup 2 MiB, per kepala sekolah 16 MiB, global 64 MiB. Entri default ke TTL 24 jam (maksimum 7 hari). Pengambilan MCP penuh dari memori dibatasi pada 256 KiB; apa pun yang lebih besar masih dapat dijangkau melalui mode jarak jauh/grep.
+- **Tingkat SQLite yang tahan lama** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, aktif secara default) — mendukung tingkat dalam memori sehingga sebuah blok bertahan dari penggusuran LRU, restart, atau pengambilan kembali di instance lain. Baris tersebut mempertahankan TTL blok, sehingga blok yang melewati TTL hilang dari kedua tingkatan.
+
+Tiga penjaga menjaga tingkat tahan lama yang dibatasi — sebuah blok tetap hanya untuk memori ketika:
+
+1. blok sudah berakhir** 512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
+2. runtime adalah runtime cloud (tidak ada disk lokal);
+3. `COMPRESSION_CCR_DURABLE_STORE=false`.
+
+Jadi "blok menghilang" bukanlah cerita restart menyeluruh: blok sub-512 KB pada runtime non-cloud lokal akan bertahan jika restart melalui tingkat tahan lama sampai TTL -nya habis, asalkan penulisan tahan lamanya berhasil. Penulisan tersebut adalah upaya terbaik dan keluar dari jalur permintaan: penulisan tersebut dibatalkan ketika 1.000 penulisan yang tahan lama sudah tertunda, kesalahan penulisan SQLite dicatat (`[ccr] durable persist failed`) dan tidak dicoba lagi, dan kerusakan sebelum proses penulisan yang ditangguhkan juga menghilangkan kesalahan tersebut. Blok seperti itu hanya tinggal di memori dan hilang setelah restart. Lihat [Referensi lingkungan](../reference/ENVIRONMENT.md) untuk variabel.
+
+### Kedua penanda itu
+
+| Penanda                               | Arti                                                                                                                                                                                     | Apa yang harus dilakukan oleh model tersebut                                                                                                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[CCR retrieve hash=<24hex> chars=N]` | Sebuah blok besar disimpan dengan alamat konten.                                                                                                                                         | Hubungi `omniroute_ccr_retrieve` dengan** Hash 24-hex disalin kata demi kata** untuk mendapatkan teks aslinya kembali.                                                                                                                               |
+| `[dedup:ref sha=…]`                   | `session-dedup` teks yang dihilangkan sudah dikirim pada giliran sebelumnya di sesi yang sama. Ini adalah sebuah** melihat ke belakang dengan sengaja** , bukan kerugian atau kesalahan. | Melakukan** bukan** panggil alat apa pun dan lakukan** bukan** cobalah untuk "merekonstruksinya". Kemunculan pertama teks tersebut adalah salinan kanonik; giliran saat ini tidak pernah ditulis ulang, melainkan dikurangi pada giliran berikutnya. |
+
+`[dedup:ref]` melihat kembali adalah keputusan protokol yang disengaja — tidak ada rekonstruksi sebelum pengiriman. Anggap saja sebagai "teks persis seperti ini sudah disampaikan pada awal sesi ini."
+
+### Prasyarat klien
+
+- **Kunci (stdio):** penelepon stdio tidak membawa identitas per permintaan, sehingga diautentikasi dengan `OMNIROUTE_API_KEY` (diatur dalam `env` server MCP ). Tanpanya, penelepon bersifat anonim dan alat yang memerlukan prinsipal dapat menurun.
+- **`tools[]` adalah prasyarat injeksi.** Instruksi protokol pengambilan CCR (#8033) disuntikkan** hanya** ketika permintaan yang diiklankan `tools[]` membuktikan bahwa klien benar-benar dapat mencapai `omniroute_ccr_retrieve`. Pencocokannya adalah pencocokan segmen tambahan yang dibatasi oleh pemisah (`__`, `.`, `/`, `:`) — tidak pernah berupa substring kosong — sehingga nama dengan namespace seperti `mcp__gateway__omniroute_ccr_retrieve` tetap dihitung. `tools[]` yang tidak ada atau tidak cocok berarti instruksinya _tidak_ disuntikkan, sesuai desain.
+- **`codemode:false` (klien OpenCode ).** OpenCode defaultnya adalah Mode Kode, yang hanya mengiklankan alat aslinya ke model dan** tidak** letakkan alat MCP di daftar `tools[]` asli. Setel `codemode: false` pada entri server MCP sehingga alat `omniroute_ccr_*` diiklankan. Ini adalah sebuah** klien** pengaturan, bukan yang OmniRoute. OpenCode memberi nama alat `<server>_<tool>`, sehingga server bernama `omniroute` mengekspos `omniroute_omniroute_ccr_retrieve`; `_` adalah salah satu pemisah yang cocok, sehingga instruksi CCR dimasukkan dengan nama tersebut ketika permintaan membawa penanda CCR.
+- **Kepala Sekolah.** Penyimpanan dan pengambilan diisolasi per prinsipal yang diautentikasi (per kunci API ). Sebuah kunci hanya melihat bloknya sendiri.
+
+### Cakupan per alat
+
+Penegakan cakupan selalu aktif untuk penelepon HTTP/SSE dengan cakupan sempit. Alat `omniroute_` CCR memerlukan:
+
+| Alat                     | Cakupan             |
+| ------------------------ | ------------------- |
+| `omniroute_ccr_store`    | `write:compression` |
+| `omniroute_ccr_delete`   | `write:compression` |
+| `omniroute_ccr_retrieve` | `read:compression`  |
+| `omniroute_ccr_inspect`  | `read:compression`  |
+| `omniroute_ccr_list`     | `read:compression`  |
+| `omniroute_ccr_stats`    | `read:compression`  |
+
+Cakupan yang hilang mengembalikan sebuah** hasil kesalahan alat MCP** (`isError: true`, bukan HTTP 403 — `403 LOCAL_ONLY` adalah auth penjaga rute loopback yang terpisah): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Kunci jarak jauh minimal dapat menampung `mcp:connect` (mengotorisasi `/api/mcp/` ukiran lokal saja) ditambah cakupan read/write spesifik yang dibutuhkannya.
+
+### Matriks klien
+
+| Klien                    | Mengangkut                                                | Konfigurasi yang akan digunakan                                                                                                                                                                                                                           | `tools[]` diiklankan? (instruksi → CCR disuntikkan)                                                                                                                    |
+| ------------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kode Claude              | dapat dialirkan-http                                      | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                         | Ya — berkemampuan MCP; disuntikkan.                                                                                                                                    |
+| Cursor / Cline           | `stdio`** atau** `streamable-http`                        | stdio: `omniroute --mcp` dengan `OMNIROUTE_API_KEY` di `env`; atau entri MCP jarak jauh yang menunjuk ke `http://localhost:20128/api/mcp/stream` (lihat [Panduan Pengaturan → MCP Konfigurasi Klien](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ya — mengiklankan alat `omniroute_ccr_*`.                                                                                                                              |
+| OpenCode                 | dapat dialirkan-http                                      | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, ditambah `codemode: false`                                                                                                                                                      | Alat yang diiklankan hanya dengan `codemode: false`; lalu disuntikkan, beri nama `omniroute_omniroute_ccr_retrieve` (lihat [Prasyarat klien](#client-prerequisites) ). |
+| Kompatibel dengan OpenAI | HTTP yang kompatibel dengan OpenAI (penyelesaian obrolan) | klien penyelesaian obrolan standar terhadap titik akhir yang kompatibel dengan OpenAI                                                                                                                                                                     | **Tidak pernah** — penelepon biasa yang kompatibel dengan OpenAI tidak pernah diminta untuk memanggil alat tersebut, dan instruksinya tidak dimasukkan.                |
+
+### Batas pengambilan & penomoran halaman
+
+hasil teks alat MCP terpotong di sekitar `mcpAccessibility.maxTextChars` (default `50000`). Pengambilan `full` suatu blok dibatasi pada 256 KiB —** tidak ada pengambilan penuh tanpa batas** . Ketika `chars=N` suatu blok besar, halamankanlah blok tersebut alih-alih menarik semuanya:
+
+- Aturan praktisnya:**`chars > 40000` → gunakan `mode`** , tidak pernah penuh.
+- `mode:"grep"` — regex `pattern` mencocokkan baris demi baris, hingga 1.000 baris yang cocok (`unique: true` tetes berulang), termurah untuk "temukan satu baris yang saya perlukan."
+- `mode:"lines"` — rentang garis 1 yang diindeks; membutuhkan `start` dan `end`.
+- garis `mode:"head"` / `mode:"tail"` — first/last `n`.
+- `mode:"stats"` — jumlah baris, karakter, dan byte tanpa isi.
+
+Gunakan `mode:"lines"` dengan `start`/`end` untuk berjalan dalam satu blok panjang di halaman daripada meminta semuanya sekaligus.
+
+### Penamaan alat
+
+Alat pengambilan saat ini bernama `omniroute_ccr_retrieve` (awalan `omniroute_` adalah solusi tertanggal untuk tabrakan nama lintas server). Nama alat akhiran terbatas yang lebih bersih dan perbaikan untuk hasil MCP JSON terpotong di tengah string dilacak sebagai tindak lanjut hulu; halaman ini hanya mendokumentasikan perilaku yang dikirimkan saat ini.
+
+### Siklus hidup sesi
+
+Sesi HTTP yang dapat dialirkan tidak aktif dan server mengambilnya; jendela idle disetel oleh `OMNIROUTE_MCP_SESSION_IDLE_MS` (default 5 menit; direferensikan berdasarkan nama, bukan nilai hardcode, sehingga halaman ini tidak melayang saat diubah). Gejala sesi yang menganggur adalah HTTP 404 dengan `Unknown Mcp-Session-Id` — solusinya adalah menyambungkan kembali atau memulai kembali sesi,** bukan** untuk memutar kunci, mengubah cakupan, atau mengganti nama alat.
 
 ## Permukaan API
 

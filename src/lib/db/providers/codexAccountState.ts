@@ -3,6 +3,12 @@ import { backupDbFile } from "../backup";
 import { getDbInstance, rowToCamel } from "../core";
 import { invalidateDbCache } from "../readCache";
 import { toRecord } from "./columns";
+import { mayWriteCodexConnection } from "../codexConnectionFences";
+import { unblockAccount } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import {
+  hasActiveCodexScopeCooldown,
+  QUOTA_RESET_CLOCK_SKEW_GRACE_MS,
+} from "./codexAccountRecovery";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -20,7 +26,7 @@ type CodexScopedQuotaPatch = {
   quotaState?: JsonRecord;
   exhaustedWindow?: "5h" | "7d" | null;
   rateLimitedUntil?: string | null;
-  rateLimitSource?: "fallback" | "quota_reset";
+  rateLimitSource?: "fallback" | "quota_reset" | "quota_preflight";
 };
 
 const CODEX_CHILD_COOLDOWN_KEYS = [
@@ -67,6 +73,7 @@ export function stripCodexChildCooldownsFromConnection(
 ): void {
   if (typeof id !== "string" || id.length === 0) return;
   const db = getDbInstance() as unknown as DbLike;
+  if (!mayWriteCodexConnection(id)) return;
   const alsoClearTopLevel = options?.alsoClearTopLevel === true;
   const candidate = db.prepare("SELECT provider FROM provider_connections WHERE id = ?").get(id);
   const isCodex = toRecord(candidate).provider === "codex";
@@ -74,6 +81,7 @@ export function stripCodexChildCooldownsFromConnection(
 
   backupDbFile("pre-write");
   const wrote = db.transaction(() => {
+    if (!mayWriteCodexConnection(id)) return false;
     const existing = db
       .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
       .get(id);
@@ -145,6 +153,7 @@ export async function updateCodexScopedQuotaState(
 
   backupDbFile("pre-write");
   const persisted = db.transaction(() => {
+    if (!mayWriteCodexConnection(id)) return null;
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
     if (!existing) return null;
 
@@ -171,7 +180,14 @@ export async function updateCodexScopedQuotaState(
       }
     }
 
-    if (patch.rateLimitedUntil !== undefined) {
+    // #2997 follow-up: an opted-out connection keeps its quota telemetry but never
+    // persists a child (codex/spark) cooldown; a stale one is dropped on the next write.
+    const coolingDisabled = providerSpecificData.disableCooling === true;
+    if (coolingDisabled) {
+      delete nextProviderSpecificData.codexScopeRateLimitedUntil;
+      delete nextProviderSpecificData.codexScopeRateLimitSource;
+    }
+    if (patch.rateLimitedUntil !== undefined && !coolingDisabled) {
       const scopeCooldowns = { ...toRecord(providerSpecificData.codexScopeRateLimitedUntil) };
       const sourceByScope = { ...toRecord(providerSpecificData.codexScopeRateLimitSource) };
       if (patch.rateLimitedUntil) {
@@ -179,11 +195,14 @@ export async function updateCodexScopedQuotaState(
           typeof scopeCooldowns[scope] === "string"
             ? new Date(scopeCooldowns[scope] as string).getTime()
             : NaN;
+        // A local text quota preflight must not downgrade an existing upstream
+        // or legacy cooldown; only another preflight may replace a preflight.
         const existingIsAuthoritative =
-          sourceByScope[scope] === "quota_reset" &&
-          patch.rateLimitSource !== "quota_reset" &&
           Number.isFinite(existingCooldownMs) &&
-          existingCooldownMs > Date.now();
+          existingCooldownMs > Date.now() &&
+          ((sourceByScope[scope] === "quota_reset" && patch.rateLimitSource !== "quota_reset") ||
+            (patch.rateLimitSource === "quota_preflight" &&
+              sourceByScope[scope] !== "quota_preflight"));
         scopeCooldowns[scope] = existingIsAuthoritative
           ? scopeCooldowns[scope]
           : patch.rateLimitedUntil;
@@ -216,9 +235,6 @@ export async function updateCodexScopedQuotaState(
   return persisted;
 }
 
-/** Grace window absorbing clock skew against the upstream quota server. */
-const QUOTA_RESET_CLOCK_SKEW_GRACE_MS = 30_000;
-
 /** Cheap probe: does this connection+scope currently carry a child cooldown? */
 export function hasCodexScopeCooldown(id: string, scope: "codex" | "spark"): boolean {
   if (typeof id !== "string" || id.length === 0) return false;
@@ -248,7 +264,9 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   if (!hasCodexScopeCooldown(id, scope)) return false;
 
   backupDbFile("pre-write");
+  let gateReleasable = false;
   const wrote = db.transaction(() => {
+    if (!mayWriteCodexConnection(id)) return false;
     const existing = db
       .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
       .get(id);
@@ -284,6 +302,8 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
     const nextSources = omitEmptyRecord(currentSources);
     if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
     else delete nextPsd.codexScopeRateLimitedUntil;
+    gateReleasable =
+      !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
     if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
     else delete nextPsd.codexScopeRateLimitSource;
 
@@ -311,6 +331,9 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   // Codex-scope cooldown/exhaustion keys only — routing metadata the
   // /v1/models builder never reads.
   if (wrote) invalidateDbCache("connections", id, { skipModelCatalog: true });
+  // The quota 429 also blocked the in-memory account gate; release it with
+  // the last scope cooldown.
+  if (wrote && gateReleasable) unblockAccount({ provider: "codex", accountKey: id });
   return wrote;
 }
 
@@ -318,10 +341,178 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
 export async function updateCodexScopeCooldown(
   id: string,
   scope: "codex" | "spark",
-  rateLimitedUntil: string
+  rateLimitedUntil: string,
+  source: "fallback" | "quota_preflight" = "fallback"
 ): Promise<JsonRecord | null> {
   return updateCodexScopedQuotaState(id, scope, {
     rateLimitedUntil,
-    rateLimitSource: "fallback",
+    rateLimitSource: source,
   });
+}
+
+/**
+ * Codex + ChatGPT-account model rejections ("The '<model>' model is not supported when using
+ * Codex with a ChatGPT account.") are EXACT-MODEL locks, never quota-family ones: they must
+ * survive a restart so the same model is not re-probed on every boot, while sibling models of
+ * the same account keep routing. Stored on the connection row (no migration) as
+ * `model → ISO deadline`, pruned of expired entries on every write.
+ *
+ * Bounded: a rejection map is routing metadata, not a ledger. Anything beyond the cap is
+ * dropped oldest-first, which can only cost an extra upstream probe later.
+ */
+const CODEX_UNSUPPORTED_MODELS_LIMIT = 50;
+
+type UnsupportedModelMap = Record<string, string>;
+
+/** Keep only well-formed, still-future entries, oldest deadline first when over the cap. */
+function pruneUnsupportedModels(raw: UnsupportedModelMap, now: number): UnsupportedModelMap {
+  const live = Object.entries(raw)
+    .map(([model, until]) => ({ model, until, untilMs: new Date(until).getTime() }))
+    .filter(
+      (entry) => entry.model.length > 0 && Number.isFinite(entry.untilMs) && entry.untilMs > now
+    )
+    .sort((a, b) => a.untilMs - b.untilMs);
+  const kept = live.slice(0, CODEX_UNSUPPORTED_MODELS_LIMIT);
+  return Object.fromEntries(kept.map((entry) => [entry.model, entry.until]));
+}
+
+function readUnsupportedModelsPsd(psd: JsonRecord): UnsupportedModelMap {
+  const raw = psd.codexUnsupportedModelsUntil;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: UnsupportedModelMap = {};
+  for (const [model, until] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof model !== "string" || model.length === 0) continue;
+    if (typeof until !== "string" || until.length === 0) continue;
+    out[model] = until;
+  }
+  return out;
+}
+
+/** Active persisted rejections for one connection (diagnostics and tests). */
+export function readCodexUnsupportedModels(id: string): Array<{ model: string; until: string }> {
+  if (typeof id !== "string" || id.length === 0) return [];
+  const db = getDbInstance() as unknown as DbLike;
+  const row = db
+    .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
+    .get(id);
+  if (!row) return [];
+  const record = toRecord(rowToCamel(row));
+  if (record.provider !== "codex") return [];
+  const now = Date.now();
+  return Object.entries(readUnsupportedModelsPsd(toRecord(record.providerSpecificData)))
+    .filter(([, until]) => new Date(until).getTime() > now)
+    .map(([model, until]) => ({ model, until }));
+}
+
+/**
+ * Record one exact-model rejection. Idempotent: an existing entry keeps the LATER deadline, so a
+ * repeated refusal never shortens a lock and a shorter one never overwrites a longer one.
+ *
+ * Best-effort durability: callers run inside the routing hot path, where the in-memory lock is
+ * already the authority for this process. A storage failure must never turn a refusal into a
+ * thrown request — the worst case of returning false is one extra upstream probe after restart.
+ */
+export function persistCodexUnsupportedModel(id: string, model: string, until: string): boolean {
+  if (typeof id !== "string" || id.length === 0) return false;
+  if (typeof model !== "string" || model.length === 0) return false;
+  const untilMs = new Date(until).getTime();
+  if (!Number.isFinite(untilMs)) return false;
+
+  try {
+    const db = getDbInstance() as unknown as DbLike;
+    const candidate = db.prepare("SELECT provider FROM provider_connections WHERE id = ?").get(id);
+    if (toRecord(candidate).provider !== "codex") return false;
+
+    backupDbFile("pre-write");
+    const wrote = db.transaction(() => {
+      if (!mayWriteCodexConnection(id)) return false;
+      const existing = db
+        .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
+        .get(id);
+      if (!existing) return false;
+      const existingRecord = toRecord(rowToCamel(existing));
+      if (existingRecord.provider !== "codex") return false;
+      const psd = toRecord(existingRecord.providerSpecificData);
+      const current = readUnsupportedModelsPsd(psd);
+      const now = Date.now();
+      const previousMs = new Date(current[model] ?? "").getTime();
+      current[model] = new Date(
+        Number.isFinite(previousMs) && previousMs > untilMs ? previousMs : untilMs
+      ).toISOString();
+      const next = pruneUnsupportedModels(current, now);
+
+      db.prepare(
+        `UPDATE provider_connections
+         SET provider_specific_data = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(
+        JSON.stringify({ ...psd, codexUnsupportedModelsUntil: next }),
+        new Date(now).toISOString(),
+        id
+      );
+      return true;
+    })();
+    // Routing metadata only — the /v1/models builder never reads this key.
+    if (wrote) invalidateDbCache("connections", id, { skipModelCatalog: true });
+    return wrote;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Drop one exact-model rejection after the account actually served the model again.
+ *
+ * Best-effort, like `persistCodexUnsupportedModel`: it runs on every successful codex response,
+ * so a storage error must not fail a request that already succeeded.
+ */
+export function clearCodexUnsupportedModel(id: string, model: string): boolean {
+  if (typeof id !== "string" || id.length === 0) return false;
+  if (typeof model !== "string" || model.length === 0) return false;
+
+  try {
+    const db = getDbInstance() as unknown as DbLike;
+    const candidate = db
+      .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
+      .get(id);
+    if (!candidate) return false;
+    const candidateRecord = toRecord(rowToCamel(candidate));
+    if (candidateRecord.provider !== "codex") return false;
+    // Cheap eligibility probe so the backup only runs when a write is plausible; the
+    // transaction below re-reads under lock and remains the authority.
+    if (!(model in readUnsupportedModelsPsd(toRecord(candidateRecord.providerSpecificData)))) {
+      return false;
+    }
+
+    backupDbFile("pre-write");
+    const wrote = db.transaction(() => {
+      if (!mayWriteCodexConnection(id)) return false;
+      const existing = db
+        .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
+        .get(id);
+      if (!existing) return false;
+      const existingRecord = toRecord(rowToCamel(existing));
+      if (existingRecord.provider !== "codex") return false;
+      const psd = toRecord(existingRecord.providerSpecificData);
+      const current = readUnsupportedModelsPsd(psd);
+      if (!(model in current)) return false;
+      const next = pruneUnsupportedModels(current, Date.now());
+      delete next[model];
+
+      db.prepare(
+        `UPDATE provider_connections
+         SET provider_specific_data = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(
+        JSON.stringify({ ...psd, codexUnsupportedModelsUntil: next }),
+        new Date().toISOString(),
+        id
+      );
+      return true;
+    })();
+    if (wrote) invalidateDbCache("connections", id, { skipModelCatalog: true });
+    return wrote;
+  } catch {
+    return false;
+  }
 }

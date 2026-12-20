@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
+import { getPasskeyLoginState } from "@/lib/auth/passkeyMode";
+import { isHostOperatorRequest } from "@/server/auth/loginPeer";
 import {
   ensurePersistentManagementPasswordHash,
   getStoredManagementPassword,
@@ -58,7 +60,16 @@ function isBootstrapSecurityWindow(settings: Record<string, unknown>) {
   return !hasConfiguredPassword(settings);
 }
 
-export async function GET() {
+/**
+ * GET /api/settings/require-login — login state for the login page and the onboarding wizard.
+ *
+ * When settings cannot be read it still answers 200 with fail-closed values (`requireLogin` and
+ * `hasPassword` true) and sets `settingsUnavailable: true`, so a caller can tell that this
+ * `hasPassword` is not a real reading (#19211).
+ *
+ * @returns the login-settings JSON response
+ */
+export async function GET(request?: Request) {
   const nodeInfo = getNodeCompatibility();
   try {
     const settings = await getSettings();
@@ -67,12 +78,22 @@ export async function GET() {
     const hasPassword = hasManagementPasswordConfigured(settings);
     const setupComplete = !!settings.setupComplete;
     const oidcEnabled = !!settings.oidcEnabled;
-    const oidcDisablePasswordLogin =
-      oidcEnabled &&
-      (settings.oidcDisablePasswordLogin === true ||
-        isFeatureFlagEnabled("OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN") ||
-        process.env.OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN === "true" ||
-        process.env.OIDC_DISABLE_PASSWORD_LOGIN === "true");
+    const oidcDisablePasswordLogin = isOidcPasswordLoginDisabled(settings);
+    // Booleans only. No passkey count and no credential id. A missing request
+    // cannot be proved loopback, so passkey-only hides the password form.
+    let passkeyAvailable = false;
+    let passwordLoginAllowed = true;
+    try {
+      const passkeyState = await getPasskeyLoginState();
+      passkeyAvailable = passkeyState.available;
+      const hostRecovery = Boolean(request && isHostOperatorRequest(request));
+      passwordLoginAllowed = !(passkeyState.effectiveMode === "only" && !hostRecovery);
+    } catch (error) {
+      console.error(
+        "[API] Passkey login state unavailable:",
+        error instanceof Error ? error.name : "unknown"
+      );
+    }
     return NextResponse.json({
       authenticated,
       requireLogin,
@@ -80,6 +101,8 @@ export async function GET() {
       setupComplete,
       oidcEnabled,
       oidcDisablePasswordLogin,
+      passkeyAvailable,
+      passwordLoginAllowed,
       ...nodeInfo,
     });
   } catch (error) {
@@ -89,9 +112,14 @@ export async function GET() {
         authenticated: false,
         requireLogin: true,
         hasPassword: true,
+        // The fail-safe values above are not a real reading; the onboarding wizard must not
+        // treat this `hasPassword` as a configured password (#19211).
+        settingsUnavailable: true,
         setupComplete: true,
         oidcEnabled: false,
         oidcDisablePasswordLogin: false,
+        passkeyAvailable: false,
+        passwordLoginAllowed: true,
         ...nodeInfo,
       },
       { status: 200 }

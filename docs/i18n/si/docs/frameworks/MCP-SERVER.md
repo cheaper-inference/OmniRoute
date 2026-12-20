@@ -10,57 +10,56 @@
 
 ## ස්ථාපනය
 
-OmniRoute MCP අන්තර්ගතව ඇත. පහත විධානයෙන් එය ආරම්භ කරන්න:
+OmniRoute MCP ගොඩනඟා ඇත. එය ආරම්භ කරන්න:
 
 ```bash
 omniroute --mcp
 ```
 
-නැතහොත් open-sse ප්රවාහනය හරහා:
+හෝ විවෘත ප්‍රවාහනය හරහා:
 
 ```bash
-# HTTP ප්රවාහ කළ හැකි ප්රවාහනය (port 20130)
-omniroute --dev  # MCP /mcp endpoint මත ස්වයංක්රීයව ආරම්භ වේ
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-HTTP ප්රවාහන (`sse` / `streamable-http`, dashboard server මඟින් එම process එක තුළම සපයනු ලැබේ)
-පෙරනිමියෙන් අක්රිය වන අතර, පෙර ඒවා සක්රිය හෝ අක්රිය කළ හැකි වූයේ `/dashboard/mcp` පිටුවෙන් පමණි. v3.8.51 සිට
-CLI වෙතද සමාන හැකියාවන් ඇත:
+HTTP ප්‍රවාහනය (`sse` / `streamable-http`, උපකරණ පුවරු සේවාදායකය මඟින් ක්‍රියාවලියේ දී සේවය කරනු ලැබේ) පෙරනිමියෙන් ක්‍රියා විරහිත කර ඇති අතර පෙර ටොගල් කළ හැක්කේ `/dashboard/mcp` පිටුවෙන් පමණි. v3.8.51 වන විට CLI හි සමානාත්මතාවය ඇත:
 
 ```bash
-omniroute mcp status                                  # සක්රිය/මාර්ගගත තත්ත්වය, ප්රවාහනය, මෙවලම් ගණන
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # සක්රිය sse/streamable-http සැසි යළි සකසයි
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable`, dashboard එක `/api/settings` හරහා මාරු කරන එම `mcpEnabled`
-(සහ විකල්ප වශයෙන් `mcpTransport`) සැකසුමටම PATCH ඉල්ලීමක් යවයි. `mcp restart`, `POST /api/mcp/restart`
-අමතයි: එය සක්රිය `sse`/`streamable-http` සැසි අවසන් කරන අතර, එමඟින් ඊළඟ ඉල්ලීම පිරිසිදුව යළි ආරම්භ වේ;
-MCP අක්රිය නම් `409` ද, `stdio` ප්රවාහනය සඳහා `501` ද ආපසු ලබා දෙයි (stdio clients තමන්ගේම
-subprocess පාලනය කරයි — යළි ආරම්භ කිරීම සඳහා එම process එක තුළ handle එකක් නොමැත).
+`mcp enable`/`mcp disable` PATCH එම `mcpEnabled` (සහ විකල්ප වශයෙන් `mcpTransport`) උපකරණ පුවරුව `/api/settings` හරහා ටොගල් සැකසීම. `mcp restart` `POST /api/mcp/restart` අමතයි: එය සක්‍රිය `sse`/`streamable-http` සැසි ඉරා දමයි, එවිට ඊළඟ ඉල්ලීම පිරිසිදුව නැවත ආරම්භ වේ, MCP අක්‍රිය නම් `409` ආපසු ලබා දෙයි, සහ `stdio` ප්‍රවාහනය සඳහා `501` (stdio සේවාලාභීන්ට ඔවුන්ගේම උපක්‍රියාවලි — නැවත ආරම්භ කිරීමට ක්‍රියාවලියේ හැසිරවීමක් නොමැත).
 
 ## ප්රවාහන
 
-MCP සේවාදායකය ප්රවාහන තුනක් නිරාවරණය කරන අතර, ඒ සියල්ල එකම `createMcpServer()` කර්මාන්තශාලාව මඟින් සහාය දක්වයි:
+MCP සේවාදායකය එකම `createMcpServer()` කම්හලකින් ප්‍රවාහන තුනක් නිරාවරණය කරයි:
 
-| ප්රවාහනය          | පිහිටීම                                      | භාවිත කළ යුතු අවස්ථාව                               |
-| :---------------- | :------------------------------------------- | :-------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`              | IDE ඒකාබද්ධ කිරීම් (Claude Desktop, Cursor, ආදිය)   |
-| `sse`             | `httpTransport` හරහා `POST/GET /api/mcp/sse` | සිදුවීම් ප්රවාහයක් අවශ්ය බ්රවුසර/නියෝජිත සේවාලාභීන් |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | බහු-සැසි HTTP සේවාලාභීන් (`mcp-session-id` ශීර්ෂකය) |
+| ප්රවාහන           | කොහෙද                                        | භාවිතා කළ යුත්තේ කවදාද                                |
+| :---------------- | :------------------------------------------- | :---------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`              | IDE ඒකාබද්ධ කිරීම් (Claude ඩෙස්ක්ටොප්, Cursor, ආදිය)  |
+| `sse`             | `POST/GET /api/mcp/sse` හරහා `httpTransport` | සිදුවීම් ප්‍රවාහයක් අවශ්‍ය Browser/agent සේවාදායකයින් |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | බහු-සැසි HTTP සේවාලාභීන් (`mcp-session-id` ශීර්ෂකය)   |
 
-සක්රිය HTTP ප්රවාහනය (`sse` හෝ `streamable-http`) `mcpTransport` සැකසුම මඟින් තෝරාගනු ලැබේ. ප්රවාහන අතර මාරු වීමේදී අනෙක් ප්රවාහනයේ පවතින සැසි වසා දමනු ලැබේ.
+සක්‍රීය HTTP ප්‍රවාහනය (`sse` හෝ `streamable-http`) තෝරාගනු ලබන්නේ `mcpTransport` සැකසුම මගිනි. ප්‍රවාහනය මාරු කිරීම අනෙක් ප්‍රවාහනයේ පවතින සැසි වසා දමයි.
 
-### දුරස්ථ ප්රවේශය (manage විෂයපථ මඟහැරීම)
+### දුරස්ථ ප්‍රවේශය (පථය මඟ හැරීම කළමනාකරණය කරන්න)
 
-`/api/mcp/*` LOCAL_ONLY ස්තරයේ (`src/server/authz/routeGuard.ts`) පවතී — පෙරනිමියෙන් එයට ප්රවේශ විය හැක්කේ loopback ධාරකයන්ට (`localhost`, `127.0.0.1`, `::1`) පමණි. v3.8.2 සිට, `manage` විෂයපථය සහිත යතුරකට අදාළ `Authorization: Bearer <api-key>` ඉදිරිපත් කරන්නේ නම්, loopback නොවන සේවාලාභීන්ට සම්බන්ධ විය හැක. උමඟක්, ප්රතිලෝම ප්රොක්සියක් හෝ පොදු ධාරක නාමයක් හරහා දුරස්ථ MCP සේවාදායකයට ප්රවේශ විය හැකි එකම ක්රමය මෙයයි.
+`/api/mcp/*` යනු LOCAL_ONLY ස්ථරයේ (`src/server/authz/routeGuard.ts`) වේ. මාර්ග ආරක්ෂකයා ලූප්බැක් සහ විශ්වාසදායක පුද්ගලික-LAN මිතුරන් හඳුනා ගනී. වින්‍යාස කරන ලද `/api/mcp/` බයිපාස් සක්‍රීය කර ඇති විට සහ ඔවුන් `mcp:connect`, `manage` හෝ `admin` සමඟ `Authorization: Bearer <api-key>` ඉදිරිපත් කරන විට අනෙකුත් සේවාලාභීන්ට ප්‍රවාහන වෙත ළඟා විය හැක. සත්‍යාපිත උපකරණ පුවරු සැසියකට ද මෙම මග හැරීම තෘප්තිමත් කළ හැක.
+
+දුරස්ථ MCP-පමණක් සේවාලාභියෙකු සඳහා, `mcp:connect` සහ එයට අවශ්‍ය මෙවලම්වල විෂය පථයන් ප්‍රදානය කරන්න; උදාහරණයක් ලෙස, `mcp:connect` සහ `read:health` අවසරය `omniroute_get_health` සම්බන්ධ කිරීමට සහ ඇමතීමට . සම්බන්ධතා විෂය පථය පමණක් මෙවලම් මෙහෙයුම් අනුමත නොකරයි. `OMNIROUTE_MCP_ENFORCE_SCOPES` නොතකා `manage` හෝ `admin` නොමැති HTTP/SSE යතුරු සඳහා මෙවලම් විෂය පථය පරීක්ෂා කිරීම අනිවාර්ය වේ.
 
 ```bash
-# manage විෂයපථය ලබා දෙන්න: උපකරණ පුවරුවේ API Keys පිටුව විවෘත කර යතුරේ
-# "Management Access" සක්රිය කරන්න, නැතහොත් නිර්මාණය කරන විට POST scopes:["manage"] යොදන්න.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# ඉන්පසු දුරස්ථ MCP සේවාලාභියෙකුගෙන් සම්බන්ධ වන්න:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,17 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-`manage` නොවන යතුරක් (හෝ Bearer නොමැති විට) `403 LOCAL_ONLY` ආපසු ලබා දෙයි. සහෝදර උපසර්ගය වන `/api/cli-tools/runtime/*` හිතාමතාම මඟහැරිය නොහැකි ලෙස සකසා ඇත — [මාර්ග ආරක්ෂක ස්තර — Manage විෂයපථ ව්යතිරේකය](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out) බලන්න.
+සබල කළ බයිපාස් තෘප්තිමත් කළ නොහැකි බාහිර සේවාලාභියෙකු `403 LOCAL_ONLY` ආපසු ලබා දෙයි. `localOnlyManageScopeBypassEnabled` අක්‍රිය කිරීම හෝ `/api/mcp/` උපසර්ගය ඉවත් කිරීම කළමනාකරණ යතුරක් සඳහා පවා එම බාහිර මාර්ග ප්‍රවේශය අක්‍රීය කරයි. සහෝදර උපසර්ගය `/api/cli-tools/runtime/*` හිතාමතාම මග හැරිය නොහැක — බලන්න [මාර්ග ආරක්ෂක මට්ටම් — කළමනාකරණය-පථය කැටයම් කිරීම](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
-### Origin තහවුරු කිරීම
+### මූලාරම්භය තහවුරු කිරීම
 
-සත්‍යාපනයෙන් පසු `/api/mcp/*` වෙත එන සෑම ඉල්ලීමකම — ට්‍රාන්ස්පෝට් සහ `status`, `tools`, `audit`, `restart` වැනි කළමනාකරණ මාර්ග — `Origin` ශීර්ෂය, අමතන්නා කවුරුන් වුවද (API යතුර, CLI ටෝකනය, ඩෑෂ්බෝඩ් සැසිය, හෝ පිවිසුම අක්‍රිය විට නිර්නාමික loopback) පරීක්ෂා කෙරේ. මෙය MCP Streamable HTTP පිරිවිතරය අවශ්‍ය කරන DNS rebinding ආරක්ෂාවයි.
+සත්‍යාපනය කිරීමෙන් පසුව, ප්‍රවාහන සහ `status`, `tools`, `audit` සහ `restart` — වැනි කළමනාකරණ මාර්ග `/api/mcp/*` — සඳහා වන සෑම ඉල්ලීමක්ම එහි `Origin` ශීර්ෂය වලංගු කර ඇත, අමතන්නා කුමක් වුවත් (API යතුර, CLI ටෝකනය, උපකරණ පුවරු සැසිය, හෝ login disable loopback සමඟ). MCP ප්‍රවාහ කළ හැකි HTTP පිරිවිතර සඳහා අවශ්‍ය DNS-rebinding ආරක්ෂාව මෙයයි.
 
-- **`Origin` ශීර්ෂයක් නැත** → අවසර ඇත. OmniRoute CLI, SDK සහ IDE සේවාලාභීන් එය නොයවයි.
-- **අවසර ලත් `Origin`** → ඕනෑම පෝට් එකක `localhost` / `127.0.0.1` / `[::1]`, හෝ OmniRoute හි ම පොදු origin: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, විශ්වාසදායක reverse proxy එකක් යොමු කළ origin (`OMNIROUTE_TRUST_PROXY`, base URL සකසා නොමැති විට පමණි), හෝ සෘජුව ප්‍රවේශ වන loopback/LAN IP සත්කාරකය. `Host` ශීර්ෂය පමණක් කිසි විටෙක origin එකක් විශ්වාසදායක නොකරයි.
-- **`null` ඇතුළු වෙනත් ඕනෑම `Origin`** → JSON-RPC දෝෂ අන්තර්ගතය සමඟ `403`: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. වලංගු CSRF ටෝකනයක් ඉදිරිපත් කරන ඩෑෂ්බෝඩ් සැසියක්, අනෙකුත් ඩෑෂ්බෝඩ් ලිවීම් මෙන්ම, තවමත් පිළිගැනේ.
+- **`Origin` ශීර්ෂයක් නැත** → අවසර ඇත. OmniRoute CLI, SDK සහ IDE සේවාදායකයින් එකක් එවන්නේ නැත.
+- **අවසර ලත් `Origin`** → `localhost`, `127.0.0.1` හෝ `[::1]` ඕනෑම වරායක් මත, හෝ OmniRoute ගේම පොදු සම්භවය: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, විශ්වාසදායී ප්‍රතිලෝම ප්‍රොක්සියේ යොමු කරන ලද සම්භවයක් (`OMNIROUTE_TRUST_PROXY`, URL පාදයක් සකසා නොමැති විට පමණි) හෝ සෘජු loopback/LAN IP ධාරකයකි. `Host` ශීර්ෂය පමණක් කිසිදා සම්භවයක් විශ්වාස නොකරයි.
+- **`null` ඇතුළුව වෙනත් ඕනෑම `Origin`** → `403` JSON-RPC දෝෂ සහිත ශරීරයක් සමඟ: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. අනෙකුත් උපකරණ පුවරු ලිවීම් සඳහා වලංගු CSRF ටෝකනයක් ඉදිරිපත් කරන උපකරණ පුවරු සැසියක් තවමත් පිළිගනු ලැබේ.
 
-reverse proxy එකක් පිටුපස සේවය කරන බ්‍රවුසර MCP සේවාලාභියෙකුට `OMNIROUTE_PUBLIC_BASE_URL` අවශ්‍යයි; වෙනත් origins සඳහා අවසර ලැයිස්තුවක් නැත. CORS preflight (`OPTIONS`) Origin සඳහා පරීක්ෂා නොකෙරේ; ඊට පසු එන ඉල්ලීම පරීක්ෂා කෙරේ.
+ප්‍රතිලෝම ප්‍රොක්සියක් පිටුපස සේවය කරන බ්‍රවුසර MCP සේවාලාභියෙකුට `OMNIROUTE_PUBLIC_BASE_URL` අවශ්‍ය වේ; වෙනත් මූලයන් සඳහා අවසර ලැයිස්තුවක් නොමැත. CORS preflight (`OPTIONS`) මූලාරම්භය පරීක්ෂා කර නැත; පහත දැක්වෙන ඉල්ලීම වේ.
 
 ## IDE වින්යාසය
 
@@ -132,53 +131,40 @@ Claude Desktop, Cursor, Cline සහ අනුකූල MCP සේවාලා�
 
 ## සම්පීඩන මෙවලම් (13)
 
-| මෙවලම                               | විෂය පථ             | විස්තරය                                                                                                               |
-| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | සම්පීඩන සැකසුම්, විශ්ලේෂණ සාරාංශය සහ හැඹිලි-දැනුවත් සංඛ්යාලේඛන (`analytics.mcpDescriptionCompression` පාරදත්ත ඇතුළුව) |
-| `omniroute_compression_configure`   | `write:compression` | සම්පීඩන ප්රකාරය, සීමාව, ඉලක්ක අනුපාතය, පද්ධති-ප්රේරක සංරක්ෂණය සහ MCP විස්තර සම්පීඩන ටොගලය වින්යාස කිරීම               |
-| `omniroute_set_compression_engine`  | `write:compression` | සක්රිය එන්ජිම (off/caveman/rtk/stacked) සහ Caveman/RTK තීව්රතාව තේරීම                                                 |
-| `omniroute_list_compression_combos` | `read:compression`  | නම් කළ සම්පීඩන සංයෝජන සහ ඒවායේ එන්ජින් නළමාර්ග ලැයිස්තුගත කිරීම                                                       |
-| `omniroute_compression_combo_stats` | `read:compression`  | සම්පීඩන සංයෝජනය සහ එන්ජිම අනුව කාණ්ඩගත කළ විශ්ලේෂණ                                                                    |
-| `omniroute_ccr_store`               | `write:compression` | ඇමතුම්කරු-හුදකලා අන්තර්ගතය සීමිත මතකස්ථ CCR ගබඩාවේ ගබඩා කර සලකුණක් සහ `ccr://` යොමුවක් ආපසු ලබා දීම                   |
-| `omniroute_ccr_retrieve`            | `read:compression`  | CCR අන්තර්ගතය සම්පූර්ණයෙන් හෝ ආරම්භක කොටස, අවසාන කොටස, පේළි, grep සහ සංඛ්යාලේඛන ප්රකාර මඟින් ලබා ගැනීම                |
-| `omniroute_ccr_inspect`             | `read:compression`  | අන්තර්ගතය ආපසු ලබා නොදී ඇමතුම්කරුට අයත් CCR පාරදත්ත පරීක්ෂා කිරීම                                                     |
-| `omniroute_ccr_list`                | `read:compression`  | ඇමතුම්කරුට අයත් CCR කොටස් සඳහා පිටුගත කළ පාරදත්ත ලැයිස්තුගත කිරීම                                                     |
-| `omniroute_ccr_delete`              | `write:compression` | ඇමතුම්කරුට අයත් CCR කොටසක් මකා දැමීම                                                                                  |
-| `omniroute_ccr_stats`               | `read:compression`  | ඇමතුම්කරුට සීමා වූ මතක භාවිතය, ජීවන චක්ර ගණක සහ ගබඩා සීමා වාර්තා කිරීම                                                |
-| `omniroute_rtk_discover`            | `read:compression`  | සක්රීයව තෝරාගත් RTK ප්රතිදාන නියැදිවල පුනරාවර්තන අනවශ්ය දත්ත සොයා ගැනීම                                               |
-| `omniroute_rtk_learn`               | `read:compression`  | සක්රීයව තෝරාගත් නියැදිවලින් සමාලෝචනය කළ හැකි RTK පෙරහන් කෙටුම්පතක් ජනනය කිරීම                                         |
+| මෙවලම                               | විෂය පථයන්          | විස්තරය                                                                                                                  |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | සම්පීඩන සැකසීම්, විශ්ලේෂණ සාරාංශය, සහ හැඹිලි-දැනුවත් සංඛ්‍යාලේඛන ( `analytics.mcpDescriptionCompression` පාරදත්ත ඇතුළත්) |
+| `omniroute_compression_configure`   | `write:compression` | සම්පීඩන මාදිලිය, එළිපත්ත, ඉලක්ක අනුපාතය, පද්ධති-ක්ෂණික සංරක්ෂණය, MCP විස්තර සම්පීඩන ටොගල් වින්‍යාස කරන්න                 |
+| `omniroute_set_compression_engine`  | `write:compression` | ක්රියාකාරී එන්ජිම (off/caveman/rtk/stacked) සහ Caveman/RTK තීව්රතාවය තෝරන්න                                              |
+| `omniroute_list_compression_combos` | `read:compression`  | සම්පීඩන සංයෝජන සහ ඒවායේ එන්ජින් නල මාර්ග නම් කර ඇති ලැයිස්තුව                                                            |
+| `omniroute_compression_combo_stats` | `read:compression`  | සම්පීඩන සංයෝජනය සහ එන්ජිම මගින් කාණ්ඩගත කරන ලද විශ්ලේෂණ                                                                  |
+| `omniroute_ccr_store`               | `write:compression` | සීමා කරන ලද මතකයේ ඇති CCR ගබඩාවේ ඇමතුම්කරු-හුදකලා අන්තර්ගතය ගබඩා කර ලකුණුකරයක් සහ `ccr://` යොමුවක් ආපසු දෙන්න            |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR අන්තර්ගතය සම්පූර්ණයෙන් හෝ හිස, වලිගය, රේඛා, grep සහ සංඛ්‍යාලේඛන මාතයන් සමඟ ලබා ගන්න                                  |
+| `omniroute_ccr_inspect`             | `read:compression`  | අන්තර්ගතය ආපසු නොදී ඇමතුම්කරු සතු CCR පාරදත්ත පරීක්ෂා කරන්න                                                              |
+| `omniroute_ccr_list`                | `read:compression`  | ඇමතුම්කරු සතු CCR කුට්ටි සඳහා පිටුගත පාරදත්ත ලැයිස්තුගත කරන්න                                                            |
+| `omniroute_ccr_delete`              | `write:compression` | අමතන්නා සතු CCR බ්ලොක් එකක් මකන්න                                                                                        |
+| `omniroute_ccr_stats`               | `read:compression`  | අමතන්නාගේ විෂය පථය මතක භාවිතය, ජීවන චක්‍ර කවුන්ටර සහ ගබඩා සීමාවන් වාර්තා කරන්න                                           |
+| `omniroute_rtk_discover`            | `read:compression`  | RTK ප්‍රතිදාන නියැදි තෝරා ගැනීමේදී පුනරාවර්තන ශබ්දය සොයා ගන්න                                                            |
+| `omniroute_rtk_learn`               | `read:compression`  | තේරීම් සාම්පල වලින් සමාලෝචනය කළ හැකි RTK පෙරහන් කෙටුම්පතක් ජනනය කරන්න                                                    |
 
-CCR ඇතුළත් කිරීම් මතකයේ පමණක් පවතින අතර නැවත ආරම්භ කිරීමේදී අතුරුදහන් වේ. සෑම කොටසක්ම 2 MiB දක්වාත්, සෑම
-principal එකක්ම 16 MiB දක්වාත්, ගෝලීය ගබඩාව 64 MiB දක්වාත් සීමා වේ. ඇතුළත් කිරීම්වල පෙරනිමි TTL පැය 24කි (උපරිමය
-දින හතකි). සම්පූර්ණ MCP ලබා ගැනීම 256 KiB දක්වා සීමා වේ; විශාල කොටස් පරාසගත සහ grep ප්රකාර හරහා
-තවදුරටත් ලබාගත හැකිය. ගබඩා කිරීම, ලබා ගැනීම, ලැයිස්තුගත කිරීම, පරීක්ෂා කිරීම, මකා දැමීම සහ සංඛ්යාලේඛන,
-සත්යාපිත API-key principal අනුව හුදකලා කර ඇත. විගණන වාර්තාවල අඩංගු වන්නේ හැෂ් සහ ප්රමාණ පාරදත්ත පමණක් වන අතර,
-කිසිවිටෙකත් අන්තර්ගතය අඩංගු නොවේ.
+CCR ප්‍රවේශයන් ද්වි-ස්ථර වෙළඳසැලක් භාවිතා කරයි: දේශීය වලාකුළු නොවන ධාවන කාලවලදී, කල්පවත්නා SQLite ස්ථරයකින් (`ccr_blocks`, පෙරනිමියෙන්) සහය දක්වන උණුසුම් මතක ස්ථරයක්, එම නිසා බ්ලොක් එකක් ඉවත් කිරීම හෝ නැවත ආරම්භ කිරීම නොනැසී පවතී, එහි TTL රැඳීම — අවසන් වන තුරු, KB 51 ට වැඩි වලාකුළු හැර `COMPRESSION_CCR_DURABLE_STORE=false` මතකය පමණි. කල්පවත්නා ලිවීම හොඳම උත්සාහයයි: ලිවීම් 1,000ක් දැනටමත් ඉතිරිව තිබියදී එය අතහැර දමනු ලැබේ, අසාර්ථක වූ SQLite ලිවීමක් ලොග් වී ඇත, නැවත උත්සාහ නොකරයි, එවිට නැවත ආරම්භ කිරීමේදී අවහිරය නැති වී යයි. සෑම බ්ලොක් එකක්ම MiB 2 කටද, එක් එක් ප්‍රධාන 16 MiB දක්වාද, ගෝලීය ගබඩාව MiB 64 දක්වාද සීමා වේ. ඇතුළත් කිරීම් පැය 24 TTL (උපරිම දින හත) වෙත පෙරනිමි වේ. සම්පූර්ණ MCP ලබා ගැනීම 256 KiB ට සීමා වේ; විශාල කොටස් පරාසයක සහ grep මාතයන් හරහා පවතී. ගබඩා කිරීම, ලබා ගැනීම, ලැයිස්තුගත කිරීම, පරීක්ෂා කිරීම, මකා දැමීම සහ සංඛ්‍යාලේඛන සත්‍යාපනය කරන ලද API-යතුරු ප්‍රධානය විසින් හුදකලා කරනු ලැබේ. විගණන වාර්තාවල හෑෂ් සහ ප්‍රමාණයේ පාර-දත්ත අඩංගු වේ, කිසිවිටෙක අන්තර්ගත නොවේ. ක්‍රියාකරු මුහුණ දෙන විස්තර (සලකුණු දෙක, සේවාදායක පූර්වාවශ්‍යතා, `codemode:false`, එක් මෙවලමක් සඳහා විෂය පථයන්, පිටුකරණය සහ රෝග විනිශ්චය අනුකෘතියක්) [සම්පීඩන එන්ජින් → පූර්වාවශ්‍යතා / ක්‍රියාකරු මාර්ගෝපදේශය](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) තුළ ජීවත් වේ.
 
-`omniroute_compression_status` මඟින් MCP විස්තර සම්පීඩනය
-`analytics.mcpDescriptionCompression` යටතේ වෙනම වාර්තා කරයි. එම අගයන් MCP විසින් ලැයිස්තුගත කළ හැකි
-විස්තර (`tools`, `prompts`, `resources`, සහ `resourceTemplates`) සඳහා වන පාරදත්ත ප්රමාණ ඇස්තමේන්තු වේ; ඒවා සැපයුම්කරුගේ භාවිත
-ලදුපත් නොවන අතර `source: "mcp_metadata_estimate"` ලෙස සලකුණු කර ඇත.
+`omniroute_compression_status` `analytics.mcpDescriptionCompression` යටතේ වෙන වෙනම MCP විස්තර සම්පීඩනය වාර්තා කරයි. එම අගයන් MCP ලැයිස්තුගත කළ හැකි විස්තර සඳහා පාර-දත්ත ප්‍රමාණයේ ඇස්තමේන්තු වේ (`tools`, `prompts`, `resources`, සහ `resourceTemplates`); ඒවා සපයන්නාගේ භාවිත කුවිතාන්සි නොවන අතර `source: "mcp_metadata_estimate"` ලෙස සලකුණු කර ඇත.
 
-### MCP ප්රවේශ්යතා වෘක්ෂ පෙරහන (v3.8.0)
+### MCP ප්‍රවේශ්‍යතා ගස් පෙරහන (v3.8.0)
 
-ඉහත සම්පීඩන මෙවලම්වලින් වෙන්ව, OmniRoute විසින් MCP බ්රවුසර/ප්රවේශ්යතා මෙවලම්වල
-**මෙවලම් ප්රතිඵල** නියෝජිතයා වෙත ආපසු ලබාදීමට පෙර ඒවා සම්පීඩනය කරන පසු-ක්රියාත්මක පෙරහනක් ඇතුළත් කරයි.
-මෙම පෙරහන ස්වයං වශයෙන් මෙවලමක් නොවේ — සවිස්තරාත්මක ප්රවේශ්යතා-වෘක්ෂ හෝ බ්රවුසර-ස්නැප්ෂොට් පෙළ
-(අක්ෂර ≥2000) අඩංගු ඕනෑම මෙවලම් ප්රතිඵලයක් මත එය විනිවිද පෙනෙන ලෙස ක්රියාත්මක වේ.
+ඉහත සම්පීඩන මෙවලම් වලින් වෙන්ව, OmniRoute හි සංකෝචනය කරන පශ්චාත්-ක්‍රියාත්මක කිරීමේ පෙරහන ඇතුළත් වේ.** මෙවලම් ප්රතිඵල** MCP browser/accessibility මෙවලම් නියෝජිතයා වෙත ආපසු ලබා දීමට පෙර. මෙම පෙරහන — මෙවලමක් නොවේ, එය වාචික ප්‍රවේශ්‍යතා-ගසක් හෝ බ්‍රව්සර්-ස්නැප්ෂොට් පෙළ (≥ 2000 අක්ෂර) අඩංගු ඕනෑම මෙවලම් ප්‍රතිඵලයක් මත විනිවිද පෙනෙන ලෙස ක්‍රියා කරයි.
 
 ප්රධාන හැසිරීම්:
 
-- අඛණ්ඩව පුනරාවර්තනය වන සහෝදර පේළි ≥30ක් ආරම්භක + අවසාන සාරාංශයකට හකුළයි
-- Playwright/පරිගණක-භාවිතය සඳහා අවශ්ය `[ref=eXX]` නැංගුරම් සුරකියි
-- අතිවිශාල පෙළ (අක්ෂර >50,000) සංචාලන ඉඟියක් සමඟ දැඩිව කප්පාදු කරයි
-- අපේක්ෂිත ඉතිරිය: බ්රවුසර ස්නැප්ෂොට් දත්ත ප්රමාණවලින් **60–80%**
+- ≥ 30 අඛණ්ඩව පුනරාවර්තන සහෝදර පේළි හිස + වලිග සාරාංශයට හකුළයි
+- Playwright/computer-use මගින් අවශ්‍ය `[ref=eXX]` නැංගුරම් සංරක්ෂණය කරයි
+- සංචාලන ඉඟියක් සහිත විශාල පෙළ (> 50,000 අකුරු) දැඩි ලෙස කප්පාදු කරයි
+- අපේක්ෂිත ඉතිරිකිරීම්:** 60-80%** බ්‍රවුසර ස්නැප්ෂොට් ගෙවීම් මත
 
-වින්යාසය: ගෝලීය සැකසුම් තුළ `compression.mcpAccessibility` (සංක්රමණය 056).
-ක්රියාත්මක කිරීම: `open-sse/services/compression/engines/mcpAccessibility/`.
-සම්පූර්ණ ලේඛන: [සම්පීඩන එන්ජින් — MCP ප්රවේශ්යතා වෘක්ෂ පෙරහන](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+වින්‍යාසය: ගෝලීය සැකසුම් තුළ `compression.mcpAccessibility` (සංක්‍රමණය 056). ක්රියාත්මක කිරීම: `open-sse/services/compression/engines/mcpAccessibility/`. සම්පූර්ණ ලේඛනය: [සම්පීඩන එන්ජින් — MCP ප්‍රවේශ්‍යතා ගස පෙරහන](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-මෙම මෙවලම් පසුපස ඇති ධාවන-කාල සම්පීඩන ආකෘතිය සඳහා [සම්පීඩන එන්ජින්](../compression/COMPRESSION_ENGINES.md) සහ [RTK සම්පීඩනය](../compression/RTK_COMPRESSION.md) බලන්න.
+මෙම මෙවලම් පිටුපස ධාවන කාල සම්පීඩන ආකෘතිය සඳහා [සම්පීඩන එන්ජින්](../compression/COMPRESSION_ENGINES.md) සහ [RTK සම්පීඩනය](../compression/RTK_COMPRESSION.md) බලන්න.
 
 ## 1Proxy මෙවලම් (3)
 
@@ -342,7 +328,7 @@ API යතුරක් මත `manage`, MCP මෙවලමක් මත `read:c
 
 `["manage"]` විෂය පථය වන යතුරක් `read:compression` සඳහා `scopeMatches` අසමත් වේ. එකම ඇමතුම `admin`, `mcp:connect`, `read`, සහ `write` සඳහා පමණක් ලබා දී ඇති තන්තු වන විට අසාර්ථක වේ. MCP මෙවලම් විෂය පථයන් අතර පසුපස `*` වලින් ඔබ්බට ධුරාවලියක් නොමැත.
 
-`OMNIROUTE_MCP_ENFORCE_SCOPES=true` (පෙරනිමි `false`) මිස බලාත්මක කිරීම අක්‍රියයි. එය අක්‍රියව තිබියදී, `evaluateToolScopes` ඇමතුමට ඉඩ දී නාමාවලිය මඟ හරියි. එය සක්‍රියව තිබියදී, HTTP දරන්නා යතුරේ `api_keys.scopes` `authInfo` ලෙස භාවිතා කරයි ( [එක් එක් යතුර HTTP විෂය පථය බන්ධනය](#per-key-http-scope-binding-7895) බලන්න). ප්‍රධාන විෂය පථයන් විසඳා නොගත් විට, ලබා දී ඇති කට්ටලය MCP `_meta` වෙත වැටේ ( HTTP/SSE ඇමතුම් කරන්නන් සඳහා පමණක් ගෞරව කරනු ලැබේ, HTTP auth සන්දර්භය තුළ; stdio ඇමතුම්කරුගේ `_meta` නොසලකා හරිනු ලබන්නේ සේවාලාභියා එය පාලනය කරන අතර එය එක් ඇමතුම්කරුගේ අනන්‍යතාවයක් නොපවතින බැවිනි), ඉන්පසු `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` ගෝලීය වශයෙන් බලාත්මක කිරීම සක්‍රීය කරයි (පෙරනිමි `false`). HTTP/SSE `authInfo` වෙතින් යතුරක විෂය පථයන් විසඳන විට සහ යතුරෙහි `manage` හෝ `admin` නොමැති විට, ලූප්බැක් හරහා කරන ලද ඉල්ලීම් ඇතුළුව බලාත්මක කිරීම ද අනිවාර්ය වේ. ඉතිරි ප්‍රවාහවලදී, ගෝලීය ධජය `evaluateToolScopes` නාමාවලිය පරීක්ෂා කරන්නේද යන්න පාලනය කරයි. HTTP/SSE එම ධජයෙන් ස්වාධීනව දරන්නා යතුරේ `api_keys.scopes` `authInfo` වෙත බැඳේ ( [එක් එක් යතුර HTTP විෂය පථය බන්ධනය](#per-key-http-scope-binding-7895) බලන්න). ප්‍රධාන විෂය පථයන් විසඳා නොගත් විට, ලබා දී ඇති කට්ටලය MCP `_meta` දක්වා වැටේ ( HTTP auth සන්දර්භය තුළ HTTP/SSE අමතන්නන් සඳහා පමණි; stdio ඇමතුම්කරුගේ `_meta` නොසලකා හරිනු ලබන්නේ සේවාලාභියා එය පාලනය කරන අතර එය එක් ඇමතුම්කරුගේ අනන්‍යතාවයක් නොමැති නිසා), පසුව `OMNIROUTE_MCP_SCOPES`.
 
 #### ප්‍රවේශ-ටෝකන විෂය පථයන්
 
@@ -404,31 +390,31 @@ Wildcard විෂය පථ සඳහා සහය දක්වයි: `read:*`
 
 ### `mcp:connect` — පටු මාර්ග හැකියාව (#7895)
 
-ලූප්බැක් නොවන සිට HTTP/SSE MCP ප්‍රවාහනය (`/api/mcp/*`) වෙත ළඟා වීමට `/api/mcp/` LOCAL_ONLY කැටයම් කිරීම අවශ්‍ය වේ ( `docs/security/ROUTE_GUARD_TIERS.md` බලන්න). ඉතිහාසගතව එම කැටයම පිළිගත්තේ MCP පමණක් කතා කිරීමට අවශ්‍ය ඇමතුම්කරුවෙකුට වඩා පුළුල් `manage`/`admin` -scope API යතුර —. `src/shared/constants/managementScopes.ts` දැන් `MCP_CONNECT_SCOPE = "mcp:connect"` අපනයනය කරයි: ආකලන, පටු විෂය පථයක් ( `SELF_USAGE_SCOPE` ට සමාන පූර්වාදර්ශයක්) `src/server/authz/policies/management.ts` — හි `/api/mcp/` බයිපාස් සඳහා ONLY අවසර දෙයි, එය වෙනත් කළමනාකරණ මාර්ග ප්‍රවේශයක් ලබා නොදෙන අතර හිතාමතාම `MANAGEMENT_API_KEY_SCOPES` හි OUT තබා ගනී. `manage`/`admin` රඳවන යතුරක් තවමත් නොවෙනස්ව කැටයම් කිරීම පසු කරයි; `mcp:connect` යනු දුරස්ථ MCP-පමණක් අමතන්නන් සඳහා අඩු වරප්‍රසාද විකල්පයකි, `hasMcpConnectOrManageScope()` හරහා පරීක්ෂා කර ඇත.
+පිටත ලූප්බැක් හෝ විශ්වාසනීය LAN වෙතින් HTTP/SSE MCP ප්‍රවාහනය (`/api/mcp/*`) වෙත ළඟා වීමට `/api/mcp/` LOCAL_ONLY කැටයම් කිරීම අවශ්‍ය වේ ( `docs/security/ROUTE_GUARD_TIERS.md` බලන්න). ඓතිහාසිකව එම කැටයම පිළිගත්තේ සම්පූර්ණ `manage`/`admin` -scope API යතුර — MCP පමණක් කතා කිරීමට අවශ්‍ය ඇමතුම්කරුවෙකුට ඉතා පුළුල් ය. `src/shared/constants/managementScopes.ts` දැන් `MCP_CONNECT_SCOPE = "mcp:connect"` අපනයනය කරයි: ආකලන, පටු විෂය පථයක් ( `SELF_USAGE_SCOPE` වැනි පූර්වාදර්ශයක්) ONLY `src/server/authz/policies/management.ts` — `/api/mcp/` බයිපාස් සඳහා අවසර ලබා දෙන එය වෙනත් කළමනාකරණ මාර්ග ප්‍රවේශයක් ලබා නොදෙන අතර හිතාමතාම `MANAGEMENT_API_KEY_SCOPES` හි OUT තබා ඇත. `manage`/`admin` රඳවන යතුරක් තවමත් නොවෙනස්ව කැටයම් කිරීම පසු කරයි; `mcp:connect` යනු දුරස්ථ MCP පමණක් අමතන්නන් සඳහා අඩු වරප්‍රසාද සහිත විකල්පයකි, `hasMcpConnectOrManageScope()` හරහා පරීක්ෂා කර ඇත.
 
-### එක්-යතුර HTTP විෂය පථ බන්ධනය (#7895)
+### එක්-යතුර HTTP විෂය පථය බැඳීම (#7895)
 
-HTTP/SSE හරහා, `open-sse/mcp-server/httpTransport.ts` දැන් `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) හරහා ඇමතුම්කරුගේ සැබෑ `api_keys.scopes` නිරාකරණය කර එය MCP SDK හි `transport.handleRequest(req, { authInfo })` වෙත යවයි, එබැවින් `extra.authInfo.scopes` සෑම මෙවලම් ඇමතුමකටම ළඟා වීම දරන්නාගේ යතුරගේම විෂය පථයන් පිළිබිඹු කරයි. `scopeEnforcement.ts` හි `resolveCallerScopeContext()` දැනටමත් `_meta` සහ `OMNIROUTE_MCP_SCOPES` env Fallback — ට වඩා `authInfo` ප්‍රමුඛත්වය ලබා දී ඇත, මෙය කලින් HTTP වඩා පෝෂණය නොකළ පළමු, ඉහළම ප්‍රමුඛතා මූලාශ්‍රය පමණක් ජනනය කරයි. API යතුරක් විසඳා නොගත් විට (ශීර්ෂකයක් නැත, වලංගු නොවන යතුරක්), `authInfo` `undefined` පවතින අතර විභේදනය පවතින `meta`/env දාමයට නොවෙනස්ව වැටේ. stdio හට එක්-ඇමතුම්කරුවෙකුගේ අනන්‍යතාවයක් නොමැත ( `mcpCallerIdentity.ts` බලන්න) සහ එක්-යතුර බන්ධන — මගින් බල නොපායි එය `_meta` පියවර මඟ හරියි (`_meta` ගෞරව කරනු ලබන්නේ HTTP auth සන්දර්භය තුළ පමණි, #15159) සහ `OMNIROUTE_MCP_SCOPES` env යතුරෙන් පමණක් විසඳයි.
+HTTP/SSE හරහා, `open-sse/mcp-server/httpTransport.ts` දැන් `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) හරහා ඇමතුම්කරුගේ සැබෑ `api_keys.scopes` විසඳා එය MCP SDK හි `transport.handleRequest(req, { authInfo })` වෙත යවයි, එබැවින් `extra.authInfo.scopes` සෑම මෙවලම් ඇමතුමකටම ළඟා වීම දරන්නාගේ යතුරේ විෂය පථයන් පිළිබිඹු කරයි. `scopeEnforcement.ts` හි `resolveCallerScopeContext()` දැනටමත් `_meta` සහ `OMNIROUTE_MCP_SCOPES` env Fallback — ට වඩා `authInfo` ප්‍රමුඛත්වය ලබා දී ඇත, මෙය කලින් HTTP වඩා පෝෂණය නොකළ පළමු, ඉහළම ප්‍රමුඛතා මූලාශ්‍රය පමණක් ජනනය කරයි. API යතුරක් විසඳා නොගත් විට (ශීර්ෂකයක් නැත, වලංගු නොවන යතුරක්), `authInfo` `undefined` පවතින අතර විභේදනය පවතින `meta`/env දාමයට නොවෙනස්ව වැටේ. stdio හට එක්-ඇමතුම්කරුවෙකුගේ අනන්‍යතාවයක් නොමැත ( `mcpCallerIdentity.ts` බලන්න) සහ එක්-යතුර බන්ධන — මගින් බල නොපායි එය `_meta` පියවර මඟ හරියි (`_meta` ගෞරව කරනු ලබන්නේ HTTP auth සන්දර්භය තුළ පමණි, #15159) සහ `OMNIROUTE_MCP_SCOPES` env යතුරෙන් පමණක් විසඳයි.
 
-**Enforcement is forced on for narrow-scoped HTTP/SSE callers regardless of `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `OMNIROUTE_MCP_ENFORCE_SCOPES` defaulting to `false` is only safe for the local/stdio single-operator flow, where there is no per-caller identity to scope against. `open-sse/mcp-server/server.ts::withScopeEnforcement()` turns per-tool scope enforcement on unconditionally (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) whenever `resolveCallerScopeContext()` resolved `source === "authInfo"` (i.e. a real per-key HTTP Authorization header, HTTP/SSE-only) AND that key does not hold full `manage`/`admin` scope. This closes the gap where a key holding ONLY the narrow `mcp:connect` bypass scope — documented above as authorizing nothing but the `/api/mcp/` LOCAL_ONLY carve-out — could otherwise invoke every MCP tool once an operator enabled remote/non-loopback MCP access, simply because `OMNIROUTE_MCP_ENFORCE_SCOPES` ships `false` by default. A full `manage`/`admin` key over HTTP, and every stdio/local caller, keep the existing `OMNIROUTE_MCP_ENFORCE_SCOPES`-gated behavior unchanged.
+**`OMNIROUTE_MCP_ENFORCE_SCOPES` නොතකා පටු විෂය පථය සහිත HTTP/SSE අමතන්නන් සඳහා බලාත්මක කිරීම බල කෙරේ.** `resolveCallerScopeContext()` `source === "authInfo"` විසඳන විට (එනම් නියම HTTP බලය පැවරීමේ ශීර්ෂයක්, HTTP/SSE-only) AND එම යතුර සම්පූර්ණ `manage`/`admin` විෂය පථය නොපවත්වන සෑම විටම `open-sse/mcp-server/server.ts::withScopeEnforcement()` එක් මෙවලමක් විෂය පථය බලාත්මක කිරීම කොන්දේසි විරහිතව ක්‍රියාත්මක කරයි ( `scopeEnforcement.ts` හි`shouldForceScopeEnforcement()` ). ඉහත ලේඛනගත කර ඇති පටු `mcp:connect` `OMNIROUTE_MCP_ENFORCE_SCOPES` MCP පථය ONLY රඳවාගෙන සිටින යතුරක් `/api/mcp/` LOCAL_ONLY කැටයම්- — හැර MCP `false` අවසර නොදී remote/non-loopback පරතරය මෙය වසා දමයි — HTTP හරහා `manage`/`admin` යතුරක්, stdio ඇමතුම් කරන්නන් සහ HTTP එක් යතුරකින් තොරව ගලා යයි `authInfo` ගෝලීය ධජයේ හැසිරීම රඳවා ගනී. Localhost පටු යතුරු විෂය පථයන් සහිත HTTP ඇමතුම්කරුවෙකු අනිවාර්ය පරීක්ෂාවෙන් නිදහස් නොකරයි.
 
 ---
 
-## පරිසර විචල්ය
+## පාරිසරික විචල්යයන්
 
-| විචල්යය                                 | පෙරනිමිය                                | අරමුණ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| :-------------------------------------- | :-------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | OmniRoute අභ්යන්තර API ඇමතීමේදී MCP සේවාදායකය භාවිත කරන මූලික URL එක                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_API_KEY`                     | (හිස්)                                  | අභ්යන්තර API ඇමතුම් වෙත `Authorization: Bearer` ලෙස යොමු කරන API යතුර                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (`"true"` පමණක් එය සක්රිය කරයි) | සක්රිය කර ඇති විට, අවශ්ය විෂය පථ නොමැති නම් මෙවලම් ඇමතුම් ප්රතික්ෂේප කර විගණන ලොගයෙහි `scope_denied:<reason>` සටහන් කරයි. මෙම ධජයේ අගය කුමක් වුවත්, එක් එක් යතුරට අදාළ Authorization ශීර්ෂයකින් (`source === "authInfo"`) හඳුනාගත් සහ පූර්ණ `manage`/`admin` විෂය පථ නොමැති ඕනෑම HTTP/SSE ඇමතුම්කරුවෙකු සඳහා බලාත්මක කිරීම අනිවාර්යයෙන්ම සක්රිය කෙරේ — උදා., පටු `mcp:connect` මඟහැරීමේ විෂය පථය පමණක් ඇති යතුරක් — එබැවින් මෙම පෙරනිමිය ආරක්ෂිත වන්නේ දේශීය/stdio තනි-ක්රියාකරු ප්රවාහය සඳහා පමණක් වන අතර, දුරස්ථ loopback-නොවන ප්රවේශය සඳහා කිසිවිටෙකත් ආරක්ෂිත නොවේ |
-| `OMNIROUTE_MCP_SCOPES`                  | (හිස්)                                  | පෙරනිමියෙන් "ලබාගත හැකි" ලෙස සලකන, කොමා මඟින් වෙන් කළ විෂය පථ අවසර ලැයිස්තුව (ඇමතුම්කරු තමන්ගේම විෂය පථ සපයන්නේ නැති විට භාවිත වේ)                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (සකසා නැත = සක්රියයි)                   | `0/false/off/no` ලෙස සකසා ඇති විට, ලියාපදිංචි කිරීමේ අවස්ථාවේ MCP විස්තර සම්පීඩනය අක්රිය කරයි                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (සකසා නැත = සක්රියයි)                   | ඉහත සඳහන් ටොගලය සඳහා විකල්ප අන්වර්ථ නාමයකි                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | අභ්යන්තර කළමනාකරණ කියවීම් සඳහා අත්හැරීමේ කාල සීමාව (සෞඛ්යය, ප්රත්යාස්ථතාව, සංයෝජන, කෝටාව, භාවිතය)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | සපයන්නෙකු සඳහා රැඳී සිටින පියවරවල අත්හැරීමේ කාල සීමාව (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `MCP_TOOL_DENY`                         | (සකසා නැත = පෙරහනක් නැත)                | `tools/list` වෙතින් ඉවත් කළ යුතු, කොමා මඟින් වෙන් කළ මෙවලම් නාම (මෙවලම්-කාඩිනැලිටි අඩු කිරීම — පහත බලන්න)                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `MCP_TOOL_ALLOW`                        | (සකසා නැත = පෙරහනක් නැත)                | පමණක් තබාගත යුතු කොමා මඟින් වෙන් කළ මෙවලම් නාම (අවසර-ලැයිස්තු ප්රකාරය — පහත බලන්න)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `DATA_DIR`                              | `~/.omniroute`                          | හෘදස්පන්දන ගොනුව `${DATA_DIR}/runtime/mcp-heartbeat.json` වෙත ලියනු ලැබේ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| විචල්ය                                  | පෙරනිමිය                                  | අරමුණ                                                                                                                                                                                                                                                               |
+| :-------------------------------------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                  | පදනම් URL MCP සේවාදායකය OmniRoute අභ්‍යන්තර APIs ඇමතීමේ දී භාවිතා කරයි                                                                                                                                                                                              |
+| `OMNIROUTE_API_KEY`                     | (හිස්)                                    | API යතුර `Authorization: Bearer` ලෙස අභ්‍යන්තර API ඇමතුම් වෙත යොමු කරන ලදී                                                                                                                                                                                          |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` ( `"true"` පමණක් එය සක්‍රීය කරයි) | ගෝලීය මෙවලම් විෂය පථය පරීක්ෂා කිරීම සබල කරයි; ප්රතික්ෂේප කිරීම් ලොග් `scope_denied:<reason>`. ලූප්බැක් හරහා වුවද, `manage`/`admin` නොමැති එක්-යතුර `authInfo` සහිත HTTP/SSE ඇමතුම්කරුවන් සඳහා සෑම විටම චෙක්පත් බලාත්මක කෙරේ. අනෙකුත් ප්රවාහයන් මෙම ධජය භාවිතා කරයි. |
+| `OMNIROUTE_MCP_SCOPES`                  | (හිස්)                                    | පෙරනිමියෙන් "තිබේ" යැයි සලකනු ලබන විෂය පථවල කොමාවෙන් වෙන් කළ අවසර ලැයිස්තුව (ඇමතුම්කරු තමන්ගේම විෂය පථ ලබා නොදෙන විට භාවිතා කරයි)                                                                                                                                   |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = නොසකසන්න)                             | `0/false/off/no` ලෙස සකසා ඇති විට, ලියාපදිංචි වේලාවේදී MCP විස්තර සම්පීඩනය අක්‍රීය කරයි                                                                                                                                                                             |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = නොසකසන්න)                             | ඉහත ටොගලය සඳහා විකල්ප අන්වර්ථය                                                                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                   | අභ්‍යන්තර කළමනාකරණ කියවීම් සඳහා අයවැය අවලංගු කරන්න (සෞඛ්‍යය, ඔරොත්තු දීමේ හැකියාව, සංයෝජන, කෝටාව, භාවිතය)                                                                                                                                                           |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                   | සැපයුම්කරුවෙකු මත රැඳී සිටින hops සඳහා අයවැය නවත්වන්න (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                  |
+| `MCP_TOOL_DENY`                         | ( = පෙරහන ඉවත් නොකරන්න)                   | කොමාවෙන් වෙන් කළ මෙවලම් නම් `tools/list` වෙතින් පහත වැටීමට (මෙවලම්-කාර්ඩිනලිටි අඩු කිරීම — පහත බලන්න)                                                                                                                                                               |
+| `MCP_TOOL_ALLOW`                        | ( = පෙරහන ඉවත් නොකරන්න)                   | කොමාවෙන් වෙන් කළ මෙවලම් නම් පමණක් තබා ගැනීමට (අවසර-ලැයිස්තු මාදිලිය — පහත බලන්න)                                                                                                                                                                                    |
+| `DATA_DIR`                              | `~/.omniroute`                            | හෘද ස්පන්දන ගොනුව `${DATA_DIR}/runtime/mcp-heartbeat.json` වෙත ලියා ඇත                                                                                                                                                                                              |
 
 ---
 

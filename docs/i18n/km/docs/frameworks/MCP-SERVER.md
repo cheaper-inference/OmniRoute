@@ -10,57 +10,56 @@
 
 ## ការដំឡើង
 
-OmniRoute MCP ត្រូវបានបង្កើតឡើង។ ចាប់ផ្តើមវាជាមួយ:
+OmniRoute MCP ត្រូវបានភ្ជាប់មកជាមួយ។ ចាប់ផ្តើមវាជាមួយ៖
 
 ```bash
 omniroute --mcp
 ```
 
-ឬតាមរយៈការដឹកជញ្ជូន open-sse:
+ឬតាមរយៈការដឹកជញ្ជូនបើកចំហរ៖
 
 ```bash
-# ការដឹកជញ្ជូនស្ទ្រីម HTTP (ច្រក 20130)
-omniroute --dev  # MCP ចាប់ផ្តើមដោយស្វ័យប្រវត្តិនៅលើ /mcp endpoint
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-ការដឹកជញ្ជូន HTTP (`sse` / `streamable-http`, បម្រើក្នុងដំណើរការដោយម៉ាស៊ីនមេផ្ទាំងគ្រប់គ្រង) ត្រូវបាន
-បិទតាមលំនាំដើម ហើយពីមុនអាចបិទបើកបានតែពីទំព័រ `/dashboard/mcp` ប៉ុណ្ណោះ។ ចាប់ពី v3.8.51
-CLI មានភាពស្មើគ្នា:
+ការដឹកជញ្ជូន HTTP (`sse` / `streamable-http` បម្រើក្នុងដំណើរការដោយម៉ាស៊ីនមេនៃផ្ទាំងគ្រប់គ្រង) ត្រូវបានបិទតាមលំនាំដើម ហើយពីមុនអាចបិទបើកបានតែពីទំព័រ `/dashboard/mcp` ប៉ុណ្ណោះ។ គិតត្រឹម v3.8.51 CLI មាន parity:
 
 ```bash
-omniroute mcp status                                  # អាចប្រើបាន/អនឡាញ, ការដឹកជញ្ជូន, ចំនួនឧបករណ៍
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # កំណត់ឡើងវិញនូវវគ្គ sse/streamable-http សកម្ម
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` PATCH ការកំណត់ `mcpEnabled` (និងជាជម្រើស `mcpTransport`) ដូចគ្នា
-ដែលផ្ទាំងគ្រប់គ្រងបិទបើកតាមរយៈ `/api/settings`។ `mcp restart` ហៅ `POST /api/mcp/restart`: វាបិទ
-វគ្គ `sse`/`streamable-http` សកម្ម ដូច្នេះសំណើបន្ទាប់ចាប់ផ្តើមឡើងវិញដោយស្អាត, ត្រឡប់
-`409` ប្រសិនបើ MCP ត្រូវបានបិទ, និង `501` សម្រាប់ការដឹកជញ្ជូន `stdio` (អតិថិជន stdio គ្រប់គ្រង
-ដំណើរការរងរបស់ពួកគេផ្ទាល់ — មិនមានការគ្រប់គ្រងក្នុងដំណើរការដើម្បីចាប់ផ្តើមឡើងវិញទេ)។
+`mcp enable`/`mcp disable` PATCH ដូចគ្នា `mcpEnabled` (និងជាជម្រើស `mcpTransport`) ការកំណត់ផ្ទាំងគ្រប់គ្រងបិទបើកតាមរយៈ `/api/settings`។ `mcp restart` ហៅ `POST /api/mcp/restart`: វាធ្វើឱ្យខូចវគ្គ `sse`/`streamable-http` សកម្ម ដូច្នេះសំណើបន្ទាប់ចាប់ផ្តើមឡើងវិញយ៉ាងស្អាត ត្រឡប់ `409` ប្រសិនបើ MCP ត្រូវបានបិទ ហើយ `501` សម្រាប់ការដឹកជញ្ជូន `stdio` (ម៉ាស៊ីនភ្ញៀវ stdio គ្រប់គ្រងដំណើរការរងរបស់ពួកគេ — មិនមានចំណុចទាញក្នុងដំណើរការដើម្បីចាប់ផ្តើមឡើងវិញទេ) ។
 
 ## ការដឹកជញ្ជូន
 
-ម៉ាស៊ីនមេ MCP បង្ហាញការដឹកជញ្ជូនចំនួនបី ដែលទាំងអស់ត្រូវបានគាំទ្រដោយរោងចក្រ `createMcpServer()` ដូចគ្នា:
+ម៉ាស៊ីនមេ MCP បង្ហាញការដឹកជញ្ជូនបី ដែលគាំទ្រដោយរោងចក្រ `createMcpServer()` ដូចគ្នា៖
 
-| ការដឹកជញ្ជូន      | កន្លែង                                         | ពេលណាត្រូវប្រើ                                        |
+| ការដឹកជញ្ជូន      | កន្លែងណា                                       | ពេលណាត្រូវប្រើ                                        |
 | :---------------- | :--------------------------------------------- | :---------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`                | ការរួមបញ្ចូល IDE (Claude Desktop, Cursor, etc.)       |
+| `stdio`           | `open-sse/mcp-server/server.ts`                | ការរួមបញ្ចូល IDE (Claude Desktop, Cursor, ល។ )        |
 | `sse`             | `POST/GET /api/mcp/sse` តាមរយៈ `httpTransport` | អតិថិជន Browser/agent ដែលត្រូវការស្ទ្រីមព្រឹត្តិការណ៍ |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | អតិថិជន HTTP ច្រើនវគ្គ (`mcp-session-id` header)      |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | ម៉ាស៊ីនភ្ញៀវ HTTP ច្រើនសម័យ (បឋមកថា`mcp-session-id` ) |
 
-ការដឹកជញ្ជូន HTTP សកម្ម (`sse` ឬ `streamable-http`) ត្រូវបានជ្រើសរើសដោយការកំណត់ `mcpTransport`។ ការប្តូរការដឹកជញ្ជូនបិទវគ្គដែលមានស្រាប់នៅលើការដឹកជញ្ជូនផ្សេងទៀត។
+ការដឹកជញ្ជូន HTTP សកម្ម (`sse` ឬ `streamable-http`) ត្រូវបានជ្រើសរើសដោយការកំណត់ `mcpTransport` ។ ការប្តូរការដឹកជញ្ជូនបិទវគ្គដែលមានស្រាប់នៅលើការដឹកជញ្ជូនផ្សេងទៀត។
 
-### ការចូលប្រើពីចម្ងាយ (ការរំលងវិសាលភាពគ្រប់គ្រង)
+### ការចូលប្រើពីចម្ងាយ (គ្រប់គ្រងវិសាលភាពផ្លូវវាង)
 
-`/api/mcp/*` ស្ថិតនៅក្នុងកម្រិត LOCAL_ONLY (`src/server/authz/routeGuard.ts`) — តាមលំនាំដើម មានតែម៉ាស៊ីន loopback (`localhost`, `127.0.0.1`, `::1`) ប៉ុណ្ណោះដែលអាចទៅដល់វាបាន។ ចាប់តាំងពី v3.8.2 អតិថិជនដែលមិនមែនជា loopback អាចភ្ជាប់បាន ប្រសិនបើពួកគេបង្ហាញ `Authorization: Bearer <api-key>` ដែលគន្លឹះនោះមានវិសាលភាព `manage`។ នេះគឺជាមធ្យោបាយតែមួយគត់ដើម្បីទៅដល់ម៉ាស៊ីនមេ MCP ពីចម្ងាយតាមរយៈផ្លូវរូងក្រោមដី, ប្រូកស៊ីបញ្ច្រាស, ឬឈ្មោះម៉ាស៊ីនសាធារណៈ។
+`/api/mcp/*` ស្ថិតនៅក្នុងលំដាប់ LOCAL_ONLY (`src/server/authz/routeGuard.ts`) ។ ឆ្មាំផ្លូវទទួលស្គាល់ការវិលត្រលប់ និងទំនាក់ទំនងឯកជន-LAN ដែលគួរឱ្យទុកចិត្ត។ អតិថិជនផ្សេងទៀតអាចទៅដល់ការដឹកជញ្ជូននៅពេលដែលផ្លូវវាង `/api/mcp/` ដែលបានកំណត់រចនាសម្ព័ន្ធត្រូវបានបើក ហើយពួកគេបង្ហាញ `Authorization: Bearer <api-key>` ជាមួយ `mcp:connect`, `manage` ឬ `admin`។ សម័យផ្ទាំងគ្រប់គ្រងដែលផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវក៏អាចបំពេញការឆ្លងកាត់នេះផងដែរ។
+
+សម្រាប់អតិថិជនតែ MCP ពីចម្ងាយ ផ្តល់ `mcp:connect` បូកនឹងវិសាលភាពនៃឧបករណ៍ដែលវាត្រូវការ។ ឧទាហរណ៍ `mcp:connect` និង `read:health` អនុញ្ញាតឱ្យភ្ជាប់ និងហៅ `omniroute_get_health`។ វិសាលភាពនៃការតភ្ជាប់តែម្នាក់ឯងមិនអនុញ្ញាតប្រតិបត្តិការឧបករណ៍ទេ។ ការត្រួតពិនិត្យវិសាលភាពឧបករណ៍គឺចាំបាច់សម្រាប់គ្រាប់ចុច HTTP/SSE ដោយគ្មាន `manage` ឬ `admin` ដោយមិនគិតពី `OMNIROUTE_MCP_ENFORCE_SCOPES`។
 
 ```bash
-# ផ្តល់វិសាលភាពគ្រប់គ្រង: បើកទំព័រ API Keys របស់ផ្ទាំងគ្រប់គ្រង ហើយបិទបើក
-# "Management Access" នៅលើគន្លឹះ, ឬ POST scopes:["manage"] នៅពេលបង្កើត។
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# បន្ទាប់មកភ្ជាប់ពីអតិថិជន MCP ពីចម្ងាយ:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,17 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-គន្លឹះដែលមិនមែនជាការគ្រប់គ្រង (ឬគ្មាន Bearer) ត្រឡប់ `403 LOCAL_ONLY`។ បុព្វបទបងប្អូន `/api/cli-tools/runtime/*` មិនអាចរំលងបានដោយចេតនា — សូមមើល [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out)។
+ម៉ាស៊ីនភ្ញៀវខាងក្រៅដែលមិនអាចបំពេញការឆ្លងកាត់ដែលបានបើក ត្រឡប់ `403 LOCAL_ONLY`។ ការបិទ `localOnlyManageScopeBypassEnabled` ឬលុបបុព្វបទ `/api/mcp/` បិទការចូលប្រើផ្លូវខាងក្រៅ សូម្បីតែសម្រាប់សោគ្រប់គ្រងក៏ដោយ។ បុព្វបទបងប្អូនបង្កើត `/api/cli-tools/runtime/*` គឺដោយចេតនាមិនអាចរំលង — សូមមើល [Route Guard Tiers — គ្រប់គ្រងវិសាលភាពឆ្លាក់ចេញ](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out) ។
 
-### ការផ្ទៀងផ្ទាត់ Origin
+### ការបញ្ជាក់ប្រភពដើម
 
-បន្ទាប់ពីការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ រាល់សំណើទៅកាន់ `/api/mcp/*` — transport និងផ្លូវគ្រប់គ្រងដូចជា `status`, `tools`, `audit`, `restart` — ត្រូវបានផ្ទៀងផ្ទាត់ header `Origin` មិនថាអ្នកហៅជានរណាទេ (API key, token CLI, វគ្គ dashboard ឬ loopback អនាមិកនៅពេលបិទការចូល)។ នេះគឺជាការការពារ DNS rebinding ដែលលក្ខណៈបច្ចេកទេស MCP Streamable HTTP តម្រូវ។
+បន្ទាប់ពីការផ្ទៀងផ្ទាត់ រាល់សំណើទៅកាន់ `/api/mcp/*` — ការដឹកជញ្ជូន និងផ្លូវគ្រប់គ្រងដូចជា `status`, `tools`, `audit` និង `restart` — មានបឋមកថា `Origin` របស់វាមានសុពលភាព មិនថាអ្នកហៅចូល (API key, CLI token, dashboard session, or anonymous loopback with login disabled)។ នេះគឺជាការការពារ DNS-rebinding ដែល MCP Streamable HTTP spec ទាមទារ។
 
-- **គ្មាន header `Origin`** → អនុញ្ញាត។ OmniRoute CLI, SDK និងម៉ាស៊ីនភ្ញៀវ IDE មិនផ្ញើវាទេ។
-- **`Origin` ដែលអនុញ្ញាត** → `localhost` / `127.0.0.1` / `[::1]` លើ port ណាមួយ ឬ origin សាធារណៈរបស់ OmniRoute ផ្ទាល់៖ `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, origin ដែល reverse proxy ដែលទុកចិត្តបានបញ្ជូនបន្ត (`OMNIROUTE_TRUST_PROXY` តែនៅពេលមិនបានកំណត់ base URL), ឬម៉ាស៊ីន IP loopback/LAN ដែលចូលដោយផ្ទាល់។ header `Host` តែឯងមិនដែលធ្វើឱ្យ origin ណាមួយក្លាយជាគួរទុកចិត្តឡើយ។
-- **`Origin` ផ្សេងទៀតណាមួយ រួមទាំង `null`** → `403` ជាមួយតួកំហុស JSON-RPC៖ `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`។ វគ្គ dashboard ដែលបង្ហាញ token CSRF ត្រឹមត្រូវ នៅតែត្រូវបានទទួលយក ដូចការសរសេរ dashboard ផ្សេងទៀត។
+- **គ្មានចំណងជើង `Origin`** → អនុញ្ញាត។ អតិថិជន OmniRoute CLI, SDK និង IDE មិនផ្ញើមួយទេ។
+- **បានអនុញ្ញាត `Origin`** → `localhost`, `127.0.0.1` ឬ `[::1]` នៅលើច្រកណាមួយ ឬប្រភពសាធារណៈផ្ទាល់របស់ OmniRoute៖ `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL` ដែលជាប្រភពបញ្ជូនបន្តរបស់ប្រូកស៊ីបញ្ច្រាសដែលជឿទុកចិត្ត (`OMNIROUTE_TRUST_PROXY` លុះត្រាតែគ្មាន URL មូលដ្ឋានត្រូវបានកំណត់) ឬម៉ាស៊ីន loopback/LAN IP ផ្ទាល់។ បឋមកថា `Host` តែម្នាក់ឯងមិនដែលធ្វើឱ្យប្រភពដើមជឿទុកចិត្តបានទេ។
+- **`Origin` ផ្សេងទៀត រួមទាំង `null`** → `403` ជាមួយនឹងតួកំហុស JSON-RPC៖ `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`។ សម័យផ្ទាំងគ្រប់គ្រងដែលបង្ហាញនិមិត្តសញ្ញា CSRF ត្រឹមត្រូវនៅតែត្រូវបានទទួលយក ដូចជាសម្រាប់ផ្ទាំងគ្រប់គ្រងផ្សេងទៀតសរសេរ។
 
-ម៉ាស៊ីនភ្ញៀវ MCP លើកម្មវិធីរុករកដែលបម្រើនៅពីក្រោយ reverse proxy ត្រូវការ `OMNIROUTE_PUBLIC_BASE_URL`; គ្មានបញ្ជីអនុញ្ញាតសម្រាប់ origin ផ្សេងទៀតទេ។ សំណើ preflight CORS (`OPTIONS`) មិនត្រូវបានពិនិត្យ Origin ទេ តែសំណើបន្ទាប់ត្រូវបានពិនិត្យ។
+កម្មវិធីរុករកតាមអ៊ីនធឺណិត MCP បម្រើនៅពីក្រោយប្រូកស៊ីបញ្ច្រាសត្រូវការ `OMNIROUTE_PUBLIC_BASE_URL`; មិនមានបញ្ជីអនុញ្ញាតសម្រាប់ប្រភពដើមផ្សេងទៀតទេ។ CORS preflight (`OPTIONS`) មិនត្រូវបានពិនិត្យប្រភពដើមទេ។ សំណើបន្ទាប់មកគឺ។
 
 ## ការកំណត់រចនាសម្ព័ន្ធ IDE
 
@@ -130,51 +129,42 @@ curl -i \
 | `omniroute_cache_stats` | `read:cache`  | Semantic cache, prompt-cache, និង idempotency stats |
 | `omniroute_cache_flush` | `write:cache` | Flush cache ជាសកល ឬតាម signature/model              |
 
-## ឧបករណ៍បង្រួម (13)
+## ឧបករណ៍បង្ហាប់ (13)
 
-| ឧបករណ៍                              | វិសាលភាព            | ការពិពណ៌នា                                                                                                                                                       |
-| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | ការកំណត់ការបង្រួម, សេចក្តីសង្ខេបការវិភាគ, និង cache-aware stats (រួមបញ្ចូល metadata `analytics.mcpDescriptionCompression`)                                       |
-| `omniroute_compression_configure`   | `write:compression` | កំណត់រចនាសម្ព័ន្ធរបៀបបង្រួម, កម្រិតកំណត់, សមាមាត្រគោលដៅ, ការរក្សា system-prompt, ការបិទ/បើកការបង្រួមការពិពណ៌នា MCP                                               |
-| `omniroute_set_compression_engine`  | `write:compression` | ជ្រើសរើស engine សកម្ម (off/caveman/rtk/stacked) និងកម្រិត Caveman/RTK                                                                                            |
-| `omniroute_list_compression_combos` | `read:compression`  | រាយបញ្ជី compression combos ដែលមានឈ្មោះ និង engine pipelines របស់ពួកគេ                                                                                           |
-| `omniroute_compression_combo_stats` | `read:compression`  | ការវិភាគដែលបានដាក់ជាក្រុមតាម compression combo និង engine                                                                                                        |
-| `omniroute_ccr_store`               | `write:compression` | រក្សាទុកមាតិកាដែលដាច់ដោយឡែកពីអ្នកហៅ (caller-isolated) នៅក្នុងឃ្លាំង CCR ក្នុងអង្គចងចាំដែលមានកំណត់ (bounded in-memory) ហើយប្រគល់ marker បូកនឹង reference `ccr://` |
-| `omniroute_ccr_retrieve`            | `read:compression`  | ទាញយកមាតិកា CCR ទាំងស្រុង ឬជាមួយនឹងរបៀប head, tail, lines, grep, និង stats                                                                                       |
-| `omniroute_ccr_inspect`             | `read:compression`  | ត្រួតពិនិត្យ metadata CCR ដែលជាកម្មសិទ្ធិរបស់អ្នកហៅ (caller-owned) ដោយមិនប្រគល់មាតិកា                                                                            |
-| `omniroute_ccr_list`                | `read:compression`  | រាយបញ្ជី metadata ដែលបានបែងចែកទំព័រ (paginated) សម្រាប់ caller-owned CCR blocks                                                                                  |
-| `omniroute_ccr_delete`              | `write:compression` | លុប caller-owned CCR block                                                                                                                                       |
-| `omniroute_ccr_stats`               | `read:compression`  | រាយការណ៍ការប្រើប្រាស់អង្គចងចាំតាម caller (caller-scoped), lifecycle counters, និងដែនកំណត់ឃ្លាំង                                                                  |
-| `omniroute_rtk_discover`            | `read:compression`  | ស្វែងរកសំឡេងរំខានដែលកើតឡើងដដែលៗនៅក្នុង opt-in RTK output samples                                                                                                 |
-| `omniroute_rtk_learn`               | `read:compression`  | បង្កើត RTK filter draft ដែលអាចពិនិត្យបានពី opt-in samples                                                                                                        |
+| ឧបករណ៍                              | វិសាលភាព            | ការពិពណ៌នា                                                                                                                           |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | ការកំណត់ការបង្ហាប់ ការសង្ខេបការវិភាគ និងស្ថិតិដែលដឹងអំពីឃ្លាំងសម្ងាត់ (រួមបញ្ចូលទិន្នន័យមេតា `analytics.mcpDescriptionCompression` ) |
+| `omniroute_compression_configure`   | `write:compression` | កំណត់រចនាសម្ព័ន្ធរបៀបបង្ហាប់ កម្រិតកំណត់ សមាមាត្រគោលដៅ ការរក្សាទុកប្រព័ន្ធភ្លាមៗ បិទបើកការបង្ហាប់ការពិពណ៌នា MCP                      |
+| `omniroute_set_compression_engine`  | `write:compression` | ជ្រើសរើសម៉ាស៊ីនសកម្ម (off/caveman/rtk/stacked) និងអាំងតង់ស៊ីតេ Caveman/RTK                                                           |
+| `omniroute_list_compression_combos` | `read:compression`  | រាយឈ្មោះ Combos Combos និងបំពង់ម៉ាស៊ីនរបស់វា។                                                                                        |
+| `omniroute_compression_combo_stats` | `read:compression`  | ការវិភាគត្រូវបានដាក់ជាក្រុមដោយបន្សំការបង្ហាប់ និងម៉ាស៊ីន                                                                             |
+| `omniroute_ccr_store`               | `write:compression` | រក្សាទុកមាតិកាដាច់ដោយឡែកពីអ្នកហៅចូលនៅក្នុងហាង CCR ក្នុងសតិដែលមានព្រំដែន ហើយត្រឡប់សញ្ញាសម្គាល់បូកនឹងឯកសារយោង `ccr://`                 |
+| `omniroute_ccr_retrieve`            | `read:compression`  | ទាញយកមាតិកា CCR ពេញ ឬដោយប្រើក្បាល កន្ទុយ បន្ទាត់ grep និងរបៀបស្ថិតិ                                                                  |
+| `omniroute_ccr_inspect`             | `read:compression`  | ពិនិត្យទិន្នន័យមេតា CCR ដែលគ្រប់គ្រងដោយអ្នកហៅទូរសព្ទដោយមិនត្រឡប់មាតិកា                                                               |
+| `omniroute_ccr_list`                | `read:compression`  | រាយបញ្ជីទិន្នន័យមេតាសម្រាប់ប្លុក CCR របស់អ្នកហៅចូល                                                                                   |
+| `omniroute_ccr_delete`              | `write:compression` | លុបប្លុក CCR របស់អ្នកហៅចូល                                                                                                           |
+| `omniroute_ccr_stats`               | `read:compression`  | រាយការណ៍អំពីការប្រើប្រាស់អង្គចងចាំតាមវិសាលភាពអ្នកហៅទូរសព្ទ ការរាប់វដ្តជីវិត និងដែនកំណត់ហាង                                           |
+| `omniroute_rtk_discover`            | `read:compression`  | ស្វែងរកសំលេងរំខានដែលកើតឡើងដដែលៗនៅក្នុងគំរូលទ្ធផល RTK ជ្រើសរើស                                                                        |
+| `omniroute_rtk_learn`               | `read:compression`  | បង្កើតសេចក្តីព្រាងតម្រង RTK ដែលអាចពិនិត្យឡើងវិញបានពីគំរូជ្រើសរើស                                                                     |
 
-ធាតុ CCR គឺស្ថិតនៅក្នុងអង្គចងចាំតែប៉ុណ្ណោះ ហើយបាត់ទៅវិញនៅពេលចាប់ផ្តើមឡើងវិញ។ block នីមួយៗត្រូវបានកំណត់ត្រឹម 2 MiB, principal នីមួយៗត្រឹម 16 MiB, និងឃ្លាំងសកលត្រឹម 64 MiB។ ធាតុមាន TTL លំនាំដើម 24 ម៉ោង (អតិបរមាប្រាំពីរថ្ងៃ)។ ការទាញយក MCP ពេញលេញត្រូវបានកំណត់ត្រឹម 256 KiB; blocks ដែលធំជាងនេះនៅតែអាចប្រើបានតាមរយៈរបៀប ranged និង grep។ ការផ្ទុក, ការទាញយក, ការរាយបញ្ជី, ការត្រួតពិនិត្យ, ការលុប, និង stats ត្រូវបានញែកដាច់ដោយឡែកដោយ API-key principal ដែលបានផ្ទៀងផ្ទាត់។ កំណត់ត្រា Audit មាន hashes និង metadata ទំហំ មិនមែនមាតិកាឡើយ។
+ធាតុCCR ប្រើហាងពីរជាន់៖ លំដាប់ក្នុងអង្គចងចាំក្តៅដែលបានគាំទ្រនៅលើម៉ោងដំណើរការដែលមិនមែនពពកក្នុងមូលដ្ឋានដោយលំដាប់ SQLite ជាប់លាប់ (`ccr_blocks` តាមលំនាំដើម) ដូច្នេះប្លុកមួយអាចរួចផុតពីការបណ្តេញចេញ ឬចាប់ផ្ដើមឡើងវិញរហូតដល់ TTL របស់វាអស់ — លើកលែងតែប្លុកលើសពី 512 KB, `COMPRESSION_CCR_DURABLE_STORE=false` cloud-runtimes ។ ការសរសេរជាប់លាប់គឺជាការខិតខំប្រឹងប្រែងដ៏ល្អបំផុត៖ វាត្រូវបានទម្លាក់ខណៈពេលដែលការសរសេរចំនួន 1,000 កំពុងរង់ចាំរួចហើយ ហើយការសរសេរ SQLite ដែលបរាជ័យត្រូវបានកត់ត្រា មិនត្រូវបានព្យាយាមម្តងទៀត ដូច្នេះប្លុកនឹងបាត់បង់នៅពេលចាប់ផ្តើមឡើងវិញ។ ប្លុកនីមួយៗត្រូវបានកំណត់ត្រឹម 2 MiB មួយដើមដល់ 16 MiB និងហាងសកលដល់ 64 MiB។ ធាតុលំនាំដើមទៅ TTL 24 ម៉ោង (អតិបរមាប្រាំពីរថ្ងៃ) ។ ការទាញយក MCP ពេញលេញត្រូវបានកំណត់ត្រឹម 256 KiB; ប្លុកធំ ៗ នៅតែមានតាមរយៈរបៀបជួរនិង grep ។ ការផ្ទុក ការទាញយក ការចុះបញ្ជី ការត្រួតពិនិត្យ ការលុប និងស្ថិតិត្រូវបានញែកដាច់ពីគ្នាដោយមេ API-key ដែលបានផ្ទៀងផ្ទាត់។ កំណត់ត្រាសវនកម្មមានសញ្ញាមេតា និងទំហំ ដែលមិនដែលមានមាតិកា។ ព័ត៌មានលម្អិតដែលប្រឈមមុខនឹងប្រតិបត្តិករ (សញ្ញាសម្គាល់ទាំងពីរ តម្រូវការជាមុនរបស់អតិថិជន `codemode:false` វិសាលភាពឧបករណ៍នីមួយៗ ការកំណត់ទំព័រ និងម៉ាទ្រីសវិនិច្ឆ័យ) រស់នៅក្នុង [ម៉ាស៊ីនបង្ហាប់ → តម្រូវការជាមុន / មគ្គុទ្ទេសក៍ប្រតិបត្តិករ](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) ។
 
-`omniroute_compression_status` រាយការណ៍ពីការបង្ហាប់ការពិពណ៌នា MCP ដោយឡែកពីគ្នានៅក្រោម
-`analytics.mcpDescriptionCompression`។ តម្លៃទាំងនោះគឺជាការប៉ាន់ស្មានទំហំទិន្នន័យមេតាសម្រាប់
-ការពិពណ៌នា MCP ដែលអាចរាយបញ្ជីបាន (`tools`, `prompts`, `resources`, និង `resourceTemplates`);
-ពួកវាមិនមែនជាបង្កាន់ដៃប្រើប្រាស់របស់អ្នកផ្តល់សេវាទេ ហើយត្រូវបានសម្គាល់ដោយ `source: "mcp_metadata_estimate"`។
+`omniroute_compression_status` រាយការណ៍ការបង្ហាប់ការពិពណ៌នា MCP ដោយឡែកពីគ្នានៅក្រោម `analytics.mcpDescriptionCompression`។ តម្លៃទាំងនោះគឺជាការប៉ាន់ប្រមាណទំហំទិន្នន័យមេតាសម្រាប់ការពិពណ៌នាដែលអាចរាយបញ្ជីបាន MCP (`tools`, `prompts`, `resources`, និង `resourceTemplates`); ពួកគេមិនមែនជាវិក័យប័ត្រប្រើប្រាស់របស់អ្នកផ្តល់សេវាទេ ហើយត្រូវបានសម្គាល់ដោយ `source: "mcp_metadata_estimate"`។
 
-### តម្រងដើមឈើភាពងាយស្រួលប្រើ MCP (MCP Accessibility Tree Filter) (v3.8.0)
+### MCP Accessibility Tree Filter (v3.8.0)
 
-ក្រៅពីឧបករណ៍បង្ហាប់ខាងលើ OmniRoute រួមបញ្ចូលតម្រងក្រោយការប្រតិបត្តិដែល
-បង្ហាប់**លទ្ធផលឧបករណ៍**នៃឧបករណ៍រុករក/ភាពងាយស្រួលប្រើ MCP មុនពេលពួកវាត្រូវបានបញ្ជូនត្រឡប់ទៅ
-ភ្នាក់ងារវិញ។ តម្រងនេះមិនមែនជាឧបករណ៍ដោយខ្លួនឯងទេ — វាដំណើរការដោយតម្លាភាពលើលទ្ធផលឧបករណ៍ណាមួយ
-ដែលមានអត្ថបទដើមឈើភាពងាយស្រួលប្រើ ឬរូបថតអេក្រង់កម្មវិធីរុករកលម្អិត (≥2000 តួអក្សរ)។
+ដោយដាច់ដោយឡែកពីឧបករណ៍បង្ហាប់ខាងលើ OmniRoute រួមបញ្ចូលតម្រងក្រោយការប្រតិបត្តិដែលបង្ហាប់** លទ្ធផលឧបករណ៍** នៃឧបករណ៍ MCP browser/accessibility មុនពេលពួកវាត្រូវបានបញ្ជូនត្រឡប់ទៅភ្នាក់ងារវិញ។ តម្រងនេះមិនមែនជាឧបករណ៍ — ទេ វាដំណើរការដោយតម្លាភាពលើលទ្ធផលឧបករណ៍ណាមួយដែលមាន verbose accessibility-tree ឬ browser-snapshot text (≥ 2000 chars)។
 
 ឥរិយាបថសំខាន់ៗ៖
 
-- បង្រួមបន្ទាត់បងប្អូនដែលកើតឡើងដដែលៗជាប់គ្នា ≥30 ទៅជាសេចក្តីសង្ខេបផ្នែកក្បាល + កន្ទុយ
-- រក្សាទុក `[ref=eXX]` anchors ដែលតម្រូវដោយ Playwright/computer-use
-- កាត់ផ្តាច់អត្ថបទធំពេក (>50,000 តួអក្សរ) ជាមួយនឹងការណែនាំអំពីការរុករក
-- ការសន្សំដែលរំពឹងទុក៖ **60–80%** លើទិន្នន័យរូបថតអេក្រង់កម្មវិធីរុករក
+- បង្រួម ≥ 30 បន្តបន្ទាប់គ្នាបន្ទាត់បងប្អូនបង្កើតទៅជាការសង្ខេបកន្ទុយ + ក្បាល
+- រក្សាយុថ្កា `[ref=eXX]` ដែលតម្រូវដោយ Playwright/computer-use
+- កាត់អត្ថបទដែលមានទំហំធំ (> 50,000 chars) ដោយមានតម្រុយរុករក
+- ការសន្សំដែលរំពឹងទុក៖** 60-80%** នៅលើកម្មវិធីរុករកតាមអ៊ីនធឺណិត
 
-ការកំណត់រចនាសម្ព័ន្ធ៖ `compression.mcpAccessibility` នៅក្នុងការកំណត់សកល (migration 056)។
-ការអនុវត្ត៖ `open-sse/services/compression/engines/mcpAccessibility/`។
-ឯកសារពេញលេញ៖ [ម៉ាស៊ីនបង្ហាប់ — តម្រងដើមឈើភាពងាយស្រួលប្រើ MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter)។
+ការកំណត់រចនាសម្ព័ន្ធ៖ `compression.mcpAccessibility` នៅក្នុងការកំណត់សកល (ការធ្វើចំណាកស្រុក 056) ។ ការអនុវត្ត៖ `open-sse/services/compression/engines/mcpAccessibility/`។ ឯកសារពេញ៖ [ម៉ាស៊ីនបង្ហាប់ — MCP Accessibility Tree Filter](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter) ។
 
-សូមមើល [ម៉ាស៊ីនបង្ហាប់](../compression/COMPRESSION_ENGINES.md) និង [ការបង្ហាប់ RTK](../compression/RTK_COMPRESSION.md) សម្រាប់
-គំរូការបង្ហាប់ពេលដំណើរការនៅពីក្រោយឧបករណ៍ទាំងនេះ។
+សូមមើល [Compression Engines](../compression/COMPRESSION_ENGINES.md) និង [RTK Compression](../compression/RTK_COMPRESSION.md) សម្រាប់គំរូការបង្ហាប់ពេលដំណើរការនៅពីក្រោយឧបករណ៍ទាំងនេះ។
 
 ## ឧបករណ៍ 1Proxy (3)
 
@@ -235,16 +225,13 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ## ឧបករណ៍កាតាឡុកជំនាញភ្នាក់ងារ (3)
 
-បានកំណត់នៅក្នុង `open-sse/mcp-server/tools/agentSkillTools.ts`។ គាំទ្រដោយ `src/lib/agentSkills/catalog`។ ឧបករណ៍ទាំងនេះបង្ហាញកាតាឡុកឯកសារជំនាញភ្នាក់ងារ 45 ធាតុទៅកាន់ម៉ាស៊ីនភ្ញៀវ MCP និងភ្នាក់ងារខាងក្រៅ។ វិសាលភាព៖ `read:catalog`។
+កំណត់ក្នុង `open-sse/mcp-server/tools/agentSkillTools.ts`។ គាំទ្រដោយ `src/lib/agentSkills/catalog`។ ឧបករណ៍ទាំងនេះបង្ហាញកាតាឡុកឯកសារ Agent Skills 45-entry ទៅឱ្យអតិថិជន MCP និងភ្នាក់ងារខាងក្រៅ។ វិសាលភាព៖ `read:catalog`។
 
-| ឧបករណ៍ | វិសាលភាព | ការពិពណ៌នា  
-The following table lists the tools available in the MCP tool catalog.
-
-| Tool                              | Scopes         | Description                                                                                                                  |
-| :-------------------------------- | :------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_agent_skills_list`     | `read:catalog` | រាយបញ្ជីជំនាញភ្នាក់ងារទាំង 45 ជាមួយនឹងតម្រង `category` (api\|cli) និង `area` ស្រេចចិត្ត; ត្រឡប់ metadata + coverage          |
-| `omniroute_agent_skills_get`      | `read:catalog` | ទទួលបាន metadata ពេញលេញ + ខ្លឹមសារ SKILL.md សម្រាប់ជំនាញតែមួយដោយ `id` តាមលំដាប់លំដោយ                                         |
-| `omniroute_agent_skills_coverage` | `read:catalog` | ស្ថិតិគ្របដណ្តប់៖ តើជំនាញ API 23, CLI 21 និង config 1 មានឯកសារ SKILL.md ប៉ុន្មាននៅលើប្រព័ន្ធឯកសារធៀបនឹងចំនួនសរុបក្នុងកាតាឡុក |
+| ឧបករណ៍                            | វិសាលភាព       | ការពិពណ៌នា                                                                                                                             |
+| :-------------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | រាយបញ្ជីជំនាញភ្នាក់ងារទាំង 45 ជាមួយនឹងជម្រើស `category` (api\| cli) និង `area` filters; ត្រឡប់ការគ្របដណ្តប់ + ទិន្នន័យមេតា             |
+| `omniroute_agent_skills_get`      | `read:catalog` | ទទួលបានមាតិកា + SKILL.md ពេញលេញសម្រាប់ជំនាញតែមួយដោយ Canonical `id`                                                                     |
+| `omniroute_agent_skills_coverage` | `read:catalog` | ស្ថិតិគ្របដណ្តប់៖ តើមានប៉ុន្មាននៃ 23 API, 21 CLI និងជំនាញកំណត់រចនាសម្ព័ន្ធ 1 មានឯកសារ SKILL.md នៅលើប្រព័ន្ធឯកសារធៀបនឹងចំនួនសរុបកាតាឡុក |
 
 សូមមើល [AGENT-SKILLS.md](./AGENT-SKILLS.md) សម្រាប់កាតាឡុកពេញលេញ និងរបៀបដែលភ្នាក់ងារខាងក្រៅប្រើប្រាស់វា។
 
@@ -341,7 +328,7 @@ guardrail **មុន** វាទៅដល់ស្រទាប់អនុវ�
 
 សោដែលវិសាលភាពគឺ `["manage"]` បរាជ័យ `scopeMatches` សម្រាប់ `read:compression`។ ការហៅដូចគ្នានេះបរាជ័យសម្រាប់ `admin`, `mcp:connect`, `read`, និង `write` នៅពេលដែលខ្សែទាំងនោះគឺជាខ្សែដែលបានផ្តល់តែមួយគត់។ មិនមានឋានានុក្រមក្នុងចំណោមវិសាលភាពឧបករណ៍ MCP លើសពី `*` ដែលនៅពីក្រោយនោះទេ។
 
-ការអនុវត្តត្រូវបានបិទ លុះត្រាតែ `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ( `false` លំនាំដើម)។ ខណៈពេលដែលវាបិទ `evaluateToolScopes` អនុញ្ញាតឱ្យហៅចេញ ហើយរំលងកាតាឡុក។ ខណៈពេលដែលវាបើក HTTP ប្រើ `api_keys.scopes` របស់ Bearer key ជា `authInfo` (សូមមើល [Per-key HTTP scope binding](#per-key-http-scope-binding-7895) )។ នៅពេលដែលគ្មានវិសាលភាពគន្លឹះដោះស្រាយ សំណុំដែលបានផ្តល់នឹងធ្លាក់ដល់ MCP `_meta` (កិត្តិយសសម្រាប់តែអ្នកហៅ HTTP/SSE ប៉ុណ្ណោះនៅក្នុងបរិបទ HTTP auth; `_meta` របស់អ្នកហៅ stdio មិនត្រូវបានអើពើទេ ពីព្រោះម៉ាស៊ីនភ្ញៀវគ្រប់គ្រងវា ហើយវាមិនមានអត្តសញ្ញាណអ្នកហៅចូលម្នាក់) បន្ទាប់មក `OMNIROUTE_MCP_SCOPES`។
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` បើកការអនុវត្តជាសកល ( `false` លំនាំដើម) ។ ការអនុវត្តក៏ចាំបាច់ផងដែរ នៅពេលណាដែល HTTP/SSE ដោះស្រាយវិសាលភាពរបស់សោពី `authInfo` ហើយសោនោះខ្វះ `manage` ឬ `admin` រួមទាំងសំណើដែលធ្វើឡើងដោយរង្វិលជុំវិញ។ នៅក្នុងលំហូរដែលនៅសល់ ទង់សកលគ្រប់គ្រងថាតើ `evaluateToolScopes` ពិនិត្យកាតាឡុកដែរឬទេ។ HTTP/SSE ចង `api_keys.scopes` របស់ Bearer key ទៅ `authInfo` ដោយឯករាជ្យនៃទង់នោះ (សូមមើល [Per-key HTTP scope binding](#per-key-http-scope-binding-7895) ). នៅពេលដែលគ្មានវិសាលភាពគន្លឹះដោះស្រាយ សំណុំដែលទទួលបាននឹងធ្លាក់ទៅ MCP `_meta` (កិត្តិយសសម្រាប់តែអ្នកហៅ HTTP/SSE ប៉ុណ្ណោះ នៅខាងក្នុងបរិបទ HTTP auth; `_meta` របស់អ្នកហៅ stdio មិនត្រូវបានអើពើទេ ពីព្រោះម៉ាស៊ីនភ្ញៀវគ្រប់គ្រងវា ហើយវាមិនមានអត្តសញ្ញាណអ្នកហៅចូលម្នាក់) បន្ទាប់មក `OMNIROUTE_MCP_SCOPES`។
 
 #### វិសាលភាពនៃសញ្ញាសម្ងាត់ចូលប្រើ
 
@@ -395,7 +382,7 @@ guardrail **មុន** វាទៅដល់ស្រទាប់អនុវ�
 | `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                              |
 | `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                          |
 | `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                             |
-| `read:obsidian`       | 13 ឧបករណ៍អាន — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `read:obsidian`       | ឧបករណ៍អាន 13 — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
 | `write:obsidian`      | 9 ឧបករណ៍សរសេរ — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …              |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                           |
 
@@ -403,31 +390,31 @@ guardrail **មុន** វាទៅដល់ស្រទាប់អនុវ�
 
 ### `mcp:connect` — សមត្ថភាពផ្លូវតូចចង្អៀត (#7895)
 
-ការឈានដល់ការដឹកជញ្ជូន HTTP/SSE MCP (`/api/mcp/*`) ពី non-loopback តម្រូវឱ្យមានការឆ្លាក់ `/api/mcp/` LOCAL_ONLY (សូមមើល `docs/security/ROUTE_GUARD_TIERS.md`) ។ ជាប្រវត្តិសាស្ត្រដែលការឆ្លាក់ចេញបានទទួលយកតែ `manage`/`admin` -scope API គ្រាប់ចុច — ទូលំទូលាយពេកសម្រាប់អ្នកហៅចូលដែលត្រូវការនិយាយ MCP ប៉ុណ្ណោះ។ ឥឡូវនេះ `src/shared/constants/managementScopes.ts` នាំចេញ `MCP_CONNECT_SCOPE = "mcp:connect"`: សារធាតុបន្ថែម វិសាលភាពតូចចង្អៀត (ដូចមុនដូច `SELF_USAGE_SCOPE`) ដែលអនុញ្ញាត ONLY ផ្លូវវាង `/api/mcp/` ក្នុង `src/server/authz/policies/management.ts` — វាផ្តល់ការចូលប្រើផ្លូវគ្រប់គ្រងផ្សេងទៀត ហើយត្រូវបានរក្សាទុកដោយចេតនា OUT នៃ `MANAGEMENT_API_KEY_SCOPES`។ គ្រាប់ចុចដែលកាន់ `manage`/`admin` នៅតែឆ្លងកាត់ការឆ្លាក់មិនផ្លាស់ប្តូរ។ `mcp:connect` គឺជាជម្រើសដែលមានសិទ្ធិទាបសម្រាប់អ្នកហៅទូរស័ព្ទសម្រាប់តែ MCP ពីចម្ងាយ ដែលបានពិនិត្យតាមរយៈ `hasMcpConnectOrManageScope()`។
+ការឈានដល់ការដឹកជញ្ជូន MCP HTTP/SSE `/api/mcp/*`) ពីរង្វិលជុំខាងក្រៅ ឬ LAN ដែលអាចទុកចិត្តបានតម្រូវឱ្យឆ្លាក់ `/api/mcp/` LOCAL_ONLY (សូមមើល `docs/security/ROUTE_GUARD_TIERS.md`) ។ ជាប្រវត្តិសាស្ត្រដែលការឆ្លាក់ចេញបានទទួលយកតែ `manage`/`admin` -scope API គ្រាប់ចុច — ពេញលេញពេកសម្រាប់អ្នកហៅចូលដែលត្រូវការនិយាយ MCP ប៉ុណ្ណោះ។ `src/shared/constants/managementScopes.ts` ឥឡូវនេះនាំចេញ `MCP_CONNECT_SCOPE = "mcp:connect"`: សារធាតុបន្ថែម វិសាលភាពតូចចង្អៀត (ដូចមុនដូច `SELF_USAGE_SCOPE`) ដែលអនុញ្ញាត ONLY ផ្លូវវាង `/api/mcp/` ក្នុង `src/server/authz/policies/management.ts` — វាផ្តល់ការចូលប្រើផ្លូវគ្រប់គ្រងផ្សេងទៀត ហើយត្រូវបានរក្សាទុកដោយចេតនា OUT នៃ `MANAGEMENT_API_KEY_SCOPES`។ គ្រាប់ចុចដែលកាន់ `manage`/`admin` នៅតែឆ្លងកាត់ការឆ្លាក់មិនផ្លាស់ប្តូរ។ `mcp:connect` គឺជាជម្រើសដែលមានសិទ្ធិទាបសម្រាប់អ្នកហៅទូរស័ព្ទសម្រាប់តែ MCP ពីចម្ងាយ ដែលបានពិនិត្យតាមរយៈ `hasMcpConnectOrManageScope()`។
 
-### ការចងវិសាលភាព HTTP ក្នុងមួយគន្លឹះ (#7895)
+### ការចងវិសាលភាព HTTP មួយគ្រាប់ (#7895)
 
-លើសពី HTTP/SSE ឥឡូវនេះ `open-sse/mcp-server/httpTransport.ts` ដោះស្រាយ `api_keys.scopes` ពិតប្រាកដរបស់អ្នកហៅតាមរយៈ `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ហើយបញ្ជូនវាទៅ MCP SDK របស់ `transport.handleRequest(req, { authInfo })` ដូច្នេះ `extra.authInfo.scopes` ឈានដល់ការហៅឧបករណ៍នីមួយៗឆ្លុះបញ្ចាំងពីវិសាលភាពផ្ទាល់ខ្លួនរបស់អ្នកកាន់សោ។ `resolveCallerScopeContext()` របស់ `scopeEnforcement.ts` បានផ្តល់អាទិភាពដល់ `authInfo` រួចហើយលើ `_meta` និង `OMNIROUTE_MCP_SCOPES` env fallback — នេះបង្ហាញតែប្រភពដែលមានអាទិភាពខ្ពស់បំផុតដំបូងប៉ុណ្ណោះ ដែលពីមុនមិនត្រូវបានបញ្ចូលលើសពី HTTP. នៅពេលដែលគ្មាន API key ដោះស្រាយ (គ្មានបឋមកថា កូនសោមិនត្រឹមត្រូវ) `authInfo` នៅតែ `undefined` ហើយដំណោះស្រាយធ្លាក់ទៅខ្សែសង្វាក់ `meta`/env ដែលមានស្រាប់មិនផ្លាស់ប្តូរ។ stdio មិនមានអត្តសញ្ញាណអ្នកហៅចូលម្នាក់ទេ (មើល `mcpCallerIdentity.ts`) ហើយមិនរងផលប៉ះពាល់ដោយការចងលេខមួយ — វារំលងជំហាន `_meta` (`_meta` ត្រូវបានផ្តល់កិត្តិយសតែនៅក្នុងបរិបទ HTTP auth, #15159) ហើយដោះស្រាយពី `OMNIROUTE_MCP_SCOPES` env key តែម្នាក់ឯង។
+លើសពី HTTP/SSE ឥឡូវនេះ `open-sse/mcp-server/httpTransport.ts` ដោះស្រាយ `api_keys.scopes` ពិតប្រាកដរបស់អ្នកហៅតាមរយៈ `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ហើយបញ្ជូនវាទៅ MCP SDK របស់ `transport.handleRequest(req, { authInfo })` ដូច្នេះ `extra.authInfo.scopes` ឈានដល់ការហៅឧបករណ៍នីមួយៗឆ្លុះបញ្ចាំងពីវិសាលភាពផ្ទាល់ខ្លួនរបស់អ្នកកាន់សោ។ `resolveCallerScopeContext()` របស់ `scopeEnforcement.ts` បានផ្តល់អាទិភាពដល់ `authInfo` រួចហើយលើ `_meta` និង `OMNIROUTE_MCP_SCOPES` env fallback — នេះបង្ហាញតែប្រភពដែលមានអាទិភាពខ្ពស់បំផុតដំបូងប៉ុណ្ណោះ ដែលពីមុនមិនត្រូវបានបញ្ចូលលើសពី HTTP. នៅពេលដែលគ្មាន API key ដោះស្រាយ (គ្មានបឋមកថា កូនសោមិនត្រឹមត្រូវ) `authInfo` នៅតែ `undefined` ហើយដំណោះស្រាយធ្លាក់ទៅខ្សែសង្វាក់ `meta`/env ដែលមានស្រាប់មិនផ្លាស់ប្តូរ។ stdio មិនមានអត្តសញ្ញាណអ្នកហៅចូលម្នាក់ទេ (មើល `mcpCallerIdentity.ts`) ហើយមិនរងផលប៉ះពាល់ដោយការចងលេខមួយ — វារំលងជំហាន `_meta` (`_meta` ត្រូវបានផ្តល់កិត្តិយសតែនៅក្នុងបរិបទ HTTP auth #15159) ហើយដោះស្រាយពី `OMNIROUTE_MCP_SCOPES` env key តែម្នាក់ឯង។
 
-**Enforcement is forced on for narrow-scoped HTTP/SSE callers regardless of `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `OMNIROUTE_MCP_ENFORCE_SCOPES` defaulting to `false` is only safe for the local/stdio single-operator flow, where there is no per-caller identity to scope against. `open-sse/mcp-server/server.ts::withScopeEnforcement()` turns per-tool scope enforcement on unconditionally (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) whenever `resolveCallerScopeContext()` resolved `source === "authInfo"` (i.e. a real per-key HTTP Authorization header, HTTP/SSE-only) AND that key does not hold full `manage`/`admin` scope. This closes the gap where a key holding ONLY the narrow `mcp:connect` bypass scope — documented above as authorizing nothing but the `/api/mcp/` LOCAL_ONLY carve-out — could otherwise invoke every MCP tool once an operator enabled remote/non-loopback MCP access, simply because `OMNIROUTE_MCP_ENFORCE_SCOPES` ships `false` by default. A full `manage`/`admin` key over HTTP, and every stdio/local caller, keep the existing `OMNIROUTE_MCP_ENFORCE_SCOPES`-gated behavior unchanged.
+**Enforcement is forced on for narrow-scoped HTTP/SSE callers regardless of `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` turns per-tool scope enforcement on unconditionally (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) whenever `resolveCallerScopeContext()` resolved `source === "authInfo"` (i.e. a real per-key HTTP Authorization header, HTTP/SSE-only) AND that key does not hold full `manage`/`admin` scope. This closes the gap where a key holding ONLY the narrow `mcp:connect` bypass scope — documented above as authorizing nothing but the `/api/mcp/` LOCAL_ONLY carve-out — could otherwise invoke every MCP tool once an operator enabled remote/non-loopback MCP access, simply because `OMNIROUTE_MCP_ENFORCE_SCOPES` ships `false` by default. A `manage`/`admin` key over HTTP, stdio callers and HTTP flows without per-key `authInfo` retain the global flag's behavior. Localhost does not exempt an HTTP caller with narrow key scopes from the mandatory check.
 
 ---
 
 ## អថេរបរិស្ថាន
 
-| អថេរ                                    | លំនាំដើម                                  | គោលបំណង                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| :-------------------------------------- | :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                  | URL មូលដ្ឋានដែលម៉ាស៊ីនមេ MCP ប្រើនៅពេលហៅ API ផ្ទៃក្នុងរបស់ OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_API_KEY`                     | (ទទេ)                                     | សោ API ដែលត្រូវបានបញ្ជូនបន្តជា `Authorization: Bearer` ទៅកាន់ការហៅ API ផ្ទៃក្នុង                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (មានតែ `"true"` ប៉ុណ្ណោះដែលបើកវា) | នៅពេលបើក scope ដែលបាត់នឹងបដិសេធការហៅឧបករណ៍ ហើយកត់ត្រា `scope_denied:<reason>` ក្នុងកំណត់ហេតុសវនកម្ម។ ការអនុវត្តក៏ត្រូវបានបង្ខំឱ្យបើកដោយមិនគិតពីទង់នេះផងដែរ សម្រាប់អ្នកហៅ HTTP/SSE ណាមួយដែលត្រូវបានកំណត់ពីបឋមកថា Authorization តាមសោនីមួយៗ (`source === "authInfo"`) ដែលមិនមាន scope `manage`/`admin` ពេញលេញ — ឧទាហរណ៍ សោដែលមានតែ scope ឆ្លងកាត់ដ៏ចង្អៀត `mcp:connect` — ដូច្នេះលំនាំដើមនេះមានសុវត្ថិភាពសម្រាប់តែលំហូរ local/stdio ដែលមានប្រតិបត្តិករតែម្នាក់ប៉ុណ្ណោះ មិនមែនសម្រាប់ការចូលប្រើពីចម្ងាយដែលមិនមែនជា loopback ឡើយ |
-| `OMNIROUTE_MCP_SCOPES`                  | (ទទេ)                                     | បញ្ជីអនុញ្ញាតនៃ scope ដែលបំបែកដោយសញ្ញាក្បៀស និងត្រូវបានចាត់ទុកថា "មាន" តាមលំនាំដើម (ប្រើនៅពេលអ្នកហៅមិនផ្តល់ scope របស់ខ្លួន)                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (មិនបានកំណត់ = បើក)                       | នៅពេលកំណត់ជា `0/false/off/no` វាបិទការបង្ហាប់សេចក្ដីពិពណ៌នា MCP នៅពេលចុះឈ្មោះ                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (មិនបានកំណត់ = បើក)                       | ឈ្មោះជំនួសសម្រាប់ការបិទបើកដូចគ្នាខាងលើ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                   | ថវិកាពេលវេលាបោះបង់សម្រាប់ការអានគ្រប់គ្រងផ្ទៃក្នុង (សុខភាព ភាពធន់ បន្សំ កូតា ការប្រើប្រាស់)                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                   | ថវិកាពេលវេលាបោះបង់សម្រាប់ដំណាក់កាលដែលរង់ចាំអ្នកផ្តល់សេវា (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `MCP_TOOL_DENY`                         | (មិនបានកំណត់ = គ្មានតម្រង)                | ឈ្មោះឧបករណ៍ដែលបំបែកដោយសញ្ញាក្បៀស ដើម្បីដកចេញពី `tools/list` (ការកាត់បន្ថយចំនួនប្រភេទឧបករណ៍ — សូមមើលខាងក្រោម)                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `MCP_TOOL_ALLOW`                        | (មិនបានកំណត់ = គ្មានតម្រង)                | ឈ្មោះឧបករណ៍ដែលបំបែកដោយសញ្ញាក្បៀស ដើម្បីរក្សាទុកតែឧបករណ៍ទាំងនោះប៉ុណ្ណោះ (របៀបបញ្ជីអនុញ្ញាត — សូមមើលខាងក្រោម)                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `DATA_DIR`                              | `~/.omniroute`                            | ឯកសារ heartbeat ត្រូវបានសរសេរទៅកាន់ `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| អថេរ                                    | លំនាំដើម                                  | គោលបំណង                                                                                                                                                                                                                                                      |
+| :-------------------------------------- | :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                  | មូលដ្ឋាន URL ម៉ាស៊ីន MCP ប្រើនៅពេលហៅ OmniRoute ខាងក្នុង APIs                                                                                                                                                                                                 |
+| `OMNIROUTE_API_KEY`                     | (ទទេ)                                     | API key ត្រូវបានបញ្ជូនបន្តជា `Authorization: Bearer` ទៅកាន់ការហៅ API ខាងក្នុង                                                                                                                                                                                |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (មានតែ `"true"` ប៉ុណ្ណោះដែលបើកវា) | បើកការត្រួតពិនិត្យវិសាលភាពឧបករណ៍សកល។ ការបដិសេធកំណត់ហេតុ `scope_denied:<reason>`។ ការត្រួតពិនិត្យតែងតែត្រូវបានអនុវត្តសម្រាប់អ្នកហៅទូរសព្ទ HTTP/SSE ដែលមាន `authInfo` ក្នុងមួយគ្រាប់ចុច ខ្វះ `manage`/`admin` សូម្បីតែលើសពីរង្វិលជុំ។ លំហូរផ្សេងទៀតប្រើទង់នេះ។ |
+| `OMNIROUTE_MCP_SCOPES`                  | (ទទេ)                                     | បញ្ជីអនុញ្ញាតដែលបំបែកដោយសញ្ញាក្បៀសនៃវិសាលភាពដែលត្រូវបានចាត់ទុកថា "មាន" តាមលំនាំដើម (ប្រើនៅពេលអ្នកហៅទូរសព្ទមិនផ្តល់វិសាលភាពផ្ទាល់ខ្លួនរបស់វា)                                                                                                                 |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (មិនកំណត់ = បើក)                          | នៅពេលកំណត់ទៅ `0/false/off/no` បិទការបង្ហាប់ការពិពណ៌នា MCP នៅពេលចុះឈ្មោះ                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (មិនកំណត់ = បើក)                          | ឈ្មោះជំនួសសម្រាប់បិទបើកដូចគ្នាដូចខាងលើ                                                                                                                                                                                                                       |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                   | បោះបង់ថវិកាសម្រាប់ការគ្រប់គ្រងផ្ទៃក្នុងអាន (សុខភាព ភាពធន់ បន្សំ កូតា ការប្រើប្រាស់)                                                                                                                                                                          |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                   | បោះបង់ថវិកាសម្រាប់ hops ដែលរង់ចាំអ្នកផ្តល់សេវា (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                  |
+| `MCP_TOOL_DENY`                         | (មិនកំណត់ = គ្មានតម្រង)                   | ឈ្មោះឧបករណ៍ដែលបំបែកដោយសញ្ញាក្បៀសដើម្បីទម្លាក់ពី `tools/list` (ការកាត់បន្ថយឧបករណ៍-cardinality — សូមមើលខាងក្រោម)                                                                                                                                               |
+| `MCP_TOOL_ALLOW`                        | (មិនកំណត់ = គ្មានតម្រង)                   | ឈ្មោះឧបករណ៍ដែលបំបែកដោយសញ្ញាក្បៀសដើម្បីរក្សាទាំងស្រុង (របៀបបញ្ជីអនុញ្ញាត — សូមមើលខាងក្រោម)                                                                                                                                                                    |
+| `DATA_DIR`                              | `~/.omniroute`                            | ឯកសារចង្វាក់បេះដូងត្រូវបានសរសេរទៅ `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                   |
 
 ---
 

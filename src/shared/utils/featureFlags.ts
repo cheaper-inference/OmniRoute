@@ -11,13 +11,18 @@ import { isRequireApiKeyValueEnabled } from "@/shared/utils/requireApiKeyValue.m
  * Priority: DB override > process.env > definition.defaultValue
  */
 export function resolveFeatureFlag(key: string): string {
-  const dbOverride = getFeatureFlagOverride(key);
-  if (dbOverride !== undefined) return dbOverride;
+  const definition = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === key);
+  // Env-only flags are read straight from the environment by their consumers,
+  // so honouring a dashboard override here would report a value the runtime
+  // never uses (#20778).
+  if (!definition?.envOnly) {
+    const dbOverride = getFeatureFlagOverride(key);
+    if (dbOverride !== undefined) return dbOverride;
+  }
 
   const envValue = process.env[key];
   if (envValue !== undefined && envValue !== "") return envValue;
 
-  const definition = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === key);
   return definition?.defaultValue ?? "false";
 }
 
@@ -49,7 +54,7 @@ export function resolveAllFeatureFlags(): Array<{
     if (definition.key === "UNPRICED_USAGE_BUDGET_POLICY") {
       return { key: definition.key, ...resolveUnpricedUsageBudgetPolicy(), definition };
     }
-    const dbOverride = getFeatureFlagOverride(definition.key);
+    const dbOverride = definition.envOnly ? undefined : getFeatureFlagOverride(definition.key);
     if (dbOverride !== undefined) {
       return { key: definition.key, effectiveValue: dbOverride, source: "db", definition };
     }
@@ -66,15 +71,37 @@ export function resolveAllFeatureFlags(): Array<{
   });
 }
 
+let lastWarnedRequireApiKeyDbOverride: string | null = null;
+
 // Backward-compatible wrappers
 /**
  * REQUIRE_API_KEY ignores case and surrounding whitespace, unlike the generic
  * `isFeatureFlagEnabled`, so the gate agrees with the startup exposure warnings
  * that read the same value (see requireApiKeyValue.mjs).
+ *
+ * #21014: if `process.env.REQUIRE_API_KEY` is enabled (e.g. Docker/K8s default)
+ * while a DB feature-flag override disables it, emit a deduplicated `[SECURITY]`
+ * warning so the silent downgrade is always observable in server logs.
  */
 export function isRequireApiKeyEnabled(): boolean {
   try {
-    return isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
+    const dbOverride = getFeatureFlagOverride("REQUIRE_API_KEY");
+    const enabled = isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
+    if (
+      dbOverride !== undefined &&
+      !enabled &&
+      isRequireApiKeyValueEnabled(process.env.REQUIRE_API_KEY)
+    ) {
+      if (lastWarnedRequireApiKeyDbOverride !== dbOverride) {
+        lastWarnedRequireApiKeyDbOverride = dbOverride;
+        console.warn(
+          `[SECURITY] REQUIRE_API_KEY is enabled in the environment, but a database feature-flag override (${JSON.stringify(dbOverride)}) has disabled API-key enforcement on /v1/* endpoints. Remove or re-enable the REQUIRE_API_KEY database override unless anonymous inference access is intentional.`
+        );
+      }
+    } else {
+      lastWarnedRequireApiKeyDbOverride = null;
+    }
+    return enabled;
   } catch (error) {
     console.error(
       "[featureFlags] Failed to resolve REQUIRE_API_KEY, defaulting to required:",
@@ -520,6 +547,57 @@ export function isOpencodePoolReselectEnabled(): boolean {
   }
 }
 
+/**
+ * PROXY_REEGRESS_ON_QUOTA_429 (default off): after a per-IP quota 429 through a pool member,
+ * the chat loop re-sends the same request with the same account through another member.
+ * Fail closed: an unreadable flag store keeps the pre-flag behavior (disabled).
+ */
+export function isProxyReEgressOnQuota429Enabled(): boolean {
+  try {
+    return isFeatureFlagEnabled("PROXY_REEGRESS_ON_QUOTA_429");
+  } catch (error) {
+    console.error(
+      "[featureFlags] Failed to resolve PROXY_REEGRESS_ON_QUOTA_429, defaulting to disabled:",
+      error instanceof Error ? error.message : error
+    );
+    return false;
+  }
+}
+
+/**
+ * SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED (#16676, default off): /v1/systemone serves the
+ * cloudflare-ai/* decisions models. Fail-closed: an unreadable flag store keeps them refused.
+ */
+export function isSystemOneCloudflareBackendEnabled(): boolean {
+  try {
+    return isFeatureFlagEnabled("SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED");
+  } catch (error) {
+    console.error(
+      "[featureFlags] Failed to resolve SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED, defaulting to disabled:",
+      error instanceof Error ? error.message : error
+    );
+    return false;
+  }
+}
+
+/** Default-off boolean flag that fails closed when the flag store cannot be read. */
+function isDefaultOffFlagEnabled(key: string): boolean {
+  try {
+    return isFeatureFlagEnabled(key);
+  } catch (error) {
+    console.error(
+      `[featureFlags] Failed to resolve ${key}, defaulting to disabled:`,
+      error instanceof Error ? error.message : error
+    );
+    return false;
+  }
+}
+
+/** SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED (#14667, default off): /v1/systemone serves ollama-local/*. */
+export function isSystemOneOllamaLocalBackendEnabled(): boolean {
+  return isDefaultOffFlagEnabled("SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED");
+}
+
 /** OPENCODE_FREE_TIER_EGRESS_PROBE (default off): probe one other proxy after a FreeTierError. */
 export function isOpencodeFreeTierEgressProbeEnabled(): boolean {
   try {
@@ -632,6 +710,11 @@ export function isQuotaWindowBoundedParkEnabled(): boolean {
     return false;
   }
 }
+
+export function isAntigravityFamilyAggregateAdvisoryEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
+}
+
 /**
  * Image generation long jobs (#16260). Opt-in: off keeps the fixed image fetch budget, no
  * caller cancellation (499) and no Playground SSE wrapping.
@@ -645,6 +728,47 @@ export function isImageGenerationLongJobsEnabled(): boolean {
       "[featureFlags] Failed to resolve IMAGE_GENERATION_LONG_JOBS, defaulting to disabled:",
       error instanceof Error ? error.message : error
     );
+    return false;
+  }
+}
+
+/**
+ * Fal native gateway (#18849). Opt-in: off keeps the /v1/fal routes unavailable and every Fal
+ * compatibility request on its established shape.
+ * Fail closed: an unreadable flag store keeps the pre-flag behavior (disabled).
+ */
+export function isFalNativeEnabled(): boolean {
+  try {
+    return isFeatureFlagEnabled("FAL_NATIVE_ENABLED");
+  } catch (error) {
+    console.error(
+      "[featureFlags] Failed to resolve FAL_NATIVE_ENABLED, defaulting to disabled:",
+      error instanceof Error ? error.message : error
+    );
+    return false;
+  }
+}
+
+/**
+ * Opt-in Node.js permission model for plugin processes. Read when a plugin is activated.
+ * Fail closed to the pre-flag behavior: an unreadable flag store keeps it disabled.
+ */
+export function isPluginPermissionModelEnabled(): boolean {
+  try {
+    return isFeatureFlagEnabled("PLUGIN_PERMISSION_MODEL_ENABLED");
+  } catch (error) {
+    console.error(
+      "[featureFlags] Failed to resolve PLUGIN_PERMISSION_MODEL_ENABLED, defaulting to disabled:",
+      error instanceof Error ? error.message : error
+    );
+    return false;
+  }
+}
+
+export function isAgentSessionMessagesEnabled(): boolean {
+  try {
+    return isFeatureFlagEnabled("AGENT_SESSION_MESSAGES_ENABLED");
+  } catch {
     return false;
   }
 }

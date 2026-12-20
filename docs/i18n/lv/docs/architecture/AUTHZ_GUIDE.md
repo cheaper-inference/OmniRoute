@@ -5,11 +5,10 @@
 ---
 
 > **Patiesības avots:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Pēdējoreiz atjaunināts:** 2026-09-22 — tvēruma nosaukumvietas norāda uz MCP-SERVER.md
 
-OmniRoute ir maršrutu apzinoša autorizācijas cauruļvads, kas aizsargā katru API pieprasījumu. Klasifikācija ir **deterministiska** un **slēgta kļūmes gadījumā** — viss, ko nevar klasificēt, nonāk kā `MANAGEMENT` un prasa sesiju vai pārvaldības līmeņa pilnvaru. Šī lapa izskaidro modeli inženieriem, kas uztur maršrutus vai izstrādā jaunus galapunktus.
+OmniRoute ir maršruta autorizācijas cauruļvads, kas nodrošina katru API pieprasījumu. Klasifikācija ir** deterministisks** un** atteices aizvērts** — viss, ko nevar klasificēt, nonāk kā `MANAGEMENT` un pieprasa sesijas vai pārvaldības līmeņa pilnvaru. Šajā lapā ir izskaidrots modelis inženieriem, kuri uztur maršrutus vai izstrādā jaunus galapunktus.
 
-![Autorizācijas cauruļvads (3 maršrutu klases + politikas novērtēšana)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > Avots: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -151,15 +150,15 @@ operators to ieslēdz (`src/server/auth/dashboardMfa.ts`).
 
 ## Maršrutu klases
 
-`src/server/authz/types.ts` definē trīs klases. Jebkurš maršruts, ko nevar deterministiski klasificēt, pēc noklusējuma tiek piešķirts `MANAGEMENT`.
+`src/server/authz/types.ts` definē trīs klases; jebkurš maršruts, ko nevar deterministiski klasificēt, atgriežas pie `MANAGEMENT`.
 
-| Klase        | Apraksts                                                                                                                                                          | Nepieciešamā autentifikācija                                          |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `PUBLIC`     | Skaidri drošie maršruti: pieteikšanās, izrakstīšanās, statuss, inicializācija, veselības pārbaude un onboarding bootstrap.                                        | Nav                                                                   |
-| `CLIENT_API` | Modeļu apkalpošanas galapunkti: `/api/v1/*`, `/api/v1beta/*`, kā arī aizstājvārdi `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Bearer atslēga, kad ir iespējots funkciju karodziņš `REQUIRE_API_KEY` |
-| `MANAGEMENT` | Infopaneļa lapas, iestatījumi, pakalpojumu sniedzēji, atslēgas, administratīvie un diagnostikas galapunkti.                                                       | Infopaneļa sesija VAI Bearer ar `manage` darbības jomu                |
+| Klase        | Apraksts                                                                                                                                                           | Nepieciešama autentifikācija                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `PUBLIC`     | Skaidri droši maršruti — login, logoout, status, health, onboarding bootstrap.                                                                                     | Nav                                                                           |
+| `CLIENT_API` | Modeļa apkalpošanas galapunkti — `/api/v1/*`, `/api/v1beta/*`, kā arī aizstājvārdi `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Nesēja atslēga, ja ir iespējots efektīvais `REQUIRE_API_KEY` funkcijas karogs |
+| `MANAGEMENT` | Informācijas paneļa lapas, iestatījumi, nodrošinātāji, atslēgas, administratora un diagnostikas galapunkti.                                                        | Informācijas paneļa sesija OR nesējs ar `manage` tvērumu                      |
 
-Dažas `MANAGEMENT` darbības ir **tikai operatoram**: viena `manage` atslēga nepietiek. Saglabāto pilnvaru eksports (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), dublējuma atjaunošana pār pašreizējiem datiem (`POST /api/db-backups/import`, ieskaitot `dryRun=true`, `POST /api/db-backups` atjaunošana pēc id, `POST /api/settings/import-json`) un atjaunošanas punktu iznīcināšana (`DELETE /api/db-backups` tīrīšana, kā arī `PATCH /api/db-backups`, jo saglabātais glabāšanas laiks vada automātisko tīrīšanu pēc katras dublējuma kopijas) prasa infopaneļa sesiju, vietējo CLI identitāti vai to, ka pieteikšanās ir atspējota. Sinhronizācijas žetona izdošana (`POST /api/sync/tokens`) un `admin` darbības jomas CLI piekļuves žetona izveide (`POST /api/cli/tokens`) prasa infopaneļa sesiju vai vietējo CLI identitāti jebkurā pieteikšanās režīmā. API atslēgas jebkurā darbības jomā un `oma_` piekļuves žetoni nav operatora pilnvaras: tiem atgriež `403`, kad tāda nepieciešama. Pārbaude atrodas failā `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Pieteikšanās iestatījumu maiņa arī ir tikai operatoram: `POST /api/settings/require-login` (iestatīt pārvaldības paroli / pārslēgt `requireLogin`) pieņem šīs pilnvaras tikai tad, kad parole jau ir. Sākotnējās iestatīšanas bootstrap logs (paroles vēl nav) nemainās, un infopaneļa sesijai, lai aizstātu paroli, jānosūta `currentPassword` (`403`, ja tā trūkst vai ir nepareiza, reģistrēts kā `settings.update_failed`). Vietējais CLI un instance ar atspējotu pieteikšanos saglabā atjaunošanas ceļu un drīkst iestatīt paroli bez tā, jo abi ir piesaistīti resursdatoram, kas pieder datu direktorijai.
+Dažas `MANAGEMENT` darbības ir** tikai operatoram** : ar `manage` taustiņu nepietiek. Saglabāto akreditācijas datu eksportēšana (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), dublējuma atjaunošana, izmantojot reāllaika datus (`POST /api/db-backups/import`, tostarp `dryRun=true`, `POST /api/db-backups` atjaunošana pēc id , `POST /api/settings/import-json`), atjaunošanas punktu iznīcināšana (`DELETE /api/db-backups` tīrīšana un `PATCH /api/db-backups` jo saglabāšana, kas tai nepieciešama, pēc katras automātiskās dublēšanas sesijas tiek vadīta pēc da automātiskās prshboard). CLI tēma vai pieteikšanās ir atspējota. Lai izdotu sinhronizācijas pilnvaru (`POST /api/sync/tokens`) un izveidotu `admin` CLI piekļuves pilnvaru (`POST /api/cli/tokens`), katrā pieteikšanās režīmā ir nepieciešama informācijas paneļa sesija vai lokālais CLI subjekts. Jebkuras darbības jomas API atslēgas un `oma_` piekļuves pilnvaras nav operatora akreditācijas dati: tie saņem `403` ikreiz, kad tas ir nepieciešams. Čeks dzīvo `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Mainīt pieteikšanās iestatījumus var arī tikai operators: `POST /api/settings/require-login` (iestatiet pārvaldības paroli / pārslēdziet `requireLogin`) pieņem tikai tos akreditācijas datus, tiklīdz parole pastāv — pirmās palaišanas sāknēšanas logs (vēl nav paroles) ir nemainīgs — un informācijas paneļa sesijai ir jānosūta `currentPassword` lai aizstātu paroli (`403`, ja tā tiek pārbaudīta kā `settings.update_failed`). Vietējais CLI un gadījums ar atspējotu pieteikšanos saglabā atkopšanas ceļu un var iestatīt paroli bez tā, jo abi ir saistīti ar resursdatoru, kuram pieder datu direktorijs.
 
 ## Cauruļvads
 
@@ -186,58 +185,53 @@ Katrai maršruta klasei ir `src/server/authz/policies/` politika:
 
 - **`publicPolicy`** (`policies/public.ts`) — vienmēr atgriež `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — izvilkumi nesējs, apstiprina, izmantojot `validateApiKey()`. Tiek uzskatīts par anonīmu tikai tad, ja ir atspējots efektīvais `REQUIRE_API_KEY` līdzekļa karodziņš. Efektīvais karodziņš tiek atrisināts, izmantojot `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`), tāpēc informācijas paneļa līdzekļu karogi un vides mainīgie konsekventi pārvalda `/api/v1/*`, `/api/v1beta/*` un aizstājvārdus; atrisinātāja kļūmes neizdodas aizvērtas. Ļauj informācijas paneļa sesiju pieprasījumus klienta API maršrutos (tostarp `/api/v1/models`, ko izmanto informācijas paneļa modeļu katalogā). Kad Entra ID SSO ir iespējots, nesēju, kas strukturāli ir Entra marķieris (trīs base64url segmenti, `RS*` alg, `kid`), apstrādā SSO filiāle.** pirms tam** `validateApiKey()` un tā spriedums ir galīgs — tas nekad neietilpst API atslēgas ceļā vai atzarojumā no degradācijas uz anonīmu, tāpēc identitātes nodrošinātāja darbības pārtraukums nevar kļūt par atvērtu piekļuvi. Statiskie API taustiņi netiek ietekmēti. Skatiet sadaļu [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — pieņem informācijas paneļa sesiju, iekšējā modeļa sinhronizācijas pieprasījumus (saskaņo ar `/api/providers/[name]/(sync-models|models)`) vai pilnībā izlaiž, ja `isAuthRequired()` atgriež false. Atgriež 403 (`AUTH_001`), ja uzrādītāja marķieris ir, bet nederīgs, pretējā gadījumā atgriež 401. Ievieš arī maršruta apsardzes līmeņus (LOCAL_ONLY / ALWAYS_PROTECTED) pirms jebkuras autentifikācijas filiāles — see [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). LOCAL_ONLY ceļiem `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (šodien: `/api/mcp/`) var piekļūt no atpakaļcilpas, ja nesēja atslēga nes `manage` tvērumu; visi pārējie LOCAL_ONLY ceļi paliek stingras cilpas neatkarīgi no darbības jomas.
+- **`managementPolicy`** (`policies/management.ts`) — pieņem informācijas paneļa sesiju, iekšējā modeļa sinhronizācijas pieprasījumus (saskaņo ar `/api/providers/[name]/(sync-models|models)`) vai pilnībā izlaiž, ja `isAuthRequired()` atgriež false. Atgriež 403 (`AUTH_001`), ja uzrādītāja marķieris ir, bet nederīgs, pretējā gadījumā atgriež 401. Ievieš arī maršruta apsardzes līmeņus (LOCAL_ONLY / ALWAYS_PROTECTED) pirms jebkuras autentifikācijas filiāles — see [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). LOCAL_ONLY ceļiem `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (šodien: `/api/mcp/`) var piekļūt no atpakaļcilpas, ja nesēja atslēga satur `manage`/`admin` tvērumu vai šauru `mcp:connect` tvērumu (`hasMcpConnectOrManageScope`), vai ar autentificētu informācijas paneļa sesiju; visi pārējie LOCAL_ONLY ceļi paliek stingras cilpas neatkarīgi no darbības jomas.
 
 Veiksmīga politika atgriež `AuthSubject` ar `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Pakārtotie apstrādātāji var to nolasīt, izmantojot `assertAuth(request, "CLIENT_API")` programmā `src/server/authz/assertAuth.ts` nevis atkārtoti palaist autentifikācijas loģiku.
 
 ## Publisko maršrutu saraksts
 
-`src/shared/constants/publicApiRoutes.ts` ir eksplicīts atļauto saraksts:
+`src/shared/constants/publicApiRoutes.ts` ir precīzs atļaušanas saraksts:
 
-Saraksts ir sadalīts pēc **formas**, un šis sadalījums ir kritiski svarīgs (GHSA-74g9-q8f6-793h): prefikss
-tiek salīdzināts ar `startsWith()`, tāpēc tas atbilst arī katram blakus esošam ceļam, kuram ir tādi paši sākuma simboli.
-`/api/usage/om-usage` kā prefikss atzīmē `/api/usage/om-usage<anything>` kā PUBLIC, un Next to atrisina
-uz `/api/usage/[connectionId]` — apdarinātāju, kuram nav savas autentifikācijas.
+Saraksts ir sadalīts pēc** forma** , un sadalījums ir nesošs (GHSA-74g9-q8f6-793h): prefikss tiek saskaņots ar `startsWith()`, tāpēc tas atbilst arī katram blakus esošajam ceļam, kuram ir kopīgas galvenās rakstzīmes. `/api/usage/om-usage` kā prefiksu apzīmēts `/api/usage/om-usage<anything>` PUBLIC, un Next atrisina to, lai `/api/usage/[connectionId]` — apstrādātājs bez sava autentifikācijas.
 
 ```ts
-// Īstas apakškoka struktūras. Katram ierakstam OBLIGĀTI jābeidzas ar "/" (to pārbauda vienības tests).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // classify funkcijā tiek apstrādāts kā CLIENT_API, nevis kā "publisks bez autentifikācijas"
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// Atsevišķi maršruti, kuriem tiek piemērota PRECĪZA atbilstība (ar beigu slīpsvītru vai bez tās).
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // 2. pieteikšanās darbība izvēles TOTP gadījumā; nepieciešams MFA gaidīšanas sīkfails
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// Tikai lasāmi atsevišķi maršruti, kuriem tiek piemērota arī CORS izcelsmes atslābināšana.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// Tikai lasāms atsevišķs maršruts BEZ CORS izcelsmes atslābināšanas.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Tikai lasāmi maršruti ir publiski **tikai** drošajām metodēm. Piezīme: `classifyRoute()` izslēdz `/api/v1/*` un `/api/v1beta/*` no PUBLIC
-rezerves apstrādes — tie vienmēr ir `CLIENT_API`, tāpēc uz tiem joprojām attiecas Bearer atslēgas politika.
+Tikai lasāmie maršruti ir publiski** tikai** par drošām metodēm. Piezīme: `classifyRoute()` izslēdz `/api/v1/*` un `/api/v1beta/*` no PUBLIC fall-through — tie vienmēr ir `CLIENT_API` tāpēc joprojām tiek piemērota uzrādītāja atslēgas politika.
 
 ## Jauna maršruta pievienošana
 
@@ -284,43 +278,32 @@ Izvēlieties kopu pēc struktūras, nevis ērtības. Viens maršruts jāievieto 
 
 ## Darbības jomas
 
-Trīs nosaukumvietas. Katrs pārbaudītājs lasa tikai savas virknes. Salīdzinājums,
-tostarp tas, kāpēc `manage` neiztur `scopeMatches` pārbaudi attiecībā uz `read:compression` un kāpēc `read` piekļuves marķieris nevar `PATCH /api/keys/{id}`, ir
-[Trīs darbības jomu nosaukumvietas](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Trīs nosaukumvietas. Katrs pārbaudītājs nolasa tikai savas virknes. Blakus, tostarp to, kāpēc `manage` neizdodas `scopeMatches` `read:compression` un kāpēc `read` piekļuves pilnvara nevar `PATCH /api/keys/{id}`, ir [trīs tvēruma nosaukumvietas](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-API atslēgas satur `scopes` masīvu (saglabāts kā JSON failā `api_keys.scopes`, skatīt `src/lib/db/apiKeys.ts`).
+API taustiņiem ir `scopes` masīvs (saglabāts kā JSON mapē `api_keys.scopes`, skatiet `src/lib/db/apiKeys.ts`).
 
-### Pārvaldības darbības joma
+### Pārvaldības joma
 
-- `manage` / `admin` — `hasManageScope`. Nesēja piekļuve pārvaldības API maršrutiem.
-- `mcp:connect`, `self:usage`, `self:account-quota` un
-  `policy:bypass-provider-quota` ir aditīvas precīzas atbilstības darbības jomas. Tās atrodas ārpus `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` atver tikai
-  `/api/mcp/` bezcilpas izgriezumu.
+- `manage` / `admin` — `hasManageScope`. Nesēja piekļuve vadības API maršrutiem.
+- `mcp:connect`, `self:usage`, `self:account-quota` un `policy:bypass-provider-quota` ir aditīvi precīzas atbilstības tvērumi. Viņi sēž ārpus `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` atver tikai `/api/mcp/` bezcilpas izgriezumu.
 
-### MCP rīku darbības jomas
+### MCP instrumentu tēmekļi
 
-Katalogs un atbilstības noteikumi (identiska virkne vai piešķirta darbības joma, kas beidzas ar `*`):
-[MCP rīku darbības jomas](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` failā `src/shared/constants/mcpScopes.ts` ir oriģinālā tipizētā
-apakškopa, nevis pilns katalogs. Izpilde notiek
-`open-sse/mcp-server/scopeEnforcement.ts` pēc tam, kad `resolveCallerScopeContext()` atrisina darbības jomas no MCP autentifikācijas informācijas, pieprasījuma metadatiem vai `OMNIROUTE_MCP_SCOPES`.
-Tā paliek izslēgta, ja vien `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+Katalogs un atbilstības noteikumi (identiska virkne vai piešķirts tvērums, kas beidzas ar `*`): [MCP rīku tvērumi](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` `src/shared/constants/mcpScopes.ts` ir sākotnējā drukātā apakškopa, nevis pilns katalogs. Izpilde tiek izpildīta `open-sse/mcp-server/scopeEnforcement.ts` pēc tam, kad `resolveCallerScopeContext()` atrisina tvērumus no MCP auth info, pieprasījuma metadatiem vai `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` to ieslēdz globāli (noklusējuma `false`), taču tas vienmēr tiek izpildīts HTTP/SSE zvanītājam, kura API taustiņā nav `manage`/`admin` (skatiet `shouldForceScopeEnforcement()` `open-sse/mcp-server/scopeEnforcement.ts`), neatkarīgi no karoga.
 
-### Piekļuves marķiera darbības jomas
+### Piekļuves pilnvaru tvērumi
 
-`read` / `write` / `admin` uz `oma_live_…` marķieriem, ranžēti pēc `scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`). Šis rangs attiecas tikai uz piekļuves marķiera
-akreditācijas datiem. Skatīt [Pārvaldības autentifikācija](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` uz `oma_live_…` marķieriem, ranžēts pēc `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). Šis rangs attiecas tikai uz piekļuves pilnvaras akreditācijas datiem. Skatiet [sadaļu Pārvaldības autentifikācija](../guides/MANAGEMENT-AUTH.md).
 
-## Nepieciešamās autentifikācijas slēdzis
+## Nepieciešama autentifikācija
 
-`isAuthRequired()` failā `src/shared/utils/apiAuth.ts` nosaka, vai pieprasījumam tiek piemērota **jebkāda** autentifikācija:
+`isAuthRequired()` in `src/shared/utils/apiAuth.ts` izlemj, vai** jebkura** autentifikācija tiek veikta pieprasījumam:
 
-- `settings.requireLogin === false` → autentifikācija ir globāli atspējota, izņemot vienmēr aizsargāto līmeni (skat. [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)) un izsaukumus, kas izsniedz pilnvaru, ko tā pieņem. Tiem nepieciešama tā pati pilnvara, kāda ir nepieciešama, ja pieteikšanās ir ieslēgta: sinhronizācijas žetonu izdošana, CLI piekļuves žetonu izdošana jebkurā darbības jomā un API atslēgas izveide ar `manage`/`admin` darbības jomu, šīs darbības jomas piešķiršana atslēgai vai tādas atslēgas regenerēšana vai parādīšana (`requireCredentialForManagementScopedKey()` failā `src/lib/api/requireManagementAuth.ts`). Atslēgas tikai secinājumiem paliek atvērtas.
-- Parole nav konfigurēta **un** nav vides mainīgā `INITIAL_PASSWORD` → bootstrap režīms atļauj iestatīšanas vedni un loopback pieprasījumus, bet ārējie tīkla pieprasījumi joprojām prasa pilnvaras.
-- Jebkura DB kļūda → bloķē piekļuvi (drošs pēc noklusējuma).
+- `settings.requireLogin === false` → autentifikācija ir globāli atspējota, izņemot vienmēr aizsargāto līmeni (skatiet [sadaļu Maršruta apsardzes līmeņi](../security/ROUTE_GUARD_TIERS.md) ) un izsaukumus, kuros tiek izsniegti akreditācijas dati, kurus tā pieņem un kuriem ir nepieciešami tādi paši akreditācijas dati kā pieteikšanās gadījumā: sinhronizācijas pilnvaru izsniegšana, CLI piekļuves pilnvaru kalšana jebkurā tvērumā, API `manage`/`admin` atslēgas piešķiršana. atslēgu vai šādas atslēgas atjaunošanu vai atklāšanu (`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`). Atslēgas, kas paredzētas tikai secinājumiem, paliek atvērtas. Akreditācijas dati joprojām ir nepieciešami, rakstot aizsargātā līdzekļa karogu (`REQUIRE_API_KEY`, citus drošības karogus un SSRF / TLS / MCP darbības jomas / smilškastes karogus, kas norādīti sadaļā [Funkcijas karodziņi](../reference/FEATURE_FLAGS.md#rest-api) ) un saglabājot PII maskēšanas iestatījumus (`PUT /api/settings/pii`).
+- Nav konfigurēta parole** un** no `INITIAL_PASSWORD` env var → sāknēšanas režīms ļauj veikt ieslēgšanas vedni un cilpas pieprasījumus, taču atklātajiem tīkla pieprasījumiem joprojām ir nepieciešami akreditācijas dati. Izņēmums: lai rakstītu aizsargātu līdzekļa karogu un saglabātu PII maskēšanas iestatījumus (`PUT /api/settings/pii`), ir nepieciešami akreditācijas dati pat no cilpas, tāpēc ar atpakaļcilpu vien nepietiek.
+- Jebkura DB kļūda → neizdodas aizvērt (drošs pēc noklusējuma).
 
-Klienta API atslēgu piemērošanai izmanto `isRequireApiKeyEnabled()` no `src/shared/utils/featureFlags.ts`, nevis tiešu `process.env.REQUIRE_API_KEY` nolasīšanu. Tas ir svarīgi izvietotām instancēm: `REQUIRE_API_KEY` pārslēgšana Dashboard → Feature Flags saglabā DB pārrakstījumu un tūlīt ietekmē `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` un citas klienta API autentifikācijas pārbaudes, kas izmanto šo palīgfunkciju. Ja funkciju karodziņu krātuvi nevar nolasīt, klienta API autentifikācija bloķē piekļuvi un prasa atslēgu.
+Klienta API atslēgas izpilde `isRequireApiKeyEnabled()` izmanto `src/shared/utils/featureFlags.ts`, nevis tiešu `process.env.REQUIRE_API_KEY` nolasīšanu. Tas ir svarīgi izvietotajiem gadījumiem: pārslēdzot `REQUIRE_API_KEY` informācijas panelī → līdzekļu karodziņi, tiek saglabāts DB ignorēšana un nekavējoties tiek ietekmētas `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` un citas klienta API autentifikācijas pārbaudes, kurām ir kopīgs šis palīgs. Ja līdzekļa karoga krātuvi nevar nolasīt, klienta API autentifikācija neizdodas aizvērt un nepieciešama atslēga.
 
 ## Nesaderīgas izmaiņas — v3.8.0
 

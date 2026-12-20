@@ -49,7 +49,7 @@ OpenAI 互換プロトコルとプロバイダー機能マトリックスに焦�
 
 ---
 
-## チャット補完
+## Chat Completions
 
 ```bash
 POST /v1/chat/completions
@@ -65,33 +65,37 @@ Content-Type: application/json
 }
 ```
 
+モデルの解決で不明なモデルが報告された場合、OmniRoute はアップストリームプロバイダーに接続する前に、`error.code` を `model_not_found` に設定した HTTP `404` を返します。
+これは `/v1/messages` と `/v1/responses` にも適用されます。
+
 ### カスタムヘッダー
 
-| Header                   | Direction  | Description                                                                                                                                                                                               |
-| ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | リクエスト | キャッシュをバイパスするには `true` に設定                                                                                                                                                                |
-| `x-omniroute-no-memory`  | リクエスト | このリクエストでメモリとスキルの注入をスキップするには `true` に設定（no-cache をミラーリングし、呼び出しごとのトークン／コストのオーバーヘッドを回避）                                                   |
-| `X-OmniRoute-Progress`   | リクエスト | 進行状況イベントを有効にするには `true` に設定                                                                                                                                                            |
-| `X-Session-Id`           | リクエスト | 外部セッションアフィニティ用のスティッキーセッションキー                                                                                                                                                  |
-| `x_session_id`           | リクエスト | アンダースコア形式も受け付け（直接 HTTP）                                                                                                                                                                 |
-| `X-OmniRoute-Session-Id` | リクエスト | 呼び出し元が指定するセッション／会話タグ（メモリにも供給）。存在する場合は、セッションごとのコスト帰属（#8249）のため `call_logs.session_tag` にそのまま永続化される — 存在しない場合は決して生成されない |
-| `Idempotency-Key`        | リクエスト | 重複排除キー（5 秒間）                                                                                                                                                                                    |
-| `X-Request-Id`           | リクエスト | 代替の重複排除キー                                                                                                                                                                                        |
-| `x-omniroute-connection` | リクエスト | 単一モデルのリクエストを ID で 1 つのプロバイダー接続（アカウント）に固定 — [リクエストごとのアカウント固定](#account-pinning-per-request)を参照                                                          |
-| `X-OmniRoute-Cache`      | レスポンス | `HIT` または `MISS`（非ストリーミング）                                                                                                                                                                   |
-| `X-OmniRoute-Idempotent` | レスポンス | 重複排除された場合は `true`                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | レスポンス | 進行状況の追跡が有効な場合は `enabled`                                                                                                                                                                    |
-| `X-OmniRoute-Session-Id` | レスポンス | OmniRoute が使用した実効セッション ID                                                                                                                                                                     |
-| `X-OmniRoute-Request-Id` | レスポンス | リクエストの相関 ID（判明している場合）                                                                                                                                                                   |
-| `X-OmniRoute-Version`    | レスポンス | OmniRoute のビルドバージョン（常に存在）                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | レスポンス | HIT 時にキャッシュによって回避された USD 額（キャッシュヒット時のみ）                                                                                                                                     |
-| `X-OmniRoute-Decision`   | レスポンス | ルーティングトレース: `strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` はコンボ戦略、またはコンボ以外のリクエストでは `single`） — 完了レスポンスには常に存在                                |
+| Header                   | Direction  | Description                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | リクエスト | `true` に設定するとキャッシュをバイパス                                                                                                                                                                                                                                                                                                                                                   |
+| `x-omniroute-no-memory`  | リクエスト | このリクエストでメモリとスキルの注入をスキップするには `true` に設定（no-cache と同様の動作。呼び出しごとのトークン／コストのオーバーヘッドを回避）                                                                                                                                                                                                                                       |
+| `x-omniroute-no-log`     | リクエスト | この推論リクエストのリクエスト／レスポンスペイロードを呼び出しログから除外するには `true` に設定（すべてのチャット系ルート：Chat Completions、Responses、Messages、Completions、Gemini）。タイムスタンプ、モデル、ステータス、所要時間、トークン数は引き続き記録されます。完全にコンテンツをオプトアウトするには `x-omniroute-no-memory` および `x-omniroute-no-cache` と組み合わせて使用 |
+| `X-OmniRoute-Progress`   | リクエスト | 進行状況イベントを有効にするには `true` に設定                                                                                                                                                                                                                                                                                                                                            |
+| `X-Session-Id`           | リクエスト | 外部セッションアフィニティ用のスティッキーセッションキー                                                                                                                                                                                                                                                                                                                                  |
+| `x_session_id`           | リクエスト | アンダースコア形式も使用可能（直接 HTTP）                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Session-Id` | リクエスト | 呼び出し元が指定するセッション／会話タグ（メモリにも渡されます）。指定されている場合は、セッションごとのコスト帰属（#8249）のため `call_logs.session_tag` にそのまま永続化されます — 指定されていない場合に合成されることはありません                                                                                                                                                     |
+| `Idempotency-Key`        | リクエスト | 重複排除キー（5 秒間のウィンドウ）                                                                                                                                                                                                                                                                                                                                                        |
+| `X-Request-Id`           | リクエスト | 代替の重複排除キー                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | リクエスト | 単一モデルのリクエストを、その ID のプロバイダー接続（アカウント）1 つに固定 — [リクエストごとのアカウント固定](#account-pinning-per-request) を参照                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Cache`      | レスポンス | `HIT` または `MISS`（非ストリーミング）                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Idempotent` | レスポンス | 重複排除された場合は `true`                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Progress`   | レスポンス | 進行状況の追跡が有効な場合は `enabled`                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Session-Id` | 応答       | OmniRoute が使用した有効なセッション ID                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Request-Id` | 応答       | リクエスト相関 ID（判明している場合）                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Version`    | 応答       | OmniRoute のビルドバージョン（常に存在）                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Cost-Saved` | 応答       | HIT 時にキャッシュによって回避された USD 額（キャッシュヒット時のみ）                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Decision`   | 応答       | ルーティングトレース: `strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` はコンボ戦略、コンボ以外のリクエストでは `single`） — 完了応答には常に存在                                                                                                                                                                                                                            |
 
-> Nginx に関する注意: アンダースコア付きヘッダー（例: `x_session_id`）に依存する場合は、`underscores_in_headers on;` を有効にしてください。
+> Nginx に関する注意: アンダースコアを含むヘッダー（例: `x_session_id`）に依存する場合は、`underscores_in_headers on;` を有効にしてください。
 
 #### リクエストごとのアカウント固定
 
-プロバイダーに複数の接続（アカウントまたはキー）がある場合、OmniRoute は通常、アカウント選択戦略を通じて 1 つを選択します。リクエストでは、代わりに `x-omniroute-connection` ヘッダーを使用して特定の接続 1 つに固定できます。
+プロバイダーに複数の接続（アカウントまたはキー）がある場合、OmniRoute は通常、アカウント選択戦略によって 1 つを選択します。代わりに、`x-omniroute-connection` ヘッダーを使用して、特定の接続を 1 つ固定できます。
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,15 +105,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **ID の確認方法。** ダッシュボードでプロバイダーページ
-  （**Dashboard → Providers → <provider>**）を開き、接続行にある `xxxxxxxx…` ID チップをクリックします。
-  完全な接続 ID がコピーされます。
-- **どのリクエストで有効か。** `/v1/chat/completions`、`/v1/messages`、`/v1/responses` に対する単一モデルリクエスト（`provider/model`）。コンボではヘッダーが無視されます。代わりに、各コンボステップの接続を通じて、ステップごとにアカウントを固定してください。
-- **固定は優先設定ではなく、厳密な指定です。** 固定された接続だけが排他的に使用されます。リクエスト内で障害が発生すると、そのアカウントのクールダウンが記録されますが、同じプロバイダーの別アカウントへは切り替わりません。
-- **クールダウンとクォータによって固定が解除されます。** 固定された接続がクールダウン中、クォータを使い切っている、またはクォータポリシーによってブロックされている場合、後続のリクエストは、固定されていないトラフィックとまったく同じように、プロバイダーの他の接続へフォールバックします。
-- **不明または無効な ID は失敗します。** プロバイダーのアクティブプールに存在しない ID（削除済み、無効化済み、または別のプロバイダーに属する ID）では利用可能なアカウントがなくなるため、リクエストは別の場所へ暗黙的にルーティングされず、失敗します。
+- **ID の確認場所。** ダッシュボードでプロバイダーのページ（**Dashboard → Providers → <provider>**）を開き、接続行にある `xxxxxxxx…` ID チップをクリックすると、完全な接続 ID がコピーされます。
+- **適用されるリクエスト。** `/v1/chat/completions`、`/v1/messages`、`/v1/responses` に対する単一モデルのリクエスト（`provider/model`）。コンボはこのヘッダーを無視します。代わりに、各コンボステップの独自の接続を通じて、ステップごとにアカウントを固定してください。
+- **固定は優先指定ではなく厳密な指定です。** 固定された接続のみが使用されます。リクエスト中に障害が発生した場合、そのアカウントのクールダウンが記録されますが、同じプロバイダーの別のアカウントへ切り替えることはありません。
+- **クールダウンとクォータによって固定が解除されます。** 固定された接続がクールダウン中、クォータを使い果たしている、またはクォータポリシーによってブロックされている間は、後続のリクエストはプロバイダーの他の接続へフォールバックします。これは固定されていないトラフィックとまったく同じ動作です。
+- **不明または無効な ID は失敗します。** プロバイダーのアクティブプールに存在しない ID（削除済み、無効化済み、または別のプロバイダーに属する ID）を指定すると、利用可能なアカウントがなくなるため、リクエストは別の場所へ暗黙的にルーティングされず失敗します。
 
-Claude Code は `ANTHROPIC_CUSTOM_HEADERS` を通じてカスタムヘッダーを送信します。`~/.claude/settings.json` の `env` ブロックに設定するか、プロジェクトごとに異なるアカウントを固定する場合は、プロジェクトレベルの `.claude/settings.json` に設定してください。
+Claude Code は `ANTHROPIC_CUSTOM_HEADERS` を通じてカスタムヘッダーを送信します。`~/.claude/settings.json` の `env` ブロックに設定するか、プロジェクトごとに異なるアカウントを固定する場合は、プロジェクトレベルの `.claude/settings.json` に設定します。
 
 ```jsonc
 {
@@ -121,12 +123,12 @@ Claude Code は `ANTHROPIC_CUSTOM_HEADERS` を通じてカスタムヘッダー�
 }
 ```
 
-ソース: `src/sse/handlers/chat.ts`（ヘッダーの読み取り）、`src/sse/services/auth.ts` および
-`src/sse/services/sessionAffinityPin.ts`（固定の解除とプールからの欠落チェック）。
+出典: `src/sse/handlers/chat.ts`（ヘッダーの読み取り）、`src/sse/services/auth.ts` および
+`src/sse/services/sessionAffinityPin.ts`（固定の解除とプールに存在しない場合の確認）。
 
-> **コストテレメトリヘッダー:** ストリーミングではない成功レスポンスには、`X-OmniRoute-*` コストテレメトリセットも含まれます — `X-OmniRoute-Response-Cost`（USD、小数点以下 10 桁固定。無料または価格未設定の場合は `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit`、`X-OmniRoute-Fallback-Attempts`（0 より大きい場合のみ）、さらに `X-OmniRoute-Request-Id` と `X-OmniRoute-Version` です。これらはチャット補完、`/v1/responses`、`/v1/messages`、**およびメディアエンドポイント** — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations`、`/v1/moderations` — から出力されます（常にコストは `0`）。メディアのコストは、価格が利用可能な場合、モダリティごと（画像ごと、秒ごと、文字ごと、検索単位ごと）に計算され、それ以外の場合は `0` になります（fail-open）。
+> **コストテレメトリヘッダー:** ストリーミング以外の成功応答には、`X-OmniRoute-Response-Cost`（USD、小数点以下 10 桁固定。無料または価格未設定の場合は `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit`、`X-OmniRoute-Fallback-Attempts`（0 より大きい場合のみ）に加え、`X-OmniRoute-Request-Id` および `X-OmniRoute-Version` からなる `X-OmniRoute-*` コストテレメトリセットも含まれます。これらはチャット補完、`/v1/responses`、`/v1/messages`、**メディアエンドポイント** — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations`、`/v1/moderations` — によって出力されます（常にコストは `0`）。メディアのコストは、価格情報が利用可能な場合はモダリティごと（画像 1 枚あたり、秒あたり、文字あたり、検索単位あたり）に計算され、それ以外の場合は `0` になります（フェイルオープン）。
 
-> **キャッシュヒット時のコストの意味:** セマンティックキャッシュが HIT（`X-OmniRoute-Cache-Hit: true`）した場合、アップストリームへの呼び出しは行われないため、`X-OmniRoute-Response-Cost` は `0.0000000000` になります（ヒットを提供するための**増分**コスト）。元のコスト／発生していたはずのコストは、`X-OmniRoute-Cost-Saved` で別途報告されます。課金処理では `X-OmniRoute-Response-Cost`（ヒットのコストはゼロ）を合計し、キャッシュ分析では `X-OmniRoute-Cost-Saved` を集計できます。
+> **キャッシュヒット時のコストの意味:** セマンティックキャッシュが HIT した場合（`X-OmniRoute-Cache-Hit: true`）、上流への呼び出しは行われないため、`X-OmniRoute-Response-Cost` は `0.0000000000` になります（ヒットを提供するための**増分**コスト）。元のコスト／本来発生していたコストは、`X-OmniRoute-Cost-Saved` で別途報告されます。請求処理では `X-OmniRoute-Response-Cost`（ヒットにはコストがかかりません）を合計し、キャッシュ分析では `X-OmniRoute-Cost-Saved` を集計できます。
 
 ## 排他的マネージドセッションリース
 
@@ -321,29 +323,48 @@ Content-Type: application/json
 
 利用可能なプロバイダーには、OpenAI（GPT Image 2）、xAI（Grok Image）、Together AI（FLUX）、Fireworks AI、Nebius（FLUX）、Hyperbolic、NanoBanana、**OpenRouter**、**ZenMux**、SD WebUI（ローカル）、ComfyUI（ローカル）が含まれます。
 
-`n` は `data[]` に `n` 個の画像を返します。上流 API が 1 回の呼び出しにつき 1 つの画像を返すプロバイダー
+`n` は `data[]` に `n` 枚の画像を返します。アップストリーム API が 1 回の呼び出しにつき 1 枚の画像を返すプロバイダー
 （Black Forest Labs、Stability AI、Leonardo、Ideogram、Haiper、Hyperbolic、Magnific/Freepik、
-NVIDIA NIM、Cloudflare Workers AI）では、上流への呼び出しを `n` 回個別に行い、同時実行数は最大 4 です。
-固定された `seed` は呼び出しインデックス（`seed`、`seed + 1`、…）によってオフセットされるため、画像は異なりますが再現性は維持されます。
-`n` の上限は 10 です。いずれかの呼び出しが失敗すると、リクエスト全体が失敗します。ファンアウト形式の一覧は
-`open-sse/handlers/imageGeneration/fanOut.ts` の `SINGLE_IMAGE_FANOUT_FORMATS` です。
+NVIDIA NIM、Cloudflare Workers AI）では、最大 4 件を同時に実行し、`n` 回のアップストリーム呼び出しを個別に行います。固定の
+`seed` は呼び出しインデックス（`seed`、`seed + 1`、…）によってオフセットされるため、画像は異なりますが再現性は維持されます。
+`n` の上限は 10 です。いずれかの呼び出しが失敗した場合、リクエスト全体が失敗します。ファンアウト形式の一覧は
+`open-sse/handlers/imageGeneration/fanOut.ts` の `SINGLE_IMAGE_FANOUT_FORMATS` にあります。
+
+Codex GPT Image モデル（`codex/gpt-image-*`）は PNG のみを返します。アップストリームは
+`jpeg` または `webp` が要求された場合でも、PNG バイトを伴って `200` を返します。その他の
+`output_format`（`webp`、`jpeg`、...）を指定したリクエストは、黙って無視されるのではなく HTTP 400 で拒否されます。省略するか
+`png` を送信してください。`output_compression` は転送されません。
 
 ZenMux は既存の API キー接続を再利用し、`zenmux/` または `zm/` プレフィックスを受け付けます。
 
 - `zenmux/openai/gpt-image-2` は ZenMux の OpenAI Images API を使用します。オプションには `size`、
   `quality`、`n`、`output_format`、`output_compression`、`background`、`response_format` が含まれます。
-- `zm/meta/muse-image-1.0` などの他のパブリッシャーは、ZenMux の Vertex AI `:predict`
+- `zm/meta/muse-image-1.0` などのその他のパブリッシャーは、ZenMux の Vertex AI `:predict`
   エンドポイントを使用します。`n` は `sampleCount` に、`aspect_ratio` は `aspectRatio` に、
-  `image_size`（`1K`、`2K`、`4K`）は `sampleImageSize` にマッピングされます。ピクセル単位の `size` は
-  アスペクト比のみを指定し、ピクセル寸法が保証されるわけではありません。サポートされる比率、解像度、個数はモデルによって異なります。
-- `zm/inclusionai/ming-image-0.1-design` は独自に寸法を選択します。`size`、`aspect_ratio`、`image_size` は省略してください。
-  明示的に値を指定すると HTTP 400 が返されます。`output_format` で PNG、JPEG、WebP をリクエストできます。
+  `image_size`（`1K`、`2K`、`4K`）は `sampleImageSize` にマッピングされます。ピクセル単位の
+  `size` はアスペクト比のみを指定し、ピクセル寸法を保証するものではありません。サポートされる比率、
+  解像度、数はモデルによって異なります。
+- `zm/inclusionai/ming-image-0.1-design` は独自に寸法を選択します。`size`、
+  `aspect_ratio`、`image_size` は省略してください。明示的な値を指定すると HTTP 400 が返されます。PNG、JPEG、WebP
+  は `output_format` で要求できます。
 
-この統合はテキストから画像を生成する機能をサポートしており、参照画像の編集には対応していません。Vertex の出力は
-`data[].b64_json` に正規化されます。`response_format: "url"` は、上流の HTTPS URL、または画像バイトのみが利用可能な場合は
-base64 データ URL を返します。空の出力やフィルタリングされた出力の場合は、空の成功レスポンスではなくエラーを返します。
-モデルへのアクセスは ZenMux アカウントによって異なります。[ZenMux の Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) および
+この統合は、参照画像の編集ではなく、テキストから画像への生成をサポートします。Vertex
+の出力は `data[].b64_json` に正規化されます。`response_format: "url"` は、アップストリームの
+HTTPS URL を返すか、画像バイトしか利用できない場合は base64 データ URL を返します。空の出力や
+フィルタリングされた出力は、空の成功レスポンスではなくエラーを返します。モデルへのアクセスは ZenMux アカウントに依存します。
+[ZenMux の Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) および
 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) を参照してください。
+
+Microsoft 365 Copilot のサインイン接続は、Copilot の組み込み画像ツールを通じて
+`copilot-m365-web/m365-copilot-image` に対応します。画像 1 枚につき Copilot のターンを 1 回実行し（`n` は 1～4）、
+`size` は向きのみを調整します。画像はインラインで返されます（`b64_json`、または
+`response_format: "url"` の場合はデータ URL）。[Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) を参照してください。
+
+Qoder PAT 接続は、Qoder クラウドエージェントを通じて `qoder/imagegen`（`if/imagegen`）に対応し、
+各 5 MiB の参照画像を最大 3 枚まで使用できます。呼び出し元のプロンプトはそのエージェントへの指示として渡され、
+エージェントはオペレーターの Qoder PAT を使用して実行されます。したがって、このモデルに到達できる API キーを持つユーザーは誰でも、
+オペレーターの Qoder アカウント上でエージェントを誘導できます（プロンプトインジェクション）。信頼できるキーにのみ公開してください。
+他のキーについては `allowedConnections` で制限し、Qoder 接続に到達できないようにしてください。
 
 ```bash
 # すべての画像モデルを一覧表示
@@ -369,14 +390,14 @@ Content-Type: application/json
 ```
 
 `model` は `provider/model` プレフィックスを使用して OCR プロバイダーを選択します。プレフィックスのないモデル ID（例:
-`mistral-ocr-latest`）は登録済みのプロバイダーに解決され、省略した `model` はデフォルトで
-Mistral（`mistral-ocr-latest`）になります。登録済みのプロバイダー（`open-sse/config/ocrRegistry.ts`）:
+`mistral-ocr-latest`）は登録済みのプロバイダーに解決され、`model` を省略した場合は
+Mistral（`mistral-ocr-latest`）がデフォルトになります。登録済みプロバイダー（`open-sse/config/ocrRegistry.ts`）:
 
-| プロバイダー ID               | モデル ID            | `model` の値                                                                    | 備考                                                                                                                         |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest`（またはプレフィックスのない `mistral-ocr-latest`） | 同期処理 — 単一の上流呼び出しからレスポンスが直接返されます。                                                                |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                                     | 上流では非同期処理（`analyze` + ポーリング） — 詳細は以下を参照してください。                                                |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                                         | Vertex AI の `openapi/chat/completions` パートナーエンドポイント経由の同期処理 — 認証と URL の詳細は以下を参照してください。 |
+| Provider id                   | Model id                          | `model` value                                               | Notes                                                                                                                                                                                                                    |
+| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | 同期処理 — 単一の上流呼び出しからレスポンスが直接返されます。                                                                                                                                                            |
+| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | 非同期の上流処理（`analyze` + ポーリング）— 下記を参照してください。                                                                                                                                                     |
+| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | 独自の Vertex AI Model Garden DeepSeek-OCR エンドポイント（`openapi/chat/completions` 形式）を介した同期処理。Google は 2026-10-21 にマネージド `deepseek-ocr-maas` を廃止したため (#20423)、その ID は 400 を返します。 |
 
 3 つのプロバイダーはすべて、同じ Mistral 形式の本文で応答します。
 
@@ -390,25 +411,24 @@ Mistral（`mistral-ocr-latest`）になります。登録済みのプロバイ�
 
 ### Azure Document Intelligence のポーリングフロー
 
-Azure Document Intelligence の `analyze` API は非同期です。初回リクエストは本文の代わりに
+Azure Document Intelligence の `analyze` API は非同期です。初期リクエストは本文の代わりに
 `Operation-Location` ヘッダーを返し、結果をポーリングする必要があります。ハンドラー
-（`open-sse/handlers/ocr.ts`）は、最大 30 回の試行にわたって 1 秒ごとにその URL をポーリングします。
-`ok` でないポーリングレスポンスまたは `"failed"` ステータスの場合は、ポーリングを継続せず直ちに失敗します。
-試行回数の上限に達した時点でも処理が実行中の場合は `504` を返します。最終的な Azure のレスポンスは、
-呼び出し元に返す前に、Mistral で使用されるものと同じ `pages`/`markdown` 形式に正規化されます。
-そのため、クライアントコードでプロバイダーごとの特別な処理を行う必要はありません。
+（`open-sse/handlers/ocr.ts`）は、その URL を 1 秒ごとに最大 30 回試行してポーリングします。`ok` でない
+ポーリングレスポンスまたは `"failed"` ステータスの場合は速やかに失敗し（ポーリングを継続せず）、
+試行回数の上限に達した後も操作が実行中の場合は `504` を返します。最終的な Azure のレスポンスは、
+呼び出し元に返される前に Mistral で使用されるものと同じ `pages`/`markdown` 形式に正規化されるため、
+クライアントコードでプロバイダーごとの特別な処理を行う必要はありません。
 
 ### Vertex AI DeepSeek OCR の認証とエンドポイント解決
 
 `vertex-deepseek-ocr` は、OmniRoute がチャットおよび画像トラフィックですでにサポートしているものと同じ Vertex AI 認証
-（`open-sse/executors/vertex.ts`）を再利用します。接続の API キーは、サービスアカウント JSON 認証情報
-（JWT ベアラーフローを介して短期間有効な OAuth アクセストークンと交換）または、そのまま使用される既発行の OAuth アクセストークンのいずれかです。
-上流エンドポイント URL は、接続のプロジェクトとリージョンから構築される Vertex の汎用
-`openapi/chat/completions` パートナーエンドポイントです。明示的な
-`providerSpecificData.project`/`providerSpecificData.region` が常に優先され、それ以外の場合は、プロジェクトはサービスアカウント JSON の
-`project_id` から導出され、リージョンは `us-central1` がデフォルトになります。どちらの解決も
-`open-sse/handlers/ocr.ts`（`resolveVertexOcrAccessToken`、`resolveVertexOcrBaseUrl`）で行われ、
-`src/app/api/v1/ocr/route.ts` が `handleOcr` にディスパッチする前に使用します。
+（`open-sse/executors/vertex.ts`）を再利用します。接続の API キーには、サービスアカウント JSON 認証情報
+（JWT ベアラーフローを介して短期の OAuth アクセストークンと交換）または、そのまま使用する発行済みの OAuth アクセストークンのいずれかを指定できます。上流エンドポイント URL は、接続のプロジェクトとリージョンから構築される Vertex の汎用
+`openapi/chat/completions` パートナーエンドポイントです。明示的な `providerSpecificData.project`/`providerSpecificData.region` が常に優先され、
+それ以外の場合、プロジェクトはサービスアカウント JSON の `project_id` から導出され、リージョンは
+`us-central1` がデフォルトになります。どちらの解決も `open-sse/handlers/ocr.ts`
+（`resolveVertexOcrAccessToken`、`resolveVertexOcrBaseUrl`）で行われ、`src/app/api/v1/ocr/route.ts`
+が `handleOcr` にディスパッチする前に使用します。
 
 ---
 
@@ -636,41 +656,44 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## 互換性エンドポイント
 
-| メソッド | パス                                      | 形式                                 |
-| -------- | ----------------------------------------- | ------------------------------------ |
-| POST     | `/v1/chat/completions`                    | OpenAI                               |
-| POST     | `/v1/messages`                            | Anthropic                            |
-| POST     | `/v1/responses`                           | OpenAI Responses                     |
-| POST     | `/v1/embeddings`                          | OpenAI                               |
-| POST     | `/v1/images/generations`                  | OpenAI Images                        |
-| POST     | `/v1/images/edits`                        | OpenAI Images（編集／インペイント）  |
-| POST     | `/v1/videos/generations`                  | OpenAIスタイルの動画生成             |
-| POST     | `/v1/music/generations`                   | OpenAIスタイルの音楽生成             |
-| POST     | `/v1/audio/transcriptions`                | OpenAI Audio（STT）                  |
-| POST     | `/v1/audio/speech`                        | OpenAI TTS（音声本文を返却）         |
-| POST     | `/v1/rerank`                              | Cohere／Voyageスタイルの再ランキング |
-| POST     | `/v1/classify`                            | Jina classify（`api.jina.ai`）       |
-| POST     | `/v1/segment`                             | Jina segmenter（`segment.jina.ai`）  |
-| POST     | `/v1/moderations`                         | OpenAI Moderations                   |
-| GET      | `/v1/models`                              | OpenAI                               |
-| POST     | `/v1/models/query`                        | フィルター済みモデル候補一覧         |
-| POST     | `/v1/messages/count_tokens`               | Anthropic                            |
-| GET      | `/v1beta/models`                          | Gemini                               |
-| POST     | `/v1beta/models/{...path}`                | Gemini generateContent               |
-| POST     | `/v1/api/chat`                            | Ollama                               |
-| GET      | `/api/v1/vscode/{token}/`                 | OpenAIカタログエイリアス             |
-| GET      | `/api/v1/vscode/{token}/models`           | OpenAIモデルエイリアス               |
-| POST     | `/api/v1/vscode/{token}/chat/completions` | OpenAIトークン化エイリアス           |
-| POST     | `/api/v1/vscode/{token}/responses`        | OpenAI Responsesトークン化エイリアス |
-| POST     | `/api/v1/vscode/{token}/api/chat`         | Ollamaトークン化エイリアス           |
-| GET      | `/api/v1/vscode/{token}/api/tags`         | Ollamaタグトークン化エイリアス       |
+| Method | Path                                      | Format                               |
+| ------ | ----------------------------------------- | ------------------------------------ |
+| POST   | `/v1/chat/completions`                    | OpenAI                               |
+| POST   | `/v1/messages`                            | Anthropic                            |
+| POST   | `/v1/responses`                           | OpenAI Responses                     |
+| POST   | `/v1/embeddings`                          | OpenAI                               |
+| POST   | `/v1/images/generations`                  | OpenAI Images                        |
+| POST   | `/v1/images/edits`                        | OpenAI Images（編集／インペイント）  |
+| POST   | `/v1/videos/generations`                  | OpenAIスタイルの動画生成             |
+| POST   | `/v1/music/generations`                   | OpenAIスタイルの音楽生成             |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio（STT）                  |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS（音声ボディを返却）       |
+| POST   | `/v1/rerank`                              | Cohere／Voyageスタイルのリランク     |
+| POST   | `/v1/classify`                            | Jina classify（`api.jina.ai`）       |
+| POST   | `/v1/segment`                             | Jina segmenter（`segment.jina.ai`）  |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                   |
+| POST   | `/v1/systemone`                           | System One型付き判定                 |
+| POST   | `/v1/decisions`                           | OpenAI Decisions（ネイティブ）       |
+| GET    | `/v1/systemone/models`                    | 判定モデルカタログ                   |
+| GET    | `/v1/models`                              | OpenAI                               |
+| POST   | `/v1/models/query`                        | フィルター済みモデル候補一覧         |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                            |
+| GET    | `/v1beta/models`                          | Gemini                               |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent               |
+| POST   | `/v1/api/chat`                            | Ollama                               |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAIカタログエイリアス             |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAIモデルエイリアス               |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAIトークン化エイリアス           |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responsesトークン化エイリアス |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollamaトークン化エイリアス           |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollamaタグトークン化エイリアス       |
 
-すべてのPOSTルートは同じ形式に従います。`Bearer your-api-key` + Zodで検証されたJSON本文（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` など。`src/shared/validation/schemas.ts` を参照）。スキーマ検証に失敗した場合は4xxが返されます。
+すべての POST ルートは同じ形式に従います。`Bearer your-api-key` と、Zodで検証されるJSONボディ（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` など。`src/shared/validation/schemas.ts` を参照）です。スキーマ検証に失敗した場合は4xxが返されます。
 
-`Authorization: Bearer ...` を付加できないクライアント向けに、OmniRouteではURL経由のAPIキーも受け付けます。使用できるのは、クエリ文字列による互換性指定（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`）または、以下で説明する専用の `/api/v1/vscode/{token}/...` エンドポイントです。
+`Authorization: Bearer ...` を付加できないクライアント向けに、OmniRouteは、クエリ文字列による互換性指定（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`）または、以下に記載する専用の `/api/v1/vscode/{token}/...` エンドポイントを介して、URL内でのAPIキー指定も受け付けます。
 
 ```bash
-# 再ランキング（クラウドレジストリプロバイダー、または "<prefix>/<model>" 形式のOpenAI互換プロバイダーノード）
+# リランク（クラウドレジストリプロバイダー、または "<prefix>/<model>" 形式のOpenAI互換プロバイダーノード）
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
 # Jina classify（Foundation APIの認証情報）
@@ -679,32 +702,54 @@ POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search（s.jina.ai。プロバイダーエイリアス：jina-search、jina-ai、jina）
+# Jina search（s.jina.ai、プロバイダーエイリアス：jina-search、jina-ai、jina）
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # モデレーション
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg（または要求された形式）の本文を返却
+# TTS — audio/mpeg（または要求された形式）のボディを返却
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTSでは言語と音声が必要です。`language` のデフォルトは "en" です。指定がない
-# voice、またはOpenAIの標準音声名（alloy、nova、…）が指定された場合は "Adrian" になります
+# Soniox TTSでは言語と音声が必要です。`language` のデフォルトは "en" です。指定された
+# voiceがない場合、またはOpenAIの標準音声名（alloy、nova、…）の場合は "Adrian" になります
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# 画像編集（multipart）
+# 画像編集（マルチパート）
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# 動画／音楽生成（プロバイダーのプレフィックス付きモデルID）
+# 動画／音楽生成（プロバイダー接頭辞付きモデルID）
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **再ランクプロバイダーノード:** `POST /v1/rerank` は、`<node-prefix>/<model>` として指定された OpenAI 互換プロバイダーノード（oMLX、vLLM、Infinity、ゲートウェイ配下の TEI など）にもルーティングされます。ループバックノード（`localhost`、`127.0.0.1`、`172.16.0.0/12`）は常に利用可能であり、オペレーターが `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` に列挙したホスト名も利用可能です（例: `http://reranker:8080/v1` のような Docker/Compose サービス名。これらは常に直接呼び出され、`HTTP(S)_PROXY` や接続に固定されたプロキシを経由しません）。その他のホスト上にあるノード（LAN 上のマシンや Tailscale ピア）は、オペレーターが `RERANK_REMOTE_PROVIDER_NODES` 機能フラグを有効にし、かつノードのベース URL がプロバイダーの外向き URL ポリシー（`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`）を通過した場合にのみ利用可能です。メモリエンジンの再ランク処理はループバック経由でこのルートを呼び出すため、Memory 設定の `rerankProviderModel` にも同じルールが適用されます。
+> **プロバイダーノードの再ランク付け:** `POST /v1/rerank` は、`<node-prefix>/<model>` として指定された OpenAI 互換プロバイダーノード（oMLX、vLLM、Infinity、ゲートウェイ背後の TEI など）にもルーティングされます。ループバックノード（`localhost`、`127.0.0.1`、`172.16.0.0/12`）は常に対象となり、オペレーターが `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` に列挙したホスト名（例: `http://reranker:8080/v1` のような Docker/Compose サービス名）も対象となります。これらは常に直接呼び出され、`HTTP(S)_PROXY` や接続に固定されたプロキシを経由することはありません。その他のホスト上にあるノード（LAN 上のマシンや Tailscale ピア）は、オペレーターが `RERANK_REMOTE_PROVIDER_NODES` 機能フラグを有効にし、かつノードのベース URL がプロバイダーの外向き URL ポリシー（`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`）を通過した場合にのみ対象となります。メモリエンジンの再ランク付けステップはループバック経由でこのルートを呼び出すため、Memory 設定の `rerankProviderModel` にも同じルールが適用されます。
 >
-> **ローカルサーバーの形式:** ノードは `<base>/v1/rerank` で呼び出され、404 の場合は `<base>/rerank` で呼び出されます（Infinity、TEI）。上流へのリクエストボディには Cohere/OpenAI の表記（`documents`、`return_documents`）と TEI の表記（`texts`、`return_text`）の両方が含まれ、上流レスポンスは Cohere のエンベロープに正規化されます。TEI の単純な `[{index, score, text}]`、シンプルなゲートウェイからの `{results: [{index, score}]}`、Voyage 形式の `{data: [...]}` はすべて、スコア順にソートされ、`top_n` 件に制限された `{results: [{index, relevance_score, document?}]}` としてクライアントに返されます。
+> **ローカルサーバーの形式:** ノードは `<base>/v1/rerank` で呼び出され、404 の場合は `<base>/rerank`（Infinity、TEI）で呼び出されます。アップストリームのボディには Cohere/OpenAI 形式（`documents`、`return_documents`）と TEI 形式（`texts`、`return_text`）の両方が含まれ、アップストリームのレスポンスは Cohere エンベロープに正規化されます。TEI の単純な `[{index, score, text}]`、軽量ゲートウェイからの `{results: [{index, score}]}`、Voyage 形式の `{data: [...]}` はすべて、スコア順に並べ替えられ、`top_n` 件に制限された `{results: [{index, relevance_score, document?}]}` としてクライアントに返されます。
 
-> **プロバイダーノードの検出:** OpenAI 互換プロバイダーノード上のモデルは、ノードプレフィックス配下の `GET /v1/models` に表示されます。エンドポイントメタデータを持たない行（ローカルの `/v1/models` 一覧に典型的なもの）は、ノードの `apiType` を継承します。そのため、`embeddings` ノードのモデルはデフォルトでチャットになるのではなく `type: "embedding"` となり、`rerank` ノードのモデルは `type: "rerank"` となります。同期または手動で追加された行に明示的な `supportedEndpoints` がある場合は、引き続きそちらが優先されます。
+> **プロバイダーノードの検出:** OpenAI 互換プロバイダーノード上のモデルは、ノードプレフィックスの下にある `GET /v1/models` に表示されます。エンドポイントメタデータを持たない行（ローカルの `/v1/models` 一覧に典型的なもの）は、ノードの `apiType` を継承します。そのため、`embeddings` ノードのモデルはデフォルトでチャットになるのではなく `type: "embedding"` となり、`rerank` ノードのモデルは `type: "rerank"` となります。同期された行または手動で追加された行に明示的な `supportedEndpoints` がある場合は、引き続きそちらが優先されます。
+
+### 型付き判定
+
+判定モデルは、テキストを生成する代わりに、較正された確率を用いて型付きの質問に回答します。これらは決してチャットモデルではなく、2 つのワイヤー形式が相互に変換されることもありません。
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }`（TypeSafe Jev、OpenRouter decisions、Cloudflare Workers AI、ローカル Ollama）。
+- `POST /v1/decisions` — `openai` 接続によって提供されるネイティブ OpenAI Decisions `{ model, input, questions: [...] }`。モデルは `openai/gpt-6-luna` です（裸の `gpt-6-luna` も使用できます）。回答は質問の順序で返され、変更されません。
+- `GET /v1/systemone/models` — 両方の種類を含む 1 つのカタログです。各行には `api_format`（`systemone` または `decisions`）が示されます。`limit` / `after` によって最終リストをページングします。`X-OmniRoute-Catalog-Status` ヘッダーには `complete`、`partial`、または `unavailable`（503）が設定されます。
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` では、認証情報が読み取られる前に、API キーのモデル許可リスト、`decisions` エンドポイントカテゴリ、予算、接続スコープが確認されます。認証情報には、キーのスコープ内に保存された `openai` 接続が使用されます（環境キーは決して使用されません）。接続のベース URL は、認証情報、クエリ、フラグメントを含まず、この OmniRoute を指していない `http(s)` URL である場合にのみ尊重されます。呼び出しは、`decision` 自動ルーター（[AUTO-COMBO](../routing/AUTO-COMBO.md)）と同じ保護されたトランスポートを通過します。リトライは行わず、リダイレクトもせず、タイムアウトは 5 秒、回答の上限は 64 KB です（これを超える回答は 502 になります）。リクエストボディの上限は 4 MiB です。各呼び出しでは新しい `Idempotency-Key` が送信されます。エラーにはアップストリームのステータスのみが含まれ、アップストリームのボディ、URL、キー、プロンプトは決して含まれません。
 
 ### 専用プロバイダールート
 
@@ -715,8 +760,6 @@ POST /v1/providers/{provider}/images/generations
 ```
 
 プロバイダープレフィックスがない場合は自動的に追加されます。モデルが一致しない場合は `400` が返されます。
-
----
 
 ## Files API
 
@@ -759,94 +802,177 @@ OpenAI 互換のバッチ処理。
 
 ---
 
-## 検索 API
+## Search API
 
 Web/検索プロバイダーの抽象化（Tavily、Brave、Exa、Serper など）。
 
-| メソッド | パス                   | 説明                                                                                          |
-| -------- | ---------------------- | --------------------------------------------------------------------------------------------- |
-| GET      | `/v1/search`           | 設定済みの検索プロバイダーと機能を一覧表示                                                    |
-| POST     | `/v1/search`           | 検索クエリを実行 — 本文は `v1SearchSchema` により検証され、キャッシュとリクエストの統合に対応 |
-| GET      | `/v1/search/analytics` | プロバイダーごとのヒット数・レイテンシー・キャッシュ統計                                      |
+| Method | Path                   | Description                                                                                      |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/v1/search`           | 構成済みの検索プロバイダーと機能の一覧                                                           |
+| POST   | `/v1/search`           | 検索クエリを実行 — 本文は `v1SearchSchema` によって検証され、キャッシュ/リクエスト統合をサポート |
+| GET    | `/v1/search/analytics` | プロバイダーごとのヒット数/レイテンシー/キャッシュ統計                                           |
 
-**認証:** Bearer API キー（`extractApiKey` + `isValidApiKey`）。検索ポリシーは `enforceApiKeyPolicy` により適用されます。
+**認証:** Bearer API キー（`extractApiKey` + `isValidApiKey`）。検索ポリシーは `enforceApiKeyPolicy` によって適用されます。
+
+### 名前付き検索/取得の組み合わせ
+
+`POST /v1/search` と `POST /v1/web/fetch` はどちらも、保存済みの組み合わせ名を `model` として受け付けます。
+`model` または明示的な `provider` のいずれかを使用してください。両方を送信すると `400` が返されます。
+どちらのフィールドも指定しない場合、既存の自動プロバイダー選択が変更されずに維持されます。
+
+Combo Builder とその Add Model カタログは、LLM モデル一覧を持たない接続済みプロバイダーについても、
+ネイティブの Web 操作用エントリを公開します。Serper には **Web search**、
+Tavily には **Web search / Page extraction** が表示され、取得専用プロバイダーには **Page extraction** が表示されます。
+通常どおりエントリとアカウントを選択してください。1 つの Tavily エントリが両方の Web エンドポイントに対応します。
+これらの操作エントリは、チャット専用クライアントのセレクターやチャットモデルのプローブには追加されません。
+
+たとえば、次の順序付きターゲットを持つ **priority** 組み合わせ `shared-free` を作成します。
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+その後、各サーフェスで同じ名前を使用します。
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+検索では Tavily、次に Serper が検討されます。取得では Tavily、次に Jina Reader が検討されます。
+チャットでは専用の検索/取得プロバイダーをスキップし、OpenAI が検討されます。互換性はモデル名に含まれる単語ではなく、
+検索/取得エグゼキューターのレジストリによって決まります。
+フィルタリングは認証情報の選択とディスパッチに先行し、保存済みの組み合わせを編集することはありません。
+
+非チャット機能のルートでは、`priority`、`fill-first`、`round-robin`、`weighted`、
+`random`、`strict-random`、`least-used`、`p2c` がサポートされます。`fusion`、
+`pipeline`、`context-relay` などのチャット専用合成戦略は、非チャットルートでは拒否され、
+検索や生成メディアに暗黙的に適用されることはありません。
+既存の組み合わせエンジンは、上流のクォータ超過エラーを含む順序付きフォールバックを処理し、
+ステップ ID、アカウントの固定指定、ステップごとのアカウント許可リスト、ネストされた参照、
+呼び出し元の接続/クォータスコープ、および組み合わせのアクセスポリシーを保持します。
+結果は実際のプロバイダーを含め、ネイティブの検索/取得スキーマを保持します。
+`X-OmniRoute-Combo-Trace` はルーティングの判断を識別します。
+不明な組み合わせには `404` が返されます。無効な組み合わせ、および互換性のあるターゲットがない組み合わせには `400` が返されます。
+
+各組み合わせの試行では、1 つの明示的なプロバイダーが使用されます。
+組み合わせの背後にあるネイティブの自動プロバイダープールを呼び出すことはできません。
+明示的なプロバイダーを指定したリクエストでは、既存の単一プロバイダー動作が維持されます。
+専用の検索/取得プロバイダーを対象とする直接チャットリクエストには、OpenAI 形式のエグゼキューターにフォールスルーする代わりに、
+対処方法を示す JSON の `400` が返されます。
+
+### 機能固有の組み合わせルート
+
+保存済みの組み合わせには、API 機能をキーとする `routes` オブジェクトを含めることができます。各ルートは、
+独自のターゲットリスト、戦略、実行時設定を持ちます。トップレベルの `models`、`strategy`、`config` は
+従来互換の Chat プランとして引き続き使用されます。`routes` のない古い組み合わせも、変更されずに動作し続けます。
+
+サポートされるルートキーは、`chat`、`search`、`web-fetch`、`embeddings`、`rerank`、`images`、
+`image-edits`、`videos`、`music`、`ocr`、`audio-speech`、`audio-transcriptions`、
+`audio-translations`、`audio-generation` です。エンドポイントへの投影は、認証情報の選択、スコアリング、
+ディスパッチより前に行われます。ネストされた組み合わせ参照では、同じ機能に対応する子組み合わせのルートが選択されます。
+
+`POST /v1/music/generations` と `POST /v1/ocr` は、`model` で組み合わせ名を受け付けます。ネイティブの
+ElevenLabs 互換 `POST /v1/music` も `model_id` で組み合わせ名を受け付けますが、このネイティブエンドポイントで使用可能な
+すべてのターゲットは ElevenLabs の音楽モデルでなければならず、バイナリレスポンスの契約が維持される必要があります。
+`POST /v1/sound-generation` は、同じネイティブバイナリ制約のもとで、`model_id` に `audio-generation` の組み合わせを受け付けます。
+異種の音楽プロバイダーには `/v1/music/generations` を使用してください。
+
+**自動選択:** `provider` を指定しない場合、接続が構成されている中で最も安価なプロバイダーが最初に実行され、
+次に安価なプロバイダーがフェイルオーバーになります。無料の最終手段プロバイダー（`duckduckgo-free`）は、
+他に何も構成されていない場合にのみ使用されます。セルフホスト型 SearXNG は、その接続に実際の
+`baseUrl`（カタログのデフォルト `http://localhost:8888/search` ではない）が保存されると構成済みとして扱われます。
+その場合、キー付きプロバイダーより前の $0 プロバイダーとしてランク付けされ、最も安価なキー付きプロバイダーがフェイルオーバーになります。
+これは、SearXNG が 400、401、403、または 404 を返した場合も同様です。`baseUrl` が有効な `http(s)` URL でない場合、
+またはクラウドメタデータアドレスを指している場合は、構成済みとはみなされません。トークンを保存している SearXNG 接続は、
+`https://` またはループバックの `http://` に対してのみ、この方法でランク付けされます。リモートの平文 `http://` では、
+フェイルオーバーとして使用されることはなく、他のプロバイダーが構成されていない場合、または名前で要求された場合にのみ
+最終手段として使用されます。そのため、この 2 つの場合にはトークンが平文で送信されます。
 
 ### Exa と Tavily の `provider_options`
 
-Exa と Tavily は、名前空間付きのバッグからプロバイダー固有のフィールドを読み取ります:
+Exa と Tavily は、名前空間付きのバッグからプロバイダー固有のフィールドを読み取ります：
 `provider_options.exa`（または `provider_options["exa-search"]`）および `provider_options.tavily`
 （または `provider_options["tavily-search"]`）。以下のキーのみが転送されます。それぞれ
-`open-sse/handlers/search/providerOptionsPassthrough.ts` の独自の Zod スキーマに対して
-検証され、型が正しくないキーは削除されます。認証、ベース URL、`stream`、
-`outputSchema` を含むその他のキーはすべて無視されます。他のプロバイダーで使用される
-フラットなキー（`cx`、`depth` など）は、これまでどおり機能します。
+`open-sse/handlers/search/providerOptionsPassthrough.ts` 内の独自の Zod スキーマに対して
+チェックされ、型が正しくないキーは破棄されます。その他のキーは、認証情報、ベース URL、
+`stream`、`outputSchema` を含め、すべて無視されます。他のプロバイダーで使用されるフラットな
+キー（`cx`、`depth` など）は、これまでどおり機能します。
 
-| プロバイダー | トップレベルフィールド                                                                                                                                                                                                                                                                                                                                                    | ネストされたフィールド                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa          | `type`、`category`、`userLocation`、`moderation`、`additionalQueries`、`objective`、`systemPrompt`、`compliance`（フラットなプリミティブ）、`startPublishedDate`、`endPublishedDate`                                                                                                                                                                                      | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}`。デフォルトの `{ text: true, highlights: true }` にマージされます |
-| Tavily       | `search_depth`、`chunks_per_source`、`time_range`、`start_date`、`end_date`、`include_published_date`、`filter_by_published_date`、`include_answer`、`include_raw_content`、`include_images`、`include_image_descriptions`、`include_favicon`、`include_domains_mode`、`language`、`filter_by_language`、`auto_parameters`、`exact_match`、`include_usage`、`safe_search` | —                                                                                                                                               |
+| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa      | `type`、`category`、`userLocation`、`moderation`、`additionalQueries`、`objective`、`systemPrompt`、`compliance`（フラットなプリミティブ）、`startPublishedDate`、`endPublishedDate`                                                                                                                                                                                      | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` をデフォルトの `{ text: true, highlights: true }` にマージ |
+| Tavily   | `search_depth`、`chunks_per_source`、`time_range`、`start_date`、`end_date`、`include_published_date`、`filter_by_published_date`、`include_answer`、`include_raw_content`、`include_images`、`include_image_descriptions`、`include_favicon`、`include_domains_mode`、`language`、`filter_by_language`、`auto_parameters`、`exact_match`、`include_usage`、`safe_search` | —                                                                                                                                        |
 
-汎用フィールドは常に優先されます: `query`、`max_results`、`filters`（ドメイン）、
-`country`、および `search_type` から導出されるトピックです。Exa では、
-`search_type: "news"` により `category: "news"` が維持されます。
-Tavily は `search_type: "finance"`（`topic: "finance"`）にも対応しています。
+汎用フィールドは常に優先されます：`query`、`max_results`、`filters`（ドメイン）、`country`、
+および `search_type` から導出されるトピック。Exa では、`search_type: "news"` により
+`category: "news"` が維持されます。Tavily は `search_type: "finance"`（`topic: "finance"`）
+も受け付けます。
 
-Firecrawl の検索コストは、返された結果 10 件ごとの開始済みブロック単位で記録されます。
-1 ブロックあたり $0.002（2 クレジット）で、呼び出しごとに最低 1 ブロックが課金されます
-（[Firecrawl の請求](https://docs.firecrawl.dev/billing)）: 11 件の結果では $0.004 です。
+Firecrawl の検索コストは、返された結果 10 件ごとの開始ブロック単位で、1 ブロックあたり
+$0.002（2 クレジット）として記録され、1 回の呼び出しにつき少なくとも 1 ブロックが
+課金されます（[Firecrawl の課金](https://docs.firecrawl.dev/billing)）：結果 11 件の場合は
+$0.004 です。
 
-汎用の `time_range` は現在、両方のプロバイダーに渡されます: Exa には
-`startPublishedDate`（ISO タイムスタンプ）として、Tavily には `start_date`
-（`YYYY-MM-DD`）として渡されます。`provider_options` に明示的な日付がある場合は、
-マッピングされた日付より優先されます。
+汎用の `time_range` は現在、両方のプロバイダーに渡されます：Exa には
+`startPublishedDate`（ISO タイムスタンプ）、Tavily には `start_date`（`YYYY-MM-DD`）が
+設定されます。`provider_options` に明示的な日付がある場合は、マッピングされた日付より
+優先されます。
 
-Exa の結果では、`id`、`highlights`（`snippet` に使用される最初の 1 件だけでなく、
-すべてのハイライト）、`highlight_scores`、`summary`、`subpages`、`entities`、
-`extras` が `provider_raw` に保持されます。Tavily の結果では `images` と `favicon` が
-保持されます。
+Exa の結果では、`id`、`highlights`（`snippet` に使用される最初のものだけでなく、すべての
+ハイライト）、`highlight_scores`、`summary`、`subpages`、`entities`、`extras` が
+`provider_raw` に保持されます。Tavily の結果では、`images` と `favicon` が保持されます。
 
-Linkup の検索コストは、`depth` が `fast` および `standard` の場合は $0.005、
-`deep` の場合は $0.05 として記録されます（[Linkup の料金](https://docs.linkup.so/pages/documentation/development/pricing)）。
-`depth` が `provider_options` から指定された場合でも、接続の設定から指定された場合でも同じです。
+Linkup の検索コストは、`depth` が `fast` および `standard` の場合は $0.005、`deep` の
+場合は $0.05 として記録されます（[Linkup の料金](https://docs.linkup.so/pages/documentation/development/pricing)）。
+`depth` の値が `provider_options` に由来する場合でも、接続の設定に由来する場合でも同じです。
 
-Exa の `type: "lite"`（Exa 3.0）は、より少ないフィールドの組み合わせに対応しており、
-他のフィールドが 1 つでも設定されているとリクエスト全体を拒否します。lite の場合、
+Exa の `type: "lite"`（Exa 3.0）は、より少ないフィールドセットを受け付け、その他の
+フィールドが 1 つでも設定されている場合はリクエスト全体を拒否します。lite の場合、
 `additionalQueries`、`systemPrompt`、および `text` と `highlights` 以外のすべての
-`contents` キーは呼び出し前に削除されます。非推奨の `subpages`、
-`subpageTarget`、`highlights.numSentences`、`highlights.highlightsPerUrl` は
-今後転送されません。
+`contents` キーは呼び出し前に破棄されます。非推奨の `subpages`、`subpageTarget`、
+`highlights.numSentences`、`highlights.highlightsPerUrl` は、以降転送されません。
 
-コスト計算は、Exa を除き、固定のレジストリ `costPerQuery` に基づきます。Exa は
-独自の料金体系に従います: `auto`（および従来の `fast`）は呼び出し 1 回あたり $0.007、
-`lite`（および従来の `instant`）は $0.004 で、10 件の結果を含みます。追加の結果には
-1 件あたり $0.001 がかかり、`contents.summary` が設定されている場合は返された結果
-1 件あたり $0.001 がかかります。Tavily は、`search_depth` が `basic`、`fast`、
+コスト計算は、Exa を除き、フラットなレジストリ `costPerQuery` に基づきます。Exa は
+独自の料金体系に従います：`auto`（および従来の `fast`）は呼び出し 1 回あたり $0.007、
+`lite`（および従来の `instant`）は $0.004 で、いずれも結果 10 件をカバーします。追加の
+結果には 1 件ごとに $0.001 がかかり、`contents.summary` が設定されている場合は返された
+結果 1 件ごとに $0.001 がかかります。Tavily は、`search_depth` が `basic`、`fast`、
 `ultra-fast` の場合は 1 クレジット（$0.008）、`advanced` の場合は 2 クレジット
 （$0.016）として記録されます（[Tavily API クレジット](https://docs.tavily.com/documentation/api-credits)）。
-`auto_parameters: true` を指定した呼び出しで Tavily が `advanced` にアップグレード
-した場合も、1 クレジットとして記録されます。
-
----
+`auto_parameters: true` を指定した呼び出しで、Tavily が `advanced` にアップグレードした
+場合でも、1 クレジットとして記録されます。
 
 ## Web Fetch API
 
 設定済みの Web Fetch プロバイダー（Firecrawl、Jina
-Reader、Tavily Extract、TinyFish Fetch、Nimble Extract、Parallel Extract）を介して、URL からコンテンツを抽出します。
+Reader、Tavily Extract、TinyFish Fetch、Nimble Extract、Parallel Extract、Keenable Fetch）を介して、URL からコンテンツを抽出します。
 
-Parallel Extract（`parallel-search`、Parallel Search と同じ API キー）は Markdown
-のみを返します — その他の `format` は `400` になります — また、コンテンツは 100,000 文字に制限されます。対象ページ自体を抽出できない場合、アップストリームはそれを HTTP 200 内で報告しますが、OmniRoute は固定メッセージとともに `422` として返します。
+Parallel Extract（Parallel Search と同じ API キーを使用する `parallel-search`）は Markdown
+のみを返します。他の `format` はすべて `400` になり、コンテンツは 100,000 文字に制限されます。対象ページ自体を抽出できない場合、上流サービスはそれを HTTP 200 内で報告し、OmniRoute は固定メッセージとともに `422` として返します。
 
-| Method | Path            | Description                                                          |
-| ------ | --------------- | -------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL を取得／スクレイピング — `v1WebFetchSchema` によってボディを検証 |
+Keenable Fetch（`keenable-search`）も Markdown のみを返します（他の `format` はすべて
+`400`）し、コンテンツは 100,000 文字に制限されます。キーなしでも動作します。明示的な
+`provider: "keenable-search"` リクエストで接続が指定されていない場合、Keenable のキーなしエンドポイントが使用されます（IP ごとのレート制限）。設定済みのキーはこれらの制限を解除するだけです。自動選択では、キーが設定されている場合にのみ Keenable が使用されます。
 
-**認証:** Bearer API キー（`extractApiKey` + `isValidApiKey`）。ポリシーは `enforceApiKeyPolicy` によって適用されます。
+| メソッド | パス            | 説明                                                               |
+| -------- | --------------- | ------------------------------------------------------------------ |
+| POST     | `/v1/web/fetch` | URL を取得・スクレイピング — `v1WebFetchSchema` によりボディを検証 |
 
-**クォータ対応フォールバック (#8297):** 明示的な `provider` が指定されていない場合、プール
+**認証:** Bearer API キー（`extractApiKey` + `isValidApiKey`）。ポリシーは
+`enforceApiKeyPolicy` により適用されます。
+
+名前付きの組み合わせでは、上記の [`model` ルーティング契約](#named-searchfetch-combinations)
+を使用し、Fetch 固有のオプションとレスポンスを維持します。
+
+**クォータ対応フォールバック（#8297）:** `provider` も `model` も指定されていない場合、プール
 （`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`）は
-固定された
-優先順位（fill-first）で走査されます — レート制限されているものの設定済みのプロバイダーは、リクエストをそこで打ち切るのではなくスキップされます。また、再試行可能な／クォータ超過のアップストリームエラー（HTTP 429 は常に、Firecrawl／Tavily／TinyFish のクォータ形式の無料ティアでは 402/403 — Jina Reader では対象外で、通常の 400 不正リクエストでは決して対象外）は、リクエスト時点でまだ試行されていない認証済みプロバイダーへフォールスルーします。プール内のすべてのプロバイダーを使い切った場合、エンドポイントは以前の汎用的な `400` の代わりに、`Retry-After` ヘッダー付きの単一の `429` を返します。明示的な `provider` が要求された場合、サイレントフォールバックは行われません — レート制限または障害が発生した明示的なプロバイダー自身のエラー（レート制限時は `429`、それ以外はアップストリームのステータス）が返されます。
+`parallel-search` → `keenable-search`）は
+固定された優先順位（fill-first）で走査されます。レート制限されているものの設定済みのプロバイダーは、リクエストをショートサーキットせずにスキップされます。また、再試行可能な上流障害／クォータ上流障害（HTTP 429 は常に対象。Firecrawl/Tavily/TinyFish のクォータ形式の無料ティアでは 402/403 も対象。ただし Jina Reader は対象外で、通常の 400 の不正なリクエストは決して対象外）は、リクエスト時に、まだ試行されていない次の認証済みプロバイダーへフォールスルーします。プール内のすべてのプロバイダーを使い果たした場合、エンドポイントは従来の汎用 `400` ではなく、`Retry-After` ヘッダー付きの単一の `429` を返します。明示的な `provider` がリクエストされた場合、サイレントフォールバックは行われません。レート制限または障害が発生した明示的なプロバイダーは、そのプロバイダー固有のエラー（レート制限時は `429`、それ以外は上流のステータス）を返します。
 
 ---
 
@@ -911,11 +1037,15 @@ CLI は `base_url + /responses` を WebSocket にアップグレードし、Omni
 | GET    | `/v1/quotas/check`  | 登録済みキーを発行する前に、`provider` + `accountId` のクォータを事前検証する             |
 | POST   | `/v1/issues/report` | クォータまたはキー発行の失敗を GitHub に報告する（`GITHUB_ISSUES_REPO` + トークンが必要） |
 
-**認証:** Bearer API キー（`isAuthenticated`）。
+**認証:** `/v1/quotas/check` は Bearer API キー（`isAuthenticated`）を受け付けます。`/v1/issues/report` は
+`/api/v1/registered-keys` と同様に管理専用（`requireManagementAuth`）です。ダッシュボードセッション、
+ローカル CLI トークン、または `manage`/`admin` スコープを持つ API キーを使用できます。推論専用の API キーでは `403` が返されます。
 
 ### クォータセッションの復旧（オプトイン）
 
-非ストリーミングの `POST /v1/chat/completions` または `POST /v1/responses` が、終端クォータエラー（本文がクォータまたはクレジットの枯渇を示す `402`/`429`/`503`）で失敗した場合、エラーを返す代わりに保留して後で再実行できます。呼び出し元は、以下の 3 つのヘッダーを使用してリクエストごとにオプトインします。
+非ストリーミングの `POST /v1/chat/completions` または `POST /v1/responses` が、
+クォータの最終エラー（本文にクォータまたはクレジットが使い果たされたことが記載された
+`402`/`429`/`503`）で失敗した場合、エラーを返す代わりに保留して後で再実行できます。呼び出し元は、リクエストごとに次の 3 つのヘッダーでオプトインします。
 
 | Header                       | Value                                       |
 | ---------------------------- | ------------------------------------------- |
@@ -923,32 +1053,34 @@ CLI は `base_url + /responses` を WebSocket にアップグレードし、Omni
 | `x-omniroute-session`        | セッション ID、`[A-Za-z0-9._:-]{1,128}`     |
 | `x-omniroute-recovery-turn`  | セッション内で一意のターン ID（同じルール） |
 
-`stream: false` で、ツール、ツール履歴、`previous_response_id` がなく、`x-omniroute-connection` による固定もないターンのみが対象となります。また、`STORAGE_ENCRYPTION_KEY` が設定されている必要があります（リクエストは最大 24 時間、暗号化して保存されます）。その後、レスポンスは `202` と `recovery.poll` になります。`GET /v1/quota-recoveries/{id}` をポーリングすると（保留中は `202`、完了時は復旧した本文とともに `200`）、または `DELETE` でキャンセルできます。チケットを参照できるのは、作成した API キーのみです。結果が不確実な再実行は、二重送信を避けるため `needs_confirmation` で終了します。ソース: `src/lib/quota/quotaSessionRecovery.ts`。
+`stream: false` のターンで、ツール、ツール履歴、`previous_response_id` がなく、
+`x-omniroute-connection` の固定もない場合のみ対象となり、`STORAGE_ENCRYPTION_KEY` も設定されている必要があります
+（リクエストは最大 24 時間、暗号化された状態で保存されます）。その後、レスポンスは
+`recovery.poll` を含む `202` になります。`GET /v1/quota-recoveries/{id}` をポーリングすると
+（保留中は `202`、完了時は復旧した本文とともに `200`）、または `DELETE` でキャンセルできます。チケットを確認できるのは、作成した API キーのみです。結果が不確かな再実行は、2 回送信されるのを防ぐため、送信される代わりに `needs_confirmation` で終了します。ソース: `src/lib/quota/quotaSessionRecovery.ts`。
 
----
+## セルフサービスの使用 (`/api/usage/om-usage`)
 
-## セルフサービスの使用状況（`/api/usage/om-usage`）
-
-任意の API キーで、**自身の**使用状況とクォータを読み取れます。管理者認証は不要です。これは、クライアント（CLI、OmniCopilot パネル）がキー所有者に使用額を表示するために使用するエンドポイントです。
+どのAPIキーでも読み取ることができます**独自の**使用量とクォータ—管理認証がありません。これは、クライアント (CLI、 OmniCopilotパネル) がキーホルダーに支出を表示するために使用するエンドポイントです。
 
 ```bash
-# テキスト形式（従来の契約 — ターミナル向けのプレーンテキスト）
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# 構造化形式 — UI が消費する形式
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-キーでは **`allowUsageCommand`** が有効になっている必要があります（デフォルトでは無効 — ダッシュボードの API キーマネージャーでキーごとに切り替えます）。無効の場合、エンドポイントは `403` を返します。
+キーには次のものが必要です**`allowUsageCommand`**有効 (デフォルトではオフ—は、ダッシュボードの API キー マネージャーによってキーごとに切り替えられます)。これがないと、エンドポイントは`403`応答します。
 
-`?format=json` は判別可能な形式を返すため、呼び出し元が拒否レスポンスからデータフィールドを読み取ることはありません。成功時:
+`?format=json`識別された形状を返すため、呼び出し側は拒否からデータ フィールドを読み取ることはありません。成功時:
 
 ```jsonc
 {
   "allowed": true,
-  // キーがキーごとの使用制限（日次/月次 USD）をオプトインした場合のみ存在します:
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -957,9 +1089,9 @@ curl -H "Authorization: Bearer <your-api-key>" \
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // 選択されたプロバイダーのクォータスナップショット。まだキャッシュされていない場合は null:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // 各接続のスナップショット。UI は複数のプロバイダーを横並びで表示できます:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -967,52 +1099,49 @@ curl -H "Authorization: Bearer <your-api-key>" \
 }
 ```
 
-拒否時（無効なキーによる `401` / 許可されていない場合の `403`）も同じルートが
-`{ "allowed": false, "error": { "message": "…" } }` を返します。`personal`/`provider` が存在するものの空である状態（キーは許可されているが、まだ取得できる情報がない）は拒否とは異なる状態であり、これらを区別できるのは JSON 形式のみです。
+拒否（`401`不正なキー / `403`許可されない）の場合、同じルートは`{ "allowed": false, "error": { "message": "…" } }` —を返しますが、存在するが空の`personal`/`provider` （キーは許可されていますが、まだ何も学習されていません）は拒否とは異なる状態であり、 JSON形式のみがそれらを区別します。
 
-**認証:** 呼び出し元自身の Bearer API キーを `isValidApiKey` で検証します。これは管理サーフェス（`/api/keys/…`）ではなく、管理サーフェスは引き続き `requireManagementAuth` の背後にあります。
+**Auth:** the caller's own Bearer API key, validated with `isValidApiKey` — this is _not_ the management surface (`/api/keys/…`), which stays behind `requireManagementAuth`.
 
-### 生のクォータ割合とカットオフ調整済みクォータ割合
+### 未処理のクォータの割合とカットオフ調整されたクォータの割合
 
-`/api/usage/om-usage` を利用する際、呼び出し元は、**プレーンテキスト出力**と構造化された **JSON 出力**で示される割合の違いに注意する必要があります。
+`/api/usage/om-usage`を使用する場合、呼び出し元は、**プレーンテキスト出力**そして構造化された**JSON出力**:
 
-| Aspect               | Plain-text format (`/api/usage/om-usage` / `@@om-usage`)                                          | JSON format (`?format=json`)                                                 |
-| :------------------- | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------- |
-| **Output field**     | `NN% left`（例: `20% left`）                                                                      | `provider.quotas` / `providers[].quotas`                                     |
-| **Measurement**      | **カットオフ調整済みの使用可能量**: カットオフしきい値を超えて残っている容量                      | **上流の生クォータ**: 調整されていないプロバイダーの測定値                   |
-| **Cutoff scaling**   | `effectiveRemainingPercent()` により、保護された予備容量が `0% left` と表示されるようスケーリング | なし（プロバイダーが報告した生のスナップショット値）                         |
-| **Threshold data**   | 表示される割合に組み込まれる                                                                      | 接続ごとの `quotaWindowThresholds`（またはサーバーのデフォルト）に保存される |
-| **Primary consumer** | 対話型 CLI、ターミナルプロンプト、人間のオペレーター                                              | プログラムによる統合、ダッシュボード、分析、課金トラッカー                   |
+| 側面                       | プレーンテキスト形式 (`/api/usage/om-usage` / `@@om-usage`)                                                  | JSON形式 (`?format=json`)                                            |
+| :------------------------- | :----------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| **出力フィールド**         | `NN% left` (例: `20% left`)                                                                                  | `provider.quotas` / `providers[].quotas`                             |
+| **測定**                   | **カットオフ調整後の使用可能許容量**: カットオフ閾値を超える残存容量                                         | **生のアップストリーム クォータ**: 未調整のプロバイダー測定値        |
+| **カットオフスケーリング** | `effectiveRemainingPercent()`経由でスケーリングされるため、保護されたリザーブは`0% left`として読み取られます | なし (プロバイダーによって報告された生のスナップショット値)          |
+| **閾値データ**             | 表示パーセンテージに組み込まれます                                                                           | 接続ごとに`quotaWindowThresholds`に保存 (またはサーバーのデフォルト) |
+| **一次消費者**             | インタラクティブなCLIs、ターミナル プロンプト、人間のオペレーター                                            | プログラムによる統合、ダッシュボード、分析、請求トラッカー           |
 
-#### カットオフ調整の計算式
+#### カットオフ調整式
 
-OmniRoute は、上流での枯渇を防ぐために、事前対応型のクォータカットオフをサポートしています（接続の `quotaWindowThresholds`、プロバイダーのデフォルト、またはグローバルのレジリエンス設定で構成）。クォータウィンドウでカットオフしきい値（例: `cutoff = 25%`）が有効な場合、テキストレンダラーは残りの使用可能量を次のように計算します。
+OmniRoute 、アップストリームの枯渇を防ぐためのプロアクティブなクォータ カットオフをサポートしています (接続`quotaWindowThresholds`、プロバイダーのデフォルト、またはグローバル復元設定によって構成されます)。カットオフしきい値 (例: `cutoff = 25%`) がクォータ ウィンドウでアクティブな場合、テキスト レンダラーは残りの許容量を次のように計算します。
 
-- `remaining <= cutoff` の場合: `0%` を返します。
-- `remaining > cutoff` の場合: `((remaining - cutoff) / (100 - cutoff)) * 100` を返します。
+- `remaining <= cutoff`の場合: `0%`を返します。
+- `remaining > cutoff`の場合: `((remaining - cutoff) / (100 - cutoff)) * 100`を返します。
 
-整形されたテキスト出力では、これを最も近い整数に丸めます（`Math.round(...)`）。
+フォーマットされたテキスト出力は、これを最も近い整数 (`Math.round(...)`) に丸めます。
 
-#### 具体例
+#### 説明的な例
 
-プロバイダーウィンドウが**生の使用率 60%**（したがって**生の残りクォータ 40%**）で、設定された
-**残りクォータのカットオフ**しきい値が **25%** の場合：
+次のプロバイダー ウィンドウを考えてみましょう。** 60% の未加工使用率**（したがって**残りの未加工割り当て量 40%** ) と設定された**残り 25% のクォータ カットオフ**しきい値：
 
-| 表現                            | 計算                                                   |  残り   |                 推定使用率                  |
-| :------------------------------ | :----------------------------------------------------- | :-----: | :-----------------------------------------: |
-| **生の JSON（`?format=json`）** | アップストリームのスナップショット（`quotas[window]`） | **40%** |                   **60%**                   |
-| **テキスト形式（`NN% left`）**  | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100`     | **20%** | **80%**（`100 - remaining` を計算する場合） |
+| 表現                          | 計算                                                 |  残り   |             暗黙的に使用される             |
+| :---------------------------- | :--------------------------------------------------- | :-----: | :----------------------------------------: |
+| **生のJSON (`?format=json`)** | アップストリーム スナップショット (`quotas[window]`) | **40%** |                  **60%**                   |
+| **テキスト形式 (`NN% left`)** | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100`   | **20%** | **80%** ( `100 - remaining`を計算する場合) |
 
-- **テキストに 20% left と表示される理由：** アカウント上で物理的に残っているクォータ 40% のうち、25% は
-  カットオフポリシーによって予約されています。ルーターがこの接続へのルーティングを停止するまでに、呼び出し元が利用できる残りのヘッドルームは、使用可能な 75% のうち 15% だけです。スケーリングにより、ルーティングが停止するタイミングと、接続が枯渇（`0% left`）を示すタイミングが正確に一致します。
-- **JSON が生の値を保持する理由：** JSON ペイロードは正確なプロバイダーのスナップショット（`UsageSnapshot`）を返すため、外部ツールは、サーバー側での情報損失を伴うスケーリングなしに、アップストリームの実際の使用率と接続レベルの `quotaWindowThresholds` にアクセスできます。
+- **テキストに残り 20% が表示される理由:**アカウントに残っている 40% の物理割り当てのうち、25% はカットオフ ポリシーによって予約されています。ルータがこの接続へのルーティングを停止するまで、発信者には使用可能なヘッドルーム 75% のうち 15% しか残っていません。スケーリングにより、ルーティングが停止する正確な時点で、接続の枯渇 (`0% left`) 信号が確実に送信されます。
+- **JSON生の値を保持する理由:** JSONペイロードは正確なプロバイダー スナップショット (`UsageSnapshot`) を返すため、外部ツールはサーバー側の損失の多いスケーリングを行わずに、グラウンドトゥルースのアップストリーム利用と接続レベルの`quotaWindowThresholds`にアクセスできます。
 
-#### 利用者の移行ガイダンス
+#### 消費者移行ガイダンス
 
-外部統合（エディタープラグインやエージェント拡張機能など）が以前、テキストエンドポイント（`NN% left`）をスクレイピングし、使用率を `100 - NN` として計算していた場合、`?format=json` への移行により次のようになります。
+外部統合 (エディター プラグインやエージェント拡張機能など) が以前にテキスト エンドポイント (`NN% left`) をスクレイピングし、使用率を`100 - NN`として計算していた場合、 `?format=json`への移行は次のことを意味します。
 
-- 生の JSON 値を読み取ることで、**実際のアップストリーム消費量**（上記の例では使用率 60%）が反映されます。
-- 統合側でテキストエンドポイントの利用可能量のセマンティクスを維持したい場合は、接続レベルのオーバーライドに `quotaWindowThresholds` を使用して、実効残量の計算式をクライアント側で評価できます。
+- 生のJSON値を読み取ると反映されます**実際の上流消費量**(上記の例では 60% が使用されています)。
+- 統合でテキスト エンドポイントの使用可能許可セマンティクスを保持したい場合は、接続レベルのオーバーライドに`quotaWindowThresholds`を使用してクライアント側で有効な残りの式を評価できます。
 
 ---
 
@@ -1099,43 +1228,44 @@ https://chatgpt.com/backend-api/wham/usage`、`GET .../wham/rate-limit-reset-cre
 
 ## ダッシュボードと管理
 
-管理ルート（公開されている認証／ログイン以外の`/api/*`）は、通常の推論 API キーでは**認可されません**。認証情報のファミリ、スコープ、curl の例については、[管理認証](../guides/MANAGEMENT-AUTH.md)を参照してください。
+管理ルート（公開認証・ログインを除く`/api/*`）は、通常の推論 API キーでは **認証されません**。認証情報の種類、スコープ、curl の例については、[管理認証](../guides/MANAGEMENT-AUTH.md)を参照してください。
 
 ### 認証
 
-| エンドポイント                | メソッド | 説明                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/auth/login`             | POST     | ログイン                                                                                                                                                                                                                                                                                                                                         |
-| `/api/auth/logout`            | POST     | ログアウト                                                                                                                                                                                                                                                                                                                                       |
-| `/api/settings/require-login` | GET/POST | ログイン状態（GET は公開）。POST はパスワードの設定／ログインの切り替えを行う。パスワードが存在する場合はオペレーターのみ実行可能（ダッシュボードセッション、ローカル CLI、またはログイン無効時 — API キーおよび `oma_` トークンでは `403` が返される）。ダッシュボードセッションでは、パスワードを置き換えるために `currentPassword` を送信する |
+| エンドポイント                | メソッド | 説明                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | ログイン                                                                                                                                                                                                                                                                                                                                     |
+| `/api/auth/logout`            | POST     | ログアウト                                                                                                                                                                                                                                                                                                                                   |
+| `/api/settings/require-login` | GET/POST | ログイン状態（GET は公開）。POST はパスワードの設定／ログインの切り替えを行います。パスワードが存在する場合はオペレーター専用です（ダッシュボードセッション、ローカル CLI、またはログイン無効時 — API キーと`oma_`トークンには`403`が返されます）。ダッシュボードセッションでは、パスワードを置き換えるために`currentPassword`が送信されます |
 
 ### プロバイダー管理
 
-| エンドポイント                          | メソッド                  | 説明                                                                                                                                        |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | プロバイダーの一覧表示／作成                                                                                                                |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | プロバイダーの管理                                                                                                                          |
-| `/api/providers/[id]/test`              | POST                      | プロバイダー接続のテスト                                                                                                                    |
-| `/api/providers/[id]/models`            | GET                       | プロバイダーのモデル一覧                                                                                                                    |
-| `/api/providers/validate`               | POST                      | プロバイダー設定の検証                                                                                                                      |
-| `/api/providers/bulk`                   | POST                      | 1 つのプロバイダーの API キーを一括追加                                                                                                     |
-| `/api/providers/import`                 | POST                      | 解析済みの CSV/JSON ファイルから異種プロバイダーの LIST をインポート（#6836）。行ごとの部分的な失敗結果を返す                               |
-| `/api/provider-nodes*`                  | Various                   | プロバイダーノードの管理                                                                                                                    |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | カスタムモデルおよびモデルごとのオーバーライド（追加、更新、表示／非表示、削除）                                                            |
-| `/api/provider-models/validate-and-add` | POST                      | 管理認証済みで、オプトインによる厳密な接続検証とカスタムモデルのアトミックな登録を行う。[モデルの検証](../guides/MODEL-VALIDATION.md)を参照 |
+| エンドポイント                          | メソッド                  | 説明                                                                                                                                                  |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | プロバイダーの一覧表示／作成                                                                                                                          |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | プロバイダーの管理                                                                                                                                    |
+| `/api/providers/[id]/test`              | POST                      | プロバイダー接続のテスト                                                                                                                              |
+| `/api/providers/[id]/models`            | GET                       | プロバイダーのモデル一覧表示                                                                                                                          |
+| `/api/providers/validate`               | POST                      | プロバイダー設定の検証                                                                                                                                |
+| `/api/providers/bulk`                   | POST                      | 1 つのプロバイダーに対する API キーの一括追加                                                                                                         |
+| `/api/providers/import`                 | POST                      | 解析済みの CSV/JSON ファイルから異種プロバイダーの一覧をインポート（#6836）。行ごとの部分的な失敗結果を返します                                       |
+| `/api/provider-nodes*`                  | Various                   | プロバイダーノードの管理                                                                                                                              |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | カスタムモデルおよびモデルごとのオーバーライド（追加、更新、表示／非表示、削除）                                                                      |
+| `/api/provider-models/validate-and-add` | POST                      | 管理認証済みのオプトイン方式による厳密な接続検証と、カスタムモデルのアトミックな登録。[モデルの検証](../guides/MODEL-VALIDATION.md)を参照してください |
 
-同期／インポートされたモデルでは、`PUT /api/provider-models` は `provider`、`modelId`、`maxOutputTokenOverride` を受け付けます。正の整数を設定すると手動の出力トークン上限になり、`null` にすると解除されてデフォルトに戻ります。`GET /api/provider-models?provider=<provider>` は、カスタムモデルの行がないモデルも含め、これらの値を `modelOutputOverrides` で返します。このオーバーライドはランタイムの `max_output_tokens` 機能を使用し、モデルの再同期後も維持されます。OpenAI 互換プロバイダーのページでも同じ編集／解除操作を行え、明示的にビジョンサポートがあるモデルにはその旨が表示されます。
+Google AI Studio（`gemini`）では、手動で設定したカスタムモデル名が`GET /v1/models`の対応するモデルの表示ラベルに反映されるのは、アクティブな検出カタログがすでにそのモデルを公開している場合のみです。ラベルを追加しても、存在しないモデルが公開されたり、利用可能なエンドポイントやトークン上限が変更されたりすることはありません。
 
-互換性のあるプロバイダーノードでは、書き込みパス（`POST`、`PUT`、`PATCH`、`DELETE` および `/api/provider-models/validate-and-add`）によって、モデル ID がプレーンな上流 ID として保存されます。プレフィックス付きの一覧から貼り付けられた ID は、ノード自身のプレフィックスが先頭に連続している場合、それらがまとめて 1 つに整理され、レスポンスでは保存された ID が返されます。正規プロバイダーのスラッシュ付き ID（例：`nvidia/nemotron-…`）はそのまま保存されます。`/v1/models` が、`<prefix>/<prefix>/<model>` のようにプレフィックスが重複した ID を出力することはありません。
+同期／インポートされたモデルの場合、`PUT /api/provider-models`は`provider`、`modelId`、`maxOutputTokenOverride`を受け付けます。正の整数を指定すると手動の出力トークン上限が設定され、`null`を指定するとそれが解除されてデフォルトに戻ります。`GET /api/provider-models?provider=<provider>`は、カスタムモデルの行がないモデルも含め、これらの値を`modelOutputOverrides`で返します。このオーバーライドはランタイムの`max_output_tokens`機能を使用し、モデルの再同期後も維持されます。OpenAI 互換プロバイダーのページにも同じ編集／解除コントロールがあり、明示的なビジョンサポートに対応するモデルにはその旨が表示されます。
 
-カスタム Chat Completions ノードは、明示的な reasoning オプトアウトを上流バックエンド向けに適合させます。
-接続テストが成功すると、`/models` のエントリによって `owned_by` の値が `vllm`、`sglang`、または
-`llamacpp` のいずれかであることが確認された各モデル ID に対して、チャットテンプレートの制御が自動的に
-選択されます。透過的な OpenAI 互換ラッパーは、元のモデルエントリをネストされた
-`openai` オブジェクト内に保持している場合があります。検出では、このようなエンベロープを最大 3 層まで
-追跡します。所有者情報が欠落している、未知である、または競合しているモデルでは、通常の OpenAI の動作が
-維持されます。検出では既存のカタログリクエストを再利用し、completion トークンは生成されません。また、
-接続エンドポイントが変更されると無効化されます。
+互換性のあるプロバイダーノードでは、書き込みパス（`POST`、`PUT`、`PATCH`、`DELETE`、および`/api/provider-models/validate-and-add`）によって、モデル ID が上流の ID そのままの形式で保存されます。ノード独自のプレフィックスが付いた一覧から貼り付けた ID は、先頭に連続するプレフィックスがあれば 1 つにまとめられ、レスポンスには保存された ID が返されます。正規プロバイダーのスラッシュ付き ID（例: `nvidia/nemotron-…`）はそのまま保存されます。`/v1/models`が`<prefix>/<prefix>/<model>`のようにプレフィックスが重複した ID を出力することはありません。
+
+カスタム Chat Completions ノードは、明示的な推論オプトアウトをアップストリームバックエンドに適合させます。
+接続テストが成功すると、`/models` エントリで認識済みの `owned_by` 値（`vllm`、`sglang`、または `llamacpp`）が
+確認できる各正確なモデル ID に対して、チャットテンプレート制御を自動的に選択します。
+透過的な OpenAI 互換ラッパーは、元のモデルエントリをネストされた
+`openai` オブジェクト内に保持する場合があります。検出では、このようなエンベロープを最大 3 つまで追跡します。
+所有者情報が欠落しているモデル、未知の所有者情報を持つモデル、または所有者情報が競合しているモデルでは、通常の OpenAI 動作が維持されます。
+検出では既存のカタログリクエストを再利用し、補完トークンは生成されません。また、接続エンドポイントが変更されると無効化されます。
 
 このメタデータを公開しないバックエンドで動作を固定するには、既存の部分プロバイダー更新 API を使用します。
 
@@ -1147,21 +1277,17 @@ https://chatgpt.com/backend-api/wham/usage`、`GET .../wham/rate-limit-reset-cre
 }
 ```
 
-この本文を `PUT /api/providers/<connection-id>` とともに送信します。その接続では、明示的な
-reasoning effort の `none` は `chat_template_kwargs.thinking=false` および
-`chat_template_kwargs.enable_thinking=false` として送信されます。サーバー側の reasoning ルールが
-effort を強制しない限り、明示的なネイティブテンプレート値が優先されます。この設定は、カスタム
-OpenAI 互換接続が Chat Completions 本文をディスパッチする場合にのみ適用されます。Responses リクエストと
-通常のプロバイダーでは、ネイティブのリクエスト形式が維持されます。通常の OpenAI の
-`reasoning_effort` パススルーを強制するには `reasoningControl` を `openai` に設定し、自動検出を使用するには
-省略するか `null` に設定します。
+このボディを `PUT /api/providers/<connection-id>` とともに送信します。その接続では、明示的な
+推論エフォート `none` が `chat_template_kwargs.thinking=false` および
+`chat_template_kwargs.enable_thinking=false` として送信されます。サーバー側の推論ルールがエフォートを強制しない限り、明示的なネイティブテンプレート値が
+優先されます。この設定は、カスタム OpenAI 互換接続が Chat Completions ボディをディスパッチする場合にのみ適用されます。Responses リクエストおよび通常の
+プロバイダーでは、ネイティブのリクエスト形式が維持されます。`reasoningControl` に `openai` を設定すると、通常の OpenAI の
+`reasoning_effort` パススルーを強制できます。自動検出を使用するには、省略するか `null` に設定します。
 
-Claude Code の自動モード分類器リクエストでは、明示的な reasoning 制御が含まれていない場合、ネイティブの
-thinking はデフォルトで無効になります。検出では、モデル名や completion の上限ではなく、Claude 形式の
-リクエストに含まれる分類器のシステムマーカーを使用します。明示的な本文制御、サポートされている
-effort/thinking ヘッダー、ルーティングルール、解決済みモデル effort では、既存の優先順位が維持されます。
-どちらの分類器ステージでも、プロンプト、completion の上限、停止シーケンス、実際の上流権限判定は維持されます。
-第 2 ステージでは、要求した表示用 reasoning が通常のテキストとして生成される場合もあります。
+Claude Code の自動モード分類器リクエストでは、明示的な推論制御が含まれていない場合、デフォルトでネイティブ思考が無効になります。
+検出では、モデル名や補完制限ではなく、Claude 形式のリクエストに含まれる分類器のシステムマーカーを使用します。
+明示的なボディ制御、サポート対象のエフォート/思考ヘッダー、ルーティングルール、および解決済みモデルエフォートでは、既存の優先順位が維持されます。
+どちらの分類器ステージでも、プロンプト、補完制限、停止シーケンス、および実際のアップストリーム権限判定が保持されます。第 2 ステージでは、要求された表示用推論を通常のテキストとして引き続き生成できます。
 
 ### OAuth フロー
 
@@ -1171,84 +1297,83 @@ effort/thinking ヘッダー、ルーティングルール、解決済みモデ�
 
 ### ルーティングと設定
 
-| エンドポイント        | メソッド | 説明                              |
-| --------------------- | -------- | --------------------------------- |
-| `/api/models`         | GET/PUT  | モデル一覧 / エイリアス更新       |
-| `/api/models/alias`   | GET/POST | モデルエイリアス                  |
-| `/api/models/catalog` | GET      | プロバイダー + タイプ別の全モデル |
-| `/api/combos*`        | Various  | コンボ管理                        |
-| `/api/keys*`          | Various  | API キー管理                      |
-| `/api/pricing`        | GET      | モデルの料金                      |
+| エンドポイント        | メソッド | 説明                            |
+| --------------------- | -------- | ------------------------------- |
+| `/api/models`         | GET/PUT  | モデルリスト / エイリアス更新   |
+| `/api/models/alias`   | GET/POST | モデルエイリアス                |
+| `/api/models/catalog` | GET      | プロバイダー + 種類別の全モデル |
+| `/api/combos*`        | Various  | コンボ管理                      |
+| `/api/keys*`          | Various  | API キー管理                    |
+| `/api/pricing`        | GET      | モデルの料金                    |
 
 #### モデル制限の出所
 
-`GET /api/models?withLimits=1`（`true` も同様。`0`/`false` または省略した場合はデフォルトの
-ペイロードが変更されません）では、すべてのモデル行に `contextWindow`、`maxInputTokens`、
-`maxOutputTokens`、および `capsSource` オブジェクトが追加されます。`capsSource` には各制限を
-提供したルールが示されるため、想定外の制限（たとえば 1M モデルで 128k）がどこから来たのかを追跡できます。
-解決済みの値はルーティングで使用されるものと同じです。このフラグはフィールドを追加するだけで、値を変更する
-ことはありません。その他の `withLimits` の値は `400` で拒否されます。
+`GET /api/models?withLimits=1`（`true` も可。`0`/`false` または省略した場合はデフォルトの
+ペイロードが変更されません）を使用すると、すべてのモデル行に `contextWindow`、`maxInputTokens`、`maxOutputTokens`、および
+`capsSource` オブジェクトが追加されます。`capsSource` は各制限を提供したルールを示すため、予想外の制限（たとえば 1M モデルで 128k）が発生した場合に、その出所を追跡できます。解決済みの値はルーティングで使用されるものと同じです。このフラグはフィールドを追加するだけで、値を変更することはありません。
+その他の `withLimits` 値は `400` で拒否されます。
 
-| `capsSource` の値                            | 出所                                                                    |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| `override:context`                           | 永続化されたコンテキストウィンドウの上書き（`model_context_overrides`） |
-| `override:max_input` / `override:max_output` | 永続化された `max_input_tokens` / `max_output_tokens` の機能上書き      |
-| `static-authoritative:<provider>/<model>`    | 静的な権威あるコンテキストウィンドウテーブル                            |
-| `synced:<provider>/<model>`                  | models.dev から同期された機能行                                         |
-| `registry:<provider>/<model>`                | プロバイダーレジストリのエントリ                                        |
-| `spec:<model>`                               | 静的なモデル仕様                                                        |
-| `effort-base:` prefix                        | effort サフィックス付きバリアントのベースモデルから借用した行           |
-| `none`                                       | 制限を宣言するソースがない（値は `null`）                               |
+| `capsSource` の値                            | 出所                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `override:context`                           | 永続化されたコンテキストウィンドウのオーバーライド（`model_context_overrides`） |
+| `override:max_input` / `override:max_output` | 永続化された `max_input_tokens` / `max_output_tokens` の機能オーバーライド      |
+| `static-authoritative:<provider>/<model>`    | 静的な権威コンテキストウィンドウテーブル                                        |
+| `synced:<provider>/<model>`                  | models.dev から同期された機能行                                                 |
+| `registry:<provider>/<model>`                | プロバイダーレジストリエントリ                                                  |
+| `spec:<model>`                               | 静的モデル仕様                                                                  |
+| `effort-base:` prefix                        | エフォートサフィックス付きバリアントのベースモデルから借用した行                |
+| `none`                                       | どの出所も制限を宣言していない（値は `null`）                                   |
 
-実装: `src/lib/modelCapabilities.ts` の `getResolvedModelCapabilitiesWithLimitSources()` および
-`src/lib/modelCapabilityLimits.ts` の優先順位チェーン。
+実装: `src/lib/modelCapabilities.ts` の `getResolvedModelCapabilitiesWithLimitSources()`
+および `src/lib/modelCapabilityLimits.ts` の優先順位チェーン。
 
 ### 使用状況と分析
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | 使用履歴                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/logs`                | GET             | 使用ログ                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/request-logs`        | GET             | リクエストレベルのログ                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/[connectionId]`      | GET             | 接続ごとの使用状況                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/token-limits`        | GET/POST/DELETE | APIキーごとのトークン上限予算                                                                                                                                                                                                                                                                                               |
-| `/api/usage/model-latency-stats` | GET             | プロバイダーおよびモデルごとのローリング遅延集計（avg/p50/p95/p99、成功率）；フィルター：`windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                    |
-| `/api/usage/cache-health`        | GET             | `call_logs` に基づくプロンプトキャッシュの健全性サマリー — 書き込み/読み取り比率、p50/p90/p99 の書き込みサイズ分布、書き込み集中度の高い処理、モデルごとの内訳、および `healthy`/`degraded`/`thrash`/`no-data` の判定；クエリパラメーターは `range`（`1h`\|`24h`\|`7d`\|`30d`、デフォルトは `24h`）と任意の `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                             |
+| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | 使用履歴                                                                                                                                                                                                                                                                                                                |
+| `/api/usage/logs`                | GET             | 使用ログ                                                                                                                                                                                                                                                                                                                |
+| `/api/usage/request-logs`        | GET             | リクエストレベルのログ                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/[connectionId]`      | GET             | 接続ごとの使用状況                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/token-limits`        | GET/POST/DELETE | APIキーごとのトークン上限予算                                                                                                                                                                                                                                                                                           |
+| `/api/usage/model-latency-stats` | GET             | プロバイダーおよびモデルごとの移動遅延集計（avg/p50/p95/p99、成功率）；フィルター：`windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                      |
+| `/api/usage/cache-health`        | GET             | `call_logs` に基づくプロンプトキャッシュの健全性サマリー — 書き込み/読み取り比率、p50/p90/p99 の書き込みサイズ分布、高頻度書き込みの集中度、モデルごとの内訳、および `healthy`/`degraded`/`thrash`/`no-data` の判定；クエリパラメーター `range`（`1h`\|`24h`\|`7d`\|`30d`、デフォルトは `24h`）と任意の `model` (#8827) |
 
 ### APIキーの権限
 
-`PATCH /api/keys/{id}` は、既存のキーの権限を更新します。すべての `/api/keys*` ルートと同様に、推論キーではなく管理認証が必要です（[管理認証](../guides/MANAGEMENT-AUTH.md)を参照）。変更するフィールドのみを送信してください。いずれのフィールドも含まれていないリクエストは、`No valid fields to update` というエラーで拒否されます。受け付けられるフィールドは、`src/shared/validation/schemas/keys.ts` の `updateKeyPermissionsSchema` で定義されています。
+`PATCH /api/keys/{id}` は、既存のキーの権限を更新します。すべての `/api/keys*` ルートと同様に、推論キーではなく管理認証（[管理認証](../guides/MANAGEMENT-AUTH.md)を参照）が必要です。変更したいフィールドのみを送信してください。いずれも含まれていないリクエストは `No valid fields to update` で拒否されます。受け付けられるフィールドは、`src/shared/validation/schemas/keys.ts` の `updateKeyPermissionsSchema` で定義されています。
 
-| フィールド                                  | 型                                                            | 備考                                                                                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | 文字列、1～200文字                                            |                                                                                                                                                |
-| `isActive`                                  | 真偽値                                                        |                                                                                                                                                |
-| `isBanned`                                  | 真偽値                                                        |                                                                                                                                                |
-| `expiresAt`                                 | ISO 8601日時または `null`                                     | `null` は有効期限を解除します                                                                                                                  |
-| `modelAccessMode`                           | `all` \| `restricted`                                         | モードが `all` の場合、`allowedModels` は空でなければなりません                                                                                |
-| `allowedModels`, `blockedModels`            | 文字列の配列、最大1000個                                      |                                                                                                                                                |
-| `allowedCombos`                             | 文字列の配列、最大500個                                       | このキーで呼び出せるコンボを制限します。直接モデルは `modelAccessMode` / `allowedModels` によって制御されます                                  |
-| `connectionAccessMode`                      | `all` \| `restricted`                                         | `restricted` の場合は `allowedConnections` が空でなく、`all` の場合は空でなければなりません                                                    |
-| `allowedConnections`                        | UUIDの配列、最大100個                                         |                                                                                                                                                |
-| `allowAutoCombos`                           | 真偽値                                                        | `false` の場合、このキーによる `auto/*` モデルへのリクエストを拒否します。この値を一度も設定していないキーは許可されます                       |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                 | このキーに対して `GET /v1/models` が一覧表示する対象（コンボのみ、モデルのみ、または両方）。キーが呼び出せる対象は変更しません                 |
-| `forcedModel`                               | 最大300文字の文字列、または `null`                            | `X-Route-Model` と `body.model` より優先して、チャットリクエストをこのモデルまたはコンボにルーティングします。キーの制限は引き続き適用されます |
-| `noLog`, `autoResolve`                      | 真偽値                                                        |                                                                                                                                                |
-| `throttleDelayMs`                           | 整数、0～300000                                               |                                                                                                                                                |
-| `maxSessions`                               | 整数、0～10000                                                |                                                                                                                                                |
-| `rateLimits`                                | `{ limit, window }` の配列（正の整数、最大50個）または `null` | `null` は制限を解除します                                                                                                                      |
-| `accessSchedule`                            | スケジュールオブジェクトまたは `null`                         | `null` はスケジュールを解除します                                                                                                              |
-| `scopes`                                    | 文字列の配列、最大32個                                        |                                                                                                                                                |
-| `allowedEndpoints`                          | 文字列の配列、最大20個                                        |                                                                                                                                                |
-| `streamDefaultMode`                         | `legacy` \| `json`                                            |                                                                                                                                                |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                          | [キーごとのキャッシュバイパス](#per-key-cache-bypass) を参照                                                                                   |
-| `compressionEnabled`                        | 真偽値                                                        |                                                                                                                                                |
-| `codexServiceMode`                          | Codexサービスモードのいずれか                                 |                                                                                                                                                |
-| `disableNonPublicModels`                    | boolean                                                       |                                                                                                                                                |
-| `allowUsageCommand`                         | boolean                                                       |                                                                                                                                                |
-| `usageLimitEnabled`                         | boolean                                                       |                                                                                                                                                |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                         |                                                                                                                                                |
-| `chaosModeEnabled`                          | boolean                                                       |                                                                                                                                                |
+| フィールド                                  | 型                                                          | 注記                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | 文字列、1～200文字                                          |                                                                                                                                                                                                                                                                                         |
+| `isActive`                                  | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `isBanned`                                  | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `expiresAt`                                 | ISO 8601日時または`null`                                    | `null`で有効期限をクリア                                                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                       | モードが`all`の場合、`allowedModels`は空である必要があります                                                                                                                                                                                                                            |
+| `allowedModels`, `blockedModels`            | 文字列の配列、最大1000個                                    |                                                                                                                                                                                                                                                                                         |
+| `allowedCombos`                             | 文字列の配列、最大500個                                     | キーが呼び出せるコンボを制限します。直接モデルは`modelAccessMode` / `allowedModels`によって制御されます                                                                                                                                                                                 |
+| `connectionAccessMode`                      | `all` \| `restricted`                                       | `restricted`の場合は`allowedConnections`が空でない必要があり、`all`の場合は空である必要があります                                                                                                                                                                                       |
+| `allowedConnections`                        | UUIDの配列、最大100個                                       |                                                                                                                                                                                                                                                                                         |
+| `allowAutoCombos`                           | ブール値                                                    | `false`の場合、このキーによる`auto/*`モデルへのリクエストを拒否します。この設定を一度も設定していないキーは許可されます                                                                                                                                                                 |
+| `catalogScope`                              | `all` \| `combos` \| `models`                               | このキーに対して`GET /v1/models`が一覧表示する内容（コンボのみ、モデルのみ、または両方）。キーが呼び出せる対象は変更しません                                                                                                                                                            |
+| `forcedModel`                               | 最大300文字の文字列、または`null`                           | `X-Route-Model`および`body.model`より優先して、チャットリクエストをこのモデル/コンボにルーティングします。キーの制限は引き続き適用されます                                                                                                                                              |
+| `noLog`, `autoResolve`                      | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `throttleDelayMs`                           | 整数、0～300000                                             |                                                                                                                                                                                                                                                                                         |
+| `maxSessions`                               | 整数、0～10000                                              |                                                                                                                                                                                                                                                                                         |
+| `rateLimits`                                | `{ limit, window }` の配列（正の整数、最大50）または `null` | `null` で制限を解除します                                                                                                                                                                                                                                                               |
+| `accessSchedule`                            | スケジュールオブジェクトまたは `null`                       | `null` でスケジュールを解除します                                                                                                                                                                                                                                                       |
+| `scopes`                                    | 文字列の配列、最大32個                                      |                                                                                                                                                                                                                                                                                         |
+| `allowedEndpoints`                          | 文字列の配列、最大20個                                      |                                                                                                                                                                                                                                                                                         |
+| `streamDefaultMode`                         | `legacy` \| `json`                                          |                                                                                                                                                                                                                                                                                         |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                        | [キーごとのキャッシュバイパス](#per-key-cache-bypass)を参照してください                                                                                                                                                                                                                 |
+| `compressionEnabled`                        | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `codexServiceMode`                          | Codexサービスモードのいずれか                               |                                                                                                                                                                                                                                                                                         |
+| `disableNonPublicModels`                    | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `allowUsageCommand`                         | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `usageLimitEnabled`                         | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 0以上の数値または `null`                                    |                                                                                                                                                                                                                                                                                         |
+| `fiveHourUsageLimitUsd`                     | 0以上の数値または `null`                                    | 日次および週次の制限と同様に適用される、ローリング5時間のUSD予算（`usageLimitEnabled`、`UNPRICED_USAGE_BUDGET_POLICY`）。`retry-after` はウィンドウ内で最も古い支出の期間が終了する時点を示します。そのため、キーが制限を大幅に超過した状態でもブロックされたままになる場合があります。 |
+| `chaosModeEnabled`                          | ブール値                                                    |                                                                                                                                                                                                                                                                                         |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1259,87 +1384,130 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### 設定
 
-| エンドポイント                        | メソッド      | 説明                                                                                                                                                                                                                                                                                        |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | 一般設定。セキュリティポリシーキー（`requireLogin`、`newPassword`、`oidc*`、`corsOrigins`、`bruteForceProtection`）には `currentPassword` とオペレーター認証情報が必要です — API キーと `oma_` トークンには `403` が返されます。すべての変更には `admin` アクセストークンスコープが必要です |
-| `/api/settings/proxy`                 | GET/PUT       | ネットワークプロキシ設定                                                                                                                                                                                                                                                                    |
-| `/api/settings/proxy/test`            | POST          | プロキシ接続のテスト                                                                                                                                                                                                                                                                        |
-| `/api/settings/ip-filter`             | GET/PUT       | IP 許可リスト／ブロックリスト                                                                                                                                                                                                                                                               |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning **リクエスト**の書き換えモード（passthrough / auto-strip / custom / adaptive）。圧縮とは独立しています。[THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) を参照してください。                                                                                          |
-| `/api/settings/system-prompt`         | GET/PUT       | グローバルシステムプロンプト                                                                                                                                                                                                                                                                |
-| `/api/settings/compression`           | GET/PUT       | グローバル圧縮設定                                                                                                                                                                                                                                                                          |
-| `/api/settings/purge-request-history` | POST          | リクエストログの行とローカルの呼び出しログアーティファクトを消去                                                                                                                                                                                                                            |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                   |
+| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | 一般設定。セキュリティポリシーキー（`requireLogin`、`newPassword`、`oidc*`、`corsOrigins`、`bruteForceProtection`）には`currentPassword`とオペレーター資格情報が必要です。APIキーと`oma_`トークンでは`403`が返され、すべての変更には`admin`アクセストークンスコープが必要です |
+| `/api/settings/proxy`                 | GET/PUT       | ネットワークプロキシ設定                                                                                                                                                                                                                                                      |
+| `/api/settings/proxy/test`            | POST          | プロキシ接続をテスト                                                                                                                                                                                                                                                          |
+| `/api/settings/ip-filter`             | GET/PUT       | IP許可リスト／ブロックリスト                                                                                                                                                                                                                                                  |
+| `/api/settings/thinking-budget`       | GET/PUT       | 思考／推論**リクエスト**書き換えモード（passthrough / auto-strip / custom / adaptive）。圧縮とは独立しています。[THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)を参照してください。                                                                                        |
+| `/api/settings/system-prompt`         | GET/PUT       | グローバルシステムプロンプト                                                                                                                                                                                                                                                  |
+| `/api/settings/compression`           | GET/PUT       | グローバル圧縮設定                                                                                                                                                                                                                                                            |
+| `/api/settings/purge-request-history` | POST          | リクエストログの行とローカルの呼び出しログアーティファクトを消去                                                                                                                                                                                                              |
 
 ### コンテキストと圧縮
 
-| Endpoint                               | Method         | Description                                                      |
-| -------------------------------------- | -------------- | ---------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked 圧縮のプレビュー  |
-| `/api/compression/language-packs`      | GET            | 利用可能な Caveman 言語パックの一覧                              |
-| `/api/compression/rules`               | GET            | Caveman ルールメタデータの一覧                                   |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman 固有の設定エイリアス                                     |
-| `/api/context/rtk/config`              | GET/PUT        | カスタムフィルターや raw-output の保持を含む、RTK 固有の設定     |
-| `/api/context/rtk/filters`             | GET            | RTK フィルターカタログとカスタムフィルターの診断                 |
-| `/api/context/rtk/test`                | POST           | テキストペイロードに対して RTK プレビュー/テストを実行           |
-| `/api/context/rtk/raw-output/[id]`     | GET            | ポインター ID によって保持された秘匿化済み raw output を読み取る |
-| `/api/context/combos`                  | GET/POST       | 圧縮コンボの一覧表示/作成                                        |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | 圧縮コンボの詳細表示/更新/削除                                   |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | 圧縮コンボをルーティングコンボに割り当てる                       |
-| `/api/context/analytics`               | GET            | 圧縮分析のエイリアス                                             |
+| Endpoint                               | Method         | Description                                                     |
+| -------------------------------------- | -------------- | --------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked 圧縮をプレビュー |
+| `/api/compression/language-packs`      | GET            | 利用可能なCaveman言語パックを一覧表示                           |
+| `/api/compression/rules`               | GET            | Cavemanルールのメタデータを一覧表示                             |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman固有の設定エイリアス                                     |
+| `/api/context/rtk/config`              | GET/PUT        | カスタムフィルターや未加工出力の保持を含む、RTK固有の設定       |
+| `/api/context/rtk/filters`             | GET            | RTKフィルターカタログとカスタムフィルターの診断                 |
+| `/api/context/rtk/test`                | POST           | テキストペイロードに対してRTKプレビュー／テストを実行           |
+| `/api/context/rtk/raw-output/[id]`     | GET            | ポインターIDで保持された編集済み未加工出力を読み取る            |
+| `/api/context/combos`                  | GET/POST       | 圧縮コンボの一覧表示／作成                                      |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | 圧縮コンボの詳細表示／更新／削除                                |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | 圧縮コンボをルーティングコンボに割り当て                        |
+| `/api/context/analytics`               | GET            | 圧縮分析エイリアス                                              |
 
 ### 監視
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | アクティブセッションの追跡                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/rate-limits`                   | GET        | アカウントごとのレート制限                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/monitoring/health`             | GET        | ヘルスチェック + プロバイダー概要（`catalogCount`、`configuredCount`、`activeCount`、`monitoredCount`）。管理ビューには `credentialHealth` が含まれます。これはプローブキャッシュのスカラー、`failed>0` の場合の `failedConnections`、および `staleDbNonOkCount`（ゲージではなく SQLite の固定された `test_status`）で構成されます。[MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) を参照してください。 |
-| `/api/cache/stats`                   | GET/DELETE | キャッシュ統計 / クリア                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/modality-bridge/stats`         | GET        | メモリ内の `attempts`、成功数/`bridged`、失敗数、キャッシュヒット数、`totalLatencyMs`、`latencySamples`、サンプル単位の `averageLatencyMs`、および最終使用時刻（再起動時にリセット、管理認証が必要）                                                                                                                                                                                                                                                          |
-| `/api/modality-bridge/video/runtime` | GET        | 管理認証/プローブの前に厳格な信頼済みループバックチェックを実行し、FFmpeg/ffprobe の可用性とバージョンをサニタイズして返す（no-store）                                                                                                                                                                                                                                                                                                                        |
-| `/api/modality-bridge/video/extract` | POST       | 内部認証済みの信頼済みループバックバイトブローカー。入力は 50 MiB、キューは上限付き、出力は 32 MiB、`503` は容量超過、`499` は切断、`504` は期限超過を示します。公開アップロード API ではありません                                                                                                                                                                                                                                                           |
+| Endpoint                             | Method     | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | アクティブセッションの追跡                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/rate-limits`                   | GET        | アカウントごとのレート制限                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/monitoring/health`             | GET        | ヘルスチェック + プロバイダー概要（`catalogCount`、`configuredCount`、`activeCount`、`monitoredCount`）。管理ビューには `credentialHealth` が含まれます。これはプローブキャッシュのスカラー値、`failed>0` の場合の `failedConnections`、および `staleDbNonOkCount`（ゲージではなく SQLite の固定的な `test_status`）です。[MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) を参照してください。 |
+| `/api/cache/stats`                   | GET/DELETE | キャッシュ統計 / クリア                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/modality-bridge/stats`         | GET        | メモリ内の `attempts`、成功数/`bridged`、失敗数、キャッシュヒット数、`totalLatencyMs`、`latencySamples`、サンプル単位の `averageLatencyMs`、および最終使用時刻（再起動時にリセット、管理認証が必要）                                                                                                                                                                                                                                                |
+| `/api/modality-bridge/video/runtime` | GET        | 管理認証/プローブの前に厳格な信頼済みループバックチェックを実行し、サニタイズ済みの FFmpeg/ffprobe の利用可能性とバージョンを返します（no-store）                                                                                                                                                                                                                                                                                                   |
+| `/api/modality-bridge/video/extract` | POST       | 内部認証済みの信頼済みループバックバイトブローカー。入力は 50 MiB、キューは制限付き、出力は 32 MiB。容量超過時は `503`、切断時は `499`、期限超過時は `504`。パブリックアップロード API ではありません                                                                                                                                                                                                                                               |
+
+### ビデオフレームの詳細表示
+
+`GET /api/v1/video-bridge/drilldown` は、明示的に同意された Video Bridge リクエストの後に
+`x-omniroute-video-drilldown` で返されるテナントに紐付いた不透明なハンドルを読み取ります。
+読み取りと `DELETE` のいずれも、常に有効な API キーと、オペレーターが独立して付与する
+`modalityBridgeVideoDrilldownRemoteEnabled` 権限が必要です。本番環境での保持には、さらに
+`modalityBridgeVideoDrilldownEnabled` と、パートごとの厳格な `drilldown: true` が必要です。
+キーに空でないエンドポイント許可リストがある場合、呼び出し元が `/v1` と `/api/v1` のどちらを
+使用していても、GET と DELETE の両方で `video` を含める必要があります。
+
+GET クエリ: 必須の `handle`、任意の `variant`（`preview`、`standard`、`detail`）、
+`limit`（1～8。従来の `frames` も受け付けますが、`limit` と同時には指定できません）、
+0 始まりの `page`、および `start`/`end` 秒。focus の境界を両方指定する場合、`end` は
+`start` より大きくなければなりません。重複したクエリキーや不明なクエリキーは拒否されます。
+成功したレスポンスには `derivation`、`durationSeconds`、`frames`、`hasMore`、`page`、
+`variant`、および任意の `focusWindow` が含まれます。no-store JSON のサイズは Base64 を含めて
+32 MiB に制限されます。出力が大きすぎる場合は 413 が返されます。要求するフレーム数を減らしてください。
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` は `{ "removed": 0|1 }` を返します。
+不明なハンドル、期限切れのハンドル、別のキーによる GET は区別できない 404 レスポンスになります。
+別のキーによる DELETE では所有者のエントリを削除できません。アクセスが無効な場合は 403、
+認証がないか無効な場合は 401、クエリが無効な場合は 400、キャンセル時は 499、一時的なエラー時は
+503 が返されます。ハンドルはプロセスローカルで、10 分後に期限切れとなり、再起動後も保持されません。
+新しいハンドルは `v1.` に続く 32 バイトのランダムな Base64URL トークンを使用します。保持されるのは
+トークンのハッシュのみです。互換性のため、従来の 64 桁の 16 進トークンは構文上読み取り可能です。
+同意、クォータ、バリアント導出の詳細については、[Video Bridge のガードレール](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)を参照してください。
 
 ### バックアップとエクスポート/インポート
 
-| Endpoint                    | Method | Description                                                                                |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `/api/db-backups`           | GET    | 利用可能なバックアップを一覧表示                                                           |
-| `/api/db-backups`           | PUT    | 手動バックアップを作成                                                                     |
-| `/api/db-backups`           | POST   | 特定のバックアップから復元                                                                 |
-| `/api/db-backups`           | PATCH  | バックアップ保持設定を保存（オペレーターのみ）                                             |
-| `/api/db-backups`           | DELETE | 保持設定に従って保存済みバックアップを整理（オペレーターのみ）                             |
-| `/api/db-backups/export`    | GET    | データベースを .sqlite ファイルとしてダウンロード                                          |
-| `/api/db-backups/import`    | POST   | データベースを置き換えるために .sqlite ファイルをアップロード（`?dryRun=true` は検証のみ） |
-| `/api/db-backups/exportAll` | GET    | 完全なバックアップを .tar.gz アーカイブとしてダウンロード                                  |
+| Endpoint                    | Method | Description                                                                                    |
+| --------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | 利用可能なバックアップを一覧表示する                                                           |
+| `/api/db-backups`           | PUT    | 手動バックアップを作成する                                                                     |
+| `/api/db-backups`           | POST   | 特定のバックアップから復元する                                                                 |
+| `/api/db-backups`           | PATCH  | バックアップ保持設定を保存する（オペレーターのみ）                                             |
+| `/api/db-backups`           | DELETE | 保持設定に従って保存済みバックアップを削除する（オペレーターのみ）                             |
+| `/api/db-backups/export`    | GET    | データベースを .sqlite ファイルとしてダウンロードする                                          |
+| `/api/db-backups/import`    | POST   | データベースを置き換えるために .sqlite ファイルをアップロードする（`?dryRun=true` は検証のみ） |
+| `/api/db-backups/exportAll` | GET    | 完全なバックアップを .tar.gz アーカイブとしてダウンロードする                                  |
 
-`/api/db-backups/export`、`/api/db-backups/exportAll`、`/api/settings/export-json` は保存されているすべての認証情報を提供するため、ダッシュボードセッションまたはローカル CLI（あるいはログインが無効になっている場合）が必要です。どのスコープの API キーでも、`oma_` アクセストークンでも `403` になります。復元にも同じ境界が適用されます。`POST /api/db-backups/import`（`dryRun=true` を含む）、`POST /api/db-backups`（ID による復元）、`POST /api/settings/import-json` は稼働中のデータベースまたは設定を置き換えるため、マシン認証情報もそこで `403` になります。`omniroute sync import` はローカル CLI 認証情報を送信します。そのため、`DELETE /api/db-backups`（保存済みバックアップの整理）と `PATCH /api/db-backups`（保持設定：保存された値によって各バックアップ後の自動整理が制御されます）も同様です。一覧表示（`GET`）と手動バックアップの作成（`PUT`）では、通常の管理認証が引き続き使用されます。
+`/api/db-backups/export`、`/api/db-backups/exportAll`、`/api/settings/export-json` は保存されている
+すべての認証情報を提供するため、ダッシュボードセッションまたはローカル CLI（またはログインが
+無効になっている状態）が必要です。どのスコープの API キーでも、`oma_` アクセストークンでも
+`403` になります。復元にも同じ境界が適用されます。`POST /api/db-backups/import`（`dryRun=true` を
+含む）、`POST /api/db-backups`（ID による復元）、`POST /api/settings/import-json` は稼働中の
+データベースまたは設定を置き換えるため、マシン認証情報もそこで `403` になります。
+`omniroute sync import` はローカル CLI 認証情報を送信します。同様に、
+`DELETE /api/db-backups`（保存済みバックアップの削除）と `PATCH /api/db-backups`（保持設定：
+保存された値によって各バックアップ後の自動削除が制御されます）も該当します。一覧表示
+（`GET`）と手動バックアップの作成（`PUT`）では、通常の管理認証が引き続き使用されます。
+
+「保存されているすべての認証情報」に対する唯一の例外は、システム所有 API キー
+（`source = "system"`）のシークレットです。2 つのデータベースダウンロードではこれが
+非シークレットのマーカーに置き換えられ、設定 JSON のエクスポートではキーが除外されます。
+そのため、ダウンロードしたファイルを復元するとシステムキーは使用できないままになります。
+サーバーのバックアップを ID で復元する場合（`POST /api/db-backups`）は、システムキーが
+保持されます。
 
 ### クラウド同期
 
 | Endpoint               | Method  | Description      |
 | ---------------------- | ------- | ---------------- |
 | `/api/sync/cloud`      | Various | クラウド同期操作 |
-| `/api/sync/initialize` | POST    | 同期を初期化     |
+| `/api/sync/initialize` | POST    | 同期を初期化する |
 | `/api/cloud/*`         | Various | クラウド管理     |
 
 ### トンネル
 
-| Endpoint                   | Method | Description                                                                         |
-| -------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | ダッシュボード用に Cloudflare Quick Tunnel のインストール／ランタイム状態を読み取る |
-| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel を有効化または無効化（`action=enable/disable`）             |
-| `/api/tunnels/ngrok`       | GET    | ダッシュボード用に ngrok Tunnel のランタイム状態を読み取る                          |
-| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel を有効化または無効化（`action=enable/disable`）                        |
+| Endpoint                   | Method | Description                                                                           |
+| -------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | ダッシュボード用に Cloudflare Quick Tunnel のインストール／実行時ステータスを読み取る |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel を有効化または無効化する（`action=enable/disable`）           |
+| `/api/tunnels/ngrok`       | GET    | ダッシュボード用に ngrok Tunnel の実行時ステータスを読み取る                          |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel を有効化または無効化する（`action=enable/disable`）                      |
 
 ### CLI ツール
 
-| Endpoint                           | Method | Description         |
-| ---------------------------------- | ------ | ------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Claude CLI の状態   |
-| `/api/cli-tools/codex-settings`    | GET    | Codex CLI の状態    |
-| `/api/cli-tools/droid-settings`    | GET    | Droid CLI の状態    |
-| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI の状態 |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | 汎用 CLI ランタイム |
+| Endpoint                           | Method | Description               |
+| ---------------------------------- | ------ | ------------------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Claude CLI のステータス   |
+| `/api/cli-tools/codex-settings`    | GET    | Codex CLI のステータス    |
+| `/api/cli-tools/droid-settings`    | GET    | Droid CLI のステータス    |
+| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI のステータス |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | 汎用 CLI ランタイム       |
 
 CLI のレスポンスには、`installed`、`runnable`、`command`、`commandPath`、`runtimeMode`、`reason` が含まれます。
 
@@ -1347,30 +1515,31 @@ CLI のレスポンスには、`installed`、`runnable`、`command`、`commandPa
 
 | Endpoint          | Method | Description                                                                     |
 | ----------------- | ------ | ------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | ステータス付きで検出されたすべてのエージェント（組み込み + カスタム）を一覧表示 |
-| `/api/acp/agents` | POST   | カスタムエージェントを追加するか、検出キャッシュを更新                          |
-| `/api/acp/agents` | DELETE | クエリパラメーター `id` でカスタムエージェントを削除                            |
+| `/api/acp/agents` | GET    | 検出されたすべてのエージェント（組み込み + カスタム）とステータスを一覧表示する |
+| `/api/acp/agents` | POST   | カスタムエージェントを追加する、または検出キャッシュを更新する                  |
+| `/api/acp/agents` | DELETE | クエリパラメーター `id` でカスタムエージェントを削除する                        |
 
-GET のレスポンスには `agents[]`（id、name、binary、version、installed、protocol、isCustom）と `summary`（total、installed、notFound、builtIn、custom）が含まれます。
+GET レスポンスには `agents[]`（id、name、binary、version、installed、protocol、isCustom）と
+`summary`（total、installed、notFound、builtIn、custom）が含まれます。
 
 ### レジリエンスとレート制限
 
-| Endpoint                          | Method    | 説明                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | リクエストキュー、接続クールダウン、プロバイダーブレーカー、待機設定を取得／更新                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/reset`           | POST      | プロバイダーのサーキットブレーカーをリセット                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/resilience/model-cooldowns` | GET       | プロバイダー、接続、モデルごとにアクティブなロックアウトを残り時間順に一覧表示                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | DELETE    | モデルのロックアウトを解除 — 本文 `{provider, model}` またはすべて消去する `{all: true}`                                                                                                                                                                                                                                                                                                             |
-| `/api/rate-limits`                | GET/POST  | アカウントごとのレート制限ステータス（GET）、または接続のレート制限保護を切り替え（POST `{connectionId, enabled}`）。`rateLimitProtection` の書き込みに対応するパス（`PUT /api/providers/[id]` 経由では変更されません）。注: `enabled: false` は明示的な保護を無効にしますが、アクティブな API キー接続をグローバルな自動有効化セーフティネット（`autoEnableApiKeyProviders`）の対象外にはしません。 |
-| `/api/rate-limit`                 | GET       | グローバルレート制限設定（非推奨。`/api/rate-limits` へのエイリアス）                                                                                                                                                                                                                                                                                                                                |
+| Endpoint                          | Method    | 説明                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | リクエストキュー、接続クールダウン、プロバイダーブレーカー、待機設定を取得・更新                                                                                                                                                                                                                                                                                                               |
+| `/api/resilience/reset`           | POST      | プロバイダーのサーキットブレーカーをリセット                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/resilience/model-cooldowns` | GET       | プロバイダー、接続、モデルごとにアクティブなロックアウトを一覧表示し、残り時間順に並べ替え                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | DELETE    | モデルのロックアウトを解除 — 本文 `{provider, model}`、またはすべて消去する場合は `{all: true}`                                                                                                                                                                                                                                                                                                |
+| `/api/rate-limits`                | GET/POST  | アカウントごとのレート制限ステータス（GET）、または接続のレート制限保護を切り替え（POST `{connectionId, enabled}`）。`rateLimitProtection` に対応する書き込みパス（`PUT /api/providers/[id]` では変更されません）。注: `enabled: false` は明示的な保護を無効にしますが、アクティブな API キー接続をグローバルな自動有効化安全策（`autoEnableApiKeyProviders`）から除外するものではありません。 |
+| `/api/rate-limit`                 | GET       | グローバルなレート制限設定（非推奨。`/api/rate-limits` のエイリアス）                                                                                                                                                                                                                                                                                                                          |
 
-> `requireManagementAuth` による**管理認証**（`requireManagementAuth`）が、4つすべての `/api/resilience/*` ルートに必要です。プロバイダーブレーカー、接続クールダウン、モデルロックアウトの詳しい内訳については、[レジリエンス（拡張）](#resilience-extended) を参照してください。
+> 4つすべての `/api/resilience/*` ルートには**管理認証**（`requireManagementAuth`）が必要です。プロバイダーブレーカー、接続クールダウン、モデルロックアウトの詳細については、[レジリエンス（詳細）](#resilience-extended) を参照してください。
 
 ### 評価
 
-| Endpoint     | Method   | 説明                               |
-| ------------ | -------- | ---------------------------------- |
-| `/api/evals` | GET/POST | 評価スイートを一覧表示／評価を実行 |
+| Endpoint     | Method   | 説明                                |
+| ------------ | -------- | ----------------------------------- |
+| `/api/evals` | GET/POST | 評価スイートを一覧表示 / 評価を実行 |
 
 ### ポリシー
 
@@ -1384,30 +1553,30 @@ GET のレスポンスには `agents[]`（id、name、binary、version、install
 | --------------------------- | ------ | ------------------------------------- |
 | `/api/compliance/audit-log` | GET    | コンプライアンス監査ログ（直近 N 件） |
 
-### v1beta（Gemini 互換）
+### v1beta（Gemini互換）
 
-| Endpoint                   | Method | 説明                                       |
-| -------------------------- | ------ | ------------------------------------------ |
-| `/v1beta/models`           | GET    | Gemini 形式でモデルを一覧表示              |
-| `/v1beta/models/{...path}` | POST   | Gemini の `generateContent` エンドポイント |
+| Endpoint                   | Method | 説明                                      |
+| -------------------------- | ------ | ----------------------------------------- |
+| `/v1beta/models`           | GET    | Gemini形式でモデルを一覧表示              |
+| `/v1beta/models/{...path}` | POST   | Geminiの `generateContent` エンドポイント |
 
-これらのエンドポイントは、ネイティブ Gemini SDK 互換性を想定したクライアント向けに、Gemini の API 形式をミラーリングします。
+これらのエンドポイントは、ネイティブGemini SDK互換性を想定するクライアント向けに、GeminiのAPI形式を再現します。
 
-### 内部／システム API
+### 内部 / システムAPI
 
-| Endpoint                 | Method | 説明                                                   |
-| ------------------------ | ------ | ------------------------------------------------------ |
-| `/api/init`              | GET    | アプリケーションの初期化チェック（初回実行時に使用）   |
-| `/api/tags`              | GET    | Ollama 互換のモデルタグ（Ollama クライアント向け）     |
-| `/api/restart`           | POST   | サーバーの正常な再起動を実行                           |
-| `/api/shutdown`          | POST   | サーバーの正常なシャットダウンを実行                   |
-| `/api/system/env/repair` | POST   | OAuth プロバイダーの環境変数を修復                     |
-| `/api/system/version`    | GET    | 現在／最新バージョン、更新ステータス、リリースチャネル |
-| `/api/system/version`    | POST   | 最新バージョンへのデプロイ対応更新を開始               |
+| Endpoint                 | Method | 説明                                                                |
+| ------------------------ | ------ | ------------------------------------------------------------------- |
+| `/api/init`              | GET    | バックグラウンド同期サービスを開始（管理認証）                      |
+| `/api/tags`              | GET    | Ollama互換のモデルタグ（Ollamaクライアント用）                      |
+| `/api/restart`           | POST   | 正常なサーバー再起動を実行                                          |
+| `/api/shutdown`          | POST   | 正常なサーバーシャットダウンを実行                                  |
+| `/api/system/env/repair` | POST   | OAuthプロバイダーの環境変数を修復                                   |
+| `/api/system/version`    | GET    | 現在のバージョン / 最新バージョン、更新ステータス、リリースチャネル |
+| `/api/system/version`    | POST   | 最新バージョンへのデプロイ対応更新を開始                            |
 
-> **注:** これらのエンドポイントは、システム内部または Ollama クライアントとの互換性のために使用されます。通常、エンドユーザーが呼び出すことはありません。
+> **注:** これらのエンドポイントは、システム内部またはOllamaクライアントとの互換性のために使用されます。通常、エンドユーザーが呼び出すことはありません。
 
-### OAuth 環境の修復 _(v3.6.1+)_
+### OAuth環境修復 _(v3.6.1以降)_
 
 ```bash
 POST /api/system/env/repair
@@ -1418,7 +1587,7 @@ Content-Type: application/json
 }
 ```
 
-特定のプロバイダーに対して、不足または破損した OAuth 環境変数を修復します。返される内容:
+特定のプロバイダーに不足している、または破損した OAuth 環境変数を修復します。戻り値:
 
 ```json
 {
@@ -1428,13 +1597,13 @@ Content-Type: application/json
 }
 ```
 
-### バージョンとリリースチャンネル
+### バージョンとリリースチャネル
 
 ```bash
 GET /api/system/version
 ```
 
-ループバック専用の管理ルート（管理者認証）。実行中のバージョン、公開済みの最新バージョン、自動更新の状態を返します。`releaseChannel` と `channels` は追加フィールド（rail 3.8.54）です。`channel` の意味は変わらず、ダッシュボードのアップデーターが使用するデプロイモード（`npm`、`source`、`docker-compose`）を示します。
+ループバック専用の管理ルート（管理者認証）。実行中のバージョン、公開済みの最新バージョン、自動更新のステータスを返します。`releaseChannel` と `channels` は追加フィールド（rail 3.8.54）です。`channel` の意味は変わらず、ダッシュボードのアップデーターが使用するデプロイモード（`npm`、`source`、`docker-compose`）を示します。
 
 ```json
 {
@@ -1450,12 +1619,12 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — 実行中のビルドの npm チャンネル: `-nightly.*` バージョンの場合は `nightly`、その他のプレリリース（`-rc.*`、`-beta.*`、`-alpha.*`）の場合は `next`、`channels.latest` より前のメジャーバージョンの安定版の場合は `lts`、それ以外の場合は `latest`。公開時に npm の dist-tag を選択する `scripts/release/dist-tag.mjs` と同じルールです。
-- `channels` — 各 dist-tag の公開済みヘッド。`npm view omniroute dist-tags`（レジストリ HTTP フォールバック）から取得され、`latest` と同じ 10 分間の TTL でキャッシュされます。`latest` は常に存在します（`latest` フィールドにフォールバックし、それもない場合は `"unavailable"`）。`next`、`nightly`、`lts` は、その dist-tag が存在する場合にのみ表示されます。`Cache-Control: no-cache` リクエストを行うと、両方の参照が更新されます。
+- `releaseChannel` — 実行中のビルドの npm チャネル。`-nightly.*` バージョンの場合は `nightly`、その他のプレリリース（`-rc.*`、`-beta.*`、`-alpha.*`）の場合は `next`、`channels.latest` より古いメジャーバージョンの安定版の場合は `lts`、それ以外の場合は `latest` です。公開時に npm の dist-tag を選択する `scripts/release/dist-tag.mjs` と同じルールです。
+- `channels` — 各 dist-tag の公開済みの最新バージョン。`npm view omniroute dist-tags`（レジストリの HTTP フォールバック）から取得され、`latest` と同じ 10 分間の TTL でキャッシュされます。`latest` は常に存在します（`latest` フィールド、次に `"unavailable"` へフォールバック）。`next`、`nightly`、`lts` は、その dist-tag が存在する場合にのみ表示されます。`Cache-Control: no-cache` リクエストを使用すると、両方の参照が更新されます。
 
-チャンネルモデル（4.0 GA までは `latest` = v3、`next` = rc、`nightly` = `develop` ビルド、4.0 GA 後の v3 パッチは `lts`）については、`docs/ops/RELEASE_STRATEGY.md` で説明しています。
+`MANAGED_UPDATE_ROLLBACK_ENABLED` を有効にすると、`GET /api/system/version?operationId=<uuid>` は代わりに管理対象更新の永続的な判定結果を返します（管理認証、`Cache-Control: no-store`。形式が不正な ID には 400、未知の ID には 404）。`status` は `running`、`updated`、`rolled-back`、`manual-recovery`、`unsupported` のいずれかで、`phase`、2 つのバージョン、`runningVersion`、さらに `manual-recovery` の場合は `snapshotPath` と `recovery.steps` が含まれます。対応する `POST` は、ホストが対象範囲内（CLI 管理サービス配下の Linux 上でのグローバル npm インストール）の場合、その `operationId` とともに `202` を返します。それ以外の場合は従来どおりに動作します。フローとその制限については `docs/guides/CLI-INTEGRATIONS.md` を参照してください。
 
----
+チャネルモデル（4.0 GA までは `latest` = v3、`next` = rc、`nightly` = `develop` ビルド、4.0 GA 後の v3 パッチ = `lts`）については、`docs/ops/RELEASE_STRATEGY.md` で説明しています。
 
 ## 音声文字起こし
 
@@ -1466,8 +1635,26 @@ Content-Type: multipart/form-data
 ```
 
 設定されている任意の STT プロバイダーを使用して音声ファイルを文字起こしします。パスの最初の
-セグメントでネイティブプロバイダー（`openai/…`、`deepgram/…`）を選択します。別のベンダーのモデルを
-再エクスポートするゲートウェイでは、修飾 ID（`openrouter/deepgram/nova-3`）を使用します。
+セグメントでネイティブプロバイダーを選択します（`openai/…`、`deepgram/…`）。別のベンダーのモデルを
+再エクスポートするゲートウェイでは、修飾済み ID を使用します
+（`openrouter/deepgram/nova-3`）。
+
+**Speech to Text** タブで **Codex Transcribe (OAuth)** を選択するか、
+`model=cx/transcribe`（`codex/transcribe` も使用可能）を送信します。OmniRoute は既存の Codex OAuth
+接続を再利用し、録音を ChatGPT の内部文字起こしエンドポイントに送信します。
+
+> **非公式のエンドポイントです。** これは OpenAI の文書化された API ではありません。音声は
+> 接続に設定されたプロキシを経由し、Codex OAuth アカウントで OpenAI に送信されます。また、
+> エンドポイントは予告なく変更されたり、動作しなくなったりする可能性があります。これはモデルによる
+> オプトイン方式のみで、`cx/transcribe` が自動選択されることはありません。OpenAI への送信が許可されている
+> 音声に対してのみ使用してください。
+
+このモデルは、最大 25 MiB、120 秒の multipart `file` を受け付けます。オプションの
+`response_format` は `json`（デフォルト。`text` フィールドを含む）または `text` です。言語、
+プロンプト、タイムスタンプ、字幕形式はサポートされていません。FFmpeg は音声をローカルで
+モノラル 16 kHz PCM16 WAV に変換します。FFmpeg は `PATH` 上に存在する必要があります。デフォルトの Docker
+イメージには含まれていないため、`--build-arg OMNIROUTE_INSTALL_FFMPEG=1` を指定してビルドしてください。
+FFmpeg がない場合、リクエストは 503 で失敗します。
 
 **リクエスト:**
 
@@ -1492,16 +1679,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 **モデル ID の例:** `openai/whisper-1`（OpenAI キーが必要）、
 `openrouter/deepgram/nova-3`（OpenRouter キーが必要）、
 `deepgram/nova-3`（ネイティブの Deepgram キーが必要）。単独の
-`deepgram/nova-3` リクエストでは OpenRouter は使用されません。
+`deepgram/nova-3` リクエストでは、OpenRouter は使用されません。
 
 **サポートされている形式:** `mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`。
 
-**Gemini Live（`gemini/gemini-3.5-transcribe-live`）:** Gemini Live
-WebSocket 経由でファイルモードの文字起こしを行います（Gemini API キーが必要）。アップロードされたファイルは
-`ffmpeg`（ファイルがすでに 16 kHz モノラル PCM WAV である場合を除き、`PATH` に存在している必要があります）を使用して
-16 kHz モノラル PCM に変換され、セッションにストリーミングされた後、確定したテキストが `{ "text": "..." }` として返されます。オプションの `language` および `prompt` フォームフィールドは転送されます。
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
+WebSocket 経由のファイルモード文字起こし（Gemini API キーが必要）です。アップロードされたファイルは
+`ffmpeg` で 16 kHz モノラル PCM に変換され（ファイルがすでに 16 kHz モノラル PCM WAV の場合を除き、
+`PATH` 上に存在する必要があります）、セッションにストリーミングされ、確定したテキストが
+`{ "text": "..." }` として返されます。オプションの `language` および `prompt` フォームフィールドは転送されます。
 制限事項: 25 MiB を超えるアップロード、またはデコード後の音声が 10 分を超える場合は
-`413` が返されます。変換に 60 秒を超えて実行時間がかかった場合は強制終了され、`504` が返されます。API キーは
+`413` が返されます。変換に 60 秒を超えてかかる場合は強制終了され、`504` が返されます。API キーは
 `x-goog-api-key` ヘッダーでのみ送信され、WebSocket URL に含まれることはありません。
 
 ---
@@ -1578,7 +1766,7 @@ GET /api/telemetry/summary
 ## 予算
 
 ```bash
-# すべての API キーの予算状況を取得
+# すべての API キーの予算ステータスを取得
 GET /api/usage/budget
 
 # 予算を設定または更新
@@ -1595,7 +1783,7 @@ Content-Type: application/json
 }
 ```
 
-> **スキーマに関する注意** (`setBudgetSchema`): `apiKeyId` は必須です。`dailyLimitUsd`、`weeklyLimitUsd`、`monthlyLimitUsd` の少なくとも 1 つは 0 より大きい値である必要があります。オプションのフィールド: `warningThreshold` (0–1)、`resetInterval` (`daily` | `weekly` | `monthly`)、`resetTime` (`HH:MM`)。従来の `{keyId, limit, period}` 形式では `400 Bad Request` が返されます。
+> **スキーマに関する注意** (`setBudgetSchema`): `apiKeyId` は必須です。`dailyLimitUsd`、`weeklyLimitUsd`、`monthlyLimitUsd` のいずれか少なくとも 1 つは 0 より大きい値である必要があります。オプションのフィールド: `warningThreshold` (0–1)、`resetInterval` (`daily` | `weekly` | `monthly`)、`resetTime` (`HH:MM`)。従来の `{keyId, limit, period}` 形式では `400 Bad Request` が返されます。
 
 ## トークン制限
 
@@ -1676,17 +1864,21 @@ OmniRoute のイベント（リクエスト完了、クォータ超過、キー�
 
 ## 登録済みキー（自動管理）
 
-自動キー管理サブシステムが、バックエンドのプロバイダー/アカウントに対して API キーを発行・ローテーションするために使用します。日次/時間単位のクォータに対応しています。
+自動キー管理サブシステムが、バックエンドのプロバイダー／アカウントに対して API キーを発行・ローテーションし、日次／時間単位のクォータを適用するために使用します。
 
-| メソッド | パス                                  | 説明                                                                                                                                                                                                          |
-| -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET      | `/api/v1/registered-keys`             | 登録済みキーを一覧表示（マスクされたプレフィックスのみ）                                                                                                                                                      |
-| POST     | `/api/v1/registered-keys`             | 新しい登録済みキーを発行 — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`。生のキーを**一度だけ**返します。クォータにより拒否された場合は `429` を返します。 |
-| GET      | `/api/v1/registered-keys/[id]`        | 登録済みキーのメタデータを取得（生のキー情報は含まれません）                                                                                                                                                  |
-| DELETE   | `/api/v1/registered-keys/[id]`        | 登録済みキーを失効させる                                                                                                                                                                                      |
-| POST     | `/api/v1/registered-keys/[id]/revoke` | 明示的な失効エンドポイント（DELETE と同じ効果）                                                                                                                                                               |
+| Method | Path                                  | Description                                                                                                                                                                                           |
+| ------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | 登録済みキーを一覧表示（マスクされたプレフィックスのみ）                                                                                                                                              |
+| POST   | `/api/v1/registered-keys`             | 新しい登録済みキーを発行 — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`。未加工のキーは**一度だけ**返されます。クォータ拒否時は `429` を返します。 |
+| GET    | `/api/v1/registered-keys/[id]`        | 登録済みキーのメタデータを取得（未加工のキー情報は含まれません）                                                                                                                                      |
+| DELETE | `/api/v1/registered-keys/[id]`        | 登録済みキーを失効させる                                                                                                                                                                              |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | 明示的な失効エンドポイント（DELETE と同じ効果）                                                                                                                                                       |
+| GET    | `/api/v1/providers/[provider]/limits` | プロバイダーの発行上限を読み取る                                                                                                                                                                      |
+| PUT    | `/api/v1/providers/[provider]/limits` | プロバイダーの発行上限を設定 — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                          |
+| GET    | `/api/v1/accounts/[id]/limits`        | アカウントの発行上限を読み取る                                                                                                                                                                        |
+| PUT    | `/api/v1/accounts/[id]/limits`        | アカウントの発行上限を設定 — プロバイダールートと同じ body                                                                                                                                            |
 
-**認証:** 管理セッション/API キー（`requireManagementAuth`） — `/api/keys` と同じガードです。ダッシュボードセッション、ローカル CLI トークン、または `manage`/`admin` スコープを持つ API キーを使用できます。推論専用 API キーでは `403` が返されます。`/v1/quotas/check` および `/v1/issues/report` も参照してください。
+**認証:** 管理セッション／API キー（`requireManagementAuth`）— `/api/keys` と同じガードで、ダッシュボードセッション、ローカル CLI トークン、または `manage`／`admin` スコープを持つ API キーが使用できます。推論専用の API キーには `403` が返されます。`/v1/quotas/check` および `/v1/issues/report` も参照してください。
 
 ---
 

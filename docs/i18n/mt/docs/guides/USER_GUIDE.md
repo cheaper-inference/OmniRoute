@@ -229,11 +229,19 @@ Mudelli: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Kombinazzjonijiet
+## 🎨 Combos
 
-Tista' terġa' tordna l-karti tal-kombinazzjonijiet direttament f'**Dashboard → Combos** billi tiġbed il-manku ta' kull karta. L-ordni tiġi mħżuna f'SQLite u terġa' titwaqqaf meta terġa' tibda.
+Tista' terġa' tordna karti combo direttament ġewwa** Dashboard → Combos** billi tkaxkru l-manku fuq kull karta. L-ordni hija maħżuna SQLite u restawrata mal-reload.
 
-### Eżempju 1: Massimizza l-Abbonament → Riserva Irħasa
+### Sib fornitur, mudell, jew kont
+
+F'Oħloq jew Editja Combo, il-Fornitur, il-Mudell, il-Kont u l-Pickers tar-referenza tal-Kont pass pass jinkludu qasam ta' tfittxija lokali. Fittex minn isem murija, identifikatur, alias tal-fornitur, jew sors tal-mudell, imbagħad ikklikkja riżultat jew uża t-tasti tal-vleġeġ u Daħħal. Termini ta' tfittxija multipli jridu jaqblu kollha. Li tneħħi t-tfittxija jew tagħfas Escape tħalli l-valur magħżul mhux mibdul.
+
+L-għażla tal-kont awtomatiku tibqa' viżibbli waqt it-tiftix. Il-lista ta’ restrizzjoni tal-kontijiet fakultattiva tagħha għandha filtru separat: kontijiet magħżula barra r-riżultati viżibbli jibqgħu magħżula, u l-għadd jinkludihom. Frammenti ta' email moħbija ma jistgħux jitfittxu waqt li l-privatezza tal-email tkun mixgħula. Żid il-pass u ssalva l-combo bħas-soltu; li ttajpja mistoqsija ma tissejvja jew tittestja xejn.
+
+L-istess tfittxija lokali hija disponibbli għall-mudelli tat-test tal-konnessjoni, mudelli Custom CLI default u psewdonimi, u għażliet ta' proxy salvati. L-azzjonijiet eżistenti ta' salvataġġ, applikazzjoni u ttestjar jibqgħu separati.
+
+### Eżempju 1: Maximize Subscription → Cheap Backup
 
 ```
 Dashboard → Combos → Create New
@@ -247,7 +255,7 @@ Models:
 Use in CLI: premium-coding
 ```
 
-### Eżempju 2: B'XEJN biss (Spiża Ċikka)
+### Eżempju 2: B'xejn biss (Spiża Żero)
 
 ```
 Name: free-combo
@@ -337,85 +345,85 @@ Model: cc/claude-opus-4-7
 
 ---
 
-## 🚀 Twaqqif
+## 🚀 Deployment
 
-### npm globali install (Rikomandat)
+### Installa npm globali (Rakkomandat)
 
 ```bash
 npm install -g omniroute
 
-# Oħloq direttorju tal-konfigurazzjoni
+# Create config directory
 mkdir -p ~/.omniroute
 
-# Oħloq fajl .env (ara .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# Beda s-server
+# Start server
 omniroute
-# Jew b'port abbinali:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-L-CLI awtomatikament jgħabbi `.env` minn `~/.omniroute/.env` jew `./.env`.
+CLI awtomatikament jgħabbi `.env` minn `~/.omniroute/.env` jew `./.env`. A `./.env` fid-direttorju tax-xogħol jista 'jiffissa biss lista qasira ta' ċwievet (`REQUIRE_API_KEY`, lokali, żona tal-ħin u settings tal-kulur, mhux il-portijiet); poġġi kull ħaġa oħra `~/.omniroute/.env`. Ara [CLI launch contracts](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
-### Triq il-tray
+### Modalità trej
 
-Bedal OmniRoute fil-tray tas-sistema:
+Ibda OmniRoute fit-trej tas-sistema:
 
 ```bash
 omniroute serve --tray
 ```
 
-Il-kmand jirritorna wara li s-server u t-tray ikunu lesti.
+Il-kmand jirritorna wara li s-server u t-trej ikunu lesti.
 
-Is-server jibqa' mingħajr il-terminal.
+Is-server ikompli mingħajr it-terminal.
 
-It-tray mode jappoġġa macOS, Windows, u sessions Linux b'interfaċċi grafika. It-tray mode ma jiftaħx l-dashboard awtomatikament.
+Il-mod tat-trej jappoġġja sessjonijiet macOS, Windows, u Linux grafiċi. Il-mod tat-trej ma jiftaħx id-dashboard awtomatikament.
 
-Uża l-menu tal-tray għal dawn l-azzjonijiet:
+Uża l-menu tat-trej għal dawn l-azzjonijiet:
 
-- Ftaħ l-dashboard.
-- Ftaħ `/dashboard/logs`.
-- Biddel l-awto-bidu.
-- Waqqaf OmniRoute.
+- Iftaħ id-dashboard.
+- Open `/dashboard/logs`.
+- Ibdel l-awto-start.
+- Stop OmniRoute.
 
-Tagħmilx `--tray` ma' dawn l-għażliet:
+Tgħaqqadx `--tray` ma 'dawn l-għażliet:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-Dawn il-mudelli jeħtieġu proprjetà differenti tal-proċess.
+Dawn il-modi jeħtieġu sjieda tal-proċess differenti.
 
-Ekwiżizzjoni ta' bidu fil-login li jmiss tal-magna:
+Ippermetti l-istartjar fil-login tal-magna li jmiss:
 
 ```bash
 omniroute autostart enable
 ```
 
-L-awto-bidu juża t-tray mode fuq macOS, Windows, u sessions Linux b'interfaċċi grafika. Linux Headless juża s-servizz attwali tal-systemd user.
+Auto-start juża l-mod trej fuq sessjonijiet macOS, Windows, u grafiċi Linux. Headless Linux juża s-servizz tal-utent systemd eżistenti.
 
-Tixħirx l-awto-bidu fil-login:
+Iddiżattiva l-istartjar waqt il-login:
 
 ```bash
 omniroute autostart disable
 ```
 
-### Tneħħija
+### Iddiżinstalla
 
-Meta m'għadekx teħtieġ OmniRoute, noffrulek żewġ scripts ħfief għat-tneħħija nadifa:
+Meta m'għadx għandek bżonn OmniRoute, aħna nipprovdu żewġ skripts ta' malajr għal tneħħija nadifa:
 
-| Kmand                    | Azzjoni                                                                                         |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Jneħħi l-app tal-sistema iżda **jżomm il-DB u l-konfigurazzjonijiet tiegħek** f'`~/.omniroute`. |
-| `npm run uninstall:full` | Jneħħi l-app U **jħassar permanentement il-konfigurazzjonijiet, ċavetti, u databases kollha**.  |
+| Kmand                    | Azzjoni                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Tneħħi l-app tas-sistema iżda** iżomm DB u konfigurazzjonijiet tiegħek** `~/.omniroute`.                |
+| `npm run uninstall:full` | Tneħħi l-app AND b'mod permanenti** iħassar il-konfigurazzjonijiet, iċ-ċwievet u d-databases kollha** . |
 
-> Nota: Biex tħaddem dawn il-kmandi, mur fil-folder tal-proġett OmniRoute (jekk klonjajtu) u ħaddemhom. Barra minn hekk, jekk installat globalment, tista' sempliċement tħaddem `npm uninstall -g omniroute`.
+> Nota: Biex tmexxi dawn il-kmandi, innaviga lejn il-folder tal-proġett OmniRoute (jekk ikklonjah) u mexxihom. Inkella, jekk installat globalment, tista 'sempliċement tħaddem `npm uninstall -g omniroute`.
 
-### Twaqqif VPS
+### VPS Deployment
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -428,21 +436,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Jew: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### Twaqqif PM2 (RAM Baxxa)
+### Skjerament PM2 (Memorja Baxxa)
 
-Għal servers b'RAM limitata, uża l-għażla tal-limitu tal-memorja:
+Għal servers RAM limitat, uża l-għażla tal-limitu tal-memorja:
 
 ```bash
-# B'limitu ta' 512MB (default)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# Jew b'limitu tal-memorja abbinali
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Jew uża ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -471,24 +479,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# Bini ta' stampa (default = runner-cli b'codex/claude/droid installat minn qabel)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# Mod portable (rikomandat)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-Għall-mod host-integrated b'binaries CLI, ara t-taqsima Docker fil-dokumentazzjoni ewlenija.
+Għall-modalità integrata mal-ospitanti b'binaries CLI, ara t-taqsima Docker fid-doks prinċipali.
 
 ### Void Linux (xbps-src)
 
-L-utenti tal-Void Linux jistgħu jippakkjaw u jinstallaw OmniRoute b'mod nattiv jużand il-framework tal-kross-kompilazzjoni `xbps-src`. Dan jawtomatizza l-bini standalone tal-Node/js flimkien mal-`better-sqlite3` native bindings meħtieġa.
+L-utenti ta’ Void Linux jistgħu jippakkjaw u jinstallaw OmniRoute b’mod nattiv billi jużaw il-qafas ta’ cross-compilation `xbps-src`. Dan awtomat il-bini Node.js standalone flimkien mal-irbit indiġeni `better-sqlite3` meħtieġa.
 
 <details>
 <summary><b>Ara l-mudell xbps-src</b></summary>
 
 ```bash
-# Fajl tal-mudell għal 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -497,8 +505,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -509,7 +517,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Iddetermina l-arqa CPU tal-mira għal node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -518,29 +526,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Installa d-dipendenzi kollha – omitti l-scripts
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Bni l-bundle standalone Next.js
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) Kopja l-assetti statiċi fil-standalone
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Ġabar il-binding nativ better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Poġġi l-binding imġabar fil-bundle standalone
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Neħħi l-bundles ta' @img speċifiċi għall-arqa
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Kopja d-dipendenzi runtime tal-pino li ġew omessi mill-analiżi statika Next.js:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -554,7 +562,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevjeni t-tneħħija ta' direttorji vojta tal-app router Next.js mill-hook post-install
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -580,87 +588,106 @@ post_install() {
 
 </details>
 
-### Varjabbli tal-Ambjent
+### Varjabbli Ambjentali
 
-| Varjabbli                               | Default                              | Deskrizzjoni                                                                                                                                     |
-| --------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | Sigriet għat-tiffirma tal-JWT (**biddel fil-produzzjoni**)                                                                                       |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | Password tal-ewwel login                                                                                                                         |
-| `DATA_DIR`                              | `~/.omniroute`                       | Direttorju tad-dejta (db, użu, logħob)                                                                                                           |
-| `PORT`                                  | default tal-frawwerk                 | Port tas-servizz (`20128` fil-eżempji)                                                                                                           |
-| `HOSTNAME`                              | default tal-frawwerk                 | Jorbot il-host (Docker default għal `0.0.0.0`)                                                                                                   |
-| `NODE_ENV`                              | default runtime                      | Waħħal `production` għat-twaqqif                                                                                                                 |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | URL pubbliku bażiċi murija lill-dashboard u esposta lis-sserver (tissostitwixxi l-`BASE_URL` antika)                                             |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | URL bażiċi tal-endpoint tal-sinkronizzazzjoni cloud (tissostitwixxi l-`CLOUD_URL` antika)                                                        |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | Sigriet HMAC għall-API keys ġenerati                                                                                                             |
-| `REQUIRE_API_KEY`                       | `false`                              | Infurza Bearer API key fuq `/v1/*`                                                                                                               |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | Tippermetti lill-utenti tal-dashboard awtentikati jikxfu l-valuri kompluti tal-API key洢żżati meta jitolbuhom                                    |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | Frekwenza tal-ġdid tas-server għad-dejta tal-Provider Limits maħżuna; il-buttuni tal-ġdid tal-UI għadhom jistimulaw is-sinkronizzazzjoni manwali |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | Tixħirx il-prints awtomatiċi SQLite qabel il-kitbiet/importazzjoni/rkupru; il-backups manwali għadhom jaħdmu                                     |
-| `APP_LOG_TO_FILE`                       | `true`                               | Jippermetti l-output tal-log tal-applikazzjoni u tal-awditjar fuq il-disk                                                                        |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | Tifforza cookie `Secure` tal-awtentikazzjoni (wara reverse proxy HTTPS)                                                                          |
-| `CLOUDFLARED_BIN`                       | ma twarrabx                          | Uża binarju `cloudflared` eżistenti minflok l-downloads immaniġġjati                                                                             |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | Trasport għat-Quick Tunnels immaniġġjati (`http2`, `quic`, jew `auto`)                                                                           |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | Limitu tal-heap tal-Node.js f'MB                                                                                                                 |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | Daqs massimu ta' dħul tal-cache tal-prompt                                                                                                       |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | Daqs massimu ta' dħul tal-cache semantiku                                                                                                        |
+| Varjabbli                               | Default                    | Deskrizzjoni                                                                                                                                                        |
+| --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(ġenerat awtomatikament)_ | JWT iffirmar sigriet — awto-ġenerat fl-ewwel ġirja u jippersisti għal `server.env`; issettjaha b'mod espliċitu meta d-direttorju tad-dejta jkun effimeru            |
+| `INITIAL_PASSWORD`                      | _(mitfi)_                  | L-ewwel password tal-login. npm/source installs tibda `CHANGEME`: ibdelha. Unset: Wizard tal-onboarding                                                             |
+| `DATA_DIR`                              | `~/.omniroute`             | Direttorju tad-dejta (db, użu, zkuk)                                                                                                                                |
+| `PORT`                                  | default tal-qafas          | Port tas-servizz (`20128` fl-eżempji)                                                                                                                               |
+| `HOSTNAME`                              | default tal-qafas          | Irbit l-ospitant (Docker default għal `0.0.0.0`)                                                                                                                    |
+| `NODE_ENV`                              | default runtime            | Set `production` for deploy                                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`   | Il-bażi pubblika URL ħarġet mad-dashboard u esposta għas-server (jissostitwixxi l-legacy `BASE_URL`)                                                                |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`    | Cloud sync endpoint bażi URL (jissostitwixxi l-legacy `CLOUD_URL`)                                                                                                  |
+| `API_KEY_SECRET`                        | _(ġenerat awtomatikament)_ | HMAC sigriet għal ċwievet API iġġenerati — awto-ġenerati fl-ewwel ġirja u jippersistu għal `server.env`                                                             |
+| `REQUIRE_API_KEY`                       | `false`                    | Enforce Bearer API key fuq `/v1/*`                                                                                                                                  |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                    | Ħalli l-utenti tad-dashboard awtentikati jiżvelaw valuri ewlenin API maħżuna sħaħ fuq talba                                                                         |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                       | Kadenza ta' aġġornament tan-naħa tas-server għad-dejta tal-Limiti tal-Fornitur fil-cache; Il-buttuni ta' aġġornament UI għadhom jibdew is-sinkronizzazzjoni manwali |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                    | Iddiżattiva snapshots SQLite awtomatiċi qabel writes/import/restore; backups manwali għadhom jaħdmu                                                                 |
+| `APP_LOG_TO_FILE`                       | `true`                     | Jippermetti l-applikazzjoni u l-output tar-reġistru tal-verifika fuq id-diska                                                                                       |
+| `AUTH_COOKIE_SECURE`                    | `false`                    | Forza `Secure` auth cookie (wara HTTPS reverse proxy)                                                                                                               |
+| `CLOUDFLARED_BIN`                       | mitfija                    | Uża binarju `cloudflared` eżistenti minflok download amministrat                                                                                                    |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                    | Trasport għal Mini Quick ġestiti (`http2`, `quic`, jew `auto`)                                                                                                      |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                      | Node.js heap limit in MB                                                                                                                                            |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                       | Max entrati fil-cache fil-pront                                                                                                                                     |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                      | Max entrati semantiċi cache                                                                                                                                         |
 
-Għar-riferenza sħiħa tal-varjabbli tal-ambjent, ara l-[README](../README.md).
+Għar-referenza sħiħa tal-varjabbli ambjentali, ara l- [README](../README.md).
+
+---
 
 ## 📊 Mudelli Disponibbli
 
 <details>
 <summary><b>Ara l-mudelli kollha disponibbli</b></summary>
 
-> Il-lista hawn taħt hija kkurata minn `open-sse/config/providerRegistry.ts` għal v3.8.0. Il-katalgi tal-cloud (Gemini, OpenRouter, eċċ.) jiġu sinkronizzati b’mod dinamiku — għall-katalgu sħiħ attwali iftaħ **Dashboard → Providers → [provider] → Available Models** jew sejjaħ `GET /api/models/catalog`.
+> Il-lista t'hawn taħt hija kkurata minn `open-sse/config/providerRegistry.ts` għal v3.8.0. Il-katalgi tas-sħab (Gemini, OpenRouter, eċċ.) huma sinkronizzati b'mod dinamiku — għall-katalgu live sħiħ miftuħ** Dashboard → Fornituri → [fornitur] → Mudelli Disponibbli** jew ċempel `GET /api/models/catalog`.
 >
-> Jekk il-lista integrata ta’ provider tkun inbidlet, uża **Import from /models** f’dik il-paġna (jew attiva **Auto-Sync**) biex tiġbed il-katalgu attwali upstream. Dan ġie vverifikat f’v3.8.50 għal LLM7.io (`gemini-3.1-flash-lite`) u UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); l-aċċess anonimu għal Pollinations baqa’ limitat minn upstream matul l-istess test.
+> Jekk il-lista inkorporata ta' fornitur tgħaddi, uża** Importazzjoni minn / mudelli** fuq dik il-paġna (jew abilita** Is-sinkronizzazzjoni awtomatika** ) biex tiġbed il-katalgu live upstream. Dan ġie vverifikat f'v3.8.50 għal LLM7.io (`gemini-3.1-flash-lite`) u UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); L-aċċess anonimu għall-pollinazzjonijiet baqa' limitat upstream matul l-istess pass tat-test.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Kodiċi Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ livelli ta’ sforz: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth B’XEJN: uża l-katalgu attwali muri taħt **Dashboard → Providers → Kiro → Available Models**. Id-disponibbiltà tiddependi mill-kont u mill-pjan.
+**Kiro (`kr/`)** — FREE OAuth: uża l-katalgu dirett muri taħt** Dashboard → Fornituri → Kiro → Disponibbli** . Id-disponibbiltà tiddependi fuq il-kont u l-pjan.
 
-**Qoder (`if/`)** — OAuth B’XEJN: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/xahar b’rata fissa jew skont l-użu: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo ċatt jew għal kull użu: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Ċavetta API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API ċavetta: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — Ultra-veloċi: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok nattiv: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok indiġeni: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Ospitat fl-UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — ospitat fl-UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral jirtira Codestral fil-2026-12-31; OmniRoute jirrifjutah b'410 minn dik id-data)
 
-**Perplexity (`pplx/`)** — B’titjibiet imsaħħa bit-tfittxija: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Fittex miżjud: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Open-source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (b’xejn), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Open-source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (b'xejn), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Inferenza veloċi: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Inferenza mgħaġġla: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Fuq skala ta’ wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
 **Cohere (`cohere/`)** — Iffukat fuq RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Għall-intrapriżi: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Sinkronizzat live għal kull ċavetta API minn Google — m’hemmx lista statika. Qabbad ċavetta f’**Dashboard → Providers** u mbagħad uża **Available Models** biex timporta l-katalgu attwali (eż. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Sinkronizzat live għal kull ċavetta API minn Google — ebda lista statika. Qabbad ċavetta ġewwa** Dashboard → Fornituri** imbagħad uża** Mudelli Disponibbli** biex timporta l-katalgu kurrenti (eż. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Providers kompatibbli oħra** (magħżula): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (permezz ta’ `aws-bedrock`), `azure-ai`, `openrouter` (katalgu passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Kull wieħed iżomm il-lista tal-mudelli tiegħu f’`providerRegistry.ts` u jista’ jiġi sinkronizzat awtomatikament meta l-provider jipprovdi endpoint `/models`.
+#### Vertex AI bi Kredenzjali Default tal-Applikazzjoni
 
-**Nota dwar l-IDs tal-mudelli:** OmniRoute juża IDs nattivi tal-provider (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Xi IDs jinkludu verżjonijiet b’punti għaliex hekk tistennihom l-API upstream. Jekk mudell ma jkunx elenkat hawn fuq, ħaddem `omniroute models --search <term>` jew agħmel talba lil `GET /api/models/catalog` biex tikkonferma d-disponibbiltà.
+ADC huwa mitfi awtomatikament. Issettja `OMNIROUTE_VERTEX_ADC=true` fuq is-server l-ewwel: tħalli konnessjoni Vertex mingħajr ċavetta tuża l-identità Google Cloud tal-host OmniRoute stess.
+
+Għal server OmniRoute lokali, mexxi dawn il-kmandi bħala l-utent li jmexxi s-server:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Ibda OmniRoute b'dak l-ambjent. Fil** Dashboard → Fornituri** , żid a** Vertiċi AI** jew** Vertex AI Imsieħba** konnessjoni. Ħalli l-qasam tal-kredenzjali vojt, daħħal Google Cloud project ID jekk trid tegħleb il-proġett tas-server, u agħżel reġjun. Ir-reġjun default huwa `us-central1`. Użu** Iċċekkja** biex tikkonferma s-server jista 'jikseb token qabel issalva.
+
+Ċavetta API fornuta jew kredenzjali tal-kont tas-servizz tieħu preċedenza. Meta l-qasam ikun vojt, OmniRoute jiċċekkja `GOOGLE_APPLICATION_CREDENTIALS` għal kont tas-servizz jew fajl JSON tal-utent awtorizzat, imbagħad il-fajl ADC lokali maħluq minn gcloud, imbagħad il-kont tas-servizz mehmuż fuq Google Cloud. Mexxi gcloud fejn il-proċess OmniRoute jista 'jaqra l-fajl ADC tiegħu. Għal server jew kontenitur remot, ipprovdi kredenzjali f'dak l-ambjent.
+
+Il-proġett ta' konnessjoni jieħu preċedenza fuq `GOOGLE_CLOUD_PROJECT` u `GCLOUD_PROJECT`. Jekk xejn ma jkun stabbilit, fajl tal-kont tas-servizz jew ir-runtime ta Google Cloud jistgħu jipprovdu l-proġett tiegħu. Fajl ADC tal-utent ta' gcloud jista' jistabbilixxi proġett ta' kwota separatament mill-proġett tar-riżorsi Vertex. Ara [Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Fornituri oħra kompatibbli** (magħżula): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra` `friendliai` `vercel-ai-gateway` `bazaarlink`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Kull wieħed iżomm il-lista tal-mudelli tiegħu stess `providerRegistry.ts` u jista' jiġi sinkronizzat awtomatikament meta l-fornitur jesponi endpoint `/models`.
+
+**Nota fuq il-mudell IDs:** OmniRoute juża IDs nattiv tal-fornitur (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Xi IDs jinkludu verżjonijiet bit-tikek għax hekk jistennihom API upstream. Jekk mudell mhux elenkat hawn fuq, ħaddem `omniroute models --search <term>` jew agħfas `GET /api/models/catalog` biex tikkonferma d-disponibbiltà.
 
 </details>
 
@@ -691,7 +718,7 @@ Noti:
 
 ### Fornituri Kompatibbli mal-OpenAI tad-dwana
 
-Kwalunkwe portal li jitkellem iż- OpenAI API (proxy ospitat waħdu, vLLM, aggregatur ta’ parti terza) jista’ jiżdied bħala n-nodu tal-fornitur tiegħu stess:
+Kwalunkwe gateway li titkellem iż- OpenAI API (proxy ospitat waħdu, vLLM, aggregatur ta’ parti terza) jista’ jiżdied bħala n-nodu tal-fornitur tiegħu stess:
 
 1. **Fornituri → Żid OpenAI Kompatibbli** .
 2. **Isem** : tikketta tal-wiri għan-node.
@@ -716,8 +743,8 @@ Agħżel prefiss distint (`mygw`, `acme-proxy`). Jekk it-talbiet lil nodu person
 
 Dawn iċ-ċwievet imorru `providerSpecificData` ta' konnessjoni (per eżempju permezz ta `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (integer, 1–1024) — għal konnessjonijiet kompatibbli mal-format ta' chat OpenAI li l-gateway tagħhom jirrifjuta ismijiet twal ta' għodda. Ismijiet itwal jintbagħtu bħala psewdonimi qosra u restawrati fit-tweġiba.
-- `quotaEndpoint` — l-endpoint quota/credits tal-gateway, aqra għall-istrixxa tal-kwota tad-dashboard u r-rotot konxju mill-kwota. Jaħdem kemm fuq konnessjonijiet kompatibbli mal-OpenAI kif ukoll mal-Antropiku; il-forma sħiħa hija dokumentata `open-sse/services/usage/openaiCompatible.ts`.
+- `toolNameMaxLength` (numru sħiħ, 1–1024) — għal konnessjonijiet kompatibbli mal-format taċ-chat OpenAI li l-gateway tagħhom jirrifjuta ismijiet twal ta' għodda. Ismijiet itwal jintbagħtu bħala psewdonimi qosra u restawrati fit-tweġiba. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go u Muse Code diġà psewdonimu ismijiet ta 'aktar minn 64 karattru mingħajr ebda setting. Valur ta' konnessjoni jissostitwixxi l-inadempjenza ta' Azure OpenAI / Azure AI Foundry (konnessjoni Azure wara gateway aktar strett) u jistabbilixxi l-limitu għal node kompatibbli apposta; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go u Muse Code iżommu l-limitu tar-reġistru tagħhom u jinjorawh.
+- `quotaEndpoint` — l-endpoint quota/credits tal-gateway, aqra għall-istrixxa tal-kwota tad-dashboard u rotta konxja mill-kwota. Jaħdem kemm fuq konnessjonijiet kompatibbli mal-OpenAI kif ukoll mal-Antropiku; il-forma sħiħa hija dokumentata `open-sse/services/usage/openaiCompatible.ts`.
 
 ```json
 {
@@ -752,7 +779,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-It-talbiet mibgħuta lil peer URL elenkat b'mod espliċitu biss jirċievu l-header `X-OmniRoute-Peer-Trace`. Gateway jirrifjuta istanza ripetuta ID jew baġit tal-ħops eżawrit `508 Loop Detected` HTTP fornituri ordinarji upstream ma jirċievu l-ebda metadata tal-pari.
+It-talbiet mibgħuta biss lil peer URL elenkat b'mod espliċitu jirċievu l-header `X-OmniRoute-Peer-Trace`. Gateway jirrifjuta istanza ripetuta ID jew baġit tal-ħops eżawrit `508 Loop Detected` HTTP fornituri ordinarji upstream ma jirċievu l-ebda metadata tal-pari.
 
 Peer chaining mhuwiex replikazzjoni tad-database jew failover tal-host. Kull gateway iżomm stat SQLite indipendenti, caches, counters tar-rata, u sessjonijiet. Uża reverse proxy ikkontrollat mis-saħħa jew failover tal-klijent għad-disponibbiltà active/passive jew active/active, u qatt mmonta database SQLite waħda f'istanzi multipli OmniRoute.
 
@@ -845,27 +872,27 @@ Ikkonfigurat permezz** Dashboard → Settings → Routing** . Id-daxxbord jespon
 
 **Strateġiji viżibbli mid-dashboard (rotot fil-livell tal-kont):**
 
-| Strateġija                     | Deskrizzjoni                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| **Imla l-Ewwel**               | Juża l-kontijiet f'ordni ta' prijorità — il-kont primarju jieħu ħsieb it-talbiet kollha sakemm ma jkunx disponibbli |
-| **Round Robin**                | Jiċċirkola mill-kontijiet kollha b'limitu li jista' jwaħħal konfigurabbli (default: 3 sejħiet għal kull kont)       |
-| **P2C (Power of Two Choices)** | Jagħżel 2 kontijiet każwali u rotot għal wieħed aktar b'saħħtu — jibbilanċja t-tagħbija bl-għarfien tas-saħħa       |
-| **Bl-addoċċ**                  | B'mod każwali jagħżel kont għal kull talba billi juża Fisher-Yates shuffle                                          |
-| **L-Inqas Użat**               | Rotot lejn il-kont bl-eqdem `lastUsedAt` timestamp, iqassam it-traffiku b'mod uniformi                              |
-| **Spiża Ottimizzata**          | Rotot għall-kont bl-inqas valur ta 'prijorità, ottimizzat għal fornituri bl-inqas spejjeż                           |
+| Strateġija                     | Deskrizzjoni                                                                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| **Imla l-Ewwel**               | Juża kontijiet f'ordni ta' prijorità — kont primarju jieħu ħsieb it-talbiet kollha sakemm ma jkunx disponibbli  |
+| **Round Robin**                | Jiċċirkola mill-kontijiet kollha b'limitu li jista' jwaħħal konfigurabbli (default: 3 sejħiet għal kull kont)   |
+| **P2C (Power of Two Choices)** | Jagħżel 2 kontijiet bl-addoċċ u rotot għal wieħed aktar b'saħħtu — jibbilanċja t-tagħbija bl-għarfien tas-saħħa |
+| **Bl-addoċċ**                  | B'mod każwali jagħżel kont għal kull talba billi juża Fisher-Yates shuffle                                      |
+| **L-Inqas Użat**               | Rotot lejn il-kont bl-eqdem `lastUsedAt` timestamp, iqassam it-traffiku b'mod uniformi                          |
+| **Spiża Ottimizzata**          | Rotot lejn il-kont bl-inqas valur ta' prijorità, ottimizzati għal fornituri bl-inqas spejjeż                    |
 
 **Combo avvanzati u strateġiji awtomatiċi** (konfigurabbli għal kull combo jew permezz ta' prefissi `auto/*` — ara [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
 - `priority` — ordni stretta, qatt round-robins
-- `weighted` — traffiku proporzjonali maqsum b'piżijiet għal kull mudell
+- `weighted` — traffiku proporzjonali maqsum bil-piżijiet għal kull mudell
 - `fill-first` — ixxotta l-ewwel mudell sakemm jolqtu l-limiti
 - `round-robin` / `strict-random` / `random`
 - `p2c` (Power of Two Choices)
 - `least-used` u `cost-optimized`
 - `auto` — score-driven fil-kandidati kollha
-- `lkgp` (L-Aħħar Fornitur Tajjeb Magħruf) — pins għall-aħħar fornitur ta’ suċċess, imbagħad jaqa’ lura għar-regoli
-- `context-optimized` — jagħżel il-mudell bl-akbar tieqa ta' kuntest ħieles
-- `context-relay` — ktajjen mudelli ta’ kuntest twil għal dawriet ta’ segwitu
+- `lkgp` (L-Aħħar Fornitur Tajjeb Magħruf) — jgħaqqad lill-aħħar fornitur ta' suċċess, imbagħad jaqa' lura għar-regoli
+- `context-optimized` — jipprova l-mudell bl-akbar tieqa tal-kuntest magħrufa l-ewwel
+- `context-relay` — ordni ta' prijorità flimkien ma' sommarju ta' handoff meta l-konversazzjoni tiċċaqlaq għal kont ieħor
 
 #### Header Esterni tas-Sessjoni Twaħħal
 
@@ -907,7 +934,7 @@ Chain: production-fallback
 
 ---
 
-### Kombinazzjonijiet ta' Fornituri Komuni u Disinji ta' Rotot
+### Kombinazzjonijiet ta' Fornitur Komuni u Disinji ta' Rotot
 
 Hawn huma mudelli ta' eżempju għall-kombinazzjoni ta' fornituri multipli u r-rotot bejniethom OmniRoute:
 
@@ -972,32 +999,32 @@ Ikkonfigurat permezz** Dashboard → Settings → Reżiljenza** .
 
 OmniRoute timplimenta reżiljenza fil-livell tal-fornitur b'ħames komponenti:
 
-1. **Talba Kju & Pacing** — It-tiswir tat-talba fil-livell tas-sistema:
-   - **Talbiet Per Minuta (RPM)** — Talbiet massimi għal kull minuta għal kull kont
-   - **Ħin Min Bejn Talbiet** — Distanza minima f'millisekondi bejn it-talbiet
-   - **Max Talbiet Konkorrenti** — Talbiet massimi simultanji għal kull kont
+1. **Talba Kju & Pacing** — Tfassil ta' talba fil-livell tas-sistema:
+   - **Talbiet Per Minuta (RPM)** — Talbiet massimi kull minuta kull kont
+   - **Ħin Min Bejn Talbiet** — Distanza minima f'millisekondi bejn talbiet
+   - **Max Talbiet Konkorrenti** — Talbiet massimi simultanji kull kont
 
 2. **Tkessiħ tal-Konnessjoni** — Konfigurazzjoni tat-tip għal kull awtorizzazzjoni għal konnessjoni waħda wara fallimenti li jistgħu jerġgħu jippruvaw:
-   - **Tkessiħ tal-Bażi** — Tieqa default ta' cooldown għal fallimenti upstream li jistgħu jerġgħu jippruvaw
+   - **Tkessiħ tal-Bażi** — Tieqa ta' cooldown default għal fallimenti upstream li jistgħu jerġgħu jippruvaw
    - **Uża Ħjiel mill-ġdid Upstream** — Unuri `Retry-After` awtorevoli jew reset hints meta pprovduti
    - **Max Backoff Passi** — Livell massimu ta' backoff esponenzjali għal fallimenti ripetuti
 
-3. **Fornitur Circuit Breaker** — Issegwi l-fallimenti tal-fornitur minn tarf sa tarf, timmarka fornitur degradat fil-limitu ta’ twissija kkonfigurat, u tiftaħ l-interruttur meta jintlaħaq il-limitu ta’ falliment konfigurat:
-   - **Limitu ta' Degradazzjoni** — Fallimenti konsekuttivi tal-provditur qabel ma jid[lu `DEGRADED`
-   - **Limitu ta' Falliment** — Fallimenti konsekuttivi tal-provditur qabel ma jid[lu `OPEN`
+3. **Fornitur Circuit Breaker** — Jsegwi l-fallimenti tal-fornitur minn tarf sa tarf, jimmarka fornitur degradat fil-limitu ta' twissija kkonfigurat, u jiftaħ l-interruttur meta jintlaħaq il-limitu ta' falliment konfigurat:
+   - **Limitu ta' Degradazzjoni** — Fallimenti konsekuttivi tal-fornitur qabel ma jidħol `DEGRADED`
+   - **Limitu ta' Falliment** — Fallimenti konsekuttivi tal-fornitur qabel ma jidħol `OPEN`
    - **Reset Timeout** — Tieqa ta' żmien qabel ma l-fornitur jerġa' jiġi ttestjat
    - **CLOSED** (B'saħħithom) — It-talbiet jiċċirkolaw b'mod normali
-   - **DEGRADED** — It-talbiet għadhom jiċċirkolaw waqt li jiġu ssorveljati fallimenti elevati
-   - **OPEN** — Il-fornitur huwa temporanjament imblukkat wara fallimenti ripetuti
+   - **DEGRADED** — It-talbiet għadhom jiċċirkolaw filwaqt li l-fallimenti elevati jiġu ssorveljati
+   - **OPEN** — Provider huwa temporanjament imblukkat wara fallimenti ripetuti
    - **HALF_OPEN** — Ittestjar jekk il-fornitur ikun irkupra
 
    Limiti tar-rata `429` b'ambitu ta' konnessjoni jibqgħu ġewwa** Tkessiħ tal-Konnessjoni** u ma jgħoddux lejn il-fornitur breaker.
 
    L-istat tar-runtime tal-interruttur tal-fornitur huwa muri fuq** Dashboard → Health** biss.
 
-4. **Stenna Għal Cooldown** — Jekk kull konnessjoni kandidat tkun diġà qed tkessaħ, OmniRoute jista 'jistenna l-aktar cooldown bikri u jerġa' jipprova l-istess talba tal-klijent awtomatikament.
+4. **Stenna Għal Cooldown** — Jekk kull konnessjoni kandidat diġà qed tkessaħ, OmniRoute jista' jistenna l-aktar cooldown bikri u jerġa' jipprova l-istess talba tal-klijent awtomatikament.
 
-5. **Limitu tar-Rata Awto-Sejbien** — Meta l-fornituri upstream jirritornaw twieqi ta’ stennija espliċiti, dawk il-ħjiel jegħlbu t-tkessiħ tal-konnessjoni lokali meta l-issettjar ikun attivat.
+5. **Limitu tar-Rata Awto-Sejbien** — Meta l-fornituri upstream jirritornaw twieqi ta' stennija espliċiti, dawk il-ħjiel jegħlbu t-tkessiħ tal-konnessjoni lokali meta l-issettjar ikun attivat.
 
 **Tip Pro:** Uża l-** Saħħa** paġna biex tispezzjona u tirrisettja l-breakers tal-fornitur ħajjin wara qtugħ. Il-paġna Reżiljenza tbiddel biss il-konfigurazzjoni.
 
@@ -1027,6 +1054,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Validazzjoni tal-Importazzjoni:** Il-fajl importat huwa vvalidat għall-integrità (SQLite pragma check ), it-tabelli meħtieġa (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), u d-daqs (massimu 100MB).
 
+**Ċwievet tas-sistema API :** iż-żewġ downloads iħallu barra s-sigriet taċ-ċwievet API li huma proprjetà tas-sistema (ċwievet li karatteristika tas-server toħloq u tuża biss ġewwa s-server). Minflok, il-fajl `.sqlite` u l-arkivju jżommu markatur mhux sigriet, għalhekk wara li jimportaw fajl imniżżel dawk iċ-ċwievet ma jistgħux jibqgħu jintużaw (`required_api_key_unavailable`) u l-karatteristika li tippossjedihom trid torbot ċavetta ġdida. Ir-restawr ta' backup ta' server b'id (`POST /api/db-backups`) iżommhom. Ċwievet API ordinarji huma esportati bħal qabel.
+
 **Każijiet ta' Użu:**
 
 - Migrate OmniRoute bejn magni
@@ -1039,15 +1068,15 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 Il-paġna tas-settings hija organizzata fi** 7 tabs** għal navigazzjoni faċli:
 
-| Tab            | Kontenut                                                                                                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ġenerali**   | Għodod tal-ħażna tas-sistema, imġieba default, viżibilità tal-mina Endpoint                                                                                                      |
-| **Dehra**      | Kontrolli tat-temi (light/dark/system), viżibilità tal-sidebar, toggles tal-pannelli għall-karti tal-mini Cloudflare/Tailscale/ngrok                                             |
-| **AI**         | Baġit tal-ħsieb (passthrough / auto-strip / custom / adattivi — ara [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), sistema globali fil-pront, stats tal-cache fil-pront           |
-| **Sigurtà**    | Login/Password settings, IP Access Control, API auth for `/models`, Provider Blocking, pront-injection guard                                                                     |
-| **Rotot**      | Strateġija ta’ rotta globali (Imla l-Ewwel / Round Robin / P2C / Random / L-Inqas Użat / Spiża Ottimizzata), psewdonimi tal-mudell wildcard, ktajjen ta’ riżerva, defaults combo |
-| **Reżiljenza** | Kju talba, cooldown tal-konnessjoni, konfigurazzjoni tal-interruttur tal-fornitur, u mġiba ta 'stennija għat-tkessiħ                                                             |
-| **Avvanzat**   | Konfigurazzjoni tal-prokura globali (HTTP/SOCKS5), overrides tal-prokura għal kull fornitur                                                                                      |
+| Tab            | Kontenut                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ġenerali**   | Għodod tal-ħażna tas-sistema, imġieba default, viżibilità tal-mina Endpoint                                                                                                                  |
+| **Dehra**      | Kontrolli tat-temi (light/dark/system), viżibilità tal-sidebar, toggles tal-pannelli għall-karti tal-mini Cloudflare/Tailscale/ngrok                                                         |
+| **AI**         | Baġit tal-ħsieb (passthrough / auto-strip / custom / — adattivi ara [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), sistema globali fil-pront, stats tal-cache fil-pront                       |
+| **Sigurtà**    | Login/Password settings, IP Access Control, API auth for `/models`, Provider Blocking, pront-injection guard                                                                                 |
+| **Rotot**      | Strateġija ta’ rotta globali (Imla l-Ewwel / Round Robin / P2C / Random / L-Inqas Użat / Ottimizzata tal-Ispejjeż), psewdonimi tal-mudelli tal-wildcard, ktajjen ta’ riżerva, defaults combo |
+| **Reżiljenza** | Kju talba, cooldown tal-konnessjoni, konfigurazzjoni tal-interruttur tal-fornitur, u mġiba ta’ stennija għat-tkessiħ                                                                         |
+| **Avvanzat**   | Konfigurazzjoni tal-prokura globali (HTTP/SOCKS5), overrides tal-prokura għal kull fornitur                                                                                                  |
 
 Ġenerali m'għadux jidduplika noti tal-qtugħ u l-cache tal-qari biss. Is-settings taż-żamma u l-ottimizzazzjoni tad-database huma persistenti permezz ta `/api/settings/database`; l-ikklerjar manwali tal-cache juża `DELETE /api/cache`. Il-limiti tar-ringieli tar-rikjesti u tal-prokura huma kkontrollati minn `CALL_LOGS_TABLE_MAX_ROWS` u `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1057,10 +1086,10 @@ Il-paġna tas-settings hija organizzata fi** 7 tabs** għal navigazzjoni faċli:
 
 Aċċess permezz** Dashboard → Spejjez** .
 
-| Tab           | Għan                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Baġit**     | Issettja limiti ta' nfiq għal kull ċavetta API b'baġits daily/weekly/monthly u traċċar f'ħin reali                    |
-| **Ipprezzar** | Ara u editja l-iskrizzjonijiet tal-prezzijiet tal-mudell — ispiża għal kull 1K tokens input/output għal kull fornitur |
+| Tab           | Għan                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Baġit**     | Issettja limiti ta' nfiq għal kull ċavetta API b'baġits daily/weekly/monthly u traċċar f'ħin reali                  |
+| **Ipprezzar** | Ara u editja l-iskrizzjonijiet tal-prezzijiet tal-mudell — cost għal kull 1K input/output tokens għal kull fornitur |
 
 ```bash
 # API: Set a budget
@@ -1092,7 +1121,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` hija r-rotta indiġena ta' Deepgram u teħtieġ ċavetta Deepgram API. Jekk OpenRouter biss huwa kkonfigurat, uża `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` hija r-rotta Deepgram nattiva u teħtieġ ċavetta Deepgram API. Jekk OpenRouter biss huwa kkonfigurat, uża `openrouter/deepgram/nova-3`.
 
 **Diskors għal Test (traskrizzjoni)** fornituri:
 
@@ -1142,7 +1171,7 @@ Defaults globali tal-combo jistgħu jiġu stabbiliti** Dashboard → Settings �
 
 L-ottimizzazzjonijiet tal-combo ta' latenza żero huma opt-in. Ħalli** Ottimizzazzjonijiet ta' latenza żero** diżattivati biex jipprevjenu dawn il-karatteristiċi ta 'latency milli jġegħlu l-miri fallback, jaqbżu miri bbażati fuq l-istorja TTFT, jew jikkompressaw talbiet fallback; li tippermetti li tippermetti hedging konfigurat, skips TTFT previttivi, u kompressjoni ta 'riżerva proattiva biex jinnegozjaw fedeltà routing/request għal latency ta' denb aktar baxx.
 
-Itfi** Raġunar token buffer** meta l-fornituri upstream jeħtieġu limiti stretti `max_tokens` / `maxOutputTokens`. Meta jkun attivat, ir-routing kombinat iżid biss headroom ta' mudell ta' raġunament għal mudelli b'limitu ta 'output magħruf u jħalli l-limitu tat-tokens tal-klijent mhux mibdul meta l-valur buffered sikur jaqbeż dak il-limitu. Jekk il-limitu tal-klijent huwa diġà 'l fuq minn limitu magħruf, OmniRoute jorbotha għal dak il-limitu qabel ma tibgħat it-talba upstream.
+Itfi** Raġunar token buffer** meta l-fornituri upstream jeħtieġu limiti stretti `max_tokens` / `maxOutputTokens`. Meta jkun attivat, ir-routing kombinat iżid biss headroom ta' mudell ta' raġunament għal mudelli b'limitu tal-output magħruf u jħalli l-limitu tat-token tal-klijent mhux mibdul meta l-valur buffered sikur jaqbeż dak il-limitu. Jekk il-limitu tal-klijent huwa diġà 'l fuq minn limitu magħruf, OmniRoute jorbotha għal dak il-limitu qabel ma tibgħat it-talba upstream.
 
 ---
 
@@ -1312,34 +1341,36 @@ Ara [API_REFERENCE.md](../reference/API_REFERENCE.md) għall-katalgu sħiħ tal-
 
 ---
 
-## 💻 CLI Interna
+## 💻 Intern CLI
 
-OmniRoute jipprovdi CLI intern (`omniroute …`) għat-twaqqif, dijanjostika, u kontroll waqt l-isfond. Dan huwa **separat mill-paġna "Għodod CLI" fil-dashboard**, li tikkonfigura CLIs ta' parti terza (Claude Code, Cursor, Codex, Cline, …) sabiex ikunu jistgħu jikkomunikaw ma' OmniRoute.
+OmniRoute jibgħat CLI intern (`omniroute …`) għal setup, dijanjostika, u kontroll tar-runtime. Dan hu** separata mill-paġna "CLI Tools " fid-dashboard** , li tikkonfigura CLIs ta' parti terza (Claude Code, Cursor, Codex, Cline, …) sabiex ikunu jistgħu jitkellmu ma' OmniRoute.
 
 ```bash
-omniroute setup                    # Wizard interattiv (password, fornituri, kombinazzjonijiet)
-omniroute setup --non-interactive  # Ħaġar għal CI
-omniroute doctor                   # Dijanjostika tas-saħħa (dir. tad-dett, DB, fornituri, portijiet)
-omniroute providers available      # Elenka l-fornituri appoġġjati
-omniroute providers list           # Elenka konnessjonijiet ikkonfigurati
-omniroute providers test <id>      # Test ħaj ta' konnessjoni ta' fornitur
-omniroute combos list              # Elenka l-kombinazzjonijiet
-omniroute combos switch <name>     # Waqqaf kombinazzjoni default
-omniroute models                   # Elenka mudelli disponibbli (--json, --search)
-omniroute keys add | list | remove # Ġestixxi ċav API mill-terminal
-omniroute backup                   # Fenfas ta' konfigurazzjoni + DB
-omniroute restore [<timestamp>]    # Irrestorja minn fenfas
-omniroute health                   # Saħħa dettaljata (breakers, cache, memorja)
-omniroute quota                    # Użu tal-kwota tal-fornitur
-omniroute mcp status               # Statut tal-server MCP
-omniroute a2a status               # Statut tal-server A2A
-omniroute tunnel list|create|stop  # Tunelli Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Ġeddid il-password tal-amministratur
-omniroute --mcp                    # Daħħal server MCP permezz ta' stdio
-omniroute --port 3000              # Daħħal il-server fuq port personaliżżat
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Parir: għaqqad `omniroute doctor --json` mal-għodda ta' monitoraġġ tiegħek biex twissi meta konnessjonijiet tal-fornituri m'humiex fl-isħun.
+Tip: għaqqad `omniroute doctor --json` mal-għodda ta 'monitoraġġ tiegħek biex tavża dwar installazzjoni lokali miksura. `doctor` ma jittestjax il-konnessjonijiet tal-fornitur; uża `omniroute providers test <id>` għal dak.
 
 ---
 

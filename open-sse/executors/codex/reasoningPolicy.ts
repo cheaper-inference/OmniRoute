@@ -1,3 +1,4 @@
+import { isAdaptiveEffort } from "../../services/adaptiveEffort.ts";
 import {
   CODEX_EFFORT_ORDER as EFFORT_ORDER,
   getCodexAliasEffortCap,
@@ -136,7 +137,7 @@ function fallbackEffort(
 
 /**
  * The caller's own effort choice. Chat→Responses translation normalizes canonical max to
- * xhigh, so for catalog-backed Codex models in passthrough mode the original choice is
+ * xhigh, so for Codex models in passthrough mode the original choice is
  * restored; explicit thinking-budget policies still own the translated value in other modes.
  */
 function requestedEffort(
@@ -147,7 +148,8 @@ function requestedEffort(
 ): WireEffort | undefined {
   if (restoreOriginal && Object.hasOwn(metadata, "requestedThinkingEffort")) {
     const originalEffort = effort(metadata.requestedThinkingEffort);
-    if (originalEffort !== undefined) return originalEffort;
+    // The prepared request carries either the resolved tier or a supported native auto.
+    if (originalEffort !== undefined && !isAdaptiveEffort(originalEffort)) return originalEffort;
   }
   return effort(reasoning.effort) ?? effort(body.reasoning_effort);
 }
@@ -167,7 +169,7 @@ function selectCodexReasoning(
   const split = splitRequestedModel(metadata, requestedModel, hasCatalog);
   if (split.effort) body.model = split.baseModel;
   const reasoning = asRecord(body.reasoning);
-  const requested = requestedEffort(metadata, reasoning, body, hasCatalog && allowDefaults);
+  const requested = requestedEffort(metadata, reasoning, body, allowDefaults);
   const selected =
     effort(forcedEffort) ??
     split.effort ??

@@ -1,30 +1,12 @@
 "use client";
 
-/**
- * useProviderConnections — Phase 1f extraction for Issue #3501.
- *
- * Owns ALL connection-management state and handlers that were previously
- * inline in ProviderDetailPageClient:
- *  - connections / providerNode / loading state
- *  - fetchConnections (with compatible-node retry logic)
- *  - batch activate / deactivate / retest / delete (with MAX_BULK_IDS chunking)
- *  - single-connection handlers: delete, update status, proxy toggles,
- *    rate-limit, claude extra-usage, codex limit, cpa mode,
- *    retest, clear-cooldown, token refresh, swap priority
- *  - selection state: selectedIds, handleToggleSelectOne/All, batchDeleteConfirmOpen
- *  - batch-test runner (runBatchTest / handleBatchTestAll / handleBatchRetest)
- *  - health/pagination filters (healthFilter, page)
- *  - proxy/distribution helpers (loadConnProxies, handleDistributeProxies,
- *    toggleProxyEnabled, togglePerKeyProxyEnabled)
- *
- * The hook is cycle-safe: it imports only from leaf modules (@/store, @/shared,
- * providers constants) — never from ProviderDetailPageClient.
- */
-
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { z } from "zod";
 import { useNotificationStore } from "@/store/notificationStore";
 import { isClaudeCodeCompatibleProvider } from "@/shared/constants/providers";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
+import { readCompatibleQuotaCheck } from "@/shared/utils/compatibleQuotaCheck";
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 import {
   buildSwapPriorityUpdates,
@@ -35,8 +17,10 @@ import {
   getProviderConnectionsRequestUrl,
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
+import { useConnectionRows, type BeginConnectionSave } from "./savedConnections";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
+import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
 import { useCodexPaidCreditsToggle } from "./useCodexPaidCreditsToggle";
 import {
   useConnectionDeleteConfirm,
@@ -48,15 +32,19 @@ const MAX_BULK_IDS = 100;
 const PAGE_SIZE = 50;
 
 // ──── module-level fetch helpers ────────────────────────────────────────────
-// The network/parse/retry concerns live outside the hook so the callbacks
-// below only set state after the await — the mount effect can then call them
-// without a synchronous setState (errors come back as values, not as state
-// writes inside catch/finally blocks).
+// Mount and ordinary refreshes must not set state until the read completes.
+// Only a confirmed write can publish rows before that read.
 
 interface ProviderConnectionsFetchResult {
   connections: ConnectionRowConnection[] | null;
   node: any;
   nodeResolved: boolean;
+}
+
+// "Quota check" is stored on the node's connections; the edit modal reads it off the node.
+function withCompatibleQuotaCheck(node: any, connections: ConnectionRowConnection[] | null) {
+  if (!node || !connections) return node;
+  return { ...node, quotaCheck: readCompatibleQuotaCheck(connections) };
 }
 
 async function loadProviderConnectionsData(
@@ -94,6 +82,7 @@ async function loadProviderConnectionsData(
         }
       }
     }
+    if (isCompatible) node = withCompatibleQuotaCheck(node, connections);
     return { connections, node, nodeResolved };
   } catch (error) {
     console.log("Error fetching connections:", error);
@@ -112,28 +101,59 @@ async function loadProxyConfigData(): Promise<{ config: any } | null> {
   }
 }
 
-async function resolveConnectionProxies(
-  conns: { id?: string }[]
-): Promise<Record<string, { proxy: any; level: string } | null> | null> {
+/** Cap matching the API's `?resolveIds=` limit; larger lists are batched. */
+const MAX_RESOLVE_IDS = 200;
+
+/**
+ * `?resolveIds=` response shape: one entry per requested connection, `null`
+ * when that connection resolves to no proxy.
+ */
+const resolvedProxiesSchema = z.object({
+  results: z.record(z.string(), z.object({ proxy: z.unknown(), level: z.string() }).nullable()),
+});
+type ResolvedConnectionProxy = { proxy: unknown; level: string } | null;
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let index = 0; index < items.length; index += size)
+    out.push(items.slice(index, index + size));
+  return out;
+}
+
+async function resolveProxyChunk(
+  ids: string[]
+): Promise<Record<string, ResolvedConnectionProxy> | null> {
   try {
-    const results = await Promise.all(
-      conns
-        .filter((c) => c.id)
-        .map((c) =>
-          fetch(`/api/settings/proxy?resolve=${encodeURIComponent(c.id!)}`, { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((data) => [c.id!, data] as [string, any])
-            .catch(() => [c.id!, null] as [string, any])
-        )
-    );
-    const map: Record<string, { proxy: any; level: string } | null> = {};
-    for (const [id, data] of results) {
-      map[id] = data?.proxy ? data : null;
+    const res = await fetch(`/api/settings/proxy?resolveIds=${encodeURIComponent(ids.join(","))}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const parsed = resolvedProxiesSchema.safeParse(await res.json());
+    if (!parsed.success) return null;
+
+    const map: Record<string, ResolvedConnectionProxy> = {};
+    for (const id of ids) {
+      const entry = parsed.data.results[id];
+      map[id] = entry && entry.proxy ? entry : null;
     }
     return map;
   } catch {
     return null;
   }
+}
+
+async function resolveConnectionProxies(
+  conns: { id?: string }[]
+): Promise<Record<string, ResolvedConnectionProxy> | null> {
+  const ids = [...new Set(conns.map((c) => c.id).filter((id): id is string => Boolean(id)))];
+  if (ids.length === 0) return {};
+
+  // One request per 200 connections: a request per connection was an O(n)
+  // burst against the same process that serves the LLM proxy. Batching keeps
+  // every connection covered, so no row is left without its proxy badge.
+  const chunks = await Promise.all(chunk(ids, MAX_RESOLVE_IDS).map(resolveProxyChunk));
+  if (chunks.some((result) => result === null)) return null;
+  return Object.assign({}, ...chunks);
 }
 
 // ──── types ─────────────────────────────────────────────────────────────────
@@ -187,14 +207,13 @@ export interface UseProviderConnectionsReturn {
   setSelectedIds: (updater: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
   setBatchDeleteConfirmOpen: (open: boolean) => void;
   setBatchTestResults: (r: BatchTestResults) => void;
-  setConnections: (
-    updater:
-      ConnectionRowConnection[] | ((prev: ConnectionRowConnection[]) => ConnectionRowConnection[])
-  ) => void;
+  setConnections: ReturnType<typeof useConnectionRows>["setConnections"];
   setProviderNode: (node: any) => void;
 
   // Connection fetch
-  fetchConnections: () => Promise<void>;
+  fetchConnections: () => Promise<boolean>;
+  refreshConnectionsWithoutResult: (created?: readonly unknown[]) => Promise<void>;
+  beginConnectionSave: BeginConnectionSave;
   fetchProxyConfig: () => Promise<void>;
   refreshProxyState: () => Promise<void>;
 
@@ -234,8 +253,8 @@ export interface UseProviderConnectionsReturn {
   handleBatchSetActive: (isActive: boolean) => Promise<void>;
   handleBatchDeleteOpenModal: () => void;
   handleBatchDeleteConfirm: (onAfter?: () => Promise<void>) => Promise<void>;
-  handleBatchRetest: () => Promise<void>;
-  handleBatchTestAll: () => Promise<void>;
+  handleBatchRetest: (event?: { currentTarget?: unknown }) => Promise<void>;
+  handleBatchTestAll: (event?: { currentTarget?: unknown }) => Promise<void>;
 
   // Selection helpers
   handleToggleSelectOne: (id: string) => void;
@@ -263,7 +282,8 @@ export function useProviderConnections(
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
 
   // ── core state ──────────────────────────────────────────────────────────
-  const [connections, setConnections] = useState<ConnectionRowConnection[]>([]);
+  const { connections, setConnections, beginSave, startRead, resetPending, forgetDeleted } =
+    useConnectionRows(providerId);
   const handleToggleQuotaVisibility = useProviderQuotaVisibility(setConnections, notify, t);
   const [providerNode, setProviderNode] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -272,7 +292,16 @@ export function useProviderConnections(
   const [retestingId, setRetestingId] = useState<string | null>(null);
   const [clearingCooldownId, setClearingCooldownId] = useState<string | null>(null);
   const [batchTesting, setBatchTesting] = useState(false);
-  const [batchTestResults, setBatchTestResults] = useState<BatchTestResults>(null);
+  const [batchTestResults, setBatchTestResultsState] = useState<BatchTestResults>(null);
+  // The trigger that started the current batch; focused again when the results close.
+  const batchTestOpenerRef = useRef<HTMLElement | null>(null);
+  // Public setter: dismissing the results (null) returns focus to the batch trigger.
+  const setBatchTestResults = useCallback((results: BatchTestResults) => {
+    setBatchTestResultsState(results);
+    if (results !== null) return;
+    restoreBatchTestFocus(batchTestOpenerRef.current);
+    batchTestOpenerRef.current = null;
+  }, []);
 
   // ── selection + batch state ─────────────────────────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -350,30 +379,34 @@ export function useProviderConnections(
     if (map) setConnProxyMap(map);
   }, []);
 
-  const fetchConnections = useCallback(async () => {
-    const result = await loadProviderConnectionsData(providerId, isCompatible);
-    if (result) {
-      if (result.connections) setConnections(result.connections);
-      if (result.nodeResolved) setProviderNode(result.node);
-    }
-    setLoading(false);
-  }, [providerId, isCompatible]);
-
-  // ── effects ──────────────────────────────────────────────────────────────
-  // The async work is defined INSIDE each effect (a component-scope loader
-  // called synchronously from an effect is rejected by the compiler rules);
-  // every setState below runs after an await.
+  const connectionsGeneration = useRef(0);
+  const activeProvider = useRef<string | null>(providerId);
+  const fetchConnections = useCallback(
+    async (created?: readonly unknown[], request?: symbol) => {
+      if (activeProvider.current !== providerId) return false;
+      const generation = ++connectionsGeneration.current;
+      const read = startRead(created, request);
+      const result = await loadProviderConnectionsData(providerId, isCompatible);
+      if (generation !== connectionsGeneration.current) return false;
+      read.finish(result?.connections ?? null);
+      if (result?.nodeResolved && (result.node || !read.hasPending)) setProviderNode(result.node);
+      setLoading(false);
+      return result?.connections != null;
+    },
+    [providerId, isCompatible, startRead]
+  );
+  const refreshConnectionsWithoutResult = useCallback(
+    async (created?: readonly unknown[]) => {
+      await fetchConnections(created);
+    },
+    [fetchConnections]
+  );
 
   useEffect(() => {
     let active = true;
+    activeProvider.current = providerId;
     const run = async () => {
-      const result = await loadProviderConnectionsData(providerId, isCompatible);
-      if (!active) return;
-      if (result) {
-        if (result.connections) setConnections(result.connections);
-        if (result.nodeResolved) setProviderNode(result.node);
-      }
-      setLoading(false);
+      await fetchConnections();
     };
     void run();
     const runProxyConfig = async () => {
@@ -384,8 +417,11 @@ export function useProviderConnections(
     void runProxyConfig();
     return () => {
       active = false;
+      activeProvider.current = null;
+      resetPending();
+      connectionsGeneration.current += 1;
     };
-  }, [providerId, isCompatible]);
+  }, [fetchConnections, providerId, resetPending]);
 
   // Per-connection proxy (handles registry assignments)
   useEffect(() => {
@@ -440,11 +476,10 @@ export function useProviderConnections(
     return fallback;
   };
 
-  // ────────────────────────────────────────────────────────────────────────
-  // Single-connection handlers
-  // ────────────────────────────────────────────────────────────────────────
-
-  const deleteConfirm = useConnectionDeleteConfirm(fetchConnections, notify);
+  const deleteConfirm = useConnectionDeleteConfirm(async (id) => {
+    forgetDeleted([id]);
+    await fetchConnections();
+  }, notify);
 
   const handleUpdateConnectionStatus = async (id: string, isActive: boolean) => {
     try {
@@ -492,7 +527,10 @@ export function useProviderConnections(
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, blockExtraUsage: enabled },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            blockExtraUsage: enabled,
+          },
         }),
       });
 
@@ -591,7 +629,10 @@ export function useProviderConnections(
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, codexLimitPolicy: nextPolicy },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            codexLimitPolicy: nextPolicy,
+          },
         }),
       });
 
@@ -796,6 +837,9 @@ export function useProviderConnections(
         }
       } else {
         notify.error(data.error || t("tokenRefreshFailed"));
+        if (conn?.provider === "chatgpt" && data.requiresReauth) {
+          await fetchConnections();
+        }
       }
     } catch (error) {
       console.error("Error refreshing token:", error);
@@ -822,7 +866,7 @@ export function useProviderConnections(
   const { reorderingByAvailability, handleReorderByAvailability } = useReorderByAvailability({
     connections,
     setConnections,
-    fetchConnections,
+    fetchConnections: refreshConnectionsWithoutResult,
     notify,
     t,
   });
@@ -870,6 +914,7 @@ export function useProviderConnections(
 
       if (res.ok) {
         const count = selectedIds.size;
+        forgetDeleted(selectedIds);
         setSelectedIds(new Set());
         await fetchConnections();
         notify.success(t("batchDeleteSuccess", { count }));
@@ -938,7 +983,7 @@ export function useProviderConnections(
 
   // Shared runner for batch connection tests (all-for-provider or selected IDs)
   const runBatchTest = async (payload: Record<string, unknown>) => {
-    setBatchTestResults(null);
+    setBatchTestResultsState(null);
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 120_000); // 2min max
     try {
@@ -954,7 +999,7 @@ export function useProviderConnections(
       } catch {
         data = { error: t("providerTestFailed"), results: [], summary: null };
       }
-      setBatchTestResults({
+      setBatchTestResultsState({
         ...data,
         error: data.error
           ? typeof data.error === "object"
@@ -972,7 +1017,7 @@ export function useProviderConnections(
     } catch (error: any) {
       const isAbort = error?.name === "AbortError";
       const msg = isAbort ? t("providerTestTimeout") : t("providerTestFailed");
-      setBatchTestResults({ error: msg, results: [], summary: null });
+      setBatchTestResultsState({ error: msg, results: [], summary: null });
       notify.error(msg);
     } finally {
       clearTimeout(timeoutId);
@@ -980,8 +1025,9 @@ export function useProviderConnections(
   };
 
   // Batch test all connections for this provider
-  const handleBatchTestAll = async () => {
+  const handleBatchTestAll = async (event?: { currentTarget?: unknown }) => {
     if (batchTesting || (connections as any[]).length === 0) return;
+    batchTestOpenerRef.current = resolveBatchTestOpener(event);
     setBatchTesting(true);
     try {
       await runBatchTest({ mode: "provider", providerId });
@@ -991,7 +1037,7 @@ export function useProviderConnections(
   };
 
   // Batch retest only the selected connections
-  const handleBatchRetest = async () => {
+  const handleBatchRetest = async (event?: { currentTarget?: unknown }) => {
     if (batchRetesting || selectedIds.size === 0) return;
     // Live-testing a huge selection risks the 120s client abort; bound it to
     // the same cap the API enforces and tell the user to narrow the selection.
@@ -999,6 +1045,7 @@ export function useProviderConnections(
       notify.warning(t("batchRetestLimit", { max: MAX_BULK_IDS }));
       return;
     }
+    batchTestOpenerRef.current = resolveBatchTestOpener(event);
     setBatchRetesting(true);
     try {
       await runBatchTest({ mode: "selected", connectionIds: Array.from(selectedIds) });
@@ -1136,6 +1183,8 @@ export function useProviderConnections(
 
     // Fetch
     fetchConnections,
+    refreshConnectionsWithoutResult,
+    beginConnectionSave: () => beginSave(fetchConnections),
     fetchProxyConfig,
     refreshProxyState,
 

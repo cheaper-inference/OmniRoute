@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerprint.ts";
 import { hashClaudeCredential } from "../../open-sse/services/claudeUsageCooldown.ts";
+import { scopeHandoffSessionId } from "../../open-sse/services/combo/handoffSessionScope.ts";
 
 // Vectors computed once with node:crypto so the test never has to hash a
 // secret-looking value itself (which would re-create the CodeQL sink in tests/).
@@ -68,21 +69,44 @@ test("migrated call sites stay byte-identical to the helper", () => {
     hashClaudeCredential("sk-ant-oat01-raw-secret-token"),
     opaqueTokenFingerprint("sk-ant-oat01-raw-secret-token")
   );
+  // Persisted context_handoffs / session_model_history rows are keyed by this scoped id, so
+  // the owner prefix must stay the first 16 hex chars of the historical sha256(apiKeyId).
+  assert.equal(scopeHandoffSessionId("sess-1", "abc"), `k:${SHA256_ABC.slice(0, 16)}:sess-1`);
+  assert.equal(scopeHandoffSessionId("sess-1", null), "anon:sess-1");
+  assert.equal(scopeHandoffSessionId(null, "abc"), null);
 });
 
 // Regression guard: once a call site has moved to the helper it must not grow its own
 // sha256 sink back — that is exactly what re-opens one CodeQL alert per file.
 const MIGRATED_FILES = [
+  "open-sse/executors/codex/promptCacheKey.ts",
   "open-sse/executors/venice-web-auth.ts",
   "open-sse/services/claudeUsageCooldown.ts",
   "open-sse/services/combo/promptCacheAffinity.ts",
   "src/lib/db/apiKeys.ts",
+  // Legacy dashboard cookies without a jti are revoked under a fingerprint of the cookie.
+  "src/lib/db/dashboardSessions.ts",
   "src/lib/db/registeredKeys.ts",
   "src/lib/db/jsonMigration/apiKeysImport.ts",
   "src/sse/services/credentialSelectionDiagnostics.ts",
   "open-sse/services/tokenRefresh/passiveCodex.ts",
   "src/sse/services/museSessionOwnership.ts",
+  // Session-affinity account identity: a fingerprint of the connection's account key.
+  "src/lib/db/sessionAffinity/accountIdentity.ts",
   "src/server/authz/entra/evaluate.ts",
+  "open-sse/executors/m365ImageGeneration.ts",
+  "open-sse/services/combo/handoffSessionScope.ts",
+  // Sign in with ChatGPT (#15201): the attempt owner is a fingerprint of the dashboard session.
+  "src/app/api/oauth/chatgpt/session/route.ts",
+  "src/lib/db/agentSessions.ts",
+  "src/lib/db/proxyTraffic.ts",
+  // Rosebud caller scope and binding file names, the Kiro catalog cache key and the sticky
+  // session id: the same sha256 fingerprints, moved to the helper.
+  "open-sse/services/rosebud/imageBinding.ts",
+  "open-sse/services/kiroModels.ts",
+  "open-sse/services/sessionManager.ts",
+  // Reasoning replay: the conversation cache key fingerprints the API key scope and transcript.
+  "open-sse/services/reasoningCache.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -100,6 +124,26 @@ test("migrated call sites import the helper instead of hashing inline", () => {
   }
 });
 
+test("fal idempotency keys and Codex auto-spend keys are derived through the helper", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  // fal.ts keeps createHash for the request-content fingerprint; only the key lookup moves.
+  const fal = readFileSync(path.join(root, "src/lib/db/fal.ts"), "utf8");
+  assert.ok(fal.includes("opaqueTokenFingerprint(`${owner}:${idempotencyKey}`)"));
+  assert.ok(!/createHash\("sha256"\)\.update\(`\$\{owner\}:\$\{idempotencyKey\}`\)/.test(fal));
+  const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
+  assert.ok(!/createHash\(|createHmac\(/.test(credits));
+  assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
+});
+
+test("Rosebud job ids go through the helper; only the artifact checksum keeps createHash", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/services/rosebud/runtime.ts"), "utf8");
+  assert.ok(source.includes("opaqueTokenFingerprint(text)"));
+  const sinks = source.match(/createHash\(/g) ?? [];
+  assert.equal(sinks.length, 1, "only the artifact content checksum hashes inline");
+  assert.ok(source.includes('sha256: createHash("sha256").update(data).digest("hex")'));
+});
+
 test("the Z Code per-key state map is keyed through the helper", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const source = readFileSync(
@@ -109,4 +153,14 @@ test("the Z Code per-key state map is keyed through the helper", () => {
   // The file keeps createHash for the upstream proof-of-work; only the key fingerprint moves.
   assert.ok(source.includes("opaqueTokenFingerprint(apiKey)"));
   assert.ok(!/createHash\("sha256"\)\.update\(apiKey\)/.test(source));
+});
+
+test("the Codex trace tags are derived through the helper", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/config/codexIdentity.ts"), "utf8");
+  // The file keeps createHash for its other digests; only the diagnostic trace tag moves.
+  assert.ok(source.includes("opaqueTokenFingerprint(value, { length: 12 })"));
+  assert.ok(
+    !/createHash\("sha256"\)\.update\(value\)\.digest\("hex"\)\.slice\(0, 12\)/.test(source)
+  );
 });

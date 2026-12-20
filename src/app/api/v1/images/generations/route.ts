@@ -1,6 +1,18 @@
+import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { rosebudModelConnections } from "@/lib/rosebud/provider";
+import { handleRosebudImageGeneration } from "@/lib/rosebud/imageGeneration";
+import {
+  rosebudImageBinding,
+  scopedRosebudKey,
+  matchesRosebudPin,
+  selectRosebudImageCredentials,
+} from "@omniroute/open-sse/services/rosebud/imageBinding.ts";
+import { RosebudError } from "@omniroute/open-sse/services/rosebud/cli.ts";
+import { getFalCompatibilityPreparer } from "@/lib/fal/compatibility";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
@@ -17,9 +29,12 @@ import {
   unavailableResponse,
 } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { QODER_IMAGE_PAT_REQUIRED } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
+import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
+import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   createComboTargetKeyGate,
@@ -37,6 +52,7 @@ import { getComboByName } from "@/lib/db/combos";
 import { getAllCustomModels } from "@/lib/db/models";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
+import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
   isMicrosoftDesignerWebRetiredProviderId,
@@ -48,13 +64,16 @@ import {
 } from "@/lib/providerModels/syncedEndpointRouting";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
-import { calculateModalCost } from "@/lib/usage/costCalculator";
-import { recordModalCallCost } from "@/domain/costRules";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { runImageRequestWithAccounting } from "@/lib/usage/imageRequestAccounting";
+import {
+  imageRequestBill,
+  runImageRequestWithAccounting,
+} from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
+import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
+import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import {
   assertCommonChatGptWebModelAvailable,
@@ -62,7 +81,10 @@ import {
   isCommonChatGptWebRetirementError,
 } from "@/shared/constants/chatgptWebRetirement";
 import { PLAYGROUND_IMAGE_STREAM_HEADER } from "@/shared/utils/playgroundImageStream";
-import { createPlaygroundImageStreamResponse } from "@/lib/playground/imageGenerationStream";
+import {
+  createAuthorizedImageStreamResponse,
+  createPlaygroundImageStreamResponse,
+} from "@/lib/playground/imageGenerationStream";
 import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
 import { isImageGenerationLongJobsEnabled } from "@/shared/utils/featureFlags";
 
@@ -126,14 +148,13 @@ function publicBaseUrlHeaders(headers: Headers): Record<string, string> {
   return out;
 }
 
-async function postHandler(request, context) {
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
+async function postHandler(request, _context) {
+  const rawBody = await readRouteJsonBody(request, (tooLarge) => {
+    if (tooLarge) return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
     log.warn("IMAGE", "Invalid JSON body");
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  });
+  if (rawBody instanceof Response) return rawBody;
 
   const validation = validateBody(v1ImageGenerationSchema, rawBody);
   if (isValidationFailure(validation)) {
@@ -161,7 +182,7 @@ async function postHandler(request, context) {
   }
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct, account fallback and per combo
   // target) stays inside the key's connection scope, the same scope chat applies.
@@ -185,10 +206,13 @@ async function postHandler(request, context) {
     const combo = await getComboByName(body.model as string);
     if (combo) {
       const { executeImageCombo } = await import("@omniroute/open-sse/services/imageCombo");
+      const transportRejection = await authorizeRequiredApiKeyStream(request.signal);
+      if (transportRejection) return transportRejection;
       return executeImageCombo(
         body.model as string,
         body,
         {
+          prepareFalInput: getFalCompatibilityPreparer(),
           request,
           policy,
           keyScope: {
@@ -220,6 +244,10 @@ async function postHandler(request, context) {
     }
     throw error;
   }
+
+  // Bare ids such as `gpt-image-2` stay on their default provider unless the
+  // operator turned on Codex native images. Prefixed ids are not rewritten.
+  body.model = await preferCodexNativeImageModel(body.model);
 
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
@@ -267,6 +295,12 @@ async function postHandler(request, context) {
   // Check provider config for auth bypass
   const providerConfig = getImageProvider(provider);
   const imageModelEntry = getImageModelEntry(body.model);
+  if (imageModelEntry?.editOnly) {
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      `Model ${body.model} only supports image edits with a reference image`
+    );
+  }
   const inputModalities = imageModelEntry?.inputModalities || ["text"];
   const requiresPrompt = inputModalities.includes("text");
   // imageRequired is an explicit registry override for models that list "text" among
@@ -294,15 +328,104 @@ async function postHandler(request, context) {
   }
 
   // Get credentials — skip for local providers (authType: "none")
+  if (
+    provider === "rosebud" &&
+    !policy.apiKeyInfo?.id &&
+    !(await isDashboardSessionAuthenticated(request))
+  )
+    return errorResponse(401, "Rosebud image generation requires authentication");
+  if (
+    provider === "rosebud" &&
+    !["loopback", "lan"].includes(request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) || "")
+  )
+    return errorResponse(403, "Rosebud CLI requires a trusted local or LAN caller");
+  if (provider === "rosebud" && request.headers.has("idempotency-key"))
+    body.idempotency_key = request.headers.get("idempotency-key");
+  let rosebudPinned: string | undefined;
+  const bindRosebud = (candidate?: string) =>
+    rosebudImageBinding(
+      policy.apiKeyInfo?.id || "dashboard",
+      body.idempotency_key,
+      body,
+      allowedConnections,
+      candidate
+    );
+  if (provider === "rosebud") {
+    try {
+      rosebudPinned = await bindRosebud();
+    } catch (error) {
+      return errorResponse(
+        error instanceof RosebudError ? error.status : 503,
+        error instanceof RosebudError ? error.code : "Rosebud retry binding unavailable"
+      );
+    }
+  }
+  let rosebudEligible: string[] | null = null;
+  if (provider === "rosebud") {
+    try {
+      rosebudEligible = await rosebudModelConnections(body.model, allowedConnections);
+    } catch {
+      return errorResponse(503, "Rosebud model discovery unavailable");
+    }
+    if (!rosebudEligible.length)
+      return errorResponse(404, "No connected Rosebud account supports this model");
+    if (rosebudPinned && !rosebudEligible.includes(rosebudPinned))
+      return errorResponse(409, "Original Rosebud account is unavailable for this model");
+  }
   let credentials = null;
-  if (providerConfig && providerConfig.authType !== "none") {
+  if (provider === "rosebud") {
+    try {
+      const selected = await selectRosebudImageCredentials({
+        pinned: rosebudPinned,
+        eligible: rosebudEligible || [],
+        lookup: (ids, forced) =>
+          getProviderCredentialsWithQuotaPreflight(
+            provider,
+            null,
+            narrowConnectionScope(allowedConnections, ids),
+            requestedModel,
+            forced ? { forcedConnectionId: forced } : {}
+          ),
+        bind: (id) => bindRosebud(id),
+        usable: (value) =>
+          !isKeyScopeBlockedCredentials(value) && !isAllRateLimitedCredentials(value),
+      });
+      credentials = selected.credentials;
+      rosebudPinned = selected.pinned;
+    } catch (error) {
+      return errorResponse(
+        error instanceof RosebudError ? error.status : 503,
+        error instanceof RosebudError ? error.code : "Rosebud account selection unavailable"
+      );
+    }
+    if (!credentials) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No credentials for image provider: ${provider}`
+      );
+    }
+    if (isKeyScopeBlockedCredentials(credentials)) {
+      return keyScopeBlockedResponse(provider, credentials);
+    }
+    if (isAllRateLimitedCredentials(credentials)) {
+      return unavailableResponse(
+        HTTP_STATUS.RATE_LIMITED,
+        `[${provider}] All accounts rate limited`,
+        credentials.retryAfter,
+        credentials.retryAfterHuman
+      );
+    }
+  } else if (providerConfig && providerConfig.authType !== "none") {
     credentials = await getProviderCredentialsWithQuotaPreflight(
       provider,
       null,
       allowedConnections,
-      requestedModel
+      requestedModel,
+      imageQuotaPreflightOptions(provider)
     );
     if (!credentials) {
+      if (provider === "qoder")
+        return errorResponse(HTTP_STATUS.FORBIDDEN, QODER_IMAGE_PAT_REQUIRED);
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
         `No credentials for image provider: ${provider}`
@@ -324,7 +447,8 @@ async function postHandler(request, context) {
       provider,
       null,
       narrowConnectionScope(allowedConnections, syncedEndpointRoute?.connectionIds ?? null),
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -354,7 +478,8 @@ async function postHandler(request, context) {
       provider,
       null,
       allowedConnections,
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     const keylessRejection = await keylessProviderRejection(
       provider,
@@ -368,12 +493,24 @@ async function postHandler(request, context) {
     }
   }
 
+  if (provider === "rosebud" && typeof body.idempotency_key === "string")
+    body.idempotency_key = scopedRosebudKey(
+      policy.apiKeyInfo?.id || "dashboard",
+      body.idempotency_key
+    );
+  const transportRejection = await authorizeRequiredApiKeyStream(request.signal);
+  if (transportRejection) return transportRejection;
   const execution = await executeImageWithCredentialFallback({
     provider,
     requestedModel,
     credentials,
     allowedConnections,
     execute: async (attemptCredentials) => {
+      if (
+        provider === "rosebud" &&
+        !matchesRosebudPin(rosebudPinned, attemptCredentials?.connectionId)
+      )
+        return { success: false, status: 409, error: "Original Rosebud account is unavailable" };
       let proxyInfo = null;
       if (attemptCredentials?.connectionId) {
         try {
@@ -395,6 +532,7 @@ async function postHandler(request, context) {
           },
           () =>
             handleImageGeneration({
+              prepareFalInput: getFalCompatibilityPreparer(),
               body,
               credentials: attemptCredentials,
               log,
@@ -402,13 +540,26 @@ async function postHandler(request, context) {
               signal: request.signal,
               // #16260 — IMAGE_GENERATION_LONG_JOBS (default off): null keeps the default path.
               longJobs: getImageLongJobOptions(),
+              // Providers that refresh OAuth credentials mid-request persist them like chat does.
+              onCredentialsRefreshed: attemptCredentials?.connectionId
+                ? async (next: Record<string, unknown>) => {
+                    await updateProviderCredentials(attemptCredentials.connectionId, {
+                      accessToken: next.accessToken,
+                      refreshToken: next.refreshToken,
+                      expiresIn: next.expiresIn,
+                      expiresAt: next.expiresAt,
+                      providerSpecificData: next.providerSpecificData,
+                    });
+                  }
+                : undefined,
               clientHeaders: publicBaseUrlHeaders(request.headers),
               // Trusted "loopback"|"lan"|"remote" verdict stamped by the authz
               // pipeline from the real TCP peer (never the spoofable Host
-              // header). Only the spawn-capable cursor-agent-image provider
-              // consumes this (Hard Rules #15 + #17) — every other image
+              // header). Only the spawn-capable cursor-agent-image and Rosebud
+              // providers consume this (Hard Rules #15 + #17) — every other image
               // provider ignores it.
               peerLocality: request.headers.get(AUTHZ_HEADER_PEER_LOCALITY),
+              rosebudImageHandler: handleRosebudImageGeneration,
             })
         );
 
@@ -431,19 +582,18 @@ async function postHandler(request, context) {
 
   if (result.success) {
     await clearRecoveredProviderState(credentials);
-    // Bill the images actually delivered: a provider that returns fewer than the
-    // requested `n` must not be charged for the missing ones (#16398 follow-up).
-    const n = (result as { data?: { data?: unknown[] } }).data?.data?.length || 1;
-    const costUsd = await calculateModalCost("image", provider, body.model, { n });
-    recordModalCallCost(policy.apiKeyInfo?.id, { provider, model: body.model, costUsd });
+    const bill = imageRequestBill(result);
+    const costUsd = bill?.costUsd ?? null;
     const headers = new Headers({ "Content-Type": "application/json" });
     attachOmniRouteMetaHeaders(headers, {
       provider,
       model: body.model,
       costUsd,
       latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
+      requestId: bill?.requestId || generateRequestId(),
     });
+    if (costUsd === null) headers.delete("X-OmniRoute-Response-Cost");
+    headers.set("X-OmniRoute-Cost-Status", costUsd === null ? "unknown" : "known");
     return new Response(JSON.stringify((result as { data: unknown }).data), {
       status: 200,
       headers,
@@ -460,7 +610,16 @@ async function postHandler(request, context) {
     typeof errorPayload?.error?.message === "string"
       ? errorPayload.error.message
       : "Image generation provider error";
-  return errorResponse((result as any).status, message);
+  const response = errorResponse((result as any).status, message);
+  if (provider === "rosebud") {
+    const usage = (result as { rosebudUsage?: unknown }).rosebudUsage;
+    if (usage)
+      return Response.json(
+        { ...(await response.json()), rosebud_usage: usage },
+        { status: response.status, headers: { "x-should-retry": "false" } }
+      );
+  }
+  return response;
 }
 
 const guardedPost = withInjectionGuard(postHandler);
@@ -472,7 +631,9 @@ export function POST(request: Request, context?: unknown) {
     request.headers.get(PLAYGROUND_IMAGE_STREAM_HEADER) === "1" &&
     isImageGenerationLongJobsEnabled()
   ) {
-    return createPlaygroundImageStreamResponse(request, context, guardedPost);
+    return usesNativeRequiredApiKeyTransport()
+      ? createAuthorizedImageStreamResponse(request, context, guardedPost)
+      : createPlaygroundImageStreamResponse(request, context, guardedPost);
   }
   return guardedPost(request, context);
 }

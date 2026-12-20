@@ -1,3 +1,4 @@
+import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * chatCore stream-readiness fallback (bounded second attempt through the same routing path).
@@ -16,7 +17,7 @@ import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 import { ensureStreamReadiness, type StreamReadinessResult } from "../../utils/streamReadiness.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { isPublicProviderSafetyCode } from "../../utils/providerSafety.ts";
-import { maybeConvertJsonBodyToSse } from "./jsonBodyToSse.ts";
+import { convertJsonBodyWithinCap } from "./jsonBodyToSse.ts";
 
 type LoggerLike = {
   warn?: (...args: unknown[]) => void;
@@ -96,7 +97,7 @@ async function dispatchRetryLeg(
   }
   const retryResponse = retryResult?.response;
   if (!retryResponse) return { ...empty, retryResult };
-  const prepared = await maybeConvertJsonBodyToSse(retryResponse, {
+  const { response: prepared } = await convertJsonBodyWithinCap(retryResponse, {
     log: args.log,
     provider: args.provider,
     model: args.model,
@@ -157,7 +158,7 @@ async function finishRetryLeg(
     args.reqLogger.logTargetRequest(args.providerUrl, args.providerHeaders, nextBody);
     return {
       ...ready,
-      providerResponse: ready.response,
+      providerResponse: inheritModelAvailabilityEvidence(retryResponse, ready.response),
       finalBody: nextBody,
       upstreamHttpSelection: leg.retryResult?.upstreamHttpSelection ?? null,
     };

@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute publikuje artefakty npm + Docker. Tyto brány poskytují provenienci, inventář (SBOM) a skenování CVE, vše OSS, integrované do pracovních postupů vydání. **Postoj „nejprve upozornění“** — hlásí nyní, povýší na blokování po prvním úspěšném vydání.
+OmniRoute publikuje artefakty npm + Docker. Tyto brány poskytují provenienci, inventář (SBOM) a skenování CVE, vše OSS, zapojené do pracovních postupů vydání.** Poradní-první** postoj — nyní hlásí, po 1. zeleném uvolnění povýší na blokování.
 
-| Brána                 | Nástroj                                        | Kde                           | Blokuje?                     | Výstup                                          |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :--------------------------- | :---------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | pouze pokud publikace selže  | odznak npmjs / `npm audit signatures`           |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | pouze pokud generování selže | Vydaný asset + artefakt                         |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | pouze upozornění             | Artefakt CycloneDX                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | pouze upozornění             | SARIF (HIGH+CRITICAL) → záložka Zabezpečení     |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokující**                | `exit-code: '1'` při opravitelné CRITICAL chybě |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokující**                | omezuje `metrics.vulnCount` (směr:dolů)         |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | pouze upozornění             | SARIF → Zabezpečení + odznak                    |
+| Brána                     | Nástroj                                                                               | Kde                                                  | Bloky?                                     | Výstup                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| původ SLSA (npm)          | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                                    | pouze v případě, že se nezdaří publikování | odznak npmjs / `npm audit signatures`                  |
+| SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                                    | pouze pokud selže generace                 | Uvolněte artefakt + aktiva                             |
+| obrázek SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sloučení)                      | poradní                                    | artefakt CycloneDX                                     |
+| SBOM obrazová atestace    | BuildKit přes `docker/build-push-action` (`sbom: generator=…`, připojený skener syft) | `docker-publish.yml` (sestavení, všechny 4 varianty) | pouze pokud selže sestavení                | SPDX SBOM připojený k indexu obrázků v registru        |
+| Osvědčení o původu obrazu | BuildKit přes `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (sestavení, všechny 4 varianty) | pouze pokud selže sestavení                | provenience SLSA připojená k indexu obrázků v registru |
+| Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (sloučení)                      | poradní                                    | SARIF (HIGH+CRITICAL) → karta Zabezpečení              |
+| Trivy CRITICAL brána      | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (sloučení)                      | **blokování**                              | `exit-code: '1'` na fixovatelném CRITICAL              |
+| osv vulnCount             | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                        | **blokování**                              | ráčny `metrics.vulnCount` (směr:dolů)                  |
+| OpenSSF Scorecard         | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                               | poradní                                    | SARIF → Bezpečnostní odznak +                          |
 
-Zajištění CVE obrazu používá **dva kroky** v `docker-publish.yml`: krok SARIF (`HIGH,CRITICAL`, `exit-code: 0`) udržuje HIGH+CRITICAL viditelné na záložce Zabezpečení bez blokování; krok _CRITICAL brány_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) způsobí selhání vydání při CRITICAL CVE **s dostupnou opravou**. `ignore-unfixed` zabraňuje blokování vydání pro CVE základního obrazu bez upstreamové opravy.
+`audit:deps` i `check:vuln-ratchet` přeskakují upozornění, na která se vztahuje recenzovaný záznam v `config/quality/dependency-audit-exceptions.json` s vypršením platnosti (cesty pouze pro vývojáře, pouze uvedené a nekritické upozornění). Viz `docs/architecture/QUALITY_GATES.md` → "Výjimky pro poradenství v oblasti závislostí".
+
+Obrázek používá ráčna CVE** dva kroky** v `docker-publish.yml`: krok SARIF (`HIGH,CRITICAL`, `exit-code: 0`) udržuje HIGH+CRITICAL viditelné na kartě Zabezpečení bez blokování; krok _CRITICAL brány_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) selže při uvolnění na CRITICAL CVE** s opravou k dispozici** . `ignore-unfixed` zabraňuje blokování vydání pro základní obrázek CVE bez upstream patche.
+
+## Ověřování obrazových atestů
+
+Atestovaný SPDX SBOM pokrývá finální fázi obrazu, což je výchozí BuildKit. Úloha `merge` stále používá `anchore/sbom-action` k publikování doplňkového CycloneDX SBOM jako artefaktu běhu pracovního postupu pro verze jiné než `main`.
+
+Nahraďte `<version>` publikovanou verzí, která obsahuje atestace, a spusťte tyto příkazy.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Stejné příkazy fungují s příponami značek `-web`, `-bun` a `-web-bun` a s obrázkem `diegosouzapw/omniroute` na Docker Hub.
 
 ## ⚠️ Variace CVE (blokující brány osv/Trivy)
 
@@ -31,19 +48,11 @@ Pokud se osv nebo Trivy zbarví červeně kvůli nově odhalené CVE, řešením
 
 Obě brány se **elegantně PŘESKOČÍ** (exit 0), pokud nástroj chybí nebo měření selže (osv-scanner není v PATH, osv.dev/síť nedostupná, neplatný JSON) — selhání **měření** nikdy neblokuje, blokuje pouze **naměřená** regrese.
 
-## Známá akceptovaná rizika
+## Riziko závislosti v důchodu
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Po upgradu připnutého vývojového nástroje promptfoo již kořenový soubor zámku neobsahuje `extract-zip` ani okraj závislostí. Tím se zruší dříve přijatý řetězec `promptfoo` → `@openai/codex-security` → `extract-zip` sledovaný v #14482. Regresní kontroly v `tests/unit/extract-zip-14482-exposure.test.ts` odmítají jeho znovuzavedení a zachovávají zákaz dovozu z výrobního kódu.
 
-`extract-zip@2.0.1` obsahuje dvě neopravené závažné bezpečnostní chyby typu symlink-traversal. Podle větve "bez opravy upstreamem" výše uvedeného řešení CVE Variance se jedná o **akceptované riziko**, nikoli o navýšení:
-
-- **Řetězec:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`. Potvrzeno přes `package-lock.json` — přesně jeden balíček v celém stromu závislostí (`@openai/codex-security`) deklaruje `extract-zip` a přesně jeden balíček (`promptfoo`) deklaruje `@openai/codex-security`.
-- **V celém řetězci neexistuje žádná opravená verze.** `extract-zip@2.0.1` (vydáno 2020) je poslední vydání balíčku — není udržováno. Aktuální npm-latest verze (`0.1.29`) balíčku `@openai/codex-security` stále stahuje `extract-zip@2.0.1`.
-- **Nedosažitelné z produkce.** `promptfoo` je pouze devDependency (nikdy není uvedeno pod `dependencies`), a žádný soubor pod `src/`, `open-sse/` nebo `bin/` neimportuje balíček npm `extract-zip` — vlastní pomocná funkce `extractZip()` OmniRoute (`src/lib/versionManager/binaryManager.ts:93`) volá nativní `unzip`/`tar` a nesouvisí s tím. `@openai/codex-security` také dodává vlastní ochranu proti symlink-traversal nad callbackem `onEntry` balíčku `extract-zip`.
-- **Nealiasujte** `extract-zip` pomocí `package.json` `overrides` — jediná životaschopná náhrada je interní pro Electron-org a API-nekompatibilní s vlastními kontrolami `onEntry`/`defaultDirMode`/`defaultFileMode` balíčku `@openai/codex-security`; přepsání by tiše narušilo bezpečnostní kontroly tohoto balíčku.
-- **Základní linie:** naměřený `vulnCount` (3) osv je již hluboko pod zmrazenou základní linií `config/quality/quality-baseline.json` (27) — není potřeba žádná změna ratchetu.
-- **Ochrana proti regresi:** `tests/unit/extract-zip-14482-exposure.test.ts` ověřuje výše uvedený řetězec a invariant bez importu do produkce; selže CI, pokud se cokoli z toho poruší (např. budoucí PR zpřístupní `extract-zip` z produkce).
-- **Sledování:** problém #14482.
+Aktuální oprava závislostí také zahrnuje přepsání kompatibility pro klienta MSAL Azure identity a klienta FTP get-uri. Získávání tokenů Azure a načítání FTP se testují s řízenými přenosy; oba balíčky OpenCode mají své vlastní sestavy a testovací sady. Poradní počty registru jsou měření v určitém okamžiku a mohou se změnit po potvrzení souboru zámku.
 
 ## Backlog: Doporučení Scorecard → blokování
 

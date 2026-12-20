@@ -51,6 +51,7 @@
  * Part of: Group B — Quota Sharing Engine (Fase 3, point #5).
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STICKY_STATUSES } from "../../utils/parkedStatus.ts";
 import { createHash } from "node:crypto";
 import { computeHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import type { ResolvedComboTarget } from "./types.ts";
@@ -65,7 +66,10 @@ import type { ResolvedComboTarget } from "./types.ts";
  */
 export const STICKINESS_HEADROOM_THRESHOLD = 0.15;
 
-/** TTL aligned with sessionManager.ts SESSION_TTL_MS (15 min). */
+/**
+ * TTL matching the sessionManager.ts SESSION_TTL_MS default (15 min). Fixed here:
+ * OMNIROUTE_SESSION_TTL_MIN only changes the sessionManager map, not combo bindings.
+ */
 const TTL_MS = 15 * 60 * 1000;
 
 /** Cap to prevent unbounded memory growth. */
@@ -75,6 +79,7 @@ const MAX_ENTRIES = 500;
 
 interface StickyEntry {
   connectionId: string;
+  modelStr?: string;
   createdAt: number;
   lastUsedAt: number;
   /** Combo identity that owns this binding (matches `scopeMessageHash` namespace). */
@@ -123,14 +128,6 @@ export function __setStickinessConnectionFetcherForTests(
 ): void {
   _connectionFetcherOverride = fetcher;
 }
-
-/**
- * Statuses that mean the account is DURABLY dead, not just transiently rate
- * limited — mirrors TERMINAL_PIN_STATUSES used by the LKGP/context-cache pin
- * (combo.ts:558). Duplicated here (rather than imported) so this leaf keeps no
- * static edge into combo.ts, which itself imports this module.
- */
-const TERMINAL_STICKY_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * Resolve the sticky-bound connection's health by fetching its provider_connections
@@ -358,22 +355,51 @@ function evict(): void {
 export function recordStickyBinding(
   messageHash: string,
   connectionId: string,
-  namespace?: string
+  namespace?: string,
+  modelStr?: string
 ): void {
   const existing = stickyMap.get(messageHash);
   if (existing) {
     existing.connectionId = connectionId;
+    existing.modelStr = modelStr;
     existing.lastUsedAt = Date.now();
     if (namespace) existing.namespace = namespace;
   } else {
     evict();
     stickyMap.set(messageHash, {
       connectionId,
+      ...(modelStr ? { modelStr } : {}),
       createdAt: Date.now(),
       lastUsedAt: Date.now(),
       ...(namespace ? { namespace } : {}),
     });
   }
+}
+
+/**
+ * Record the successful attempt's sticky binding. Every strategy except `jev` keeps the
+ * pre-#15279 behavior exactly: bind the declared target connection, no namespace. `jev`
+ * binds the account that actually served (the selected-connection header) together with
+ * the model Jev chose, scoped to the combo, so the next turn stays on both.
+ */
+export function recordSuccessfulComboStickyBinding(
+  context: {
+    sticky: { messageHash: string | null };
+    combo: { name: string };
+    strategy: string;
+  },
+  declaredConnectionId: string | null | undefined,
+  effectiveConnectionId: string,
+  modelStr: string
+): void {
+  const { messageHash } = context.sticky;
+  if (!messageHash) return;
+  if (context.strategy !== "jev") {
+    if (declaredConnectionId) recordStickyBinding(messageHash, declaredConnectionId);
+    return;
+  }
+  if (!effectiveConnectionId) return;
+  recordStickyBinding(messageHash, effectiveConnectionId, context.combo.name, modelStr);
 }
 
 /** Remove a binding (e.g. after the connection is confirmed unhealthy). */
@@ -408,6 +434,28 @@ export function clearStickyBindingsForCombo(namespace: string): void {
  */
 export function peekStickyConnectionId(messageHash: string): string | null {
   return stickyMap.get(messageHash)?.connectionId ?? null;
+}
+
+/**
+ * Read the request's combo-scoped sticky binding without refreshing its TTL or
+ * clearing a live binding whose target has not been expanded into the current
+ * pool. An expired entry is evicted on read so peek-heavy callers (the Jev
+ * preview paths) keep the store self-cleaning even when no writer runs.
+ */
+export function peekSessionStickinessBinding(
+  messages: Array<{ role?: string; content?: unknown }> | null | undefined,
+  namespace?: string
+): { messageHash: string | null; connectionId: string | null; modelStr: string | null } {
+  const rawMessageHash = deriveMessageHash(messages);
+  if (!rawMessageHash) return { messageHash: null, connectionId: null, modelStr: null };
+  const messageHash = scopeMessageHash(rawMessageHash, namespace);
+  const entry = stickyMap.get(messageHash);
+  if (!entry) return { messageHash, connectionId: null, modelStr: null };
+  if (Date.now() - entry.lastUsedAt > TTL_MS) {
+    stickyMap.delete(messageHash);
+    return { messageHash, connectionId: null, modelStr: null };
+  }
+  return { messageHash, connectionId: entry.connectionId, modelStr: entry.modelStr ?? null };
 }
 
 /** Reset the entire store (for testing). */
@@ -454,6 +502,14 @@ export interface ApplyStickinessResult {
  */
 export interface ApplyStickinessOptions {
   respectDeclaredOrder?: boolean;
+}
+
+/**
+ * #22553: the conversation continues on this account, so fresh-session admission must not
+ * treat it as new. Only per-request expanded targets are marked.
+ */
+function markStickyContinuation(target: ResolvedComboTarget): void {
+  if (target.expandedConnection === true) target.stickyConnection = true;
 }
 
 /**
@@ -510,7 +566,11 @@ export async function applySessionStickiness(
     const { connectionId } = existing;
 
     // Find the target that matches the sticky connection
-    const stickyIdx = orderedTargets.findIndex((t) => t.connectionId === connectionId);
+    const stickyIdx = orderedTargets.findIndex(
+      (target) =>
+        target.connectionId === connectionId &&
+        (!existing.modelStr || target.modelStr === existing.modelStr)
+    );
     if (stickyIdx === -1) {
       // Connection gone from pool — clear binding, fall through
       clearStickyBinding(messageHash);
@@ -538,6 +598,8 @@ export async function applySessionStickiness(
       clearStickyBinding(messageHash);
       return { targets: orderedTargets, messageHash, stuck: false };
     }
+
+    markStickyContinuation(stickyTarget);
 
     // #15241: a caller preserving an operator-declared head keeps its order —
     // a mid-list sticky connection stays mid-list.

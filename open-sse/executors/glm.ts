@@ -540,12 +540,16 @@ export class GlmExecutor extends DefaultExecutor {
     let response: Response;
     try {
       this.assertOutboundUrlAllowed(url); // GHSA-4f49: glm has its own fetch path
-      response = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(transformedBody),
-        signal: combinedSignal || undefined,
-      });
+      response = await this.dispatchRequest(
+        url,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(transformedBody),
+          signal: combinedSignal || undefined,
+        },
+        input.credentials
+      );
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
     }
@@ -560,7 +564,8 @@ export class GlmExecutor extends DefaultExecutor {
         model: input.model,
         body: transformedBody,
         fetchOptions: { method: "POST", headers, signal: combinedSignal || undefined },
-        fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
+        fetchFn: (fetchUrl, fetchOpts) =>
+          this.dispatchRequest(fetchUrl, fetchOpts, input.credentials),
         log: input.log,
       });
       response = recovery.response;
@@ -572,14 +577,32 @@ export class GlmExecutor extends DefaultExecutor {
         model: input.model,
         body: transformedBody,
         fetchOptions: { method: "POST", headers, signal: combinedSignal || undefined },
-        fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
+        fetchFn: (fetchUrl, fetchOpts) =>
+          this.dispatchRequest(fetchUrl, fetchOpts, input.credentials),
         serializeBody: (value) => JSON.stringify(value),
         strippedFields: new Set<string>(),
         log: input.log,
       });
     }
 
-    if (input.stream && response.ok) {
+    // The readiness verdict is defined in SSE terms ("no non-ping SSE event"),
+    // so it can only judge a response that actually IS an event stream. Some
+    // OpenAI-compatible upstreams ignore the `stream` flag and answer a
+    // streaming request with a complete JSON body — running the SSE readiness
+    // scan on that body reads it to EOF without ever seeing a `data:` frame
+    // and fails the request with 502 STREAM_EARLY_EOF even though the
+    // generation succeeded. On the OpenAI transport such a body is a complete
+    // answer and passes through to the non-stream handling downstream.
+    // The exemption is transport-scoped: the Anthropic transport translates
+    // its own stream (translateSseResponse) and has no JSON-for-stream path,
+    // so a JSON body there must still take the verdict — the failed verdict is
+    // what sends the request to the fallback transport rather than returning
+    // an empty 200 stream.
+    const isEventStreamResponse = (response.headers?.get?.("content-type") || "")
+      .toLowerCase()
+      .includes("event-stream");
+    const needsReadinessVerdict = transport === "anthropic" || isEventStreamResponse;
+    if (input.stream && response.ok && needsReadinessVerdict) {
       const readiness = await ensureStreamReadiness(response, {
         timeoutMs: STREAM_READINESS_TIMEOUT_MS,
         provider: this.provider,

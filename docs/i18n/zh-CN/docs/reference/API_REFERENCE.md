@@ -65,33 +65,39 @@ Content-Type: application/json
 }
 ```
 
+当模型解析报告未知模型时，OmniRoute 会在联系上游提供者之前返回 HTTP `404`，并将
+`error.code` 设置为 `model_not_found`。
+这同样适用于 `/v1/messages` 和 `/v1/responses`。
+
 ### 自定义标头
 
-| Header                   | 方向 | 描述                                                                                                                                                |
-| ------------------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | 请求 | 设置为 `true` 以绕过缓存                                                                                                                            |
-| `x-omniroute-no-memory`  | 请求 | 设置为 `true` 以跳过此次请求的 memory + skills 注入（与 no-cache 类似；避免每次调用产生额外的 token/成本开销）                                      |
-| `X-OmniRoute-Progress`   | 请求 | 设置为 `true` 以启用进度事件                                                                                                                        |
-| `X-Session-Id`           | 请求 | 用于外部会话粘性的固定会话键                                                                                                                        |
-| `x_session_id`           | 请求 | 同时接受下划线变体（直接 HTTP）                                                                                                                     |
-| `X-OmniRoute-Session-Id` | 请求 | 调用方提供的会话/对话标签（也会馈入 memory）。存在时，按原样持久化到 `call_logs.session_tag`，用于按会话进行成本归因（#8249）——缺失时绝不会自动生成 |
-| `Idempotency-Key`        | 请求 | 去重键（5 秒窗口）                                                                                                                                  |
-| `X-Request-Id`           | 请求 | 备用去重键                                                                                                                                          |
-| `x-omniroute-connection` | 请求 | 通过连接 ID 将单模型请求固定到某个提供者连接（账户）——请参阅[按请求固定账户](#account-pinning-per-request)                                          |
-| `X-OmniRoute-Cache`      | 响应 | `HIT` 或 `MISS`（非流式）                                                                                                                           |
-| `X-OmniRoute-Idempotent` | 响应 | 如果已去重，则为 `true`                                                                                                                             |
-| `X-OmniRoute-Progress`   | 响应 | 如果已启用进度跟踪，则为 `enabled`                                                                                                                  |
-| `X-OmniRoute-Session-Id` | 响应 | OmniRoute 使用的有效会话 ID                                                                                                                         |
-| `X-OmniRoute-Request-Id` | 响应 | 请求关联 ID（如果已知）                                                                                                                             |
-| `X-OmniRoute-Version`    | 响应 | OmniRoute 构建版本（始终存在）                                                                                                                      |
-| `X-OmniRoute-Cost-Saved` | 响应 | 缓存命中时缓存所节省的美元金额（仅缓存命中时存在）                                                                                                  |
-| `X-OmniRoute-Decision`   | 响应 | 路由跟踪：`strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` 是组合策略；对于非组合请求则为 `single`）——完成响应中始终存在               |
+| Header                   | Direction | Description                                                                                                                                                                                                                                                                  |
+| ------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | 请求      | 设置为 `true` 以绕过缓存                                                                                                                                                                                                                                                     |
+| `x-omniroute-no-memory`  | 请求      | 设置为 `true` 以跳过此请求的记忆 + 技能注入（与无缓存行为一致；避免每次调用产生额外的令牌/成本开销）                                                                                                                                                                         |
+| `x-omniroute-no-log`     | 请求      | 设置为 `true` 以在此推理请求的调用日志中省略请求/响应负载（所有聊天系列路由：Chat Completions、Responses、Messages、Completions、Gemini）。仍会记录时间戳、模型、状态、持续时间和令牌数量。与 `x-omniroute-no-memory` 和 `x-omniroute-no-cache` 结合使用可完全选择不记录内容 |
+| `X-OmniRoute-Progress`   | 请求      | 设置为 `true` 以启用进度事件                                                                                                                                                                                                                                                 |
+| `X-Session-Id`           | 请求      | 用于外部会话亲和性的粘性会话键                                                                                                                                                                                                                                               |
+| `x_session_id`           | 请求      | 同样接受下划线形式（直接 HTTP）                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Session-Id` | 请求      | 调用方提供的会话/对话标签（也会馈入记忆）。存在时，按原样持久化到 `call_logs.session_tag`，用于按会话进行成本归因（#8249）——缺失时绝不会合成                                                                                                                                 |
+| `Idempotency-Key`        | 请求      | 去重键（5 秒窗口）                                                                                                                                                                                                                                                           |
+| `X-Request-Id`           | 请求      | 备用去重键                                                                                                                                                                                                                                                                   |
+| `x-omniroute-connection` | 请求      | 通过提供者连接（账户）的 ID，将单模型请求固定到该连接——请参阅[按请求固定账户](#account-pinning-per-request)                                                                                                                                                                  |
+| `X-OmniRoute-Cache`      | 响应      | `HIT` 或 `MISS`（非流式）                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Idempotent` | 响应      | 如果已去重，则为 `true`                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Progress`   | 响应      | 如果已启用进度跟踪，则为 `enabled`                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Session-Id` | Response  | OmniRoute 使用的有效会话 ID                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Request-Id` | Response  | 请求关联 ID（已知时提供）                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Version`    | Response  | OmniRoute 构建版本（始终存在）                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Cost-Saved` | Response  | 命中缓存时缓存节省的 USD 金额（仅缓存命中时提供）                                                                                                                                                                                                                            |
+| `X-OmniRoute-Decision`   | Response  | 路由跟踪：`strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` 是组合策略；对于非组合请求则为 `single`）——在完成响应中始终存在                                                                                                                                      |
 
-> Nginx 注意：如果依赖下划线标头（例如 `x_session_id`），请启用 `underscores_in_headers on;`。
+> Nginx 注意事项：如果依赖下划线标头（例如 `x_session_id`），请启用 `underscores_in_headers on;`。
 
 #### 按请求固定账户
 
-当某个提供者拥有多个连接（账户或密钥）时，OmniRoute 通常会通过其账户选择策略选择其中一个。请求也可以通过 `x-omniroute-connection` 标头改为固定到某个特定连接：
+当某个 provider 有多个连接（账户或密钥）时，OmniRoute 通常会通过其账户选择策略选择其中一个。
+请求也可以通过 `x-omniroute-connection` 标头固定使用某个特定连接：
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,16 +107,14 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **在哪里查找 ID。** 在控制面板中打开提供者页面
+- **在哪里查找 ID。** 在控制面板中打开 provider 页面
   （**Dashboard → Providers → <provider>**），然后点击连接行上的 `xxxxxxxx…` ID 标签 — 该操作会复制完整的连接 ID。
-- **哪些请求会使用它。** `/v1/chat/completions`、`/v1/messages` 和
-  `/v1/responses` 上的单模型请求（`provider/model`）。组合请求会忽略此标头：请通过每个组合步骤自身的连接，为该步骤固定一个账户。
-- **固定是严格绑定，而非偏好设置。** 只会使用固定的连接。请求内部发生故障时，会记录该账户的冷却状态，但**不会**切换到同一提供者的其他账户。
-- **冷却和配额会解除固定。** 在固定连接处于冷却状态、配额耗尽或被配额策略阻止期间，后续请求会回退到该提供者的其他连接，与未固定的流量完全相同。
-- **未知或已停用的 ID 会导致失败。** 不在提供者活动连接池中的 ID（已删除、已停用或属于其他提供者）不会留下可用账户，因此请求会失败，而不是静默地路由到其他位置。
+- **哪些请求会遵循该设置。** `/v1/chat/completions`、`/v1/messages` 和 `/v1/responses` 上的单模型请求（`provider/model`）。组合请求会忽略该标头：请通过每个组合步骤自身的连接来为其固定账户。
+- **固定是严格设置，而非偏好设置。** 只会使用固定的连接。如果请求内部发生故障，会记录该账户的冷却状态，但**不会**切换到同一 provider 的其他账户。
+- **冷却和配额会解除固定。** 在固定连接处于冷却状态、配额耗尽或被配额策略阻止期间，后续请求会回退到该 provider 的其他连接，行为与未固定的流量完全相同。
+- **未知或已禁用的 ID 会导致失败。** 不在 provider 活跃池中的 ID（已删除、已停用或属于其他 provider）不会留下可用账户，因此请求会失败，而不是静默路由到其他位置。
 
-Claude Code 通过 `ANTHROPIC_CUSTOM_HEADERS` 发送自定义标头。将其放入
-`~/.claude/settings.json` 的 `env` 块中，或者放入项目级别的 `.claude/settings.json`，即可为每个项目固定不同的账户：
+Claude Code 通过 `ANTHROPIC_CUSTOM_HEADERS` 发送自定义标头。请将其放在 `~/.claude/settings.json` 的 `env` 块中，或者放在项目级别的 `.claude/settings.json` 中，以便为每个项目固定不同的账户：
 
 ```jsonc
 {
@@ -123,11 +127,11 @@ Claude Code 通过 `ANTHROPIC_CUSTOM_HEADERS` 发送自定义标头。将其放�
 ```
 
 来源：`src/sse/handlers/chat.ts`（读取标头）、`src/sse/services/auth.ts` 和
-`src/sse/services/sessionAffinityPin.ts`（解除固定以及检查连接是否缺失于连接池）。
+`src/sse/services/sessionAffinityPin.ts`（解除固定以及检查连接是否缺失于连接池中）。
 
-> **成本遥测标头：** 非流式成功响应还会携带 `X-OmniRoute-*` 成本遥测标头集 — `X-OmniRoute-Response-Cost`（美元，固定 10 位小数；免费/未定价时为 `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit` 和 `X-OmniRoute-Fallback-Attempts`（仅当大于 0 时），以及 `X-OmniRoute-Request-Id` 和 `X-OmniRoute-Version`。这些标头由聊天补全、`/v1/responses`、`/v1/messages` **以及媒体端点** — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations` 和 `/v1/moderations` — 发送（成本始终为 `0`）。如果有可用定价，媒体成本会按模态计算（按图像、按秒、按字符、按搜索单元），否则为 `0`（故障开放）。
+> **成本遥测标头：**非流式成功响应还会携带 `X-OmniRoute-*` 成本遥测标头集 — `X-OmniRoute-Response-Cost`（USD，固定为 10 位小数；免费/未定价时为 `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit` 和 `X-OmniRoute-Fallback-Attempts`（仅在 > 0 时提供），以及 `X-OmniRoute-Request-Id` 和 `X-OmniRoute-Version`。这些标头由聊天补全、`/v1/responses`、`/v1/messages` **以及媒体端点**发出 — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations` 和 `/v1/moderations`（成本始终为 `0`）。如果有定价信息，媒体成本会按模态计算（每张图像、每秒、每个字符、每个搜索单位），否则为 `0`（快速失败开放）。
 
-> **缓存命中时的成本语义：** 在语义缓存命中（`X-OmniRoute-Cache-Hit: true`）时，不会调用上游，因此 `X-OmniRoute-Response-Cost` 为 `0.0000000000`（提供此次命中的**增量**成本）。原始成本/本应产生的成本会单独报告在 `X-OmniRoute-Cost-Saved` 中。计费消费者应汇总 `X-OmniRoute-Response-Cost`（命中不产生费用）；缓存分析可以聚合 `X-OmniRoute-Cost-Saved`。
+> **缓存命中成本语义：**在语义缓存命中（`X-OmniRoute-Cache-Hit: true`）时，不会调用上游，因此 `X-OmniRoute-Response-Cost` 为 `0.0000000000`（提供该命中结果的**增量**成本）。原始成本/本应产生的成本会单独报告在 `X-OmniRoute-Cost-Saved` 中。计费消费者应汇总 `X-OmniRoute-Response-Cost`（命中不产生费用）；缓存分析可以聚合 `X-OmniRoute-Cost-Saved`。
 
 ## 独占式托管会话租约
 
@@ -359,15 +363,44 @@ Content-Type: application/json
 
 可用的提供者包括 OpenAI（GPT Image 2）、xAI（Grok Image）、Together AI（FLUX）、Fireworks AI、Nebius（FLUX）、Hyperbolic、NanoBanana、**OpenRouter**、**ZenMux**、SD WebUI（本地）和 ComfyUI（本地）。
 
-`n` 会在 `data[]` 中返回 `n` 张图像。其上游 API 每次调用仅返回一张图像的提供者（Black Forest Labs、Stability AI、Leonardo、Ideogram、Haiper、Hyperbolic、Magnific/Freepik、NVIDIA NIM、Cloudflare Workers AI）会分别发起 `n` 次上游调用，最多同时执行 4 次。固定的 `seed` 会根据调用索引进行偏移（`seed`、`seed + 1`……），因此图像会有所不同，但仍可复现。`n` 的上限为 10。如果任意一次调用失败，整个请求都会失败。扇出格式列表位于 `open-sse/handlers/imageGeneration/fanOut.ts` 中的 `SINGLE_IMAGE_FANOUT_FORMATS`。
+`n` 会在 `data[]` 中返回 `n` 张图像。对于上游 API 每次调用返回一张图像的提供者
+（Black Forest Labs、Stability AI、Leonardo、Ideogram、Haiper、Hyperbolic、Magnific/Freepik、
+NVIDIA NIM、Cloudflare Workers AI），系统会分别发起 `n` 次上游调用，同时最多执行 4 次。一旦设置了
+`seed`，系统会根据调用索引进行偏移（`seed`、`seed + 1`、……），因此图像各不相同，但仍可重复生成。
+`n` 的上限为 10。如果任意一次调用失败，整个请求都会失败。扇出格式列表位于
+`SINGLE_IMAGE_FANOUT_FORMATS`（`open-sse/handlers/imageGeneration/fanOut.ts`）中。
 
-ZenMux 会复用现有的 API 密钥连接，并接受 `zenmux/` 或 `zm/` 前缀：
+Codex GPT Image 模型（`codex/gpt-image-*`）仅返回 PNG：即使请求 `jpeg` 或 `webp`，上游仍会以
+`200` 状态返回 PNG 字节。如果使用任何其他 `output_format`（`webp`、`jpeg` 等），请求会返回 HTTP 400
+并被拒绝，而不会被静默忽略；请省略该参数或传入 `png`。不会转发 `output_compression`。
 
-- `zenmux/openai/gpt-image-2` 使用 ZenMux 的 OpenAI Images API。选项包括 `size`、`quality`、`n`、`output_format`、`output_compression`、`background` 和 `response_format`。
-- 其他发布商（例如 `zm/meta/muse-image-1.0`）使用 ZenMux 的 Vertex AI `:predict` 端点。`n` 映射到 `sampleCount`，`aspect_ratio` 映射到 `aspectRatio`，`image_size`（`1K`、`2K`、`4K`）映射到 `sampleImageSize`。像素 `size` 仅提供宽高比，并不保证像素尺寸。支持的宽高比、分辨率和数量因模型而异。
-- `zm/inclusionai/ming-image-0.1-design` 会自行选择尺寸。请省略 `size`、`aspect_ratio` 和 `image_size`；显式设置这些值会返回 HTTP 400。通过 `output_format` 可以请求 PNG、JPEG 和 WebP 格式。
+ZenMux 复用现有的 API 密钥连接，并接受 `zenmux/` 或 `zm/` 前缀：
 
-此集成支持文生图，不支持参考图像编辑。Vertex 输出会规范化为 `data[].b64_json`；当 `response_format: "url"` 时，如果上游提供了 HTTPS URL，则返回该 URL，否则在仅有图像字节时返回 base64 数据 URL。空输出或被过滤的输出会返回错误，而不是空成功响应。模型访问权限取决于 ZenMux 账户。请参阅 [ZenMux 的 Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) 和 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image)。
+- `zenmux/openai/gpt-image-2` 使用 ZenMux 的 OpenAI Images API。选项包括 `size`、
+  `quality`、`n`、`output_format`、`output_compression`、`background` 和 `response_format`。
+- 其他发布方（例如 `zm/meta/muse-image-1.0`）使用 ZenMux 的 Vertex AI `:predict`
+  端点。`n` 映射到 `sampleCount`，`aspect_ratio` 映射到 `aspectRatio`，`image_size`
+  （`1K`、`2K`、`4K`）映射到 `sampleImageSize`。像素 `size` 仅提供宽高比，
+  不保证像素尺寸。支持的比例、分辨率和数量因模型而异。
+- `zm/inclusionai/ming-image-0.1-design` 会自行选择尺寸。请省略 `size`、
+  `aspect_ratio` 和 `image_size`；显式传入这些值会返回 HTTP 400。可以通过
+  `output_format` 请求 PNG、JPEG 和 WebP。
+
+此集成支持文生图，不支持参考图像编辑。Vertex 输出会规范化为 `data[].b64_json`；
+`response_format: "url"` 会返回上游 HTTPS URL；如果只能获取图像字节，则返回 base64 数据 URL。
+空输出或被过滤的输出会返回错误，而不是空的成功响应。模型访问权限取决于 ZenMux 账户。
+请参阅 [ZenMux 的 Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) 和
+[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image)。
+
+Microsoft 365 Copilot 登录连接通过 Copilot 的内置图像工具提供
+`copilot-m365-web/m365-copilot-image`：每张图像对应一次 Copilot 交互（`n` 为 1–4），`size` 仅用于调整
+方向，图像以内联形式返回（`b64_json`，或者在 `response_format: "url"` 时返回数据 URL）。请参阅
+[Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation)。
+
+Qoder PAT 连接通过 Qoder 云代理提供 `qoder/imagegen`（`if/imagegen`），最多支持 3 张参考图像，
+每张大小为 5 MiB。调用方的提示词会作为指令传递给该代理，并且代理会使用操作员的 Qoder PAT 运行。
+因此，任何 API 密钥只要能够访问此模型，就可以控制操作员 Qoder 账户上的代理（提示词注入）。
+请仅向受信任的密钥公开此功能：使用 `allowedConnections` 限制其他密钥，使其无法访问 Qoder 连接。
 
 ```bash
 # 列出所有图像模型
@@ -392,15 +425,17 @@ Content-Type: application/json
 }
 ```
 
-`model` 通过 `provider/model` 前缀选择 OCR 提供者；不带前缀的模型 ID（例如 `mistral-ocr-latest`）会解析到其注册的提供者，省略 `model` 时默认为 Mistral（`mistral-ocr-latest`）。已注册的提供者（`open-sse/config/ocrRegistry.ts`）：
+`model` 通过 `provider/model` 前缀选择 OCR 提供者；不带前缀的模型 ID（例如
+`mistral-ocr-latest`）会解析为其已注册的提供者，省略 `model` 时默认为
+Mistral（`mistral-ocr-latest`）。已注册的提供者（`open-sse/config/ocrRegistry.ts`）：
 
-| 提供者 ID                     | 模型 ID              | `model` 值                                                        | 备注                                                                                    |
-| ----------------------------- | -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest`（或不带前缀的 `mistral-ocr-latest`） | 同步 — 响应直接由单次上游调用返回。                                                     |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                       | 上游异步（`analyze` + 轮询）— 见下文。                                                  |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                           | 同步，通过 Vertex AI 的 `openapi/chat/completions` 合作伙伴端点 — 认证和 URL 详见下文。 |
+| 提供者 ID                     | 模型 ID              | `model` 值                                                        | 备注                                                                                                                                                                                   |
+| ----------------------------- | -------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest`（或不带前缀的 `mistral-ocr-latest`） | 同步 — 响应直接从单次上游调用返回。                                                                                                                                                    |
+| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                       | 异步上游（`analyze` + 轮询）— 见下文。                                                                                                                                                 |
+| `vertex-deepseek-ocr`         | 自部署（无内置模型） | `vertex-deepseek-ocr/<your-deployed-model-id>`                    | 同步，通过您自己的 Vertex AI Model Garden DeepSeek-OCR 端点（`openapi/chat/completions` 形式）；Google 已于 2026-10-21 (#20423) 停用托管的 `deepseek-ocr-maas`，因此该 ID 会返回 400。 |
 
-三个提供者都会返回格式相同的 Mistral 结构化响应：
+所有三个提供者均以相同的 Mistral 格式响应：
 
 ```json
 {
@@ -412,11 +447,23 @@ Content-Type: application/json
 
 ### Azure Document Intelligence 轮询流程
 
-Azure Document Intelligence 的 `analyze` API 是异步的：初始请求返回 `Operation-Location` 标头，而不是响应正文，必须对结果进行轮询。处理程序（`open-sse/handlers/ocr.ts`）每秒轮询该 URL，最多尝试 30 次；如果轮询响应不是 `ok` 或状态为 `"failed"`，则会快速失败（不再继续轮询）；如果操作在达到尝试次数上限后仍在运行，则返回 `504`。最终的 Azure 响应会在返回给调用方之前，规范化为与 Mistral 使用的相同 `pages`/`markdown` 结构，因此客户端代码无需针对不同提供者进行特殊处理。
+Azure Document Intelligence 的 `analyze` API 是异步的：初始请求返回
+`Operation-Location` 标头，而不是响应正文，并且必须轮询该结果。处理程序
+（`open-sse/handlers/ocr.ts`）每秒轮询该 URL，最多尝试 30 次；如果轮询响应不是
+`ok` 或状态为 `"failed"`，则立即失败（不再继续轮询）；如果操作在达到尝试次数上限后仍在运行，则返回
+`504`。最终的 Azure 响应会先规范化为与 Mistral 相同的 `pages`/`markdown` 形式，然后再返回给
+调用方，因此客户端代码无需针对不同提供者进行特殊处理。
 
-### Vertex AI DeepSeek OCR 认证和端点解析
+### Vertex AI DeepSeek OCR 身份验证和端点解析
 
-`vertex-deepseek-ocr` 复用了 OmniRoute 已支持的、用于聊天和图像请求的同一套 Vertex AI 认证机制（`open-sse/executors/vertex.ts`）：连接的 API 密钥可以是服务账号 JSON 凭据（通过 JWT bearer 流程交换为短期 OAuth 访问令牌），也可以是已签发的 OAuth 访问令牌，并按原样使用。上游端点 URL 是 Vertex 的通用 `openapi/chat/completions` 合作伙伴端点，根据连接的项目和区域构建：显式设置的 `providerSpecificData.project`/`providerSpecificData.region` 始终优先；否则，项目从服务账号 JSON 的 `project_id` 中派生，区域默认为 `us-central1`。这两种解析均发生在 `open-sse/handlers/ocr.ts` 中（`resolveVertexOcrAccessToken`、`resolveVertexOcrBaseUrl`），并由 `src/app/api/v1/ocr/route.ts` 在调度到 `handleOcr` 之前使用。
+`vertex-deepseek-ocr` 复用 OmniRoute 已支持的、用于聊天/图像流量的相同 Vertex AI 身份验证机制
+（`open-sse/executors/vertex.ts`）：连接的 API 密钥可以是服务账号 JSON 凭据（通过 JWT bearer
+流程交换短期 OAuth 访问令牌），也可以是已签发的 OAuth 访问令牌，并按原样使用。上游端点 URL 是 Vertex 的通用
+`openapi/chat/completions` 合作伙伴端点，根据连接的项目和区域构建 — 显式指定的
+`providerSpecificData.project`/`providerSpecificData.region` 始终优先；否则从服务账号 JSON 的
+`project_id` 推导项目，区域默认为 `us-central1`。这两种解析均发生在
+`open-sse/handlers/ocr.ts`（`resolveVertexOcrAccessToken`、`resolveVertexOcrBaseUrl`）中，并由
+`src/app/api/v1/ocr/route.ts` 在分派到 `handleOcr` 之前使用。
 
 ---
 
@@ -632,41 +679,44 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## 兼容性端点
 
-| 方法 | 路径                                      | 格式                                |
-| ---- | ----------------------------------------- | ----------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                              |
-| POST | `/v1/messages`                            | Anthropic                           |
-| POST | `/v1/responses`                           | OpenAI Responses                    |
-| POST | `/v1/embeddings`                          | OpenAI                              |
-| POST | `/v1/images/generations`                  | OpenAI Images                       |
-| POST | `/v1/images/edits`                        | OpenAI Images（编辑/修复）          |
-| POST | `/v1/videos/generations`                  | OpenAI 风格的视频生成               |
-| POST | `/v1/music/generations`                   | OpenAI 风格的音乐生成               |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio（STT）                 |
-| POST | `/v1/audio/speech`                        | OpenAI TTS（返回音频正文）          |
-| POST | `/v1/rerank`                              | Cohere/Voyage 风格的重排序          |
-| POST | `/v1/classify`                            | Jina classify（`api.jina.ai`）      |
-| POST | `/v1/segment`                             | Jina segmenter（`segment.jina.ai`） |
-| POST | `/v1/moderations`                         | OpenAI Moderations                  |
-| GET  | `/v1/models`                              | OpenAI                              |
-| POST | `/v1/models/query`                        | 过滤后的模型候选列表                |
-| POST | `/v1/messages/count_tokens`               | Anthropic                           |
-| GET  | `/v1beta/models`                          | Gemini                              |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent              |
-| POST | `/v1/api/chat`                            | Ollama                              |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI 目录别名                     |
-| GET  | `/api/v1/vscode/{token}/models`           | OpenAI 模型别名                     |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI 令牌化别名                   |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 令牌化别名         |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama 令牌化别名                   |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama 标签令牌化别名               |
+| 方法 | 路径                                      | 格式                             |
+| ---- | ----------------------------------------- | -------------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                           |
+| POST | `/v1/messages`                            | Anthropic                        |
+| POST | `/v1/responses`                           | OpenAI Responses                 |
+| POST | `/v1/embeddings`                          | OpenAI                           |
+| POST | `/v1/images/generations`                  | OpenAI Images                    |
+| POST | `/v1/images/edits`                        | OpenAI Images（编辑/修复）       |
+| POST | `/v1/videos/generations`                  | OpenAI 风格的视频生成            |
+| POST | `/v1/music/generations`                   | OpenAI 风格的音乐生成            |
+| POST | `/v1/audio/transcriptions`                | OpenAI Audio（STT）              |
+| POST | `/v1/audio/speech`                        | OpenAI TTS（返回音频正文）       |
+| POST | `/v1/rerank`                              | Cohere/Voyage 风格的重排序       |
+| POST | `/v1/classify`                            | Jina 分类（`api.jina.ai`）       |
+| POST | `/v1/segment`                             | Jina 分段器（`segment.jina.ai`） |
+| POST | `/v1/moderations`                         | OpenAI Moderations               |
+| POST | `/v1/systemone`                           | System One 类型化决策            |
+| POST | `/v1/decisions`                           | OpenAI Decisions（原生）         |
+| GET  | `/v1/systemone/models`                    | 决策模型目录                     |
+| GET  | `/v1/models`                              | OpenAI                           |
+| POST | `/v1/models/query`                        | 筛选后的模型候选列表             |
+| POST | `/v1/messages/count_tokens`               | Anthropic                        |
+| GET  | `/v1beta/models`                          | Gemini                           |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent           |
+| POST | `/v1/api/chat`                            | Ollama                           |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI 目录别名                  |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI 模型别名                  |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI 令牌化别名                |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 令牌化别名      |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama 令牌化别名                |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama 标签令牌化别名            |
 
-所有 POST 路由都遵循相同的格式：`Bearer your-api-key` + 经 Zod 验证的 JSON 请求体（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` 等，详见 `src/shared/validation/schemas.ts`）。架构验证失败时返回 4xx。
+所有 POST 路由都遵循相同的格式：`Bearer your-api-key` + 经 Zod 验证的 JSON 请求体（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` 等，参见 `src/shared/validation/schemas.ts`）。架构验证失败时返回 4xx。
 
 对于无法附加 `Authorization: Bearer ...` 的客户端，OmniRoute 还支持通过 URL 传递 API 密钥，方式包括查询字符串兼容形式（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`），或使用下文所述的专用 `/api/v1/vscode/{token}/...` 端点。
 
 ```bash
-# 重排序（云注册表提供者，或将 OpenAI 兼容提供者节点表示为 "<prefix>/<model>"）
+# 重排序（云注册表提供者，或作为 "<prefix>/<model>" 的 OpenAI 兼容提供者节点）
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
 # Jina 分类（Foundation API 凭据）
@@ -685,7 +735,7 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
 # Soniox TTS 需要语言和声音：`language` 默认为 "en"；缺少
-# voice 或使用 OpenAI 内置声音名称（alloy、nova、…）时会变为 "Adrian"
+# voice 或使用 OpenAI 的预设声音名称（alloy、nova、…）时，将变为 "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # 图像编辑（multipart）
@@ -696,29 +746,61 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **重新排序提供者节点：** `POST /v1/rerank` 也会路由到兼容 OpenAI 的提供者节点
+> **重新排序提供者节点：** `POST /v1/rerank` 也会将请求路由到 OpenAI 兼容的提供者节点
 > （oMLX、vLLM、Infinity、网关后的 TEI 等），其地址格式为 `<node-prefix>/<model>`。回环
 > 节点（`localhost`、`127.0.0.1`、`172.16.0.0/12`）始终符合条件，操作员在
-> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` 中列出的主机名也符合条件（例如 Docker/Compose 服务名称，如
-> `http://reranker:8080/v1`；这些节点会被直接调用，绝不会通过
-> `HTTP(S)_PROXY` 或连接固定的代理调用）。位于其他主机上的节点——例如局域网设备或 Tailscale 对等节点——只有在操作员启用
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` 中列出的主机名也符合条件（例如 Docker/Compose 服务名称，
+> 如 `http://reranker:8080/v1`；这些节点会被直接调用，绝不会通过 `HTTP(S)_PROXY` 或连接固定的代理调用）。
+> 位于其他主机上的节点——无论是局域网设备还是 Tailscale 对等节点——只有在操作员启用
 > `RERANK_REMOTE_PROVIDER_NODES` 功能标志，且节点的基础 URL 通过提供者出站 URL 策略
 > （`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`）时才符合条件。
-> 内存引擎的重新排序步骤会通过回环调用此路由，因此相同规则也适用于 Memory 设置中的
+> 内存引擎的重新排序步骤通过回环调用此路由，因此相同规则也适用于 Memory 设置中的
 > `rerankProviderModel`。
 >
-> **本地服务器形式：** 节点会调用 `<base>/v1/rerank`，如果返回 404，则调用 `<base>/rerank`
-> （Infinity、TEI）。上游请求体同时包含 Cohere/OpenAI 拼写形式（`documents`、
-> `return_documents`）和 TEI 拼写形式（`texts`、`return_text`），上游响应会被规范化为 Cohere 信封格式：
-> TEI 的裸 `[{index, score, text}]`、精简网关返回的 `{results: [{index, score}]}`
+> **本地服务器形式：** 节点会通过 `<base>/v1/rerank` 调用；如果返回 404，则改为调用 `<base>/rerank`
+> （Infinity、TEI）。上游请求体同时携带 Cohere/OpenAI 写法（`documents`、
+> `return_documents`）和 TEI 写法（`texts`、`return_text`），上游响应则会被规范化为 Cohere 信封格式：
+> TEI 的裸响应 `[{index, score, text}]`、精简网关返回的 `{results: [{index, score}]}`
 > 以及 Voyage 风格的 `{data: [...]}`，最终都会以
 > `{results: [{index, relevance_score, document?}]}` 的形式返回给客户端，按分数排序并限制为 `top_n` 条。
 
-> **提供者节点发现：** 兼容 OpenAI 的提供者节点上的模型会在 `GET /v1/models` 中
-> 以节点前缀显示。没有端点元数据的行（本地 `/v1/models` 列表中通常如此）会继承节点的
+> **提供者节点发现：** OpenAI 兼容提供者节点上的模型会出现在带有节点前缀的 `GET /v1/models`
+> 响应中。没有端点元数据的条目（本地 `/v1/models` 列表中很常见）会继承节点的
 > `apiType`，因此 `embeddings` 节点的模型类型为 `type: "embedding"`，而
-> `rerank` 节点的模型类型为 `type: "rerank"`，不会默认归类为 chat；同步或手动添加的行如果明确指定了
-> `supportedEndpoints`，则仍以该设置为准。
+> `rerank` 节点的模型类型为 `type: "rerank"`，不会默认归类为 chat；不过，同步添加或手动添加的条目
+> 如果显式设置了 `supportedEndpoints`，仍以该设置为准。
+
+### 类型化决策
+
+决策模型使用经过校准的概率回答类型化问题，而不是生成文本。它们永远不是聊天模型，并且两种线路格式不会相互转换：
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }`（TypeSafe Jev、
+  OpenRouter 决策、Cloudflare Workers AI、本地 Ollama）。
+- `POST /v1/decisions` — 原生 OpenAI Decisions `{ model, input, questions: [...] }`，由
+  `openai` 连接提供服务。模型为 `openai/gpt-6-luna`（直接使用 `gpt-6-luna` 也可以）。
+  答案会按问题顺序返回，不做任何修改。
+- `GET /v1/systemone/models` — 汇总两种类型的目录；每一行都会标明其 `api_format`
+  （`systemone` 或 `decisions`）。`limit` / `after` 用于对最终列表进行分页。
+  `X-OmniRoute-Catalog-Status` 标头的值为 `complete`、`partial` 或 `unavailable`（503）。
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+对于 `/v1/decisions`，会在读取任何凭据之前检查 API 密钥的模型允许列表、`decisions` 端点类别、预算和连接范围。
+凭据是密钥范围内存储的 `openai` 连接（绝不会使用环境密钥）；只有当连接基础 URL 是不包含凭据、查询参数或片段的
+`http(s)` URL，且其指向的不是此 OmniRoute 时，才会采用该 URL。调用会通过与
+`decision` 自动路由相同的受保护传输离开（[AUTO-COMBO](../routing/AUTO-COMBO.md)）：提供者出站防护、
+不重试、不跟随重定向、5 秒超时，以及 64 KB 的响应上限（响应更大时返回 502）。请求体上限为 4 MiB。
+每次调用都会发送一个全新的 `Idempotency-Key`。错误仅携带上游状态，不会携带上游响应正文、URL、密钥或提示词。
 
 ### 专用提供者路由
 
@@ -771,68 +853,135 @@ Web/搜索提供者抽象层（Tavily、Brave、Exa、Serper 等）。
 | 方法 | 路径                   | 描述                                                             |
 | ---- | ---------------------- | ---------------------------------------------------------------- |
 | GET  | `/v1/search`           | 列出已配置的搜索提供者及其功能                                   |
-| POST | `/v1/search`           | 执行搜索查询 — 请求体由 `v1SearchSchema` 验证，支持缓存/合并请求 |
+| POST | `/v1/search`           | 执行搜索查询 — 请求体由 `v1SearchSchema` 验证，支持缓存/请求合并 |
 | GET  | `/v1/search/analytics` | 按提供者统计命中数/延迟/缓存数据                                 |
 
-**身份验证：** Bearer API 密钥（`extractApiKey` + `isValidApiKey`）。搜索策略通过
-`enforceApiKeyPolicy` 强制执行。
+**身份验证：** Bearer API 密钥（`extractApiKey` + `isValidApiKey`）。搜索策略通过 `enforceApiKeyPolicy` 强制执行。
 
-### Exa 和 Tavily 的 `provider_options`
+### 命名的搜索/抓取组合
+
+`POST /v1/search` 和 `POST /v1/web/fetch` 都接受将 `model` 作为已保存的组合名称。
+使用 `model` 或显式的 `provider` 二者之一；同时发送两者将返回 `400`。
+如果两者都未提供，则现有的自动提供者选择行为保持不变。
+
+即使连接的提供者没有 LLM 模型列表，组合构建器及其添加模型目录也会公开这些提供者的原生 Web 操作条目。
+Serper 显示 **Web 搜索**；Tavily 显示 **Web 搜索 / 页面提取**，而仅支持抓取的提供者显示 **页面提取**。
+按通常方式选择条目和账户。单个 Tavily 条目同时服务于两个 Web 端点；
+这些操作条目不会添加到仅聊天客户端选择器或聊天模型探测中。
+
+例如，创建一个名为 `shared-free` 的 **priority** 组合，并设置以下有序目标：
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+然后在每个界面上使用相同的名称：
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+搜索会依次考虑 Tavily 和 Serper；抓取会依次考虑 Tavily 和 Jina Reader；
+聊天会跳过专用的搜索/抓取提供者，并考虑 OpenAI。兼容性来自搜索/抓取执行器注册表，
+而不是来自模型名称中的文字。筛选先于凭据选择和分发，并且不会修改已保存的组合。
+
+非聊天功能路由支持 `priority`、`fill-first`、`round-robin`、`weighted`、
+`random`、`strict-random`、`least-used` 和 `p2c`。仅聊天的合成策略（例如
+`fusion`、`pipeline` 和 `context-relay`）会在非聊天路由上被拒绝，而不会被静默应用于搜索或生成媒体。
+现有组合引擎负责有序回退，包括上游配额失败，并保留步骤 ID、账户固定、每步账户允许列表、嵌套引用、
+调用方连接/配额范围以及组合访问策略。结果保留其原生的搜索/抓取架构，包括实际使用的提供者；
+`X-OmniRoute-Combo-Trace` 用于标识路由决策。未知组合返回 `404`；未激活的组合以及不包含兼容目标的组合返回 `400`。
+
+每次组合尝试都使用一个显式提供者。它无法绕过组合，调用组合背后的原生自动提供者池。
+显式提供者请求保留现有的单提供者行为。直接针对专用搜索/抓取提供者的聊天请求会返回可操作的 JSON `400`，
+而不是回退到 OpenAI 风格的执行器。
+
+### 特定功能的组合路由
+
+已保存的组合可以包含一个 `routes` 对象，其键表示 API 功能。每个路由拥有自己的目标列表、策略和运行时配置。
+顶层的 `models`、`strategy` 和 `config` 仍然是兼容旧版本的聊天计划；不包含 `routes` 的旧组合继续保持原有行为。
+
+支持的路由键包括 `chat`、`search`、`web-fetch`、`embeddings`、`rerank`、`images`、
+`image-edits`、`videos`、`music`、`ocr`、`audio-speech`、`audio-transcriptions`、
+`audio-translations` 和 `audio-generation`。端点投影发生在凭据选择、评分或分发之前。
+嵌套组合引用会为同一功能选择子组合的路由。
+
+`POST /v1/music/generations` 和 `POST /v1/ocr` 接受 `model` 中的组合名称。
+原生兼容 ElevenLabs 的 `POST /v1/music` 也接受 `model_id` 中的组合名称，但该原生端点上的每个可用目标都必须是 ElevenLabs 音乐模型，
+以保留其二进制响应契约。`POST /v1/sound-generation` 在 `model_id` 中接受 `audio-generation` 组合，但同样受原生二进制约束。
+对于异构音乐提供者，请使用 `/v1/music/generations`。
+
+**自动选择：** 未提供 `provider` 时，首先运行已配置连接中最便宜的提供者，下一家最便宜的提供者作为故障转移。
+免费的最终备用提供者（`duckduckgo-free`）仅在没有配置其他提供者时使用。当自托管 SearXNG 的连接存储了真实的 `baseUrl`（而不是目录默认值 `http://localhost:8888/search`）时，
+它会被视为已配置：随后它将作为 $0 提供者排在带密钥的提供者之前，最便宜的带密钥提供者作为故障转移，
+即使 SearXNG 返回 400、401、403 或 404 也是如此。不符合有效 `http(s)` URL 格式或指向云元数据地址的 `baseUrl` 不会被视为已配置。
+仅当 SearXNG 连接使用 `https://` 或回环 `http://` 时，存储令牌的 SearXNG 连接才会按此方式排序。
+对于远程纯 `http://`，它永远不会作为故障转移提供者，而会保持为最终备用提供者；仅在未配置其他提供者或按名称请求时使用，
+因此在这两种情况下确实会以明文发送令牌。
+
+### Exa 和 Tavily `provider_options`
 
 Exa 和 Tavily 从命名空间对象中读取特定于提供者的字段：
-`provider_options.exa`（或 `provider_options["exa-search"]`）以及 `provider_options.tavily`
+`provider_options.exa`（或 `provider_options["exa-search"]`）和 `provider_options.tavily`
 （或 `provider_options["tavily-search"]`）。只有下面列出的键会被转发。每个键都会在
-`open-sse/handlers/search/providerOptionsPassthrough.ts` 中根据各自的 Zod schema
-进行检查，类型错误的键会被丢弃。其他任何键都会被忽略，包括身份验证、基础 URL、
-`stream` 和 `outputSchema`。其他提供者使用的扁平键（`cx`、`depth` 等）保持原有行为。
+`open-sse/handlers/search/providerOptionsPassthrough.ts` 中根据其各自的 Zod schema
+进行检查，类型错误的键会被丢弃。任何其他键都会被忽略，包括身份验证、基础 URL、
+`stream` 和 `outputSchema`。其他提供者使用的扁平键（`cx`、`depth` 等）仍按原方式工作。
 
 | 提供者 | 顶层字段                                                                                                                                                                                                                                                                                                                                                                  | 嵌套                                                                                                                               |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Exa    | `type`、`category`、`userLocation`、`moderation`、`additionalQueries`、`objective`、`systemPrompt`、`compliance`（扁平原始值）、`startPublishedDate`、`endPublishedDate`                                                                                                                                                                                                  | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` 合并到默认值 `{ text: true, highlights: true }` 之上 |
+| Exa    | `type`、`category`、`userLocation`、`moderation`、`additionalQueries`、`objective`、`systemPrompt`、`compliance`（扁平基本类型）、`startPublishedDate`、`endPublishedDate`                                                                                                                                                                                                | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` 合并到默认值 `{ text: true, highlights: true }` 之上 |
 | Tavily | `search_depth`、`chunks_per_source`、`time_range`、`start_date`、`end_date`、`include_published_date`、`filter_by_published_date`、`include_answer`、`include_raw_content`、`include_images`、`include_image_descriptions`、`include_favicon`、`include_domains_mode`、`language`、`filter_by_language`、`auto_parameters`、`exact_match`、`include_usage`、`safe_search` | —                                                                                                                                  |
 
-通用字段始终具有优先权：`query`、`max_results`、`filters`（域名）、`country`，以及
+通用字段始终具有更高优先级：`query`、`max_results`、`filters`（域名）、`country`，以及
 从 `search_type` 派生的主题。在 Exa 中，`search_type: "news"` 会保留
 `category: "news"`。Tavily 还接受 `search_type: "finance"`（`topic: "finance"`）。
 
-Firecrawl 搜索成本按每开始处理一组 10 个返回结果计费，每组收费 $0.002（2 个
-credits），且每次调用至少计费一组
-（[Firecrawl 计费](https://docs.firecrawl.dev/billing)）：返回 11 个结果的成本为 $0.004。
+Firecrawl 搜索费用按每开始一个包含 10 个返回结果的区块计费，每个区块收费 $0.002（2
+个 credits），且每次调用至少计费一个区块
+（[Firecrawl 计费](https://docs.firecrawl.dev/billing)）：返回 11 个结果的费用为 $0.004。
 
 通用的 `time_range` 现在会传递给两个提供者：Exa 获取 `startPublishedDate`（ISO
 时间戳），Tavily 获取 `start_date`（`YYYY-MM-DD`）。`provider_options` 中显式指定的
 日期会覆盖映射得到的日期。
 
-Exa 结果会在 `provider_raw` 中保留 `id`、`highlights`（每个高亮，而不仅仅是用作
-`snippet` 的第一个高亮）、`highlight_scores`、`summary`、`subpages`、`entities`
-和 `extras`。Tavily 结果会保留 `images` 和 `favicon`。
+Exa 结果会在 `provider_raw` 中保留 `id`、`highlights`（每个 highlight，而不仅是作为
+`snippet` 使用的第一个）、`highlight_scores`、`summary`、`subpages`、`entities` 和
+`extras`。Tavily 结果会保留 `images` 和 `favicon`。
 
-Linkup 搜索成本为：`depth` 为 `fast` 和 `standard` 时收费 $0.005，`deep` 时收费
+Linkup 搜索费用为：`depth` 为 `fast` 和 `standard` 时收费 $0.005，`deep` 时收费
 $0.05（[Linkup 定价](https://docs.linkup.so/pages/documentation/development/pricing)），
 无论 `depth` 来自 `provider_options` 还是连接设置。
 
-Exa `type: "lite"`（Exa 3.0）接受的字段集合更小，设置任何其他字段时都会拒绝整个请求。
-对于 lite，在调用前会丢弃 `additionalQueries`、`systemPrompt` 以及除 `text` 和
-`highlights` 之外的所有 `contents` 键。已弃用的 `subpages`、`subpageTarget`、
-`highlights.numSentences` 和 `highlights.highlightsPerUrl` 不再转发。
+Exa `type: "lite"`（Exa 3.0）接受的字段集合较小，只要设置了任何其他字段，就会拒绝
+整个请求。对于 lite，在调用前会丢弃 `additionalQueries`、`systemPrompt` 以及除
+`text` 和 `highlights` 之外的所有 `contents` 键。不再转发已弃用的 `subpages`、
+`subpageTarget`、`highlights.numSentences` 和 `highlights.highlightsPerUrl`。
 
-成本核算采用扁平注册表 `costPerQuery`，但 Exa 除外：Exa 遵循自身的定价规则：
+费用核算使用扁平注册表 `costPerQuery`，但 Exa 例外：其费用遵循 Exa 自身的定价：
 `auto`（以及旧版 `fast`）每次调用 $0.007，或 `lite`（以及旧版 `instant`）每次调用
-$0.004，均覆盖 10 个结果；每增加一个结果收费 $0.001；设置
+$0.004，涵盖 10 个结果；每增加一个结果收费 $0.001；设置
 `contents.summary` 时，每个返回结果收费 $0.001。Tavily 的 `search_depth` 为
-`basic`、`fast` 和 `ultra-fast` 时记为 1 个 credit（$0.008），为 `advanced` 时记为
-2 个 credits（$0.016）（[Tavily API credits](https://docs.tavily.com/documentation/api-credits)）。
-如果调用设置了 `auto_parameters: true`，且 Tavily 将其升级为 advanced，仍记为 1 个
-credit。
+`basic`、`fast` 和 `ultra-fast` 时按 1 个 credit（$0.008）记录，`advanced` 时按
+2 个 credits（$0.016）记录（[Tavily API credits](https://docs.tavily.com/documentation/api-credits)）。
+如果调用设置了 `auto_parameters: true`，但 Tavily 将其升级为 advanced，仍按 1 个
+credit 记录。
 
 ---
 
 ## Web Fetch API
 
-通过配置的 Web 抓取提供者（Firecrawl、Jina
-Reader、Tavily Extract、TinyFish Fetch、Nimble Extract、Parallel Extract）从 URL 提取内容。
+通过已配置的 Web Fetch 提供者（Firecrawl、Jina
+Reader、Tavily Extract、TinyFish Fetch、Nimble Extract、Parallel Extract、Keenable Fetch）从 URL 提取内容。
 
-Parallel Extract（`parallel-search`，使用与 Parallel Search 相同的 API 密钥）仅返回 Markdown — 任何其他 `format` 都会返回 `400` — 并将内容限制为 100,000 个字符。当目标页面本身无法被提取时，上游会在 HTTP 200 响应中报告该情况；OmniRoute 会将其作为 `422` 及固定消息返回。
+Parallel Extract（`parallel-search`，与 Parallel Search 使用相同的 API 密钥）仅返回 Markdown — 任何其他 `format` 都会返回 `400`，内容上限为 100,000 个字符。当目标页面本身无法提取时，上游会在 HTTP 200 响应中报告该情况；OmniRoute 会将其以固定消息作为 `422` 返回。
+
+Keenable Fetch（`keenable-search`）同样仅返回 Markdown（任何其他 `format` 都会返回 `400`），内容上限为 100,000 个字符。无需密钥即可使用：显式指定 `provider: "keenable-search"` 的请求在没有连接配置时，会使用 Keenable 的免密钥端点（按 IP 限流）。配置密钥后仅会解除这些限制；自动选择仅在配置了密钥时才会使用 Keenable。
 
 | 方法 | 路径            | 描述                                               |
 | ---- | --------------- | -------------------------------------------------- |
@@ -840,9 +989,10 @@ Parallel Extract（`parallel-search`，使用与 Parallel Search 相同的 API �
 
 **身份验证：** Bearer API 密钥（`extractApiKey` + `isValidApiKey`）。通过 `enforceApiKeyPolicy` 强制执行策略。
 
-**配额感知回退（#8297）：** 未显式指定 `provider` 时，会按照固定优先级顺序遍历池
-（`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`）（优先填充）— 已配置但受速率限制的提供者会被跳过，而不是使请求提前结束；可重试的/配额相关的上游失败（HTTP 429 始终如此；对于 Firecrawl/Tavily/TinyFish 的配额型免费层，402/403 也如此 — Jina Reader 除外，普通的 400 错误请求也绝不会如此）会在请求时继续尝试下一个尚未尝试且已配置凭据的提供者。当池中的所有提供者都耗尽时，端点会返回单个 `429`（带有 `Retry-After` 标头），而不是此前通用的 `400`。显式请求 `provider` 时，**不会**静默回退 — 受速率限制或失败的显式提供者会返回其自身的错误（受速率限制时为 `429`，否则为上游状态）。
+命名组合使用上述 [`model` 路由契约](#named-searchfetch-combinations)，同时保留特定于 Fetch 的选项和响应。
+
+**配额感知回退（#8297）：** 当未提供 `provider` 或 `model` 时，池中的提供者（`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
+`parallel-search` → `keenable-search`）将按照固定的优先级顺序（填充优先）依次处理 — 已配置但受到速率限制的提供者会被跳过，而不会使请求提前结束；可重试的/上游配额错误（HTTP 429 始终如此；对于 Firecrawl/Tavily/TinyFish 的配额型免费层，402/403 也属于此类 — Jina Reader 除外，普通的 400 错误请求则绝不属于此类）会在请求时继续尝试下一个尚未尝试且已配置凭据的提供者。当池中的所有提供者都耗尽时，端点会返回单个 `429`（并带有 `Retry-After` 标头），而不是之前的通用 `400`。当显式请求 `provider` 时，**不会**进行静默回退 — 受到速率限制或发生故障的显式提供者会返回其自身的错误（受到速率限制时为 `429`，否则为上游状态码）。
 
 ---
 
@@ -903,49 +1053,49 @@ CLI 会将 `base_url + /responses` 升级为 WebSocket，OmniRoute 再将其隧�
 
 ## 配额与问题报告
 
-| 方法 | 路径                | 描述                                                                  |
-| ---- | ------------------- | --------------------------------------------------------------------- |
-| GET  | `/v1/quotas/check`  | 在签发已注册密钥之前，预先验证 `provider` + `accountId` 的配额        |
-| POST | `/v1/issues/report` | 将配额/密钥签发失败报告到 GitHub（需要 `GITHUB_ISSUES_REPO` + token） |
+| 方法 | 路径                | 描述                                                                 |
+| ---- | ------------------- | -------------------------------------------------------------------- |
+| GET  | `/v1/quotas/check`  | 在签发已注册密钥之前，预验证 `provider` + `accountId` 的配额         |
+| POST | `/v1/issues/report` | 将配额/密钥签发失败报告到 GitHub（需要 `GITHUB_ISSUES_REPO` + 令牌） |
 
-**身份验证：**Bearer API 密钥（`isAuthenticated`）。
+**身份验证：** `/v1/quotas/check` 接受 Bearer API 密钥（`isAuthenticated`）。`/v1/issues/report` 仅限管理操作（`requireManagementAuth`），与 `/api/v1/registered-keys` 相同：仪表板会话、本地 CLI 令牌，或具有 `manage`/`admin` 作用域的 API 密钥；仅推理 API 密钥会得到 `403`。
 
 ### 配额会话恢复（选择启用）
 
-非流式 `POST /v1/chat/completions` 或 `POST /v1/responses` 如果因终止性配额错误而失败（`402`/`429`/`503`，且响应正文表明配额或额度已耗尽），可以将请求暂存并稍后重放，而不是直接返回错误。调用方可以在每个请求中通过以下三个标头选择启用：
+非流式 `POST /v1/chat/completions` 或 `POST /v1/responses` 如果因终端配额错误（`402`/`429`/`503`，且其正文表明配额或额度已耗尽）而失败，可以将请求暂存并稍后重放，而不是直接返回错误。调用方可通过以下三个标头按请求选择启用：
 
 | 标头                         | 值                                |
 | ---------------------------- | --------------------------------- |
 | `x-omniroute-quota-recovery` | `auto`                            |
 | `x-omniroute-session`        | 会话 ID，`[A-Za-z0-9._:-]{1,128}` |
-| `x-omniroute-recovery-turn`  | 会话内唯一的回合 ID（相同规则）   |
+| `x-omniroute-recovery-turn`  | 在会话内唯一的轮次 ID（相同规则） |
 
-只有满足以下条件的回合才符合要求：`stream: false`、没有工具、工具历史记录或 `previous_response_id`，且没有设置 `x-omniroute-connection` 固定连接；此外还必须设置 `STORAGE_ENCRYPTION_KEY`（请求会以加密形式存储最多 24 小时）。响应随后为 `202`，并包含 `recovery.poll`；可以轮询 `GET /v1/quota-recoveries/{id}`（待处理时返回 `202`，完成时返回包含恢复后正文的 `200`），也可以使用 `DELETE` 取消。工单仅对创建它的 API 密钥可见。如果重放结果不确定，则会进入 `needs_confirmation` 状态，而不会发送两次。来源：`src/lib/quota/quotaSessionRecovery.ts`。
+只有不包含工具、工具历史记录或 `previous_response_id`，且没有 `x-omniroute-connection` 固定连接的 `stream: false` 轮次才符合条件，并且必须设置 `STORAGE_ENCRYPTION_KEY`（请求会以加密形式存储最多 24 小时）。随后响应为 `202`，其中包含 `recovery.poll`；可轮询 `GET /v1/quota-recoveries/{id}`（等待中时为 `202`，完成后返回恢复后的正文并为 `200`），也可以使用 `DELETE` 取消。工单仅对创建它的 API 密钥可见。如果重放的结果不确定，则会进入 `needs_confirmation` 状态，而不会发送两次。来源：`src/lib/quota/quotaSessionRecovery.ts`。
 
 ---
 
-## 自助使用情况（`/api/usage/om-usage`）
+## 自助服务使用 (`/api/usage/om-usage`)
 
-任何 API 密钥都可以读取**自身**的使用情况和配额 — 无需管理权限。这是客户端（CLI、OmniCopilot 面板）用于向密钥持有者显示其消费情况的端点。
+任何API密钥都可以读取**它自己的**使用和配额—无管理身份验证。这是客户端（CLI、 OmniCopilot面板）用来向密钥持有者显示其支出的端点。
 
 ```bash
-# 文本格式（历史契约 — 供终端使用的纯文本）
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# 结构化格式 — UI 使用的格式
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-密钥必须启用 **`allowUsageCommand`**（默认关闭 — 信息中心的 API 密钥管理器可针对每个密钥切换此选项）。未启用时，端点返回 `403`。
+钥匙必须有**`allowUsageCommand`**启用（默认情况下关闭—仪表板的 API 密钥管理器按密钥切换它）。如果没有它，端点就会回答`403`。
 
-`?format=json` 返回一种可区分的结构，使调用方不会从拒绝响应中读取数据字段。成功时：
+`?format=json`返回一个可区分的形状，因此调用者永远不会读取拒绝的数据字段。关于成功：
 
 ```jsonc
 {
   "allowed": true,
-  // 仅当密钥选择启用按密钥设置的使用限制（每日/每周 USD）时存在：
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -954,9 +1104,9 @@ curl -H "Authorization: Bearer <your-api-key>" \
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // 选定的提供者配额快照；尚无缓存数据时为 null：
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // 每个连接的快照，以便 UI 并排呈现多个提供者：
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -964,52 +1114,49 @@ curl -H "Authorization: Bearer <your-api-key>" \
 }
 ```
 
-拒绝时（`401` 密钥无效 / `403` 未获允许），同一路由返回
-`{ "allowed": false, "error": { "message": "…" } }` — 存在但为空的 `personal`/`provider`
-（密钥已获允许，但尚未获取任何数据）与拒绝是不同状态，只有 JSON 格式可以区分这两种状态。
+拒绝时（`401`坏密钥 / `403`不允许），相同的路由返回`{ "allowed": false, "error": { "message": "…" } }` —存在但为空的`personal`/`provider` （允许密钥，尚未学到任何东西）是与拒绝不同的状态，只有JSON形式区分它们。
 
-**身份验证：**调用方自己的 Bearer API 密钥，通过 `isValidApiKey` 验证 — 这不是管理接口（`/api/keys/…`），后者仍受 `requireManagementAuth` 保护。
+**授权：**调用者自己的承载API密钥，使用`isValidApiKey` —进行验证，这不是管理表面 (`/api/keys/…`)，它位于`requireManagementAuth`后面。
 
-### 原始配额百分比与截止值调整后的配额百分比
+### 原始配额与截止调整配额百分比
 
-使用 `/api/usage/om-usage` 时，调用方应注意**纯文本输出**与结构化 **JSON 输出**所呈现百分比之间的区别：
+When consuming `/api/usage/om-usage`, callers should note the distinction between the percentages presented by the **plain-text output** and the structured **JSON output**:
 
-| 方面           | 纯文本格式（`/api/usage/om-usage` / `@@om-usage`）                          | JSON 格式（`?format=json`）                                   |
-| :------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| **输出字段**   | `NN% left`（例如 `20% left`）                                               | `provider.quotas` / `providers[].quotas`                      |
-| **测量值**     | **按截止值调整后的可用额度**：高于截止值阈值的剩余容量                      | **上游原始配额**：未经调整的提供者测量值                      |
-| **截止值缩放** | 通过 `effectiveRemainingPercent()` 缩放，使受保护的预留部分显示为 `0% left` | 无（提供者报告的原始快照值）                                  |
-| **阈值数据**   | 已纳入显示百分比                                                            | 按连接存储在 `quotaWindowThresholds` 中（或使用服务器默认值） |
-| **主要使用者** | 交互式 CLI、终端提示、人类操作员                                            | 程序化集成、信息中心、分析系统、计费跟踪器                    |
+| 方面           | 纯文本格式 (`/api/usage/om-usage` / `@@om-usage`)                      | JSON格式 (`?format=json`)                                 |
+| :------------- | :--------------------------------------------------------------------- | :-------------------------------------------------------- |
+| **输出字段**   | `NN% left` （例如， `20% left`）                                       | `provider.quotas` / `providers[].quotas`                  |
+| **测量**       | **截止调整可用津贴**：剩余容量高于截止阈值                             | **原始上游配额**：未调整的提供者测量                      |
+| **截止缩放**   | 通过`effectiveRemainingPercent()`缩放，因此受保护的储备读取为`0% left` | 无（提供者报告的原始快照值）                              |
+| **阈值数据**   | 并入显示百分比                                                         | 每个连接存储在`quotaWindowThresholds`中（或服务器默认值） |
+| **初级消费者** | 交互式CLIs、终端提示、人工操作                                         | 程序化集成、仪表板、分析、计费跟踪器                      |
 
-#### 截止值调整公式
+#### 截止调整公式
 
-OmniRoute 支持主动配额截止值，以防止上游配额耗尽（通过连接的
-`quotaWindowThresholds`、提供者默认值或全局弹性设置进行配置）。当配额窗口启用截止值阈值（例如 `cutoff = 25%`）时，文本渲染器按如下方式计算剩余额度：
+OmniRoute支持主动配额截止，以防止上游耗尽（通过连接`quotaWindowThresholds`、提供者默认值或全局弹性设置进行配置）。当配额窗口上的截止阈值（例如`cutoff = 25%`）处于活动状态时，文本渲染器将剩余配额计算为：
 
-- 如果 `remaining <= cutoff`：返回 `0%`。
-- 如果 `remaining > cutoff`：返回 `((remaining - cutoff) / (100 - cutoff)) * 100`。
+- 如果`remaining <= cutoff`：返回`0%`。
+- 如果`remaining > cutoff`：返回`((remaining - cutoff) / (100 - cutoff)) * 100`。
 
-格式化的文本输出会将结果四舍五入到最接近的整数（`Math.round(...)`）。
+格式化文本输出将其舍入为最接近的整数 (`Math.round(...)`)。
 
-#### 示例示例
+#### 示例
 
-考虑一个提供者窗口，其**原始使用率为 60%**（因此**原始剩余配额为 40%**），并配置了**25% 的剩余配额截止阈值**：
+考虑一个提供者窗口**60% 原始使用率**（因此**40% 原始剩余配额**）和配置的**25% 剩余配额截止**临界点：
 
-| 表示形式                        | 计算                                               |  剩余   |           推导出的已使用量            |
-| :------------------------------ | :------------------------------------------------- | :-----: | :-----------------------------------: |
-| **原始 JSON（`?format=json`）** | 上游快照（`quotas[window]`）                       | **40%** |                **60%**                |
-| **文本格式（`NN% left`）**      | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%**（如果计算 `100 - remaining`） |
+| 表示                          | 计算                                               | 其余的  |               隐含使用                |
+| :---------------------------- | :------------------------------------------------- | :-----: | :-----------------------------------: |
+| **原始JSON (`?format=json`)** | 上游快照 (`quotas[window]`)                        | **40%** |                **60%**                |
+| **文本格式（`NN% left`）**    | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** （如果计算`100 - remaining`） |
 
-- **为什么文本显示剩余 20%：**在账户物理剩余配额 40% 中，25% 由截止策略预留。连接在路由器停止向其路由流量之前，调用方实际上只有 75% 可用余量中的 15% 可用。通过缩放，可以确保连接在路由停止时恰好发出耗尽信号（`0% left`）。
-- **为什么 JSON 保留原始值：**JSON 负载返回准确的提供者快照（`UsageSnapshot`），因此外部工具可以访问上游实际使用情况以及连接级别的 `quotaWindowThresholds`，而无需服务器端进行有损缩放。
+- **为什么文本显示还剩 20%：**账户剩余 40% 的实物配额中，有 25% 通过截止政策保留。在路由器停止路由到此连接之前，呼叫者仅剩余 75% 可用空间中的 15%。缩放确保在路由停止时准确地发出连接信号耗尽（`0% left`）。
+- **为什么JSON保留原始值：** JSON有效负载返回准确的提供程序快照 (`UsageSnapshot`)，因此外部工具可以访问真实的上游利用率和连接级`quotaWindowThresholds`而无需服务器端有损扩展。
 
 #### 消费者迁移指南
 
-如果某个外部集成（例如编辑器插件或代理扩展）之前抓取文本端点（`NN% left`）并将已使用百分比计算为 `100 - NN`，那么迁移到 `?format=json` 后：
+如果外部集成（例如编辑器插件或代理扩展）之前抓取了文本端点 (`NN% left`) 并将使用百分比计算为`100 - NN`，则迁移到`?format=json`意味着：
 
-- 读取原始 JSON 值将反映**实际的上游消耗**（在上述示例中为已使用 60%）。
-- 如果该集成希望保留文本端点的可用额度语义，则可以使用连接级覆盖配置中的 `quotaWindowThresholds`，在客户端计算有效剩余量公式。
+- 读取原始JSON值将反映**上游实际消耗量**（上例中使用了 60%）。
+- 如果集成希望保留文本端点的可用允许语义，它可以使用`quotaWindowThresholds`来评估客户端的有效剩余公式以进行连接级覆盖。
 
 ---
 
@@ -1094,16 +1241,16 @@ OmniRoute 响应三个 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAP
 
 ## 仪表板与管理
 
-管理路由（`/api/*`，公开身份验证/登录路由除外）**不**接受普通推理 API 密钥的授权。凭据系列、作用域和 curl 示例请参阅：
+管理路由（`/api/*`，公开身份验证/登录除外）**不**使用普通推理 API 密钥进行授权。凭据系列、作用域和 curl 示例请参阅：
 [管理身份验证](../guides/MANAGEMENT-AUTH.md)。
 
 ### 身份验证
 
-| 端点                          | 方法     | 描述                                                                                                                                                                                                 |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | 登录                                                                                                                                                                                                 |
-| `/api/auth/logout`            | POST     | 注销                                                                                                                                                                                                 |
-| `/api/settings/require-login` | GET/POST | 登录状态（GET 公开）。POST 设置密码/切换登录：密码存在后仅限操作员使用（仪表板会话、本地 CLI 或已禁用登录时可用——API 密钥和 `oma_` 令牌会收到 `403`）；仪表板会话会发送 `currentPassword` 以替换密码 |
+| 端点                          | 方法     | 描述                                                                                                                                                                                            |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | 登录                                                                                                                                                                                            |
+| `/api/auth/logout`            | POST     | 注销                                                                                                                                                                                            |
+| `/api/settings/require-login` | GET/POST | 登录状态（GET 公开）。POST 设置密码/切换登录：密码存在后仅限操作员使用（仪表板会话、本地 CLI 或已禁用登录 — API 密钥和 `oma_` 令牌会收到 `403`）；仪表板会话会发送 `currentPassword` 以替换密码 |
 
 ### 提供者管理
 
@@ -1115,27 +1262,21 @@ OmniRoute 响应三个 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAP
 | `/api/providers/[id]/models`            | GET                       | 列出提供者模型                                                                                                      |
 | `/api/providers/validate`               | POST                      | 验证提供者配置                                                                                                      |
 | `/api/providers/bulk`                   | POST                      | 为一个提供者批量添加 API 密钥                                                                                       |
-| `/api/providers/import`                 | POST                      | 从已解析的 CSV/JSON 文件导入异构提供者列表（#6836）；返回逐行的部分失败结果                                         |
-| `/api/provider-nodes*`                  | 各种                      | 提供者节点管理                                                                                                      |
+| `/api/providers/import`                 | POST                      | 从解析后的 CSV/JSON 文件导入异构提供者列表（#6836）；返回逐行部分失败结果                                           |
+| `/api/provider-nodes*`                  | Various                   | 提供者节点管理                                                                                                      |
 | `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | 自定义模型和每个模型的覆盖设置（添加、更新、隐藏/显示、删除）                                                       |
-| `/api/provider-models/validate-and-add` | POST                      | 经过管理身份验证、选择性启用严格连接验证并以原子方式注册自定义模型；请参阅[模型验证](../guides/MODEL-VALIDATION.md) |
+| `/api/provider-models/validate-and-add` | POST                      | 使用管理身份验证、选择性启用严格连接验证并以原子方式注册自定义模型；请参阅[模型验证](../guides/MODEL-VALIDATION.md) |
 
-对于已同步/导入的模型，`PUT /api/provider-models` 接受 `provider`、`modelId` 和
-`maxOutputTokenOverride`：正整数会设置手动输出令牌上限，`null`
-会清除该设置并恢复默认值。`GET /api/provider-models?provider=<provider>` 会在
-`modelOutputOverrides` 中返回这些值，包括没有自定义模型记录的模型。该覆盖设置使用运行时的
-`max_output_tokens` 能力，并且在模型重新同步后仍然保留。OpenAI 兼容的
-提供者页面提供相同的编辑/清除控件，并会标记具有明确视觉支持的模型。
+对于 Google AI Studio（`gemini`），只有当当前活动的发现目录已经公布该模型时，手动自定义模型名称才会更改 `GET /v1/models` 中匹配模型的显示标签。添加标签不会发布缺失的模型，也不会更改其可用端点或令牌限制。
+
+对于已同步/导入的模型，`PUT /api/provider-models` 接受 `provider`、`modelId` 和 `maxOutputTokenOverride`：正整数会设置手动输出令牌上限，而 `null` 会清除该设置并恢复默认值。`GET /api/provider-models?provider=<provider>` 会在 `modelOutputOverrides` 中返回这些值，包括没有自定义模型记录的模型。该覆盖设置使用运行时的 `max_output_tokens` 能力，并且在模型重新同步后仍然保留。OpenAI 兼容提供者页面提供相同的编辑/清除控件，并会标记明确支持视觉能力的模型。
 
 在兼容的提供者节点上，写入路径（`POST`、`PUT`、`PATCH`、`DELETE` 和
-`/api/provider-models/validate-and-add`）会将模型 ID 存储为上游的原始 ID：从带前缀的列表中
-粘贴的 ID 会移除节点自身前缀的所有连续重复项，并且响应会返回存储的 ID。规范提供者的带斜杠 ID（例如 `nvidia/nemotron-…`）会
-按原样存储。`/v1/models` 永远不会发出堆叠的 `<prefix>/<prefix>/<model>` ID。
+`/api/provider-models/validate-and-add`）会将模型 ID 存储为上游的裸 ID：从带前缀的列表中粘贴的 ID 会折叠掉节点自身前缀开头的所有重复层级，响应会返回存储的 ID。规范提供者带斜杠的 ID（例如 `nvidia/nemotron-…`）会原样存储。`/v1/models` 永远不会输出形如 `<prefix>/<prefix>/<model>` 的重复前缀 ID。
 
-自定义 Chat Completions 节点会将显式的推理禁用选项适配到上游后端。连接测试成功后，对于 `/models` 条目中证明具有以下已识别 `owned_by` 值的每个精确模型 ID，会自动选择聊天模板控制项：`vllm`、`sglang` 或 `llamacpp`。  
-透明的 OpenAI 兼容包装器可能会在嵌套的 `openai` 对象中保留原始模型条目；检测最多会沿着三个此类封装层进行。缺少所有者信息、所有者未知或所有者信息冲突的模型会保留普通的 OpenAI 行为。检测会复用现有的目录请求，不会生成任何补全 token，并且会在连接端点发生变化时失效。
+自定义 Chat Completions 节点会将显式的推理禁用选项适配到上游后端。连接测试成功后，对于 `/models` 条目中的 `owned_by` 值被识别为 `vllm`、`sglang` 或 `llamacpp` 的每个精确模型 ID，系统会自动选择聊天模板控制项。透明的 OpenAI 兼容包装器可能会在嵌套的 `openai` 对象中保留原始模型条目；检测最多会沿着三层此类封装进行。缺少所有权信息、所有权未知或所有权冲突的模型会继续使用普通的 OpenAI 行为。检测会复用现有的目录请求，不会生成任何补全 token，并会在连接端点发生变化时失效。
 
-若要为不公开此元数据的后端固定行为，请使用现有的部分提供者更新 API：
+若要为不提供此元数据的后端固定行为，请使用现有的部分提供者更新 API：
 
 ```json
 {
@@ -1145,90 +1286,91 @@ OmniRoute 响应三个 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAP
 }
 ```
 
-将该请求体与 `PUT /api/providers/<connection-id>` 一起发送。在该连接上，显式的推理强度 `none` 会以 `chat_template_kwargs.thinking=false` 和 `chat_template_kwargs.enable_thinking=false` 的形式发送。除非服务器端推理规则强制指定某种强度，否则显式的原生模板值仍具有最高优先级。此设置仅在自定义 OpenAI 兼容连接分派 Chat Completions 请求体时生效；Responses 请求和普通提供者仍保留其原生请求格式。将 `reasoningControl` 设置为 `openai` 可强制普通 OpenAI `reasoning_effort` 透传；省略该字段或将其设置为 `null` 则使用自动检测。
+将该请求体与 `PUT /api/providers/<connection-id>` 一起发送。在该连接上，显式的推理强度 `none` 会作为 `chat_template_kwargs.thinking=false` 和 `chat_template_kwargs.enable_thinking=false` 发送。除非服务器端推理规则强制指定某个强度，否则显式的原生模板值仍具有最高优先级。此设置仅在自定义 OpenAI 兼容连接分发 Chat Completions 请求体时生效；Responses 请求和普通提供者会继续使用其原生请求格式。将 `reasoningControl` 设置为 `openai` 可强制普通 OpenAI 的 `reasoning_effort` 透传；省略该字段或将其设置为 `null` 则使用自动检测。
 
-当 Claude Code 自动模式分类器请求不包含显式推理控制项时，其原生思考功能默认禁用。检测使用 Claude 格式请求中的分类器系统标记，而不是模型名称或补全限制。显式请求体控制项、受支持的强度/思考标头、路由规则以及已解析的模型强度会保留其现有优先级。两个分类器阶段都会保留其提示词、补全限制、停止序列和真实的上游权限判定；第二阶段仍可能将其请求的可见推理作为普通文本生成。
+当 Claude Code 自动模式分类器请求不包含显式推理控制项时，默认会禁用原生思考功能。检测使用 Claude 格式请求中的分类器系统标记，而不是模型名称或补全限制。显式请求体控制项、受支持的强度/思考请求头、路由规则以及已解析的模型推理强度会保留其现有优先级。两个分类器阶段都会保留其提示词、补全限制、停止序列和真实的上游权限判定；第二阶段仍可将其请求的可见推理作为普通文本生成。
 
 ### OAuth 流程
 
-| Endpoint                         | Method  | Description          |
-| -------------------------------- | ------- | -------------------- |
-| `/api/oauth/[provider]/[action]` | Various | 特定于提供者的 OAuth |
+| 端点                             | 方法    | 描述               |
+| -------------------------------- | ------- | ------------------ |
+| `/api/oauth/[provider]/[action]` | Various | 提供者特定的 OAuth |
 
 ### 路由与配置
 
-| Endpoint              | Method   | Description                  |
-| --------------------- | -------- | ---------------------------- |
-| `/api/models`         | GET/PUT  | 模型列表 / 别名更新          |
-| `/api/models/alias`   | GET/POST | 模型别名                     |
-| `/api/models/catalog` | GET      | 按提供者和类型列出的所有模型 |
-| `/api/combos*`        | Various  | 组合管理                     |
-| `/api/keys*`          | Various  | API 密钥管理                 |
-| `/api/pricing`        | GET      | 模型定价                     |
+| 端点                  | 方法     | 描述                       |
+| --------------------- | -------- | -------------------------- |
+| `/api/models`         | GET/PUT  | 模型列表 / 别名更新        |
+| `/api/models/alias`   | GET/POST | 模型别名                   |
+| `/api/models/catalog` | GET      | 按提供者和类型列出所有模型 |
+| `/api/combos*`        | Various  | 组合管理                   |
+| `/api/keys*`          | Various  | API 密钥管理               |
+| `/api/pricing`        | GET      | 模型定价                   |
 
 #### 模型限制来源
 
-`GET /api/models?withLimits=1`（也支持 `true`；使用 `0`/`false` 或省略该参数会保持默认载荷不变）会为每个模型行添加 `contextWindow`、`maxInputTokens`、`maxOutputTokens` 和 `capsSource` 对象。`capsSource` 会指明为每个限制提供值的规则，因此可以追溯异常限制（例如，1M 模型被限制为 128k）的来源。解析后的值与路由使用的值相同；该标志仅添加字段，不会更改任何值。任何其他 `withLimits` 值都会被拒绝并返回 `400`。
+`GET /api/models?withLimits=1`（也支持 `true`；省略该参数或使用 `0`/`false` 会保持默认负载不变）会向每个模型行添加 `contextWindow`、`maxInputTokens`、`maxOutputTokens` 和 `capsSource` 对象。`capsSource` 会标明为每个限制提供值的规则，因此可以追溯异常限制（例如在 1M 模型上出现 128k 限制）的来源。解析后的值与路由使用的值相同；该标志仅添加字段，绝不会更改任何值。任何其他 `withLimits` 值都会被拒绝，并返回 `400`。
 
-| `capsSource` value                           | Origin                                                       |
+| `capsSource` 值                              | 来源                                                         |
 | -------------------------------------------- | ------------------------------------------------------------ |
 | `override:context`                           | 持久化的上下文窗口覆盖项（`model_context_overrides`）        |
 | `override:max_input` / `override:max_output` | 持久化的 `max_input_tokens` / `max_output_tokens` 能力覆盖项 |
 | `static-authoritative:<provider>/<model>`    | 静态权威上下文窗口表                                         |
 | `synced:<provider>/<model>`                  | models.dev 同步的能力行                                      |
 | `registry:<provider>/<model>`                | 提供者注册表条目                                             |
-| `spec:<model>`                               | 静态模型规范                                                 |
-| `effort-base:` prefix                        | 从带有推理强度后缀的变体的基础模型借用的行                   |
+| `spec:<model>`                               | 静态模型规格                                                 |
+| `effort-base:` 前缀                          | 从带有推理强度后缀的变体的基础模型借用的行                   |
 | `none`                                       | 没有来源声明该限制（值为 `null`）                            |
 
 实现位置：`src/lib/modelCapabilities.ts` 中的 `getResolvedModelCapabilitiesWithLimitSources()`，以及 `src/lib/modelCapabilityLimits.ts` 中的优先级链。
 
 ### 使用情况与分析
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                |
-| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | 使用历史                                                                                                                                                                                                                                                   |
-| `/api/usage/logs`                | GET             | 使用日志                                                                                                                                                                                                                                                   |
-| `/api/usage/request-logs`        | GET             | 请求级日志                                                                                                                                                                                                                                                 |
-| `/api/usage/[connectionId]`      | GET             | 每个连接的使用情况                                                                                                                                                                                                                                         |
-| `/api/usage/token-limits`        | GET/POST/DELETE | 每个 API 密钥的令牌限制预算                                                                                                                                                                                                                                |
-| `/api/usage/model-latency-stats` | GET             | 按提供者/模型滚动聚合的延迟统计（平均值/p50/p95/p99、成功率）；筛选条件：`windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                   |
-| `/api/usage/cache-health`        | GET             | 基于 `call_logs` 的提示缓存健康状况摘要 — 写入/读取比率、p50/p90/p99 写入大小分布、高写入集中度、按模型划分的明细，以及 `healthy`/`degraded`/`thrash`/`no-data` 判定；查询参数 `range`（`1h`\|`24h`\|`7d`\|`30d`，默认值为 `24h`）和可选的 `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | 使用历史                                                                                                                                                                                                                                       |
+| `/api/usage/logs`                | GET             | 使用日志                                                                                                                                                                                                                                       |
+| `/api/usage/request-logs`        | GET             | 请求级日志                                                                                                                                                                                                                                     |
+| `/api/usage/[connectionId]`      | GET             | 每个连接的使用情况                                                                                                                                                                                                                             |
+| `/api/usage/token-limits`        | GET/POST/DELETE | 每个 API 密钥的令牌限制预算                                                                                                                                                                                                                    |
+| `/api/usage/model-latency-stats` | GET             | 按提供者/模型滚动聚合的延迟统计（平均值/p50/p95/p99、成功率）；筛选条件：`windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                       |
+| `/api/usage/cache-health`        | GET             | 基于 `call_logs` 的提示缓存健康摘要 — 写入/读取比率、p50/p90/p99 写入大小分布、高写入集中度、按模型拆分，以及 `healthy`/`degraded`/`thrash`/`no-data` 判定；查询参数 `range`（`1h`\|`24h`\|`7d`\|`30d`，默认为 `24h`）和可选的 `model` (#8827) |
 
 ### API 密钥权限
 
-`PATCH /api/keys/{id}` 可更新现有密钥的权限。与所有 `/api/keys*` 路由一样，它需要管理授权（请参阅[管理身份验证](../guides/MANAGEMENT-AUTH.md)），而不是推理密钥。仅发送需要更改的字段；如果一个字段都未提供，请求将被拒绝，并返回 `No valid fields to update`。接受的字段由 `src/shared/validation/schemas/keys.ts` 中的 `updateKeyPermissionsSchema` 定义。
+`PATCH /api/keys/{id}` 会更新现有密钥的权限。与每个 `/api/keys*` 路由一样，它需要管理授权（请参阅[管理身份验证](../guides/MANAGEMENT-AUTH.md)），而不是推理密钥。仅发送要更改的字段；如果一个字段都未提供，请求将被拒绝，并返回 `No valid fields to update`。接受的字段由 `src/shared/validation/schemas/keys.ts` 中的 `updateKeyPermissionsSchema` 定义。
 
-| 字段                                        | 类型                                                    | 说明                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `name`                                      | 字符串，1-200 个字符                                    |                                                                                               |
-| `isActive`                                  | 布尔值                                                  |                                                                                               |
-| `isBanned`                                  | 布尔值                                                  |                                                                                               |
-| `expiresAt`                                 | ISO 8601 日期时间或 `null`                              | `null` 清除过期时间                                                                           |
-| `modelAccessMode`                           | `all` \| `restricted`                                   | 当模式为 `all` 时，`allowedModels` 必须为空                                                   |
-| `allowedModels`、`blockedModels`            | 字符串数组，最多 1000 个                                |                                                                                               |
-| `allowedCombos`                             | 字符串数组，最多 500 个                                 | 限制此密钥可调用的组合；直接模型由 `modelAccessMode` / `allowedModels` 控制                   |
-| `connectionAccessMode`                      | `all` \| `restricted`                                   | 当模式为 `restricted` 时，`allowedConnections` 必须非空；当模式为 `all` 时必须为空            |
-| `allowedConnections`                        | UUID 数组，最多 100 个                                  |                                                                                               |
-| `allowAutoCombos`                           | 布尔值                                                  | `false` 会拒绝使用此密钥请求 `auto/*` 模型；从未设置此字段的密钥不受限制                      |
-| `catalogScope`                              | `all` \| `combos` \| `models`                           | 此密钥的 `GET /v1/models` 列出哪些内容（仅组合、仅模型或两者）；它不会改变此密钥可调用的内容  |
-| `forcedModel`                               | 最多 300 个字符的字符串，或 `null`                      | 将聊天请求路由到此模型/组合，优先级高于 `X-Route-Model` 和 `body.model`；此密钥的限制仍然适用 |
-| `noLog`、`autoResolve`                      | 布尔值                                                  |                                                                                               |
-| `throttleDelayMs`                           | 整数，0-300000                                          |                                                                                               |
-| `maxSessions`                               | 整数，0-10000                                           |                                                                                               |
-| `rateLimits`                                | `{ limit, window }` 数组（正整数，最多 50 个）或 `null` | `null` 清除限制                                                                               |
-| `accessSchedule`                            | 计划对象或 `null`                                       | `null` 清除计划                                                                               |
-| `scopes`                                    | 字符串数组，最多 32 个                                  |                                                                                               |
-| `allowedEndpoints`                          | 字符串数组，最多 20 个                                  |                                                                                               |
-| `streamDefaultMode`                         | `legacy` \| `json`                                      |                                                                                               |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                    | 请参阅[按密钥绕过缓存](#per-key-cache-bypass)                                                 |
-| `compressionEnabled`                        | 布尔值                                                  |                                                                                               |
-| `codexServiceMode`                          | Codex 服务模式之一                                      |                                                                                               |
-| `disableNonPublicModels`                    | boolean                                                 |                                                                                               |
-| `allowUsageCommand`                         | boolean                                                 |                                                                                               |
-| `usageLimitEnabled`                         | boolean                                                 |                                                                                               |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                   |                                                                                               |
-| `chaosModeEnabled`                          | boolean                                                 |                                                                                               |
+| 字段                                        | 类型                                                                 | 备注                                                                                                                                                                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | 字符串，1-200 个字符                                                 |                                                                                                                                                                                                                     |
+| `isActive`                                  | 布尔值                                                               |                                                                                                                                                                                                                     |
+| `isBanned`                                  | 布尔值                                                               |                                                                                                                                                                                                                     |
+| `expiresAt`                                 | ISO 8601 日期时间或 `null`                                           | `null` 清除过期时间                                                                                                                                                                                                 |
+| `modelAccessMode`                           | `all` \| `restricted`                                                | 当模式为 `all` 时，`allowedModels` 必须为空                                                                                                                                                                         |
+| `allowedModels`、`blockedModels`            | 字符串数组，最多 1000 个                                             |                                                                                                                                                                                                                     |
+| `allowedCombos`                             | 字符串数组，最多 500 个                                              | 控制密钥可以调用哪些组合；直接模型由 `modelAccessMode` / `allowedModels` 管理                                                                                                                                       |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                | 当为 `restricted` 时，`allowedConnections` 必须非空；当为 `all` 时必须为空                                                                                                                                          |
+| `allowedConnections`                        | UUID 数组，最多 100 个                                               |                                                                                                                                                                                                                     |
+| `allowAutoCombos`                           | 布尔值                                                               | `false` 会拒绝使用此密钥请求 `auto/*` 模型；从未设置此项的密钥允许请求                                                                                                                                              |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                        | 此密钥的 `GET /v1/models` 所列出的内容（仅组合、仅模型或两者）；不会改变密钥可以调用的内容                                                                                                                          |
+| `forcedModel`                               | 最多 300 个字符的字符串，或 `null`                                   | 将聊天请求路由到此模型/组合，优先级高于 `X-Route-Model` 和 `body.model`；密钥的限制仍然适用                                                                                                                         |
+| `noLog`、`autoResolve`                      | 布尔值                                                               |                                                                                                                                                                                                                     |
+| `throttleDelayMs`                           | 整数，0-300000                                                       |                                                                                                                                                                                                                     |
+| `maxSessions`                               | integer, 0-10000                                                     |                                                                                                                                                                                                                     |
+| `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` 清除限制                                                                                                                                                                                                     |
+| `accessSchedule`                            | schedule object or `null`                                            | `null` 清除计划                                                                                                                                                                                                     |
+| `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                     |
+| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                     |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                     |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | 请参阅[按键绕过缓存](#per-key-cache-bypass)                                                                                                                                                                         |
+| `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                     |
+| `codexServiceMode`                          | Codex 服务模式之一                                                   |                                                                                                                                                                                                                     |
+| `disableNonPublicModels`                    | boolean                                                              |                                                                                                                                                                                                                     |
+| `allowUsageCommand`                         | boolean                                                              |                                                                                                                                                                                                                     |
+| `usageLimitEnabled`                         | boolean                                                              |                                                                                                                                                                                                                     |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                |                                                                                                                                                                                                                     |
+| `fiveHourUsageLimitUsd`                     | number >= 0 or `null`                                                | 滚动 5 小时 USD 预算，执行方式与每日和每周限制相同（`usageLimitEnabled`、`UNPRICED_USAGE_BUDGET_POLICY`）。`retry-after` 表示窗口中最早的消费记录过期的时间，这可能导致某个密钥的使用量远超其限制后仍处于阻止状态。 |
+| `chaosModeEnabled`                          | boolean                                                              |                                                                                                                                                                                                                     |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1239,45 +1381,73 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### 设置
 
-| 端点                                  | 方法          | 描述                                                                                                                                                                                                                 |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                          |
 | ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/settings`                       | GET/PUT/PATCH | 常规设置。安全策略键（`requireLogin`、`newPassword`、`oidc*`、`corsOrigins`、`bruteForceProtection`）需要 `currentPassword` 和操作员凭据 — API 密钥和 `oma_` 令牌会获得 `403`；每次变更都需要 `admin` 访问令牌作用域 |
 | `/api/settings/proxy`                 | GET/PUT       | 网络代理配置                                                                                                                                                                                                         |
 | `/api/settings/proxy/test`            | POST          | 测试代理连接                                                                                                                                                                                                         |
 | `/api/settings/ip-filter`             | GET/PUT       | IP 允许列表/阻止列表                                                                                                                                                                                                 |
-| `/api/settings/thinking-budget`       | GET/PUT       | 思考/推理**请求**重写模式（直通 / 自动剥离 / 自定义 / 自适应）。独立于压缩功能。请参阅 [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)。                                                                          |
+| `/api/settings/thinking-budget`       | GET/PUT       | 思考/推理 **请求** 重写模式（passthrough / auto-strip / custom / adaptive）。与压缩相互独立。请参阅 [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)。                                                             |
 | `/api/settings/system-prompt`         | GET/PUT       | 全局系统提示词                                                                                                                                                                                                       |
 | `/api/settings/compression`           | GET/PUT       | 全局压缩配置                                                                                                                                                                                                         |
 | `/api/settings/purge-request-history` | POST          | 清除请求日志行和本地调用日志构件                                                                                                                                                                                     |
 
 ### 上下文与压缩
 
-| Endpoint                               | Method         | Description                                              |
-| -------------------------------------- | -------------- | -------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | 预览 off/lite/standard/aggressive/ultra/RTK/stacked 压缩 |
-| `/api/compression/language-packs`      | GET            | 列出可用的 Caveman 语言包                                |
-| `/api/compression/rules`               | GET            | 列出 Caveman 规则元数据                                  |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman 专属设置别名                                     |
-| `/api/context/rtk/config`              | GET/PUT        | RTK 专属设置，包括自定义过滤器和原始输出保留             |
-| `/api/context/rtk/filters`             | GET            | RTK 过滤器目录和自定义过滤器诊断                         |
-| `/api/context/rtk/test`                | POST           | 针对文本负载运行 RTK 预览/测试                           |
-| `/api/context/rtk/raw-output/[id]`     | GET            | 通过指针 id 读取保留的脱敏原始输出                       |
-| `/api/context/combos`                  | GET/POST       | 压缩组合列表/创建                                        |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | 压缩组合详情/更新/删除                                   |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | 将压缩组合分配给路由组合                                 |
-| `/api/context/analytics`               | GET            | 压缩分析别名                                             |
+| Endpoint                               | Method         | Description                                  |
+| -------------------------------------- | -------------- | -------------------------------------------- |
+| `/api/compression/preview`             | POST           | 预览关闭/轻量/标准/激进/超强/RTK/堆叠压缩    |
+| `/api/compression/language-packs`      | GET            | 列出可用的 Caveman 语言包                    |
+| `/api/compression/rules`               | GET            | 列出 Caveman 规则元数据                      |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman 专用设置别名                         |
+| `/api/context/rtk/config`              | GET/PUT        | RTK 专用设置，包括自定义过滤器和原始输出保留 |
+| `/api/context/rtk/filters`             | GET            | RTK 过滤器目录和自定义过滤器诊断             |
+| `/api/context/rtk/test`                | POST           | 针对文本负载运行 RTK 预览/测试               |
+| `/api/context/rtk/raw-output/[id]`     | GET            | 通过指针 id 读取保留的已编辑原始输出         |
+| `/api/context/combos`                  | GET/POST       | 压缩组合列表/创建                            |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | 压缩组合详情/更新/删除                       |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | 将压缩组合分配给路由组合                     |
+| `/api/context/analytics`               | GET            | 压缩分析别名                                 |
 
 ### 监控
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | 活动会话跟踪                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/rate-limits`                   | GET        | 每个账户的速率限制                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/monitoring/health`             | GET        | 健康检查 + 提供者摘要（`catalogCount`、`configuredCount`、`activeCount`、`monitoredCount`）。管理视图包括 `credentialHealth`：探测缓存标量、`failed>0` 时的 `failedConnections`，以及 `staleDbNonOkCount`（SQLite 粘滞的 `test_status`，而不是该指标）。请参阅 [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)。 |
-| `/api/cache/stats`                   | GET/DELETE | 缓存统计信息 / 清除                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/modality-bridge/stats`         | GET        | 内存中的 `attempts`、成功数/`bridged`、失败数、缓存命中次数、`totalLatencyMs`、`latencySamples`、以样本为单位的 `averageLatencyMs` 以及最后使用时间（重启时重置；需要管理身份验证）                                                                                                                                                                                   |
-| `/api/modality-bridge/video/runtime` | GET        | 管理身份验证/探测前的严格可信回环检查；已清理的 FFmpeg/ffprobe 可用性和版本信息（no-store）                                                                                                                                                                                                                                                                           |
-| `/api/modality-bridge/video/extract` | POST       | 内部经过身份验证的可信回环字节代理；输入上限为 50 MiB，队列有界/输出上限为 32 MiB，容量不足时返回 `503`，断开连接时返回 `499`，超时时限返回 `504`；不是公共上传 API                                                                                                                                                                                                   |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | 活跃会话跟踪                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                   | GET        | 每个账户的速率限制                                                                                                                                                                                                                                                                                                                                                |
+| `/api/monitoring/health`             | GET        | 健康检查 + 提供者摘要（`catalogCount`、`configuredCount`、`activeCount`、`monitoredCount`）。管理视图包含 `credentialHealth`：探测缓存标量、`failed>0` 时的 `failedConnections`，以及 `staleDbNonOkCount`（SQLite 固定的 `test_status`，而非 gauge）。参见 [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)。 |
+| `/api/cache/stats`                   | GET/DELETE | 缓存统计信息 / 清除                                                                                                                                                                                                                                                                                                                                               |
+| `/api/modality-bridge/stats`         | GET        | 内存中的 `attempts`、成功数/`bridged`、失败数、缓存命中数、`totalLatencyMs`、`latencySamples`、以样本为单位的 `averageLatencyMs`，以及最后使用时间（重启时重置；需要管理权限）                                                                                                                                                                                    |
+| `/api/modality-bridge/video/runtime` | GET        | 管理认证/探测前严格检查可信环回；经清理的 FFmpeg/ffprobe 可用性和版本信息（`no-store`）                                                                                                                                                                                                                                                                           |
+| `/api/modality-bridge/video/extract` | POST       | 内部经认证的可信环回字节代理；输入上限为 50 MiB，队列有界/输出上限为 32 MiB，容量不足时返回 `503`，断开连接时返回 `499`，超过截止时间时返回 `504`；不是公共上传 API                                                                                                                                                                                               |
+
+### 视频帧深入查看
+
+`GET /api/v1/video-bridge/drilldown` 会读取租户绑定的不透明句柄。该句柄会在明确同意的视频桥接请求后通过
+`x-omniroute-video-drilldown` 返回。
+读取和 `DELETE` 始终都需要有效的 API 密钥，以及操作员独立的
+`modalityBridgeVideoDrilldownRemoteEnabled` 权限。
+生产环境中的保留功能还需要 `modalityBridgeVideoDrilldownEnabled` 和严格的每部分
+`drilldown: true`。
+如果密钥具有非空的端点允许列表，则无论调用方使用 `/v1` 还是 `/api/v1`，该列表都必须包含
+`video`，GET 和 DELETE 均如此。
+
+GET 查询参数：必需的 `handle`；可选的 `variant`（`preview`、`standard`、`detail`）、
+`limit`（1–8；接受旧版 `frames`，但不能与 `limit` 结合使用）、
+从零开始的 `page`，以及以秒为单位的 `start`/`end`。
+同时提供两个焦点边界时，`end` 必须大于 `start`。
+重复或未知的查询键会被拒绝。
+成功响应包含 `derivation`、`durationSeconds`、`frames`、
+`hasMore`、`page`、`variant`，以及可选的 `focusWindow`；不存储响应的 JSON（包括 Base64）上限为
+32 MiB。输出过大时返回 413；请请求更少的帧。
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` 返回 `{ "removed": 0|1 }`。
+未知、过期以及跨密钥 GET 请求会返回无法区分的 404 响应；跨密钥 DELETE 无法删除所有者的条目。
+访问被禁用时返回 403，缺少或无效的身份验证时返回 401，查询无效时返回 400，取消时返回 499，临时错误时返回 503。
+句柄仅限进程内使用，十分钟后过期，且不会在重启后保留。
+新句柄使用 `v1.` 加上 32 字节的随机 Base64URL 令牌；仅保留令牌哈希。
+为保持兼容性，旧版 64 位十六进制令牌仍可按语法读取。
+有关同意、配额和变体派生的详细信息，请参见[视频桥接防护措施](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)。
 
 ### 备份与导出/导入
 
@@ -1285,14 +1455,26 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | --------------------------- | ------ | ---------------------------------------------------------- |
 | `/api/db-backups`           | GET    | 列出可用备份                                               |
 | `/api/db-backups`           | PUT    | 创建手动备份                                               |
-| `/api/db-backups`           | POST   | 从指定备份恢复                                             |
+| `/api/db-backups`           | POST   | 从特定备份恢复                                             |
 | `/api/db-backups`           | PATCH  | 保存备份保留设置（仅限操作员）                             |
-| `/api/db-backups`           | DELETE | 根据保留设置清理已存储的备份（仅限操作员）                 |
+| `/api/db-backups`           | DELETE | 根据保留设置清理存储的备份（仅限操作员）                   |
 | `/api/db-backups/export`    | GET    | 将数据库下载为 .sqlite 文件                                |
-| `/api/db-backups/import`    | POST   | 上传 .sqlite 文件以替换数据库（`?dryRun=true` 仅执行验证） |
-| `/api/db-backups/exportAll` | GET    | 将完整备份下载为 .tar.gz 归档                              |
+| `/api/db-backups/import`    | POST   | 上传 .sqlite 文件以替换数据库（`?dryRun=true` 仅进行验证） |
+| `/api/db-backups/exportAll` | GET    | 将完整备份下载为 .tar.gz 存档                              |
 
-`/api/db-backups/export`、`/api/db-backups/exportAll` 和 `/api/settings/export-json` 会提供所有已存储的凭据，因此需要仪表板会话或本地 CLI（或禁用登录）。任何作用域的 API 密钥以及 `oma_` 访问令牌都会获得 `403`。恢复操作也遵循相同的边界：`POST /api/db-backups/import`（包括 `dryRun=true`）、`POST /api/db-backups`（按 id 恢复）和 `POST /api/settings/import-json` 会替换实时数据库或设置，因此机器凭据在这些操作中同样会获得 `403`；`omniroute sync import` 会发送本地 CLI 凭据。同样，`DELETE /api/db-backups`（清理已存储的备份）和 `PATCH /api/db-backups`（保留设置：持久化的值会驱动每次备份后的自动清理）也需要相应权限。列出备份（`GET`）和创建手动备份（`PUT`）则继续使用普通管理身份验证。
+`/api/db-backups/export`、`/api/db-backups/exportAll` 和 `/api/settings/export-json` 会提供
+所有存储的凭据，因此需要仪表板会话或本地 CLI（或已禁用登录）。任何作用域的 API 密钥和
+`oma_` 访问令牌都会得到 `403`。恢复操作遵循相同的边界：`POST /api/db-backups/import`
+（包括 `dryRun=true`）、`POST /api/db-backups`（按 id 恢复）和 `POST /api/settings/import-json`
+会替换正在运行的数据库或设置，因此机器凭据在这些操作中也会得到 `403`；`omniroute sync import`
+会发送本地 CLI 凭据。`DELETE /api/db-backups`（清理存储的备份）和
+`PATCH /api/db-backups`（保留设置：持久化的值会驱动每次备份后的自动清理）也是如此。列出
+（`GET`）和创建手动备份（`PUT`）仍使用普通管理身份验证。
+
+“所有存储的凭据”的唯一例外是系统拥有的 API 密钥的密钥
+（`source = "system"`）：两个数据库下载会将其替换为非机密标记，而设置 JSON 导出会
+省略该密钥。因此，恢复下载的文件会使系统密钥无法使用；按 id 恢复服务器备份
+（`POST /api/db-backups`）则会保留这些密钥。
 
 ### 云同步
 
@@ -1304,12 +1486,12 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### 隧道
 
-| Endpoint                   | Method | Description                                                   |
-| -------------------------- | ------ | ------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | 读取 Cloudflare Quick Tunnel 的安装和运行时状态，供仪表板使用 |
-| `/api/tunnels/cloudflared` | POST   | 启用或禁用 Cloudflare Quick Tunnel（`action=enable/disable`） |
-| `/api/tunnels/ngrok`       | GET    | 读取 ngrok Tunnel 的运行时状态，供仪表板使用                  |
-| `/api/tunnels/ngrok`       | POST   | 启用或禁用 ngrok Tunnel（`action=enable/disable`）            |
+| Endpoint                   | Method | Description                                                    |
+| -------------------------- | ------ | -------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | 读取 Cloudflare Quick Tunnel 的安装/运行时状态，以供仪表板显示 |
+| `/api/tunnels/cloudflared` | POST   | 启用或禁用 Cloudflare Quick Tunnel（`action=enable/disable`）  |
+| `/api/tunnels/ngrok`       | GET    | 读取 ngrok Tunnel 的运行时状态，以供仪表板显示                 |
+| `/api/tunnels/ngrok`       | POST   | 启用或禁用 ngrok Tunnel（`action=enable/disable`）             |
 
 ### CLI 工具
 
@@ -1329,22 +1511,23 @@ CLI 响应包括：`installed`、`runnable`、`command`、`commandPath`、`runti
 | ----------------- | ------ | -------------------------------------------- |
 | `/api/acp/agents` | GET    | 列出所有检测到的代理（内置和自定义）及其状态 |
 | `/api/acp/agents` | POST   | 添加自定义代理或刷新检测缓存                 |
-| `/api/acp/agents` | DELETE | 根据 `id` 查询参数移除自定义代理             |
+| `/api/acp/agents` | DELETE | 通过 `id` 查询参数移除自定义代理             |
 
-GET 响应包括 `agents[]`（id、name、binary、version、installed、protocol、isCustom）和 `summary`（total、installed、notFound、builtIn、custom）。
+GET 响应包括 `agents[]`（id、name、binary、version、installed、protocol、isCustom）和
+`summary`（total、installed、notFound、builtIn、custom）。
 
 ### 弹性与速率限制
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                               |
-| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | 获取/更新请求队列、连接冷却时间、提供者熔断器和等待设置                                                                                                                                                                                                                                                   |
-| `/api/resilience/reset`           | POST      | 重置提供者熔断器                                                                                                                                                                                                                                                                                          |
-| `/api/resilience/model-cooldowns` | GET       | 列出当前生效的按（提供者、连接、模型）划分的锁定项，并按剩余时间排序                                                                                                                                                                                                                                      |
-| `/api/resilience/model-cooldowns` | DELETE    | 清除模型锁定项 — 请求体为 `{provider, model}`，或使用 `{all: true}` 清除全部锁定项                                                                                                                                                                                                                        |
-| `/api/rate-limits`                | GET/POST  | 每个账户的速率限制状态（GET），或为连接切换速率限制保护（POST `{connectionId, enabled}`）。`rateLimitProtection` 的受支持写入路径（不会通过 `PUT /api/providers/[id]` 修改）。注意：`enabled: false` 会禁用显式保护，但不会让活动的 API 密钥连接退出全局自动启用安全机制（`autoEnableApiKeyProviders`）。 |
-| `/api/rate-limit`                 | GET       | 全局速率限制配置（已弃用；`/api/rate-limits` 的别名）                                                                                                                                                                                                                                                     |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                 |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | 获取/更新请求队列、连接冷却时间、提供者熔断器和等待设置                                                                                                                                                                                                                                                     |
+| `/api/resilience/reset`           | POST      | 重置提供者熔断器                                                                                                                                                                                                                                                                                            |
+| `/api/resilience/model-cooldowns` | GET       | 列出按提供者、连接和模型分别生效的锁定项，并按剩余时间排序                                                                                                                                                                                                                                                  |
+| `/api/resilience/model-cooldowns` | DELETE    | 清除模型锁定项 — 请求正文为 `{provider, model}`，或使用 `{all: true}` 清除所有锁定项                                                                                                                                                                                                                        |
+| `/api/rate-limits`                | GET/POST  | 每个账户的速率限制状态（GET），或切换连接的速率限制保护（POST `{connectionId, enabled}`）。`rateLimitProtection` 的受支持写入路径（不会通过 `PUT /api/providers/[id]` 修改）。注意：`enabled: false` 会禁用显式保护，但不会使启用中的 API 密钥连接退出全局自动启用安全机制（`autoEnableApiKeyProviders`）。 |
+| `/api/rate-limit`                 | GET       | 全局速率限制配置（已弃用；`/api/rate-limits` 的别名）                                                                                                                                                                                                                                                       |
 
-> 所有四个 `/api/resilience/*` 路由都需要**管理身份验证**（`requireManagementAuth`）。请参阅[弹性（扩展）](#resilience-extended)，了解提供者熔断器、连接冷却时间和模型锁定项之间的完整区别。
+> 所有四个 `/api/resilience/*` 路由都需要**管理身份验证**（`requireManagementAuth`）。有关提供者熔断器、连接冷却时间和模型锁定项的完整说明，请参阅[弹性（扩展）](#resilience-extended)。
 
 ### 评估
 
@@ -1371,21 +1554,21 @@ GET 响应包括 `agents[]`（id、name、binary、version、installed、protoco
 | `/v1beta/models`           | GET    | 以 Gemini 格式列出模型        |
 | `/v1beta/models/{...path}` | POST   | Gemini `generateContent` 端点 |
 
-这些端点采用与 Gemini API 相同的格式，适用于需要原生 Gemini SDK 兼容性的客户端。
+这些端点对 Gemini 的 API 格式进行镜像，以便需要原生 Gemini SDK 兼容性的客户端使用。
 
 ### 内部 / 系统 API
 
 | Endpoint                 | Method | Description                                    |
 | ------------------------ | ------ | ---------------------------------------------- |
-| `/api/init`              | GET    | 应用程序初始化检查（首次运行时使用）           |
-| `/api/tags`              | GET    | 兼容 Ollama 的模型标签（供 Ollama 客户端使用） |
-| `/api/restart`           | POST   | 触发服务器优雅重启                             |
-| `/api/shutdown`          | POST   | 触发服务器优雅关闭                             |
+| `/api/init`              | GET    | 启动后台同步服务（管理身份验证）               |
+| `/api/tags`              | GET    | 与 Ollama 兼容的模型标签（用于 Ollama 客户端） |
+| `/api/restart`           | POST   | 触发服务器平稳重启                             |
+| `/api/shutdown`          | POST   | 触发服务器平稳关闭                             |
 | `/api/system/env/repair` | POST   | 修复 OAuth 提供者环境变量                      |
 | `/api/system/version`    | GET    | 当前/最新版本、更新状态和发布渠道              |
-| `/api/system/version`    | POST   | 启动面向部署的最新版本更新                     |
+| `/api/system/version`    | POST   | 启动部署感知的更新，以更新到最新版本           |
 
-> **注意：** 这些端点由系统内部使用，或用于兼容 Ollama 客户端。最终用户通常不会调用它们。
+> **注意：** 这些端点由系统内部使用，或用于兼容 Ollama 客户端。最终用户通常不会调用这些端点。
 
 ### OAuth 环境修复 _(v3.6.1+)_
 
@@ -1414,9 +1597,7 @@ Content-Type: application/json
 GET /api/system/version
 ```
 
-仅限回环地址的管理路由（需要管理员身份验证）。返回正在运行的版本、最新
-发布版本和自动更新状态。`releaseChannel` 和 `channels` 是新增字段（rail 3.8.54）；`channel` 保持其原有含义——仪表板更新器使用的部署模式
-（`npm`、`source` 或 `docker-compose`）。
+仅限环回地址的管理路由（需要管理员身份验证）。返回正在运行的版本、最新发布版本和自动更新状态。`releaseChannel` 和 `channels` 是新增字段（rail 3.8.54）；`channel` 的含义保持不变——仪表板更新程序使用的部署模式（`npm`、`source` 或 `docker-compose`）。
 
 ```json
 {
@@ -1432,21 +1613,14 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — 正在运行的构建所使用的 npm 渠道：对于 `-nightly.*` 版本为
-  `nightly`，对于其他预发布版本（`-rc.*`、`-beta.*`、`-alpha.*`）为 `next`，对于版本号低于
-  `channels.latest` 中主要版本的稳定版本为 `lts`，否则为 `latest`。规则与
-  `scripts/release/dist-tag.mjs` 相同，该文件会在发布时选择 npm dist-tag。
-- `channels` — 每个 dist-tag 的已发布最新版本，来自 `npm view omniroute dist-tags`（通过注册表
-  HTTP 回退机制获取），并与 `latest` 使用相同的 10 分钟 TTL 进行缓存。`latest` 始终存在
-  （依次回退到 `latest` 字段，然后回退到 `"unavailable"`）；仅当相应 dist-tag 存在时，才会显示
-  `next`、`nightly` 和 `lts`。带有 `Cache-Control: no-cache` 的请求会刷新这两个查询。
+- `releaseChannel` — 正在运行的构建所使用的 npm 渠道：对于 `-nightly.*` 版本为 `nightly`，对于其他预发布版本（`-rc.*`、`-beta.*`、`-alpha.*`）为 `next`，对于低于 `channels.latest` 的旧主版本的稳定版本为 `lts`，否则为 `latest`。规则与 `scripts/release/dist-tag.mjs` 相同，该文件会在发布时选择 npm dist-tag。
+- `channels` — 每个 dist-tag 的已发布最新版本，来源于 `npm view omniroute dist-tags`（注册表 HTTP 回退），并与 `latest` 使用相同的 10 分钟 TTL 进行缓存。`latest` 始终存在（依次回退到 `latest` 字段，再回退到 `"unavailable"`）；只有在相应 dist-tag 存在时，才会显示 `next`、`nightly` 和 `lts`。带有 `Cache-Control: no-cache` 的请求会刷新这两项查询。
 
-渠道模型（4.0 GA 之前，`latest` = v3；`next` = rc；`nightly` = `develop` 构建；
-4.0 GA 之后，`lts` = v3 补丁版本）详见 `docs/ops/RELEASE_STRATEGY.md`。
+启用 `MANAGED_UPDATE_ROLLBACK_ENABLED` 后，`GET /api/system/version?operationId=<uuid>` 会改为返回托管更新的持久化判定结果（需要管理身份验证，使用 `Cache-Control: no-store`；ID 格式错误时返回 400，未知 ID 时返回 404）。`status` 的值为 `running`、`updated`、`rolled-back`、`manual-recovery` 或 `unsupported`，并包含 `phase`、两个版本号和 `runningVersion`；对于 `manual-recovery`，还包含 `snapshotPath` 和 `recovery.steps`。当主机属于适用范围时，匹配的 `POST` 会返回带有该 `operationId` 的 `202`（Linux 上由 CLI 管理的服务执行全局 npm 安装）；否则其行为与之前相同。有关流程及其限制，请参阅 `docs/guides/CLI-INTEGRATIONS.md`。
 
----
+渠道模型（4.0 GA 发布前，`latest` = v3；`next` = rc；`nightly` = `develop` 构建；4.0 GA 发布后，`lts` = v3 补丁版本）请参阅 `docs/ops/RELEASE_STRATEGY.md`。
 
-## 音频转录
+## 音频转写
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1454,8 +1628,22 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-使用任何已配置的 STT 提供者转录音频文件。第一个路径段选择原生提供者（`openai/…`、`deepgram/…`）。重新导出其他供应商模型的网关使用限定 ID
+使用任何已配置的 STT 提供者转写音频文件。第一个路径
+片段选择原生提供者（`openai/…`、`deepgram/…`）。重新导出其他供应商模型的网关使用限定 ID
 （`openrouter/deepgram/nova-3`）。
+
+在 **语音转文本**选项卡中选择 **Codex Transcribe (OAuth)**，或发送
+`model=cx/transcribe`（`codex/transcribe` 也可用）。OmniRoute 会复用现有的 Codex OAuth 连接，并将录音发送到 ChatGPT 的内部转写端点。
+
+> **非官方端点。** 这不是有文档说明的 OpenAI API。音频会通过连接配置的代理，以 Codex OAuth 账户发送至
+> OpenAI，该端点可能在未通知的情况下发生变化或停止工作。它仅可通过模型选择启用：
+> `cx/transcribe` 永远不会被自动选择。仅将其用于你获得授权、可以发送至 OpenAI 的音频。
+
+此模型接受大小不超过 25 MiB、时长不超过 120 秒的 multipart `file`。可选的
+`response_format` 为 `json`（默认，包含 `text` 字段）或 `text`。不支持语言、
+提示词、时间戳和字幕格式。FFmpeg 会在本地将音频转换为单声道 16 kHz PCM16 WAV。FFmpeg 必须位于
+`PATH` 中：默认 Docker 镜像不包含它，因此请使用 `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` 构建。
+没有 FFmpeg 时，请求会失败并返回 503。
 
 **请求：**
 
@@ -1479,16 +1667,16 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **模型 ID 示例：**`openai/whisper-1`（需要 OpenAI 密钥）、
 `openrouter/deepgram/nova-3`（需要 OpenRouter 密钥）、
-`deepgram/nova-3`（需要原生 Deepgram 密钥）。单独的
+`deepgram/nova-3`（需要原生 Deepgram 密钥）。不带前缀的
 `deepgram/nova-3` 请求**不会**使用 OpenRouter。
 
 **支持的格式：**`mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`。
 
 **Gemini Live（`gemini/gemini-3.5-transcribe-live`）：**通过 Gemini Live
-WebSocket 进行文件模式转录（需要 Gemini API 密钥）。上传的文件会使用 `ffmpeg`
+WebSocket 进行文件模式转写（需要 Gemini API 密钥）。上传的文件会使用 `ffmpeg`
 转换为 16 kHz 单声道 PCM（除非文件已经是 16 kHz 单声道 PCM WAV，否则 `ffmpeg` 必须位于
-`PATH` 中），然后流式传输到会话，并以 `{ "text": "..." }` 的形式返回最终文本。可选的
-`language` 和 `prompt` 表单字段会被转发。限制：超过 25 MiB 的上传文件或解码后时长超过 10 分钟的音频会返回
+`PATH` 中），然后流式传输到会话，最终文本将以 `{ "text": "..." }` 的形式返回。可选的
+`language` 和 `prompt` 表单字段会被转发。限制：大小超过 25 MiB 的上传文件或解码后时长超过 10 分钟的音频会返回
 `413`；运行时间超过 60 秒的转换会被终止并返回 `504`。API 密钥仅通过
 `x-goog-api-key` 标头发送，绝不会出现在 WebSocket URL 中。
 
@@ -1583,7 +1771,7 @@ Content-Type: application/json
 }
 ```
 
-> **架构说明**（`setBudgetSchema`）：`apiKeyId` 为必填项；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 中至少有一个必须大于零。可选字段：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。旧版 `{keyId, limit, period}` 结构会返回 `400 Bad Request`。
+> **架构说明**（`setBudgetSchema`）：`apiKeyId` 为必填项；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 中至少有一个必须大于零。可选字段：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。旧版 `{keyId, limit, period}` 格式会返回 `400 Bad Request`。
 
 ## 令牌限制
 
@@ -1664,17 +1852,21 @@ DELETE /api/usage/token-limits?id=tl-abc
 
 ## 已注册密钥（自动管理）
 
-由自动密钥管理子系统使用，用于针对后端提供者/账户签发和轮换 API 密钥，并设置每日/每小时配额。
+供自动密钥管理子系统使用，用于针对后端提供者/账户签发和轮换 API 密钥，并设置每日/每小时配额。
 
-| Method | Path                                  | Description                                                                                                                                                            |
+| 方法   | 路径                                  | 描述                                                                                                                                                                   |
 | ------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | 列出已注册密钥（仅显示掩码后的前缀）                                                                                                                                   |
+| GET    | `/api/v1/registered-keys`             | 列出已注册的密钥（仅显示经过掩码处理的前缀）                                                                                                                           |
 | POST   | `/api/v1/registered-keys`             | 签发新的已注册密钥 — 请求体：`{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`。原始密钥仅返回**一次**。配额拒绝时返回 `429`。 |
-| GET    | `/api/v1/registered-keys/[id]`        | 获取已注册密钥的元数据（不包含原始密钥内容）                                                                                                                           |
-| DELETE | `/api/v1/registered-keys/[id]`        | 撤销已注册密钥                                                                                                                                                         |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | 显式撤销端点（效果与 `DELETE` 相同）                                                                                                                                   |
+| GET    | `/api/v1/registered-keys/[id]`        | 获取已注册密钥的元数据（不包含原始密钥材料）                                                                                                                           |
+| DELETE | `/api/v1/registered-keys/[id]`        | 撤销已注册的密钥                                                                                                                                                       |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | 显式撤销端点（效果与 DELETE 相同）                                                                                                                                     |
+| GET    | `/api/v1/providers/[provider]/limits` | 读取提供者的签发上限                                                                                                                                                   |
+| PUT    | `/api/v1/providers/[provider]/limits` | 设置提供者的签发上限 — 请求体：`{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                 |
+| GET    | `/api/v1/accounts/[id]/limits`        | 读取账户的签发上限                                                                                                                                                     |
+| PUT    | `/api/v1/accounts/[id]/limits`        | 设置账户的签发上限 — 请求体与提供者路由相同                                                                                                                            |
 
-**身份验证：**管理会话/API 密钥（`requireManagementAuth`）— 与 `/api/keys` 使用相同的保护机制：仪表板会话、本地 CLI 令牌，或具有 `manage`/`admin` 作用域的 API 密钥；仅推理 API 密钥将获得 `403`。另请参阅 `/v1/quotas/check` 和 `/v1/issues/report`。
+**身份验证：** 管理会话/API 密钥（`requireManagementAuth`）— 与 `/api/keys` 使用相同的守卫：仪表板会话、本地 CLI 令牌，或具有 `manage`/`admin` 作用域的 API 密钥；仅用于推理的 API 密钥会获得 `403`。另请参阅 `/v1/quotas/check` 和 `/v1/issues/report`。
 
 ---
 
@@ -1798,21 +1990,21 @@ curl -X DELETE http://localhost:20128/api/resilience/model-cooldowns \
 
 ## MCP 服务器
 
-OmniRoute 内置了一个模型上下文协议服务器，支持 3 种传输方式（stdio、SSE、streamable-http）和作用域限定的工具。下面的控制面板端点读取状态/审计数据，并代理 HTTP 传输。
+OmniRoute 内置了一个 Model Context Protocol 服务器，支持 3 种传输方式（stdio、SSE、streamable-http）和具有作用域的工具。下面的仪表板端点用于读取状态/审计数据，并代理 HTTP 传输。
 
-| 方法   | 路径                   | 描述                                                                                         | -------------------- |
-| ------ | ---------------------- | -------------------------------------------------------------------------------------------- | -------------------- |
-| GET    | `/api/mcp/status`      | 心跳、传输方式、在线状态、上次调用、热门工具、24 小时成功率                                  |
-| GET    | `/api/mcp/tools`       | MCP 工具列表，包含 `name`、`description`、`scopes`、`phase`、`auditLevel`、`sourceEndpoints` |
-| GET    | `/api/mcp/sse`         | 为 SSE 传输打开 SSE 流（如果 MCP 已禁用或传输方式不匹配，则返回 `503`）                      |
-| POST   | `/api/mcp/sse`         | 在 SSE 传输上发送 JSON-RPC 帧                                                                |
-| GET    | `/api/mcp/stream`      | 打开 Streamable HTTP 传输的 SSE 端（服务器发起的消息）                                       |
-| POST   | `/api/mcp/stream`      | 在 Streamable HTTP 传输上发送 JSON-RPC 帧                                                    |
-| DELETE | `/api/mcp/stream`      | 结束 Streamable HTTP 会话                                                                    |
-| GET    | `/api/mcp/audit`       | 查询审计日志 — `?limit=`、`?offset=`、`?tool=`、`?success=true                               | false`、`?apiKeyId=` |
-| GET    | `/api/mcp/audit/stats` | 汇总审计统计信息（总数、成功率、平均持续时间、热门工具）                                     |
+| 方法 | 路径 | 描述 |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
+| GET | `/api/mcp/status` | 心跳、传输方式、在线状态、上次调用、热门工具、24 小时成功率 |
+| GET | `/api/mcp/tools` | 列出 MCP 工具，包括 `name`、`description`、`scopes`、`phase`、`auditLevel`、`sourceEndpoints` |
+| GET | `/api/mcp/sse` | 打开 SSE 传输的 SSE 流（如果 MCP 已禁用或传输方式不匹配，则返回 `503`） |
+| POST | `/api/mcp/sse` | 在 SSE 传输上发送 JSON-RPC 帧 |
+| GET | `/api/mcp/stream` | 打开 Streamable HTTP 传输的 SSE 端（服务器发起的消息） |
+| POST | `/api/mcp/stream` | 在 Streamable HTTP 传输上发送 JSON-RPC 帧 |
+| DELETE | `/api/mcp/stream` | 结束 Streamable HTTP 会话 |
+| GET | `/api/mcp/audit` | 查询审计日志 — `?limit=`、`?offset=`、`?tool=`、`?success=true                                | false`、`?apiKeyId=` |
+| GET | `/api/mcp/audit/stats` | 汇总审计统计信息（总数、成功率、平均耗时、热门工具） |
 
-**身份验证：**`sse`/`stream` 传输遵循 MCP 专用身份验证接口（带有 `mcp` 作用域的 Bearer API 密钥）；`status`/`tools`/`audit*` 路由可从控制面板读取（除能够访问控制面板主机外，无需额外身份验证）。
+**身份验证：**`sse`/`stream` 传输遵循 MCP 专用身份验证接口（具有 `mcp` 作用域的 Bearer API 密钥）；`status`/`tools`/`audit*` 路由可从仪表板读取（除能够访问仪表板主机外，无需额外身份验证）。
 
 > 两种 HTTP 传输均受 `settings.mcpEnabled` 和 `settings.mcpTransport` 控制 — 传输方式不匹配时返回 `400`，MCP 禁用时返回 `503`。
 

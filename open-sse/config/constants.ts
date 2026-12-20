@@ -3,6 +3,7 @@ import {
   readStreamActiveTimeoutOverrideMs,
 } from "@/shared/utils/runtimeTimeouts";
 import { resolvePublicCred } from "../utils/publicCreds.ts";
+import { resolveInfCodeAuthBase, secureInfCodeUrl } from "./infCodeUrls.ts";
 import type { LegacyProvider } from "./providerRegistry.ts";
 import { loadProviderCredentials } from "./credentialLoader.ts";
 import { generateLegacyProviders } from "./providerRegistry.ts";
@@ -21,6 +22,10 @@ export const FETCH_TIMEOUT_MS = upstreamTimeouts.fetchTimeoutMs;
 // can fail fast and trigger fallback. After startup, it closes streams that go
 // idle for this duration. Override with STREAM_IDLE_TIMEOUT_MS env var.
 export const STREAM_IDLE_TIMEOUT_MS = upstreamTimeouts.streamIdleTimeoutMs;
+
+// Responses clients: how long a finish_reason waits for a trailing usage chunk before
+// response.completed is sent anyway (shared by the transformer and the live SSE stream).
+export const RESPONSES_DEFERRED_COMPLETION_GRACE_MS = 3000;
 
 // Grace period (ms) a client-disconnect finalization waits for the stream's own
 // completion bookkeeping to land before persisting a 499. See #9653 — a client
@@ -61,6 +66,8 @@ export const STREAM_READINESS_MAX_TIMEOUT_MS = upstreamTimeouts.streamReadinessM
 // headers are returned. Keep it shared so executor, core normalization and
 // account fallback detection cannot drift.
 export const ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE = "ANTIGRAVITY_PRE_RESPONSE_TIMEOUT";
+// A trusted caller shortened this request only; do not cool shared provider accounts.
+export const REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE = "REQUEST_SCOPED_UPSTREAM_TIMEOUT";
 
 // Heartbeat interval for synthetic SSE keepalive emission toward the downstream
 // client (Capy, Claude Code, OpenAI SDK, etc). Keeps strict proxies from
@@ -138,6 +145,8 @@ export const ANTIGRAVITY_DEFAULT_SYSTEM =
   "**Proactiveness**";
 
 // OAuth endpoints
+const INF_CODE_AUTH_BASE = resolveInfCodeAuthBase();
+
 export const OAUTH_ENDPOINTS = {
   google: {
     token: "https://oauth2.googleapis.com/token",
@@ -164,6 +173,28 @@ export const OAUTH_ENDPOINTS = {
     token: "https://openference.com/oauth/token",
     auth: "https://openference.com/app/oauth/authorize",
     clientId: resolvePublicCred("openference_id"),
+  },
+  infcode: {
+    // InfCode (Token Infinity) — endpoints verified live 2026-11-02 from the
+    // Tokfinity.infcode v2.8.0 extension. Env-overridable for private instances.
+    // `token` is the refresh endpoint. INF_CODE_OAUTH_TOKEN_URL names the auth-code
+    // exchange (src/lib/oauth/constants/oauth.ts), so it must not be read here, and
+    // the base has to match the one login used or a private instance's refresh
+    // token would be posted to the public SaaS.
+    token: secureInfCodeUrl(
+      process.env.INF_CODE_OAUTH_REFRESH_URL,
+      `${INF_CODE_AUTH_BASE}/acode/v1/refresh_token`
+    ),
+    auth: secureInfCodeUrl(
+      process.env.INF_CODE_OAUTH_AUTHORIZE_URL,
+      `${INF_CODE_AUTH_BASE}/infcode/login`
+    ),
+    clientId: process.env.INF_CODE_OAUTH_CLIENT_ID || resolvePublicCred("infcode_id"),
+  },
+  renderhour: {
+    token: "https://renderhour.com/api/oauth/token",
+    auth: "https://renderhour.com/oauth/authorize",
+    clientId: resolvePublicCred("renderhour_id"),
   },
 };
 
@@ -319,8 +350,9 @@ export const PROVIDER_PROFILES = {
     ),
   },
   // Local providers (localhost inference backends like Ollama, LM Studio, oMLX).
-  // Not yet wired into getProviderProfile() — will be used when local provider_nodes
-  // are integrated into the resilience layer. Kept here to avoid a second constants change.
+  // markAccountUnavailable (src/sse/services/auth.ts) reads rateLimitCooldown as the longest
+  // bench for a key whose base URL is loopback or private. The rest is not wired into
+  // getProviderProfile() yet.
   local: {
     transientCooldown: 2000, // 2s (local — very fast recovery)
     rateLimitCooldown: 5000, // 5s (local — no real rate limits)

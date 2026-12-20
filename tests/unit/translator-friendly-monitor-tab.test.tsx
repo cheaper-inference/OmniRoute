@@ -19,7 +19,11 @@ beforeAll(() => {
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () => {
-    const t = (key: string) => key;
+    const t = (key: string, values?: { value: number }) => {
+      if (key === "millisecondsShort") return `${values?.value}ms`;
+      if (key === "notAvailableSymbol") return "—";
+      return key;
+    };
     t.has = () => false;
     return t;
   },
@@ -305,6 +309,50 @@ describe("MonitorTab", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("shows the date for events from an earlier day, and only the time for today (KEA-9583)", async () => {
+    const today = new Date();
+    const earlier = new Date(today.getTime() - 3 * 24 * 60 * 60 * 1000);
+    mockFetchWithEvents([
+      { id: "today", timestamp: today.toISOString(), status: "success" },
+      { id: "earlier", timestamp: earlier.toISOString(), status: "success" },
+    ]);
+
+    const { default: MonitorTab } =
+      await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
+    const container = makeContainer();
+    await mountAndFlushInitialFetch(<MonitorTab />, container);
+
+    const [todayRow, earlierRow] = Array.from(
+      container.querySelectorAll("[data-testid='monitor-event-row']")
+    );
+    const timeCell = (row: Element) => row.querySelector("td")?.textContent ?? "";
+    expect(timeCell(todayRow)).toBe(today.toLocaleTimeString());
+    expect(timeCell(earlierRow)).toContain(earlier.toLocaleDateString());
+    expect(timeCell(earlierRow)).toContain(earlier.toLocaleTimeString());
+  });
+
+  it("shows finite latencies, including zero, and a dash for missing or invalid values", async () => {
+    mockFetchWithEvents([
+      { id: "zero", status: "error", latency: 0 },
+      { id: "positive", status: "error", latency: 2 },
+      { id: "missing", status: "error" },
+      { id: "invalid", status: "error", latency: Infinity },
+    ]);
+
+    const { default: MonitorTab } =
+      await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
+    const container = makeContainer();
+    await mountAndFlushInitialFetch(<MonitorTab />, container);
+
+    const rows = container.querySelectorAll("[data-testid='monitor-event-row']");
+    expect(Array.from(rows, (row) => row.querySelector("td:last-child")?.textContent)).toEqual([
+      "0ms",
+      "2ms",
+      "—",
+      "—",
+    ]);
+  });
+
   it("table renders source and target format labels via FORMAT_META", async () => {
     const sampleEvents = [
       {
@@ -346,7 +394,7 @@ describe("MonitorTab", () => {
   });
 
   // ── 4. Auto-refresh toggle ───────────────────────────────────────────────────
-  it("toggle auto-refresh button is present with aria-label and shows live state text", async () => {
+  it("toggle auto-refresh button is named by its visible action text (label-in-name, #18074)", async () => {
     mockFetchEmpty();
     const { default: MonitorTab } =
       await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
@@ -359,12 +407,16 @@ describe("MonitorTab", () => {
     expect(toggleBtn).toBeTruthy();
 
     // Initial state: auto-refresh is ON — translateOrFallback detects key === translation → uses fallback
-    expect(toggleBtn?.textContent?.trim()).toContain("Atualizando ao vivo");
-    // aria-label should be set
-    expect(toggleBtn?.getAttribute("aria-label")).toBeTruthy();
+    expect(toggleBtn?.textContent?.trim()).toBe("Pause auto-refresh");
+    // WCAG 2.5.3: no aria-label/title overriding the visible text, so the accessible name IS
+    // the visible action; the state is shown by the Live/Paused badge beside it.
+    expect(toggleBtn?.hasAttribute("aria-label")).toBe(false);
+    expect(toggleBtn?.hasAttribute("title")).toBe(false);
+    const badge = container.querySelector("[data-testid='badge']");
+    expect(badge?.textContent).toBe("Live");
   });
 
-  it("clicking toggle changes button text from live to paused", async () => {
+  it("clicking toggle switches the button to the resume action and the badge to paused", async () => {
     mockFetchEmpty();
     const { default: MonitorTab } =
       await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
@@ -382,7 +434,9 @@ describe("MonitorTab", () => {
     });
 
     // After pause: button text should switch to the "paused" fallback
-    expect(toggleBtn?.textContent?.trim()).toContain("Pausado");
+    expect(toggleBtn?.textContent?.trim()).toBe("Resume auto-refresh");
+    expect(toggleBtn?.hasAttribute("aria-label")).toBe(false);
+    expect(container.querySelector("[data-testid='badge']")?.textContent).toBe("Paused");
   });
 
   it("auto-refresh polling fires fetch again after 3 seconds", async () => {

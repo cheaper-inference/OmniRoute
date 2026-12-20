@@ -4,26 +4,36 @@
 
 ---
 
-OmniRoute publicē npm + Docker artefaktus. Šie vārti nodrošina izcelsmi (provenance),
-inventāru (SBOM) un CVE skenēšanu, viss ir atvērtā koda (OSS), integrēts izlaišanas darbplūsmās.
-**Konsultatīvā pieeja vispirms** — tie ziņo tagad, bet paaugstina līdz bloķējošam pēc pirmās
-veiksmīgās (zaļās) izlaišanas.
+OmniRoute publicē npm + Docker artefaktus. Šie vārti nodrošina izcelsmi, inventarizāciju (SBOM) un CVE skenēšanu, visas OSS, pievienotas izlaišanas darbplūsmām.** Konsultatīvie-vispirms** poza — viņi ziņo tagad, veiciniet bloķēšanu pēc 1. zaļās izlaišanas.
 
-| Vārti                 | Rīks                                           | Kur                           | Bloķē?                          | Izvade                                           |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------- | ------------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | tikai, ja publicēšana neizdodas | emblēma npmjs / `npm audit signatures`           |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | tikai, ja ģenerēšana neizdodas  | Izlaišanas resurss + artefakts                   |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | konsultatīvs                    | CycloneDX artefakts                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | konsultatīvs                    | SARIF (AUGSTS+KRITISKS) → Drošības cilne         |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **bloķējošs**                   | `exit-code: '1'` pie labojama KRITISKA           |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **bloķējošs**                   | palielina `metrics.vulnCount` (virziens:uz leju) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | konsultatīvs                    | SARIF → Drošība + emblēma                        |
+| Vārti                          | Rīks                                                                                            | Kur                                           | Bloki?                              | Izvade                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| SLSA izcelsme (npm)            | `npm --provenance` (OIDC)                                                                       | `npm-publish.yml`                             | tikai tad, ja publicēšana neizdodas | emblēma npmjs / `npm audit signatures`            |
+| SBOM npm                       | `@cyclonedx/cyclonedx-npm`                                                                      | `npm-publish.yml`                             | tikai tad, ja ģenerēšana neizdodas  | Atbrīvojiet īpašuma + artefaktu                   |
+| SBOM attēls                    | `anchore/sbom-action` (syft)                                                                    | `docker-publish.yml` (apvienot)               | padomdevēja                         | CycloneDX artefakts                               |
+| SBOM attēla apliecinājums      | BuildKit izmantojot `docker/build-push-action` (`sbom: generator=…`, piesprausts Syft skeneris) | `docker-publish.yml` (būvēt, visi 4 varianti) | tikai tad, ja izveidošana neizdodas | SPDX SBOM pievienots attēla indeksam reģistrā     |
+| Izcelsmes attēla apliecinājums | BuildKit izmantojot `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (būvēt, visi 4 varianti) | tikai tad, ja izveidošana neizdodas | SLSA izcelsme pievienota attēla indeksam reģistrā |
+| Trivy CVE (SARIF)              | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (apvienot)               | padomdevēja                         | SARIF (HIGH+CRITICAL) → Drošība cilne             |
+| Sīki CRITICAL vārti            | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (apvienot)               | **bloķēšana**                       | `exit-code: '1'` uz labojama CRITICAL             |
+| osv vulnCount                  | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                  | `ci.yml` (`quality-extended`)                 | **bloķēšana**                       | sprūdrati `metrics.vulnCount` (virziens: uz leju) |
+| OpenSSF rezultātu karte        | `ossf/scorecard-action`                                                                         | `scorecard.yml` (krons)                       | padomdevēja                         | SARIF → Drošības + emblēma                        |
 
-Attēla CVE ierobežotājs izmanto **divus soļus** failā `docker-publish.yml`: SARIF solis
-(`HIGH,CRITICAL`, `exit-code: 0`) saglabā AUGSTU+KRITISKU redzamību Drošības cilnē,
-nebloķējot; _KRITISKO vārtu_ solis (`severity: CRITICAL`, `ignore-unfixed: true`,
-`exit-code: 1`) aptur izlaišanu, ja ir KRITISKS CVE **ar pieejamu labojumu**. `ignore-unfixed`
-novērš izlaišanas bloķēšanu bāzes attēla CVE gadījumā bez augšupējā labojuma.
+Gan `audit:deps`, gan `check:vuln-ratchet` izlaiž ieteikumus, uz kuriem attiecas pārskatīts ieraksts, kura derīguma termiņš beidzas `config/quality/dependency-audit-exceptions.json` (tikai izstrādātāju ceļi, tikai uzskaitītie un nekritiskie padomi). Skatiet `docs/architecture/QUALITY_GATES.md` → "Atkarības ieteikuma izņēmumi".
+
+Attēls CVE sprūdrata izmanto** divi soļi** `docker-publish.yml`: SARIF solis (`HIGH,CRITICAL`, `exit-code: 0`) saglabā HIGH+CRITICAL redzamu cilnē Drošība bez bloķēšanas; _CRITICAL gate_ solis (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) neizdodas atbrīvot CRITICAL CVE** ar pieejamu labojumu** . `ignore-unfixed` neļauj bloķēt atbrīvošanu bāzes attēlam CVE bez augšpus ielāpa.
+
+## Attēlu apliecinājumu pārbaude
+
+Apliecinātais SPDX SBOM aptver pēdējo attēla posmu, kas ir BuildKit noklusējuma vērtība. `merge` uzdevums joprojām izmanto `anchore/sbom-action`, lai publicētu papildu CycloneDX SBOM kā darbplūsmas palaišanas artefaktu versijām, kas nav `main`.
+
+Aizstājiet `<version>` ar publicētu versiju, kurā ir iekļauti apliecinājumi, un palaidiet šīs komandas.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Tās pašas komandas darbojas ar `-web`, `-bun` un `-web-bun` tagu sufiksiem un `diegosouzapw/omniroute` attēlu Docker Hub.
 
 ## ⚠️ CVE Novirze (bloķējošie osv/Trivy vārti)
 
@@ -49,36 +59,11 @@ Abi vārti **eleganti IZLAIŽ** (exit 0), ja rīks nav pieejams vai mērījums
 neizdodas (osv-scanner nav PATH, osv.dev/network nav sasniedzams, nederīgs JSON) —
 **mērījuma** kļūme nekad nebloķē, bloķē tikai **izmērīta** regresija.
 
-## Zināmi Akceptēti Riski
+## Atkarības risks pensijā
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Pēc piespraustā promptfoo izstrādes rīka jaunināšanas saknes bloķēšanas failā vairs nav iekļauts `extract-zip` vai atkarības mala. Tādējādi tiek pārtraukta iepriekš pieņemtā `promptfoo` → `@openai/codex-security` → `extract-zip` ķēde, kas izsekota #14482. Regresijas pārbaudes `tests/unit/extract-zip-14482-exposure.test.ts` noraida tā atkārtotu ieviešanu un saglabā aizliegumu importēt no ražošanas koda.
 
-`extract-zip@2.0.1` satur divus nelāpītus augstas smaguma pakāpes symlink-traversal brīdinājumus.
-Saskaņā ar iepriekš minēto CVE novirzes risinājuma "nav augšupējā labojuma" atzaru, tas ir
-**akceptēts risks**, nevis paaugstinājums:
-
-- **Ķēde:** `promptfoo` (izstrādes atkarība) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Apstiprināts, izmantojot `package-lock.json` — tieši viena pakotne visā atkarību kokā
-  (`@openai/codex-security`) deklarē `extract-zip`, un tieši viena pakotne
-  (`promptfoo`) deklarē `@openai/codex-security`.
-- **Ķēdē neeksistē neviena labota versija.** `extract-zip@2.0.1` (publicēta 2020. gadā) ir pakotnes pēdējā versija — tā netiek uzturēta. `@openai/codex-security`
-  pašreizējā npm-latest (`0.1.29`) joprojām izmanto `extract-zip@2.0.1`.
-- **Nav sasniedzams no ražošanas.** `promptfoo` ir tikai izstrādes atkarība (nekad nav norādīta
-  sadaļā `dependencies`), un neviens fails `src/`, `open-sse/` vai `bin/` neimportē
-  `extract-zip` npm pakotni — OmniRoute paša `extractZip()` palīgfunkcija
-  (`src/lib/versionManager/binaryManager.ts:93`) izmanto vietējos `unzip`/`tar`
-  un nav saistīta. `@openai/codex-security` arī nodrošina savu symlink-traversal
-  aizsardzību papildus `extract-zip` onEntry atzvanam.
-- **Ne** aizstāt `extract-zip` ar `package.json` `overrides` — vienīgais dzīvotspējīgais
-  aizstājējs ir Electron-org-internal un API-nesaderīgs ar
-  `@openai/codex-security` paša onEntry/defaultDirMode/defaultFileMode pārbaudēm;
-  tā aizstāšana klusi sabojātu šīs pakotnes drošības pārbaudes.
-- **Bāzes līnija:** izmērītais osv `vulnCount` (3) jau ir krietni zem iesaldētās
-  `config/quality/quality-baseline.json` bāzes līnijas (27) — nav nepieciešamas izmaiņas.
-- **Regresijas aizsardzība:** `tests/unit/extract-zip-14482-exposure.test.ts` apstiprina
-  ķēdi un iepriekš minēto bez-ražošanas-importa invariantu; tas izgāž CI, ja kāds no tiem jebkad
-  sabojājas (piemēram, nākotnes PR padara `extract-zip` sasniedzamu no ražošanas).
-- **Izsekošana:** problēma #14482.
+Pašreizējais atkarības labojums attiecas arī uz saderības ignorēšanu uz Azure identitātes MSAL klientu un get-uri FTP klientu. Azure marķiera iegūšana un FTP izguve tiek pārbaudīta ar kontrolētiem transportiem; abās OpenCode pakotnēs darbojas savas būvēšanas un testēšanas komplekti. Reģistra konsultatīvie skaitļi ir mērījumi noteiktā brīdī un var mainīties pēc bloķēšanas faila izveidošanas.
 
 ## Atpalicība: Scorecard brīdinājums → bloķēšana
 

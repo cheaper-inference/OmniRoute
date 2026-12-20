@@ -4,20 +4,36 @@
 
 ---
 
-OmniRoute npm + Docker ଆର୍ଟିଫ୍ୟାକ୍ଟ ପ୍ରକାଶ କରେ। ଏହି ଗେଟ୍ଗୁଡ଼ିକ ପ୍ରୋଭେନାନ୍ସ, ଇନଭେଣ୍ଟୋରୀ (SBOM) ଏବଂ CVE ସ୍କାନିଂ ପ୍ରଦାନ କରନ୍ତି, ଯାହା ସମସ୍ତ OSS ଅଟେ ଏବଂ ରିଲିଜ୍ ୱାର୍କଫ୍ଲୋରେ ସଂଯୁକ୍ତ ହୋଇଛି।
-**ପରାମର୍ଶ-ପ୍ରଥମ** ଆଭିମୁଖ୍ୟ — ସେମାନେ ବର୍ତ୍ତମାନ ରିପୋର୍ଟ କରନ୍ତି, ପ୍ରଥମ ସବୁଜ ରିଲିଜ୍ ପରେ ବ୍ଲକିଂକୁ ପ୍ରୋତ୍ସାହିତ କରନ୍ତି।
+OmniRoute npm + Docker କଳାକୃତି ପ୍ରକାଶ କରେ। ଏହି ଗେଟ୍ ଗୁଡିକ ପ୍ରୋଭାନ୍ସ, ଇନଭେଣ୍ଟୋରୀ (SBOM) ଏବଂ CVE ସ୍କାନିଂ ପ୍ରଦାନ କରେ, ସମସ୍ତ OSS, ରିଲିଜ୍ ୱାର୍କଫ୍ଲୋରେ ପ୍ଲଗ୍।** ପରାମର୍ଶଦାତା-ପ୍ରଥମ।** posture — ସେମାନେ ବର୍ତ୍ତମାନ ରିପୋର୍ଟ କରନ୍ତି, ପ୍ରଥମ ସବୁଜ ରିଲିଜ୍ ପରେ ଅବରୋଧକୁ ପ୍ରୋତ୍ସାହିତ କରନ୍ତୁ।
 
-| ଗେଟ୍                  | ଟୁଲ୍                                           | କେଉଁଠାରେ                      | ବ୍ଲକ୍ କରେ କି?             | ଆଉଟପୁଟ୍                                      |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------- | -------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | କେବଳ ଯଦି ପ୍ରକାଶନ ବିଫଳ ହୁଏ | ବ୍ୟାଜ୍ npmjs / `npm audit signatures`        |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | କେବଳ ଯଦି ଉତ୍ପାଦନ ବିଫଳ ହୁଏ | ରିଲିଜ୍ ଆସେଟ୍ + ଆର୍ଟିଫ୍ୟାକ୍ଟ                  |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | ପରାମର୍ଶ                   | CycloneDX ଆର୍ଟିଫ୍ୟାକ୍ଟ                       |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | ପରାମର୍ଶ                   | SARIF (HIGH+CRITICAL) → ସୁରକ୍ଷା ଟ୍ୟାବ୍       |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ବ୍ଲକିଂ**                | ସୁଧାର ଯୋଗ୍ୟ CRITICAL ଉପରେ `exit-code: '1'`   |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ବ୍ଲକିଂ**                | `metrics.vulnCount` କୁ ରାଚେଟ୍ କରେ (ଦିଗ:ତଳକୁ) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | ପରାମର୍ଶ                   | SARIF → ସୁରକ୍ଷା + ବ୍ୟାଜ୍                     |
+| ଫାଟକ                           | ସାଧନ                                                                                          | କେଉଁଠାରେ                                       | ବ୍ଲକଗୁଡିକ?                       | ଆଉଟପୁଟ୍                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| SLSA ପ୍ରମାଣ (npm)              | `npm --provenance` (OIDC)                                                                     | `npm-publish.yml`                              | କେବଳ ପ୍ରକାଶନ ବିଫଳ ହେଲେ।          | ବ୍ୟାଜ୍ npmjs / `npm audit signatures`                            |
+| SBOM npm                       | `@cyclonedx/cyclonedx-npm`                                                                    | `npm-publish.yml`                              | କେବଳ ପି generation ଼ି ବିଫଳ ହେଲେ। | ସମ୍ପତ୍ତି + କଳାକୃତି ମୁକ୍ତ କରନ୍ତୁ।                                 |
+| SBOM ପ୍ରତିଛବି।                 | `anchore/sbom-action` (syft)                                                                  | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | CycloneDX କଳାକୃତି।                                               |
+| SBOM ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର।      | `docker/build-push-action` ମାଧ୍ୟମରେBuildKit (`sbom: generator=…`, ପିନ୍ ହୋଇଥିବା ସିଫ୍ଟ ସ୍କାନର୍) | `docker-publish.yml` (ନିର୍ମାଣ, ସମସ୍ତ 4 ପ୍ରକାର) | କେବଳ ନିର୍ମାଣ ବିଫଳ ହେଲେ।          | SPDX SBOM ରେଜିଷ୍ଟ୍ରିରେ ଇମେଜ୍ ଇଣ୍ଡେକ୍ସ ସହିତ ସଂଲଗ୍ନ ହୋଇଛି।         |
+| ପ୍ରୋଭାନ୍ସ ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର। | `docker/build-push-action` (`provenance: mode=max`) ମାଧ୍ୟମରେBuildKit                          | `docker-publish.yml` (ନିର୍ମାଣ, ସମସ୍ତ 4 ପ୍ରକାର) | କେବଳ ନିର୍ମାଣ ବିଫଳ ହେଲେ।          | ରେଜିଷ୍ଟ୍ରିରେ ଇମେଜ୍ ଇଣ୍ଡେକ୍ସ ସହିତ ସଂଲଗ୍ନ ହୋଇଥିବାSLSA ପ୍ରୋଭେନ୍ସନ୍। |
+| ଟ୍ରାଇଭି CVE (SARIF)            | `aquasecurity/trivy-action`                                                                   | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | SARIF (HIGH+CRITICAL) → ସୁରକ୍ଷା ଟ୍ୟାବ୍।                          |
+| ଟ୍ରାଇଭି CRITICAL ଗେଟ୍।         | `aquasecurity/trivy-action`                                                                   | `docker-publish.yml` (ମିଶ୍ରଣ)                  | **ଅବରୋଧ**                        | ଠିକଯୋଗ୍ୟ CRITICAL ଉପରେ`exit-code: '1'`                           |
+| osv vulnCount                  | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                | `ci.yml` (`quality-extended`)                  | **ଅବରୋଧ**                        | ratchets `metrics.vulnCount` (ଦିଗ: ତଳ)                           |
+| OpenSSF ସ୍କୋରକାର୍ଡ।            | `ossf/scorecard-action`                                                                       | `scorecard.yml` (କ୍ରୋନ୍)                       | ପରାମର୍ଶଦାତା                      | SARIF → ସୁରକ୍ଷା + ବ୍ୟାଜ୍।                                        |
 
-ଇମେଜ୍ CVE ରାଚେଟ୍ `docker-publish.yml` ରେ **ଦୁଇଟି ପଦକ୍ଷେପ** ବ୍ୟବହାର କରେ: SARIF ପଦକ୍ଷେପ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL କୁ ସୁରକ୍ଷା ଟ୍ୟାବ୍ ରେ ବ୍ଲକ୍ ନକରି ଦୃଶ୍ୟମାନ ରଖେ; _CRITICAL ଗେଟ୍_ ପଦକ୍ଷେପ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ଏକ CRITICAL CVE **ସହିତ ଏକ ଉପଲବ୍ଧ ସୁଧାର** ଉପରେ ରିଲିଜ୍ କୁ ବିଫଳ କରେ। `ignore-unfixed` ଏକ ଅପଷ୍ଟ୍ରିମ୍ ପ୍ୟାଚ୍ ବିନା ଏକ ବେସ୍-ଇମେଜ୍ CVE ପାଇଁ ରିଲିଜ୍ କୁ ବ୍ଲକ୍ କରିବାରୁ ରୋକିଥାଏ।
+ଉଭୟ `audit:deps` ଏବଂ `check:vuln-ratchet` ଏକ ସମୀକ୍ଷା ହୋଇଥିବା, `config/quality/dependency-audit-exceptions.json` ରେ ମିଆଦ ପୂର୍ଣ୍ଣ ଏଣ୍ଟ୍ରି (କେବଳ dev-paths, କେବଳ ତାଲିକାଭୁକ୍ତ ଏବଂ ଅଣ-ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଉପଦେଷ୍ଟା) ଦ୍ୱାରା ଆବଦ୍ଧ ହୋଇଥିବା ଉପଦେଷ୍ଟାଗୁଡ଼ିକୁ ଏଡ଼ାଇଦିଅ। `docs/architecture/QUALITY_GATES.md` → "ନିର୍ଭରଶୀଳ ପରାମର୍ଶଦାତା ବ୍ୟତିକ୍ରମ" ଦେଖନ୍ତୁ।
+
+ପ୍ରତିଛବି CVE ratchet ବ୍ୟବହାର କରେ।** ଦୁଇଟି ସୋପାନ।** `docker-publish.yml` ରେ: SARIF ଷ୍ଟେପ୍ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL ଅବରୋଧ ନକରି ସୁରକ୍ଷା ଟ୍ୟାବରେ ଦୃଶ୍ୟମାନ କରେ। _CRITICAL ଗେଟ୍_ ଷ୍ଟେପ୍ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ଏକ CRITICAL CVE ରେ ପ୍ରକାଶନରେ ବିଫଳ ହୁଏ।** ଏକ ଫିକ୍ସ ଉପଲବ୍ଧ ସହିତ।** । `ignore-unfixed` ଅପଷ୍ଟ୍ରିମ ପ୍ୟାଚ୍ ବିନା ଆଧାର-ପ୍ରତିଛବି CVE ପାଇଁ ପ୍ରକାଶନକୁ ଅବରୋଧ କରିଥାଏ।
+
+## ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର ଯାଞ୍ଚ କରୁଛି।
+
+ପ୍ରମାଣିତ SPDX SBOM ଅନ୍ତିମ ପ୍ରତିଛବି ପର୍ଯ୍ୟାୟକୁ ଆବୃତ କରିଥାଏ, ଯାହାକି BuildKit ଡିଫଲ୍ଟ ଅଟେ। `merge` କାର୍ଯ୍ୟ ଏପର୍ଯ୍ୟନ୍ତ `anchore/sbom-action` ବ୍ୟବହାର କରିଥାଏ ଯାହାକି `main` ବ୍ୟତୀତ ଅନ୍ୟ ସଂସ୍କରଣଗୁଡ଼ିକ ପାଇଁ ଏକ ୱାର୍କଫ୍ଲୋ ରନ୍ ଆର୍ଟିଫାକ୍ଟ ଭାବରେ ଏକ ସପ୍ଲିମେଣ୍ଟାରୀ CycloneDX SBOM ପ୍ରକାଶ କରିଥାଏ।
+
+`<version>` ଏକ ପ୍ରକାଶିତ ସଂସ୍କରଣ ସହିତ ବଦଳାନ୍ତୁ ଯେଉଁଥିରେ ପ୍ରମାଣପତ୍ର ଅନ୍ତର୍ଭୁକ୍ତ ଏବଂ ଏହି ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ଚଲାନ୍ତୁ।
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+ସମାନ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ `-web`, `-bun`, ଏବଂ `-web-bun` ଟ୍ୟାଗ୍ ସଫିକ୍ସ ସହିତ ଏବଂ Docker ହବରେ `diegosouzapw/omniroute` ପ୍ରତିଛବି ସହିତ କାମ କରେ।
 
 ## ⚠️ CVE ଭେରିଆନ୍ସ (osv/Trivy ଗେଟ୍ ବ୍ଲକ୍ କରୁଛି)
 
@@ -32,34 +48,11 @@ osv ଏବଂ Trivy CVE ଡାଟାବେସ୍ ବିରୁଦ୍ଧରେ ଡ
 
 ଉଭୟ ଗେଟ୍ **ସୁନ୍ଦର ଭାବରେ SKIP** (exit 0) କରନ୍ତି ଯେତେବେଳେ ଟୁଲ୍ ଅନୁପସ୍ଥିତ ଥାଏ କିମ୍ବା ମାପ ବିଫଳ ହୁଏ (osv-scanner PATH ରେ ନାହିଁ, osv.dev/network ଅପହଞ୍ଚ, ଅବୈଧ JSON) — ଏକ **ମାପ** ବିଫଳତା କେବେହେଲେ ବ୍ଲକ୍ କରେ ନାହିଁ, କେବଳ ଏକ **ମାପାଯାଇଥିବା** ରିଗ୍ରେସନ୍ ବ୍ଲକ୍ କରେ।
 
-## ଜଣାଶୁଣା ଗ୍ରହଣୀୟ ବିପଦଗୁଡ଼ିକ
+## ଅବସରପ୍ରାପ୍ତ ନିର୍ଭରଶୀଳତା ବିପଦ।
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+ରୁଟ୍ ଲକ୍ଫାଇଲ୍ ଆଉ `extract-zip` କିମ୍ବା ପିନ୍ ହୋଇଥିବା ପ୍ରମ୍ପ୍ଟଫୁ ବିକାଶ ଉପକରଣକୁ ଅପଗ୍ରେଡ୍ କରିବା ପରେ ଏହା ଉପରେ ଏକ ନିର୍ଭରଶୀଳ ଧାର ଅନ୍ତର୍ଭୂକ୍ତ କରେ ନାହିଁ। ଏହା ପୂର୍ବରୁ ଗ୍ରହଣ କରାଯାଇଥିବା `promptfoo` → `@openai/codex-security` → `extract-zip` ଶୃଙ୍ଖଳାକୁ #14482 ରେ ଟ୍ରାକ୍ କରାଯାଇଥାଏ। `tests/unit/extract-zip-14482-exposure.test.ts` ରେ ରିଗ୍ରେସନ୍ ଯାଞ୍ଚ ଏହାର ପୁନ tr ଉତ୍ପାଦନକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ ଏବଂ ଉତ୍ପାଦନ ସଂକେତରୁ ଆମଦାନୀ ଉପରେ ପ୍ରତିବନ୍ଧକ ବଜାୟ ରଖେ।
 
-`extract-zip@2.0.1` ଦୁଇଟି ଅସଂଶୋଧିତ ଉଚ୍ଚ-ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ symlink-traversal ପରାମର୍ଶ ବହନ କରେ।
-ଉପରୋକ୍ତ CVE ଭିନ୍ନତା ପ୍ରତିକାରର "ଉପରମୁଣ୍ଡରେ କୌଣସି ସମାଧାନ ନାହିଁ" ଶାଖା ଅନୁଯାୟୀ, ଏହା ଏକ
-**ଗ୍ରହଣୀୟ ବିପଦ**, ବୃଦ୍ଧି ନୁହେଁ:
-
-- **ଶୃଙ୍ଖଳ:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`।
-  `package-lock.json` ମାଧ୍ୟମରେ ନିଶ୍ଚିତ ହୋଇଛି — ସମଗ୍ର ନିର୍ଭରଶୀଳତା
-  ବୃକ୍ଷରେ ଠିକ୍ ଗୋଟିଏ ପ୍ୟାକେଜ୍ (`@openai/codex-security`) `extract-zip` ଘୋଷଣା କରେ, ଏବଂ ଠିକ୍ ଗୋଟିଏ ପ୍ୟାକେଜ୍
-  (`promptfoo`) `@openai/codex-security` ଘୋଷଣା କରେ।
-- **ଶୃଙ୍ଖଳରେ କୌଣସି ସ୍ଥିର ପ୍ରକାଶନ ବିଦ୍ୟମାନ ନାହିଁ।** `extract-zip@2.0.1` (2020 ରେ ପ୍ରକାଶିତ) ହେଉଛି ପ୍ୟାକେଜର ଅନ୍ତିମ ପ୍ରକାଶନ — ଏହା ଅସଂରକ୍ଷିତ। `@openai/codex-security` ର
-  ବର୍ତ୍ତମାନର npm-latest (`0.1.29`) ଏପର୍ଯ୍ୟନ୍ତ `extract-zip@2.0.1` ଟାଣୁଛି।
-- **ଉତ୍ପାଦନରୁ ଅପହଞ୍ଚ।** `promptfoo` କେବଳ devDependency-ମାତ୍ର (କେବେବି `dependencies` ତଳେ ତାଲିକାଭୁକ୍ତ ନୁହେଁ),
-  ଏବଂ `src/`, `open-sse/`, କିମ୍ବା `bin/` ତଳେ କୌଣସି ଫାଇଲ୍
-  `extract-zip` npm ପ୍ୟାକେଜ୍ ଆମଦାନୀ କରେ ନାହିଁ — OmniRoute ର ନିଜସ୍ୱ `extractZip()` ସହାୟକ
-  (`src/lib/versionManager/binaryManager.ts:93`) ମୂଳ `unzip`/`tar` କୁ ଶେଲ୍ କରେ
-  ଏବଂ ଅସମ୍ବନ୍ଧିତ। `@openai/codex-security` ମଧ୍ୟ extract-zip ର onEntry କଲବ୍ୟାକ୍ ଉପରେ ନିଜସ୍ୱ symlink-traversal
-  ଗାର୍ଡ ପଠାଏ।
-- **`package.json` `overrides` ମାଧ୍ୟମରେ `extract-zip` କୁ ଉପନାମ କରନ୍ତୁ ନାହିଁ** — ଏକମାତ୍ର ବ୍ୟବହାର ଯୋଗ୍ୟ
-  ଡ୍ରପ୍-ଇନ୍ ପ୍ରତିସ୍ଥାପନ ହେଉଛି Electron-org-internal ଏବଂ `@openai/codex-security` ର ନିଜସ୍ୱ onEntry/defaultDirMode/defaultFileMode ଯାଞ୍ଚ ସହିତ API-ଅସଙ୍ଗତ;
-  ଏହାକୁ ଅତିକ୍ରମ କରିବା ଦ୍ୱାରା ସେହି ପ୍ୟାକେଜର ସୁରକ୍ଷା ଯାଞ୍ଚ ନୀରବରେ ଭାଙ୍ଗିଯିବ।
-- **ମୂଳଭିତ୍ତି:** ମାପାଯାଇଥିବା osv `vulnCount` (3) ପୂର୍ବରୁ ହିଁ ଫ୍ରିଜ୍ ହୋଇଥିବା
-  `config/quality/quality-baseline.json` ମୂଳଭିତ୍ତି (27) ତଳେ ଅଛି — କୌଣସି ରାଚେଟ୍ ପରିବର୍ତ୍ତନ ଆବଶ୍ୟକ ନାହିଁ।
-- **ପ୍ରତିଗାମୀ ଗାର୍ଡ:** `tests/unit/extract-zip-14482-exposure.test.ts` ଶୃଙ୍ଖଳ ଏବଂ ଉପରୋକ୍ତ ନୋ-ପ୍ରଡକ୍ସନ୍-ଆମଦାନୀ ଅପରିବର୍ତ୍ତନୀୟତାକୁ ଦୃଢ଼ କରେ;
-  ଯଦି କୌଣସିଟି ଭାଙ୍ଗେ (ଯଥା, ଭବିଷ୍ୟତର ଏକ PR `extract-zip` କୁ ଉତ୍ପାଦନରୁ ପହଞ୍ଚାଇଥାଏ) ତେବେ ଏହା CI କୁ ବିଫଳ କରେ।
-- **ଟ୍ରାକିଂ:** ଇସ୍ୟୁ #14482।
+ସାମ୍ପ୍ରତିକ ନିର୍ଭରଶୀଳ ମରାମତି ମଧ୍ୟ ଆଜୁର୍ ପରିଚୟର MSAL କ୍ଲାଏଣ୍ଟ ଏବଂ ଗେଟ-ଉରିର FTP କ୍ଲାଏଣ୍ଟକୁ ସୁସଙ୍ଗତତାକୁ ଅତିକ୍ରମ କରେ। ନିୟନ୍ତ୍ରିତ ପରିବହନ ସହିତ ଆଜୁର୍ ଟୋକେନ୍ ଅଧିଗ୍ରହଣ ଏବଂ FTP ପୁନରୁଦ୍ଧାର ପରୀକ୍ଷା କରାଯାଏ; ଉଭୟ OpenCode ପ୍ୟାକେଜ୍ ସେମାନଙ୍କର ନିଜସ୍ୱ ନିର୍ମାଣ ଏବଂ ପରୀକ୍ଷଣ ସୁଟ୍ ଚଲାନ୍ତି। ରେଜିଷ୍ଟ୍ରି ପରାମର୍ଶଦାତା ଗଣନା ଏକ ସମୟରେ ମାପ ଅଟେ ଏବଂ ଲକ୍ଫାଇଲ୍ କରାଯିବା ପରେ ପରିବର୍ତ୍ତନ ହୋଇପାରେ।
 
 ## ବ୍ୟାକଲଗ୍: ସ୍କୋରକାର୍ଡ ପରାମର୍ଶ → ଅବରୋଧ
 

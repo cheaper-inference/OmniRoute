@@ -4,12 +4,11 @@
 
 ---
 
-> **منبع اصلی:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **آخرین بهروزرسانی:** 2026-09-22 — فضاهای نام دامنه به MCP-SERVER.md اشاره دارند
+> **منبع حقیقت:** `src/server/authz/`، `src/shared/constants/publicApiRoutes.ts`، `src/lib/api/requireManagementAuth.ts`، `src/shared/utils/apiAuth.ts`
 
-OmniRoute دارای یک خط لوله احراز هویت آگاه به مسیر است که هر درخواست API را کنترل میکند. طبقهبندی **قطعی** و **بستهدرصورتخطا** است — هر چیزی که قابل طبقهبندی نباشد به عنوان `MANAGEMENT` در نظر گرفته میشود و به یک نشست یا توکن با سطح دسترسی مدیریت نیاز دارد. این صفحه مدل را برای مهندسانی که مسیرها را نگهداری میکنند یا نقاط پایانی جدید طراحی میکنند، توضیح میدهد.
+OmniRoute دارای یک خط لوله مجوز آگاه از مسیر است که هر درخواست API را گیت می کند. طبقه بندی است** قطعی** و** fail-closed** — هر چیزی که نمی تواند طبقه بندی شود به عنوان `MANAGEMENT` ختم می شود و به یک جلسه یا توکن درجه مدیریت نیاز دارد. این صفحه مدل را برای مهندسان حفظ مسیرها یا طراحی نقاط پایانی جدید توضیح می دهد.
 
-![خط لوله AuthZ (3 کلاس مسیر + ارزیابی سیاست)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > منبع: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -147,17 +146,17 @@ JWTهای دیگری که با `JWT_SECRET` امضا شدهاند وجود دا�
   3. در تنظیمات → امنیت → غیرفعالسازی، گذرواژه را وارد کنید و کد را خالی بگذارید. `POST /api/auth/mfa/disable` فقط زمانی که این متغیر تنظیم شده باشد و درخواست از میزبان آمده باشد، بدنهای بدون `code` را میپذیرد؛ این درخواست همچنان به نشست داشبورد و گذرواژه فعلی نیاز دارد و با `auth.mfa.disabled` و `secondFactor: "recovery_switch"` ثبت میشود.
   4. `OMNIROUTE_DISABLE_MFA` را unset کنید، سرور را مجدداً راهاندازی کنید و در صورت نیاز دوباره ثبتنام کنید.
 
-## کلاس‌های مسیر
+## کلاس های مسیر
 
-`src/server/authz/types.ts` سه کلاس را تعریف می‌کند؛ هر مسیری که نتوان آن را به‌طور قطعی دسته‌بندی کرد، به `MANAGEMENT` بازمی‌گردد.
+`src/server/authz/types.ts` سه طبقه را تعریف می کند. هر مسیری که نمی تواند به طور قطعی طبقه بندی شود به `MANAGEMENT` باز می گردد.
 
-| کلاس         | توضیح                                                                                                                                                           | احراز هویت لازم است                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `PUBLIC`     | مسیرهایی که صراحتاً امن هستند — ورود، خروج، وضعیت، راه‌اندازی اولیه، سلامت، آغاز به کار آنبوردینگ.                                                              | هیچ                                                             |
-| `CLIENT_API` | نقاط پایانی ارائه‌ی مدل — `/api/v1/*`، `/api/v1beta/*`، به‌همراه نام‌های مستعار `/v1/*`، `/v1beta/*`، `/chat/completions`، `/responses`، `/models`، `/codex/*`. | کلید Bearer وقتی که پرچم ویژگی مؤثر `REQUIRE_API_KEY` فعال باشد |
-| `MANAGEMENT` | صفحات داشبورد، تنظیمات، ارائه‌دهندگان، کلیدها، نقاط پایانی مدیریت و عیب‌یابی.                                                                                   | نشست داشبورد یا Bearer با محدوده‌ی `manage`                     |
+| کلاس         | توضیحات                                                                                                                                                         | احراز هویت مورد نیاز است                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `PUBLIC`     | مسیرهای صریح ایمن ورود به سیستم — ، خروج از سیستم، وضعیت، سلامت، بوت استرپ ورود.                                                                                | هیچ کدام                                                       |
+| `CLIENT_API` | نقاط پایانی ارائه دهنده مدل — `/api/v1/*`، `/api/v1beta/*`، به علاوه نام مستعار `/v1/*`، `/v1beta/*`، `/chat/completions`، `/responses`، `/models`، `/codex/*`. | کلید حامل زمانی که پرچم ویژگی موثر `REQUIRE_API_KEY` فعال باشد |
+| `MANAGEMENT` | صفحات داشبورد، تنظیمات، ارائه دهندگان، کلیدها، ادمین و نقاط پایانی تشخیصی.                                                                                      | نشست داشبورد OR Bearer با دامنه `manage`                       |
 
-چند اقدام `MANAGEMENT` **فقط برای اپراتور** هستند: داشتن کلید `manage` کافی نیست. خروجی گرفتن از اعتبارنامه‌های ذخیره‌شده (`GET /api/settings/export-json`، `GET /api/db-backups/export`، `GET /api/db-backups/exportAll`)، بازیابی یک نسخه‌ی پشتیبان روی داده‌های زنده (`POST /api/db-backups/import` از جمله با `dryRun=true`، `POST /api/db-backups` بازیابی بر اساس شناسه، `POST /api/settings/import-json`) و از بین بردن نقاط بازیابی (پاکسازی `DELETE /api/db-backups` و `PATCH /api/db-backups`، چون نگهداری‌ای که ذخیره می‌کند، هرس خودکار را پس از هر پشتیبان‌گیری هدایت می‌کند) به نشست داشبورد، هویت CLI محلی یا غیرفعال بودن ورود نیاز دارند. صدور توکن همگام‌سازی (`POST /api/sync/tokens`) و ساختن یک توکن دسترسی CLI با محدوده‌ی `admin` (`POST /api/cli/tokens`) در هر حالت ورود به نشست داشبورد یا هویت CLI محلی نیاز دارند. کلیدهای API با هر محدوده‌ای و توکن‌های دسترسی `oma_` اعتبارنامه‌ی اپراتور نیستند: هر وقت یکی از آن‌ها لازم باشد، `403` دریافت می‌کنند. بررسی در `src/lib/api/operatorCredential.ts` قرار دارد (`resolveOperatorCredential()` / `requireOperatorCredential()`). تغییر تنظیمات ورود هم فقط برای اپراتور است: `POST /api/settings/require-login` (تنظیم رمز عبور مدیریت / تغییر `requireLogin`) پس از وجود رمز عبور فقط آن اعتبارنامه‌ها را می‌پذیرد — پنجره‌ی راه‌اندازی اولیه‌ی اجرای نخست (هنوز رمز عبوری نیست) بدون تغییر می‌ماند — و نشست داشبورد برای جایگزینی رمز عبور باید `currentPassword` را بفرستد (`403` وقتی که نبود یا نادرست باشد، با ثبت به‌عنوان `settings.update_failed`). CLI محلی و نمونه‌ای که ورود در آن غیرفعال است مسیر بازیابی را حفظ می‌کنند و می‌توانند بدون آن رمز عبور تنظیم کنند، زیرا هر دو به میزبانی متصل‌اند که پوشه‌ی داده را در اختیار دارد.
+چند عمل `MANAGEMENT` هستند** فقط اپراتور** : یک کلید `manage` کافی نیست. صادر کردن اطلاعات کاربری ذخیره شده (`GET /api/settings/export-json`، `GET /api/db-backups/export`، `GET /api/db-backups/exportAll`)، بازیابی یک نسخه پشتیبان از روی دادههای زنده (`POST /api/db-backups/import` شامل `dryRun=true`، بازیابی `POST /api/db-backups` توسط id، `POST /api/settings/import-json`)، از بین بردن نقاط بازیابی (پاکسازی `DELETE /api/db-backups` ، و `PATCH /api/db-backups` زیرا حفظ آن باعث میشود که هرس خودکار پس از هر جلسه صفحه پشتیبانگیری یا نسخه پشتیبانگیری محلی CLI انجام شود. صدور یک نشانه همگام سازی (`POST /api/sync/tokens`) و برش رمز دسترسی `admin` CLI (`POST /api/cli/tokens`) به یک جلسه داشبورد یا موضوع محلی CLI در هر حالت ورود نیاز دارد. کلیدهای API با هر دامنه و نشانههای دسترسی `oma_` اعتبار اپراتور نیستند: هر زمان که نیاز باشد `403` دریافت میکنند. چک در `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`) زندگی می کند. تغییر تنظیمات ورود به سیستم نیز فقط برای اپراتور است: `POST /api/settings/require-login` (رمز عبور مدیریت را تنظیم کنید / `requireLogin` را تغییر دهید) زمانی که رمز عبور وجود داشته باشد تنها آن اطلاعات را میپذیرد. — اولین پنجره راهاندازی (هنوز رمز عبور وجود ندارد) بدون تغییر — است و جلسه داشبورد باید `currentPassword` برای جایگزینی رمز عبور ارسال کند (`403` زمانی که رمز عبور اشتباه است یا ممیزی `settings.update_failed` است). CLI محلی و نمونهای با غیرفعال بودن ورود، مسیر بازیابی را حفظ میکنند و ممکن است بدون آن رمز عبور تعیین کنند، زیرا هر دو به میزبانی که دایرکتوری دادهها را دارد محدود میشوند.
 
 ## خط لوله
 
@@ -182,59 +181,55 @@ Incoming request → src/proxy.ts
 
 هر کلاس مسیر یک خط مشی در `src/server/authz/policies/` دارد:
 
-- **`publicPolicy`** (`policies/public.ts`) — همیشه `allow({ kind: "anonymous", id: "anonymous" })` را برمیگرداند.
+- **`publicPolicy`** (`policies/public.ts`) — همیشه `allow({ kind: "anonymous", id: "anonymous" })` را برمی گرداند.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — را استخراج میکند، از طریق `validateApiKey()` تأیید میکند. تنها زمانی که پرچم ویژگی موثر `REQUIRE_API_KEY` غیرفعال باشد، به ناشناس می رسد. پرچم مؤثر از طریق `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) حل میشود، بنابراین پرچمهای ویژگی داشبورد و متغیرهای محیطی به طور مداوم `/api/v1/*`، `/api/v1beta/*` و نامهای مستعار را کنترل میکنند. خرابی های حل کننده با شکست مواجه می شوند. به درخواستهای جلسه داشبورد در مسیرهای API مشتری (از جمله `/api/v1/models` که توسط کاتالوگ مدل داشبورد استفاده میشود) اجازه میدهد. هنگامی که Entra ID SSO فعال است، یک حامل که از نظر ساختاری یک توکن Entra است (سه بخش base64url، `RS*` alg، `kid`) توسط شاخه SSO مدیریت میشود.** قبل از** `validateApiKey()` و حکم آن نهایی است — هرگز به مسیر کلید API یا شاخه تنزل به ناشناس نمیافتد، بنابراین قطعی ارائهدهنده هویت نمیتواند به دسترسی باز تبدیل شود. کلیدهای ثابت API تحت تأثیر قرار نمی گیرند. [Entra ID SSO](../security/ENTRA_SSO.md) را ببینید.
-- **`managementPolicy`** (`policies/management.ts`) — جلسه داشبورد، درخواستهای داخلی همگامسازی مدل (مطابق با `/api/providers/[name]/(sync-models|models)`) را میپذیرد، یا اگر `isAuthRequired()` false را برگرداند، بهطور کامل رد میشود. 403 (`AUTH_001`) را هنگامی که یک توکن حامل وجود دارد اما نامعتبر است، برمیگرداند، در غیر این صورت 401. همچنین ردیفهای محافظ مسیر (LOCAL_ONLY / ALWAYS_PROTECTED) را قبل از هر شعبه auth — اجرا میکند. [Route Guard Tiers را](../security/ROUTE_GUARD_TIERS.md) ببینید. مسیرهای LOCAL_ONLY در `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (امروز: `/api/mcp/`) ممکن است از غیر حلقه بک دسترسی داشته باشند زمانی که کلید حامل محدوده `manage` را حمل می کند. تمام مسیرهای LOCAL_ONLY دیگر بدون در نظر گرفتن دامنه، دارای حلقه بک سخت هستند.
+- **`managementPolicy`** (`policies/management.ts`) — جلسه داشبورد، درخواستهای داخلی همگامسازی مدل (مطابق با `/api/providers/[name]/(sync-models|models)`) را میپذیرد، یا اگر `isAuthRequired()` false را برگرداند، بهطور کامل رد میشود. 403 (`AUTH_001`) را هنگامی که یک توکن حامل وجود دارد اما نامعتبر است، برمیگرداند، در غیر این صورت 401. همچنین ردیفهای نگهبان مسیر (LOCAL_ONLY / ALWAYS_PROTECTED) را قبل از هر شعبه auth — اجرا میکند. [Route Guard Tiers را](../security/ROUTE_GUARD_TIERS.md) ببینید. مسیرهای LOCAL_ONLY در `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (امروزه: `/api/mcp/`) ممکن است از غیر حلقه بک زمانی که کلید حامل دارای محدوده `manage`/`admin` یا محدوده باریک `mcp:connect` (`hasMcpConnectOrManageScope`) باشد یا با یک جلسه داشبورد تأیید شده قابل دسترسی باشد. تمام مسیرهای LOCAL_ONLY دیگر بدون در نظر گرفتن دامنه، دارای حلقههای سخت هستند.
 
-یک سیاست موفق `AuthSubject` با `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }` برمی گرداند. کنترلکنندههای پاییندست میتوانند آن را از طریق `assertAuth(request, "CLIENT_API")` در `src/server/authz/assertAuth.ts` به جای اجرای مجدد منطق احراز هویت بخوانند.
+یک سیاست موفق `AuthSubject` با `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }` برمی گرداند. کنترلکنندههای پاییندست میتوانند به جای اجرای مجدد منطق احراز هویت، آن را از طریق `assertAuth(request, "CLIENT_API")` در `src/server/authz/assertAuth.ts` بخوانند.
 
 ## فهرست مسیرهای عمومی
 
 `src/shared/constants/publicApiRoutes.ts` فهرست مجاز صریح است:
 
-این فهرست بر اساس **شکل** تقسیم شده است و این تقسیمبندی برای عملکرد ضروری است (GHSA-74g9-q8f6-793h): یک پیشوند با
-`startsWith()` تطبیق داده میشود، بنابراین با هر مسیر مجاور دیگری که نویسههای ابتدایی مشترک داشته باشد نیز تطبیق پیدا میکند.
-`/api/usage/om-usage` بهعنوان پیشوند، `/api/usage/om-usage<anything>` را PUBLIC علامتگذاری میکند و Next آن را به
-`/api/usage/[connectionId]` resolve میکند — یک handler که احراز هویت مستقلی ندارد.
+لیست تقسیم شده است** شکل** و تقسیم باربر است (GHSA-74g9-q8f6-793h): یک پیشوند با `startsWith()` مطابقت دارد، بنابراین با هر مسیر مجاور که کاراکترهای اصلی خود را به اشتراک میگذارند نیز مطابقت دارد. `/api/usage/om-usage` به عنوان یک پیشوند، `/api/usage/om-usage<anything>` PUBLIC را علامت گذاری کرده است، و Next حل می کند که برای `/api/usage/[connectionId]` — یک handler بدون هیچ اعتباری از خود.
 
 ```ts
-// زیردرختهای واقعی. هر ورودی MUST به "/" ختم شود (با یک آزمون واحد بررسی میشود).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // در classify بهعنوان CLIENT_API در نظر گرفته میشود، نه «عمومی بدون احراز هویت»
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// مسیرهای منفرد که بهصورت EXACTLY تطبیق داده میشوند (با یا بدون اسلش انتهایی).
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // مرحلهٔ دوم ورود برای TOTP اختیاری؛ به کوکی MFA-pending نیاز دارد
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// مسیرهای منفرد فقطخواندنی که relaxed شدن مبدأ CORS را نیز دریافت میکنند.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// مسیر منفرد فقطخواندنی بدون relaxed شدن مبدأ CORS.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-مسیرهای فقطخواندنی **فقط** برای روشهای ایمن عمومی هستند. توجه: `classifyRoute()`، `/api/v1/*` و `/api/v1beta/*` را از مسیر fall-through مربوط به PUBLIC خارج میکند — این مسیرها همیشه `CLIENT_API` هستند، بنابراین سیاست کلید Bearer همچنان برای آنها اعمال میشود.
+مسیرهای فقط خواندنی عمومی هستند** فقط** برای روش های ایمن توجه: `classifyRoute()` `/api/v1/*` و `/api/v1beta/*` از PUBLIC fall-through — مستثنی میکند که همیشه `CLIENT_API` هستند، بنابراین خطمشی کلید حامل همچنان اعمال میشود.
 
 ## افزودن یک مسیر جدید
 
@@ -279,34 +274,34 @@ export async function POST(request: Request) {
 
 مجموعه را بر اساس شکل انتخاب کنید، نه بر اساس سهولت. یک مسیر تکی باید در `PUBLIC_API_ROUTES_EXACT` قرار گیرد (یا برای مسیرهای فقط-GET در `PUBLIC_READONLY_CORS_API_ROUTES`)؛ تنها یک زیردرخت واقعی باید در `PUBLIC_API_ROUTE_PREFIXES` قرار گیرد و **حتماً باید به `/` ختم شود**. قرار دادن یک مسیر تکی در فهرست پیشوندها، تمام مسیرهای مجاوری را که نویسههای ابتدایی یکسانی دارند نیز عمومی میکند — از جمله مسیرهای همخانواده با سگمنت پویا که بعداً اضافه میشوند (GHSA-74g9-q8f6-793h). تستهای واحد موجود در `tests/unit/public-api-routes.test.ts`، `tests/unit/authz/public-route-exact-match.test.ts` و `tests/unit/authz/classify.test.ts` را بهروزرسانی کنید.
 
-## دامنهها
+## محدوده ها
 
-سه فضای نام. هر بررسیکننده فقط رشتههای خود را میخواند. مقایسه جانبی، شامل اینکه چرا `manage` برای `read:compression` در `scopeMatches` شکست میخورد و چرا یک توکن دسترسی `read` نمیتواند `PATCH /api/keys/{id}` را انجام دهد، در [سه فضای نام دامنه](../frameworks/MCP-SERVER.md#three-scope-namespaces) آمده است.
+سه فضای نام هر چکر فقط رشته های خودش را می خواند. ساید بای ساید، از جمله اینکه چرا `manage` `scopeMatches` برای `read:compression` شکست میدهد و چرا رمز دسترسی `read` نمیتواند `PATCH /api/keys/{id}`، [سه فضای نام دامنه](../frameworks/MCP-SERVER.md#three-scope-namespaces) است.
 
-کلیدهای API یک آرایه `scopes` را حمل میکنند (که به صورت JSON در `api_keys.scopes` ذخیره میشود، به `src/lib/db/apiKeys.ts` مراجعه کنید).
+کلیدهای API دارای یک آرایه `scopes` هستند (به صورت JSON در `api_keys.scopes` ذخیره میشوند، به `src/lib/db/apiKeys.ts` مراجعه کنید).
 
 ### دامنه مدیریت
 
-- `manage` / `admin` — `hasManageScope`. دسترسی Bearer به مسیرهای API مدیریت.
-- `mcp:connect`، `self:usage`، `self:account-quota` و `policy:bypass-provider-quota` دامنههای افزودنی با تطابق دقیق هستند. آنها خارج از `MANAGEMENT_API_KEY_SCOPES` قرار دارند. `mcp:connect` فقط بخش غیر-لوپبک `/api/mcp/` را باز میکند.
+- `manage` / `admin` — `hasManageScope`. دسترسی حامل به مدیریت مسیرهای API.
+- `mcp:connect`، `self:usage`، `self:account-quota`، و `policy:bypass-provider-quota` دامنههای تطبیق دقیق افزودنی هستند. بیرون `MANAGEMENT_API_KEY_SCOPES` می نشینند . `mcp:connect` فقط `/api/mcp/` حک شده بدون حلقه را باز می کند.
 
-### دامنههای ابزار MCP
+### محدوده ابزار MCP
 
-کاتالوگ و قوانین تطابق (رشته یکسان، یا دامنهای اعطا شده که به `*` ختم میشود): [دامنههای ابزار MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` در `src/shared/constants/mcpScopes.ts` زیرمجموعه تایپ شده اصلی است، نه آن کاتالوگ کامل. اعمال قوانین در `open-sse/mcp-server/scopeEnforcement.ts` پس از اینکه `resolveCallerScopeContext()` دامنهها را از اطلاعات احراز هویت MCP، فراداده درخواست، یا `OMNIROUTE_MCP_SCOPES` حل و فصل میکند، اجرا میشود. این قابلیت خاموش میماند مگر اینکه `OMNIROUTE_MCP_ENFORCE_SCOPES=true` باشد.
+کاتالوگ و قوانین تطبیق (رشته یکسان، یا محدوده اعطایی که به `*` ختم می شود): [محدوده ابزار MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` در `src/shared/constants/mcpScopes.ts` زیر مجموعه اصلی تایپ شده است، نه آن کاتالوگ کامل. پس از اینکه `resolveCallerScopeContext()` دامنهها را از اطلاعات تأیید اعتبار MCP ، فراداده درخواست یا `OMNIROUTE_MCP_SCOPES` حل کرد، اجرای در `open-sse/mcp-server/scopeEnforcement.ts` اجرا میشود. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` آن را به صورت سراسری روشن میکند (پیشفرض `false`)، اما همیشه برای تماسگیرنده HTTP/SSE که کلید API فاقد `manage`/`admin` است ( `shouldForceScopeEnforcement()` در `open-sse/mcp-server/scopeEnforcement.ts` مراجعه کنید)، بدون توجه به پرچم، اجرا میشود.
 
-### دامنههای توکن دسترسی
+### دامنه های نشانه دسترسی
 
-`read` / `write` / `admin` بر روی توکنهای `oma_live_…`، رتبهبندی شده توسط `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). این رتبه فقط برای اعتبارنامه توکن دسترسی اعمال میشود. به [احراز هویت مدیریت](../guides/MANAGEMENT-AUTH.md) مراجعه کنید.
+`read` / `write` / `admin` در نشانههای `oma_live_…` ، رتبهبندی شده توسط `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). این رتبه فقط برای اعتبار نشانه دسترسی اعمال می شود. [احراز هویت مدیریت را](../guides/MANAGEMENT-AUTH.md) ببینید.
 
-## تغییر وضعیت الزام احراز هویت
+## Auth Required Toggle
 
-`isAuthRequired()` در `src/shared/utils/apiAuth.ts` تعیین می‌کند که آیا برای یک درخواست **هیچ** احراز هویتی اعمال شود:
+`isAuthRequired()` در `src/shared/utils/apiAuth.ts` تصمیم می گیرد که آیا** هر** auth برای یک درخواست اجرا می شود:
 
-- `settings.requireLogin === false` → احراز هویت به‌طور کلی غیرفعال است، به‌جز سطح همیشه‌محافظت‌شده (نگاه کنید به [سطوح محافظت مسیر](../security/ROUTE_GUARD_TIERS.md)) و فراخوانی‌هایی که اعتبارنامه‌ای تحویل می‌دهند که پذیرفته می‌شود و همان اعتباری را لازم دارند که با فعال بودن ورود لازم است: صدور توکن‌های همگام‌سازی، ساختن توکن‌های دسترسی CLI با هر محدوده‌ای، و ساختن کلید API با محدوده‌ی `manage`/`admin`، اعطای آن محدوده به یک کلید، یا بازتولید یا نمایش چنین کلیدی (`requireCredentialForManagementScopedKey()` در `src/lib/api/requireManagementAuth.ts`). کلیدهای فقط‌استنتاج باز می‌مانند.
-- هیچ رمز عبوری پیکربندی نشده **و** متغیر محیطی `INITIAL_PASSWORD` وجود ندارد → حالت راه‌اندازی اولیه، ویزارد آنبوردینگ و درخواست‌های loopback را مجاز می‌کند، اما درخواست‌های شبکه‌ای در معرض دید همچنان به اعتبارنامه نیاز دارند.
-- هر خطای پایگاه داده → بسته می‌ماند (امن به‌طور پیش‌فرض).
+- `settings.requireLogin === false` → auth در سراسر جهان غیرفعال است، به جز ردیف همیشه محافظت شده (نگاه کنید به [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) ) و تماس هایی که اعتباری را که می پذیرد، ارائه می دهند، که به اعتباری مشابه با ورود به سیستم نیاز دارند: صدور نشانه های همگام سازی، برش توکن های دسترسی CLI در هر محدوده، و ایجاد یک API اعطای کلید `manage` `admin` کلید، یا بازسازی یا آشکار کردن چنین کلیدی (`requireCredentialForManagementScopedKey()` در `src/lib/api/requireManagementAuth.ts`). کلیدهای فقط استنتاج باز می مانند. نوشتن یک پرچم ویژگی محافظت شده (`REQUIRE_API_KEY`، سایر پرچمهای امنیتی، و پرچمهای SSRF / TLS / MCP-scope / sandbox فهرستشده در [Feature Flags](../reference/FEATURE_FLAGS.md#rest-api) ) و ذخیره تنظیمات پنهانسازی PII (`PUT /api/settings/pii`) همچنان به یک اعتبار نیاز دارد.
+- هیچ رمز عبوری پیکربندی نشده است** و** حالت بوت استرپ `INITIAL_PASSWORD` env var → به جادوگر ورود و درخواستهای حلقه بک اجازه میدهد، اما درخواستهای شبکه در معرض هنوز به اعتبار نیاز دارند. استثنا: نوشتن یک پرچم ویژگی محافظت شده و ذخیره تنظیمات پوشش PII (`PUT /api/settings/pii`) نیاز به یک اعتبار حتی از Loopback دارد، بنابراین Loopback به خودی خود در آنجا کافی نیست.
+- هر گونه خطای DB → با شکست مواجه می شود (ایمن به صورت پیش فرض).
 
-اعمال کلید API کلاینت از `isRequireApiKeyEnabled()` در `src/shared/utils/featureFlags.ts` استفاده می‌کند، نه خواندن مستقیم `process.env.REQUIRE_API_KEY`. این برای نمونه‌های مستقرشده اهمیت دارد: تغییر `REQUIRE_API_KEY` در داشبورد → پرچم‌های ویژگی، یک بازنویسی پایگاه داده ذخیره می‌کند و بلافاصله بر `/v1/*`، `/v1beta/*`، `/models`، `/responses`، `/chat/completions`، `/codex/*` و سایر بررسی‌های احراز هویت API کلاینت که از این تابع کمکی استفاده می‌کنند اثر می‌گذارد. اگر فروشگاه پرچم‌های ویژگی خوانده نشود، احراز هویت API کلاینت بسته می‌ماند و کلید لازم است.
+اجرای کلید API کلاینت `isRequireApiKeyEnabled()` در `src/shared/utils/featureFlags.ts` استفاده می کند، نه از خواندن مستقیم `process.env.REQUIRE_API_KEY`. این برای نمونههای مستقر شده مهم است: جابهجایی `REQUIRE_API_KEY` در داشبورد → Feature Flags یک لغو DB ذخیره میکند و بلافاصله `/v1/*`، `/v1beta/*`، `/models`، `/responses`، `/chat/completions`، `/codex/*` و سایر بررسیهای تأیید اعتبار کلاینت-API که این کمککننده را به اشتراک میگذارند، تحت تأثیر قرار میدهد. اگر فروشگاه پرچم ویژگی قابل خواندن نباشد، کلاینت API auth بسته نمی شود و به یک کلید نیاز دارد.
 
 ## تغییر ناسازگار — v3.8.0
 

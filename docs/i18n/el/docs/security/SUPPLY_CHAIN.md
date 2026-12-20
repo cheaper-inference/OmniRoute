@@ -4,26 +4,36 @@
 
 ---
 
-Το OmniRoute δημοσιεύει τεχνουργήματα npm + Docker. Αυτές οι πύλες παρέχουν προέλευση,
-απογραφή (SBOM) και σάρωση CVE, όλα OSS, ενσωματωμένα στις ροές εργασίας κυκλοφορίας.
-**Πρώτα η συμβουλευτική** στάση — αναφέρουν τώρα, προωθούν σε αποκλεισμό μετά την 1η
-πράσινη κυκλοφορία.
+OmniRoute δημοσιεύει τεχνουργήματα npm + Docker. Αυτές οι πύλες παρέχουν σάρωση προέλευσης, αποθέματος (SBOM) και CVE, όλα OSS, συνδεδεμένα σε ροές εργασίας απελευθέρωσης.** Συμβουλευτική-πρώτα** στάση — που αναφέρουν τώρα, προωθούν τον αποκλεισμό μετά την 1η πράσινη έκδοση.
 
-| Πύλη                 | Εργαλείο                                       | Πού                               | Αποκλείει;                    | Έξοδος                                        |
-| -------------------- | ---------------------------------------------- | --------------------------------- | ----------------------------- | --------------------------------------------- |
-| Προέλευση SLSA (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`                 | μόνο αν αποτύχει η δημοσίευση | σήμα npmjs / `npm audit signatures`           |
-| SBOM npm             | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`                 | μόνο αν αποτύχει η δημιουργία | Στοιχείο κυκλοφορίας + τεχνούργημα            |
-| SBOM εικόνας         | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (συγχώνευση) | συμβουλευτική                 | Τεχνούργημα CycloneDX                         |
-| Trivy CVE (SARIF)    | `aquasecurity/trivy-action`                    | `docker-publish.yml` (συγχώνευση) | συμβουλευτική                 | SARIF (HIGH+CRITICAL) → Καρτέλα Ασφάλειας     |
-| Πύλη Trivy CRITICAL  | `aquasecurity/trivy-action`                    | `docker-publish.yml` (συγχώνευση) | **αποκλεισμός**               | `exit-code: '1'` σε διορθώσιμο CRITICAL       |
-| osv vulnCount        | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`)     | **αποκλεισμός**               | αυξάνει `metrics.vulnCount` (κατεύθυνση:κάτω) |
-| OpenSSF Scorecard    | `ossf/scorecard-action`                        | `scorecard.yml` (cron)            | συμβουλευτική                 | SARIF → Ασφάλεια + σήμα                       |
+| Πύλη                        | Εργαλείο                                                                                   | Οπου                                                  | Μπλοκ;                        | Παραγωγή                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| SLSA προέλευσης (npm)       | `npm --provenance` (OIDC)                                                                  | `npm-publish.yml`                                     | μόνο αν αποτύχει η δημοσίευση | σήμα npmjs / `npm audit signatures`                                |
+| SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                                 | `npm-publish.yml`                                     | μόνο αν η γενιά αποτύχει      | Αποδέσμευση περιουσιακού στοιχείου +                               |
+| εικόνα SBOM                 | `anchore/sbom-action` (syft)                                                               | `docker-publish.yml` (συγχώνευση)                     | συμβουλευτικός                | τεχνούργημα CycloneDX                                              |
+| βεβαίωση εικόνας SBOM       | BuildKit μέσω `docker/build-push-action` (`sbom: generator=…`, καρφιτσωμένος σαρωτής syft) | `docker-publish.yml` (κατασκευή, και οι 4 παραλλαγές) | μόνο αν αποτύχει η κατασκευή  | SPDX SBOM επισυνάπτεται στο ευρετήριο εικόνας στο μητρώο           |
+| Βεβαίωση εικόνας προέλευσης | BuildKit μέσω `docker/build-push-action` (`provenance: mode=max`)                          | `docker-publish.yml` (κατασκευή, και οι 4 παραλλαγές) | μόνο αν αποτύχει η κατασκευή  | SLSA προέλευσης που επισυνάπτεται στο ευρετήριο εικόνας στο μητρώο |
+| Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (συγχώνευση)                     | συμβουλευτικός                | SARIF (HIGH+CRITICAL) → καρτέλα Ασφάλεια                           |
+| Τριβαρή πύλη CRITICAL       | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (συγχώνευση)                     | **μπλοκάρισμα**               | `exit-code: '1'` σε επισκευάσιμο CRITICAL                          |
+| osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                             | `ci.yml` (`quality-extended`)                         | **μπλοκάρισμα**               | καστάνια `metrics.vulnCount` (κατεύθυνση:κάτω)                     |
+| OpenSSF Scorecard           | `ossf/scorecard-action`                                                                    | `scorecard.yml` (cron)                                | συμβουλευτικός                | Σήμα SARIF → Security +                                            |
 
-Η αύξηση CVE της εικόνας χρησιμοποιεί **δύο βήματα** στο `docker-publish.yml`: το βήμα SARIF
-(`HIGH,CRITICAL`, `exit-code: 0`) διατηρεί τα HIGH+CRITICAL ορατά στην καρτέλα Ασφάλειας
-χωρίς αποκλεισμό. Το βήμα _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`,
-`exit-code: 1`) αποτυγχάνει την κυκλοφορία σε ένα CRITICAL CVE **με διαθέσιμη διόρθωση**. Το `ignore-unfixed`
-αποτρέπει τον αποκλεισμό της κυκλοφορίας για ένα CVE βασικής εικόνας χωρίς upstream patch.
+Τόσο `audit:deps` όσο και `check:vuln-ratchet` παρακάμπτουν τις συμβουλές που καλύπτονται από μια ελεγμένη καταχώριση που λήγει στο `config/quality/dependency-audit-exceptions.json` (μόνο μονοπάτια για dev, καταχωρισμένες και μη κρίσιμες συμβουλές). Δείτε `docs/architecture/QUALITY_GATES.md` → "Εξαιρέσεις συμβουλών εξάρτησης".
+
+Η εικόνα που χρησιμοποιεί η καστάνια CVE** δύο βήματα** σε `docker-publish.yml`: το βήμα SARIF (`HIGH,CRITICAL`, `exit-code: 0`) διατηρεί HIGH+CRITICAL ορατό στην καρτέλα Ασφάλεια χωρίς αποκλεισμό. το βήμα _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) αποτυγχάνει στην απελευθέρωση σε CRITICAL CVE** με διαθέσιμη επιδιόρθωση** . `ignore-unfixed` αποτρέπει τον αποκλεισμό της απελευθέρωσης για ένα CVE βασικής εικόνας χωρίς ενημερωμένη έκδοση κώδικα upstream.
+
+## Επαλήθευση βεβαιώσεων εικόνας
+
+Το πιστοποιημένο SPDX SBOM καλύπτει το τελικό στάδιο της εικόνας, το οποίο είναι το προεπιλεγμένο BuildKit. Η εργασία `merge` εξακολουθεί να χρησιμοποιεί `anchore/sbom-action` για τη δημοσίευση ενός συμπληρωματικού CycloneDX SBOM ως τεχνούργημα εκτέλεσης ροής εργασίας για εκδόσεις εκτός του `main`.
+
+Αντικαταστήστε `<version>` με μια δημοσιευμένη έκδοση που περιλαμβάνει πιστοποιήσεις και εκτελέστε αυτές τις εντολές.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Οι ίδιες εντολές λειτουργούν με τα επιθέματα ετικέτας `-web`, `-bun` και `-web-bun` και με την εικόνα `diegosouzapw/omniroute` στο Docker Hub.
 
 ## ⚠️ Διακύμανση CVE (αποκλεισμός πυλών osv/Trivy)
 
@@ -49,36 +59,11 @@
 αποτυγχάνει (osv-scanner όχι στο PATH, osv.dev/δίκτυο μη προσβάσιμο, μη έγκυρο JSON) — μια
 αποτυχία **μέτρησης** ποτέ δεν αποκλείει, μόνο μια **μετρημένη** παλινδρόμηση αποκλείει.
 
-## Γνωστοί Αποδεκτοί Κίνδυνοι
+## Κίνδυνος εξάρτησης από σύνταξη
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Το ριζικό αρχείο κλειδώματος δεν περιλαμβάνει πλέον `extract-zip` ή ακμή εξάρτησης από αυτό μετά την αναβάθμιση του καρφιτσωμένου εργαλείου ανάπτυξης promptfoo. Αυτό αποσύρει την προηγουμένως αποδεκτή αλυσίδα `promptfoo` → `@openai/codex-security` → `extract-zip` που παρακολουθείται σε #14482. Οι έλεγχοι παλινδρόμησης στο `tests/unit/extract-zip-14482-exposure.test.ts` απορρίπτουν την επανεισαγωγή του και διατηρούν την απαγόρευση εισαγωγών από τον κωδικό παραγωγής.
 
-Το `extract-zip@2.0.1` φέρει δύο μη επιδιορθωμένες συμβουλές υψηλής σοβαρότητας για διέλευση συμβολικών συνδέσμων (symlink-traversal).
-Σύμφωνα με τον κλάδο "χωρίς upstream επιδιόρθωση" της παραπάνω θεραπείας CVE Variance, αυτό είναι ένας
-**αποδεκτός κίνδυνος**, όχι μια αναβάθμιση:
-
-- **Αλυσίδα:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Επιβεβαιώθηκε μέσω `package-lock.json` — ακριβώς ένα πακέτο σε ολόκληρο το δέντρο εξαρτήσεων
-  (`@openai/codex-security`) δηλώνει `extract-zip`, και ακριβώς ένα πακέτο
-  (`promptfoo`) δηλώνει `@openai/codex-security`.
-- **Δεν υπάρχει σταθερή έκδοση πουθενά στην αλυσίδα.** Το `extract-zip@2.0.1` (δημοσιεύτηκε το 2020) είναι η τελική έκδοση του πακέτου — δεν συντηρείται. Το `@openai/codex-security`'s
-  τρέχουσα npm-latest (`0.1.29`) εξακολουθεί να τραβάει το `extract-zip@2.0.1`.
-- **Μη προσβάσιμο από την παραγωγή.** Το `promptfoo` είναι μόνο devDependency (ποτέ δεν αναφέρεται
-  κάτω από `dependencies`), και κανένα αρχείο κάτω από `src/`, `open-sse/`, ή `bin/` δεν εισάγει το
-  πακέτο npm `extract-zip` — ο δικός του βοηθητικός παράγοντας `extractZip()` της OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) χρησιμοποιεί τα native `unzip`/`tar`
-  και είναι άσχετος. Το `@openai/codex-security` επίσης διαθέτει τη δική του προστασία διέλευσης συμβολικών συνδέσμων
-  πάνω από την callback onEntry του extract-zip.
-- **Μην** χρησιμοποιείτε ψευδώνυμο για το `extract-zip` μέσω `package.json` `overrides` — η μόνη βιώσιμη
-  άμεση αντικατάσταση είναι εσωτερική της Electron-org και ασύμβατη με το API
-  με τους δικούς του ελέγχους onEntry/defaultDirMode/defaultFileMode του `@openai/codex-security`·
-  η παράκαμψη θα έσπαγε σιωπηλά τους ελέγχους ασφαλείας αυτού του πακέτου.
-- **Βασική γραμμή:** η μετρούμενη `vulnCount` του osv (3) είναι ήδη πολύ κάτω από την παγωμένη
-  βασική γραμμή `config/quality/quality-baseline.json` (27) — δεν απαιτείται αλλαγή καστάνιας.
-- **Προστασία παλινδρόμησης:** το `tests/unit/extract-zip-14482-exposure.test.ts` επιβεβαιώνει την
-  αλυσίδα και την παραπάνω αμετάβλητη κατάσταση μη εισαγωγής στην παραγωγή· αποτυγχάνει το CI αν κάποιο από αυτά
-  σπάσει ποτέ (π.χ. μια μελλοντική PR καθιστά το `extract-zip` προσβάσιμο από την παραγωγή).
-- **Παρακολούθηση:** ζήτημα #14482.
+Η τρέχουσα επιδιόρθωση εξάρτησης καλύπτει επίσης τις παρακάμψεις συμβατότητας στον πελάτη MSAL της ταυτότητας Azure και στον πελάτη FTP του get-uri. Η απόκτηση διακριτικού Azure και η ανάκτηση FTP ελέγχονται με ελεγχόμενες μεταφορές. Και τα δύο πακέτα OpenCode τρέχουν τις δικές τους σουίτες κατασκευής και δοκιμών. Οι συμβουλευτικές μετρήσεις μητρώου είναι μετρήσεις σε μια χρονική στιγμή και μπορούν να αλλάξουν μετά τη δέσμευση του αρχείου κλειδώματος.
 
 ## Backlog: Συμβουλή Scorecard → αποκλεισμός
 

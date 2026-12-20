@@ -22,8 +22,9 @@ import {
 } from "../logEnv";
 import { getUserDatabaseSettings } from "../db/databaseSettings";
 import { generateRequestId, getRequestId } from "@/shared/utils/requestId";
-import { HIGH_LEVEL_ACTIONS } from "@/lib/audit/highLevelActions";
 import { isNoLog } from "./noLog";
+import type { AuditLogFilter, AuditLogRow } from "@/domain/persistence/auditLogRepository";
+import { auditRepositories } from "../db/repositories/auditRepositories";
 
 /** @returns {SqliteAdapter | null} */
 function getDb() {
@@ -45,35 +46,6 @@ type AuditLogWriteEntry = {
   status?: string;
   requestId?: string;
   createdAt?: string;
-};
-
-type AuditLogFilter = {
-  action?: string;
-  actor?: string;
-  target?: string;
-  resourceType?: string;
-  status?: string;
-  requestId?: string;
-  from?: string;
-  to?: string;
-  limit?: number;
-  offset?: number;
-  /** When "high", restricts results to HIGH_LEVEL_ACTIONS only (B7). */
-  levelFilter?: "high";
-};
-
-type AuditLogRow = Record<string, unknown> & {
-  id?: number | null;
-  action?: string | null;
-  actor?: string | null;
-  target?: string | null;
-  status?: string | null;
-  details?: string | null;
-  metadata?: string | null;
-  ip_address?: string | null;
-  resource_type?: string | null;
-  request_id?: string | null;
-  timestamp?: string | null;
 };
 
 /**
@@ -101,13 +73,6 @@ export type AuditLogEntry = Record<string, unknown> & {
   resourceType: string | null;
   request_id: string | null;
   requestId: string | null;
-};
-
-const AUDIT_LOG_REQUIRED_COLUMNS: Record<string, string> = {
-  resource_type: "TEXT",
-  status: "TEXT",
-  request_id: "TEXT",
-  metadata: "TEXT",
 };
 
 const SENSITIVE_AUDIT_KEYS = new Set([
@@ -172,9 +137,22 @@ function sanitizeAuditValue(value: unknown): unknown {
   return value;
 }
 
+/** A string that holds a JSON object or array is parsed first, so its keys are redacted too. */
+function parseStructuredAuditString(value: string): unknown {
+  const trimmed = value.trim();
+  if (trimmed[0] !== "{" && trimmed[0] !== "[") return value;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+}
+
 function serializeAuditValue(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
-  const sanitizedValue = sanitizeAuditValue(value);
+  const sanitizedValue = sanitizeAuditValue(
+    typeof value === "string" ? parseStructuredAuditString(value) : value
+  );
   if (typeof sanitizedValue === "string") {
     return sanitizedValue;
   }
@@ -203,104 +181,22 @@ function normalizeAuditPath(value: unknown): string {
   );
 }
 
+// Redacted again on read: rows written before write-time redaction existed, or by another
+// writer, can still hold secret-looking keys.
 function parseAuditValue(value: unknown): unknown {
   if (value === undefined || value === null || value === "") return null;
-  if (typeof value !== "string") return value;
+  if (typeof value !== "string") return sanitizeAuditValue(value);
 
   try {
-    return JSON.parse(value);
+    return sanitizeAuditValue(JSON.parse(value));
   } catch {
     return value;
   }
 }
 
+/** The audit_log table is created lazily; storage lives in the audit repository. */
 function ensureAuditLogSchema(db: SqliteAdapter) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS audit_log (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      timestamp TEXT NOT NULL DEFAULT (datetime('now')),
-      action TEXT NOT NULL,
-      actor TEXT NOT NULL DEFAULT 'system',
-      target TEXT,
-      details TEXT,
-      ip_address TEXT,
-      resource_type TEXT,
-      status TEXT,
-      request_id TEXT,
-      metadata TEXT
-    );
-  `);
-
-  let columns: Array<{ name: string }> = [];
-  try {
-    columns = db.prepare("PRAGMA table_info(audit_log)").all() as Array<{ name: string }>;
-  } catch {
-    columns = [];
-  }
-
-  const existingColumns = new Set(columns.map((column) => column.name));
-  for (const [columnName, columnType] of Object.entries(AUDIT_LOG_REQUIRED_COLUMNS)) {
-    if (existingColumns.has(columnName)) continue;
-    try {
-      db.exec(`ALTER TABLE audit_log ADD COLUMN ${columnName} ${columnType}`);
-    } catch {
-      // Another worker may have upgraded the schema first. Ignore.
-    }
-  }
-
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_log(timestamp);
-    CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action);
-    CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_log(actor);
-    CREATE INDEX IF NOT EXISTS idx_audit_resource_type ON audit_log(resource_type);
-    CREATE INDEX IF NOT EXISTS idx_audit_status ON audit_log(status);
-    CREATE INDEX IF NOT EXISTS idx_audit_request_id ON audit_log(request_id);
-  `);
-}
-
-type AuditLogQuery = {
-  where: string;
-  params: string[];
-};
-
-function buildAuditLogQuery(filter: AuditLogFilter = {}): AuditLogQuery {
-  const conditions: string[] = [];
-  const params: string[] = [];
-
-  const addLikeFilter = (column: string, value?: string) => {
-    if (!value) return;
-    conditions.push(`${column} LIKE ?`);
-    params.push(`%${value}%`);
-  };
-
-  addLikeFilter("action", filter.action);
-  addLikeFilter("actor", filter.actor);
-  addLikeFilter("target", filter.target);
-  addLikeFilter("resource_type", filter.resourceType);
-  addLikeFilter("status", filter.status);
-  addLikeFilter("request_id", filter.requestId);
-
-  if (filter.from) {
-    conditions.push("datetime(timestamp) >= datetime(?)");
-    params.push(filter.from);
-  }
-  if (filter.to) {
-    conditions.push("datetime(timestamp) <= datetime(?)");
-    params.push(filter.to);
-  }
-
-  // B7: level=high filter — restrict to HIGH_LEVEL_ACTIONS via parameterized IN clause
-  if (filter.levelFilter === "high" && HIGH_LEVEL_ACTIONS.length > 0) {
-    const placeholders = HIGH_LEVEL_ACTIONS.map(() => "?").join(", ");
-    conditions.push(`action IN (${placeholders})`);
-    // HIGH_LEVEL_ACTIONS is readonly — create a mutable copy for spread
-    params.push(...Array.from(HIGH_LEVEL_ACTIONS));
-  }
-
-  return {
-    where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
-    params,
-  };
+  auditRepositories.legacySync.ensureAuditLogSchema(db);
 }
 
 function normalizeAuditLogRow(row: AuditLogRow): AuditLogEntry {
@@ -357,6 +253,7 @@ export function initAuditLog() {
  * @param {string} [entry.target] - What was affected
  * @param {Object|string} [entry.details] - Additional details
  * @param {string} [entry.ipAddress] - Client IP
+ * @returns {boolean} Whether the entry was written. It never throws: a failed write returns false.
  */
 export function logAuditEvent(entry: {
   action: string;
@@ -369,9 +266,9 @@ export function logAuditEvent(entry: {
   status?: string;
   requestId?: string;
   createdAt?: string;
-}) {
+}): boolean {
   const db = getDb();
-  if (!db) return;
+  if (!db) return false;
 
   try {
     ensureAuditLogSchema(db);
@@ -410,8 +307,10 @@ export function logAuditEvent(entry: {
       entry.requestId || null,
       serializeAuditValue(metadataSource)
     );
+    return true;
   } catch {
-    // Silently fail — audit logging should never break the main flow
+    // Audit logging must never break the main flow; the caller decides whether to warn.
+    return false;
   }
 }
 
@@ -466,22 +365,12 @@ type ApiKeyAuthTouch = {
  */
 function coalesceApiKeyAuthTouch(db: SqliteAdapter, touch: ApiKeyAuthTouch): number | null {
   const cutoff = new Date(touch.timestampMs - API_KEY_AUTH_TOUCH_COALESCE_MS).toISOString();
-  const recent = db
-    .prepare(
-      `SELECT id, timestamp
-       FROM audit_log
-       WHERE action = ? AND target = ? AND status = 'success'
-         AND ip_address IS ? AND metadata IS ? AND timestamp >= ?
-       ORDER BY timestamp DESC, id DESC
-       LIMIT 1`
-    )
-    .get(
-      API_KEY_AUTH_TOUCH_ACTION,
-      touch.apiKeyId,
-      touch.ipAddress,
-      touch.serializedMetadata,
-      cutoff
-    ) as { id?: number; timestamp?: string } | undefined;
+  const recent = auditRepositories.legacySync.findRecentAuthTouch(
+    db,
+    API_KEY_AUTH_TOUCH_ACTION,
+    touch,
+    cutoff
+  );
   if (!recent?.id) return null;
 
   // Fresh enough: skip the write entirely (no per-request write amplification).
@@ -492,40 +381,17 @@ function coalesceApiKeyAuthTouch(db: SqliteAdapter, touch: ApiKeyAuthTouch): num
   ) {
     return lastStampMs;
   }
-  db.prepare(`UPDATE audit_log SET timestamp = ?, request_id = ? WHERE id = ?`).run(
-    touch.timestamp,
-    touch.requestId,
-    recent.id
-  );
+  auditRepositories.legacySync.restampAuthTouch(db, recent.id, touch.timestamp, touch.requestId);
   return touch.timestampMs;
 }
 
 function insertApiKeyAuthTouch(db: SqliteAdapter, touch: ApiKeyAuthTouch): void {
-  db.prepare(
-    `INSERT INTO audit_log (
-      timestamp, action, actor, target, details, ip_address,
-      resource_type, status, request_id, metadata
-    ) VALUES (?, ?, ?, ?, ?, ?, 'api_key', 'success', ?, ?)`
-  ).run(
-    touch.timestamp,
+  auditRepositories.legacySync.insertAuthTouchAndTrim(
+    db,
     API_KEY_AUTH_TOUCH_ACTION,
-    "api_key",
-    touch.apiKeyId,
-    touch.serializedMetadata,
-    touch.ipAddress,
-    touch.requestId,
-    touch.serializedMetadata
+    touch,
+    API_KEY_AUTH_TOUCH_MAX_ROWS
   );
-
-  db.prepare(
-    `DELETE FROM audit_log
-     WHERE id IN (
-       SELECT id FROM audit_log
-       WHERE action = ?
-       ORDER BY timestamp DESC, id DESC
-       LIMIT -1 OFFSET ?
-     )`
-  ).run(API_KEY_AUTH_TOUCH_ACTION, API_KEY_AUTH_TOUCH_MAX_ROWS);
 }
 
 /** Write (or coalesce) one touch, skipping SQLite entirely for a remembered fresh hit. */
@@ -618,15 +484,34 @@ export function getAuditLog(filter: AuditLogFilter = {}): AuditLogEntry[] {
 
   ensureAuditLogSchema(db);
 
-  const { where, params } = buildAuditLogQuery(filter);
   const limit = Number.isFinite(filter.limit)
     ? Math.max(1, Math.min(500, filter.limit || 100))
     : 100;
   const offset = Number.isFinite(filter.offset) ? Math.max(0, filter.offset || 0) : 0;
 
-  const rows = db
-    .prepare(`SELECT * FROM audit_log ${where} ORDER BY timestamp DESC, id DESC LIMIT ? OFFSET ?`)
-    .all(...params, limit, offset) as AuditLogRow[];
+  const rows = auditRepositories.legacySync.listAuditLogRows(db, filter, limit, offset);
+
+  return rows.map((row) => normalizeAuditLogRow(row));
+}
+
+/**
+ * Every row of one exact `action` written at or after `sinceIso`, newest first — no page
+ * cap. For reads on a hot path (the banked-reset caps run on every Claude usage wall):
+ * the equality seek on idx_audit_action touches only that action's rows, where
+ * getAuditLog's LIKE / datetime() filters scan the table. INDEXED BY pins the index so
+ * ANALYZE statistics cannot switch the plan to a scan of the day's timestamp range.
+ *
+ * `timestamp` is compared as text: logAuditEvent stamps `new Date().toISOString()`
+ * (ISO-8601 UTC, which sorts lexically) unless a caller passes `createdAt`. Pass
+ * `sinceIso` in that same format, and only use this for actions written without
+ * `createdAt`.
+ */
+export function getAuditLogByActionSince(action: string, sinceIso: string): AuditLogEntry[] {
+  const db = getDb();
+  if (!db) return [];
+
+  ensureAuditLogSchema(db);
+  const rows = auditRepositories.legacySync.listAuditLogRowsByActionSince(db, action, sinceIso);
 
   return rows.map((row) => normalizeAuditLogRow(row));
 }
@@ -636,10 +521,7 @@ export function countAuditLog(filter: AuditLogFilter = {}) {
   if (!db) return 0;
 
   ensureAuditLogSchema(db);
-  const { where, params } = buildAuditLogQuery(filter);
-  const row = db.prepare(`SELECT COUNT(*) as count FROM audit_log ${where}`).get(...params) as
-    { count?: number } | undefined;
-  return Number(row?.count || 0);
+  return auditRepositories.legacySync.countAuditLogRows(db, filter);
 }
 
 // ─── No-Log Opt-Out ────────────────
@@ -724,7 +606,10 @@ export async function cleanupExpiredLogs() {
   } catch {
     /* settings table unavailable (e.g. very early startup) — keep env fallback */
   }
-  const usageHistoryRetentionDays = callOverride ?? dbRetention?.usageHistory ?? callRetentionDays;
+  const { getEffectiveUsageHistoryRetentionDays } = await import("../usage/usageHistoryRetention");
+  const usageHistoryRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    callOverride ?? dbRetention?.usageHistory ?? callRetentionDays
+  );
   const callLogRetentionDays = callOverride ?? dbRetention?.callLogs ?? callRetentionDays;
   const mcpAuditRetentionDays = appOverride ?? dbRetention?.mcpAudit ?? appRetentionDays;
 
@@ -735,6 +620,7 @@ export async function cleanupExpiredLogs() {
   const mcpCutoff = new Date(Date.now() - mcpAuditRetentionDays * day).toISOString();
 
   let deletedUsage = 0;
+  let usageRollupFailed = false;
   let deletedCallLogs = 0;
   let deletedProxyLogs = 0;
   let deletedRequestDetailLogs = 0;
@@ -743,11 +629,71 @@ export async function cleanupExpiredLogs() {
   let trimmedCallLogs = 0;
   let trimmedProxyLogs = 0;
 
+  const { deleteFromTableBeforeInBatches, tableExists } = await import("../db/cleanup/usagePurge");
+
+  const deleteTableBeforeWithPartialCount = async (
+    target: Parameters<typeof deleteFromTableBeforeInBatches>[0],
+    cutoffIso: string
+  ): Promise<number> => {
+    const progress = { deleted: 0 };
+    try {
+      await deleteFromTableBeforeInBatches(target, cutoffIso, { progress });
+    } catch {
+      /* table may not exist or later batch failed after earlier batches committed */
+    }
+    return progress.deleted;
+  };
+
+  const AUDIT_LOG_DELETE_BATCH_SIZE = 10_000;
+  const deleteAuditLogsBeforeWithPartialCount = async (cutoffIso: string): Promise<number> => {
+    let deleted = 0;
+    try {
+      while (true) {
+        const batch = auditRepositories.legacySync.deleteAuditLogRowsBefore(
+          db,
+          cutoffIso,
+          AUDIT_LOG_DELETE_BATCH_SIZE
+        );
+        deleted += batch;
+        if (batch < AUDIT_LOG_DELETE_BATCH_SIZE) return deleted;
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      }
+    } catch {
+      /* table may not exist or later batch failed after earlier batches committed */
+    }
+    return deleted;
+  };
+
   try {
-    const r1 = db.prepare("DELETE FROM usage_history WHERE timestamp < ?").run(usageCutoff);
-    deletedUsage = r1.changes;
-  } catch {
-    /* table may not exist */
+    if (tableExists("usage_history")) {
+      // This pass runs at boot, before the periodic retention job, and the rows it
+      // removes are the only source daily_usage_summary and daily_team_usage_summary
+      // are built from. Each UTC day is rolled up into them and deleted before the next
+      // day starts, so a backlog is never held whole and a pass that stops keeps the days
+      // it finished. A rollup that fails or reports errors leaves that day's rows and
+      // every later day's alone instead of dropping them uncounted; the next pass
+      // collects them once it can roll up. Rollup and delete share
+      // cleanupUsageHistory()'s whole-day boundary: a rollup replaces a day's totals, so
+      // deleting part of a day would let the next rollup rebuild that day from the
+      // remaining rows only.
+      const usageCutoffDate = usageCutoff.split("T")[0];
+      const progress = { deleted: 0 };
+      try {
+        const { archiveAndDeleteUsageHistoryBefore } = await import("../db/cleanup/usageArchive");
+        const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(
+          usageCutoffDate,
+          progress
+        );
+        // A skipped deletion is audited as partial, not success.
+        usageRollupFailed = rollupErrors > 0;
+      } catch (error) {
+        usageRollupFailed = true;
+        console.error("[compliance] could not archive and delete old usage_history rows", error);
+      }
+      deletedUsage = progress.deleted;
+    }
+  } catch (error) {
+    console.error("[compliance] could not reach usage_history", error);
   }
 
   try {
@@ -758,33 +704,22 @@ export async function cleanupExpiredLogs() {
     /* table may not exist */
   }
 
-  try {
-    const r3 = db.prepare("DELETE FROM proxy_logs WHERE timestamp < ?").run(callCutoff);
-    deletedProxyLogs = r3.changes;
-  } catch {
-    /* table may not exist */
-  }
+  deletedProxyLogs = await deleteTableBeforeWithPartialCount(
+    { table: "proxy_logs", column: "timestamp", cutoff: "iso" },
+    callCutoff
+  );
 
-  try {
-    const r4 = db.prepare("DELETE FROM request_detail_logs WHERE timestamp < ?").run(callCutoff);
-    deletedRequestDetailLogs = r4.changes;
-  } catch {
-    /* legacy table may not exist */
-  }
+  deletedRequestDetailLogs = await deleteTableBeforeWithPartialCount(
+    { table: "request_detail_logs", column: "timestamp", cutoff: "iso" },
+    callCutoff
+  );
 
-  try {
-    const r5 = db.prepare("DELETE FROM audit_log WHERE timestamp < ?").run(appCutoff);
-    deletedAuditLogs = r5.changes;
-  } catch {
-    /* table may not exist */
-  }
+  deletedAuditLogs = await deleteAuditLogsBeforeWithPartialCount(appCutoff);
 
-  try {
-    const r6 = db.prepare("DELETE FROM mcp_tool_audit WHERE created_at < ?").run(mcpCutoff);
-    deletedMcpAuditLogs = r6.changes;
-  } catch {
-    /* table may not exist */
-  }
+  deletedMcpAuditLogs = await deleteTableBeforeWithPartialCount(
+    { table: "mcp_tool_audit", column: "created_at", cutoff: "iso" },
+    mcpCutoff
+  );
 
   // Enforce row count limits to prevent unbounded DB growth (batched to avoid long locks)
   const BATCH_SIZE = 5000;
@@ -815,6 +750,7 @@ export async function cleanupExpiredLogs() {
         trimmedProxyLogs += trimmed.changes;
         currentProxyCount.cnt -= trimmed.changes;
         if (trimmed.changes === 0) break;
+        await new Promise<void>((resolve) => setImmediate(resolve));
       }
     } catch {
       /* best effort */
@@ -826,8 +762,9 @@ export async function cleanupExpiredLogs() {
     actor: "system",
     target: "log-retention",
     resourceType: "maintenance",
-    status: "success",
+    status: usageRollupFailed ? "partial" : "success",
     details: {
+      usageRollupFailed,
       deletedUsage,
       deletedCallLogs,
       deletedProxyLogs,

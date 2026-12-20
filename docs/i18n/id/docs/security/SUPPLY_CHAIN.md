@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute memublikasikan artefak npm + Docker. Gerbang-gerbang ini menyediakan provena, inventaris (SBOM), dan pemindaian CVE, semuanya OSS, terintegrasi ke dalam alur kerja rilis. Postur **mengutamakan saran** — mereka melaporkan sekarang, dan akan menjadi pemblokir setelah rilis hijau pertama.
+OmniRoute menerbitkan artefak npm + Docker. Gerbang ini menyediakan pemindaian asal, inventaris (SBOM) dan CVE, semuanya OSS, dihubungkan ke alur kerja rilis.** Penasihat-pertama** postur — mereka laporkan sekarang, promosikan ke pemblokiran setelah rilis hijau pertama.
 
-| Gerbang               | Alat                                           | Di Mana                       | Memblokir?                 | Keluaran                                             |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------- | :--------------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | hanya jika publikasi gagal | badge npmjs / `npm audit signatures`                 |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | hanya jika pembuatan gagal | Aset rilis + artefak                                 |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | saran                      | Artefak CycloneDX                                    |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | saran                      | SARIF (HIGH+CRITICAL) → tab Keamanan                 |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **memblokir**              | `exit-code: '1'` pada CRITICAL yang dapat diperbaiki |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **memblokir**              | menyesuaikan `metrics.vulnCount` (arah:turun)        |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | saran                      | SARIF → Keamanan + lencana                           |
+| Gerbang                | Alat                                                                                             | Di mana                                      | Blok?                         | Keluaran                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
+| asal SLSA (npm)        | `npm --provenance` (OIDC)                                                                        | `npm-publish.yml`                            | hanya jika publikasi gagal    | lencana npmjs / `npm audit signatures`               |
+| SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                       | `npm-publish.yml`                            | hanya jika pembangkitan gagal | Lepaskan artefak aset +                              |
+| gambar SBOM            | `anchore/sbom-action` (syft)                                                                     | `docker-publish.yml` (gabungan)              | penasehat                     | artefak CycloneDX                                    |
+| pengesahan gambar SBOM | BuildKit melalui `docker/build-push-action` (`sbom: generator=…`, pemindai syft yang disematkan) | `docker-publish.yml` (build, semua 4 varian) | hanya jika build gagal        | SPDX SBOM dilampirkan ke indeks gambar di registri   |
+| Pengesahan gambar asal | BuildKit melalui `docker/build-push-action` (`provenance: mode=max`)                             | `docker-publish.yml` (build, semua 4 varian) | hanya jika build gagal        | asal SLSA dilampirkan pada indeks gambar di registri |
+| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                                      | `docker-publish.yml` (gabungan)              | penasehat                     | SARIF (HIGH+CRITICAL) → Tab Keamanan                 |
+| Gerbang Trivy CRITICAL | `aquasecurity/trivy-action`                                                                      | `docker-publish.yml` (gabungan)              | **pemblokiran**               | `exit-code: '1'` pada CRITICAL yang dapat diperbaiki |
+| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                   | `ci.yml` (`quality-extended`)                | **pemblokiran**               | ratchets `metrics.vulnCount` (arah: bawah)           |
+| Kartu Skor OpenSSF     | `ossf/scorecard-action`                                                                          | `scorecard.yml` (cron)                       | penasehat                     | SARIF → Keamanan lencana +                           |
 
-Penyetelan CVE gambar menggunakan **dua langkah** di `docker-publish.yml`: langkah SARIF (`HIGH,CRITICAL`, `exit-code: 0`) menjaga HIGH+CRITICAL tetap terlihat di tab Keamanan tanpa memblokir; langkah _gerbang KRITIS_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) menggagalkan rilis pada CVE KRITIS **dengan perbaikan yang tersedia**. `ignore-unfixed` mencegah pemblokiran rilis untuk CVE gambar dasar tanpa patch hulu.
+Baik `audit:deps` maupun `check:vuln-ratchet` melewatkan saran yang dicakup oleh entri yang telah ditinjau dan kedaluwarsa di `config/quality/dependency-audit-exceptions.json` (jalur khusus pengembang, hanya saran terdaftar dan non-kritis). Lihat `docs/architecture/QUALITY_GATES.md` → "Pengecualian penasehat ketergantungan".
+
+Gambar yang digunakan CVE ratchet** dua langkah** di `docker-publish.yml`: langkah SARIF (`HIGH,CRITICAL`, `exit-code: 0`) membuat HIGH+CRITICAL tetap terlihat di tab Keamanan tanpa memblokir; langkah _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) gagal dalam rilis pada CRITICAL CVE** dengan perbaikan yang tersedia** . `ignore-unfixed` mencegah pemblokiran rilis untuk gambar dasar CVE tanpa patch upstream.
+
+## Memverifikasi pengesahan gambar
+
+SPDX SBOM yang dibuktikan mencakup tahap gambar akhir, yang merupakan default BuildKit. Pekerjaan `merge` masih menggunakan `anchore/sbom-action` untuk menerbitkan CycloneDX SBOM pelengkap sebagai artefak eksekusi alur kerja untuk versi selain `main`.
+
+Ganti `<version>` dengan versi terbitan yang menyertakan pengesahan dan jalankan perintah ini.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Perintah yang sama berfungsi dengan sufiks tag `-web`, `-bun`, dan `-web-bun` serta dengan gambar `diegosouzapw/omniroute` di Docker Hub.
 
 ## ⚠️ Variansi CVE (gerbang osv/Trivy yang memblokir)
 
@@ -31,29 +48,11 @@ Ketika osv atau Trivy menjadi merah karena CVE yang baru diungkapkan, solusinya 
 
 Kedua gerbang **melewati dengan anggun** (exit 0) ketika alat tidak ada atau pengukuran gagal (osv-scanner tidak ada di PATH, osv.dev/network tidak dapat dijangkau, JSON tidak valid) — kegagalan **pengukuran** tidak pernah memblokir, hanya regresi yang **terukur** yang memblokir.
 
-## Risiko yang Diketahui dan Diterima
+## Risiko ketergantungan pensiunan
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+File kunci root tidak lagi menyertakan `extract-zip` atau tepi ketergantungan setelah memutakhirkan alat pengembangan promptfoo yang disematkan. Ini menghentikan rantai `promptfoo` → `@openai/codex-security` → `extract-zip` yang diterima sebelumnya yang dilacak di #14482. Pemeriksaan regresi di `tests/unit/extract-zip-14482-exposure.test.ts` menolak pemberlakuan kembali dan mempertahankan larangan impor dari kode produksi.
 
-`extract-zip@2.0.1` memiliki dua advisori traversal symlink tingkat keparahan tinggi yang belum ditambal.
-Sesuai cabang "no upstream fix" dari perbaikan CVE Variance di atas, ini adalah
-**risiko yang diterima**, bukan peningkatan:
-
-- **Rantai:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Dikonfirmasi melalui `package-lock.json` — tepat satu paket di seluruh pohon dependensi
-  (`@openai/codex-security`) mendeklarasikan `extract-zip`, dan tepat satu paket
-  (`promptfoo`) mendeklarasikan `@openai/codex-security`.
-- **Tidak ada rilis perbaikan yang ada di mana pun dalam rantai.** `extract-zip@2.0.1` (diterbitkan 2020) adalah rilis terakhir paket tersebut — tidak lagi dipelihara. `@openai/codex-security` versi npm-latest saat ini (`0.1.29`) masih menarik `extract-zip@2.0.1`.
-- **Tidak dapat dijangkau dari produksi.** `promptfoo` hanya merupakan devDependency (tidak pernah terdaftar
-  di bawah `dependencies`), dan tidak ada file di bawah `src/`, `open-sse/`, atau `bin/` yang mengimpor
-  paket npm `extract-zip` — helper `extractZip()` milik OmniRoute sendiri
-  (`src/lib/versionManager/binaryManager.ts:93`) menggunakan `unzip`/`tar` asli
-  dan tidak terkait. `@openai/codex-security` juga menyertakan pelindung traversal symlink-nya sendiri
-  di atas callback onEntry `extract-zip`.
-- **Jangan** membuat alias `extract-zip` melalui `overrides` di `package.json` — satu-satunya pengganti langsung yang layak adalah Electron-org-internal dan tidak kompatibel dengan API dengan pemeriksaan onEntry/defaultDirMode/defaultFileMode milik `@openai/codex-security`; menimpanya akan secara diam-diam merusak pemeriksaan keamanan paket tersebut.
-- **Baseline:** `vulnCount` osv yang terukur (3) sudah jauh di bawah baseline `config/quality/quality-baseline.json` yang dibekukan (27) — tidak diperlukan perubahan ratchet.
-- **Penjaga Regresi:** `tests/unit/extract-zip-14482-exposure.test.ts` menegaskan rantai dan invarian tanpa impor produksi di atas; ini akan menggagalkan CI jika salah satunya rusak (misalnya, PR di masa mendatang membuat `extract-zip` dapat dijangkau dari produksi).
-- **Pelacakan:** isu #14482.
+Perbaikan ketergantungan saat ini juga mencakup penggantian kompatibilitas ke klien MSAL identitas Azure dan klien FTP get-uri. Akuisisi token Azure dan pengambilan FTP diuji dengan transportasi terkontrol; kedua paket OpenCode menjalankan rangkaian build dan pengujiannya sendiri. Jumlah saran registri adalah pengukuran pada suatu titik waktu dan dapat berubah setelah lockfile diterapkan.
 
 ## Backlog: Saran Scorecard → pemblokiran
 

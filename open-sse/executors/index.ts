@@ -1,5 +1,6 @@
 import { SEARCH_PROVIDERS } from "../config/searchRegistry.ts";
 import { SearchProviderChatError } from "../utils/searchProviderChatError.ts";
+import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { assertMicrosoftDesignerWebProviderAvailable } from "@/shared/constants/designerWebRetirement";
 import { assertRuntimeProviderAvailable } from "@/shared/constants/providerRetirement";
 import { assertCommonChatGptWebProviderAvailable } from "@/shared/constants/chatgptWebRetirement";
@@ -7,6 +8,7 @@ import { registerLazyExecutor, loadRegisteredExecutor, hasRegisteredExecutor } f
 // Type-only: pulls no runtime code, keeps DefaultExecutor the only eager class.
 import type { BaseExecutor } from "./base.ts";
 import { getDefaultExecutor } from "./defaultResolver.ts";
+import { resolveProviderAlias } from "../services/providerAlias.ts";
 
 // R0.3 — declarative built-in table, made LAZY by #11220.
 //
@@ -33,10 +35,14 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   github: () => import("./github.ts").then((m) => new m.GithubExecutor()),
   "ghe-copilot": () => import("./ghe-copilot.ts").then((m) => new m.GheCopilotExecutor()),
   qoder: () => import("./qoder.ts").then((m) => new m.QoderExecutor()),
+  qwenwork: () => import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork")),
+  "qwenwork-enterprise": () =>
+    import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork-enterprise")),
   kiro: () => import("./kiro.ts").then((m) => new m.KiroExecutor()),
   "amazon-q": () => import("./kiro.ts").then((m) => new m.KiroExecutor("amazon-q")),
   bedrock: () => import("./bedrock.ts").then((m) => new m.BedrockExecutor()),
   codex: () => import("./codex.ts").then((m) => new m.CodexExecutor()),
+  chatgpt: () => import("./chatgpt.ts").then((m) => new m.ChatGptExecutor()),
   "codex-app-server": () =>
     Promise.all([import("./codex-app-server.ts"), import("./codex.ts")]).then(
       ([appServer, codex]) =>
@@ -66,6 +72,10 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   gitlab: () => import("./gitlab.ts").then((m) => new m.GitlabExecutor()),
   "gitlab-duo": () => import("./gitlab.ts").then((m) => new m.GitlabExecutor("gitlab-duo")),
   nlpcloud: () => import("./nlpcloud.ts").then((m) => new m.NlpCloudExecutor()),
+  replicate: () => import("./replicate.ts").then((m) => new m.ReplicateExecutor()),
+  cerebrium: () => import("./cerebrium.ts").then((m) => new m.CerebriumExecutor()),
+  inferbase: () => import("./inferbase.ts").then((m) => new m.InferbaseExecutor()),
+  jamaibase: () => import("./jamaibase.ts").then((m) => new m.JamaiBaseExecutor()),
   oneminai: () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()),
   "1min": () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()), // Alias
   pollinations: () => import("./pollinations.ts").then((m) => new m.PollinationsExecutor()),
@@ -76,6 +86,11 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   fb: () => import("./freebuff.ts").then((m) => new m.FreebuffExecutor()), // Alias
   "opencode-zen": () => import("./opencode.ts").then((m) => new m.OpencodeExecutor("opencode-zen")),
   "opencode-go": () => import("./opencode.ts").then((m) => new m.OpencodeExecutor("opencode-go")),
+  // Local headless server of the opencode CLI (`opencode serve`). Speaks
+  // session/parts, not the OpenAI wire format, so it needs its own executor;
+  // there is no OpenAI-compatible endpoint to point a generic node at.
+  "opencode-server": () =>
+    import("./opencodeServer.ts").then((m) => new m.OpencodeServerExecutor()),
   vertex: () => import("./vertex.ts").then((m) => new m.VertexExecutor()),
   "vertex-partner": () => import("./vertex.ts").then((m) => new m.VertexExecutor()),
   cliproxyapi: () => import("./cliproxyapi.ts").then((m) => new m.CliproxyapiExecutor()),
@@ -87,8 +102,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "perplexity-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()),
   "pplx-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()), // Alias
   "grok-web": () => import("./grok-web.ts").then((m) => new m.GrokWebExecutor()),
-  "claude-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()),
-  "cw-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()), // Alias
+  "claude-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()),
+  "cw-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()), // Alias
   "gemini-web": () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()),
   gweb: () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()), // Alias
   "blackbox-web": () => import("./blackbox-web.ts").then((m) => new m.BlackboxWebExecutor()),
@@ -99,6 +114,10 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "zed-hosted": () => import("./zed-hosted.ts").then((m) => new m.ZedHostedExecutor()),
   "devin-cli": () => import("./devin-cli.ts").then((m) => new m.DevinCliExecutor()),
   zcode: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()),
+  "minimax-code": () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()),
+  mmcode: () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()), // Alias
+  "mistral-vibe": () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()),
+  mvibe: () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()), // Alias
   zc: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()), // Alias
   "devin-cli-agentic": () =>
     import("./devin-cli-agentic.ts").then((m) => new m.DevinCliAgenticExecutor()),
@@ -130,9 +149,6 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   huggingchat: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()),
   hc: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()), // Alias
   "yuanbao-web": () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()),
-  "tencent-aistudio-web": () =>
-    import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()),
-  tasw: () => import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()), // Alias
   ybw: () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()), // Alias
   "notrack-web": () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()),
   ntw: () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()), // Alias
@@ -152,8 +168,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "kimi-coding-apikey": () =>
     import("./kimi.ts").then((m) => new m.KimiExecutor("kimi-coding-apikey")), // Legacy alias
   "kimi-coding": () => import("./kimi.ts").then((m) => new m.KimiExecutor()), // Alias
-  moonshot: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor()),
-  kimi: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor("kimi")), // Hidden legacy Moonshot provider id
+  moonshot: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor("kimi")),
+  kimi: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor("kimi")),
   cheaperinference: () =>
     import("./cheaperinference.ts").then((m) => new m.CheaperInferenceExecutor()),
   cinf: () =>
@@ -193,6 +209,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   chatplayground: () => import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor()),
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
+  "inf-code": () => import("./inf-code.ts").then((m) => new m.InfCodeExecutor("inf-code")),
 };
 
 // Bootstrap: declare every built-in alias in the ExecutorRegistry. Duplicate
@@ -240,6 +257,19 @@ export async function getExecutor(provider: string): Promise<BaseExecutor> {
   if (CHAT_UNSUPPORTED_SEARCH_PROVIDERS.has(provider)) {
     throw new SearchProviderChatError(provider);
   }
+  // #14498 — decisions-only providers (TypeSafe Jev) register for credentials,
+  // pricing and discovery but have no chat shape; dispatch is POST /v1/systemone.
+  if (isDecisionsOnlyProvider(provider)) {
+    const err = new Error(
+      `Provider "${provider}" is a System One decisions provider and does not support chat completions; use the /v1/systemone endpoint instead.`
+    );
+    (err as Error & { status?: number }).status = 400;
+    throw err;
+  }
+  // A provider alias (for example "opencode" for opencode-zen) uses the executor of
+  // the provider it names before falling back to the generic executor.
+  const canonical = resolveProviderAlias(provider);
+  if (canonical && canonical !== provider) return getExecutor(canonical);
   return getDefaultExecutor(provider);
 }
 

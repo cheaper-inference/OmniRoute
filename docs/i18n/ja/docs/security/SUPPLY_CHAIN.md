@@ -4,19 +4,36 @@
 
 ---
 
-OmniRouteはnpmとDockerのアーティファクトを公開しています。これらのゲートは、プロベナンス、インベントリ（SBOM）、CVEスキャンをすべてOSSとして提供し、リリースワークフローに組み込まれています。**アドバイザリ優先**の姿勢 — まずは報告し、最初のグリーンリリース後にブロックするよう昇格させます。
+OmniRoute 、npm + Dockerアーティファクトを公開します。これらのゲートは、出所、インベントリ (SBOM)、およびCVEスキャン (すべてOSS) を提供し、リリース ワークフローに組み込まれます。**アドバイザリーファースト**現在報告されている姿勢— 、最初のグリーン リリース後にブロッキングに移行します。
 
-| ゲート                | ツール                                         | 場所                          | ブロックするか？       | 出力                                         |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :--------------------- | :------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | 公開が失敗した場合のみ | npmjsバッジ / `npm audit signatures`         |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | 生成が失敗した場合のみ | リリースアセット + アーティファクト          |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | アドバイザリ           | CycloneDXアーティファクト                    |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | アドバイザリ           | SARIF (HIGH+CRITICAL) → セキュリティタブ     |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ブロックする**       | 修正可能なCRITICALで`exit-code: '1'`         |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ブロックする**       | `metrics.vulnCount`をラチェット（方向:down） |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | アドバイザリ           | SARIF → セキュリティ + バッジ                |
+| ゲート                 | 道具                                                                                           | どこ                                                  | ブロック？                     | 出力                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| SLSA来歴 (npm)         | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                                     | パブリッシュが失敗した場合のみ | バッジ npmjs / `npm audit signatures`                      |
+| SBOM                   | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                                     | 生成が失敗した場合のみ         | アセット+アーティファクトをリリースする                    |
+| SBOM画像               | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (マージ)                         | 勧告                           | CycloneDXアーティファクト                                  |
+| SBOMイメージ証明書     | `docker/build-push-action`経由のBuildKit (`sbom: generator=…`、ピン留めされた syft スキャナー) | `docker-publish.yml` (ビルド、4 つのバリアントすべて) | ビルドが失敗した場合のみ       | SPDX SBOMはレジストリのイメージ インデックスに付加されます |
+| 出所画像証明書         | BuildKit経由`docker/build-push-action` (`provenance: mode=max`)                                | `docker-publish.yml` (ビルド、4 つのバリアントすべて) | ビルドが失敗した場合のみ       | レジストリ内のイメージインデックスに付加されたSLSA来歴     |
+| トリビーCVE (SARIF)    | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (マージ)                         | 勧告                           | SARIF (HIGH+CRITICAL) → [セキュリティ] タブ                |
+| トリビーCRITICALゲート | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (マージ)                         | **ブロッキング**               | 修正可能なCRITICAL上の`exit-code: '1'`                     |
+| OSV vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                 | `ci.yml` (`quality-extended`)                         | **ブロッキング**               | ラチェット`metrics.vulnCount` (方向:下)                    |
+| OpenSSFスコアカード    | `ossf/scorecard-action`                                                                        | `scorecard.yml` (クロン)                              | 勧告                           | SARIF →セキュリティ+バッジ                                 |
 
-イメージCVEラチェットは、`docker-publish.yml`で**2つのステップ**を使用します。SARIFステップ（`HIGH,CRITICAL`、`exit-code: 0`）は、HIGH+CRITICALをブロックせずにセキュリティタブに表示します。_CRITICALゲート_ステップ（`severity: CRITICAL`、`ignore-unfixed: true`、`exit-code: 1`）は、**修正が利用可能な**CRITICAL CVEでリリースを失敗させます。`ignore-unfixed`は、アップストリームのパッチがないベースイメージのCVEによるリリースブロックを防ぎます。
+`audit:deps`と`check:vuln-ratchet`両方とも、 `config/quality/dependency-audit-exceptions.json`内のレビュー済みの有効期限が切れたエントリによってカバーされるアドバイザリをスキップします (開発専用パス、リストされたアドバイザリと重要ではないアドバイザリのみ)。 `docs/architecture/QUALITY_GATES.md` → 「依存関係に関する勧告の例外」を参照してください。
+
+CVEラチェットが使用するイメージ**二段階**`docker-publish.yml`の場合: SARIFステップ (`HIGH,CRITICAL`、 `exit-code: 0`) は、 HIGH+CRITICALブロックせずに [セキュリティ] タブに表示したままにします。 _CRITICAL ゲート_ ステップ (`severity: CRITICAL`、 `ignore-unfixed: true`、 `exit-code: 1`) がCRITICAL CVEでのリリースに失敗します**修正が利用可能**。 `ignore-unfixed`アップストリーム パッチなしでベースイメージCVEのリリースがブロックされるのを防ぎます。
+
+## 画像証明書の検証
+
+証明されたSPDX SBOM 、 BuildKitデフォルトである最終イメージ段階をカバーします。 `merge`ジョブは引き続き`anchore/sbom-action`使用して、 `main`以外のバージョンのワークフロー実行アーティファクトとして補完的なCycloneDX SBOMを公開します。
+
+`<version>`証明書を含む公開バージョンに置き換えて、次のコマンドを実行します。
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+同じコマンドは`-web`、 `-bun`、および`-web-bun`タグ接尾辞とDocker Hub 上の`diegosouzapw/omniroute`イメージで機能します。
 
 ## ⚠️ CVEの変動 (osv/Trivyゲートのブロック)
 
@@ -31,20 +48,11 @@ osvまたはTrivyが新たに公開されたCVEによって赤くなった場合
 
 ツールが存在しない場合や測定が失敗した場合（osv-scannerがPATHにない、osv.dev/ネットワークに到達できない、無効なJSONなど）、両方のゲートは**正常にスキップ**します（終了コード0）。 — **測定**の失敗がブロックすることはなく、**測定された**退行のみがブロックします。
 
-## 既知の許容リスク
+## 退職後の依存リスク
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+固定されたプロンプトフー開発ツールをアップグレードした後、ルート ロックファイルには`extract-zip`またはその依存関係エッジが含まれなくなりました。これにより、以前に受け入れられ、 #14482で追跡されていた`promptfoo` → `@openai/codex-security` → `extract-zip`チェーンが廃止されます。 `tests/unit/extract-zip-14482-exposure.test.ts`の回帰チェックはその再導入を拒否し、実稼働コードからのインポートの禁止を維持します。
 
-`extract-zip@2.0.1` には、未パッチの2つの高深刻度シンボリックリンクトラバーサルアドバイザリが含まれています。
-上記のCVE Varianceの是正策の「上流での修正なし」のブランチに従い、これはバージョンアップではなく、**許容リスク**と見なされます。
-
-- **連鎖:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`。`package-lock.json` で確認済み — 依存関係ツリー全体で、`extract-zip` を宣言しているパッケージは1つ (`@openai/codex-security`) だけであり、`@openai/codex-security` を宣言しているパッケージも1つ (`promptfoo`) だけです。
-- **連鎖内のどこにも修正版リリースが存在しません。** `extract-zip@2.0.1` (2020年公開) はこのパッケージの最終リリースであり、メンテナンスされていません。`@openai/codex-security` の現在の npm-latest (`0.1.29`) は、依然として `extract-zip@2.0.1` を使用しています。
-- **本番環境からは到達不能。** `promptfoo` は devDependency のみであり (`dependencies` には決してリストされません)、`src/`、`open-sse/`、または `bin/` の下のどのファイルも `extract-zip` npm パッケージをインポートしていません — OmniRoute 独自の `extractZip()` ヘルパー (`src/lib/versionManager/binaryManager.ts:93`) はネイティブの `unzip`/`tar` を呼び出しており、無関係です。`@openai/codex-security` も、extract-zip の onEntry コールバックの上に独自のシンボリックリンクトラバーサルガードを搭載しています。
-- `package.json` の `overrides` を介して `extract-zip` をエイリアス**しないでください** — 唯一の実行可能なドロップイン代替品は Electron-org-internal であり、`@openai/codex-security` 独自の onEntry/defaultDirMode/defaultFileMode チェックとはAPI互換性がありません。これをオーバーライドすると、そのパッケージのセキュリティチェックがサイレントに破損します。
-- **ベースライン:** 測定された osv `vulnCount` (3) は、凍結された `config/quality/quality-baseline.json` ベースライン (27) をすでに大幅に下回っています — ラチェット変更は不要です。
-- **リグレッションガード:** `tests/unit/extract-zip-14482-exposure.test.ts` は、上記の連鎖と本番環境からのインポートなしの不変条件をアサートします。どちらかが破られた場合 (例: 将来のPRで `extract-zip` が本番環境から到達可能になった場合)、CIは失敗します。
-- **追跡:** issue #14482。
+現在の依存関係の修復では、互換性オーバーライドの範囲が Azure ID のMSALクライアントと get-uri のFTPクライアントにも適用されます。 Azure トークンの取得とFTPの取得は、制御されたトランスポートを使用してテストされます。どちらのOpenCodeパッケージも独自のビルド スイートとテスト スイートを実行します。レジストリ アドバイザリ カウントは、ある時点での測定値であり、ロックファイルがコミットされた後に変更される可能性があります。
 
 ## バックログ: Scorecardアドバイザリ → ブロッキング
 

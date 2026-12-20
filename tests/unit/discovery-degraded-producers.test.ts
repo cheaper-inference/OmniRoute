@@ -172,13 +172,37 @@ test("the twinmind producer reports the missing token", async () => {
   assert.equal("failure" in withoutToken, false);
 });
 
-test("the vertex producer reports the missing credential, the rejected key and the empty catalog", async () => {
+test("the vertex producer reports the missing credential, the rejected key and the empty catalog", async (t) => {
+  const previousPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = join(dataDir, "missing-adc.json");
+  t.after(() => {
+    if (previousPath === undefined) delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    else process.env.GOOGLE_APPLICATION_CREDENTIALS = previousPath;
+  });
   const withoutCredential = await bodyOf(
-    await maybeHandleVertexModelDiscovery(stubOptions("vertex", { apiKey: "", accessToken: null }))
+    await maybeHandleVertexModelDiscovery(
+      stubOptions("vertex", { apiKey: "", accessToken: null, connection: {} })
+    )
   );
   assert.equal(withoutCredential.degraded, true);
   assert.equal(withoutCredential.error, "NO_CREDENTIAL");
+  // ADC is off by default: a keyless connection is told how an operator enables it.
+  assert.match(String(withoutCredential.warning), /OMNIROUTE_VERTEX_ADC/);
   assert.equal("failure" in withoutCredential, false);
+
+  const previousAdc = process.env.OMNIROUTE_VERTEX_ADC;
+  process.env.OMNIROUTE_VERTEX_ADC = "true";
+  t.after(() => {
+    if (previousAdc === undefined) delete process.env.OMNIROUTE_VERTEX_ADC;
+    else process.env.OMNIROUTE_VERTEX_ADC = previousAdc;
+  });
+  const withBrokenAdc = await bodyOf(
+    await maybeHandleVertexModelDiscovery(
+      stubOptions("vertex", { apiKey: "", accessToken: null, connection: {} })
+    )
+  );
+  assert.equal(withBrokenAdc.error, "NO_CREDENTIAL");
+  assert.match(String(withBrokenAdc.warning), /GOOGLE_APPLICATION_CREDENTIALS/);
 
   globalThis.fetch = async () => new Response("upstream down", { status: 500 });
   const rejected = await bodyOf(
@@ -188,6 +212,33 @@ test("the vertex producer reports the missing credential, the rejected key and t
   assert.equal(rejected.error, "HTTP 500");
   assert.equal("failure" in rejected, false);
 
+  // Every publisher list failed: report the HTTP status, not an empty catalog (#18790).
+  const publishersDown = await bodyOf(
+    await maybeHandleVertexModelDiscovery(
+      stubOptions("vertex", { apiKey: "", accessToken: "vertex-bearer-token" })
+    )
+  );
+  assert.equal(publishersDown.degraded, true);
+  assert.equal(publishersDown.error, "HTTP 500");
+  assert.equal("failure" in publishersDown, false);
+
+  // An org policy that blocks the host (constraints/gcp.restrictEndpointUsage) answers 403. Only
+  // the status is reported; the upstream text never reaches the response.
+  globalThis.fetch = async () =>
+    Response.json(
+      { error: { status: "PERMISSION_DENIED", message: "constraints/gcp.restrictEndpointUsage" } },
+      { status: 403 }
+    );
+  const policyDenied = await bodyOf(
+    await maybeHandleVertexModelDiscovery(
+      stubOptions("vertex", { apiKey: "", accessToken: "vertex-bearer-token" })
+    )
+  );
+  assert.equal(policyDenied.degraded, true);
+  assert.equal(policyDenied.error, "HTTP 403");
+  assert.doesNotMatch(JSON.stringify(policyDenied), /restrictEndpointUsage/);
+
+  globalThis.fetch = async () => Response.json({ publisherModels: [] });
   const emptyCatalog = await bodyOf(
     await maybeHandleVertexModelDiscovery(
       stubOptions("vertex", { apiKey: "", accessToken: "vertex-bearer-token" })

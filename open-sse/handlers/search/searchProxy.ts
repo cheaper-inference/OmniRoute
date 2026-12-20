@@ -10,9 +10,13 @@
 
 import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { formatSearchProviderFailure } from "./providerFailure.ts";
+import { fetchWithCheckedRedirects, isRegistryEndpoint } from "./redirectGuard.ts";
+import type { SearchUrlGuard } from "./baseUrl.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
-import { isSubscriptionQuotaText } from "../../services/quotaTextCooldowns.ts";
+import { lockBorrowedSearchKey } from "./borrowedKeyLock.ts";
+import { isSubscriptionQuotaForStatus } from "../../services/quotaTextCooldowns.ts";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import type { SearchResult } from "../search.ts";
 import {
@@ -22,6 +26,13 @@ import {
   resolveSearchUsage,
   type SearchUsage,
 } from "./reportedCost.ts";
+
+export function saveSearchCallLog(entry: Record<string, unknown>): Promise<void> {
+  return saveCallLog(entry);
+}
+
+/** A search page is small (SearXNG about 1 MiB); a larger body is a fault or an attack. */
+const SEARCH_MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 export const SEARCH_COOLDOWN_STATUSES = new Set([
   HTTP_STATUS.PAYMENT_REQUIRED,
@@ -42,7 +53,23 @@ export function shouldCoolDownSearchConnection(status: number, errorText: string
   if (SEARCH_COOLDOWN_STATUSES.has(status)) return true;
   const lower = errorText.toLowerCase();
   if (SEARCH_CREDIT_EXHAUSTION_PHRASES.some((phrase) => lower.includes(phrase))) return true;
-  return isSubscriptionQuotaText(lower);
+  // A 400 can quote the caller's query back: plan/usage-limit wording counts on 400
+  // only with a structured quota code (same status contract as LLM fallback).
+  return isSubscriptionQuotaForStatus(status, null, errorText);
+}
+
+/** Post-dispatch state cleanup shared by JSON and SSE search providers. */
+export async function clearSearchConnectionError(connectionId?: string): Promise<void> {
+  if (!connectionId) return;
+  try {
+    const current = await readConnection(connectionId);
+    if (current) {
+      const { clearAccountError } = await import("@/sse/services/auth.ts");
+      await clearAccountError(connectionId, current as never);
+    }
+  } catch {
+    /* non-critical - clearing stale error state must not break the search response */
+  }
 }
 
 /** Resolved proxy binding for a single provider attempt. */
@@ -179,6 +206,8 @@ export interface ExecuteProviderFetchParams {
   config: SearchProviderConfig;
   url: string;
   init: RequestInit;
+  /** `public-only` when the base URL came from the caller (searchBaseUrlGuard). */
+  guard?: SearchUrlGuard;
   controller: AbortController;
   timer: ReturnType<typeof setTimeout>;
   query: string;
@@ -200,6 +229,12 @@ export interface ExecuteProviderFetchParams {
     query: string,
     searchType: string
   ) => { results: SearchResult[]; totalResults: number | null };
+}
+
+/** The connection-row read in this file (post-dispatch state, never credential selection). */
+async function readConnection(connectionId: string) {
+  const { getProviderConnectionById } = await import("@/lib/db/providers");
+  return getProviderConnectionById(connectionId);
 }
 
 /**
@@ -242,19 +277,35 @@ export async function executeProviderFetch(
 
   try {
     const response = await fetchWithSearchProxy(proxy, () =>
-      fetch(url, { ...init, signal: controller.signal })
+      fetchWithCheckedRedirects(
+        url,
+        { ...init, signal: controller.signal },
+        config.id,
+        // The fixed registry origin keeps the pooled dispatcher on the first hop.
+        !isRegistryEndpoint(url, config.baseUrl),
+        { guard: p.guard }
+      )
     );
-    clearTimeout(timer);
-
+    // The timer also bounds the body read; the catch below clears it on failure.
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES);
+      clearTimeout(timer);
       if (log) {
         log.error("SEARCH", `${config.id} error ${response.status}: ${errorText.slice(0, 200)}`);
       }
       if (connectionId && shouldCoolDownSearchConnection(response.status, errorText)) {
         try {
-          const { markAccountUnavailable } = await import("@/sse/services/auth.ts");
-          await markAccountUnavailable(connectionId, response.status, errorText, config.id, null);
+          // A search provider can borrow a chat key (SEARCH_CREDENTIAL_FALLBACKS). A search
+          // failure says nothing about that key's chat health, so only the provider's own
+          // connections get the connection-wide cooldown.
+          const owner = await readConnection(connectionId);
+          if (owner?.provider === config.id) {
+            const { markAccountUnavailable } = await import("@/sse/services/auth.ts");
+            await markAccountUnavailable(connectionId, response.status, errorText, config.id, null);
+          } else {
+            // Search-scoped lock: the chat model lock map, a model only search asks for.
+            lockBorrowedSearchKey(config.id, owner?.provider, connectionId, response.status);
+          }
         } catch {
           /* non-critical - background cooldown mark must not break search response */
         }
@@ -275,14 +326,23 @@ export async function executeProviderFetch(
       };
     }
 
-    const data = await response.json();
+    const data = JSON.parse(await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES));
+    clearTimeout(timer);
     const normalized = normalize(config.id, data, query, searchType);
     const results = normalized.results.slice(0, maxResults);
     const duration = Date.now() - startTime;
+    const usage = resolveSearchUsage(
+      config,
+      data,
+      costTrusted,
+      log,
+      computeSearchCostUsd(config, init.body, normalized.results.length)
+    );
 
-    logCall({
+    void logCall({
       status: 200,
       duration,
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       responseBody: { results_count: results.length, cached: false },
     });
@@ -292,18 +352,7 @@ export async function executeProviderFetch(
     // any recorded error (stale failed test, elapsed cooldown) so the dashboard
     // stops painting a serving connection red. clearAccountError() is a no-op
     // when the row is already clean.
-    if (connectionId) {
-      try {
-        const { getProviderConnectionById } = await import("@/lib/db/providers");
-        const current = await getProviderConnectionById(connectionId);
-        if (current) {
-          const { clearAccountError } = await import("@/sse/services/auth.ts");
-          await clearAccountError(connectionId, current as never);
-        }
-      } catch {
-        /* non-critical - clearing stale error state must not break the search response */
-      }
-    }
+    await clearSearchConnectionError(connectionId);
 
     return {
       success: true,
@@ -312,13 +361,7 @@ export async function executeProviderFetch(
         query,
         results,
         answer: null,
-        usage: resolveSearchUsage(
-          config,
-          data,
-          costTrusted,
-          log,
-          computeSearchCostUsd(config, init.body, normalized.results.length)
-        ),
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,

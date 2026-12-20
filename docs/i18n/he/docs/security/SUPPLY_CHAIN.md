@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute מפרסמת ארטיפקטים של npm + Docker. שערים אלה מספקים מקוריות (provenance), מלאי (SBOM) וסריקת CVE, כולם קוד פתוח (OSS), ומשולבים בתהליכי שחרור (release workflows). גישה של **ייעוץ תחילה** — הם מדווחים כעת, ומקודמים לחסימה לאחר השחרור הירוק הראשון.
+OmniRoute מפרסם npm + Docker artifacts. שערים אלה מספקים סריקת מקור, מלאי (SBOM) וסריקת CVE, כולם OSS, מחוברים לזרימות עבודה של שחרור.** מייעץ-ראשון** posture — שהם מדווחים עכשיו, קדם לחסימה לאחר השחרור הירוק הראשון.
 
-| שער                   | כלי                                            | היכן                          | חוסם?              | פלט                                       |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :----------------- | :---------------------------------------- |
-| מקוריות SLSA (npm)    | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | רק אם הפרסום נכשל  | תג npmjs / `npm audit signatures`         |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | רק אם היצירה נכשלת | נכס שחרור + ארטיפקט                       |
-| תמונת SBOM            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | ייעוצי             | ארטיפקט CycloneDX                         |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | ייעוצי             | SARIF (HIGH+CRITICAL) ← לשונית אבטחה      |
-| שער CRITICAL של Trivy | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **חוסם**           | `exit-code: '1'` על CRITICAL שניתן לתיקון |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **חוסם**           | מדרג את `metrics.vulnCount` (כיוון: מטה)  |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | ייעוצי             | SARIF ← אבטחה + תג                        |
+| שַׁעַר              | כְּלִי                                                                         | אֵיפֹה                                    | בלוקים?            | תְפוּקָה                                   |
+| ------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- | ------------------ | ------------------------------------------ |
+| מקור SLSA (npm)     | `npm --provenance` (OIDC)                                                      | `npm-publish.yml`                         | רק אם הפרסום נכשל  | תג npmjs / `npm audit signatures`          |
+| SBOM npm            | `@cyclonedx/cyclonedx-npm`                                                     | `npm-publish.yml`                         | רק אם הדור נכשל    | שחרר את חפץ + נכס                          |
+| תמונת SBOM          | `anchore/sbom-action` (סיפט)                                                   | `docker-publish.yml` (מיזוג)              | מְיָעֵץ            | CycloneDX                                  |
+| אישור תמונה SBOM    | BuildKit via `docker/build-push-action` (`sbom: generator=…`, סורק סיפט מוצמד) | `docker-publish.yml` (מבנה, כל 4 הגרסאות) | רק אם הבנייה נכשלת | SPDX SBOM מצורף לאינדקס התמונה ברישום      |
+| אישור תמונת מקור    | BuildKit via `docker/build-push-action` (`provenance: mode=max`)               | `docker-publish.yml` (מבנה, כל 4 הגרסאות) | רק אם הבנייה נכשלת | מקור SLSA המצורף לאינדקס התמונה ברישום     |
+| Trivy CVE (SARIF)   | `aquasecurity/trivy-action`                                                    | `docker-publish.yml` (מיזוג)              | מְיָעֵץ            | SARIF (HIGH+CRITICAL) → לשונית אבטחה       |
+| שער CRITICAL טריווי | `aquasecurity/trivy-action`                                                    | `docker-publish.yml` (מיזוג)              | **חסימה**          | `exit-code: '1'` על CRITICAL שניתן לתקן    |
+| וכו vulnCount       | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                 | `ci.yml` (`quality-extended`)             | **חסימה**          | ratchets `metrics.vulnCount` (כיוון: למטה) |
+| כרטיס ניקוד OpenSSF | `ossf/scorecard-action`                                                        | `scorecard.yml` (קרון)                    | מְיָעֵץ            | SARIF → Security +                         |
 
-מנגנון ה-CVE ratchet של התמונה משתמש ב**שני שלבים** ב-`docker-publish.yml`: שלב ה-SARIF (`HIGH,CRITICAL`, `exit-code: 0`) משאיר את HIGH+CRITICAL גלויים בלשונית האבטחה מבלי לחסום; שלב _שער ה-CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) מכשיל את השחרור על CVE קריטי **עם תיקון זמין**. `ignore-unfixed` מונע חסימת השחרור עבור CVE של תמונת בסיס ללא תיקון מהמקור.
+גם `audit:deps` וגם `check:vuln-ratchet` מדלגים על העצות המכוסות על ידי ערך שנבדק ופג תוקפו ב- `config/quality/dependency-audit-exceptions.json` (נתיבים ל-dev בלבד, עצות מפורטות ולא קריטיות בלבד). ראה `docs/architecture/QUALITY_GATES.md` → "חריגים ייעוץ תלות".
+
+התמונה שבה משתמשת CVE ratchet** שני שלבים** ב- `docker-publish.yml`: שלב SARIF (`HIGH,CRITICAL`, `exit-code: 0`) שומר HIGH+CRITICAL גלוי בלשונית אבטחה מבלי לחסום; שלב ה_CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) נכשל בשחרור על CRITICAL CVE** עם תיקון זמין** . `ignore-unfixed` מונע חסימת שחרור עבור תמונת בסיס CVE ללא תיקון במעלה הזרם.
+
+## אימות עדויות תמונה
+
+ה- SPDX SBOM המאושר מכסה את שלב התמונה הסופי, שהוא ברירת המחדל של BuildKit. עבודת `merge` עדיין משתמשת ב- `anchore/sbom-action` כדי לפרסם CycloneDX SBOM משלים כפריט הפעלת זרימת עבודה עבור גרסאות אחרות מאשר `main`.
+
+החלף `<version>` בגרסה שפורסמה הכוללת אישורים והפעל את הפקודות הללו.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+אותן פקודות עובדות עם הסיומות `-web`, `-bun` ו- `-web-bun` ועם תמונת `diegosouzapw/omniroute` ב- Docker Hub.
 
 ## ⚠️ שונות CVE (חסימת שערי osv/Trivy)
 
@@ -31,28 +48,11 @@ osv ו-Trivy משווים תלויות (deps) מול מסדי נתונים של 
 
 שני השערים **מדלגים בחן** (exit 0) כאשר הכלי חסר או שהמדידה נכשלת (osv-scanner אינו ב-PATH, osv.dev/network בלתי נגיש, JSON לא חוקי) — כשל **מדידה** לעולם אינו חוסם, רק רגרסיה **נמדדת** חוסמת.
 
-## סיכונים ידועים ומקובלים
+## סיכון תלות בפנסיה
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+קובץ ה- root lock כבר אינו כולל `extract-zip` או קצה תלות אליו לאחר שדרוג כלי הפיתוח promptfoo המוצמד. פעולה זו מפרישה את שרשרת `promptfoo` → `@openai/codex-security` → `extract-zip` המקובלת בעבר ב- #14482. בדיקות הרגרסיה ב- `tests/unit/extract-zip-14482-exposure.test.ts` דוחות את הכנסתה מחדש ושומרות על האיסור על יבוא מקוד ייצור.
 
-`extract-zip@2.0.1` מכיל שתי אזהרות חמורות של symlink-traversal שאינן מתוקנות.
-בהתאם לענף "אין תיקון במעלה הזרם" של פתרון CVE Variance לעיל, זהו **סיכון מקובל**,
-ולא עדכון גרסה:
-
-- **שרשרת:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  אומת באמצעות `package-lock.json` — בדיוק חבילה אחת בכל עץ התלויות
-  (`@openai/codex-security`) מצהירה על `extract-zip`, ובדיוק חבילה אחת
-  (`promptfoo`) מצהירה על `@openai/codex-security`.
-- **לא קיימת גרסה מתוקנת בשום מקום בשרשרת.** `extract-zip@2.0.1` (פורסם ב-2020) היא הגרסה הסופית של החבילה — היא אינה מתוחזקת. `npm-latest` הנוכחי של `@openai/codex-security` (`0.1.29`) עדיין מושך את `extract-zip@2.0.1`.
-- **בלתי נגיש מפרודקשן.** `promptfoo` הוא devDependency בלבד (מעולם לא מופיע
-  תחת `dependencies`), ואף קובץ תחת `src/`, `open-sse/`, או `bin/` אינו מייבא את
-  חבילת ה-npm `extract-zip` — פונקציית העזר `extractZip()` של OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) מפעילה `unzip`/`tar` מקומי ואינה קשורה. `@openai/codex-security` גם כוללת מנגנון הגנה משלה מפני symlink-traversal בנוסף לקריאת החוזר `onEntry` של extract-zip.
-- **אין** ליצור כינוי ל-`extract-zip` באמצעות `overrides` ב-`package.json` — התחליף היחיד בר-קיימא הוא Electron-org-internal ואינו תואם API לבדיקות `onEntry`/`defaultDirMode`/`defaultFileMode` של `@openai/codex-security`; עקיפה שלו תשבור בשקט את בדיקות האבטחה של חבילה זו.
-- **בסיס:** `vulnCount` הנמדד של osv (3) כבר נמוך בהרבה מהבסיס הקפוא
-  `config/quality/quality-baseline.json` (27) — אין צורך בשינוי רצ'ט.
-- **הגנת רגרסיה:** `tests/unit/extract-zip-14482-exposure.test.ts` מאמת את השרשרת ואת אי-הייבוא לפרודקשן הנ"ל; הוא גורם לכישלון CI אם אחד מהם אי פעם נשבר (לדוגמה, PR עתידי הופך את `extract-zip` לנגיש מפרודקשן).
-- **מעקב:** גיליון #14482.
+תיקון התלות הנוכחי מקיף גם עקיפות תאימות ללקוח MSAL של Azure identity וללקוח FTP של get-uri. רכישת אסימון Azure ושליפה FTP נבדקות עם העברות מבוקרות; שתי חבילות OpenCode מרצות חבילות בנייה ובדיקה משלהן. ספירות ייעוץ ברישום הן מדידות בנקודת זמן ויכולות להשתנות לאחר ביצוע ה-lockfile.
 
 ## צבר משימות: אזהרת Scorecard ← חסימה
 

@@ -1,11 +1,12 @@
 {
   "name": "omniroute-desktop",
-  "version": "3.8.53",
+  "version": "3.8.56",
   "description": "OmniRoute Desktop Application",
   "main": "main.js",
   "author": {
-    "name": "OmniRoute Team",
-    "email": "support@omniroute.online"
+    "name": "Diego Souza",
+    "email": "support@omniroute.online",
+    "url": "https://github.com/diegosouzapw"
   },
   "license": "MIT",
   "homepage": "https://omniroute.online",
@@ -18,6 +19,7 @@
     "prepare:bundle": "node ../scripts/build/prepare-electron-standalone.mjs",
     "build": "npm run prepare:bundle && electron-builder",
     "build:win": "npm run prepare:bundle && electron-builder --win",
+    "build:win-store": "node ../scripts/build/electron-store-build.mjs",
     "build:mac": "npm run prepare:bundle && electron-builder --mac",
     "build:mac-x64": "npm run prepare:bundle && electron-builder --mac --x64",
     "build:mac-arm64": "npm run prepare:bundle && electron-builder --mac --arm64",
@@ -25,11 +27,11 @@
     "pack": "npm run prepare:bundle && electron-builder --dir"
   },
   "dependencies": {
-    "electron-updater": "^6.8.9"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "^45.0.0",
-    "electron-builder": "^26.15.3"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "overrides": {
     "@xmldom/xmldom": "^0.9.12",
@@ -37,12 +39,16 @@
     "plist": "^4.0.0",
     "form-data": "^4.0.6",
     "js-yaml": "^4.2.0",
-    "undici": "^7.29.0"
+    "undici": "^7.30.2",
+    "minimatch@>=9.0.0": "^11.0.9",
+    "cross-spawn": "^7.1.0",
+    "tar": "7.5.21",
+    "semver@~7.7.3": "^7.8.6"
   },
   "build": {
     "appId": "online.omniroute.desktop",
     "productName": "OmniRoute",
-    "copyright": "Copyright © 2025 OmniRoute",
+    "copyright": "Copyright © 2026 OmniRoute",
     "buildDependenciesFromSource": false,
     "npmRebuild": false,
     "afterPack": "../scripts/build/afterpack-copy-node-modules.mjs",
@@ -52,7 +58,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "diegosouzapw",
+      "owner": "cheaper-inference",
       "repo": "OmniRoute"
     },
     "files": [
@@ -69,7 +75,10 @@
       "lib/remoteServerPreferences.js",
       "lib/serverReadiness.js",
       "lib/healthWatchdog.js",
+      "lib/localServerStartup.js",
       "lib/windowClosePolicy.js",
+      "lib/storeEdition.js",
+      "lib/rendererTrust.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"
@@ -80,7 +89,9 @@
         "to": "app",
         "filter": [
           "**/*",
-          "node_modules/**/*"
+          "node_modules/**/*",
+          "!.env",
+          "!.env.*"
         ]
       },
       {
@@ -115,6 +126,14 @@
         }
       ],
       "icon": "assets/icon.ico"
+    },
+    "appx": {
+      "applicationId": "OmniRoute",
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.22621.0",
+      "artifactName": "${productName}-${version}-${arch}.msix",
+      "displayName": "OmniRoute",
+      "addAutoLaunchExtension": false
     },
     "mac": {
       "target": [

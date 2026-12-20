@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import {
   getSettings,
   getSettingsRevision,
   updateSettings,
   SettingsRevisionConflictError,
 } from "@/lib/db/settings";
+import { countRemotePasskeys } from "@/lib/db/passkeys";
+import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
@@ -32,6 +36,7 @@ import {
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { maskSecretSettings, unchangedSecretSettingKeys } from "@/lib/api/settingsSecrets";
 import { requireOperatorCredential } from "@/lib/api/operatorCredential";
 import { isPaidModelTarget } from "@/shared/utils/freeModels";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
@@ -41,6 +46,7 @@ import {
   DASHBOARD_SESSION_COOKIE,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
+  dashboardSessionMaxAgeSeconds,
   getDashboardJwtSecret,
   mintDashboardSessionToken,
   verifyDashboardSessionToken,
@@ -218,7 +224,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        ...safeSettings,
+        ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
         settingsRevision,
         hasPassword: hasManagementPasswordConfigured(settings),
         runtimePorts,
@@ -367,6 +374,72 @@ async function validateEntraSsoPatch(
   return null;
 }
 
+/**
+ * Same fail-closed contract as validateEntraSsoPatch, for the generic OIDC
+ * inference block: issuer+audience required, every referenced key group must
+ * exist and be active (a typo'd id would otherwise leave users in zero
+ * groups, which downstream reads as "no restrictions"), and at least one
+ * role mapping (or an explicit default group) is required.
+ */
+async function validateOidcInferencePatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const inferenceKeys = [
+    "oidcInferenceEnabled",
+    "oidcInferenceIssuer",
+    "oidcInferenceAudience",
+    "oidcInferenceAllowedAzp",
+    "oidcInferenceRoleMappings",
+    "oidcInferenceDefaultKeyGroupId",
+  ];
+  if (!inferenceKeys.some((key) => key in body)) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const pick = (key: string): unknown => (key in body ? body[key] : current[key]);
+  // Keep unrelated PATCHes and explicit disablement available, but validate
+  // every partial update that leaves inference auth enabled.
+  if (pick("oidcInferenceEnabled") !== true) return null;
+
+  const issuer = stripTrailingSlashes(String(pick("oidcInferenceIssuer") ?? "").trim());
+  const audience = String(pick("oidcInferenceAudience") ?? "").trim();
+  if (!issuer.startsWith("https://") || !audience) {
+    return {
+      code: "OIDC_INFERENCE_INCOMPLETE",
+      message:
+        "oidcInferenceIssuer (https URL) and oidcInferenceAudience are required " +
+        "when oidcInferenceEnabled is true",
+    };
+  }
+
+  const mappings = pick("oidcInferenceRoleMappings");
+  const defaultKeyGroupId = String(pick("oidcInferenceDefaultKeyGroupId") ?? "").trim();
+  const referenced = collectEntraKeyGroupIds(mappings, defaultKeyGroupId);
+  if (referenced.length > 0) {
+    const { filterExistingActiveKeyGroupIds } = await import("@/lib/db/apiKeyGroups");
+    const live = new Set(filterExistingActiveKeyGroupIds(referenced));
+    const unknown = [...new Set(referenced)].filter((id) => !live.has(id));
+    if (unknown.length > 0) {
+      return {
+        code: "OIDC_INFERENCE_UNKNOWN_KEY_GROUP",
+        message:
+          "oidcInferenceRoleMappings/oidcInferenceDefaultKeyGroupId reference key groups " +
+          `that do not exist or are inactive: ${unknown.join(", ")}`,
+      };
+    }
+  }
+
+  const hasMapping = Array.isArray(mappings) && mappings.length > 0;
+  if (!hasMapping && !defaultKeyGroupId) {
+    return {
+      code: "OIDC_INFERENCE_NO_ROLE_POLICY",
+      message:
+        "Configure at least one oidcInferenceRoleMappings entry or an " +
+        "oidcInferenceDefaultKeyGroupId when oidcInferenceEnabled is true, " +
+        "otherwise every SSO user is denied",
+    };
+  }
+  return null;
+}
+
 export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
@@ -415,6 +488,14 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const body: typeof validation.data & { password?: string } = { ...validation.data };
+    // The schema strips keys it does not know. Name them in the 200 body so a typo or a stale
+    // client never looks like a saved setting.
+    const ignoredKeys = Object.keys(rawBody).filter((key) => !Object.hasOwn(validation.data, key));
+    // GET returns stored secrets masked; a client that sends the mask back keeps the stored value.
+    for (const key of unchangedSecretSettingKeys(validation.data)) {
+      delete (validation.data as Record<string, unknown>)[key];
+      delete (body as Record<string, unknown>)[key];
+    }
 
     const operatorOnly = await rejectMachineSecurityPolicyWrite(
       request,
@@ -441,6 +522,12 @@ export async function PATCH(request: Request) {
     if (entraPolicyError) {
       emitSettingsFailureAudit(request, actor, entraPolicyError.code, attemptedKeys);
       return NextResponse.json({ error: entraPolicyError }, { status: 400 });
+    }
+
+    const oidcInferenceError = await validateOidcInferencePatch(body);
+    if (oidcInferenceError) {
+      emitSettingsFailureAudit(request, actor, oidcInferenceError.code, attemptedKeys);
+      return NextResponse.json({ error: oidcInferenceError }, { status: 400 });
     }
 
     // VALIDATED body so we never trip on stray unknown keys. If any security
@@ -499,6 +586,16 @@ export async function PATCH(request: Request) {
       }
     }
 
+    // Passkey-only with nothing registered on a real domain would lock out a
+    // remote operator. Localhost passkeys do not satisfy this.
+    if (body.passkeyMode === "only" && countRemotePasskeys() === 0) {
+      emitSettingsFailureAudit(request, actor, "PASSKEY_REQUIRED", attemptedKeys);
+      return NextResponse.json(
+        { error: { code: "PASSKEY_REQUIRED", message: PASSKEY_ONLY_REQUIRES_REMOTE } },
+        { status: 409 }
+      );
+    }
+
     // #6540: reject a paid-only webSearchRouteModel target when hidePaidModels
     // is on. Business-rule check (needs an async DB read), so it runs after
     // Zod shape validation rather than as a Zod .refine(). Fails open on
@@ -520,6 +617,23 @@ export async function PATCH(request: Request) {
             { status: 400 }
           );
         }
+      }
+    }
+
+    // The opencode server URL is checked BEFORE the write: the saved value reaches
+    // the executor through applyRuntimeSettings() (run by updateSettings), so a
+    // rejected URL must never be persisted, nor any other key of the same request.
+    // Clearing it back to the default applies at once. Only the URL is a setting;
+    // the CLI binary is env-only (see services/opencodeServerSettings.ts).
+    const ocsUrl = rawBody.opencode_server_url as string | undefined;
+    if (typeof ocsUrl === "string" && ocsUrl.trim() !== "") {
+      const urlValidation = validateProxyUrl(ocsUrl.trim());
+      if (urlValidation.valid === false) {
+        emitSettingsFailureAudit(request, actor, "OPENCODE_SERVER_URL_INVALID", attemptedKeys);
+        return NextResponse.json(
+          { error: `Invalid opencode server URL: ${urlValidation.error}` },
+          { status: 400 }
+        );
       }
     }
 
@@ -648,11 +762,19 @@ export async function PATCH(request: Request) {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
+      // A JSON import can store an unknown setting named `ignoredKeys`. Only this request's
+      // dropped keys may fill the response field.
+      ignoredKeys: _storedIgnoredKeys,
       ...safeSettings
     } = settings;
     const settingsRevision = await getSettingsRevision();
     const response = NextResponse.json(
-      { ...safeSettings, settingsRevision },
+      {
+        ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
+        settingsRevision,
+        ...(ignoredKeys.length > 0 ? { ignoredKeys } : {}),
+      },
       { headers: settingsResponseHeaders(settingsRevision) }
     );
     // The browser that changed the password keeps its own session: swap its cookie for one issued
@@ -671,7 +793,9 @@ export async function PATCH(request: Request) {
           new URL(request.url).protocol === "https:",
         sameSite: "lax",
         path: "/",
-        maxAge: 60 * 60 * 24 * 30,
+        // Same lifetime as the minted JWT: 30 d unless
+        // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+        maxAge: dashboardSessionMaxAgeSeconds(),
       });
     }
     return response;

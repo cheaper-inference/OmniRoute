@@ -65,34 +65,39 @@ Content-Type: application/json
 }
 ```
 
+Lokacin da warware samfurin ya bayar da rahoton samfurin da ba a sani ba, OmniRoute yana mayar da HTTP `404` tare da saita
+`error.code` zuwa `model_not_found` kafin tuntuɓar mai bayar da sabis na sama.
+Wannan kuma ya shafi `/v1/messages` da `/v1/responses`.
+
 ### Kanun Kai na Musamman
 
-| Header                   | Direction | Description                                                                                                                                                                                                               |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Buƙata    | Saita zuwa `true` don ƙetare cache                                                                                                                                                                                        |
-| `x-omniroute-no-memory`  | Buƙata    | Saita zuwa `true` don tsallake shigar da memory + skills ga wannan buƙatar (yana kama da no-cache; yana guje wa ƙarin kuɗin token/kudin kowane kira)                                                                      |
-| `X-OmniRoute-Progress`   | Buƙata    | Saita zuwa `true` don abubuwan ci gaba                                                                                                                                                                                    |
-| `X-Session-Id`           | Buƙata    | Maɓallin zaman da ba ya canzawa don daidaita zaman waje                                                                                                                                                                   |
-| `x_session_id`           | Buƙata    | Hakanan ana karɓar sigar da ke amfani da alamar ƙasa (HTTP kai tsaye)                                                                                                                                                     |
-| `X-OmniRoute-Session-Id` | Buƙata    | Alamar zaman/tattaunawar da mai kira ya samar (kuma tana ciyar da memory). Idan tana nan, ana adana ta yadda take a `call_logs.session_tag` don danganta kuɗi bisa zaman (#8249) — ba a taɓa ƙirƙirarta ba idan ba ta nan |
-| `Idempotency-Key`        | Buƙata    | Maɓallin hana maimaitawa (tazarar sakan 5)                                                                                                                                                                                |
-| `X-Request-Id`           | Buƙata    | Madadin maɓallin hana maimaitawa                                                                                                                                                                                          |
-| `x-omniroute-connection` | Buƙata    | Kulle buƙatar samfurin guda zuwa haɗin mai bayarwa guda (asusun) ta ID ɗinsa — duba [Kulle asusu bisa buƙata](#account-pinning-per-request)                                                                               |
-| `X-OmniRoute-Cache`      | Amsa      | `HIT` ko `MISS` (ba mai yawo ba)                                                                                                                                                                                          |
-| `X-OmniRoute-Idempotent` | Amsa      | `true` idan an cire maimaitawa                                                                                                                                                                                            |
-| `X-OmniRoute-Progress`   | Amsa      | `enabled` idan an kunna bin diddigin ci gaba                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | Amsa      | Ingantaccen ID ɗin zaman da OmniRoute ya yi amfani da shi                                                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | Amsa      | ID ɗin haɗa dangantakar buƙata (idan an san shi)                                                                                                                                                                          |
-| `X-OmniRoute-Version`    | Amsa      | Sigar ginin OmniRoute (koyaushe tana nan)                                                                                                                                                                                 |
-| `X-OmniRoute-Cost-Saved` | Amsa      | Adadin USD da cache ta guje wa kashewa a kan HIT (hits na cache kawai)                                                                                                                                                    |
-| `X-OmniRoute-Decision`   | Amsa      | Bibiyar routing: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` dabarar haɗin ce, ko `single` don buƙatar da ba ta haɗuwa ba) — koyaushe tana nan a amsoshin kammalawa                                     |
+| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Buƙata    | Saita zuwa `true` don ƙetare cache                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-no-memory`  | Buƙata    | Saita zuwa `true` don tsallake allurar memory + skills don wannan buƙatar (yana kwaikwayon no-cache; yana guje wa ƙarin token/cost na kowane kira)                                                                                                                                                                                                                        |
+| `x-omniroute-no-log`     | Buƙata    | Saita zuwa `true` don cire bayanan buƙata/amsa daga rajistan kiran wannan buƙatar ta inference (duk hanyoyin chat-family: Chat Completions, Responses, Messages, Completions, Gemini). Har yanzu ana adana timestamp, model, status, duration da ƙididdigar token. Haɗa shi da `x-omniroute-no-memory` da `x-omniroute-no-cache` don cikakken ficewa daga adana abun ciki |
+| `X-OmniRoute-Progress`   | Buƙata    | Saita zuwa `true` don samun abubuwan ci gaba                                                                                                                                                                                                                                                                                                                              |
+| `X-Session-Id`           | Buƙata    | Maɓallin zaman da ke mannewa don daidaita zaman na waje                                                                                                                                                                                                                                                                                                                   |
+| `x_session_id`           | Buƙata    | Ana kuma karɓar sigar da ke amfani da alamar ƙasa (direct HTTP)                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Session-Id` | Buƙata    | Alamar zaman/tattaunawa da mai kira ya samar (kuma tana ciyar da memory). Idan tana nan, ana adana ta yadda take a cikin `call_logs.session_tag` don danganta kuɗi da kowane zama (#8249) — ba a taɓa ƙirƙirar ta idan ba ta nan                                                                                                                                          |
+| `Idempotency-Key`        | Buƙata    | Maɓallin hana maimaitawa (tazarar 5s)                                                                                                                                                                                                                                                                                                                                     |
+| `X-Request-Id`           | Buƙata    | Madadin maɓallin hana maimaitawa                                                                                                                                                                                                                                                                                                                                          |
+| `x-omniroute-connection` | Buƙata    | Kulle buƙatar samfurin guda zuwa haɗin mai samarwa guda (account) ta ID ɗinsa — duba [Kulle account ga kowace buƙata](#account-pinning-per-request)                                                                                                                                                                                                                       |
+| `X-OmniRoute-Cache`      | Amsa      | `HIT` ko `MISS` (ba tare da streaming ba)                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Idempotent` | Amsa      | `true` idan an gano maimaitawa                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Progress`   | Amsa      | `enabled` idan an kunna bibiyar ci gaba                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | Amsa      | Ingantaccen ID na zaman da OmniRoute ke amfani da shi                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Request-Id` | Amsa      | ID ɗin da ke haɗa buƙatar da sauran bayananta (idan an san shi)                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Version`    | Amsa      | Sigar ginin OmniRoute (koyaushe yana nan)                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Cost-Saved` | Amsa      | Adadin USD da cache ya hana kashewa a HIT (hits na cache kawai)                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Decision`   | Amsa      | Bayanin bin hanyar routing: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` shi ne dabarar haɗawa, ko `single` don buƙatar da ba ta haɗuwa ba) — koyaushe yana nan a amsoshin kammalawa                                                                                                                                                                     |
 
-> Bayanin Nginx: idan kuna dogara da headers masu amfani da alamar ƙasa (misali `x_session_id`), kunna `underscores_in_headers on;`.
+> Bayanin Nginx: idan kuna dogaro da headers masu amfani da alamar ƙasan layi (misali `x_session_id`), kunna `underscores_in_headers on;`.
 
-#### Kulle asusu bisa buƙata
+#### Kulle asusu ga kowace buƙata
 
-Lokacin da mai bayarwa yake da haɗi da yawa (asusun ko maɓallai), OmniRoute yawanci yana zaɓar ɗaya
-ta hanyar dabararsa ta zaɓar asusu. A maimakon haka, buƙata na iya kulle takamaiman haɗi guda
+Lokacin da mai bayarwa yana da haɗe-haɗe da yawa (asusun ko maɓallai), OmniRoute yawanci yana zaɓar ɗaya
+ta hanyar dabarar zaɓen asusu. Amma buƙata na iya kulle takamaiman haɗi guda ɗaya
 ta amfani da header na `x-omniroute-connection`:
 
 ```bash
@@ -103,25 +108,24 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Inda za a sami id.** Buɗe shafin mai samarwa a dashboard
-  (**Dashboard → Providers → <provider>**) sannan ka danna guntun id na `xxxxxxxx…` a kan layin haɗi
-  — hakan zai kwafi cikakken id ɗin haɗin.
-- **Waɗanne buƙatu ne suke mutunta shi.** Buƙatun samfurin guda ɗaya (`provider/model`) a
-  `/v1/chat/completions`, `/v1/messages` da `/v1/responses`. Haɗaɗɗun buƙatu suna yin watsi da taken: kulle
-  asusu ɗaya ga kowane mataki na haɗin ta hanyar haɗin nasa.
-- **Kullen yana da tsauri, ba fifiko ba ne.** Ana amfani da haɗin da aka kulle shi kaɗai. Idan
-  kuskure ya faru a cikin buƙatar, ana yin rikodin lokacin jiran asusun, amma ba a
-  juya zuwa wani asusun ɗan’uwan mai samarwa ɗaya ba.
-- **Lokacin jiran aiki da ƙayyadadden kaso suna sakin kullen.** Yayin da haɗin da aka kulle yake cikin lokacin jiran aiki,
-  ya ƙare ƙayyadadden kaso ko kuma an toshe shi saboda wata manufar ƙayyadadden kaso, buƙatu na gaba suna komawa ga
-  sauran haɗe-haɗen mai samarwar, daidai kamar zirga-zirgar da ba a kulle ba.
-- **Ids da ba a sani ba ko waɗanda aka kashe suna gaza.** Id ɗin da ba ya cikin rumbun haɗe-haɗen mai samarwa mai aiki (an
-  share shi, an kashe shi, ko kuma na wani mai samarwa ne) ba ya barin wani asusu da ya cancanta, don haka buƙatar
-  tana gaza maimakon a tura ta wani wuri ba tare da sanarwa ba.
+- **Inda za a samo ID ɗin.** Buɗe shafin mai bayarwa a dashboard
+  (**Dashboard → Providers → <provider>**) sannan ka danna guntun ID na `xxxxxxxx…` da ke kan layin haɗin
+  — za a kwafi cikakken ID ɗin haɗin.
+- **Waɗanne buƙatu ne suke girmama shi.** Buƙatun samfuri guda ɗaya (`provider/model`) a
+  `/v1/chat/completions`, `/v1/messages` da `/v1/responses`. Haɗaɗɗun buƙatu suna watsi da header ɗin: ka kulle
+  asusu ga kowane mataki na haɗawar ta hanyar haɗin nasa.
+- **Kullen yana da tsauri, ba fifiko ba ne.** Za a yi amfani da haɗin da aka kulle shi kaɗai. Idan
+  gazawa ta faru a cikin buƙatar, za a rubuta lokacin dakatarwar asusun amma ba za a
+  koma wani asusu ɗan’uwa na mai bayarwa ɗaya ba.
+- **Lokacin dakatarwa da ƙayyadadden adadin suna sakin kullen.** Yayin da haɗin da aka kulle yake cikin lokacin
+  dakatarwa, ko adadin ya ƙare ko wata manufar ƙayyadadden adadi ta toshe shi, buƙatu na gaba za su koma ga sauran
+  haɗe-haɗen mai bayarwa, kamar zirga-zirgar da ba a kulle ba.
+- **ID ɗin da ba a sani ba ko wanda aka kashe yana haifar da gazawa.** ID ɗin da ba ya cikin rukunin
+  mai bayarwa mai aiki (an goge shi, an kashe shi, ko na wani mai bayarwa ne) ba ya barin wani asusu da ya cancanta, don haka buƙatar
+  tana gazawa maimakon a tura ta wani wuri ba tare da an sanar ba.
 
-Claude Code yana aika taken al'ada ta `ANTHROPIC_CUSTOM_HEADERS`. Sanya shi a cikin ɓangaren `env`
-na `~/.claude/settings.json`, ko a cikin `.claude/settings.json` na matakin aiki domin kulle wani
-asusu daban ga kowane aiki:
+Claude Code yana aika headers na musamman ta `ANTHROPIC_CUSTOM_HEADERS`. Sanya shi a cikin sashen `env`
+na `~/.claude/settings.json`, ko a cikin `.claude/settings.json` na matakin aiki domin kulle wani asusu daban ga kowane aiki:
 
 ```jsonc
 {
@@ -133,12 +137,12 @@ asusu daban ga kowane aiki:
 }
 ```
 
-Madogara: `src/sse/handlers/chat.ts` (karanta taken), `src/sse/services/auth.ts` da
-`src/sse/services/sessionAffinityPin.ts` (sakin kullen da binciken abin da ya ɓace daga rumbun).
+Madogara: `src/sse/handlers/chat.ts` (karanta header), `src/sse/services/auth.ts` da
+`src/sse/services/sessionAffinityPin.ts` (sakin kullen da binciken abin da ya ɓace daga rukunin).
 
-> **Taken bayanan farashi:** amsoshin nasara marasa yawo su ma suna ɗauke da saitin bayanan farashi na `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, ƙayyadaddun lambobi 10 bayan goma; `0.0000000000` idan kyauta/ne ba a saka farashi ba), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, da `X-OmniRoute-Fallback-Attempts` (kawai idan > 0), tare da `X-OmniRoute-Request-Id` da `X-OmniRoute-Version`. Ana fitar da waɗannan daga kammalawar hira, `/v1/responses`, `/v1/messages`, **da kuma ƙarshen kafofin watsa labarai** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, da `/v1/moderations` (koyaushe farashi `0`). Ana ƙididdige farashin kafofin watsa labarai bisa ga nau’in bayanan da ake sarrafawa (kowane hoto, kowane daƙiƙa, kowane hali, kowane rukunin bincike) idan ana da farashi, in ba haka ba `0` (fail-open).
+> **Headers na bayanan ƙididdigar kuɗi:** amsoshin nasara marasa streaming su ma suna ɗauke da saitin bayanan ƙididdigar kuɗin `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, ƙayyadaddun lambobi 10 bayan ɗigo; `0.0000000000` idan kyauta ko ba a saka farashi ba), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, da `X-OmniRoute-Fallback-Attempts` (kawai idan ya fi 0), tare da `X-OmniRoute-Request-Id` da `X-OmniRoute-Version`. Ana fitar da waɗannan daga chat completions, `/v1/responses`, `/v1/messages`, **da kuma wuraren ƙarshen media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, da `/v1/moderations` (koyaushe kuɗi `0`). Ana ƙididdige kuɗin media bisa ga nau'in bayanan da ake sarrafawa (kowace hoto, kowace daƙiƙa, kowane hali, kowace na'urar bincike) idan akwai farashi; in ba haka ba `0` (ana barin aiki ya ci gaba idan an samu gazawa).
 
-> **Ma’anar farashi idan an samu cache:** a kan semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ba a kira upstream ba, don haka `X-OmniRoute-Response-Cost` yana zama `0.0000000000` (farashin **ƙari** na bayar da amsar da aka samu). Ana bayar da ainihin/farashin da da an samu daban a cikin `X-OmniRoute-Cost-Saved`. Masu amfani da bayanan lissafin kuɗi su tara `X-OmniRoute-Response-Cost` (hits ba su da farashi); nazarin cache na iya tara `X-OmniRoute-Cost-Saved`.
+> **Ma'anar kuɗin cache-hit:** a kan semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ba a yin kiran upstream, don haka `X-OmniRoute-Response-Cost` yana zama `0.0000000000` (kuɗin **ƙari** na bayar da wannan hit). Ana bayar da ainihin kuɗin/kuɗin da da an kashe dabam a cikin `X-OmniRoute-Cost-Saved`. Masu amfani da bayanan lissafin kuɗi ya kamata su tara `X-OmniRoute-Response-Cost` (hits ba sa cin kuɗi); nazarin cache na iya tara `X-OmniRoute-Cost-Saved`.
 
 ## Leases na Zaman Gudanarwa na Musamman
 
@@ -361,33 +365,51 @@ Content-Type: application/json
 
 {
   "model": "openai/gpt-image-2",
-  "prompt": "A beautiful sunset over mountains",
+  "prompt": "Faɗuwar rana mai kyau a kan duwatsu",
   "size": "1024x1024"
 }
 ```
 
 Masu samarwa da ake da su sun haɗa da OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (na gida), ComfyUI (na gida).
 
-`n` yana mayar da hotuna `n` a cikin `data[]`. Masu samarwa waɗanda API ɗinsu na sama ke mayar da hoto guda ɗaya a kowane kira
+`n` yana mayar da hotuna `n` a cikin `data[]`. Masu samarwa waɗanda API ɗinsu na sama ke mayar da hoto guda a kowane kira
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) ana yi musu kiran sama `n` daban-daban, tare da iyakar kira 4 da ke gudana lokaci guda. Ana ƙara `seed` da aka kayyade da ma’aunin index na kira (`seed`, `seed + 1`, …), don haka hotunan su bambanta amma su kasance masu sake samarwa iri ɗaya. An takaita `n` zuwa 10. Buƙatar gaba ɗaya tana fuskantar gazawa idan kowane kira ya gaza. Jerin tsarin fan-out yana cikin `SINGLE_IMAGE_FANOUT_FORMATS` a
+NVIDIA NIM, Cloudflare Workers AI) suna samun kiraye-kirayen sama `n` daban-daban, tare da iyakar kira 4 a lokaci guda. Ana ƙara ƙimar `seed` tsayayyiya da ma’aunin kira (`seed`, `seed + 1`, …), don haka hotunan suna bambanta amma suna nan masu sake samarwa. Ana iyakance `n` zuwa 10. Buƙatar gaba ɗaya tana gaza idan wani kira ya gaza. Jerin tsarin fan-out yana cikin `SINGLE_IMAGE_FANOUT_FORMATS` a
 `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-ZenMux yana sake amfani da haɗin API-key da ake da shi kuma yana karɓar prefixes na `zenmux/` ko `zm/`:
+Samfuran Codex GPT Image (`codex/gpt-image-*`) suna mayar da PNG kawai: upstream yana amsawa da `200` tare da
+bytes na PNG ko da an nemi `jpeg` ko `webp`. Buƙatar da ke da kowane `output_format`
+dabam (`webp`, `jpeg`, ...) ana ƙi ta da HTTP 400 maimakon a yi watsi da ita a ɓoye; a bar shi ko a aika
+`png`. Ba a tura `output_compression` zuwa upstream.
 
-- `zenmux/openai/gpt-image-2` yana amfani da OpenAI Images API na ZenMux. Zaɓuɓɓuka sun haɗa da `size`,
+ZenMux yana sake amfani da haɗin API-key da ake da shi kuma yana karɓar kari na `zenmux/` ko `zm/`:
+
+- `zenmux/openai/gpt-image-2` yana amfani da API na OpenAI Images na ZenMux. Zaɓuɓɓuka sun haɗa da `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background`, da `response_format`.
-- Sauran masu wallafawa, kamar `zm/meta/muse-image-1.0`, suna amfani da ƙarshen Vertex AI `:predict` na ZenMux. `n` yana komawa zuwa `sampleCount`, `aspect_ratio` zuwa `aspectRatio`, kuma `image_size`
-  (`1K`, `2K`, `4K`) zuwa `sampleImageSize`. `size` na pixel yana samar da rabon fuska ne kawai,
-  ba a tabbatar da girman pixel ba. Ratayen fuska, ƙuduri, da adadin da ake tallafawa sun bambanta bisa samfurin.
-- `zm/inclusionai/ming-image-0.1-design` yana zaɓar nasa girma. A bar `size`,
-  `aspect_ratio`, da `image_size` ba tare da bayarwa ba; ƙayyadaddun ƙimomi suna mayar da HTTP 400. Ana iya neman PNG, JPEG, da WebP ta amfani da `output_format`.
+- Sauran masu wallafawa, kamar `zm/meta/muse-image-1.0`, suna amfani da ƙarshen `:predict` na Vertex AI na ZenMux. `n` yana komawa zuwa `sampleCount`, `aspect_ratio` zuwa `aspectRatio`, kuma `image_size`
+  (`1K`, `2K`, `4K`) zuwa `sampleImageSize`. `size` na pixels yana samar da yanayin faɗi da tsawo kawai,
+  ba tare da tabbatar da girman pixels ba. Matsakaicin yanayin faɗi da tsawo, ƙuduri, da adadin hotuna da ake tallafawa sun bambanta bisa ga samfurin.
+- `zm/inclusionai/ming-image-0.1-design` yana zaɓar girman kansa. A bar `size`,
+  `aspect_ratio`, da `image_size`; ƙimomi bayyanannu suna mayar da HTTP 400. Ana iya neman PNG, JPEG, da WebP
+  ta amfani da `output_format`.
 
-Wannan haɗin yana tallafawa samar da hoto daga rubutu, ba gyaran hoto na misali ba. Ana daidaita fitowar Vertex zuwa `data[].b64_json`; `response_format: "url"` yana mayar da URL na HTTPS daga sama ko URL na bayanan base64 idan bytes na hoton kaɗai ake da su. Fitowar da babu komai ko aka tace tana mayar da kuskure maimakon nasara marar komai. Samun samfurin ya dogara da asusun ZenMux. Duba [Vertex API na ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) da
+Wannan haɗin yana tallafawa samar da hoto daga rubutu, ba gyaran hoto na tunani ba. Ana daidaita
+sakamakon Vertex zuwa `data[].b64_json`; `response_format: "url"` yana mayar da URL na HTTPS daga upstream ko URL na bayanan base64 idan bytes ɗin hoto kawai suke akwai. Sakamako marasa komai/waɗanda aka tace
+suna mayar da kuskure maimakon nasara marar komai. Samun samfurin ya dogara da asusun ZenMux.
+Duba [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) da
 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
+Haɗin shiga na Microsoft 365 Copilot yana samar da `copilot-m365-web/m365-copilot-image`
+ta kayan aikin hoton da aka gina cikin Copilot: zagayen Copilot guda ɗaya ga kowane hoto (`n` 1–4), `size` yana jagorantar yanayin tsayuwa ko kwance
+kawai, kuma ana mayar da hotuna a cikin amsa (`b64_json`, ko URL na bayanai don
+`response_format: "url"`). Duba [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Haɗin Qoder PAT yana samar da `qoder/imagegen` (`if/imagegen`) ta wakilin girgije na Qoder, tare da
+hotunan tunani har 3, kowanne mai girman 5 MiB. Ana aika saƙon mai kira ga wannan wakili a matsayin umarninsa, kuma wakilin yana aiki da Qoder PAT na mai gudanarwa. Saboda haka, duk wanda maɓallin API ɗinsa zai iya isa wannan
+samfurin zai iya jagorantar wakili a kan asusun Qoder na mai gudanarwa (allurar umarni). A fallasa shi ga amintattun maɓallai kawai: takaita sauran maɓallan da `allowedConnections` don kada su iya isa ga haɗin Qoder.
+
 ```bash
-# Jerin duk samfuran hoto
+# Jera dukkan samfurorin hoto
 GET /v1/images/generations
 ```
 
@@ -409,17 +431,17 @@ Content-Type: application/json
 }
 ```
 
-`model` yana zaɓar mai samar da OCR ta hanyar prefix na `provider/model`; ID na samfurin da ba shi da prefix (misali
-`mistral-ocr-latest`) yana warwarewa zuwa mai samarwar da aka yi masa rajista, kuma idan ba a saka `model` ba, tsoho shi ne
+`model` yana zaɓar mai samar da OCR ta hanyar prefix na `provider/model`; id ɗin model marar prefix (misali
+`mistral-ocr-latest`) ana danganta shi da mai samarwa da aka yi wa rajista, kuma idan ba a saka `model` ba, tsoho shi ne
 Mistral (`mistral-ocr-latest`). Masu samarwa da aka yi wa rajista (`open-sse/config/ocrRegistry.ts`):
 
-| ID na mai samarwa             | ID na samfurin       | Ƙimar `model`                                          | Bayanan kula                                                                                            |
-| ----------------------------- | -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (ko `mistral-ocr-latest`) | Aiki kai tsaye — ana mayar da amsa kai tsaye daga kiran sama guda ɗaya.                                 |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`            | Kiran sama na asynchronous (`analyze` + poll) — duba ƙasa.                                              |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                | Aiki kai tsaye, ta ƙarshen abokin hulɗar Vertex AI `openapi/chat/completions` — duba ƙasa don auth/URL. |
+| Provider id                   | Model id                          | `model` value                                               | Bayanan kula                                                                                                                                                                                                                      |
+| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Aiki tare — ana mayar da amsar kai tsaye daga kiran upstream guda ɗaya.                                                                                                                                                           |
+| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | Upstream mara aiki tare (`analyze` + poll) — duba ƙasa.                                                                                                                                                                           |
+| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Aiki tare, ta hanyar ƙarshen Vertex AI Model Garden DeepSeek-OCR naka (`openapi/chat/completions` shape); Google ya janye `deepseek-ocr-maas` da ake sarrafawa a 2026-10-21 (#20423), saboda haka wannan id ɗin yana dawo da 400. |
 
-Dukkan masu samarwa ukun suna amsawa da jiki mai tsarin Mistral iri ɗaya:
+Dukkan masu samarwa ukun suna mayar da jiki mai siffar Mistral iri ɗaya:
 
 ```json
 {
@@ -429,22 +451,27 @@ Dukkan masu samarwa ukun suna amsawa da jiki mai tsarin Mistral iri ɗaya:
 }
 ```
 
-### Tsarin jiran amsa na Azure Document Intelligence
+### Tsarin tambayar Azure Document Intelligence
 
-API na `analyze` na Azure Document Intelligence asynchronous ne: buƙatar farko tana mayar da taken
-`Operation-Location` maimakon jiki, kuma dole ne a yi polling don samun sakamakon. Handler ɗin
-(`open-sse/handlers/ocr.ts`) yana yin polling ga wannan URL kowane daƙiƙa na tsawon yunƙuri 30, yana dakatar da aiki nan take (ba ya ci gaba da polling)
-idan amsar polling ba `ok` ba ce ko kuma matsayin ya kasance `"failed"`, sannan yana mayar da `504` idan aikin har yanzu yana gudana bayan an ƙare adadin yunƙurin. Ana daidaita amsar Azure ta ƙarshe
-zuwa tsarin `pages`/`markdown` iri ɗaya da Mistral ke amfani da shi kafin a mayar da ita ga mai kira, don haka lambar abokin ciniki ba ta buƙatar keɓance mai samarwar.
+API ɗin `analyze` na Azure Document Intelligence ba ya aiki tare: buƙatar farko tana mayar da
+kanun `Operation-Location` maimakon jiki, kuma dole ne a riƙa tambayar sakamakon. Mai sarrafa
+(`open-sse/handlers/ocr.ts`) yana tambayar wannan URL kowane daƙiƙa guda har sau 30, yana dakatar da sauri (ba ya
+ci gaba da tambaya) idan amsar tambayar ba ta `ok` ba ko kuma matsayi ya kasance `"failed"`, sannan yana mayar da `504`
+idan aikin har yanzu yana gudana bayan an ƙare adadin yunƙurin. Ana daidaita amsar Azure ta ƙarshe zuwa
+siffar `pages`/`markdown` iri ɗaya da Mistral ke amfani da ita kafin a mayar da ita ga mai kira, don haka lambar
+abokin ciniki ba ta buƙatar keɓance mai samarwar da ake amfani da shi.
 
-### Tabbatarwa da warware ƙarshen Vertex AI DeepSeek OCR
+### Tantancewar Vertex AI DeepSeek OCR da warware ƙarshen sadarwa
 
-`vertex-deepseek-ocr` yana sake amfani da tabbacin Vertex AI iri ɗaya da OmniRoute ta riga ta tallafa don
-zirga-zirgar chat/hoto (`open-sse/executors/vertex.ts`): API key na haɗin yana kasancewa ko dai takardar shaidar Service Account JSON (ana musanya ta da OAuth access token mai ɗan gajeren lokaci ta hanyar JWT-bearer flow) ko kuma OAuth access token da aka riga aka samar wanda ake amfani da shi yadda yake. Ana gina URL na ƙarshen sama daga generic
-`openapi/chat/completions` na Vertex a matsayin ƙarshen abokin hulɗa, bisa project da region na haɗin — `providerSpecificData.project`/`providerSpecificData.region` da aka bayar kai tsaye koyaushe suna da fifiko;
-in ba haka ba ana samo project daga `project_id` na Service Account JSON, kuma region ɗin tsoho shi ne
-`us-central1`. Ana yin warwarewar duka a cikin `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), sannan `src/app/api/v1/ocr/route.ts` ke amfani da su kafin aikawa zuwa `handleOcr`.
+`vertex-deepseek-ocr` yana sake amfani da tantancewar Vertex AI iri ɗaya da OmniRoute ya riga ya tallafa wa
+zirga-zirgar chat/image (`open-sse/executors/vertex.ts`): maɓallin API na haɗin yana zama ko dai
+takardar shaidar Service Account JSON (ana musanya ta da alamar OAuth mai ɗan gajeren lokaci ta hanyar tsarin
+JWT-bearer) ko kuma alamar samun OAuth da aka riga aka samar wadda ake amfani da ita kai tsaye. Ana gina URL na ƙarshen upstream daga
+ƙarshen abokin hulɗar Vertex na gama-gari `openapi/chat/completions`, bisa ga project da region na haɗin — `providerSpecificData.project`/`providerSpecificData.region` da aka bayyana kai tsaye koyaushe suna da fifiko;
+in ba haka ba, ana samo project daga `project_id` na Service Account JSON, kuma region na tsoho shi ne `us-central1`. Dukkan warwarewar
+suna faruwa a cikin `open-sse/handlers/ocr.ts`
+(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), sannan `src/app/api/v1/ocr/route.ts` ke amfani da su kafin
+a tura buƙatar zuwa `handleOcr`.
 
 ---
 
@@ -700,7 +727,7 @@ Kwangilolin upstream: [tasirin sauti](https://elevenlabs.io/docs/api-reference/t
 | POST  | `/v1/responses`                           | OpenAI Responses                          |
 | POST  | `/v1/embeddings`                          | OpenAI                                    |
 | POST  | `/v1/images/generations`                  | OpenAI Images                             |
-| POST  | `/v1/images/edits`                        | OpenAI Images (gyara/cika gibi)           |
+| POST  | `/v1/images/edits`                        | OpenAI Images (gyara/cika)                |
 | POST  | `/v1/videos/generations`                  | Samar da bidiyo irin na OpenAI            |
 | POST  | `/v1/music/generations`                   | Samar da kiɗa irin na OpenAI              |
 | POST  | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                        |
@@ -709,8 +736,11 @@ Kwangilolin upstream: [tasirin sauti](https://elevenlabs.io/docs/api-reference/t
 | POST  | `/v1/classify`                            | Jina classify (`api.jina.ai`)             |
 | POST  | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)        |
 | POST  | `/v1/moderations`                         | OpenAI Moderations                        |
+| POST  | `/v1/systemone`                           | Yanke shawara masu nau'in System One      |
+| POST  | `/v1/decisions`                           | OpenAI Decisions (na asali)               |
+| GET   | `/v1/systemone/models`                    | Kundin samfuran yanke shawara             |
 | GET   | `/v1/models`                              | OpenAI                                    |
-| POST  | `/v1/models/query`                        | Jerin gajerun samfura da aka tace         |
+| POST  | `/v1/models/query`                        | Takaitaccen jerin samfura da aka tace     |
 | POST  | `/v1/messages/count_tokens`               | Anthropic                                 |
 | GET   | `/v1beta/models`                          | Gemini                                    |
 | POST  | `/v1beta/models/{...path}`                | Gemini generateContent                    |
@@ -720,69 +750,103 @@ Kwangilolin upstream: [tasirin sauti](https://elevenlabs.io/docs/api-reference/t
 | POST  | `/api/v1/vscode/{token}/chat/completions` | Laƙabin OpenAI mai alamar token           |
 | POST  | `/api/v1/vscode/{token}/responses`        | Laƙabin OpenAI Responses mai alamar token |
 | POST  | `/api/v1/vscode/{token}/api/chat`         | Laƙabin Ollama mai alamar token           |
-| GET   | `/api/v1/vscode/{token}/api/tags`         | Laƙabin alamun Ollama mai alamar token    |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | Laƙabin alamomin Ollama mai alamar token  |
 
-Dukkan hanyoyin POST suna bin tsari iri ɗaya: `Bearer your-api-key` + jikin JSON da Zod ya tabbatar da ingancinsa (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, da sauransu, duba `src/shared/validation/schemas.ts`). Ana dawo da 4xx idan tsarin bayanai bai yi nasara ba.
+Dukkan hanyoyin POST suna bin tsari iri ɗaya: `Bearer your-api-key` + jikin JSON da Zod ya tantance (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, da sauransu, duba `src/shared/validation/schemas.ts`). Ana mayar da 4xx idan tantancewar schema ta gaza.
 
-Ga abokan ciniki waɗanda ba za su iya haɗa `Authorization: Bearer ...` ba, OmniRoute yana kuma karɓar maɓallan API a cikin URL ta hanyar ko dai daidaitawar query string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ko kuma keɓaɓɓun hanyoyin `/api/v1/vscode/{token}/...` da aka bayyana a ƙasa.
+Ga abokan ciniki waɗanda ba za su iya haɗa `Authorization: Bearer ...` ba, OmniRoute yana kuma karɓar maɓallan API a cikin URL ta hanyar ko dai dacewar query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ko kuma keɓaɓɓun hanyoyin `/api/v1/vscode/{token}/...` da aka bayyana a ƙasa.
 
 ```bash
-# Sake jera (mai samarwa daga rajistar girgije, ko kumburin mai samarwa mai dacewa da OpenAI a matsayin "<prefix>/<model>")
+# Sake jera (mai samarwa daga kundin girgije, ko kullin mai samarwa mai dacewa da OpenAI a matsayin "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (takardun shaidar Foundation API)
+# Rarrabawar Jina (takardun shaidar Foundation API)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina segmenter
+# Mai raba Jina
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
 # Binciken Jina (s.jina.ai; laƙaban masu samarwa: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Moderations
+# Daidaita abun ciki
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
 # TTS — yana dawo da jikin audio/mpeg (ko tsarin da aka nema)
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS yana buƙatar harshe da murya: `language` yana da tsohowar "en"; idan babu
-# murya ko aka yi amfani da sunan muryar OpenAI na asali (alloy, nova, …), ya zama "Adrian"
+# Soniox TTS yana buƙatar yare da murya: `language` yana da tsohon darajar "en"; idan
+# babu murya ko an yi amfani da sunan daidaitacciyar muryar OpenAI (alloy, nova, …), ya zama "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Gyaran hoto (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Samar da bidiyo / kiɗa (ID ɗin samfurin da aka riga aka sa sunan mai samarwa)
+# Samar da bidiyo / kiɗa (ID na samfur mai kari na mai samarwa)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Nodes na provider don sake-rarrabawa:** `POST /v1/rerank` yana kuma tura buƙatu zuwa nodes na provider masu jituwa da OpenAI
-> (oMLX, vLLM, Infinity, TEI a bayan gateway, …) waɗanda ake adireshinsu da `<node-prefix>/<model>`. Nodes na loopback
-> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) koyaushe sun cancanci amfani, haka ma sunayen runduna
-> da mai gudanarwa ya jera a cikin `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (misali sunan sabis na Docker/Compose kamar
-> `http://reranker:8080/v1`; ana kiran waɗannan kai tsaye, ba ta `HTTP(S)_PROXY` ko wakilin da aka kulle wa haɗi ba).
-> Nodes da ke kan kowace runduna
-> dabam — kwamfuta a LAN ko abokin Tailscale — suna cancantar amfani ne kawai idan mai gudanarwa ya kunna
-> tutar fasalin `RERANK_REMOTE_PROVIDER_NODES` **kuma** tushen URL na node ya wuce manufar URL na fita ta provider
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Matakin sake-rarrabawa na injin memory yana kiran wannan hanya ta
-> loopback, saboda haka ƙa'ida ɗaya ce ke jagorantar `rerankProviderModel` a saitunan Memory.
+> **Sake tsara nodes na mai bayarwa:** `POST /v1/rerank` yana kuma tura buƙatu zuwa nodes na masu bayarwa masu dacewa da OpenAI
+> (oMLX, vLLM, Infinity, TEI a bayan gateway, …) waɗanda ake rubuta su a matsayin `<node-prefix>/<model>`. Nodes na loopback
+> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) koyaushe sun cancanci amfani, haka ma sunayen runduna da
+> mai gudanarwa ya jera a cikin `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (misali, sunan sabis na Docker/Compose kamar
+> `http://reranker:8080/v1`; ana kira su kai tsaye, ba ta `HTTP(S)_PROXY` ko proxy da aka kulle na
+> connection ba). Nodes da ke kan kowace runduna dabam — kwamfuta ta LAN ko abokin Tailscale — suna cancantar amfani ne
+> kawai idan mai gudanarwa ya kunna alamar fasalin `RERANK_REMOTE_PROVIDER_NODES` **kuma** tushen URL na node ya
+> wuce manufar URL na fita ta mai bayarwa (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
+> Injin memory yana kiran matakin rerank ta loopback, saboda haka wannan ƙa'ida ce ke jagorantar
+> `rerankProviderModel` a saitunan Memory.
 >
-> **Siffofin sabar ta gida:** ana kiran node a `<base>/v1/rerank` sannan, idan an sami 404, a `<base>/rerank`
-> (Infinity, TEI). Jikin buƙatar zuwa upstream yana ɗauke da rubutun Cohere/OpenAI duka (`documents`,
-> `return_documents`) da kuma rubutun TEI (`texts`, `return_text`), sannan ana daidaita amsar upstream
-> zuwa ambulaf ɗin Cohere: `[{index, score, text}]` marar kunshin daga TEI, `{results: [{index, score}]}`
-> daga ƙananan gateways, da `{data: [...]}` mai salo irin na Voyage duk suna dawowa ga abokin ciniki a matsayin
-> `{results: [{index, relevance_score, document?}]}`, an jera su bisa maki kuma an taƙaita su zuwa `top_n`.
+> **Siffofin uwar garken gida:** ana kiran node a `<base>/v1/rerank`, sannan, idan an sami 404, a `<base>/rerank`
+> (Infinity, TEI). Jikin buƙatar upstream yana ɗauke da salon rubutun Cohere/OpenAI (`documents`,
+> `return_documents`) da kuma salon TEI (`texts`, `return_text`), sannan ana daidaita amsar upstream zuwa ambulan na Cohere:
+> TEI mai sauƙi `[{index, score, text}]`, `{results: [{index, score}]}`
+> daga ƙananan gateways, da kuma `{data: [...]}` irin na Voyage duk suna komawa ga abokin ciniki a matsayin
+> `{results: [{index, relevance_score, document?}]}`, an jera su bisa maki kuma an takaita su zuwa `top_n`.
 
-> **Gano nodes na provider:** samfura a kan node na provider mai jituwa da OpenAI suna bayyana a cikin `GET /v1/models`
-> a ƙarƙashin prefix ɗin node. Layukan da ba su ɗauke da metadata na endpoint ba (abin da aka saba gani a jerin `/v1/models`
-> na gida) suna gadon `apiType` na node, saboda haka samfuran node na `embeddings` suna da
-> `type: "embedding"` kuma samfuran node na `rerank` suna da `type: "rerank"` maimakon su koma chat ta tsohuwa;
-> `supportedEndpoints` da aka bayyana a sarari a kan layin da aka daidaita ko aka ƙara da hannu har yanzu yana da fifiko.
+> **Gano nodes na mai bayarwa:** models da ke kan node na mai bayarwa mai dacewa da OpenAI suna bayyana a cikin `GET /v1/models`
+> ƙarƙashin prefix na node. Layukan da ba su ɗauke da bayanan endpoint ba (abin da aka saba gani a jerin `/v1/models` na gida)
+> suna gado `apiType` na node; saboda haka models na node na `embeddings` suna da `type: "embedding"`, yayin da
+> models na node na `rerank` suke da `type: "rerank"` maimakon su koma chat ta tsohuwa; duk da haka, `supportedEndpoints`
+> na bayyane a kan layin da aka daidaita ko aka ƙara da hannu yana da fifiko.
 
-### Hanyoyin Provider na Musamman
+### Shawarwarin da Aka Rubuta Nau'i
+
+Models na yanke shawara suna amsa tambayoyin da aka rubuta nau'i tare da yiwuwar da aka daidaita maimakon samar da
+rubutu. Ba sa taɓa zama models na chat, kuma ba a taɓa fassara tsarin waya biyun zuwa juna:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  shawarwarin OpenRouter, Cloudflare Workers AI, Ollama na gida).
+- `POST /v1/decisions` — Decisions na OpenAI na asali `{ model, input, questions: [...] }`, ana samar da su ta
+  `openai` connection. Model ɗin shi ne `openai/gpt-6-luna` (kuma bare `gpt-6-luna` yana aiki).
+  Amsoshi suna dawowa cikin tsarin tambayoyi, ba tare da an canza su ba.
+- `GET /v1/systemone/models` — kundin bayanai guda na nau'ikan biyun; kowane layi yana bayyana `api_format`
+  (`systemone` ko `decisions`). `limit` / `after` suna rarraba jerin ƙarshe zuwa shafuka. Header ɗin
+  `X-OmniRoute-Catalog-Status` yana karanta `complete`, `partial` ko `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+A `/v1/decisions`, ana bincika jerin izinin model na API key, rukunin endpoint na `decisions`, kasafi da
+iyakar connection kafin a karanta kowace shaida. Shaidar ita ce connection ɗin `openai` da aka adana a cikin iyakar
+key ɗin (ba maɓallin muhalli ba); ana girmama tushen URL na connection ne kawai idan URL ne na `http(s)` ba tare da
+shaida, query ko fragment ba, kuma ba ya nuna wannan OmniRoute. Kiran yana fita ta irin wannan safarar da aka tsare da
+mai sarrafa kansa na `decision` ([AUTO-COMBO](../routing/AUTO-COMBO.md)): kariyar fita ta mai bayarwa, babu sake gwadawa,
+babu redirects, ƙayyadadden lokaci na s 5 da iyakar amsa 64 KB (amsa mafi girma tana haifar da 502). An takaita jikin
+buƙata zuwa 4 MiB. Kowane kira yana aika sabon `Idempotency-Key`. Kurakurai suna ɗauke da matsayin upstream kawai,
+ba jikinsa, URL, key ko tambayar ba.
+
+### Hanyoyin Mai Bayarwa na Musamman
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -790,9 +854,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Ana ƙara prefix ɗin provider ta atomatik idan babu shi. Samfuran da ba su dace ba suna dawo da `400`.
-
----
+Ana ƙara prefix na mai bayarwa ta atomatik idan ya ɓace. Models da ba su dace ba suna dawo da `400`.
 
 ## API ɗin Fayiloli
 
@@ -828,94 +890,180 @@ Ayyukan batch masu dacewa da OpenAI.
 
 ## API ɗin Bincike
 
-Ƙyalli na masu samar da binciken yanar gizo (Tavily, Brave, Exa, Serper, da sauransu).
+Tsarin cire bambanci na masu samar da binciken yanar gizo (Tavily, Brave, Exa, Serper, da sauransu).
 
-| Hanya | Hanya                  | Bayani                                                                                                  |
-| ----- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| GET   | `/v1/search`           | Jerin masu samar da bincike da aka tsara + damar da suke da ita                                         |
-| POST  | `/v1/search`           | Gudanar da tambayar bincike — `v1SearchSchema` ne ke tantance jiki, yana goyon bayan caching/coalescing |
-| GET   | `/v1/search/analytics` | Ƙididdigar hits/latency/cache ga kowane mai samarwa                                                     |
+| Hanya | Hanya                  | Bayani                                                                                                               |
+| ----- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET   | `/v1/search`           | Jera masu samar da binciken da aka tsara + damar da suke da su                                                       |
+| POST  | `/v1/search`           | Gudanar da tambayar bincike — `v1SearchSchema` ne ke tabbatar da jikin buƙatar, yana goyon bayan adanawa/haɗa buƙatu |
+| GET   | `/v1/search/analytics` | Ƙididdigar sakamako/jinkiri/cache ga kowane mai samarwa                                                              |
 
-**Tabbatarwa:** Maɓallin API na Bearer (`extractApiKey` + `isValidApiKey`). Ana tabbatar da manufofin bincike ta `enforceApiKeyPolicy`.
+**Tabbatarwa:** Maɓallin API na Bearer (`extractApiKey` + `isValidApiKey`). Ana tilasta manufar bincike ta `enforceApiKeyPolicy`.
+
+### Haɗaɗɗun bincike/ciro masu suna
+
+Duka `POST /v1/search` da `POST /v1/web/fetch` suna karɓar `model` a matsayin sunan haɗin da aka adana.
+Yi amfani da ko dai `model` ko `provider` bayyananne; aika duka biyun yana dawo da `400`.
+Idan babu ɗaya daga cikin filayen biyu, zaɓin mai samarwa na atomatik da ake da shi zai ci gaba da aiki ba tare da canji ba.
+
+Duka Combo Builder da kundin Add Model ɗinsa suna nuna shigarwar ayyukan yanar gizo na asali
+ga masu samarwar da aka haɗa, ko da ba su da jerin samfuran LLM. Serper yana nuna
+**Binciken yanar gizo**; Tavily yana nuna **Binciken yanar gizo / Ciro shafi**, yayin da masu samarwa
+waɗanda ke ciro kawai suke nuna **Ciro shafi**. Zaɓi shigarwar da asusun kamar yadda aka saba.
+Shigarwar Tavily guda ɗaya tana aiki ga duka wuraren aikin yanar gizo;
+ba a ƙara waɗannan shigarwar ayyuka ga masu zaɓin abokan ciniki na hira-kawai ko binciken samfuran hira ba.
+
+Misali, ƙirƙiri haɗin **fifiko** mai suna `shared-free` tare da waɗannan wuraren da aka jera:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+Sannan yi amfani da suna ɗaya a kowace fuska:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Bincike yana duba Tavily sannan Serper; ciro yana duba Tavily sannan Jina Reader;
+hira tana tsallake keɓaɓɓun masu samar da bincike/ciro kuma tana duba OpenAI. Daidaituwa
+tana fitowa ne daga rajistar masu aiwatar da bincike/ciro, ba daga kalmomin da ke cikin sunan samfuri ba.
+Tacewa tana zuwa kafin zaɓin bayanan sirri da aika buƙata, kuma ba ta taɓa gyara haɗin da aka adana ba.
+
+Hanyoyin damar da ba na hira ba suna goyon bayan `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used`, da `p2c`. Dabarun haɗa sakamako na hira-kawai kamar
+`fusion`, `pipeline`, da `context-relay` ana ƙi su a hanyoyin da ba na hira ba maimakon
+a yi amfani da su a ɓoye wajen bincike ko kafofin watsa labarai da aka samar.
+Injin haɗin da ake da shi yana sarrafa komawa zuwa matakai na baya, har da gazawar adadin amfani daga mai samarwa,
+kuma yana riƙe ID na matakai, daure asusu, jerin asusun da aka yarda da su ga kowane mataki,
+nassoshi masu matakai, iyakokin haɗin mai kira/adadin amfani da manufar samun damar haɗi. Sakamako yana riƙe
+tsarin bincike/ciro na asali, har da ainihin mai samarwa; `X-OmniRoute-Combo-Trace` yana gano
+shawarar hanyar da aka ɗauka. Haɗaɗɗun da ba a sani ba suna dawo da `404`; haɗaɗɗun da ba su aiki ba da
+haɗaɗɗun da ba su da wuraren da suka dace suna dawo da `400`.
+
+Kowane yunƙurin haɗi yana amfani da mai samarwa guda ɗaya bayyananne.
+Ba zai iya kiran tafkin masu samarwa na atomatik na asali a bayan haɗin ba. Buƙatun da aka yi wa mai samarwa
+bayyananne suna riƙe halayensu na mai samarwa guda ɗaya da ake da su. Buƙatun hira kai tsaye da aka nufa ga
+keɓaɓɓun masu samar da bincike/ciro suna dawo da JSON `400` mai bayani kan matakin da za a ɗauka,
+maimakon su faɗa cikin mai aiwatarwa irin na OpenAI.
+
+### Hanyoyin haɗi na musamman ga damar aiki
+
+Haɗaɗɗun da aka adana na iya ƙunsar wani abu na `routes` wanda maɓallan sa su ne damar API.
+Kowace hanya tana da nata jerin wuraren nufi, dabara, da saitin lokacin gudu. `models`, `strategy`, da `config`
+na matakin sama suna nan a matsayin shirin Chat mai dacewa da tsofaffin sigogi; tsoffin haɗaɗɗun da ba su da `routes`
+za su ci gaba da aiki ba tare da canji ba.
+
+Maɓallan hanyoyin da ake goyon baya su ne `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations`, da `audio-generation`. Ana tantance hanyar ƙarshen aiki kafin zaɓin bayanan sirri,
+ƙididdigewa, ko aika buƙata. Nassoshin haɗi na cikin gida suna zaɓar hanyar haɗin ɗan haɗin don wannan damar.
+
+`POST /v1/music/generations` da `POST /v1/ocr` suna karɓar sunan haɗi a cikin `model`. Na asali mai dacewa da
+ElevenLabs `POST /v1/music` ma yana karɓar sunan haɗi a cikin `model_id`, amma kowane wurin nufi da za a iya amfani da shi
+a wannan hanyar ta asali dole ne ya zama samfurin kiɗa na ElevenLabs domin a kiyaye yarjejeniyar amsar binary ɗinsa.
+`POST /v1/sound-generation` yana karɓar haɗin `audio-generation` a cikin `model_id` ƙarƙashin
+irin wannan ƙa'idar binary ta asali. Yi amfani da `/v1/music/generations` don masu samar da kiɗa iri-iri.
+
+**Zaɓi ta atomatik:** ba tare da `provider` ba, mai samarwa mafi arha da ke da haɗin da aka tsara shi ne ke fara aiki,
+kuma na gaba mafi arha shi ne madadin gazawa. Ana amfani da masu samarwa na kyauta na matakin ƙarshe (`duckduckgo-free`)
+ne kawai idan ba a tsara wani abu dabam ba. SearXNG da aka karɓi da kansa ana ɗauka an tsara shi da zarar haɗinsa
+ya adana ainihin `baseUrl` (ba tsohuwar hanyar kundin `http://localhost:8888/search` ba): a lokacin
+ana jera shi a matsayin mai samarwa na $0 a gaban waɗanda ke buƙatar maɓalli, tare da mai samarwa mafi arha mai maɓalli
+a matsayin madadin gazawa, har ma lokacin da SearXNG ya amsa da 400, 401, 403 ko 404. `baseUrl` da ba ingantacciyar
+URL ta `http(s)` ba ce ko wadda ta nuna adireshin metadata na gajimare ba ta ƙirga. Haɗin SearXNG da ke adana alama
+yana samun wannan matsayi ne kawai a kan `https://` ko `http://` na loopback. A kan `http://` na nesa marar ɓoye,
+ba ya taɓa zama madadin gazawa kuma yana kasancewa a matsayin zaɓin ƙarshe, ana amfani da shi ne kawai lokacin da
+ba a tsara wani mai samarwa ba ko kuma aka nema da suna; saboda haka yana aika alamar a sarari a waɗannan yanayi biyu.
 
 ### `provider_options` na Exa da Tavily
 
-Exa da Tavily suna karanta filayen da suka keɓanta ga mai samarwa daga jakar da aka sanya wa suna:
+Exa da Tavily suna karanta filayen da suka keɓanta ga mai bayarwa daga jaka mai suna:
 `provider_options.exa` (ko `provider_options["exa-search"]`) da `provider_options.tavily`
 (ko `provider_options["tavily-search"]`). Maɓallan da ke ƙasa kaɗai ake turawa. Ana
-duba kowannensu da nasa tsarin Zod a cikin `open-sse/handlers/search/providerOptionsPassthrough.ts`,
-kuma ana watsar da maɓalli idan nau’in sa bai dace ba. Ana yi watsi da kowane maɓalli
-dabam, har da auth, base URL, `stream` da `outputSchema`. Filayen lebur da sauran masu samarwa ke
-amfani da su (`cx`, `depth`, ...) suna aiki kamar da.
+duba kowannensu bisa nasa tsarin Zod a cikin `open-sse/handlers/search/providerOptionsPassthrough.ts`,
+kuma ana cire maɓalli idan nau'in darajarsa ba daidai ba ne. Ana watsi da duk wani maɓalli,
+har da auth, base URL, `stream` da `outputSchema`. Maɓallan da suke a fili waɗanda sauran
+masu bayarwa ke amfani da su (`cx`, `depth`, ...) suna aiki kamar da.
 
-| Mai samarwa | Filayen mataki na sama                                                                                                                                                                                                                                                                                                                                                    | Na ciki                                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa         | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitive masu lebur), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                         | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` ana haɗa su a kan tsoho `{ text: true, highlights: true }` |
-| Tavily      | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                        |
+| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (fili na asali), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                                | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` ana haɗa su bisa tsohowar `{ text: true, highlights: true }` |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                          |
 
-Filayen gama-gari koyaushe su ne masu rinjaye: `query`, `max_results`, `filters` (domains), `country` da
-batun da aka samo daga `search_type`. A Exa, `search_type: "news"` yana riƙe da
-`category: "news"`. Tavily kuma yana karɓar `search_type: "finance"` (`topic: "finance"`).
+Filayen gabaɗaya koyaushe su ne ke da fifiko: `query`, `max_results`, `filters` (domains),
+`country` da topic ɗin da aka samo daga `search_type`. A Exa, `search_type: "news"` yana
+riƙe `category: "news"`. Tavily kuma yana karɓar `search_type: "finance"` (`topic: "finance"`).
 
-Ana rubuta kuɗin binciken Firecrawl ga kowane rukuni na sakamako 10 da aka dawo da su, a
-$0.002 (credits 2) ga kowane rukuni, kuma aƙalla rukuni ɗaya a kowane kira
-([Kuɗin Firecrawl](https://docs.firecrawl.dev/billing)): sakamako 11 yana cin $0.004.
+Ana rubuta kuɗin binciken Firecrawl ga kowane ɓangaren sakamako 10 da aka dawo da shi,
+a farashin $0.002 (credits 2) a kowane ɓangare, kuma aƙalla ɓangare guda ɗaya a kowane kira
+([Firecrawl billing](https://docs.firecrawl.dev/billing)): sakamako 11 yana kashe $0.004.
 
-`time_range` na gama-gari yanzu yana isa ga duka masu samarwa: Exa yana samun
-`startPublishedDate` (tambarin lokaci na ISO), Tavily kuma yana samun `start_date` (`YYYY-MM-DD`).
-Wata bayyananniyar kwanan wata a cikin `provider_options`
-tana maye gurbin wadda aka tsara.
+Filin gabaɗaya `time_range` yanzu yana isa ga duka masu bayarwa: Exa yana samun
+`startPublishedDate` (tambarin lokaci na ISO), Tavily kuma yana samun `start_date`
+(`YYYY-MM-DD`). Kwanan wata bayyananne a cikin `provider_options` yana maye gurbin wanda
+aka tsara.
 
-Sakamakon Exa yana riƙe da `id`, `highlights` (kowane highlight, ba na farko kaɗai ba wanda aka
-yi amfani da shi a matsayin `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` da
-`extras` a cikin `provider_raw`. Sakamakon Tavily yana riƙe da `images` da `favicon`.
+Sakamakon Exa yana riƙe `id`, `highlights` (kowane highlight, ba na farko kaɗai da aka
+yi amfani da shi a matsayin `snippet` ba), `highlight_scores`, `summary`, `subpages`,
+`entities` da `extras` a cikin `provider_raw`. Sakamakon Tavily yana riƙe `images` da
+`favicon`.
 
-Ana rubuta kuɗin binciken Linkup a $0.005 ga `depth` `fast` da `standard`, sannan $0.05 ga
-`deep` ([Farashin Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-ko `depth` ya fito daga `provider_options` ko kuma daga saitunan haɗin.
+Ana rubuta kuɗin binciken Linkup a $0.005 ga `depth` `fast` da `standard`, kuma $0.05 ga
+`deep` ([Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing)),
+ko da kuwa `depth` ya fito daga `provider_options` ko saitunan haɗin.
 
-Exa `type: "lite"` (Exa 3.0) yana karɓar ƙaramin rukuni na filaye kuma yana ƙin dukkan buƙatar
-idan an saita wani filin daban. Ga lite, ana watsar da `additionalQueries`, `systemPrompt` da kowane
-maɓallin `contents` ban da `text` da `highlights` kafin kira. `subpages`, `subpageTarget`,
-`highlights.numSentences` da `highlights.highlightsPerUrl` da aka daina amfani da su, ba
-sa ƙara turawa.
+Exa `type: "lite"` (Exa 3.0) yana karɓar ƙaramin jerin filaye kuma yana ƙin dukan buƙatar
+idan an saita wani filin. Ga lite, ana cire `additionalQueries`, `systemPrompt` da kowane
+maɓalli na `contents` ban da `text` da `highlights` kafin kiran. Ba a ƙara tura tsoffin
+`subpages`, `subpageTarget`, `highlights.numSentences` da `highlights.highlightsPerUrl` ba.
 
-Ƙididdigar kuɗi ita ce rajistar lebur `costPerQuery`, sai dai Exa, wanda ke bin
-farashinsa na kansa: $0.007 a kowane kira ga `auto` (da tsohon `fast`) ko $0.004 ga `lite`
-(da tsohon `instant`), wanda ya ƙunshi sakamako 10; $0.001 ga kowane ƙarin sakamako; da
-$0.001 ga kowane sakamakon da aka dawo da shi idan an saita `contents.summary`. Ana rubuta Tavily
-a credits 1 ($0.008) ga `search_depth` `basic`, `fast` da `ultra-fast`, sannan credits 2
-($0.016) ga `advanced`
-([Credits na Tavily API](https://docs.tavily.com/documentation/api-credits)). Kira mai
-`auto_parameters: true` wanda ya sa Tavily ya haɓaka zuwa advanced har yanzu ana rubuta shi a
-credit 1.
+Lissafin kuɗi yana amfani da rajistar kai tsaye ta `costPerQuery`, sai dai Exa, wanda ke
+bin nasa tsarin farashi: $0.007 a kowane kira ga `auto` (da tsohon `fast`) ko $0.004 ga
+`lite` (da tsohon `instant`), wanda ya ƙunshi sakamako 10; $0.001 ga kowane ƙarin sakamako;
+da $0.001 ga kowane sakamakon da aka dawo da shi idan an saita `contents.summary`.
+Ana rubuta Tavily da credit 1 ($0.008) ga `search_depth` `basic`, `fast` da `ultra-fast`,
+kuma credits 2 ($0.016) ga `advanced`
+([Tavily API credits](https://docs.tavily.com/documentation/api-credits)). Kiran da ke da
+`auto_parameters: true`, wanda ya sa Tavily ya haɓaka zuwa advanced, har yanzu ana rubuta
+shi da credit 1.
 
----
+## Web Fetch API
 
-## API ɗin Web Fetch
+Cire abun ciki daga URL ta hanyar mai samar da web-fetch da aka tsara (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
 
-Ciro abun ciki daga URL ta hanyar wani mai samar da web-fetch da aka tsara (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract).
-
-Parallel Extract (`parallel-search`, yana amfani da API key iri ɗaya da Parallel Search) yana dawo da Markdown
-kawai — duk wani `format` zai zama `400` — kuma yana iyakance abun ciki zuwa haruffa 100,000. Lokacin da ba za a iya ciro shafin da ake nema da kansa ba, upstream yana sanar da hakan a cikin HTTP 200;
+Parallel Extract (`parallel-search`, yana amfani da API key iri ɗaya da Parallel Search) yana mayar da Markdown
+kaɗai — duk wani `format` zai haifar da `400` — kuma yana iyakance abun ciki zuwa haruffa 100,000. Idan ba za a iya cire shafin da ake nufi da kansa ba, upstream yana sanar da hakan a cikin HTTP 200;
 OmniRoute yana bayyana hakan a matsayin `422` tare da saƙo tsayayye.
 
-| Hanya | Hanya           | Bayani                                                                |
-| ----- | --------------- | --------------------------------------------------------------------- |
-| POST  | `/v1/web/fetch` | Ciro/scrape URL — jikin buƙatar ana inganta shi ta `v1WebFetchSchema` |
+Keenable Fetch (`keenable-search`) ma yana mayar da Markdown kaɗai (duk wani `format` zai haifar da
+`400`) kuma yana iyakance abun ciki zuwa haruffa 100,000. Yana aiki ba tare da key ba: buƙatar
+`provider: "keenable-search"` a sarari ba tare da connection ba tana amfani da endpoint ɗin Keenable marar key
+(iyakar buƙata ta kowace IP). Key da aka tsara yana cire waɗannan iyakoki ne kawai; zaɓin atomatik yana amfani da Keenable ne kawai idan an tsara key.
 
-**Tabbatarwa:** Bearer API key (`extractApiKey` + `isValidApiKey`). Ana tilasta ƙa'ida ta hanyar `enforceApiKeyPolicy`.
+| Method | Path            | Description                                              |
+| ------ | --------------- | -------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Ciro/scrape URL — `v1WebFetchSchema` ne ke tantance body |
 
-**Madadin mai lura da quota (#8297):** idan ba a bayar da `provider` a sarari ba, ana zagayawa cikin pool
+**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`). Ana aiwatar da manufa ta hanyar `enforceApiKeyPolicy`.
+
+Haɗaɗɗun suna suna amfani da [kwangilar sarrafa hanya ta `model`](#named-searchfetch-combinations)
+da ke sama, yayin da suke adana zaɓuɓɓuka da amsoshi na musamman ga fetch.
+
+**Komowa mai kula da quota (#8297):** idan ba a bayar da `provider` ko `model` ba, ana bi ta cikin pool ɗin
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) cikin tsayayyen
-tsarin fifiko (fill-first) — ana tsallake mai samarwa da aka saita amma aka iyakance masa yawan buƙatu
-maimakon dakatar da buƙatar nan take, kuma gazawar upstream da za a iya sake gwadawa/ta quota
-(HTTP 429 koyaushe; 402/403 ga Firecrawl/Tavily/TinyFish idan quota ta shafi matakan kyauta —
-ba ga Jina Reader ba, kuma ba a taɓa amfani da wannan ga 400 na buƙatar da ba ta dace ba) tana wucewa zuwa
-mai samarwa na gaba mai takardun shaida wanda ba a gwada ba a lokacin buƙatar. Idan kowane mai samarwa da ke cikin pool ya ƙare,
-endpoint yana dawo da `429` guda ɗaya (tare da kanun `Retry-After`) maimakon `400` na gabaɗaya da ake samu a baya. Idan an buƙaci `provider` a sarari, **babu madadin ɓoye** — kuskure ko iyakancewar mai samarwa da aka zaɓa yana bayyana da kansa (`429` idan an iyakance shi, in ba haka ba matsayin upstream).
+`parallel-search` → `keenable-search`) cikin tsayayyen
+tsarin fifiko (fill-first) — ana tsallake provider da aka tsara amma ya kai iyakar rate maimakon dakatar da buƙatar nan take, kuma gazawar upstream da za a iya sake gwadawa/quota (HTTP 429 koyaushe; 402/403 ga Firecrawl/Tavily/TinyFish na matakan free tier masu salo na quota —
+ba ga Jina Reader ba, kuma ba a taɓa yin hakan ga buƙatar 400 mara inganci kawai ba) tana wucewa zuwa
+provider na gaba mai lasisin shiga da ba a gwada ba a lokacin buƙata. Idan an ƙare dukkan provider da ke cikin pool ɗin, endpoint ɗin yana mayar da `429` guda ɗaya (tare da kanun
+`Retry-After`) maimakon `400` na gama-gari da ake samu a baya. Idan an nemi `provider` a sarari, babu
+komawa a ɓoye — provider ɗin da aka zaɓa wanda ya kai iyakar rate ko ya gaza yana bayyana nasa kuskuren (`429` idan ya kai iyakar rate, in ba haka ba matsayin upstream).
 
 ---
 
@@ -984,60 +1132,59 @@ CLI yana haɓaka `base_url + /responses` zuwa WebSocket, kuma OmniRoute tana rat
 
 ## Rahoton Ƙayyadaddun Amfani da Matsaloli
 
-| Hanya | Hanya               | Bayani                                                                                               |
-| ----- | ------------------- | ---------------------------------------------------------------------------------------------------- |
-| GET   | `/v1/quotas/check`  | Tabbatar da quota tun farko don `provider` + `accountId` kafin bayar da maɓallin da aka yi rajista   |
-| POST  | `/v1/issues/report` | Ba da rahoton gazawar bayar da quota/maɓalli zuwa GitHub (yana buƙatar `GITHUB_ISSUES_REPO` + token) |
+| Hanya | Hanya               | Bayani                                                                                           |
+| ----- | ------------------- | ------------------------------------------------------------------------------------------------ |
+| GET   | `/v1/quotas/check`  | Tabbatar da ƙayyadaddun amfani tun kafin samar da registered key don `provider` + `accountId`    |
+| POST  | `/v1/issues/report` | Ba da rahoton gazawar samar da quota/key zuwa GitHub (yana buƙatar `GITHUB_ISSUES_REPO` + token) |
 
-**Tabbatarwa:** Maɓallin API na Bearer (`isAuthenticated`).
+**Tabbatarwa:** `/v1/quotas/check` yana karɓar Bearer API key (`isAuthenticated`). `/v1/issues/report` na
+masu gudanarwa kawai ne (`requireManagementAuth`), kamar `/api/v1/registered-keys`: zaman dashboard,
+alamar CLI ta gida, ko API key mai ikon `manage`/`admin`; API keys na inference-kawai suna samun `403`.
 
-### Maido da zaman quota (na zaɓi)
+### Maido da zaman quota (zaɓin shiga)
 
-`POST /v1/chat/completions` ko `POST /v1/responses` wanda ba na streaming ba, idan ya gaza da
-kuskuren quota na ƙarshe (`402`/`429`/`503` wanda jikin amsar ya ce quota ko credits sun ƙare),
-ana iya ajiye shi a sake kunna shi daga baya maimakon mayar da kuskuren. Mai kira yana zaɓar wannan
-a kowane request ta amfani da headers guda uku:
+Buƙatar `POST /v1/chat/completions` ko `POST /v1/responses` wadda ba ta amfani da streaming kuma ta gaza da
+kuskuren quota na ƙarshe (`402`/`429`/`503` wanda jikinsa ke cewa quota ko credits sun ƙare)
+ana iya ajiyewa a jira a sake kunna ta daga baya maimakon mayar da kuskuren. Mai kira yana zaɓar wannan ga kowace buƙata
+ta amfani da headers uku:
 
-| Header                       | Ƙima                                                     |
-| ---------------------------- | -------------------------------------------------------- |
-| `x-omniroute-quota-recovery` | `auto`                                                   |
-| `x-omniroute-session`        | ID na zaman, `[A-Za-z0-9._:-]{1,128}`                    |
-| `x-omniroute-recovery-turn`  | ID na juyawa na musamman a cikin zaman (ƙa'ida iri ɗaya) |
+| Header                       | Ƙima                                                           |
+| ---------------------------- | -------------------------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                                         |
+| `x-omniroute-session`        | ID na zaman, `[A-Za-z0-9._:-]{1,128}`                          |
+| `x-omniroute-recovery-turn`  | ID na juyawa wanda ya bambanta a cikin zaman (ƙa'ida iri ɗaya) |
 
-Juyawar da ke da `stream: false` kawai, waɗanda ba su da tools, tarihin tool ko
-`previous_response_id`, kuma ba su da pin na `x-omniroute-connection`, ne suka cancanta; dole ne a saita
-`STORAGE_ENCRYPTION_KEY` (ana adana request ɗin cikin ɓoyayyen tsari na har zuwa awanni 24). Daga nan amsar
-ta zama `202` mai ɗauke da `recovery.poll`; a yi polling da `GET /v1/quota-recoveries/{id}` (`202` yayin da ake jira,
-`200` tare da jikin amsar da aka dawo da ita idan an kammala) ko a soke ta da `DELETE`. Tikiti ana iya ganin su ne kawai
-ga maɓallin API da ya ƙirƙire su. Sake kunna request ɗin da ba a tabbatar da sakamakonsa ba yana ƙarewa da
+Juyawar da ke da `stream: false` kawai, ba tare da tools, tarihin kayan aiki ko `previous_response_id` ba, kuma ba tare da
+`x-omniroute-connection` pin ba, ne suka cancanta; dole ne a saita `STORAGE_ENCRYPTION_KEY` (ana adana
+buƙatar cikin ɓoyayyen tsari har zuwa sa'o'i 24). Daga nan amsar ta zama `202` tare da
+`recovery.poll`; a bincika ta `GET /v1/quota-recoveries/{id}` (`202` yayin da take jiran aiki, `200` tare da
+jikin amsar da aka dawo da ita idan an kammala) ko a soke ta da `DELETE`. API key ɗin da ya ƙirƙiri tikitin ne kawai zai iya ganin tikitin. Sake kunnawa wanda sakamakonsa ba shi da tabbas yana ƙarewa da
 `needs_confirmation` maimakon a aika shi sau biyu. Madogara: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## Amfani da kai-da-kai (`/api/usage/om-usage`)
+## Amfani da sabis na kai (`/api/usage/om-usage`)
 
-Duk wani maɓallin API na iya karanta amfaninsa da quotas ɗinsa — ba a buƙatar ikon gudanarwa. Wannan shi ne endpoint ɗin da
-client (CLI, ko allon OmniCopilot) ke amfani da shi don nuna wa mai maɓalli yawan kuɗin da ya kashe.
+Kowane maɓalli API na iya karantawa** nata** amfani da ƙayyadaddun ƙididdiga — ba auth gudanarwa. Wannan shine ƙarshen ƙarshen abokin ciniki (CLI, kwamitin OmniCopilot ) yana amfani da shi don nuna mai maɓalli na abin da suke kashewa.
 
 ```bash
-# Tsarin rubutu (yarjejeniyar tarihi — rubutu tsantsa don tashar umarni)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# Tsari mai siffa — abin da UI ke amfani da shi
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-Dole maɓallin ya sami **`allowUsageCommand`** a kunne (a kashe yake ta tsohuwa — mai sarrafa maɓallan API
-na dashboard yana kunna ko kashe shi ga kowane maɓalli). Idan ba haka ba, endpoint ɗin yana amsa da `403`.
+Dole ne maɓalli ya kasance**`allowUsageCommand`** an kunna (kashe ta hanyar tsoho — mai sarrafa maɓallin API na dashboard yana jujjuya shi kowane maɓalli). Ba tare da shi ƙarshen yana amsa `403`.
 
-`?format=json` yana dawo da tsari mai nuna bambanci domin mai kira kada ya taɓa karanta filin bayanai daga amsar ƙin amincewa. Idan an yi nasara:
+`?format=json` yana dawo da sifar wariya don haka mai kira bai taɓa karanta filin bayanai ba daga ƙi. Kan nasara:
 
 ```jsonc
 {
   "allowed": true,
-  // yana bayyana ne kawai idan maɓallin ya zaɓi iyakokin amfani na kowane maɓalli (USD na yau/mako):
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -1046,9 +1193,9 @@ na dashboard yana kunna ko kashe shi ga kowane maɓalli). Idan ba haka ba, endpo
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // hoton quota na provider da aka zaɓa, ko null idan har yanzu babu abin da aka adana:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // hoton kowace connection, domin UI ta iya nuna providers da yawa gefe da gefe:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -1056,56 +1203,49 @@ na dashboard yana kunna ko kashe shi ga kowane maɓalli). Idan ba haka ba, endpo
 }
 ```
 
-Idan an ƙi amincewa (`401` maɓalli mara kyau / `403` ba a yarda ba), wannan hanya tana dawo da
-`{ "allowed": false, "error": { "message": "…" } }` — `personal`/`provider` da yake nan amma babu komai
-(maɓallin ya sami izini, ba a gano komai ba tukuna) yanayi ne dabam da ƙin amincewa, kuma tsarin JSON ne kawai
-ke bambanta su.
+A kan ƙi (`401` bad maɓalli / `403` ba a yarda ba) hanya ɗaya ta dawo `{ "allowed": false, "error": { "message": "…" } }` — a halin yanzu amma mara komai `personal`/`provider` (maɓallin da aka yarda, babu abin da aka koya tukuna) yanayi ne daban da ƙi, kuma kawai nau'in JSON ne ke bambanta su.
 
-**Tabbatarwa:** maɓallin API na Bearer na mai kiran, wanda aka inganta da `isValidApiKey` — wannan _ba_ wurin
-gudanarwa ba ne (`/api/keys/…`), wanda ke ci gaba da kasancewa a bayan `requireManagementAuth`.
+**Gaskiya:** Maɓallin API ɗin mai kiran kansa, wanda aka inganta tare da `isValidApiKey` — wannan _ba_ filin gudanarwa ba ne (`/api/keys/…`), wanda ya tsaya a bayan `requireManagementAuth`.
 
-### Kashi na Raw da na Cutoff-Adjusted na Quota
+### Raw vs. Cutoff-Madaidaitan Ƙimar Ƙimar Ƙimar
 
-Lokacin amfani da `/api/usage/om-usage`, masu kira su lura da bambanci tsakanin kaso da ake gabatarwa ta
-**fitarwar rubutu tsantsa** da kuma fitarwar **JSON mai tsari**:
+Lokacin cin `/api/usage/om-usage`, masu kira ya kamata su lura da bambanci tsakanin kaso da aka gabatar ta hanyar** fitowar rubutu a sarari** da kuma tsari**JSON fitarwa** :
 
-| Abu                   | Tsarin rubutu tsantsa (`/api/usage/om-usage` / `@@om-usage`)                            | Tsarin JSON (`?format=json`)                                                             |
-| :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| **Filin fitarwa**     | `NN% left` (misali, `20% left`)                                                         | `provider.quotas` / `providers[].quotas`                                                 |
-| **Ma'auni**           | **Izinin amfani da ya rage bayan cutoff**: ƙarfin da ya rage sama da ƙofar cutoff       | **Raw upstream quota**: ma'aunin provider da ba a daidaita shi ba                        |
-| **Daidaita cutoff**   | Ana daidaita shi ta `effectiveRemainingPercent()` domin ajiyar kariya ta nuna `0% left` | Babu (ƙimomin hoton raw kamar yadda provider ya bayar)                                   |
-| **Bayanan ƙofa**      | An haɗa su cikin kason da aka nuna                                                      | Ana adana su a `quotaWindowThresholds` ga kowace connection (ko tsoffin saitunan server) |
-| **Babban mai amfani** | CLI masu mu'amala, saƙonnin tashar umarni, masu aiki na mutane                          | Haɗa shirye-shirye, dashboards, nazari, masu bibiyar lissafin kuɗi                       |
+| Al'amari              | Tsarin rubutu na fili (`/api/usage/om-usage` / `@@om-usage`)                                                  | tsarin JSON (`?format=json`)                                                                    |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
+| **Filin fitarwa**     | `NN% left` (misali, `20% left`)                                                                               | `provider.quotas` / `providers[].quotas`                                                        |
+| **Aunawa**            | **Cutoff-daidaitacce izini mai amfani** : ragowar ƙarfin sama da matakin yanke                                | **Ƙidaya mai raɗaɗi** : rashin daidaita ma'aunin mai bayarwa                                    |
+| **Yanke sikelin**     | An ƙididdige ta hanyar `effectiveRemainingPercent()` don haka ajiyar da aka kiyaye ya karanta kamar `0% left` | Babu ko ɗaya (darajar hotunan hoto kamar yadda mai bayarwa ya ruwaito)                          |
+| **Bayanan iyaka**     | Haɗa cikin adadin da aka nuna                                                                                 | An adana shi a cikin `quotaWindowThresholds` kowace haɗin haɗin gwiwa (ko tsohowar uwar garken) |
+| **Mabukaci na farko** | CLIs mai mu'amala, tsokanar tasha, ma'aikatan ɗan adam                                                        | Haɗin kai na shirye-shirye, dashboards, nazari, masu biyan kuɗi                                 |
 
-#### Tsarin Lissafin Daidaita Cutoff
+#### The Cutoff Daidaita Formula
 
-OmniRoute yana tallafa wa cutoff na quota na kariya domin hana upstream ya ƙare (ana saita shi ta
-`quotaWindowThresholds` na connection, tsoffin saitunan provider, ko saitunan juriya na duniya). Lokacin da cutoff
-(e.g., `cutoff = 25%`) ke aiki a kan taga quota, mai tsara rubutu yana lissafa izinin da ya rage kamar haka:
+OmniRoute tana goyan bayan ɓangarorin ƙididdiga masu aiki don hana gajiyawar sama (wanda aka saita ta hanyar haɗin `quotaWindowThresholds`, gazawar mai bada sabis, ko saitunan juriya na duniya). Lokacin da ƙofa mai yankewa (misali, `cutoff = 25%`) ke aiki akan taga keɓaɓɓu, mai yin rubutu yana ƙididdige ragowar alawus kamar:
 
-- Idan `remaining <= cutoff`: yana dawo da `0%`.
-- Idan `remaining > cutoff`: yana dawo da `((remaining - cutoff) / (100 - cutoff)) * 100`.
+- Idan `remaining <= cutoff`: ya dawo `0%`.
+- Idan `remaining > cutoff`: ya dawo `((remaining - cutoff) / (100 - cutoff)) * 100`.
 
-Fitarwar rubutun da aka tsara tana zagaye wannan zuwa mafi kusa da cikakken lamba (`Math.round(...)`).
+Fitowar rubutun da aka tsara yana zagaye wannan zuwa lamba mafi kusa (`Math.round(...)`).
 
-#### Misali Mai Bayani
+#### Misalin Misali
 
-Yi la’akari da taga mai samarwa mai **amfani na asali 60%** (saboda haka **ragowar kaso na asali 40%**) da aka saita mata ƙofar yanke ta **25% na ragowar kaso**:
+Yi la'akari da taga mai bayarwa tare da** 60% rashin amfani** (don haka** 40% danye ragowar adadin** ) da kuma daidaitacce** 25% rage yawan kaso** bakin kofa:
 
-| Wakilci                            | Lissafi                                                | Ragowa  |             Amfanin da ake nufi              |
-| :--------------------------------- | :----------------------------------------------------- | :-----: | :------------------------------------------: |
-| **JSON na asali (`?format=json`)** | Hoton halin da mai samarwa ya bayar (`quotas[window]`) | **40%** |                   **60%**                    |
-| **Tsarin rubutu (`NN% left`)**     | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100`     | **20%** | **80%** (idan ana lissafa `100 - remaining`) |
+| Wakilci                        | Lissafi                                            | Ya rage |                An Nuna Amfani                 |
+| :----------------------------- | :------------------------------------------------- | :-----: | :-------------------------------------------: |
+| **Raw JSON (`?format=json`)**  | Hoto na sama (`quotas[window]`)                    | **40%** |                    **60%**                    |
+| **Tsarin rubutu (`NN% left`)** | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (idan ana lissafin `100 - remaining`) |
 
-- **Dalilin da ya sa rubutu ke nuna 20% a saura:** Daga cikin kaso na jiki 40% da ya rage a asusun, an keɓe 25% ta manufar ƙofar yanke. Mai kira yana da ragowar 15% ne kawai daga cikin sararin amfani na 75% kafin na’ura mai ba da hanya ta daina tura zirga-zirga zuwa wannan haɗin. Wannan daidaitawar tana tabbatar da cewa haɗin yana nuna ƙarewa (`0% left`) daidai lokacin da tura zirga-zirgar za ta tsaya.
-- **Dalilin da ya sa JSON ke riƙe ƙimomin asali:** Abubuwan da ke cikin JSON suna dawo da ainihin hoton halin da mai samarwa ya bayar (`UsageSnapshot`), don haka kayan aikin waje suna samun ainihin bayanan amfani daga sama da kuma `quotaWindowThresholds` na matakin haɗi ba tare da daidaitawar da ke rasa wani bayani daga uwar garke ba.
+- **Me yasa rubutu ya nuna 20% hagu:** Daga cikin adadin kashi 40% na zahiri da aka bari akan asusun, 25% an tanadar ta hanyar manufar yankewa. Mai kiran yana da kashi 15% kawai cikin kashi 75 cikin 100 na ɗakin da ake amfani da shi kafin na'ura mai ba da hanya tsakanin hanyoyin sadarwa ta daina turawa zuwa wannan haɗin. Scaling yana tabbatar da ƙarewar siginar haɗin (`0% left`) daidai lokacin da za a daina tuƙi.
+- **Me yasa JSON ke adana danye dabi'u:** Zazzagewar kuɗin JSON yana dawo da ainihin hoton mai bada (`UsageSnapshot`) don haka kayan aikin waje suna samun damar yin amfani da ƙasa-gaskiya na sama da `quotaWindowThresholds` -matakin haɗin kai ba tare da hasarar ɓarna ta gefen uwar garken ba.
 
-#### Jagorar ƙaura ga masu amfani
+#### Jagoran Hijira na Mabukaci
 
-Idan wani haɗin waje (kamar ƙarin kayan aikin editan ko na wakili) a baya yana karanta ƙarshen rubutu (`NN% left`) kuma yana ƙididdige kaso da aka yi amfani da shi a matsayin `100 - NN`, ƙaura zuwa `?format=json` na nufin:
+Idan haɗin waje (kamar plugin ɗin edita ko ƙarin wakili) a baya ya goge ƙarshen ƙarshen rubutu (`NN% left`) kuma an ƙididdige adadin da aka yi amfani da shi azaman `100 - NN`, ƙaura zuwa `?format=json` yana nufin:
 
-- Karanta ƙimomin JSON na asali zai nuna **ainihin amfani daga sama** (60% da aka yi amfani da shi a misalin da ke sama).
-- Idan haɗin yana son ci gaba da amfani da ma’anar izinin amfani ta ƙarshen rubutu, zai iya kimanta dabarar ragowar ingantacciya a gefen abokin ciniki ta amfani da `quotaWindowThresholds` don sauye-sauyen matakin haɗi.
+- Karatun danyen darajar JSON za su yi tunani** ainihin amfani na sama** (60% ana amfani dashi a cikin misalin da ke sama).
+- Idan haɗin kai yana son adana tarukan ba da izini mai amfani na ƙarshen rubutu, zai iya kimanta tasirin sauran dabarar-gefen abokin ciniki ta amfani da `quotaWindowThresholds` don tsallake matakin haɗin gwiwa.
 
 ---
 
@@ -1212,49 +1352,42 @@ shiga (hanyoyin suna cikin `ALWAYS_PROTECTED_API_PATHS`). Maɓallan da ke da iko
 
 ## Dashboard da Gudanarwa
 
-Hanyoyin gudanarwa (`/api/*` ban da tantancewa/shiga ta jama'a) **ba sa samun izini ta maɓallan API na inference na yau da kullum**. Iyalan takardun shaida, iyakokin izini, da misalan curl:
+Hanyoyin gudanarwa (`/api/*` ban da tantancewar jama'a/shiga) ba sa samun izini ta maɓallan API na inference na yau da kullum. Iyalan takardun shaidar shiga, iyakokin izini, da misalan curl:
 [Tantancewar Gudanarwa](../guides/MANAGEMENT-AUTH.md).
 
 ### Tantancewa
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Shiga                                                                                                                                                                                                                                                                                                                                   |
-| `/api/auth/logout`            | POST     | Fita                                                                                                                                                                                                                                                                                                                                    |
-| `/api/settings/require-login` | GET/POST | Matsayin shiga (GET, na jama'a). POST yana saita kalmar sirri / kunna ko kashe shiga: mai aiki kaɗai zai iya yin hakan da zarar an sami kalmar sirri (zaman dashboard, CLI na cikin gida, ko an kashe shiga — maɓallan API da alamun `oma_` suna samun `403`); zaman dashboard yana aika `currentPassword` don maye gurbin kalmar sirri |
+| Endpoint                      | Method   | Bayani                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Shiga                                                                                                                                                                                                                                                                                                               |
+| `/api/auth/logout`            | POST     | Fita                                                                                                                                                                                                                                                                                                                |
+| `/api/settings/require-login` | GET/POST | Matsayin shiga (GET, na jama'a). POST yana saita kalmar sirri / kunnawa ko kashe shiga: mai gudanarwa kaɗai bayan an samu kalmar sirri (zaman dashboard, CLI na gida, ko an kashe shiga — maɓallan API da alamun `oma_` suna samun `403`); zaman dashboard yana aika `currentPassword` don maye gurbin kalmar sirri |
 
-### Gudanar da Masu Bayarwa
+### Gudanar da Masu Bayar da Sabis
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                  |
-| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Jera / ƙirƙiri masu bayarwa                                                                                                                                                  |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Sarrafa mai bayarwa                                                                                                                                                          |
-| `/api/providers/[id]/test`              | POST                      | Gwada haɗin mai bayarwa                                                                                                                                                      |
-| `/api/providers/[id]/models`            | GET                       | Jera samfuran mai bayarwa                                                                                                                                                    |
-| `/api/providers/validate`               | POST                      | Tabbatar da tsarin mai bayarwa                                                                                                                                               |
-| `/api/providers/bulk`                   | POST                      | Ƙara maɓallan API da yawa na mai bayarwa ƊAYA                                                                                                                                |
-| `/api/providers/import`                 | POST                      | Shigo da jerin masu bayarwa iri-iri daga fayil ɗin CSV/JSON da aka fassara (#6836); sakamakon gazawa na kowane layi daban-daban                                              |
-| `/api/provider-nodes*`                  | Various                   | Gudanar da nodes na masu bayarwa                                                                                                                                             |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Samfuran musamman da sauye-sauyen kowane samfur (ƙara, sabuntawa, ɓoye/nuna, gogewa)                                                                                         |
-| `/api/provider-models/validate-and-add` | POST                      | Tabbatarwar tsauraran haɗi da rajistar samfurin musamman ta atomatik, bisa tantancewar gudanarwa kuma idan an zaɓa; duba [Tabbatar da samfur](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Bayani                                                                                                                                                   |
+| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Jera / ƙirƙiri masu bayar da sabis                                                                                                                       |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Sarrafa mai bayar da sabis                                                                                                                               |
+| `/api/providers/[id]/test`              | POST                      | Gwada haɗin mai bayar da sabis                                                                                                                           |
+| `/api/providers/[id]/models`            | GET                       | Jera samfuran mai bayar da sabis                                                                                                                         |
+| `/api/providers/validate`               | POST                      | Tabbatar da saitin mai bayar da sabis                                                                                                                    |
+| `/api/providers/bulk`                   | POST                      | Ƙara maɓallan API da yawa na mai bayar da sabis GUDA ƊAYA                                                                                                |
+| `/api/providers/import`                 | POST                      | Shigo da jerin masu bayar da sabis masu nau’o’i daban-daban daga fayil ɗin CSV/JSON da aka sarrafa (#6836); sakamakon gazawa na kowane layi daban-daban  |
+| `/api/provider-nodes*`                  | Various                   | Gudanar da kumbin masu bayar da sabis                                                                                                                    |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Samfuran al’ada da sauye-sauyen kowane samfur (ƙara, sabuntawa, ɓoye/nuna, gogewa)                                                                       |
+| `/api/provider-models/validate-and-add` | POST                      | Tabbatarwa mai tsauri ta haɗin kai da aka zaɓa, tare da rajistar samfurin al’ada ta atomatik; duba [Tabbatar da samfurin](../guides/MODEL-VALIDATION.md) |
 
-Ga samfuran da aka daidaita/aka shigo da su, `PUT /api/provider-models` yana karɓar `provider`, `modelId`, da
-`maxOutputTokenOverride`: lamba mai kyau tana saita iyakar alamun fitarwa da hannu, yayin da `null`
-ke share ta don dawo da tsohuwar ƙima. `GET /api/provider-models?provider=<provider>` yana dawo da waɗannan
-ƙimomin a cikin `modelOutputOverrides`, har da samfuran da ba su da layin samfur na musamman. Sauyin
-yana amfani da damar `max_output_tokens` ta lokacin aiki kuma yana ci gaba bayan sake daidaita samfur.
-Shafin mai bayarwa mai jituwa da OpenAI yana ba da irin waɗannan sarrafawar gyara/share kuma yana yi wa
-samfuran da ke da bayyananniyar goyon bayan hangen nesa alama.
+Ga Google AI Studio (`gemini`), sunan samfurin al’ada da aka shigar da hannu yana canza lakabin nunawa a kan samfurin da ya dace a cikin `GET /v1/models` ne kawai idan kundin gano samfurin mai aiki ya riga ya tallata shi. Ƙara lakabi ba ya wallafa samfurin da ya ɓace ko ya canza wuraren ƙarshen da yake da su ko iyakokin alamomi.
 
-A kan node na mai bayarwa mai jituwa, hanyoyin rubutawa (`POST`, `PUT`, `PATCH`, `DELETE` da
-`/api/provider-models/validate-and-add`) suna adana id ɗin samfurin a matsayin id ɗin upstream marar kari: id
-da aka liƙa daga jerin da ke da kari yana cire duk jerin kari na node ɗin da ke kan gaba, kuma
-amsoshi suna mayar da id ɗin da aka adana. Ana adana id ɗin masu bayarwa na canonical masu slash (misali `nvidia/nemotron-…`)
-kai tsaye ba tare da canji ba. `/v1/models` ba ya taɓa fitar da id mai tarin `<prefix>/<prefix>/<model>`.
+Ga samfuran da aka daidaita/aka shigo da su, `PUT /api/provider-models` yana karɓar `provider`, `modelId`, da `maxOutputTokenOverride`: lamba mai inganci tana saita iyakar alamomin fitarwa da hannu, yayin da `null` ke share ta don dawo da tsohuwar ƙima. `GET /api/provider-models?provider=<provider>` yana mayar da waɗannan ƙimomi a cikin `modelOutputOverrides`, har da samfuran da ba su da layin samfurin al’ada. Sauyin yana amfani da damar `max_output_tokens` ta lokacin aiki kuma yana ci gaba bayan an sake daidaita samfurin. Shafin mai bayar da sabis mai jituwa da OpenAI yana ba da irin waɗannan sarrafawar gyara/share kuma yana yi wa samfuran da ke da cikakken tallafin hangen nesa alama.
 
-Nodes na Custom Chat Completions suna daidaita zaɓukan kin bayar da cikakken tunani zuwa backend na sama. Gwajin haɗi mai nasara yana zaɓar sarrafawar chat-template ta atomatik ga kowane ainihin model ID wanda shigarwar `/models` ta tabbatar da ƙimar `owned_by` da aka gane: `vllm`, `sglang`, ko `llamacpp`. Masu rufe OpenAI masu jituwa a bayyane na iya adana ainihin shigarwar model a cikin wani abu na `openai` da aka saƙa; ganowa yana bin irin waɗannan envelopes har zuwa uku. Model da ke da bayanan mallaka da suka ɓace, waɗanda ba a sani ba, ko masu karo da juna suna ci gaba da amfani da halayyar OpenAI ta yau da kullum. Ganowa yana sake amfani da buƙatar kundin da ke akwai, ba ya samar da alamomin completion, kuma ana soke shi idan endpoint ɗin haɗin ya canza.
+A kan kumbin mai bayar da sabis mai jituwa, hanyoyin rubutu (`POST`, `PUT`, `PATCH`, `DELETE` da
+`/api/provider-models/validate-and-add`) suna adana ID ɗin samfurin a matsayin ID ɗin upstream tsantsa: ID da aka manna daga jerin da aka yi wa prefix yana da duk wani tarin prefix na kumbin nasa da ke gaba an taƙaita shi, kuma amsoshi suna maimaita ID ɗin da aka adana. Ana adana ID ɗin masu bayar da sabis na canonical masu karkace (misali `nvidia/nemotron-…`) yadda suke. `/v1/models` ba ya taɓa fitar da ID mai tarin `<prefix>/<prefix>/<model>`.
 
-Don kulle wannan ɗabi'a ga backend da ba ya fallasa waɗannan metadata, yi amfani da API ɗin sabunta provider na ɓangare da ke akwai:
+Nodes na Custom Chat Completions suna daidaita zaɓukan kin amfani da tunani bayyanannu zuwa backend na sama. Gwajin haɗi mai nasara yana zaɓar sarrafawar chat-template ta atomatik ga kowane ainihin ID na samfurin wanda shigarwar `/models` ɗinsa ta tabbatar da ƙimar `owned_by` da aka sani: `vllm`, `sglang`, ko `llamacpp`. Wrappers masu jituwa da OpenAI waɗanda ba sa bayyana bambanci na iya adana shigarwar samfurin na asali a cikin wani abu na `openai` da aka naɗe; gano yana bin har zuwa irin waɗannan envelopes guda uku. Samfuran da ke da ownership da ya ɓace, wanda ba a sani ba, ko mai saɓani suna ci gaba da amfani da halayyar OpenAI ta yau da kullum. Gano yana sake amfani da buƙatar catalog ɗin da ke akwai, ba ya samar da alamomin kammalawa, kuma ana soke shi idan ƙarshen haɗin ya canza.
+
+Don kulle wannan halayyar ga backend da ba ya bayyana waɗannan metadata, yi amfani da API ɗin sabunta provider na ɓangare da ke akwai:
 
 ```json
 {
@@ -1264,90 +1397,92 @@ Don kulle wannan ɗabi'a ga backend da ba ya fallasa waɗannan metadata, yi amfa
 }
 ```
 
-Aika wannan jikin tare da `PUT /api/providers/<connection-id>`. A kan wannan haɗin, ana aika ƙoƙarin tunani na `none` a sarari a matsayin `chat_template_kwargs.thinking=false` da `chat_template_kwargs.enable_thinking=false`. Ƙimomin template na asali da aka ayyana a sarari suna nan masu iko, sai dai idan dokar tunani ta gefen uwar garke ta tilasta wani ƙoƙari. Saitin yana aiki ne kawai lokacin da haɗin OpenAI-compatible na al'ada ya aika da jikin Chat Completions; buƙatun Responses da providers na yau da kullum suna riƙe tsarin buƙatarsu na asali. Saita `reasoningControl` zuwa `openai` don tilasta wucewar `reasoning_effort` na OpenAI na yau da kullum, ko ka bar shi/ka saita shi zuwa `null` don amfani da ganowa ta atomatik.
+Aika wannan body tare da `PUT /api/providers/<connection-id>`. A kan wannan haɗin, ana aika bayyanannen ƙoƙarin tunani na `none` a matsayin `chat_template_kwargs.thinking=false` da `chat_template_kwargs.enable_thinking=false`. Bayyanannun ƙimomin native template suna ci gaba da kasancewa masu iko sai dai idan wata dokar tunani ta gefen uwar garke ta tilasta wani effort. Wannan saitin yana aiki ne kawai lokacin da haɗin OpenAI-compatible na al'ada ya aika da body na Chat Completions; buƙatun Responses da providers na yau da kullum suna riƙe da tsarin buƙatunsu na native. Saita `reasoningControl` zuwa `openai` don tilasta wucewar `reasoning_effort` na OpenAI ta yau da kullum, ko ka cire shi/ka saita shi zuwa `null` don amfani da ganowa ta atomatik.
 
-Buƙatun classifier na Claude Code auto-mode suna sa tunanin asali ya kasance a kashe ta tsohuwa idan ba su ƙunshi sarrafawar tunani a sarari ba. Ganowa yana amfani da alamar tsarin classifier a cikin buƙatun tsarin Claude, ba sunayen model ko iyakokin completion ba. Sarrafawar jiki a sarari, headers na effort/thinking da aka tallafa, dokokin routing, da ƙoƙarin model da aka warware suna riƙe fifikonsu na yanzu. Matakan classifier guda biyu suna riƙe prompts, iyakokin completion, jerin stop, da ainihin hukuncin izini daga upstream; mataki na biyu har yanzu na iya samar da tunanin da ya nema a bayyane a matsayin rubutu na yau da kullum.
+Buƙatun classifier na yanayin auto na Claude Code suna saita native thinking zuwa kashe ta tsohuwa idan ba su ƙunshi bayyanannun sarrafawar tunani ba. Gano yana amfani da alamar tsarin classifier a cikin buƙatun tsarin Claude, ba sunayen samfurai ko iyakokin kammalawa ba. Bayyanannun sarrafawar body, headers na effort/thinking da ake tallafawa, dokokin routing, da effort ɗin samfurin da aka warware suna riƙe da fifikonsu na yanzu. Matakan classifier duka biyun suna riƙe da prompts ɗinsu, iyakokin kammalawa, jerin stop, da ainihin hukuncin izini daga upstream; mataki na biyu har yanzu na iya samar da tunaninsa da aka nema a matsayin rubutu na yau da kullum da ake iya gani.
 
-### Gudanarwar OAuth
+### Gudanar da OAuth
 
-| Endpoint                         | Method  | Bayani                        |
-| -------------------------------- | ------- | ----------------------------- |
-| `/api/oauth/[provider]/[action]` | Various | OAuth na musamman ga provider |
+| Endpoint                         | Method      | Description                   |
+| -------------------------------- | ----------- | ----------------------------- |
+| `/api/oauth/[provider]/[action]` | Daban-daban | OAuth na musamman ga provider |
 
-### Routing da Tsari
+### Routing da Saituna
 
-| Endpoint              | Method   | Bayani                          |
-| --------------------- | -------- | ------------------------------- |
-| `/api/models`         | GET/PUT  | Jerin model / sabunta alias     |
-| `/api/models/alias`   | GET/POST | Alias na model                  |
-| `/api/models/catalog` | GET      | Duk model bisa provider + nau'i |
-| `/api/combos*`        | Various  | Gudanar da combo                |
-| `/api/keys*`          | Various  | Gudanar da maɓallan API         |
-| `/api/pricing`        | GET      | Farashin model                  |
+| Endpoint              | Method      | Description                           |
+| --------------------- | ----------- | ------------------------------------- |
+| `/api/models`         | GET/PUT     | Jerin samfurai / sabunta alias        |
+| `/api/models/alias`   | GET/POST    | Aliases na samfurai                   |
+| `/api/models/catalog` | GET         | Dukkan samfurai bisa provider + nau'i |
+| `/api/combos*`        | Daban-daban | Gudanar da combos                     |
+| `/api/keys*`          | Daban-daban | Gudanar da maɓallan API               |
+| `/api/pricing`        | GET         | Farashin samfurai                     |
 
-#### Asalin iyakar model
+#### Asalin iyakar samfurin
 
-`GET /api/models?withLimits=1` (har ila yau `true`; `0`/`false` ko barinsa ba tare da shi ba yana barin payload na tsoho bai canza ba) yana ƙara `contextWindow`, `maxInputTokens`, `maxOutputTokens` da wani abu na `capsSource` ga kowane layin model. `capsSource` yana bayyana dokar da ta samar da kowace iyaka, ta yadda za a iya bin diddigin iyakar da ta ba da mamaki (misali 128k a kan model mai 1M) zuwa asalinta. Ƙimomin da aka warware su ne waɗanda routing ke amfani da su; alamar tana ƙara filaye ne kawai kuma ba ta taɓa canza wata ƙima ba. Duk wata ƙimar `withLimits` za a ƙi karɓarta da `400`.
+`GET /api/models?withLimits=1` (har ila yau `true`; `0`/`false` ko barinsa yana kiyaye tsohon payload ba tare da canji ba) yana ƙara `contextWindow`, `maxInputTokens`, `maxOutputTokens` da wani abu na `capsSource` ga kowane layin samfurin. `capsSource` yana bayyana dokar da ta samar da kowace iyaka, ta yadda za a iya gano tushen wata iyaka mai ban mamaki (misali 128k a kan samfurin 1M). Ƙimomin da aka warware su ne waɗanda routing ke amfani da su; wannan flag ɗin yana ƙara filaye ne kawai kuma ba ya taɓa canza wata ƙima. Duk wata ƙimar `withLimits` za a ƙi ta da `400`.
 
-| Ƙimar `capsSource`                           | Asali                                                                  |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| `override:context`                           | Sauyawar context-window da aka adana (`model_context_overrides`)       |
-| `override:max_input` / `override:max_output` | Sauyawar ikon `max_input_tokens` / `max_output_tokens` da aka adana    |
-| `static-authoritative:<provider>/<model>`    | Teburin static na context-window mai iko                               |
-| `synced:<provider>/<model>`                  | Layin ikon da aka daidaita na models.dev                               |
-| `registry:<provider>/<model>`                | Shigarwar rajistar provider                                            |
-| `spec:<model>`                               | Bayanin model na static                                                |
-| `effort-base:` prefix                        | Layi da aka aro daga ainihin model na bambancin da ke da effort suffix |
-| `none`                                       | Babu tushe da ya ayyana iyakar (ƙimar ita ce `null`)                   |
+| `capsSource` value                           | Origin                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `override:context`                           | Canjin context-window da aka adana (`model_context_overrides`)            |
+| `override:max_input` / `override:max_output` | Canjin ikon `max_input_tokens` / `max_output_tokens` da aka adana         |
+| `static-authoritative:<provider>/<model>`    | Teburin context-window na tsaye mai iko                                   |
+| `synced:<provider>/<model>`                  | Layin ikon da aka daidaita daga models.dev                                |
+| `registry:<provider>/<model>`                | Shigarwar registry na provider                                            |
+| `spec:<model>`                               | Ƙayyadadden bayanin samfurin na tsaye                                     |
+| `effort-base:` prefix                        | Layi da aka aro daga tushen samfurin wani bambancin da aka ƙara wa effort |
+| `none`                                       | Babu tushe da ya bayyana iyakar (ƙimar ita ce `null`)                     |
 
-Aiwatarwa: `getResolvedModelCapabilitiesWithLimitSources()` a cikin `src/lib/modelCapabilities.ts` da jerin fifiko a cikin `src/lib/modelCapabilityLimits.ts`.
+Aiwatarwa: `getResolvedModelCapabilitiesWithLimitSources()` a cikin `src/lib/modelCapabilities.ts`
+da jerin fifiko a cikin `src/lib/modelCapabilityLimits.ts`.
 
 ### Amfani da Nazari
 
-| Endpoint                         | Method          | Bayani                                                                                                                                                                                                                                                                                                                   |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/usage/history`             | GET             | Tarihin amfani                                                                                                                                                                                                                                                                                                           |
-| `/api/usage/logs`                | GET             | Rajistar amfani                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/request-logs`        | GET             | Rajistar matakin buƙata                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/[connectionId]`      | GET             | Amfani na kowane haɗi                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Kasafin iyakar token na kowane maɓallin API                                                                                                                                                                                                                                                                              |
-| `/api/usage/model-latency-stats` | GET             | Tarin jinkiri mai ci gaba na kowane mai samarwa/model (avg/p50/p95/p99, ƙimar nasara); matatun: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                          |
-| `/api/usage/cache-health`        | GET             | Taƙaitaccen lafiyar prompt-cache a kan `call_logs` — rabon rubutu/karatu, rarraba girman rubutu na p50/p90/p99, yawan rubuce-rubuce masu nauyi, rarrabuwa ta kowane model, da hukuncin `healthy`/`degraded`/`thrash`/`no-data`; sigogin tambaya `range` (`1h`\|`24h`\|`7d`\|`30d`, tsoho `24h`) da zaɓin `model` (#8827) |
+| Endpoint                         | Hanya           | Bayani                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Tarihin amfani                                                                                                                                                                                                                                                                                                                    |
+| `/api/usage/logs`                | GET             | Rajistar amfani                                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/request-logs`        | GET             | Rajistar matakin buƙata                                                                                                                                                                                                                                                                                                           |
+| `/api/usage/[connectionId]`      | GET             | Amfani na kowace haɗi                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Kasafin iyakar alamomi na kowane maɓallin API                                                                                                                                                                                                                                                                                     |
+| `/api/usage/model-latency-stats` | GET             | Tarin jinkiri mai ci gaba na kowane mai bayarwa/model (matsakaici/p50/p95/p99, ƙimar nasara); masu tacewa: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                        |
+| `/api/usage/cache-health`        | GET             | Taƙaitaccen yanayin cache na saƙon umarni a kan `call_logs` — rabon rubutu/karatu, rabon girman rubutu na p50/p90/p99, yawan rubuce-rubuce masu nauyi, rarrabuwa ta kowane model, da hukuncin `healthy`/`degraded`/`thrash`/`no-data`; sigogin tambaya `range` (`1h`\|`24h`\|`7d`\|`30d`, tsoho `24h`) da `model` na zaɓi (#8827) |
 
 ### Izinin maɓallin API
 
-`PATCH /api/keys/{id}` yana sabunta izinin maɓallin da yake akwai. Kamar kowace hanya ta `/api/keys*`, tana buƙatar izinin gudanarwa (duba [Ingantaccen Gudanarwa](../guides/MANAGEMENT-AUTH.md)), ba maɓallin inference ba. Aika filayen da kake son canzawa kawai; za a ƙi buƙatar da ba ta ƙunshi ko ɗaya daga cikinsu ba da `No valid fields to update`. Filayen da aka amince da su an ayyana su a cikin `updateKeyPermissionsSchema` na `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` yana sabunta izinin maɓallin da yake akwai. Kamar kowace hanya ta `/api/keys*`, tana buƙatar izinin gudanarwa (duba [Tabbatar da Gudanarwa](../guides/MANAGEMENT-AUTH.md)), ba maɓallin inference ba. Aika filayen da kake son canzawa kawai; buƙatar da ba ta ƙunshi ko ɗaya daga cikinsu ba za a ƙi ta da `No valid fields to update`. Filayen da aka amince da su an fayyace su ta `updateKeyPermissionsSchema` a cikin `src/shared/validation/schemas/keys.ts`.
 
-| Filin                                       | Nau'i                                                                          | Bayanan kula                                                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                                      | kirtani, haruffa 1-200                                                         |                                                                                                                                            |
-| `isActive`                                  | boolean                                                                        |                                                                                                                                            |
-| `isBanned`                                  | boolean                                                                        |                                                                                                                                            |
-| `expiresAt`                                 | kwanan wata da lokaci na ISO 8601 ko `null`                                    | `null` yana share lokacin ƙarewa                                                                                                           |
-| `modelAccessMode`                           | `all` \| `restricted`                                                          | `allowedModels` dole ne ya kasance fanko idan yanayin `all` ne                                                                             |
-| `allowedModels`, `blockedModels`            | jerin kirtani, har zuwa 1000                                                   |                                                                                                                                            |
-| `allowedCombos`                             | jerin kirtani, har zuwa 500                                                    | Yana ƙayyade waɗanne combos maɓallin zai iya kira; samfura kai tsaye suna ƙarƙashin `modelAccessMode` / `allowedModels`                    |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                          | `allowedConnections` dole ne ya kasance ba fanko ba idan `restricted` ne, kuma ya kasance fanko idan `all` ne                              |
-| `allowedConnections`                        | jerin UUIDs, har zuwa 100                                                      |                                                                                                                                            |
-| `allowAutoCombos`                           | boolean                                                                        | `false` yana ƙin buƙatun samfuran `auto/*` da wannan maɓalli; maɓallan da ba su taɓa saita shi ba ana ba su izini                          |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                  | Abin da `GET /v1/models` ke jera wa wannan maɓalli (combos kawai, samfura kawai, ko duka biyun); ba ya canza abin da maɓallin zai iya kira |
-| `forcedModel`                               | kirtani har zuwa haruffa 300, ko `null`                                        | Yana tura buƙatun tattaunawa zuwa wannan samfuri/combo, a gaban `X-Route-Model` da `body.model`; iyakokin maɓallin har yanzu suna aiki     |
-| `noLog`, `autoResolve`                      | boolean                                                                        |                                                                                                                                            |
-| `throttleDelayMs`                           | lamba cikakkiya, 0-300000                                                      |                                                                                                                                            |
-| `maxSessions`                               | lamba cikakkiya, 0-10000                                                       |                                                                                                                                            |
-| `rateLimits`                                | jeri na `{ limit, window }` (lambobi cikakku masu kyau, har zuwa 50) ko `null` | `null` yana share iyakokin                                                                                                                 |
-| `accessSchedule`                            | abin tsara lokaci ko `null`                                                    | `null` yana share tsarin lokaci                                                                                                            |
-| `scopes`                                    | jerin kirtani, har zuwa 32                                                     |                                                                                                                                            |
-| `allowedEndpoints`                          | jerin kirtani, har zuwa 20                                                     |                                                                                                                                            |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                             |                                                                                                                                            |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                           | Duba [Kewayar cache ta kowane maɓalli](#per-key-cache-bypass)                                                                              |
-| `compressionEnabled`                        | boolean                                                                        |                                                                                                                                            |
-| `codexServiceMode`                          | ɗaya daga cikin yanayin sabis na Codex                                         |                                                                                                                                            |
-| `disableNonPublicModels`                    | boolean                                                                        |                                                                                                                                            |
-| `allowUsageCommand`                         | boolean                                                                        |                                                                                                                                            |
-| `usageLimitEnabled`                         | boolean                                                                        |                                                                                                                                            |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                          |                                                                                                                                            |
-| `chaosModeEnabled`                          | boolean                                                                        |                                                                                                                                            |
+| Field                                       | Type                                                                   | Notes                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | kirtani, haruffa 1-200                                                 |                                                                                                                                                                                                                                                                                                                             |
+| `isActive`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                                                             |
+| `isBanned`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                                                             |
+| `expiresAt`                                 | kwanan wata da lokaci na ISO 8601 ko `null`                            | `null` yana share lokacin ƙarewa                                                                                                                                                                                                                                                                                            |
+| `modelAccessMode`                           | `all` \| `restricted`                                                  | `allowedModels` dole ne ya kasance fanko lokacin da yanayin yake `all`                                                                                                                                                                                                                                                      |
+| `allowedModels`, `blockedModels`            | tsararrun kirtani, har zuwa 1000                                       |                                                                                                                                                                                                                                                                                                                             |
+| `allowedCombos`                             | tsararrun kirtani, har zuwa 500                                        | Yana ƙayyade combos ɗin da maɓallin zai iya kira; samfuran kai tsaye ana sarrafa su ta `modelAccessMode` / `allowedModels`                                                                                                                                                                                                  |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                  | `allowedConnections` dole ne ya kasance ba fanko ba lokacin da yanayin yake `restricted`, kuma ya kasance fanko lokacin da yake `all`                                                                                                                                                                                       |
+| `allowedConnections`                        | tsararrun UUID, har zuwa 100                                           |                                                                                                                                                                                                                                                                                                                             |
+| `allowAutoCombos`                           | boolean                                                                | `false` yana ƙin buƙatun samfuran `auto/*` da aka yi da wannan maɓalli; maɓallan da ba su taɓa saita shi ba ana ba su izini                                                                                                                                                                                                 |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                          | Abin da `GET /v1/models` ke jera wa wannan maɓalli (combos kawai, samfura kawai, ko duka biyun); ba ya canza abin da maɓallin zai iya kira                                                                                                                                                                                  |
+| `forcedModel`                               | kirtani mai har zuwa haruffa 300, ko `null`                            | Yana tura buƙatun tattaunawa zuwa wannan samfuri/combo, sama da `X-Route-Model` da `body.model`; iyakokin maɓallin har yanzu suna aiki                                                                                                                                                                                      |
+| `noLog`, `autoResolve`                      | boolean                                                                |                                                                                                                                                                                                                                                                                                                             |
+| `throttleDelayMs`                           | lamba cikakkiya, 0-300000                                              |                                                                                                                                                                                                                                                                                                                             |
+| `maxSessions`                               | lamba, 0-10000                                                         |                                                                                                                                                                                                                                                                                                                             |
+| `rateLimits`                                | jeri na `{ limit, window }` (lambobi masu kyau, har zuwa 50) ko `null` | `null` yana share iyakokin                                                                                                                                                                                                                                                                                                  |
+| `accessSchedule`                            | abin jadawali ko `null`                                                | `null` yana share jadawalin                                                                                                                                                                                                                                                                                                 |
+| `scopes`                                    | jeri na kirtani, har zuwa 32                                           |                                                                                                                                                                                                                                                                                                                             |
+| `allowedEndpoints`                          | jeri na kirtani, har zuwa 20                                           |                                                                                                                                                                                                                                                                                                                             |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                     |                                                                                                                                                                                                                                                                                                                             |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                   | Duba [Kewayar cache ta kowane maɓalli](#per-key-cache-bypass)                                                                                                                                                                                                                                                               |
+| `compressionEnabled`                        | ƙimar gaskiya ko ƙarya                                                 |                                                                                                                                                                                                                                                                                                                             |
+| `codexServiceMode`                          | ɗaya daga cikin hanyoyin sabis na Codex                                |                                                                                                                                                                                                                                                                                                                             |
+| `disableNonPublicModels`                    | ƙimar gaskiya ko ƙarya                                                 |                                                                                                                                                                                                                                                                                                                             |
+| `allowUsageCommand`                         | ƙimar gaskiya ko ƙarya                                                 |                                                                                                                                                                                                                                                                                                                             |
+| `usageLimitEnabled`                         | ƙimar gaskiya ko ƙarya                                                 |                                                                                                                                                                                                                                                                                                                             |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | lamba >= 0 ko `null`                                                   |                                                                                                                                                                                                                                                                                                                             |
+| `fiveHourUsageLimitUsd`                     | lamba >= 0 ko `null`                                                   | Kasafin kuɗin USD na awanni 5 masu juyawa, ana tilasta shi kamar iyakokin yau da kullum da na mako-mako (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` yana nuna lokacin da tsohon kashe kuɗi a cikin taga zai tsufa, wanda zai iya barin maɓalli ya zarce iyakarsa sosai amma har yanzu a toshe shi. |
+| `chaosModeEnabled`                          | ƙimar gaskiya ko ƙarya                                                 |                                                                                                                                                                                                                                                                                                                             |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1358,83 +1493,112 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Saituna
 
-| Endpoint                              | Method        | Bayani                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/settings`                       | GET/PUT/PATCH | Saitunan gaba ɗaya. Maɓallan manufofin tsaro (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) suna buƙatar `currentPassword` da bayanan shaidar mai aiki — API keys da alamun `oma_` suna samun `403`; kowane canji yana buƙatar iyakar samun dama ta `admin` na access-token |
-| `/api/settings/proxy`                 | GET/PUT       | Tsarin wakilin hanyar sadarwa                                                                                                                                                                                                                                                                                |
-| `/api/settings/proxy/test`            | POST          | Gwada haɗin wakili                                                                                                                                                                                                                                                                                           |
-| `/api/settings/ip-filter`             | GET/PUT       | Jerin IP da aka yarda ko aka toshe                                                                                                                                                                                                                                                                           |
-| `/api/settings/thinking-budget`       | GET/PUT       | Yanayin sake rubuta **buƙatar** tunani/ƙididdigar dalilai (passthrough / auto-strip / custom / adaptive). Ba ya dogara da matsawa. Duba [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                  |
-| `/api/settings/system-prompt`         | GET/PUT       | Umarnin tsarin na duniya                                                                                                                                                                                                                                                                                     |
-| `/api/settings/compression`           | GET/PUT       | Tsarin matsawa na duniya                                                                                                                                                                                                                                                                                     |
-| `/api/settings/purge-request-history` | POST          | Share layukan tarihin buƙatu da kayan aikin rajistar kira na cikin gida                                                                                                                                                                                                                                      |
+| Endpoint                              | Hanya         | Bayani                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Saitunan gaba ɗaya. Maɓallan manufofin tsaro (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) suna buƙatar `currentPassword` da bayanan tantancewar mai aiki — maɓallan API da alamun `oma_` suna samun `403`; kowace gyara tana buƙatar ikon `admin` na alamar samun damar shiga |
+| `/api/settings/proxy`                 | GET/PUT       | Tsarin wakilin hanyar sadarwa                                                                                                                                                                                                                                                                                    |
+| `/api/settings/proxy/test`            | POST          | Gwada haɗin wakili                                                                                                                                                                                                                                                                                               |
+| `/api/settings/ip-filter`             | GET/PUT       | Jerin IP da aka yarda/katange                                                                                                                                                                                                                                                                                    |
+| `/api/settings/thinking-budget`       | GET/PUT       | Yanayin sake rubuta **buƙatar** tunani/ƙirƙirar dalili (passthrough / auto-strip / custom / adaptive). Mai zaman kansa daga matsawa. Duba [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                    |
+| `/api/settings/system-prompt`         | GET/PUT       | Umarnin tsarin na duniya                                                                                                                                                                                                                                                                                         |
+| `/api/settings/compression`           | GET/PUT       | Tsarin matsawar duniya                                                                                                                                                                                                                                                                                           |
+| `/api/settings/purge-request-history` | POST          | Share layukan tarihin rajistar buƙatu da kayan tarihin kiran gida                                                                                                                                                                                                                                                |
 
 ### Mahallin & Matsawa
 
-| Endpoint                               | Hanya          | Bayani                                                                           |
-| -------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Samfotin matsawar off/lite/standard/aggressive/ultra/RTK/stacked                 |
-| `/api/compression/language-packs`      | GET            | Jera fakitin harsunan Caveman da ake da su                                       |
-| `/api/compression/rules`               | GET            | Jera bayanan dokokin Caveman                                                     |
-| `/api/context/caveman/config`          | GET/PUT        | Laƙabin saitunan da suka keɓanta da Caveman                                      |
-| `/api/context/rtk/config`              | GET/PUT        | Saitunan da suka keɓanta da RTK, har da matattarar al'ada da riƙe ɗanyen fitarwa |
-| `/api/context/rtk/filters`             | GET            | Kundin matattarar RTK da binciken matsalolin matattarar al'ada                   |
-| `/api/context/rtk/test`                | POST           | Gudanar da samfoti/gwajin RTK kan bayanan rubutu                                 |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Karanta ɗanyen fitarwar da aka riƙe kuma aka ɓoye bayanai ta hanyar id na nuni   |
-| `/api/context/combos`                  | GET/POST       | Jerin/ƙirƙirar haɗe-haɗen matsawa                                                |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Duba/gyara/goge bayanan haɗin matsawa                                            |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Sanya haɗe-haɗen matsawa ga haɗe-haɗen hanya                                     |
-| `/api/context/analytics`               | GET            | Laƙabin nazarin bayanan matsawa                                                  |
+| Endpoint                               | Hanya          | Bayani                                                                               |
+| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------ |
+| `/api/compression/preview`             | POST           | Duba samfotin matsawar off/lite/standard/aggressive/ultra/RTK/stacked                |
+| `/api/compression/language-packs`      | GET            | Lissafa fakitin harsunan Caveman da ake da su                                        |
+| `/api/compression/rules`               | GET            | Lissafa bayanan ƙa’idojin Caveman                                                    |
+| `/api/context/caveman/config`          | GET/PUT        | Madadin saitunan da suka keɓanta da Caveman                                          |
+| `/api/context/rtk/config`              | GET/PUT        | Saitunan da suka keɓanta da RTK, har da matattara na al’ada da riƙe albarkatun asali |
+| `/api/context/rtk/filters`             | GET            | Kundin matattarar RTK da binciken matsalolin matattarar al’ada                       |
+| `/api/context/rtk/test`                | POST           | Gudanar da samfoti/gwajin RTK kan bayanan rubutu                                     |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Karanta albarkatun asali da aka ɓoye ta hanyar ID na nuni                            |
+| `/api/context/combos`                  | GET/POST       | Lissafa/ƙirƙiri haɗaɗɗun matsawa                                                     |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Duba/gyara/share bayanan haɗaɗɗen matsawa                                            |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Sanya haɗaɗɗun matsawa ga haɗaɗɗun hanyoyin turawa                                   |
+| `/api/context/analytics`               | GET            | Madadin nazarin matsawa                                                              |
 
 ### Sa-ido
 
-| Endpoint                             | Hanya      | Bayani                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Bibiyar zaman aiki                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | Iyakokin ƙima na kowane asusu                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/monitoring/health`             | GET        | Binciken lafiyar tsarin + taƙaitaccen bayani kan masu samarwa (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Kallon gudanarwa ya ƙunshi `credentialHealth`: ma'aunan ma'ajiyar bincike, `failedConnections` idan `failed>0`, da `staleDbNonOkCount` (ƙimar `test_status` da SQLite ke riƙewa, ba ma'aunin aunawa ba). Duba [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Ƙididdigar ma'ajiya / sharewa                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/modality-bridge/stats`         | GET        | `attempts` na cikin ƙwaƙwalwa, nasarori/`bridged`, gazawa, nasarar amfani da ma'ajiya, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` da aka ƙididdige bisa samfurori, da lokacin amfani na ƙarshe (ana sake saita su bayan sake farawa; izinin gudanarwa)                                                                                                                                                                                      |
-| `/api/modality-bridge/video/runtime` | GET        | Tsauraran binciken amintaccen madaukin gida kafin izinin gudanarwa/bincike; samuwa da sigogin FFmpeg/ffprobe da aka tsabtace (ba a adanawa)                                                                                                                                                                                                                                                                                                             |
-| `/api/modality-bridge/video/extract` | POST       | Dillalin baiti na ciki mai ingantaccen amintaccen madaukin gida; shigarwar 50 MiB, jerin aiki mai iyaka/fitarwa 32 MiB, `503` idan ƙarfin aiki ya cika, `499` idan an katse haɗin, `504` idan wa'adin ya wuce; ba API ba ne na loda bayanan jama'a                                                                                                                                                                                                      |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/sessions`                      | GET        | Bibiyar zaman da ke aiki                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/rate-limits`                   | GET        | Iyakokin ƙima ga kowane asusu                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/monitoring/health`             | GET        | Binciken lafiya + taƙaitaccen bayani kan masu samarwa (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Duban gudanarwa ya haɗa da `credentialHealth`: ƙimomin ma'aunin cache na bincike, `failedConnections` idan `failed>0`, da `staleDbNonOkCount` (`test_status` mai ɗorewa na SQLite, ba ma'aunin ba). Duba [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Ƙididdigar cache / sharewa                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/modality-bridge/stats`         | GET        | `attempts`, nasarori/`bridged`, gazawa, cache hits, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` da aka ƙididdige bisa samfurori, da lokacin amfani na ƙarshe (ana sake saita su bayan sake farawa; ana buƙatar izinin gudanarwa)                                                                                                                                                                                                |
+| `/api/modality-bridge/video/runtime` | GET        | Tsattsauran binciken trusted-loopback kafin izinin gudanarwa/bincike; samuwa da sigogin FFmpeg/ffprobe da aka tsabtace (no-store)                                                                                                                                                                                                                                                                                                          |
+| `/api/modality-bridge/video/extract` | POST       | Dillalin bytes na ciki mai ingantaccen izini na trusted-loopback; shigarwa 50 MiB, layin jira mai iyaka/fitarwa 32 MiB, `503` idan ƙarfin aiki ya cika, `499` idan an katse haɗin, `504` idan wa'adin ya wuce; ba API na loda fayil ga jama'a ba                                                                                                                                                                                           |
 
-### Ajiyar Ajiyayyen & Fitarwa/Shigarwa
+### Binciken zurfin firam ɗin bidiyo
 
-| Endpoint                    | Method | Description                                                                                 |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Jera madadin bayanan da ake da su                                                           |
-| `/api/db-backups`           | PUT    | Ƙirƙiri madadin bayanai da hannu                                                            |
-| `/api/db-backups`           | POST   | Maido daga takamaiman madadin bayanai                                                       |
-| `/api/db-backups`           | PATCH  | Ajiye saitunan riƙe madadin bayanai (na ma'aikacin aiki kawai)                              |
-| `/api/db-backups`           | DELETE | Tsabtace madadin bayanan da aka adana bisa saitunan riƙewa (na ma'aikacin aiki kawai)       |
-| `/api/db-backups/export`    | GET    | Zazzage rumbun bayanai a matsayin fayil na .sqlite                                          |
-| `/api/db-backups/import`    | POST   | Loda fayil na .sqlite don maye gurbin rumbun bayanai (`?dryRun=true` yana tantancewa kawai) |
-| `/api/db-backups/exportAll` | GET    | Zazzage cikakken madadin bayanai a matsayin rumbun .tar.gz                                  |
+`GET /api/v1/video-bridge/drilldown` yana karanta handle marar bayyanawa mai alaƙa da tenant da aka mayar a cikin
+`x-omniroute-video-drilldown` bayan buƙatar Video Bridge da aka amince da ita a sarari.
+Duk karatu da `DELETE` koyaushe suna buƙatar ingantaccen API key da izinin ma'aikaci mai zaman kansa
+`modalityBridgeVideoDrilldownRemoteEnabled`. Riƙewa a samarwa yana ƙara buƙatar
+`modalityBridgeVideoDrilldownEnabled` da tsauraran `drilldown: true` ga kowane ɓangare.
+Idan key ɗin yana da jerin izinin endpoints marar komai, dole ne ya ƙunshi `video` ga duka
+GET da DELETE, ko mai kira yana amfani da `/v1` ko `/api/v1`.
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` da `/api/settings/export-json` suna fitar da
-duk takardun shaidar da aka adana, saboda haka suna buƙatar zaman dashboard ko CLI na gida (ko kuma a kashe
-shiga). Makullin API na kowace iyaka da alamun samun dama na `oma_` suna samun `403`. Maido da bayanai yana da
-iyaka iri ɗaya: `POST /api/db-backups/import` (har da `dryRun=true`), `POST /api/db-backups` (maido ta id) da `POST /api/settings/import-json` suna maye gurbin rumbun bayanai ko saitunan da ake aiki da su, saboda haka takardar shaidar na'ura ma tana samun `403` a wurin; `omniroute sync import` yana aika takardar shaidar CLI na gida. Haka kuma
-`DELETE /api/db-backups` (tsabtace madadin bayanan da aka adana) da `PATCH /api/db-backups` (saitunan riƙewa:
-ƙimomin da aka adana su ne ke tafiyar da tsabtacewa ta atomatik bayan kowane madadin). Jeri (`GET`) da ƙirƙirar
-madadin bayanai da hannu (`PUT`) suna ci gaba da amfani da tantancewar gudanarwa ta yau da kullum.
+GET query: ana buƙatar `handle`; zaɓi ne `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; ana karɓar `frames` na gado amma ba za a iya haɗa shi da `limit` ba),
+`page` mai farawa daga sifili, da daƙiƙun `start`/`end`. Idan an bayar da iyakokin mayar da hankali duka biyun,
+`end` dole ne ya fi `start`. Ana ƙin maɓallan query da aka maimaita ko waɗanda ba a sani ba.
+Amsoshin nasara sun ƙunshi `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`, da `focusWindow` na zaɓi; JSON na no-store yana da iyakar 32 MiB gami da Base64.
+Fitarwa mafi girma tana mayar da 413; a nemi firam-firam kaɗan.
 
-### Daidaitawar Cloud
+`DELETE /api/v1/video-bridge/drilldown?handle=...` yana mayar da `{ "removed": 0|1 }`.
+GET na abubuwan da ba a sani ba, waɗanda wa'adinsu ya ƙare, da waɗanda suka fito daga wani key daban ba su da bambanci, duk suna mayar da amsoshin 404; DELETE daga wani key daban ba zai iya cire shigarwar mai shi ba. Samun dama da aka kashe yana mayar da 403, rashin ingantaccen bayani ko ingantaccen izini yana mayar da 401, query marasa inganci 400, sokewa 499, kurakuran wucin gadi kuma 503.
+Handles na cikin aikin wannan tsari ne, suna ƙarewa bayan mintuna goma, kuma ba sa tsira bayan sake farawa.
+Sabbin handles suna amfani da `v1.` tare da alamar Base64URL bazuwar mai girman bytes 32; hashes na tokens kaɗai ake riƙewa. Tokens na gado masu hexadecimal 64 suna ci gaba da kasancewa abin karantawa ta fuskar tsarin don dacewa.
+Duba [Ka'idojin kariya na Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
+don cikakkun bayanai kan amincewa, keɓaɓɓun iyakoki da samo variant.
+
+### Ajiyar ajiya & Fitarwa/Shigarwa
+
+| Endpoint                    | Method | Description                                                                              |
+| --------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Jerin madogarorin da ake da su                                                           |
+| `/api/db-backups`           | PUT    | Ƙirƙiri madogara da hannu                                                                |
+| `/api/db-backups`           | POST   | Maido daga takamaiman madogara                                                           |
+| `/api/db-backups`           | PATCH  | Ajiye saitunan riƙe madogara (mai aiki kawai)                                            |
+| `/api/db-backups`           | DELETE | Tsaftace madogarorin da aka adana bisa saitunan riƙewa (mai aiki kawai)                  |
+| `/api/db-backups/export`    | GET    | Zazzage rumbun bayanai a matsayin fayil .sqlite                                          |
+| `/api/db-backups/import`    | POST   | Loda fayil .sqlite don maye gurbin rumbun bayanai (`?dryRun=true` yana tantancewa kawai) |
+| `/api/db-backups/exportAll` | GET    | Zazzage cikakkiyar madogara a matsayin tarihin .tar.gz                                   |
+
+`/api/db-backups/export`, `/api/db-backups/exportAll` da `/api/settings/export-json` suna bayar da
+duk wata shaidar shiga da aka adana, saboda haka suna buƙatar zaman dashboard ko CLI na
+gida (ko a kashe shiga). Makullan API na kowane irin izini da alamun samun dama na `oma_` suna samun
+`403`. Maido da bayanai yana da iyaka iri ɗaya: `POST /api/db-backups/import` (`dryRun=true` ya haɗa da shi), `POST /api/db-backups` (maido ta ID) da `POST /api/settings/import-json` suna maye gurbin rumbun bayanai ko saitunan aiki, saboda haka shaidar na’ura ma tana samun `403` a can; `omniroute sync import` yana aika shaidar CLI na gida. Haka kuma `DELETE /api/db-backups` (tsaftace madogarorin da aka adana) da `PATCH /api/db-backups` (saitunan riƙewa:
+ƙimomin da aka adana su ne ke jagorantar tsaftacewa ta atomatik bayan kowace madogara). Jerin (`GET`) da ƙirƙirar
+madogara da hannu (`PUT`) suna ci gaba da amfani da tantancewar gudanarwa ta yau da kullum.
+
+Banda guda ɗaya ga "duk wata shaidar shiga da aka adana" ita ce sirrin maɓallin API mallakar tsarin
+(`source = "system"`): zazzagewar rumbun bayanai biyun suna maye gurbinsa da alamar da ba sirri ba, kuma fitar da JSON na
+saituna yana cire maɓallin. Saboda haka maido da fayil da aka zazzage yana barin maɓallan tsarin ba sa aiki; maido da
+madogarar uwar garke ta ID (`POST /api/db-backups`) yana riƙe da su.
+
+### Daidaita Gajimare
 
 | Endpoint               | Method  | Description               |
 | ---------------------- | ------- | ------------------------- |
-| `/api/sync/cloud`      | Various | Ayyukan daidaitawar Cloud |
+| `/api/sync/cloud`      | Various | Ayyukan daidaita gajimare |
 | `/api/sync/initialize` | POST    | Fara daidaitawa           |
-| `/api/cloud/*`         | Various | Gudanar da Cloud          |
+| `/api/cloud/*`         | Various | Gudanar da gajimare       |
 
-### Ramukan Sadarwa
+### Ramin Sadarwa
 
-| Endpoint                   | Method | Description                                                                     |
-| -------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Karanta matsayin shigarwa/lokacin aiki na Cloudflare Quick Tunnel don dashboard |
-| `/api/tunnels/cloudflared` | POST   | Kunna ko kashe Cloudflare Quick Tunnel (`action=enable/disable`)                |
-| `/api/tunnels/ngrok`       | GET    | Karanta matsayin lokacin aiki na ngrok Tunnel don dashboard                     |
-| `/api/tunnels/ngrok`       | POST   | Kunna ko kashe ngrok Tunnel (`action=enable/disable`)                           |
+| Endpoint                   | Method | Description                                                                    |
+| -------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `/api/tunnels/cloudflared` | GET    | Karanta matsayin girkawa/lokacin aiki na Cloudflare Quick Tunnel don dashboard |
+| `/api/tunnels/cloudflared` | POST   | Kunna ko kashe Cloudflare Quick Tunnel (`action=enable/disable`)               |
+| `/api/tunnels/ngrok`       | GET    | Karanta matsayin lokacin aiki na ngrok Tunnel don dashboard                    |
+| `/api/tunnels/ngrok`       | POST   | Kunna ko kashe ngrok Tunnel (`action=enable/disable`)                          |
 
 ### Kayan Aikin CLI
 
@@ -1444,73 +1608,73 @@ madadin bayanai da hannu (`PUT`) suna ci gaba da amfani da tantancewar gudanarwa
 | `/api/cli-tools/codex-settings`    | GET    | Matsayin Codex CLI               |
 | `/api/cli-tools/droid-settings`    | GET    | Matsayin Droid CLI               |
 | `/api/cli-tools/openclaw-settings` | GET    | Matsayin OpenClaw CLI            |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Lokacin aiki na CLI na gaba ɗaya |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | Lokacin aiki na CLI na gama-gari |
 
 Amsoshin CLI sun ƙunshi: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### Wakilan ACP
 
-| Endpoint          | Method | Description                                                             |
-| ----------------- | ------ | ----------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Jera duk wakilan da aka gano (na ciki + na musamman) tare da matsayinsu |
-| `/api/acp/agents` | POST   | Ƙara wakili na musamman ko sabunta ma'ajiyar gano wakilai               |
-| `/api/acp/agents` | DELETE | Cire wakili na musamman ta hanyar sigar tambayar `id`                   |
+| Endpoint          | Method | Description                                                           |
+| ----------------- | ------ | --------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Jerin duk wakilan da aka gano (na ciki + na musamman) tare da matsayi |
+| `/api/acp/agents` | POST   | Ƙara wakili na musamman ko sabunta ma’ajiyar gano su                  |
+| `/api/acp/agents` | DELETE | Cire wakili na musamman ta hanyar ma’aunin tambayar `id`              |
 
 Amsar GET ta ƙunshi `agents[]` (id, name, binary, version, installed, protocol, isCustom) da `summary` (total, installed, notFound, builtIn, custom).
 
 ### Juriya da Iyakokin Yawan Buƙatu
 
-| Endpoint                          | Hanya     | Bayani                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Samo/ɗaukaka layin jerin buƙatu, lokacin sanyaya haɗi, mai katse mai samarwa, da saitunan jira                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/reset`           | POST      | Sake saita masu katse da'irar masu samarwa                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | GET       | Jera kulle-kullen (mai samarwa, haɗi, samfur) masu aiki, a jere bisa ragowar lokaci                                                                                                                                                                                                                                                                                                                              |
-| `/api/resilience/model-cooldowns` | DELETE    | Share kullen samfur — jiki `{provider, model}` ko `{all: true}` don share komai                                                                                                                                                                                                                                                                                                                                  |
-| `/api/rate-limits`                | GET/POST  | Matsayin iyakar ƙima ga kowane asusu (GET) ko kunna/kashe kariyar iyakar ƙima don haɗi (POST `{connectionId, enabled}`). Hanyar rubutu da ake tallafawa don `rateLimitProtection` (ba a taɓa gyara shi ta `PUT /api/providers/[id]` ba). Lura: `enabled: false` yana kashe kariyar bayyane amma ba ya cire haɗin API-key mai aiki daga tsarin kariyar kunna ta atomatik na duniya (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Tsarin iyakar ƙima na duniya (wanda aka daina amfani da shi; madadin zuwa `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                    |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Samu/sabunta layin buƙatu, lokacin sanyaya haɗi, mai katse mai bayarwa, da saitunan jira                                                                                                                                                                                                                                                                                                                            |
+| `/api/resilience/reset`           | POST      | Sake saita masu katse da'irar masu bayarwa                                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/resilience/model-cooldowns` | GET       | Jera kulle-kullen kowane (mai bayarwa, haɗi, samfurin) masu aiki, bisa ga ragowar lokaci                                                                                                                                                                                                                                                                                                                            |
+| `/api/resilience/model-cooldowns` | DELETE    | Share kullen samfurin — body `{provider, model}` ko `{all: true}` don goge komai                                                                                                                                                                                                                                                                                                                                    |
+| `/api/rate-limits`                | GET/POST  | Matsayin iyakar ƙimar kowane asusu (GET) ko kunna/kashe kariyar iyakar ƙima don haɗi (POST `{connectionId, enabled}`). Hanyar rubutu da aka tallafa don `rateLimitProtection` (ba a taɓa gyara ta hanyar `PUT /api/providers/[id]` ba). Lura: `enabled: false` yana kashe kariya bayyananniya amma ba ya cire haɗin API-key mai aiki daga tsarin kariyar kunna ta atomatik na duniya (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Tsarin iyakar ƙimar duniya (wanda aka daina amfani da shi; madadin `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                              |
 
-> Dukkan hanyoyi huɗu na `/api/resilience/*` suna buƙatar **tantancewar gudanarwa** (`requireManagementAuth`). Duba [Resilience (extended)](#resilience-extended) don cikakken bayani kan bambanci tsakanin mai katse mai samarwa, lokacin sanyaya haɗi, da kullen samfur.
+> Dukkan hanyoyin `/api/resilience/*` guda huɗu suna buƙatar **tabbatarwar gudanarwa** (`requireManagementAuth`). Duba [Juriya (ƙarin bayani)](#resilience-extended) don cikakken bayani kan bambanci tsakanin mai katse mai bayarwa, lokacin sanyaya haɗi, da kullen samfurin.
 
 ### Kimantawa
 
-| Endpoint     | Hanya    | Bayani                                        |
+| Endpoint     | Method   | Description                                   |
 | ------------ | -------- | --------------------------------------------- |
 | `/api/evals` | GET/POST | Jera rukunin kimantawa / gudanar da kimantawa |
 
 ### Manufofi
 
-| Endpoint        | Hanya           | Bayani                   |
-| --------------- | --------------- | ------------------------ |
-| `/api/policies` | GET/POST/DELETE | Sarrafa manufofin turawa |
+| Endpoint        | Method          | Description                   |
+| --------------- | --------------- | ----------------------------- |
+| `/api/policies` | GET/POST/DELETE | Sarrafa manufofin tura buƙatu |
 
 ### Bin ƙa'ida
 
-| Endpoint                    | Hanya | Bayani                                     |
-| --------------------------- | ----- | ------------------------------------------ |
-| `/api/compliance/audit-log` | GET   | Rajistar binciken bin ƙa'ida (N na ƙarshe) |
+| Endpoint                    | Method | Description                              |
+| --------------------------- | ------ | ---------------------------------------- |
+| `/api/compliance/audit-log` | GET    | Bayanan dubawar bin ƙa'ida (N na ƙarshe) |
 
 ### v1beta (Mai dacewa da Gemini)
 
-| Endpoint                   | Hanya | Bayani                           |
-| -------------------------- | ----- | -------------------------------- |
-| `/v1beta/models`           | GET   | Jera samfura cikin tsarin Gemini |
-| `/v1beta/models/{...path}` | POST  | Hanyar Gemini `generateContent`  |
+| Endpoint                   | Method | Description                       |
+| -------------------------- | ------ | --------------------------------- |
+| `/v1beta/models`           | GET    | Jera samfurai cikin tsarin Gemini |
+| `/v1beta/models/{...path}` | POST   | Hanyar Gemini `generateContent`   |
 
-Waɗannan hanyoyi suna kwaikwayon tsarin API na Gemini don abokan ciniki da ke buƙatar dacewa ta asali da Gemini SDK.
+Waɗannan hanyoyin suna kwaikwayon tsarin API na Gemini don abokan ciniki waɗanda ke tsammanin dacewa ta asali da Gemini SDK.
 
-### API na Ciki / Tsarin
+### APIs na Ciki / Tsarin
 
-| Endpoint                 | Hanya | Bayani                                                                |
-| ------------------------ | ----- | --------------------------------------------------------------------- |
-| `/api/init`              | GET   | Binciken fara aikace-aikacen (ana amfani da shi a farkon gudanarwa)   |
-| `/api/tags`              | GET   | Alamar samfura mai dacewa da Ollama (don abokan cinikin Ollama)       |
-| `/api/restart`           | POST  | Ƙaddamar da sake farawa cikin ladabi na uwar garke                    |
-| `/api/shutdown`          | POST  | Ƙaddamar da kashe uwar garke cikin ladabi                             |
-| `/api/system/env/repair` | POST  | Gyara masu canjin muhalli na masu samar da OAuth                      |
-| `/api/system/version`    | GET   | Sigar yanzu/ta baya-bayan nan, matsayin ɗaukakawa, tashar sakin sigar |
-| `/api/system/version`    | POST  | Fara ɗaukakawa mai sanin yanayin turawa zuwa sigar baya-bayan nan     |
+| Endpoint                 | Method | Description                                                            |
+| ------------------------ | ------ | ---------------------------------------------------------------------- |
+| `/api/init`              | GET    | Fara ayyukan daidaitawa na baya (tabbatarwar gudanarwa)                |
+| `/api/tags`              | GET    | Alamun samfurai masu dacewa da Ollama (don abokan cinikin Ollama)      |
+| `/api/restart`           | POST   | Ƙaddamar da sake farawa na uwar garke cikin tsari                      |
+| `/api/shutdown`          | POST   | Ƙaddamar da kashe uwar garke cikin tsari                               |
+| `/api/system/env/repair` | POST   | Gyara sauye-sauyen muhalli na masu bayarwa na OAuth                    |
+| `/api/system/version`    | GET    | Sigarsa ta yanzu/ta baya-bayan nan, matsayin sabuntawa, tashar fitarwa |
+| `/api/system/version`    | POST   | Fara sabuntawa mai sane da tura aiki zuwa sigar baya-bayan nan         |
 
-> **Lura:** Tsarin yana amfani da waɗannan hanyoyi a ciki ko don dacewa da abokin cinikin Ollama. Masu amfani na ƙarshe ba sa kiran su yawanci.
+> **Lura:** Tsarin yana amfani da waɗannan hanyoyin a ciki ko don dacewa da abokin cinikin Ollama. Yawanci masu amfani na ƙarshe ba sa kiran su.
 
 ### Gyaran Muhallin OAuth _(v3.6.1+)_
 
@@ -1523,7 +1687,7 @@ Content-Type: application/json
 }
 ```
 
-Yana gyara OAuth environment variables da suka ɓace ko suka lalace na takamaiman mai samarwa. Yana dawo da:
+Yana gyara gurɓatattun ko ɓatattun masu canjin muhalli na OAuth don takamaiman mai bayarwa. Yana mayar da:
 
 ```json
 {
@@ -1539,7 +1703,7 @@ Yana gyara OAuth environment variables da suka ɓace ko suka lalace na takamaima
 GET /api/system/version
 ```
 
-Hanyar gudanarwa ce ta loopback kawai (tana buƙatar tantancewar mai gudanarwa). Tana dawo da sigar da ke gudana, sabuwar sigar da aka wallafa, da matsayin sabuntawa ta atomatik. `releaseChannel` da `channels` filayen ƙari ne (rail 3.8.54); `channel` yana riƙe da ma’anarsa — yanayin tura tsarin da mai sabunta dashboard ke amfani da shi (`npm`, `source` ko `docker-compose`).
+Hanyar gudanarwa mai aiki a loopback kaɗai (tare da tantancewar mai gudanarwa). Yana mayar da sigar da ke aiki, sabuwar sigar da aka wallafa, da matsayin sabuntawa ta atomatik. Filayen `releaseChannel` da `channels` ƙarin filaye ne (rail 3.8.54); `channel` yana riƙe da ma’anarsa — yanayin turawa da mai sabunta dashboard ke amfani da shi (`npm`, `source` ko `docker-compose`).
 
 ```json
 {
@@ -1555,14 +1719,16 @@ Hanyar gudanarwa ce ta loopback kawai (tana buƙatar tantancewar mai gudanarwa).
 }
 ```
 
-- `releaseChannel` — tashar npm ta ginin da ke gudana: `nightly` don sigogin `-nightly.*`, `next` don sauran sigogin gwaji kafin saki (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` don tsayayyen sigar wani babban sigar da ya girmi `channels.latest`, in ba haka ba `latest`. Waɗannan dokoki iri ɗaya ne da na `scripts/release/dist-tag.mjs`, wanda ke zaɓar npm dist-tag a lokacin wallafawa.
-- `channels` — sabuwar sigar da aka wallafa ta kowane dist-tag, daga `npm view omniroute dist-tags` (tare da madadin HTTP na rajista), ana adanawa tare da TTL na mintuna 10 iri ɗaya da `latest`. `latest` yana kasancewa koyaushe (yana komawa zuwa filin `latest`, sannan `"unavailable"`); `next`, `nightly` da `lts` suna bayyana ne kawai idan wannan dist-tag ɗin yana wanzuwa. Buƙatar `Cache-Control: no-cache` tana sabunta duka binciken.
+- `releaseChannel` — tashar npm ta ginin da ke aiki: `nightly` don sigogin `-nightly.*`, `next` don sauran sigogin gwaji kafin saki (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` don ingantacciyar siga ta babban sigar da ta girmi `channels.latest`, in ba haka ba `latest`. Waɗannan su ne ƙa’idojin da `scripts/release/dist-tag.mjs` ke amfani da su, wanda ke zaɓar dist-tag na npm a lokacin wallafawa.
+- `channels` — sabuwar siga da aka wallafa ta kowane dist-tag, daga `npm view omniroute dist-tags` (tare da madadin HTTP na rijista), ana adana ta da TTL na mintuna 10 iri ɗaya da `latest`. `latest` yana kasancewa koyaushe (yana koma wa filin `latest`, sannan `"unavailable"`); `next`, `nightly` da `lts` suna bayyana ne kawai idan wannan dist-tag yana nan. Buƙatar `Cache-Control: no-cache` tana sabunta binciken duka biyun.
 
-An bayyana tsarin tashoshi (`latest` = v3 har zuwa GA na 4.0, `next` = rc, `nightly` = ginin `develop`, `lts` = facin v3 bayan GA na 4.0) a cikin `docs/ops/RELEASE_STRATEGY.md`.
+Idan an kunna `MANAGED_UPDATE_ROLLBACK_ENABLED`, `GET /api/system/version?operationId=<uuid>` yana mayar da tabbataccen hukuncin sabuntawar da aka sarrafa maimakon haka (tare da tantancewar gudanarwa, `Cache-Control: no-store`; 400 don ID mara inganci, 404 don wanda ba a sani ba). `status` na iya zama `running`, `updated`, `rolled-back`, `manual-recovery` ko `unsupported`, tare da `phase`, sigogin biyu, `runningVersion`, sannan, ga `manual-recovery`, `snapshotPath` da `recovery.steps`. `POST` da ya dace yana amsawa da `202` tare da wannan `operationId` lokacin da host ɗin yake cikin iyaka (shigar npm ta duniya a Linux ƙarƙashin sabis ɗin da CLI ke sarrafawa); in ba haka ba yana aiki kamar da. Duba `docs/guides/CLI-INTEGRATIONS.md` don tsarin aiki da iyakokinsa.
+
+An bayyana samfurin tashoshi (`latest` = v3 har zuwa GA na 4.0, `next` = rc, `nightly` = ginin `develop`, `lts` = facin v3 bayan GA na 4.0) a cikin `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
-## Canza Sauti zuwa Rubutu
+## Rubutun Sauti
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1570,8 +1736,27 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Canza fayilolin sauti zuwa rubutu ta amfani da duk wani mai samar da STT da aka tsara. Sashen farko na hanyar URL yana zaɓar mai samarwa na asali (`openai/…`, `deepgram/…`). Ƙofofin da suke sake fitar da samfurin wani mai samarwa suna amfani da ƙayyadadden ID
+Rubuta fayilolin sauti ta amfani da kowane mai samar da STT da aka tsara. Sashin farko na hanyar
+yana zaɓar mai samarwa na asali (`openai/…`, `deepgram/…`). Ƙofofin da ke sake fitar da samfurin
+wani mai sayarwa suna amfani da ingantaccen id
 (`openrouter/deepgram/nova-3`).
+
+Zaɓi **Codex Transcribe (OAuth)** a shafin **Speech to Text**, ko aika
+`model=cx/transcribe` (`codex/transcribe` ma yana aiki). OmniRoute yana sake amfani da haɗin
+Codex OAuth da ke akwai, sannan ya aika rikodin zuwa wurin ƙarshen rubutun cikin gida na ChatGPT.
+
+> **Wurin ƙarshen da ba na hukuma ba.** Wannan ba OpenAI API ne da aka rubuta a takardu ba. Ana aika sautin zuwa
+> OpenAI ƙarƙashin asusun Codex OAuth (ta hanyar wakilin haɗin da aka tsara), kuma
+> wurin ƙarshen na iya canzawa ko daina aiki ba tare da sanarwa ba. Ana kunna shi ne kawai ta samfurin:
+> `cx/transcribe` ba a taɓa zaɓarsa ta atomatik ba. Yi amfani da shi kawai don sautin da kake da izinin
+> aikawa zuwa OpenAI.
+
+Wannan samfurin yana karɓar `file` na multipart mai girman har zuwa 25 MiB da tsawon daƙiƙa 120. Zaɓin
+`response_format` na zaɓi shi ne `json` (na tsohuwa, tare da filin `text`) ko `text`. Harshe,
+umarnin jagora, tambarin lokaci, da tsarin taken bidiyo ba su da tallafi. FFmpeg yana maida
+sautin a gida zuwa mono 16 kHz PCM16 WAV. Dole ne FFmpeg ya kasance a kan `PATH`: hoton Docker na tsohuwa
+ba ya ƙunsa, saboda haka gina shi da `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Idan babu FFmpeg, buƙatar za ta gaza da 503.
 
 **Buƙata:**
 
@@ -1593,19 +1778,21 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Misalan ID na samfurai:** `openai/whisper-1` (yana buƙatar maɓallin OpenAI),
+**Misalan ids na samfurai:** `openai/whisper-1` (yana buƙatar maɓallin OpenAI),
 `openrouter/deepgram/nova-3` (yana buƙatar maɓallin OpenRouter),
 `deepgram/nova-3` (yana buƙatar maɓallin Deepgram na asali). Buƙatar
-`deepgram/nova-3` kai tsaye **ba** ta amfani da OpenRouter.
+`deepgram/nova-3` kai tsaye ba ta amfani da OpenRouter.
 
 **Tsarukan da ake tallafawa:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** canza sauti zuwa rubutu cikin yanayin fayil ta hanyar
-WebSocket na Gemini Live (yana buƙatar maɓallin Gemini API). Ana canza abin da aka ɗora zuwa PCM mono mai 16 kHz ta amfani da `ffmpeg`
-(`ffmpeg` dole ne ya kasance a kan `PATH`, sai dai idan fayil ɗin ya riga ya kasance WAV PCM mono mai 16 kHz), sannan a
-watsa shi zuwa zaman kuma a dawo da rubutun da aka kammala a matsayin `{ "text": "..." }`. Ana tura filayen fom na `language` da `prompt` na zaɓi. Iyakoki: idan abubuwan da aka ɗora sun wuce 25 MiB ko tsawon sautin da aka warware ya wuce mintuna 10, ana amsa da
-`413`; idan juyawar ta ɗauki fiye da daƙiƙu 60, ana dakatar da ita kuma a amsa da
-`504`. Ana aika maɓallin API a cikin taken `x-goog-api-key` kawai, ba a cikin URL ɗin WebSocket ba.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** rubutun fayil ta hanyar Gemini Live
+WebSocket (yana buƙatar maɓallin Gemini API). Ana maida abin da aka loda zuwa 16 kHz mono PCM ta `ffmpeg`
+(dole ne ya kasance a kan `PATH`, sai dai idan fayil ɗin ya riga ya kasance 16 kHz mono PCM WAV), ana
+watsa shi zuwa zaman, sannan a dawo da rubutun da aka kammala a matsayin `{ "text": "..." }`. Filayen
+`language` da `prompt` na zaɓi ana tura su gaba. Iyakoki: abubuwan da aka loda sama da 25 MiB ko
+sautin da aka warware wanda ya fi tsawon mintuna 10 suna amsa da `413`; idan maida fayil ɗin ya ɗauki
+fiye da daƙiƙa 60, ana kashe shi kuma a amsa da `504`. Ana aika maɓallin API a cikin taken
+`x-goog-api-key` kawai, ba a taɓa saka shi a cikin URL na WebSocket ba.
 
 ## Daidaituwar Ollama
 
@@ -1777,17 +1964,21 @@ Biyan kuɗin webhook na waje don abubuwan OmniRoute (kammala buƙata, ƙarewar k
 
 ## Maɓallan da Aka Yi Rajista (Gudanarwa ta atomatik)
 
-Ana amfani da su ta tsarin gudanar da maɓallai ta atomatik don fitarwa da jujjuya maɓallan API a kan mai samarwa/asusu na baya, tare da kaso na yau da kullum/na awa.
+Tsarin sarrafa maɓallan ta atomatik yana amfani da wannan don fitarwa da sauya maɓallan API daga mai samarwa/asusu na baya, tare da ƙayyadaddun iyaka na yau da kullum da na sa’a.
 
-| Hanya  | Hanya                                 | Bayani                                                                                                                                                                                                                                  |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | Jera maɓallan da aka yi rajista (gabatarwar da aka ɓoye kawai)                                                                                                                                                                          |
-| POST   | `/api/v1/registered-keys`             | Fitar da sabon maɓallin da aka yi rajista — jiki: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Yana dawo da maɓallin danye **sau ɗaya kawai**. Yana dawo da `429` idan an ƙi saboda kaso. |
-| GET    | `/api/v1/registered-keys/[id]`        | Dawo da bayanan maɓallin da aka yi rajista (babu ainihin abin da ke cikin maɓallin)                                                                                                                                                     |
-| DELETE | `/api/v1/registered-keys/[id]`        | Soke maɓallin da aka yi rajista                                                                                                                                                                                                         |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | Ƙarshen API na soke maɓalli a sarari (sakamako iri ɗaya da DELETE)                                                                                                                                                                      |
+| Hanya  | Hanya                                 | Bayani                                                                                                                                                                                                                                                   |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | Jera maɓallan da aka yi rajista (gabatarwar da aka ɓoye kawai)                                                                                                                                                                                           |
+| POST   | `/api/v1/registered-keys`             | Fitar da sabon maɓalli da aka yi rajista — jiki: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Yana mayar da ainihin maɓallin **sau ɗaya kawai**. Yana mayar da `429` idan an ƙi saboda ƙayyadadden amfani. |
+| GET    | `/api/v1/registered-keys/[id]`        | Dawo da bayanan maɓallin da aka yi rajista (babu ainihin bayanan maɓalli)                                                                                                                                                                                |
+| DELETE | `/api/v1/registered-keys/[id]`        | Soke maɓallin da aka yi rajista                                                                                                                                                                                                                          |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | Ƙarshen hanyar soke maɓalli kai tsaye (sakamako iri ɗaya da DELETE)                                                                                                                                                                                      |
+| GET    | `/api/v1/providers/[provider]/limits` | Karanta iyakokin fitar da maɓalli na mai samarwa                                                                                                                                                                                                         |
+| PUT    | `/api/v1/providers/[provider]/limits` | Saita iyakokin fitar da maɓalli na mai samarwa — jiki: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                                           |
+| GET    | `/api/v1/accounts/[id]/limits`        | Karanta iyakokin fitar da maɓalli na asusu                                                                                                                                                                                                               |
+| PUT    | `/api/v1/accounts/[id]/limits`        | Saita iyakokin fitar da maɓalli na asusu — jiki iri ɗaya da na hanyar mai samarwa                                                                                                                                                                        |
 
-**Tabbatarwa:** zaman gudanarwa/maɓallin API (`requireManagementAuth`) — mai gadi iri ɗaya da `/api/keys`: zaman dashboard, alamar CLI ta cikin gida, ko maɓallin API mai ikon `manage`/`admin`; maɓallan API na inference-kawai suna samun `403`. Duba kuma `/v1/quotas/check` da `/v1/issues/report`.
+**Tabbatarwa:** zaman gudanarwa/maɓallin API (`requireManagementAuth`) — kariya iri ɗaya da `/api/keys`: zaman dashboard, alamar CLI ta gida, ko maɓallin API mai iyakar `manage`/`admin`; maɓallan API na inference-kawai suna samun `403`. Duba kuma `/v1/quotas/check` da `/v1/issues/report`.
 
 ---
 

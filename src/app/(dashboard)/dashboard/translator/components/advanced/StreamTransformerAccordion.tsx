@@ -1,15 +1,9 @@
 "use client";
 
-// Header toggle imports the Button module directly so tests can keep stubbing the barrel.
-import HeaderButton from "@/shared/components/Button";
-import Icon from "@/shared/components/Icon";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-
-import { Button, Card } from "@/shared/components";
-import { copyToClipboard } from "@/shared/utils/clipboard";
-import { cn } from "@/shared/utils/cn";
+import { Alert } from "@omniroute/ui-kit/alert";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
 import {
   Table,
   TableBody,
@@ -18,7 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
+
+import { Button, Card } from "@/shared/components";
+import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
 import Textarea from "@/shared/components/Textarea";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 // ─── Sample payloads ──────────────────────────────────────────────────────────
 
@@ -107,8 +106,10 @@ function MiniStat({ label, value }: { label: string; value: number }) {
   return (
     <Card>
       <div className="p-4">
-        <p className="text-lg font-bold text-text-main">{value}</p>
-        <p className="text-[10px] uppercase tracking-wider text-text-muted">{label}</p>
+        <p className="text-lg font-semibold text-text-main">{value}</p>
+        <p className="ci-eyebrow" data-size="3xs">
+          {label}
+        </p>
       </div>
     </Card>
   );
@@ -169,29 +170,25 @@ export default function StreamTransformerAccordion({
     }
   }, [forceOpen, onOpenChange]);
 
-  const handleToggle = useCallback(() => {
-    const next = !open;
-    setOpen(next);
-    if (next) setHasOpened(true);
-    onOpenChange?.(next);
-  }, [open, onOpenChange]);
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      if (next) setHasOpened(true);
+      onOpenChange?.(next);
+    },
+    [onOpenChange]
+  );
 
   // ── Transform state (only matters once content is mounted) ────────────────
   const [rawSse, setRawSse] = useState(SAMPLE_TEXT);
   const [transformedSse, setTransformedSse] = useState("");
   const [loading, setLoading] = useState(false);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
   const [error, setError] = useState<string | null>(null);
 
   const transformedFrames = useMemo(() => parseSseFrames(transformedSse), [transformedSse]);
   const eventCount = transformedFrames.length;
   const uniqueEventCount = new Set(transformedFrames.map((frame) => frame.event)).size;
-
-  const handleCopy = useCallback(async (value: string, field: string) => {
-    await copyToClipboard(value);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  }, []);
 
   const runTransform = useCallback(async () => {
     setLoading(true);
@@ -242,52 +239,37 @@ export default function StreamTransformerAccordion({
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="rounded-lg border border-border bg-surface">
-      {/* ── Collapsible header — mirrors Collapsible.tsx visual style ──── */}
-      <div
-        className={cn(
-          "flex items-center gap-3 p-4 transition-colors hover:bg-bg-subtle",
-          open && "border-b border-border"
-        )}
-      >
-        <HeaderButton
-          variant="ghost"
-          onClick={handleToggle}
-          aria-expanded={open}
-          className="-m-1 h-auto min-w-0 flex-1 justify-start gap-3 p-1 text-left"
-        >
-          <Icon
-            name={open ? "expand_more" : "chevron_right"}
-            size={20}
-            className="text-text-muted"
-          />
+    <Disclosure
+      open={open}
+      onOpenChange={handleOpenChange}
+      className="rounded-lg border border-border bg-surface"
+    >
+      <DisclosureTrigger className="gap-3 p-4">
+        <span className="flex min-w-0 items-center gap-3">
           <Icon name="swap_horiz" size={18} className="text-text-muted" />
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-text-main truncate">{title}</div>
-            <div className="text-xs text-text-muted truncate">{subtitle}</div>
-          </div>
-        </HeaderButton>
-      </div>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-text-main">{title}</span>
+            <span className="block truncate text-xs text-text-muted">{subtitle}</span>
+          </span>
+        </span>
+      </DisclosureTrigger>
 
-      {/* ── Content: lazy-render guard (D7) ────────────────────────────── */}
-      {(open || hasOpened) && (
-        <div className={cn("p-4", !open && "hidden")}>
+      {/* ── Content: lazy-render guard (D7) — mounted on first open, then kept (hidden)
+          so the pasted SSE and the last result survive closing the section. ───── */}
+      <DisclosureContent keepMounted={hasOpened} className="border-t border-border">
+        <div className="p-4">
           <div className="space-y-5 min-w-0">
             {/* Info banner */}
-            <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/10 text-sm text-text-muted">
-              <Icon name="swap_horiz" size={20} className="text-primary mt-0.5" />
-              <div>
-                <p className="font-medium text-text-main mb-0.5">
-                  {translateOrFallback("streamTransformerTitle", "Responses Stream Transformer")}
-                </p>
-                <p>
-                  {translateOrFallback(
-                    "streamTransformerDescription",
-                    "Paste a chat completions SSE stream, run it through OmniRoute's Responses transformer, and inspect the emitted response.* events before wiring a client."
-                  )}
-                </p>
-              </div>
-            </div>
+            <Alert
+              variant="info"
+              dismissible={false}
+              icon={<Icon name="swap_horiz" size={18} />}
+              title={translateOrFallback("streamTransformerTitle", "Responses Stream Transformer")}
+              description={translateOrFallback(
+                "streamTransformerDescription",
+                "Paste a chat completions SSE stream, run it through OmniRoute's Responses transformer, and inspect the emitted response.* events before wiring a client."
+              )}
+            />
 
             <Card>
               <div className="p-4 flex flex-col gap-4">
@@ -325,13 +307,9 @@ export default function StreamTransformerAccordion({
 
                 {/* Error display — Hard Rule #12: never show raw err.stack */}
                 {error && (
-                  <div
-                    role="alert"
-                    data-testid="error-display"
-                    className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
-                  >
+                  <Notice variant="critical" data-testid="error-display">
                     {error}
-                  </div>
+                  </Notice>
                 )}
 
                 {/* Input / Output panels */}
@@ -339,23 +317,24 @@ export default function StreamTransformerAccordion({
                   {/* Raw SSE input */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-text-main">
+                      <h3 className="ci-heading" data-size="sm">
                         {translateOrFallback("rawChatSseInput", "Raw chat completions SSE")}
                       </h3>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleCopy(rawSse, "input")}
+                        onClick={() => void copy(rawSse, "input")}
                         aria-label={translateOrFallback("copyInput", "Copy input")}
                       >
-                        <Icon name={copiedField === "input" ? "check" : "content_copy"} size={14} />
+                        <Icon name={copied === "input" ? "check" : "content_copy"} size={14} />
                       </Button>
                     </div>
                     <Textarea
                       value={rawSse}
                       onChange={(e) => setRawSse(e.target.value)}
                       data-testid="raw-sse-input"
-                      className="min-h-[360px] w-full font-mono text-xs"
+                      mono
+                      className="min-h-[360px] w-full"
                       spellCheck={false}
                       aria-label={translateOrFallback(
                         "rawChatSseInput",
@@ -367,7 +346,7 @@ export default function StreamTransformerAccordion({
                   {/* Transformed SSE output */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-text-main">
+                      <h3 className="ci-heading" data-size="sm">
                         {translateOrFallback(
                           "transformedResponsesSse",
                           "Transformed Responses API SSE"
@@ -376,14 +355,11 @@ export default function StreamTransformerAccordion({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleCopy(transformedSse, "output")}
+                        onClick={() => void copy(transformedSse, "output")}
                         disabled={!transformedSse}
                         aria-label={translateOrFallback("copyOutput", "Copy output")}
                       >
-                        <Icon
-                          name={copiedField === "output" ? "check" : "content_copy"}
-                          size={14}
-                        />
+                        <Icon name={copied === "output" ? "check" : "content_copy"} size={14} />
                       </Button>
                     </div>
                     <pre
@@ -420,7 +396,7 @@ export default function StreamTransformerAccordion({
             {/* Event timeline */}
             <Card>
               <div className="p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-text-main">
+                <h3 className="ci-heading" data-size="sm">
                   {translateOrFallback("transformedEventTimeline", "Transformed event timeline")}
                 </h3>
 
@@ -434,7 +410,8 @@ export default function StreamTransformerAccordion({
                 ) : (
                   <Table
                     scrollbarLabel={translateOrFallback("eventType", "Event type")}
-                    className="text-sm"
+                    scrollLabel={translateOrFallback("eventType", "Event type")}
+                    variant="plain"
                   >
                     <TableHeader>
                       <TableRow>
@@ -462,7 +439,7 @@ export default function StreamTransformerAccordion({
             </Card>
           </div>
         </div>
-      )}
-    </div>
+      </DisclosureContent>
+    </Disclosure>
   );
 }

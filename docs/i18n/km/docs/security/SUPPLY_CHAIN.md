@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute បោះពុម្ពផ្សាយ npm + Docker artifacts។ ច្រកទ្វារទាំងនេះផ្ដល់នូវ provenance, inventory (SBOM) និងការស្កេន CVE ដែលទាំងអស់នេះជា OSS ហើយត្រូវបានបញ្ចូលទៅក្នុងលំហូរការងារនៃការចេញផ្សាយ។ ឥរិយាបថ **ផ្ដល់ដំបូន្មានជាមុន** — ពួកគេរាយការណ៍ឥឡូវនេះ ហើយនឹងលើកកម្ពស់ទៅជាការទប់ស្កាត់បន្ទាប់ពីការចេញផ្សាយពណ៌បៃតងលើកទី១។
+OmniRoute បោះពុម្ពវត្ថុបុរាណ npm + Docker ។ ច្រកទាំងនេះផ្តល់នូវភស្តុតាង សារពើភ័ណ្ឌ (SBOM) និងការស្កេន CVE ទាំងអស់ OSS ដោតចូលទៅក្នុងលំហូរការងារចេញផ្សាយ។** ទីប្រឹក្សា - ទីមួយ** ឥរិយាបថ — ដែលពួកគេរាយការណ៍ឥឡូវនេះ លើកកម្ពស់ការទប់ស្កាត់បន្ទាប់ពីការចេញផ្សាយពណ៌បៃតងលើកទី 1 ។
 
-| ច្រកទ្វារ             | ឧបករណ៍                                         | កន្លែង                        | ទប់ស្កាត់?                      | លទ្ធផល                                       |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------- | -------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | លុះត្រាតែការបោះពុម្ពផ្សាយបរាជ័យ | badge npmjs / `npm audit signatures`         |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | លុះត្រាតែការបង្កើតបរាជ័យ        | ទ្រព្យសម្បត្តិចេញផ្សាយ + artifact            |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | ផ្ដល់ដំបូន្មាន                  | CycloneDX artifact                           |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | ផ្ដល់ដំបូន្មាន                  | SARIF (HIGH+CRITICAL) → ផ្ទាំង Security      |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ទប់ស្កាត់**                   | `exit-code: '1'` លើ CRITICAL ដែលអាចជួសជុលបាន |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ទប់ស្កាត់**                   | រឹតបន្តឹង `metrics.vulnCount` (ទិសដៅ:ចុះ)    |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | ផ្ដល់ដំបូន្មាន                  | SARIF → Security + ផ្លាកសញ្ញា                |
+| ច្រកទ្វារ                | ឧបករណ៍                                                                                | កន្លែងណា                                     | ប្លុក?                     | ទិន្នផល                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------- | -------------------------------------------------------- |
+| SLSA provenance (npm)    | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                            | លុះត្រាតែការបោះពុម្ពបរាជ័យ | ផ្លាកសញ្ញា npmjs / `npm audit signatures`                |
+| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                            | លុះត្រាតែជំនាន់បរាជ័យ      | បញ្ចេញវត្ថុបុរាណ + ទ្រព្យសម្បត្តិ                        |
+| រូបភាព SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (បញ្ចូលគ្នា)            | ប្រឹក្សា                   | វត្ថុបុរាណ CycloneDX                                     |
+| ការបញ្ជាក់រូបភាព SBOM    | BuildKit តាមរយៈ `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (កសាង, វ៉ារ្យ៉ង់ទាំង 4) | លុះត្រាតែការស្ថាបនាបរាជ័យ  | SPDX SBOM ភ្ជាប់ទៅលិបិក្រមរូបភាពក្នុងបញ្ជីឈ្មោះ          |
+| ឯកសារបញ្ជាក់រូបភាព       | BuildKit តាមរយៈ `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (កសាង, វ៉ារ្យ៉ង់ទាំង 4) | លុះត្រាតែការស្ថាបនាបរាជ័យ  | SLSA provenance ភ្ជាប់ទៅសន្ទស្សន៍រូបភាពនៅក្នុងបញ្ជីឈ្មោះ |
+| Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (បញ្ចូលគ្នា)            | ប្រឹក្សា                   | SARIF (HIGH+CRITICAL) → ផ្ទាំងសុវត្ថិភាព                 |
+| Trivy CRITICAL ច្រកទ្វារ | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (បញ្ចូលគ្នា)            | **ការទប់ស្កាត់**           | `exit-code: '1'` នៅលើ CRITICAL ដែលអាចជួសជុលបាន។          |
+| osv vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                | **ការទប់ស្កាត់**           | ratchets `metrics.vulnCount` (ទិសដៅ: ចុះក្រោម)           |
+| OpenSSF តារាងពិន្ទុ      | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                       | ប្រឹក្សា                   | SARIF → សុវត្ថិភាព + ផ្លាកសញ្ញា                          |
 
-CVE ratchet រូបភាពប្រើប្រាស់ **ពីរជំហាន** នៅក្នុង `docker-publish.yml`: ជំហាន SARIF (`HIGH,CRITICAL`, `exit-code: 0`) រក្សា HIGH+CRITICAL ឱ្យមើលឃើញនៅក្នុងផ្ទាំង Security ដោយមិនទប់ស្កាត់; ជំហាន _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ធ្វើឱ្យការចេញផ្សាយបរាជ័យលើ CRITICAL CVE **ដែលមានដំណោះស្រាយដែលអាចប្រើបាន**។ `ignore-unfixed` ការពារការទប់ស្កាត់ការចេញផ្សាយសម្រាប់ base-image CVE ដែលគ្មាន upstream patch។
+ទាំង `audit:deps` និង `check:vuln-ratchet` រំលងការប្រឹក្សាដែលគ្របដណ្តប់ដោយធាតុដែលបានពិនិត្យ ផុតកំណត់នៅក្នុង `config/quality/dependency-audit-exceptions.json` (ផ្លូវសម្រាប់តែ dev ប៉ុណ្ណោះ និងមិនសំខាន់តែប៉ុណ្ណោះ)។ សូមមើល `docs/architecture/QUALITY_GATES.md` → "ការលើកលែងការប្រឹក្សាភាពអាស្រ័យ" ។
+
+រូបភាព CVE ratchet ប្រើ** ពីរជំហាន** ក្នុង `docker-publish.yml`: ជំហាន SARIF (`HIGH,CRITICAL`, `exit-code: 0`) រក្សា HIGH+CRITICAL ដែលអាចមើលឃើញនៅក្នុងផ្ទាំងសុវត្ថិភាពដោយមិនទប់ស្កាត់។ ជំហាន _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) បរាជ័យក្នុងការចេញផ្សាយនៅលើ CRITICAL CVE** ជាមួយនឹងការជួសជុលដែលមាន** . `ignore-unfixed` រារាំងការចេញផ្សាយសម្រាប់ CVE រូបភាពមូលដ្ឋានដោយគ្មានបំណះខាងលើ។
+
+## ការផ្ទៀងផ្ទាត់រូបភាពបញ្ជាក់
+
+SPDX SBOM ដែលបានបញ្ជាក់គ្របដណ្តប់ដំណាក់កាលរូបភាពចុងក្រោយ ដែលជាលំនាំដើម BuildKit ។ ការងារ `merge` នៅតែប្រើ `anchore/sbom-action` ដើម្បីបោះពុម្ព CycloneDX SBOM បំពេញបន្ថែមជាវត្ថុបុរាណដែលដំណើរការសម្រាប់កំណែផ្សេងក្រៅពី `main`។
+
+ជំនួស `<version>` ជាមួយនឹងកំណែដែលបានបោះពុម្ពផ្សាយដែលរួមបញ្ចូលការបញ្ជាក់ និងដំណើរការពាក្យបញ្ជាទាំងនេះ។
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+ពាក្យបញ្ជាដូចគ្នាដំណើរការជាមួយបច្ច័យស្លាក `-web`, `-bun`, និង `-web-bun` និងជាមួយរូបភាព `diegosouzapw/omniroute` នៅលើ Docker Hub ។
 
 ## ⚠️ ភាពខុសគ្នានៃ CVE (ទប់ស្កាត់ច្រកទ្វារ osv/Trivy)
 
@@ -31,19 +48,11 @@ osv និង Trivy ប្រៀបធៀប deps ទៅនឹងមូលដ្
 
 ច្រកទ្វារទាំងពីរ **រំលងដោយរលូន** (exit 0) នៅពេលដែលឧបករណ៍អវត្តមាន ឬការវាស់វែងបរាជ័យ (osv-scanner មិននៅក្នុង PATH, osv.dev/network មិនអាចចូលបាន, JSON មិនត្រឹមត្រូវ) — ការបរាជ័យ **ការវាស់វែង** មិនដែលទប់ស្កាត់ទេ មានតែការធ្លាក់ចុះ **ដែលបានវាស់វែង** ប៉ុណ្ណោះដែលទប់ស្កាត់។
 
-## ហានិភ័យដែលបានទទួលស្គាល់
+## ហានិភ័យនៃភាពអាស្រ័យចូលនិវត្តន៍
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+ឯកសារចាក់សោរជា root លែងរួមបញ្ចូល `extract-zip` ឬគែមអាស្រ័យទៅវាទៀតហើយ បន្ទាប់ពីធ្វើបច្ចុប្បន្នភាពឧបករណ៍អភិវឌ្ឍន៍ promptfoo ដែលបានខ្ទាស់។ នេះចូលនិវត្តន៍នូវខ្សែសង្វាក់ `promptfoo` → `@openai/codex-security` → `extract-zip` ដែលបានទទួលយកពីមុនដែលបានតាមដានក្នុង #14482។ ការត្រួតពិនិត្យតំរែតំរង់នៅក្នុង `tests/unit/extract-zip-14482-exposure.test.ts` បដិសេធការណែនាំឡើងវិញរបស់ខ្លួន និងរក្សាការហាមឃាត់លើការនាំចូលពីកូដផលិតកម្ម។
 
-`extract-zip@2.0.1` មានការណែនាំអំពីការឆ្លងកាត់តំណនិមិត្តសញ្ញាដែលមានភាពធ្ងន់ធ្ងរខ្ពស់ចំនួនពីរដែលមិនទាន់បានជួសជុល។ យោងតាមសាខា "no upstream fix" នៃដំណោះស្រាយ CVE Variance ខាងលើ នេះគឺជា **ហានិភ័យដែលបានទទួលស្គាល់** មិនមែនជាការបង្កើនកំណែទេ។
-
-- **ខ្សែសង្វាក់:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`។ បានបញ្ជាក់តាមរយៈ `package-lock.json` — មានកញ្ចប់តែមួយគត់ក្នុងមែកធាងពឹងផ្អែកទាំងមូល (`@openai/codex-security`) ដែលប្រកាស `extract-zip` ហើយមានកញ្ចប់តែមួយគត់ (`promptfoo`) ដែលប្រកាស `@openai/codex-security`។
-- **គ្មានការចេញផ្សាយដែលបានជួសជុលនៅក្នុងខ្សែសង្វាក់នេះទេ**។ `extract-zip@2.0.1` (បានបោះពុម្ពឆ្នាំ 2020) គឺជាការចេញផ្សាយចុងក្រោយរបស់កញ្ចប់នេះ — វាមិនត្រូវបានថែទាំទៀតទេ។ `@openai/codex-security`'s npm-latest បច្ចុប្បន្ន (`0.1.29`) នៅតែទាញ `extract-zip@2.0.1`។
-- **មិនអាចទៅដល់ពីការផលិតបានទេ**។ `promptfoo` គឺជា devDependency-only (មិនដែលបានចុះបញ្ជីក្រោម `dependencies`) ហើយគ្មានឯកសារណាមួយក្រោម `src/`, `open-sse/`, ឬ `bin/` នាំចូលកញ្ចប់ npm `extract-zip` ទេ — ជំនួយការ `extractZip()` របស់ OmniRoute ផ្ទាល់ (`src/lib/versionManager/binaryManager.ts:93`) ប្រើពាក្យបញ្ជា `unzip`/`tar` ដើមហើយមិនពាក់ព័ន្ធទេ។ `@openai/codex-security` ក៏មានការការពារការឆ្លងកាត់តំណនិមិត្តសញ្ញាផ្ទាល់ខ្លួនរបស់វាផងដែរនៅលើការហៅត្រឡប់ onEntry របស់ extract-zip។
-- **កុំ** ប្រើឈ្មោះក្លែងក្លាយ `extract-zip` តាមរយៈ `package.json` `overrides` — ជម្រើសជំនួសដែលអាចប្រើបានតែមួយគត់គឺ Electron-org-internal ហើយមិនត្រូវគ្នាជាមួយ API របស់ `@openai/codex-security` ផ្ទាល់សម្រាប់ការត្រួតពិនិត្យ onEntry/defaultDirMode/defaultFileMode ទេ; ការបដិសេធវានឹងធ្វើឱ្យការត្រួតពិនិត្យសុវត្ថិភាពរបស់កញ្ចប់នោះខូចដោយស្ងៀមស្ងាត់។
-- **មូលដ្ឋាន:** `vulnCount` (3) ដែលបានវាស់ដោយ osv គឺនៅក្រោមមូលដ្ឋាន `config/quality/quality-baseline.json` (27) ដែលបានបង្កករួចហើយ — មិនចាំបាច់មានការផ្លាស់ប្តូររ៉ាចេតទេ។
-- **ការការពារការធ្លាក់ចុះ:** `tests/unit/extract-zip-14482-exposure.test.ts` បញ្ជាក់ខ្សែសង្វាក់ និងលក្ខខណ្ឌមិននាំចូលពីការផលិតខាងលើ; វានឹងបរាជ័យ CI ប្រសិនបើមានអ្វីមួយខូច (ឧទាហរណ៍ PR នាពេលអនាគតធ្វើឱ្យ `extract-zip` អាចទៅដល់ពីការផលិត)។
-- **ការតាមដាន:** បញ្ហា #14482។
+ការជួសជុលភាពអាស្រ័យបច្ចុប្បន្នក៏វិសាលភាពភាពឆបគ្នាបដិសេធចំពោះអតិថិជន MSAL របស់ Azure និងម៉ាស៊ីនភ្ញៀវ FTP របស់ get-uri ។ ការទិញនិមិត្តសញ្ញា Azure និងការទាញយក FTP ត្រូវបានសាកល្បងជាមួយនឹងការដឹកជញ្ជូនដែលបានគ្រប់គ្រង។ កញ្ចប់ OpenCode ទាំងពីរដំណើរការឈុតសាងសង់ និងសាកល្បងផ្ទាល់ខ្លួនរបស់ពួកគេ។ ការរាប់លេខប្រឹក្សាចុះបញ្ជីគឺជាការវាស់វែងនៅចំណុចមួយក្នុងពេលវេលា ហើយអាចផ្លាស់ប្តូរបន្ទាប់ពីឯកសារចាក់សោត្រូវបានប្តេជ្ញាចិត្ត។
 
 ## ការងារដែលត្រូវធ្វើ៖ ការណែនាំអំពី Scorecard → ការទប់ស្កាត់
 

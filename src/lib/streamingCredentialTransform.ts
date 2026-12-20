@@ -1,7 +1,18 @@
-import { createSseTextTransform, type FieldCategory } from "./sseTextTransform";
+import {
+  createSseTextTransform,
+  classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
+  omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
+  type FieldCategory,
+} from "./sseTextTransform";
+import { resolveStreamIndices } from "./streamIndices";
 import {
   bufferField,
+  ensureResponsesTextDeltaIds,
   flushOpenAiTextBuffers,
+  responsesTextTailDelta,
   type BufferedField,
   type TextBuffers,
 } from "./sseTextBuffers";
@@ -22,6 +33,8 @@ export interface CredentialGate {
 
 const DEFAULT_WINDOW_SIZE = 512;
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+// Bound per-stream detail metadata independently, even for empty summaries.
+const MAX_BUFFERED_DETAIL_LANES = 128;
 const DEFAULT_MAX_BUFFERED_BYTES = 65536;
 const MAX_PARTIAL_PROBE = 256;
 
@@ -246,7 +259,7 @@ function redactOutsideDataUrls(text: string): string {
   return rebuilt + redactCredentials(text.slice(cursor)).text;
 }
 
-type ChoiceBufferStore = {
+export type ChoiceBufferStore = {
   buffers: Map<string, TextBuffers>;
   get: (index: string | number) => TextBuffers;
   takeAll: () => Array<[string, TextBuffers]>;
@@ -255,12 +268,22 @@ type ChoiceBufferStore = {
 
 function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore {
   const buffers = new Map<string, TextBuffers>();
+  let detailLanes = 0;
   const get = (index: string | number): TextBuffers => {
     const key = String(index);
     const existing = buffers.get(key);
     if (existing) return existing;
-    if (buffers.size >= maxBufferedChoices)
+    const owner = /^(\d{1,16}_\d{1,16}):detail:/.exec(key)?.[1];
+    if (owner) {
+      // Charge the enclosing choice once, even when its first delta is a detail.
+      // All lanes still share the same pending-text budget and flush path.
+      get(owner);
+      if (detailLanes >= MAX_BUFFERED_DETAIL_LANES)
+        throw new Error("[PII] Credential stream detail limit exceeded");
+      detailLanes++;
+    } else if (buffers.size - detailLanes >= maxBufferedChoices) {
       throw new Error("[PII] Credential stream choice limit exceeded");
+    }
     const buf: TextBuffers = {
       content: "",
       reasoning: "",
@@ -287,6 +310,15 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
   };
 }
 
+/** Bytes still held across every block's buffers (what the buffering limit charges). */
+function countBufferedBytes(store: ChoiceBufferStore): number {
+  let total = 0;
+  for (const buffers of store.buffers.values()) {
+    for (const value of Object.values(buffers)) total += value.length;
+  }
+  return total;
+}
+
 function hasRemainingBuffers(store: ChoiceBufferStore): boolean {
   for (const [, buffers] of store.takeAll()) {
     for (const key of Object.keys(buffers) as BufferedField[]) {
@@ -296,52 +328,55 @@ function hasRemainingBuffers(store: ChoiceBufferStore): boolean {
   return false;
 }
 
-function pickClaudeFlushBuffer(store: ChoiceBufferStore, blockIndex: number): TextBuffers {
-  const own = store.get(`${blockIndex}_0`);
-  if (Object.values(own).some((v) => v.length > 0)) return own;
-  for (const [, candidate] of store.takeAll()) {
-    if (Object.values(candidate).some((v) => v.length > 0)) return candidate;
+// Held-back tails of one Claude content block, each as the delta type the block actually
+// streams (text_delta / thinking_delta / input_json_delta). A single `text_delta` carrying
+// `thinking` or `partial_json` fields is ignored by Anthropic SDK accumulators, so the end
+// of a thinking summary or of a tool input was silently lost.
+function claudeBlockDeltas(index: number, buffers: TextBuffers): Array<Record<string, unknown>> {
+  const frames: Array<Record<string, unknown>> = [];
+  if (buffers.content) {
+    frames.push({
+      type: "content_block_delta",
+      index,
+      delta: { type: "text_delta", text: buffers.content },
+    });
+    buffers.content = "";
   }
-  return own;
+  const thinking = buffers.reasoning + buffers.reasoning_content;
+  if (thinking) {
+    frames.push({
+      type: "content_block_delta",
+      index,
+      delta: { type: "thinking_delta", thinking },
+    });
+    buffers.reasoning = "";
+    buffers.reasoning_content = "";
+  }
+  const partialJson = buffers.partialJson + buffers.toolArgs;
+  if (partialJson) {
+    frames.push({
+      type: "content_block_delta",
+      index,
+      delta: { type: "input_json_delta", partial_json: partialJson },
+    });
+    buffers.partialJson = "";
+    buffers.toolArgs = "";
+  }
+  return frames;
 }
 
-function flushClaudeFormat(
-  store: ChoiceBufferStore,
-  lastJson: Record<string, unknown>
-): Record<string, unknown> | null {
-  const blockIndex = typeof lastJson.index === "number" ? lastJson.index : 0;
-  // Claude content blocks buffer under `<blockIndex>_0`; a thinking block at index 0 followed
-  // by a text block at index 1 must not strand the text in a buffer that is never flushed
-  // (#18006). Prefer the block the last frame belongs to, then any non-empty block buffer.
-  const buffers = pickClaudeFlushBuffer(store, blockIndex);
-  const delta: Record<string, unknown> = { type: "text_delta" };
-  let hasDelta = false;
-  if (buffers.content) {
-    delta.text = buffers.content;
-    buffers.content = "";
-    hasDelta = true;
-  }
-  if (buffers.reasoning) {
-    delta.thinking = buffers.reasoning;
-    buffers.reasoning = "";
-    hasDelta = true;
-  }
-  if (buffers.toolArgs) {
-    delta.tool_args = buffers.toolArgs;
-    buffers.toolArgs = "";
-    hasDelta = true;
-  }
-  if (buffers.partialJson) {
-    delta.partial_json = buffers.partialJson;
-    buffers.partialJson = "";
-    hasDelta = true;
-  }
-  if (!hasDelta) return null;
-  return {
-    type: "content_block_delta",
-    index: blockIndex,
-    delta,
-  };
+/** Drain the closing block only; message termination and EOF still drain all remaining blocks. */
+function flushClaudeFormat(store: ChoiceBufferStore, lastJson: Record<string, unknown>): unknown {
+  const frames: Array<Record<string, unknown>> = [];
+  const closingKey = `${typeof lastJson.index === "number" ? lastJson.index : 0}_0`;
+  const entries = store
+    .takeAll()
+    .filter(([key]) => lastJson.type !== "content_block_stop" || key === closingKey)
+    .map(([key, buffers]) => [parseInt(key.split("_")[0] || "0", 10), buffers] as const)
+    .sort((a, b) => a[0] - b[0]);
+  for (const [index, buffers] of entries) frames.push(...claudeBlockDeltas(index, buffers));
+  if (!frames.length) return null;
+  return frames.length === 1 ? frames[0] : frames;
 }
 
 function flushResponsesFormat(
@@ -367,7 +402,7 @@ function flushResponsesFormat(
       buffers.reasoning = "";
     }
     if (!parts.length) return null;
-    return { type: "response.output_text.delta", output_index: idx, delta: parts.join("") };
+    return responsesTextTailDelta(lastJson, idx, parts.join(""));
   }
   const finalJson = JSON.parse(JSON.stringify(lastJson)) as Record<string, unknown>;
   if (buffers.content) {
@@ -382,6 +417,7 @@ function flushResponsesFormat(
     finalJson.reasoning = buffers.reasoning;
     buffers.reasoning = "";
   }
+  ensureResponsesTextDeltaIds(finalJson, idx);
   return finalJson;
 }
 
@@ -414,56 +450,83 @@ function flushGenericFormat(
   templateJson: Record<string, unknown>
 ): Record<string, unknown> {
   const finalJson = JSON.parse(JSON.stringify(templateJson)) as Record<string, unknown>;
+  omitEmittedOpaqueReasoningFromFlush(finalJson);
   clearStringFields(finalJson);
   populateRemainingBuffers(store, finalJson, 0, 0);
   store.clearAll();
   return finalJson;
 }
 
-function clearStringFields(obj: unknown): void {
+function clearStringFields(
+  obj: unknown,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
   if (!obj || typeof obj !== "object") return;
-  for (const key of Object.keys(obj as Record<string, unknown>)) {
-    const record = obj as Record<string, unknown>;
-    if (typeof record[key] === "string") record[key] = "";
-    else if (record[key] && typeof record[key] === "object") clearStringFields(record[key]);
+  const record = obj as Record<string, unknown>;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(record)) {
+    const val = record[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) record[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearStringFields(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
   }
 }
 
-function resolveCompositeIndexes(
+function populateBufferField(
+  store: ChoiceBufferStore,
   record: Record<string, unknown>,
-  currentChoiceIdx: number,
-  currentToolIdx: number
-): { choiceIdx: number; toolIdx: number } {
-  const indexValue = record.index;
-  if (typeof indexValue !== "number")
-    return { choiceIdx: currentChoiceIdx, toolIdx: currentToolIdx };
-  if (record.delta || record.message || record.finish_reason)
-    return { choiceIdx: indexValue, toolIdx: currentToolIdx };
-  if (record.function || record.id || record.type === "function")
-    return { choiceIdx: currentChoiceIdx, toolIdx: indexValue };
-  return { choiceIdx: indexValue, toolIdx: currentToolIdx };
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const category = classifyField(key, parentKey, location);
+  if (category === null) return;
+  const choiceBuf = store.get(compositeKey);
+  const bucket = bufferField(category, key);
+  if (!choiceBuf[bucket]) return;
+  record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
 }
 
 function populateRemainingBuffers(
   store: ChoiceBufferStore,
   obj: unknown,
   currentChoiceIdx = 0,
-  currentToolIdx = 0
+  currentToolIdx = 0,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
 ): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as Record<string, unknown>;
-  const { choiceIdx, toolIdx } = resolveCompositeIndexes(record, currentChoiceIdx, currentToolIdx);
+  const { choiceIdx, toolIdx } = resolveStreamIndices(
+    record,
+    currentChoiceIdx,
+    currentToolIdx,
+    parentKey
+  );
   const compositeKey = `${choiceIdx}_${toolIdx}`;
+  const isArray = Array.isArray(obj);
   for (const key of Object.keys(record)) {
-    if (typeof record[key] === "string") {
-      const choiceBuf = store.get(compositeKey);
-      const bucket = key === "arguments" || key === "partial_json" ? "toolArgs" : "content";
-      if (choiceBuf[bucket]) {
-        record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
-        choiceBuf[bucket] = "";
-      }
-    } else if (record[key] && typeof record[key] === "object") {
-      populateRemainingBuffers(store, record[key], choiceIdx, toolIdx);
+    const val = record[key];
+    if (typeof val === "string") {
+      populateBufferField(store, record, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateRemainingBuffers(
+        store,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
     }
   }
 }
@@ -585,14 +648,17 @@ function appendAndDrain(
   return continuation.emitted + emitted;
 }
 
-function flushRemainingByShape(
+// Shared with the PII token detokenizer (src/lib/pii/detokenizeSseTransform.ts), which holds
+// back token prefixes in the same per-choice buffers and drains them with the same frames.
+export function flushRemainingByShape(
   store: ChoiceBufferStore,
   lastJson: unknown,
   lastContentJson: unknown
 ): unknown {
   const last = lastJson as Record<string, unknown>;
   const lastType = typeof last.type === "string" ? (last.type as string) : "";
-  if (lastType.startsWith("message") || lastType.startsWith("content_block"))
+  // A trailing `ping` is still a Claude stream: its buffered tails need typed deltas.
+  if (lastType.startsWith("message") || lastType.startsWith("content_block") || lastType === "ping")
     return flushClaudeFormat(store, last);
   if (Array.isArray(last.choices)) return flushOpenAiTextBuffers(store, last);
   if (lastType.startsWith("response.")) return flushResponsesFormat(store, last, lastType);
@@ -612,6 +678,11 @@ function flushEmptyStream(
   return remaining;
 }
 
+/**
+ * Mask credentials across SSE fragments with bounded per-lane buffers and fail-closed limits,
+ * retaining independent bounded tails for each streamed block. Snapshots are masked directly;
+ * drained Responses lanes release their continuation state.
+ */
 export function createCredentialSseTransform(
   options?: CredentialTransformOptions
 ): TransformStream {
@@ -641,20 +712,28 @@ export function createCredentialSseTransform(
   };
   const getBuffers = store.get;
 
+  /** Finalize only the closing Claude block so other blocks keep their masking context. */
   const onFlush = (
     lastJson: unknown,
     isJsonStream = false,
     lastContentJson: unknown = null
   ): unknown => {
-    for (const [, buffers] of store.takeAll()) {
+    const last = lastJson as Record<string, unknown> | null;
+    const closingKey = `${typeof last?.index === "number" ? last.index : 0}_0`;
+    for (const [index, buffers] of store.takeAll()) {
+      if (last?.type === "content_block_stop" && index !== closingKey) continue;
       for (const key of Object.keys(buffers) as BufferedField[]) {
         if (buffers[key]) buffers[key] = markUnclosedBeginHead(redactOutsideDataUrls(buffers[key]));
       }
     }
-    bufferedBytes = 0;
-    if (!hasRemainingBuffers(store)) return null;
-    if (!lastJson) return flushEmptyStream(getBuffers, isJsonStream);
-    return flushRemainingByShape(store, lastJson, lastContentJson);
+    const flushed = !hasRemainingBuffers(store)
+      ? null
+      : !lastJson
+        ? flushEmptyStream(getBuffers, isJsonStream)
+        : flushRemainingByShape(store, lastJson, lastContentJson);
+    // A per-block flush leaves other tails in memory; keep them charged against the limit.
+    bufferedBytes = countBufferedBytes(store);
+    return flushed;
   };
 
   const processor = (
@@ -670,5 +749,10 @@ export function createCredentialSseTransform(
     return appendAndDrain(state, store, field, index, text, isStopSignal);
   };
 
-  return createSseTextTransform(processor, onFlush, undefined, { processToolArgs: true });
+  return createSseTextTransform(processor, onFlush, undefined, {
+    processToolArgs: true,
+    // Only after a Responses lane is drained: dropping the buffer also drops its
+    // WeakMap-backed overflow continuation state without recycling identities.
+    releaseResponsesLane: (index) => store.buffers.delete(index),
+  });
 }

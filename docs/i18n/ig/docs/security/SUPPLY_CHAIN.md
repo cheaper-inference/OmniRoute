@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute na-ebipụta npm + Docker artifacts. Ọnụ ụzọ ndị a na-enye akaebe (provenance), ndepụta ihe (SBOM) na nyocha CVE, ha niile bụ OSS, ejikọta ya na usoro mwepụta. Ọnọdụ **ndụmọdụ-mbụ** — ha na-akọ ugbu a, na-ebuli elu ka ọ bụrụ ihe mgbochi mgbe mwepụta mbụ na-aga nke ọma gasịrị.
+OmniRoute na-ebipụta npm + Docker artifacts. Ọnụ ụzọ ámá ndị a na-enye ihe ngosi, ngwa ahịa (SBOM) na nyocha CVE, OSS niile, tinye n'ime usoro ntọhapụ.** Ndụmọdụ-nke mbụ** posture — ha na-akọ ugbu a, kwalite na igbochi mgbe ahapụchara 1st akwụkwọ ndụ akwụkwọ ndụ.
 
-| Ọnụ Ụzọ               | Ngwa Ọrụ                                       | Ebe                           | Ọ Na-egbochi?                     | Nsonaazụ                                     |
-| --------------------- | ---------------------------------------------- | ----------------------------- | --------------------------------- | -------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | naanị ma ọ bụrụ na mbipụta adaala | badge npmjs / `npm audit signatures`         |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | naanị ma ọ bụrụ na ọgbọ adaala    | Release asset + artifact                     |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | ndụmọdụ                           | CycloneDX artifact                           |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | ndụmọdụ                           | SARIF (HIGH+CRITICAL) → Security tab         |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **na-egbochi**                    | `exit-code: '1'` on fixable CRITICAL         |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **na-egbochi**                    | na-agbada `metrics.vulnCount` (ntụziaka:ala) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | ndụmọdụ                           | SARIF → Security + badge                     |
+| Ọnụ ụzọ                     | Ngwá ọrụ                                                                              | Ebee                                    | Ihe mgbochi?                      | Mpụta                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------- | ------------------------------------------------------- |
+| SLSA provenance (npm)       | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                       | naanị ma ọ bụrụ na mbipụta adaghị | baaj npmjs / `npm audit signatures`                     |
+| SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                       | naanị ma ọ bụrụ na ọgbọ ada ada   | Hapụ akụrụngwa + artifact                               |
+| SBOM foto                   | `anchore/sbom-action` (sift)                                                          | `docker-publish.yml` (jikota)           | ndụmọdụ                           | CycloneDX artifact                                      |
+| SBOM ihe onyonyo            | BuildKit site na `docker/build-push-action` (`sbom: generator=…`, nyocha syft pinned) | `docker-publish.yml` (wuo, ụdị 4 niile) | naanị ma ọ bụrụ na owuwu daa      | SPDX SBOM agbakwunyere na ndeksi onyonyo na ndekọ       |
+| Ngosipụta onyonyo nke obodo | BuildKit site na `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (wuo, ụdị 4 niile) | naanị ma ọ bụrụ na owuwu daa      | SLSA provenance agbakwunyere na ndeksi onyonyo na ndekọ |
+| Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (jikota)           | ndụmọdụ                           | SARIF (HIGH+CRITICAL) → taabụ                           |
+| Trivy CRITICAL ọnụ ụzọ      | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (jikota)           | **igbochi**                       | `exit-code: '1'` na fixable CRITICAL                    |
+| osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)           | **igbochi**                       | ratchets `metrics.vulnCount` (ntụziaka: ala)            |
+| OpenSSF Scorecard           | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                  | ndụmọdụ                           | SARIF → nchekwa + baajị                                 |
 
-CVE ratchet nke onyonyo na-eji **usoro abụọ** na `docker-publish.yml`: usoro SARIF (`HIGH,CRITICAL`, `exit-code: 0`) na-eme ka HIGH+CRITICAL pụta ìhè na taabụ Nchedo n'egbochighị; usoro _ọnụ ụzọ CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) na-eme ka mwepụta ahụ daa na CRITICAL CVE **nke nwere ndozi dịnụ**. `ignore-unfixed` na-egbochi igbochi mwepụta maka CVE onyonyo-isi na-enweghị patch sitere n'elu.
+Ma `audit:deps` na `check:vuln-ratchet` na-amafe ndụmọdụ ndị nyochara kpuchiri, ntinye na-agwụcha na `config/quality/dependency-audit-exceptions.json` (ụzọ dev-nanị, ndụmọdụ ndụmọdụ edepụtara na nke na-adịghị mkpa naanị). Hụ `docs/architecture/QUALITY_GATES.md` → "Ndụmọdụ ndị ewepu n'ịdabere".
+
+Ihe oyiyi CVE ratchet na-eji** nzọụkwụ abụọ** na `docker-publish.yml`: nzọụkwụ SARIF (`HIGH,CRITICAL`, `exit-code: 0`) na-eme ka HIGH+CRITICAL na-ahụ anya na nchekwa nchekwa na-enweghị igbochi; nzọụkwụ _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) dara ntọhapụ na CRITICAL CVE** na ndozi dị** . `ignore-unfixed` na-egbochi igbochi ntọhapụ maka ihe oyiyi CVE na-enweghị mgbachi elu.
+
+## Na-enyocha onyonyo onyonyo
+
+SPDX SBOM a nwapụtara na-ekpuchi ọkwa onyonyo ikpeazụ, nke bụ ndabara BuildKit. Ọrụ `merge` ka na-eji `anchore/sbom-action` bipụta CycloneDX SBOM nkwado dị ka ihe na-agba ọsọ na-arụ ọrụ maka ụdị ndị ọzọ karịa `main`.
+
+Dochie `<version>` na ụdị ebipụtara nke gụnyere akaebe ma mee iwu ndị a.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Otu iwu na-arụ ọrụ na `-web`, `-bun`, na `-web-bun` mkpado suffixes yana ihe oyiyi `diegosouzapw/omniroute` na Docker Hub.
 
 ## ⚠️ Ọdịiche CVE (na-egbochi ọnụ ụzọ osv/Trivy)
 
@@ -31,27 +48,11 @@ Mgbe osv ma ọ bụ Trivy ghọrọ ọbara ọbara n'ihi CVE ekpughere ọhụ
 
 Ọnụ ụzọ abụọ ahụ **na-agafe nwayọ** (exit 0) mgbe ngwa ọrụ adịghị ma ọ bụ mgbe nlele ahụ daa (osv-scanner adịghị na PATH, osv.dev/network enweghị ike iru, JSON ezighi ezi) — ọdịda **nlele** anaghị egbochi, naanị mbelata **tụrụ atụ** ka na-egbochi.
 
-## Ihe Egwu Anabatara Amaara
+## Ihe egwu ndabere ezumike nka
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Mkpọchi mgbọrọgwụ anaghịzi agụnye `extract-zip` ma ọ bụ ihe ndabere na ya ka emelitechara ngwa ọrụ mmepe ngwa ngwa. Nke a lara ezumike nka `promptfoo` → `@openai/codex-security` → `extract-zip` a nabataburu na #14482. Nlebaghachi azụ na `tests/unit/extract-zip-14482-exposure.test.ts` jụrụ mweghachi ya ma jigide mmachi na mbubata site na koodu mmepụta.
 
-`extract-zip@2.0.1` nwere ndụmọdụ abụọ dị oke egwu gbasara symlink-traversal na-enweghị ndozi.
-Dị ka ngalaba "enweghị ndozi n'elu" nke ngwọta CVE Variance dị n'elu si dị, nke a bụ **ihe egwu anabatara**, ọ bụghị nkwalite:
-
-- **Njikọ:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Ekwenyere site na `package-lock.json` — otu ngwugwu kpọmkwem n'ime osisi ndabere niile
-  (`@openai/codex-security`) na-ekwupụta `extract-zip`, ma otu ngwugwu kpọmkwem
-  (`promptfoo`) na-ekwupụta `@openai/codex-security`.
-- **Enweghị mwepụta edoziri dị ebe ọ bụla na njikọ ahụ.** `extract-zip@2.0.1` (ewepụtara na 2020) bụ mwepụta ikpeazụ nke ngwugwu ahụ — anaghị elekọta ya. `@openai/codex-security`'s
-  npm-latest ugbu a (`0.1.29`) ka na-adọta `extract-zip@2.0.1`.
-- **Enweghị ike iru ya site na mmepụta.** `promptfoo` bụ naanị devDependency (anaghị edepụta ya
-  n'okpuru `dependencies`), ma ọ nweghị faịlụ dị n'okpuru `src/`, `open-sse/`, ma ọ bụ `bin/` na-ebubata ngwugwu npm `extract-zip` — onye enyemaka `extractZip()` nke OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) na-eji `unzip`/`tar` nke ala ma ọ nweghị njikọ. `@openai/codex-security` na-ebukwa nchedo symlink-traversal nke ya n'elu onEntry callback nke extract-zip.
-- **Emelela** `extract-zip` site na `package.json` `overrides` — naanị ihe nnọchi anya kwesịrị ekwesị bụ Electron-org-internal ma ọ dakọghị na API na nyocha onEntry/defaultDirMode/defaultFileMode nke
-  `@openai/codex-security`; ịkwụsị ya ga-emebi nyocha nchekwa nke ngwugwu ahụ n'ụzọ dị jụụ.
-- **Ntọala:** osv `vulnCount` a tụrụ (3) adịlarị n'okpuru ntọala `config/quality/quality-baseline.json` (27) — ọ dịghị mgbanwe ratchet achọrọ.
-- **Nchedo mmebi:** `tests/unit/extract-zip-14482-exposure.test.ts` na-ekwusi ike na njikọ ahụ na enweghị ntinye mmepụta n'elu; ọ na-ada CI ma ọ bụrụ na otu n'ime ha emebie (dịka ọmụmaatụ, PR n'ọdịnihu na-eme ka `extract-zip` nwee ike iru site na mmepụta).
-- **Nsochi:** okwu #14482.
+Ndozi nkwado ndabere ugbu a na-emetụtakwa ndakọrịta gabigara onye ahịa MSAL nke Azure yana onye ahịa FTP get-uri. A na-anwale nnweta Azure token na nweghachi FTP site na njem ndị a na-achịkwa; Ngwugwu OpenCode abụọ na-arụ ụlọ ụlọ na nnwale nke ha. Ọnụọgụgụ ndụmọdụ ndekọ aha bụ nha n'otu oge ma nwee ike ịgbanwe mgbe emechara faịlụ mkpọchi.
 
 ## Nchịkọta ọrụ: Ndụmọdụ Scorecard → igbochi
 

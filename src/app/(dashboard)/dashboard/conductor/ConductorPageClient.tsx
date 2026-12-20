@@ -78,7 +78,7 @@ export default function ConductorPageClient() {
       const res = await fetch("/api/conductor/fleet");
       if (res.ok) setSnapshot(await res.json());
     } catch {
-      // rede local instável: mantém o último snapshot; o banner offline vem do servidor
+      // unstable local network: keep the last snapshot; the offline banner comes from the server
     }
   }, []);
 
@@ -139,6 +139,8 @@ export default function ConductorPageClient() {
         <>
           <Card title={t("runners")}>
             <DataTable
+              label={t("runners")}
+              framed={false}
               columns={[
                 { key: "name", label: t("colName") },
                 { key: "clis", label: t("colClis") },
@@ -172,6 +174,8 @@ export default function ConductorPageClient() {
 
           <Card title={t("tasks")}>
             <DataTable
+              label={t("tasks")}
+              framed={false}
               columns={[
                 { key: "id", label: t("colTask") },
                 { key: "status", label: t("colStatus") },

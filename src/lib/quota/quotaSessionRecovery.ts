@@ -9,6 +9,7 @@ import {
   failQuotaRecoveryTicket,
   listDueQuotaRecoveryTickets,
   markQuotaRecoveryNeedsConfirmation,
+  purgeFinishedQuotaRecoveryTickets,
   readQuotaRecoveryRequest,
   reconcileInterruptedQuotaRecoveries,
   reconcileStaleRunningQuotaRecoveries,
@@ -17,12 +18,21 @@ import {
 } from "@/lib/db/quotaRecoveryTickets";
 import { extractApiKey, isValidApiKey } from "@/sse/services/auth";
 import { CORS_HEADERS } from "@/shared/utils/cors";
+import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 const TURN_KEY_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const POLL_INTERVAL_MS = 60_000;
 const TICKET_TTL_MS = 24 * 60 * 60_000;
 const MAX_REQUEST_BYTES = 512 * 1024;
 const MAX_RESULT_BYTES = 1024 * 1024;
+const DEFAULT_MAX_TICKETS_PER_KEY = 64;
+
+/** Active (pending, running, needs-confirmation) tickets one API key may hold. */
+export function quotaRecoveryMaxTicketsPerKey(): number {
+  const parsed = Number(process.env.OMNIROUTE_QUOTA_RECOVERY_MAX_PER_KEY);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_TICKETS_PER_KEY;
+}
 
 type RecoverableEndpoint = "chat/completions" | "responses";
 type StoredRequest = { apiKey: string; sessionId: string; body: Record<string, unknown> };
@@ -165,6 +175,7 @@ export async function maybeQueueQuotaSessionRecovery(input: {
       requestPayload: payload,
       nextAttemptAt: new Date(now + quotaRecoveryDelayMs(response, now)).toISOString(),
       expiresAt: new Date(now + TICKET_TTL_MS).toISOString(),
+      maxActivePerKey: quotaRecoveryMaxTicketsPerKey(),
     });
   } catch {
     return response;
@@ -206,7 +217,7 @@ async function dispatchTicket(ticket: QuotaRecoveryTicket): Promise<void> {
       },
       body: JSON.stringify(stored.body),
     });
-    const response = await route.POST(request);
+    const response = await runAsBackgroundRequest(() => route.POST(request));
     if (response.ok) {
       const body = await response.text();
       if (Buffer.byteLength(body) > MAX_RESULT_BYTES) {
@@ -214,7 +225,10 @@ async function dispatchTicket(ticket: QuotaRecoveryTicket): Promise<void> {
         return;
       }
       completeQuotaRecoveryTicket(ticket.id, body);
-    } else if (await isTerminalQuotaResponse(response)) {
+    } else if (
+      isMarkedLocalProcessPressureResponse(response) ||
+      (await isTerminalQuotaResponse(response))
+    ) {
       rescheduleQuotaRecoveryTicket(
         ticket.id,
         new Date(Date.now() + quotaRecoveryDelayMs(response)).toISOString()
@@ -237,6 +251,7 @@ export async function runQuotaSessionRecoveryTick(now = new Date()): Promise<voi
   try {
     expireQuotaRecoveryTickets(now);
     reconcileStaleRunningQuotaRecoveries(now);
+    purgeFinishedQuotaRecoveryTickets(now, TICKET_TTL_MS);
     for (const ticket of listDueQuotaRecoveryTickets(now)) {
       await dispatchTicket(ticket);
     }

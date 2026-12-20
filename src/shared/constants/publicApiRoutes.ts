@@ -33,6 +33,12 @@ const PUBLIC_API_ROUTE_PREFIXES = [
   // OmniRoute-minted session JWT that exchange returns. See
   // open-sse/handlers/cursorCliProxy.ts. Do not widen.
   "/api/cursor-cli/",
+  // `omniroute launch` sessions (mint/heartbeat/view/revoke/usage) and capabilities. Spawns
+  // nothing, so not LOCAL_ONLY. Every handler enforces its own auth
+  // (src/app/api/launch/launchRouteHelpers.ts resolveLaunchCaller): a valid API key or the
+  // session's own olx_ token; no credential only from a trusted loopback peer with
+  // REQUIRE_API_KEY off. A launch token is never a management credential. Do not widen.
+  "/api/launch/",
 ];
 
 // Single routes, public by EXACT path (both spellings) — never by prefix.
@@ -45,6 +51,12 @@ const PUBLIC_API_ROUTES_EXACT = new Set([
   // EXACT: the sibling enrollment routes (/api/auth/mfa/setup|enable|disable|status) are
   // management routes.
   "/api/auth/mfa/verify",
+  // Passkey (WebAuthn) sign-in, before a session exists. The handlers enforce a
+  // single-use challenge and the login brute-force guard. EXACT on purpose:
+  // /api/auth/passkey/register/* and /api/auth/passkey/credentials/* stay management
+  // routes and require a dashboard session. Do not widen this to a prefix.
+  "/api/auth/passkey/login/options",
+  "/api/auth/passkey/login/verify",
   // Entra SSO discovery for CLI sign-in helpers: tenant id, public client id
   // and API audience. All three are already public (they appear in the
   // authorization URL the user's browser visits); the Graph client secret is
@@ -52,7 +64,6 @@ const PUBLIC_API_ROUTES_EXACT = new Set([
   // it is what tells them how to obtain one.
   // EXACT, not a prefix: nothing else under /api/auth/sso/ is public.
   "/api/auth/sso/config",
-  "/api/init",
   "/api/sync/bundle",
   // Remote-mode bootstrap: exchange the management password for a scoped CLI
   // access token. The handler enforces its own password check + lockout — there
@@ -115,13 +126,15 @@ function isPublicCloudApiRoute(pathname: string, method: string): boolean {
 }
 
 // OAuth "auto-import" routes read host-local credential files (Cursor / Kiro
-// tokens). The broad `/api/oauth/` PUBLIC prefix would classify them
+// tokens, the Mistral Vibe .env, the CLIProxyAPI auth directory). The broad `/api/oauth/` PUBLIC prefix would classify them
 // PUBLIC, which skips the LOCAL_ONLY tier entirely (GHSA-wgwc-crjm-pmwv) and
 // exposes the host credential to a remote caller (GHSA-gxv4-955v-v6cm). Exclude
 // them so they fall through to MANAGEMENT and reach the loopback-only gate.
 const LOCAL_ONLY_OAUTH_IMPORT_ROUTES = [
   "/api/oauth/cursor/auto-import",
   "/api/oauth/kiro/auto-import",
+  "/api/oauth/mistral-vibe/auto-import",
+  "/api/oauth/cliproxy-import",
 ];
 
 /**

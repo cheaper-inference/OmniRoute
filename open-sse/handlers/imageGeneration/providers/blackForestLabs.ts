@@ -7,11 +7,11 @@
 
 import { mapImageSize } from "../../../translator/image/sizeMapper.ts";
 import { sleep } from "../../../utils/sleep.ts";
+import { clampPollIntervalMs, clampPollTimeoutMs } from "../../../utils/pollBounds.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import {
   extractImageInputs,
   isHttpUrl,
-  normalizePositiveNumber,
   normalizeProviderImagePayload,
   normalizeRequestedImageFormat,
   parseSizeToDimensions,
@@ -92,6 +92,12 @@ function submitBlackForestLabsTask(url, token, upstreamBody) {
   });
 }
 
+function logBlackForestLabsRequest(log, provider, model, body) {
+  if (!log) return;
+  const promptPreview = String(body.prompt ?? "").slice(0, 60);
+  log.info("IMAGE", `${provider}/${model} (black-forest-labs) | prompt: "${promptPreview}..."`);
+}
+
 export async function handleBlackForestLabsImageGeneration({
   model,
   provider,
@@ -99,6 +105,7 @@ export async function handleBlackForestLabsImageGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
@@ -125,10 +132,7 @@ export async function handleBlackForestLabsImageGeneration({
       if (body[key] !== undefined) upstreamBody[key] = body[key];
     }
 
-    if (log) {
-      const promptPreview = String(body.prompt ?? "").slice(0, 60);
-      log.info("IMAGE", `${provider}/${model} (black-forest-labs) | prompt: "${promptPreview}..."`);
-    }
+    logBlackForestLabsRequest(log, provider, model, body);
 
     const url = `${providerConfig.baseUrl.replace(/\/$/, "")}${endpoint}`;
     const response = await submitBlackForestLabsTask(url, token, upstreamBody);
@@ -154,6 +158,7 @@ export async function handleBlackForestLabsImageGeneration({
           token,
           body,
           log,
+          signal,
         })
       : initialPayload;
 
@@ -172,32 +177,43 @@ export async function handleBlackForestLabsImageGeneration({
     return saveImageErrorResult({
       provider,
       model,
-      status: 502,
+      status: failureStatus(signal),
       startTime,
       error: `Image provider error: ${sanitizeErrorMessage((err as Error).message || err)}`,
     });
   }
 }
 
-async function pollBlackForestLabsResult({ pollingUrl, token, body, log }) {
-  const timeoutMs = normalizePositiveNumber(body.timeout_ms, 300000);
-  const pollIntervalMs = normalizePositiveNumber(body.poll_interval_ms, 1500);
+async function fetchBlackForestLabsPoll(pollingUrl, token, signal) {
+  const response = await fetch(pollingUrl, {
+    method: "GET",
+    headers: {
+      "x-key": token,
+    },
+    ...(signal ? { signal } : {}),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`BFL polling failed (${response.status}): ${errorText}`);
+  }
+
+  return response.json();
+}
+
+// A client disconnect ends the poll (the provider job keeps running upstream): 499, not a provider fault.
+function failureStatus(signal: AbortSignal | null | undefined): number {
+  return signal?.aborted ? 499 : 502;
+}
+
+async function pollBlackForestLabsResult({ pollingUrl, token, body, log, signal }) {
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, 1500);
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {
-    const response = await fetch(pollingUrl, {
-      method: "GET",
-      headers: {
-        "x-key": token,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`BFL polling failed (${response.status}): ${errorText}`);
-    }
-
-    const payload = await response.json();
+    if (signal?.aborted) throw new Error("Image generation aborted by client");
+    const payload = await fetchBlackForestLabsPoll(pollingUrl, token, signal);
     const status = payload?.status;
 
     if (status === "Ready") {
@@ -212,7 +228,7 @@ async function pollBlackForestLabsResult({ pollingUrl, token, body, log }) {
       log.info("IMAGE", `black-forest-labs polling status: ${String(status || "Pending")}`);
     }
 
-    await sleep(pollIntervalMs);
+    await sleep(pollIntervalMs, signal);
   }
 
   throw new Error(`BFL polling timed out after ${timeoutMs}ms`);

@@ -117,6 +117,126 @@ test("automatic effort is limited to OpenAI chat bodies", async () => {
   }
 });
 
+test("Cheaper Inference Messages adds no thinking from a catalog default effort", async () => {
+  const model = "claude-sonnet-4.6";
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 2000, temperature: 0.3 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    defaultThinkingEffort: "high",
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 2000);
+  assert.equal(prepared.temperature, 0.3);
+  assert.equal(prepared.reasoning_effort, undefined);
+});
+
+test("Cheaper Inference Messages adds no thinking from a model-spec default effort", async () => {
+  const model = "claude-opus-5-5"; // MODEL_SPECS declares defaultReasoningEffort: "medium"
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 4096 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 4096);
+});
+
+test("Cheaper Inference Messages still turns an effort-variant id into adaptive thinking", async () => {
+  const model = "claude-opus-4.7";
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 2000, temperature: 0.3 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    // The effort a "<model>-low" variant id resolved to: an explicit client choice.
+    resolvedThinkingEffort: "low",
+    defaultThinkingEffort: "high",
+  });
+
+  assert.deepEqual(prepared.thinking, { type: "adaptive" });
+  assert.deepEqual(prepared.output_config, { effort: "low" });
+  assert.equal(prepared.temperature, undefined);
+  assert.equal(prepared.reasoning_effort, undefined);
+});
+
+test("Cheaper Inference Messages respects explicit reasoning and forced tool choice", async () => {
+  const model = "claude-sonnet-4.6";
+  const options = {
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    resolvedThinkingEffort: "high",
+  };
+  for (const [translatedBody, rawBody] of [
+    [{ output_config: { effort: "low" } }, undefined],
+    [{ tool_choice: { type: "tool", name: "lookup" } }, undefined],
+    [{}, { reasoning_effort: "none" }],
+  ] as const) {
+    const prepared = await prepareUpstreamBody({
+      ...options,
+      translatedBody: { max_tokens: 2000, ...translatedBody },
+      rawBody,
+    });
+    assert.equal(prepared.thinking, undefined);
+    assert.equal(prepared.max_tokens, 2000);
+    assert.equal(prepared.reasoning_effort, undefined);
+    assert.deepEqual(prepared.output_config, translatedBody.output_config);
+  }
+});
+
+test("MiniMax-M3.1-Flash thinking constraints follow MINIMAX_M31_FORCE_ADAPTIVE_THINKING (#22009)", async () => {
+  const flag = "MINIMAX_M31_FORCE_ADAPTIVE_THINKING";
+  const previous = process.env[flag];
+  const prepare = (thinking: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody: {
+        model: "MiniMax-M3.1-Flash",
+        max_tokens: 32000,
+        messages: [{ role: "user", content: "hi" }],
+        thinking,
+      },
+      provider: "minimax",
+      targetFormat: "claude",
+      credentials: null,
+      originModel: "MiniMax-M3.1-Flash",
+      modelToCall: "MiniMax-M3.1-Flash",
+    });
+  try {
+    // Off (the default): the request keeps the thinking the client sent.
+    delete process.env[flag];
+    assert.deepEqual((await prepare({ type: "disabled" })).thinking, { type: "disabled" });
+    assert.deepEqual((await prepare({ type: "enabled", budget_tokens: 8192 })).thinking, {
+      type: "enabled",
+      budget_tokens: 8192,
+    });
+
+    // On: disabled thinking is dropped and manual thinking collapses to adaptive.
+    process.env[flag] = "true";
+    assert.equal(Object.hasOwn(await prepare({ type: "disabled" }), "thinking"), false);
+    assert.deepEqual((await prepare({ type: "enabled", budget_tokens: 8192 })).thinking, {
+      type: "adaptive",
+    });
+  } finally {
+    if (previous === undefined) delete process.env[flag];
+    else process.env[flag] = previous;
+  }
+});
+
 test("attempt constraints rewrite Claude fields without changing the source", async () => {
   const source = {
     thinking: { type: "enabled", budget_tokens: 10000 },
@@ -854,6 +974,43 @@ test("never injects prompt_cache_key when the target format is not OpenAI", asyn
   assert.equal(out.prompt_cache_key, undefined);
 });
 
+test("#18787: OpenCode's implicit cache signal never adds prompt_cache_key on its own", async () => {
+  for (const [provider, model] of [
+    ["opencode-go", "deepseek-v4.1-flash"],
+    ["opencode-go", "deepseek-flash"],
+    ["opencode-zen", "deepseek-v4.1-flash-free"],
+  ]) {
+    const out = await prepareUpstreamBody({
+      translatedBody: { model, messages: [{ role: "user", content: "hi" }] },
+      modelToCall: model,
+      provider,
+      targetFormat: "openai",
+      credentials: { apiKey: "test-key" },
+    });
+    assert.equal(out.prompt_cache_key, undefined, `${provider}/${model}`);
+  }
+});
+
+test("#18787: an explicit OpenCode cache opt-in keeps its prompt_cache_key", async () => {
+  const out = await prepareUpstreamBody({
+    translatedBody: {
+      model: "kimi-k2.6",
+      messages: [
+        { role: "system", content: "coding instructions" },
+        { role: "user", content: "fix this" },
+      ],
+    },
+    modelToCall: "kimi-k2.6",
+    provider: "opencode-go",
+    targetFormat: "openai",
+    credentials: {
+      apiKey: "test-key",
+      providerSpecificData: { cache: { supportsPromptCaching: true } },
+    },
+  });
+  assert.match(String(out.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+});
+
 test("injects prompt_cache_key for Kimi Code's OpenAI protocol", async () => {
   const out = await prepareUpstreamBody({
     translatedBody: {
@@ -869,4 +1026,374 @@ test("injects prompt_cache_key for Kimi Code's OpenAI protocol", async () => {
     credentials: { accessToken: "oauth-token" },
   });
   assert.match(String(out.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+});
+
+test("injects a stable prompt_cache_key for Mistral Chat Completions", async () => {
+  const opts = {
+    translatedBody: {
+      model: "mistral-small-latest",
+      messages: [
+        { role: "system", content: "stable coding instructions" },
+        { role: "user", content: "fix this" },
+      ],
+    },
+    modelToCall: "mistral-small-latest",
+    provider: "mistral",
+    targetFormat: "openai",
+    credentials: { apiKey: "k" },
+  };
+  const first = await prepareUpstreamBody(opts);
+  const second = await prepareUpstreamBody({
+    ...opts,
+    translatedBody: {
+      ...opts.translatedBody,
+      messages: [...opts.translatedBody.messages, { role: "user", content: "and then this" }],
+    },
+  });
+  assert.match(String(first.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+  assert.equal(second.prompt_cache_key, first.prompt_cache_key);
+});
+
+test("injects a stable prompt_cache_key for Mistral Responses bodies", async () => {
+  const build = (extra: unknown[]) => ({
+    translatedBody: {
+      model: "labs-leanstral-1-5-1",
+      instructions: "stable coding instructions",
+      input: [{ role: "user", content: "fix this" }, ...extra],
+    },
+    modelToCall: "labs-leanstral-1-5-1",
+    provider: "mistral",
+    targetFormat: "openai-responses",
+    credentials: { apiKey: "k" },
+  });
+  const first = await prepareUpstreamBody(build([]));
+  const second = await prepareUpstreamBody(
+    build([
+      { role: "assistant", content: "ok" },
+      { role: "user", content: "more" },
+    ])
+  );
+  assert.match(String(first.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+  assert.equal(second.prompt_cache_key, first.prompt_cache_key);
+
+  const other = await prepareUpstreamBody({
+    ...build([]),
+    translatedBody: { ...build([]).translatedBody, instructions: "different instructions" },
+  });
+  assert.notEqual(other.prompt_cache_key, first.prompt_cache_key);
+});
+
+test("Mistral Responses body keeps a client-supplied prompt_cache_key and never gets one for other providers' Responses bodies", async () => {
+  const kept = await prepareUpstreamBody({
+    translatedBody: {
+      model: "labs-leanstral-1-5-1",
+      instructions: "x",
+      input: [],
+      prompt_cache_key: "client-key",
+    },
+    modelToCall: "labs-leanstral-1-5-1",
+    provider: "mistral",
+    targetFormat: "openai-responses",
+    credentials: { apiKey: "k" },
+  });
+  assert.equal(kept.prompt_cache_key, "client-key");
+
+  const none = await prepareUpstreamBody({
+    translatedBody: { model: "gpt-5", instructions: "x", input: [{ role: "user", content: "hi" }] },
+    modelToCall: "gpt-5",
+    provider: "openai",
+    targetFormat: "openai-responses",
+    credentials: { apiKey: "k" },
+  });
+  assert.equal(none.prompt_cache_key, undefined);
+});
+
+test("Codex Responses attempts reuse immutable input when no payload rules exist", async () => {
+  setPayloadRulesConfig({});
+  const input = [
+    {
+      type: "message",
+      role: "user",
+      content: [{ type: "input_text", text: "large context" }],
+    },
+  ];
+  const source = {
+    model: "original-model",
+    input,
+    tools: [{ type: "function", name: "lookup", parameters: { type: "object" } }],
+    reasoning: { effort: "low" },
+  };
+  try {
+    const options = {
+      translatedBody: source,
+      provider: "codex",
+      targetFormat: FORMATS.OPENAI_RESPONSES,
+      credentials: null,
+    };
+    const first = await prepareUpstreamBody({ ...options, modelToCall: "gpt-5.4-codex" });
+    assert.notStrictEqual(first, source);
+    assert.strictEqual(first.input, input);
+    assert.strictEqual(first.tools, source.tools);
+    assert.equal(first.model, "gpt-5.4-codex");
+    assert.equal(source.model, "original-model");
+
+    const fallback = await prepareUpstreamBody({ ...options, modelToCall: "gpt-5.3-codex" });
+    assert.equal(fallback.model, "gpt-5.3-codex");
+    assert.strictEqual(fallback.input, input);
+    assert.equal(source.model, "original-model");
+
+    const otherProvider = await prepareUpstreamBody({
+      ...options,
+      provider: "openai",
+      modelToCall: "gpt-5.4-codex",
+    });
+    assert.notStrictEqual(otherProvider.input, input);
+    assert.deepEqual(otherProvider.input, input);
+  } finally {
+    resetPayloadRulesConfigForTests();
+  }
+});
+
+test("Codex attempts preserve caller-owned nested history with configured rules", async () => {
+  setPayloadRulesConfig({
+    override: [
+      {
+        models: [{ name: "gpt-5.4-codex" }],
+        params: { "reasoning.effort": "medium" },
+      },
+    ],
+  });
+  const source = {
+    input: [
+      {
+        type: "message",
+        role: "user",
+        content: [{ type: "input_text", text: "preserve me" }],
+      },
+    ],
+    reasoning: { effort: "low" },
+  };
+  try {
+    const result = await prepareUpstreamBody({
+      translatedBody: source,
+      provider: "codex",
+      targetFormat: FORMATS.OPENAI_RESPONSES,
+      credentials: null,
+      modelToCall: "gpt-5.4-codex",
+    });
+    assert.notStrictEqual(result.input, source.input);
+    assert.equal((result.reasoning as { effort: string }).effort, "medium");
+    assert.equal(source.reasoning.effort, "low");
+  } finally {
+    resetPayloadRulesConfigForTests();
+  }
+});
+
+// #18912: canonical `effort` also derives a `reasoning` object, the Responses envelope.
+// api.openai.com Chat Completions only documents `reasoning_effort`, so dropping `effort`
+// alone would trade "Unknown parameter: 'effort'" for "Unknown parameter: 'reasoning'".
+async function outboundOpenAIChat(provider: string, model: string, extra: object) {
+  const translatedBody = translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI,
+    model,
+    { model, messages: [{ role: "user", content: "Reply with OK" }], stream: false, ...extra },
+    false,
+    null,
+    provider
+  ) as Record<string, unknown>;
+  return prepareUpstreamBody({
+    translatedBody,
+    modelToCall: model,
+    provider,
+    targetFormat: FORMATS.OPENAI,
+    credentials: { apiKey: "x" },
+  });
+}
+
+test("#18912 canonical effort reaches OpenAI Chat Completions as reasoning_effort alone", async () => {
+  const out = await outboundOpenAIChat("openai", "gpt-6.1-terra", { effort: "high" });
+  assert.equal("effort" in out, false);
+  assert.equal("reasoning" in out, false);
+  assert.equal(out.reasoning_effort, "high");
+});
+
+test("#18912 a client reasoning.effort is folded onto reasoning_effort for OpenAI Chat", async () => {
+  const out = await outboundOpenAIChat("openai", "gpt-5.4", {
+    effort: "high",
+    reasoning: { effort: "low", summary: "auto" },
+  });
+  assert.equal("reasoning" in out, false);
+  assert.equal(out.reasoning_effort, "low");
+});
+
+test("#18912 explicit reasoning_effort outranks reasoning.effort on OpenAI Chat", async () => {
+  const out = await outboundOpenAIChat("openai", "gpt-5.4", {
+    reasoning_effort: "medium",
+    reasoning: { effort: "low" },
+  });
+  assert.equal("reasoning" in out, false);
+  assert.equal(out.reasoning_effort, "medium");
+});
+
+test("#18912 providers that accept the reasoning object keep it", async () => {
+  const out = await outboundOpenAIChat("openrouter", "openai/gpt-5.4", { effort: "high" });
+  assert.deepEqual(out.reasoning, { effort: "high" });
+  assert.equal(out.reasoning_effort, "high");
+});
+
+test("#18912 OpenAI Responses targets keep the reasoning object", async () => {
+  const out = await prepareUpstreamBody({
+    translatedBody: { model: "gpt-5.5-pro", input: "hi", reasoning: { effort: "high" } },
+    modelToCall: "gpt-5.5-pro",
+    provider: "openai",
+    targetFormat: FORMATS.OPENAI_RESPONSES,
+    credentials: { apiKey: "x" },
+  });
+  assert.deepEqual(out.reasoning, { effort: "high" });
+});
+
+// #20639: DeepSeek V4 thinks by default and answers a forced tool_choice with HTTP 400 while
+// thinking is on. The choice is dropped only when the final wire body has thinking on.
+const DEEPSEEK_TOOLS = [{ type: "function", function: { name: "lookup", parameters: {} } }];
+const DEEPSEEK_FORCED_CHOICES = [
+  ["required", "required"],
+  ["named tool", { type: "function", function: { name: "lookup" } }],
+] as const;
+
+async function deepseekOutbound(
+  fields: Record<string, unknown>,
+  extra: Record<string, unknown> = {}
+) {
+  return prepareUpstreamBody({
+    translatedBody: {
+      model: "deepseek-v4-pro",
+      messages: [{ role: "user", content: "hi" }],
+      tools: DEEPSEEK_TOOLS,
+      ...fields,
+    },
+    modelToCall: "deepseek-v4-pro",
+    provider: "deepseek",
+    targetFormat: FORMATS.OPENAI,
+    credentials: null,
+    ...extra,
+  });
+}
+
+for (const [label, toolChoice] of DEEPSEEK_FORCED_CHOICES) {
+  for (const [mode, fields] of [
+    ["no thinking field", {}],
+    ["reasoning_effort high", { reasoning_effort: "high" }],
+    ["thinking enabled", { thinking: { type: "enabled" } }],
+    [
+      "thinking enabled beats effort none",
+      { thinking: { type: "enabled" }, reasoning_effort: "none" },
+    ],
+  ] as const) {
+    test(`#20639 DeepSeek V4 drops a forced tool_choice (${label}) with thinking on: ${mode}`, async () => {
+      const out = await deepseekOutbound({ ...fields, tool_choice: toolChoice });
+      assert.equal("tool_choice" in out, false);
+      assert.deepEqual(out.tools, DEEPSEEK_TOOLS);
+    });
+  }
+
+  for (const [mode, fields, extra] of [
+    ["thinking disabled", { thinking: { type: "disabled" } }, {}],
+    ["reasoning_effort none", { reasoning_effort: "none" }, {}],
+    [
+      "-none alias (resolved effort)",
+      {},
+      { originModel: "deepseek-v4-pro", resolvedThinkingEffort: "none" },
+    ],
+  ] as const) {
+    test(`#20639 DeepSeek V4 keeps a forced tool_choice (${label}) with thinking off: ${mode}`, async () => {
+      const out = await deepseekOutbound({ ...fields, tool_choice: toolChoice }, extra);
+      assert.deepEqual(out.tool_choice, toolChoice);
+      assert.deepEqual(out.tools, DEEPSEEK_TOOLS);
+    });
+  }
+}
+
+test("#20639 DeepSeek V4 leaves tool_choice auto and none alone with thinking on", async () => {
+  for (const choice of ["auto", "none"]) {
+    const out = await deepseekOutbound({ tool_choice: choice });
+    assert.equal(out.tool_choice, choice);
+  }
+});
+
+test("#20639 DeepSeek V4.1 flash alias drops a forced tool_choice with thinking on", async () => {
+  const out = await deepseekOutbound(
+    { tool_choice: "required" },
+    { modelToCall: "deepseek-flash" }
+  );
+  assert.equal("tool_choice" in out, false);
+});
+
+test("#20639 other providers keep a forced tool_choice for the same model id", async () => {
+  const out = await deepseekOutbound({ tool_choice: "required" }, { provider: "openrouter" });
+  assert.equal(out.tool_choice, "required");
+});
+
+test("#20639 Claude tool_choice any with thinking translates, then drops on DeepSeek", async () => {
+  const claudeBody = {
+    model: "deepseek-v4-pro",
+    max_tokens: 2048,
+    messages: [{ role: "user", content: "hi" }],
+    tools: [{ name: "lookup", description: "d", input_schema: { type: "object", properties: {} } }],
+    tool_choice: { type: "any" },
+  };
+  const translate = (extra: Record<string, unknown>) =>
+    translateRequest(
+      FORMATS.CLAUDE,
+      FORMATS.OPENAI,
+      "deepseek-v4-pro",
+      { ...claudeBody, ...extra },
+      true,
+      null,
+      "deepseek"
+    ) as Record<string, unknown>;
+  const prepare = (translatedBody: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody,
+      modelToCall: "deepseek-v4-pro",
+      provider: "deepseek",
+      targetFormat: FORMATS.OPENAI,
+      credentials: null,
+    });
+
+  const on = await prepare(translate({ thinking: { type: "enabled", budget_tokens: 4096 } }));
+  assert.equal("tool_choice" in on, false);
+
+  const off = await prepare(translate({ thinking: { type: "disabled" } }));
+  assert.ok(off.tool_choice, "thinking disabled must keep the forced choice");
+});
+
+test("#20639 a payload rule that turns thinking off after normalization keeps the forced choice", async () => {
+  setPayloadRulesConfig({
+    default: [],
+    override: [{ models: [{ name: "deepseek-v4-pro" }], params: { reasoning_effort: "none" } }],
+    filter: [],
+  });
+  try {
+    const out = await deepseekOutbound({ tool_choice: "required" });
+    assert.equal(out.reasoning_effort, "none");
+    assert.equal(out.tool_choice, "required");
+  } finally {
+    resetPayloadRulesConfigForTests();
+  }
+});
+
+test("#20639 a payload rule that turns thinking on after normalization drops the forced choice", async () => {
+  setPayloadRulesConfig({
+    default: [],
+    override: [{ models: [{ name: "deepseek-v4-pro" }], params: { reasoning_effort: "high" } }],
+    filter: [],
+  });
+  try {
+    const out = await deepseekOutbound({ tool_choice: "required" });
+    assert.equal(out.reasoning_effort, "high");
+    assert.equal("tool_choice" in out, false);
+  } finally {
+    resetPayloadRulesConfigForTests();
+  }
 });

@@ -5,6 +5,7 @@ import {
 } from "../utils/chatgptWebExecutorAdapter.ts";
 import { makeExecutorErrorResult, sanitizeErrorMessage } from "../utils/error.ts";
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import type { ChatProbeIsolatingExecutor } from "./chatProbeIsolation.ts";
 
 const CHATGPT_WEB_URL = "https://chatgpt.com";
 
@@ -19,13 +20,22 @@ function statusForAdapterError(message: string): number {
   ) {
     return 429;
   }
-  if (/request|messages|prompt|model|tools|text content|reasoning effort/i.test(message))
+  // Only the adapter's own request validation (the clean-room adapter and the attachment limit)
+  // is a client error. A browser or bridge failure can contain the same words ("prompt",
+  // "request"), but it is local and not the caller's fault.
+  if (
+    /clean-room adapter|accepts at most/i.test(message) &&
+    /request|messages|prompt|model|tools|text content|reasoning effort/i.test(message)
+  )
     return 400;
   return 502;
 }
 
 /** Common ChatGPT Web executor rebuilt solely from first-party UI/network observations. */
-export class ChatGptWebExecutor extends BaseExecutor {
+export class ChatGptWebExecutor extends BaseExecutor implements ChatProbeIsolatingExecutor {
+  /** Every turn runs on CHATGPT_WEB_PAGE_URL, ChatGPT's temporary chat, which keeps no history. */
+  readonly chatProbeIsolation = "temporary-chat" as const;
+
   constructor(private readonly deps: ChatGptWebExecutorAdapterDeps = {}) {
     super("chatgpt-web", {
       id: chatgpt_webProvider.id,

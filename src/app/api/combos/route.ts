@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCombos, getCombosCount, createCombo, getComboByName } from "@/lib/db/combos";
-import { isCloudEnabled } from "@/lib/db/settings";
+import { getSettings, isCloudEnabled } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
@@ -10,10 +10,54 @@ import { createComboSchema, paginationSchema } from "@/shared/validation/schemas
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { comboErrorResponse } from "@/lib/api/comboErrorResponse";
-import { computeComboContextLength, createComboContextResolution } from "@/lib/combos/comboContext";
+import {
+  computeComboContextLength,
+  createComboContextResolution,
+  type ComboContextExclusions,
+} from "@/lib/combos/comboContext";
 import { ComboInvariantError } from "@/lib/combos/invariants";
 import { buildComboNameCollisionWarning } from "@/lib/combos/modelNameCollision";
 import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
+import {
+  comboWithCapabilityRouteSteps,
+  normalizeComboCapabilityRoutes,
+} from "@/lib/combos/capabilityRoutes";
+import { withBatchOnlyComboMembers } from "@/lib/combos/batchOnlyComboMembers";
+import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
+import { getProviderConnections } from "@/lib/db/providers";
+import { getHiddenChatModels } from "@/lib/hiddenChatModels";
+import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
+import { isComboModelVisible } from "@omniroute/open-sse/services/combo/comboVisibility.ts";
+import { normalizeBlockedProviderSet } from "@/shared/utils/noAuthProviders";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  isProviderNodePrefixReserved,
+  selectCompatibleNodeForPrefix,
+  type CompatibleNodeLike,
+} from "@/lib/providerNodePrefixes";
+import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+
+// Compatible-node prefix → node id, built as /v1/models builds it
+// (src/app/api/v1/models/catalog.ts): each non-reserved node prefix maps to the
+// node that wins it, so a seat like "mygw/gpt-4o-mini" finds the connections
+// stored under its node id.
+function buildProviderNodeIdByPrefix(
+  providerNodes: Array<Record<string, unknown> | null>
+): Record<string, string> {
+  const nodes = providerNodes.filter(Boolean) as CompatibleNodeLike[];
+  const providerNodeIdByPrefix: Record<string, string> = {};
+  const prefixes = new Set(
+    providerNodes
+      .map((node) => resolveProviderNodePrefix(node))
+      .filter((prefix): prefix is string => Boolean(prefix))
+  );
+  for (const prefix of prefixes) {
+    if (isProviderNodePrefixReserved(prefix)) continue;
+    const winner = selectCompatibleNodeForPrefix(nodes, prefix);
+    if (winner?.id) providerNodeIdByPrefix[prefix] = winner.id;
+  }
+  return providerNodeIdByPrefix;
+}
 
 // GET /api/combos - Get all combos
 export async function GET(request: Request) {
@@ -34,10 +78,62 @@ export async function GET(request: Request) {
     const range = validation.data;
     const total = getCombosCount();
     const rawCombos = await getCombos(range.limit, range.offset);
+    const [hiddenCombos, batchOnlyCombos] = await Promise.all([
+      withHiddenComboMembers(rawCombos),
+      withBatchOnlyComboMembers(rawCombos),
+    ]);
+    // Hidden members and seats with no route must not bound the computed
+    // window, exactly as in /v1/models. Same visibility snapshot as
+    // hiddenComboMembers.ts (getHiddenChatModels + isComboModelVisible, with
+    // the providerId-or-provider fallback combo dispatch uses). Routable
+    // connections mirror the catalog: active DB rows plus the env API-key
+    // stubs of withEnvApiKeyCatalogConnections, so a provider configured only
+    // through OPENAI_API_KEY and friends is not reported as "no route".
+    const [hidden, activeConnections, dashboardConnections, settings, providerNodes] =
+      await Promise.all([
+        getHiddenChatModels(),
+        getProviderConnections({ isActive: true }),
+        getProviderConnections(),
+        getSettings(),
+        // Same fallback as /v1/models: without nodes, no seat maps to a node.
+        getCachedProviderNodes().catch((error) => {
+          console.log("Could not fetch provider nodes:", error);
+          return [];
+        }),
+      ]);
+    const routableConnections = withEnvApiKeyCatalogConnections(
+      activeConnections.flatMap((connection) =>
+        typeof connection.id === "string"
+          ? [
+              {
+                id: connection.id,
+                provider: typeof connection.provider === "string" ? connection.provider : undefined,
+              },
+            ]
+          : []
+      ),
+      dashboardConnections.map((connection) => ({
+        provider: typeof connection.provider === "string" ? connection.provider : undefined,
+        testStatus: typeof connection.testStatus === "string" ? connection.testStatus : undefined,
+      }))
+    );
+    const exclusions: ComboContextExclusions = {
+      isHidden: (target) =>
+        !isComboModelVisible(target.modelStr ?? "", target.providerId || target.provider, hidden),
+      connections: routableConnections,
+      blockedProviders: normalizeBlockedProviderSet(settings.blockedProviders),
+      providerNodeIdByPrefix: buildProviderNodeIdByPrefix(providerNodes),
+    };
     const resolution = createComboContextResolution();
-    const combos = rawCombos.map((combo) => ({
+    const combos = hiddenCombos.map((combo, index) => ({
       ...combo,
-      computed_context_length: computeComboContextLength(combo, rawCombos, resolution),
+      batchOnlyMembers: batchOnlyCombos[index].batchOnlyMembers,
+      computed_context_length: computeComboContextLength(
+        rawCombos[index],
+        rawCombos,
+        resolution,
+        exclusions
+      ),
     }));
     return NextResponse.json({ combos, total });
   } catch (error) {
@@ -71,6 +167,14 @@ export async function POST(request) {
     const comboInput = {
       ...validation.data,
       models: normalizedModels,
+      ...(validation.data.routes
+        ? {
+            routes: normalizeComboCapabilityRoutes(validation.data.routes, {
+              comboName: validation.data.name,
+              allCombos: allCombos as never,
+            }),
+          }
+        : {}),
     };
     if (comboInput.config && typeof comboInput.config === "object") {
       comboInput.config = stripDeadComboConfigKeys(comboInput.config);
@@ -98,16 +202,16 @@ export async function POST(request) {
 
     // Validate nested combo DAG (no circular references, max depth)
     // Temporarily add the new combo to validate its graph
-    const tempCombo = {
+    const tempCombo = comboWithCapabilityRouteSteps({
       ...comboInput,
       name,
       strategy,
       config,
-    };
+    });
     try {
       validateComboDAG(
         name,
-        [...allCombos, tempCombo],
+        [...allCombos.map(comboWithCapabilityRouteSteps), tempCombo],
         new Set(),
         0,
         clampComboDepth((config as { maxComboDepth?: unknown } | undefined)?.maxComboDepth)

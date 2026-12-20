@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { wildcardMatch } from "./wildcardRouter.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -9,14 +10,23 @@ export type PayloadRuleModelSpec = {
   protocol?: string;
 };
 
+/** Optional guard on a rule: all conditions must hold (AND) on the payload at that point. */
+export type PayloadRuleCondition = {
+  path: string;
+  op: "eq" | "neq" | "in" | "exists" | "missing";
+  value?: unknown;
+};
+
 export type PayloadMutationRule = {
   models: PayloadRuleModelSpec[];
   params: Record<string, unknown>;
+  when?: PayloadRuleCondition[];
 };
 
 export type PayloadFilterRule = {
   models: PayloadRuleModelSpec[];
   params: string[];
+  when?: PayloadRuleCondition[];
 };
 
 export type PayloadRulesConfig = {
@@ -62,25 +72,82 @@ function cloneValue<T>(value: T): T {
   return structuredClone(value);
 }
 
+function cloneWhen(rule: { when?: PayloadRuleCondition[] }) {
+  return rule.when ? { when: cloneValue(rule.when) } : {};
+}
+
 function clonePayloadRulesConfig(config: PayloadRulesConfig): PayloadRulesConfig {
   return {
     default: config.default.map((rule) => ({
       models: rule.models.map((model) => ({ ...model })),
       params: cloneValue(rule.params),
+      ...cloneWhen(rule),
     })),
     override: config.override.map((rule) => ({
       models: rule.models.map((model) => ({ ...model })),
       params: cloneValue(rule.params),
+      ...cloneWhen(rule),
     })),
     filter: config.filter.map((rule) => ({
       models: rule.models.map((model) => ({ ...model })),
       params: [...rule.params],
+      ...cloneWhen(rule),
     })),
     defaultRaw: config.defaultRaw.map((rule) => ({
       models: rule.models.map((model) => ({ ...model })),
       params: cloneValue(rule.params),
+      ...cloneWhen(rule),
     })),
   };
+}
+
+const CONDITION_OPS = new Set(["eq", "neq", "in", "exists", "missing"]);
+
+function normalizeCondition(raw: unknown): PayloadRuleCondition | null {
+  const item = toRecord(raw);
+  const path = typeof item.path === "string" ? item.path.trim() : "";
+  const op = typeof item.op === "string" ? item.op : "";
+  if (getPathSegments(path).length === 0 || !CONDITION_OPS.has(op)) return null;
+  if (hasUnsafePathSegment(path)) return null;
+  const needsValue = op === "eq" || op === "neq" || op === "in";
+  if (needsValue !== (item.value !== undefined)) return null;
+  if (op === "in" && !Array.isArray(item.value)) return null;
+  return needsValue
+    ? { path, op: op as PayloadRuleCondition["op"], value: item.value }
+    : { path, op: op as PayloadRuleCondition["op"] };
+}
+
+/**
+ * Read a rule's optional `when`. Returns `undefined` for a rule with none, `null` when it is
+ * malformed: the caller drops the whole rule, because a conditional rule that lost its condition
+ * would apply to every request.
+ */
+function normalizeWhen(raw: unknown): PayloadRuleCondition[] | undefined | null {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const conditions = raw.map(normalizeCondition);
+  return conditions.every((condition) => condition !== null)
+    ? (conditions as PayloadRuleCondition[])
+    : null;
+}
+
+function conditionHolds(payload: unknown, condition: PayloadRuleCondition): boolean {
+  const actual = getValueAtPath(payload, condition.path);
+  switch (condition.op) {
+    case "exists":
+      return actual !== undefined;
+    case "missing":
+      return actual === undefined;
+    case "eq":
+      return actual !== undefined && isDeepStrictEqual(actual, condition.value);
+    case "neq":
+      return actual === undefined || !isDeepStrictEqual(actual, condition.value);
+    case "in":
+      return (
+        actual !== undefined &&
+        (condition.value as unknown[]).some((candidate) => isDeepStrictEqual(actual, candidate))
+      );
+  }
 }
 
 function normalizeModelSpecs(value: unknown): PayloadRuleModelSpec[] {
@@ -96,24 +163,30 @@ function normalizeModelSpecs(value: unknown): PayloadRuleModelSpec[] {
 
 function normalizeMutationRules(value: unknown): PayloadMutationRule[] {
   return toArray<JsonRecord>(value)
-    .map((item) => {
+    .map((item): PayloadMutationRule | null => {
       const models = normalizeModelSpecs(item?.models);
-      const params = toRecord(item?.params);
-      if (models.length === 0 || Object.keys(params).length === 0) return null;
-      return { models, params };
+      const params = Object.fromEntries(
+        Object.entries(toRecord(item?.params)).filter(
+          ([pathValue]) => !hasUnsafePathSegment(pathValue)
+        )
+      );
+      const when = normalizeWhen(item?.when);
+      if (models.length === 0 || Object.keys(params).length === 0 || when === null) return null;
+      return when ? { models, params, when } : { models, params };
     })
     .filter((item): item is PayloadMutationRule => !!item);
 }
 
 function normalizeFilterRules(value: unknown): PayloadFilterRule[] {
   return toArray<JsonRecord>(value)
-    .map((item) => {
+    .map((item): PayloadFilterRule | null => {
       const models = normalizeModelSpecs(item?.models);
       const params = toArray<unknown>(item?.params)
         .map((pathValue) => (typeof pathValue === "string" ? pathValue.trim() : ""))
-        .filter(Boolean);
-      if (models.length === 0 || params.length === 0) return null;
-      return { models, params };
+        .filter((pathValue) => pathValue && !hasUnsafePathSegment(pathValue));
+      const when = normalizeWhen(item?.when);
+      if (models.length === 0 || params.length === 0 || when === null) return null;
+      return when ? { models, params, when } : { models, params };
     })
     .filter((item): item is PayloadFilterRule => !!item);
 }
@@ -260,7 +333,17 @@ function isIndexSegment(segment: string) {
   return /^\d+$/.test(segment);
 }
 
+// A dot path is walked key by key through plain objects. These names do not address a payload
+// field: `__proto__` resolves to Object.prototype, so a write or delete through it changes every
+// object in the process.
+const UNSAFE_PATH_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
+
+function hasUnsafePathSegment(pathValue: string) {
+  return getPathSegments(pathValue).some((segment) => UNSAFE_PATH_SEGMENTS.has(segment));
+}
+
 function getValueAtPath(payload: unknown, pathValue: string) {
+  if (hasUnsafePathSegment(pathValue)) return undefined;
   const segments = getPathSegments(pathValue);
   let cursor: unknown = payload;
 
@@ -276,6 +359,82 @@ function getValueAtPath(payload: unknown, pathValue: string) {
   }
 
   return cursor;
+}
+
+// A rule param segment that is exactly `*` addresses every element of the array at that point,
+// e.g. `input.*.encrypted_content`. It is a wildcard only where the payload holds an array: on a
+// plain object it is still an ordinary key, so a field literally named `*` keeps working. `when`
+// conditions read one value and do not expand it.
+const ARRAY_WILDCARD_SEGMENT = "*";
+
+type PathBranch = { segments: string[]; cursor: unknown };
+
+/**
+ * The concrete paths a rule param addresses in `payload`, in index order. A path without a `*`
+ * segment is returned unchanged. A `*` that meets an array yields one path per element; when more
+ * segments follow, elements that are not objects or arrays are skipped, because nothing inside a
+ * scalar can be addressed. A `*` that meets a missing value or a scalar yields nothing, so a write
+ * through it never creates the array.
+ */
+function resolveRulePaths(payload: unknown, pathValue: string): string[] {
+  const segments = getPathSegments(pathValue);
+  if (!segments.includes(ARRAY_WILDCARD_SEGMENT)) return [pathValue];
+
+  let branches: PathBranch[] = [{ segments: [], cursor: payload }];
+  segments.forEach((segment, position) => {
+    const hasMoreSegments = position < segments.length - 1;
+    const next: PathBranch[] = [];
+    for (const branch of branches) {
+      const { cursor } = branch;
+      if (segment === ARRAY_WILDCARD_SEGMENT && Array.isArray(cursor)) {
+        cursor.forEach((element, index) => {
+          if (hasMoreSegments && (element === null || typeof element !== "object")) return;
+          next.push({ segments: [...branch.segments, String(index)], cursor: element });
+        });
+        continue;
+      }
+      if (segment === ARRAY_WILDCARD_SEGMENT && (cursor === null || typeof cursor !== "object")) {
+        continue;
+      }
+      next.push({
+        segments: [...branch.segments, segment],
+        cursor: getValueAtPath(cursor, segment),
+      });
+    }
+    branches = next;
+  });
+
+  // Segments come from splitting on "." and are already trimmed, so the join is exact.
+  return branches.map((branch) => branch.segments.join("."));
+}
+
+/** Writes `value` at every path the param addresses that is still missing. True if any written. */
+function setMissingValues(payload: JsonRecord, pathValue: string, value: unknown) {
+  let wrote = false;
+  for (const target of resolveRulePaths(payload, pathValue)) {
+    if (getValueAtPath(payload, target) !== undefined) continue;
+    if (setValueAtPath(payload, target, value)) wrote = true;
+  }
+  return wrote;
+}
+
+/** Writes `value` at every path the param addresses. True if any written. */
+function setValues(payload: JsonRecord, pathValue: string, value: unknown) {
+  let wrote = false;
+  for (const target of resolveRulePaths(payload, pathValue)) {
+    if (setValueAtPath(payload, target, value)) wrote = true;
+  }
+  return wrote;
+}
+
+/** Removes every path the param addresses. True if anything was removed. */
+function unsetValues(payload: JsonRecord, pathValue: string) {
+  let removed = false;
+  // Last first: removing an array element shifts the elements after it, never those before.
+  for (const target of resolveRulePaths(payload, pathValue).reverse()) {
+    if (unsetValueAtPath(payload, target)) removed = true;
+  }
+  return removed;
 }
 
 // The leaf segment names that carry the Gemini 3.x string thinking level
@@ -319,9 +478,10 @@ function dropDeprecatedThinkingBudget(payload: JsonRecord): void {
   }
 }
 
-function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) {
+function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown): boolean {
+  if (hasUnsafePathSegment(pathValue)) return false;
   const segments = getPathSegments(pathValue);
-  if (segments.length === 0) return;
+  if (segments.length === 0) return false;
 
   let cursor: unknown = payload;
   for (let index = 0; index < segments.length - 1; index++) {
@@ -331,7 +491,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
 
     if (Array.isArray(cursor)) {
       const arrayIndex = Number(segment);
-      if (!Number.isInteger(arrayIndex)) return;
+      if (!Number.isInteger(arrayIndex)) return false;
       if (cursor[arrayIndex] == null || typeof cursor[arrayIndex] !== "object") {
         cursor[arrayIndex] = nextIsIndex ? [] : {};
       }
@@ -339,7 +499,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
       continue;
     }
 
-    if (!cursor || typeof cursor !== "object") return;
+    if (!cursor || typeof cursor !== "object") return false;
 
     const recordCursor = cursor as JsonRecord;
     if (
@@ -357,16 +517,18 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
   const lastSegment = segments.at(-1)!;
   if (Array.isArray(cursor)) {
     const arrayIndex = Number(lastSegment);
-    if (!Number.isInteger(arrayIndex)) return;
+    if (!Number.isInteger(arrayIndex)) return false;
     cursor[arrayIndex] = cloneValue(value);
-    return;
+    return true;
   }
 
-  if (!cursor || typeof cursor !== "object") return;
+  if (!cursor || typeof cursor !== "object") return false;
   (cursor as JsonRecord)[lastSegment] = cloneValue(value);
+  return true;
 }
 
 function unsetValueAtPath(payload: JsonRecord, pathValue: string) {
+  if (hasUnsafePathSegment(pathValue)) return false;
   const segments = getPathSegments(pathValue);
   if (segments.length === 0) return false;
 
@@ -421,6 +583,19 @@ function matchesRule(model: string, protocols: string[], specs: PayloadRuleModel
   return specs.some((spec) => matchesModelSpec(model, protocols, spec));
 }
 
+/** Model match plus the optional `when` conditions, evaluated on the payload as it is now. */
+function ruleApplies(
+  rule: { models: PayloadRuleModelSpec[]; when?: PayloadRuleCondition[] },
+  model: string,
+  protocols: string[],
+  payload: JsonRecord
+) {
+  return (
+    matchesRule(model, protocols, rule.models) &&
+    (rule.when ?? []).every((condition) => conditionHolds(payload, condition))
+  );
+}
+
 function toPayloadRuleProtocols(value: string | string[]) {
   const protocols = Array.isArray(value) ? value : [value];
   return [...new Set(protocols.map((protocol) => protocol.trim()).filter(Boolean))];
@@ -458,10 +633,9 @@ export function applyPayloadRules(
   const applied: AppliedPayloadRule[] = [];
 
   for (const rule of rules.default) {
-    if (!matchesRule(model, protocols, rule.models)) continue;
+    if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const [pathValue, rawValue] of Object.entries(rule.params)) {
-      if (getValueAtPath(normalizedPayload, pathValue) !== undefined) continue;
-      setValueAtPath(normalizedPayload, pathValue, rawValue);
+      if (!setMissingValues(normalizedPayload, pathValue, rawValue)) continue;
       applied.push({ type: "default", path: pathValue, value: cloneValue(rawValue) });
       // Gemini 3.x: a rule-injected thinking level supersedes the deprecated
       // numeric thinkingBudget (see isThinkingLevelWrite).
@@ -472,11 +646,10 @@ export function applyPayloadRules(
   }
 
   for (const rule of rules.defaultRaw) {
-    if (!matchesRule(model, protocols, rule.models)) continue;
+    if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const [pathValue, rawValue] of Object.entries(rule.params)) {
-      if (getValueAtPath(normalizedPayload, pathValue) !== undefined) continue;
       const parsedValue = parseDefaultRawValue(rawValue);
-      setValueAtPath(normalizedPayload, pathValue, parsedValue);
+      if (!setMissingValues(normalizedPayload, pathValue, parsedValue)) continue;
       applied.push({ type: "default-raw", path: pathValue, value: cloneValue(parsedValue) });
       if (isThinkingLevelWrite(pathValue, parsedValue)) {
         dropDeprecatedThinkingBudget(normalizedPayload);
@@ -485,9 +658,9 @@ export function applyPayloadRules(
   }
 
   for (const rule of rules.override) {
-    if (!matchesRule(model, protocols, rule.models)) continue;
+    if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const [pathValue, rawValue] of Object.entries(rule.params)) {
-      setValueAtPath(normalizedPayload, pathValue, rawValue);
+      if (!setValues(normalizedPayload, pathValue, rawValue)) continue;
       applied.push({ type: "override", path: pathValue, value: cloneValue(rawValue) });
       if (isThinkingLevelWrite(pathValue, rawValue)) {
         dropDeprecatedThinkingBudget(normalizedPayload);
@@ -496,14 +669,30 @@ export function applyPayloadRules(
   }
 
   for (const rule of rules.filter) {
-    if (!matchesRule(model, protocols, rule.models)) continue;
+    if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const pathValue of rule.params) {
-      if (!unsetValueAtPath(normalizedPayload, pathValue)) continue;
+      if (!unsetValues(normalizedPayload, pathValue)) continue;
       applied.push({ type: "filter", path: pathValue });
     }
   }
 
   return { payload: normalizedPayload, applied };
+}
+
+/** Selection has no translated payload for evaluating a matching rule's conditions. */
+export async function hasModelChangingPayloadRules(provider: string, model: string) {
+  const rules = await getPayloadRulesConfig();
+  const protocols = [provider, "openai", "openai-responses", "openai-response"];
+  const touchesModel = (path: string) => getPathSegments(path)[0] === "model";
+  return (
+    rules.override.some(
+      (rule) =>
+        matchesRule(model, protocols, rule.models) && Object.keys(rule.params).some(touchesModel)
+    ) ||
+    rules.filter.some(
+      (rule) => matchesRule(model, protocols, rule.models) && rule.params.some(touchesModel)
+    )
+  );
 }
 
 export async function applyConfiguredPayloadRules(
@@ -512,6 +701,17 @@ export async function applyConfiguredPayloadRules(
   protocol: string | string[]
 ) {
   const rules = await getPayloadRulesConfig();
+  // The default configuration has no rules. The caller already owns its
+  // isolated per-attempt body, and cloning its entire input/history here would
+  // double peak memory before the provider has even serialized the request.
+  if (
+    rules.default.length === 0 &&
+    rules.defaultRaw.length === 0 &&
+    rules.override.length === 0 &&
+    rules.filter.length === 0
+  ) {
+    return { payload, applied: [] as AppliedPayloadRule[] };
+  }
   return applyPayloadRules(payload, model, protocol, rules);
 }
 

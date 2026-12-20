@@ -1,4 +1,5 @@
 import { monitorEventLoopDelay } from "node:perf_hooks";
+import { getHeapSpaceStatistics } from "node:v8";
 
 /** `/healthz` returning 200 after this much event-loop lag is already sick (#10303). */
 export const HEALTHZ_SLOW_LAG_MS = 200;
@@ -62,6 +63,46 @@ let stallLastTick = 0;
 let stallCount = 0;
 let stallMaxMs = 0;
 let stallWarnedSampler = false;
+// In-flight count sampled on the last healthy tick. The stall line is written
+// when the loop resumes, and by then the request that froze it has usually
+// finished, so sampling at log time reports 0 even for a busy freeze (#22389).
+// Reporting the last pre-freeze sample keeps the number diagnostic.
+let inflightBeforeStall = 0;
+
+// Opt-in, count-only diagnostics for unusually large V8 heaps.
+// Default off; never retain request bodies, stack traces, or heap snapshots.
+const HEAP_DIAGNOSTIC_INTERVAL_MS = 60_000;
+const DEFAULT_HEAP_DIAGNOSTIC_THRESHOLD_MB = 900;
+const MiB = 1024 * 1024;
+let lastHeapDiagnosticAt = Number.NEGATIVE_INFINITY;
+
+function maybeRecordHighHeap(
+  nowMs: number,
+  sampler: () => number,
+  log: (message: string) => void
+): void {
+  if (process.env.OMNIROUTE_HEAP_DIAGNOSTICS_ENABLED !== "1") return;
+  if (nowMs - lastHeapDiagnosticAt < HEAP_DIAGNOSTIC_INTERVAL_MS) return;
+  const rawThreshold = Number(process.env.OMNIROUTE_HEAP_DIAGNOSTICS_THRESHOLD_MB);
+  const thresholdMb =
+    Number.isFinite(rawThreshold) && rawThreshold > 0
+      ? rawThreshold
+      : DEFAULT_HEAP_DIAGNOSTIC_THRESHOLD_MB;
+  const memory = process.memoryUsage();
+  if (memory.heapUsed < thresholdMb * MiB) return;
+  lastHeapDiagnosticAt = nowMs;
+  const oldSpace = getHeapSpaceStatistics().find((space) => space.space_name === "old_space");
+  log(
+    "[HEALTHZ] high V8 heap " +
+      `heapUsedMb=${Math.round(memory.heapUsed / MiB)} ` +
+      `heapTotalMb=${Math.round(memory.heapTotal / MiB)} ` +
+      `rssMb=${Math.round(memory.rss / MiB)} ` +
+      `externalMb=${Math.round(memory.external / MiB)} ` +
+      `arrayBuffersMb=${Math.round(memory.arrayBuffers / MiB)} ` +
+      `oldSpaceUsedMb=${Math.round((oldSpace?.space_used_size ?? 0) / MiB)} ` +
+      `inflight=${readInflightSample(sampler, log)}`
+  );
+}
 
 function resolveEventLoopStallThresholdMs(explicit?: number): number {
   if (explicit !== undefined) {
@@ -121,12 +162,21 @@ export function startEventLoopStallRecorder(opts: EventLoopStallRecorderOptions 
     const at = now();
     const driftMs = Math.round(at - stallLastTick - EVENT_LOOP_STALL_INTERVAL_MS);
     stallLastTick = at;
-    if (!Number.isFinite(driftMs) || driftMs <= thresholdMs) return;
+    maybeRecordHighHeap(at, sampler, log);
+    // Sample on every tick: a cheap in-memory counter, and the value read here
+    // is the count at the last healthy moment, i.e. what was in flight when the
+    // loop froze.
+    const inflightNow = readInflightSample(sampler, log);
+    if (!Number.isFinite(driftMs) || driftMs <= thresholdMs) {
+      inflightBeforeStall = inflightNow;
+      return;
+    }
     stallCount += 1;
     stallMaxMs = Math.max(stallMaxMs, driftMs);
     const seconds = Math.round(driftMs / 100) / 10;
     const memory = process.memoryUsage();
-    const inflight = readInflightSample(sampler, log);
+    const inflight = inflightBeforeStall;
+    inflightBeforeStall = inflightNow;
     log(
       `[HEALTHZ] event loop stalled ${seconds}s ` +
         `(rss=${Math.round(memory.rss)}, heapUsed=${Math.round(memory.heapUsed)}, ` +
@@ -156,6 +206,8 @@ export function resetEventLoopStallStatsForTests(): void {
   stallCount = 0;
   stallMaxMs = 0;
   stallWarnedSampler = false;
+  inflightBeforeStall = 0;
+  lastHeapDiagnosticAt = Number.NEGATIVE_INFINITY;
 }
 
 export function getEventLoopStallStats(): EventLoopStallStats {

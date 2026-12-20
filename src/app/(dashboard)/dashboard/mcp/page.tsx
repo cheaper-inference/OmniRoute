@@ -11,7 +11,6 @@ import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import EmptyState from "@/shared/components/EmptyState";
 import Icon from "@/shared/components/Icon";
-import { cn } from "@/shared/utils/cn";
 import { copyToClipboard } from "@/shared/utils/clipboard";
 import McpDashboardPage from "../endpoint/components/MCPDashboard";
 
@@ -48,15 +47,6 @@ function ServiceToggle({
         aria-label={enabled ? t("disableLabel", { label }) : t("enableLabel", { label })}
         title={enabled ? t("disableLabel", { label }) : t("enableLabel", { label })}
       />
-
-      <span
-        className={cn(
-          "text-xs font-medium min-w-[24px]",
-          enabled ? "text-success" : "text-text-muted"
-        )}
-      >
-        {toggling ? "..." : enabled ? "ON" : "OFF"}
-      </span>
     </div>
   );
 }
@@ -237,7 +227,7 @@ export default function McpPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Page title (lote 7 pendência 12): the shell title hides when a PageHeader is present. */}
+      {/* Page title (batch 7, pending item 12): the shell title hides when a PageHeader is present. */}
       <PageHeader compact title={tSidebar("mcp")} description={tSidebar("mcpSubtitle")} />
       <Card>
         <div className="flex items-start justify-between gap-4">

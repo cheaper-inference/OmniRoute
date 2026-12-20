@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute publica artefatos npm + Docker. Estas portas fornecem proveniência, inventário (SBOM) e análise de CVE, tudo OSS, integrados nos fluxos de trabalho de lançamento. Postura **Advisory-first** — reportam agora, promovem para bloqueio após o 1º lançamento verde.
+OmniRoute publica artefactos npm + Docker. Estas portas fornecem digitalização de proveniência, inventário (SBOM) e CVE, todas OSS, ligadas a fluxos de trabalho de lançamento.** Consultivo em primeiro lugar** postura — eles reportam agora, promovem o bloqueio após o primeiro lançamento verde.
 
-| Porta                 | Ferramenta                                     | Onde                          | Bloqueia?                     | Saída                                         |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ----------------------------- | --------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | apenas se a publicação falhar | badge npmjs / `npm audit signatures`          |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | apenas se a geração falhar    | Release asset + artifact                      |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | consultivo                    | CycloneDX artifact                            |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | consultivo                    | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **bloqueante**                | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **bloqueante**                | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | consultivo                    | SARIF → Security + badge                      |
+| Portão                             | Ferramenta                                                                         | Onde                                                    | Blocos?                       | Saída                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------- | -------------------------------------------------------- |
+| proveniência SLSA (npm)            | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                                       | apenas se a publicação falhar | crachá npmjs / `npm audit signatures`                    |
+| SBOM npm                           | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                                       | só se a geração falhar        | Libertar artefacto + ativo                               |
+| imagem SBOM                        | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (fusão)                            | consultivo                    | artefacto CycloneDX                                      |
+| atestado de imagem SBOM            | BuildKit via `docker/build-push-action` (`sbom: generator=…`, scanner syft fixado) | `docker-publish.yml` (compilação, todas as 4 variantes) | apenas se a compilação falhar | SPDX SBOM anexado ao índice de imagem no registo         |
+| Atestado de imagem de proveniência | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (compilação, todas as 4 variantes) | apenas se a compilação falhar | proveniência SLSA anexada ao índice de imagem no registo |
+| Trivy CVE (SARIF)                  | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (fusão)                            | consultivo                    | SARIF (HIGH+CRITICAL) → Guia Segurança                   |
+| Trivy CRITICAL portão              | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (fusão)                            | **bloqueando**                | `exit-code: '1'` em CRITICAL corrigível                  |
+| osv vulnCount                      | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                     | `ci.yml` (`quality-extended`)                           | **bloqueando**                | roquetes `metrics.vulnCount` (direção: para baixo)       |
+| Cartão de pontuação OpenSSF        | `ossf/scorecard-action`                                                            | `scorecard.yml` (cron)                                  | consultivo                    | SARIF → Selo de segurança +                              |
 
-O controlo de CVE da imagem utiliza **dois passos** em `docker-publish.yml`: o passo SARIF (`HIGH,CRITICAL`, `exit-code: 0`) mantém HIGH+CRITICAL visíveis no separador Segurança sem bloquear; o passo _porta CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) falha o lançamento numa CVE CRITICAL **com uma correção disponível**. `ignore-unfixed` impede o bloqueio do lançamento para uma CVE de imagem base sem um patch upstream.
+Tanto `audit:deps` como `check:vuln-ratchet` ignoram os avisos abrangidos por uma entrada revista e expirada no `config/quality/dependency-audit-exceptions.json` (caminhos apenas para programadores, apenas avisos listados e não críticos). Consulte `docs/architecture/QUALITY_GATES.md` → "Exceções de aconselhamento sobre dependências".
+
+A imagem que a roquete CVE utiliza** dois passos** em `docker-publish.yml`: o passo SARIF (`HIGH,CRITICAL`, `exit-code: 0`) mantém HIGH+CRITICAL visível no separador Segurança sem bloqueio; a etapa _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) falha o lançamento num CRITICAL CVE** com uma correção disponível** . `ignore-unfixed` evita o bloqueio do lançamento de uma imagem base CVE sem um patch upstream.
+
+## Verificação de atestados de imagem
+
+O SPDX SBOM atestado cobre o estágio final da imagem, que é o BuildKit padrão . A tarefa `merge` ainda utiliza `anchore/sbom-action` para publicar um CycloneDX SBOM complementar como artefacto de execução de workflow para versões diferentes do `main`.
+
+Substitua `<version>` por uma versão publicada que inclua atestados e execute estes comandos.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Os mesmos comandos funcionam com os sufixos de tags `-web`, `-bun` e `-web-bun` e com a imagem `diegosouzapw/omniroute` no Docker Hub.
 
 ## ⚠️ Variação de CVE (portas osv/Trivy bloqueantes)
 
@@ -31,35 +48,11 @@ Quando osv ou Trivy ficam vermelhos devido a uma CVE recém-divulgada, a soluç�
 
 Ambas as portas **IGNORAM graciosamente** (saída 0) quando a ferramenta está ausente ou a medição falha (osv-scanner não está no PATH, osv.dev/network inacessível, JSON inválido) — uma falha de **medição** nunca bloqueia, apenas uma regressão **medida** bloqueia.
 
-## Riscos Conhecidos Aceites
+## Risco de dependência de reformados
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+O lockfile raiz já não inclui `extract-zip` ou uma borda de dependência após a atualização da ferramenta de desenvolvimento promptfoo fixada. Isto retira a cadeia `promptfoo` → `@openai/codex-security` → `extract-zip` anteriormente aceite rastreada em #14482. As verificações de regressão em `tests/unit/extract-zip-14482-exposure.test.ts` rejeitam a sua reintrodução e mantêm a proibição de importações a partir do código de produção.
 
-`extract-zip@2.0.1` apresenta dois avisos de travessia de symlink de alta gravidade não corrigidos.
-De acordo com o ramo "sem correção upstream" do remédio de Variação de CVE acima, este é um
-**risco aceite**, não uma atualização:
-
-- **Cadeia:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Confirmado via `package-lock.json` — exatamente um pacote em toda a árvore de dependências
-  (`@openai/codex-security`) declara `extract-zip`, e exatamente um pacote
-  (`promptfoo`) declara `@openai/codex-security`.
-- **Não existe nenhuma versão corrigida em nenhuma parte da cadeia.** `extract-zip@2.0.1` (publicado em 2020) é a versão final do pacote — não é mantido. O
-  `npm-latest` atual do `@openai/codex-security` (`0.1.29`) ainda puxa `extract-zip@2.0.1`.
-- **Inacessível a partir da produção.** `promptfoo` é apenas devDependency (nunca listado
-  em `dependencies`), e nenhum ficheiro em `src/`, `open-sse/`, ou `bin/` importa o
-  pacote npm `extract-zip` — o próprio auxiliar `extractZip()` do OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) utiliza `unzip`/`tar` nativos
-  e não está relacionado. `@openai/codex-security` também inclui a sua própria proteção de travessia de symlink
-  além do callback `onEntry` do extract-zip.
-- **Não** utilize o alias `extract-zip` via `overrides` em `package.json` — o único substituto viável
-  é interno da Electron-org e API-incompatível com as próprias verificações `onEntry`/`defaultDirMode`/`defaultFileMode` do `@openai/codex-security`;
-  substituí-lo quebraria silenciosamente as verificações de segurança desse pacote.
-- **Linha de base:** o `vulnCount` (3) medido pelo osv já está bem abaixo da linha de base congelada
-  `config/quality/quality-baseline.json` (27) — não é necessária nenhuma alteração de ratchet.
-- **Proteção de regressão:** `tests/unit/extract-zip-14482-exposure.test.ts` afirma a
-  cadeia e o invariante de não-importação em produção acima; falha no CI se algum deles
-  alguma vez quebrar (por exemplo, um futuro PR torna `extract-zip` acessível a partir da produção).
-- **Monitorização:** issue #14482.
+A reparação de dependências atual também abrange substituições de compatibilidade para o cliente MSAL da identidade do Azure e para o cliente FTP do get-uri. A aquisição de tokens Azure e a recuperação FTP são testadas com transportes controlados; ambos os pacotes OpenCode executam os seus próprios conjuntos de construção e teste. As contagens de avisos do registo são medidas num determinado momento e podem mudar após o commit do ficheiro de bloqueio.
 
 ## Backlog: Aviso do Scorecard → bloqueio
 

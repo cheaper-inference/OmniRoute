@@ -8,29 +8,149 @@
  *   jev-latest / (no model)      → native api.typesafe.ai   (default alias)
  *   openrouter/typesafe/jev-1.13 → openrouter alpha decisions (model typesafe/jev-1.13)
  *   openrouter/inception/…:free  → openrouter alpha decisions (model verbatim)
+ *   cloudflare-ai/jev | cf/jev   → Workers AI /ai/run           (model typesafe/jev)
+ *   cloudflare-ai/clef[-flash]   → Workers AI /ai/run/@cf/cloudflare/<model>
+ *   ollama-local/<model>         → the ollama-local connection's /v1/systemone
+ *   subq/subq-snap-preview       → api.subq.ai /v1/systemone
+ *   liquid/d1.2                  → native api.liquid.ai decisions (model d1.2)
+ *   nace/drex-max-v1.2 or nace/drex-max-finance → console.nace.ai /v1/systemone
  *
- * Anything else is not a decisions model → null (the route 400s with guidance).
+ * The route can also resolve a registered custom System One node.
  */
+
+import {
+  SUBQ_SYSTEMONE_MODEL,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+  SUBQ_SYSTEMONE_URL,
+} from "./providers/registry/subq/index.ts";
+import {
+  NACE_SYSTEMONE_MODELS,
+  NACE_SYSTEMONE_PROVIDER_ID,
+  NACE_SYSTEMONE_URL,
+} from "./providers/registry/nace/index.ts";
 
 export const TYPESAFE_SYSTEMONE_PROVIDER_ID = "typesafe";
 export const TYPESAFE_SYSTEMONE_BASE_URL = "https://api.typesafe.ai";
 export const TYPESAFE_SYSTEMONE_URL = `${TYPESAFE_SYSTEMONE_BASE_URL}/v1/systemone`;
 /** TypeSafe answers a bare or missing model with its latest Jev alias. */
 export const TYPESAFE_SYSTEMONE_DEFAULT_MODEL = "jev-latest";
+/**
+ * Jev ids advertised as decisions rows in /v1/models and /v1/systemone/models (#22901). Each
+ * one has a TypeSafe price row in DEFAULT_PRICING_INFERENCE; jev-latest resolves to jev-1.14.0.
+ */
+export const TYPESAFE_SYSTEMONE_MODELS = [
+  { id: "jev-1.14.0", name: "Jev 1.14.0" },
+  { id: "jev-1.13.0", name: "Jev 1.13.0" },
+  { id: "jev-latest", name: "Jev latest" },
+] as const;
 
 export const OPENROUTER_DECISIONS_PROVIDER_ID = "openrouter";
 export const OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai";
 export const OPENROUTER_DECISIONS_URL = `${OPENROUTER_DECISIONS_BASE_URL}/api/alpha/decisions`;
 
-export type SystemOneBackend = "typesafe" | "openrouter";
+/** Workers AI; the account id comes from the `cloudflare-ai` connection. */
+export const CLOUDFLARE_SYSTEMONE_PROVIDER_ID = "cloudflare-ai";
+export const CLOUDFLARE_SYSTEMONE_API_BASE = "https://api.cloudflare.com/client/v4/accounts";
+/**
+ * Public Cloudflare model id → Workers AI model. Allow-listed because the
+ * Clef ids become part of the request path. Jev on Cloudflare draws AI Gateway
+ * credits; Clef draws Workers AI neurons.
+ */
+export const CLOUDFLARE_SYSTEMONE_MODELS: Readonly<Record<string, string>> = {
+  jev: "typesafe/jev",
+  clef: "clef",
+  "clef-flash": "clef-flash",
+};
+const CLOUDFLARE_SYSTEMONE_PREFIXES = ["cloudflare-ai/", "cf/"];
+
+/**
+ * Local Ollama (#14667). The URL comes from the `ollama-local` connection's base URL,
+ * never from the request; the model id only travels in the JSON body.
+ */
+export const OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID = "ollama-local";
+const OLLAMA_LOCAL_SYSTEMONE_PREFIX = "ollama-local/";
+/** Plain Ollama model tags (`qwen3:8b`, `library/llama3.2:latest`); no whitespace or control chars. */
+const OLLAMA_LOCAL_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
+
+/**
+ * Liquid AI's native decisions API (d1, d1.2, d1.2-ultra), on the same System One wire
+ * as TypeSafe. The key comes from the `liquid` connection; the model id only travels
+ * in the JSON body.
+ */
+export const LIQUID_SYSTEMONE_PROVIDER_ID = "liquid";
+export const LIQUID_SYSTEMONE_URL = "https://api.liquid.ai/decisions/v1/systemone";
+const LIQUID_SYSTEMONE_PREFIX = "liquid/";
+const LIQUID_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
+
+const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
+  TYPESAFE_SYSTEMONE_PROVIDER_ID,
+  OPENROUTER_DECISIONS_PROVIDER_ID,
+  OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+  LIQUID_SYSTEMONE_PROVIDER_ID,
+  NACE_SYSTEMONE_PROVIDER_ID,
+  ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
+]);
+
+export function isSystemOneBuiltinPrefix(prefix: string): boolean {
+  const normalized = prefix.toLowerCase();
+  return BUILTIN_SYSTEM_ONE_PREFIXES.has(normalized) || /^jev(?:-|$)/.test(normalized);
+}
+
+export type SystemOneBackend =
+  "typesafe" | "openrouter" | "cloudflare" | "ollama-local" | "subq" | "liquid" | "nace" | "custom";
 
 export interface SystemOneTarget {
   backend: SystemOneBackend;
-  /** Provider id used for credential lookup ("typesafe" | "openrouter"). */
+  /** Provider or custom node id used for credential lookup. */
   provider: string;
   /** Model id forwarded upstream (gateway prefix stripped). */
   upstreamModel: string;
+  /**
+   * Empty for "cloudflare" (the URL needs the connection's account id) and for
+   * "ollama-local" (the URL is the connection's base URL).
+   */
   upstreamUrl: string;
+}
+
+function resolveCloudflareTarget(model: string): SystemOneTarget | null | undefined {
+  const prefix = CLOUDFLARE_SYSTEMONE_PREFIXES.find((p) => model.startsWith(p));
+  if (!prefix) return undefined;
+  const id = model.slice(prefix.length);
+  const upstreamModel = Object.hasOwn(CLOUDFLARE_SYSTEMONE_MODELS, id)
+    ? CLOUDFLARE_SYSTEMONE_MODELS[id]
+    : undefined;
+  if (!upstreamModel) return null;
+  return {
+    backend: "cloudflare",
+    provider: CLOUDFLARE_SYSTEMONE_PROVIDER_ID,
+    upstreamModel,
+    upstreamUrl: "",
+  };
+}
+
+function resolveOllamaLocalTarget(model: string): SystemOneTarget | null | undefined {
+  if (!model.startsWith(OLLAMA_LOCAL_SYSTEMONE_PREFIX)) return undefined;
+  const id = model.slice(OLLAMA_LOCAL_SYSTEMONE_PREFIX.length);
+  if (!OLLAMA_LOCAL_MODEL_ID.test(id) || id.includes("..")) return null;
+  return {
+    backend: "ollama-local",
+    provider: OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
+    upstreamModel: id,
+    upstreamUrl: "",
+  };
+}
+
+function resolveLiquidTarget(model: string): SystemOneTarget | null | undefined {
+  if (!model.startsWith(LIQUID_SYSTEMONE_PREFIX)) return undefined;
+  const id = model.slice(LIQUID_SYSTEMONE_PREFIX.length);
+  if (!LIQUID_MODEL_ID.test(id) || id.includes("..")) return null;
+  return {
+    backend: "liquid",
+    provider: LIQUID_SYSTEMONE_PROVIDER_ID,
+    upstreamModel: id,
+    upstreamUrl: LIQUID_SYSTEMONE_URL,
+  };
 }
 
 /**
@@ -40,7 +160,7 @@ export interface SystemOneTarget {
  * may name any decisions-capable vendor id (`typesafe/jev-1.13`,
  * `inception/mercury-decide:free`, …). `typesafe/…` and bare `jev-*` aliases
  * route natively; versioned aliases (jev-1.13, jev-1.14, …) are forwarded
- * verbatim even though only `jev-latest`/`jev-preview` are advertised —
+ * verbatim even though the catalog advertises only TYPESAFE_SYSTEMONE_MODELS:
  * upstream accepts unlisted jev-* versions (#13987 Part 1).
  */
 export function resolveSystemOneTarget(model: string | undefined): SystemOneTarget | null {
@@ -67,6 +187,31 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
       provider: OPENROUTER_DECISIONS_PROVIDER_ID,
       upstreamModel: trimmed.slice("openrouter/".length),
       upstreamUrl: OPENROUTER_DECISIONS_URL,
+    };
+  }
+  const cloudflare = resolveCloudflareTarget(trimmed);
+  if (cloudflare !== undefined) return cloudflare;
+  const ollamaLocal = resolveOllamaLocalTarget(trimmed);
+  if (ollamaLocal !== undefined) return ollamaLocal;
+  if (trimmed === `${SUBQ_SYSTEMONE_PROVIDER_ID}/${SUBQ_SYSTEMONE_MODEL.id}`) {
+    return {
+      backend: "subq",
+      provider: SUBQ_SYSTEMONE_PROVIDER_ID,
+      upstreamModel: SUBQ_SYSTEMONE_MODEL.id,
+      upstreamUrl: SUBQ_SYSTEMONE_URL,
+    };
+  }
+  const liquid = resolveLiquidTarget(trimmed);
+  if (liquid !== undefined) return liquid;
+  const naceModel = NACE_SYSTEMONE_MODELS.find(
+    ({ id }) => trimmed === `${NACE_SYSTEMONE_PROVIDER_ID}/${id}`
+  );
+  if (naceModel) {
+    return {
+      backend: NACE_SYSTEMONE_PROVIDER_ID,
+      provider: NACE_SYSTEMONE_PROVIDER_ID,
+      upstreamModel: naceModel.id,
+      upstreamUrl: NACE_SYSTEMONE_URL,
     };
   }
   if (/^jev[-/]/i.test(trimmed)) {

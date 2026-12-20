@@ -4,26 +4,36 @@
 
 ---
 
-OmniRoute na buga kayan aikin npm + Docker. Waɗannan ƙofofin suna ba da tabbaci,
-kayan aiki (SBOM) da kuma binciken CVE, duk OSS, an haɗa su cikin ayyukan saki.
-Matsayin **Advisory-first** — suna bayar da rahoto yanzu, suna haɓaka zuwa toshewa bayan
-sakin kore na farko.
+OmniRoute yana buga npm + Docker kayan tarihi. Waɗannan ƙofofin suna ba da fa'ida, ƙira (SBOM) da CVE dubawa, duk OSS, toshe cikin ayyukan sakin aiki.** Nasiha-na farko** matsayi — suna bayar da rahoto a yanzu, suna inganta toshewa bayan fitowar kore ta 1st.
 
-| Kofa                  | Kayan aiki                                     | Inda                          | Yana toshewa?              | Fitarwa                                        |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------- | :--------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | kawai idan bugawa ya gaza  | alamar npmjs / `npm audit signatures`          |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | kawai idan samarwa ya gaza | Kayan saki + kayan aiki                        |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (haɗa)   | shawara                    | Kayan aikin CycloneDX                          |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (haɗa)   | shawara                    | SARIF (HIGH+CRITICAL) → shafin Tsaro           |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (haɗa)   | **toshewa**                | `exit-code: '1'` akan CRITICAL mai gyarawa     |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **toshewa**                | ratchets `metrics.vulnCount` (shugabanci:ƙasa) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | shawara                    | SARIF → Tsaro + alama                          |
+| kofa                      | Kayan aiki                                                                               | Ina                                                   | Toshewa?                 | Fitowa                                                          |
+| ------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
+| SLSA provenance (npm)     | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                     | kawai idan buga ya kasa  | badge npmjs / `npm audit signatures`                            |
+| SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                     | kawai idan tsara ta kasa | Saki kayan tarihi +                                             |
+| image SBOM                | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (hade)                           | shawara                  | CycloneDX artifact                                              |
+| SBOM image shaida         | BuildKit ta hanyar `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (gina, duk bambance-bambancen 4) | kawai idan ginin ya gaza | SPDX SBOM haɗe zuwa fihirisar hoto a cikin rajista              |
+| Shaidar hoton Provenance  | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (gina, duk bambance-bambancen 4) | kawai idan ginin ya gaza | SLSA provenance da aka haɗe zuwa fihirisar hoto a cikin rajista |
+| Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (hade)                           | shawara                  | SARIF (HIGH+CRITICAL) → Tsaro tab                               |
+| Gate mai CRITICAL sha'awa | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (hade)                           | **tarewa**               | `exit-code: '1'` on fixable CRITICAL                            |
+| osv vulnCount             | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)                         | **tarewa**               | rattches `metrics.vulnCount` (direction:down)                   |
+| OpenSSF Scorecard         | `ossf/scorecard-action`                                                                  | `scorecard.yml` (cron)                                | shawara                  | SARIF → Tsaro + lamba                                           |
 
-CVE ratchet na hoton yana amfani da **matakai biyu** a cikin `docker-publish.yml`: matakin SARIF
-(`HIGH,CRITICAL`, `exit-code: 0`) yana kiyaye HIGH+CRITICAL a bayyane a cikin shafin Tsaro
-ba tare da toshewa ba; matakin _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`,
-`exit-code: 1`) yana kasa sakin akan CRITICAL CVE **tare da gyara da ake samu**. `ignore-unfixed`
-yana hana toshe sakin don CVE na asali ba tare da facin sama ba.
+Dukansu `audit:deps` da `check:vuln-ratchet` sun tsallake shawarwarin da aka bita, shigarwar ƙarewa a cikin `config/quality/dependency-audit-exceptions.json` (hanyoyin dev-kawai, nasiha da aka lissafa da marasa mahimmanci kawai). Duba `docs/architecture/QUALITY_GATES.md` → "Keɓantattun shawarwarin dogaro".
+
+Hoton CVE ratchet yana amfani da shi** matakai biyu** a cikin `docker-publish.yml`: matakin SARIF (`HIGH,CRITICAL`, `exit-code: 0`) yana kiyaye HIGH+CRITICAL a bayyane a cikin shafin Tsaro ba tare da toshewa ba; Matakin _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ya kasa fitar da CRITICAL CVE** tare da gyara akwai** . `ignore-unfixed` yana hana toshe fitarwa don tushen-hoton CVE ba tare da facin sama ba.
+
+## Tabbatar da shaidar hoto
+
+SPDX SBOM wanda aka tabbatar yana rufe matakin hoton ƙarshe, wanda shine tsohowar BuildKit. Har yanzu aikin `merge` yana amfani da `anchore/sbom-action` don buga wani ƙarin CycloneDX SBOM azaman kayan aikin tafiyar da aiki don juzu'ai ban da `main`.
+
+Sauya `<version>` tare da sigar da aka buga wanda ya haɗa da shaida kuma gudanar da waɗannan umarni.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Umurnai iri ɗaya suna aiki tare da ƙararrakin alamar `-web`, `-bun`, da `-web-bun` kuma tare da hoton `diegosouzapw/omniroute` akan Docker Hub.
 
 ## ⚠️ Bambancin CVE (toshewar ƙofofin osv/Trivy)
 
@@ -49,28 +59,11 @@ Duk ƙofofin **suna tsallakewa da kyau** (fita 0) lokacin da kayan aikin ba su n
 ya gaza (osv-scanner ba a cikin PATH, osv.dev/network ba za a iya isa ba, JSON mara inganci) —
 gazawar **ma'auni** ba ta taɓa toshewa ba, kawai koma baya **da aka auna** ke toshewa.
 
-## Sanannun Hadarurruka Masu Karɓa
+## Hadarin dogaro mai ritaya
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Tushen kulle fayil ɗin baya haɗawa da `extract-zip` ko abin dogaro da shi bayan haɓaka kayan aikin haɓakawa da sauri. Wannan yana janye sarkar da aka karɓa a baya `promptfoo` → `@openai/codex-security` → `extract-zip` sarkar da aka sa ido a cikin #14482. Binciken koma baya a cikin `tests/unit/extract-zip-14482-exposure.test.ts` ya ƙi sake shigar da shi kuma ya riƙe haramcin shigo da kaya daga lambar samarwa.
 
-`extract-zip@2.0.1` yana ɗauke da shawarwari biyu na symlink-traversal masu tsanani waɗanda ba a gyara ba.
-Bisa ga reshen "babu gyara daga tushe" na maganin CVE Variance da ke sama, wannan **hadari ne da aka karɓa**, ba haɓakawa ba ne:
-
-- **Sarka:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  An tabbatar ta hanyar `package-lock.json` — fakiti ɗaya tak a cikin dukkan bishiyar dogaro (`@openai/codex-security`) ya bayyana `extract-zip`, kuma fakiti ɗaya tak (`promptfoo`) ya bayyana `@openai/codex-security`.
-- **Babu wani fitowar da aka gyara a ko'ina a cikin sarka.** `extract-zip@2.0.1` (wanda aka buga a 2020) shine fitowar ƙarshe na fakitin — ba a kula da shi. `@openai/codex-security`'s
-  current npm-latest (`0.1.29`) har yanzu yana jawo `extract-zip@2.0.1`.
-- **Ba za a iya isa gare shi daga samarwa ba.** `promptfoo` devDependency-only ne (ba a taɓa lissafa shi a ƙarƙashin `dependencies` ba), kuma babu wani fayil a ƙarƙashin `src/`, `open-sse/`, ko `bin/` da ke shigo da fakitin npm na
-  `extract-zip` — OmniRoute's own `extractZip()` helper
-  (`src/lib/versionManager/binaryManager.ts:93`) yana amfani da `unzip`/`tar` na asali kuma ba shi da alaƙa. `@openai/codex-security` kuma yana jigilar nasa mai gadi na symlink-traversal a saman kiran baya na onEntry na extract-zip.
-- **Kada** a yi amfani da sunan `extract-zip` ta hanyar `package.json` `overrides` — kawai madadin da za a iya amfani da shi shine Electron-org-internal kuma API-incompatible ne da binciken onEntry/defaultDirMode/defaultFileMode na
-  `@openai/codex-security`; maye gurbinsa zai karya binciken tsaro na wannan fakitin a hankali.
-- **Matsayin Farko:** osv `vulnCount` (3) da aka auna ya riga ya kasance ƙasa da matsayin farko na
-  `config/quality/quality-baseline.json` (27) — babu buƙatar canjin ratchet.
-- **Mai gadi na koma baya:** `tests/unit/extract-zip-14482-exposure.test.ts` yana tabbatar da
-  sarka da kuma invariant na rashin shigo da samarwa da ke sama; yana kasa CI idan ɗayan ya taɓa
-  karyewa (misali, PR na gaba ya sa `extract-zip` ya zama mai isa daga samarwa).
-- **Bibiya:** issue #14482.
+Gyaran abin dogaro na yanzu kuma yana da iyakacin dacewa ya wuce zuwa abokin ciniki na MSAL na Azure da abokin ciniki na FTP na get-uri. Ana gwada sayan alamar Azure da dawo da FTP tare da jigilar kayayyaki masu sarrafawa; duka fakitin OpenCode suna gudanar da nasu gini da gwajin suites. Ƙididdigar shawarwarin rajista ma'aunai ne a lokaci guda kuma suna iya canzawa bayan ƙaddamar da fayil ɗin kulle.
 
 ## Baya: Shawarwarin Scorecard → toshewa
 

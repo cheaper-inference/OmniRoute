@@ -217,6 +217,35 @@ function normalizePreviousLimits(data: Record<string, unknown>): NormalizedClaud
   return windows;
 }
 
+/** A legacy window field: explicitly present, and either `null` or a parseable utilization. */
+function legacyWindowParses(data: Record<string, unknown>, key: string): boolean {
+  if (!Object.hasOwn(data, key)) return false;
+  const value = data[key];
+  return value === null || safePercentage(toRecord(value).utilization) !== undefined;
+}
+
+/**
+ * Whether this /api/oauth/usage payload lists every window the account has: `five_hour` and
+ * `seven_day` are named explicitly (`null` when the account has no such window, e.g. no open
+ * session) and every non-null legacy window, per-model `seven_day_*` included, parses. Only then
+ * may a window it does not report be retired.
+ */
+export function claudeUsageWindowsComplete(payload: Record<string, unknown>): boolean {
+  if (!legacyWindowParses(payload, "five_hour") || !legacyWindowParses(payload, "seven_day"))
+    return false;
+  return Object.keys(payload)
+    .filter((key) => key.startsWith("seven_day_"))
+    .every((key) => {
+      const value = payload[key];
+      // Non-window `seven_day_*` siblings (e.g. a breakdown object) carry no utilization field.
+      return (
+        value === null ||
+        !Object.hasOwn(toRecord(value), "utilization") ||
+        legacyWindowParses(payload, key)
+      );
+    });
+}
+
 export function normalizeClaudeUsageQuotas(
   payload: Record<string, unknown>
 ): NormalizedClaudeUsageQuotas {
@@ -266,6 +295,50 @@ export function isClaudeQuotaMetadata(value: unknown): value is ClaudeQuotaMetad
     (metadata.modelId === null || typeof metadata.modelId === "string") &&
     (metadata.modelDisplayName === null || typeof metadata.modelDisplayName === "string")
   );
+}
+
+/** The fields of a quota window that decide whether a Claude limit blocks routing. */
+export type ClaudeQuotaWindow = {
+  remainingPercentage?: number;
+  resetAt?: string | null;
+  fractionReported?: boolean;
+  claudeQuota?: ClaudeQuotaMetadata;
+};
+
+function reportedClaudeQuotaRemaining(quota: ClaudeQuotaWindow): boolean {
+  return quota.fractionReported !== false && (quota.remainingPercentage ?? 0) > 0;
+}
+
+export function isBlockingClaudeQuota(quota: ClaudeQuotaWindow): boolean {
+  const metadata = quota.claudeQuota;
+  if (!metadata?.active) return false;
+  const severity = metadata.severity?.trim().toLowerCase() || null;
+  return severity === null || severity === "critical";
+}
+
+function isPreflightBlockingClaudeQuota(quota: ClaudeQuotaWindow): boolean {
+  // An active critical window with reported remaining quota is a predictive
+  // warning. It must not skip the upstream request, but a later real 429
+  // still classifies from the same active/critical metadata.
+  return isBlockingClaudeQuota(quota) && !reportedClaudeQuotaRemaining(quota);
+}
+
+export function activeClaudeResetMs(
+  quota: ClaudeQuotaWindow,
+  now: number,
+  blocking: (quota: ClaudeQuotaWindow) => boolean = isBlockingClaudeQuota
+): number | null {
+  if (!blocking(quota) || !quota.resetAt) return null;
+  const parsedMs = new Date(quota.resetAt).getTime();
+  const resetMs = Number.isNaN(parsedMs) ? null : parsedMs;
+  return resetMs !== null && resetMs > now ? resetMs : null;
+}
+
+/** Preflight rule: active + (critical | no severity) + no reported quota left + reset in the future. */
+export function isActiveClaudeExhaustion(quota: ClaudeQuotaWindow, now: number): boolean {
+  // Active critical limits can be predictive warnings while quota remains.
+  // Explicit upstream 429s still use activeClaudeResetMs without this preflight guard.
+  return activeClaudeResetMs(quota, now, isPreflightBlockingClaudeQuota) !== null;
 }
 
 export function isExplicitClaudeQuota429Text(errorText: string): boolean {

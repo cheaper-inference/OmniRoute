@@ -2,10 +2,13 @@ import fs from "node:fs";
 
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 
-import { backupDbFile, setDbBackupMaxFiles } from "./backup";
+import { setDbBackupMaxFiles } from "./backup";
+import { toBooleanSetting, toStrictBooleanSetting } from "./booleanSetting";
 import { DATA_DIR, SQLITE_FILE, applyDatabaseOptimizationSettings, getDbInstance } from "./core";
 import { invalidateDbCache } from "./readCache";
+import { getCallLogRetentionDays } from "../logEnv";
 import { registerDbStateResetter } from "./stateReset";
+import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import {
   CACHE_SECRET_MASK,
   decryptCacheSecrets,
@@ -14,7 +17,6 @@ import {
   assertCacheCredentialEndpoint,
   encryptLegacyCacheSecretCopies,
 } from "./cacheSecrets";
-import { getDatabaseStats } from "./stats";
 import { getState as getVacuumSchedulerState, refreshVacuumScheduler } from "./vacuumScheduler";
 
 const DATABASE_SETTINGS_NAMESPACE = "databaseSettings";
@@ -111,17 +113,6 @@ function parseStoredValue(rawValue: unknown): unknown {
   }
 }
 
-function toBooleanSetting(value: unknown): boolean | null {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return !Number.isNaN(value) && value !== 0;
-  if (typeof value !== "string") return null;
-
-  const normalized = value.trim().toLowerCase();
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return null;
-}
-
 function normalizeOptimizationSettings(settings: UserDatabaseSettings) {
   const fallback = DEFAULT_DATABASE_SETTINGS.optimization.cacheSize;
   const numericCacheSize = Number(settings.optimization.cacheSize);
@@ -168,9 +159,12 @@ function mergeTopLevelSections(target: UserDatabaseSettings, values: Record<stri
 }
 
 function mergeRuntimeLogSettings(target: UserDatabaseSettings, values: Record<string, unknown>) {
-  const pipelineEnabled = toBooleanSetting(values.call_log_pipeline_enabled);
-  if (pipelineEnabled !== null) {
-    target.logs.callLogPipelineEnabled = pipelineEnabled;
+  // The panel reads the toggle through the same strict parser as the request
+  // path. A stored value the parser rejects therefore shows as off, instead of
+  // displaying a truthy string as on while requests capture nothing.
+  if (values.call_log_pipeline_enabled !== undefined) {
+    target.logs.callLogPipelineEnabled =
+      toStrictBooleanSetting(values.call_log_pipeline_enabled) === true;
   }
 
   const legacyDetailedEnabled = toBooleanSetting(values.detailed_logs_enabled);
@@ -355,6 +349,9 @@ function collectPersistedRetention(rows: PersistedRetentionRow[]): {
 
   return found;
 }
+/** Migration 046 seeds the flat `callLogs` key with this value. It is not an operator choice. */
+const CALL_LOG_RETENTION_SEED_DAYS = 90;
+
 /**
  * Reads the dashboard-persisted request log retention without applying defaults.
  *
@@ -416,13 +413,39 @@ export function getPersistedCallLogRetentionDays(): number | null {
   let resolved: number | null = null;
   if (found.nested !== null) resolved = found.nested;
   else if (found.settings !== null) resolved = found.settings;
-  else if (found.flat !== null && found.flat !== 90) resolved = found.flat;
+  else if (found.flat !== null && found.flat !== CALL_LOG_RETENTION_SEED_DAYS)
+    resolved = found.flat;
   setCachedPersistedCallLogRetentionDays(resolved);
   return resolved;
 }
 
+function readQuotaSnapshotDays(retention: unknown): number | null {
+  return isRecord(retention) ? toPersistedRetentionDays(retention.quotaSnapshots) : null;
+}
+
+export function getPersistedQuotaSnapshotRetentionDays(): number | null {
+  const rows = getDbInstance()
+    .prepare(
+      "SELECT key, value FROM key_value WHERE (namespace = 'databaseSettings' AND key IN ('retention.quotaSnapshots', 'quotaSnapshots')) OR (namespace = 'settings' AND key IN ('retention', 'databaseSettings'))"
+    )
+    .all() as Array<{ key: string; value: string }>;
+  const values = Object.fromEntries(rows.map(({ key, value }) => [key, parseStoredValue(value)]));
+  const flatDays = toPersistedRetentionDays(values.quotaSnapshots);
+  const nested = values.databaseSettings;
+  return (
+    toPersistedRetentionDays(values["retention.quotaSnapshots"]) ??
+    // Migration 046 seeds the flat key at 90 days without an operator save.
+    (flatDays === 90 ? null : flatDays) ??
+    readQuotaSnapshotDays(values.retention) ??
+    (isRecord(nested) ? readQuotaSnapshotDays(nested.retention) : null)
+  );
+}
+
 export function getUserDatabaseSettings(): UserDatabaseSettings {
   const settings = cloneDefaultSettings();
+  // Until the operator saves an age, request-log rotation uses CALL_LOG_RETENTION_DAYS or 7 days
+  // (resolveCallLogRetentionDays). Show and clean up with that same age.
+  settings.retention.callLogs = getCallLogRetentionDays();
   const mainSettings = readNamespace("settings");
   const databaseSettingsValue = mainSettings[DATABASE_SETTINGS_NAMESPACE];
 
@@ -431,7 +454,12 @@ export function getUserDatabaseSettings(): UserDatabaseSettings {
   }
 
   mergeTopLevelSections(settings, mainSettings);
-  mergeDatabaseSettingsNamespace(settings, readNamespace(DATABASE_SETTINGS_NAMESPACE));
+  const databaseSettingsRows = readNamespace(DATABASE_SETTINGS_NAMESPACE);
+  // The migration seed is not a saved value; rotation ignores it too (#13308 guard).
+  if (databaseSettingsRows.callLogs === CALL_LOG_RETENTION_SEED_DAYS) {
+    delete databaseSettingsRows.callLogs;
+  }
+  mergeDatabaseSettingsNamespace(settings, databaseSettingsRows);
   mergeRuntimeLogSettings(settings, mainSettings);
   normalizeOptimizationSettings(settings);
   decryptCacheSecrets(settings.cache as unknown as Record<string, unknown>);
@@ -439,8 +467,105 @@ export function getUserDatabaseSettings(): UserDatabaseSettings {
   return settings;
 }
 
+/**
+ * Every chat request asks whether the semantic cache is on. Answering through
+ * getUserDatabaseSettings() clones all defaults, runs two namespace SELECTs and decrypts the
+ * cache secrets just to read one boolean, so the answer is kept in memory. The window matches
+ * the settings read cache (5 s). updateDatabaseSettings() and any DB reset clear it at once,
+ * so a disabled cache takes effect on the next request. A miss uses the full resolver, so the
+ * precedence between the settings namespaces is unchanged.
+ */
+const SEMANTIC_CACHE_FLAG_TTL_MS = 5_000;
+
+let semanticCacheFlagCache: { value: boolean; expiresAt: number } | null = null;
+
+export function clearSemanticCacheFlagCache(): void {
+  semanticCacheFlagCache = null;
+}
+
+registerDbStateResetter(clearSemanticCacheFlagCache);
+
+/**
+ * Reads a cache setting only from what was persisted, with no defaults merged in.
+ * `getUserDatabaseSettings()` deliberately fills every missing key from
+ * `DEFAULT_DATABASE_SETTINGS`, so the merged value alone cannot tell a saved 1024 from the
+ * model's 1024 fallback — the difference the settings UI needs to say "default" vs "stored".
+ *
+ * Precedence mirrors `getUserDatabaseSettings()`: the `databaseSettings` namespace (nested
+ * `cache.<key>` and legacy flat aliases) wins over the flat `cache` section, which wins over
+ * the nested object inside the `settings` namespace.
+ */
+export function getPersistedCacheSetting<K extends keyof UserDatabaseSettings["cache"]>(
+  key: K
+): UserDatabaseSettings["cache"][K] | undefined {
+  const mainSettings = readNamespace("settings");
+  const nestedSettings = isRecord(mainSettings[DATABASE_SETTINGS_NAMESPACE])
+    ? mainSettings[DATABASE_SETTINGS_NAMESPACE]
+    : undefined;
+  const rows = readNamespace(DATABASE_SETTINGS_NAMESPACE);
+  const aliases = (LEGACY_FLAT_KEYS.cache as Partial<Record<string, string[]>>)[String(key)] ?? [];
+
+  for (const name of [`cache.${String(key)}`, ...aliases]) {
+    if (rows[name] !== undefined && rows[name] !== null) {
+      return rows[name] as UserDatabaseSettings["cache"][K];
+    }
+  }
+
+  const flatCache = mainSettings.cache;
+  if (
+    isRecord(flatCache) &&
+    flatCache[String(key)] !== undefined &&
+    flatCache[String(key)] !== null
+  ) {
+    return flatCache[String(key)] as UserDatabaseSettings["cache"][K];
+  }
+
+  const nestedCache = nestedSettings?.cache;
+  if (
+    isRecord(nestedCache) &&
+    nestedCache[String(key)] !== undefined &&
+    nestedCache[String(key)] !== null
+  ) {
+    return nestedCache[String(key)] as UserDatabaseSettings["cache"][K];
+  }
+
+  return undefined;
+}
+
+/**
+ * Deletes a persisted cache setting (and any legacy flat aliases) so the runtime falls back to
+ * defaults instead of retaining a previously saved number.
+ */
+export function clearPersistedCacheSetting<K extends keyof UserDatabaseSettings["cache"]>(
+  key: K
+): void {
+  const db = getDbInstance();
+  const aliases = (LEGACY_FLAT_KEYS.cache as Partial<Record<string, string[]>>)[String(key)] ?? [];
+  const del = db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?");
+  const tx = db.transaction(() => {
+    for (const name of [`cache.${String(key)}`, ...aliases]) {
+      del.run(DATABASE_SETTINGS_NAMESPACE, name);
+    }
+  });
+  tx();
+  clearSemanticCacheFlagCache();
+  invalidateDbCache("settings");
+}
+
+export function isSemanticCacheDbEnabled(): boolean {
+  const cached = semanticCacheFlagCache;
+  if (cached && Date.now() <= cached.expiresAt) return cached.value;
+  const value = getUserDatabaseSettings().cache.semanticCacheEnabled !== false;
+  semanticCacheFlagCache = { value, expiresAt: Date.now() + SEMANTIC_CACHE_FLAG_TTL_MS };
+  return value;
+}
+
 export function getDatabaseSettings(): DatabaseSettings {
-  const dbStats = getDatabaseStats();
+  // Size and page count come from two pragmas. The per-table COUNT(*) and dbstat scans of
+  // getDatabaseStats() belong to the explicit refresh-stats endpoint only.
+  const db = getDbInstance();
+  const pageSize = db.pragma("page_size", { simple: true }) as number;
+  const pageCount = db.pragma("page_count", { simple: true }) as number;
   const vacuumState = getVacuumSchedulerState();
   const lastCheck = readLastIntegrityCheck();
 
@@ -453,8 +578,8 @@ export function getDatabaseSettings(): DatabaseSettings {
       schemaVersion: getSchemaVersion(),
     },
     stats: {
-      databaseSizeBytes: dbStats.totalSize,
-      pageCount: dbStats.pageCount,
+      databaseSizeBytes: pageSize * pageCount,
+      pageCount,
       freelistCount: getFreelistCount(),
       lastVacuumAt:
         vacuumState.lastRunAt !== null ? new Date(vacuumState.lastRunAt).toISOString() : null,
@@ -467,9 +592,24 @@ export function getDatabaseSettings(): DatabaseSettings {
   };
 }
 
-export function updateDatabaseSettings(
-  updates: Partial<UserDatabaseSettings>
-): UserDatabaseSettings {
+// Mirrors the master flag into the flat settings the runtime reads (#20399). A Storage tab save
+// resends the unchanged flag, so the flat copy and the settings revision change only when the
+// flat value actually differs.
+function mirrorSemanticCacheEnabled(
+  db: ReturnType<typeof getDbInstance>,
+  settingsInsert: { run: (key: string, value: string) => unknown },
+  requested: boolean | undefined
+): void {
+  if (requested === undefined) return;
+  const nextEnabled = Boolean(requested);
+  if ((readNamespace("settings").semanticCacheEnabled !== false) === nextEnabled) return;
+  settingsInsert.run("semanticCacheEnabled", JSON.stringify(nextEnabled));
+  settingsInsert.run(SETTINGS_REVISION_KEY, JSON.stringify(readSettingsRevision(db) + 1));
+}
+
+export function updateDatabaseSettings(updates: {
+  [K in keyof UserDatabaseSettings]?: Partial<UserDatabaseSettings[K]>;
+}): UserDatabaseSettings {
   const nextSettings = getUserDatabaseSettings();
   assertCacheCredentialEndpoint(nextSettings.cache, updates.cache);
   const optimizationUpdated = updates.optimization !== undefined;
@@ -499,17 +639,32 @@ export function updateDatabaseSettings(
   const requestedLogs = updates.logs as Partial<UserDatabaseSettings["logs"]> | undefined;
   const pipelineEnabled = requestedLogs?.callLogPipelineEnabled;
   const detailedEnabled = requestedLogs?.detailedLogsEnabled;
+  const requestedCache = updates.cache as Partial<UserDatabaseSettings["cache"]> | undefined;
+  const semanticCacheEnabled = requestedCache?.semanticCacheEnabled;
 
   const requestedBackup = updates.backup as Partial<UserDatabaseSettings["backup"]> | undefined;
   if (requestedBackup?.keepLastNBackups !== undefined) {
     setDbBackupMaxFiles(nextSettings.backup.keepLastNBackups);
   }
 
+  // The inherited call-log age (CALL_LOG_RETENTION_DAYS or 7) is not a saved choice. Persist it
+  // only when this update sends it or one is already saved, so a later env override still applies.
+  const persistCallLogAge =
+    updates.retention?.callLogs !== undefined || getPersistedCallLogRetentionDays() !== null;
+
   const tx = db.transaction(() => {
     for (const section of DATABASE_SETTINGS_SECTIONS) {
       const sectionValues = nextSettings[section] as Record<string, unknown>;
 
       for (const [key, value] of Object.entries(sectionValues)) {
+        if (section === "retention" && key === "callLogs" && !persistCallLogAge) continue;
+        // An unrelated save must not turn an inherited age into a sweep override.
+        if (
+          section === "retention" &&
+          key === "quotaSnapshots" &&
+          updates.retention?.quotaSnapshots === undefined
+        )
+          continue;
         const stored = section === "cache" ? encryptCacheValue(key, value) : value;
         insert.run(
           DATABASE_SETTINGS_NAMESPACE,
@@ -522,12 +677,13 @@ export function updateDatabaseSettings(
     if (pipelineEnabled !== undefined) {
       settingsInsert.run("call_log_pipeline_enabled", JSON.stringify(Boolean(pipelineEnabled)));
     }
+    mirrorSemanticCacheEnabled(db, settingsInsert, semanticCacheEnabled);
     encryptLegacyCacheSecretCopies(db);
   });
   tx();
 
-  backupDbFile("pre-write");
   clearPersistedCallLogRetentionCache();
+  clearSemanticCacheFlagCache();
   invalidateDbCache("settings");
   if (optimizationUpdated) {
     applyDatabaseOptimizationSettings(nextSettings.optimization);

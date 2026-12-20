@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute publică artefacte npm + Docker. Aceste porți oferă proveniență, inventar (SBOM) și scanare CVE, toate open-source (OSS), integrate în fluxurile de lucru de lansare. Abordare **consultativă inițial** — raportează acum, promovează la blocare după prima lansare reușită.
+OmniRoute publică artefacte npm + Docker. Aceste porți oferă proveniență, inventar (SBOM) și scanare CVE, toate OSS, conectate la fluxurile de lucru de lansare.** Consultativ-în primul rând** postura — ei raportează acum, promovează la blocare după prima lansare verde.
 
-| Poartă                 | Instrument                                     | Unde                          | Blochează?                   | Ieșire                                       |
-| :--------------------- | :--------------------------------------------- | :---------------------------- | :--------------------------- | :------------------------------------------- |
-| Proveniență SLSA (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | doar dacă publicarea eșuează | badge npmjs / `npm audit signatures`         |
-| SBOM npm               | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | doar dacă generarea eșuează  | Asset de lansare + artefact                  |
-| SBOM imagine           | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | consultativ                  | Artefact CycloneDX                           |
-| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | consultativ                  | SARIF (HIGH+CRITICAL) → fila Securitate      |
-| Poartă CRITICAL Trivy  | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blocare**                  | `exit-code: '1'` la CRITICAL remediabil      |
-| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blocare**                  | ajustează `metrics.vulnCount` (direcție:jos) |
-| OpenSSF Scorecard      | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | consultativ                  | SARIF → Securitate + badge                   |
+| Poartă                            | Instrument                                                                        | Unde                                                     | Blocuri?                       | Ieșire                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| proveniența SLSA (npm)            | `npm --provenance` (OIDC)                                                         | `npm-publish.yml`                                        | numai dacă publicarea eșuează  | insigna npmjs / `npm audit signatures`                    |
+| SBOM npm                          | `@cyclonedx/cyclonedx-npm`                                                        | `npm-publish.yml`                                        | numai dacă generația eșuează   | Eliberați artefactul + material                           |
+| SBOM                              | `anchore/sbom-action` (syft)                                                      | `docker-publish.yml` (imbinare)                          | consultativ                    | artefact CycloneDX                                        |
+| atestarea imaginii SBOM           | BuildKit prin `docker/build-push-action` (`sbom: generator=…`, scaner syft fixat) | `docker-publish.yml` (construire, toate cele 4 variante) | numai dacă construcția eșuează | SPDX SBOM atașat la indexul imaginii din registru         |
+| Atestarea imaginii de proveniență | BuildKit prin `docker/build-push-action` (`provenance: mode=max`)                 | `docker-publish.yml` (construire, toate cele 4 variante) | numai dacă construcția eșuează | proveniența SLSA atașată la indexul imaginii din registru |
+| Trivy CVE (SARIF)                 | `aquasecurity/trivy-action`                                                       | `docker-publish.yml` (imbinare)                          | consultativ                    | SARIF (HIGH+CRITICAL) → Fila Securitate                   |
+| Poarta Trivy CRITICAL             | `aquasecurity/trivy-action`                                                       | `docker-publish.yml` (imbinare)                          | **blocare**                    | `exit-code: '1'` pe CRITICAL reparabil                    |
+| osv vulnCount                     | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                    | `ci.yml` (`quality-extended`)                            | **blocare**                    | clichete `metrics.vulnCount` (direcție: jos)              |
+| OpenSSF Scorecard                 | `ossf/scorecard-action`                                                           | `scorecard.yml` (cron)                                   | consultativ                    | SARIF → + securitate                                      |
 
-Mecanismul de ajustare CVE al imaginii utilizează **doi pași** în `docker-publish.yml`: pasul SARIF (`HIGH,CRITICAL`, `exit-code: 0`) menține vulnerabilitățile HIGH+CRITICAL vizibile în fila Securitate fără a bloca; pasul _porții CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) eșuează lansarea la o vulnerabilitate CVE CRITICAL **cu o soluție disponibilă**. `ignore-unfixed` previne blocarea lansării pentru o vulnerabilitate CVE a imaginii de bază fără un patch upstream.
+Atât `audit:deps` cât și `check:vuln-ratchet` omit avizele acoperite de o intrare revizuită, care expiră în `config/quality/dependency-audit-exceptions.json` (doar căi pentru dezvoltatori, avizele listate și non-critice). Consultați `docs/architecture/QUALITY_GATES.md` → „Excepții de consultanță privind dependența”.
+
+Imaginea pe care o folosește CVE ratchet** doi pasi** în `docker-publish.yml`: pasul SARIF (`HIGH,CRITICAL`, `exit-code: 0`) păstrează HIGH+CRITICAL vizibil în fila Securitate fără blocare; pasul _CRITIC gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) nu reușește lansarea pe un CRITICAL CVE** cu o remediere disponibilă** . `ignore-unfixed` previne blocarea lansării pentru o imagine de bază CVE fără un patch în amonte.
+
+## Verificarea atestărilor de imagine
+
+SPDX SBOM atestat acoperă stadiul final al imaginii, care este implicit BuildKit. Lucrarea `merge` încă folosește `anchore/sbom-action` pentru a publica un CycloneDX SBOM complementar ca artefact de rulare a fluxului de lucru pentru alte versiuni decât `main`.
+
+Înlocuiți `<version>` cu o versiune publicată care include atestări și rulați aceste comenzi.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Aceleași comenzi funcționează cu sufixele etichetelor `-web`, `-bun` și `-web-bun` și cu imaginea `diegosouzapw/omniroute` de pe Docker Hub.
 
 ## ⚠️ Variația CVE (porți de blocare osv/Trivy)
 
@@ -31,35 +48,11 @@ Când osv sau Trivy devin roșii din cauza unei vulnerabilități CVE nou dezvă
 
 Ambele porți **SAR automat** (exit 0) atunci când instrumentul lipsește sau măsurarea eșuează (osv-scanner nu este în PATH, osv.dev/rețea inaccesibilă, JSON invalid) — un eșec de **măsurare** nu blochează niciodată, doar o regresie **măsurată** blochează.
 
-## Riscuri cunoscute și acceptate
+## Risc de dependență de pensionar
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Fișierul de blocare rădăcină nu mai include `extract-zip` sau o margine de dependență după actualizarea instrumentului de dezvoltare promptfoo fixat. Aceasta retrage lanțul `promptfoo` → `@openai/codex-security` → `extract-zip` acceptat anterior urmărit în #14482. Verificările de regresie din `tests/unit/extract-zip-14482-exposure.test.ts` resping reintroducerea acestuia și păstrează interdicția importurilor din codul de producție.
 
-`extract-zip@2.0.1` conține două avertismente de severitate ridicată, necorectate, de tip symlink-traversal.
-Conform ramurii "no upstream fix" a soluției CVE Variance de mai sus, acesta este un
-**risc acceptat**, nu o actualizare:
-
-- **Lanț:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Confirmat prin `package-lock.json` — exact un pachet din întregul arbore de dependențe
-  (`@openai/codex-security`) declară `extract-zip`, și exact un pachet
-  (`promptfoo`) declară `@openai/codex-security`.
-- **Nu există nicio versiune fixă nicăieri în lanț.** `extract-zip@2.0.1` (publicat în 2020) este versiunea finală a pachetului — nu este menținut. `@openai/codex-security`'s
-  versiunea curentă npm-latest (`0.1.29`) încă utilizează `extract-zip@2.0.1`.
-- **Inaccesibil din producție.** `promptfoo` este doar devDependency (nu este niciodată listat
-  sub `dependencies`), și niciun fișier din `src/`, `open-sse/`, sau `bin/` nu importă
-  pachetul npm `extract-zip` — propriul helper `extractZip()` al OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) apelează `unzip`/`tar` nativ
-  și este fără legătură. `@openai/codex-security` include, de asemenea, propria sa
-  protecție symlink-traversal pe lângă callback-ul onEntry al extract-zip.
-- **Nu** aliasați `extract-zip` prin `package.json` `overrides` — singura înlocuire viabilă
-  este Electron-org-internal și este incompatibilă API cu propriile verificări onEntry/defaultDirMode/defaultFileMode ale `@openai/codex-security`;
-  suprascrierea ar anula în tăcere verificările de securitate ale acelui pachet.
-- **Linie de bază:** `vulnCount` (3) măsurat de osv este deja mult sub linia de bază înghețată
-  `config/quality/quality-baseline.json` (27) — nu este necesară nicio modificare a pragului.
-- **Protecție împotriva regresiei:** `tests/unit/extract-zip-14482-exposure.test.ts` afirmă
-  lanțul și invariantul de non-import din producție de mai sus; eșuează CI dacă oricare
-  dintre acestea se încalcă vreodată (de exemplu, un PR viitor face `extract-zip` accesibil din producție).
-- **Urmărire:** problema #14482.
+Reparația actuală a dependenței include, de asemenea, suprascrieri de compatibilitate pentru clientul MSAL al identității Azure și clientul FTP al lui get-uri. Achiziția de token Azure și recuperarea FTP sunt testate cu transporturi controlate; ambele pachete OpenCode rulează propriile suite de construire și testare. Numărările avizelor de registru sunt măsurători la un moment dat și se pot schimba după ce fișierul de blocare este comis.
 
 ## Restanțe: Avertisment Scorecard → blocare
 

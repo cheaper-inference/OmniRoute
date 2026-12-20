@@ -1,9 +1,16 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
+import { AZURE_DEPLOYMENT_NAME_PATTERN } from "@/domain/azureDeployments";
+import { CONNECTION_SCOPED_MEDIA_KINDS } from "@/shared/constants/serviceKinds";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
 } from "@/shared/constants/openRouterPreset";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
+import {
+  isFixedVibeAcpLocation,
+  isMistralVibeTransportMode,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -15,14 +22,36 @@ function isHttpUrl(value: string): boolean {
 }
 
 const CODEX_REASONING_EFFORT_VALUES = new Set(["none", "low", "medium", "high", "xhigh", "max"]);
-const REQUEST_DEFAULT_SERVICE_TIER_VALUES = new Set(["default", "priority", "fast", "flex"]);
+const REQUEST_DEFAULT_SERVICE_TIER_VALUES = new Set([
+  "default",
+  "priority",
+  "fast",
+  "flex",
+  "ultrafast",
+]);
 const CODEX_FINGERPRINT_MODE_VALUES = new Set(["off", "device", "session", "full"]);
 const CODEX_PROMPT_CACHE_KEY_SCOPE_VALUES = new Set(["client", "thread"]);
 const CACHE_PASSTHROUGH_VALUES = new Set(["strip", "openai-format", "claude-format"]);
 const REASONING_CONTROL_VALUES = new Set(["chat-template", "openai"]);
 const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
 const PEAK_HOUR_PROTECTION_DAYS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+const endpointModeSchema = z.enum(BYTEPLUS_ENDPOINT_MODES).optional();
 export const MAX_PROVIDER_SPECIFIC_TIMEOUT_MS = 86_400_000; // 24h — operator cap, anti-DoS
+
+export const connectionMediaKindSchema = z.enum(CONNECTION_SCOPED_MEDIA_KINDS);
+const disabledMediaKindsSchema = z
+  .array(connectionMediaKindSchema)
+  .max(CONNECTION_SCOPED_MEDIA_KINDS.length)
+  .optional();
+
+function validateDisabledMediaKinds(value: unknown, ctx: z.RefinementCtx): void {
+  if (disabledMediaKindsSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "disabledKinds must be an array of supported media service kinds",
+    path: ["disabledKinds"],
+  });
+}
 
 /** Shared guard for optional positive-number providerSpecificData knobs. */
 function validatePositiveNumberField(value: unknown, key: string, ctx: z.RefinementCtx): void {
@@ -34,6 +63,16 @@ function validatePositiveNumberField(value: unknown, key: string, ctx: z.Refinem
       path: [key],
     });
   }
+}
+
+/** Optional boolean providerSpecificData flag; any other type is refused at save. */
+function validateBooleanField(value: unknown, key: string, ctx: z.RefinementCtx): void {
+  if (value === undefined || typeof value === "boolean") return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `providerSpecificData.${key} must be a boolean`,
+    path: [key],
+  });
 }
 
 // #6880 — per-connection prompt-cache capability override, extracted so
@@ -143,6 +182,59 @@ function validateCacheBlock(data: Record<string, unknown>, ctx: z.RefinementCtx)
 }
 
 /**
+ * Path appended to a compatible node's base URL for the "Quota check" preset. It must stay
+ * on the node's own host: a leading single `/`, no scheme, no `//` authority, no backslash
+ * (some URL parsers read it as `/`) and no whitespace.
+ */
+export const compatibleQuotaPathSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .regex(/^\/(?![/\\])[^\s\\]*$/, "Quota path must be a path starting with a single /");
+
+const quotaMappingPathSchema = z.string().max(500).optional();
+
+/** `providerSpecificData.quotaEndpoint` — see open-sse/services/usage/openaiCompatible.ts. */
+const quotaEndpointSchema = z.object({
+  url: z.string().max(2000).refine(isHttpUrl, "quotaEndpoint.url must be an http(s) URL"),
+  method: z
+    .string()
+    .regex(/^(GET|POST)$/i)
+    .optional(),
+  auth: z.enum(["bearer", "x-api-key", "none"]).optional(),
+  headers: z.record(z.string(), z.string().max(4000)).optional(),
+  plan: quotaMappingPathSchema,
+  quotas: z
+    .record(
+      z.string().max(100),
+      z.object({
+        used: quotaMappingPathSchema,
+        total: quotaMappingPathSchema,
+        remaining: quotaMappingPathSchema,
+        resetAt: quotaMappingPathSchema,
+        currency: z.string().max(20).optional(),
+        displayName: z.string().max(100).optional(),
+      })
+    )
+    .optional(),
+  preset: z.string().max(64).optional(),
+  quotaPath: compatibleQuotaPathSchema.optional(),
+});
+
+function validateQuotaEndpointField(value: unknown, ctx: z.RefinementCtx): void {
+  if (value === undefined || value === null) return;
+  const result = quotaEndpointSchema.safeParse(value);
+  if (result.success) return;
+  for (const issue of result.error.issues) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `providerSpecificData.quotaEndpoint: ${issue.message}`,
+      path: ["quotaEndpoint", ...issue.path.map((segment) => String(segment))],
+    });
+  }
+}
+
+/**
  * gheUrl must parse and use HTTPS. Shared by the Zod refinement above and by the
  * OAuth route's raw entry points (searchParams / device-flow extraData), so a
  * malformed or non-HTTPS enterprise URL is rejected before any upstream fetch.
@@ -155,11 +247,37 @@ export function isValidGheUrl(raw: string): boolean {
   }
 }
 
+const azureDeploymentListSchema = z
+  .array(z.string().trim().min(1).max(200).regex(AZURE_DEPLOYMENT_NAME_PATTERN))
+  .max(100)
+  .optional();
+
+function validateAzureDeployments(value: unknown, ctx: z.RefinementCtx): void {
+  if (azureDeploymentListSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message:
+      "Use up to 100 Azure deployment names containing letters, numbers, dots, underscores or hyphens",
+    path: ["azureDeployments"],
+  });
+}
+
 export function validateProviderSpecificData(
   data: Record<string, unknown> | undefined,
   ctx: z.RefinementCtx
 ): void {
   if (!data) return;
+
+  validateAzureDeployments(data.azureDeployments, ctx);
+  validateQuotaEndpointField(data.quotaEndpoint, ctx);
+  validateDisabledMediaKinds(data.disabledKinds, ctx);
+  if (!endpointModeSchema.safeParse(data.endpointMode).success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.endpointMode must be standard or coding",
+      path: ["endpointMode"],
+    });
+  }
 
   const gheUrl = data.gheUrl;
   if (gheUrl !== undefined) {
@@ -256,6 +374,8 @@ export function validateProviderSpecificData(
       path: ["region"],
     });
   }
+
+  validateBooleanField(data.blockClientTierFields, "blockClientTierFields", ctx);
 
   const openaiStoreEnabled = data.openaiStoreEnabled;
   if (openaiStoreEnabled !== undefined && typeof openaiStoreEnabled !== "boolean") {
@@ -382,6 +502,15 @@ export function validateProviderSpecificData(
     });
   }
 
+  const strictChatHistory = data.strictChatHistory;
+  if (strictChatHistory !== undefined && typeof strictChatHistory !== "boolean") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.strictChatHistory must be a boolean",
+      path: ["strictChatHistory"],
+    });
+  }
+
   const preset = data.preset;
   if (preset !== undefined && preset !== null && !isOpenRouterPresetValue(preset)) {
     ctx.addIssue({
@@ -426,7 +555,7 @@ export function validateProviderSpecificData(
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:
-            "providerSpecificData.requestDefaults.serviceTier must be one of default, priority, fast, flex when provided",
+            "providerSpecificData.requestDefaults.serviceTier must be one of default, priority, fast, flex, ultrafast when provided",
           path: ["requestDefaults", "serviceTier"],
         });
       }
@@ -458,6 +587,30 @@ export function validateProviderSpecificData(
       code: z.ZodIssueCode.custom,
       message: "providerSpecificData.consoleApiKey must be at most 10000 characters",
       path: ["consoleApiKey"],
+    });
+  }
+
+  // Zed Hosted: the optional Orb billing portal link (or bare portal token).
+  // A bare token is accepted, so no URL shape is enforced here; the usage
+  // fetcher validates it before any request and treats the whole value as a
+  // credential.
+  const billingPortalUrl = data.billingPortalUrl;
+  if (
+    billingPortalUrl !== undefined &&
+    billingPortalUrl !== null &&
+    typeof billingPortalUrl !== "string"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.billingPortalUrl must be a string",
+      path: ["billingPortalUrl"],
+    });
+  }
+  if (typeof billingPortalUrl === "string" && billingPortalUrl.length > 4096) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.billingPortalUrl must be at most 4096 characters",
+      path: ["billingPortalUrl"],
     });
   }
 
@@ -652,6 +805,19 @@ export function validateProviderSpecificData(
     }
   }
 
+  const hasArgonOverride = data.hasArgonOverride;
+  if (
+    hasArgonOverride !== undefined &&
+    hasArgonOverride !== null &&
+    typeof hasArgonOverride !== "boolean"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.hasArgonOverride must be a boolean",
+      path: ["hasArgonOverride"],
+    });
+  }
+
   const newApiAggregatorBalance = data.newApiAggregatorBalance;
   if (
     newApiAggregatorBalance !== undefined &&
@@ -662,6 +828,67 @@ export function validateProviderSpecificData(
       code: z.ZodIssueCode.custom,
       message: "providerSpecificData.newApiAggregatorBalance must be a boolean",
       path: ["newApiAggregatorBalance"],
+    });
+  }
+
+  // Mistral Vibe CLI connection switches (registry/mistral-vibe).
+  // `transportMode` selects the official ACP harness (`vibe-acp`) or plain HTTP
+  // calls to api.mistral.ai; `httpCallSourceAttribution` opts one connection
+  // into stamping `metadata.call_source = "vibe_code"` (see the executor).
+  const transportMode = data.transportMode;
+  if (
+    transportMode !== undefined &&
+    transportMode !== null &&
+    (typeof transportMode !== "string" || !isMistralVibeTransportMode(transportMode))
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.transportMode must be acp or http",
+      path: ["transportMode"],
+    });
+  }
+
+  for (const key of ["acpBinary", "vibeHome"] as const) {
+    const value = data[key];
+    if (value !== undefined && value !== null && typeof value !== "string") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be a string`,
+        path: [key],
+      });
+    }
+    if (typeof value === "string" && value.length > 4096) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be at most 4096 characters`,
+        path: [key],
+      });
+    }
+    if (
+      key === "acpBinary" &&
+      typeof value === "string" &&
+      value.trim() &&
+      !isFixedVibeAcpLocation(value)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "providerSpecificData.acpBinary must be vibe-acp or one of its standard install locations; write a location under the home directory with ~ (for example ~/.local/bin/vibe-acp), not as a full path; set VIBE_ACP_BIN on the server for another path",
+        path: [key],
+      });
+    }
+  }
+
+  const httpCallSourceAttribution = data.httpCallSourceAttribution;
+  if (
+    httpCallSourceAttribution !== undefined &&
+    httpCallSourceAttribution !== null &&
+    typeof httpCallSourceAttribution !== "boolean"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.httpCallSourceAttribution must be a boolean",
+      path: ["httpCallSourceAttribution"],
     });
   }
 

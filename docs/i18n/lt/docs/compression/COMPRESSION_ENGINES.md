@@ -134,89 +134,50 @@ faile [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
 RTK pirminio projekto duomenimis, komandų išvesties glaudinimas sutaupo `60-90%`. README pavyzdyje parodyta, kaip per 30 minučių Claude Code seansą žetonų skaičius sumažėjo nuo `~118,000` iki `~23,900`, taigi sutaupyta `79.7%`.
 
-## LLMLingua-2 (semantinis retinimas)
+## LLMLingua-2 (semantinis genėjimas)
 
-LLMLingua-2 režimas atlieka prozos **semantinį žetonų retinimą**, naudodamas nedidelį ONNX žetonų
-klasifikatorių, ir papildo taisyklėmis pagrįstus Caveman bei RTK variklius:
+LLMLingua-2 režimas veikia** semantinis žetonų genėjimas** apie prozą, naudojant mažą ONNX žetonų klasifikatorių, papildantį taisyklėmis pagrįstus Caveman ir RTK variklius:
 
-- glaudina tik nesisteminių pranešimų tekstą; kodo blokai su aptvarais ir kitos išsaugomos
-  konstrukcijos niekada nekeičiamos
-- vykdo `@atjsh/llmlingua-2` posistemę (ONNX per `@huggingface/transformers`) darbinėje
-  gijoje, todėl modelio išvedimas niekada neblokuoja užklausų įvykių ciklo
-- yra **sudedamas** (`stackPriority` 35): sudėtiniame konvejeryje jis vykdomas po
-  struktūrinių variklių (CCR, session-dedup, headroom, Caveman), bet prieš `ultra`, nes
-  semantinis retinimas veiksmingiausias jau struktūriškai suglaudintam tekstui, pvz.,
-  `rtk -> caveman -> llmlingua`
-- įvykus **bet kokiai klaidai, netrikdo veikimo** (trūksta pasirinktinių priklausomybių, nepavyksta paleisti darbinio proceso, įkelti modelio, atlikti išvedimo
-  arba viršijamas skirtasis laikas) → pradinis tekstas grąžinamas nepakeistas, klaida niekada negrąžinama
+- suspaudžia prozą tik nesisteminiuose pranešimuose; aptverti kodų blokai ir kitos išsaugotos konstrukcijos niekada nekeičiamos
+- paleidžia `@atjsh/llmlingua-2` backend (ONNX per `@huggingface/transformers`) darbuotojo gijoje, todėl modelio išvada niekada neužblokuoja užklausos įvykio ciklo
+- yra** galima sukrauti** (`stackPriority` 35): sukrautame konvejeryje jis veikia po struktūrinių variklių (CCR, session-dedup, headroom, Caveman), bet prieš `ultra`, nes semantinis genėjimas yra efektyviausias jau struktūriškai suglaudintam tekstui — pvz `rtk -> caveman -> llmlingua`
+- **nesėkmingai atsidaro esant bet kokiai klaidai** (trūksta pasirenkamų deps, darbuotojo atsiradimo, modelio įkėlimo, išvados arba skirtojo laiko) → originalus tekstas grąžinamas nepakeistas, niekada nėra klaida
 
-Variklio vieta: `open-sse/services/compression/engines/llmlingua/`. Valdymo skydelyje ši funkcija
-pasiekiama per `Dashboard -> Context & Cache -> LLMLingua`.
+Variklio vieta: `open-sse/services/compression/engines/llmlingua/`. Prietaisų skydelio paviršius yra `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeliai
 
-Numatytasis modelis yra **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-spartus). Didesnio tikslumo **BERT-base** modelį (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) galima pasirinkti variklio konfigūracijos lauke `model`. `@huggingface/transformers`
-pirmojo iškvietimo metu atidėtai atsisiunčia pasirinktą modelį iš HuggingFace Hub į
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); konfigūracijos perrašymo lauku `modelPath`
-galima nurodyti vietinę kopiją (dieginiams be interneto ryšio / izoliuotuose tinkluose).
+Numatytasis modelis yra**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, greitas ). Didesnis tikslumas** BERT bazė** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) pasiekiamas variklio konfigūracijos `model` lauke. `@huggingface/transformers` tingiai atsisiunčia pasirinktą modelį iš HuggingFace Hub į `${DATA_DIR}/models/llmlingua` pirmojo skambučio metu (`modelStore.ts`); `modelPath` konfigūracijos nepaisymas nukreipia jį į vietinę kopiją (diegimai neprisijungus / su oro tarpais).
 
-### Pasirinktinės priklausomybės ir diegimas pagal poreikį
+### Pasirenkamos priklausomybės ir diegimas pagal pareikalavimą
 
-Pašalinamas LLMLingua vykdymo aplinkos lygiaverčių priklausomybių rinkinys yra **pasirinktinis**. Du paketai faile
-`package.json` deklaruoti kaip `optionalDependencies`, o produkciniame komponavime paliekami **išoriniai**
-(`scripts/build/prepublish.ts` jų neįtraukia):
+Apkarpomas LLMLingua vykdymo laiko lygiavertis dėklas yra** neprivaloma** . Dvi pakuotės `optionalDependencies` deklaruojamos kaip `package.json` ir saugomos** išorės** pagal gamybos versiją (`scripts/build/prepublish.ts` jų nesujungia):
 
-| Paketas              | Versija (fiksuota) | Pastabos                                                         |
-| -------------------- | ------------------ | ---------------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Įėjimo paketas; kitus deklaruoja kaip lygiavertes priklausomybes |
-| `js-tiktoken`        | `^1.0.20`          | Žetonų skaidytuvas                                               |
+| Paketas              | Versija (smeigtukas) | Pastabos                                    |
+| -------------------- | -------------------- | ------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`              | Įėjimo paketas; kitus skelbia bendraamžiais |
+| `js-tiktoken`        | `^1.0.20`            | Tokenizatorius                              |
 
-`@huggingface/transformers` versija fiksuota kaip `^4.2.0` (ji bendrinama su vietinių vektorinių reprezentacijų keliu ir
-taip pat įtraukiama į autonominio paketo priklausomybių sekimą); `@atjsh/llmlingua-2@2.0.5` kaip lygiavertės priklausomybės reikalauja
-`"^3.5.2 || ^4.0.0"`, todėl palaikomos ir Transformers.js v3, ir v4. Nuo 2.0.4 versijos
-`@atjsh/llmlingua-2` nebereikalauja `@tensorflow/tfjs`, todėl iš SLM rinkinio pašalintas didžiausias pavienis
-komponentas (TensorFlow.js). Pašalinamos SLM lygiavertės priklausomybės yra tik du pirmiau nurodyti paketai.
-Įprasta komanda `npm install` (kūrimo aplinkoje) pasirinktinį rinkinį įdiegia automatiškai, nebent pasirinktinių
-priklausomybių diegimas praleidžiamas.
+`@huggingface/transformers` prisegtas prie `^4.2.0` (bendrinamas su vietiniu įterpimo keliu ir taip pat atsekamas į atskirą rinkinį); `@atjsh/llmlingua-2@2.0.5` bendradarbiauja su `"^3.5.2 || ^4.0.0"`, todėl palaikomi ir Transformers.js v3, ir v4. Nuo 2.0.4 versijos `@atjsh/llmlingua-2` nebereikalauja `@tensorflow/tfjs`, todėl iš SLM krūvos buvo pašalintas didžiausias bendraautoris (TensorFlow.js). Tik du aukščiau pateikti paketai yra genėti SLM. Standartinis `npm install` (dev) pasirenkamą krūvą įdiegia automatiškai, nebent būtų praleistos pasirenkamos priklausomybės.
 
-**Kodėl diegiama pagal poreikį:** npm paskelbtas paketas, autonominis paketas ir Docker atvaizdis
-pateikiami **be** šių priklausomybių, kad išliktų nedideli. Kai jų nėra, darbinio proceso priklausomybių
-patikra (`@atjsh/llmlingua-2` aptikimo bandymas faile `worker.ts`) nepavyksta, o variklis
-**tyliai netrikdo veikimo** — pasirinkus LLMLingua neatliekamas joks veiksmas (tekstas grąžinamas nepakeistas,
-klaida neregistruojama). Norėdami jį aktyvinti apkarpytoje aplinkoje, įdiekite pasirinktinį rinkinį:
+**Kodėl pagal pareikalavimą:** npm paskelbtas paketas, atskiras paketas ir Docker vaizdo siuntimas** be** šie deps išlikti liekni. Kai jų nėra, sugenda darbuotojo priklausomybės vartai ( `@atjsh/llmlingua-2` sprendimo zondas `worker.ts`) ir variklis** nesėkmingai atsidaro tyliai** — pasirinkus LLMLingua tampa ne-oper (tekstas grąžinamas nepakeistas, klaida neužregistruota). Norėdami suaktyvinti jį apkarpytoje aplinkoje, įdiekite pasirenkamą krūvą:
 
 ```bash
-# fiksuokite package.json optionalDependencies deklaruotas versijas
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Pašalinus `@tensorflow/tfjs` (2.0.4+) nebeliko anksčiau dominavusio ~800 MB
-komponento — likusią apimtį sudaro transformers.js ir onnxruntime-node vykdymo aplinkos
-bei pirmą kartą naudojant atsisiunčiamas TinyBERT modelis (~57 MB) (ne per npm).
+Pašalinus `@tensorflow/tfjs` (2.0.4 +), pašalinamas anksčiau dominavęs ~ 800 MB bendradarbis — likęs pėdsakas yra transformers.js + onnxruntime-node vykdymo laikas ir TinyBERT modelis (~ 57 MB), atsisiųstas pirmą kartą naudojant (ne per npm).
 
 Pagal aplinką:
 
-- **Kūrimo aplinka / `npm install`** — įdiegiama automatiškai, nebent nurodėte `--omit=optional`
-  (arba `--no-optional`). Jokių veiksmų nereikia.
-- **Globalus npm (`npm i -g omniroute`) / autonominis diegimas** — paleiskite pirmiau pateiktą diegimo komandą
-  įdiegto paketo kataloge arba įdiekite iš naujo, nepraleisdami pasirenkamųjų priklausomybių.
-- **Docker** — įtraukite diegimo komandą į išvestinio atvaizdo sluoksnį; publikuojamas atvaizdas
-  specialiai pateikiamas sumažintas.
-- **VPS (PM2)** — įdiekite į programos `node_modules`, tada paleiskite procesą iš naujo, kad
-  darbinis procesas pakartotinai patikrintų užkardą.
-- **Neapdorotas Next autonominis paketas (`npm run build` → `.build/next/standalone/server.js`)** — į
-  autonominio paketo sekimo rezultatą NEĮTRAUKIAMAS nei darbinis procesas, nei pasirenkamosios priklausomybės, todėl variklis tyliai
-  persijungia į atvirą režimą. `scripts/build/colocate-standalone.mjs` iš naujo pritaiko abu elementus (darbinio proceso esbuild +
-  pasirenkamųjų priklausomybių uždarinį autonominio paketo medyje); po kiekvieno komponavimo jis automatiškai paleidžiamas naudojant
-  npm `postbuild` kablį. Idempotentiškas; jei priklausomybių nėra, klaidos apdorojamos netrikdant veikimo.
+- **Kūrėjas / `npm install`** — įdiegiamas automatiškai, nebent išlaikėte `--omit=optional` (arba `--no-optional`). Nereikia jokių veiksmų.
+- **Visuotinis npm (`npm i -g omniroute`) / atskiras** — paleiskite aukščiau esančią diegimo komandą įdiegtų paketų kataloge arba įdiekite iš naujo, nepraleisdami pasirenkamų deps.
+- **Docker** — pridėkite diegimo komandą išvestiniame vaizdo sluoksnyje; paskelbtas vaizdas yra plonas pagal dizainą.
+- **VPS (PM2)** — įdiekite į programos `node_modules`, tada paleiskite procesą iš naujo, kad darbuotojas iš naujo patikrintų vartus.
+- **Next.js atskiras (`npm run build` → `.build/next/standalone/server.js`)** . Komanda patikrina savąsias priklausomybes, sukuria Next.js, tada paleidžia `scripts/build/colocate-standalone.mjs` kai kūrimas sėkmingas. Kolokacijos scenarijus sujungia darbuotoją su esbuild ir nukopijuoja jo pasirenkamas priklausomybes į atskirą medį, nes Next.js pėdsakas jų praleidžia. Kolokacija yra idempotenta, o variklis atsidaro, kai nėra jo priklausomybių.
 
-**Patikrinkite, ar tai aktyvuota:** pasirinkus LLMLingua, tikras prozos tekstas iš tiesų sutrumpėja (variklis
-nustoja persijungti į atvirą režimą), o pirmoji užklausa inicijuoja modelio atsisiuntimą į
-`${DATA_DIR}/models/llmlingua`. Užkarda sąmoningai tikrina tik `@atjsh/llmlingua-2` —
-kiti lygiaverčiai paketai palaiko tik ESM, todėl `require.resolve` jiems pateikia klaidą net tada, kai jie įdiegti, — taigi
-darbinis procesas vis tiek persijungia į atvirą režimą, jei vykdant `import()` iš tiesų trūksta kurio nors lygiaverčio paketo.
+**Patikrinkite, ar jis aktyvus:** Pasirinkus LLMLingua, tikroji proza iš tikrųjų susitraukia (variklis nustoja atsidaryti), o pirmoji užklausa suaktyvina modelio atsisiuntimą į `${DATA_DIR}/models/llmlingua`. Vartai tyčia tikrina tik `@atjsh/llmlingua-2` — kiti bendraamžiai yra tik ESM ir `require.resolve` meta juos net tada, kai yra — todėl darbuotojas vis tiek atsidaro nesėkmingai, jei `import()` metu kurio nors bendraamžio tikrai trūksta.
 
 ## Sudėtinės grandinės
 
@@ -301,6 +262,95 @@ Glaudinimo deriniai – tai pavadinti glaudinimo profiliai, kuriuos galima prisk
 
 Valdymo skydelio vieta: `Dashboard -> Context & Cache -> Compression Combos`.
 
+## Būtinosios sąlygos / operatoriaus vadovas (CCR ir seansų deduplikavimas)
+
+CCR (`ccr`) ir `session-dedup` pakeičia arba pašalina tekstą ir palieka **žymę**. Šiame skyriuje pateikiama operatoriaus informacija, kaip prijungti klientą, perskaityti dvi žymes ir gauti arba diagnozuoti pašalintą turinį. Kiekvieno variklio veikimo principai aprašyti pirmiau; čia paaiškinama, „kaip tai paleisti“.
+
+### Transportai ir galiniai punktai
+
+MCP serverį, kuris suteikia prieigą prie CCR įrankių, galima pasiekti trimis būdais. Numatytoji bazinė URL reikšmė yra `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
+
+| Transportas                               | URL / komanda                           | Pastabos                                                                                                                               |
+| ----------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Srautinis HTTP (klientui, rekomenduojama) | `http://localhost:20128/api/mcp/stream` | Galinis punktas, su kuriuo šiuo metu susisiekia MCP klientai.                                                                          |
+| Senasis SSE singleton                     | `http://localhost:20128/api/mcp/sse`    | Senesnis singleton transportas. Jis **uždaro** srautinius seansus; naudokite `streamable-http` klientus su `/api/mcp/stream`, o ne šį. |
+| stdio                                     | `omniroute --mcp`                       | Skirta IDE MCP konfigūracijai, kuri paleidžia procesą. Nėra `--dev` vėliavėlės; `omniroute --mcp` yra stdio įvesties taškas.           |
+
+### Saugyklos lygiai (kas išlieka paleidus iš naujo)
+
+CCR yra **dviejų lygių** saugykla, o ne tik atmintyje esanti saugykla:
+
+- **Karštasis atminties lygis** — vieno bloko riba yra 2 MiB, vieno pagrindinio subjekto — 16 MiB, visuotinė — 64 MiB. Įrašų TTL pagal numatytuosius nustatymus yra 24 h (daugiausia 7 dienos). Visam MCP gavimui iš atminties taikoma 256 KiB riba; vis tiek didesnius blokus galima pasiekti naudojant diapazonų / grep režimus.
+- **Patvarus SQLite lygis** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, įjungtas pagal numatytuosius nustatymus) — palaiko atminties lygį, todėl blokas išlieka pašalinus jį iš LRU, paleidus sistemą iš naujo arba gavimui patekus į kitą egzempliorių. Eilutėje išsaugomas bloko TTL, todėl blokas, kurio TTL baigėsi, pašalinamas iš abiejų lygių.
+
+Trys apsaugos mechanizmai riboja patvarų lygį — blokas lieka tik atmintyje, kai:
+
+1. blokas yra didesnis nei **512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
+2. vykdymo aplinka yra debesijos aplinka (nėra vietinio disko);
+3. `COMPRESSION_CCR_DURABLE_STORE=false`.
+
+Taigi teiginys „blokas dingo“ ne visada reiškia, kad sistema buvo paleista iš naujo: mažesnis nei 512 KB blokas vietinėje, ne debesijos vykdymo aplinkoje išlieka paleidus sistemą iš naujo per patvarų lygį, kol baigiasi jo TTL, jei jo patvarus įrašymas buvo sėkmingas. Šis įrašymas atliekamas geriausiomis pastangomis ir ne užklausos apdorojimo kelyje: jis atmetamas, kai jau laukiama 1 000 patvarių įrašymų, užregistruojama SQLite rašymo klaida (`[ccr] durable persist failed`), tačiau pakartotinis bandymas neatliekamas; be to, dėl gedimo prieš atliekant atidėtą įrašymą jis taip pat prarandamas. Toks blokas lieka tik atmintyje ir paleidus sistemą iš naujo dingsta. Kintamąjį rasite [Aplinkos nuorodoje](../reference/ENVIRONMENT.md).
+
+### Dvi žymės
+
+| Žymė                                  | Reikšmė                                                                                                                                                       | Ką turėtų daryti modelis                                                                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[CCR retrieve hash=<24hex> chars=N]` | Didelis blokas buvo išsaugotas pagal turinio adresą.                                                                                                          | Iškvieskite `omniroute_ccr_retrieve`, naudodami **pažodžiui nukopijuotą 24 šešioliktainių simbolių maišą**, kad gautumėte pradinį tekstą.                                                 |
+| `[dedup:ref sha=…]`                   | `session-dedup` pašalino tekstą, kuris jau buvo išsiųstas ankstesniame to paties seanso cikle. Tai yra **tyčinis grįžimas atgal**, o ne praradimas ar klaida. | **Nekvieskite jokio įrankio** ir nebandykite jo „atkurti“. Pirmasis teksto pasirodymas yra kanoninė kopija; dabartinis ciklas niekada neperrašomas, jis deduplikuojamas vėlesniame cikle. |
+
+Grįžimas naudojant `[dedup:ref]` yra sąmoningas protokolo sprendimas — išankstinis atkūrimas prieš siunčiant nevykdomas. Vertinkite tai kaip pranešimą „šis tikslus tekstas jau anksčiau buvo perduotas šio seanso metu“.
+
+### Būtinosios kliento sąlygos
+
+- **Raktas (stdio):** stdio kviečiantysis neturi kiekvienos užklausos tapatybės, todėl autentifikuojamas naudojant `OMNIROUTE_API_KEY` (nustatytą MCP serverio `env`). Be jo kviečiantysis yra anoniminis, todėl įrankiai, kuriems reikalingas principialas, gali veikti ribotai.
+- **`tools[]` yra injekcijos sąlyga.** CCR retrieve-protocol instrukcija (#8033) įterpiama **tik** tada, kai užklausos nurodytas `tools[]` įrodo, kad klientas iš tikrųjų gali pasiekti `omniroute_ccr_retrieve`. Atitiktis tikrinama pagal galinį segmento pavadinimą, apribotą skirtuku (`__`, `.`, `/`, `:`) — niekada neieškoma paprastos poeilutės — todėl vardų sritį turintis pavadinimas, pvz., `mcp__gateway__omniroute_ccr_retrieve`, taip pat laikomas atitinkančiu. Jei `tools[]` nėra arba jis neatitinka, instrukcija _neįterpiama_ — taip numatyta pagal paskirtį.
+- **`codemode:false` („OpenCode“ klientai).** „OpenCode“ pagal numatytuosius nustatymus naudoja „Code Mode“, kuris modeliui pateikia tik savo vietinius įrankius ir **neįtraukia** MCP įrankių į vietinį `tools[]` sąrašą. MCP serverio įraše nustatykite `codemode: false`, kad būtų pateikti `omniroute_ccr_*` įrankiai. Tai yra **kliento**, o ne „OmniRoute“ nuostata. „OpenCode“ įrankį pavadina `<server>_<tool>`, todėl serveris, pavadintas `omniroute`, pateikia `omniroute_omniroute_ccr_retrieve`; `_` yra vienas iš atpažįstamų skirtukų, todėl CCR instrukcija įterpiama naudojant šį pavadinimą, kai užklausoje yra CCR žymeklis.
+- **Principialai.** Saugykla ir gavimas izoliuojami pagal autentifikuotą principialą (pagal API raktą). Raktas mato tik savo blokus.
+
+### Įrankių sritys
+
+Srities vykdymas visada įjungtas siauros srities HTTP/SSE kviečiantiesiems. `omniroute_` CCR įrankiams reikalinga:
+
+| Įrankis                  | Sritis              |
+| ------------------------ | ------------------- |
+| `omniroute_ccr_store`    | `write:compression` |
+| `omniroute_ccr_delete`   | `write:compression` |
+| `omniroute_ccr_retrieve` | `read:compression`  |
+| `omniroute_ccr_inspect`  | `read:compression`  |
+| `omniroute_ccr_list`     | `read:compression`  |
+| `omniroute_ccr_stats`    | `read:compression`  |
+
+Jei srities nėra, grąžinamas **MCP įrankio klaidos rezultatas** (`isError: true`, o ne HTTP 403 — `403 LOCAL_ONLY` yra atskira autentifikavimo apsauga, taikoma tik vietinio ciklo maršrutui): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Minimalus nuotolinis raktas gali turėti `mcp:connect` (autorizuoja `/api/mcp/` tik vietiniam naudojimui skirtą išimtį) ir konkrečią reikalingą skaitymo / rašymo sritį.
+
+### Klientų matrica
+
+| Klientas              | Transportas                                     | Naudotina konfigūracija                                                                                                                                                                                                                       | Ar pateikiamas `tools[]`? (→ įterpiama CCR instrukcija)                                                                                                                   |
+| --------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code           | `streamable-http`                               | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                             | Taip — suderinamas su MCP; įterpiama.                                                                                                                                     |
+| Cursor / Cline        | `stdio` **arba** `streamable-http`              | stdio: `omniroute --mcp` su `OMNIROUTE_API_KEY` `env`; arba nuotolinis MCP įrašas, nurodantis `http://localhost:20128/api/mcp/stream` (žr. [Sąrankos vadovas → MCP kliento konfigūracija](../guides/SETUP_GUIDE.md#mcp-client-configuration)) | Taip — pateikite `omniroute_ccr_*` įrankius.                                                                                                                              |
+| OpenCode              | `streamable-http`                               | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, taip pat `codemode: false`                                                                                                                                          | Įrankiai pateikiami tik su `codemode: false`; tada instrukcija įterpiama pavadinimu `omniroute_omniroute_ccr_retrieve` (žr. [Kliento prielaidos](#client-prerequisites)). |
+| Suderinamas su OpenAI | Su OpenAI suderinamas HTTP (pokalbių užbaigtys) | standartinis pokalbių užbaigčių klientas, naudojantis su OpenAI suderinamą galinį punktą                                                                                                                                                      | **Niekada** — paprastam su OpenAI suderinamam kviečiančiajam niekada nenurodoma kviesti įrankio, todėl instrukcija neįterpiama.                                           |
+
+### Gavimo apribojimai ir puslapiavimas
+
+MCP įrankių tekstiniai rezultatai apkarpomi ties `mcpAccessibility.maxTextChars` (numatytoji reikšmė — `50000`). Visas `full` bloko gavimas apribotas iki 256 KiB — **neriboto `full` gavimo nėra**. Kai bloko `chars=N` reikšmė didelė, vietoj viso jo gavimo naudokite puslapiavimą:
+
+- Bendra taisyklė: **`chars > 40000` → naudokite `mode`**, niekada nenaudokite paprasto `full` gavimo.
+- `mode:"grep"` — regex `pattern` taikomas eilutėms po vieną, grąžinama iki 1 000 atitinkančių eilučių (`unique: true` pašalina pasikartojimus); tai pigiausias būdas, kai reikia „rasti vieną reikalingą eilutę“.
+- `mode:"lines"` — eilučių intervalas, kurio indeksavimas pradedamas nuo 1; reikia ir `start`, ir `end`.
+- `mode:"head"` / `mode:"tail"` — pirmosios / paskutinės `n` eilučių.
+- `mode:"stats"` — eilučių, simbolių ir baitų skaičius be turinio.
+
+Naudokite `mode:"lines"` su `start` / `end`, kad ilgą bloką pereitumėte puslapiais, o ne prašytumėte viso jo iš karto.
+
+### Įrankių pavadinimai
+
+Retrieve įrankis šiuo metu vadinamas `omniroute_ccr_retrieve` (`omniroute_` priešdėlis yra pasenęs būdas išvengti vardų kolizijų tarp serverių). Švaresnis įrankio pavadinimas su apriboto ilgio galūne ir MCP JSON rezultatų sutrumpinimo viduryje eilutės pataisa yra stebimi kaip tolesni upstream darbai; šiame puslapyje dokumentuojama tik dabartinė, išleista elgsena.
+
+### Sesijos gyvavimo ciklas
+
+„Streamable-HTTP“ sesijos pasibaigia dėl neveikimo, o serveris jas pašalina; neaktyvumo laikotarpį nustato `OMNIROUTE_MCP_SESSION_IDLE_MS` (numatytoji reikšmė – 5 minutės; ji nurodoma pagal pavadinimą, o ne kaip užkoduota reikšmė, todėl šis puslapis nepasens pasikeitus reikšmei). Neveikimo pašalintos sesijos požymis yra HTTP 404 su `Unknown Mcp-Session-Id` — sprendimas yra prisijungti iš naujo arba paleisti sesiją iš naujo, **o ne** pakeisti raktą, pakeisti sritį ar pervadinti įrankį.
+
 ## API sąsaja
 
 | Maršrutas                              | Paskirtis                                                                      |
@@ -373,9 +423,9 @@ vertinimai, podėliui jautrūs prefiksai ir t. t.).
 - **Caveman kalbų paketai `de` / `fr` / `ja` yra daliniai.** Juose pateikiamos `context` + `filler` + `structural` taisyklės, tačiau nėra `dedup` / `ultra` paketų, todėl toms kalboms `ultra` intensyvumas nėra stipresnis už `full` (naudojamos tik jų pačių taisyklės — nėra nebylaus atsarginio perėjimo prie angliškų `dedup`/`ultra` taisyklių, kurios sugadintų tekstą užsienio kalba). `en` / `es` / `id` / `pt-BR` paketai yra išsamūs. Laukiami `dedup.json` + `ultra.json` papildymai daliniams paketams.
 - **Sudėtinės telemetrijos duomenyse pateikiami tik glaudinimą atlikę varikliai.** Sudėtinio konvejerio veiksmas, kurio variklis buvo paleistas, bet nesutaupė vietos (0 %), grąžina `stats:null`, todėl nėra rodomas `engineBreakdown` — jo neįmanoma atskirti nuo praleisto veiksmo. Norint atskirti „paleista, 0 %“ nuo „praleista“, reikėtų pakeisti išskaidymo modelį, todėl tai atidedama.
 
-## Validavimas
+## Patvirtinimas
 
-Šiai sričiai skirti patikrinimai yra:
+Šios srities vartai yra šie:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

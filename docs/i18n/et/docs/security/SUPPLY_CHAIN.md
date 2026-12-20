@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute avaldab npm + Docker artefakte. Need väravad pakuvad päritolu, varude (SBOM) ja CVE skaneerimist, kõik OSS, integreeritud väljalaskevoo protsessidesse. **Nõuandepõhine** lähenemine — nad annavad aru kohe, kuid muudavad blokeerivaks pärast esimest edukat väljalaset.
+OmniRoute avaldab npm + Docker artefakte. Need väravad pakuvad päritolu, inventari (SBOM) ja CVE -skannimist, kõik OSS, ühendatuna väljalaske töövoogudega.** Nõuandev - kõigepealt** poos — nad teatavad nüüd, edendada blokeerimist pärast esimest rohelist vabastamist.
 
-| Värav                 | Tööriist                                       | Kus                           | Blokeerib?                           | Väljund                                   |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------------ | ----------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ainult avaldamise ebaõnnestumisel    | badge npmjs / `npm audit signatures`      |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | ainult genereerimise ebaõnnestumisel | Release asset + artifact                  |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | nõuandev                             | CycloneDX artifact                        |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | nõuandev                             | SARIF (HIGH+CRITICAL) → Security tab      |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokeeriv**                        | `exit-code: '1'` on fixable CRITICAL      |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokeeriv**                        | kohandab `metrics.vulnCount` (suund:alla) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | nõuandev                             | SARIF → Security + badge                  |
+| Värav                     | Tööriist                                                                                 | Kus                                               | Plokid?                                    | Väljund                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------- |
+| SLSA päritolu (npm)       | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                 | ainult siis, kui avaldamine ebaõnnestub    | märk npmjs / `npm audit signatures`                   |
+| SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                 | ainult siis, kui genereerimine ebaõnnestub | Vabasta vara + artefakt                               |
+| SBOM pilt                 | `anchore/sbom-action` (süft)                                                             | `docker-publish.yml` (ühenda)                     | nõuandev                                   | CycloneDX artefakt                                    |
+| SBOM pildi kinnitus       | BuildKit `docker/build-push-action` kaudu (`sbom: generator=…`, kinnitatud syft-skanner) | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SPDX SBOM mis on lisatud registri pildiindeksile      |
+| Päritolukujutise kinnitus | BuildKit `docker/build-push-action` (`provenance: mode=max`) kaudu                       | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SLSA päritolu, mis on lisatud registri pildiindeksile |
+| Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (ühenda)                     | nõuandev                                   | SARIF (HIGH+CRITICAL) → Vahekaart Turvalisus          |
+| Trivy CRITICAL värav      | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (ühenda)                     | **blokeerimine**                           | `exit-code: '1'` parandataval CRITICAL                |
+| osv vulnCount             | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)                     | **blokeerimine**                           | põrkmehhanismid `metrics.vulnCount` (suund: alla)     |
+| OpenSSF tulemuskaart      | `ossf/scorecard-action`                                                                  | `scorecard.yml` (kroon)                           | nõuandev                                   | SARIF → Turvalisuse + märk                            |
 
-Kujutise CVE kohandamine kasutab `docker-publish.yml` failis **kahte sammu**: SARIF-samm (`HIGH,CRITICAL`, `exit-code: 0`) hoiab HIGH+CRITICAL nähtavana turvalisuse vahekaardil blokeerimata; _KRIITILISE värava_ samm (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) nurjab väljalaske KRIITILISE CVE korral, **millele on parandus saadaval**. `ignore-unfixed` takistab väljalaske blokeerimist baaskujutise CVE tõttu, millel puudub ülesvoolu parandus.
+Nii `audit:deps` kui ka `check:vuln-ratchet` jätavad vahele `config/quality/dependency-audit-exceptions.json` üle vaadatud aeguva kirjega hõlmatud nõuanded (ainult arendajatele mõeldud teed, loetletud ja mittekriitilised nõuanded). Vt `docs/architecture/QUALITY_GATES.md` → "Sõltuvusjuhiste erandid".
+
+Pilt CVE ratchet kasutab** kaks sammu** `docker-publish.yml`: SARIF samm (`HIGH,CRITICAL`, `exit-code: 0`) hoiab HIGH+CRITICAL vahekaardil Turvalisus ilma blokeerimata nähtavana; _KRIITILINE värav_ samm (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ebaõnnestub CRITICAL CVE i vabastamisel** saadaval oleva parandusega** . `ignore-unfixed` takistab vabastamise blokeerimist põhipildi CVE jaoks ilma ülesvoolu paigata.
+
+## Piltide kinnituste kontrollimine
+
+Tõendatud SPDX SBOM katab pildi viimase etapi, mis on BuildKit vaikeseade. Töö `merge` kasutab endiselt `anchore/sbom-action`, et avaldada täiendav CycloneDX SBOM töövoo käitamisartefaktina muudele versioonidele peale `main`.
+
+Asendage `<version>` avaldatud versiooniga, mis sisaldab kinnitusi, ja käivitage need käsud.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Samad käsud töötavad `-web`, `-bun` ja `-web-bun` sildi järelliidete ning `diegosouzapw/omniroute` kujutisega Docker Hubis.
 
 ## ⚠️ CVE varieeruvus (blokeerivad osv/Trivy väravad)
 
@@ -31,35 +48,11 @@ Kui osv või Trivy lähevad äsja avaldatud CVE tõttu punaseks, on lahendus:
 
 Mõlemad väravad **jätavad sujuvalt vahele** (exit 0), kui tööriist puudub või mõõtmine ebaõnnestub (osv-scanner pole PATH-is, osv.dev/võrk kättesaamatu, vigane JSON) — **mõõtmise** ebaõnnestumine ei blokeeri kunagi, ainult **mõõdetud** regressioon blokeerib.
 
-## Teadaolevad aktsepteeritud riskid
+## Pensionile jäämise oht
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Juurlukustusfail ei sisalda enam `extract-zip` ega selle sõltuvusserva pärast kinnitatud promptfoo arendustööriista täiendamist. See lõpetab varem aktsepteeritud `promptfoo` → `@openai/codex-security` → `extract-zip` ahela, mida on jälgitud #14482. `tests/unit/extract-zip-14482-exposure.test.ts` regressioonikontrollid lükkavad tagasi selle taaskehtestamise ja säilitavad tootmiskoodist impordi keelu.
 
-`extract-zip@2.0.1` sisaldab kahte parandamata kõrge riskitasemega sümlingi-läbimise nõrkust.
-Vastavalt ülaltoodud CVE variandi lahenduse "ülesvoolu parandust pole" harule on see **aktsepteeritud risk**, mitte uuendus:
-
-- **Ahel:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Kinnitatud `package-lock.json` kaudu — täpselt üks pakett kogu sõltuvuspuus
-  (`@openai/codex-security`) deklareerib `extract-zip`, ja täpselt üks pakett
-  (`promptfoo`) deklareerib `@openai/codex-security`.
-- **Ahelas ei eksisteeri ühtegi parandatud versiooni.** `extract-zip@2.0.1` (avaldatud 2020) on paketi viimane väljalase — seda ei hooldata. `@openai/codex-security`
-  praegune npm-latest (`0.1.29`) tõmbab endiselt `extract-zip@2.0.1`.
-- **Tootmises kättesaamatu.** `promptfoo` on ainult arendussõltuvus (pole kunagi loetletud
-  `dependencies` all), ja ükski fail `src/`, `open-sse/` või `bin/` all ei impordi
-  `extract-zip` npm paketti — OmniRoute'i enda `extractZip()` abifunktsioon
-  (`src/lib/versionManager/binaryManager.ts:93`) kasutab natiivseid `unzip`/`tar`
-  käske ja on seega mitteseotud. `@openai/codex-security` sisaldab ka oma sümlingi-läbimise
-  kaitset lisaks extract-zip'i onEntry tagasihelistamisele.
-- **Ärge** looge `extract-zip` jaoks aliast `package.json` `overrides` kaudu — ainus elujõuline
-  asendus on Electron-org-internal ja see on API-ga kokkusobimatu
-  `@openai/codex-security` enda onEntry/defaultDirMode/defaultFileMode kontrollidega;
-  selle ülekirjutamine rikuks vaikselt selle paketi turvakontrollid.
-- **Algväärtus:** mõõdetud osv `vulnCount` (3) on juba tunduvalt allpool külmutatud
-  `config/quality/quality-baseline.json` algväärtusest (27) — hammasratta muutust pole vaja.
-- **Regressioonikaitse:** `tests/unit/extract-zip-14482-exposure.test.ts` kinnitab
-  ülaltoodud ahela ja tootmisesse mitteimportimise invariandi; see ebaõnnestub CI-s,
-  kui kumbki neist kunagi katkeb (nt tulevane PR muudab `extract-zip` tootmises kättesaadavaks).
-- **Jälgimine:** probleem #14482.
+Praegune sõltuvusparandus hõlmab ka ühilduvuse alistamisi Azure'i identiteedi MSAL kliendi ja get-uri FTP kliendiga. Azure'i märgi hankimist ja FTP otsimist testitakse kontrollitud transpordiga; mõlemad OpenCode paketid käitavad oma ehitus- ja testkomplekte. Registri soovituslikud loendused on mõõtmised teatud ajahetkel ja võivad muutuda pärast lukustusfaili kinnitamist.
 
 ## Tööjärjekord: Scorecard'i nõuanne → blokeerimine
 

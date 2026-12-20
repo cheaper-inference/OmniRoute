@@ -4,19 +4,36 @@
 
 ---
 
-Foilsíonn OmniRoute airteagail npm + Docker. Soláthraíonn na geataí seo bunús, fardal (SBOM) agus scanadh CVE, iad uile OSS, ceangailte le sreafaí oibre scaoilte. Dearcadh 'comhairleach ar dtús' — tuairiscíonn siad anois, agus ardaíonn siad go bacadh tar éis an chéad scaoileadh glas.
+foilsíonn OmniRoute npm + Docker artifacts. Soláthraíonn na geataí seo bunáitíocht, fardal (SBOM) agus scanadh CVE, gach OSS, plugáilte isteach i sreafaí oibre scaoilte.** Comhairleach - ar dtús** posture — tuairiscíonn siad anois, a chur chun cinn go blocáil tar éis an scaoileadh glas 1.
 
-| Geata                  | Uirlis                                         | Cá háit                       | An gcuireann sé bac?                 | Aschur                                      |
-| ---------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------------ | ------------------------------------------- |
-| Bunús SLSA (npm)       | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ach amháin má theipeann ar fhoilsiú  | suaitheantas npmjs / `npm audit signatures` |
-| SBOM npm               | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | ach amháin má theipeann ar ghiniúint | Sócmhainn Scaoilte + airteagal              |
-| Íomhá SBOM             | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | comhairleach                         | Airteagal CycloneDX                         |
-| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | comhairleach                         | SARIF (ARD+CRITICIÚIL) → Cluaisín Slándála  |
-| Geata CRITICIÚIL Trivy | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ag cur bac**                       | `exit-code: '1'` ar CRITICIÚIL inréitigh    |
-| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ag cur bac**                       | ratchets `metrics.vulnCount` (treo:síos)    |
-| Cárta Scór OpenSSF     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | comhairleach                         | SARIF → Slándáil + suaitheantas             |
+| Geata                   | Uirlis                                                                                | Cá                                             | Bloic?                               | Aschur                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| foinse SLSA (npm)       | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                              | ach amháin má theipeann ar fhoilsiú  | suaitheantas npmjs / `npm audit signatures`            |
+| SBOM npm                | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                              | ach amháin má theipeann ar ghiniúint | Sócmhainn a scaoileadh + déantán                       |
+| íomhá SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (cumasc)                  | comhairleach                         | déantán CycloneDX                                      |
+| deimhniú íomhá SBOM     | BuildKit trí `docker/build-push-action` (`sbom: generator=…`, scanóir syft pinnáilte) | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SPDX SBOM ceangailte leis an innéacs íomhánna sa chlár |
+| Fianú íomhá tionscnaimh | BuildKit trí `docker/build-push-action` (`provenance: mode=max`)                      | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SLSA foinse ceangailte leis an innéacs íomhá sa chlár  |
+| trivy CVE (SARIF)       | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (cumasc)                  | comhairleach                         | SARIF (HIGH+CRITICAL) → cluaisín slándála              |
+| Geata trivy CRITICAL    | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (cumasc)                  | **blocáil**                          | `exit-code: '1'` ar fixable CRITICAL                   |
+| os vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                  | **blocáil**                          | ratchets `metrics.vulnCount` (treo: síos)              |
+| OpenSSF Scórchárta      | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                         | comhairleach                         | SARIF → Suaitheantas + Slándála                        |
 
-Úsáideann an ratchet CVE íomhá **dhá chéim** i `docker-publish.yml`: coinníonn an chéim SARIF (`HIGH,CRITICAL`, `exit-code: 0`) ARD+CRITICIÚIL le feiceáil sa chluaisín Slándála gan bac a chur air; teipeann ar an gcéim _geata CRITICIÚIL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) an scaoileadh ar CVE CRITICIÚIL **le réiteach ar fáil**. Cuireann `ignore-unfixed` cosc ar bhac a chur ar an scaoileadh le haghaidh CVE buníomhá gan paiste uas-srutha.
+Déanann `audit:deps` agus `check:vuln-ratchet` an dá chomhairle a chumhdaítear le hiontráil athbhreithnithe a dhul in éag, ag dul in éag iontráil i `config/quality/dependency-audit-exceptions.json` (cosáin dev-amháin, comhairleoirí liostaithe agus neamhchriticiúil amháin). Féach `docs/architecture/QUALITY_GATES.md` → "Eisceachtaí comhairleacha spleáchais".
+
+Úsáideann an íomhá CVE ratchet** dhá chéim** i `docker-publish.yml`: coinníonn an chéim SARIF (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL le feiceáil sa chluaisín Slándála gan bac; teipeann an chéim geata _CRITICIÚIL (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) an scaoileadh ar CRITICAL CVE** le deisiú ar fáil** . Cuireann `ignore-unfixed` bac ar scaoileadh le haghaidh CVE bonn-íomhá gan paiste in aghaidh an tsrutha.
+
+## Fianuithe íomhá á bhfíorú
+
+Clúdaíonn an SPDX SBOM deimhnithe céim na híomhá deiridh, arb é an réamhshocraithe BuildKit. Úsáideann an post `merge` fós `anchore/sbom-action` chun CycloneDX SBOM comhlántach a fhoilsiú mar dhéantán sreafa oibre le haghaidh leaganacha seachas `main`.
+
+Cuir leagan foilsithe in ionad `<version>` a chuimsíonn fianuithe agus rith na horduithe seo.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Oibríonn na horduithe céanna leis na hiarmhíreanna clib `-web`, `-bun`, agus `-web-bun` agus leis an íomhá `diegosouzapw/omniroute` ar Docker Hub.
 
 ## ⚠️ Éagsúlacht CVE (geataí osv/Trivy ag cur bac)
 
@@ -31,19 +48,11 @@ Nuair a éiríonn osv nó Trivy dearg mar gheall ar CVE nua-nochta, is é an lei
 
 Déanann an dá gheata SCIORADH go galánta (exit 0) nuair a bhíonn an uirlis in easnamh nó nuair a theipeann ar an tomhas (osv-scanner nach bhfuil i PATH, osv.dev/network do-rochtain, JSON neamhbhailí) — ní chuireann teip **tomhais** bac riamh, ní chuireann ach cúlchéimniú **tomhaiste** bac.
 
-## Rioscaí Glactha Aitheanta
+## Riosca spleáchais scortha
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Ní áirítear `extract-zip` nó imeall spleáchais leis an bhfréamh-chomhad glas a thuilleadh tar éis uasghrádú a dhéanamh ar an uirlis forbartha promptfoo pinned. Téann sé seo as an slabhra `promptfoo` → `@openai/codex-security` → `extract-zip` a rianaíodh i #14482 roimhe seo. Diúltaíonn na seiceálacha aischéimnithe in `tests/unit/extract-zip-14482-exposure.test.ts` é a thabhairt isteach arís agus coimeádann siad an toirmeasc ar allmhairí ón gcód táirgthe.
 
-`extract-zip@2.0.1` tá dhá chomhairle neamhphaisteáilte ard-déine maidir le trasnú siombalach aige. De réir an ghéag "gan réiteach in aghaidh an tsrutha" den leigheas Éagsúlachta CVE thuas, is **riosca glactha** é seo, ní ardú:
-
-- **Slabhra:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`. Deimhnithe trí `package-lock.json` — ní dhearbhaíonn ach pacáiste amháin sa chrann spleáchais iomlán (`@openai/codex-security`) `extract-zip`, agus ní dhearbhaíonn ach pacáiste amháin (`promptfoo`) `@openai/codex-security`.
-- **Níl aon scaoileadh seasta ann in áit ar bith sa slabhra.** Is é `extract-zip@2.0.1` (foilsithe 2020) an scaoileadh deiridh den phacáiste — níl sé á chothabháil. Tarraingíonn an npm-latest reatha de `@openai/codex-security` (`0.1.29`) `extract-zip@2.0.1` fós.
-- **Neamh-inrochtana ó tháirgeadh.** Níl `promptfoo` ach mar devDependency (ní liostaítear é faoi `dependencies` riamh), agus ní allmhairíonn aon chomhad faoi `src/`, `open-sse/`, nó `bin/` an pacáiste npm `extract-zip` — déanann cúntóir `extractZip()` OmniRoute féin (`src/lib/versionManager/binaryManager.ts:93`) feidhmeanna `unzip`/`tar` dúchasacha a ghlaoch agus níl baint aige leis. Seolann `@openai/codex-security` a gharda trasnaithe siombalach féin freisin ar bharr an ghlao ar ais onEntry de extract-zip.
-- **Ná** déan ailiasú ar `extract-zip` trí `overrides` i `package.json` — is é an t-aon ionadach inmharthana atá ar fáil ná Electron-org-internal agus tá sé neamh-chomhoiriúnach le API le seiceálacha onEntry/defaultDirMode/defaultFileMode `@openai/codex-security` féin; bhrisfeadh sé go ciúin seiceálacha slándála an phacáiste sin dá ndéanfaí é a shárú.
-- **Bunlíne:** tá an `vulnCount` (3) osv tomhaiste i bhfad faoi bhun an bhunlíne reoite `config/quality/quality-baseline.json` (27) cheana féin — níl aon athrú ratchet ag teastáil.
-- **Cosaint ar aisghabháil:** dearbhaíonn `tests/unit/extract-zip-14482-exposure.test.ts` an slabhra agus an t-athraitheach gan allmhairiú táirgeachta thuas; teipeann ar CI má bhriseann ceachtar acu riamh (m.sh. má dhéanann PR sa todhchaí `extract-zip` inrochtana ó tháirgeadh).
-- **Rianú:** eisiúint #14482.
+Déanann an deisiú spleáchais reatha scóip freisin sáruithe comhoiriúnachta do chliaint MSAL aitheantais Azure agus cliant FTP get-uri. Déantar éadáil chomhartha Azure agus aisghabháil FTP a thástáil le hiompar rialaithe; ritheann an dá phacáiste OpenCode a gcuid seomraí tógála agus tástála féin. Tomhais ag pointe ama is ea comhairimh chomhairleacha na clárlainne agus féadann siad athrú tar éis don ghlaschomhad a bheith déanta.
 
 ## Cúlra: Comhairle Scorecard → blocáil
 

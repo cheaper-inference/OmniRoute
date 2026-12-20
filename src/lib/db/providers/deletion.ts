@@ -10,6 +10,7 @@
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
+import { deleteCodexAutospendCount } from "../codexResetCreditAutospend";
 import { cleanupComboConnectionRefs } from "../combos";
 import { deleteLKGPByConnectionIds } from "../settings/lkgp";
 import { deleteProviderLimitsCache } from "../providerLimits";
@@ -17,7 +18,7 @@ import {
   removeConnectionHealth,
   removeConnectionIndex,
 } from "@omniroute/open-sse/services/apiKeyRotator.ts";
-import { invalidateDbCache } from "../readCache";
+import { invalidateDbCache, invalidateConnectionSpeedCache } from "../readCache";
 import { invalidateReasoningRoutingRuleCache } from "../reasoningRoutingRules";
 import { bumpProxyConfigGeneration } from "../settings";
 import { deleteSyncedAvailableModelsForProvider } from "../models/syncedAvailableModelPersistence";
@@ -95,9 +96,15 @@ function _purgeProviderLimitsCacheForConnections(ids: string[]) {
   if (ids.length === 0) return;
   for (const id of ids) {
     try {
+      invalidateConnectionSpeedCache(id);
       deleteProviderLimitsCache(id);
     } catch (error) {
       console.error("Failed to purge provider limits cache for deleted connection:", error);
+    }
+    try {
+      deleteCodexAutospendCount(id);
+    } catch (error) {
+      console.error("Failed to purge reset-credit auto-spend state of deleted connection:", error);
     }
   }
 }
@@ -266,6 +273,8 @@ export function reorderConnections(db: DbLike, providerId: string) {
   const update = db.prepare("UPDATE provider_connections SET priority = ? WHERE id = ?");
   rows.forEach((row, index) => {
     const current = toRecord(row);
+    // Skip rows already at their rank: each UPDATE outside a transaction is its own commit.
+    if (current.priority === index + 1) return;
     update.run(index + 1, current.id);
   });
 }

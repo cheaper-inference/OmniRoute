@@ -12,7 +12,12 @@ import {
 } from "./transport";
 import { SafeOutboundFetchError } from "@/shared/network/safeOutboundFetch";
 import { normalizeSessionCookieHeader } from "@/lib/providers/webCookieAuth";
+import { parseInnerAiCredential } from "@omniroute/open-sse/utils/innerAiCredential.ts";
 import { parseM365PastedCredential } from "@omniroute/open-sse/utils/m365Credentials.ts";
+import {
+  currentM365AccessToken,
+  decodeJwtClaims,
+} from "@omniroute/open-sse/executors/copilot-m365-connection.ts";
 import { normalizeGeminiValidationCookie } from "@omniroute/open-sse/utils/geminiCookies.ts";
 import {
   looksLikeJwt,
@@ -399,7 +404,37 @@ export function extractM365CredentialParts(
 }
 
 // ── Microsoft 365 Copilot Web token validator ──
-export async function validateCopilotM365WebProvider({ apiKey, providerSpecificData = {} }: any) {
+/**
+ * When the sign-in the executor would use has provably expired and nothing can refresh it,
+ * the ISO time it expired; otherwise null. Uses the executor's own token precedence (the
+ * connection's token column, then the pasted credential), so a refreshed connection is
+ * judged by its current token, never by the stale paste.
+ */
+function m365SignInExpiredAt(
+  apiKey: string,
+  providerSpecificData: Record<string, unknown>,
+  credentials: { accessToken?: unknown; refreshToken?: unknown }
+): string | null {
+  const refreshable =
+    (typeof credentials.refreshToken === "string" && credentials.refreshToken) ||
+    (typeof providerSpecificData.refreshToken === "string" && providerSpecificData.refreshToken);
+  if (refreshable) return null;
+  const token = currentM365AccessToken({
+    apiKey,
+    accessToken: typeof credentials.accessToken === "string" ? credentials.accessToken : undefined,
+    providerSpecificData,
+  });
+  const exp = decodeJwtClaims(token)?.exp;
+  return typeof exp === "number" && Number.isFinite(exp) && exp * 1000 <= Date.now()
+    ? new Date(exp * 1000).toISOString()
+    : null;
+}
+
+export async function validateCopilotM365WebProvider({
+  apiKey,
+  providerSpecificData = {},
+  credentials = {},
+}: any) {
   const { accessToken, chathubPath } = extractM365CredentialParts(
     String(apiKey || ""),
     providerSpecificData
@@ -416,6 +451,14 @@ export async function validateCopilotM365WebProvider({ apiKey, providerSpecificD
     return {
       valid: false,
       error: "Could not extract the account-specific Chathub path from the credential",
+    };
+  }
+
+  const expiredAt = m365SignInExpiredAt(String(apiKey || ""), providerSpecificData, credentials);
+  if (expiredAt) {
+    return {
+      valid: false,
+      error: `The Microsoft 365 Copilot sign-in expired at ${expiredAt}. Sign in again with Microsoft.`,
     };
   }
 
@@ -674,39 +717,20 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     if (!raw) {
       return {
         valid: false,
-        error: "Paste your token cookie and email — format: eyJ... user@example.com",
-      };
-    }
-
-    // Parse token and optional email (format: "TOKEN EMAIL")
-    const eqIdx = raw.indexOf("=");
-    const stripped = eqIdx > 0 && !raw.startsWith("eyJ") ? raw.slice(eqIdx + 1).trim() : raw;
-    const lastSpace = stripped.lastIndexOf(" ");
-    let token = stripped;
-    let credEmail = "";
-    if (lastSpace > 0) {
-      const possibleEmail = stripped.slice(lastSpace + 1).trim();
-      if (possibleEmail.includes("@")) {
-        token = stripped.slice(0, lastSpace).trim();
-        credEmail = possibleEmail;
-      }
-    }
-
-    if (!credEmail) {
-      return {
-        valid: false,
         error:
-          "Email is required — paste token followed by a space and your email: eyJ... user@example.com",
+          "Paste your Inner.ai session token (JWT from DevTools Authorization/USER-TOKEN header or Cookies) and optional email: eyJ... user@example.com",
       };
     }
+
+    const { token: parsedToken } = parseInnerAiCredential(raw);
+    const token = parsedToken.trim();
 
     // Validate JWT structure (3 parts separated by dots)
     const parts = token.split(".");
     if (parts.length < 3) {
       return {
         valid: false,
-        error:
-          "Invalid token format — paste only the token cookie value from .innerai.com (starts with eyJ…)",
+        error: "Invalid token format — paste your Inner.ai session token (JWT starting with eyJ…)",
       };
     }
 
@@ -714,7 +738,8 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     let payload: Record<string, unknown> = {};
     try {
-      payload = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
     } catch {
       return { valid: false, error: "Could not parse Inner.ai token — re-paste from DevTools" };
     }
@@ -723,7 +748,7 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       return {
         valid: false,
         error:
-          "Inner.ai token has expired — re-login at app.innerai.com and re-paste the token cookie",
+          "Inner.ai token has expired — re-login at app.innerai.com and re-paste your session token",
       };
     }
 
@@ -735,12 +760,13 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       payload.did ??
       payload.user_id ??
       payload.userId ??
-      payload.sub;
+      payload.sub ??
+      payload.email;
     if (!hasIdentity) {
       return {
         valid: false,
         error:
-          "Token does not look like an Inner.ai session token — re-paste from DevTools → Cookies → .innerai.com",
+          "Token does not look like an Inner.ai session token — re-paste from DevTools (Authorization/USER-TOKEN header or Cookies)",
       };
     }
 

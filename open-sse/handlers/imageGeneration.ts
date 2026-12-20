@@ -1,4 +1,6 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { randomUUID } from "crypto";
+import { falSelectionEndpoint, isLegacyFalEndpoint } from "../config/falEndpoint.ts";
 /** Image generation handler for POST /v1/images/generations (OpenAI-compatible). */
 
 import {
@@ -10,6 +12,8 @@ import {
   isMicrosoftDesignerWebRetiredProviderId,
   MICROSOFT_DESIGNER_WEB_RETIRED_MESSAGE,
 } from "@/shared/constants/designerWebRetirement";
+
+import { markAccountUnavailable } from "@/sse/services/auth.ts";
 
 import { getImageProvider, parseImageModel } from "../config/imageRegistry.ts";
 import { handleGrokImageGeneration } from "./grokMedia.ts";
@@ -23,6 +27,8 @@ import { mapImageSize } from "../translator/image/sizeMapper.ts";
 import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.ts";
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
 import { sleep } from "../utils/sleep.ts";
+import { clampPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import { codexReferenceImageUrl } from "./imageGeneration/providers/codexReferences.ts";
 export { shrinkCodexReferenceImage } from "./imageGeneration/providers/codexReferences.ts";
 import {
@@ -39,14 +45,17 @@ import {
   extractComfyOutputFiles,
   resolveComfyUiBaseUrl,
 } from "../utils/comfyuiClient.ts";
-import { fetchUntrustedRemoteImage } from "@/shared/network/remoteImageFetch";
+import { fetchUntrustedRemoteImage } from "../utils/remoteMediaFetch.ts";
 import {
   FetchTimeoutError,
   fetchWithTimeout,
   getConfiguredTimeout,
 } from "@/shared/utils/fetchTimeout";
 import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../utils/error.ts";
+import { isCodexImagesApiModel } from "../config/codexQuotaScopes.ts";
 
+import { hasRequestedOutputFormat, normalizeImageOutput } from "./imageGeneration/outputFormat.ts";
+import { prepareFalPreservedOutputOptions } from "./imageGeneration/providerOutputOptions.ts";
 import { handleSDWebUIImageGeneration } from "./imageGeneration/providers/sdWebUI.ts";
 import { handleHyperbolicImageGeneration } from "./imageGeneration/providers/hyperbolic.ts";
 import { handleHuggingFaceImageGeneration } from "./imageGeneration/providers/huggingface.ts";
@@ -66,17 +75,18 @@ import { buildXaiImageRequest } from "./imageGeneration/providers/xaiImage.ts";
 import { handleMaxaiImageGeneration } from "./imageGeneration/providers/maxaiImage.ts";
 import { handleAdobeFireflyImageGeneration } from "./imageGeneration/providers/adobeFirefly.ts";
 import { handleSyntxImageGeneration } from "./imageGeneration/providers/syntx.ts";
-import {
-  geminiInlineImagePart,
-  geminiReferenceImageError,
-} from "./imageGeneration/providers/geminiInline.ts";
+import * as geminiInline from "./imageGeneration/providers/geminiInline.ts";
 import { handleAlibabaImageGeneration } from "./imageGeneration/providers/alibabaImage.ts";
 import { handleAiHordeImageGeneration } from "./imageGeneration/providers/aihorde.ts";
-import * as codexImages from "./imageGeneration/providers/codexImages.ts";
+import { handleCodexImagesApi } from "./imageGeneration/providers/codexImages.ts";
 import { handleZenmuxImageGeneration } from "./imageGeneration/providers/zenmux.ts";
 import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage.ts";
+import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
+import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
+import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
   IMAGE_FANOUT_MAX_N,
@@ -88,6 +98,13 @@ import {
   reportPollinationsAnonOutcome,
 } from "./imageGeneration/pollinationsAnonAuth.ts";
 import { fetchImageEndpoint } from "./imageGeneration/openAiImageFetch.ts";
+import {
+  appendOpenAIEditFields,
+  finishOpenAIEditMultipart,
+  nativeOpenAIEditCount,
+} from "./imageGeneration/openAIEditMultipart.ts";
+import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
+import type { ImageEditControls } from "./imageGeneration/editControls.ts";
 
 // Re-export so /v1/images/edits can dispatch Firefly reference-image edits.
 export { handleAdobeFireflyImageGeneration };
@@ -116,6 +133,7 @@ interface KieImageOptions {
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }
 
 // KIE Market catalog ids are namespaced for OmniRoute's catalog
@@ -389,6 +407,8 @@ const FAL_PRESET_SIZES = {
   "1024x576": "landscape_16_9",
 };
 
+const UNVALIDATED_N_FORMATS: ReadonlySet<string> = new Set(["segmind", "sdwebui", "comfyui"]);
+
 /**
  * Handle image generation request
  * @param {object} options
@@ -396,10 +416,14 @@ const FAL_PRESET_SIZES = {
  * @param {object} options.credentials - Provider credentials { apiKey, accessToken }
  * @param {object} options.log - Logger
  * @param {string} [options.resolvedProvider] - Pre-resolved provider ID (from route layer custom model resolution)
+ * @param {function} [options.onCredentialsRefreshed] - Persists credentials a provider refreshed
+ *   while serving the request (a rotated OAuth refresh token); providers that refresh call it.
  * @param {string|null} [options.peerLocality] - Trusted "loopback"|"lan"|"remote" verdict
  *   forwarded from `AUTHZ_HEADER_PEER_LOCALITY` (src/server/authz/headers.ts). Only consumed by
  *   spawn-capable providers (e.g. cursor-agent-image) to enforce Hard Rules #15/#17 without
  *   loopback-gating the whole route for every non-spawning image provider.
+ * @param {Function|null} [options.rosebudImageHandler] - Rosebud runner injected by the route that
+ *   serves it. The engine must not import the CLI or app state, so other callers get a 400.
  */
 export async function handleImageGeneration({
   body,
@@ -409,10 +433,16 @@ export async function handleImageGeneration({
   signal = null,
   clientHeaders = null,
   peerLocality = null,
+  rosebudImageHandler = null,
   // #16260 — IMAGE_GENERATION_LONG_JOBS, injected by the routes (the flag lives in src/):
   // `{ resolveTimeoutMs }` for the OpenAI-compatible path. Null keeps the default behavior.
   longJobs = null,
+  // FAL_NATIVE_ENABLED, injected by the routes (the flag lives in src/). Null keeps the
+  // established Fal request shape; a preparer selects the schema-driven native path.
+  prepareFalInput = null,
+  onCredentialsRefreshed = undefined,
 }) {
+  body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
   // the `<provider>/` prefix (or the whole model when it carries no slash) covers both the
   // `provider/model` and bare-id request shapes.
@@ -465,6 +495,10 @@ export async function handleImageGeneration({
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "image");
+    if ("error" in routing) return { success: false, ...routing };
+  }
   const providerConfig = getImageProvider(provider);
 
   // For custom models without a built-in provider config, use OpenAI-compatible handler
@@ -518,7 +552,15 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "qoder-image") {
+    return handleQoderImageGeneration({ model, body, credentials, signal, log });
+  }
+
   const requestedCount = resolveRequestedImageCount(body.n);
+  // These builders send body.n upstream unchecked; the others validate it and answer 400 themselves.
+  if (body.n !== undefined && UNVALIDATED_N_FORMATS.has(providerConfig.format)) {
+    body = { ...body, n: Math.min(requestedCount, IMAGE_FANOUT_MAX_N) };
+  }
   if (requestedCount > 1 && SINGLE_IMAGE_FANOUT_FORMATS.has(providerConfig.format)) {
     const count = Math.min(requestedCount, IMAGE_FANOUT_MAX_N);
     if (count < requestedCount && typeof log?.warn === "function")
@@ -531,6 +573,7 @@ export async function handleImageGeneration({
       signal,
       generateOne: (taskBody) =>
         handleImageGeneration({
+          prepareFalInput,
           body: taskBody,
           credentials,
           log,
@@ -555,6 +598,19 @@ export async function handleImageGeneration({
       credentials,
       log,
       signal,
+    });
+  }
+
+  if (providerConfig.format === "m365-image") {
+    return handleM365ImageGeneration({
+      model,
+      provider,
+      body,
+      credentials,
+      log,
+      signal,
+      onCredentialsRefreshed,
+      deps: { saveCallLog },
     });
   }
 
@@ -588,7 +644,7 @@ export async function handleImageGeneration({
   }
 
   if (providerConfig.format === "gemini-image") {
-    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, log });
+    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, signal, log });
   }
 
   if (providerConfig.format === "gemini-ai-image") {
@@ -646,12 +702,14 @@ export async function handleImageGeneration({
 
   if (providerConfig.format === "fal-ai") {
     return handleFalAIImageGeneration({
+      prepareFalInput,
       model,
       provider,
       providerConfig,
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -666,6 +724,30 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "renderhour-image") {
+    return handleRenderhourImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
+  if (providerConfig.format === "wavespeed-image") {
+    return handleWavespeedImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
   if (providerConfig.format === "black-forest-labs") {
     return handleBlackForestLabsImageGeneration({
       model,
@@ -674,6 +756,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -710,6 +793,16 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "rosebud-assets") {
+    if (!rosebudImageHandler) {
+      return {
+        success: false,
+        status: 400,
+        error: "Rosebud images are only available through /v1/images/generations",
+      };
+    }
+    return rosebudImageHandler({ body, credentials, peerLocality, signal });
+  }
   if (providerConfig.format === "cursor-agent-image") {
     return handleCursorAgentImageGeneration({
       model,
@@ -775,6 +868,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -786,6 +880,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -814,6 +909,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -848,6 +944,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -960,6 +1057,21 @@ function normalizeKieImageResult(recordData: unknown): string[] {
   return Array.from(urls);
 }
 
+/**
+ * The legacy (per-model) KIE image endpoint for a registry model, or null for an id the registry
+ * does not list. The path is built from the registry id, never from the id the caller sent.
+ */
+function kieLegacyImageEndpoint(
+  modelEntry: { id: string } | undefined,
+  providerBaseUrl: string
+): string | null {
+  if (!modelEntry) return null;
+  const modelPath = modelEntry.id.replace("-t2i", "").replace("-i2i", "");
+  return providerBaseUrl.includes(modelEntry.id)
+    ? providerBaseUrl
+    : `https://api.kie.ai/api/v1/${modelPath}/generate`;
+}
+
 async function handleKieImageGeneration({
   model,
   provider,
@@ -967,11 +1079,12 @@ async function handleKieImageGeneration({
   body,
   credentials,
   log,
+  signal,
 }: KieImageOptions) {
   const startTime = Date.now();
   const token = credentials?.apiKey || credentials?.accessToken;
-  const timeoutMs = normalizePositiveNumber(body.timeout_ms, 300000);
-  const pollIntervalMs = normalizePositiveNumber(body.poll_interval_ms, 2500);
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, 2500);
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
   const size = typeof body.size === "string" ? body.size : undefined;
 
@@ -1019,11 +1132,18 @@ async function handleKieImageGeneration({
       input,
     };
   } else {
-    // Legacy/Direct endpoint
-    const modelPath = model.replace("-t2i", "").replace("-i2i", "");
-    baseUrl = providerConfig.baseUrl.includes(model)
-      ? providerConfig.baseUrl
-      : `https://api.kie.ai/api/v1/${modelPath}/generate`;
+    // Legacy/Direct endpoint: the model id becomes a path segment, so only a registry model qualifies.
+    const legacyUrl = kieLegacyImageEndpoint(modelEntry, providerConfig.baseUrl);
+    if (!legacyUrl) {
+      return saveImageErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error: "Unknown KIE image model",
+      });
+    }
+    baseUrl = legacyUrl;
 
     payload = {
       prompt,
@@ -1090,6 +1210,7 @@ async function handleKieImageGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     const kieUrls = state === "success" ? normalizeKieImageResult(recordData) : [];
@@ -1145,7 +1266,25 @@ async function handleKieImageGeneration({
  * Handle Gemini-format image generation (Antigravity / Nano Banana)
  * Uses Gemini's generateContent API with responseModalities: ["TEXT", "IMAGE"]
  */
-async function handleGeminiImageGeneration({ model, providerConfig, body, credentials, log }) {
+async function handleGeminiImageGeneration({
+  model,
+  providerConfig,
+  body,
+  credentials,
+  signal = null,
+  log,
+}: {
+  model: string;
+  providerConfig: { baseUrl: string };
+  body: Record<string, unknown>;
+  credentials: Record<string, unknown> | null | undefined;
+  signal?: AbortSignal | null;
+  log: {
+    info: (tag: string, message: string) => void;
+    warn?: (tag: string, message: string) => void;
+    error: (tag: string, message: string) => void;
+  } | null;
+}) {
   const startTime = Date.now();
   const url = providerConfig.baseUrl;
   const provider = "antigravity";
@@ -1200,19 +1339,11 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
     });
   }
 
-  const referenceError = geminiReferenceImageError(body);
-  if (referenceError) {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 400,
-      startTime,
-      error: referenceError,
-      requestBody: logRequestBody,
-    });
+  const refs = geminiInline.buildGeminiImageUserParts(body, promptText);
+  if ("error" in refs) {
+    const err = { provider, model, status: 400, startTime, requestBody: logRequestBody };
+    return saveImageErrorResult({ ...err, error: refs.error, retryable: false });
   }
-
-  const inlineImage = geminiInlineImagePart(body);
   const antigravityBody = {
     project: projectId,
     requestId: `image_gen/${Date.now()}/${randomUUID()}/0`,
@@ -1220,7 +1351,7 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
       contents: [
         {
           role: "user",
-          parts: [...(inlineImage ? [inlineImage] : []), { text: promptText }],
+          parts: refs.parts,
         },
       ],
       generationConfig: {
@@ -1240,14 +1371,13 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
   };
-  applyAntigravityClientProfileHeaders(headers, credentialRecord, antigravityBody);
-  delete headers["x-goog-user-project"];
+  applyAntigravityClientProfileHeaders(headers, credentialRecord);
 
   if (log) {
     const promptPreview = promptText.slice(0, 60);
     log.info(
       "IMAGE",
-      `antigravity/${model} (gemini) | prompt: "${promptPreview}..." | ${aspectRatio} ${imageSize ?? "default"}`
+      `antigravity/${model} (gemini) | prompt: "${promptPreview}..." | ${aspectRatio} ${imageSize ?? "default"} | refs: ${refs.referenceCount}`
     );
   }
 
@@ -1256,6 +1386,7 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
       method: "POST",
       headers,
       body: JSON.stringify(antigravityBody),
+      ...(signal ? { signal } : {}),
     });
 
     if (!response.ok) {
@@ -1284,19 +1415,11 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
     const data = await response.json();
     const responseBody = data.response || data;
 
-    // Extract image data from Antigravity's wrapped Gemini response.
-    const images = [];
-    const candidates = responseBody.candidates || [];
-    for (const candidate of candidates) {
-      const parts = candidate.content?.parts || [];
-      for (const part of parts) {
-        if (part.inlineData) {
-          images.push({
-            b64_json: part.inlineData.data,
-            revised_prompt: parts.find((p) => p.text)?.text || promptText,
-          });
-        }
-      }
+    // Extract image data from Antigravity's wrapped Gemini response; text-only answers fail.
+    const extracted = geminiInline.extractGeminiImageResults(responseBody, promptText);
+    if (extracted.error) {
+      const err = { provider, model, status: 502, startTime, requestBody: logRequestBody };
+      return saveImageErrorResult({ ...err, error: sanitizeErrorMessage(extracted.error) });
     }
 
     saveCallLog({
@@ -1308,14 +1431,14 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
       duration: Date.now() - startTime,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody: logRequestBody,
-      responseBody: { images_count: images.length },
+      responseBody: { images_count: extracted.images.length },
     }).catch(() => {});
 
     return {
       success: true,
       data: {
         created: Math.floor(Date.now() / 1000),
-        data: images,
+        data: extracted.images,
       },
     };
   } catch (err) {
@@ -1342,9 +1465,19 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
   }
 }
 
-/**
- * Handle OpenAI-compatible image generation (standard providers + Nebius fallback)
- */
+function normalizeOpenAIJpegAlias(provider: string, body: Record<string, unknown>) {
+  const format = body.output_format;
+  if (
+    provider !== "openai" ||
+    typeof format !== "string" ||
+    format.trim().toLowerCase() !== "jpg"
+  ) {
+    return body;
+  }
+
+  return { ...body, output_format: "jpeg" };
+}
+
 function buildAgnesImageRequestBody(model, body) {
   const upstreamBody: Record<string, unknown> = {
     model,
@@ -1383,6 +1516,7 @@ async function handleOpenAIImageGeneration({
   longJobs,
 }) {
   const startTime = Date.now();
+  body = normalizeOpenAIJpegAlias(provider, body);
 
   // Summarized request for call log
   const logRequestBody = {
@@ -1400,10 +1534,7 @@ async function handleOpenAIImageGeneration({
   const upstreamBody: Record<string, unknown> =
     providerConfig.format === "agnes-image"
       ? buildAgnesImageRequestBody(model, body)
-      : {
-          model,
-          prompt: body.prompt,
-        };
+      : { model, prompt: body.prompt };
 
   if (providerConfig.format === "xai-image") {
     const request = buildXaiImageRequest(model, body);
@@ -1411,15 +1542,20 @@ async function handleOpenAIImageGeneration({
     Object.assign(upstreamBody, request.body);
   } else if (providerConfig.format !== "agnes-image") {
     // Pass optional parameters for ordinary OpenAI-compatible providers.
-    if (body.n !== undefined) upstreamBody.n = body.n;
-    if (body.size !== undefined) upstreamBody.size = body.size;
-    if (body.quality !== undefined) upstreamBody.quality = body.quality;
-    if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
-    if (body.style !== undefined) upstreamBody.style = body.style;
+    const output = prepareImageGenerationOptions(provider, body);
+    if ("error" in output) return { success: false, status: 400, error: output.error };
+    Object.assign(upstreamBody, output.options);
+    if (provider !== "digitalocean") {
+      if (body.n !== undefined) upstreamBody.n = body.n;
+      if (body.size !== undefined) upstreamBody.size = body.size;
+      if (body.quality !== undefined) upstreamBody.quality = body.quality;
+      if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
+      if (body.style !== undefined) upstreamBody.style = body.style;
 
-    const { imageUrl } = extractImageInputs(body);
-    if (imageUrl && OPENAI_IMAGE_TO_IMAGE_MODELS.has(model)) {
-      upstreamBody.image_url = imageUrl;
+      const { imageUrl } = extractImageInputs(body);
+      if (imageUrl && OPENAI_IMAGE_TO_IMAGE_MODELS.has(model)) {
+        upstreamBody.image_url = imageUrl;
+      }
     }
   }
 
@@ -1465,6 +1601,12 @@ async function handleOpenAIImageGeneration({
   const fetchOptions = longJobs
     ? { signal, timeoutMs: longJobs.resolveTimeoutMs(credentials?.providerSpecificData) }
     : { timeoutMs: getConfiguredTimeout() };
+  const outputFetchOptions =
+    typeof upstreamBody.output_format === "string" &&
+    providerConfig.format !== "xai-image" &&
+    providerConfig.format !== "agnes-image"
+      ? { ...fetchOptions, requestedOutputFormat: upstreamBody.output_format }
+      : fetchOptions;
 
   // Try primary URL
   let result = await fetchImageEndpoint(
@@ -1473,7 +1615,7 @@ async function handleOpenAIImageGeneration({
     requestBody,
     provider,
     log,
-    fetchOptions
+    outputFetchOptions
   );
 
   // Fallback for providers with fallbackUrl (e.g., Nebius)
@@ -1491,12 +1633,31 @@ async function handleOpenAIImageGeneration({
       requestBody,
       provider,
       log,
-      fetchOptions
+      outputFetchOptions
     );
   }
 
   if (pollinationsAnonSession) {
     reportPollinationsAnonOutcome(pollinationsAnonSession, result.status);
+  }
+
+  if (
+    provider === "digitalocean" &&
+    result.success === false &&
+    (result.status === 429 || result.retryable) &&
+    typeof credentials.connectionId === "string"
+  ) {
+    await markAccountUnavailable(
+      credentials.connectionId,
+      result.status,
+      result.error,
+      provider,
+      model,
+      null,
+      { headers: result.upstreamHeaders }
+    ).catch(() => {
+      log?.warn?.("IMAGE", "Unable to persist DigitalOcean image connection cooldown");
+    });
   }
 
   // Save call log after result is determined
@@ -1521,14 +1682,11 @@ async function handleOpenAIImageGeneration({
 }
 
 /**
- * OpenAI-compatible image *edit* forwarder for custom providers (#3214 / #3215).
- *
- * Mirrors `handleOpenAIImageGeneration` but posts multipart/form-data to the node's
- * `/images/edits` endpoint and returns the upstream OpenAI-compatible response. Kept
- * separate from provider-specific hosted-tool flows. The fetch helper leaves Content-Type unset so
- * `fetch` derives the multipart boundary from the FormData body.
+ * Forward multipart image edits to built-in OpenAI and custom OpenAI-compatible providers.
+ * Native callers supply a provider base URL and options. Custom nodes keep their legacy fields.
  */
 export async function handleOpenAIImageEdit({
+  controls = {},
   model,
   provider,
   credentials,
@@ -1539,7 +1697,12 @@ export async function handleOpenAIImageEdit({
   responseFormat,
   n = 1,
   log,
+  baseUrl,
+  images,
+  options,
+  mask,
 }: {
+  controls?: ImageEditControls;
   model: string;
   provider: string;
   credentials:
@@ -1558,13 +1721,21 @@ export async function handleOpenAIImageEdit({
   responseFormat?: string | null;
   n?: number;
   log?: { info: (tag: string, message: string) => void } | null;
+  baseUrl?: string | null;
+  images?: Array<{ bytes: Buffer; mime?: string | null }> | null;
+  options?: Record<string, unknown> | null;
+  mask?: Buffer;
 }) {
+  if ("error" in controls) return controls;
   const startTime = Date.now();
-  const url = resolveImageBaseUrl(
-    credentials,
-    `https://generativelanguage.googleapis.com/v1beta/openai/images/edits`,
+  const defaultUrl = resolveImageBaseUrl(
+    { baseUrl },
+    "https://generativelanguage.googleapis.com/v1beta/openai/images/edits",
     "edits"
   );
+  const url = resolveImageBaseUrl(credentials, defaultUrl, "edits");
+  const nativeOpenAI = provider === "openai" && Boolean(baseUrl);
+  const count = nativeOpenAIEditCount(nativeOpenAI ? options?.n : undefined, n || 1);
 
   // Build the multipart body as a Buffer with an explicit boundary instead of a global
   // `FormData`. In production `globalThis.fetch` is patched with node_modules/undici's fetch,
@@ -1582,21 +1753,22 @@ export async function handleOpenAIImageEdit({
       )
     );
   };
-  appendField("model", model);
-  appendField("prompt", prompt);
-  if (size) appendField("size", size);
-  if (responseFormat) appendField("response_format", responseFormat);
-  appendField("n", String(n || 1));
-  partBuffers.push(
-    Buffer.from(
-      `--${boundary}${CRLF}Content-Disposition: form-data; name="image"; filename="image.png"${CRLF}` +
-        `Content-Type: ${imageMime || "image/png"}${CRLF}${CRLF}`
-    )
+  appendOpenAIEditFields(appendField, {
+    controls,
+    model,
+    prompt,
+    size,
+    responseFormat,
+    count,
+    nativeOpenAI,
+    options,
+  });
+  const multipartBody = finishOpenAIEditMultipart(
+    partBuffers,
+    boundary,
+    { bytes: imageBytes, mime: imageMime },
+    nativeOpenAI ? { images, mask } : undefined
   );
-  partBuffers.push(imageBytes);
-  partBuffers.push(Buffer.from(`${CRLF}--${boundary}--${CRLF}`));
-  const multipartBody = Buffer.concat(partBuffers);
-
   const headers: Record<string, string> = {
     "Content-Type": `multipart/form-data; boundary=${boundary}`,
   };
@@ -1632,7 +1804,7 @@ export async function handleOpenAIImageEdit({
       : typeof result.error === "string"
         ? result.error.slice(0, 500)
         : null,
-    requestBody: { model, prompt: prompt.slice(0, 200), size: size || "default", n: n || 1 },
+    requestBody: { model, prompt: prompt.slice(0, 200), size: size || "default", n: count },
     responseBody: result.success ? { images_count: result.data?.data?.length || 0 } : null,
   }).catch(() => {});
 
@@ -1648,6 +1820,7 @@ export async function handleOpenAIImageEdit({
  * whose contract is used by custom OpenAI-compatible nodes (#10197).
  */
 export async function handleOpenRouterImageEdit({
+  controls = {},
   model,
   provider,
   baseUrl,
@@ -1657,8 +1830,10 @@ export async function handleOpenRouterImageEdit({
   imageMime,
   size,
   n = 1,
+  preferences,
   log,
 }: {
+  controls?: ImageEditControls;
   model: string;
   provider: string;
   baseUrl: string;
@@ -1674,8 +1849,12 @@ export async function handleOpenRouterImageEdit({
   imageMime?: string | null;
   size?: string | null;
   n?: number;
+  preferences?: unknown;
   log?: { info: (tag: string, message: string) => void } | null;
 }) {
+  if ("error" in controls) return controls;
+  const routing = await applyOpenRouterRouting({ provider: preferences }, "image");
+  if ("error" in routing) return { success: false as const, ...routing };
   const startTime = Date.now();
   let url = baseUrl.trim();
   while (url.endsWith("/")) url = url.slice(0, -1);
@@ -1689,6 +1868,7 @@ export async function handleOpenRouterImageEdit({
   const upstreamBody: Record<string, unknown> = {
     model,
     prompt,
+    ...controls,
     input_references: [
       {
         type: "image_url",
@@ -1742,18 +1922,20 @@ export async function handleOpenRouterImageEdit({
 }
 
 async function handleFalAIImageGeneration({
+  prepareFalInput,
   model,
   provider,
   providerConfig,
   body,
   credentials,
   log,
+  signal,
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
-  const falModel = model.startsWith("fal-ai/") ? model : `fal-ai/${model}`;
+  let falModel = /^(?:fal-ai|openai)\//.test(model) ? model : `fal-ai/${model}`;
   const { imageUrl, imageUrls } = extractImageInputs(body);
-  const upstreamBody: Record<string, unknown> = {
+  let upstreamBody: Record<string, unknown> = {
     prompt: body.prompt,
     sync_mode: body.sync_mode ?? true,
   };
@@ -1763,8 +1945,17 @@ async function handleFalAIImageGeneration({
   if (body.seed !== undefined) upstreamBody.seed = body.seed;
   if (body.style) upstreamBody.style = normalizeRecraftStyle(body.style);
 
+  const schemaInput =
+    prepareFalInput && (!isLegacyFalEndpoint(model) || body.fal_input !== undefined);
   const outputFormat = normalizeRequestedImageFormat(body, "png");
   if (outputFormat) upstreamBody.output_format = outputFormat;
+  // An explicit gif/svg is no longer downgraded to PNG on the legacy body (the native
+  // schema adapter below owns its endpoint's formats and replaces this body entirely).
+  const preserved = schemaInput ? null : prepareFalPreservedOutputOptions(body);
+  if (preserved) {
+    if ("error" in preserved) return { success: false, status: 400, error: preserved.error };
+    Object.assign(upstreamBody, preserved.options);
+  }
 
   if (model.includes("flux-pro/v1.1") && !model.includes("ultra")) {
     upstreamBody.image_size = mapFalImageSize(body.size, "landscape_4_3");
@@ -1797,14 +1988,29 @@ async function handleFalAIImageGeneration({
   }
 
   try {
-    const response = await fetch(`${providerConfig.baseUrl.replace(/\/$/, "")}/${falModel}`, {
+    if (prepareFalInput) {
+      falModel = falSelectionEndpoint(model);
+      if (schemaInput) {
+        upstreamBody = await prepareFalInput(
+          falModel,
+          falCompatibilityBody(body, imageUrls),
+          credentials,
+          signal
+        );
+      }
+    }
+    const url = `${providerConfig.baseUrl.replace(/\/$/, "")}/${falModel}`;
+    const request = {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Key ${token}`,
       },
       body: JSON.stringify(upstreamBody),
-    });
+    };
+    const response = prepareFalInput
+      ? await fetchWithTimeout(url, { ...request, signal, redirect: "error" })
+      : await fetch(url, request);
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -1821,7 +2027,14 @@ async function handleFalAIImageGeneration({
     }
 
     const payload = await response.json();
-    const images = await normalizeProviderImagePayload(payload, body, log, "b64_json");
+    // The native path honors an explicit `url`; the established path always returns base64.
+    const defaultFormat = prepareFalInput && body.response_format === "url" ? "url" : "b64_json";
+    const images = await normalizeProviderImagePayload(payload, body, log, defaultFormat);
+    // Only an explicit output_format request gets the detected container reported back.
+    const output =
+      hasRequestedOutputFormat(body) && typeof upstreamBody.output_format === "string"
+        ? normalizeImageOutput(payload, images, upstreamBody.output_format, log?.warn?.bind(log))
+        : { items: images, outputFormat: undefined };
     return saveImageSuccessResult({
       provider,
       model,
@@ -1829,18 +2042,28 @@ async function handleFalAIImageGeneration({
       requestBody: upstreamBody,
       responseBody: { images_count: images.length },
       created: payload.created,
-      images,
+      images: output.items,
+      outputFormat: output.outputFormat,
     });
   } catch (err) {
     if (log) log.error("IMAGE", `${provider} fetch error: ${err.message}`);
     return saveImageErrorResult({
       provider,
       model,
-      status: 502,
+      status: /Invalid fal input|Unsupported fal|(?:This|A) fal endpoint/.test(String(err.message))
+        ? 400
+        : 502,
       startTime,
       error: `Image provider error: ${sanitizeErrorMessage((err as Error).message || err)}`,
     });
   }
+}
+
+/** References reach the schema adapter once, under the name it maps per endpoint. */
+function falCompatibilityBody(body, imageUrls) {
+  if (imageUrls.length === 0) return body;
+  const { image: _image, image_url: _imageUrl, imageUrls: _camelCase, ...rest } = body;
+  return { ...rest, image_urls: imageUrls };
 }
 
 async function handleStabilityAIImageGeneration({
@@ -2467,6 +2690,37 @@ export function extractImageGenerationCalls(
   return results;
 }
 
+/** Parse one SSE `data:` line into a response.completed event, or null for any other line. */
+function completedEventFromSseLine(line: string): Record<string, unknown> | null {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return null;
+  const payload = trimmed.slice(5).trim();
+  if (!payload || payload === "[DONE]") return null;
+  try {
+    const evt = JSON.parse(payload) as Record<string, unknown>;
+    return evt?.type === "response.completed" ? evt : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Image-tool token usage from the response.completed event (tool_usage.image_gen), for the
+ * call log only. Never returned as `data.usage`: the accounting path would price it at the
+ * host model's text rates. Zero or missing blocks are ignored. */
+export function extractImageGenToolUsage(sseText: string): Record<string, unknown> | null {
+  for (const line of String(sseText || "").split("\n")) {
+    const evt = completedEventFromSseLine(line);
+    if (!evt) continue;
+    const response = evt.response as Record<string, unknown> | undefined;
+    const toolUsage = response?.tool_usage as Record<string, unknown> | undefined;
+    const imageGen = toolUsage?.image_gen as Record<string, unknown> | undefined;
+    if (!imageGen || typeof imageGen !== "object") return null;
+    const total = (Number(imageGen.input_tokens) || 0) + (Number(imageGen.output_tokens) || 0);
+    return total > 0 ? imageGen : null;
+  }
+  return null;
+}
+
 // The image_generation hosted tool accepts { "auto" | "low" | "medium" | "high" }
 // for `quality`. Legacy image clients often send "standard" / "hd". Map those values
 // so OpenWebUI's quality dropdown doesn't silently get rejected upstream.
@@ -2540,9 +2794,9 @@ async function handleCodexImageGeneration({
     !Array.isArray(credentials.providerSpecificData)
       ? (credentials.providerSpecificData as Record<string, unknown>).workspaceId
       : undefined;
-  if (codexImages.isCodexImagesApiModel(model)) {
+  if (isCodexImagesApiModel(model)) {
     // prettier-ignore
-    return codexImages.handleCodexImagesApi({ model, provider, baseUrl: providerConfig.baseUrl, body, token, workspaceId, requestedCount, referenceImages, startTime, log, signal, logPath });
+    return handleCodexImagesApi({ model, provider, baseUrl: providerConfig.baseUrl, body, token, workspaceId, connectionId: credentials?.connectionId, requestedCount, referenceImages, startTime, log, signal, logPath });
   }
   const toolConfig: Record<string, unknown> = { type: "image_generation", output_format: "png" };
   if (referenceImages.length > 0) toolConfig.action = "edit";
@@ -2666,6 +2920,7 @@ async function handleCodexImageGeneration({
 
     const rawSSE = await response.text();
     const items = extractImageGenerationCalls(rawSSE);
+    const toolUsage = extractImageGenToolUsage(rawSSE);
     if (items.length === 0) {
       return {
         ok: false as const,
@@ -2682,7 +2937,7 @@ async function handleCodexImageGeneration({
       };
     }
 
-    return { ok: true as const, items };
+    return { ok: true as const, items, toolUsage };
   };
 
   const imageResults = await Promise.all(
@@ -2690,8 +2945,15 @@ async function handleCodexImageGeneration({
   );
 
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
+  const usageTotals = { input_tokens: 0, output_tokens: 0 };
+  let sawToolUsage = false;
   for (const imageResult of imageResults) {
     if (!imageResult.ok) return saveImageErrorResult(imageResult.error);
+    if (imageResult.toolUsage) {
+      sawToolUsage = true;
+      usageTotals.input_tokens += Number(imageResult.toolUsage.input_tokens) || 0;
+      usageTotals.output_tokens += Number(imageResult.toolUsage.output_tokens) || 0;
+    }
     for (const item of imageResult.items) {
       collected.push({
         b64_json: item.b64,
@@ -2717,7 +2979,12 @@ async function handleCodexImageGeneration({
     model,
     startTime,
     requestBody: requestBodyForLog,
-    responseBody: { images_count: data.length },
+    responseBody: {
+      images_count: data.length,
+      // Call-log only (see extractImageGenToolUsage). Never on the returned result: the
+      // accounting path would price these tokens at the host model's text rates.
+      ...(sawToolUsage ? { usage: usageTotals } : {}),
+    },
     images: data,
     path: logPath,
   });
@@ -2733,6 +3000,7 @@ type CodexImageEditResult =
  * response formatting, and error handling cannot drift between generations and edits.
  */
 export async function handleCodexImageEdit({
+  controls = {},
   model,
   provider,
   providerConfig,
@@ -2742,6 +3010,7 @@ export async function handleCodexImageEdit({
   log,
   signal = null,
 }: {
+  controls?: ImageEditControls;
   model: string;
   provider: string;
   providerConfig: unknown;
@@ -2755,11 +3024,12 @@ export async function handleCodexImageEdit({
   } | null;
   signal?: AbortSignal | null;
 }): Promise<CodexImageEditResult> {
+  if ("error" in controls) return controls;
   const result = await handleCodexImageGeneration({
     model,
     provider,
     providerConfig,
-    body: { ...body, n: 1 },
+    body: { ...body, ...controls, n: 1 },
     credentials,
     log,
     referenceImages,
@@ -2780,6 +3050,7 @@ async function handleNanoBananaImageGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
@@ -2918,11 +3189,11 @@ async function handleNanoBananaImageGeneration({
       return { success: false, status: 500, error: errorText };
     }
 
-    const timeoutMs = normalizePositiveNumber(
+    const timeoutMs = clampPollTimeoutMs(
       body.timeout_ms,
       normalizePositiveNumber(process.env.NANOBANANA_POLL_TIMEOUT_MS, 120000)
     );
-    const pollIntervalMs = normalizePositiveNumber(
+    const pollIntervalMs = clampPollIntervalMs(
       body.poll_interval_ms,
       normalizePositiveNumber(process.env.NANOBANANA_POLL_INTERVAL_MS, 2500)
     );
@@ -2931,7 +3202,9 @@ async function handleNanoBananaImageGeneration({
     const deadline = Date.now() + timeoutMs;
 
     while (Date.now() < deadline) {
+      if (signal?.aborted) return { success: false, status: 499, error: "Request aborted" };
       const pollResp = await fetch(`${statusUrl}?taskId=${encodeURIComponent(taskId)}`, {
+        ...(signal ? { signal } : {}),
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -2992,8 +3265,9 @@ async function handleNanoBananaImageGeneration({
         return { success: false, status: 502, error: errorText };
       }
 
-      await sleep(pollIntervalMs);
+      await sleep(pollIntervalMs, signal);
     }
+    if (signal?.aborted) return { success: false, status: 499, error: "Request aborted" };
 
     const timeoutError = `NanoBanana task timeout after ${timeoutMs}ms (taskId=${taskId}, successFlag=${String(lastTaskData?.successFlag ?? "unknown")})`;
     saveCallLog({
@@ -3009,6 +3283,7 @@ async function handleNanoBananaImageGeneration({
 
     return { success: false, status: 504, error: timeoutError };
   } catch (err) {
+    if (signal?.aborted) return { success: false, status: 499, error: "Request aborted" };
     if (log) log.error("IMAGE", `${provider} fetch error: ${err.message}`);
     saveCallLog({
       method: "POST",

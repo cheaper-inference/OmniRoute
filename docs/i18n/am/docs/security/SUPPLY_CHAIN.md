@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute npm + Docker artifacts ያትማል። እነዚህ መግቢያዎች (gates) ምንጩን (provenance)፣ ክምችትን (inventory (SBOM)) እና CVE ቅኝትን (scanning) ይሰጣሉ፤ ሁሉም ክፍት ምንጭ (OSS) ሲሆኑ፣ ወደ መልቀቂያ የስራ ፍሰቶች (release workflows) የተዋሃዱ ናቸው። **መጀመሪያ የማስጠንቀቂያ** አቀራረብ — አሁን ሪፖርት ያደርጋሉ፣ ከመጀመሪያው ስኬታማ (green) መልቀቂያ በኋላ ወደ ማገድ (blocking) ይሸጋገራሉ።
+OmniRoute npm + Docker ቅርሶችን ያትማል። እነዚህ በሮች ፕሮቨንሽን፣ ክምችት (SBOM) እና CVE ቅኝት፣ ሁሉም OSS፣ በመልቀቂያ የስራ ፍሰቶች ላይ ተሰክተዋል።** ምክር - የመጀመሪያ** አኳኋን — አሁን ሪፖርት ያደርጋሉ፣ ከ1ኛው አረንጓዴ መለቀቅ በኋላ ወደ እገዳ ያስተዋውቁ።
 
-| መግቢያ (Gate)           | መሳሪያ                                           | የት                            | ያግዳል?         | ውጤት                                           |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------ | :-------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ማተም ካልተሳካ ብቻ  | badge npmjs / `npm audit signatures`          |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | መፍጠር ካልተሳካ ብቻ | Release asset + artifact                      |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | የማስጠንቀቂያ      | CycloneDX artifact                            |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | የማስጠንቀቂያ      | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **አግድ**       | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **አግድ**       | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | የማስጠንቀቂያ      | SARIF → Security + badge                      |
+| በር                    | መሳሪያ                                                                            | የት                                       | ያግዳል?             | ውፅዓት                                                 |
+| --------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- | ----------------- | ---------------------------------------------------- |
+| SLSA provenance (npm) | `npm --provenance` (OIDC)                                                       | `npm-publish.yml`                        | ማተም ካልተሳካ ብቻ      | ባጅ npmjs / `npm audit signatures`                    |
+| SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                      | `npm-publish.yml`                        | ትውልድ ካልተሳካ ብቻ ነው። | + አርቲፊክትን ይልቀቁ                                       |
+| SBOM ምስል              | `anchore/sbom-action` (ሲፍት)                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | CycloneDX artifact                                   |
+| SBOM ምስል ማረጋገጫ        | BuildKit በ `docker/build-push-action` በኩል (`sbom: generator=…`፣ የተሰካ syft ስካነር) | `docker-publish.yml` (ግንባታ፣ ሁሉም 4 ተለዋጮች) | ግንባታ ካልተሳካ ብቻ     | SPDX SBOM በመዝገቡ ውስጥ ካለው የምስል መረጃ ጠቋሚ ጋር ተያይዟል።       |
+| የፕሮቬንሽን ምስል ማረጋገጫ     | BuildKit በ `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (ግንባታ፣ ሁሉም 4 ተለዋጮች) | ግንባታ ካልተሳካ ብቻ     | SLSA provenance በመዝገቡ ውስጥ ካለው የምስል መረጃ ጠቋሚ ጋር ተያይዟል። |
+| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | SARIF (HIGH+CRITICAL) → የደህንነት ትር                    |
+| Trivy CRITICAL በር     | `aquasecurity/trivy-action`                                                     | `docker-publish.yml` (አዋህድ)              | **ማገድ**           | `exit-code: '1'` በሚስተካከል CRITICAL ላይ                 |
+| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                  | `ci.yml` (`quality-extended`)            | **ማገድ**           | ራትቼስ `metrics.vulnCount` (አቅጣጫ:ታች)                   |
+| OpenSSF የውጤት ካርድ      | `ossf/scorecard-action`                                                         | `scorecard.yml` (ክሮን)                    | ምክር               | SARIF → የደህንነት + ባጅ                                  |
 
-የምስሉ CVE ratchet በ`docker-publish.yml` ውስጥ **ሁለት ደረጃዎችን** ይጠቀማል፦ የSARIF ደረጃ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICALን በደህንነት ትር (Security tab) ውስጥ ሳያግድ እንዲታይ ያደርጋል፤ የ_CRITICAL gate_ ደረጃ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) **መፍትሄ ያለው** CRITICAL CVE ሲገኝ መልቀቂያውን ያቋርጣል። `ignore-unfixed` ከላይኛው ምንጭ (upstream) ጥገና የሌለውን የመሠረት ምስል (base-image) CVE መልቀቂያውን እንዳያግድ ይከላከላል።
+ሁለቱም `audit:deps` እና `check:vuln-ratchet` በተገመገመ፣ ጊዜው ያለፈበት በ `config/quality/dependency-audit-exceptions.json` (የDEv-ብቻ መንገዶች፣ የተዘረዘሩ እና ወሳኝ ያልሆኑ ምክሮች ብቻ) የተሸፈኑትን ምክሮች ይዘላሉ። `docs/architecture/QUALITY_GATES.md` → "የጥገኛ ምክር የማይካተቱ" ይመልከቱ።
+
+ምስሉ CVE ratchet ይጠቀማል** ሁለት ደረጃዎች** `docker-publish.yml` ውስጥ: SARIF ደረጃ (`HIGH,CRITICAL`, `exit-code: 0`) ሳይታገድ HIGH+CRITICAL በሴኪዩሪቲ ትር ውስጥ እንዲታይ ያደርጋል; _ወሳኙ በር_ ደረጃ (`severity: CRITICAL`፣ `ignore-unfixed: true`፣ `exit-code: 1`) በ CRITICAL CVE ላይ መልቀቅን አይሳካም** ከሚገኝ ጥገና ጋር** . `ignore-unfixed` ያለ የላይኛው ተፋሰስ መጣፊያ ለ ቤዝ-ምስል CVE ልቀቱን ማገድ ይከለክላል።
+
+## የምስል ማረጋገጫዎችን በማረጋገጥ ላይ
+
+የተረጋገጠው SPDX SBOM የመጨረሻውን የምስል ደረጃ ይሸፍናል, እሱም የ BuildKit ነባሪ ነው. የ `merge` ስራ አሁንም `anchore/sbom-action` ይጠቀማል `main` ሌላ ላሉ ስሪቶች እንደ የስራ ሂደት አሂድ ቅርስ ተጨማሪ ለማተም CycloneDX SBOM ።
+
+ምስክርነቶችን ባካተተ እና በታተመ እትም ዝቃን `<version>` እና እነዚህን ትዕዛዞች ያሂዱ።
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+ተመሳሳይ ትዕዛዞች ከ `-web`፣ `-bun` እና `-web-bun` መለያ ቅጥያ ጋር እና `diegosouzapw/omniroute` ምስል በ Docker Hub ላይ ይሰራሉ።
 
 ## ⚠️ የCVE ልዩነት (osv/Trivy መግቢያዎችን ማገድ)
 
@@ -31,29 +48,11 @@ osv ወይም Trivy በአዲስ በተገለጸ CVE ምክንያት ቀይ ሲ�
 
 ሁለቱም መግቢያዎች መሳሪያው በማይኖርበት ጊዜ ወይም መለኪያው ሲከሽፍ (osv-scanner በPATH ውስጥ ከሌለ፣ osv.dev/network ሊደረስበት የማይችል ከሆነ፣ ልክ ያልሆነ JSON) **በጥሩ ሁኔታ ይዘላሉ** (exit 0) — የ**መለኪያ** ውድቀት በጭራሽ አያግድም፣ የ**ተለካ** መበላሸት (regression) ብቻ ነው የሚያግደው።
 
-## የታወቁ ተቀባይነት ያላቸው ስጋቶች
+## የጡረታ ጥገኝነት ስጋት
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+የስር መቆለፊያ ፋይል ከተሰካው የፈጣን እግር ማጎልበቻ መሳሪያ በኋላ `extract-zip` ወይም የጥገኝነት ጠርዝን አያካትትም። ይህ ከዚህ ቀደም ተቀባይነት ያለውን `promptfoo` → `@openai/codex-security` → `extract-zip` ሰንሰለት በ #14482 ውስጥ ይከታተላል። በ `tests/unit/extract-zip-14482-exposure.test.ts` ውስጥ ያለው የድጋሚ ቼኮች እንደገና መጀመሩን አይቀበሉም እና ከአምራች ኮድ ወደ ሀገር ውስጥ የሚገቡ ክልከላዎችን እንደያዙ ይቆያል።
 
-`extract-zip@2.0.1` ያልተጠገኑ ሁለት ከፍተኛ-አደጋ የሲምሊንክ-ትራቨርሳል ማስጠንቀቂያዎችን ይዟል።
-ከላይ ባለው የCVE ልዩነት መፍትሄ "ምንም የላይኛው ፍሰት ጥገና የለም" በሚለው ቅርንጫፍ መሰረት፣ ይህ
-**ተቀባይነት ያለው ስጋት** ነው፣ ማሻሻያ አይደለም፦
-
-- **ሰንሰለት:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`።
-  በ`package-lock.json` የተረጋገጠ — በጠቅላላው የጥገኝነት ዛፍ ውስጥ አንድ ጥቅል ብቻ
-  (`@openai/codex-security`) `extract-zip`ን ያውጃል፣ እና አንድ ጥቅል ብቻ
-  (`promptfoo`) `@openai/codex-security`ን ያውጃል።
-- **በሰንሰለቱ ውስጥ የትኛውም የተስተካከለ ልቀት የለም።** `extract-zip@2.0.1` (በ2020 የታተመ) የጥቅሉ የመጨረሻ ልቀት ነው — ጥገና የሌለው ነው። `@openai/codex-security`'s
-  የአሁኑ npm-latest (`0.1.29`) አሁንም `extract-zip@2.0.1`ን ይጎትታል።
-- **ከምርት ሊደረስበት የማይችል ነው።** `promptfoo` ለልማት ጥገኝነት ብቻ ነው (በ`dependencies` ስር በጭራሽ ያልተዘረዘረ)፣ እና በ`src/`፣ `open-sse/`፣ ወይም `bin/` ስር ያለ ምንም ፋይል የ`extract-zip` npm ጥቅልን አያስመጣም — የOmniRoute የራሱ `extractZip()` ረዳት
-  (`src/lib/versionManager/binaryManager.ts:93`) ወደ ቤተኛ `unzip`/`tar` ይወጣል
-  እና ተዛማጅነት የሌለው ነው። `@openai/codex-security` የራሱን የሲምሊንክ-ትራቨርሳል መከላከያ
-  በextract-zip's onEntry callback ላይ ይልካል።
-- **አትስጡ** `extract-zip`ን በ`package.json` `overrides` በኩል ቅጽል ስም — ብቸኛው ሊተካ የሚችል አማራጭ Electron-org-internal ሲሆን ከ`@openai/codex-security` የራሱ onEntry/defaultDirMode/defaultFileMode ፍተሻዎች ጋር ከኤፒአይ ጋር የማይጣጣም ነው፤ እሱን መሻር የዚያን ጥቅል የደህንነት ፍተሻዎች በዝምታ ይሰብራል።
-- **መሰረታዊ መስመር:** የተለካው osv `vulnCount` (3) አስቀድሞ ከቀዘቀዘው
-  `config/quality/quality-baseline.json` መሰረታዊ መስመር (27) በታች ነው — የመቆለፊያ ለውጥ አያስፈልግም።
-- **የመመለሻ መከላከያ:** `tests/unit/extract-zip-14482-exposure.test.ts` ሰንሰለቱን እና ከምርት የማያስመጣውን የማይለወጥ ነገር ያረጋግጣል፤ ከሁለቱ አንዱ ከተበላሸ (ለምሳሌ የወደፊት PR `extract-zip`ን ከምርት ሊደረስበት የሚችል ካደረገ) CI ይወድቃል።
-- **ክትትል:** ጉዳይ #14482።
+የአሁኑ የጥገኝነት መጠገን ተኳሃኝነትን ከAzuure ማንነት MSAL ደንበኛ እና የጌት-uri FTP ደንበኛን ይሽራል። Azure token ማግኘት እና FTP ሰርስሮ ማውጣት ቁጥጥር በሚደረግባቸው ማጓጓዣዎች ተፈትኗል። ሁለቱም OpenCode ፓኬጆች የራሳቸውን የግንባታ እና የሙከራ ስብስቦች ያካሂዳሉ። የመመዝገቢያ አማካሪ ቆጠራዎች በጊዜ ነጥብ ላይ ያሉ መለኪያዎች ናቸው እና የመቆለፊያ ፋይሉ ከተፈጸመ በኋላ ሊለወጡ ይችላሉ.
 
 ## የኋላ መዝገብ: የስኮርካርድ ማስጠንቀቂያ → አጋጅ
 

@@ -4,9 +4,7 @@
 
 ---
 
-Dan id-dokument jirreġistra d-deċiżjoni ta’ implimentazzjoni għal
-[Il-Ħarġa #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Il-prodotti pubbliċi huma
-rrappreżentati bħala erba’ familji ta’ fornituri. Ir-reġjun huwa data tal-konnessjoni, mhux prodott separat.
+Dan id-dokument jirreġistra d-deċiżjoni ta’ implimentazzjoni għall [-Ħruġ #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Il-prodotti pubbliċi huma rappreżentati bħala erba 'familji ta' fornituri. Ir-reġjun huwa data ta 'konnessjoni, mhux prodott separat.
 
 ## Deċiżjoni
 
@@ -26,17 +24,16 @@ kompatibbli ma’ DashScope, iżda jibqgħu identitajiet ta’ fornituri separat
 il-kontijiet permezz ta’ interfaċċi ta’ prodotti differenti. Il-prodotti Alibaba u Qwen Cloud Token Plan jużaw
 familji differenti ta’ endpoints, għalhekk l-erba’ prodotti kollha jibqgħu IDs ta’ fornituri separati.
 
-## Matriċi tal-endpoints
+## Matriċi tal-endpoint
 
-| Familja tal-fornitur    | `global-sg`                                                              | `china-beijing`                                                      | Format tat-trażmissjoni |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                  |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic               |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                  |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                  |
+| Familja tal-fornitur    | `global-sg`                                                              | `china-beijing`                                                      | Format tal-wajer |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic        |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI           |
 
-Iċ-ċavetta tal-API u l-endpoint iridu jappartjenu għall-istess prodott u reġjun. L-għażla ta’ reġjun tibdel
-l-endpoint issettjat minn qabel li jintuża għall-validazzjoni u għat-talbiet normali.
+Iċ-ċavetta API u l-endpoint għandhom jappartjenu għall-istess prodott u reġjun. L-għażla ta' reġjun tibdel l-endpoint issettjat minn qabel użat minn validazzjoni u talbiet normali.
 
 ## Kuntratt tal-konnessjoni
 

@@ -12,7 +12,12 @@ import {
 // (file-size cap), mirroring the existing antigravity/streamingPassthrough.ts and
 // antigravity/sseCollect.ts submodule pattern.
 import { mergeAbortSignals, type ExecutorLog } from "../base.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { applyFingerprint, isCliCompatEnabled } from "../../config/cliFingerprints.ts";
+import { copyAntigravityRequestForSerialization } from "./requestSerializationCopy.ts";
 import {
   buildAntigravityUpstreamError,
   projectAntigravityValidationDiagnostic,
@@ -28,9 +33,14 @@ import { injectCreditsField, handleCreditsFailure } from "../../services/antigra
 import { sanitizeAntigravityToolPayload } from "../../config/toolCloaking.ts";
 import {
   applyAntigravityClientProfileHeaders,
-  removeHeaderCaseInsensitive,
+  type AntigravityClientProfile,
 } from "../../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 import * as prl from "../../utils/providerRequestLogging.ts";
+import { withAntigravityTiming, timeAntigravityFetch } from "../../services/antigravityTiming.ts";
+import * as timingLog from "@/sse/utils/logger";
+import { getCachedSettings } from "@/lib/db/readCache";
+import { resolveAntigravityTimingTelemetryEnabled } from "../../services/antigravityTimingConfig.ts";
 import { generateAntigravityRequestId } from "../../services/antigravityIdentity.ts";
 import {
   createCreditsExtractionTransform as createCreditsExtractionTransformImpl,
@@ -149,28 +159,66 @@ export function isAbortError(error: unknown): boolean {
   );
 }
 
+type PhysicalSendTiming = { correlationId: string | null; ordinal: number };
+
+async function observeTimedAntigravitySend(
+  metadata: HttpAttemptMetadata,
+  send: () => Promise<Response>,
+  signal?: AbortSignal | null,
+  timing?: PhysicalSendTiming
+): Promise<Response> {
+  // Resolve cached operator preferences before the HTTP-attempt timer starts:
+  // settings I/O must not be counted as upstream header latency.
+  const envEnabled = process.env.OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY === "true";
+  const enabled = metadata.connectionId
+    ? await getCachedSettings()
+        .then((saved) => resolveAntigravityTimingTelemetryEnabled(saved, envEnabled))
+        .catch(() => envEnabled)
+    : false;
+  return prl.observeProviderHttpSend(metadata, () => {
+    if (!enabled || !metadata.connectionId) return send();
+    return withAntigravityTiming(
+      {
+        enabled: true,
+        connectionId: metadata.connectionId,
+        model: metadata.model,
+        correlationId: timing?.correlationId,
+        physicalSendOrdinal: timing?.ordinal,
+        emit: (event) =>
+          timingLog.info("ANTIGRAVITY_TIMING", "Antigravity physical-send timing", event),
+      },
+      () => timeAntigravityFetch(send, signal)
+    );
+  });
+}
+
 /**
  * `fetch()` wrapper that aborts if the upstream never returns response headers
  * within `timeoutMs` (default FETCH_TIMEOUT_MS, the global startup budget).
  * SSE readiness is checked separately after headers arrive.
- * Shared by every fetch attempt in executeOnce() (initial, 403-retry, credits-retry).
+ * Shared by every fetch attempt in executeOnce() (initial, 404 resync retry, credits retry).
  */
 export async function fetchAntigravityWithReadinessTimeout(
   url: string,
-  init: RequestInit,
+  init: FetchWithDispatcherOptions,
   timeoutMs = FETCH_TIMEOUT_MS,
-  metadata?: HttpAttemptMetadata
+  metadata?: HttpAttemptMetadata,
+  timing?: PhysicalSendTiming,
+  clientProfile?: AntigravityClientProfile | null
 ): Promise<Response> {
+  const fetcher = createAntigravityCliFetch(clientProfile, { provider: metadata?.provider });
   const boundedTimeoutMs = Math.max(0, Math.floor(timeoutMs));
   if (boundedTimeoutMs <= 0) {
-    return prl.observeProviderHttpSend(
+    return observeTimedAntigravitySend(
       metadata ?? {
         provider: "antigravity",
         model: "unknown",
         connectionId: null,
         endpoint: "antigravity_generate",
       },
-      () => fetch(url, init)
+      () => fetcher(url, init),
+      init.signal,
+      timing
     );
   }
 
@@ -185,14 +233,16 @@ export async function fetchAntigravityWithReadinessTimeout(
     : timeoutController.signal;
 
   try {
-    return await prl.observeProviderHttpSend(
+    return await observeTimedAntigravitySend(
       metadata ?? {
         provider: "antigravity",
         model: "unknown",
         connectionId: null,
         endpoint: "antigravity_generate",
       },
-      () => fetch(url, { ...init, signal: combinedSignal })
+      () => fetcher(url, { ...init, signal: combinedSignal }),
+      combinedSignal,
+      timing
     );
   } catch (error) {
     if (
@@ -249,24 +299,6 @@ export function buildAntigravity429ErrorMessage(errorJson: unknown): string {
   return errorMessage;
 }
 
-function cloneAntigravityRequestBody(body: unknown): unknown {
-  if (!body || typeof body !== "object") {
-    return body;
-  }
-
-  let clone: unknown;
-  try {
-    clone = structuredClone(body);
-  } catch {
-    clone = JSON.parse(JSON.stringify(body));
-  }
-
-  if (clone && typeof clone === "object") {
-    delete (clone as Record<string, unknown>)._toolNameMap;
-  }
-  return clone;
-}
-
 function getToolNameMap(body: Record<string, unknown>): Map<string, string> | null {
   return body._toolNameMap instanceof Map ? body._toolNameMap : null;
 }
@@ -291,7 +323,7 @@ function serializeAntigravityRequest(
   headers: Record<string, string>,
   body: unknown
 ): { headers: Record<string, string>; bodyString: string } {
-  const serializedBody = cloneAntigravityRequestBody(body);
+  const serializedBody = copyAntigravityRequestForSerialization(body);
 
   if (!isCliCompatEnabled(provider)) {
     return { headers, bodyString: JSON.stringify(serializedBody) };
@@ -331,6 +363,7 @@ function dumpAntigravityRequestDebug(
   clientProfile: unknown,
   log: SafeAntigravityLog
 ): void {
+  if (typeof log.debug !== "function") return;
   const safeHeaders = { ...finalHeaders };
   if (safeHeaders["Authorization"]) safeHeaders["Authorization"] = "Bearer ***";
   log.debug("AG_REQUEST_HEADERS", JSON.stringify(safeHeaders));
@@ -356,10 +389,8 @@ function dumpAntigravityRequestDebug(
 
 /**
  * Send one Antigravity request attempt: serialize + apply the client-profile
- * fingerprint, debug-dump the outgoing envelope, fetch with a readiness timeout,
- * and transparently retry once without `x-goog-user-project` on a 403 (some
- * projects reject that header). Returns the (possibly 403-retried) response
- * plus the headers actually used for it.
+ * fingerprint, debug-dump the outgoing envelope, and fetch with a readiness timeout.
+ * Returns the response plus the headers actually used for it.
  */
 export async function sendAntigravityRequest(
   provider: string,
@@ -373,7 +404,8 @@ export async function sendAntigravityRequest(
   log: SafeAntigravityLog,
   retryAttempt: number,
   physicalSendCounter: { value: number },
-  correlationId: string | null
+  correlationId: string | null,
+  quotaAutoPing = false
 ): Promise<{
   response: Response;
   finalHeaders: Record<string, string>;
@@ -381,23 +413,14 @@ export async function sendAntigravityRequest(
 }> {
   const serializedRequest = serializeAntigravityRequest(provider, headers, transformedBody);
   let finalHeaders = serializedRequest.headers;
-  const clientProfile = applyAntigravityClientProfileHeaders(
-    finalHeaders,
-    credentials,
-    transformedBody
-  );
+  const clientProfile = applyAntigravityClientProfileHeaders(finalHeaders, credentials);
 
   log.debug(
     "TELEMETRY",
     `[Antigravity] Execute - URL: ${url}, Model: ${model}, Target: ${getRequestTargetModel(transformedBody)}, RetryAttempt: ${retryAttempt}`
   );
 
-  // Dump outgoing headers (mask Authorization) and envelope shape for debugging.
-  // Gated behind an explicit typeof check (not just calling log.debug() unconditionally)
-  // so the JSON.stringify work below is skipped entirely when debug logging is off.
-  if (typeof log.debug === "function") {
-    dumpAntigravityRequestDebug(finalHeaders, transformedBody, clientProfile, log);
-  }
+  dumpAntigravityRequestDebug(finalHeaders, transformedBody, clientProfile, log);
 
   await prl.captureCurrentProviderBody(url, finalHeaders, serializedRequest.bodyString, log);
   const physicalSendOrdinal = ++physicalSendCounter.value;
@@ -406,8 +429,8 @@ export async function sendAntigravityRequest(
     `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${model}, PhysicalSend: ${physicalSendOrdinal}, RetryAttempt: ${retryAttempt}`
   );
   // The Antigravity request payload is finite JSON even when the response is streamed.
-  // Keep the upload replayable instead of wrapping it in a one-shot ReadableStream; proxyFetch
-  // can then use its normal replay/fallback path without retaining a duplex upload stream.
+  // Ordinary calls can use the normal replay path with a finite upload. A quota
+  // auto-ping must not be resent after a transport failure that may have consumed it.
   let response = await fetchAntigravityWithReadinessTimeout(
     url,
     {
@@ -415,6 +438,7 @@ export async function sendAntigravityRequest(
       headers: finalHeaders,
       body: serializedRequest.bodyString,
       signal,
+      [PROXY_FETCH_NO_REPLAY]: quotaAutoPing,
     },
     FETCH_TIMEOUT_MS,
     {
@@ -422,37 +446,13 @@ export async function sendAntigravityRequest(
       model: getRequestTargetModel(transformedBody),
       connectionId: credentials.connectionId ?? null,
       endpoint: "antigravity_generate",
-    }
+    },
+    { correlationId, ordinal: physicalSendOrdinal },
+    clientProfile
   );
 
-  if (response.status === HTTP_STATUS.FORBIDDEN && finalHeaders["x-goog-user-project"]) {
-    const retryHeaders = { ...finalHeaders };
-    removeHeaderCaseInsensitive(retryHeaders, "x-goog-user-project");
-    log.debug("RETRY", "403 with x-goog-user-project, retrying once without it");
-    await prl.captureCurrentProviderBody(url, retryHeaders, serializedRequest.bodyString, log);
-    const retryPhysicalSendOrdinal = ++physicalSendCounter.value;
-    log.debug(
-      "TELEMETRY",
-      `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${model}, PhysicalSend: ${retryPhysicalSendOrdinal}, RetryAttempt: ${retryAttempt}, Cause: x-goog-user-project-403`
-    );
-    response = await fetchAntigravityWithReadinessTimeout(
-      url,
-      {
-        method: "POST",
-        headers: retryHeaders,
-        body: serializedRequest.bodyString,
-        signal,
-      },
-      FETCH_TIMEOUT_MS,
-      {
-        provider,
-        model: getRequestTargetModel(transformedBody),
-        connectionId: credentials.connectionId ?? null,
-        endpoint: "antigravity_generate",
-        retryReason: "quota_header_removed_after_403",
-      }
-    );
-    finalHeaders = retryHeaders;
+  if (quotaAutoPing) {
+    return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
   }
 
   if (!response.ok) {
@@ -487,7 +487,10 @@ export async function sendAntigravityRequest(
           };
           const reSerialized = serializeAntigravityRequest(provider, headers, retryBody);
           const retryHeaders = reSerialized.headers;
-          applyAntigravityClientProfileHeaders(retryHeaders, credentials, retryBody);
+          const retryClientProfile = applyAntigravityClientProfileHeaders(
+            retryHeaders,
+            credentials
+          );
 
           log.info(
             "RETRY",
@@ -514,7 +517,9 @@ export async function sendAntigravityRequest(
               model: reResolvedModel,
               connectionId: credentials.connectionId ?? null,
               endpoint: "antigravity_generate",
-            }
+            },
+            { correlationId, ordinal: syncRetryPhysicalSendOrdinal },
+            retryClientProfile
           );
           finalHeaders = retryHeaders;
         }
@@ -522,9 +527,8 @@ export async function sendAntigravityRequest(
     }
   }
 
-  // A 403 VALIDATION_REQUIRED carries Google's "verify your account" link. The client error
-  // envelope built from this response drops it (the link holds a continuation token), so it
-  // has to be stored here, while the raw body is still in hand (#16532 follow-up).
+  // Capture the reason and the operator's verification link before the client error
+  // envelope drops the upstream details and continuation token (#16532 follow-up).
   await rememberVerificationLink(provider, credentials.connectionId, response, log);
 
   return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
@@ -540,7 +544,7 @@ async function rememberVerificationLink(
   response: Response,
   log: SafeAntigravityLog
 ): Promise<void> {
-  // Only a 403 on a persisted connection can carry a verification link.
+  // The challenge is a 403 on a persisted connection.
   if (response.status !== HTTP_STATUS.FORBIDDEN || !connectionId) return;
   try {
     const rawBody = await response.clone().text();
@@ -553,6 +557,7 @@ async function rememberVerificationLink(
       connectionId,
       upstreamErrorBody: rawBody,
       message: "",
+      pauseRouting: true,
     });
   } catch (err) {
     log.warn(
@@ -589,7 +594,7 @@ export async function tryCreditsRetry(
   );
   const serializedCreditsRequest = serializeAntigravityRequest(provider, headers, creditsBody);
   const finalCreditsHeaders = serializedCreditsRequest.headers;
-  applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials, creditsBody);
+  const clientProfile = applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials);
   try {
     await prl.captureCurrentProviderBody(
       url,
@@ -616,7 +621,9 @@ export async function tryCreditsRetry(
         model: getRequestTargetModel(creditsBody),
         connectionId: credentials.connectionId ?? null,
         endpoint: "antigravity_generate",
-      }
+      },
+      { correlationId, ordinal: creditsPhysicalSendOrdinal },
+      clientProfile
     );
     if (creditsResp.ok || creditsResp.status !== HTTP_STATUS.RATE_LIMITED) {
       log.info("AG_CREDITS", `Credits retry succeeded: ${creditsResp.status}`);
@@ -720,7 +727,12 @@ async function buildUpstreamErrorResult(
     .clone()
     .text()
     .catch(() => "");
-  const errorBody = buildAntigravityUpstreamError(response.status, response.statusText, rawBody);
+  const errorBody = buildAntigravityUpstreamError(
+    response.status,
+    response.statusText,
+    rawBody,
+    response.headers
+  );
   const upstreamDiagnostic = projectAntigravityValidationDiagnostic(response.status, rawBody);
   return {
     upstreamHttpSelection: selectHttpResponse(response),

@@ -49,7 +49,7 @@ Každé nasadenie poskytuje vlastnú kópiu špecifikácie na adrese `/openapi.y
 
 ---
 
-## Chat Completions
+## Dokončenia chatu
 
 ```bash
 POST /v1/chat/completions
@@ -65,34 +65,39 @@ Content-Type: application/json
 }
 ```
 
+Keď rozlíšenie modelu nahlási neznámy model, OmniRoute vráti HTTP `404` s
+`error.code` nastaveným na `model_not_found` ešte pred kontaktovaním poskytovateľa upstreamu.
+Platí to aj pre `/v1/messages` a `/v1/responses`.
+
 ### Vlastné hlavičky
 
-| Hlavička                 | Smer       | Popis                                                                                                                                                                                                                      |
-| ------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Požiadavka | Nastavte na `true`, aby sa obišla vyrovnávacia pamäť                                                                                                                                                                       |
-| `x-omniroute-no-memory`  | Požiadavka | Nastavte na `true`, aby sa pri tejto požiadavke preskočila injekcia pamäte a schopností (zodpovedá no-cache; zabraňuje réžii tokenov/nákladov pri každom volaní)                                                           |
-| `X-OmniRoute-Progress`   | Požiadavka | Nastavte na `true` pre udalosti priebehu                                                                                                                                                                                   |
-| `X-Session-Id`           | Požiadavka | Kľúč trvalej relácie pre afinitu k externej relácii                                                                                                                                                                        |
-| `x_session_id`           | Požiadavka | Akceptuje sa aj variant s podčiarkovníkom (pri priamom HTTP)                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | Požiadavka | Značka relácie/konverzácie zadaná volajúcim (používa sa aj v pamäti). Ak je uvedená, uloží sa doslovne do `call_logs.session_tag` na účely priradenia nákladov podľa relácie (#8249) — pri jej absencii sa nikdy nevytvára |
-| `Idempotency-Key`        | Požiadavka | Kľúč na odstránenie duplicít (časové okno 5 s)                                                                                                                                                                             |
-| `X-Request-Id`           | Požiadavka | Alternatívny kľúč na odstránenie duplicít                                                                                                                                                                                  |
-| `x-omniroute-connection` | Požiadavka | Pripne požiadavku pre jeden model k jednému pripojeniu poskytovateľa (účtu) podľa jeho ID — pozrite si [Pripnutie účtu podľa požiadavky](#account-pinning-per-request)                                                     |
-| `X-OmniRoute-Cache`      | Odpoveď    | `HIT` alebo `MISS` (bez streamovania)                                                                                                                                                                                      |
-| `X-OmniRoute-Idempotent` | Odpoveď    | `true`, ak bola požiadavka deduplikovaná                                                                                                                                                                                   |
-| `X-OmniRoute-Progress`   | Odpoveď    | `enabled`, ak je sledovanie priebehu zapnuté                                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | Odpoveď    | Efektívne ID relácie použité službou OmniRoute                                                                                                                                                                             |
-| `X-OmniRoute-Request-Id` | Odpoveď    | Korelačné ID požiadavky (ak je známe)                                                                                                                                                                                      |
-| `X-OmniRoute-Version`    | Odpoveď    | Verzia zostavy OmniRoute (vždy prítomná)                                                                                                                                                                                   |
-| `X-OmniRoute-Cost-Saved` | Odpoveď    | Suma v USD, ktorej sa vďaka vyrovnávacej pamäti predišlo pri `HIT` (iba pri zásahoch do vyrovnávacej pamäte)                                                                                                               |
-| `X-OmniRoute-Decision`   | Odpoveď    | Trasovanie smerovania: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` je kombinovaná stratégia alebo `single` pri požiadavke bez kombinácie) — vždy prítomné v odpovediach po dokončení                     |
+| Header                   | Smer       | Popis                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Požiadavka | Nastavte na `true`, aby ste obišli vyrovnávaciu pamäť                                                                                                                                                                                                                                                                                                                                                             |
+| `x-omniroute-no-memory`  | Požiadavka | Nastavte na `true`, aby ste pri tejto požiadavke vynechali injektovanie pamäte a zručností (zrkadlí no-cache; zabraňuje režijným nákladom na tokeny/náklady pri každom volaní)                                                                                                                                                                                                                                    |
+| `x-omniroute-no-log`     | Požiadavka | Nastavte na `true`, aby sa pri tejto inferenčnej požiadavke vynechali dátové časti požiadaviek/odpovedí z protokolov volaní (všetky trasy rodiny chatov: Chat Completions, Responses, Messages, Completions, Gemini). Časová pečiatka, model, stav, trvanie a počty tokenov sa stále zaznamenávajú. Skombinujte s `x-omniroute-no-memory` a `x-omniroute-no-cache`, aby ste úplne zabránili zaznamenávaniu obsahu |
+| `X-OmniRoute-Progress`   | Požiadavka | Nastavte na `true` pre udalosti priebehu                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-Session-Id`           | Požiadavka | Kľúč trvalej relácie pre afinitu k externej relácii                                                                                                                                                                                                                                                                                                                                                               |
+| `x_session_id`           | Požiadavka | Akceptuje sa aj variant s podčiarkovníkom (pri priamom HTTP)                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Session-Id` | Požiadavka | Značka relácie/konverzácie zadaná volajúcim (používa sa aj v pamäti). Ak je zadaná, uloží sa bez zmeny do `call_logs.session_tag` na priradenie nákladov podľa relácie (#8249) — pri vynechaní sa nikdy nevytvára automaticky                                                                                                                                                                                     |
+| `Idempotency-Key`        | Požiadavka | Kľúč na odstránenie duplicít (5-sekundové okno)                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-Request-Id`           | Požiadavka | Alternatívny kľúč na odstránenie duplicít                                                                                                                                                                                                                                                                                                                                                                         |
+| `x-omniroute-connection` | Požiadavka | Pripnite požiadavku pre jeden model k pripojeniu jedného poskytovateľa (účtu) podľa jeho ID — pozrite si [Pripnutie účtu pre jednotlivú požiadavku](#account-pinning-per-request)                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Cache`      | Odpoveď    | `HIT` alebo `MISS` (bez streamovania)                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Idempotent` | Odpoveď    | `true`, ak boli odstránené duplicity                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Progress`   | Odpoveď    | `enabled`, ak je sledovanie priebehu zapnuté                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Session-Id` | Odpoveď    | Efektívne ID relácie používané službou OmniRoute                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Request-Id` | Odpoveď    | ID korelácie požiadavky (ak je známe)                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Version`    | Odpoveď    | Verzia zostavy OmniRoute (vždy prítomná)                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Cost-Saved` | Odpoveď    | Suma v USD, ktorú vyrovnávacia pamäť ušetrila pri zásahu (iba pri zásahoch vyrovnávacej pamäte)                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Decision`   | Odpoveď    | Trasovanie smerovania: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` je kombinovaná stratégia alebo `single` pri požiadavke bez kombinácie) — vždy prítomné v odpovediach po dokončení                                                                                                                                                                                                            |
 
 > Poznámka k Nginx: ak sa spoliehate na hlavičky s podčiarkovníkmi (napríklad `x_session_id`), povoľte `underscores_in_headers on;`.
 
-#### Pripnutie účtu podľa požiadavky
+#### Priradenie účtu pre jednotlivé požiadavky
 
 Keď má poskytovateľ viacero pripojení (účtov alebo kľúčov), OmniRoute zvyčajne vyberie jedno
-prostredníctvom stratégie výberu účtu. Požiadavka môže namiesto toho pripnúť jedno konkrétne pripojenie
+prostredníctvom svojej stratégie výberu účtu. Požiadavka môže namiesto toho priradiť konkrétne pripojenie
 pomocou hlavičky `x-omniroute-connection`:
 
 ```bash
@@ -103,25 +108,25 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Kde nájsť id.** Otvorte stránku poskytovateľa na dashboarde
-  (**Dashboard → Providers → <provider>**) a kliknite na čip s id `xxxxxxxx…` v riadku pripojenia —
-  skopíruje sa celé id pripojenia.
+- **Kde nájsť ID.** Otvorte stránku poskytovateľa na informačnom paneli
+  (**Informačný panel → Poskytovatelia → <provider>**) a kliknite na dlaždicu s ID `xxxxxxxx…` v riadku pripojenia
+  — tým sa skopíruje celé ID pripojenia.
 - **Ktoré požiadavky ho rešpektujú.** Požiadavky na jeden model (`provider/model`) na
-  `/v1/chat/completions`, `/v1/messages` a `/v1/responses`. Kombinácie hlavičku ignorujú: pripnite
-  účet pre každý krok kombinácie prostredníctvom vlastného pripojenia daného kroku.
-- **Pripnutie je striktne určené, nejde o preferenciu.** Pripnuté pripojenie sa používa výhradne. Ak
-  v rámci požiadavky dôjde k zlyhaniu, zaznamená sa cooldown účtu, ale požiadavka sa
+  `/v1/chat/completions`, `/v1/messages` a `/v1/responses`. Kombinované požiadavky hlavičku ignorujú: účet
+  priraďte ku každému kroku kombinácie prostredníctvom vlastného pripojenia daného kroku.
+- **Priradenie je striktné, nie preferenčné.** Priradené pripojenie sa používa výhradne. Ak
+  v rámci požiadavky dôjde k zlyhaniu, zaznamená sa ochladzovanie účtu, ale požiadavka sa
   nepresmeruje na súrodenecký účet toho istého poskytovateľa.
-- **Cooldown a kvóta pripnutie uvoľnia.** Kým je pripnuté pripojenie v cooldown režime,
-  vyčerpá kvótu alebo je zablokované politikou kvót, neskoršie požiadavky sa vrátia k ostatným
-  pripojeniam poskytovateľa, presne ako pri nepripnutom prenos e.
-- **Neznáme alebo deaktivované id zlyhajú.** Id, ktoré nie je v aktívnom poole poskytovateľa (bolo
-  odstránené, deaktivované alebo patrí inému poskytovateľovi), nezanechá žiadny oprávnený účet, takže
-  požiadavka zlyhá namiesto tichého presmerovania inam.
+- **Ochladzovanie a kvóta uvoľnia priradenie.** Kým sa priradené pripojenie ochladzuje,
+  vyčerpalo kvótu alebo je blokované pravidlom kvóty, neskoršie požiadavky prejdú na iné
+  pripojenia poskytovateľa, presne ako nepriradená komunikácia.
+- **Neznáme alebo deaktivované ID zlyhajú.** ID, ktoré nie je v aktívnej skupine poskytovateľa (je odstránené,
+  deaktivované alebo patrí inému poskytovateľovi), nezanechá žiadny vhodný účet, takže požiadavka
+  zlyhá namiesto tichého presmerovania inam.
 
-Claude Code odosiela vlastné hlavičky prostredníctvom `ANTHROPIC_CUSTOM_HEADERS`. Umiestnite ho do bloku
-`env` v súbore `~/.claude/settings.json` alebo do projektového súboru `.claude/settings.json`, aby ste mohli
-pripnúť iný účet pre každý projekt:
+Claude Code odosiela vlastné hlavičky prostredníctvom `ANTHROPIC_CUSTOM_HEADERS`. Umiestnite ho do bloku `env`
+v súbore `~/.claude/settings.json` alebo do projektového súboru `.claude/settings.json`, ak chcete pre každý projekt
+priradiť iný účet:
 
 ```jsonc
 {
@@ -134,11 +139,11 @@ pripnúť iný účet pre každý projekt:
 ```
 
 Zdroj: `src/sse/handlers/chat.ts` (čítanie hlavičky), `src/sse/services/auth.ts` a
-`src/sse/services/sessionAffinityPin.ts` (uvoľnenie pripnutia a kontrola chýbania v poole).
+`src/sse/services/sessionAffinityPin.ts` (uvoľnenie priradenia a kontrola chýbania v skupine).
 
-> **Hlavičky telemetrie nákladov:** odpovede úspešných ne-streamovaných požiadaviek obsahujú aj súpravu telemetrie nákladov `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, pevne 10 desatinných miest; `0.0000000000` pre bezplatné alebo neocenené požiadavky), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` a `X-OmniRoute-Fallback-Attempts` (iba ak > 0), plus `X-OmniRoute-Request-Id` a `X-OmniRoute-Version`. Tieto hlavičky sa odosielajú pri completionoch chatu, `/v1/responses`, `/v1/messages` **a mediálnych endpointoch** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` a `/v1/moderations` (vždy s nákladom `0`). Náklady na médiá sa počítajú podľa modality (za obrázok, za sekundu, za znak, za vyhľadávaciu jednotku), ak je k dispozícii oceňovanie; v opačnom prípade je hodnota `0` (fail-open).
+> **Hlavičky telemetrie nákladov:** odpovede s úspechom bez streamovania obsahujú aj súpravu telemetrie nákladov `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, pevne 10 desatinných miest; `0.0000000000` pri bezplatnej službe alebo bez určenej ceny), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` a `X-OmniRoute-Fallback-Attempts` (iba ak je hodnota > 0), ako aj `X-OmniRoute-Request-Id` a `X-OmniRoute-Version`. Tieto hlavičky generujú doplnenia chatu, `/v1/responses`, `/v1/messages` **a koncové body médií** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` a `/v1/moderations` (vždy s nákladom `0`). Náklady na médiá sa vypočítavajú podľa typu média (za obrázok, sekundu, znak alebo jednotku vyhľadávania), ak sú ceny k dispozícii, inak je hodnota `0` (pri zlyhaní sa pokračuje).
 
-> **Sémantika nákladov pri zásahu z cache:** pri zásahu (`HIT`) sémantickej cache (`X-OmniRoute-Cache-Hit: true`) sa neuskutoční žiadne volanie upstreamu, takže `X-OmniRoute-Response-Cost` je `0.0000000000` (**inkrementálny** náklad na obslúženie zásahu). Pôvodný alebo hypotetický náklad sa uvádza samostatne v `X-OmniRoute-Cost-Saved`. Spotrebitelia fakturačných údajov by mali sčítavať `X-OmniRoute-Response-Cost` (zásahy nič nestoja); analytika cache môže agregovať `X-OmniRoute-Cost-Saved`.
+> **Sémantika nákladov pri zásahu vyrovnávacej pamäte:** pri zásahu sémantickej vyrovnávacej pamäte (`X-OmniRoute-Cache-Hit: true`) sa neuskutoční žiadne volanie upstreamu, takže `X-OmniRoute-Response-Cost` je `0.0000000000` (**prírastkové** náklady na obslúženie zásahu). Pôvodné náklady alebo náklady, ktoré by vznikli, sa uvádzajú samostatne v `X-OmniRoute-Cost-Saved`. Systémy spracúvajúce fakturáciu by mali sčítať `X-OmniRoute-Response-Cost` (zásahy nič nestoja); analýza vyrovnávacej pamäte môže agregovať `X-OmniRoute-Cost-Saved`.
 
 ## Exkluzívne prenájmy spravovaných relácií
 
@@ -369,37 +374,54 @@ Content-Type: application/json
 
 Medzi dostupných poskytovateľov patria OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (lokálne), ComfyUI (lokálne).
 
-`n` vráti `n` obrázkov v `data[]`. Poskytovatelia, ktorých upstreamové API vracia jeden obrázok na jedno volanie
+`n` vráti `n` obrázkov v `data[]`. Poskytovatelia, ktorých nadradené API vracia jeden obrázok na volanie
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI), vykonajú `n` samostatných upstreamových volaní, pričom súčasne
+NVIDIA NIM, Cloudflare Workers AI), vykonajú `n` samostatných nadradených volaní, pričom súčasne
 prebiehajú najviac 4. Pevná hodnota `seed` sa posunie podľa indexu volania (`seed`, `seed + 1`, …),
 takže obrázky sa líšia, ale zostávajú reprodukovateľné. Hodnota `n` je obmedzená na 10. Celá
-požiadavka zlyhá, ak zlyhá ktorékoľvek volanie. Zoznam formátov s fan-out je
+požiadavka zlyhá, ak zlyhá ktorékoľvek volanie. Zoznam formátov s rozvetvením volaní je
 `SINGLE_IMAGE_FANOUT_FORMATS` v
 `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-ZenMux opätovne používa existujúce pripojenie s API kľúčom a akceptuje prefixy `zenmux/` alebo `zm/`:
+Modely Codex GPT Image (`codex/gpt-image-*`) vracajú iba PNG: nadradené API odpovedá stavom `200`
+a bajtmi PNG aj vtedy, keď sa požaduje `jpeg` alebo `webp`. Požiadavka s akýmkoľvek iným
+`output_format` (`webp`, `jpeg`, ...) sa zamietne stavom HTTP 400 namiesto tichého ignorovania;
+tento parameter vynechajte alebo odošlite hodnotu `png`. `output_compression` sa neodosiela ďalej.
 
-- `zenmux/openai/gpt-image-2` používa OpenAI Images API spoločnosti ZenMux. Možnosti zahŕňajú `size`,
+ZenMux opätovne používa existujúce pripojenie s kľúčom API a akceptuje predpony `zenmux/` alebo `zm/`:
+
+- `zenmux/openai/gpt-image-2` používa Images API OpenAI od ZenMux. Možnosti zahŕňajú `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background` a `response_format`.
-- Ostatní vydavatelia, napríklad `zm/meta/muse-image-1.0`, používajú koncový bod Vertex AI `:predict`.
-  `n` sa mapuje na `sampleCount`, `aspect_ratio` na `aspectRatio` a `image_size`
-  (`1K`, `2K`, `4K`) na `sampleImageSize`. Pixelová hodnota `size` poskytuje iba pomer strán,
-  nie garantované rozmery v pixeloch. Podporované pomery strán, rozlíšenia a počty sa líšia
-  podľa modelu.
-- `zm/inclusionai/ming-image-0.1-design` si volí vlastné rozmery. Vynechajte `size`,
-  `aspect_ratio` a `image_size`; explicitné hodnoty vrátia HTTP 400. Formáty PNG, JPEG a WebP
-  možno vyžiadať pomocou `output_format`.
+- Ostatní vydavatelia, napríklad `zm/meta/muse-image-1.0`, používajú koncový bod Vertex AI
+  `:predict` od ZenMux. `n` sa mapuje na `sampleCount`, `aspect_ratio` na `aspectRatio` a
+  `image_size` (`1K`, `2K`, `4K`) na `sampleImageSize`. Pixelová hodnota `size` poskytuje iba
+  pomer strán, nie garantované rozmery v pixeloch. Podporované pomery strán, rozlíšenia a počty
+  sa líšia podľa modelu.
+- `zm/inclusionai/ming-image-0.1-design` si vyberá vlastné rozmery. Vynechajte `size`,
+  `aspect_ratio` a `image_size`; explicitné hodnoty vrátia HTTP 400. Pomocou
+  `output_format` možno vyžiadať PNG, JPEG alebo WebP.
 
-Táto integrácia podporuje generovanie obrázkov z textu, nie úpravu referenčných obrázkov. Výstup Vertex
-sa normalizuje na `data[].b64_json`; `response_format: "url"` vráti upstreamovú
-HTTPS URL alebo dátovú URL s base64, ak sú k dispozícii iba bajty obrázka. Prázdne alebo filtrované výstupy
-vracajú chybu namiesto úspešnej odpovede bez obsahu. Prístup k modelu závisí od účtu ZenMux.
-Pozrite si [Vertex API spoločnosti ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) a
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+Táto integrácia podporuje generovanie obrázkov z textu, nie úpravu referenčných obrázkov. Výstup
+Vertex sa normalizuje na `data[].b64_json`; `response_format: "url"` vracia nadradenú
+HTTPS URL alebo dátovú URL v base64, keď sú k dispozícii iba bajty obrázka. Prázdne alebo
+filtrované výstupy vracajú chybu namiesto úspešnej odpovede bez obsahu. Prístup k modelu závisí
+od účtu ZenMux. Pozrite si [Vertex API ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) a
+[Images API OpenAI](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+Pripojenie na prihlásenie do Microsoft 365 Copilot poskytuje `copilot-m365-web/m365-copilot-image`
+prostredníctvom vstavaného nástroja Copilot na tvorbu obrázkov: jedno kolo Copilotu na obrázok
+(`n` 1–4), pričom `size` ovplyvňuje iba orientáciu, a obrázky sa vracajú priamo (`b64_json`
+alebo dátová URL pre `response_format: "url"`). Pozrite si [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Pripojenie Qoder PAT poskytuje `qoder/imagegen` (`if/imagegen`) prostredníctvom cloudového agenta
+Qoder s najviac 3 referenčnými obrázkami s veľkosťou 5 MiB. Prompt volajúceho sa tomuto agentovi
+odovzdáva ako jeho inštrukcia a agent pracuje s PAT Qoder operátora. Každý, koho kľúč API umožňuje
+prístup k tomuto modelu, preto môže riadiť agenta v účte Qoder operátora (injekcia promptu).
+Sprístupnite ho iba dôveryhodným kľúčom: obmedzte ostatné kľúče pomocou `allowedConnections`,
+aby nemohli pristupovať k pripojeniu Qoder.
 
 ```bash
-# Zoznam všetkých modelov obrázkov
+# Zoznam všetkých modelov na generovanie obrázkov
 GET /v1/images/generations
 ```
 
@@ -421,17 +443,17 @@ Content-Type: application/json
 }
 ```
 
-`model` vyberá poskytovateľa OCR pomocou prefixu `provider/model`; samotný identifikátor modelu (napr.
-`mistral-ocr-latest`) sa priradí k jeho registrovanému poskytovateľovi a ak sa `model` neuvedie, použije sa
-Mistral (`mistral-ocr-latest`). Registrovaní poskytovatelia (`open-sse/config/ocrRegistry.ts`):
+`model` vyberá poskytovateľa OCR pomocou prefixu `provider/model`; samotné ID modelu (napr.
+`mistral-ocr-latest`) sa priradí k registrovanému poskytovateľovi a pri vynechaní parametra
+`model` sa predvolene použije Mistral (`mistral-ocr-latest`). Registrovaní poskytovatelia (`open-sse/config/ocrRegistry.ts`):
 
-| ID poskytovateľa              | ID modelu            | Hodnota `model`                                                   | Poznámky                                                                                                                                         |
-| ----------------------------- | -------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (alebo samotné `mistral-ocr-latest`) | Synchrónne — odpoveď sa vracia priamo z jediného upstreamového volania.                                                                          |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                       | Asynchrónne upstreamové spracovanie (`analyze` + poll) — pozri nižšie.                                                                           |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                           | Synchrónne, prostredníctvom partnerského koncového bodu Vertex AI `openapi/chat/completions` — informácie o autentifikácii a URL nájdete nižšie. |
+| ID poskytovateľa              | ID modelu                                     | Hodnota `model`                                                   | Poznámky                                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                          | `mistral/mistral-ocr-latest` (alebo samotné `mistral-ocr-latest`) | Synchrónne — odpoveď sa vráti priamo z jediného volania upstreamu.                                                                                                                                                    |
+| `azure-document-intelligence` | `prebuilt-read`                               | `azure-document-intelligence/prebuilt-read`                       | Asynchrónny upstream (`analyze` + poll) — pozri nižšie.                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | nasadený používateľom (bez vstavaného modelu) | `vertex-deepseek-ocr/<your-deployed-model-id>`                    | Synchrónne, prostredníctvom vlastného koncového bodu Vertex AI Model Garden DeepSeek-OCR (`openapi/chat/completions`); Google 21. 10. 2026 vyradil spravovaný `deepseek-ocr-maas` (#20423), preto toto ID vracia 400. |
 
-Všetci traja poskytovatelia odpovedajú rovnakým telom v tvare Mistral:
+Všetci traja poskytovatelia odpovedajú telom v rovnakom tvare ako Mistral:
 
 ```json
 {
@@ -441,28 +463,29 @@ Všetci traja poskytovatelia odpovedajú rovnakým telom v tvare Mistral:
 }
 ```
 
-### Postup dotazovania Azure Document Intelligence
+### Priebeh zisťovania stavu pre Azure Document Intelligence
 
-API `analyze` služby Azure Document Intelligence je asynchrónne: počiatočná požiadavka vráti
-hlavičku `Operation-Location` namiesto tela a výsledok je potrebné získavať dotazovaním. Obslužná
-rutina (`open-sse/handlers/ocr.ts`) sa dotazuje na túto URL každú sekundu, najviac počas 30 pokusov,
-pri neúspešnej odpovedi dotazu s hodnotou odlišnou od `ok` alebo pri stave `"failed"` okamžite zlyhá
-(a nepokračuje v dotazovaní) a ak operácia po vyčerpaní rozpočtu pokusov stále prebieha, vráti `504`.
-Konečná odpoveď Azure sa pred vrátením volajúcemu normalizuje do rovnakého tvaru
-`pages`/`markdown`, aký používa Mistral, takže klientsky kód nemusí poskytovateľa spracúvať osobitne.
+Rozhranie API `analyze` služby Azure Document Intelligence je asynchrónne: počiatočná požiadavka
+vracia hlavičku `Operation-Location` namiesto tela a výsledok je potrebné zisťovať opakovanými
+požiadavkami. Obslužná rutina (`open-sse/handlers/ocr.ts`) zisťuje túto URL každú sekundu, najviac
+30-krát, okamžite zlyhá (ďalej už stav nezisťuje) pri odpovedi zisťovania s nenastaveným
+`ok` alebo pri stave `"failed"` a vracia `504`, ak operácia po vyčerpaní limitu pokusov stále
+prebieha. Konečná odpoveď Azure sa pred vrátením volajúcemu normalizuje do rovnakého tvaru
+`pages`/`markdown`, aký používa Mistral, takže kód klienta nemusí osobitne riešiť jednotlivých
+poskytovateľov.
 
 ### Autentifikácia a rozlíšenie koncového bodu Vertex AI DeepSeek OCR
 
 `vertex-deepseek-ocr` opätovne používa rovnakú autentifikáciu Vertex AI, ktorú OmniRoute už podporuje
-pre chat a obrázkovú komunikáciu (`open-sse/executors/vertex.ts`): API kľúč pripojenia je buď
-poverenie Service Account vo formáte JSON (vymenené za krátkodobý prístupový token OAuth prostredníctvom
-toku JWT-bearer), alebo už vydaný prístupový token OAuth, ktorý sa použije bez úprav. URL upstreamového
-koncového bodu je partnerský koncový bod Vertex s generickým rozhraním
-`openapi/chat/completions`, vytvorený z projektu a regiónu pripojenia — explicitné hodnoty
-`providerSpecificData.project`/`providerSpecificData.region` majú vždy prednosť;
-v opačnom prípade sa projekt odvodí z `project_id` v JSON poverení Service Account a región
-predvolene používa `us-central1`. Obe rozlíšenia prebiehajú v `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) a používa ich
+pre komunikáciu s chatom/obrázkami (`open-sse/executors/vertex.ts`): Kľúč API pripojenia je buď
+poverenie Service Account vo formáte JSON (vymenené za krátkodobý prístupový token OAuth
+prostredníctvom toku JWT-bearer), alebo už vytvorený prístupový token OAuth použitý bez zmien. URL
+upstreamového koncového bodu je partnerský koncový bod Vertexu `openapi/chat/completions`,
+vytvorený z projektu a regiónu pripojenia — explicitné hodnoty
+`providerSpecificData.project`/`providerSpecificData.region` majú vždy prednosť; v opačnom prípade
+sa projekt odvodí z `project_id` JSON poverenia Service Account a región má predvolenú hodnotu
+`us-central1`. Obe rozlíšenia prebiehajú v `open-sse/handlers/ocr.ts`
+(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) a používajú sa v
 `src/app/api/v1/ocr/route.ts` pred odoslaním požiadavky do `handleOcr`.
 
 ---
@@ -717,49 +740,52 @@ Zmluvy upstreamu: [zvukové efekty](https://elevenlabs.io/docs/api-reference/tex
 
 ---
 
-## Koncové body kompatibility
+## Kompatibilné endpointy
 
-| Metóda | Cesta                                     | Formát                                |
-| ------ | ----------------------------------------- | ------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                |
-| POST   | `/v1/messages`                            | Anthropic                             |
-| POST   | `/v1/responses`                           | OpenAI Responses                      |
-| POST   | `/v1/embeddings`                          | OpenAI                                |
-| POST   | `/v1/images/generations`                  | OpenAI Images                         |
-| POST   | `/v1/images/edits`                        | OpenAI Images (úprava/inpaint)        |
-| POST   | `/v1/videos/generations`                  | Generovanie videa v štýle OpenAI      |
-| POST   | `/v1/music/generations`                   | Generovanie hudby v štýle OpenAI      |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                    |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (vracia telo so zvukom)    |
-| POST   | `/v1/rerank`                              | Preusporiadanie v štýle Cohere/Voyage |
-| POST   | `/v1/classify`                            | Klasifikácia Jina (`api.jina.ai`)     |
-| POST   | `/v1/segment`                             | Segmentátor Jina (`segment.jina.ai`)  |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                    |
-| GET    | `/v1/models`                              | OpenAI                                |
-| POST   | `/v1/models/query`                        | Filtrovaný zoznam modelov             |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                             |
-| GET    | `/v1beta/models`                          | Gemini                                |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                |
-| POST   | `/v1/api/chat`                            | Ollama                                |
-| GET    | `/api/v1/vscode/{token}/`                 | Alias katalógu OpenAI                 |
-| GET    | `/api/v1/vscode/{token}/models`           | Alias modelov OpenAI                  |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Tokenizovaný alias OpenAI             |
-| POST   | `/api/v1/vscode/{token}/responses`        | Tokenizovaný alias OpenAI Responses   |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Tokenizovaný alias Ollama             |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Tokenizovaný alias značiek Ollama     |
+| Metóda | Cesta                                     | Formát                             |
+| ------ | ----------------------------------------- | ---------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                             |
+| POST   | `/v1/messages`                            | Anthropic                          |
+| POST   | `/v1/responses`                           | OpenAI Responses                   |
+| POST   | `/v1/embeddings`                          | OpenAI                             |
+| POST   | `/v1/images/generations`                  | OpenAI Images                      |
+| POST   | `/v1/images/edits`                        | OpenAI Images (úprava/inpainting)  |
+| POST   | `/v1/videos/generations`                  | Generovanie videa v štýle OpenAI   |
+| POST   | `/v1/music/generations`                   | Generovanie hudby v štýle OpenAI   |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                 |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (vracia telo audia)     |
+| POST   | `/v1/rerank`                              | Rerank v štýle Cohere/Voyage       |
+| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)      |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`) |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                 |
+| POST   | `/v1/systemone`                           | Typované rozhodnutia System One    |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (natívne)         |
+| GET    | `/v1/systemone/models`                    | Katalóg modelov rozhodovania       |
+| GET    | `/v1/models`                              | OpenAI                             |
+| POST   | `/v1/models/query`                        | Zúžený výber modelov podľa filtra  |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                          |
+| GET    | `/v1beta/models`                          | Gemini                             |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent             |
+| POST   | `/v1/api/chat`                            | Ollama                             |
+| GET    | `/api/v1/vscode/{token}/`                 | Alias katalógu OpenAI              |
+| GET    | `/api/v1/vscode/{token}/models`           | Alias modelov OpenAI               |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias OpenAI s tokenom             |
+| POST   | `/api/v1/vscode/{token}/responses`        | Alias OpenAI Responses s tokenom   |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias Ollama s tokenom             |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias značiek Ollama s tokenom     |
 
-Všetky trasy POST používajú rovnaký tvar: `Bearer your-api-key` + JSON telo overené pomocou Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` atď., pozrite si `src/shared/validation/schemas.ts`). Pri zlyhaní schémy sa vracia stav 4xx.
+Všetky trasy POST používajú rovnaký tvar: `Bearer your-api-key` + JSON telo overené pomocou Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` atď.; pozri `src/shared/validation/schemas.ts`). Pri zlyhaní schémy sa vracia odpoveď 4xx.
 
-Pre klientov, ktorí nemôžu pripojiť `Authorization: Bearer ...`, OmniRoute prijíma kľúče API aj v URL, a to buď prostredníctvom kompatibility s query reťazcom (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`), alebo prostredníctvom vyhradených koncových bodov `/api/v1/vscode/{token}/...` zdokumentovaných nižšie.
+Pre klientov, ktorí nemôžu pripojiť hlavičku `Authorization: Bearer ...`, OmniRoute prijíma kľúče API aj v URL prostredníctvom kompatibility s query stringom (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) alebo prostredníctvom vyhradených endpointov `/api/v1/vscode/{token}/...` zdokumentovaných nižšie.
 
 ```bash
-# Preusporiadanie (poskytovateľ z cloudového registra alebo uzol poskytovateľa kompatibilného s OpenAI ako "<prefix>/<model>")
+# Rerank (poskytovateľ z cloudového registra alebo uzol poskytovateľa kompatibilného s OpenAI ako "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Klasifikácia Jina (poverenia Foundation API)
+# Klasifikácia Jina (prihlasovacie údaje Foundation API)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Segmentátor Jina
+# Segmenter Jina
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
 # Vyhľadávanie Jina (s.jina.ai; aliasy poskytovateľa: jina-search, jina-ai, jina)
@@ -772,7 +798,7 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
 # Soniox TTS vyžaduje jazyk a hlas: `language` má predvolenú hodnotu "en"; chýbajúci
-# hlas alebo štandardný názov hlasu OpenAI (alloy, nova, …) sa zmení na "Adrian"
+# hlas alebo názov štandardného hlasu OpenAI (alloy, nova, …) sa zmení na "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Úprava obrázka (multipart)
@@ -783,30 +809,66 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Uzly poskytovateľov rerankingu:** `POST /v1/rerank` tiež smeruje na uzly poskytovateľov kompatibilné s OpenAI
-> (oMLX, vLLM, Infinity, TEI za bránou, …) adresované ako `<node-prefix>/<model>`. Uzly loopback
-> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) sú vždy oprávnené, rovnako ako názvy hostiteľov,
-> ktoré operátor uvedie v `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (napr. názov služby Docker/Compose,
-> ako napríklad `http://reranker:8080/v1`; k týmto sa pristupuje priamo, nikdy cez `HTTP(S)_PROXY` ani
-> cez pripnutý proxy server pripojenia). Uzly na akomkoľvek inom
-> hostiteľovi — počítač v lokálnej sieti alebo partner Tailscale — sú oprávnené iba vtedy, keď operátor povolí
-> príznak funkcie `RERANK_REMOTE_PROVIDER_NODES` **a** základná URL adresa uzla prejde politikou odchádzajúcich
-> URL adries poskytovateľa (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Krok rerankingu pamäťového nástroja volá túto trasu cez
-> loopback, takže rovnaké pravidlo platí pre `rerankProviderModel` v nastaveniach pamäte.
+> **Uzly poskytovateľov rerankovania:** `POST /v1/rerank` tiež smeruje na uzly poskytovateľov kompatibilné s OpenAI
+> (oMLX, vLLM, Infinity, TEI za bránou, …) adresované ako `<node-prefix>/<model>`. Uzly spätného
+> rozhrania (`localhost`, `127.0.0.1`, `172.16.0.0/12`) sú vždy oprávnené, rovnako ako názvy hostiteľov,
+> ktoré operátor uvedie v `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (napr. názov služby Docker/Compose, ako
+> `http://reranker:8080/v1`; tieto sa volajú priamo, nikdy cez `HTTP(S)_PROXY` ani cez pripnutý proxy
+> server pripojenia). Uzly na ľubovoľnom inom hostiteľovi — počítač v lokálnej sieti alebo partner v Tailscale —
+> sú oprávnené iba vtedy, keď operátor povolí príznak funkcie
+> `RERANK_REMOTE_PROVIDER_NODES` **a** základná URL uzla prejde politikou odchádzajúcich URL poskytovateľa
+> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
+> Krok rerankovania pamäťového enginu volá túto trasu cez spätné rozhranie, takže rovnaké pravidlo platí
+> pre `rerankProviderModel` v nastaveniach pamäte.
 >
 > **Tvary lokálneho servera:** uzol sa volá na `<base>/v1/rerank` a pri odpovedi 404 na `<base>/rerank`
-> (Infinity, TEI). Telo požiadavky smerom k upstreamu obsahuje obe označenia Cohere/OpenAI
-> (`documents`, `return_documents`) aj označenia TEI (`texts`, `return_text`) a odpoveď upstreamu
-> sa normalizuje na obálku Cohere: holé pole TEI `[{index, score, text}]`, `{results: [{index, score}]}`
-> z jednoduchých brán a odpoveď v štýle Voyage `{data: [...]}` sa klientovi vždy vracajú ako
-> `{results: [{index, relevance_score, document?}]}`, zoradené podľa skóre a obmedzené na `top_n`.
+> (Infinity, TEI). Telo požiadavky upstreamu obsahuje obe označenia Cohere/OpenAI (`documents`,
+> `return_documents`) aj označenie TEI (`texts`, `return_text`) a odpoveď upstreamu sa
+> normalizuje do obálky Cohere: holý zoznam TEI `[{index, score, text}]`, `{results: [{index, score}]}`
+> z tenkých brán a `{data: [...]}` v štýle Voyage sa klientovi vždy vrátia ako
+> `{results: [{index, relevance_score, document?}]}`, zoradené podľa skóre a orezané na `top_n`.
 
-> **Vyhľadávanie uzlov poskytovateľov:** modely na uzle poskytovateľa kompatibilnom s OpenAI sa zobrazujú v `GET /v1/models`
-> pod prefixom uzla. Riadky bez metadát koncového bodu (typické pre lokálne zoznamy `/v1/models`)
-> preberajú `apiType` uzla, takže modely uzla `embeddings` majú
-> `type: "embedding"` a modely uzla `rerank` majú `type: "rerank"` namiesto predvoleného typu chat; explicitná hodnota
+> **Objavovanie uzlov poskytovateľov:** modely na uzle poskytovateľa kompatibilnom s OpenAI sa zobrazia v `GET /v1/models`
+> pod prefixom uzla. Riadky bez metadát koncových bodov (typické pre lokálne zoznamy `/v1/models`)
+> zdedia `apiType` uzla, takže modely uzla `embeddings` majú `type: "embedding"` a
+> modely uzla `rerank` majú `type: "rerank"` namiesto predvoleného typu chat; explicitné
 > `supportedEndpoints` v synchronizovanom alebo manuálne pridanom riadku má stále prednosť.
+
+### Typované rozhodnutia
+
+Modely rozhodnutí odpovedajú na typované otázky s kalibrovanými pravdepodobnosťami namiesto generovania
+textu. Nikdy nejde o chatové modely a tieto dva formáty prenosu sa nikdy navzájom neprekladajú:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  rozhodnutia OpenRouter, Cloudflare Workers AI, lokálny Ollama).
+- `POST /v1/decisions` — natívne rozhodnutia OpenAI `{ model, input, questions: [...] }`, poskytované pripojením
+  `openai`. Model je `openai/gpt-6-luna` (funguje aj samotný `gpt-6-luna`).
+  Odpovede sa vracajú v poradí otázok bez úprav.
+- `GET /v1/systemone/models` — jeden katalóg oboch typov; každý riadok uvádza svoj `api_format`
+  (`systemone` alebo `decisions`). `limit` / `after` stránkujú výsledný zoznam. Hlavička
+  `X-OmniRoute-Catalog-Status` obsahuje `complete`, `partial` alebo `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Na `/v1/decisions` sa pred načítaním akéhokoľvek poverenia kontroluje zoznam povolených modelov pre kľúč API,
+kategória koncového bodu `decisions`, rozpočet a rozsah pripojenia. Poverenie je uložené
+pripojenie `openai` v rozsahu kľúča (nikdy kľúč z prostredia); základná URL pripojenia sa
+zohľadní iba vtedy, keď ide o URL `http(s)` bez poverení, parametra query alebo fragmentu, ktorá
+nesmeruje na túto inštanciu OmniRoute. Volanie odchádza cez rovnaký chránený transport ako automatický smerovač
+`decision` ([AUTO-COMBO](../routing/AUTO-COMBO.md)): ochrana odchádzajúcich požiadaviek poskytovateľa, žiadne opakovanie,
+žiadne presmerovania, časový limit 5 s a limit odpovede 64 KB (väčšia odpoveď má za následok 502). Telo
+požiadavky je obmedzené na 4 MiB. Každé volanie odošle nový `Idempotency-Key`. Chyby obsahujú iba stav upstreamu,
+nikdy jeho telo, URL, kľúč ani prompt.
 
 ### Vyhradené trasy poskytovateľov
 
@@ -816,7 +878,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Prefix poskytovateľa sa automaticky pridá, ak chýba. Modely s nesprávnym typom vracajú `400`.
+Prefix poskytovateľa sa pridá automaticky, ak chýba. Nezodpovedajúce modely vracajú `400`.
 
 ---
 
@@ -862,93 +924,193 @@ volajúcemu mimo relácie (pri načítaní, odstránení, zrušení a kontrole `
 
 ## Vyhľadávacie API
 
-Abstrakcia poskytovateľov webového vyhľadávania (Tavily, Brave, Exa, Serper atď.).
+Abstrakcia poskytovateľa webového vyhľadávania (Tavily, Brave, Exa, Serper atď.).
 
-| Metóda | Cesta                  | Popis                                                                                                                            |
-| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Zoznam nakonfigurovaných poskytovateľov vyhľadávania + funkcie                                                                   |
-| POST   | `/v1/search`           | Spustenie vyhľadávacieho dopytu — telo overované pomocou `v1SearchSchema`, podporuje ukladanie do vyrovnávacej pamäte/zlučovanie |
-| GET    | `/v1/search/analytics` | Štatistiky zásahov/latencie/vyrovnávacej pamäte podľa poskytovateľa                                                              |
+| Metóda | Cesta                  | Popis                                                                                            |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/v1/search`           | Zoznam nakonfigurovaných poskytovateľov vyhľadávania + možností                                  |
+| POST   | `/v1/search`           | Spustenie vyhľadávacieho dotazu — telo overuje `v1SearchSchema`, podporuje cachovanie/zlučovanie |
+| GET    | `/v1/search/analytics` | Štatistiky zásahov/latencie/cache podľa poskytovateľa                                            |
 
-**Autorizácia:** Kľúč API Bearer (`extractApiKey` + `isValidApiKey`). Pravidlá vyhľadávania sa vynucujú pomocou `enforceApiKeyPolicy`.
+**Autentifikácia:** nosičový kľúč API (`extractApiKey` + `isValidApiKey`). Politika vyhľadávania sa vynucuje pomocou `enforceApiKeyPolicy`.
+
+### Pomenované kombinácie vyhľadávania/získavania
+
+`POST /v1/search` aj `POST /v1/web/fetch` akceptujú `model` ako názov uloženej kombinácie.
+Použite buď `model`, alebo explicitný `provider`; odoslanie oboch vráti `400`.
+Ak chýba ktorékoľvek z týchto polí, existujúci automatický výber poskytovateľa zostáva nezmenený.
+
+Nástroj na tvorbu kombinácií aj jeho katalóg Add Model zobrazujú natívne položky webových operácií
+pre pripojených poskytovateľov, aj keď nemajú zoznam modelov LLM. Serper zobrazuje
+**Webové vyhľadávanie**; Tavily zobrazuje **Webové vyhľadávanie / Extrakcia stránky** a poskytovatelia
+určení iba na získavanie zobrazujú **Extrakcia stránky**. Vyberte položku a účet ako zvyčajne.
+Jedna položka Tavily obsluhuje oba webové endpointy; tieto operačné položky sa nepridávajú
+do selektorov klientov určených iba na chat ani do sond chatových modelov.
+
+Napríklad vytvorte kombináciu **priority** s názvom `shared-free` s týmito cieľmi v uvedenom poradí:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+Potom použite rovnaký názov v každom rozhraní:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Vyhľadávanie zvažuje Tavily a potom Serper; získavanie zvažuje Tavily a potom Jina Reader;
+chat preskočí vyhradených poskytovateľov vyhľadávania/získavania a zvažuje OpenAI. Kompatibilita
+vyplýva z registrov vykonávačov vyhľadávania/získavania, nie zo slov v názve modelu.
+Filtrovanie predchádza výberu prihlasovacích údajov a odoslaniu a nikdy neupravuje uloženú kombináciu.
+
+Trasy schopností, ktoré nie sú určené na chat, podporujú `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used` a `p2c`. Stratégie syntézy určené iba na chat, ako napríklad
+`fusion`, `pipeline` a `context-relay`, sú na trasách, ktoré nie sú určené na chat, odmietnuté
+namiesto toho, aby sa potichu použili na vyhľadávanie alebo generovanie médií.
+Existujúci mechanizmus kombinácií spracúva usporiadaný núdzový prechod vrátane zlyhaní kvóty upstreamu
+a zachováva ID krokov, pripnutia účtov, zoznamy povolených účtov pre jednotlivé kroky, vnorené odkazy,
+rozsahy pripojenia/kvóty volajúceho a politiku prístupu ku kombinácii. Výsledky si zachovávajú svoju natívnu
+schému vyhľadávania/získavania vrátane skutočného poskytovateľa; `X-OmniRoute-Combo-Trace` identifikuje
+rozhodnutie o smerovaní. Neznáme kombinácie vracajú `404`; neaktívne kombinácie a kombinácie
+bez kompatibilných cieľov vracajú `400`.
+
+Každý pokus kombinácie používa jedného explicitného poskytovateľa. Nemôže za chrbtom kombinácie
+vyvolať natívny fond automatického výberu poskytovateľov. Požiadavky s explicitným poskytovateľom
+si zachovávajú svoje existujúce správanie jediného poskytovateľa. Priame chatové požiadavky smerujúce
+na vyhradených poskytovateľov vyhľadávania/získavania vracajú akčný JSON `400` namiesto prechodu
+na vykonávač v štýle OpenAI.
+
+### Trasy kombinácií špecifické pre schopnosti
+
+Uložené kombinácie môžu obsahovať objekt `routes`, ktorého kľúče predstavujú schopnosti API. Každá trasa vlastní
+svoj zoznam cieľov, stratégiu a konfiguráciu runtime. Najvyššia úroveň `models`, `strategy` a `config`
+zostáva plánom Chat kompatibilným so staršími verziami; staré kombinácie bez `routes` naďalej fungujú bez zmeny.
+
+Podporované kľúče trás sú `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations` a `audio-generation`. Projekcia endpointu prebieha pred výberom prihlasovacích údajov,
+bodovým hodnotením alebo odoslaním. Vnorené odkazy na kombinácie vyberajú trasu podradenej kombinácie
+pre rovnakú schopnosť.
+
+`POST /v1/music/generations` a `POST /v1/ocr` akceptujú názov kombinácie v `model`. Natívny
+endpoint kompatibilný s ElevenLabs `POST /v1/music` tiež akceptuje názov kombinácie v `model_id`,
+ale každý použiteľný cieľ na tomto natívnom endpointe musí byť hudobným modelom ElevenLabs, aby sa
+zachovala jeho binárna odpoveď. `POST /v1/sound-generation` akceptuje kombináciu `audio-generation`
+v `model_id` za rovnakého obmedzenia natívnej binárnej odpovede. Pre heterogénnych poskytovateľov hudby
+použite `/v1/music/generations`.
+
+**Automatický výber:** bez `provider` sa najprv spustí najlacnejší poskytovateľ s nakonfigurovaným pripojením
+a ďalší najlacnejší je núdzová záloha. Bezplatní poskytovatelia poslednej záchrany (`duckduckgo-free`)
+sa použijú iba vtedy, keď nie je nakonfigurované nič iné. SearXNG hostovaný používateľom sa považuje
+za nakonfigurovaný, keď jeho pripojenie obsahuje skutočný `baseUrl` (nie predvolenú hodnotu katalógu
+`http://localhost:8888/search`): potom sa radí ako poskytovateľ s cenou 0 pred poskytovateľmi s kľúčom,
+pričom najlacnejší poskytovateľ s kľúčom je núdzovou zálohou, a to aj vtedy, keď SearXNG odpovie
+400, 401, 403 alebo 404. `baseUrl`, ktorý nie je platnou adresou URL `http(s)` alebo smeruje na adresu
+cloudových metadát, sa nezapočítava. Pripojenie SearXNG, ktoré obsahuje token, sa takto radí iba
+nad `https://` alebo slučkovou adresou `http://`. Cez vzdialené nešifrované `http://` nikdy neslúži
+ako núdzová záloha a zostáva poslednou možnosťou; použije sa iba vtedy, keď nie je nakonfigurovaný
+žiadny iný poskytovateľ alebo keď sa vyžiada podľa názvu, takže v týchto dvoch prípadoch odosiela token
+v nešifrovanej podobe.
 
 ### `provider_options` pre Exa a Tavily
 
-Exa a Tavily čítajú polia špecifické pre poskytovateľa z pomenovaného objektu:
+Exa a Tavily čítajú polia špecifické pre poskytovateľa z menného kontajnera:
 `provider_options.exa` (alebo `provider_options["exa-search"]`) a `provider_options.tavily`
-(alebo `provider_options["tavily-search"]`). Ďalej sa odovzdávajú iba nižšie uvedené kľúče. Každý z nich
-sa overuje podľa vlastnej schémy Zod v súbore
-`open-sse/handlers/search/providerOptionsPassthrough.ts` a kľúč s nesprávnym typom sa zahodí. Všetky ostatné
-kľúče sa ignorujú vrátane autentifikácie, základnej URL, `stream` a `outputSchema`. Ploché kľúče používané inými
-poskytovateľmi (`cx`, `depth`, ...) fungujú ako predtým.
+(alebo `provider_options["tavily-search"]`). Ďalej sa odovzdávajú iba nižšie uvedené kľúče. Každý
+z nich sa kontroluje vo vlastnej schéme Zod v súbore
+`open-sse/handlers/search/providerOptionsPassthrough.ts` a kľúč s nesprávnym typom sa zahodí.
+Akýkoľvek iný kľúč sa ignoruje vrátane autentifikácie, základnej URL, `stream` a
+`outputSchema`. Ploché kľúče používané inými poskytovateľmi (`cx`, `depth`, ...) fungujú
+rovnako ako predtým.
 
 | Poskytovateľ | Polia najvyššej úrovne                                                                                                                                                                                                                                                                                                                                                    | Vnorené                                                                                                                                         |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Exa          | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ploché primitívne hodnoty), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                    | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` zlúčené s predvolenou hodnotou `{ text: true, highlights: true }` |
 | Tavily       | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                               |
 
-Všeobecné polia majú vždy prednosť: `query`, `max_results`, `filters` (domény), `country` a
-téma odvodená z `search_type`. V Exa hodnota `search_type: "news"` zachováva
-`category: "news"`. Tavily tiež prijíma `search_type: "finance"` (`topic: "finance"`).
+Generické polia majú vždy prednosť: `query`, `max_results`, `filters` (domény), `country` a
+téma odvodená z `search_type`. V Exa zachová `search_type: "news"` hodnotu
+`category: "news"`. Tavily prijíma aj `search_type: "finance"` (`topic: "finance"`).
 
 Náklady na vyhľadávanie Firecrawl sa zaznamenávajú za každý začatý blok 10 vrátených výsledkov
-vo výške 0,002 $ (2 kredity) za blok, pričom na jedno volanie sa účtuje aspoň jeden blok
+vo výške 0,002 $ (2 kredity) za blok a pri každom volaní sa účtuje aspoň jeden blok
 ([fakturácia Firecrawl](https://docs.firecrawl.dev/billing)): 11 výsledkov stojí 0,004 $.
 
-Všeobecný `time_range` sa teraz odovzdáva obom poskytovateľom: Exa dostane
-`startPublishedDate` (časovú pečiatku ISO) a Tavily dostane `start_date` (`YYYY-MM-DD`).
+Generické pole `time_range` sa teraz dostáva k obom poskytovateľom: Exa dostane
+`startPublishedDate` (časovú známku ISO) a Tavily dostane `start_date` (`YYYY-MM-DD`).
 Explicitný dátum v `provider_options` prepíše namapovaný dátum.
 
-Výsledky Exa zachovávajú `id`, `highlights` (každý zvýraznený úsek, nielen prvý, ktorý sa použil ako
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` a `extras` v
-`provider_raw`. Výsledky Tavily zachovávajú `images` a `favicon`.
+Výsledky Exa si v `provider_raw` zachovávajú `id`, `highlights` (každý zvýraznený úsek,
+nielen prvý použitý ako `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` a
+`extras`. Výsledky Tavily si zachovávajú `images` a `favicon`.
 
-Náklady na vyhľadávanie Linkup sa zaznamenávajú vo výške 0,005 $ pre `depth` `fast` a `standard`
-a 0,05 $ pre `deep` ([cenník Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
+Náklady na vyhľadávanie Linkup sa zaznamenávajú vo výške 0,005 $ pre `depth` `fast` a
+`standard` a 0,05 $ pre `deep` ([cenotvorba Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
 bez ohľadu na to, či `depth` pochádza z `provider_options` alebo z nastavení pripojenia.
 
-Exa `type: "lite"` (Exa 3.0) prijíma menšiu množinu polí a celú požiadavku odmietne,
-ak je nastavené akékoľvek iné pole. Pre lite sa `additionalQueries`, `systemPrompt` a každý kľúč
-`contents` okrem `text` a `highlights` odstránia ešte pred volaním. Zastarané
-`subpages`, `subpageTarget`, `highlights.numSentences` a `highlights.highlightsPerUrl` sa už
-neodovzdávajú.
+Exa `type: "lite"` (Exa 3.0) prijíma menšiu množinu polí a pri nastavení akéhokoľvek iného
+poľa zamietne celú požiadavku. Pri režime lite sa pred volaním zahodia
+`additionalQueries`, `systemPrompt` a všetky kľúče `contents` okrem `text` a `highlights`.
+Zastarané `subpages`, `subpageTarget`, `highlights.numSentences` a `highlights.highlightsPerUrl`
+sa už ďalej neodovzdávajú.
 
-Účtovanie nákladov používa plochý register `costPerQuery`, s výnimkou Exa, ktorý sa riadi vlastným
-cenníkom: 0,007 $ za volanie pre `auto` (a starší `fast`) alebo 0,004 $ pre `lite` (a starší
-`instant`), čo pokrýva 10 výsledkov; 0,001 $ za každý ďalší výsledok; a 0,001 $ za každý
-vrátený výsledok, keď je nastavené `contents.summary`. Tavily sa zaznamenáva ako 1 kredit
-(0,008 $) pre `search_depth` `basic`, `fast` a `ultra-fast` a 2 kredity (0,016 $) pre `advanced`
+Účtovanie nákladov používa plochý register `costPerQuery`, s výnimkou Exa, ktorý sa riadi
+vlastnou cenotvorbou Exa: 0,007 $ za volanie pre `auto` (a starší `fast`) alebo 0,004 $ pre
+`lite` (a starší `instant`), pričom cena zahŕňa 10 výsledkov; za každý ďalší výsledok sa
+účtuje 0,001 $ a za každý vrátený výsledok sa účtuje 0,001 $, keď je nastavené
+`contents.summary`. Tavily sa zaznamenáva ako 1 kredit (0,008 $) pre `search_depth` `basic`,
+`fast` a `ultra-fast` a 2 kredity (0,016 $) pre `advanced`
 ([kredity API Tavily](https://docs.tavily.com/documentation/api-credits)). Volanie s
-`auto_parameters: true`, pri ktorom Tavily prejde na advanced, sa stále zaznamenáva ako 1 kredit.
+`auto_parameters: true`, pri ktorom Tavily prejde na advanced, sa stále zaznamená ako
+1 kredit.
 
----
+## API na načítanie z webu
 
-## Web Fetch API
+Extrahujte obsah z URL prostredníctvom nakonfigurovaného poskytovateľa načítania z webu (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
 
-Extrahujte obsah z URL prostredníctvom nakonfigurovaného poskytovateľa webového načítania (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract).
+Parallel Extract (`parallel-search`, s rovnakým kľúčom API ako Parallel Search) vracia iba Markdown
+— akýkoľvek iný `format` spôsobí chybu `400` — a obmedzuje obsah na 100 000 znakov. Keď cieľovú
+stránku samotnú nemožno extrahovať, upstream to oznámi v rámci HTTP 200;
+OmniRoute túto situáciu sprístupní ako `422` s pevnou správou.
 
-Parallel Extract (`parallel-search`, rovnaký kľúč API ako Parallel Search) vracia iba Markdown — akýkoľvek iný
-`format` spôsobí chybu `400` — a obmedzuje obsah na 100 000 znakov. Ak samotnú cieľovú stránku nemožno extrahovať, upstream to oznámi v rámci HTTP 200;
-OmniRoute to sprostredkuje ako `422` s pevne stanovenou správou.
+Keenable Fetch (`keenable-search`) tiež vracia iba Markdown (akýkoľvek iný `format` spôsobí chybu
+`400`) a obmedzuje obsah na 100 000 znakov. Funguje bez kľúča: explicitná požiadavka
+`provider: "keenable-search"` bez pripojenia používa endpoint Keenable bez kľúča
+(limitovanie podľa IP). Nakonfigurovaný kľúč tieto limity iba odstráni; automatický výber používa
+Keenable len vtedy, keď je nakonfigurovaný kľúč.
 
-| Metóda | Cesta           | Popis                                                            |
-| ------ | --------------- | ---------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | Načíta/zoškrabe URL — telo sa overuje pomocou `v1WebFetchSchema` |
+| Metóda | Cesta           | Opis                                                                |
+| ------ | --------------- | ------------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Načítanie/scrapovanie URL — telo overené pomocou `v1WebFetchSchema` |
 
-**Autentifikácia:** Bearer API kľúč (`extractApiKey` + `isValidApiKey`). Politika sa vynucuje prostredníctvom `enforceApiKeyPolicy`.
+**Autentifikácia:** Kľúč API Bearer (`extractApiKey` + `isValidApiKey`). Politika sa vynucuje
+pomocou `enforceApiKeyPolicy`.
 
-**Záložné riešenie zohľadňujúce kvóty (#8297):** ak nie je zadaný explicitný `provider`, fond
+Pomenované kombinácie používajú [zmluvu smerovania `model`](#named-searchfetch-combinations)
+uvedenú vyššie a zachovávajú možnosti a odpovede špecifické pre načítanie.
+
+**Záložný mechanizmus zohľadňujúci kvóty (#8297):** keď nie je zadaný ani `provider`, ani
+`model`, fond
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) sa
-prechádza v pevnom
-poradí priorít (fill-first) — poskytovateľ s prekročeným limitom, ktorý je však nakonfigurovaný, sa preskočí
-namiesto okamžitého ukončenia požiadavky a upstream zlyhanie, pri ktorom je možné opakovanie, alebo zlyhanie kvóty
-(vždy HTTP 429; 402/403 pre kvótové bezplatné úrovne Firecrawl/Tavily/TinyFish —
-nie pre Jina Reader a nikdy nie pri bežnej chybnej požiadavke 400) prejde na ďalšieho
-neotestovaného poskytovateľa s platnými povereniami v čase požiadavky. Ak sú všetci poskytovatelia vo
-fonde vyčerpaní, endpoint vráti jednu odpoveď `429` (s hlavičkou `Retry-After`)
-namiesto predchádzajúcej všeobecnej odpovede `400`. Ak je vyžiadaný explicitný `provider`, **nepoužije sa žiadne tiché záložné riešenie** — poskytovateľ s prekročeným limitom alebo zlyhávajúci explicitný poskytovateľ zobrazí vlastnú chybu (`429` pri prekročení limitu, inak stav upstreamu).
+`parallel-search` → `keenable-search`) sa
+prechádza v pevnom poradí priorít (najprv sa vyplní) — poskytovateľ s vyčerpanou
+rýchlostnou kvótou, ktorý je však nakonfigurovaný, sa preskočí namiesto predčasného ukončenia
+požiadavky a zlyhanie upstreamu, pri ktorom je možné opakovanie, alebo zlyhanie súvisiace s kvótou
+(HTTP 429 vždy; 402/403 pre bezplatné úrovne Firecrawl/Tavily/TinyFish s kvótami —
+nie pre Jina Reader a nikdy nie pri obyčajnej chybnej požiadavke 400) prejde na
+ďalšieho dosiaľ nepoužitého poskytovateľa s overenými prihlasovacími údajmi v čase požiadavky.
+Keď sú vyčerpaní všetci poskytovatelia vo fonde, endpoint vráti jednu chybu `429` (s hlavičkou
+`Retry-After`) namiesto predchádzajúcej všeobecnej chyby `400`. Keď je explicitne vyžiadaný
+`provider`, k tichému záložnému mechanizmu nedochádza — poskytovateľ s prekročenou rýchlostnou
+kvótou alebo zlyhávajúci explicitný poskytovateľ zobrazí vlastnú chybu (`429` pri prekročení
+rýchlostnej kvóty, inak stav upstreamu).
 
 ---
 
@@ -1020,62 +1182,60 @@ serveri: ChatGPT vracia `codex.rate_limits` + `response.created` a streamuje dok
 
 ## Hlásenie kvót a problémov
 
-| Metóda | Cesta               | Popis                                                                                           |
-| ------ | ------------------- | ----------------------------------------------------------------------------------------------- |
-| GET    | `/v1/quotas/check`  | Predbežne overí kvótu pre kombináciu `provider` + `accountId` pred vydaním registrovaného kľúča |
-| POST   | `/v1/issues/report` | Nahlási zlyhanie kvóty/vydania kľúča do GitHubu (vyžaduje `GITHUB_ISSUES_REPO` + token)         |
+| Metóda | Cesta               | Popis                                                                                              |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/quotas/check`  | Predbežné overenie kvóty pre kombináciu `provider` + `accountId` pred vydaním registrovaného kľúča |
+| POST   | `/v1/issues/report` | Nahlásenie zlyhania kvóty/vydania kľúča do GitHubu (vyžaduje `GITHUB_ISSUES_REPO` + token)         |
 
-**Autentifikácia:** Bearer API kľúč (`isAuthenticated`).
+**Autentifikácia:** `/v1/quotas/check` prijíma API kľúč Bearer (`isAuthenticated`). `/v1/issues/report` je
+určené iba na správu (`requireManagementAuth`), rovnako ako `/api/v1/registered-keys`: relácia
+panela, lokálny token CLI alebo API kľúč s rozsahom `manage`/`admin`; API kľúče iba na odvodzovanie dostanú `403`.
 
 ### Obnovenie relácie kvóty (voliteľné)
 
-Ne-streamujúca požiadavka `POST /v1/chat/completions` alebo `POST /v1/responses`, ktorá zlyhá
-terminálnou chybou kvóty (`402`/`429`/`503`, ktorej telo uvádza, že kvóta alebo kredity sú vyčerpané),
-môže byť odložená a neskôr znovu prehraná namiesto vrátenia chyby. Volajúci túto možnosť aktivuje
-pre každú požiadavku pomocou troch hlavičiek:
+Neprúdová požiadavka `POST /v1/chat/completions` alebo `POST /v1/responses`, ktorá zlyhá s
+konečnou chybou kvóty (`402`/`429`/`503`), ktorej telo uvádza, že kvóta alebo kredity sú vyčerpané,
+môže byť odložená a neskôr znovu prehraná namiesto vrátenia chyby. Volajúca strana túto možnosť aktivuje pre jednotlivé
+požiadavky pomocou troch hlavičiek:
 
-| Hlavička                     | Hodnota                                                |
-| ---------------------------- | ------------------------------------------------------ |
-| `x-omniroute-quota-recovery` | `auto`                                                 |
-| `x-omniroute-session`        | ID relácie, `[A-Za-z0-9._:-]{1,128}`                   |
-| `x-omniroute-recovery-turn`  | ID obratu jedinečné v rámci relácie (rovnaké pravidlo) |
+| Hlavička                     | Hodnota                                               |
+| ---------------------------- | ----------------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                                |
+| `x-omniroute-session`        | ID relácie, `[A-Za-z0-9._:-]{1,128}`                  |
+| `x-omniroute-recovery-turn`  | ID kroku jedinečné v rámci relácie (rovnaké pravidlo) |
 
-Spĺňať podmienky môžu iba obraty s `stream: false`, bez nástrojov, histórie nástrojov alebo
+Vhodné sú iba kroky s `stream: false`, bez nástrojov, histórie nástrojov alebo
 `previous_response_id` a bez pripnutia `x-omniroute-connection`; zároveň musí byť nastavený
-`STORAGE_ENCRYPTION_KEY` (požiadavka sa uloží šifrovane najviac na 24 hodín). Odpoveď bude následne
-`202` s hodnotou `recovery.poll`; stav je možné zisťovať pomocou
-`GET /v1/quota-recoveries/{id}` (`202` počas čakania, `200` s obnoveným telom po dokončení) alebo
-požiadavku zrušiť pomocou `DELETE`. Lístky sú viditeľné iba pre API kľúč, ktorý ich vytvoril.
-Opätovné prehratie s neistým výsledkom skončí v stave `needs_confirmation`, namiesto toho, aby bolo
-odoslané dvakrát. Zdroj: `src/lib/quota/quotaSessionRecovery.ts`.
+`STORAGE_ENCRYPTION_KEY` (požiadavka sa uloží zašifrovaná najviac na 24 hodín). Odpoveď je potom `202` s
+`recovery.poll`; kontrolujte stav pomocou `GET /v1/quota-recoveries/{id}` (`202` počas čakania, `200` s
+obnoveným telom po dokončení) alebo operáciu zrušte pomocou `DELETE`. Tikety sú viditeľné iba pre API
+kľúč, ktorý ich vytvoril. Opätovné prehranie s neistým výsledkom skončí v stave
+`needs_confirmation`, namiesto odoslania dvakrát. Zdroj: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## Samoobslužné používanie (`/api/usage/om-usage`)
+## Samoobslužné použitie (`/api/usage/om-usage`)
 
-Každý API kľúč môže čítať **svoje vlastné** používanie a kvóty — bez autentifikácie na správu.
-Toto je endpoint, ktorý klient (CLI, panel OmniCopilot) používa na zobrazenie výdavkov držiteľovi kľúča.
+Akýkoľvek kľúč API dokáže čítať** svoje vlastné** využitie a kvóty — žiadne manažérske overenie. Toto je koncový bod, ktorý klient (CLI, panel OmniCopilot ) používa na zobrazenie výdavkov držiteľa kľúča.
 
 ```bash
-# Textová forma (historická zmluva — obyčajný text pre terminál)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# Štruktúrovaná forma — to, čo používa používateľské rozhranie
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-Kľúč musí mať povolenú možnosť **`allowUsageCommand`** (predvolene vypnutá — správca API kľúčov
-na nástenke ju prepína pre každý kľúč). Bez nej endpoint odpovie stavom `403`.
+Kľúč musí mať**`allowUsageCommand`** povolená (v predvolenom nastavení vypnutá — správca kľúčov API dashboardu prepína podľa klávesu). Bez neho koncový bod odpovedá `403`.
 
-`?format=json` vracia rozlíšený tvar, takže volajúci nikdy nečíta dátové pole z odmietnutej
-odpovede. Pri úspechu:
+`?format=json` vracia diskriminovaný tvar, takže volajúci nikdy nečíta dátové pole z odmietnutia. O úspechu:
 
 ```jsonc
 {
   "allowed": true,
-  // prítomné iba vtedy, keď kľúč povolil limity používania pre jednotlivé kľúče (denné/týždenné USD):
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -1084,9 +1244,9 @@ odpovede. Pri úspechu:
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // snímka kvóty vybraného poskytovateľa alebo null, keď zatiaľ nie je nič uložené v medzipamäti:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // snímka každého pripojenia, aby používateľské rozhranie mohlo zobraziť viacerých poskytovateľov vedľa seba:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -1094,57 +1254,49 @@ odpovede. Pri úspechu:
 }
 ```
 
-Pri odmietnutí (`401` neplatný kľúč / `403` nepovolené) tá istá trasa vracia
-`{ "allowed": false, "error": { "message": "…" } }` — prítomné, ale prázdne pole `personal`/`provider`
-(kľúč je povolený, zatiaľ sa nič nezistilo) predstavuje iný stav než odmietnutie a rozlišuje ich iba
-formát JSON.
+Pri odmietnutí (`401` zlý kľúč / `403` nie je povolený) tá istá cesta vráti `{ "allowed": false, "error": { "message": "…" } }` — prítomný, ale prázdny `personal`/`provider` (kľúč povolený, zatiaľ sa nič nenaučilo) je odlišný stav od odmietnutia a rozlišuje ich iba forma JSON.
 
-**Autentifikácia:** vlastný Bearer API kľúč volajúceho, overený pomocou `isValidApiKey` — toto
-nie je rozhranie na správu (`/api/keys/…`), ktoré naďalej zostáva chránené pomocou
-`requireManagementAuth`.
+**Auth:** vlastný kľúč nositeľa API volajúceho, overený pomocou `isValidApiKey` — toto _nie je_ riadiaci povrch (`/api/keys/…`), ktorý zostáva za `requireManagementAuth`.
 
-### Percentá kvóty bez úpravy vs. upravené podľa hranice
+### Percento nespracovaných a upravených kvót
 
-Pri používaní `/api/usage/om-usage` by volajúci mali venovať pozornosť rozdielu medzi
-percentami zobrazenými v **obyčajnom textovom výstupe** a v štruktúrovanom **výstupe JSON**:
+Pri konzumácii `/api/usage/om-usage` by si volajúci mali všimnúť rozdiel medzi percentami prezentovanými v** výstup vo formáte čistého textu** a štruktúrované** výstup JSON** :
 
-| Aspekt                       | Formát obyčajného textu (`/api/usage/om-usage` / `@@om-usage`)                                      | Formát JSON (`?format=json`)                                                                    |
-| :--------------------------- | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| **Výstupné pole**            | `NN% left` (napr. `20% left`)                                                                       | `provider.quotas` / `providers[].quotas`                                                        |
-| **Meranie**                  | **Použiteľný limit upravený podľa hranice**: zostávajúca kapacita nad prahovou hodnotou hranice     | **Surová kvóta od poskytovateľa**: neupravené meranie poskytovateľa                             |
-| **Škálovanie podľa hranice** | Škáluje sa pomocou `effectiveRemainingPercent()`, takže chránená rezerva sa zobrazuje ako `0% left` | Žiadne (surové hodnoty snímky podľa údajov poskytovateľa)                                       |
-| **Údaje o prahu**            | Zahrnuté v zobrazovanom percente                                                                    | Uložené v `quotaWindowThresholds` pre každé pripojenie (alebo v predvolených hodnotách servera) |
-| **Hlavný používateľ**        | Interaktívne CLI, výzvy terminálu, ľudskí operátori                                                 | Programové integrácie, nástenky, analytika, sledovanie fakturácie                               |
+| Aspekt                   | Formát obyčajného textu (`/api/usage/om-usage` / `@@om-usage`)                            | formát JSON (`?format=json`)                                                           |
+| :----------------------- | :---------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **Výstupné pole**        | `NN% left` (napr. `20% left`)                                                             | `provider.quotas` / `providers[].quotas`                                               |
+| **Meranie**              | **Použiteľný prídavok upravený na hranicu** : zostávajúca kapacita nad hraničným prahom   | **Neupravená kvóta proti prúdu** : neupravené meranie poskytovateľa                    |
+| **Medzné škálovanie**    | Škálované cez `effectiveRemainingPercent()`, takže chránená rezerva sa číta ako `0% left` | Žiadne (nespracované hodnoty snímky, ako ich nahlásil poskytovateľ)                    |
+| **Prahové údaje**        | Zahrnuté do zobrazených percent                                                           | Uložené v `quotaWindowThresholds` na pripojenie (alebo predvolené nastavenia servera)  |
+| **Primárny spotrebiteľ** | Interaktívna CLIs, terminálové výzvy, ľudská obsluha                                      | Programové integrácie, informačné panely, analytika, nástroje na sledovanie fakturácie |
 
-#### Vzorec úpravy podľa hranice
+#### Vzorec na úpravu medznej hodnoty
 
-OmniRoute podporuje proaktívne hranice kvóty na zabránenie vyčerpaniu kvóty poskytovateľa (konfigurované
-pomocou `quotaWindowThresholds` pripojenia, predvolených hodnôt poskytovateľa alebo globálnych nastavení
-odolnosti). Keď je na okne kvóty aktívna hranica (napr. `cutoff = 25%`), textový renderer vypočíta zostávajúci limit takto:
+OmniRoute podporuje proaktívne obmedzenia kvót, aby sa zabránilo vyčerpaniu upstream (konfigurované prostredníctvom pripojenia `quotaWindowThresholds`, predvolených nastavení poskytovateľa alebo globálnych nastavení odolnosti). Keď je v okne kvóty aktívny limit (napr. `cutoff = 25%`), vykresľovač textu vypočíta zostávajúcu povolenú hodnotu ako:
 
 - Ak `remaining <= cutoff`: vráti `0%`.
 - Ak `remaining > cutoff`: vráti `((remaining - cutoff) / (100 - cutoff)) * 100`.
 
-Formátovaný textový výstup túto hodnotu zaokrúhli na najbližšie celé číslo (`Math.round(...)`).
+Formátovaný textový výstup to zaokrúhli na najbližšie celé číslo (`Math.round(...)`).
 
 #### Ilustračný príklad
 
-Zvážte okno poskytovateľa so **60 % surového využitia** (teda **40 % surovej zostávajúcej kvóty**) a nakonfigurovaným prahom **25 % zostávajúcej kvóty**:
+Zvážte okno poskytovateľa s** 60% surová spotreba** (preto** Zvyšná kvóta 40 % v surovom stave** ) a nakonfigurovaný** 25 % zvyšných kvót** prahová hodnota:
 
-| Reprezentácia                    | Výpočet                                            | Zostávajúce |             Odvodené využitie             |
-| :------------------------------- | :------------------------------------------------- | :---------: | :---------------------------------------: |
-| **Surový JSON (`?format=json`)** | Snímka z upstreamu (`quotas[window]`)              |  **40 %**   |                 **60 %**                  |
-| **Textový formát (`NN% left`)**  | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` |  **20 %**   | **80 %** (ak sa počíta `100 - remaining`) |
+| zastupovanie                  | Výpočet                                            | Zostávajúce |           Implicitne použité            |
+| :---------------------------- | :------------------------------------------------- | :---------: | :-------------------------------------: |
+| **Raw JSON (`?format=json`)** | Snímka proti prúdu (`quotas[window]`)              |   **40%**   |                 **60%**                 |
+| **Formát textu (`NN% left`)** | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` |   **20%**   | **80 %** (ak počítam `100 - remaining`) |
 
-- **Prečo text zobrazuje 20 % zostávajúcej kvóty:** Z fyzickej kvóty 40 %, ktorá zostáva na účte, je 25 % vyhradených politikou prahu. Volajúcej strane zostáva pred zastavením smerovania k tomuto pripojeniu iba 15 % zo 75 % využiteľnej rezervy. Škálovanie zaručuje, že pripojenie signalizuje vyčerpanie (`0% left`) presne v okamihu, keď sa smerovanie zastaví.
-- **Prečo JSON zachováva surové hodnoty:** Užitočné zaťaženie JSON vracia presnú snímku poskytovateľa (`UsageSnapshot`), takže externé nástroje majú prístup k skutočnému využitiu z upstreamu a k hodnotám `quotaWindowThresholds` na úrovni pripojenia bez stratového škálovania na strane servera.
+- **Prečo text zobrazuje 20 % zostávajúcich:** Zo 40 % fyzickej kvóty, ktorá zostala na účte, je 25 % rezervovaných na základe zásady prerušenia. Volajúcemu zostáva len 15 % zo 75 % využiteľného priestoru, kým router prestane smerovať na toto spojenie. Škálovanie zaisťuje vyčerpanie signálov spojenia (`0% left`) presne vtedy, keď sa ukončí smerovanie.
+- **Prečo JSON zachováva nespracované hodnoty:** Užitočné zaťaženie JSON vracia presnú snímku poskytovateľa (`UsageSnapshot`), takže externé nástroje majú prístup k základnému upstreamu a `quotaWindowThresholds` na úrovni pripojenia bez straty škálovania na strane servera.
 
-#### Pokyny na migráciu pre spotrebiteľov
+#### Usmernenie k migrácii spotrebiteľov
 
-Ak externá integrácia (napríklad doplnok editora alebo rozšírenie agenta) predtým získavala údaje z textového koncového bodu (`NN% left`) a počítala percento využitia ako `100 - NN`, migrácia na `?format=json` znamená:
+Ak externá integrácia (napríklad doplnok editora alebo rozšírenie agenta) predtým zoškrabala koncový bod textu (`NN% left`) a vypočítala použité percento ako `100 - NN`, migrácia na `?format=json` znamená:
 
-- Čítanie surových hodnôt JSON bude odrážať **skutočnú spotrebu z upstreamu** (v uvedenom príklade 60 % využitia).
-- Ak chce integrácia zachovať sémantiku využiteľnej kapacity textového koncového bodu, môže na strane klienta vyhodnotiť vzorec efektívnej zostávajúcej kvóty pomocou `quotaWindowThresholds` pre prepísania na úrovni pripojenia.
+- Čítanie nespracovaných hodnôt JSON sa prejaví** skutočnej spotreby** (60 % použitých v príklade vyššie).
+- Ak si integrácia želá zachovať sémantiku použiteľných povolení koncového bodu textu, môže vyhodnotiť efektívny zostávajúci vzorec na strane klienta pomocou `quotaWindowThresholds` na prepísanie na úrovni pripojenia.
 
 ---
 
@@ -1248,51 +1400,57 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ---
 
-## Ovládací panel a správa
+## Prístrojový panel a správa
 
-Spravovacie trasy (`/api/*` okrem verejného auth/login) nie sú autorizované
-bežnými inferenčnými kľúčmi API. Rodiny prihlasovacích údajov, rozsahy a príklady curl:
+Trasy správy (`/api/*` okrem verejného overenia/loginu) nie sú autorizované
+bežnými kľúčmi inferenčného API. Rodiny poverení, rozsahy a príklady curl:
 [Autentifikácia správy](../guides/MANAGEMENT-AUTH.md).
 
 ### Autentifikácia
 
-| Endpoint                      | Metóda   | Popis                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Prihlásenie                                                                                                                                                                                                                                                                                                           |
-| `/api/auth/logout`            | POST     | Odhlásenie                                                                                                                                                                                                                                                                                                            |
-| `/api/settings/require-login` | GET/POST | Stav prihlásenia (GET, verejné). POST nastavuje heslo / prepína prihlásenie: po nastavení hesla je dostupné iba operátorovi (relácia ovládacieho panela, lokálne CLI alebo zakázané prihlásenie — kľúče API a tokeny `oma_` dostanú `403`); relácia ovládacieho panela odosiela `currentPassword` na nahradenie hesla |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Prihlásenie                                                                                                                                                                                                                                                                                                    |
+| `/api/auth/logout`            | POST     | Odhlásenie                                                                                                                                                                                                                                                                                                     |
+| `/api/settings/require-login` | GET/POST | Stav prihlásenia (GET, verejné). POST nastavuje heslo / prepína prihlásenie: po vytvorení hesla iba pre operátora (relácia prístrojového panela, lokálne CLI alebo vypnuté prihlásenie — kľúče API a tokeny `oma_` dostanú `403`); relácia prístrojového panela odosiela `currentPassword` na nahradenie hesla |
 
 ### Správa poskytovateľov
 
-| Endpoint                                | Metóda                    | Popis                                                                                                                                                                                   |
-| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Zobrazenie zoznamu / vytvorenie poskytovateľov                                                                                                                                          |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Správa poskytovateľa                                                                                                                                                                    |
-| `/api/providers/[id]/test`              | POST                      | Test pripojenia poskytovateľa                                                                                                                                                           |
-| `/api/providers/[id]/models`            | GET                       | Zobrazenie modelov poskytovateľa                                                                                                                                                        |
-| `/api/providers/validate`               | POST                      | Overenie konfigurácie poskytovateľa                                                                                                                                                     |
-| `/api/providers/bulk`                   | POST                      | Hromadné pridanie kľúčov API pre JEDNÉHO poskytovateľa                                                                                                                                  |
-| `/api/providers/import`                 | POST                      | Import heterogénneho ZOZNAMU poskytovateľov z analyzovaného súboru CSV/JSON (#6836); výsledky čiastočných zlyhaní pre jednotlivé riadky                                                 |
-| `/api/provider-nodes*`                  | Rôzne                     | Správa uzlov poskytovateľov                                                                                                                                                             |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Vlastné modely a prepísania pre jednotlivé modely (pridanie, aktualizácia, skrytie/zobrazenie, odstránenie)                                                                             |
-| `/api/provider-models/validate-and-add` | POST                      | Overenie prísneho pripojenia a atomická registrácia vlastného modelu po prihlásení v správe, ktoré je potrebné výslovne povoliť; pozri [Overenie modelu](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Description                                                                                                                                                             |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Zobrazenie zoznamu / vytvorenie poskytovateľov                                                                                                                          |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Správa poskytovateľa                                                                                                                                                    |
+| `/api/providers/[id]/test`              | POST                      | Test pripojenia k poskytovateľovi                                                                                                                                       |
+| `/api/providers/[id]/models`            | GET                       | Zobrazenie zoznamu modelov poskytovateľa                                                                                                                                |
+| `/api/providers/validate`               | POST                      | Overenie konfigurácie poskytovateľa                                                                                                                                     |
+| `/api/providers/bulk`                   | POST                      | Hromadné pridanie kľúčov API pre JEDNÉHO poskytovateľa                                                                                                                  |
+| `/api/providers/import`                 | POST                      | Import heterogénneho ZOZNAMU poskytovateľov z analyzovaného súboru CSV/JSON (#6836); výsledky čiastočných zlyhaní pre jednotlivé riadky                                 |
+| `/api/provider-nodes*`                  | Various                   | Správa uzlov poskytovateľov                                                                                                                                             |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Vlastné modely a prepísania pre jednotlivé modely (pridanie, aktualizácia, skrytie/zobrazenie, odstránenie)                                                             |
+| `/api/provider-models/validate-and-add` | POST                      | Overenie pripojenia s voliteľným povolením a atómová registrácia vlastného modelu s autentifikáciou správy; pozrite si [Overenie modelu](../guides/MODEL-VALIDATION.md) |
 
-V prípade synchronizovaných/importovaných modelov `PUT /api/provider-models` prijíma `provider`, `modelId` a
+V prípade Google AI Studio (`gemini`) manuálny názov vlastného modelu zmení zobrazovaný štítok
+zodpovedajúceho modelu v `GET /v1/models` iba vtedy, keď ho už aktívny katalóg zisťovania ponúka.
+Pridanie štítku nezverejní chýbajúci model ani nezmení jeho dostupné endpointy alebo limity tokenov.
+
+Pri synchronizovaných/importovaných modeloch `PUT /api/provider-models` prijíma `provider`, `modelId` a
 `maxOutputTokenOverride`: kladné celé číslo nastaví manuálny limit výstupných tokenov a `null`
-ho zruší, čím sa obnoví predvolené nastavenie. `GET /api/provider-models?provider=<provider>` vracia tieto
-hodnoty v `modelOutputOverrides` vrátane modelov bez riadka vlastného modelu. Prepísanie
-používa funkciu `max_output_tokens` dostupnú v runtime a zachová sa aj po opätovnej synchronizácii modelu. Stránka poskytovateľa kompatibilného s OpenAI ponúka rovnaké ovládacie prvky na úpravu/zrušenie a označuje modely s explicitnou podporou videnia.
+ho vymaže, čím sa obnoví predvolená hodnota. `GET /api/provider-models?provider=<provider>` vracia tieto
+hodnoty v `modelOutputOverrides` vrátane modelov bez riadku vlastného modelu. Prepísanie
+používa schopnosť `max_output_tokens` dostupnú za behu a pretrvá aj po opätovnej synchronizácii modelu.
+Stránka poskytovateľa kompatibilného s OpenAI ponúka rovnaké ovládacie prvky na úpravu/vymazanie
+a označuje modely s explicitnou podporou obrazových vstupov.
 
 Na kompatibilnom uzle poskytovateľa zapisovacie cesty (`POST`, `PUT`, `PATCH`, `DELETE` a
-`/api/provider-models/validate-and-add`) ukladajú ID modelu ako čisté ID upstreamu: pri vložení
-ID z výpisu s prefixom sa zbalí každý úvodný reťazec prefixov vlastných pre daný uzol
-a odpovede vracajú uložené ID. ID s lomkou kanonických poskytovateľov (napr. `nvidia/nemotron-…`) sa
-ukladajú doslovne. `/v1/models` nikdy nevygeneruje ID v tvare `<prefix>/<prefix>/<model>`.
+`/api/provider-models/validate-and-add`) ukladajú ID modelu ako holé ID nadradeného poskytovateľa:
+ID vložené zo zoznamu s prefixom má zredukovanú každú úvodnú postupnosť prefixov vlastného uzla
+a odpovede vracajú uložené ID. ID poskytovateľov s lomkami (napr. `nvidia/nemotron-…`) sa
+ukladajú bez zmien. `/v1/models` nikdy nevygeneruje ID v tvare `<prefix>/<prefix>/<model>`.
 
-Uzly vlastných Chat Completions prispôsobujú explicitné odmietnutie uvažovania nadradenému backendu. Úspešný test pripojenia automaticky vyberie ovládacie prvky šablóny chatu pre každý presný identifikátor modelu, ktorého položka v `/models` preukazuje rozpoznanú hodnotu `owned_by`: `vllm`, `sglang` alebo `llamacpp`. Transparentné obaly kompatibilné s OpenAI môžu zachovať pôvodnú položku modelu vo vnorenom objekte
-`openai`; detekcia prehľadáva najviac tri takéto obálky. Modely s chýbajúcim, neznámym alebo konfliktným vlastníctvom si zachovávajú bežné správanie OpenAI. Detekcia opätovne používa existujúcu požiadavku katalógu, negeneruje žiadne tokeny dokončenia a zneplatní sa pri zmene koncového bodu pripojenia.
+Vlastné uzly Chat Completions prispôsobujú explicitné vypnutia uvažovania nadradenému backendu. Úspešný test pripojenia automaticky vyberie ovládacie prvky šablóny chatu pre každé presné ID modelu, ktorého položka v `/models` obsahuje rozpoznanú hodnotu `owned_by`: `vllm`, `sglang` alebo `llamacpp`. Transparentné obálky kompatibilné s OpenAI môžu zachovať pôvodnú položku modelu vo vnorenom objekte
+`openai`; detekcia sleduje najviac tri takéto obálky. Modely s chýbajúcim, neznámym alebo konfliktným vlastníctvom si zachovajú bežné správanie OpenAI. Detekcia opätovne používa existujúcu požiadavku katalógu, negeneruje žiadne tokeny dokončenia a zneplatní sa pri zmene koncového bodu pripojenia.
 
-Ak chcete vynútiť správanie pre backend, ktorý tieto metadáta neposkytuje, použite existujúce API na čiastočnú aktualizáciu poskytovateľa:
+Ak chcete pripnúť správanie pre backend, ktorý tieto metadáta neposkytuje, použite existujúce rozhranie API na čiastočnú aktualizáciu poskytovateľa:
 
 ```json
 {
@@ -1302,31 +1460,31 @@ Ak chcete vynútiť správanie pre backend, ktorý tieto metadáta neposkytuje, 
 }
 ```
 
-Telo odošlite pomocou `PUT /api/providers/<connection-id>`. Pri tomto pripojení sa explicitná náročnosť uvažovania `none` odošle ako `chat_template_kwargs.thinking=false` a
-`chat_template_kwargs.enable_thinking=false`. Explicitné natívne hodnoty šablóny zostávajú nadradené, pokiaľ pravidlo uvažovania na strane servera nevynúti určitú náročnosť. Toto nastavenie sa použije iba vtedy, keď vlastné pripojenie kompatibilné s OpenAI odošle telo Chat Completions; požiadavky Responses a bežní poskytovatelia si zachovávajú svoj natívny tvar požiadavky. Nastavením `reasoningControl` na `openai` vynútite bežné odovzdávanie `reasoning_effort` kompatibilné s OpenAI, prípadne ho vynechajte alebo nastavte na `null`, ak chcete použiť automatickú detekciu.
+Telo odošlite pomocou `PUT /api/providers/<connection-id>`. Na tomto pripojení sa explicitná náročnosť uvažovania `none` odošle ako `chat_template_kwargs.thinking=false` a
+`chat_template_kwargs.enable_thinking=false`. Explicitné natívne hodnoty šablóny zostávajú nadradené, pokiaľ pravidlo na strane servera nevynúti náročnosť. Toto nastavenie sa použije iba vtedy, keď vlastné pripojenie kompatibilné s OpenAI odošle telo požiadavky Chat Completions; požiadavky Responses a bežní poskytovatelia si zachovajú svoj natívny tvar požiadavky. Nastavením `reasoningControl` na `openai` vynútite bežné odovzdávanie `reasoning_effort` OpenAI alebo ho vynechajte/nastavte na `null`, čím použijete automatickú detekciu.
 
-Požiadavky klasifikátora automatického režimu Claude Code predvolene vypínajú natívne uvažovanie, ak neobsahujú žiadne explicitné ovládacie prvky uvažovania. Detekcia používa systémový marker klasifikátora v požiadavkách vo formáte Claude, nie názvy modelov ani limity dokončenia. Explicitné ovládacie prvky v tele, podporované hlavičky náročnosti/uvažovania, smerovacie pravidlá a vyriešená náročnosť modelu si zachovávajú svoju existujúcu prioritu. Obe fázy klasifikátora si zachovávajú svoje výzvy, limity dokončenia, sekvencie zastavenia a skutočné verdikty povolení nadradeného servera; druhá fáza môže stále vytvoriť požadované viditeľné uvažovanie ako bežný text.
+Požiadavky klasifikátora automatického režimu Claude Code predvolene vypínajú natívne uvažovanie, ak neobsahujú žiadne explicitné ovládacie prvky uvažovania. Detekcia používa systémový marker klasifikátora v požiadavkách vo formáte Claude, nie názvy modelov ani limity dokončenia. Explicitné ovládacie prvky tela požiadavky, podporované hlavičky náročnosti/uvažovania, smerovacie pravidlá a vyriešená náročnosť modelu si zachovávajú svoju existujúcu prioritu. Obe fázy klasifikátora si zachovávajú svoje prompty, limity dokončenia, sekvencie zastavenia a skutočné verdikty nadradeného systému týkajúce sa povolení; druhá fáza môže stále vytvoriť požadované viditeľné uvažovanie ako bežný text.
 
 ### Toky OAuth
 
-| Koncový bod                      | Metóda | Opis                               |
+| Endpoint                         | Metóda | Popis                              |
 | -------------------------------- | ------ | ---------------------------------- |
 | `/api/oauth/[provider]/[action]` | Rôzne  | OAuth špecifické pre poskytovateľa |
 
 ### Smerovanie a konfigurácia
 
-| Koncový bod           | Metóda   | Opis                                     |
+| Endpoint              | Metóda   | Popis                                    |
 | --------------------- | -------- | ---------------------------------------- |
 | `/api/models`         | GET/PUT  | Zoznam modelov / aktualizácia aliasu     |
 | `/api/models/alias`   | GET/POST | Aliasy modelov                           |
-| `/api/models/catalog` | GET      | Všetky modely podľa poskytovateľa a typu |
+| `/api/models/catalog` | GET      | Všetky modely podľa poskytovateľa + typu |
 | `/api/combos*`        | Rôzne    | Správa kombinácií                        |
 | `/api/keys*`          | Rôzne    | Správa kľúčov API                        |
-| `/api/pricing`        | GET      | Cena modelov                             |
+| `/api/pricing`        | GET      | Ceny modelov                             |
 
 #### Pôvod limitov modelu
 
-`GET /api/models?withLimits=1` (rovnako aj `true`; `0`/`false` alebo vynechanie ponechá predvolené telo odpovede nezmenené) pridá ku každému riadku modelu `contextWindow`, `maxInputTokens`, `maxOutputTokens` a objekt `capsSource`. `capsSource` uvádza pravidlo, ktoré poskytlo jednotlivé limity, takže prekvapivý limit (napríklad 128k pri modeli s kapacitou 1M) možno vysledovať až k jeho pôvodu. Vyriešené hodnoty sú rovnaké ako tie, ktoré používa smerovanie; tento príznak iba pridáva polia a nikdy nemení žiadnu hodnotu. Akákoľvek iná hodnota `withLimits` sa odmietne s kódom `400`.
+`GET /api/models?withLimits=1` (aj `true`; `0`/`false` alebo vynechanie ponechá predvolené telo odpovede nezmenené) pridáva ku každému riadku modelu `contextWindow`, `maxInputTokens`, `maxOutputTokens` a objekt `capsSource`. `capsSource` uvádza pravidlo, ktoré poskytlo jednotlivé limity, takže prekvapivý limit (napríklad 128k pri modeli s hodnotou 1M) možno vystopovať k jeho pôvodu. Vyriešené hodnoty sú rovnaké ako tie, ktoré používa smerovanie; tento príznak iba pridáva polia a nikdy nemení žiadnu hodnotu. Akákoľvek iná hodnota `withLimits` sa odmietne s kódom `400`.
 
 | Hodnota `capsSource`                         | Pôvod                                                                 |
 | -------------------------------------------- | --------------------------------------------------------------------- |
@@ -1336,7 +1494,7 @@ Požiadavky klasifikátora automatického režimu Claude Code predvolene vypína
 | `synced:<provider>/<model>`                  | Synchronizovaný riadok schopností z models.dev                        |
 | `registry:<provider>/<model>`                | Položka registra poskytovateľa                                        |
 | `spec:<model>`                               | Statická špecifikácia modelu                                          |
-| Prefix `effort-base:`                        | Riadok prevzatý zo základného modelu variantu so sufixom náročnosti   |
+| Prefix `effort-base:`                        | Riadok prebratý zo základného modelu variantu so suffixom náročnosti  |
 | `none`                                       | Žiadny zdroj limit neuvádza (hodnota je `null`)                       |
 
 Implementácia: `getResolvedModelCapabilitiesWithLimitSources()` v `src/lib/modelCapabilities.ts`
@@ -1344,50 +1502,51 @@ a reťazce priorít v `src/lib/modelCapabilityLimits.ts`.
 
 ### Používanie a analytika
 
-| Endpoint                         | Metóda          | Popis                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | História používania                                                                                                                                                                                                                                                                                                                                |
-| `/api/usage/logs`                | GET             | Protokoly používania                                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/request-logs`        | GET             | Protokoly na úrovni požiadaviek                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/[connectionId]`      | GET             | Používanie podľa pripojenia                                                                                                                                                                                                                                                                                                                        |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Rozpočty limitov tokenov pre jednotlivé kľúče API                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/model-latency-stats` | GET             | Kĺzavý agregát latencie podľa poskytovateľa/modelu (avg/p50/p95/p99, miera úspešnosti); filtre: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                    |
-| `/api/usage/cache-health`        | GET             | Súhrn stavu vyrovnávacej pamäte promptov nad `call_logs` — pomer zápisov/čítaní, distribúcia veľkostí zápisov p50/p90/p99, koncentrácia rozsiahlych zápisov, rozdelenie podľa modelov a verdikt `healthy`/`degraded`/`thrash`/`no-data`; parametre dotazu `range` (`1h`\|`24h`\|`7d`\|`30d`, predvolená hodnota `24h`) a voliteľný `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | História používania                                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/logs`                | GET             | Protokoly používania                                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/request-logs`        | GET             | Protokoly na úrovni požiadaviek                                                                                                                                                                                                                                                                                                       |
+| `/api/usage/[connectionId]`      | GET             | Používanie pre jednotlivé pripojenie                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Rozpočty limitov tokenov pre jednotlivé kľúče API                                                                                                                                                                                                                                                                                     |
+| `/api/usage/model-latency-stats` | GET             | Priebežný agregát latencie podľa poskytovateľa/modelu (priemer/p50/p95/p99, miera úspešnosti); filtre: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                |
+| `/api/usage/cache-health`        | GET             | Súhrn stavu vyrovnávacej pamäte promptov nad `call_logs` — pomer zápisov/čítaní, distribúcia veľkostí zápisov p50/p90/p99, koncentrácia veľkých zápisov, rozdelenie podľa modelu a verdikt `healthy`/`degraded`/`thrash`/`no-data`; parametre dotazu `range` (`1h`\|`24h`\|`7d`\|`30d`, predvolené `24h`) a voliteľný `model` (#8827) |
 
-### Povolenia kľúčov API
+### Povolenia kľúča API
 
-`PATCH /api/keys/{id}` aktualizuje povolenia existujúceho kľúča. Rovnako ako každá trasa `/api/keys*` vyžaduje autorizáciu na správu (pozrite si [Autentifikácia správy](../guides/MANAGEMENT-AUTH.md)), nie inferenčný kľúč. Odošlite iba polia, ktoré chcete zmeniť; požiadavka bez niektorého z nich bude zamietnutá s hlásením `No valid fields to update`. Akceptované polia definuje `updateKeyPermissionsSchema` v súbore `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` aktualizuje povolenia existujúceho kľúča. Rovnako ako každá trasa `/api/keys*` vyžaduje oprávnenie na správu (pozrite si [Autentifikácia správy](../guides/MANAGEMENT-AUTH.md)), nie inferenčný kľúč. Odošlite iba polia, ktoré chcete zmeniť; požiadavka bez ktoréhokoľvek z nich bude zamietnutá s hlásením `No valid fields to update`. Prijímané polia sú definované pomocou `updateKeyPermissionsSchema` v súbore `src/shared/validation/schemas/keys.ts`.
 
-| Field                                       | Type                                                                  | Notes                                                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | reťazec, 1 – 200 znakov                                               |                                                                                                                                               |
-| `isActive`                                  | boolean                                                               |                                                                                                                                               |
-| `isBanned`                                  | boolean                                                               |                                                                                                                                               |
-| `expiresAt`                                 | dátum a čas ISO 8601 alebo `null`                                     | `null` vymaže dátum exspirácie                                                                                                                |
-| `modelAccessMode`                           | `all` \| `restricted`                                                 | `allowedModels` musí byť prázdne, keď je režim `all`                                                                                          |
-| `allowedModels`, `blockedModels`            | pole reťazcov, najviac 1000                                           |                                                                                                                                               |
-| `allowedCombos`                             | pole reťazcov, najviac 500                                            | Určuje, ktoré kombinácie môže kľúč volať; priame modely sa riadia nastaveniami `modelAccessMode` / `allowedModels`                            |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                 | `allowedConnections` musí byť neprázdne pri režime `restricted` a prázdne pri režime `all`                                                    |
-| `allowedConnections`                        | pole identifikátorov UUID, najviac 100                                |                                                                                                                                               |
-| `allowAutoCombos`                           | boolean                                                               | `false` odmietne požiadavky na modely `auto/*` s týmto kľúčom; kľúče, ktoré túto hodnotu nikdy nenastavili, sú povolené                       |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                         | Určuje, čo uvádza `GET /v1/models` pre tento kľúč (iba kombinácie, iba modely alebo oboje); nemení, čo môže kľúč volať                        |
-| `forcedModel`                               | reťazec s najviac 300 znakmi alebo `null`                             | Smeruje požiadavky chatu na tento model/kombináciu, pričom má prednosť pred `X-Route-Model` a `body.model`; limity kľúča sa naďalej uplatňujú |
-| `noLog`, `autoResolve`                      | boolean                                                               |                                                                                                                                               |
-| `throttleDelayMs`                           | celé číslo, 0 – 300000                                                |                                                                                                                                               |
-| `maxSessions`                               | celé číslo, 0 – 10000                                                 |                                                                                                                                               |
-| `rateLimits`                                | pole `{ limit, window }` (kladné celé čísla, najviac 50) alebo `null` | `null` vymaže limity                                                                                                                          |
-| `accessSchedule`                            | objekt plánu alebo `null`                                             | `null` vymaže plán                                                                                                                            |
-| `scopes`                                    | pole reťazcov, najviac 32                                             |                                                                                                                                               |
-| `allowedEndpoints`                          | pole reťazcov, najviac 20                                             |                                                                                                                                               |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                    |                                                                                                                                               |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                  | Pozrite si [Obídenie vyrovnávacej pamäte pre jednotlivé kľúče](#per-key-cache-bypass)                                                         |
-| `compressionEnabled`                        | boolean                                                               |                                                                                                                                               |
-| `codexServiceMode`                          | jeden z režimov služby Codex                                          |                                                                                                                                               |
-| `disableNonPublicModels`                    | boolean                                                               |                                                                                                                                               |
-| `allowUsageCommand`                         | boolean                                                               |                                                                                                                                               |
-| `usageLimitEnabled`                         | boolean                                                               |                                                                                                                                               |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                 |                                                                                                                                               |
-| `chaosModeEnabled`                          | boolean                                                               |                                                                                                                                               |
+| Pole                                        | Typ                                                                  | Poznámky                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 chars                                                  |                                                                                                                                                                                                                                                                                                            |
+| `isActive`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `isBanned`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `expiresAt`                                 | ISO 8601 datetime or `null`                                          | `null` vymaže dátum exspirácie                                                                                                                                                                                                                                                                             |
+| `modelAccessMode`                           | `all` \| `restricted`                                                | `allowedModels` musí byť prázdne, keď je režim `all`                                                                                                                                                                                                                                                       |
+| `allowedModels`, `blockedModels`            | array of strings, up to 1000                                         |                                                                                                                                                                                                                                                                                                            |
+| `allowedCombos`                             | array of strings, up to 500                                          | Určuje, ktoré kombinácie môže kľúč používať; priame modely sa riadia nastaveniami `modelAccessMode` / `allowedModels`                                                                                                                                                                                      |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                | `allowedConnections` nesmie byť prázdne pri režime `restricted` a musí byť prázdne pri režime `all`                                                                                                                                                                                                        |
+| `allowedConnections`                        | array of UUIDs, up to 100                                            |                                                                                                                                                                                                                                                                                                            |
+| `allowAutoCombos`                           | boolean                                                              | `false` zamietne požiadavky na modely `auto/*` s týmto kľúčom; kľúče, pri ktorých táto hodnota nikdy nebola nastavená, sú povolené                                                                                                                                                                         |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                        | Určuje, čo uvádza `GET /v1/models` pre tento kľúč (iba kombinácie, iba modely alebo oboje); nemení, čo môže kľúč používať                                                                                                                                                                                  |
+| `forcedModel`                               | string up to 300 chars, or `null`                                    | Smeruje požiadavky chatu na tento model/kombináciu namiesto `X-Route-Model` a `body.model`; obmedzenia kľúča sa stále uplatňujú                                                                                                                                                                            |
+| `noLog`, `autoResolve`                      | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `throttleDelayMs`                           | integer, 0-300000                                                    |                                                                                                                                                                                                                                                                                                            |
+| `maxSessions`                               | integer, 0-10000                                                     |                                                                                                                                                                                                                                                                                                            |
+| `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` vymaže limity                                                                                                                                                                                                                                                                                       |
+| `accessSchedule`                            | schedule object or `null`                                            | `null` vymaže plán                                                                                                                                                                                                                                                                                         |
+| `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                                                                                                            |
+| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                                                                                                            |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                                                                                                            |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | Pozrite si [Obídenie vyrovnávacej pamäte pre jednotlivé kľúče](#per-key-cache-bypass)                                                                                                                                                                                                                      |
+| `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `codexServiceMode`                          | jeden z režimov služby Codex                                         |                                                                                                                                                                                                                                                                                                            |
+| `disableNonPublicModels`                    | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `allowUsageCommand`                         | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `usageLimitEnabled`                         | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                |                                                                                                                                                                                                                                                                                                            |
+| `fiveHourUsageLimitUsd`                     | number >= 0 or `null`                                                | Pohyblivý rozpočet v USD na 5 hodín, vynucovaný rovnako ako denné a týždenné limity (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` určuje, kedy najstaršia útrata vo vynucovacom intervale zostarne, takže kľúč môže zostať zablokovaný aj vtedy, keď výrazne prekračuje svoj limit. |
+| `chaosModeEnabled`                          | boolean                                                              |                                                                                                                                                                                                                                                                                                            |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1400,12 +1559,12 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 | Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                              |
 | ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Všeobecné nastavenia. Kľúče bezpečnostných politík (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) vyžadujú `currentPassword` a poverenie operátora — kľúče API a tokeny `oma_` dostanú `403`; každá mutácia vyžaduje rozsah prístupového tokenu `admin` |
+| `/api/settings`                       | GET/PUT/PATCH | Všeobecné nastavenia. Kľúče bezpečnostnej politiky (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) vyžadujú `currentPassword` a poverenie operátora — kľúče API a tokeny `oma_` dostanú `403`; každá mutácia vyžaduje rozsah prístupového tokenu `admin` |
 | `/api/settings/proxy`                 | GET/PUT       | Konfigurácia sieťového proxy                                                                                                                                                                                                                                                             |
 | `/api/settings/proxy/test`            | POST          | Test pripojenia k proxy                                                                                                                                                                                                                                                                  |
 | `/api/settings/ip-filter`             | GET/PUT       | Zoznam povolených/blokovaných IP adries                                                                                                                                                                                                                                                  |
 | `/api/settings/thinking-budget`       | GET/PUT       | Režim prepisovania **požiadaviek** na premýšľanie/uvažovanie (passthrough / auto-strip / custom / adaptive). Nezávislý od kompresie. Pozrite si [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                      |
-| `/api/settings/system-prompt`         | GET/PUT       | Globálna systémová výzva                                                                                                                                                                                                                                                                 |
+| `/api/settings/system-prompt`         | GET/PUT       | Globálny systémový prompt                                                                                                                                                                                                                                                                |
 | `/api/settings/compression`           | GET/PUT       | Globálna konfigurácia kompresie                                                                                                                                                                                                                                                          |
 | `/api/settings/purge-request-history` | POST          | Vymazanie riadkov denníka požiadaviek a artefaktov lokálneho denníka volaní                                                                                                                                                                                                              |
 
@@ -1413,60 +1572,89 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 | Endpoint                               | Method         | Description                                                                                  |
 | -------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Náhľad kompresie off/lite/standard/aggressive/ultra/RTK/stacked                              |
-| `/api/compression/language-packs`      | GET            | Zoznam dostupných jazykových balíkov Caveman                                                 |
-| `/api/compression/rules`               | GET            | Zoznam metadát pravidiel Caveman                                                             |
+| `/api/compression/preview`             | POST           | Ukážka kompresie off/lite/standard/aggressive/ultra/RTK/stacked                              |
+| `/api/compression/language-packs`      | GET            | Zobrazenie dostupných jazykových balíkov Caveman                                             |
+| `/api/compression/rules`               | GET            | Zobrazenie metadát pravidiel Caveman                                                         |
 | `/api/context/caveman/config`          | GET/PUT        | Alias nastavení špecifických pre Caveman                                                     |
 | `/api/context/rtk/config`              | GET/PUT        | Nastavenia špecifické pre RTK vrátane vlastných filtrov a uchovávania nespracovaného výstupu |
 | `/api/context/rtk/filters`             | GET            | Katalóg filtrov RTK a diagnostika vlastných filtrov                                          |
-| `/api/context/rtk/test`                | POST           | Spustenie náhľadu/testu RTK nad textovým obsahom                                             |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Čítanie uchovaného redigovaného nespracovaného výstupu podľa id ukazovateľa                  |
-| `/api/context/combos`                  | GET/POST       | Zoznam/vytvorenie kompresných kombinácií                                                     |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Podrobnosti/aktualizácia/odstránenie kompresnej kombinácie                                   |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Priradenie kompresných kombinácií smerovacím kombináciám                                     |
+| `/api/context/rtk/test`                | POST           | Spustenie ukážky/testu RTK nad textovým obsahom                                              |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Čítanie uchovaného redigovaného nespracovaného výstupu podľa ID ukazovateľa                  |
+| `/api/context/combos`                  | GET/POST       | Zobrazenie/vytvorenie kombinácie kompresie                                                   |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Podrobnosti/úprava/odstránenie kombinácie kompresie                                          |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Priradenie kombinácií kompresie ku kombináciám smerovania                                    |
 | `/api/context/analytics`               | GET            | Alias analytiky kompresie                                                                    |
 
 ### Monitorovanie
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Sledovanie aktívnych relácií                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/rate-limits`                   | GET        | Limity požiadaviek pre jednotlivé účty                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/monitoring/health`             | GET        | Kontrola stavu + súhrn poskytovateľov (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Zobrazenie správy zahŕňa `credentialHealth`: skalárne hodnoty vyrovnávacej pamäte probe, `failedConnections`, keď `failed>0`, a `staleDbNonOkCount` (trvalé SQLite `test_status`, nie metrika). Pozrite si [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Štatistiky vyrovnávacej pamäte / vymazanie                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/modality-bridge/stats`         | GET        | In-memory `attempts`, úspešné pokusy/`bridged`, zlyhania, zásahy do vyrovnávacej pamäte, `totalLatencyMs`, `latencySamples`, priemerná latencia vyjadrená počtom vzoriek `averageLatencyMs` a čas posledného použitia (po reštarte sa obnoví; autentifikácia správy)                                                                                                                                                         |
-| `/api/modality-bridge/video/runtime` | GET        | Prísna kontrola dôveryhodnej spätnej väzby pred autentifikáciou správcu/sondou; dezinfikovaná dostupnosť a verzie FFmpeg/ffprobe (no-store)                                                                                                                                                                                                                                                                                  |
-| `/api/modality-bridge/video/extract` | POST       | Interný autentifikovaný sprostredkovateľ bajtov s dôveryhodnou spätnou väzbou; vstup 50 MiB, obmedzený front a výstup 32 MiB, kapacita `503`, odpojenie `499`, prekročenie lehoty `504`; nejde o verejné rozhranie API na nahrávanie                                                                                                                                                                                         |
+| Endpoint                             | Metóda     | Popis                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Sledovanie aktívnych relácií                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/rate-limits`                   | GET        | Obmedzenia rýchlosti pre jednotlivé účty                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/monitoring/health`             | GET        | Kontrola stavu + súhrn poskytovateľov (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Zobrazenie správy obsahuje `credentialHealth`: skalárne hodnoty vyrovnávacej pamäte probe, `failedConnections` pri `failed>0` a `staleDbNonOkCount` (trvalá hodnota `test_status` v SQLite, nie meraná hodnota). Pozrite si [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Štatistiky vyrovnávacej pamäte / vymazanie                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/modality-bridge/stats`         | GET        | V pamäti uchovávané údaje `attempts`, úspechy/`bridged`, zlyhania, zásahy do vyrovnávacej pamäte, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` vyjadrené v počte vzoriek a čas posledného použitia (obnoví sa po reštarte; autentifikácia správy)                                                                                                                                                                                   |
+| `/api/modality-bridge/video/runtime` | GET        | Prísna kontrola dôveryhodnej slučky loopback pred autentifikáciou správcu/probe; dostupnosť a verzie FFmpeg/ffprobe so sanitizovanými údajmi (no-store)                                                                                                                                                                                                                                                                                       |
+| `/api/modality-bridge/video/extract` | POST       | Interný autentifikovaný broker bajtov pre dôveryhodnú slučku loopback; vstup 50 MiB, ohraničený front/32 MiB výstup, `503` pri nedostatočnej kapacite, `499` pri odpojení, `504` po uplynutí lehoty; nejde o verejné API na nahrávanie                                                                                                                                                                                                        |
+
+### Podrobné zobrazenie video snímok
+
+`GET /api/v1/video-bridge/drilldown` číta nepriehľadný identifikátor viazaný na tenanta, ktorý bol vrátený v
+`x-omniroute-video-drilldown` po explicitne odsúhlasenej požiadavke Video Bridge.
+Čítanie aj `DELETE` vždy vyžadujú platný kľúč API a nezávislé oprávnenie operátora
+`modalityBridgeVideoDrilldownRemoteEnabled`. Uchovávanie v produkcii navyše
+vyžaduje `modalityBridgeVideoDrilldownEnabled` a prísne nastavenie `drilldown: true` pre každú časť.
+Ak má kľúč neprázdny zoznam povolených endpointov, musí pre požiadavky
+GET aj DELETE obsahovať `video`, bez ohľadu na to, či volajúci používa `/v1` alebo `/api/v1`.
+
+Parametre dotazu GET: povinný `handle`; voliteľné `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; starší parameter `frames` je akceptovaný, ale nemožno ho kombinovať s `limit`),
+nula-založená `page` a sekundy `start`/`end`. Ak sú zadané obe hranice rozsahu,
+`end` musí byť väčšie ako `start`. Duplicitné/neznáme kľúče dotazu sa odmietajú.
+Úspešné odpovede obsahujú `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant` a voliteľný `focusWindow`; JSON bez ukladania do vyrovnávacej pamäte
+je vrátane Base64 obmedzený na 32 MiB. Nadmerne veľký výstup vráti 413; vyžiadajte menej snímok.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` vráti `{ "removed": 0|1 }`.
+Neznáme, expirované požiadavky GET a požiadavky GET medzi rôznymi kľúčmi vracajú nerozlíšiteľné odpovede 404; požiadavka DELETE medzi rôznymi kľúčmi nemôže odstrániť záznam vlastníka. Zakázaný prístup vracia 403, chýbajúca/neplatná autentifikácia 401, neplatné dotazy 400, zrušenie 499 a dočasné chyby 503.
+Identifikátory sú lokálne pre proces, expirujú po desiatich minútach a nepretrvajú reštart.
+Nové identifikátory používajú `v1.` spolu s náhodným tokenom Base64URL s dĺžkou 32 bajtov; uchovávajú sa iba haše tokenov.
+Staršie tokeny v 64-miestnom hexadecimálnom formáte zostávajú syntakticky čitateľné z dôvodu kompatibility.
+Podrobnosti o súhlase, kvótach a odvodení variantov nájdete v časti [Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets).
 
 ### Zálohovanie a export/import
 
-| Endpoint                    | Metóda | Popis                                                                     |
-| --------------------------- | ------ | ------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Zoznam dostupných záloh                                                   |
-| `/api/db-backups`           | PUT    | Vytvorenie manuálnej zálohy                                               |
-| `/api/db-backups`           | POST   | Obnovenie z konkrétnej zálohy                                             |
-| `/api/db-backups`           | PATCH  | Uloženie nastavení uchovávania záloh (len operátor)                       |
-| `/api/db-backups`           | DELETE | Vyčistenie uložených záloh podľa nastavení uchovávania (len operátor)     |
-| `/api/db-backups/export`    | GET    | Stiahnutie databázy ako súboru .sqlite                                    |
-| `/api/db-backups/import`    | POST   | Nahratie súboru .sqlite na nahradenie databázy (`?dryRun=true` iba overí) |
-| `/api/db-backups/exportAll` | GET    | Stiahnutie úplnej zálohy ako archívu .tar.gz                              |
+| Endpoint                    | Metóda | Popis                                                                      |
+| --------------------------- | ------ | -------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Zoznam dostupných záloh                                                    |
+| `/api/db-backups`           | PUT    | Vytvorenie manuálnej zálohy                                                |
+| `/api/db-backups`           | POST   | Obnovenie z konkrétnej zálohy                                              |
+| `/api/db-backups`           | PATCH  | Uloženie nastavení uchovávania záloh (iba pre operátora)                   |
+| `/api/db-backups`           | DELETE | Vyčistenie uložených záloh podľa nastavení uchovávania (iba pre operátora) |
+| `/api/db-backups/export`    | GET    | Stiahnutie databázy ako súboru .sqlite                                     |
+| `/api/db-backups/import`    | POST   | Nahranie súboru .sqlite na nahradenie databázy (`?dryRun=true` iba overí)  |
+| `/api/db-backups/exportAll` | GET    | Stiahnutie úplnej zálohy ako archívu .tar.gz                               |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` a `/api/settings/export-json` poskytujú
-všetky uložené prihlasovacie údaje, preto vyžadujú reláciu dashboardu alebo lokálne CLI (prípadne
-musí byť prihlasovanie vypnuté). Kľúče API ľubovoľného rozsahu a prístupové tokeny `oma_` dostanú
-odpoveď `403`. Obnovenia majú rovnakú hranicu: `POST /api/db-backups/import` (vrátane
-`dryRun=true`), `POST /api/db-backups` (obnovenie podľa id) a `POST /api/settings/import-json`
-nahrádzajú aktívnu databázu alebo nastavenia, takže prihlasovací údaj zariadenia tam tiež dostane
-odpoveď `403`; `omniroute sync import` odosiela prihlasovací údaj lokálneho CLI. To isté platí pre
-`DELETE /api/db-backups` (vyčistenie uložených záloh) a `PATCH /api/db-backups` (nastavenia
-uchovávania: uložené hodnoty riadia automatické čistenie po každej zálohe). Zobrazovanie
-(`GET`) a vytvorenie manuálnej zálohy (`PUT`) naďalej používajú bežnú autentifikáciu správy.
+všetky uložené prihlasovacie údaje, preto vyžadujú reláciu ovládacieho panela alebo lokálne CLI (prípadne
+zakázané prihlasovanie). Kľúče API ľubovoľného rozsahu a prístupové tokeny `oma_` vracajú stav `403`. Obnovenia
+podliehajú rovnakej hranici: `POST /api/db-backups/import` (vrátane `dryRun=true`), `POST /api/db-backups` (obnovenie
+podľa ID) a `POST /api/settings/import-json` nahrádzajú aktuálnu databázu alebo nastavenia, takže prihlasovací údaj
+počítača tam tiež dostane stav `403`; `omniroute sync import` odosiela prihlasovací údaj lokálneho CLI. To isté platí pre
+`DELETE /api/db-backups` (vyčistenie uložených záloh) a `PATCH /api/db-backups` (nastavenia uchovávania:
+uložené hodnoty riadia automatické vyčistenie po každej zálohe). Zobrazovanie zoznamu (`GET`) a vytváranie
+manuálnej zálohy (`PUT`) naďalej používajú bežné overenie oprávnení na správu.
 
-### Synchronizácia s cloudom
+Jedinou výnimkou z pravidla „všetky uložené prihlasovacie údaje“ je tajný údaj systémom vlastneného kľúča API
+(`source = "system"`): dve databázové stiahnutia ho nahradia netajným označením a export JSON nastavení tento
+kľúč vynechá. Obnovenie stiahnutého súboru preto ponechá systémové kľúče nepoužiteľné; obnovenie zálohy servera
+podľa ID (`POST /api/db-backups`) ich zachová.
+
+### Cloudová synchronizácia
 
 | Endpoint               | Metóda | Popis                             |
 | ---------------------- | ------ | --------------------------------- |
-| `/api/sync/cloud`      | Rôzne  | Operácie synchronizácie s cloudom |
+| `/api/sync/cloud`      | Rôzne  | Operácie cloudovej synchronizácie |
 | `/api/sync/initialize` | POST   | Inicializácia synchronizácie      |
 | `/api/cloud/*`         | Rôzne  | Správa cloudu                     |
 
@@ -1474,87 +1662,86 @@ uchovávania: uložené hodnoty riadia automatické čistenie po každej zálohe
 
 | Endpoint                   | Metóda | Popis                                                                       |
 | -------------------------- | ------ | --------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Čítanie stavu inštalácie a behu Cloudflare Quick Tunnel pre dashboard       |
+| `/api/tunnels/cloudflared` | GET    | Čítanie stavu inštalácie a behu Cloudflare Quick Tunnel pre ovládací panel  |
 | `/api/tunnels/cloudflared` | POST   | Povolenie alebo zakázanie Cloudflare Quick Tunnel (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | Čítanie stavu behu tunela ngrok pre dashboard                               |
+| `/api/tunnels/ngrok`       | GET    | Čítanie stavu behu tunela ngrok pre ovládací panel                          |
 | `/api/tunnels/ngrok`       | POST   | Povolenie alebo zakázanie tunela ngrok (`action=enable/disable`)            |
 
 ### Nástroje CLI
 
-| Endpoint                           | Metóda | Popis             |
-| ---------------------------------- | ------ | ----------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Stav CLI Claude   |
-| `/api/cli-tools/codex-settings`    | GET    | Stav CLI Codex    |
-| `/api/cli-tools/droid-settings`    | GET    | Stav CLI Droid    |
-| `/api/cli-tools/openclaw-settings` | GET    | Stav CLI OpenClaw |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Všeobecný beh CLI |
+| Endpoint                           | Metóda | Popis                 |
+| ---------------------------------- | ------ | --------------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Stav CLI Claude       |
+| `/api/cli-tools/codex-settings`    | GET    | Stav CLI Codex        |
+| `/api/cli-tools/droid-settings`    | GET    | Stav CLI Droid        |
+| `/api/cli-tools/openclaw-settings` | GET    | Stav CLI OpenClaw     |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | Všeobecný runtime CLI |
 
 Odpovede CLI obsahujú: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### Agenti ACP
 
-| Endpoint          | Metóda | Popis                                                                  |
-| ----------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Zoznam všetkých zistených agentov (zabudovaných + vlastných) so stavom |
-| `/api/acp/agents` | POST   | Pridanie vlastného agenta alebo obnovenie vyrovnávacej pamäte detekcie |
-| `/api/acp/agents` | DELETE | Odstránenie vlastného agenta podľa parametra dotazu `id`               |
+| Endpoint          | Metóda | Popis                                                                    |
+| ----------------- | ------ | ------------------------------------------------------------------------ |
+| `/api/acp/agents` | GET    | Zoznam všetkých zistených agentov (zabudovaných aj vlastných) so stavom  |
+| `/api/acp/agents` | POST   | Pridanie vlastného agenta alebo obnovenie vyrovnávacej pamäte zisťovania |
+| `/api/acp/agents` | DELETE | Odstránenie vlastného agenta podľa parametra dotazu `id`                 |
 
-Odpoveď GET obsahuje `agents[]` (id, name, binary, version, installed, protocol, isCustom) a
-`summary` (total, installed, notFound, builtIn, custom).
+Odpoveď GET obsahuje `agents[]` (id, name, binary, version, installed, protocol, isCustom) a `summary` (total, installed, notFound, builtIn, custom).
 
-### Odolnosť a obmedzenia rýchlosti
+### Odolnosť a limity požiadaviek
 
-| Endpoint                          | Metóda    | Popis                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Získať/aktualizovať front požiadaviek, čas ochladenia pripojenia, vypínač poskytovateľa a nastavenia čakania                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/reset`           | POST      | Resetovať vypínače obvodov poskytovateľov                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/resilience/model-cooldowns` | GET       | Zobraziť aktívne blokovania pre jednotlivé kombinácie (poskytovateľ, pripojenie, model), zoradené podľa zostávajúceho času                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | DELETE    | Vymazať blokovanie modelu — telo `{provider, model}` alebo `{all: true}` na vymazanie všetkého                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/rate-limits`                | GET/POST  | Stav limitu požiadaviek pre jednotlivé účty (GET) alebo prepnutie ochrany pred prekročením limitu požiadaviek pre pripojenie (POST `{connectionId, enabled}`). Podporovaná cesta zápisu pre `rateLimitProtection` (nikdy sa neupravuje prostredníctvom `PUT /api/providers/[id]`). Poznámka: `enabled: false` deaktivuje explicitnú ochranu, ale aktívne pripojenie s kľúčom API nevyradí z globálnej bezpečnostnej siete automatického povolenia (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Globálna konfigurácia limitu požiadaviek (zastarané; alias pre `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                                               |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Získať/aktualizovať front požiadaviek, ochladzovanie pripojenia, prerušovač poskytovateľa a nastavenia čakania                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/resilience/reset`           | POST      | Obnoviť prerušovače okruhov poskytovateľov                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | GET       | Zobraziť aktívne blokovania pre jednotlivé kombinácie (poskytovateľ, pripojenie, model), zoradené podľa zostávajúceho času                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | DELETE    | Vymazať blokovanie modelu — telo `{provider, model}` alebo `{all: true}` na vymazanie všetkého                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/rate-limits`                | GET/POST  | Stav obmedzenia rýchlosti pre jednotlivé účty (GET) alebo prepnutie ochrany pred obmedzením rýchlosti pre pripojenie (POST `{connectionId, enabled}`). Podporovaná cesta zápisu pre `rateLimitProtection` (nikdy sa neupravuje cez `PUT /api/providers/[id]`). Poznámka: `enabled: false` deaktivuje explicitnú ochranu, ale aktívne pripojenie s kľúčom API neodhlási zo globálnej bezpečnostnej siete automatického povolenia (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Globálna konfigurácia obmedzenia rýchlosti (zastarané; alias pre `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                           |
 
-> Všetky štyri trasy `/api/resilience/*` vyžadujú **autentifikáciu správy** (`requireManagementAuth`). Úplný rozpis rozdielov medzi vypínačom poskytovateľa, ochladením pripojenia a blokovaním modelu nájdete v časti [Odolnosť (rozšírené)](#resilience-extended).
+> Všetky štyri trasy `/api/resilience/*` vyžadujú **overenie správy** (`requireManagementAuth`). Úplný rozpis prerušovača poskytovateľa, ochladzovania pripojenia a blokovania modelu nájdete v časti [Odolnosť (rozšírená)](#resilience-extended).
 
-### Vyhodnotenia
+### Vyhodnocovania
 
-| Endpoint     | Metóda   | Popis                                               |
-| ------------ | -------- | --------------------------------------------------- |
-| `/api/evals` | GET/POST | Zoznam vyhodnocovacích sád / spustenie vyhodnotenia |
+| Endpoint     | Method   | Description                                     |
+| ------------ | -------- | ----------------------------------------------- |
+| `/api/evals` | GET/POST | Zobraziť testovacie sady / spustiť vyhodnotenie |
 
 ### Politiky
 
-| Endpoint        | Metóda          | Popis                         |
+| Endpoint        | Method          | Description                   |
 | --------------- | --------------- | ----------------------------- |
 | `/api/policies` | GET/POST/DELETE | Spravovať smerovacie politiky |
 
 ### Súlad
 
-| Endpoint                    | Metóda | Popis                                |
+| Endpoint                    | Method | Description                          |
 | --------------------------- | ------ | ------------------------------------ |
 | `/api/compliance/audit-log` | GET    | Denník auditov súladu (posledných N) |
 
 ### v1beta (kompatibilné s Gemini)
 
-| Endpoint                   | Metóda | Popis                                |
+| Endpoint                   | Method | Description                          |
 | -------------------------- | ------ | ------------------------------------ |
-| `/v1beta/models`           | GET    | Zoznam modelov vo formáte Gemini     |
+| `/v1beta/models`           | GET    | Zobraziť modely vo formáte Gemini    |
 | `/v1beta/models/{...path}` | POST   | Koncový bod Gemini `generateContent` |
 
-Tieto koncové body zrkadlia formát API Gemini pre klientov, ktorí očakávajú natívnu kompatibilitu s SDK Gemini.
+Tieto koncové body zrkadlia formát API Gemini pre klientov, ktorí očakávajú natívnu kompatibilitu s Gemini SDK.
 
 ### Interné / systémové API
 
-| Endpoint                 | Metóda | Popis                                                             |
-| ------------------------ | ------ | ----------------------------------------------------------------- |
-| `/api/init`              | GET    | Kontrola inicializácie aplikácie (používa sa pri prvom spustení)  |
-| `/api/tags`              | GET    | Značky modelov kompatibilné s Ollama (pre klientov Ollama)        |
-| `/api/restart`           | POST   | Spustiť riadený reštart servera                                   |
-| `/api/shutdown`          | POST   | Spustiť riadené vypnutie servera                                  |
-| `/api/system/env/repair` | POST   | Opraviť premenné prostredia poskytovateľa OAuth                   |
-| `/api/system/version`    | GET    | Aktuálna/najnovšia verzia, stav aktualizácie, kanál vydania       |
-| `/api/system/version`    | POST   | Spustiť aktualizáciu na najnovšiu verziu so zohľadnením nasadenia |
+| Endpoint                 | Method | Description                                                     |
+| ------------------------ | ------ | --------------------------------------------------------------- |
+| `/api/init`              | GET    | Spustiť služby synchronizácie na pozadí (overenie správy)       |
+| `/api/tags`              | GET    | Značky modelov kompatibilné s Ollama (pre klientov Ollama)      |
+| `/api/restart`           | POST   | Spustiť riadený reštart servera                                 |
+| `/api/shutdown`          | POST   | Spustiť riadené vypnutie servera                                |
+| `/api/system/env/repair` | POST   | Opraviť premenné prostredia poskytovateľa OAuth                 |
+| `/api/system/version`    | GET    | Aktuálna/najnovšia verzia, stav aktualizácie, kanál vydania     |
+| `/api/system/version`    | POST   | Spustiť aktualizáciu s ohľadom na nasadenie na najnovšiu verziu |
 
-> **Poznámka:** Tieto koncové body systém používa interne alebo na zabezpečenie kompatibility s klientom Ollama. Bežní koncoví používatelia ich zvyčajne nevolajú.
+> **Poznámka:** Tieto koncové body systém používa interne alebo na zabezpečenie kompatibility s klientom Ollama. Koncoví používatelia ich zvyčajne nevolajú.
 
 ### Oprava prostredia OAuth _(v3.6.1+)_
 
@@ -1583,10 +1770,10 @@ Opravuje chýbajúce alebo poškodené premenné prostredia OAuth pre konkrétne
 GET /api/system/version
 ```
 
-Správcovská trasa dostupná iba cez loopback (vyžaduje overenie správcu). Vráti spustenú verziu, najnovšiu
-publikovanú verziu a stav automatickej aktualizácie. `releaseChannel` a `channels` sú doplňujúce
-polia (rail 3.8.54); `channel` si zachováva svoj význam — režim nasadenia, ktorý používa aktualizátor
-ovládacieho panela (`npm`, `source` alebo `docker-compose`).
+Slučka správy dostupná iba cez loopback (overenie správcu). Vráti spustenú verziu, najnovšiu
+publikovanú verziu a stav automatickej aktualizácie. `releaseChannel` a `channels` sú doplnkové
+polia (rail 3.8.54); `channel` si zachováva svoj význam — režim nasadenia, ktorý používa
+aktualizátor dashboardu (`npm`, `source` alebo `docker-compose`).
 
 ```json
 {
@@ -1603,18 +1790,26 @@ ovládacieho panela (`npm`, `source` alebo `docker-compose`).
 ```
 
 - `releaseChannel` — kanál npm spustenej zostavy: `nightly` pre verzie `-nightly.*`,
-  `next` pre ostatné predbežné verzie (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` pre stabilnú verziu
-  staršieho hlavného vydania než `channels.latest`, inak `latest`. Rovnaké pravidlá ako v súbore
-  `scripts/release/dist-tag.mjs`, ktorý pri publikovaní vyberá dist-tag npm.
-- `channels` — publikovaná najnovšia verzia každého dist-tagu zo zdroja `npm view omniroute dist-tags`
-  (so záložným HTTP prístupom k registru), uložená do vyrovnávacej pamäte s rovnakou 10-minútovou
-  dobou platnosti ako `latest`. `latest` je vždy prítomný
-  (záložná hodnota je pole `latest`, potom `"unavailable"`); `next`, `nightly` a `lts` sa zobrazia
-  iba vtedy, keď daný dist-tag existuje. Požiadavka s hlavičkou `Cache-Control: no-cache` obnoví obe vyhľadávania.
+  `next` pre ostatné predbežné vydania (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` pre stabilnú verziu
+  staršej hlavnej verzie než `channels.latest`, v opačnom prípade `latest`. Ide o rovnaké pravidlá ako v
+  `scripts/release/dist-tag.mjs`, ktoré pri publikovaní vyberá dist-tag npm.
+- `channels` — publikovaná najnovšia verzia každého dist-tagu z `npm view omniroute dist-tags` (záložná
+  možnosť cez HTTP register), uložená s rovnakou 10-minútovou platnosťou TTL ako `latest`. `latest` je
+  vždy prítomný (ako záložná hodnota sa použije pole `latest` a potom `"unavailable"`); `next`, `nightly`
+  a `lts` sa zobrazia iba vtedy, keď daný dist-tag existuje. Požiadavka `Cache-Control: no-cache`
+  obnoví oba vyhľadávania.
 
-Model kanálov (`latest` = v3 až do GA verzie 4.0, `next` = rc, `nightly` = zostavy z vetvy
-`develop`, `lts` = opravy v3 po GA verzii 4.0) je opísaný v súbore
-`docs/ops/RELEASE_STRATEGY.md`.
+Ak je zapnutá možnosť `MANAGED_UPDATE_ROLLBACK_ENABLED`, požiadavka `GET /api/system/version?operationId=<uuid>` namiesto toho
+vráti trvalý výsledok spravovanej aktualizácie (overenie správy, `Cache-Control: no-store`; 400 pre
+nesprávne formátovaný identifikátor, 404 pre neznámy identifikátor). `status` je `running`, `updated`, `rolled-back`,
+`manual-recovery` alebo `unsupported`, spolu s `phase`, oboma verziami, `runningVersion` a v prípade
+`manual-recovery` aj `snapshotPath` a `recovery.steps`. Zodpovedajúca `POST` pri hostiteľovi v rozsahu
+(všeobecná inštalácia npm v systéme Linux pod službou spravovanou CLI) odpovie stavom `202` s týmto
+`operationId`; v opačnom prípade sa správa rovnako ako predtým. Ďalšie informácie o postupe a jeho
+obmedzeniach nájdete v `docs/guides/CLI-INTEGRATIONS.md`.
+
+Model kanálov (`latest` = v3 do vydania 4.0 GA, `next` = rc, `nightly` = zostavy z `develop`,
+`lts` = opravy v3 po vydaní 4.0 GA) je opísaný v `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1626,10 +1821,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Prepisujte zvukové súbory pomocou ľubovoľného nakonfigurovaného poskytovateľa STT. Prvý segment cesty
-vyberá natívneho poskytovateľa (`openai/…`, `deepgram/…`). Brány, ktoré
-znovu exportujú model iného dodávateľa, používajú kvalifikovaný identifikátor
+Prepisujte zvukové súbory pomocou ľubovoľného nakonfigurovaného poskytovateľa STT. Prvý segment
+cesty vyberá natívneho poskytovateľa (`openai/…`, `deepgram/…`). Brány, ktoré
+znovu exportujú model iného dodávateľa, používajú kvalifikované ID
 (`openrouter/deepgram/nova-3`).
+
+Na karte **Prevod reči na text** vyberte **Codex Transcribe (OAuth)** alebo odošlite
+`model=cx/transcribe` (funguje aj `codex/transcribe`). OmniRoute znova použije
+existujúce pripojenie Codex OAuth a odošle nahrávku na interný prepisovací endpoint
+služby ChatGPT.
+
+> **Neoficiálny endpoint.** Toto nie je zdokumentované API OpenAI. Zvuk sa odosiela do
+> OpenAI v rámci účtu Codex OAuth (prostredníctvom nakonfigurovaného proxy servera pripojenia)
+> a endpoint sa môže bez upozornenia zmeniť alebo prestať fungovať. Je voliteľný iba podľa modelu:
+> `cx/transcribe` sa nikdy nevyberá automaticky. Používajte ho iba v prípade zvuku, ktorého
+> odoslanie do OpenAI máte oprávnenie vykonať.
+
+Tento model prijíma multipart `file` s veľkosťou do 25 MiB a dĺžkou do 120 sekúnd. Voliteľný
+`response_format` môže byť `json` (predvolené, s poľom `text`) alebo `text`. Jazyk,
+výzvy, časové pečiatky a formáty titulkov nie sú podporované. FFmpeg konvertuje
+zvuk lokálne na mono 16 kHz PCM16 WAV. FFmpeg musí byť v premennej `PATH`: predvolený obraz Docker
+ho neobsahuje, preto ho zostavte s parametrom `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Bez FFmpeg požiadavka zlyhá s kódom 503.
 
 **Požiadavka:**
 
@@ -1651,20 +1864,21 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Príklady identifikátorov modelov:** `openai/whisper-1` (vyžaduje kľúč OpenAI),
+**Príklady ID modelov:** `openai/whisper-1` (vyžaduje kľúč OpenAI),
 `openrouter/deepgram/nova-3` (vyžaduje kľúč OpenRouter),
-`deepgram/nova-3` (vyžaduje natívny kľúč Deepgram). Samostatná požiadavka
-`deepgram/nova-3` **nepoužíva OpenRouter**.
+`deepgram/nova-3` (vyžaduje natívny kľúč Deepgram). Samostatná
+požiadavka `deepgram/nova-3` nepoužíva OpenRouter.
 
 **Podporované formáty:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** prepis v režime súboru cez WebSocket
-Gemini Live (vyžaduje kľúč API Gemini). Nahraný súbor sa skonvertuje na 16 kHz mono PCM pomocou `ffmpeg`
-(`ffmpeg` musí byť v premennej `PATH`, pokiaľ súbor už nie je vo formáte 16 kHz mono PCM WAV), odošle sa
-do relácie a finalizovaný text sa vráti ako `{ "text": "..." }`. Voliteľné polia formulára `language` a `prompt`
-sa preposielajú ďalej. Limity: pri nahraných súboroch väčších ako 25 MiB alebo dekódovanom zvuku dlhšom než 10 minút sa vráti
-`413`; konverzia, ktorá trvá dlhšie než 60 s, sa ukončí a vráti sa
-`504`. Kľúč API sa odosiela iba v hlavičke `x-goog-api-key`, nikdy nie v URL WebSocketu.
+služby Gemini Live (vyžaduje kľúč API Gemini). Nahrávka sa pomocou `ffmpeg` konvertuje
+na 16 kHz mono PCM (`ffmpeg` musí byť v `PATH`, pokiaľ súbor už nie je 16 kHz mono PCM WAV),
+streamuje sa do relácie a dokončený text sa vráti ako `{ "text": "..." }`. Voliteľné polia
+formulára `language` a `prompt` sa preposielajú. Limity: pri nahrávkach väčších než 25 MiB alebo
+dekódovanom zvuku dlhšom než 10 minút sa vráti odpoveď `413`; konverzia, ktorá trvá dlhšie
+než 60 s, sa ukončí a vráti odpoveď `504`. Kľúč API sa odosiela iba v hlavičke
+`x-goog-api-key`, nikdy nie v URL WebSocketu.
 
 ---
 
@@ -1838,17 +2052,21 @@ Odchádzajúce odbery webhookov pre udalosti OmniRoute (dokončenie požiadavky,
 
 ## Registrované kľúče (automatická správa)
 
-Používa sa podsystémom automatickej správy kľúčov na vydávanie a rotáciu kľúčov API voči poskytovateľovi/účtu na pozadí s dennými/hodinovými kvótami.
+Používa podsystém automatickej správy kľúčov na vydávanie a rotáciu kľúčov API voči nadradenému poskytovateľovi/účtu s dennými/hodinovými kvótami.
 
-| Method | Path                                  | Description                                                                                                                                                                                                   |
-| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | Zoznam registrovaných kľúčov (iba maskovaný prefix)                                                                                                                                                           |
-| POST   | `/api/v1/registered-keys`             | Vydanie nového registrovaného kľúča — telo: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Surový kľúč sa vráti **iba raz**. Pri odmietnutí kvóty sa vráti `429`. |
-| GET    | `/api/v1/registered-keys/[id]`        | Načítanie metadát registrovaného kľúča (bez surového kľúča)                                                                                                                                                   |
-| DELETE | `/api/v1/registered-keys/[id]`        | Odvolanie registrovaného kľúča                                                                                                                                                                                |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | Explicitný koncový bod na odvolanie (rovnaký účinok ako DELETE)                                                                                                                                               |
+| Method | Path                                  | Description                                                                                                                                                                                                         |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | Zoznam registrovaných kľúčov (iba maskovaný prefix)                                                                                                                                                                 |
+| POST   | `/api/v1/registered-keys`             | Vydanie nového registrovaného kľúča — telo: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Nespracovaný kľúč sa vráti **iba raz**. Pri odmietnutí kvóty sa vráti `429`. |
+| GET    | `/api/v1/registered-keys/[id]`        | Načítanie metadát registrovaného kľúča (bez nespracovaných údajov)                                                                                                                                                  |
+| DELETE | `/api/v1/registered-keys/[id]`        | Odvolanie registrovaného kľúča                                                                                                                                                                                      |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | Explicitný koncový bod na odvolanie (rovnaký účinok ako DELETE)                                                                                                                                                     |
+| GET    | `/api/v1/providers/[provider]/limits` | Načítanie limitov vydávania poskytovateľa                                                                                                                                                                           |
+| PUT    | `/api/v1/providers/[provider]/limits` | Nastavenie limitov vydávania poskytovateľa — telo: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                          |
+| GET    | `/api/v1/accounts/[id]/limits`        | Načítanie limitov vydávania účtu                                                                                                                                                                                    |
+| PUT    | `/api/v1/accounts/[id]/limits`        | Nastavenie limitov vydávania účtu — rovnaké telo ako pri trase poskytovateľa                                                                                                                                        |
 
-**Autentifikácia:** relácia/klúč API na správu (`requireManagementAuth`) — rovnaká ochrana ako pri `/api/keys`: relácia dashboardu, lokálny token CLI alebo kľúč API s rozsahom `manage`/`admin`; kľúče API určené iba na inferenciu dostanú `403`. Pozrite si tiež `/v1/quotas/check` a `/v1/issues/report`.
+**Autentifikácia:** relácia/kľúč API na správu (`requireManagementAuth`) — rovnaká ochrana ako pri `/api/keys`: relácia dashboardu, lokálny token CLI alebo kľúč API s rozsahom `manage`/`admin`; kľúče API určené iba na inferenciu dostanú `403`. Pozrite si tiež `/v1/quotas/check` a `/v1/issues/report`.
 
 ---
 
@@ -1972,23 +2190,23 @@ Trvalé konverzačné/faktické úložisko pamäte s rozsahom podľa kľúča AP
 
 ## Server MCP
 
-OmniRoute obsahuje vložený server Model Context Protocol s 3 prenosmi (stdio, SSE, streamable-http) a nástrojmi s rozsahmi. Nasledujúce koncové body ovládacieho panela načítavajú údaje o stave/audite a sprostredkúvajú prenosy HTTP.
+OmniRoute obsahuje integrovaný server Model Context Protocol s 3 prenosmi (stdio, SSE, streamable-http) a nástrojmi s rozsahmi. Koncové body dashboardu uvedené nižšie čítajú údaje o stave/audite a sprostredkúvajú HTTP prenosy.
 
-| Metóda | Cesta                  | Popis                                                                                                      | -------------------- |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------- |
-| GET    | `/api/mcp/status`      | Signál, prenos, stav online, posledné volanie, najpoužívanejšie nástroje, miera úspešnosti za 24 hodín     |
-| GET    | `/api/mcp/tools`       | Zoznam nástrojov MCP s položkami `name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` |
-| GET    | `/api/mcp/sse`         | Otvorenie SSE streamu pre prenos SSE (vracia `503`, ak je MCP zakázané alebo sa prenos nezhoduje)          |
-| POST   | `/api/mcp/sse`         | Odoslanie rámca JSON-RPC cez prenos SSE                                                                    |
-| GET    | `/api/mcp/stream`      | Otvorenie SSE strany prenosu Streamable HTTP (správy iniciované serverom)                                  |
-| POST   | `/api/mcp/stream`      | Odoslanie rámca JSON-RPC cez prenos Streamable HTTP                                                        |
-| DELETE | `/api/mcp/stream`      | Ukončenie relácie Streamable HTTP                                                                          |
-| GET    | `/api/mcp/audit`       | Dotazovanie denníka auditu — `?limit=`, `?offset=`, `?tool=`, `?success=true                               | false`, `?apiKeyId=` |
-| GET    | `/api/mcp/audit/stats` | Súhrnné štatistiky auditu (celkové počty, miera úspešnosti, priemerné trvanie, najpoužívanejšie nástroje)  |
+| Metóda | Cesta | Popis |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
+| GET | `/api/mcp/status` | Stav heartbeat, prenosu a online stavu, posledné volanie, najpoužívanejšie nástroje, úspešnosť za 24 h |
+| GET | `/api/mcp/tools` | Zoznam nástrojov MCP s položkami `name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` |
+| GET | `/api/mcp/sse` | Otvorenie streamu SSE pre prenos SSE (vracia `503`, ak je MCP zakázané alebo sa prenos nezhoduje) |
+| POST | `/api/mcp/sse` | Odoslanie rámca JSON-RPC cez prenos SSE |
+| GET | `/api/mcp/stream` | Otvorenie strany SSE prenosu Streamable HTTP (správy iniciované serverom) |
+| POST | `/api/mcp/stream` | Odoslanie rámca JSON-RPC cez prenos Streamable HTTP |
+| DELETE | `/api/mcp/stream` | Ukončenie relácie Streamable HTTP |
+| GET | `/api/mcp/audit` | Vyhľadanie v auditnom logu — `?limit=`, `?offset=`, `?tool=`, `?success=true                                | false`, `?apiKeyId=` |
+| GET | `/api/mcp/audit/stats` | Súhrnné štatistiky auditu (celkové počty, úspešnosť, priemerné trvanie, najpoužívanejšie nástroje) |
 
-**Autentifikácia:** prenosy `sse`/`stream` používajú autentifikačné rozhranie špecifické pre MCP (Bearer kľúč API s rozsahom `mcp`); trasy `status`/`tools`/`audit*` sú dostupné na čítanie z ovládacieho panela (nevyžaduje sa žiadna ďalšia autentifikácia okrem prístupu k hostiteľovi ovládacieho panela).
+**Autentifikácia:** prenosy `sse`/`stream` používajú autentifikačné rozhranie špecifické pre MCP (Bearer API kľúč s rozsahom `mcp`); trasy `status`/`tools`/`audit*` sú čitateľné z dashboardu (bez ďalšej autentifikácie okrem prístupu k hostiteľovi dashboardu).
 
-> Oba prenosy HTTP sú riadené nastaveniami `settings.mcpEnabled` a `settings.mcpTransport` — nezhoda prenosu vracia `400`, zakázaný stav MCP vracia `503`.
+> Oba HTTP prenosy sú riadené nastaveniami `settings.mcpEnabled` a `settings.mcpTransport` — nezhoda prenosu vracia `400`, vypnutý stav MCP vracia `503`.
 
 ---
 

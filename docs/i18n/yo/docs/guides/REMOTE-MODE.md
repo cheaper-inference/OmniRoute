@@ -44,41 +44,37 @@ kọ̀ǹpútà alágbèéká rẹ                     OmniRoute jíjìn (VPS)
 
 ---
 
-## Sísopọ̀
+## Nsopọ
 
-### Pẹ̀lú ọ̀rọ̀ aṣínà ìṣàkóso (ìbẹ̀rẹ̀)
+### Pẹlu ọrọ igbaniwọle iṣakoso (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Ọ̀rọ̀ aṣínà ìṣàkóso fún http://192.168.0.15:20128: ********
-# ✔ A ti sopọ̀ mọ́ http://192.168.0.15:20128 — àyíká '192.168.0.15' (scope: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Ìlànà ọ̀rọ̀ aṣínà ń dá àmi **admin** sílẹ̀ ní àìpẹ̀kun (nítorí pé o ní ọ̀rọ̀ aṣínà, o ti ní àkóso kíkún tẹ́lẹ̀). Dín àyè rẹ̀ kù pẹ̀lú `--scope`:
+Awọn ọrọigbaniwọle sisan mints ohun** abojuto** ami nipasẹ aiyipada (o di ọrọ igbaniwọle mu, nitorinaa o ti ni iṣakoso ni kikun). Downscope pẹlu `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Àwọn àṣàyàn: `--port <p>` (nígbà tí host kò bá ní ọ̀kan), `--name <ctx>` (orúkọ àyíká),
-`--scope read|write|admin`. URL kíkún ni a máa bọ̀wọ̀ fún gẹ́gẹ́ bí ó ṣe rí:
-`omniroute connect https://omni.example.com`.
+Awọn aṣayan: `--port <p>` (nigbati agbalejo ko ni), `--name <ctx>` (orukọ ọrọ), `--scope read|write|admin`. URL ti o kun ni ola bi-is: `omniroute connect https://omni.example.com`.
 
-Nígbà tí ìfàṣẹsí ìgbésẹ̀ méjì dashboard bá ṣiṣẹ́ (Settings →
-Security), ọ̀rọ̀ aṣínà nìkan ni a kọ̀: CLI yóò béèrè fún kóòdù láti inú
-ìṣàfilọ́lẹ̀ ìfàṣẹsí (tàbí kóòdù ìmúpadàbọ̀sípò). Fìránṣẹ́ sí i ṣáájú pẹ̀lú `--totp <code>` fún
-lílò láìsí ìbáṣepọ̀.
+Nigbati olupin naa ba ni dasibodu ijẹrisi ifosiwewe meji ṣiṣẹ (Eto → Aabo), ọrọ igbaniwọle nikan ni a kọ: CLI lẹhinna beere koodu naa lati inu ohun elo ijẹrisi (tabi koodu imularada). Ṣe lọ siwaju pẹlu `--totp <code>` fun lilo ti kii ṣe ibaraẹnisọrọ.
 
-### Pẹ̀lú àmi tí a ṣe jáde tẹ́lẹ̀
+Ṣiṣan ọrọ igbaniwọle tẹle ilana iwọle ti dasibodu naa. Nigbati OIDC jẹ ọna iwọle nikan, tabi iwọle-bọtini-iwọle nikan wa ni titan, `omniroute connect` kọ pẹlu `403` ni ọna kanna ti iwọle dasibodu ọrọ igbaniwọle jẹ; ni ipo bọtini-iwọle nikan o tun ṣiṣẹ lati ọdọ agbalejo funrararẹ. Lo ami-ipilẹ-tẹlẹ dipo (apakan ti o tẹle).
 
-Ṣe àmi kan tí a yan àyè rẹ̀ nínú dashboard (tàbí pẹ̀lú `omniroute tokens create`) kí o
-sì lẹ̀ mọ́ ọn — kò nílò ọ̀rọ̀ aṣínà:
+### Pẹlu ami ti ipilẹṣẹ tẹlẹ
+
+Ṣe àmi kan ti o ni iwọn ninu dasibodu (tabi pẹlu `omniroute tokens create`) ki o si lẹẹmọ — ko si ọrọ igbaniwọle ti o nilo:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI máa ń fọwọ́sí rẹ̀ nípasẹ̀ `GET /api/cli/whoami`, ó sì ń fipamọ́ rẹ̀ gẹ́gẹ́ bí àyíká tó ń ṣiṣẹ́.
+CLI naa jẹri rẹ nipasẹ `GET /api/cli/whoami` o si fi pamọ bi ipo ti nṣiṣe lọwọ.
 
 ---
 
@@ -193,51 +189,36 @@ nítorí náà kò sí provider-specific port kejì láti ṣe tunnel fún.
 
 ---
 
-## Ṣíṣopọ̀ Codex / Grok lórí ìfisórí ẹ̀rọ jíjìn (àwọn olùpèsè loopback tí a ti ṣètò dúró)
+## Nsopọ Codex / Grok lori fifi sori ẹrọ latọna jijin (awọn olupese ti o wa titi)
 
-Codex, xAI (`xai-oauth`) àti Grok CLI (`grok-cli`) forúkọsílẹ̀ `redirect_uri`
-loopback **tí a ti ṣètò dúró** pẹ̀lú ìṣàfilọ́lẹ̀ OAuth wọn. OmniRoute kò lè yí i padà —
-olùpèsè náà máa ń dá aṣàwákiri padà sí àdírẹ́sì kan náà tí a ti kọ sínú rẹ̀:
+Codex, xAI (`xai-oauth`) ati Grok CLI (`grok-cli`) forukọsilẹ a** ti o wa titi** loopback `redirect_uri` pẹlu ohun elo OAuth ti oke wọn. OmniRoute ko le yi pada — olupese nigbagbogbo nfi ẹrọ aṣawakiri ranṣẹ pada si adirẹsi ti o ni koodu lile kanna:
 
-| Olùpèsè     | Callback tí a ti ṣètò dúró tí olùpèsè ń darí sí |
-| ----------- | ----------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`           |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`               |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`               |
+| Olupese     | Ipepada ti o wa titi olupese n ṣe atunṣe si |
+| ----------- | ------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`       |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`           |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`           |
 
-`localhost` níbẹ̀ túmọ̀ sí **ẹ̀rọ tí aṣàwákiri ń ṣiṣẹ́ lórí rẹ̀**, nígbà tí olupin
-callback PKCE ti OmniRoute ń fetí sí loopback **olupin náà**. Ṣí dashboard náà ní
-àdírẹ́sì LAN bíi `http://192.168.0.15:20128`, àwọn méjèèjì kì yóò sì pàdé: kóòdù
-àṣẹ ni a máa fi ránṣẹ́ sí `localhost:1455` kọ̀ǹpútà alágbèéká tirẹ, níbi tí kò sí
-ohunkóhun tó ń fetí sí, olùpèsè náà yóò sì kuna láti wọlé láìfi àṣìṣe hàn.
+`localhost` nibẹ tumo si** ẹrọ nṣiṣẹ kiri** , nigba ti OmniRoute's PKCE olupin callback ngbọ lori** olupin ká** loopback. Ṣii dasibodu naa ni adirẹsi LAN kan bi `http://192.168.0.15:20128` ati pe awọn mejeeji ko pade: koodu aṣẹ naa ni jiṣẹ si `localhost:1455` kọǹpútà alágbèéká tirẹ, nibiti ko si ohun ti n tẹtisi, ati pe olupese kuna iwọle laisi ṣiṣafihan aṣiṣe kan.
 
-Dashboard náà máa ń ṣàwárí èyí kí ó tó ṣí popup, ó sì máa ń fi àṣẹ tunnel hàn
-dípò kí ó jẹ́ kí ìwọlé náà kuna láìsọ ohunkóhun (#8046).
+Dasibodu naa ṣawari eyi ṣaaju ṣiṣi agbejade ati ṣafihan aṣẹ oju eefin dipo jijẹ ki iwọle kuna ni ipalọlọ (#8046).
 
-### Àtúnṣe — darí àwọn port **méjèèjì** síwájú
+### Fix — siwaju** mejeeji** awọn ibudo
 
 ```bash
-# Lórí ẹ̀rọ tí AṢÀWÁKIRI ń ṣiṣẹ́:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# lẹ́yìn náà lọ sí http://localhost:20128 kí o sì so Codex pọ̀ láti ibẹ̀
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Àwọn ìdarí-síwájú méjì ni a nílò, ìdarí ọ̀kan ṣoṣo síwájú sì tún máa ń kuna:
+Ilọsiwaju meji ni a nilo, ati firanšẹ siwaju ọkan kan tun kuna:
 
-- **`20128`** (port dashboard) ń mú kí origin jẹ́ localhost gidi, èyí sì ni ohun tó
-  ń mú kí OmniRoute bẹ̀rẹ̀ olupin callback PKCE rárá — origin LAN kì í dé
-  ẹ̀ka yẹn.
-- **`1455`** (port callback tí olùpèsè ṣètò dúró) ni ibi tí a ti ń dá aṣàwákiri
-  padà sí; ó gbọ́dọ̀ gba inú tunnel kọjá sí loopback olupin náà.
+- **`20128`** (ibudo dasibodu) jẹ ki ipilẹṣẹ jẹ otitọ-localhost, eyiti o jẹ ki OmniRoute bẹrẹ olupin ipe pada PKCE ni gbogbo — orisun LAN ko de ẹka yẹn.
+- **`1455`** (ibudo ipe ti olupese ti o wa titi) ni ibi ti a ti fi ẹrọ lilọ kiri ayelujara ranṣẹ pada si; o ni lati fi oju eefin kọja si loopback olupin naa.
 
-Rọ́pò `1455` pẹ̀lú `56121`/`56122` nígbà tí o bá ń so xAI tàbí Grok CLI pọ̀, kí o
-sì rọ́pò `20128` pẹ̀lú port dashboard gangan rẹ. Jẹ́ kí tunnel náà wà ní ṣíṣí títí
-asopọ̀ náà yóò fi hàn bí èyí tó ń ṣiṣẹ́.
+Yipada `1455` fun `56121`/`56122` nigba ti o ba so xAI tabi Grok CLI, ati `20128` fun ibudo dasibodu gangan rẹ. Jeki oju eefin naa ṣii titi asopọ yoo fi han bi o ti n ṣiṣẹ.
 
-> **O kò ní ààyè SSH?** Codex àti Grok CLI tún gba token tí a lẹ̀ mọ́ — taabu **Paste API
-> Key** / **Import auth.json** nínú dialog asopọ̀. Ọ̀nà yẹn kò ní callback loopback,
-> nítorí náà ó ń ṣiṣẹ́ láti origin èyíkéyìí. Codex tún gba access token lásán
-> tàbí blob session `~/.codex/auth.json`.
+> **Ko si SSH wiwọle?** Codex ati Grok CLI tun gba aami ti o lẹẹmọ — naa** Lẹẹmọ bọtini API** /** gbe auth.json wọle** taabu lori awọn so ajọṣọ. Ọna yẹn ko ni ipe pada loopback, nitorinaa o ṣiṣẹ lati ipilẹṣẹ eyikeyi. Codex ni afikun gba ami iraye si igboro tabi blob igba `~/.codex/auth.json`. Àmi wiwọle Codex ti ara ẹni (`at-...`) komo kan lọ sinu** Wiwọle àmi** taabu. Ti ṣayẹwo akọọlẹ naa ṣaaju fifipamọ ami naa. Aami naa ni igbesi aye ipari ati pe o yẹ ki o yiyi, paapaa nigbati olufunni ko funni ni ipari. Piparẹ asopọ agbegbe ko ni fagilee àmi ti oke. Fagilee ni https://chatgpt.com/admin/access-tokens. Eyi jẹ ibamu pẹlu iwe-ẹri osise fun imuṣiṣẹ ikọkọ ti o gbẹkẹle, kii ṣe ifọwọsi. Oju-iwe iwọle-ipinnu iyasọtọ lọwọlọwọ n ṣapejuwe Awọn aaye iṣẹ Iṣowo ati Idawọlẹ; awọn jeneriki Codex ìfàṣẹsí docs si tun se apejuwe Idawọlẹ.
 
 ---
 

@@ -1,3 +1,4 @@
+import { ensureUsageEvidenceSchema } from "./usageEvidenceSchema";
 /**
  * db/core.js — Database infrastructure: schema, singleton, utils, migration.
  *
@@ -17,13 +18,17 @@ import { retryProbeIfTransient } from "./probeUtils";
 import fs from "fs";
 import { resolveWritableDataDir, getLegacyDotDataDir } from "../dataPaths";
 import { isNextBuildPhase } from "../buildPhase";
+import {
+  getApiKeyImportColumns,
+  isReservedSystemApiKeyImport,
+} from "./jsonMigration/apiKeysImport";
 import { runMigrations } from "./migrationRunner";
 import { runDbHealthCheck, getPagerCorruption } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
 import { resetAllDbModuleState } from "./stateReset";
-import { parseStoredPayload } from "../logPayloads";
+import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 import {
   applyDatabaseOptimizationSettingsForDb,
@@ -35,17 +40,20 @@ import {
 } from "./optimizationSettings";
 import {
   buildArtifactRelativePath,
+  hasRoomForCallLogArtifact,
   writeCallArtifact,
   type CallLogArtifact,
 } from "../usage/callLogArtifacts";
 import { migrateLegacyEncryptedString } from "./encryption";
 import { serializeJsonField } from "./providers/columns";
 import { invalidateDbCache } from "./readCache";
+import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 import { rowToCamel } from "./caseMapping";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { isDbHealthcheckStartupDeferredEnabled } from "@/shared/utils/featureFlags";
 import { parseModelAccessMode } from "./apiKeys/modelAccessMode";
 import { getExistingDbInstance as getDb, setDbInstance as setDb } from "./singleton";
+import { getServerLifecyclePhase } from "../serverLifecycle";
 import type { WalCheckpointMode } from "./walMaintenance";
 import {
   startWalMaintenance,
@@ -54,12 +62,17 @@ import {
   getWalMaintenanceState,
   logCheckpointOutcome,
 } from "./walMaintenance";
-import { isNativeSqliteLoadError, isSqliteDriverUnavailableError } from "./sqliteLoadError";
+import {
+  createSqliteDriverUnavailableError,
+  isNativeSqliteLoadError,
+  isSqliteDriverUnavailableError,
+} from "./sqliteLoadError";
 // Re-exported so existing call sites that pull these helpers off the core module keep working.
 export { toSnakeCase, toCamelCase, objToSnake, rowToCamel, cleanNulls } from "./caseMapping";
 export { isNativeSqliteLoadError, isSqliteDriverUnavailableError };
 import {
   ensureProviderConnectionsColumns,
+  dropPrefixDuplicateIndexes,
   ensureUsageHistoryAccountIndex,
   ensureUsageHistoryColumns,
   ensureCallLogsColumns,
@@ -154,6 +167,8 @@ const CRITICAL_DB_TABLES: CriticalTableSpec[] = [
   { table: "account_key_limits", maxRows: 10_000 },
   { table: "upstream_proxy_config", maxRows: 5_000 },
   { table: "webhooks", maxRows: 5_000 },
+  // Key Templates: editable, secret-free key policy snapshots (operator configuration).
+  { table: "key_templates", maxRows: 5_000 },
 ];
 
 /**
@@ -188,18 +203,18 @@ function openSqliteDatabase(sqliteFile: string, options?: Record<string, unknown
     ? "bun:sqlite (failed)"
     : "better-sqlite3 (failed), node:sqlite (unavailable)";
   if (preInitError) {
-    throw new Error(
-      `[DB] Nenhum driver SQLite disponível para '${sqliteFile}'. ` +
-        `Drivers testados: ${syncDrivers}, ` +
-        `sql.js (falhou: ${preInitError}).`
+    throw createSqliteDriverUnavailableError(
+      `[DB] No SQLite driver available for '${sqliteFile}'. ` +
+        `Drivers tried: ${syncDrivers}, ` +
+        `sql.js (failed: ${preInitError}).`
     );
   }
 
-  throw new Error(
-    `[DB] Nenhum driver SQLite disponível para '${sqliteFile}'. ` +
-      "Chame ensureDbInitialized() no startup. " +
-      `Drivers testados: ${syncDrivers}. ` +
-      "sql.js WASM ainda não foi pré-inicializado."
+  throw createSqliteDriverUnavailableError(
+    `[DB] No SQLite driver available for '${sqliteFile}'. ` +
+      "Call ensureDbInitialized() at startup. " +
+      `Drivers tried: ${syncDrivers}. ` +
+      "sql.js WASM has not been pre-initialized yet."
   );
 }
 
@@ -218,7 +233,6 @@ if (!isCloud && !fs.existsSync(DATA_DIR)) {
 }
 
 // ──────────────── Schema ────────────────
-
 const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS provider_connections (
     id TEXT PRIMARY KEY,
@@ -341,8 +355,6 @@ const SCHEMA_SQL = `
     error_code TEXT,
     timestamp TEXT NOT NULL
   );
-  CREATE INDEX IF NOT EXISTS idx_uh_timestamp ON usage_history(timestamp);
-  CREATE INDEX IF NOT EXISTS idx_uh_provider ON usage_history(provider);
   CREATE INDEX IF NOT EXISTS idx_uh_model ON usage_history(model);
   CREATE INDEX IF NOT EXISTS idx_uh_connection_timestamp ON usage_history(connection_id, timestamp);
 
@@ -503,6 +515,20 @@ const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_quota_snapshots_provider_time ON quota_snapshots(provider, created_at);
   CREATE INDEX IF NOT EXISTS idx_quota_snapshots_connection_time ON quota_snapshots(connection_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_quota_snapshots_created_at ON quota_snapshots(created_at);
+  CREATE INDEX IF NOT EXISTS idx_quota_snapshots_conn_window_latest ON quota_snapshots(connection_id, window_key, created_at DESC, id DESC);
+
+  -- Key Templates are secret-free policy snapshots copied into independent keys.
+  CREATE TABLE IF NOT EXISTS key_templates (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+    schema_version INTEGER NOT NULL DEFAULT 1,
+    policy TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_key_templates_name ON key_templates(name COLLATE NOCASE);
 `;
 
 // `CREATE TABLE IF NOT EXISTS` is a no-op against a legacy database that already owns the
@@ -533,6 +559,8 @@ const { tables: SCHEMA_TABLES_SQL, indexes: SCHEMA_INDEXES_SQL } =
 // Module-level `let` resets on every webpack recompile, causing connection leaks.
 
 declare global {
+  // The swap guard must be shared by every bundle that uses the DB singleton.
+  var __omnirouteDbSwapInProgress: boolean | undefined;
   // Cycle-breaker counter for the probe-failed/restore cascade. Survives
   // Next.js HMR re-evaluations so concurrent subsystems all see the same
   // count and we abort with a clear error instead of looping forever.
@@ -761,18 +789,16 @@ function offloadLegacyCallLogDetails(db: SqliteDatabase) {
         detail_state = 'ready'
     WHERE id = @id
   `);
-  const markMissingStmt = db.prepare(`
-    UPDATE call_logs
-    SET detail_state = 'missing',
-        artifact_relpath = NULL,
-        artifact_size_bytes = NULL,
-        artifact_sha256 = NULL
-    WHERE id = ?
-  `);
 
   let failed = 0;
+  let deferred = 0;
   const tx = db.transaction(() => {
     for (const row of pendingRows) {
+      // Below the free-disk floor the row stays legacy-inline; the next startup retries it.
+      if (!hasRoomForCallLogArtifact()) {
+        deferred++;
+        continue;
+      }
       const artifact: CallLogArtifact = {
         schemaVersion: 5,
         summary: {
@@ -814,8 +840,9 @@ function offloadLegacyCallLogDetails(db: SqliteDatabase) {
         buildArtifactRelativePath(artifact.summary.timestamp, artifact.summary.id)
       );
       if (!artifactResult) {
+        // Keep the row 'legacy-inline': its body still lives in the legacy table, and the next
+        // boot's selector must find it again before that table is dropped.
         failed++;
-        markMissingStmt.run(row.id);
         continue;
       }
 
@@ -830,9 +857,9 @@ function offloadLegacyCallLogDetails(db: SqliteDatabase) {
 
   tx();
 
-  if (failed > 0) {
+  if (failed > 0 || deferred > 0) {
     console.warn(
-      `[DB] Kept call_logs_v1_legacy after partial call log offload (${failed} failed row(s)).`
+      `[DB] Kept call_logs_v1_legacy after partial call log offload (${failed} failed, ${deferred} waiting for free disk space).`
     );
     return;
   }
@@ -954,6 +981,29 @@ function startDbHealthCheckScheduler(db: SqliteDatabase) {
 // (issue #13973). Runtime maintenance lives in ./walMaintenance (PASSIVE + busy warn +
 // retry).
 
+export class DbRestoreInProgressError extends Error {
+  constructor() {
+    super("Database backup restore is in progress. Retry after the restore completes.");
+    this.name = "DbRestoreInProgressError";
+  }
+}
+
+export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
+  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
+  globalThis.__omnirouteDbSwapInProgress = true;
+  try {
+    resetDbInstance();
+    await swapFile();
+    // A handle registered during the swap can still point at the replaced file.
+    if (getDb()) resetDbInstance();
+  } finally {
+    globalThis.__omnirouteDbSwapInProgress = false;
+  }
+
+  // Reopen synchronously after releasing the guard so startup can itself read the singleton.
+  return getDbInstance();
+}
+
 const healthShutdown = new AbortController();
 const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity) => {
   const db = getDbInstance();
@@ -988,8 +1038,14 @@ export function runManagedDbHealthCheck(options?: ManagedHealthCheckOptions) {
 }
 
 export function getDbInstance(): SqliteDatabase {
+  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
   const existing = getDb();
   if (existing) return existing;
+
+  // Late callbacks must not restart SQLite initialization after shutdown closes the handle.
+  if (getServerLifecyclePhase() === "stopping") {
+    throw new Error("Database is closed during shutdown");
+  }
 
   if (isCloud || isBuildPhase) {
     if (isBuildPhase) {
@@ -998,8 +1054,7 @@ export function getDbInstance(): SqliteDatabase {
       // bindings entirely. The native Statement destructor crashes with SIGABRT
       // when the Next.js build worker thread exits (assertion in
       // node::RemoveEnvironmentCleanupHook, env == nullptr). The DB is never
-      // actually queried during build — it only exists so module-eval that
-      // touches getDbInstance() at build time does not throw. (#10060)
+      // queried during build; the stub permits module evaluation. (#10060)
       const noopStatement: PreparedStatement = {
         run: () => ({ changes: 0, lastInsertRowid: 0 }),
         get: () => undefined,
@@ -1029,6 +1084,7 @@ export function getDbInstance(): SqliteDatabase {
     ensureUsageHistoryAccountIndex(memoryDb);
     ensureCallLogsColumns(memoryDb);
     ensureProviderConnectionsColumns(memoryDb);
+    ensureUsageEvidenceSchema(memoryDb);
     setDb(memoryDb);
     return memoryDb;
   }
@@ -1287,6 +1343,12 @@ export function getDbInstance(): SqliteDatabase {
     // file EXCLUSIVE (checkpoint + WAL delete); node:sqlite opens with busy timeout 0, so with
     // the pragmas in the other order that window surfaced as `database is locked` at startup.
     db.pragma("busy_timeout = 2000");
+    // auto_vacuum only takes effect before the first page is written; `journal_mode = WAL` writes
+    // the header, so set it first and only on an empty file. Migration 046 seeds INCREMENTAL, so a
+    // new database starts in the mode it is configured for and never needs a conversion VACUUM.
+    if (Number(db.pragma("page_count", { simple: true })) === 0) {
+      db.pragma("auto_vacuum = INCREMENTAL");
+    }
     db.pragma("journal_mode = WAL");
     db.pragma("synchronous = NORMAL");
     db.pragma(`cache_size = -${DEFAULT_DATABASE_SETTINGS.optimization.cacheSize}`);
@@ -1318,6 +1380,7 @@ export function getDbInstance(): SqliteDatabase {
     // Fresh installs need the same post-migration index guarantee as upgraded
     // databases, including recovery from an interrupted migration 127 attempt.
     ensureUsageHistoryAccountIndex(db);
+    dropPrefixDuplicateIndexes(db);
 
     applyStoredDatabaseOptimizationSettings(db);
 
@@ -1523,6 +1586,8 @@ export function resetDbInstance() {
   // database, so retaining cached rows can leak the previous database's
   // connections/settings into the newly opened instance (tests and restore).
   invalidateDbCache();
+  // Budget plans are built from the old database's rules and group memberships.
+  invalidateBudgetPlans();
 }
 
 // ──────────────── Runtime Driver Info ────────────────
@@ -1551,16 +1616,16 @@ export function getDriverInfo(): DbDriverInfo | null {
 export async function ensureDbInitialized(): Promise<void> {
   if (getDb()) return;
 
-  // Cloud/build: getDbInstance() cria in-memory, sem necessidade de pré-init
+  // Cloud/build: getDbInstance() creates an in-memory database, no pre-init needed
   if (isCloud || isBuildPhase || !SQLITE_FILE) {
     getDbInstance();
     return;
   }
 
-  // Tenta drivers síncronos primeiro
+  // Try synchronous drivers first
   const sync = tryOpenSync(SQLITE_FILE);
   if (sync) {
-    // Drivers síncronos disponíveis — fechar o probe, getDbInstance() vai abrir com setup completo
+    // Synchronous drivers available — close the probe; getDbInstance() will open with full setup
     sync.close();
     getDbInstance();
     return;
@@ -1569,7 +1634,7 @@ export async function ensureDbInitialized(): Promise<void> {
   // No synchronous driver available — pre-initialize sql.js (WASM, async)
   console.warn("[DB] Pre-initializing sql.js WASM (synchronous drivers unavailable)...");
   await preInitSqlJs(SQLITE_FILE);
-  // Agora getSqlJsAdapter() retornará o adapter, e getDbInstance() vai usá-lo
+  // Now getSqlJsAdapter() will return the adapter, and getDbInstance() will use it
   getDbInstance();
 }
 
@@ -1747,7 +1812,9 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
         INSERT OR REPLACE INTO api_keys (id, name, key, machine_id, model_access_mode, allowed_models, no_log, created_at)
         VALUES (@id, @name, @key, @machineId, @modelAccessMode, @allowedModels, @noLog, @createdAt)
       `);
+      if (keyCount > 0) getApiKeyImportColumns(db);
       for (const apiKey of data.apiKeys || []) {
+        if (isReservedSystemApiKeyImport(db, apiKey)) continue;
         insertKey.run({
           id: apiKey.id,
           name: apiKey.name,

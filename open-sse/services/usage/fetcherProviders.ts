@@ -21,18 +21,22 @@
  * If you add a new provider to the switch in `services/usage.ts`, add it here too.
  */
 export const USAGE_FETCHER_PROVIDERS = [
+  "rosebud",
   "github",
   "antigravity",
   "agy",
   "claude",
   "anthropic",
   "codex",
+  "codex-app-server",
   "cursor",
   "kiro",
   "amazon-q",
   "kimi-coding",
   "kimi-coding-apikey",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "glm",
   "glm-cn",
   "zai",
@@ -42,6 +46,10 @@ export const USAGE_FETCHER_PROVIDERS = [
   "minimax",
   "minimax-cn",
   "crof",
+  // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
+  "mistral",
+  // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
+  "mistral-vibe",
   // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
   "clinepass",
   "bailian-coding-plan",
@@ -104,6 +112,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "command-code",
   "conol-web",
   "cnl",
+  "synthetic",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)
@@ -114,6 +123,12 @@ export const USAGE_FETCHER_PROVIDERS = [
   // StepFun account balance (GET /v1/accounts; base URL override selects
   // China vs international platform, mirroring the chat path)
   "stepfun",
+  // InfCode (Token Infinity) seat credit balance
+  // (GET {userCenter}/api/user_center/v1/dashboard/personal/quotas, bearer OAuth token)
+  "inf-code",
+  // MegaBrain plan session + weekly limits (GET /api/profile/limits)
+  "megabrain",
+  "mb",
   // Devin CLI agentic quota (Codeium seat-management GetUserStatus, protobuf)
   "devin-cli",
   // ChatPlayground subscription and daily credits (GET /api/user)
@@ -121,6 +136,14 @@ export const USAGE_FETCHER_PROVIDERS = [
   "cpl",
   // Cloudflare Workers AI daily neurons (GraphQL Analytics aiInferenceAdaptiveGroups)
   "cloudflare-ai",
+  // xKiro daily free-token quota only, never the paid wallet (GET /v1/usage)
+  "xkiro",
+  // Zed Hosted Models USD credit from an optional Orb billing portal link
+  "zed-hosted",
+  // Groq rate-limit headers on GET /openai/v1/models (requests per day, tokens per minute)
+  "groq",
+  // Vercel AI Gateway credit balance (GET /v1/credits)
+  "vercel-ai-gateway",
 ] as const;
 
 export type UsageFetcherProvider = (typeof USAGE_FETCHER_PROVIDERS)[number];

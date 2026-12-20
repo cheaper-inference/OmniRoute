@@ -10,57 +10,56 @@
 
 ## Instalasi
 
-OmniRoute MCP sudah tersedia secara bawaan. Jalankan dengan:
+OmniRoute MCP sudah ada di dalamnya. Mulailah dengan:
 
 ```bash
 omniroute --mcp
 ```
 
-Atau melalui transport open-sse:
+Atau melalui transportasi terbuka:
 
 ```bash
-# Transport HTTP yang dapat dialirkan (port 20130)
-omniroute --dev  # MCP dimulai secara otomatis pada endpoint /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-Transport HTTP (`sse` / `streamable-http`, disajikan dalam proses oleh server dasbor) dinonaktifkan
-secara bawaan dan sebelumnya hanya dapat diaktifkan atau dinonaktifkan dari halaman `/dashboard/mcp`. Mulai v3.8.51,
-CLI memiliki kemampuan yang setara:
+Transportasi HTTP (`sse` / `streamable-http`, disajikan dalam proses oleh server dasbor) dinonaktifkan secara default dan sebelumnya hanya dapat dialihkan dari halaman `/dashboard/mcp`. Pada v3.8.51 CLI memiliki paritas:
 
 ```bash
-omniroute mcp status                                  # status aktif/online, transport, jumlah alat
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # mengatur ulang sesi sse/streamable-http yang aktif
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` melakukan PATCH terhadap pengaturan `mcpEnabled` (dan secara opsional `mcpTransport`) yang sama
-dengan yang diaktifkan atau dinonaktifkan oleh dasbor melalui `/api/settings`. `mcp restart` memanggil `POST /api/mcp/restart`: tindakan ini menghentikan
-sesi `sse`/`streamable-http` yang aktif agar permintaan berikutnya melakukan inisialisasi ulang secara bersih, mengembalikan
-`409` jika MCP dinonaktifkan, dan `501` untuk transport `stdio` (klien stdio memiliki
-subprosesnya sendiri — tidak ada handle dalam proses yang dapat dimulai ulang).
+`mcp enable`/`mcp disable` PATCH `mcpEnabled` yang sama (dan opsional `mcpTransport`) menyetel dasbor untuk beralih melalui `/api/settings`. `mcp restart` memanggil `POST /api/mcp/restart`: ia menghancurkan sesi `sse`/`streamable-http` yang aktif sehingga permintaan berikutnya diinisialisasi ulang dengan bersih, mengembalikan `409` jika MCP dinonaktifkan, dan `501` untuk transportasi `stdio` (klien stdio memiliki subproses mereka sendiri — tidak ada pegangan dalam proses untuk memulai ulang).
 
-## Transport
+## Transportasi
 
-Server MCP menyediakan tiga transport, yang semuanya didukung oleh factory `createMcpServer()` yang sama:
+Server MCP menampilkan tiga transport, semuanya didukung oleh pabrik `createMcpServer()` yang sama:
 
-| Transport         | Lokasi                                          | Kapan digunakan                                     |
-| :---------------- | :---------------------------------------------- | :-------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`                 | Integrasi IDE (Claude Desktop, Cursor, dll.)        |
-| `sse`             | `POST/GET /api/mcp/sse` melalui `httpTransport` | Klien browser/agen yang memerlukan aliran peristiwa |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | Klien HTTP multisesi (header `mcp-session-id`)      |
+| Mengangkut        | Di mana                                         | Kapan harus digunakan                             |
+| :---------------- | :---------------------------------------------- | :------------------------------------------------ |
+| `stdio`           | `open-sse/mcp-server/server.ts`                 | integrasi IDE (Claude Desktop, Cursor, dll.)      |
+| `sse`             | `POST/GET /api/mcp/sse` melalui `httpTransport` | klien Browser/agent yang membutuhkan aliran acara |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | Klien HTTP multi-sesi ( header `mcp-session-id` ) |
 
-Transport HTTP yang aktif (`sse` atau `streamable-http`) dipilih melalui pengaturan `mcpTransport`. Mengganti transport akan menutup sesi yang ada pada transport lainnya.
+Transportasi HTTP aktif (`sse` atau `streamable-http`) dipilih oleh pengaturan `mcpTransport`. Peralihan transportasi menutup sesi yang ada pada transportasi lain.
 
-### Akses jarak jauh (pengabaian melalui cakupan manage)
+### Akses jarak jauh (bypass cakupan pengelolaan)
 
-`/api/mcp/*` berada dalam tingkat LOCAL_ONLY (`src/server/authz/routeGuard.ts`) — secara bawaan hanya host loopback (`localhost`, `127.0.0.1`, `::1`) yang dapat mengaksesnya. Sejak v3.8.2, klien non-loopback dapat terhubung jika menyertakan `Authorization: Bearer <api-key>` dengan kunci yang memiliki cakupan `manage`. Ini adalah satu-satunya cara untuk mengakses server MCP jarak jauh melalui tunnel, reverse proxy, atau nama host publik.
+`/api/mcp/*` ada di tingkat LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Penjaga rute mengenali loopback dan rekan LAN pribadi yang tepercaya. Klien lain dapat menjangkau transport ketika bypass `/api/mcp/` yang dikonfigurasi diaktifkan dan mereka menyajikan `Authorization: Bearer <api-key>` dengan `mcp:connect`, `manage` atau `admin`. Sesi dasbor yang diautentikasi juga dapat memenuhi bypass ini.
+
+Untuk klien jarak jauh khusus MCP, berikan `mcp:connect` plus cakupan alat yang diperlukan; misalnya, `mcp:connect` dan `read:health` mengizinkan koneksi dan panggilan `omniroute_get_health`. Cakupan koneksi saja tidak mengizinkan pengoperasian alat. Pemeriksaan cakupan alat wajib dilakukan untuk kunci HTTP/SSE tanpa `manage` atau `admin`, apa pun `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Berikan cakupan manage: buka halaman API Keys pada dasbor dan aktifkan
-# "Management Access" untuk kunci tersebut, atau lakukan POST scopes:["manage"] saat membuatnya.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Kemudian hubungkan dari klien MCP jarak jauh:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,17 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Kunci tanpa cakupan manage (atau tanpa Bearer) akan menghasilkan `403 LOCAL_ONLY`. Prefiks terkait `/api/cli-tools/runtime/*` sengaja TIDAK dapat diabaikan — lihat [Tingkat Route Guard — Pengecualian cakupan manage](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Klien eksternal yang tidak dapat memenuhi bypass yang diaktifkan akan mengembalikan `403 LOCAL_ONLY`. Menonaktifkan `localOnlyManageScopeBypassEnabled` atau menghapus awalan `/api/mcp/` akan menonaktifkan akses rute eksternal tersebut bahkan untuk kunci manajemen. Awalan saudara `/api/cli-tools/runtime/*` sengaja tidak dapat dilewati — lihat [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
-### Validasi Origin
+### Validasi asal
 
-Setelah autentikasi, setiap permintaan ke `/api/mcp/*` — transport dan rute manajemen seperti `status`, `tools`, `audit`, `restart` — divalidasi header `Origin`-nya, siapa pun pemanggilnya (API key, token CLI, sesi dashboard, atau loopback anonim saat login dinonaktifkan). Ini adalah perlindungan DNS rebinding yang diwajibkan spesifikasi MCP Streamable HTTP.
+Setelah autentikasi, setiap permintaan ke `/api/mcp/*` — transport dan rute manajemen seperti `status`, `tools`, `audit` dan `restart` — memiliki header `Origin` yang divalidasi, apa pun pemanggilnya ( kunci API, token CLI, sesi dasbor, atau loopback anonim dengan login dinonaktifkan). Ini adalah perlindungan pengikatan ulang DNS yang diperlukan oleh spesifikasi MCP Streamable HTTP.
 
-- **Tanpa header `Origin`** → diizinkan. OmniRoute CLI, SDK, dan klien IDE tidak mengirimkannya.
-- **`Origin` yang diizinkan** → `localhost` / `127.0.0.1` / `[::1]` pada port mana pun, atau origin publik OmniRoute sendiri: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, origin yang diteruskan reverse proxy tepercaya (`OMNIROUTE_TRUST_PROXY`, hanya jika base URL tidak diatur), atau host IP loopback/LAN yang diakses langsung. Header `Host` saja tidak pernah membuat origin tepercaya.
-- **`Origin` lain apa pun, termasuk `null`** → `403` dengan body error JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Sesi dashboard yang menyertakan token CSRF valid tetap diterima, sama seperti penulisan dashboard lainnya.
+- **Tidak ada tajuk `Origin`** → diperbolehkan. Klien OmniRoute CLI, SDK dan IDE tidak mengirimkannya.
+- **Diizinkan `Origin`** → `localhost`, `127.0.0.1` atau `[::1]` pada port apa pun, atau asal publik OmniRoute sendiri: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, asal penerusan proksi terbalik tepercaya (`OMNIROUTE_TRUST_PROXY`, hanya jika tidak ada basis URL yang disetel), atau host loopback/LAN IP. Header `Host` saja tidak pernah membuat suatu origin dipercaya.
+- **`Origin` lainnya, termasuk `null`** → `403` dengan badan kesalahan JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Sesi dasbor yang menyajikan token CSRF yang valid masih diterima, seperti untuk penulisan dasbor lainnya.
 
-Klien MCP berbasis browser yang disajikan di balik reverse proxy memerlukan `OMNIROUTE_PUBLIC_BASE_URL`; tidak ada daftar izin untuk origin lain. Preflight CORS (`OPTIONS`) tidak diperiksa Origin-nya; permintaan berikutnya diperiksa.
+Klien browser MCP yang dilayani di belakang proxy terbalik membutuhkan `OMNIROUTE_PUBLIC_BASE_URL`; tidak ada daftar yang diizinkan untuk asal lain. CORS preflight (`OPTIONS`) tidak dicentang Asal; permintaan berikut adalah.
 
 ## Konfigurasi IDE
 
@@ -133,53 +132,40 @@ Cursor, Cline, dan klien MCP yang kompatibel.
 
 ## Alat Kompresi (13)
 
-| Alat                                | Cakupan             | Deskripsi                                                                                                                                   |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| `omniroute_compression_status`      | `read:compression`  | Pengaturan kompresi, ringkasan analitik, dan statistik sadar-cache (mencakup metadata `analytics.mcpDescriptionCompression`)                |
-| `omniroute_compression_configure`   | `write:compression` | Konfigurasikan mode kompresi, ambang batas, rasio target, preservasi prompt sistem, dan tombol kompresi deskripsi MCP                       |
-| `omniroute_set_compression_engine`  | `write:compression` | Pilih mesin aktif (off/caveman/rtk/stacked) serta intensitas Caveman/RTK                                                                    |
-| `omniroute_list_compression_combos` | `read:compression`  | Cantumkan kombo kompresi bernama beserta pipeline mesinnya                                                                                  |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analitik yang dikelompokkan berdasarkan kombo kompresi dan mesin                                                                            |
-| `omniroute_ccr_store`               | `write:compression` | Simpan konten yang diisolasi per pemanggil dalam penyimpanan CCR dalam memori yang dibatasi, lalu kembalikan penanda dan referensi `ccr://` |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Ambil konten CCR secara penuh atau dengan mode bagian awal, bagian akhir, baris, grep, dan statistik                                        |
-| `omniroute_ccr_inspect`             | `read:compression`  | Periksa metadata CCR milik pemanggil tanpa mengembalikan konten                                                                             |
-| `omniroute_ccr_list`                | `read:compression`  | Cantumkan metadata berpaginasi untuk blok CCR milik pemanggil                                                                               |
-| `omniroute_ccr_delete`              | `write:compression` | Hapus blok CCR milik pemanggil                                                                                                              |
-| `omniroute_ccr_stats`               | `read:compression`  | Laporkan penggunaan memori dalam cakupan pemanggil, penghitung siklus hidup, dan batas penyimpanan                                          |
-| `omniroute_rtk_discover`            | `read:compression`  | Temukan derau berulang dalam sampel output RTK yang disertakan secara sukarela                                                              |
-| `omniroute_rtk_learn`               | `read:compression`  | Buat draf filter RTK yang dapat ditinjau dari sampel yang disertakan secara sukarela                                                        |
+| Alat                                | Lingkup             | Keterangan                                                                                                                          |
+| :---------------------------------- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Pengaturan kompresi, ringkasan analitik, dan statistik cache-aware (termasuk metadata `analytics.mcpDescriptionCompression` )       |
+| `omniroute_compression_configure`   | `write:compression` | Konfigurasikan mode kompresi, ambang batas, rasio target, pelestarian prompt sistem, sakelar kompresi deskripsi MCP                 |
+| `omniroute_set_compression_engine`  | `write:compression` | Pilih mesin aktif (off/caveman/rtk/stacked) dan intensitas Caveman/RTK                                                              |
+| `omniroute_list_compression_combos` | `read:compression`  | Daftar bernama kombo kompresi dan saluran mesinnya                                                                                  |
+| `omniroute_compression_combo_stats` | `read:compression`  | Analisis dikelompokkan berdasarkan kombo kompresi dan mesin                                                                         |
+| `omniroute_ccr_store`               | `write:compression` | Simpan konten yang diisolasi penelepon di penyimpanan CCR dalam memori yang dibatasi dan kembalikan penanda plus referensi `ccr://` |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Ambil konten CCR secara penuh atau dengan mode kepala, ekor, garis, grep, dan statistik                                             |
+| `omniroute_ccr_inspect`             | `read:compression`  | Periksa metadata CCR milik penelepon tanpa mengembalikan konten                                                                     |
+| `omniroute_ccr_list`                | `read:compression`  | Cantumkan metadata yang diberi nomor halaman untuk blok CCR milik pemanggil                                                         |
+| `omniroute_ccr_delete`              | `write:compression` | Hapus blok CCR milik penelepon                                                                                                      |
+| `omniroute_ccr_stats`               | `read:compression`  | Laporkan penggunaan memori cakupan pemanggil, penghitung siklus hidup, dan batas penyimpanan                                        |
+| `omniroute_rtk_discover`            | `read:compression`  | Temukan kebisingan berulang dalam sampel keluaran RTK opt-in                                                                        |
+| `omniroute_rtk_learn`               | `read:compression`  | Hasilkan draf filter RTK yang dapat ditinjau dari sampel keikutsertaan                                                              |
 
-Entri CCR hanya disimpan dalam memori dan akan hilang saat dimulai ulang. Setiap blok dibatasi hingga 2 MiB, setiap
-prinsipal hingga 16 MiB, dan penyimpanan global hingga 64 MiB. Secara default, entri memiliki TTL 24 jam (maksimum
-tujuh hari). Pengambilan MCP penuh dibatasi hingga 256 KiB; blok yang lebih besar tetap tersedia melalui mode
-rentang dan grep. Penyimpanan, pengambilan, pencantuman, pemeriksaan, penghapusan, dan statistik diisolasi berdasarkan
-prinsipal kunci API yang diautentikasi. Catatan audit berisi hash dan metadata ukuran, bukan konten.
+entri CCR menggunakan penyimpanan dua tingkat: tingkat dalam memori panas yang didukung, pada runtime non-cloud lokal, oleh tingkat SQLite yang tahan lama (`ccr_blocks`, diaktifkan secara default) sehingga sebuah blok bertahan dari penggusuran atau restart hingga TTL habis — kecuali blok di atas 512 KB, runtime cloud dan `COMPRESSION_CCR_DURABLE_STORE=false`, yang tetap hanya memori. Penulisan yang tahan lama adalah upaya terbaik: penulisan tersebut dibatalkan ketika 1.000 penulisan sudah tertunda, dan penulisan SQLite yang gagal dicatat, tidak dicoba lagi, sehingga blok hilang saat dimulai ulang. Setiap blok dibatasi hingga 2 MiB, masing-masing blok utama hingga 16 MiB, dan penyimpanan global hingga 64 MiB. Entri default adalah TTL 24 jam (maksimum tujuh hari). Pengambilan MCP penuh dibatasi hingga 256 KiB; blok yang lebih besar tetap tersedia melalui mode jarak jauh dan grep. Penyimpanan, pengambilan, pencatatan, inspeksi, penghapusan, dan statistik diisolasi oleh prinsip kunci API yang diautentikasi. Catatan audit berisi hash dan metadata ukuran, tidak pernah berisi konten. Detail yang dilihat oleh operator (dua penanda, prasyarat klien, `codemode:false`, cakupan per alat, penomoran halaman, dan matriks diagnostik) terdapat di [Mesin Kompresi → Prasyarat / panduan operator](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` melaporkan kompresi deskripsi MCP secara terpisah di bawah
-`analytics.mcpDescriptionCompression`. Nilai tersebut merupakan estimasi ukuran metadata untuk deskripsi MCP yang dapat dicantumkan
-(`tools`, `prompts`, `resources`, dan `resourceTemplates`); nilai tersebut bukan tanda terima penggunaan
-penyedia dan ditandai dengan `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` melaporkan kompresi deskripsi MCP secara terpisah di bawah `analytics.mcpDescriptionCompression`. Nilai tersebut merupakan perkiraan ukuran metadata untuk deskripsi daftar MCP (`tools`, `prompts`, `resources`, dan `resourceTemplates`); itu bukan tanda terima penggunaan penyedia dan ditandai dengan `source: "mcp_metadata_estimate"`.
 
-### Filter Pohon Aksesibilitas MCP (v3.8.0)
+### MCP Filter Pohon Aksesibilitas (v3.8.0)
 
-Terpisah dari alat kompresi di atas, OmniRoute menyertakan filter pascaeksekusi yang
-mengompresi **hasil alat** dari alat peramban/aksesibilitas MCP sebelum dikembalikan ke
-agen. Filter ini bukan merupakan alat — filter ini berjalan secara transparan pada setiap hasil alat yang berisi
-teks pohon aksesibilitas atau snapshot peramban yang panjang (≥2000 karakter).
+Terpisah dari alat kompresi di atas, OmniRoute menyertakan filter pasca-eksekusi yang mengompresi** hasil alat** alat MCP browser/accessibility sebelum dikembalikan ke agen. Filter ini sendiri bukanlah alat — melainkan berjalan secara transparan pada hasil alat apa pun yang berisi pohon aksesibilitas verbose atau teks cuplikan browser (≥ 2000 karakter).
 
 Perilaku utama:
 
-- Meringkas ≥30 baris saudara berulang yang berurutan menjadi ringkasan bagian awal + akhir
-- Mempertahankan jangkar `[ref=eXX]` yang diperlukan oleh Playwright/computer-use
-- Memangkas paksa teks yang terlalu besar (>50.000 karakter) dengan petunjuk navigasi
-- Perkiraan penghematan: **60–80%** pada muatan snapshot peramban
+- Runtuh ≥ 30 baris saudara berulang berturut-turut menjadi ringkasan kepala + ekor
+- Mempertahankan jangkar `[ref=eXX]` yang dibutuhkan oleh Playwright/computer-use
+- Memotong teks berukuran besar (> 50.000 karakter) dengan petunjuk navigasi
+- Penghematan yang diharapkan:** 60–80%** pada muatan snapshot browser
 
-Konfigurasi: `compression.mcpAccessibility` dalam pengaturan global (migrasi 056).
-Implementasi: `open-sse/services/compression/engines/mcpAccessibility/`.
-Dokumentasi lengkap: [Mesin Kompresi — Filter Pohon Aksesibilitas MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Konfigurasi: `compression.mcpAccessibility` dalam pengaturan global (migrasi 056). Implementasi: `open-sse/services/compression/engines/mcpAccessibility/`. Dokumen lengkap: [Mesin Kompresi — MCP Filter Pohon Aksesibilitas](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Lihat [Mesin Kompresi](../compression/COMPRESSION_ENGINES.md) dan [Kompresi RTK](../compression/RTK_COMPRESSION.md) untuk
-model kompresi runtime yang mendasari alat-alat ini.
+Lihat [Mesin Kompresi](../compression/COMPRESSION_ENGINES.md) dan [Kompresi RTK](../compression/RTK_COMPRESSION.md) untuk model kompresi runtime di balik alat ini.
 
 ## Alat 1Proxy (3)
 
@@ -351,7 +337,7 @@ Katalog adalah tabel di bawah [cakupan alat MCP](#mcp-tool-scopes). Jangan perla
 
 Kunci yang cakupannya `["manage"]` gagal `scopeMatches` untuk `read:compression`. Panggilan yang sama gagal untuk `admin`, `mcp:connect`, `read`, dan `write` ketika itu adalah satu-satunya string yang diberikan. Tidak ada hierarki di antara cakupan alat MCP di luar `*` yang tertinggal.
 
-Penegakan tidak aktif kecuali `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (default `false`). Saat tidak aktif, `evaluateToolScopes` mengizinkan panggilan dan melewati katalog. Saat aktif, HTTP menggunakan `api_keys.scopes` kunci Pembawa sebagai `authInfo` (lihat [pengikatan cakupan HTTP per kunci](#per-key-http-scope-binding-7895) ). Ketika tidak ada cakupan kunci yang terselesaikan, set yang diberikan akan jatuh ke MCP `_meta` (hanya diberikan untuk pemanggil HTTP/SSE, dalam konteks autentikasi HTTP ; `_meta` pemanggil stdio diabaikan karena klien mengontrolnya dan tidak membawa identitas per pemanggil), lalu `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` mengaktifkan penegakan secara global (default `false`). Penegakan juga wajib setiap kali HTTP/SSE menyelesaikan cakupan kunci dari `authInfo` dan kunci tersebut kekurangan `manage` atau `admin`, termasuk permintaan yang dibuat melalui loopback. Di alur yang tersisa, bendera global mengontrol apakah `evaluateToolScopes` memeriksa katalog. HTTP/SSE mengikat `api_keys.scopes` kunci Pembawa ke `authInfo` secara independen dari tanda tersebut (lihat [Pengikatan cakupan HTTP per kunci](#per-key-http-scope-binding-7895) ). Ketika tidak ada cakupan kunci yang terselesaikan, set yang diberikan akan jatuh ke MCP `_meta` (hanya diberikan untuk pemanggil HTTP/SSE, dalam konteks autentikasi HTTP ; `_meta` pemanggil stdio diabaikan karena klien mengontrolnya dan tidak membawa identitas per pemanggil), lalu `OMNIROUTE_MCP_SCOPES`.
 
 #### Cakupan token akses
 
@@ -363,11 +349,11 @@ token `oma_live_…` (`src/lib/accessTokens/scopes.ts`) membawa `read`, `write`,
 - Setiap metode lain memerlukan `write`.
 - Jalur di `ADMIN_SCOPE_PREFIXES` memerlukan `admin` untuk setiap metode. `/api/mcp` ada dalam daftar itu, jadi token akses `write` masih tidak dapat memanggil permukaan MCP HTTP.
 - Jalur di `ADMIN_MUTATION_PREFIXES` memerlukan `admin` hanya untuk mutasi.
-- Jalur di `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) memerlukan `admin` hanya untuk mutasi, dan hanya pada jalur yang sama — sub-rute `/api/settings/*` lainnya tetap `write`.
+- Jalur di `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) memerlukan `admin` hanya untuk mutasi, dan hanya di jalur yang sama — sub-rute `/api/settings/*` lainnya tetap `write`.
 
-`PATCH /api/keys/{id}` adalah mutasi dan tidak ada dalam daftar admin tersebut, jadi token `read` menerima 403 `Access token scope 'read' is insufficient; 'write' required.` Token akses `write` atau `admin` memenuhi rute tersebut. Dasbor JWT, token id mesin loopback CLI, dan kunci API dengan `manage` atau `admin` mengambil cabang lain dan tidak dipersempit oleh peringkat ini.
+`PATCH /api/keys/{id}` adalah mutasi dan tidak ada dalam daftar admin tersebut, sehingga token `read` menerima 403 `Access token scope 'read' is insufficient; 'write' required.` Token akses `write` atau `admin` memenuhi rute tersebut. Dasbor JWT, token id mesin loopback CLI, dan kunci API dengan `manage` atau `admin` mengambil cabang lain dan tidak dipersempit oleh peringkat ini.
 
-Token akses yang melewati `scopeSatisfies` untuk `/api/mcp` hanya melewati gerbang manajemen. Panggilan alat masih menjalankan `scopeMatches` terhadap cakupan kunci API. Peringkat token akses bukan merupakan masukan ke `scopeMatches`.
+Token akses yang melewati `scopeSatisfies` untuk `/api/mcp` telah melewati gerbang manajemen saja. Panggilan alat masih menjalankan `scopeMatches` terhadap cakupan kunci API. Peringkat token akses bukan merupakan masukan ke `scopeMatches`.
 
 ### cakupan alat MCP
 
@@ -413,31 +399,31 @@ Cakupan wildcard didukung: `read:*` memberikan semua cakupan baca, `*` memberika
 
 ### `mcp:connect` — kemampuan rute sempit (#7895)
 
-Mencapai transportasi HTTP/SSE MCP (`/api/mcp/*`) dari non-loopback memerlukan `/api/mcp/` LOCAL_ONLY ukiran (lihat `docs/security/ROUTE_GUARD_TIERS.md`). Secara historis, carve-out hanya menerima kunci `manage`/`admin` -scope API — yang terlalu luas untuk penelepon yang hanya perlu berbicara MCP. `src/shared/constants/managementScopes.ts` sekarang mengekspor `MCP_CONNECT_SCOPE = "mcp:connect"`: cakupan aditif dan sempit (preseden yang sama dengan `SELF_USAGE_SCOPE`) yang mengizinkan ONLY melewati `/api/mcp/` di `src/server/authz/policies/management.ts` — sehingga tidak memberikan akses rute manajemen lain dan sengaja disimpan OUT dari `MANAGEMENT_API_KEY_SCOPES`. Kunci yang memegang `manage`/`admin` masih lolos dari pemotongan tanpa perubahan; `mcp:connect` adalah alternatif dengan hak istimewa lebih rendah untuk penelepon jarak jauh khusus MCP, diperiksa melalui `hasMcpConnectOrManageScope()`.
+Mencapai transportasi HTTP/SSE MCP (`/api/mcp/*`) dari loopback luar atau LAN tepercaya memerlukan ukiran `/api/mcp/` LOCAL_ONLY (lihat `docs/security/ROUTE_GUARD_TIERS.md`). Secara historis, carve-out hanya menerima kunci `manage`/`admin` -scope API — yang terlalu luas untuk penelepon yang hanya perlu berbicara MCP. `src/shared/constants/managementScopes.ts` sekarang mengekspor `MCP_CONNECT_SCOPE = "mcp:connect"`: cakupan aditif dan sempit (preseden yang sama dengan `SELF_USAGE_SCOPE`) yang mengizinkan ONLY melewati `/api/mcp/` di `src/server/authz/policies/management.ts` — tidak memberikan akses rute manajemen lain dan sengaja disimpan OUT dari `MANAGEMENT_API_KEY_SCOPES`. Kunci yang memegang `manage`/`admin` masih lolos dari pemotongan tanpa perubahan; `mcp:connect` adalah alternatif dengan hak istimewa lebih rendah untuk penelepon jarak jauh khusus MCP, diperiksa melalui `hasMcpConnectOrManageScope()`.
 
 ### Pengikatan cakupan HTTP per kunci (#7895)
 
-Di atas HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` sekarang menyelesaikan `api_keys.scopes` pemanggil yang sebenarnya melalui `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) dan meneruskannya ke `transport.handleRequest(req, { authInfo })` SDKMCP sehingga `extra.authInfo.scopes` yang mencapai setiap panggilan alat mencerminkan cakupan kunci Pembawa itu sendiri. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` sudah memprioritaskan `authInfo` di atas `_meta` dan `OMNIROUTE_MCP_SCOPES` env fallback — this hanya mengisi sumber pertama dengan prioritas tertinggi, yang sebelumnya tidak dimasukkan ke HTTP. Ketika tidak ada kunci API yang terselesaikan (tidak ada header, kunci tidak valid), `authInfo` tetap `undefined` dan resolusi turun ke rantai `meta`/env yang ada tidak berubah. stdio tidak memiliki identitas per pemanggil (lihat `mcpCallerIdentity.ts`) dan tidak terpengaruh oleh pengikatan per kunci — ia melewatkan langkah `_meta` (`_meta` hanya dihormati di dalam konteks autentikasi HTTP, #15159) dan diselesaikan hanya dari kunci `OMNIROUTE_MCP_SCOPES` env saja.
+Di atas HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` sekarang menyelesaikan `api_keys.scopes` pemanggil yang sebenarnya melalui `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) dan meneruskannya ke `transport.handleRequest(req, { authInfo })` SDKMCP sehingga `extra.authInfo.scopes` yang mencapai setiap panggilan alat mencerminkan cakupan kunci Pembawa itu sendiri. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` sudah memprioritaskan `authInfo` di atas `_meta` dan `OMNIROUTE_MCP_SCOPES` env fallback — this hanya mengisi sumber pertama dengan prioritas tertinggi, yang sebelumnya tidak dimasukkan ke HTTP. Ketika tidak ada kunci API yang terselesaikan (tidak ada header, kunci tidak valid), `authInfo` tetap `undefined` dan resolusi turun ke rantai `meta`/env yang ada tidak berubah. stdio tidak memiliki identitas per pemanggil (lihat `mcpCallerIdentity.ts`) dan tidak terpengaruh oleh pengikatan per kunci — ia melewatkan langkah `_meta` (`_meta` hanya dihormati dalam konteks autentikasi HTTP, #15159) dan diselesaikan hanya dari kunci `OMNIROUTE_MCP_SCOPES` env saja.
 
-**Penegakan diberlakukan untuk pemanggil HTTP/SSE dengan cakupan sempit terlepas dari `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `OMNIROUTE_MCP_ENFORCE_SCOPES` default ke `false` hanya aman untuk aliran operator tunggal local/stdio, di mana tidak ada identitas per pemanggil yang harus dicakup. `open-sse/mcp-server/server.ts::withScopeEnforcement()` mengaktifkan penerapan cakupan per alat tanpa syarat (`shouldForceScopeEnforcement()` dalam `scopeEnforcement.ts`) setiap kali `resolveCallerScopeContext()` menyelesaikan `source === "authInfo"` (yaitu header Otorisasi HTTP per kunci yang sebenarnya, HTTP/SSE-only) AND kunci tersebut tidak memiliki cakupan `manage`/`admin` penuh. Ini menutup celah di mana kunci yang menahan ONLY cakupan bypass `mcp:connect` sempit — yang didokumentasikan di atas tidak memberi otorisasi apa pun kecuali `/api/mcp/` LOCAL_ONLY carve-out — dapat memanggil setiap alat MCP setelah operator mengaktifkan akses remote/non-loopback MCP, hanya karena `OMNIROUTE_MCP_ENFORCE_SCOPES` mengirimkan `false` secara default. Kunci `manage`/`admin` penuh di atas HTTP, dan setiap pemanggil stdio/local, pertahankan perilaku `OMNIROUTE_MCP_ENFORCE_SCOPES` -gated yang ada tidak berubah.
+**Penegakan diberlakukan untuk pemanggil HTTP/SSE dengan cakupan sempit terlepas dari `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` mengaktifkan penerapan cakupan per alat tanpa syarat (`shouldForceScopeEnforcement()` di `scopeEnforcement.ts`) setiap kali `resolveCallerScopeContext()` menyelesaikan `source === "authInfo"` (yaitu header Otorisasi HTTP per kunci yang sebenarnya, HTTP/SSE-only) AND kunci tersebut tidak memiliki cakupan `manage`/`admin` penuh. Ini menutup celah di mana kunci yang memegang ONLY lingkup bypass `mcp:connect` sempit — yang didokumentasikan di atas tidak memberi otorisasi apa pun kecuali `/api/mcp/` LOCAL_ONLY carve-out — dapat memanggil setiap alat MCP setelah operator mengaktifkan akses remote/non-loopback MCP, hanya karena `OMNIROUTE_MCP_ENFORCE_SCOPES` mengirimkan `false` secara default. Kunci `manage`/`admin` melalui HTTP, pemanggil stdio dan HTTP mengalir tanpa `authInfo` per kunci mempertahankan perilaku bendera global. Localhost tidak mengecualikan pemanggil HTTP dengan cakupan kunci sempit dari pemeriksaan wajib.
 
 ---
 
 ## Variabel Lingkungan
 
-| Variabel                                | Default                                       | Tujuan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| :-------------------------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                      | URL dasar yang digunakan server MCP saat memanggil API internal OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `OMNIROUTE_API_KEY`                     | (kosong)                                      | Kunci API yang diteruskan sebagai `Authorization: Bearer` ke panggilan API internal                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (hanya `"true"` yang mengaktifkannya) | Jika diaktifkan, cakupan yang tidak tersedia akan menolak panggilan alat dan mencatat `scope_denied:<reason>` dalam log audit. Penerapan ini JUGA dipaksakan terlepas dari flag ini untuk setiap pemanggil HTTP/SSE yang diidentifikasi dari header Authorization per kunci (`source === "authInfo"`) yang tidak memiliki cakupan penuh `manage`/`admin` — misalnya, kunci yang hanya memiliki cakupan bypass terbatas `mcp:connect` — sehingga default ini hanya aman untuk alur operator tunggal lokal/stdio, tidak pernah untuk akses jarak jauh non-loopback |
-| `OMNIROUTE_MCP_SCOPES`                  | (kosong)                                      | Daftar cakupan yang diizinkan, dipisahkan koma, dan dianggap "tersedia" secara default (digunakan ketika pemanggil tidak menyediakan cakupannya sendiri)                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (tidak diatur = aktif)                        | Jika diatur ke `0/false/off/no`, menonaktifkan kompresi deskripsi MCP pada saat pendaftaran                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (tidak diatur = aktif)                        | Alias alternatif untuk pengaturan yang sama seperti di atas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                       | Batas waktu pembatalan untuk pembacaan manajemen internal (kesehatan, ketahanan, kombinasi, kuota, penggunaan)                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                       | Batas waktu pembatalan untuk hop yang menunggu penyedia (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `MCP_TOOL_DENY`                         | (tidak diatur = tanpa filter)                 | Nama alat yang dipisahkan koma untuk dihapus dari `tools/list` (pengurangan kardinalitas alat — lihat di bawah)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `MCP_TOOL_ALLOW`                        | (tidak disetel = tanpa filter)                | Nama alat yang dipisahkan koma untuk dipertahankan secara eksklusif (mode daftar izin — lihat di bawah)                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `DATA_DIR`                              | `~/.omniroute`                                | File heartbeat ditulis ke `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Variabel                                | Bawaan                                        | Tujuan                                                                                                                                                                                                                                                              |
+| :-------------------------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                      | Basis URL yang digunakan server MCP saat memanggil OmniRoute internal APIs                                                                                                                                                                                          |
+| `OMNIROUTE_API_KEY`                     | (kosong)                                      | kunci API diteruskan sebagai `Authorization: Bearer` ke panggilan API internal                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (hanya `"true"` yang mengaktifkannya) | Memungkinkan pemeriksaan cakupan alat global; penolakan log `scope_denied:<reason>`. Pemeriksaan selalu diberlakukan untuk pemanggil HTTP/SSE dengan `authInfo` per kunci yang kurang `manage`/`admin`, bahkan melalui loopback. Aliran lain menggunakan tanda ini. |
+| `OMNIROUTE_MCP_SCOPES`                  | (kosong)                                      | Daftar cakupan yang diizinkan yang dipisahkan koma dianggap "tersedia" secara default (digunakan ketika pemanggil tidak menyediakan cakupannya sendiri)                                                                                                             |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (batalkan = aktif)                            | Jika disetel ke `0/false/off/no`, nonaktifkan kompresi deskripsi MCP pada waktu pendaftaran                                                                                                                                                                         |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (batalkan = aktif)                            | Alias alternatif untuk tombol yang sama seperti di atas                                                                                                                                                                                                             |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                       | Batalkan anggaran untuk pembacaan manajemen internal (kesehatan, ketahanan, kombo, kuota, penggunaan)                                                                                                                                                               |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                       | Batalkan anggaran untuk hop yang menunggu pada penyedia (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                |
+| `MCP_TOOL_DENY`                         | (batalkan = tanpa filter)                     | Nama alat yang dipisahkan koma akan dihilangkan dari `tools/list` (pengurangan kardinalitas alat — lihat di bawah)                                                                                                                                                  |
+| `MCP_TOOL_ALLOW`                        | (batalkan = tanpa filter)                     | Nama alat yang dipisahkan koma agar tetap eksklusif (mode daftar izin — lihat di bawah)                                                                                                                                                                             |
+| `DATA_DIR`                              | `~/.omniroute`                                | File detak jantung ditulis ke `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                              |
 
 ---
 

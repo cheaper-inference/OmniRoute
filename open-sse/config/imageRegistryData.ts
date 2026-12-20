@@ -11,6 +11,7 @@ import { KIE_IMAGE_MODELS } from "./providers/registry/kie/imageModels.ts";
 import { MAGNIFIC_IMAGE_PROVIDER } from "./providers/registry/magnific/index.ts";
 import { STABILITY_AI_IMAGE_MODELS } from "./providers/registry/stability-ai/imageModels.ts";
 import { CHEAPERINFERENCE_IMAGE_PROVIDER } from "./providers/registry/cheaperinference/imageModels.ts";
+import { MARTLLM_IMAGE_PROVIDER } from "./providers/registry/martllm/imageModels.ts";
 import {
   ADOBE_FIREFLY_IMAGE_ROUTING_ALIASES,
   toRegistryImageModels,
@@ -19,7 +20,10 @@ import { AI_HORDE_IMAGE_PROVIDER } from "./providers/registry/aihorde/imageModel
 import { toRegistryImageModels as toSyntxImageModels } from "../services/syntxMediaCatalog.ts";
 import { ZENMUX_IMAGE_PROVIDER } from "./providers/registry/zenmux/imageModels.ts";
 import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageModels.ts";
+import { RENDERHOUR_IMAGE_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
+import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
+import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
 
 export interface ImageModelEntry {
@@ -28,6 +32,8 @@ export interface ImageModelEntry {
   name: string;
   inputModalities?: string[];
   imageRequired?: boolean;
+  /** Only the image edits endpoint can serve this model. */
+  editOnly?: boolean;
   description?: string;
   isMarket?: boolean;
   kieFluxKontextModel?: "flux-kontext-pro" | "flux-kontext-max";
@@ -118,6 +124,12 @@ export const XAI_SUBSCRIPTION_IMAGE_PROVIDERS: Record<string, ImageProviderConfi
 };
 
 export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
+  "gpt-image-2.6-sunburst": {
+    provider: "codex",
+    model: "gpt-image-2.6-sunburst",
+    name: "GPT Image 2.6 Sunburst (Codex)",
+    listInCatalog: false,
+  },
   "gemini-3.1-flash-image-preview": {
     provider: "antigravity",
     model: "gemini-3.1-flash-image",
@@ -183,8 +195,20 @@ export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
 };
 
 export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
+  rosebud: {
+    id: "rosebud",
+    alias: "rosebud",
+    baseUrl: "rosebud://assets",
+    authType: "cli",
+    authHeader: "none",
+    format: "rosebud-assets",
+    models: [],
+    supportedSizes: [],
+  },
+  qoder: QODER_IMAGE_PROVIDER,
   zenmux: ZENMUX_IMAGE_PROVIDER,
   "muse-code": MUSE_CODE_IMAGE_PROVIDER,
+  "copilot-m365-web": COPILOT_M365_IMAGE_PROVIDER,
   agnes: {
     id: "agnes",
     baseUrl: "https://apihub.agnes-ai.com/v1/images/generations",
@@ -247,11 +271,34 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     format: "openai", // native OpenAI format
     models: [
       { id: "dall-e-3", name: "DALL·E 3" },
-      { id: "gpt-image-2", name: "GPT Image 2" },
-      { id: "gpt-image-1.5", name: "GPT Image 1.5" },
-      { id: "gpt-image-1-mini", name: "GPT Image 1 Mini" },
+      { id: "gpt-image-2", name: "GPT Image 2", inputModalities: ["text", "image"] },
+      { id: "gpt-image-1.5", name: "GPT Image 1.5", inputModalities: ["text", "image"] },
+      { id: "gpt-image-1-mini", name: "GPT Image 1 Mini", inputModalities: ["text", "image"] },
+      {
+        id: "gpt-image-2.6-flare",
+        name: "GPT Image 2.6 Flare",
+        inputModalities: ["text", "image"],
+      },
+      {
+        id: "gpt-image-2.6-sunburst",
+        name: "GPT Image 2.6 Sunburst",
+        inputModalities: ["text", "image"],
+      },
     ],
     supportedSizes: ["1024x1024", "1024x1792", "1792x1024"],
+  },
+
+  digitalocean: {
+    id: "digitalocean",
+    baseUrl: "https://inference.do-ai.run/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "openai-gpt-image-2", name: "GPT Image 2" },
+      { id: "openai-gpt-image-1.5", name: "GPT Image 1.5" },
+    ],
+    supportedSizes: ["auto", "1536x1024", "1024x1536"],
   },
 
   codex: CODEX_IMAGE_PROVIDER,
@@ -371,6 +418,17 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "accounts/fireworks/models/flux-1-dev-fp8", name: "FLUX 1 Dev FP8" },
       { id: "accounts/fireworks/models/stable-diffusion-xl-1024-v1-0", name: "SDXL 1024 v1.0" },
     ],
+    supportedSizes: ["1024x1024", "512x512"],
+  },
+
+  // FlexAI answers with b64_json whatever response_format asks for.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "FLUX.1-schnell", name: "FLUX.1 schnell" }],
     supportedSizes: ["1024x1024", "512x512"],
   },
 
@@ -540,12 +598,35 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "openai/gpt-5.4-image-2", name: "GPT Image 2 (via OpenRouter)" },
       { id: "openai/gpt-5-image-mini", name: "GPT Image 1 Mini (via OpenRouter)" },
       { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2 (via OpenRouter)" },
+      {
+        id: "google/gemini-nano-banana-2.1",
+        name: "Nano Banana 2.1 (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
+      {
+        id: "google/gemini-nano-banana-3",
+        name: "Nano Banana 3 (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
+      {
+        id: "krea/k3-edit",
+        name: "Krea K3 Edit (via OpenRouter)",
+        inputModalities: ["text", "image"],
+        imageRequired: true,
+        editOnly: true,
+        description: "Image editing only. Requires a reference image.",
+      },
       { id: "black-forest-labs/flux.2-max", name: "FLUX.2 Max (via OpenRouter)" },
       { id: "black-forest-labs/flux.2-pro", name: "FLUX.2 Pro (via OpenRouter)" },
       { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
       { id: "openai/gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (via OpenRouter)" },
       { id: "openai/gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (via OpenRouter)" },
+      {
+        id: "openai/gpt-image-2.6-sunburst",
+        name: "GPT Image 2.6 Sunburst (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "microsoft/mai-image-2.6", name: "MAI Image 2.6 (via OpenRouter)" },
       { id: "microsoft/mai-image-2.6-flash", name: "MAI Image 2.6 Flash (via OpenRouter)" },
     ],
@@ -657,6 +738,54 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
 
   // Segmind (#6656): 200+ models, `POST /v1/{model}`, x-api-key, raw image bytes.
   segmind: SEGMIND_IMAGE_PROVIDER,
+
+  // deAPI OpenAI-compatible gateway (https://docs.deapi.ai/openai-compatibility).
+  // Native model ids only (no dall-e-3 alias); `size` is validated per model and
+  // `quality` maps to a per-model step preset. Output is always PNG.
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      // Z-Image models accept square sizes only (gateway returns size_not_supported otherwise).
+      {
+        id: "ZImageTurbo_INT8",
+        name: "Z-Image Turbo (deAPI)",
+        supportedSizes: ["512x512", "768x768", "1024x1024"],
+      },
+      { id: "Flux_2_Klein_4B_BF16", name: "FLUX.2 Klein 4B (deAPI)" },
+      { id: "Flux1schnell", name: "FLUX.1 schnell (deAPI)" },
+      {
+        id: "ZAnimeDistill_8Step_INT8",
+        name: "Z-Anime (deAPI)",
+        supportedSizes: ["512x512", "768x768", "1024x1024"],
+      },
+    ],
+    supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+  },
+
+  // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
+  // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
+  // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-image",
+    models: [
+      {
+        id: "wavespeed-ai/z-image/turbo",
+        name: "Z-Image Turbo (WaveSpeedAI)",
+        supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+      },
+      { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
+      { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
+  },
   nanogpt: {
     id: "nanogpt",
     baseUrl: "https://nano-gpt.com/api/v1/images/generations",
@@ -968,9 +1097,18 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "cloudflare-ai-image",
-    models: [{ id: "@cf/black-forest-labs/flux-1-schnell", name: "FLUX.1 Schnell (Workers AI)" }],
+    models: [
+      {
+        id: "@cf/black-forest-labs/flux-1-schnell",
+        name: "FLUX.1 Schnell (Workers AI)",
+        supportedSizes: [],
+      },
+    ],
     supportedSizes: ["1024x1024", "768x768", "512x512"],
   },
+  // Append new catalogs so bare ids keep resolving to existing providers first.
+  renderhour: RENDERHOUR_IMAGE_PROVIDER,
+  martllm: MARTLLM_IMAGE_PROVIDER,
 };
 
 /**

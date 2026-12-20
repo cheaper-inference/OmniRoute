@@ -1,4 +1,6 @@
+import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
+import { createResponsesSseText } from "./responsesSseText";
 export type FieldCategory = "content" | "reasoning" | "toolArgs" | "partialJson";
 
 // Keys that always map to a fixed category, regardless of where they appear in the chunk.
@@ -59,7 +61,139 @@ export const METADATA_KEYS = new Set([
   "speed",
   "signature",
   "request_id",
+  // Mistral anti token-length side-channel padding (#19293): random alphabet/digit runs
+  // attached to every streamed chunk since 2025-08-27 (Mistral changelog). Not answer
+  // text; routing it to content spliced padding into the next real text delta.
+  "p",
 ]);
+
+/**
+ * Envelope traversal context relative to the JSON SSE event root:
+ * - `"root"`: top-level SSE JSON event object (or elements of a root JSON array).
+ * - `"message"` | `"response"` | `"x_groq"`: direct top-level envelope containers that
+ *   legitimately own a metering `usage` object (Claude `message_start.message`, Responses
+ *   `response.completed.response`, Groq `x_groq`).
+ * - `"payload"`: anywhere deeper (e.g. `choices[]`, Claude `content_block.input`,
+ *   Gemini `candidates[].content.parts[].functionCall.args`, tool outputs, user data).
+ */
+export type EnvelopeLocation = "root" | "message" | "response" | "x_groq" | "payload";
+
+const ENVELOPE_USAGE_CONTAINERS = new Set<EnvelopeLocation>(["message", "response", "x_groq"]);
+
+/** Advance envelope location when stepping from `location` into property `key`. */
+export function nextEnvelopeLocation(
+  location: EnvelopeLocation,
+  key: string,
+  isArray = false
+): EnvelopeLocation {
+  if (isArray) return location;
+  if (location === "root" && (key === "message" || key === "response" || key === "x_groq")) {
+    return key;
+  }
+  return "payload";
+}
+
+/**
+ * True when an object/array property at `location` is a real envelope metering/telemetry
+ * subtree rather than model-generated or tool-input payload (#22303).
+ *
+ * Scoped strictly by path from the event root so nested tool inputs (e.g.
+ * `tool_use.input.usage_evidence`, `tool_use.input.message.usage`) stay traversed and
+ * redacted while envelope `usage` / `usageMetadata` / `timings` / `usage_evidence`
+ * subtrees are never buffered into `delta.content`.
+ */
+export function isMetadataSubtree(key: string, location: EnvelopeLocation = "payload"): boolean {
+  if (location === "root") {
+    return (
+      key === "usage" ||
+      key === "usageMetadata" ||
+      key === "timings" ||
+      key === "usage_evidence" ||
+      key === "usageEvidence"
+    );
+  }
+  if (ENVELOPE_USAGE_CONTAINERS.has(location)) {
+    return key === "usage" || key === "usage_evidence" || key === "usageEvidence";
+  }
+  return false;
+}
+
+// Anthropic Messages SSE frames. Their streamed text lives at fixed paths (block text,
+// thinking summary, tool-input JSON) and only those paths enter the rolling buffers. The
+// generic walker buffered every unknown string as content and spliced it into the next
+// text delta; the other strings of these frames are redacted where they sit instead.
+const CLAUDE_EVENT_TYPES = new Set([
+  "message_start",
+  "content_block_start",
+  "content_block_delta",
+  "content_block_stop",
+  "message_delta",
+  "message_stop",
+  "ping",
+]);
+
+export function isClaudeStreamEvent(json: any): boolean {
+  return !!json && typeof json.type === "string" && CLAUDE_EVENT_TYPES.has(json.type);
+}
+
+type ClaudeStreamedPath = { holder: any; field: string; category: FieldCategory };
+
+// The fields of a Claude frame that stream through the rolling buffers.
+function claudeStreamedPaths(json: any): ClaudeStreamedPath[] {
+  if (json.type === "content_block_start") {
+    const holder = json.content_block;
+    return [
+      { holder, field: "text", category: "content" },
+      { holder, field: "thinking", category: "reasoning" },
+    ];
+  }
+  if (json.type !== "content_block_delta") return [];
+  const holder = json.delta;
+  if (holder?.type === "text_delta") return [{ holder, field: "text", category: "content" }];
+  if (holder?.type === "thinking_delta") {
+    return [{ holder, field: "thinking", category: "reasoning" }];
+  }
+  if (holder?.type === "input_json_delta") {
+    return [{ holder, field: "partial_json", category: "partialJson" }];
+  }
+  return [];
+}
+
+// Protocol tokens of Claude frames that METADATA_KEYS does not cover: a redaction hit on
+// one would corrupt it (`tool_use_id` links a result to its call, `encrypted_index` and a
+// `redacted_thinking` block are opaque blobs the client sends back verbatim).
+const CLAUDE_OPAQUE_KEYS = new Set(["tool_use_id", "encrypted_index"]);
+
+// Redact every other string of a Claude frame in place (search results, citations, tool
+// input), without touching the buffers. The coverage matches the generic walker: a metadata
+// key skips a string value only, and any object or array under it is still walked, because
+// tool input can use those names for its own data.
+function redactClaudeFrameStrings(
+  obj: any,
+  streamed: ClaudeStreamedPath[],
+  redact: (text: string) => string,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
+  if (!obj || typeof obj !== "object" || obj.type === "redacted_thinking") return;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    if (CLAUDE_OPAQUE_KEYS.has(key)) continue;
+    if (streamed.some((path) => path.holder === obj && path.field === key)) continue;
+    if (typeof obj[key] !== "string") {
+      if (isMetadataSubtree(key, location)) continue;
+      redactClaudeFrameStrings(
+        obj[key],
+        streamed,
+        redact,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    } else if (classifyField(key, parentKey, location) !== null) {
+      obj[key] = redact(obj[key]);
+    }
+  }
+}
 
 // Responses API events whose `delta` carries tool-call arguments (JSON), not answer text.
 export function isResponsesToolArgsDelta(json: any): boolean {
@@ -81,17 +215,81 @@ export function isResponsesToolArgsDelta(json: any): boolean {
  * "content" — this keeps non-standard/unrecognized stream shapes (arbitrary JSON keys that
  * match none of the known provider formats) from silently losing their text.
  */
-export function classifyField(key: string, parentKey = ""): FieldCategory | null {
+export function classifyField(
+  key: string,
+  parentKey = "",
+  location: EnvelopeLocation = "payload"
+): FieldCategory | null {
   if (FIXED_CATEGORY_MAP[key]) {
     return FIXED_CATEGORY_MAP[key];
   }
-  if (key === "text" && parentKey === "reasoning_details") {
+  if (
+    parentKey === "reasoning_details" &&
+    (key === "text" || key === "summary" || key === "content")
+  ) {
     return "reasoning";
+  }
+  if (key === "data" && parentKey === "reasoning_details") {
+    return null; // Opaque encrypted reasoning payload — pass through untouched.
+  }
+  if (
+    key === "usage_provenance" &&
+    (location === "root" || ENVELOPE_USAGE_CONTAINERS.has(location))
+  ) {
+    return null;
   }
   if (METADATA_KEYS.has(key)) {
     return null;
   }
   return "content";
+}
+
+// A top-level reasoning alias and a detail may be interleaved. Give summary fields
+// independent masking windows without delaying subsequent answer frames.
+function reasoningDetailLane(
+  compositeKey: string,
+  parent: string,
+  key: string,
+  index: unknown,
+  root: { choices?: unknown }
+): string {
+  if (
+    parent !== "reasoning_details" ||
+    !Array.isArray(root.choices) ||
+    (key !== "summary" && key !== "content")
+  ) {
+    return compositeKey;
+  }
+  const id = typeof index === "number" && Number.isSafeInteger(index) && index >= 0 ? index : "";
+  return `${compositeKey}:detail:${id}:${key}`;
+}
+
+/** The complete encrypted reasoning record is protocol state, including unknown extensions. */
+export function isOpaqueReasoningDetail(value: unknown, parentKey: string): boolean {
+  return (
+    parentKey === "reasoning_details" &&
+    value !== null &&
+    typeof value === "object" &&
+    (value as Record<string, unknown>).type === "reasoning.encrypted"
+  );
+}
+
+/**
+ * A synthetic text-tail flush must not replay opaque records already forwarded in the
+ * original frames. Call only on the cloned flush template, never on an incoming frame.
+ */
+export function omitEmittedOpaqueReasoningFromFlush(value: unknown): void {
+  if (!value || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  for (const [key, child] of Object.entries(record)) {
+    if (key === "reasoning_details" && Array.isArray(child)) {
+      const remaining = child.filter((detail) => !isOpaqueReasoningDetail(detail, key));
+      if (remaining.length) record[key] = remaining;
+      else delete record[key];
+    } else {
+      omitEmittedOpaqueReasoningFromFlush(child);
+    }
+  }
 }
 
 // Back-compat helper kept for any external caller expecting a category rather than `null`
@@ -124,6 +322,37 @@ export function checkIfStopSignal(json: any): boolean {
   return false;
 }
 
+/**
+ * True when a frame is a Chat Completions chunk carrying a `choices[].finish_reason`.
+ *
+ * That ends one choice, not the stream: upstreams can still send text for it (or for another
+ * choice) before `[DONE]` (#23281).
+ *
+ * @param json - A parsed SSE data payload.
+ * @returns Whether the frame is a Chat Completions finish chunk.
+ */
+export function isChatCompletionsFinish(json: unknown): boolean {
+  if (!json || typeof json !== "object") return false;
+  const frame = json as { type?: unknown; choices?: unknown };
+  if (typeof frame.type === "string" || !Array.isArray(frame.choices)) return false;
+  return frame.choices.some(
+    (choice: unknown) => !!(choice as { finish_reason?: unknown } | null)?.finish_reason
+  );
+}
+
+/**
+ * Stop-signal check for `createSseTextTransform`, honouring `deferChatFinishDrain`.
+ *
+ * @param json - A parsed SSE data payload.
+ * @param deferChatFinish - When true, a Chat Completions `finish_reason` is not a stop, so
+ *   held tails keep their holdback and drain at `[DONE]` or the end of the stream instead.
+ * @returns Whether the frame should be processed and drained as a stop signal.
+ */
+function isStreamStopSignal(json: unknown, deferChatFinish: boolean): boolean {
+  if (deferChatFinish && isChatCompletionsFinish(json)) return false;
+  return checkIfStopSignal(json);
+}
+
 export function checkIfSnapshot(json: any): boolean {
   if (!json || typeof json !== "object") return false;
   if (typeof json.type === "string") {
@@ -135,6 +364,11 @@ export function checkIfSnapshot(json: any): boolean {
 
 const fallbackDecoder = new TextDecoder();
 
+/**
+ * Parse fragmented SSE and process provider payload fields without changing event framing.
+ * Snapshots are processed independently; buffered tails drain before stop events or EOF.
+ * Responses lanes use schema-aware routing and may release processor state after draining.
+ */
 export function createSseTextTransform(
   processor: (
     text: string,
@@ -146,8 +380,17 @@ export function createSseTextTransform(
   ) => string,
   onFlush?: (lastJson: any, isJsonStream?: boolean, lastContentJson?: any) => any,
   onCancel?: () => void,
-  opts?: { processToolArgs?: boolean }
+  opts?: {
+    processToolArgs?: boolean;
+    releaseResponsesLane?: (index: string) => void;
+    /**
+     * Do not treat a Chat Completions `finish_reason` as a stop: no `isStopSignal` for the
+     * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
+     */
+    deferChatFinishDrain?: boolean;
+  }
 ): TransformStream {
+  const deferChatFinish = opts?.deferChatFinishDrain === true;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8");
   let lineBuffer = "";
@@ -160,6 +403,49 @@ export function createSseTextTransform(
   let currentEventLine = "";
   let lastEventLine = "";
   let pendingEventLine = "";
+  const responses = createResponsesSseText(processor, {
+    processToolArgs: opts?.processToolArgs,
+    release: opts?.releaseResponsesLane,
+    classify: classifyField,
+    isMetadataSubtree,
+    nextEnvelopeLocation,
+  });
+  let responsesStream = false;
+  const emitResponses = (
+    events: Record<string, unknown>[],
+    controller: TransformStreamDefaultController
+  ) => {
+    for (const event of events) {
+      controller.enqueue(
+        encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+      );
+    }
+  };
+  let sawEventLine = false;
+
+  // Claude flushes are synthetic content_block_delta frames: clients that dispatch on the
+  // SSE event name (the Anthropic SDKs) must see the matching event line, not the last one.
+  const claudeFlushEventLine = () => (sawEventLine ? "event: content_block_delta" : "");
+
+  // Only Claude flushes return batches (one frame per content block / delta type).
+  // Other formats can return a JSON array as a single payload; preserve that envelope.
+  const emitFlushed = (
+    flushedValue: unknown,
+    controller: TransformStreamDefaultController,
+    eventLine: string,
+    isClaudeFlush: boolean
+  ) => {
+    const values = isClaudeFlush && Array.isArray(flushedValue) ? flushedValue : [flushedValue];
+    for (const value of values) {
+      if (!value) continue;
+      const prefix = lastPrefix || "data: ";
+      const payload = typeof value === "string" ? value : JSON.stringify(value);
+      if (eventLine) {
+        controller.enqueue(encoder.encode(eventLine + "\n"));
+      }
+      controller.enqueue(encoder.encode(prefix + payload + "\n\n"));
+    }
+  };
 
   const handleLine = (line: string, controller: TransformStreamDefaultController) => {
     const trimmed = line.trim();
@@ -181,17 +467,14 @@ export function createSseTextTransform(
       lastPrefix = prefix;
       const segment = line.startsWith("data: ") ? line.slice(6) : line.slice(5);
       if (segment === "[DONE]") {
-        if (onFlush && !flushed) {
-          const flushedValue = onFlush(lastJson, isJsonStream, lastContentJson);
-          if (flushedValue) {
-            const prefix = lastPrefix || "data: ";
-            const payload =
-              typeof flushedValue === "string" ? flushedValue : JSON.stringify(flushedValue);
-            if (lastEventLine) {
-              controller.enqueue(encoder.encode(lastEventLine + "\n"));
-            }
-            controller.enqueue(encoder.encode(prefix + payload + "\n\n"));
-          }
+        if (responsesStream) emitResponses(responses.drain(), controller);
+        if (!responsesStream && onFlush && !flushed) {
+          emitFlushed(
+            onFlush(lastJson, isJsonStream, lastContentJson),
+            controller,
+            isClaudeStreamEvent(lastJson) ? claudeFlushEventLine() : lastEventLine,
+            isClaudeStreamEvent(lastJson)
+          );
           flushed = true;
         }
         if (pendingEventLine) {
@@ -210,7 +493,7 @@ export function createSseTextTransform(
 
           let matched = false;
 
-          const isStopSignal = checkIfStopSignal(json);
+          const isStopSignal = isStreamStopSignal(json, deferChatFinish);
           const isSnapshot = checkIfSnapshot(json);
 
           // Recursively sanitize string properties, skipping recognized system metadata
@@ -223,14 +506,17 @@ export function createSseTextTransform(
             obj: any,
             currentChoiceIdx = 0,
             currentToolIdx = 0,
-            parentKey = ""
+            parentKey = "",
+            location: EnvelopeLocation = "root"
           ) => {
             if (!obj || typeof obj !== "object") return;
+            if (isOpaqueReasoningDetail(obj, parentKey)) return;
 
             const { choiceIdx, toolIdx } = resolveStreamIndices(
               obj,
               currentChoiceIdx,
-              currentToolIdx
+              currentToolIdx,
+              parentKey
             );
 
             const compositeKey = `${choiceIdx}_${toolIdx}`;
@@ -239,12 +525,19 @@ export function createSseTextTransform(
             for (const key of Object.keys(obj)) {
               if (typeof obj[key] === "string") {
                 const val = obj[key];
-                // Preserve Chat Completions aliases without changing native-format routing.
-                const fieldName = Array.isArray(json.choices) ? key : undefined;
+                // Keep wire aliases distinct in Chat and generic text envelopes. Native
+                // Responses/Gemini retain their format-specific buffer/flush routing.
+                const fieldName =
+                  Array.isArray(json.choices) ||
+                  (key === "reasoning_content" &&
+                    !Array.isArray(json.candidates) &&
+                    !String(json.type ?? "").startsWith("response."))
+                    ? key
+                    : undefined;
                 const field =
                   key === "delta" && obj === json && isResponsesToolArgsDelta(json)
                     ? "toolArgs"
-                    : classifyField(key, parentKey);
+                    : classifyField(key, parentKey, location);
                 if (field === null) {
                   continue;
                 }
@@ -264,15 +557,61 @@ export function createSseTextTransform(
                   matched = true;
                   continue;
                 }
-                obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
+                const lane = reasoningDetailLane(compositeKey, parentKey, key, obj.index, json);
+                obj[key] = processor(val, field, isStopSignal, lane, isSnapshot, fieldName);
                 matched = true;
               } else if (typeof obj[key] === "object") {
-                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+                if (isMetadataSubtree(key, location)) continue;
+                sanitizeObject(
+                  obj[key],
+                  choiceIdx,
+                  toolIdx,
+                  isArray ? parentKey : key,
+                  nextEnvelopeLocation(location, key, isArray)
+                );
               }
             }
           };
 
-          sanitizeObject(json, 0, 0);
+          // Anthropic Messages frames: only the block text, thinking summary and tool-input
+          // JSON stream through the buffers. Each block buffers under its own index, so a
+          // thinking block can never strand the text block that follows it. Every other
+          // string is redacted in place as a standalone value (the snapshot path), which
+          // emits no tail and so does not count as content for the flush below.
+          const sanitizeClaudeEvent = (): boolean => {
+            const index = typeof json.index === "number" ? json.index : 0;
+            const compositeKey = `${index}_0`;
+            const streamed = claudeStreamedPaths(json);
+            let touched = false;
+            for (const { holder, field, category } of streamed) {
+              if (!holder || typeof holder[field] !== "string") continue;
+              touched = true;
+              if (category === "partialJson" && opts?.processToolArgs !== true) continue;
+              holder[field] = processor(
+                holder[field],
+                category,
+                isStopSignal,
+                compositeKey,
+                isSnapshot
+              );
+            }
+            redactClaudeFrameStrings(json, streamed, (text) =>
+              processor(text, "content", false, compositeKey, true)
+            );
+            return touched;
+          };
+
+          const claudeEvent = isClaudeStreamEvent(json);
+          const isResponses = typeof json.type === "string" && json.type.startsWith("response.");
+          if (isResponses) {
+            responsesStream = true;
+            emitResponses(responses.transform(json), controller);
+            matched = true;
+          } else if (claudeEvent) {
+            matched = sanitizeClaudeEvent();
+          } else {
+            sanitizeObject(json, 0, 0);
+          }
 
           if (!matched) {
             // Normal state for control-only chunks (closing frame, usage-only frame): not a
@@ -288,23 +627,21 @@ export function createSseTextTransform(
             flushed = false;
           }
 
-          if (isStopSignal && onFlush && !flushed) {
-            const flushedValue = onFlush(
-              lastJson || json,
-              isJsonStream,
-              lastContentJson || lastJson || json
-            ); // Use json as fallback just in case
-            if (flushedValue) {
-              const prefix = lastPrefix || "data: ";
-              const payload =
-                typeof flushedValue === "string" ? flushedValue : JSON.stringify(flushedValue);
-              // Only enqueue if the flushed value actually has content (onFlush usually returns null if buffer is empty now)
-              if (lastEventLine) {
-                controller.enqueue(encoder.encode(lastEventLine + "\n"));
-              }
-              controller.enqueue(encoder.encode(prefix + payload + "\n\n"));
-            }
-            flushed = true;
+          if (!isResponses && isStopSignal && onFlush && !flushed) {
+            // A Claude stop signal passes its own frame: the flush helper drains every block
+            // that still holds a tail, and the last frame may be a `ping`, which would send
+            // the flush down the generic path. Other stop signals keep the last frame as the
+            // envelope template, as before.
+            const flushBase = claudeEvent ? json : lastJson || json;
+            emitFlushed(
+              onFlush(flushBase, isJsonStream, lastContentJson || lastJson || json),
+              controller,
+              claudeEvent ? claudeFlushEventLine() : lastEventLine,
+              claudeEvent
+            );
+            // A per-block drain must not latch: a block that never sent its own
+            // content_block_stop still gets drained by message_delta / message_stop.
+            flushed = json.type !== "content_block_stop";
           }
 
           if (!isStopSignal && !isSnapshot) {
@@ -358,6 +695,7 @@ export function createSseTextTransform(
         if (pendingEventLine) {
           controller.enqueue(encoder.encode(pendingEventLine + "\n"));
         }
+        sawEventLine = true;
         currentEventLine = line;
         pendingEventLine = line;
       } else {
@@ -370,7 +708,7 @@ export function createSseTextTransform(
     }
   };
 
-  return new TransformStream({
+  return transformStreamWithCancel<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       try {
         const chunkStr = decoder.decode(chunk, { stream: true });
@@ -382,15 +720,13 @@ export function createSseTextTransform(
           handleLine(line, controller);
         }
       } catch (err: any) {
-        let context = "[REDACTED_DUE_TO_PII]";
-        if (!err?.message?.startsWith("[PII]")) {
-          if (typeof chunk === "string") {
-            context = chunk.slice(0, 200);
-          } else if (chunk instanceof Uint8Array) {
-            context = fallbackDecoder.decode(chunk.slice(0, 200));
-          } else {
-            context = String(chunk).slice(0, 200);
-          }
+        // chunk is typed Uint8Array, so the [unavailable] fallback only fires if a
+        // caller violates that contract at runtime. Keep the guard so a bad caller
+        // logs a label instead of throwing inside the error path.
+        const errorIsPii = !!err?.message?.startsWith("[PII]");
+        let context = errorIsPii ? "[REDACTED_DUE_TO_PII]" : "[unavailable]";
+        if (!errorIsPii && chunk instanceof Uint8Array) {
+          context = fallbackDecoder.decode(chunk.slice(0, 200));
         }
         console.error("[SSE-TRANSFORM] Error in transform:", err, "chunk:", context);
         lineBuffer = "";
@@ -409,17 +745,14 @@ export function createSseTextTransform(
           controller.enqueue(encoder.encode(pendingEventLine + "\n"));
           pendingEventLine = "";
         }
-        if (onFlush && !flushed) {
-          const flushedValue = onFlush(lastJson, isJsonStream, lastContentJson);
-          if (flushedValue) {
-            const prefix = lastPrefix || "data: ";
-            const payload =
-              typeof flushedValue === "string" ? flushedValue : JSON.stringify(flushedValue);
-            if (lastEventLine) {
-              controller.enqueue(encoder.encode(lastEventLine + "\n"));
-            }
-            controller.enqueue(encoder.encode(prefix + payload + "\n\n"));
-          }
+        if (responsesStream) emitResponses(responses.drain(), controller);
+        if (!responsesStream && onFlush && !flushed) {
+          emitFlushed(
+            onFlush(lastJson, isJsonStream, lastContentJson),
+            controller,
+            isClaudeStreamEvent(lastJson) ? claudeFlushEventLine() : lastEventLine,
+            isClaudeStreamEvent(lastJson)
+          );
         }
       } catch (err) {
         console.error("[SSE-TRANSFORM] Error in flush:", err);
@@ -431,5 +764,5 @@ export function createSseTextTransform(
         onCancel();
       }
     },
-  } as any);
+  });
 }

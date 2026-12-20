@@ -247,33 +247,41 @@ OmniRoute వెలుపల వినియోగం దీనిని మి�
 
 ---
 
-## 🎨 కాంబోలు
+## 🎨 కాంబోస్
 
-ప్రతి కార్డ్పై ఉన్న హ్యాండిల్ను డ్రాగ్ చేయడం ద్వారా మీరు నేరుగా **Dashboard → Combos**లో కాంబో కార్డ్ల క్రమాన్ని మార్చవచ్చు. ఆ క్రమం SQLiteలో నిల్వ చేయబడుతుంది మరియు రీలోడ్ చేసినప్పుడు పునరుద్ధరించబడుతుంది.
+మీరు నేరుగా కాంబో కార్డ్లను మళ్లీ ఆర్డర్ చేయవచ్చు** డాష్బోర్డ్ → కాంబోస్** ప్రతి కార్డుపై హ్యాండిల్ని లాగడం ద్వారా. ఆర్డర్ SQLite లో నిల్వ చేయబడుతుంది మరియు రీలోడ్లో పునరుద్ధరించబడుతుంది.
 
-### ఉదాహరణ 1: సబ్స్క్రిప్షన్ను గరిష్ఠంగా వినియోగించడం → చౌకైన బ్యాకప్
+### ప్రొవైడర్, మోడల్ లేదా ఖాతాను కనుగొనండి
+
+కాంబోను సృష్టించండి లేదా సవరించండి, దశల వారీ ప్రొవైడర్, మోడల్, ఖాతా మరియు కాంబో-రిఫరెన్స్ పికర్లు స్థానిక శోధన ఫీల్డ్ను కలిగి ఉంటాయి. ప్రదర్శించబడిన పేరు, ఐడెంటిఫైయర్, ప్రొవైడర్ అలియాస్ లేదా మోడల్ సోర్స్ ద్వారా శోధించండి, ఆపై ఫలితాన్ని క్లిక్ చేయండి లేదా బాణం కీలను ఉపయోగించండి మరియు ఎంటర్ చేయండి. బహుళ శోధన పదాలు అన్నీ సరిపోలాలి. శోధనను క్లియర్ చేయడం లేదా Escape నొక్కడం వలన ఎంచుకున్న విలువ మారదు.
+
+శోధిస్తున్నప్పుడు ఆటోమేటిక్ ఖాతా ఎంపిక కనిపిస్తుంది. దీని ఐచ్ఛిక ఖాతా పరిమితి జాబితా ప్రత్యేక ఫిల్టర్ను కలిగి ఉంది: కనిపించే ఫలితాల వెలుపల ఎంచుకున్న ఖాతాలు ఎంపిక చేయబడి ఉంటాయి మరియు గణన వాటిని కలిగి ఉంటుంది. ఇమెయిల్ గోప్యత ఆన్లో ఉన్నప్పుడు దాచబడిన ఇమెయిల్ శకలాలు శోధించబడవు. దశను జోడించి, కాంబోను యధావిధిగా సేవ్ చేయండి; ప్రశ్నను టైప్ చేయడం దేనినీ సేవ్ చేయదు లేదా పరీక్షించదు.
+
+అదే స్థానిక శోధన కనెక్షన్-టెస్ట్ మోడల్లు, కస్టమ్ CLI డిఫాల్ట్ మరియు అలియాస్ మోడల్లు మరియు సేవ్ చేసిన-ప్రాక్సీ ఎంపికల కోసం అందుబాటులో ఉంది. ఇప్పటికే ఉన్న సేవ్, దరఖాస్తు మరియు పరీక్ష చర్యలు వేరుగా ఉంటాయి.
+
+### ఉదాహరణ 1: సబ్స్క్రిప్షన్ → చౌక బ్యాకప్ను గరిష్టీకరించండి
 
 ```
 Dashboard → Combos → Create New
 
-పేరు: premium-coding
-మోడల్లు:
-  1. cc/claude-opus-4-7 (ప్రధాన సబ్స్క్రిప్షన్)
-  2. glm/glm-4.7 (చౌకైన బ్యాకప్, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (అత్యంత చౌకైన ఫాల్బ్యాక్, $0.3/1M)
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
-CLIలో ఉపయోగించండి: premium-coding
+Use in CLI: premium-coding
 ```
 
-### ఉదాహరణ 2: ఉచితమైనవి మాత్రమే (సున్నా ఖర్చు)
+### ఉదాహరణ 2: ఉచితం-మాత్రమే (సున్నా ధర)
 
 ```
-పేరు: free-combo
-మోడల్లు:
-  1. if/kimi-k2.7-code (ఉచిత యాక్సెస్గా జాబితా చేయబడింది; ప్రొవైడర్ పరిమితులు వర్తించవచ్చు)
-  2. kr/qwen3-coder-next (Kiro ఉచిత ఫాల్బ్యాక్)
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-ఖర్చు: ప్రస్తుతం $0గా జాబితా చేయబడింది; నిబంధనలు మరియు లభ్యత మారవచ్చు
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -355,85 +363,85 @@ API కీ: [డ్యాష్బోర్డ్ నుండి]
 
 ---
 
-## 🚀 డిప్లాయ్మెంట్
+## 🚀 విస్తరణ
 
 ### గ్లోబల్ npm ఇన్స్టాల్ (సిఫార్సు చేయబడింది)
 
 ```bash
 npm install -g omniroute
 
-# కాన్ఫిగ్ డైరెక్టరీని సృష్టించండి
+# Create config directory
 mkdir -p ~/.omniroute
 
-# .env ఫైల్ను సృష్టించండి (.env.example చూడండి)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# సర్వర్ను ప్రారంభించండి
+# Start server
 omniroute
-# లేదా అనుకూల పోర్ట్తో:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI స్వయంచాలకంగా `~/.omniroute/.env` లేదా `./.env` నుండి `.env`ను లోడ్ చేస్తుంది.
+CLI స్వయంచాలకంగా `~/.omniroute/.env` లేదా `./.env` నుండి `.env` ని లోడ్ చేస్తుంది. వర్కింగ్ డైరెక్టరీలోని `./.env` కీల యొక్క చిన్న అనుమతి జాబితాను మాత్రమే సెట్ చేయవచ్చు (`REQUIRE_API_KEY`, లొకేల్, టైమ్ జోన్ మరియు రంగు సెట్టింగ్లు, పోర్ట్లు కాదు); మిగతావన్నీ `~/.omniroute/.env` లో ఉంచండి. [CLI ప్రయోగ ఒప్పందాలను](CLI-LAUNCH-CONTRACTS.md#working-directory-env) చూడండి.
 
 ### ట్రే మోడ్
 
-OmniRouteను సిస్టమ్ ట్రేలో ప్రారంభించండి:
+సిస్టమ్ ట్రేలో OmniRoute ప్రారంభించండి:
 
 ```bash
 omniroute serve --tray
 ```
 
-సర్వర్ మరియు ట్రే సిద్ధమైన తర్వాత కమాండ్ ముగుస్తుంది.
+సర్వర్ మరియు ట్రే సిద్ధంగా ఉన్న తర్వాత కమాండ్ తిరిగి వస్తుంది.
 
-టెర్మినల్ లేకుండానే సర్వర్ కొనసాగుతుంది.
+సర్వర్ టెర్మినల్ లేకుండా కొనసాగుతుంది.
 
-ట్రే మోడ్ macOS, Windows మరియు గ్రాఫికల్ Linux సెషన్లకు మద్దతు ఇస్తుంది. ట్రే మోడ్ డ్యాష్బోర్డ్ను స్వయంచాలకంగా తెరవదు.
+ట్రే మోడ్ macOS, Windows, మరియు గ్రాఫికల్ Linux సెషన్లకు మద్దతు ఇస్తుంది. ట్రే మోడ్ స్వయంచాలకంగా డాష్బోర్డ్ను తెరవదు.
 
-ఈ చర్యల కోసం ట్రే మెనూను ఉపయోగించండి:
+ఈ చర్యల కోసం ట్రే మెనుని ఉపయోగించండి:
 
-- డ్యాష్బోర్డ్ను తెరవండి.
-- `/dashboard/logs`ను తెరవండి.
-- ఆటో-స్టార్ట్ను మార్చండి.
-- OmniRouteను ఆపండి.
+- డాష్బోర్డ్ను తెరవండి.
+- `/dashboard/logs` తెరవండి.
+- స్వీయ-ప్రారంభాన్ని మార్చండి.
+- OmniRoute ఆపు.
 
-ఈ ఆప్షన్లతో `--tray`ను కలిపి ఉపయోగించవద్దు:
+ఈ ఎంపికలతో `--tray` కలపవద్దు:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-ఈ మోడ్లకు వేర్వేరు ప్రాసెస్ యాజమాన్యం అవసరం.
+ఈ మోడ్లకు విభిన్న ప్రాసెస్ యాజమాన్యం అవసరం.
 
-తదుపరి మెషీన్ లాగిన్ సమయంలో స్టార్టప్ను ప్రారంభించండి:
+తదుపరి మెషిన్ లాగిన్లో ప్రారంభాన్ని ప్రారంభించండి:
 
 ```bash
 omniroute autostart enable
 ```
 
-macOS, Windows మరియు గ్రాఫికల్ Linux సెషన్లలో ఆటో-స్టార్ట్ ట్రే మోడ్ను ఉపయోగిస్తుంది. హెడ్లెస్ Linux ఇప్పటికే ఉన్న systemd యూజర్ సర్వీస్ను ఉపయోగిస్తుంది.
+స్వీయ-ప్రారంభం macOS, Windows, మరియు గ్రాఫికల్ Linux సెషన్లలో ట్రే మోడ్ను ఉపయోగిస్తుంది. హెడ్లెస్ Linux ఇప్పటికే ఉన్న systemd వినియోగదారు సేవను ఉపయోగిస్తుంది.
 
-లాగిన్ సమయంలో స్టార్టప్ను నిలిపివేయండి:
+లాగిన్ వద్ద ప్రారంభాన్ని నిలిపివేయండి:
 
 ```bash
 omniroute autostart disable
 ```
 
-### అన్ఇన్స్టాల్ చేయడం
+### అన్ఇన్స్టాల్ చేస్తోంది
 
-మీకు ఇకపై OmniRoute అవసరం లేనప్పుడు, పూర్తిగా తొలగించడానికి మేము రెండు శీఘ్ర స్క్రిప్ట్లను అందిస్తున్నాము:
+మీకు ఇకపై OmniRoute అవసరం లేనప్పుడు, మేము క్లీన్ రిమూవల్ కోసం రెండు శీఘ్ర స్క్రిప్ట్లను అందిస్తాము:
 
-| కమాండ్                   | చర్య                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `npm run uninstall`      | సిస్టమ్ యాప్ను తొలగిస్తుంది, కానీ `~/.omniroute`లోని **మీ DB మరియు కాన్ఫిగరేషన్లను ఉంచుతుంది**.  |
-| `npm run uninstall:full` | యాప్ను తొలగించడంతో పాటు **అన్ని కాన్ఫిగరేషన్లు, కీలు మరియు డేటాబేస్లను శాశ్వతంగా తొలగిస్తుంది**. |
+| ఆదేశం                    | చర్య                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | సిస్టమ్ యాప్ని తొలగిస్తుంది కానీ** మీ DB మరియు కాన్ఫిగరేషన్లను ఉంచుతుంది** `~/.omniroute` లో.        |
+| `npm run uninstall:full` | AND యాప్ని శాశ్వతంగా తొలగిస్తుంది** అన్ని కాన్ఫిగరేషన్లు, కీలు మరియు డేటాబేస్లను చెరిపివేస్తుంది** . |
 
-> గమనిక: ఈ కమాండ్లను అమలు చేయడానికి, OmniRoute ప్రాజెక్ట్ ఫోల్డర్కు వెళ్లి (మీరు దాన్ని క్లోన్ చేసి ఉంటే) వాటిని అమలు చేయండి. ప్రత్యామ్నాయంగా, గ్లోబల్గా ఇన్స్టాల్ చేసి ఉంటే, మీరు కేవలం `npm uninstall -g omniroute`ను అమలు చేయవచ్చు.
+> గమనిక: ఈ ఆదేశాలను అమలు చేయడానికి, OmniRoute ప్రాజెక్ట్ ఫోల్డర్కి నావిగేట్ చేయండి (మీరు దానిని క్లోన్ చేస్తే) మరియు వాటిని అమలు చేయండి. ప్రత్యామ్నాయంగా, ప్రపంచవ్యాప్తంగా ఇన్స్టాల్ చేసినట్లయితే, మీరు కేవలం `npm uninstall -g omniroute` అమలు చేయవచ్చు.
 
-### VPS డిప్లాయ్మెంట్
+### VPS విస్తరణ
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -446,25 +454,25 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# లేదా: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### PM2 డిప్లాయ్మెంట్ (తక్కువ మెమరీ)
+### PM2 విస్తరణ (తక్కువ మెమరీ)
 
-పరిమిత RAM ఉన్న సర్వర్ల కోసం, మెమరీ పరిమితి ఆప్షన్ను ఉపయోగించండి:
+పరిమిత RAM ఉన్న సర్వర్ల కోసం, మెమరీ పరిమితి ఎంపికను ఉపయోగించండి:
 
 ```bash
-# 512MB పరిమితితో (డిఫాల్ట్)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# లేదా అనుకూల మెమరీ పరిమితితో
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# లేదా ecosystem.config.jsను ఉపయోగించి
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
-`ecosystem.config.js`ను సృష్టించండి:
+`ecosystem.config.js` సృష్టించండి:
 
 ```javascript
 module.exports = {
@@ -489,24 +497,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# ఇమేజ్ను బిల్డ్ చేయండి (డిఫాల్ట్ = codex/claude/droid ముందే ఇన్స్టాల్ చేయబడిన runner-cli)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# పోర్టబుల్ మోడ్ (సిఫార్సు చేయబడింది)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-CLI బైనరీలతో హోస్ట్-ఇంటిగ్రేటెడ్ మోడ్ కోసం, ప్రధాన డాక్యుమెంటేషన్లోని Docker విభాగాన్ని చూడండి.
+CLI బైనరీలతో హోస్ట్-ఇంటిగ్రేటెడ్ మోడ్ కోసం, ప్రధాన డాక్స్లోని Docker విభాగాన్ని చూడండి.
 
-### Void Linux (xbps-src)
+### శూన్యం Linux (xbps-src)
 
-Void Linux వినియోగదారులు `xbps-src` క్రాస్-కంపైలేషన్ ఫ్రేమ్వర్క్ను ఉపయోగించి OmniRouteను స్థానికంగా ప్యాకేజ్ చేసి ఇన్స్టాల్ చేయవచ్చు. ఇది అవసరమైన `better-sqlite3` నేటివ్ బైండింగ్లతో పాటు Node.js స్వతంత్ర బిల్డ్ను ఆటోమేట్ చేస్తుంది.
+శూన్యమైన Linux వినియోగదారులు `xbps-src` క్రాస్-కంపైలేషన్ ఫ్రేమ్వర్క్ని ఉపయోగించి స్థానికంగా OmniRoute ప్యాకేజీ చేయవచ్చు మరియు ఇన్స్టాల్ చేయవచ్చు. ఇది అవసరమైన `better-sqlite3` స్థానిక బైండింగ్లతో పాటు Node.js స్వతంత్ర నిర్మాణాన్ని ఆటోమేట్ చేస్తుంది.
 
 <details>
-<summary><b>xbps-src టెంప్లేట్ను వీక్షించండి</b></summary>
+<summary><b>xbps-src టెంప్లేట్ని వీక్షించండి</b></summary>
 
 ```bash
-# 'omniroute' కోసం టెంప్లేట్ ఫైల్
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -515,8 +523,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -527,7 +535,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# node-gyp కోసం లక్ష్య CPU ఆర్కిటెక్చర్ను నిర్ధారించండి
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -536,29 +544,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) అన్ని డిపెండెన్సీలను ఇన్స్టాల్ చేయండి – స్క్రిప్ట్లను దాటవేయండి
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Next.js స్వతంత్ర బండిల్ను బిల్డ్ చేయండి
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) స్టాటిక్ అసెట్లను స్వతంత్ర బండిల్లోకి కాపీ చేయండి
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) better-sqlite3 నేటివ్ బైండింగ్ను కంపైల్ చేయండి
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) కంపైల్ చేసిన బైండింగ్ను స్వతంత్ర బండిల్లో ఉంచండి
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) ఆర్కిటెక్చర్-నిర్దిష్ట sharp బండిల్లను తొలగించండి
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Next.js స్టాటిక్ విశ్లేషణ విస్మరించిన pino రన్టైమ్ డిపెండెన్సీలను కాపీ చేయండి:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -572,7 +580,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# పోస్ట్-ఇన్స్టాల్ హుక్ ద్వారా ఖాళీ Next.js యాప్ రౌటర్ డైరెక్టరీలు తొలగించబడకుండా నిరోధించండి
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -600,87 +608,104 @@ post_install() {
 
 ### ఎన్విరాన్మెంట్ వేరియబుల్స్
 
-| వేరియబుల్                               | డిఫాల్ట్                             | వివరణ                                                                                                                                   |
-| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | JWT సంతకం కోసం రహస్యం (**ప్రొడక్షన్లో మార్చండి**)                                                                                       |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | మొదటి లాగిన్ పాస్వర్డ్                                                                                                                  |
-| `DATA_DIR`                              | `~/.omniroute`                       | డేటా డైరెక్టరీ (db, వినియోగం, లాగ్లు)                                                                                                   |
-| `PORT`                                  | ఫ్రేమ్వర్క్ డిఫాల్ట్                 | సేవా పోర్ట్ (ఉదాహరణల్లో `20128`)                                                                                                        |
-| `HOSTNAME`                              | ఫ్రేమ్వర్క్ డిఫాల్ట్                 | బైండ్ హోస్ట్ (Docker డిఫాల్ట్ `0.0.0.0`)                                                                                                |
-| `NODE_ENV`                              | రన్టైమ్ డిఫాల్ట్                     | డిప్లాయ్మెంట్ కోసం `production`గా సెట్ చేయండి                                                                                           |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | డాష్బోర్డ్లో చూపబడే మరియు సర్వర్కు అందుబాటులో ఉండే పబ్లిక్ బేస్ URL (లెగసీ `BASE_URL`ను భర్తీ చేస్తుంది)                                |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | క్లౌడ్ సింక్ ఎండ్పాయింట్ బేస్ URL (లెగసీ `CLOUD_URL`ను భర్తీ చేస్తుంది)                                                                 |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | రూపొందించిన API కీల కోసం HMAC రహస్యం                                                                                                    |
-| `REQUIRE_API_KEY`                       | `false`                              | `/v1/*`పై Bearer API కీని తప్పనిసరి చేయండి                                                                                              |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | ప్రామాణీకరించబడిన డాష్బోర్డ్ వినియోగదారులు అభ్యర్థనపై నిల్వ చేసిన పూర్తి API కీ విలువలను చూసేందుకు అనుమతించండి                          |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | క్యాష్ చేసిన ప్రొవైడర్ పరిమితుల డేటా కోసం సర్వర్-వైపు రిఫ్రెష్ వ్యవధి; UI రిఫ్రెష్ బటన్లు ఇప్పటికీ మాన్యువల్ సింక్ను ట్రిగ్గర్ చేస్తాయి |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | రైట్/ఇంపోర్ట్/రిస్టోర్కు ముందు ఆటోమేటిక్ SQLite స్నాప్షాట్లను నిలిపివేయండి; మాన్యువల్ బ్యాకప్లు ఇప్పటికీ పనిచేస్తాయి                    |
-| `APP_LOG_TO_FILE`                       | `true`                               | అప్లికేషన్ మరియు ఆడిట్ లాగ్ అవుట్పుట్ను డిస్క్లోకి ప్రారంభిస్తుంది                                                                      |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | `Secure` ప్రామాణీకరణ కుకీని బలవంతం చేయండి (HTTPS రివర్స్ ప్రాక్సీ వెనుక)                                                                |
-| `CLOUDFLARED_BIN`                       | సెట్ చేయబడలేదు                       | నిర్వహిత డౌన్లోడ్కు బదులుగా ఇప్పటికే ఉన్న `cloudflared` బైనరీని ఉపయోగించండి                                                             |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | నిర్వహిత క్విక్ టన్నెల్స్ కోసం ట్రాన్స్పోర్ట్ (`http2`, `quic`, లేదా `auto`)                                                            |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | MBలో Node.js హీప్ పరిమితి                                                                                                               |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | ప్రాంప్ట్ క్యాష్ ఎంట్రీల గరిష్ఠ సంఖ్య                                                                                                   |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | సెమాంటిక్ క్యాష్ ఎంట్రీల గరిష్ఠ సంఖ్య                                                                                                   |
+| వేరియబుల్                               | డిఫాల్ట్                         | వివరణ                                                                                                                                                            |
+| --------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(స్వయంచాలకంగా రూపొందించబడింది)_ | JWT సంతకం రహస్య — మొదటి రన్లో స్వయంచాలకంగా రూపొందించబడింది మరియు `server.env` వరకు కొనసాగింది; డేటా డైరెక్టరీ అశాశ్వతంగా ఉన్నప్పుడు దానిని స్పష్టంగా సెట్ చేయండి |
+| `INITIAL_PASSWORD`                      | _(సెట్ చేయనిది)_                 | మొదటి లాగిన్ పాస్వర్డ్. npm/source ఇన్స్టాల్లు `CHANGEME` తో ప్రారంభమవుతాయి : దాన్ని భర్తీ చేయండి. సెట్ చేయబడలేదు: ఆన్బోర్డింగ్ విజార్డ్                         |
+| `DATA_DIR`                              | `~/.omniroute`                   | డేటా డైరెక్టరీ (db, వినియోగం, లాగ్లు)                                                                                                                            |
+| `PORT`                                  | ఫ్రేమ్వర్క్ డిఫాల్ట్             | సర్వీస్ పోర్ట్ (ఉదాహరణలలో`20128` )                                                                                                                               |
+| `HOSTNAME`                              | ఫ్రేమ్వర్క్ డిఫాల్ట్             | హోస్ట్ని బైండ్ చేయండి (Docker డిఫాల్ట్లు `0.0.0.0`)                                                                                                              |
+| `NODE_ENV`                              | రన్టైమ్ డిఫాల్ట్                 | విస్తరణ కోసం `production` సెట్ చేయండి                                                                                                                            |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`         | పబ్లిక్ బేస్ URL డాష్బోర్డ్కు కనిపించింది మరియు సర్వర్కు బహిర్గతమైంది (లెగసీ `BASE_URL` స్థానంలో ఉంది)                                                           |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`          | క్లౌడ్ సింక్ ఎండ్పాయింట్ బేస్ URL (లెగసీ `CLOUD_URL` స్థానంలో ఉంది)                                                                                              |
+| `API_KEY_SECRET`                        | _(స్వయంచాలకంగా రూపొందించబడింది)_ | ఉత్పత్తి చేయబడిన API కీల కోసంHMAC రహస్యం — మొదటి రన్లో స్వయంచాలకంగా రూపొందించబడింది మరియు `server.env` వరకు కొనసాగుతుంది                                         |
+| `REQUIRE_API_KEY`                       | `false`                          | `/v1/*` లో బేరర్ API కీని అమలు చేయండి                                                                                                                            |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                          | ప్రామాణీకరించబడిన డాష్బోర్డ్ వినియోగదారులను డిమాండ్పై పూర్తి నిల్వ చేసిన API కీ విలువలను బహిర్గతం చేయడానికి అనుమతించండి                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                             | కాష్ చేసిన ప్రొవైడర్ పరిమితుల డేటా కోసం సర్వర్ వైపు రిఫ్రెష్ కాడెన్స్; UI రిఫ్రెష్ బటన్లు ఇప్పటికీ మాన్యువల్ సమకాలీకరణను ట్రిగ్గర్ చేస్తాయి                      |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                          | writes/import/restore కంటే ముందు ఆటోమేటిక్ SQLite స్నాప్షాట్లను నిలిపివేయండి; మాన్యువల్ బ్యాకప్ ఇప్పటికీ పని చేస్తుంది                                           |
+| `APP_LOG_TO_FILE`                       | `true`                           | డిస్క్కి అప్లికేషన్ మరియు ఆడిట్ లాగ్ అవుట్పుట్ను ప్రారంభిస్తుంది                                                                                                 |
+| `AUTH_COOKIE_SECURE`                    | `false`                          | ఫోర్స్ `Secure` auth కుక్కీ ( HTTPS రివర్స్ ప్రాక్సీ వెనుక)                                                                                                      |
+| `CLOUDFLARED_BIN`                       | సెట్ చేయబడలేదు                   | నిర్వహించబడే డౌన్లోడ్కు బదులుగా ఇప్పటికే ఉన్న `cloudflared` బైనరీని ఉపయోగించండి                                                                                  |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                          | నిర్వహించబడే త్వరిత సొరంగాల కోసం రవాణా (`http2`, `quic`, లేదా `auto`)                                                                                            |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                            | MB లోNode.js కుప్ప పరిమితి                                                                                                                                       |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                             | గరిష్ట ప్రాంప్ట్ కాష్ ఎంట్రీలు                                                                                                                                   |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                            | గరిష్ట సెమాంటిక్ కాష్ ఎంట్రీలు                                                                                                                                   |
 
-పూర్తి ఎన్విరాన్మెంట్ వేరియబుల్ సూచన కోసం, [README](../README.md) చూడండి.
+పూర్తి పర్యావరణ వేరియబుల్ సూచన కోసం, [README](../README.md) చూడండి.
 
 ---
 
-## 📊 అందుబాటులో ఉన్న మోడళ్లు
+## 📊 అందుబాటులో ఉన్న నమూనాలు
 
 <details>
-<summary><b>అందుబాటులో ఉన్న అన్ని మోడళ్లను చూడండి</b></summary>
+<summary><b>అందుబాటులో ఉన్న అన్ని మోడళ్లను వీక్షించండి</b></summary>
 
-> దిగువ జాబితా v3.8.0 కోసం `open-sse/config/providerRegistry.ts` నుండి ఎంపిక చేయబడింది. క్లౌడ్ కేటలాగ్లు (Gemini, OpenRouter మొదలైనవి) డైనమిక్గా సమకాలీకరించబడతాయి — పూర్తి లైవ్ కేటలాగ్ కోసం **డ్యాష్బోర్డ్ → ప్రొవైడర్లు → [ప్రొవైడర్] → అందుబాటులో ఉన్న మోడళ్లు** తెరవండి లేదా `GET /api/models/catalog` ను కాల్ చేయండి.
+> దిగువ జాబితా v3.8.0 కోసం `open-sse/config/providerRegistry.ts` నుండి క్యూరేట్ చేయబడింది. క్లౌడ్ కేటలాగ్లు (Gemini, OpenRouter, మొదలైనవి) డైనమిక్గా — సమకాలీకరించబడతాయి.** డాష్బోర్డ్ → ప్రొవైడర్లు → [ప్రొవైడర్] → అందుబాటులో ఉన్న మోడల్లు** లేదా `GET /api/models/catalog` కి కాల్ చేయండి.
 >
-> ఒక ప్రొవైడర్లోని అంతర్నిర్మిత జాబితా మారిపోయి ఉంటే, లైవ్ అప్స్ట్రీమ్ కేటలాగ్ను పొందడానికి ఆ పేజీలోని **/models నుండి దిగుమతి చేయి** ఉపయోగించండి (లేదా **ఆటో-సింక్** ప్రారంభించండి). ఇది LLM7.io (`gemini-3.1-flash-lite`) మరియు UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) కోసం v3.8.50లో ధృవీకరించబడింది; అదే పరీక్షా దశలో Pollinations అనామక యాక్సెస్ అప్స్ట్రీమ్ పరిమితుల్లోనే కొనసాగింది.
+> ప్రొవైడర్ యొక్క అంతర్నిర్మిత జాబితా డ్రిఫ్ట్ అయినట్లయితే, ఉపయోగించండి** /మోడల్స్ నుండి దిగుమతి చేయండి** ఆ పేజీలో (లేదా ఎనేబుల్ చేయండి** స్వీయ-సమకాలీకరణ** ) లైవ్ అప్స్ట్రీమ్ కేటలాగ్ని లాగడానికి. ఇది LLM7.io (`gemini-3.1-flash-lite`) మరియు UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) కోసం v3.8.50లో ధృవీకరించబడింది; అదే పరీక్ష పాస్ సమయంలో పరాగసంపర్క అనామక యాక్సెస్ అప్స్ట్రీమ్-పరిమితమైంది.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude కోడ్ (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ప్రయత్న స్థాయిలు: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ప్రయత్నం శ్రేణులు: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — ఉచిత OAuth: **డ్యాష్బోర్డ్ → ప్రొవైడర్లు → Kiro → అందుబాటులో ఉన్న మోడళ్లు** కింద చూపిన లైవ్ కేటలాగ్ను ఉపయోగించండి. అందుబాటు ఖాతా మరియు ప్లాన్పై ఆధారపడి ఉంటుంది.
+**Kiro (`kr/`)** — FREE OAuth: క్రింద చూపబడిన ప్రత్యక్ష జాబితాను ఉపయోగించండి** డాష్బోర్డ్ → ప్రొవైడర్లు → Kiro → అందుబాటులో ఉన్న మోడల్లు** . లభ్యత ఖాతా మరియు ప్రణాళికపై ఆధారపడి ఉంటుంది.
 
-**Qoder (`if/`)** — ఉచిత OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — నెలకు $9 స్థిర రుసుము లేదా వినియోగానుసారం: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo ఫ్లాట్ లేదా పర్-యూజ్: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API కీ: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — అతి వేగవంతమైనది: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — అల్ట్రా-ఫాస్ట్: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok స్థానిక మద్దతు: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok స్థానికం: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EUలో హోస్ట్ చేయబడినది: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-హోస్ట్ చేసినది: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026-12-31న కోడ్స్ట్రాల్ను రిటైర్ చేస్తుంది; OmniRoute ఆ తేదీ నుండి 410తో దానిని తిరస్కరించింది)
 
-**Perplexity (`pplx/`)** — శోధనతో మెరుగుపరచబడినది: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**కలవరము (`pplx/`)** — శోధన-అగ్మెంటెడ్: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — ఓపెన్ సోర్స్: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ఉచితం), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — ఓపెన్ సోర్స్: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ఉచిత), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — వేగవంతమైన ఇన్ఫరెన్స్: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — వేగవంతమైన అనుమితి: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — వేఫర్-స్థాయి: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — వేఫర్-స్కేల్: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — RAGపై దృష్టి: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-కేంద్రీకృతం: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — ఎంటర్ప్రైజ్: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama క్లౌడ్ (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google నుండి API కీ ఆధారంగా లైవ్గా సమకాలీకరించబడుతుంది — స్థిరమైన జాబితా లేదు. **డ్యాష్బోర్డ్ → ప్రొవైడర్లు** లో ఒక కీని కనెక్ట్ చేసి, ప్రస్తుత కేటలాగ్ను దిగుమతి చేసుకోవడానికి **అందుబాటులో ఉన్న మోడళ్లు** ఉపయోగించండి (ఉదా. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google క్లౌడ్ `gemini/`)** : Google — నుండి API కీకి ప్రత్యక్షంగా సమకాలీకరించబడింది స్టాటిక్ జాబితా లేదు. ఒక కీని కనెక్ట్ చేయండి** డాష్బోర్డ్ → ప్రొవైడర్లు** అప్పుడు ఉపయోగించండి** అందుబాటులో ఉన్న నమూనాలు** ప్రస్తుత కేటలాగ్ను దిగుమతి చేయడానికి (ఉదా `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**ఇతర అనుకూల ప్రొవైడర్లు** (ఎంపిక): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` ద్వారా), `azure-ai`, `openrouter` (పాస్త్రూ కేటలాగ్), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. ప్రతి ఒక్కటి `providerRegistry.ts` లో స్వంత మోడల్ జాబితాను నిర్వహిస్తుంది; ప్రొవైడర్ `/models` ఎండ్పాయింట్ను అందించినప్పుడు ఆటో-సింక్ చేయవచ్చు.
+#### అప్లికేషన్ డిఫాల్ట్ ఆధారాలతో వెర్టెక్స్ AI
 
-**మోడల్ IDల గురించి గమనిక:** OmniRoute ప్రొవైడర్-స్థానిక IDలను ఉపయోగిస్తుంది (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). కొన్ని IDలలో డాట్తో కూడిన సంస్కరణలు ఉంటాయి, ఎందుకంటే అప్స్ట్రీమ్ API వాటిని ఆ విధంగానే ఆశిస్తుంది. ఒక మోడల్ పై జాబితాలో లేకపోతే, అందుబాటును నిర్ధారించడానికి `omniroute models --search <term>` ను అమలు చేయండి లేదా `GET /api/models/catalog` ను ఉపయోగించండి.
+ADC డిఫాల్ట్గా ఆఫ్లో ఉంది. ముందుగా సర్వర్లో `OMNIROUTE_VERTEX_ADC=true` సెట్ చేయండి: ఇది కీలెస్ వెర్టెక్స్ కనెక్షన్ను OmniRoute హోస్ట్ యొక్క స్వంత Google క్లౌడ్ గుర్తింపును ఉపయోగించడానికి అనుమతిస్తుంది.
+
+స్థానిక OmniRoute సర్వర్ కోసం, సర్వర్ని అమలు చేసే వినియోగదారుగా ఈ ఆదేశాలను అమలు చేయండి:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+ఆ వాతావరణంతో OmniRoute ప్రారంభించండి. లో** డాష్బోర్డ్ → ప్రొవైడర్లు** , a జోడించండి** వెర్టెక్స్ AI** లేదా** వెర్టెక్స్ AI భాగస్వాములు** కనెక్షన్. క్రెడెన్షియల్ ఫీల్డ్ను ఖాళీగా వదిలేయండి, మీరు సర్వర్ ప్రాజెక్ట్ను భర్తీ చేయాలనుకుంటే Google క్లౌడ్ ప్రాజెక్ట్ ID నమోదు చేయండి మరియు ప్రాంతాన్ని ఎంచుకోండి. డిఫాల్ట్ ప్రాంతం `us-central1`. ఉపయోగించండి** తనిఖీ చేయండి** సేవ్ చేయడానికి ముందు సర్వర్ టోకెన్ను పొందగలదని నిర్ధారించడానికి.
+
+సరఫరా చేయబడిన API కీ లేదా సేవా ఖాతా క్రెడెన్షియల్ ప్రాధాన్యతనిస్తుంది. ఫీల్డ్ ఖాళీగా ఉన్నప్పుడు, OmniRoute సేవా ఖాతా లేదా అధీకృత వినియోగదారు JSON ఫైల్ కోసం `GOOGLE_APPLICATION_CREDENTIALS` తనిఖీ చేస్తుంది, ఆపై gcloud ద్వారా సృష్టించబడిన స్థానిక ADC ఫైల్, ఆపై Google క్లౌడ్లో జోడించబడిన సేవా ఖాతాను తనిఖీ చేస్తుంది. OmniRoute ప్రక్రియ దాని ADC ఫైల్ని చదవగలిగే gCloudని అమలు చేయండి. రిమోట్ సర్వర్ లేదా కంటైనర్ కోసం, ఆ వాతావరణంలో ఆధారాలను అందించండి.
+
+కనెక్షన్ ప్రాజెక్ట్ `GOOGLE_CLOUD_PROJECT` మరియు `GCLOUD_PROJECT` కంటే ప్రాధాన్యతనిస్తుంది. ఏదీ సెట్ చేయకపోతే, సేవా ఖాతా ఫైల్ లేదా Google క్లౌడ్ రన్టైమ్ దాని ప్రాజెక్ట్ను సరఫరా చేయగలదు. ఒక gcloud వినియోగదారు ADC ఫైల్ వెర్టెక్స్ రిసోర్స్ ప్రాజెక్ట్ నుండి విడిగా కోటా ప్రాజెక్ట్ను సెట్ చేయగలదు. [Google క్లౌడ్ యొక్క ADC సెటప్ గైడ్](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) మరియు [REST కోటా ప్రాజెక్ట్ అవసరాలు](https://docs.cloud.google.com/docs/authentication/rest) చూడండి.
+
+**ఇతర అనుకూల ప్రొవైడర్లు** (ఎంచుకున్నది): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` `nous-research`, `azure-ai`, `openrouter` `reka` పాస్త్రూ కేటలాగ్), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `volcengine`, `ai21` `gigachat` ప్రతి ఒక్కటి `providerRegistry.ts` లో దాని స్వంత మోడల్ జాబితాను నిర్వహిస్తుంది మరియు ప్రొవైడర్ `/models` ముగింపు బిందువును బహిర్గతం చేసినప్పుడు స్వయంచాలకంగా సమకాలీకరించబడుతుంది.
+
+**మోడల్ IDs పై గమనిక:** OmniRoute ప్రొవైడర్-నేటివ్ IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)ని ఉపయోగిస్తుంది. కొన్ని IDs చుక్కల సంస్కరణలను కలిగి ఉంటాయి ఎందుకంటే అప్స్ట్రీమ్ API వాటిని ఎలా ఆశించింది. మోడల్ పైన జాబితా చేయబడకపోతే, లభ్యతను నిర్ధారించడానికి `omniroute models --search <term>` అమలు చేయండి లేదా `GET /api/models/catalog` నొక్కండి.
 
 </details>
 
@@ -711,7 +736,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ### అనుకూల OpenAI-అనుకూల ప్రొవైడర్లు
 
-OpenAI API (స్వీయ-హోస్ట్ చేసిన ప్రాక్సీ, vLLM, మూడవ పక్ష అగ్రిగేటర్) మాట్లాడే ఏదైనా గేట్వే దాని స్వంత ప్రొవైడర్ నోడ్గా జోడించబడుతుంది:
+OpenAI API (స్వీయ-హోస్ట్ చేసిన ప్రాక్సీ, vLLM, మూడవ పక్షం అగ్రిగేటర్) మాట్లాడే ఏదైనా గేట్వే దాని స్వంత ప్రొవైడర్ నోడ్గా జోడించబడుతుంది:
 
 1. **ప్రొవైడర్లు → OpenAI అనుకూలతను జోడించండి** .
 2. **పేరు** : నోడ్ కోసం ఒక ప్రదర్శన లేబుల్.
@@ -736,7 +761,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 ఈ కీలు కనెక్షన్ యొక్క `providerSpecificData` లో వెళ్తాయి (ఉదాహరణకు `PUT /api/providers/{id}` ద్వారా):
 
-- `toolNameMaxLength` (పూర్ణాంకం, 1–1024) — OpenAI చాట్-ఫార్మాట్ అనుకూల కనెక్షన్ల కోసం, దీని గేట్వే పొడవైన సాధనాల పేర్లను తిరస్కరించింది. పొడవైన పేర్లు చిన్న మారుపేర్లుగా పంపబడతాయి మరియు ప్రతిస్పందనలో పునరుద్ధరించబడతాయి.
+- `toolNameMaxLength` (పూర్ణాంకం, 1–1024) — OpenAI చాట్-ఫార్మాట్ అనుకూల కనెక్షన్ల గేట్వే పొడవైన సాధనాల పేర్లను తిరస్కరించింది. పొడవైన పేర్లు చిన్న మారుపేర్లుగా పంపబడతాయి మరియు ప్రతిస్పందనలో పునరుద్ధరించబడతాయి. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go మరియు మ్యూస్ కోడ్లు ఇప్పటికే ఎటువంటి సెట్టింగ్ లేకుండా 64 అక్షరాలకు పైగా అలియాస్ పేర్లను కలిగి ఉన్నాయి. కనెక్షన్ విలువ Azure OpenAI / Azure AI Foundry డిఫాల్ట్ను భర్తీ చేస్తుంది (కఠినమైన గేట్వే వెనుక ఉన్న అజూర్ కనెక్షన్) మరియు అనుకూల అనుకూల నోడ్ కోసం పరిమితిని సెట్ చేస్తుంది; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go మరియు మ్యూస్ కోడ్ తమ రిజిస్ట్రీ పరిమితిని ఉంచుతాయి మరియు దానిని విస్మరిస్తాయి.
 - `quotaEndpoint` — గేట్వే యొక్క quota/credits ముగింపు స్థానం, డాష్బోర్డ్ కోటా స్ట్రిప్ మరియు కోటా-అవేర్ రూటింగ్ కోసం చదవండి. OpenAI- మరియు ఆంత్రోపిక్-అనుకూల కనెక్షన్లు రెండింటిలోనూ పని చేస్తుంది; పూర్తి ఆకారం `open-sse/services/usage/openaiCompatible.ts` లో డాక్యుమెంట్ చేయబడింది.
 
 ```json
@@ -812,7 +837,7 @@ curl -X POST http://localhost:20128/api/settings/proxy/test \
 curl http://localhost:20128/api/models/catalog
 ```
 
-రకాల (`chat`, `embedding`, `image`) ప్రొవైడర్ ద్వారా సమూహం చేయబడిన మోడల్లను అందిస్తుంది.
+రకాలు (`chat`, `embedding`, `image`) ప్రొవైడర్ ద్వారా సమూహం చేయబడిన మోడల్లను అందిస్తుంది.
 
 ### క్లౌడ్ సమకాలీకరణ
 
@@ -826,7 +851,7 @@ curl http://localhost:20128/api/models/catalog
 - మీ ప్రస్తుత OpenAI-అనుకూల `/v1` ఎండ్పాయింట్కి ఫార్వార్డ్ చేసే తాత్కాలిక `https://*.trycloudflare.com` URL సృష్టిస్తుంది
 - ముందుగా అవసరమైనప్పుడు మాత్రమే `cloudflared` ఇన్స్టాల్లను ప్రారంభించండి; తర్వాత పునఃప్రారంభించబడిన అదే నిర్వహించబడే బైనరీని మళ్లీ ఉపయోగిస్తుంది
 - OmniRoute లేదా కంటైనర్ రీస్టార్ట్ తర్వాత త్వరిత సొరంగాలు స్వయంచాలకంగా పునరుద్ధరించబడవు; అవసరమైనప్పుడు వాటిని డాష్బోర్డ్ నుండి మళ్లీ ప్రారంభించండి
-- టన్నెల్ URLs అశాశ్వతమైనవి మరియు మీరు టన్నెల్ను stop/start ప్రతిసారీ మారుతాయి
+- టన్నెల్ URLs అశాశ్వతమైనవి మరియు మీరు సొరంగంను stop/start ప్రతిసారీ మారుతాయి
 - నిర్బంధ కంటైనర్లలో ధ్వనించే QUIC UDP బఫర్ హెచ్చరికలను నివారించడానికి HTTP/2 రవాణాకు డిఫాల్ట్గా నిర్వహించబడే త్వరిత సొరంగాలు
 - మీరు నిర్వహించబడే రవాణా ఎంపికను భర్తీ చేయాలనుకుంటే `CLOUDFLARED_PROTOCOL=quic` లేదా `auto` సెట్ చేయండి
 - మీరు నిర్వహించబడే డౌన్లోడ్కు బదులుగా ప్రీఇన్స్టాల్ చేసిన `cloudflared` బైనరీని ఉపయోగించాలనుకుంటే `CLOUDFLARED_BIN` సెట్ చేయండి
@@ -834,15 +859,15 @@ curl http://localhost:20128/api/models/catalog
 
 ### LLM గేట్వే ఇంటెలిజెన్స్ (ఫేజ్ 9)
 
-- **సెమాంటిక్ కాష్** — స్వయంచాలక-కాష్లు నాన్-స్ట్రీమింగ్, ఉష్ణోగ్రత = 0 ప్రతిస్పందనలు ( `X-OmniRoute-No-Cache: true` తో బైపాస్)
-- **ఐడెంపోటెన్సీని అభ్యర్థించండి** — `Idempotency-Key` లేదా `X-Request-Id` హెడర్ ద్వారా 5సెలోపు అభ్యర్థనలను నకిలీ చేస్తుంది
+- **సెమాంటిక్ కాష్** — ఆటో-కాష్లు నాన్-స్ట్రీమింగ్, ఉష్ణోగ్రత = 0 ప్రతిస్పందనలు ( `X-OmniRoute-No-Cache: true` తో బైపాస్)
+- **ఐడెంపోటెన్సీని అభ్యర్థించండి** — `Idempotency-Key` లేదా `X-Request-Id` హెడర్ ద్వారా 5 సెకన్లలోపు అభ్యర్థనలను డూప్లికేట్ చేస్తుంది
 - **ప్రోగ్రెస్ ట్రాకింగ్** — `X-OmniRoute-Progress: true` హెడర్ ద్వారా SSE `event: progress` ఈవెంట్లను ప్రారంభించండి
 
 ---
 
 ### అనువాదకుని ప్లేగ్రౌండ్
 
-ద్వారా యాక్సెస్** డాష్బోర్డ్ → అనువాదకుడు** . ప్రొవైడర్ల మధ్య API అభ్యర్థనలను OmniRoute ఎలా అనువదిస్తుందో డీబగ్ చేయండి మరియు దృశ్యమానం చేయండి.
+ద్వారా యాక్సెస్** డాష్బోర్డ్ → అనువాదకుడు** . OmniRoute ప్రొవైడర్ల మధ్య API అభ్యర్థనలను ఎలా అనువదిస్తుందో డీబగ్ చేయండి మరియు దృశ్యమానం చేయండి.
 
 | మోడ్                  | ప్రయోజనం                                                                                                 |
 | --------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -868,24 +893,24 @@ curl http://localhost:20128/api/models/catalog
 | వ్యూహం                        | వివరణ                                                                                                          |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | **ముందుగా పూరించండి**         | ప్రాధాన్యత క్రమంలో ఖాతాలను ఉపయోగిస్తుంది — ప్రాథమిక ఖాతా అందుబాటులో లేని వరకు అన్ని అభ్యర్థనలను నిర్వహిస్తుంది |
-| **రౌండ్ రాబిన్**              | కాన్ఫిగర్ చేయగల స్టిక్కీ పరిమితితో అన్ని ఖాతాల ద్వారా సైకిల్లు (డిఫాల్ట్: ప్రతి ఖాతాకు 3 కాల్లు)               |
-| **P2C (రెండు ఎంపికల శక్తి)**  | 2 యాదృచ్ఛిక ఖాతాలు మరియు ఆరోగ్యకరమైన వాటి కోసం మార్గాలను ఎంచుకుంటుంది - ఆరోగ్యంపై అవగాహనతో బ్యాలెన్స్ లోడ్     |
+| **రౌండ్ రాబిన్**              | కాన్ఫిగర్ చేయగల స్టిక్కీ పరిమితితో అన్ని ఖాతాల ద్వారా సైకిల్లు (డిఫాల్ట్: ఒక్కో ఖాతాకు 3 కాల్లు)               |
+| **P2C (రెండు ఎంపికల శక్తి)**  | 2 యాదృచ్ఛిక ఖాతాలను ఎంచుకుంటుంది మరియు ఆరోగ్యకరమైన ఒక — ఆరోగ్యంపై అవగాహనతో లోడ్ను బ్యాలెన్స్ చేస్తుంది         |
 | **యాదృచ్ఛికంగా**              | ఫిషర్-యేట్స్ షఫుల్ ఉపయోగించి ప్రతి అభ్యర్థన కోసం యాదృచ్ఛికంగా ఖాతాను ఎంచుకుంటుంది                              |
 | **తక్కువగా ఉపయోగించబడింది**   | పాత `lastUsedAt` టైమ్స్టాంప్తో ఖాతాకు మార్గాలు, ట్రాఫిక్ను సమానంగా పంపిణీ చేస్తుంది                            |
 | **ఖర్చు ఆప్టిమైజ్ చేయబడింది** | అత్యల్ప ప్రాధాన్యత విలువ కలిగిన ఖాతాకు రూట్లు, తక్కువ ధర కలిగిన ప్రొవైడర్ల కోసం ఆప్టిమైజ్ చేయడం                |
 
-**అధునాతన కాంబో మరియు ఆటో స్ట్రాటజీలు** (కాంబోకు లేదా `auto/*` ఉపసర్గల ద్వారా కాన్ఫిగర్ చేయవచ్చు — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) చూడండి):
+**అధునాతన కాంబో మరియు ఆటో స్ట్రాటజీలు** (కాంబోకు కాన్ఫిగర్ చేయవచ్చు లేదా `auto/*` ప్రిఫిక్స్ల ద్వారా — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) చూడండి):
 
-- `priority` - కఠినమైన క్రమం, ఎప్పుడూ రౌండ్-రాబిన్స్ కాదు
+- `priority` — కఠినమైన క్రమం, ఎప్పుడూ రౌండ్-రాబిన్స్ కాదు
 - `weighted` — అనుపాత ట్రాఫిక్ ప్రతి మోడల్ బరువుల ద్వారా విభజించబడింది
-- `fill-first` — పరిమితులు కొట్టే వరకు మొదటి మోడల్ను తీసివేయండి
+- `fill-first` — పరిమితులు వచ్చే వరకు మొదటి మోడల్ను హరించడం
 - `round-robin` / `strict-random` / `random`
 - `p2c` (రెండు ఎంపికల శక్తి)
 - `least-used` మరియు `cost-optimized`
-- `auto` — అభ్యర్థులందరిలో స్కోర్-డ్రైవెన్
-- `lkgp` (చివరిగా తెలిసిన మంచి ప్రొవైడర్) — చివరిగా విజయవంతమైన ప్రొవైడర్కు పిన్ చేసి, ఆపై నిబంధనలకు తిరిగి వస్తుంది
-- `context-optimized` — అతిపెద్ద ఉచిత సందర్భ విండోతో మోడల్ను ఎంచుకుంటుంది
-- `context-relay` — ఫాలో-అప్ మలుపుల కోసం దీర్ఘ-సందర్భ నమూనాల గొలుసులు
+- అభ్యర్థులందరిలో`auto` — స్కోర్-నడపబడుతుంది
+- `lkgp` (చివరిగా తెలిసిన మంచి ప్రొవైడర్) — చివరి విజయవంతమైన ప్రొవైడర్కు పిన్స్ చేసి, ఆపై నిబంధనలకు తిరిగి వస్తుంది
+- `context-optimized` — ముందుగా తెలిసిన అతిపెద్ద సందర్భ విండోతో మోడల్ను ప్రయత్నిస్తుంది
+- సంభాషణ మరొక ఖాతాకు మారినప్పుడు`context-relay` — ప్రాధాన్యతా క్రమం మరియు హ్యాండ్ఆఫ్ సారాంశం
 
 #### బాహ్య అంటుకునే సెషన్ హెడర్
 
@@ -993,29 +1018,29 @@ omniroute combo create free-stack \
 OmniRoute ఐదు భాగాలతో ప్రొవైడర్-స్థాయి స్థితిస్థాపకతను అమలు చేస్తుంది:
 
 1. **క్యూ & పేసింగ్ని అభ్యర్థించండి** — సిస్టమ్-స్థాయి అభ్యర్థన ఆకృతి:
-   - **నిమిషానికి అభ్యర్థనలు (RPM)** - ఒక్కో ఖాతాకు నిమిషానికి గరిష్ట అభ్యర్థనలు
-   - **అభ్యర్థనల మధ్య కనీస సమయం** - అభ్యర్థనల మధ్య మిల్లీసెకన్లలో కనీస గ్యాప్
-   - **గరిష్ట ఏకకాల అభ్యర్థనలు** - ఒక్కో ఖాతాకు గరిష్ట ఏకకాల అభ్యర్థనలు
+   - **నిమిషానికి అభ్యర్థనలు (RPM)** — ఖాతాకు నిమిషానికి గరిష్ట అభ్యర్థనలు
+   - **అభ్యర్థనల మధ్య కనీస సమయం** — అభ్యర్థనల మధ్య మిల్లీసెకన్లలో కనీస గ్యాప్
+   - **గరిష్ట ఏకకాల అభ్యర్థనలు** — ఒక్కో ఖాతాకు గరిష్ట ఏకకాల అభ్యర్థనలు
 
-2. **కనెక్షన్ కూల్డౌన్** — మళ్లీ ప్రయత్నించగల వైఫల్యాల తర్వాత ఒకే కనెక్షన్ కోసం ప్రతి ప్రమాణ-రకం కాన్ఫిగరేషన్:
-   - **బేస్ కూల్డౌన్** — మళ్లీ ప్రయత్నించదగిన అప్స్ట్రీమ్ వైఫల్యాల కోసం డిఫాల్ట్ కూల్డౌన్ విండో
-   - **అప్స్ట్రీమ్ మళ్లీ ప్రయత్నించు సూచనలను ఉపయోగించండి** — అందించినప్పుడు అధికారిక `Retry-After` లేదా రీసెట్ సూచనలను గౌరవిస్తుంది
-   - **గరిష్ట బ్యాక్ఆఫ్ దశలు** - పునరావృత వైఫల్యాల కోసం గరిష్ట ఎక్స్పోనెన్షియల్ బ్యాక్ఆఫ్ స్థాయి
+2. **కనెక్షన్ కూల్డౌన్** మళ్లీ ప్రయత్నించదగిన వైఫల్యాల తర్వాత ఒకే కనెక్షన్ కోసం — పర్-ఆత్-టైప్ కాన్ఫిగరేషన్:
+   - **బేస్ కూల్డౌన్** మళ్లీ ప్రయత్నించదగిన అప్స్ట్రీమ్ వైఫల్యాల కోసం — డిఫాల్ట్ కూల్డౌన్ విండో
+   - **అప్స్ట్రీమ్ మళ్లీ ప్రయత్నించు సూచనలను ఉపయోగించండి** — అధికారిక `Retry-After` ని గౌరవిస్తుంది లేదా అందించినప్పుడు సూచనలను రీసెట్ చేస్తుంది
+   - **గరిష్ట బ్యాక్ఆఫ్ దశలు** — పునరావృత వైఫల్యాల కోసం గరిష్ట ఎక్స్పోనెన్షియల్ బ్యాక్ఆఫ్ స్థాయి
 
-3. **ప్రొవైడర్ సర్క్యూట్ బ్రేకర్** — ఎండ్-టు-ఎండ్ ప్రొవైడర్ వైఫల్యాలను ట్రాక్ చేస్తుంది, కాన్ఫిగర్ చేయబడిన హెచ్చరిక థ్రెషోల్డ్ వద్ద డిగ్రేడ్ చేయబడిన ప్రొవైడర్ను గుర్తు చేస్తుంది మరియు కాన్ఫిగర్ చేయబడిన వైఫల్యం థ్రెషోల్డ్ చేరుకున్నప్పుడు బ్రేకర్ను తెరుస్తుంది:
+3. **ప్రొవైడర్ సర్క్యూట్ బ్రేకర్** — ఎండ్-టు-ఎండ్ ప్రొవైడర్ వైఫల్యాలను ట్రాక్ చేస్తుంది, కాన్ఫిగర్ చేయబడిన హెచ్చరిక థ్రెషోల్డ్ వద్ద డిగ్రేడెడ్ ప్రొవైడర్ను సూచిస్తుంది మరియు కాన్ఫిగర్ చేయబడిన వైఫల్యం థ్రెషోల్డ్ చేరుకున్నప్పుడు బ్రేకర్ను తెరుస్తుంది:
    - **క్షీణత థ్రెషోల్డ్** — `DEGRADED` లోకి ప్రవేశించే ముందు వరుస ప్రొవైడర్ వైఫల్యాలు
    - **వైఫల్యం థ్రెషోల్డ్** — `OPEN` లోకి ప్రవేశించే ముందు వరుస ప్రొవైడర్ వైఫల్యాలు
-   - **గడువు ముగిసింది** — ప్రొవైడర్ మళ్లీ పరీక్షించబడటానికి ముందు సమయ విండో
-   - **CLOSED** (ఆరోగ్యకరమైనది) - అభ్యర్థనలు సాధారణంగా ప్రవహిస్తాయి
-   - **DEGRADED** - ఎలివేటెడ్ వైఫల్యాలు ట్రాక్ చేయబడినప్పుడు అభ్యర్థనలు ఇప్పటికీ ప్రవహిస్తాయి
-   - **OPEN** — పునరావృత వైఫల్యాల తర్వాత ప్రొవైడర్ తాత్కాలికంగా బ్లాక్ చేయబడింది
-   - **HALF_OPEN** - ప్రొవైడర్ కోలుకున్నారో లేదో పరీక్షించడం
+   - **గడువు ముగిసింది** ప్రొవైడర్ మళ్లీ పరీక్షించబడటానికి ముందు — టైమ్ విండో
+   - **CLOSED** (ఆరోగ్యకరమైన) — అభ్యర్థనలు సాధారణంగా ప్రవహిస్తాయి
+   - **DEGRADED** — ఎలివేటెడ్ వైఫల్యాలు ట్రాక్ చేయబడినప్పుడు అభ్యర్థనలు ఇప్పటికీ ప్రవహిస్తాయి
+   - **OPEN** పునరావృత వైఫల్యాల తర్వాత — ప్రొవైడర్ తాత్కాలికంగా బ్లాక్ చేయబడింది
+   - **HALF_OPEN** ప్రొవైడర్ కోలుకున్నట్లయితే — పరీక్ష
 
    కనెక్షన్-స్కోప్డ్ `429` రేట్ పరిమితులు అలాగే ఉంటాయి** కనెక్షన్ కూల్డౌన్** మరియు ప్రొవైడర్ బ్రేకర్ వైపు లెక్కించవద్దు.
 
    ప్రొవైడర్ బ్రేకర్ రన్టైమ్ స్థితి ఆన్లో చూపబడింది** డాష్బోర్డ్ → ఆరోగ్యం** మాత్రమే.
 
-4. **కూల్డౌన్ కోసం వేచి ఉండండి** — ప్రతి అభ్యర్థి కనెక్షన్ ఇప్పటికే చల్లబడి ఉంటే, OmniRoute తొలి కూల్డౌన్ కోసం వేచి ఉండి, అదే క్లయింట్ అభ్యర్థనను స్వయంచాలకంగా మళ్లీ ప్రయత్నించవచ్చు.
+4. **కూల్డౌన్ కోసం వేచి ఉండండి** — ప్రతి అభ్యర్థి కనెక్షన్ ఇప్పటికే చల్లబరుస్తున్నట్లయితే, OmniRoute ప్రారంభ కూల్డౌన్ కోసం వేచి ఉండి, అదే క్లయింట్ అభ్యర్థనను స్వయంచాలకంగా మళ్లీ ప్రయత్నించవచ్చు.
 
 5. **రేట్ లిమిట్ ఆటో-డిటెక్షన్** — అప్స్ట్రీమ్ ప్రొవైడర్లు స్పష్టమైన నిరీక్షణ విండోలను తిరిగి ఇచ్చినప్పుడు, సెట్టింగ్ ప్రారంభించబడినప్పుడు ఆ సూచనలు స్థానిక కనెక్షన్ కూల్డౌన్ను భర్తీ చేస్తాయి.
 
@@ -1046,6 +1071,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **దిగుమతి ధృవీకరణ:** దిగుమతి చేయబడిన ఫైల్ సమగ్రత (SQLite ప్రాగ్మా తనిఖీ), అవసరమైన పట్టికలు (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) మరియు పరిమాణం (గరిష్టంగా 100MB) కోసం ధృవీకరించబడింది.
+
+**సిస్టమ్ API కీలు:** రెండు డౌన్లోడ్లు సిస్టమ్-యాజమాన్యమైన API కీల రహస్యాన్ని వదిలివేస్తాయి (సర్వర్ ఫీచర్ సృష్టించే మరియు సర్వర్ లోపల మాత్రమే ఉపయోగించే కీలు). `.sqlite` ఫైల్ మరియు ఆర్కైవ్ బదులుగా రహస్యం కాని మార్కర్ను కలిగి ఉంటాయి, కాబట్టి డౌన్లోడ్ చేసిన ఫైల్ను దిగుమతి చేసిన తర్వాత ఆ కీలు ఇకపై ఉపయోగించబడవు (`required_api_key_unavailable`) మరియు వాటిని కలిగి ఉన్న ఫీచర్ కొత్త కీని బైండ్ చేయాలి. id (`POST /api/db-backups`) ద్వారా సర్వర్ బ్యాకప్ను పునరుద్ధరించడం వాటిని ఉంచుతుంది. సాధారణ API కీలు మునుపటిలా ఎగుమతి చేయబడతాయి.
 
 **కేసులను ఉపయోగించండి:**
 
@@ -1080,7 +1107,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ట్యాబ్             | ప్రయోజనం                                                                                             |
 | ------------------ | ---------------------------------------------------------------------------------------------------- |
 | **బడ్జెట్**        | daily/weekly/monthly బడ్జెట్లు మరియు నిజ-సమయ ట్రాకింగ్తో ప్రతి API కీకి ఖర్చు పరిమితులను సెట్ చేయండి |
-| **ధర నిర్ణయించడం** | మోడల్ ధర నమోదులను వీక్షించండి మరియు సవరించండి — ప్రతి ప్రొవైడర్కు 1K input/output టోకెన్ల ధర         |
+| **ధర నిర్ణయించడం** | మోడల్ ప్రైసింగ్ input/output వీక్షించండి — సవరించండి                                                 |
 
 ```bash
 # API: Set a budget
@@ -1174,7 +1201,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | ------------------------- | -------------------------------------------------------------- |
 | **సిస్టమ్ స్థితి**        | సమయము, సంస్కరణ, మెమరీ వినియోగం, డేటా డైరెక్టరీ                 |
 | **ప్రొవైడర్ హెల్త్**      | గ్లోబల్ ప్రొవైడర్ సర్క్యూట్ బ్రేకర్ రన్టైమ్ స్థితి             |
-| **రేట్ పరిమితులు**        | మిగిలిన సమయంతో ఒక్కో ఖాతాకు సక్రియ కనెక్షన్ కూల్డౌన్లు         |
+| **రేట్ పరిమితులు**        | మిగిలిన సమయంతో ఖాతాకు సక్రియ కనెక్షన్ కూల్డౌన్లు               |
 | **క్రియాశీల లాక్అవుట్లు** | క్రియాశీల మోడల్-స్కోప్డ్ లాకౌట్లు మరియు తాత్కాలిక మినహాయింపులు |
 | **సంతకం కాష్**            | డూప్లికేషన్ కాష్ గణాంకాలు (యాక్టివ్ కీలు, హిట్ రేట్)           |
 | **జాప్యం టెలిమెట్రీ**     | ప్రతి ప్రొవైడర్కుp50/p95/p99 జాప్యం అగ్రిగేషన్                 |
@@ -1334,32 +1361,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 అంతర్గత CLI
 
-సెటప్, డయాగ్నస్టిక్స్ మరియు రన్టైమ్ నియంత్రణ కోసం OmniRoute అంతర్గత CLI (`omniroute …`)తో వస్తుంది. ఇది **డ్యాష్బోర్డ్లోని "CLI సాధనాలు" పేజీకి భిన్నమైనది**; ఆ పేజీ మూడవ పక్ష CLIలను (Claude Code, Cursor, Codex, Cline, …) కాన్ఫిగర్ చేసి, అవి OmniRouteతో కమ్యూనికేట్ చేయగలిగేలా చేస్తుంది.
+OmniRoute సెటప్, డయాగ్నస్టిక్స్ మరియు రన్టైమ్ నియంత్రణ కోసం అంతర్గత CLI (`omniroute …`)ని పంపుతుంది. ఇది** డాష్బోర్డ్లోని "CLI సాధనాలు" పేజీ నుండి వేరు చేయండి** , ఇది మూడవ పక్షం CLIs (Claude కోడ్, Cursor, Codex, Cline, …)ని కాన్ఫిగర్ చేస్తుంది కాబట్టి వారు OmniRoute తో మాట్లాడగలరు.
 
 ```bash
-omniroute setup                    # ఇంటరాక్టివ్ విజార్డ్ (పాస్వర్డ్, ప్రొవైడర్లు, కాంబోలు)
-omniroute setup --non-interactive  # CIకి అనుకూలమైనది
-omniroute doctor                   # ఆరోగ్య డయాగ్నస్టిక్స్ (డేటా డైరెక్టరీ, DB, ప్రొవైడర్లు, పోర్టులు)
-omniroute providers available      # మద్దతు ఉన్న ప్రొవైడర్లను జాబితా చేయండి
-omniroute providers list           # కాన్ఫిగర్ చేసిన కనెక్షన్లను జాబితా చేయండి
-omniroute providers test <id>      # ప్రొవైడర్ కనెక్షన్ను ప్రత్యక్షంగా పరీక్షించండి
-omniroute combos list              # కాంబోలను జాబితా చేయండి
-omniroute combos switch <name>     # డిఫాల్ట్ కాంబోను సెట్ చేయండి
-omniroute models                   # అందుబాటులో ఉన్న మోడళ్లను జాబితా చేయండి (--json, --search)
-omniroute keys add | list | remove # టెర్మినల్ నుండి API కీలను నిర్వహించండి
-omniroute backup                   # కాన్ఫిగరేషన్ + DB స్నాప్షాట్
-omniroute restore [<timestamp>]    # స్నాప్షాట్ నుండి పునరుద్ధరించండి
-omniroute health                   # వివరణాత్మక ఆరోగ్య స్థితి (బ్రేకర్లు, కాష్, మెమరీ)
-omniroute quota                    # ప్రొవైడర్ కోటా వినియోగం
-omniroute mcp status               # MCP సర్వర్ స్థితి
-omniroute a2a status               # A2A సర్వర్ స్థితి
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok టన్నెల్లు
-omniroute reset-password           # అడ్మిన్ పాస్వర్డ్ను రీసెట్ చేయండి
-omniroute --mcp                    # stdio ద్వారా MCP సర్వర్ను ప్రారంభించండి
-omniroute --port 3000              # అనుకూల పోర్టులో సర్వర్ను ప్రారంభించండి
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-చిట్కా: అనారోగ్యకరమైన ప్రొవైడర్ కనెక్షన్లపై హెచ్చరికలు పొందడానికి `omniroute doctor --json`ను మీ మానిటరింగ్ సాధనంతో జత చేయండి.
+చిట్కా: విరిగిన స్థానిక ఇన్స్టాల్పై అప్రమత్తం చేయడానికి మీ పర్యవేక్షణ సాధనంతో `omniroute doctor --json` జత చేయండి. `doctor` ప్రొవైడర్ కనెక్షన్లను పరీక్షించదు; దాని కోసం `omniroute providers test <id>` ఉపయోగించండి.
 
 ---
 

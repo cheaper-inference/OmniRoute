@@ -6,8 +6,8 @@
  *
  * `effort` is kept; an `output_config` left empty is removed.
  *
- * Exempt: the first-party Anthropic endpoints, which do support structured output —
- * `claude` (Claude OAuth) and `anthropic` (official API-key provider).
+ * Exempt: the first-party Anthropic endpoints (`claude` for Claude OAuth and `anthropic`
+ * for official API keys) and Cheaper Inference (`cheaperinference` / `cinf`).
  */
 
 export const FIRST_PARTY_ANTHROPIC_PROVIDERS: ReadonlySet<string> = new Set([
@@ -15,14 +15,26 @@ export const FIRST_PARTY_ANTHROPIC_PROVIDERS: ReadonlySet<string> = new Set([
   "anthropic",
 ]);
 
+// Cheaper Inference serves Claude through its native /v1/messages endpoint, which accepts
+// output_config.format (KEA-10155); "cinf" is its alias.
+export const OUTPUT_CONFIG_FORMAT_PROVIDERS: ReadonlySet<string> = new Set([
+  ...FIRST_PARTY_ANTHROPIC_PROVIDERS,
+  "cheaperinference",
+  "cinf",
+]);
+
 export function stripOutputConfigFormatForCompat(
   body: Record<string, unknown>,
   provider: string | null | undefined
 ): void {
-  if (provider && FIRST_PARTY_ANTHROPIC_PROVIDERS.has(provider)) return;
+  if (provider && OUTPUT_CONFIG_FORMAT_PROVIDERS.has(provider)) return;
   const oc = body.output_config;
   if (!oc || typeof oc !== "object") return;
   const outputConfig = oc as Record<string, unknown>;
-  delete outputConfig.format;
-  if (Object.keys(outputConfig).length === 0) delete body.output_config;
+  // Copy-on-write: the caller's body is shared per combo leg ({ ...body } is a
+  // shallow copy), so deleting `format` in place also strips it from legs that
+  // target a first-party Anthropic endpoint and DO support structured output.
+  const { format: _format, ...rest } = outputConfig;
+  if (Object.keys(rest).length === 0) delete body.output_config;
+  else body.output_config = rest;
 }

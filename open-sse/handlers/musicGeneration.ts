@@ -16,6 +16,7 @@
 
 import { getMusicProvider, parseMusicModel } from "../config/musicRegistry.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import { clampPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
 import { vertexGenerateMusic } from "../executors/vertexMedia.ts";
 import {
   submitComfyWorkflow,
@@ -32,9 +33,16 @@ import {
   parseKieResultJson,
 } from "../utils/kieTask.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  UPSTREAM_MEDIA_LIMITS,
+  downloadUpstreamMedia,
+  upstreamMediaErrorText,
+} from "../utils/remoteMediaFetch.ts";
 import { handleFalMusicGeneration } from "./mediaGeneration/fal.ts";
+import { handleGeminiMusicGeneration } from "./mediaGeneration/geminiMusic.ts";
 import { handleSyntxMusicGeneration } from "./syntxAudio.ts";
 import { handleMinimaxMusicGeneration } from "./mediaGeneration/minimaxMusic.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import { handleElevenLabsMusicGeneration } from "./mediaGeneration/elevenLabsMusic.ts";
 
 function normalizeKieSunoModel(model: string): string {
@@ -85,12 +93,19 @@ function normalizeKieMusicTracks(recordData: unknown): Array<Record<string, unkn
 /**
  * Handle music generation request
  */
-export async function handleMusicGeneration({ body, credentials, log, signal = null }) {
+export async function handleMusicGeneration({
+  body,
+  credentials,
+  log,
+  signal = null,
+  prepareFalInput = null,
+}) {
+  body = clampPollBody(body);
   const { provider, model } = parseMusicModel(body.model);
 
   if (!provider) {
     return {
-      success: false,
+      success: false as const,
       status: 400,
       error: `Invalid music model: ${body.model}. Use format: provider/model`,
     };
@@ -99,7 +114,7 @@ export async function handleMusicGeneration({ body, credentials, log, signal = n
   const providerConfig = getMusicProvider(provider);
   if (!providerConfig) {
     return {
-      success: false,
+      success: false as const,
       status: 400,
       error: `Unknown music provider: ${provider}`,
     };
@@ -115,13 +130,13 @@ export async function handleMusicGeneration({ body, credentials, log, signal = n
         seed: typeof body.seed === "number" ? body.seed : undefined,
       });
       return {
-        success: true,
+        success: true as const,
         data: { created: Math.floor(Date.now() / 1000), data: [{ b64_json: base64, format }] },
       };
     } catch (err: any) {
       log?.error?.("MUSIC", `Vertex Lyria generation failed: ${err?.message}`);
       return {
-        success: false,
+        success: false as const,
         status: typeof err?.status === "number" ? err.status : 502,
         error: sanitizeErrorMessage(err?.message || "Vertex Lyria generation failed"),
       };
@@ -129,11 +144,32 @@ export async function handleMusicGeneration({ body, credentials, log, signal = n
   }
 
   if (providerConfig.format === "fal-ai-music") {
-    return handleFalMusicGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleFalMusicGeneration({
+      prepareFalInput,
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "elevenlabs-music") {
     return handleElevenLabsMusicGeneration({ model, body, credentials });
+  }
+
+  if (providerConfig.format === "gemini-lyria") {
+    return handleGeminiMusicGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "comfyui") {
@@ -150,11 +186,27 @@ export async function handleMusicGeneration({ body, credentials, log, signal = n
   }
 
   if (providerConfig.format === "kie-music") {
-    return handleKieMusicGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleKieMusicGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "udio-music") {
-    return handleUdioMusicGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleUdioMusicGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "minimax-music") {
@@ -173,7 +225,7 @@ export async function handleMusicGeneration({ body, credentials, log, signal = n
   }
 
   return {
-    success: false,
+    success: false as const,
     status: 400,
     error: `Unsupported music format: ${providerConfig.format}`,
   };
@@ -269,7 +321,7 @@ async function handleComfyUIMusicGeneration({ model, provider, providerConfig, b
     }).catch(() => {});
 
     return {
-      success: true,
+      success: true as const,
       data: { created: Math.floor(Date.now() / 1000), data: audioFiles },
     };
   } catch (err) {
@@ -284,7 +336,7 @@ async function handleComfyUIMusicGeneration({ model, provider, providerConfig, b
       error: err.message,
     }).catch(() => {});
     return {
-      success: false,
+      success: false as const,
       status: 502,
       error: sanitizeErrorMessage(err) || "Music provider error",
     };
@@ -298,6 +350,7 @@ async function handleKieMusicGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -318,16 +371,17 @@ async function handleKieMusicGeneration({
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }) {
   const startTime = Date.now();
-  const timeoutMs = Number(body.timeout_ms) > 0 ? Number(body.timeout_ms) : 300000;
-  const pollIntervalMs = Number(body.poll_interval_ms) > 0 ? Number(body.poll_interval_ms) : 2500;
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, 2500);
   const token = credentials?.apiKey || credentials?.accessToken;
   const baseUrl = providerConfig.baseUrl.replace(/\/$/, "");
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
 
   if (!token) {
-    return { success: false, status: 401, error: "KIE API key is required" };
+    return { success: false as const, status: 401, error: "KIE API key is required" };
   }
 
   // Check if model is a Market model
@@ -380,7 +434,7 @@ async function handleKieMusicGeneration({
       if (log) {
         log.error("MUSIC", `KIE createTask failed: ${JSON.stringify(createData)}`);
       }
-      return { success: false, status: 502, error: errorMessage };
+      return { success: false as const, status: 502, error: errorMessage };
     }
 
     const statusUrl = isMarket
@@ -395,6 +449,7 @@ async function handleKieMusicGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     if (state === "success") {
@@ -424,7 +479,7 @@ async function handleKieMusicGeneration({
       }).catch(() => {});
 
       return {
-        success: true,
+        success: true as const,
         data: { created: Math.floor(Date.now() / 1000), data: audioFiles },
       };
     }
@@ -432,10 +487,10 @@ async function handleKieMusicGeneration({
     const record = isJsonObject(recordData) ? recordData : {};
     const data = isJsonObject(record.data) ? record.data : {};
     const errorMessage = data.errorMessage || data.failMsg || record.msg || "KIE music task failed";
-    return { success: false, status: 502, error: String(errorMessage) };
+    return { success: false as const, status: 502, error: String(errorMessage) };
   } catch (err: unknown) {
     return {
-      success: false,
+      success: false as const,
       status: isJsonObject(err) && Number.isFinite(Number(err.status)) ? Number(err.status) : 502,
       error: sanitizeErrorMessage(err) || "Music provider error",
     };
@@ -449,11 +504,12 @@ async function handleUdioMusicGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }) {
   const startTime = Date.now();
   const cookie = credentials?.apiKey || credentials?.providerSpecificData?.cookie || "";
   if (!cookie) {
-    return { success: false, status: 401, error: "Udio session cookie is required" };
+    return { success: false as const, status: 401, error: "Udio session cookie is required" };
   }
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
   if (log) {
@@ -476,7 +532,7 @@ async function handleUdioMusicGeneration({
         duration: Date.now() - startTime,
         error: errorText.slice(0, 500),
       }).catch(() => {});
-      return { success: false, status: res.status, error: errorText };
+      return { success: false as const, status: res.status, error: errorText };
     }
     const data = await res.json();
     const trackIds = data.track_ids || [];
@@ -490,7 +546,7 @@ async function handleUdioMusicGeneration({
         duration: Date.now() - startTime,
         error: "No tracks returned from Udio",
       }).catch(() => {});
-      return { success: false, status: 502, error: "No tracks returned from Udio" };
+      return { success: false as const, status: 502, error: "No tracks returned from Udio" };
     }
     const deadline = Date.now() + 300000;
     while (Date.now() < deadline) {
@@ -502,15 +558,19 @@ async function handleUdioMusicGeneration({
       const songs = await statusRes.json();
       const ready = songs.filter((s) => s.finished && s.song_path);
       if (ready.length > 0) {
-        const audioRes = await fetch(ready[0].song_path);
-        if (!audioRes.ok) {
+        let buf: Buffer;
+        try {
+          ({ buffer: buf } = await downloadUpstreamMedia(ready[0].song_path, {
+            ...UPSTREAM_MEDIA_LIMITS.audio,
+            signal,
+          }));
+        } catch (err) {
           return {
-            success: false,
-            status: audioRes.status,
-            error: `Failed to download audio: ${audioRes.status}`,
+            success: false as const,
+            status: 502,
+            error: `Failed to download audio: ${sanitizeErrorMessage(upstreamMediaErrorText(err))}`,
           };
         }
-        const buf = await audioRes.arrayBuffer();
         saveCallLog({
           method: "POST",
           path: "/v1/music/generations",
@@ -520,10 +580,10 @@ async function handleUdioMusicGeneration({
           duration: Date.now() - startTime,
         }).catch(() => {});
         return {
-          success: true,
+          success: true as const,
           data: {
             created: Math.floor(Date.now() / 1000),
-            data: [{ b64_json: Buffer.from(buf).toString("base64"), format: "mp3" }],
+            data: [{ b64_json: buf.toString("base64"), format: "mp3" }],
           },
         };
       }
@@ -537,7 +597,7 @@ async function handleUdioMusicGeneration({
       duration: Date.now() - startTime,
       error: "Udio music generation timed out",
     }).catch(() => {});
-    return { success: false, status: 504, error: "Udio music generation timed out" };
+    return { success: false as const, status: 504, error: "Udio music generation timed out" };
   } catch (err) {
     if (log) log.error("MUSIC", `${provider} udio error: ${err.message}`);
     saveCallLog({
@@ -550,7 +610,7 @@ async function handleUdioMusicGeneration({
       error: err.message,
     }).catch(() => {});
     return {
-      success: false,
+      success: false as const,
       status: 502,
       error: sanitizeErrorMessage(err) || "Music provider error",
     };

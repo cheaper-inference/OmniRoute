@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
+import { jsonSha256 } from "../../utils/jsonHash.ts";
 import { coerceToolCallArguments } from "./toolArguments.ts";
 
 // Tool call helper functions for translator
 
-const ALPHANUM9 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const SHORT_TOOL_ID = /^[a-zA-Z0-9]{9}$/;
 
 type JsonRecord = Record<string, unknown>;
 type ToolNameAliases = Map<string, string>;
@@ -58,25 +59,42 @@ function aliasOpenAIToolName(name: unknown, maxLength: number, aliases: ToolName
  * Mutates an OpenAI-compatible request so every function name satisfies a
  * provider's maximum length and `[A-Za-z0-9_-]` character constraints.
  * Returns alias → original entries for response restoration.
+ * Rejects ambiguous aliases before changing any name in the request.
  */
 export function normalizeOpenAIToolNames(body: unknown, maxLength: number): ToolNameAliases {
   const aliases: ToolNameAliases = new Map();
   const root = toRecord(body);
   if (!root || !Number.isInteger(maxLength) || maxLength < 1) return aliases;
 
-  const alias = (name: unknown): unknown => aliasOpenAIToolName(name, maxLength, aliases);
+  const updates: Array<{ target: JsonRecord; name: string }> = [];
+  const claimedNames = new Map<string, { original: string; aliased: boolean }>();
+  const planAlias = (target: JsonRecord): void => {
+    const original = target.name;
+    if (typeof original !== "string") return;
+    const name = aliasOpenAIToolName(original, maxLength, aliases);
+    if (typeof name !== "string") return;
+
+    // Response restoration also falls back to case-insensitive matching. A generated
+    // alias must not shadow another original, including an already valid short name.
+    const key = name.toLowerCase();
+    const aliased = name !== original;
+    const claimed = claimedNames.get(key);
+    if (claimed && claimed.original !== original && (claimed.aliased || aliased)) {
+      throw new Error("Tool names become ambiguous after length normalization.");
+    }
+    if (!claimed || aliased) claimedNames.set(key, { original, aliased });
+    updates.push({ target, name });
+  };
 
   if (Array.isArray(root.tools)) {
     for (const tool of root.tools) {
       const fn = toRecord(toRecord(tool)?.function);
-      if (fn && typeof fn.name === "string") fn.name = alias(fn.name);
+      if (fn) planAlias(fn);
     }
   }
 
   const toolChoiceFunction = toRecord(toRecord(root.tool_choice)?.function);
-  if (toolChoiceFunction && typeof toolChoiceFunction.name === "string") {
-    toolChoiceFunction.name = alias(toolChoiceFunction.name);
-  }
+  if (toolChoiceFunction) planAlias(toolChoiceFunction);
 
   if (Array.isArray(root.messages)) {
     for (const message of root.messages) {
@@ -85,15 +103,14 @@ export function normalizeOpenAIToolNames(body: unknown, maxLength: number): Tool
       if (Array.isArray(msg.tool_calls)) {
         for (const toolCall of msg.tool_calls) {
           const fn = toRecord(toRecord(toolCall)?.function);
-          if (fn && typeof fn.name === "string") fn.name = alias(fn.name);
+          if (fn) planAlias(fn);
         }
       }
-      if (msg.role === "tool" && typeof msg.name === "string") {
-        msg.name = alias(msg.name);
-      }
+      if (msg.role === "tool") planAlias(msg);
     }
   }
 
+  for (const { target, name } of updates) target.name = name;
   return aliases;
 }
 
@@ -168,16 +185,82 @@ export function generateToolCallId() {
   return `call_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-// Generate 9-char [a-zA-Z0-9] id for providers that require it (e.g. Mistral)
-function generateToolCallId9(): string {
-  let s = "";
-  for (let i = 0; i < 9; i++) {
-    s += ALPHANUM9[Math.floor(Math.random() * ALPHANUM9.length)];
-  }
-  return s;
+// Only replayed calls need deterministic IDs. Scan once on the first repair so a
+// generated ID cannot claim a later call or an unrelated result in this request.
+function createHistoryIdFactory(messages: ToolMessage[], short: boolean) {
+  let reserved: Set<string> | undefined;
+  return (...identity: unknown[]): string => {
+    reserved ??= new Set(
+      messages.flatMap((msg) => getToolCallIds(msg).concat(respondedToolIds(msg)))
+    );
+    let digest = jsonSha256(identity);
+    for (;;) {
+      const id = short ? digest.slice(0, 9) : `call_${digest.slice(0, 24)}`;
+      if (!reserved.has(id)) {
+        reserved.add(id);
+        return id;
+      }
+      digest = jsonSha256(digest);
+    }
+  };
 }
 
-/** @param options.use9CharId - When true, normalize ids to 9-char [a-zA-Z0-9] (e.g. Mistral); when false, only fix type/arguments, leave ids as-is */
+function readToolId(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  const id = String(value);
+  return id.trim() ? id : undefined;
+}
+
+function linkToolResults(
+  messages: ToolMessage[],
+  start: number,
+  pendingIds: Set<string>,
+  remappedIds: Map<string, string[]>
+): void {
+  const missing: Array<(id: string) => void> = [];
+  const link = (value: unknown, setId: (id: string) => void) => {
+    const originalId = readToolId(value);
+    if (originalId === undefined) {
+      missing.push(setId);
+      return;
+    }
+
+    const id = remappedIds.get(originalId)?.shift() ?? originalId;
+    if (pendingIds.delete(id) && value !== id) setId(id);
+  };
+
+  for (let i = start; i < messages.length; i++) {
+    const msg = messages[i];
+    if (msg.role === "assistant" || pendingIds.size === 0) break;
+
+    if (msg.role === "tool") {
+      link(msg.tool_call_id, (id) => {
+        msg.tool_call_id = id;
+      });
+    } else if (msg.role === "user" && Array.isArray(msg.content)) {
+      const content = msg.content as ToolContentBlock[];
+      let ownedContent: ToolContentBlock[] | undefined;
+      content.forEach((block, index) => {
+        if (block?.type !== "tool_result") return;
+        link(block.tool_use_id, (id) => {
+          // The caller's content array and blocks can be shared across targets.
+          if (!ownedContent) msg.content = ownedContent = [...content];
+          ownedContent[index] = { ...block, tool_use_id: id };
+        });
+      });
+    }
+  }
+
+  // Reserve explicit matches first, including results that arrived after an ID-less one.
+  const unanswered = pendingIds.values();
+  for (const setId of missing) {
+    const next = unanswered.next();
+    if (next.done) break;
+    setId(next.value);
+  }
+}
+
+/** Normalize tool calls and recover missing result IDs within each assistant turn. */
 export function ensureToolCallIds<T extends ToolCallBody>(
   body: T,
   options?: { use9CharId?: boolean }
@@ -185,15 +268,19 @@ export function ensureToolCallIds<T extends ToolCallBody>(
   if (!body.messages || !Array.isArray(body.messages)) return body;
 
   const use9CharId = options?.use9CharId === true;
+  const historyId = createHistoryIdFactory(body.messages, use9CharId);
 
   for (let i = 0; i < body.messages.length; i++) {
     const msg = body.messages[i];
-    if (msg.role !== "assistant" || !msg.tool_calls || !Array.isArray(msg.tool_calls)) continue;
+    if (msg.role !== "assistant") continue;
+    const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+    const content = Array.isArray(msg.content) ? (msg.content as ToolContentBlock[]) : [];
+    if (calls.length === 0 && !content.some((block) => block?.type === "tool_use")) continue;
 
-    const used9 = new Set<string>();
-    const newIdsInOrder: string[] = [];
+    const pendingIds = new Set<string>();
+    const remappedIds = new Map<string, string[]>();
 
-    for (const tc of msg.tool_calls) {
+    for (const [index, tc] of calls.entries()) {
       if (!tc.type) {
         tc.type = "function";
       }
@@ -203,46 +290,41 @@ export function ensureToolCallIds<T extends ToolCallBody>(
       if (tc.function && typeof tc.function === "object") {
         tc.function.arguments = coerceToolCallArguments(tc.function.arguments);
       }
-      if (use9CharId) {
-        let newId: string;
-        do {
-          newId = generateToolCallId9();
-        } while (used9.has(newId));
-        used9.add(newId);
-        newIdsInOrder.push(newId);
-        tc.id = newId;
-      } else {
-        // Leave id as-is, only ensure it exists for later tool message matching
-        const id =
-          tc.id != null && String(tc.id).trim() !== "" ? String(tc.id) : generateToolCallId();
-        tc.id = id;
-        newIdsInOrder.push(id);
+      const originalId = readToolId(tc.id);
+      let id = originalId;
+      if (id === undefined || (use9CharId && (!SHORT_TOOL_ID.test(id) || pendingIds.has(id)))) {
+        id = historyId(
+          "tool_call",
+          i,
+          index,
+          originalId,
+          tc.function?.name,
+          tc.function?.arguments
+        );
       }
+      if (use9CharId && originalId !== undefined) {
+        // Duplicate source IDs are ambiguous. Match their results in call order.
+        const ids = remappedIds.get(originalId) ?? [];
+        ids.push(id);
+        remappedIds.set(originalId, ids);
+      }
+      tc.id = id;
+      pendingIds.add(id);
     }
 
-    // Tool responses (role "tool") follow in the same order as tool_calls. Rewrite
-    // every id only when the provider requires generated 9-char ids; otherwise keep
-    // explicit client ids and fill only missing ones. Overwriting a compacted orphan's
-    // explicit id by position can make it impersonate a different parallel call.
-    // Stop at the next assistant so we only link responses belonging to this turn.
-    if (newIdsInOrder.length > 0) {
-      let idx = 0;
-      for (let j = i + 1; j < body.messages.length; j++) {
-        const later = body.messages[j];
-        if (later.role === "assistant") break;
-        if (later.role !== "tool") continue;
-        if (idx < newIdsInOrder.length) {
-          if (
-            use9CharId ||
-            later.tool_call_id == null ||
-            String(later.tool_call_id).trim() === ""
-          ) {
-            later.tool_call_id = newIdsInOrder[idx];
-          }
-          idx++;
-        }
+    let ownedContent: ToolContentBlock[] | undefined;
+    content.forEach((block, index) => {
+      if (block?.type !== "tool_use") return;
+      const id = readToolId(block.id) ?? historyId("tool_use", i, index, block.name, block.input);
+      pendingIds.add(id);
+      if (block.id !== id) {
+        ownedContent ??= [...content];
+        ownedContent[index] = { ...block, id };
       }
-    }
+    });
+    if (ownedContent) msg.content = ownedContent;
+
+    linkToolResults(body.messages, i + 1, pendingIds, remappedIds);
   }
 
   return body;
@@ -264,7 +346,7 @@ export function getToolCallIds(msg: ToolMessage): string[] {
   // Claude format: tool_use blocks in content
   if (Array.isArray(msg.content)) {
     for (const block of msg.content as ToolContentBlock[]) {
-      if (block.type === "tool_use" && block.id) {
+      if (block?.type === "tool_use" && block.id) {
         ids.push(String(block.id));
       }
     }
@@ -481,6 +563,44 @@ export function repairDisplacedToolResults<T extends ToolCallBody>(body: T): T {
   return body;
 }
 
+// A tool message with no output: the placeholder fixMissingToolResponses inserts for a call
+// that has no result next to it.
+function isEmptyToolResult(msg: ToolMessage): boolean {
+  return msg.content === "" || msg.content === null || msg.content === undefined;
+}
+
+// A late real result takes the place of the empty one fixMissingToolResponses put next to the
+// call; two results for one call never go upstream.
+function replacePlaceholderResult(
+  kept: ToolMessage[],
+  keptAt: number | undefined,
+  repeat: ToolMessage
+): void {
+  if (keptAt === undefined || !isEmptyToolResult(kept[keptAt])) return;
+  if (!isEmptyToolResult(repeat)) kept[keptAt] = repeat;
+}
+
+// One answer slot per tool call seen so far, counted per id: a later call that reuses an id
+// opens a new slot, so only a repeated answer finds the slot already taken.
+function createAnswerSlots() {
+  const callsSeen = new Set<string>();
+  const open = new Map<string, number>();
+  return {
+    openFor(callIds: string[]): void {
+      for (const id of callIds) {
+        callsSeen.add(id);
+        open.set(id, (open.get(id) ?? 0) + 1);
+      }
+    },
+    // True when the result may stay. A result that comes before its call stays: the call opens later.
+    take(id: string): boolean {
+      const slots = open.get(id) ?? 0;
+      if (slots > 0) open.set(id, slots - 1);
+      return slots > 0 || !callsSeen.has(id);
+    },
+  };
+}
+
 // Strip tool-result carriers whose id has no matching tool call anywhere in the
 // conversation. Mirrors fixMissingToolResponses on the result side: that helper
 // ensures every call has a result; this one ensures every result has a call.
@@ -488,7 +608,12 @@ export function repairDisplacedToolResults<T extends ToolCallBody>(body: T): T {
 // issued a tool call while leaving its stale tool result behind, which strict
 // upstream APIs reject before model execution. Handles both OpenAI-format
 // role:"tool" messages and Claude-format tool_result content blocks. Drops a
-// user message entirely if stripping empties its content array. Returns the
+// user message entirely if stripping empties its content array. Also drops a
+// role:"tool" message that repeats an answer: strict upstreams (DeepSeek: "Duplicate
+// value for 'tool_call_id'") reject two results for one call, so the first result
+// stays, unless it is an empty placeholder and the repeat carries real output: that
+// output takes the placeholder's place. A later call that reuses the id opens a new
+// answer slot. Returns the
 // same body reference when nothing needs to change (no-op fast path).
 export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
   if (!body.messages || !Array.isArray(body.messages)) return body;
@@ -500,15 +625,24 @@ export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
     }
   }
 
+  const answers = createAnswerSlots();
+  // Where the last kept result of each call id sits in filteredMessages.
+  const keptAt = new Map<string, number>();
+
   let changed = false;
   const filteredMessages: ToolMessage[] = [];
 
   for (const msg of body.messages) {
+    answers.openFor(getToolCallIds(msg));
+
     if (msg.role === "tool" && msg.tool_call_id) {
-      if (knownCallIds.has(String(msg.tool_call_id))) {
+      const id = String(msg.tool_call_id);
+      if (knownCallIds.has(id) && answers.take(id)) {
+        keptAt.set(id, filteredMessages.length);
         filteredMessages.push(msg);
       } else {
         changed = true;
+        replacePlaceholderResult(filteredMessages, keptAt.get(id), msg);
       }
       continue;
     }

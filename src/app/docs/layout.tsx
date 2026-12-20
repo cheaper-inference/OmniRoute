@@ -1,12 +1,15 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import { source } from "@/lib/source";
 import type { ReactNode } from "react";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import { Suspense } from "react";
-import LanguageSelector from "@/shared/components/LanguageSelector";
 import { getTranslations } from "next-intl/server";
+import { isStoreEdition } from "@/lib/env/storeEdition";
+import { source } from "@/lib/source";
+import LanguageSelector from "@/shared/components/LanguageSelector";
+import { StoreEditionProvider } from "@/shared/hooks/useStoreEdition";
 import DocsThemeSwitch, { DocsThemeHotKey } from "./DocsThemeSwitch";
+import { docsGithubLink } from "./docsGithubLink";
 
 export async function generateMetadata() {
   const t = await getTranslations("docs");
@@ -31,7 +34,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
       url: "/docs",
       children: (
         <Suspense fallback={<div className="w-24 h-8" />}>
-          <LanguageSelector />
+          <StoreEditionProvider value={isStoreEdition()}>
+            <LanguageSelector />
+          </StoreEditionProvider>
         </Suspense>
       ),
     },
@@ -45,8 +50,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
         url: "/dashboard",
         secondary: true,
       },
+      // Instead of `githubUrl`, whose generated glyph is an unnamed svg role="img" (#18078).
+      docsGithubLink,
     ],
-    githubUrl: "https://github.com/cheaper-inference/OmniRoute",
     slots: { themeSwitch: DocsThemeSwitch },
   };
 

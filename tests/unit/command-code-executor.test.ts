@@ -41,6 +41,97 @@ const PINNED_COMMAND_CODE_MODELS = [
   "MiniMaxAI/MiniMax-M2.5",
   "Qwen/Qwen3.6-Max-Preview",
   "Qwen/Qwen3.6-Plus",
+  "claude-sonnet-5",
+  "claude-fable-5-2",
+  "claude-fable-5-1",
+  "claude-opus-5-5",
+  "claude-opus-5",
+  "claude-opus-4-8",
+  "claude-haiku-5-5",
+  "gpt-6-astra",
+  "gpt-6.2-astra",
+  "gpt-6.2-sol",
+  "gpt-6.1-sol",
+  "gpt-6.1-terra",
+  "gpt-6-sol",
+  "gpt-6-luna",
+  "gpt-5.6-sol",
+  "gpt-5.6-terra",
+  "gpt-5.6-luna",
+  "deepseek/deepseek-v4-flash-fast",
+  "deepseek/deepseek-v4.1-flash",
+  "deepseek/deepseek-v4.1-flash-fast",
+  "deepseek/deepseek-v4.1-flash-ultrafast",
+  "moonshotai/Kimi-K3",
+  "moonshotai/Kimi-K2.7-Code",
+  "moonshotai/Kimi-K2.7-Code-Highspeed",
+  "z-ai/glm-5.3-flash",
+  "z-ai/glm-5.3-flashx",
+  "zai-org/GLM-5.4",
+  "zai-org/GLM-5.3",
+  "zai-org/GLM-5.2",
+  "zai-org/GLM-5.2-Fast",
+  "minimax/minimax-m4",
+  "minimax/minimax-m3.1-flash",
+  "MiniMaxAI/MiniMax-M3",
+  "Qwen/Qwen4-Max",
+  "Qwen/Qwen3.8-Omni-Flash",
+  "Qwen/Qwen3.8-Max-Prime",
+  "Qwen/Qwen3.8-Max-0902",
+  "Qwen/Qwen3.8-Max",
+  "Qwen/Qwen3.8-27B",
+  "Qwen/Qwen3.8-Flash",
+  "Qwen/Qwen3.7-Max",
+  "Qwen/Qwen3.7-Plus",
+  "Qwen/Qwen3.7-Flash",
+  "google/gemini-4-carbon",
+  "google/gemini-4-neon",
+  "google/gemini-4-argon",
+  "google/gemini-3.8-flash",
+  "google/gemini-3.7-flash",
+  "google/gemini-3.6-flash",
+  "google/gemini-3.5-flash",
+  "google/gemini-3.5-flash-lite",
+  "google/gemini-3.1-flash-lite",
+  "xai/grok-4.5",
+  "xai/grok-4.6",
+  "xai/grok-4.7",
+  "meta/muse-spark-1.1",
+  "meta/muse-spark-1.2",
+  "meta/muse-spark-1.2-contributor",
+  "meta/muse-spark-1.3",
+  "meta/muse-spark-1.3-contributor",
+  "meta/muse-spark-open",
+  "meta/muse-wonder-1.0",
+  "meta/muse-ember",
+  "amazon/ergo-1.0",
+  "inclusionai/ling-3.1-flash",
+  "inclusionai/ling-3.1-flash-1019",
+  "meituan/LongCat-2.0",
+  "mistral/mistral-large-4",
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "nvidia/nemotron-3.5-super-vl",
+  "ornith/ornith-1.5-122b",
+  "recursive/flint-v1.1:free",
+  "reflection/beam-contributor:free",
+  "sakana/fugu-ultra",
+  "stealth/glyph-cluster:free",
+  "stealth/tinsel-alpha:free",
+  "stepfun/Step-5",
+  "stepfun/Step-3.7-Flash",
+  "stepfun/Step-3.5-Flash",
+  "subquadratic/subq-savant-1.4",
+  "tencent/hy3-paid",
+  "tencent/hy4",
+  "tencent/hy4-flash",
+  "tencent/hy4-preview",
+  "thinkingmachines/inkling",
+  "thinkingmachines/inkling-small",
+  "thinkingmachines/inkling-2-mini",
+  "thinkingmachines/inkling-2-small",
+  "xiaomi/mimo-v2.6-pro",
+  "xiaomi/mimo-v2.6-pro-ultraspeed",
+  "xiaomi/mimo-v2.6-flash",
 ];
 
 const CHAT_URL = "https://api.commandcode.ai/provider/v1/chat/completions";
@@ -509,6 +600,40 @@ test("Command Code executor honors body.model rewrite from payload rules", async
   assert.equal(posted.reasoning_effort, "max");
 });
 
+test("Command Code executor routes and translates with the same normalized wire model", async () => {
+  // Production ids arrive provider-prefixed (`cmd/<model>` or `cmd/<vendor>/<model>`,
+  // sometimes with the prefix repeated). Endpoint selection and body translation
+  // must agree on the same normalized wire id for every accepted shape.
+  const cases = [
+    ["cmd/claude-opus-5", "claude-opus-5", MESSAGES_URL],
+    ["cmd/cmd/claude-opus-5", "claude-opus-5", MESSAGES_URL],
+    ["cmd/moonshotai/Kimi-K2.5", "moonshotai/Kimi-K2.5", CHAT_URL],
+    ["command-code/cmd/gpt-5.6-luna", "gpt-5.6-luna", CHAT_URL],
+  ] as const;
+
+  for (const [model, expectedWireModel, expectedUrl] of cases) {
+    const calls = captureFetch({});
+    await (await getExecutor("command-code")).execute({
+      model,
+      stream: false,
+      credentials: { apiKey: "cc_test_key" },
+      body: {
+        model,
+        max_tokens: 32,
+        messages: [{ role: "user", content: "Hi" }],
+      },
+    });
+
+    assert.equal(calls[0].url, expectedUrl, model);
+    assert.equal(calls[0].body?.model, expectedWireModel, model);
+    assert.equal(
+      Boolean((calls[0].init.headers as Record<string, string>)?.["anthropic-version"]),
+      expectedUrl === MESSAGES_URL,
+      model
+    );
+  }
+});
+
 test("Command Code executor maps unsupported minimal reasoning_effort to low (upstream 400 regression)", async () => {
   const calls = captureFetch({});
   // `minimal` (a Muse Spark catalog tier) must be downgraded to `low` before
@@ -787,12 +912,12 @@ test("Command Code executor falls back to /alpha/generate on 403 (e.g. Go plan w
   assert.equal(calls.length, 2, "probed /provider/v1 first, then fell back to /alpha/generate");
   assert.ok(calls[0].url.includes("/provider/v1/chat/completions"));
   assert.ok(calls[1].url.includes("/alpha/generate"));
-  assert.equal(calls[1].headers["x-cli-environment"], "external");
-  assert.equal(calls[1].headers["x-command-code-version"], "1.15.1");
+  assert.equal(calls[1].headers["x-cli-environment"], "production");
+  assert.equal(calls[1].headers["x-command-code-version"], "1.96.2");
   assert.equal((calls[1].body.config as Record<string, unknown>).environment, "external");
 
   assert.ok(url.includes("/alpha/generate"));
-  assert.equal(headers["x-cli-environment"], "external");
+  assert.equal(headers["x-cli-environment"], "production");
   const text = await response.text();
   assert.ok(text.includes("Hello from CLI fallback"));
   assert.ok(text.includes("data: [DONE]"));

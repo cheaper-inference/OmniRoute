@@ -8,59 +8,58 @@
 >
 > Orísun òtítọ́: `open-sse/mcp-server/server.ts` ṣe ìṣirò **àwọn irinṣẹ́ aláìlẹ́ẹ̀mejì 110** pẹ̀lú `countUniqueMcpTools()`: àwọn ìtumọ̀ àṣẹ 45 (tí ó ní àwọn irinṣẹ́ ìgbésí-ayé CCR mẹ́fà, ẹ̀ẹ̀mẹ́ta ti ọgbọ́n aṣojú, `omniroute_radar_catalog`, àti `omniroute_x_search`), pẹ̀lú ìrántí (3), àwọn ọgbọ́n (4), àwọn ọgbọ́n GitHub (3), àkójọpọ̀ (6), ṣíṣe bí eré (8), àwọn àfikún (8), Notion (6), Obsidian (22), àkójọ ọ̀rọ̀ abẹ́lé (3), àti àwọn irinṣẹ́ ìfúnpọ̀ méjì tí ó jẹ́ ti RTK nìkan.
 
-## Fífi sori ẹrọ
+## Fifi sori ẹrọ
 
-OmniRoute MCP wà nínú rẹ̀ láti ìbẹ̀rẹ̀. Bẹ̀rẹ̀ rẹ̀ pẹ̀lú:
+OmniRoute MCP ti wa ni itumọ ti. Bẹrẹ pẹlu:
 
 ```bash
 omniroute --mcp
 ```
 
-Tàbí nípasẹ̀ ìrìnàjò open-sse:
+Tabi nipasẹ gbigbe-si-sse:
 
 ```bash
-# Ìrìnàjò HTTP tí a lè sanwọle (port 20130)
-omniroute --dev  # MCP máa ń bẹ̀rẹ̀ fúnra rẹ̀ lórí endpoint /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-Àwọn ìrìnàjò HTTP (`sse` / `streamable-http`, tí server dashboard ń pèsè láàárín process náà) jẹ́
-pípà nípa àìròtẹ́lẹ̀, àti pé tẹ́lẹ̀, ojú-ìwé `/dashboard/mcp` nìkan ni a ti lè tan tàbí pa wọ́n. Láti v3.8.51
-lọ, CLI náà ní agbára kan náà:
+Awọn gbigbe HTTP (`sse` / `streamable-http`, ti o ṣiṣẹ ni ilana nipasẹ olupin dasibodu) wa ni pipa nipasẹ aiyipada ati pe o jẹ iyipada tẹlẹ nikan lati oju-iwe `/dashboard/mcp`. Bi ti v3.8.51 CLI ni o ni ibamu:
 
 ```bash
-omniroute mcp status                                  # enabled/online, ìrìnàjò, iye irinṣẹ́
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # tún àwọn session sse/streamable-http tó ń ṣiṣẹ́ ṣe
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` máa ń fi PATCH ranṣẹ́ sí setting `mcpEnabled` kan náà (àti `mcpTransport` bí ó bá yẹ)
-tí dashboard ń tàn tàbí pa nípasẹ̀ `/api/settings`. `mcp restart` máa ń pe `POST /api/mcp/restart`: ó máa ń
-fopin sí àwọn session `sse`/`streamable-http` tó ń ṣiṣẹ́ kí request tó kàn lè tún bẹ̀rẹ̀ láìsí ìṣòro, ó máa ń dá
-`409` padà bí MCP bá jẹ́ pípà, àti `501` fún ìrìnàjò `stdio` (àwọn client stdio ló ni subprocess tiwọn fúnra wọn —
-kò sí handle inú process láti tún bẹ̀rẹ̀).
+`mcp enable`/`mcp disable` PATCH kanna `mcpEnabled` (ati iyan `mcpTransport`) tito dasibodu awọn iyipada nipasẹ `/api/settings`. `mcp restart` n pe `POST /api/mcp/restart`: o ya lulẹ awọn akoko `sse`/`streamable-http` ti nṣiṣe lọwọ nitorina ibeere ti o tẹle tun bẹrẹ ni mimọ, da pada `409` ti o ba jẹ alaabo MCP, ati `501` fun gbigbe `stdio` (awọn alabara stdio ni awọn ilana ti ara wọn — ko si imudani inu-ila lati tun bẹrẹ).
 
-## Àwọn Transport
+## Awọn gbigbe
 
-Olùpín MCP ń pèsè àwọn transport mẹ́ta, gbogbo wọn sì ń lo factory `createMcpServer()` kan náà:
+Olupin MCP ṣafihan awọn gbigbe mẹta, gbogbo wọn ṣe atilẹyin nipasẹ ile-iṣẹ `createMcpServer()` kanna:
 
-| Transport         | Ibi                                            | Ìgbà tí a ó lò ó                                            |
-| :---------------- | :--------------------------------------------- | :---------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`                | Àwọn ìṣọ̀kan IDE (Claude Desktop, Cursor, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)    |
-| `sse`             | `POST/GET /api/mcp/sse` nípasẹ̀ `httpTransport` | Àwọn client browser/agent tí wọ́n nílò ìṣàn event            |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | Àwọn client HTTP onírúurú session (header `mcp-session-id`) |
+| Gbigbe            | Nibo                                           | Nigbati lati lo                                         |
+| :---------------- | :--------------------------------------------- | :------------------------------------------------------ |
+| `stdio`           | `open-sse/mcp-server/server.ts`                | awọn akojọpọ IDE (Ojú-iṣẹ Claude, Cursor, ati bẹbẹ lọ)  |
+| `sse`             | `POST/GET /api/mcp/sse` nipasẹ `httpTransport` | awọn alabara Browser/agent ti o nilo ṣiṣan iṣẹlẹ kan    |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | Awọn onibara HTTP igba-pupọ (akọsori `mcp-session-id` ) |
 
-Setting `mcpTransport` ló ń yan transport HTTP tó ń ṣiṣẹ́ (`sse` tàbí `streamable-http`). Yíyí transport padà máa ń pa àwọn session tó wà tẹ́lẹ̀ lórí transport kejì.
+Gbigbe HTTP ti nṣiṣe lọwọ (`sse` tabi `streamable-http`) jẹ yiyan nipasẹ eto `mcpTransport`. Awọn gbigbe gbigbe tilekun awọn akoko ti o wa tẹlẹ lori irinna miiran.
 
-### Ìráàyèsí jíjìn (yíyẹ manage-scope kọjá)
+### Wiwọle latọna jijin (iṣakoso-ofofo)
 
-`/api/mcp/*` wà ní ipele LOCAL_ONLY (`src/server/authz/routeGuard.ts`) — ní àìyípadà, àwọn host loopback nìkan (`localhost`, `127.0.0.1`, `::1`) ló lè dé ọ̀dọ̀ rẹ̀. Láti v3.8.2, àwọn client tí kì í ṣe loopback lè sopọ̀ bí wọ́n bá fi `Authorization: Bearer <api-key>` hàn, tí key rẹ̀ sì ní scope `manage`. Èyí nìkan ni ọ̀nà láti dé olùpín MCP jíjìn nípasẹ̀ tunnel, reverse proxy, tàbí hostname gbogbogbò.
+`/api/mcp/*` wa ninu ipele LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Oluso ipa ọna mọ loopback ati igbẹkẹle awọn ẹlẹgbẹ LAN ikọkọ. Awọn alabara miiran le de ọdọ awọn gbigbe nigba ti atunto `/api/mcp/` fori ti ṣiṣẹ ati pe wọn ṣafihan `Authorization: Bearer <api-key>` kan pẹlu `mcp:connect`, `manage` tabi `admin`. Apejọ dasibodu ti o jẹri tun le ni itẹlọrun fun fori yii.
+
+Fun alabara MCP-nikan latọna jijin, fifun `mcp:connect` pẹlu awọn iwọn ti awọn irinṣẹ ti o nilo; fun apẹẹrẹ, `mcp:connect` ati `read:health` iyọọda sisopọ ati pipe `omniroute_get_health`. Iwọn asopọ nikan ko fun laṣẹ awọn iṣẹ irinṣẹ. Awọn sọwedowo iwọn-irinṣẹ jẹ dandan fun awọn bọtini HTTP/SSE laisi `manage` tabi `admin`, laibikita `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Fún un ní scope manage: ṣí ojú-ìwé API Keys lórí dashboard, kí o sì tan
-# "Management Access" fún key náà, tàbí ṣe POST scopes:["manage"] nígbà tí o bá ń ṣẹ̀dá rẹ̀.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Lẹ́yìn náà, sopọ̀ láti client MCP jíjìn:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,17 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Key tí kò ní `manage` (tàbí tí kò ní Bearer) máa dá `403 LOCAL_ONLY` padà. A kò mọ̀ọ́mọ̀ gba àkọ́lé ìbátan `/api/cli-tools/runtime/*` láàyè láti kọjá ààlà yìí — wo [Àwọn Ipele Route Guard — ààyè àkànṣe manage-scope](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Onibara ita ti ko le ni itẹlọrun fori ti o ṣiṣẹ dada `403 LOCAL_ONLY`. Pipa `localOnlyManageScopeBypassEnabled` kuro tabi yọkuro `/api/mcp/` ìpele n pa iraye si ipa ọna ita paapaa fun bọtini iṣakoso kan. `/api/cli-tools/runtime/*` ìpele aburo ko ni imomose ko ṣee fori — wo [Ipa ọna Guard Tiers — Ṣakoso-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
-### Ìjẹ́rìísí Origin
+### Ifọwọsi ipilẹṣẹ
 
-Lẹ́yìn ìfọwọ́sí, gbogbo ìbéèrè sí `/api/mcp/*` — àwọn transport àti àwọn ọ̀nà ìṣàkóso bíi `status`, `tools`, `audit`, `restart` — ni a máa ń ṣàyẹ̀wò àkọlé `Origin` wọn, ẹnikẹ́ni tó bá ń pè é (kọ́kọ́rọ́ API, àmì CLI, ìgbà dashboard, tàbí loopback aláìlórúkọ nígbà tí a pa wíwọlé). Èyí ni ààbò DNS rebinding tí ìlànà MCP Streamable HTTP béèrè.
+Lẹhin ijẹrisi, gbogbo ibeere lati `/api/mcp/*` — awọn gbigbe ati awọn ọna iṣakoso bii `status`, `tools`, `audit` ati `restart` — ti ni ifọwọsi akọsori `Origin` rẹ, ohunkohun ti olupe (bọtini API, ami CLI, igba dasibodu, tabi loopback ailorukọ pẹlu alaabo wiwọle). Eyi ni aabo atunbi DNS ti MCP Streamable HTTP spec nbeere.
 
-- **Kò sí àkọlé `Origin`** → a gbà á láàyè. OmniRoute CLI, SDK àti àwọn oníbàárà IDE kì í fi í ránṣẹ́.
-- **`Origin` tí a gbà láàyè** → `localhost` / `127.0.0.1` / `[::1]` lórí port èyíkéyìí, tàbí origin gbangba ti OmniRoute fúnra rẹ̀: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, origin tí reverse proxy tí a gbẹ́kẹ̀lé fi ránṣẹ́ (`OMNIROUTE_TRUST_PROXY`, kìkì nígbà tí a kò ṣètò base URL), tàbí agbàlejò IP loopback/LAN tí a wọlé sí tààrà. Àkọlé `Host` nìkan kì yóò sọ origin kankan di ẹni tí a gbẹ́kẹ̀lé láéláé.
-- **`Origin` mìíràn èyíkéyìí, pẹ̀lú `null`** → `403` pẹ̀lú ara àṣìṣe JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Ìgbà dashboard tí ó fi àmì CSRF tó tọ́ hàn ṣì máa ń jẹ́ títẹ́wọ́gbà, bí ti àwọn kíkọ dashboard mìíràn.
+- **Ko si akọle `Origin`** → laaye. Awọn onibara OmniRoute CLI, SDK ati IDE ko fi ọkan ranṣẹ.
+- **Ti gba laaye `Origin`** → `localhost`, `127.0.0.1` tabi `[::1]` lori eyikeyi ibudo, tabi OmniRoute ti ara ilu Oti: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, a gbẹkẹle yiyipada aṣoju ti Oti (`OMNIROUTE_TRUST_PROXY`, nikan nigbati ko si ipilẹ URL ṣeto), tabi taara loopback/LAN IP ogun. Akọsori `Host` nikan ko jẹ ki orisun kan ni igbẹkẹle rara.
+- **Eyikeyi `Origin` miiran, pẹlu `null`** → `403` pẹlu ara aṣiṣe JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Apejọ dasibodu kan ti o ṣafihan ami ami CSRF to wulo ni a tun gba, bi fun awọn kikọ dasibodu miiran.
 
-Oníbàárà MCP aṣàwákiri tí a ń pèsè lẹ́yìn reverse proxy nílò `OMNIROUTE_PUBLIC_BASE_URL`; kò sí àkójọ ìgbàláàyè fún àwọn origin mìíràn. A kì í ṣàyẹ̀wò Origin nínú ìbéèrè ìṣáájú CORS (`OPTIONS`); a máa ń ṣàyẹ̀wò ìbéèrè tó tẹ̀lé e.
+Onibara MCP aṣawakiri kan ti o ṣiṣẹ lẹhin aṣoju yiyipada nilo `OMNIROUTE_PUBLIC_BASE_URL`; ko si atokọ-aye fun awọn orisun miiran. CORS preflight (`OPTIONS`) kii ṣe ayẹwo-Oti; ìbéèrè ti o tẹle ni.
 
 ## Ìṣètò IDE
 
@@ -131,55 +130,42 @@ Cursor, Cline, àti àwọn oníbàárà MCP tó bá a mu.
 | `omniroute_cache_stats` | `read:cache`  | Àwọn ìṣirò semantic cache, prompt-cache, àti idempotency |
 | `omniroute_cache_flush` | `write:cache` | Pa cache rẹ́ káàkiri tàbí nípasẹ̀ signature/model          |
 
-## Àwọn Irinṣẹ́ Ìkójọpọ̀ (13)
+## Awọn irin-iṣẹ funmorawon (13)
 
-| Irinṣẹ́                              | Àwọn Ààyè Àṣẹ       | Àpèjúwe                                                                                                                   |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------ |
-| `omniroute_compression_status`      | `read:compression`  | Àwọn ètò ìkójọpọ̀, àkótán ìtúpalẹ̀, àti àwọn ìṣirò tó mọ̀ nípa cache (pẹ̀lú metadata `analytics.mcpDescriptionCompression`)   |
-| `omniroute_compression_configure`   | `write:compression` | Ṣètò mode ìkójọpọ̀, ààlà, ìpín àfojúsùn, pípa system-prompt mọ́, àti títan tàbí pípa ìkójọpọ̀ àpèjúwe MCP                    |
-| `omniroute_set_compression_engine`  | `write:compression` | Yan engine tó ń ṣiṣẹ́ (off/caveman/rtk/stacked) àti bí Caveman/RTK ṣe lágbára tó                                           |
-| `omniroute_list_compression_combos` | `read:compression`  | Ṣe àkójọ àwọn combo ìkójọpọ̀ tí a fún ní orúkọ àti àwọn pipeline engine wọn                                                |
-| `omniroute_compression_combo_stats` | `read:compression`  | Ìtúpalẹ̀ tí a pín sí ẹ̀ka gẹ́gẹ́ bí combo ìkójọpọ̀ àti engine                                                                  |
-| `omniroute_ccr_store`               | `write:compression` | Fi àkóónú tí a yà sọ́tọ̀ fún olùpè sínú ibi ìpamọ́ CCR inú-memory tó ní ààlà, kí o sì dá àmì kan àti reference `ccr://` padà |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Gba àkóónú CCR padà ní ẹ̀kúnrẹ́rẹ́ tàbí pẹ̀lú mode head, tail, lines, grep, àti stats                                         |
-| `omniroute_ccr_inspect`             | `read:compression`  | Ṣàyẹ̀wò metadata CCR tí olùpè ní láì dá àkóónú padà                                                                        |
-| `omniroute_ccr_list`                | `read:compression`  | Ṣe àkójọ metadata ọlọ́jọ́-ojú-ìwé fún àwọn block CCR tí olùpè ní                                                            |
-| `omniroute_ccr_delete`              | `write:compression` | Pa block CCR tí olùpè ní rẹ́                                                                                               |
-| `omniroute_ccr_stats`               | `read:compression`  | Jábọ̀ lílo memory tó dá lórí olùpè, àwọn counter ìgbésí-ayé, àti àwọn ààlà ibi ìpamọ́                                       |
-| `omniroute_rtk_discover`            | `read:compression`  | Ṣàwárí ariwo tó ń tún ara rẹ̀ ṣe nínú àwọn àpẹẹrẹ àbájáde RTK tí a yàn láti kópa                                           |
-| `omniroute_rtk_learn`               | `read:compression`  | Ṣẹ̀dá àkọ́kọ́ filter RTK tí a lè ṣàyẹ̀wò láti inú àwọn àpẹẹrẹ tí a yàn láti kópa                                              |
+| Irinṣẹ                              | Awọn aaye           | Apejuwe                                                                                                          |
+| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Awọn eto funmorawon, akopọ atupale, ati awọn iṣiro kaṣe-mọ (pẹlu `analytics.mcpDescriptionCompression` metadata) |
+| `omniroute_compression_configure`   | `write:compression` | Ṣe atunto ipo funmorawon, iloro, ipin ibi-afẹde, itọju eto-kia, ijuwe funmorawon MCP                             |
+| `omniroute_set_compression_engine`  | `write:compression` | Mu engine ti nṣiṣe lọwọ (off/caveman/rtk/stacked) ati kikankikan Caveman/RTK                                     |
+| `omniroute_list_compression_combos` | `read:compression`  | Akojọ ti a npè ni combos funmorawon ati awọn won engine pipelines                                                |
+| `omniroute_compression_combo_stats` | `read:compression`  | Awọn atupale ṣe akojọpọ nipasẹ konbo funmorawon ati ẹrọ                                                          |
+| `omniroute_ccr_store`               | `write:compression` | Tọju akoonu ti o yasọtọ olupe sinu ibi-ipamọ iranti CCR ile-itaja ati da asami pada pẹlu itọkasi `ccr://`        |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Gba akoonu CCR pada ni kikun tabi pẹlu ori, iru, awọn laini, grep, ati awọn ipo iṣiro                            |
+| `omniroute_ccr_inspect`             | `read:compression`  | Inspect caller-owned CCR metadata without returning content                                                      |
+| `omniroute_ccr_list`                | `read:compression`  | Ṣe atokọ awọn metadata paginated fun awọn bulọọki CCR ti olupe                                                   |
+| `omniroute_ccr_delete`              | `write:compression` | Pa idinaki CCR ti olupe rẹ rẹ                                                                                    |
+| `omniroute_ccr_stats`               | `read:compression`  | Jabọ lilo iranti ti olupe, awọn iṣiro igbesi aye, ati awọn opin ile itaja                                        |
+| `omniroute_rtk_discover`            | `read:compression`  | Ṣe iwari ariwo loorekoore ni ijade-inu awọn ayẹwo igbejade RTK                                                   |
+| `omniroute_rtk_learn`               | `read:compression`  | Ṣe agbekalẹ apẹrẹ àlẹmọ RTK atunyẹwo lati awọn ayẹwo ijade                                                       |
 
-Àwọn àkọsílẹ̀ CCR wà nínú memory nìkan, wọ́n sì máa parẹ́ nígbà tí a bá tún ètò náà bẹ̀rẹ̀. Block kọ̀ọ̀kan ní ààlà 2 MiB, principal kọ̀ọ̀kan
-ní ààlà 16 MiB, ibi ìpamọ́ àgbáyé sì ní ààlà 64 MiB. Àwọn àkọsílẹ̀ máa ń lo TTL wákàtí 24 gẹ́gẹ́ bí àtẹ̀jáde (ọjọ́ méje
-ni ó pọ̀ jù). Ìgbàpadà MCP ní ẹ̀kúnrẹ́rẹ́ ní ààlà 256 KiB; àwọn block tó tóbi jù ṣì wà nípasẹ̀
-àwọn mode ranged àti grep. Ìpamọ́, ìgbàpadà, ṣíṣe àkójọ, àyẹ̀wò, ìparẹ́, àti àwọn stats jẹ́ èyí tí a yà sọ́tọ̀ nípasẹ̀
-principal API-key tí a ti fi ìdánimọ̀ rẹ̀ múlẹ̀. Àwọn àkọsílẹ̀ audit ní hashes àti metadata ìwọ̀n nínú, kì í ṣe àkóónú.
+awọn titẹ sii CCR lo ile itaja meji-ipele: ipele iranti ti o gbona ti o ṣe afẹyinti, lori awọn akoko asiko-awọsanma ti agbegbe, nipasẹ ipele SQLite ti o tọ (`ccr_blocks`, lori aiyipada) nitoribẹẹ bulọki kan ye kuro ni ilekuro tabi tun bẹrẹ titi TTL rẹ yoo fi jade — ayafi awọn bulọọki lori 512 KB, awọn akoko ṣiṣe awọsanma, ati iranti `COMPRESSION_CCR_DURABLE_STORE=false`. Kọ ti o tọ jẹ igbiyanju ti o dara julọ: o ti lọ silẹ lakoko ti awọn kikọ 1,000 ti wa ni isunmọtosi tẹlẹ, ati pe SQLite ti kuna ti wa ni ibuwolu wọle, ko tun gbiyanju, nitorinaa bulọki ti sọnu ni atunbere. Bulọọki kọọkan ni opin si 2 MiB, ọkọọkan si 16 MiB, ati ile itaja agbaye si 64 MiB. Awọn titẹ sii aiyipada si 24-wakati TTL (o pọju ọjọ meje). Imupadabọ MCP ni kikun ni opin si 256 KiB; awọn bulọọki ti o tobi julọ wa nipasẹ awọn ipo larin ati awọn ipo grep. Ibi ipamọ, imupadabọ, kikojọ, ayewo, piparẹ, ati awọn iṣiro jẹ iyasọtọ nipasẹ oluṣakoso bọtini API-ifọwọsi. Awọn igbasilẹ iṣayẹwo ni awọn hashes ati metadata iwọn, ko ni akoonu rara. Awọn alaye ti nkọju si oniṣẹ (awọn ami ami meji, awọn ohun pataki alabara, `codemode:false`, awọn iwọn-ọpa fun-ọpa, pagination, ati matrix iwadii kan) n gbe ni [Awọn ẹrọ Imudanu → Awọn iṣaaju / itọsọna oniṣẹ](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` ń ṣe ìròyìn fúnmọ́ra MCP lọ́tọ̀ọ̀tọ̀ lábẹ́
-`analytics.mcpDescriptionCompression`. Àwọn iye wọ̀nyẹn jẹ́ àfojúsùn ìwọ̀n metadata fún àwọn àpèjúwe MCP tí a lè ṣe àtòjọ
-(`tools`, `prompts`, `resources`, àti `resourceTemplates`); wọn kì í ṣe ẹ̀rí lílò láti ọ̀dọ̀ olùpèsè,
-a sì máa ń fi `source: "mcp_metadata_estimate"` sàmì sí wọn.
+`omniroute_compression_status` ṣe ijabọ funmorawon apejuwe MCP lọtọ labẹ `analytics.mcpDescriptionCompression`. Awọn iye wọnyẹn jẹ awọn iṣiro iwọn-metadata fun awọn apejuwe MCP ti a ṣe akojọ (`tools`, `prompts`, `resources`, ati `resourceTemplates`); wọn kii ṣe awọn sisanwo lilo olupese ati pe wọn samisi pẹlu `source: "mcp_metadata_estimate"`.
 
-### Ajọ Igi Ìráàyèsí MCP (v3.8.0)
+### MCP Ajọ Igi Wiwọle (v3.8.0)
 
-Yàtọ̀ sí àwọn irinṣẹ́ fúnmọ́ra tó wà lókè, OmniRoute ní ajọ lẹ́yìn-ìmúṣẹ tí
-ó máa ń fún **àwọn èsì irinṣẹ́** ti àwọn irinṣẹ́ aṣàwákiri/ìráàyèsí MCP pọ̀ kí wọ́n tó dá wọn padà sí
-aṣojú náà. Ajọ yìí kì í ṣe irinṣẹ́ fúnra rẹ̀ — ó máa ń ṣiṣẹ́ láìfarahàn lórí èsì irinṣẹ́ èyíkéyìí tó ní
-ọ̀rọ̀ igi ìráàyèsí tàbí àwòrán-ìṣẹ́jú aṣàwákiri tó gùn jù (≥2000 àmì-ọ̀rọ̀).
+Lọtọ si awọn irinṣẹ funmorawon loke, OmniRoute pẹlu àlẹmọ lẹhin-ipaniyan ti o compresses awọn** irinṣẹ esi** ti awọn irinṣẹ MCP browser/accessibility ṣaaju ki wọn to da wọn pada si oluranlowo. Àlẹmọ yii kii ṣe irinṣẹ — funrarẹ o nṣiṣẹ ni itara lori abajade irinṣẹ eyikeyi ti o ni iraye si-igi-igi tabi ọrọ-fọọti aṣawakiri (≥ 2000 chars).
 
-Àwọn ìhùwàsí pàtàkì:
+Awọn iwa pataki:
 
-- Ó máa ń ṣókùn àwọn ìlà ará-ọ̀kan tó tún ara wọn ṣe ní ìtẹ̀lé ≥30 sí àkótán ìbẹ̀rẹ̀ + ìparí
-- Ó máa ń pa àwọn àmì ìdákọ̀ró `[ref=eXX]` tí Playwright/computer-use nílò mọ́
-- Ó máa ń gé ọ̀rọ̀ tó tóbi jù (>50,000 àmì-ọ̀rọ̀) pátápátá, pẹ̀lú ìtọ́kasí fún ìlọ kiri
-- Ìfipamọ́ tí a ń retí: **60–80%** lórí ẹrù dátà àwòrán-ìṣẹ́jú aṣàwákiri
+- Pa ≥ 30 leralera awọn laini arakunrin leralera sinu akopọ iru + ori
+- Ṣe itọju awọn ìdákọró `[ref=eXX]` ti o nilo nipasẹ Playwright/computer-use
+- Lile-pipa ọrọ ti o tobi ju (> 50,000 chars) pẹlu itọka lilọ kiri
+- Awọn ifipamọ ti a nireti:** 60–80%** lori awọn owo sisan aworan aworan aṣawakiri
 
-Ìṣètò: `compression.mcpAccessibility` nínú àwọn ààtò àgbáyé (migration 056).
-Ìmúṣẹ: `open-sse/services/compression/engines/mcpAccessibility/`.
-Àwọn àkọsílẹ̀ ẹ̀kúnrẹ́rẹ́: [Àwọn Ẹ́ńjìnnì Fúnmọ́ra — Ajọ Igi Ìráàyèsí MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Iṣeto ni: `compression.mcpAccessibility` ni agbaye eto (migration 056). imuse: `open-sse/services/compression/engines/mcpAccessibility/`. Awọn iwe-kikun kikun: [Awọn ẹrọ Imudanu — MCP Ajọ Igi Wiwọle](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Wo [Àwọn Ẹ́ńjìnnì Fúnmọ́ra](../compression/COMPRESSION_ENGINES.md) àti [Fúnmọ́ra RTK](../compression/RTK_COMPRESSION.md) fún
-àwòṣe fúnmọ́ra àkókò-ṣiṣe tó wà lẹ́yìn àwọn irinṣẹ́ wọ̀nyí.
+Wo [Awọn enjini funmorawon](../compression/COMPRESSION_ENGINES.md) ati [RTK funmorawon](../compression/RTK_COMPRESSION.md) fun awoṣe funmorawon asiko isise lẹhin awọn irinṣẹ wọnyi.
 
 ## Àwọn Irinṣẹ́ 1Proxy (3)
 
@@ -343,7 +329,7 @@ Katalogi naa jẹ tabili labẹ [awọn aaye irinṣẹ MCP](#mcp-tool-scopes). 
 
 Bọtini ti awọn aaye rẹ jẹ `["manage"]` kuna `scopeMatches` fun `read:compression`. Ipe kanna kuna fun `admin`, `mcp:connect`, `read`, ati `write` nigbati awọn nikan ni awọn gbolohun ọrọ ti a funni. Ko si awọn ilana laarin awọn aaye irinṣẹ MCP ti o kọja `*` titọpa.
 
-Imudaniloju wa ni pipa ayafi ti `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (aiyipada `false`). Lakoko ti o wa ni pipa, `evaluateToolScopes` ngbanilaaye ipe ati fo katalogi naa. Lakoko ti o wa ni titan, HTTP nlo bọtini Bearer's `api_keys.scopes` bi `authInfo` (wo [Per-bọtini HTTP dopin abuda](#per-key-http-scope-binding-7895) ). Nigbati ko ba si awọn iwọn bọtini ti o yanju, eto ti a fun ni yoo ṣubu si MCP `_meta` (ti a bu ọla fun awọn olupe HTTP/SSE nikan, inu ọrọ auth HTTP kan; `_meta` olupe stdio kan ko bikita nitori pe alabara n ṣakoso rẹ ati pe ko ni idanimọ olupe), lẹhinna `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` ngbanilaaye imuṣiṣẹ ni agbaye (aiyipada `false`). Imudani tun jẹ dandan nigbakugba ti HTTP/SSE ṣe ipinnu awọn aaye bọtini kan lati `authInfo` ati pe bọtini ko ni `manage` tabi `admin`, pẹlu awọn ibeere ti a ṣe lori loopback. Ninu awọn ṣiṣan ti o ku, asia agbaye n ṣakoso boya `evaluateToolScopes` ṣayẹwo katalogi naa. HTTP/SSE so bọtini Bearer's `api_keys.scopes` mọ `authInfo` ni ominira ti asia naa (wo [Per-bọtini HTTP dopin abuda](#per-key-http-scope-binding-7895) ). Nigbati ko ba si awọn iwọn bọtini ti o yanju, eto ti a fun ni yoo ṣubu si MCP `_meta` (ti a bu ọla fun awọn olupe HTTP/SSE nikan, inu ọrọ auth HTTP kan; `_meta` olupe stdio kan ko bikita nitori pe alabara n ṣakoso rẹ ati pe ko ni idanimọ olupe), lẹhinna `OMNIROUTE_MCP_SCOPES`.
 
 #### Wiwọle-àmi dopin
 
@@ -405,31 +391,31 @@ Awọn aaye kaadi Wild jẹ atilẹyin: `read:*` funni ni gbogbo awọn iwọn k
 
 ### `mcp:connect` — agbara ipa ọna dín (#7895)
 
-Gigun HTTP/SSE MCP irinna (`/api/mcp/*`) lati ti kii-loopback nbeere `/api/mcp/` LOCAL_ONLY carve-out (wo `docs/security/ROUTE_GUARD_TIERS.md`). Itan-akọọlẹ pe gbigbe-jade gba nikan ni kikun `manage`/`admin` -scope API bọtini — gbooro pupọ fun olupe ti o nilo lati sọrọ MCP nikan. `src/shared/constants/managementScopes.ts` n ṣe okeere `MCP_CONNECT_SCOPE = "mcp:connect"`: aropo kan, iwọn tooro (iṣaaju kanna bi `SELF_USAGE_SCOPE`) ti o fun laṣẹ ONLY fori `/api/mcp/` ni `src/server/authz/policies/management.ts` — ko funni ni iwọle si ọna iṣakoso miiran ati pe a mọọmọ tọju OUT ti `MANAGEMENT_API_KEY_SCOPES`. Bọtini kan ti o ni idaduro `manage`/`admin` ṣi kọja ohun-igi-jade ko yipada; `mcp:connect` jẹ yiyan anfani-kekere fun awọn olupe latọna jijin MCP-nikan, ṣayẹwo nipasẹ `hasMcpConnectOrManageScope()`.
+Gigun HTTP/SSE MCP irinna (`/api/mcp/*`) lati ita loopback tabi LAN ti o gbẹkẹle nbeere `/api/mcp/` LOCAL_ONLY carve-out (wo `docs/security/ROUTE_GUARD_TIERS.md`). Itan-akọọlẹ pe-jade nikan gba bọtini `manage` ni kikun /`admin` -scope API — gbooro pupọ fun olupe ti o nilo lati sọrọ MCP nikan. `src/shared/constants/managementScopes.ts` n ṣe okeere `MCP_CONNECT_SCOPE = "mcp:connect"`: aropo kan, iwọn tooro (iṣaaju kanna bi `SELF_USAGE_SCOPE`) ti o fun laṣẹ ONLY ọna fori `/api/mcp/` ni `src/server/authz/policies/management.ts` — ko funni ni iwọle si ọna iṣakoso miiran ati pe a mọọmọ tọju OUT ti `MANAGEMENT_API_KEY_SCOPES`. Bọtini ti o ni idaduro `manage`/`admin` tun kọja ni gbigbe-jade ko yipada; `mcp:connect` jẹ yiyan anfani-kekere fun awọn olupe MCP latọna jijin, ṣayẹwo nipasẹ `hasMcpConnectOrManageScope()`.
 
-### Bọtini-kọọkan HTTP abuda (#7895)
+### Idemọ dopin HTTP -bọtini-kọọkan (#7895)
 
-Lori HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ni bayi ṣe ipinnu `api_keys.scopes` gidi ti olupe nipasẹ `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) o si gbe lọ si MCP SDK's `transport.handleRequest(req, { authInfo })`, nitorinaa `extra.authInfo.scopes` de ọdọ ipe ohun elo kọọkan ṣe afihan awọn aaye ti bọtini Bearer tirẹ. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` ti ṣe pataki `authInfo` tẹlẹ lori `_meta` ati `OMNIROUTE_MCP_SCOPES` env fallback — eyi nikan ni o gbejade ni akọkọ, orisun pataki ti o ga julọ, eyiti a ko jẹ tẹlẹ lori HTTP. Nigbati bọtini API ko ba pinnu (ko si akọsori, bọtini invalid), `authInfo` duro `undefined` ati pe ipinnu ṣubu nipasẹ pq `meta`/env ti o wa tẹlẹ ko yipada. stdio ko ni idanimọ olupe kọọkan (wo `mcpCallerIdentity.ts`) ati pe ko ni ipa nipasẹ asopọ-bọtini — o fo igbesẹ `_meta` (`_meta` jẹ ọlá nikan inu ipo HTTP auth, #15159) ati pinnu lati bọtini `OMNIROUTE_MCP_SCOPES` env nikan.
+Lori HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ni bayi ṣe ipinnu `api_keys.scopes` gidi ti olupe nipasẹ `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) o si gbe lọ si MCP SDK's `transport.handleRequest(req, { authInfo })`, nitorinaa `extra.authInfo.scopes` de ọdọ ipe ohun elo kọọkan ṣe afihan awọn aaye ti bọtini Bearer tirẹ. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` ti ṣe pataki `authInfo` tẹlẹ lori `_meta` ati `OMNIROUTE_MCP_SCOPES` env fallback — eyi nikan ni o gbejade ni akọkọ, orisun pataki ti o ga julọ, eyiti a ko jẹ tẹlẹ lori HTTP. Nigbati bọtini API ko ba pinnu (ko si akọsori, bọtini invalid), `authInfo` duro `undefined` ati pe ipinnu ṣubu nipasẹ pq `meta`/env ti o wa tẹlẹ ko yipada. stdio ko ni idanimọ olupe kọọkan (wo `mcpCallerIdentity.ts`) ati pe ko ni ipa nipasẹ asopọ-bọtini — o fo igbesẹ `_meta` (`_meta` jẹ ọlá nikan ni inu ipo HTTP auth, #15159) ati pinnu lati bọtini `OMNIROUTE_MCP_SCOPES` env nikan.
 
-**Ti fi agbara mu imuṣẹ fun awọn olupe HTTP/SSE ti o ni iwọn-diẹ laibikita `OMNIROUTE_MCP_ENFORCE_SCOPES`.** aiyipada `OMNIROUTE_MCP_ENFORCE_SCOPES` si `false` jẹ ailewu nikan fun sisan oniṣẹ ẹyọkan local/stdio, nibiti ko si idanimọ olupe kan lati dopin lodi si. `open-sse/mcp-server/server.ts::withScopeEnforcement()` yi imuṣiṣẹ agbara dopin-ọpa-ọpa lori lainidi (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) nigbakugba ti `resolveCallerScopeContext()` ṣe ipinnu `source === "authInfo"` (ie kan gidi fun bọtini-bọtini HTTP akọsori Aṣẹ, HTTP/SSE-only) AND bọtini yẹn ko ni idaduro aaye `manage`/`admin` ni kikun. Eyi tilekun aafo nibiti bọtini kan ti o dani ONLY dín `mcp:connect` fori dopin — ti a ṣe akọsilẹ loke bi ko ṣe laṣẹ nkankan bikoṣe `/api/mcp/` LOCAL_ONLY carve-out — le bibẹẹkọ pe gbogbo ohun elo MCP ni kete ti oniṣẹ ba ṣiṣẹ remote/non-loopback MCP wiwọle, nìkan nitori `OMNIROUTE_MCP_ENFORCE_SCOPES` ọkọ `false` nipasẹ aiyipada. Bọtini `manage`/`admin` ni kikun lori HTTP, ati gbogbo olupe stdio/local, tọju ihuwasi `OMNIROUTE_MCP_ENFORCE_SCOPES` -gated ti o wa tẹlẹ ko yipada.
+**Ti fi agbara mu imuṣẹ fun awọn olupe HTTP/SSE ti o ni iwọn-diẹ laibikita `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` yipada imuṣiṣẹ dopin-ọpa-ọpa lori lainidi (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) nigbakugba ti `resolveCallerScopeContext()` pinnu `source === "authInfo"` (ie a gidi fun bọtini-bọtini HTTP akọsori Aṣẹ, HTTP/SSE-only) AND bọtini yẹn ko ni idaduro aaye `manage`/`admin` ni kikun. Eyi tilekun aafo nibiti bọtini kan ti o dani ONLY `mcp:connect` fori dopin — ti a ṣe akọsilẹ loke bi fifun nkankan bikoṣe `/api/mcp/` LOCAL_ONLY carve-out — le bibẹẹkọ pe gbogbo ohun elo MCP ni kete ti oniṣẹ ba ṣiṣẹ remote/non-loopback MCP wiwọle, lasan nitori `OMNIROUTE_MCP_ENFORCE_SCOPES` ọkọ `false` nipasẹ aiyipada. Bọtini `manage`/`admin` lori HTTP, awọn olupe stdio ati HTTP nṣàn laisi bọtini-ọkọ `authInfo` ni idaduro ihuwasi asia agbaye. Localhost ko yọ olupe HTTP silẹ pẹlu awọn aaye bọtini dín lati ṣayẹwo dandan.
 
 ---
 
-## Àwọn Àyípadà Àyíká
+## Awọn iyipada Ayika
 
-| Àyípadà                                 | Àiyípadà                                 | Ète                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :-------------------------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                 | URL ìpìlẹ̀ tí olupin MCP ń lò nígbà tí ó bá ń pe àwọn API abẹ́nú OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `OMNIROUTE_API_KEY`                     | (òfo)                                    | Kọ́kọ́rọ́ API tí a ń fi ránṣẹ́ sí àwọn ìpè API abẹ́nú gẹ́gẹ́ bí `Authorization: Bearer`                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (`"true"` nìkan ló ń mú un ṣiṣẹ́) | Nígbà tí a bá mú un ṣiṣẹ́, àìsí àwọn scope yóò kọ àwọn ìpè irinṣẹ́, yóò sì kọ `scope_denied:<reason>` sínú àkọsílẹ̀ àyẹ̀wò. A tún máa fipá mú ìmúlò yìí ṣiṣẹ́ láìka àmì yìí sí fún olùpè HTTP/SSE èyíkéyìí tí a dá mọ̀ láti inú àkọlé Authorization fún kọ́kọ́rọ́ kọ̀ọ̀kan (`source === "authInfo"`) tí kò ní scope `manage`/`admin` kíkún — fún àpẹẹrẹ, kọ́kọ́rọ́ kan tí ó ní scope ìkọjá `mcp:connect` tóóró nìkan — nítorí náà, àiyípadà yìí kò léwu fún ìṣàn olùṣàkóso kan ṣoṣo ti agbègbè/stdio nìkan, kì í ṣe fún ìráàyèsí jíjìnnà tí kì í ṣe loopback láé |
-| `OMNIROUTE_MCP_SCOPES`                  | (òfo)                                    | Àtòjọ àwọn scope tí a yà pẹ̀lú àmì kọ́má, tí a kà sí “tó wà” nípa àiyípadà (a máa ń lò ó nígbà tí olùpè kò bá pèsè àwọn scope tirẹ̀)                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (a kò ṣètò = ó ṣiṣẹ́)                     | Nígbà tí a bá ṣètò rẹ̀ sí `0/false/off/no`, ó máa dá fífúnpọ̀ àpèjúwe MCP dúró ní àkókò ìforúkọsílẹ̀                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (a kò ṣètò = ó ṣiṣẹ́)                     | Orúkọ àfidípò fún bọ́tìnì kan náà bí èyí tó wà lókè                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                  | Ìwọ̀n àkókò fífiṣẹ́ dúró fún àwọn ìkà ìṣàkóso abẹ́nú (ìlera, ìfaradà, àwọn àkójọpọ̀, ìpín, ìlò)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                  | Ìwọ̀n àkókò fífiṣẹ́ dúró fún àwọn ìgbésẹ̀ tí ń dúró de olùpèsè kan (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MCP_TOOL_DENY`                         | (a kò ṣètò = kò sí àlẹ́mọ́)                | Àwọn orúkọ irinṣẹ́ tí a yà pẹ̀lú àmì kọ́má láti yọ kúrò nínú `tools/list` (dídín iye àwọn irinṣẹ́ kù — wo ìsàlẹ̀)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MCP_TOOL_ALLOW`                        | (kò ṣètò = kò sí àlẹ́mọ́)                  | Àwọn orúkọ irinṣẹ́ tí a fi àmì kọ́má yà sọ́tọ̀ láti pa mọ́ ní àdáṣe (ipò àkójọ-ìyọ̀ǹda — wo ìsàlẹ̀)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `DATA_DIR`                              | `~/.omniroute`                           | A kọ fáìlì heartbeat sí `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ayípadà                                 | Aiyipada                                    | Idi                                                                                                                                                                                                                                           |
+| :-------------------------------------- | :------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                    | Ipilẹ URL olupin MCP nlo nigba pipe OmniRoute inu APIs                                                                                                                                                                                        |
+| `OMNIROUTE_API_KEY`                     | (ofo)                                       | bọtini API dari bi `Authorization: Bearer` si awọn ipe API inu                                                                                                                                                                                |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` ( `"true"` nikan ni o jẹ ki o ṣiṣẹ) | Ṣiṣe awọn sọwedowo-papa irinṣẹ agbaye; kiko log `scope_denied:<reason>`. Awọn sọwedowo nigbagbogbo ni imuse fun awọn olupe HTTP/SSE pẹlu bọtini-kọọkan `authInfo` aini `manage`/`admin`, paapaa lori loopback. Awọn ṣiṣan miiran lo asia yii. |
+| `OMNIROUTE_MCP_SCOPES`                  | (ofo)                                       | Akojọ iyọọda ti o ya sọtọ komama ti awọn aaye ti a kà si "wa" nipasẹ aiyipada (ti a lo nigbati olupe ko pese awọn aaye tirẹ)                                                                                                                  |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (mu = kuro)                                 | Nigbati o ba ṣeto si `0/false/off/no`, ma mu funmorawon apejuwe MCP kuro ni akoko iforukọsilẹ                                                                                                                                                 |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (mu = kuro)                                 | Inagijẹ miiran fun yiyi kanna bi loke                                                                                                                                                                                                         |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                     | Isunwo iṣẹdanu fun iṣakoso inu inu (ilera, resilience, combos, ipin, lilo)                                                                                                                                                                    |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                     | Isuna owo-ori kuro fun awọn hops ti o duro de olupese (`route_request`, `web_search`, `web_fetch`)                                                                                                                                            |
+| `MCP_TOOL_DENY`                         | (mu kuro = ko si àlẹmọ)                     | Awọn orukọ irinṣẹ ti o ya sọtọ komama lati ju silẹ lati `tools/list` (idinku — irinṣẹ-cardinality wo isalẹ)                                                                                                                                   |
+| `MCP_TOOL_ALLOW`                        | (mu kuro = ko si àlẹmọ)                     | Awọn orukọ irinṣẹ ti o ya sọtọ komama lati tọju ni iyasọtọ (ipo-akojọ — wo isalẹ)                                                                                                                                                             |
+| `DATA_DIR`                              | `~/.omniroute`                              | Faili Heartbeat ti kọ si `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                             |
 
 ---
 

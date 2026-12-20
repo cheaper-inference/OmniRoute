@@ -8,6 +8,8 @@
 // failures → 30min pause). Unrecoverable refresh errors (invalid_grant,
 // refresh_token_reused, …) short-circuit retries so the HealthCheck can
 // deactivate the account instead of looping every 60s.
+import { createHash } from "node:crypto";
+import { raceClientAbort, sleepWithAbort, throwIfClientAborted } from "../../utils/clientAbort.ts";
 import { isPassiveCodex } from "./passiveCodex.ts";
 import type { RefreshLogger } from "./shared.ts";
 import { isUnrecoverableRefreshError, NO_REFRESH_NEEDED } from "./shared.ts";
@@ -26,6 +28,10 @@ export interface TokenRefreshBreakerOptions {
   scope?: TokenRefreshBreakerScope;
   failureThreshold?: number;
   cooldownMs?: number;
+}
+
+export interface RefreshWithRetryOptions extends TokenRefreshBreakerOptions {
+  signal?: AbortSignal | null;
 }
 
 function resolveBreakerOptions(options?: TokenRefreshBreakerOptions): {
@@ -98,6 +104,17 @@ interface CircuitBreakerStatusEntry {
 interface RefreshLoggerLike {
   error?: (scope: string, message: string) => void;
   warn?: (scope: string, message: string) => void;
+}
+
+/**
+ * Opt-in (TOKEN_REFRESH_RETRY_JITTER=1): scale a retry delay by 75-125 %, derived
+ * from the account id and attempt. Replicas that share an id pick the same delay
+ * (no random flakiness); different accounts spread out instead of retrying in lockstep.
+ */
+function jitteredRetryDelayMs(baseMs: number, accountId: string, attempt: number): number {
+  if (process.env.TOKEN_REFRESH_RETRY_JITTER !== "1") return baseMs;
+  const h = createHash("sha256").update(`${accountId}:${attempt}`).digest().readUInt32BE(0);
+  return Math.round(baseMs * (0.75 + 0.5 * (h / 0x1_0000_0000)));
 }
 
 /**
@@ -181,6 +198,26 @@ function recordFailure(
 }
 
 /**
+ * Count one failed refresh against the breaker key for `provider`, for callers that gate
+ * their own attempts with isProviderBlocked instead of running through refreshWithRetry.
+ */
+export function recordRefreshFailure(
+  provider: string,
+  options?: TokenRefreshBreakerOptions,
+  log: RefreshLoggerLike | null = null
+) {
+  const effective = resolveBreakerOptions(options);
+  const key = breakerKey(provider, options?.connectionId, effective.scope);
+  recordFailure(key, effective.failureThreshold, effective.cooldownMs, log);
+}
+
+/** Reset the breaker key for `provider` after a successful refresh. */
+export function recordRefreshSuccess(provider: string, options?: TokenRefreshBreakerOptions) {
+  const { scope } = resolveBreakerOptions(options);
+  recordSuccess(breakerKey(provider, options?.connectionId, scope));
+}
+
+/**
  * Execute a function with a timeout.
  */
 async function withTimeout<T>(fn: () => Promise<T>, timeoutMs: number): Promise<T | null> {
@@ -203,6 +240,51 @@ async function withTimeout<T>(fn: () => Promise<T>, timeoutMs: number): Promise<
   });
 }
 
+function refreshPassiveCodex<T>(refreshFn: () => Promise<T>, signal: AbortSignal | null) {
+  if (!signal) return refreshFn();
+  return raceClientAbort(
+    Promise.resolve().then(() => {
+      if (signal.aborted) return null;
+      return refreshFn();
+    }),
+    signal
+  ).catch((error) => {
+    if (signal.aborted) return null;
+    throw error;
+  });
+}
+
+async function waitForRefreshRetry(
+  attempt: number,
+  maxRetries: number,
+  accountId: string,
+  log: RefreshLogger,
+  signal: AbortSignal | null
+): Promise<boolean> {
+  if (signal?.aborted) return false;
+  const delay = jitteredRetryDelayMs(attempt * 1000, accountId, attempt);
+  log?.debug?.("TOKEN_REFRESH", `Retry ${attempt}/${maxRetries} after ${delay}ms`);
+  try {
+    await sleepWithAbort(delay, signal);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function completeRefreshAttempt<T>(result: T, key: string, log: RefreshLogger): T | null {
+  if (!isUnrecoverableRefreshError(result)) {
+    recordSuccess(key);
+    return result;
+  }
+  if (result === NO_REFRESH_NEEDED) return null;
+  log?.warn?.(
+    "TOKEN_REFRESH",
+    `Unrecoverable refresh error for ${key}: ${(result as { error?: string }).error} — skipping retries`
+  );
+  return result;
+}
+
 /**
  * Refresh token with retry and exponential backoff
  * Retries on failure with increasing delay: 1s, 2s, 3s...
@@ -222,9 +304,11 @@ export async function refreshWithRetry(
   maxRetries = 3,
   log: RefreshLogger = null,
   provider = "unknown",
-  options?: TokenRefreshBreakerOptions
+  options?: RefreshWithRetryOptions
 ) {
-  if (isPassiveCodex(provider)) return refreshFn();
+  const signal = options?.signal ?? null;
+  if (signal?.aborted) return null;
+  if (isPassiveCodex(provider)) return refreshPassiveCodex(refreshFn, signal);
   const effective = resolveBreakerOptions(options);
   const key = breakerKey(provider, options?.connectionId, effective.scope);
   // Circuit breaker check
@@ -234,31 +318,30 @@ export async function refreshWithRetry(
   }
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
-    if (attempt > 0) {
-      const delay = attempt * 1000;
-      log?.debug?.("TOKEN_REFRESH", `Retry ${attempt}/${maxRetries} after ${delay}ms`);
-      await new Promise((r) => setTimeout(r, delay));
-    }
+    if (
+      attempt > 0 &&
+      !(await waitForRefreshRetry(
+        attempt,
+        maxRetries,
+        options?.connectionId || provider,
+        log,
+        signal
+      ))
+    )
+      return null;
 
     try {
-      const result = await withTimeout(refreshFn, REFRESH_TIMEOUT_MS);
-      if (isUnrecoverableRefreshError(result)) {
-        if (result === NO_REFRESH_NEEDED) return null;
-        log?.warn?.(
-          "TOKEN_REFRESH",
-          `Unrecoverable refresh error for ${key}: ${(result as { error?: string }).error} — skipping retries`
-        );
-        return result;
-      }
-      if (result) {
-        recordSuccess(key);
-        return result;
-      }
+      throwIfClientAborted(signal);
+      const result = await raceClientAbort(withTimeout(refreshFn, REFRESH_TIMEOUT_MS), signal);
+      throwIfClientAborted(signal);
+      if (result) return completeRefreshAttempt(result, key, log);
     } catch (error) {
+      if (signal?.aborted) return null;
       log?.warn?.("TOKEN_REFRESH", `Attempt ${attempt + 1}/${maxRetries} failed: ${error.message}`);
     }
   }
 
+  if (signal?.aborted) return null;
   // All retries exhausted — record failure for circuit breaker
   recordFailure(key, effective.failureThreshold, effective.cooldownMs, log);
   log?.error?.("TOKEN_REFRESH", `All ${maxRetries} retry attempts failed for ${key}`);

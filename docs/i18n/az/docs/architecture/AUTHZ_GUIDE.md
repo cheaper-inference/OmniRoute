@@ -4,12 +4,11 @@
 
 ---
 
-> **Həqiqət mənbəyi:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Son yenilənmə:** 2026-09-22 — əhatə adları MCP-SERVER.md sənədinə istinad edir
+> **Həqiqətin mənbəyi:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
 
-OmniRoute hər bir API sorğusunu yoxlayan, marşrutdan xəbərdar avtorizasiya konveyerinə malikdir. Təsnifat **deterministikdir** və **uğursuzluq zamanı girişi rədd edir** — təsnif edilə bilməyən hər bir sorğu `MANAGEMENT` kateqoriyasına düşür və sessiya və ya idarəetmə səviyyəli token tələb edir. Bu səhifə marşrutları idarə edən və ya yeni son nöqtələr layihələndirən mühəndislər üçün modeli izah edir.
+OmniRoute hər API sorğusuna cavab verən marşrutdan xəbərdar olan icazə boru kəməri var. Təsnifatdır** deterministik** və** uğursuz bağlı** — təsnif edilə bilməyən hər şey `MANAGEMENT` kimi başa çatır və sessiya və ya idarəetmə dərəcəli nişan tələb edir. Bu səhifə marşrutları saxlayan və ya yeni son nöqtələri layihələndirən mühəndislər üçün modeli izah edir.
 
-![AuthZ konveyeri (3 marşrut sinfi + siyasətin qiymətləndirilməsi)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > Mənbə: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -140,17 +139,17 @@ Parametrlər → Security bölməsindən qeydiyyata alınır; operator onu aktiv
   3. Settings → Security → Disable bölməsində parolu daxil edin və kod sahəsini boş saxlayın. `POST /api/auth/mfa/disable` yalnız dəyişən təyin edildikdə və sorğu hostdan gəldikdə `code` olmadan gövdəni qəbul edir; buna baxmayaraq, hələ də dashboard sessiyasını və cari parolu tələb edir və `auth.mfa.disabled` hadisəsi, `secondFactor: "recovery_switch"` ilə auditə yazılır.
   4. `OMNIROUTE_DISABLE_MFA` dəyişənini ləğv edin, serveri yenidən başladın və lazım gələrsə yenidən qeydiyyatdan keçin.
 
-## Marşrut sinifləri
+## Marşrut Dərsləri
 
-`src/server/authz/types.ts` üç sinif təyin edir; deterministik şəkildə təsnif edilə bilməyən hər marşrut `MANAGEMENT`-ə düşür.
+`src/server/authz/types.ts` üç sinfi müəyyən edir; deterministik olaraq təsnif edilə bilməyən hər hansı bir marşrut `MANAGEMENT`-ə qayıdır.
 
-| Sinif        | Təsvir                                                                                                                                                 | Tələb olunan autentifikasiya                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| `PUBLIC`     | Açıq şəkildə təhlükəsiz marşrutlar — giriş, çıxış, status, başlatma, sağlamlıq və quraşdırmanın ilkin endpoint-ləri.                                   | Yoxdur                                                              |
-| `CLIENT_API` | Model xidmət endpoint-ləri — `/api/v1/*`, `/api/v1beta/*` və ləqəblər: `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Effektiv `REQUIRE_API_KEY` funksiya bayrağı aktivdirsə Bearer açarı |
-| `MANAGEMENT` | İdarəetmə paneli səhifələri, parametrlər, provayderlər, açarlar, admin və diaqnostika endpoint-ləri.                                                   | İdarəetmə paneli sessiyası VƏ YA `manage` əhatəli Bearer            |
+| Sinif        | Təsvir                                                                                                                                                            | Auth tələb olunur                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `PUBLIC`     | Açıq şəkildə təhlükəsiz marşrutlar — giriş, çıxış, status, sağlamlıq, onboarding bootstrap.                                                                       | Heç biri                                                                   |
+| `CLIENT_API` | Modelə xidmət edən son nöqtələr — `/api/v1/*`, `/api/v1beta/*`, üstəgəl `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*` ləqəbləri. | Effektiv `REQUIRE_API_KEY` funksiyası bayrağı aktiv olduqda daşıyıcı açarı |
+| `MANAGEMENT` | İdarə paneli səhifələri, parametrlər, provayderlər, açarlar, admin və diaqnostika son nöqtələri.                                                                  | `manage` əhatə dairəsi ilə idarə paneli sessiyası OR Taşıyıcısı            |
 
-Bəzi `MANAGEMENT` əməliyyatları **yalnız operator üçündür**: `manage` açarı kifayət etmir. Saxlanılan etimadnamələrin ixracı (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), canlı məlumatların üzərinə ehtiyat nüsxəsinin bərpası (`dryRun=true` daxil olmaqla `POST /api/db-backups/import`, identifikatora görə bərpa `POST /api/db-backups` və `POST /api/settings/import-json`) və bərpa nöqtələrinin məhv edilməsi (`DELETE /api/db-backups` təmizləməsi və `PATCH /api/db-backups`, çünki saxladığı saxlama müddəti hər ehtiyat nüsxəsindən sonrakı avtomatik təmizləməni idarə edir) idarəetmə paneli sessiyası, yerli CLI subyekti və ya söndürülmüş giriş tələb edir. Sinxronizasiya tokeni vermək (`POST /api/sync/tokens`) və `admin` CLI giriş tokeni vermək (`POST /api/cli/tokens`) bütün giriş rejimlərində idarəetmə paneli sessiyası və ya yerli CLI subyekti tələb edir. İstənilən əhatəli API açarları və `oma_` giriş tokenləri operator etimadnaməsi deyil: tələb olunduqda `403` alırlar. Yoxlama `src/lib/api/operatorCredential.ts`-dədir (`resolveOperatorCredential()` / `requireOperatorCredential()`). Giriş parametrlərinin dəyişdirilməsi də yalnız operator üçündür: parol mövcud olduqdan sonra `POST /api/settings/require-login` (idarəetmə parolunu təyin etmək / `requireLogin`-i dəyişmək) yalnız bu etimadnamələri qəbul edir — ilk quraşdırma bootstrap pəncərəsi (hələ parol yoxdursa) dəyişməz qalır — və idarəetmə paneli sessiyası parolu əvəz etmək üçün `currentPassword` göndərməlidir (yoxdursa və ya səhvdirsə `403`, `settings.update_failed` kimi audit olunur). Yerli CLI və girişi söndürülmüş instansiya bərpa yolunu saxlayır və parolu onsuz təyin edə bilər, çünki ikisi də məlumat qovluğuna sahib olan hosta bağlıdır.
+Bir neçə `MANAGEMENT` hərəkətləri var** yalnız operator üçün** : bir `manage` açarı kifayət deyil. Saxlanılan etimadnamələrin ixracı (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), canlı verilənlər üzərində ehtiyat nüsxəsini bərpa etmək (`POST /api/db-backups/import` daxil olmaqla `dryRun=true`, id ilə `POST /api/db-backups` bərpa, `POST /api/settings/import-json`), bərpa nöqtələrini məhv etmək (`DELETE /api/db-backups` təmizləmə və `PATCH /api/db-backups`, çünki onun saxlanması davam edir) hər bir avtomatik geri silmə seansını idarə edir və ya hər bir yerli CLI seansı tələb edir. giriş deaktivdir. Sinxronizasiya nişanının (`POST /api/sync/tokens`) verilməsi və `admin` CLI giriş nişanının (`POST /api/cli/tokens`) çıxarılması hər giriş rejimində tablosuna sessiya və ya yerli CLI mövzusu tələb edir. İstənilən əhatə dairəsinin API açarları və `oma_` giriş nişanları operatorun etimadnaməsi deyil: onlar tələb olunan zaman `403` alırlar. Çek `src/lib/api/operatorCredential.ts` -da yaşayır (`resolveOperatorCredential()` / `requireOperatorCredential()`). Giriş parametrlərinin dəyişdirilməsi də yalnız operator üçündür: `POST /api/settings/require-login` (idarəetmə parolunu təyin edin / `requireLogin` ni dəyişdirin) parol mövcud olduqdan sonra yalnız həmin etimadnaməsini qəbul edir — ilk işə salınan yükləmə pəncərəsi (hələ parol yoxdur) dəyişməz — və tablosuna sessiya parolu əvəz etmək üçün `currentPassword` göndərməlidir (`403` yoxlandıqda və ya səhv `settings.update_failed`). Yerli CLI və giriş deaktiv edilmiş nümunə bərpa yolunu saxlayır və onsuz parol təyin edə bilər, çünki hər ikisi məlumat kataloquna sahib olan hosta bağlıdır.
 
 ## Boru kəməri
 
@@ -177,57 +176,53 @@ Hər bir marşrut sinfinin `src/server/authz/policies/`-da siyasəti var:
 
 - **`publicPolicy`** (`policies/public.ts`) — həmişə `allow({ kind: "anonymous", id: "anonymous" })` qaytarır.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — Daşıyıcını çıxarır, `validateApiKey()` vasitəsilə təsdiq edir. Yalnız effektiv `REQUIRE_API_KEY` funksiyasının bayrağı deaktiv edildikdə anonimə keçir. Effektiv bayraq `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) vasitəsilə həll edilir, beləliklə, İdarə Paneli Xüsusiyyətləri Bayraqlar və mühit dəyişənləri `/api/v1/*`, `/api/v1beta/*` və ləqəbləri ardıcıl olaraq idarə edir; həlledici uğursuzluqlar bağlandı. Müştəri API marşrutları üzrə (o cümlədən tablosuna model kataloqu tərəfindən istifadə edilən `/api/v1/models`) panel-sessiya sorğularına icazə verir. Entra ID SSO aktivləşdirildikdə, struktur olaraq Entra tokeni (üç base64url seqmenti, `RS*` alg, `kid`) olan Daşıyıcı SSO filialı tərəfindən idarə olunur.** əvvəl** `validateApiKey()` və onun hökmü yekun — o, heç vaxt API açarı yoluna və ya degraddan anonim filiala düşmür, ona görə də identifikasiya provayderinin kəsilməsi açıq girişə çevrilə bilməz. Statik API düymələri təsirlənmir. [Entra ID SSO](../security/ENTRA_SSO.md) baxın.
-- **`managementPolicy`** (`policies/management.ts`) — tablosuna seansı, daxili model sinxronizasiya sorğularını qəbul edir ( `/api/providers/[name]/(sync-models|models)` ilə uyğun gəlir) və ya `isAuthRequired()` yalnış qaytardıqda tamamilə ötür. Daşıyıcı nişanı mövcud olduqda, lakin etibarsız olduqda 403 (`AUTH_001`) qaytarır, əks halda 401. Həmçinin marşrut qoruyucu səviyyələrini (LOCAL_ONLY / ALWAYS_PROTECTED) hər hansı auth filialından əvvəl tətbiq edir — Baxın [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` da (bu gün: `/api/mcp/`) LOCAL_ONLY yollarına Daşıyıcı açarı `manage` əhatə dairəsini daşıdıqda qeyri-döngüdən daxil ola bilər; bütün digər LOCAL_ONLY yolları əhatə dairəsindən asılı olmayaraq ciddi geri dönmə olaraq qalır.
+- **`managementPolicy`** (`policies/management.ts`) — tablosuna seansı, daxili model sinxronizasiya sorğularını qəbul edir ( `/api/providers/[name]/(sync-models|models)` ilə uyğun gəlir) və ya `isAuthRequired()` yalnış qaytardıqda tamamilə ötür. Daşıyıcı nişanı mövcud olduqda, lakin etibarsız olduqda 403 (`AUTH_001`) qaytarır, əks halda 401. Həmçinin marşrut qoruyucu səviyyələrini (LOCAL_ONLY / ALWAYS_PROTECTED) hər hansı auth filialından əvvəl tətbiq edir — Baxın [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). Daşıyıcı açarı `manage`/`admin` əhatə dairəsini və ya dar `mcp:connect` əhatə dairəsini (`hasMcpConnectOrManageScope`) və ya təsdiqlənmiş panel seansı ilə daşıdıqda `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` da (bu gün: `/api/mcp/`) LOCAL_ONLY yollarına geri dönmədən daxil olmaq olar; bütün digər LOCAL_ONLY yolları əhatə dairəsindən asılı olmayaraq ciddi geri dönmə olaraq qalır.
 
 Uğurlu siyasət `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }` ilə `AuthSubject` qaytarır. Aşağı axın işləyiciləri auth məntiqini yenidən işə salmaq əvəzinə onu `src/server/authz/assertAuth.ts` -də `assertAuth(request, "CLIENT_API")` vasitəsilə oxuya bilər.
 
 ## İctimai marşrutların siyahısı
 
-`src/shared/constants/publicApiRoutes.ts` açıq icazə siyahısını dəqiq müəyyən edir:
+`src/shared/constants/publicApiRoutes.ts` açıq icazə siyahısıdır:
 
-Siyahı **formaya** görə bölünüb və bu bölgü təhlükəsizlik baxımından vacibdir (GHSA-74g9-q8f6-793h): prefiks
-`startsWith()` ilə uyğunlaşdırılır, buna görə də başlanğıc simvollarını paylaşan bütün qonşu yollarla da uyğunlaşır.
-`/api/usage/om-usage` prefiks kimi `/api/usage/om-usage<anything>` yolunu PUBLIC olaraq işarələyir və Next bunu
-`/api/usage/[connectionId]` marşrutuna yönləndirir — öz autentifikasiyası olmayan işləyici.
+Siyahı bölünür** forma** , və bölünmə yükdaşıyıcıdır (GHSA-74g9-q8f6-793h): prefiks `startsWith()` ilə uyğunlaşdırılır, buna görə də o, aparıcı simvollarını paylaşan hər bir qonşu yola uyğun gəlir. `/api/usage/om-usage` prefiks olaraq `/api/usage/om-usage<anything>` PUBLIC ilə işarələnir və Next bunu öz authu olmayan bir işləyicini `/api/usage/[connectionId]` — həll edir.
 
 ```ts
-// Həqiqi alt ağaclar. Hər bir giriş "/" ilə bitməlidir (vahid testi ilə təsdiqlənir).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // classify-də CLIENT_API kimi qəbul edilir, "autentifikasiyasız ictimai" kimi yox
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// Yalnız sonundakı slash olub-olmamasından asılı olmayaraq DƏQİQ uyğunlaşdırılan tək marşrutlar.
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // qoşulma seçilmiş TOTP üçün girişin 2-ci addımı; MFA gözləməsində olan cookie tələb olunur
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// CORS origin məhdudiyyətinin yumşaldılmasını da tətbiq edən yalnız oxuma üçün tək marşrutlar.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// CORS məhdudiyyətinin yumşaldılması TƏTBİQ OLUNMAYAN yalnız oxuma üçün tək marşrut.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Yalnız oxuma üçün olan marşrutlar yalnız təhlükəsiz metodlar üçün ictimaidir. Qeyd: `classifyRoute()` `/api/v1/*` və `/api/v1beta/*` marşrutlarını PUBLIC ehtiyat variantından çıxarır — bunlar həmişə `CLIENT_API` olur, buna görə Bearer açarı siyasəti yenə tətbiq edilir.
+Yalnız oxumaq üçün nəzərdə tutulan marşrutlar ictimaidir** yalnız** təhlükəsiz üsullar üçün. Qeyd: `classifyRoute()` `/api/v1/*` və `/api/v1beta/*` PUBLIC aşağı — dən istisna edir, onlar həmişə `CLIENT_API` dir, ona görə də Daşıyıcı-açar siyasəti hələ də qüvvədədir.
 
 ## Yeni marşrutun əlavə edilməsi
 
@@ -274,44 +269,32 @@ export async function POST(request: Request) {
 
 ## Əhatə dairələri
 
-Üç ad məkanı mövcuddur. Hər yoxlayıcı yalnız öz sətirlərini oxuyur. `manage` əhatə dairəsinin `read:compression` üçün `scopeMatches` yoxlamasından niyə keçmədiyi və `read` giriş tokeninin niyə `PATCH /api/keys/{id}` sorğusunu yerinə yetirə bilmədiyi də daxil olmaqla paralel müqayisə üçün baxın:
-[Üç əhatə dairəsi ad məkanı](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Üç ad sahəsi. Hər bir dama yalnız öz sətirlərini oxuyur. Yan-yana, o cümlədən `manage` niyə `read:compression` üçün `scopeMatches` uğursuz olur və niyə `read` giriş nişanı `PATCH /api/keys/{id}` edə bilmir, [Üç əhatə dairəsi ad sahəsidir](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-API açarları `scopes` massivi daşıyır (`api_keys.scopes` daxilində JSON kimi saxlanılır, baxın: `src/lib/db/apiKeys.ts`).
+API düymələri `scopes` massivi daşıyır ( `api_keys.scopes` də JSON kimi saxlanılır, `src/lib/db/apiKeys.ts` baxın).
 
-### İdarəetmə əhatə dairəsi
+### İdarəetmə dairəsi
 
-- `manage` / `admin` — `hasManageScope`. İdarəetmə API marşrutlarına Bearer girişi.
-- `mcp:connect`, `self:usage`, `self:account-quota` və
-  `policy:bypass-provider-quota` əlavə, dəqiq uyğunluq tələb edən əhatə dairələridir. Onlar
-  `MANAGEMENT_API_KEY_SCOPES` xaricində yerləşir. `mcp:connect` yalnız
-  `/api/mcp/` üçün qeyri-loopback istisnasını açır.
+- `manage` / `admin` — `hasManageScope`. İdarəetmə API marşrutlarına daşıyıcının girişi.
+- `mcp:connect`, `self:usage`, `self:account-quota` və `policy:bypass-provider-quota` əlavə dəqiq uyğunluq dairələridir. Onlar `MANAGEMENT_API_KEY_SCOPES` xaricində otururlar. `mcp:connect` yalnız `/api/mcp/` qeyri-döngü kəsməni açır.
 
-### MCP alət əhatə dairələri
+### MCP alət dairələri
 
-Kataloq və uyğunlaşdırma qaydaları (eyni sətir və ya `*` ilə bitən verilmiş əhatə dairəsi):
-[MCP alət əhatə dairələri](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`src/shared/constants/mcpScopes.ts` daxilindəki `MCP_SCOPE_LIST` həmin tam kataloq deyil, ilkin tipləşdirilmiş
-alt çoxluqdur. Məcburi tətbiqetmə
-`open-sse/mcp-server/scopeEnforcement.ts` daxilində, `resolveCallerScopeContext()`
-əhatə dairələrini MCP autentifikasiya məlumatından, sorğu metadatasından və ya `OMNIROUTE_MCP_SCOPES` dəyişənindən
-müəyyən etdikdən sonra işləyir. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` olmadığı halda deaktiv qalır.
+Kataloq və uyğunluq qaydaları (eyni sətir və ya `*` ilə bitən verilmiş əhatə dairəsi): [MCP alət dairələri](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `src/shared/constants/mcpScopes.ts` -də `MCP_SCOPE_LIST` həmin tam kataloq deyil, orijinal yazılmış alt dəstdir. `resolveCallerScopeContext()` MCP auth məlumatından, sorğu metadatasından və ya `OMNIROUTE_MCP_SCOPES` əhatə dairələrini həll etdikdən sonra icra `open-sse/mcp-server/scopeEnforcement.ts` də həyata keçirilir. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` onu qlobal olaraq yandırır (defolt `false`), lakin bayraqdan asılı olmayaraq API açarında `manage`/`admin` olmayan ( `open-sse/mcp-server/scopeEnforcement.ts`-də `shouldForceScopeEnforcement()` ya baxın) həmişə HTTP/SSE zəng edən üçün tətbiq edilir.
 
-### Giriş tokeni əhatə dairələri
+### Access-token əhatə dairələri
 
-`oma_live_…` tokenlərində `read` / `write` / `admin`, `scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`) tərəfindən dərəcələndirilir. Bu dərəcə yalnız giriş tokeni
-etimadnaməsinə tətbiq olunur. Baxın: [İdarəetmə autentifikasiyası](../guides/MANAGEMENT-AUTH.md).
+`oma_live_…` nişanlarında `read` / `write` / `admin`, `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`) ilə sıralanır. Bu dərəcə yalnız giriş-token etimadnaməsinə aiddir. [İdarəetmə Doğrulamasına](../guides/MANAGEMENT-AUTH.md) baxın.
 
-## Autentifikasiya tələbi açarı
+## Auth tələb olunan keçid
 
-`src/shared/utils/apiAuth.ts`-dəki `isAuthRequired()` sorğu üçün **hər hansı** autentifikasiyanın tətbiq olunub-olunmayacağını müəyyən edir:
+`src/shared/utils/apiAuth.ts` -də `isAuthRequired()` qərar verir** hər hansı** sorğu üçün auth tətbiq edilir:
 
-- `settings.requireLogin === false` → autentifikasiya qlobal olaraq söndürülür, lakin həmişə qorunan təbəqə ([Marşrut Qoruma Təbəqələri](../security/ROUTE_GUARD_TIERS.md)) və qəbul edilən etimadnaməni verən çağırışlar istisnadır. Bunlar girişin aktiv olduğu zamankı ilə eyni etimadnaməni tələb edir: sinxronizasiya tokenləri vermək, istənilən əhatədə CLI giriş tokenləri vermək və `manage`/`admin` əhatəli API açarı yaratmaq, bu əhatəni açara vermək və ya belə açarı yenidən yaratmaq/göstərmək (`src/lib/api/requireManagementAuth.ts`-dəki `requireCredentialForManagementScopedKey()`). Inference üçün açarlar açıq qalır.
-- İdarəetmə parolu yoxdur **və** `INITIAL_PASSWORD` mühit dəyişəni yoxdur → bootstrap rejimi: quraşdırma sehrbazına və loopback sorğularına icazə verilir, lakin xarici şəbəkə sorğuları hələ də etimadnamə tələb edir.
-- İstənilən verilənlər bazası xətası → bağlı şəkildə uğursuz olur (təhlükəsiz defolt).
+- `settings.requireLogin === false` → auth qlobal olaraq qeyri-aktivdir, hər zaman qorunan səviyyə ( [Marşrut Mühafizəsi Səviyyələrinə](../security/ROUTE_GUARD_TIERS.md) baxın) və onun qəbul etdiyi etimadnaməni ötürən zənglər istisna olmaqla, giriş zamanı olduğu kimi eyni etimadnaməyə ehtiyac duyur: sinxronizasiya nişanlarının verilməsi, CLI giriş nişanlarının hər hansı bir əhatə dairəsində buraxılması və API açarının yaradılması, bir `manage` əhatə dairəsi və ya belə bir açarın bərpası və ya aşkarlanması (`admin` `src/lib/api/requireManagementAuth.ts` `requireCredentialForManagementScopedKey()` ). Yalnız nəticə çıxaran düymələr açıq qalır. Qorunan funksiya bayrağının yazılması (`REQUIRE_API_KEY`, digər Təhlükəsizlik bayraqları və [Xüsusiyyət Bayraqlarında](../reference/FEATURE_FLAGS.md#rest-api) sadalanan SSRF / TLS / MCP əhatə dairəsi / sandbox bayraqları ) və PII maskalanma parametrlərini (`PUT /api/settings/pii`) saxlamaq üçün də etimadnamə tələb olunur.
+- Heç bir parol konfiqurasiya olunmayıb** və** no `INITIAL_PASSWORD` env var → bootstrap rejimi onboarding sehrbazına və geri dönmə sorğularına imkan verir, lakin açıq şəbəkə sorğuları hələ də etimadnaməyə ehtiyac duyur. İstisna: qorunan xüsusiyyət bayrağının yazılması və PII maskalama parametrlərinin (`PUT /api/settings/pii`) saxlanması hətta geri dönmədən də etimadnaməyə ehtiyac duyur, ona görə də geri dönmə burada kifayət deyil.
+- İstənilən DB xətası → bağlana bilmir (defolt olaraq təhlükəsiz).
 
-Müştəri API açarının tətbiqi birbaşa `process.env.REQUIRE_API_KEY` oxumaq yerinə `src/shared/utils/featureFlags.ts`-dəki `isRequireApiKeyEnabled()`-dən istifadə edir. Bu yerləşdirilmiş instansiyalar üçün vacibdir: İdarəetmə Paneli → Funksiya Bayraqlarında `REQUIRE_API_KEY`-i dəyişdirmək DB üzərində override saxlayır və `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` və bu köməkçini paylaşan digər müştəri API autentifikasiya yoxlamalarına dərhal təsir edir. Funksiya bayrağı anbarı oxuna bilmirsə, müştəri API autentifikasiyası bağlı şəkildə uğursuz olur və açar tələb edir.
+Müştəri API açarının tətbiqi birbaşa `process.env.REQUIRE_API_KEY` oxunuşu deyil, `src/shared/utils/featureFlags.ts`-də `isRequireApiKeyEnabled()` istifadə edir. Bu yerləşdirilmiş nümunələr üçün vacibdir: İdarə Paneli → Xüsusiyyət Bayraqlarında `REQUIRE_API_KEY` dəyişdirilməsi DB ləğvini saxlayır və dərhal `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` və bu köməkçini paylaşan digər müştəri-API doğrulama yoxlamalarına təsir edir. Funksiya bayraq anbarı oxuna bilmirsə, müştəri API auth bağlanması uğursuz olur və açar tələb olunur.
 
 ## Uyğunluğu pozan dəyişiklik — v3.8.0
 

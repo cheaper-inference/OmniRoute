@@ -65,33 +65,37 @@ Content-Type: application/json
 }
 ```
 
+ಮಾದರಿ ಪರಿಹಾರವು ತಿಳಿಯದ ಮಾದರಿಯನ್ನು ವರದಿ ಮಾಡಿದಾಗ, ಅಪ್ಸ್ಟ್ರೀಮ್ ಪೂರೈಕೆದಾರರನ್ನು ಸಂಪರ್ಕಿಸುವ ಮೊದಲು OmniRoute `error.code` ಅನ್ನು `model_not_found` ಎಂದು ಹೊಂದಿಸಿ HTTP `404` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+ಇದು `/v1/messages` ಮತ್ತು `/v1/responses` ಗೂ ಅನ್ವಯಿಸುತ್ತದೆ.
+
 ### ಕಸ್ಟಮ್ ಹೆಡರ್ಗಳು
 
-| Header                   | Direction   | Description                                                                                                                                                                                                         |
-| ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | ವಿನಂತಿ      | ಕ್ಯಾಶ್ ಅನ್ನು ಬypಾಸ್ ಮಾಡಲು `true` ಗೆ ಹೊಂದಿಸಿ                                                                                                                                                                         |
-| `x-omniroute-no-memory`  | ವಿನಂತಿ      | ಈ ವಿನಂತಿಗಾಗಿ ಮೆಮೊರಿ + ಕೌಶಲ್ಯಗಳ ಇಂಜೆಕ್ಷನ್ ಅನ್ನು ಬಿಟ್ಟುಹಾಕಲು `true` ಗೆ ಹೊಂದಿಸಿ (no-cache ಅನ್ನು ಪ್ರತಿಬಿಂಬಿಸುತ್ತದೆ; ಪ್ರತಿ ಕರೆಗಿನ ಟೋಕನ್/ವೆಚ್ಚದ ಓವರ್ಹೆಡ್ ಅನ್ನು ತಪ್ಪಿಸುತ್ತದೆ)                                              |
-| `X-OmniRoute-Progress`   | ವಿನಂತಿ      | ಪ್ರಗತಿ ಈವೆಂಟ್ಗಳಿಗಾಗಿ `true` ಗೆ ಹೊಂದಿಸಿ                                                                                                                                                                              |
-| `X-Session-Id`           | ವಿನಂತಿ      | ಬಾಹ್ಯ ಸೆಷನ್ ಅಫಿನಿಟಿಗಾಗಿ ಸ್ಟಿಕ್ಕಿ ಸೆಷನ್ ಕೀ                                                                                                                                                                           |
-| `x_session_id`           | ವಿನಂತಿ      | ಅಂಡರ್ಸ್ಕೋರ್ ರೂಪಾಂತರವೂ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ (ನೇರ HTTP)                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | ವಿನಂತಿ      | ಕರೆ ಮಾಡುವವರು ಒದಗಿಸಿದ ಸೆಷನ್/ಸಂಭಾಷಣೆ ಟ್ಯಾಗ್ (ಮೆಮೊರಿಗೂ ಕಳುಹಿಸಲಾಗುತ್ತದೆ). ಇದ್ದಾಗ, ಪ್ರತಿ-ಸೆಷನ್ ವೆಚ್ಚದ ಅಟ್ರಿಬ್ಯೂಷನ್ಗಾಗಿ `call_logs.session_tag` ಗೆ ಶಬ್ದಶಃ ಉಳಿಸಲಾಗುತ್ತದೆ (#8249) — ಇಲ್ಲದಿದ್ದಾಗ ಎಂದಿಗೂ ಸಂಶ್ಲೇಷಿಸಲಾಗುವುದಿಲ್ಲ |
-| `Idempotency-Key`        | ವಿನಂತಿ      | ಡಿಡಪ್ ಕೀ (5 ಸೆಕೆಂಡ್ ವಿಂಡೋ)                                                                                                                                                                                          |
-| `X-Request-Id`           | ವಿನಂತಿ      | ಪರ್ಯಾಯ ಡಿಡಪ್ ಕೀ                                                                                                                                                                                                     |
-| `x-omniroute-connection` | ವಿನಂತಿ      | ಒಂದೇ-ಮಾದರಿ ವಿನಂತಿಯನ್ನು ಅದರ ಐಡಿಯ ಮೂಲಕ ಒಂದು ಪ್ರೊವೈಡರ್ ಸಂಪರ್ಕಕ್ಕೆ (ಖಾತೆಗೆ) ಪಿನ್ ಮಾಡಿ — [ಪ್ರತಿ ವಿನಂತಿಗೆ ಖಾತೆ ಪಿನ್ನಿಂಗ್](#account-pinning-per-request) ನೋಡಿ                                                              |
-| `X-OmniRoute-Cache`      | ಪ್ರತಿಕ್ರಿಯೆ | `HIT` ಅಥವಾ `MISS` (ಸ್ಟ್ರೀಮಿಂಗ್ ಅಲ್ಲದವು)                                                                                                                                                                             |
-| `X-OmniRoute-Idempotent` | ಪ್ರತಿಕ್ರಿಯೆ | ಡಿಡ್ಯುಪ್ಲಿಕೇಟ್ ಆಗಿದ್ದರೆ `true`                                                                                                                                                                                      |
-| `X-OmniRoute-Progress`   | ಪ್ರತಿಕ್ರಿಯೆ | ಪ್ರಗತಿ ಟ್ರ್ಯಾಕಿಂಗ್ ಸಕ್ರಿಯವಾಗಿದ್ದರೆ `enabled`                                                                                                                                                                        |
-| `X-OmniRoute-Session-Id` | ಪ್ರತಿಕ್ರಿಯೆ | OmniRoute ಬಳಸಿದ ಪರಿಣಾಮಕಾರಿ ಸೆಷನ್ ID                                                                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | ಪ್ರತಿಕ್ರಿಯೆ | ವಿನಂತಿ ಸಹಸಂಬಂಧ ID (ತಿಳಿದಿದ್ದಾಗ)                                                                                                                                                                                     |
-| `X-OmniRoute-Version`    | ಪ್ರತಿಕ್ರಿಯೆ | OmniRoute ಬಿಲ್ಡ್ ಆವೃತ್ತಿ (ಯಾವಾಗಲೂ ಇರುತ್ತದೆ)                                                                                                                                                                         |
-| `X-OmniRoute-Cost-Saved` | ಪ್ರತಿಕ್ರಿಯೆ | HIT ಸಂದರ್ಭದಲ್ಲಿ ಕ್ಯಾಶ್ ತಪ್ಪಿಸಿದ USD (ಕ್ಯಾಶ್ ಹಿಟ್ಗಳಲ್ಲಿ ಮಾತ್ರ)                                                                                                                                                       |
-| `X-OmniRoute-Decision`   | ಪ್ರತಿಕ್ರಿಯೆ | ರೂಟಿಂಗ್ ಟ್ರೇಸ್: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ಕಾಂಬೋ ಸ್ಟ್ರಾಟಜಿ, ಅಥವಾ ಕಾಂಬೋ ಅಲ್ಲದ ವಿನಂತಿಗೆ `single`) — ಪೂರ್ಣಗೊಂಡ ಪ್ರತಿಕ್ರಿಯೆಗಳಲ್ಲಿ ಯಾವಾಗಲೂ ಇರುತ್ತದೆ                                   |
+| Header                   | ದಿಕ್ಕು      | ವಿವರಣೆ                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | ವಿನಂತಿ      | ಕ್ಯಾಶ್ ಅನ್ನು ಬypಾಸ್ ಮಾಡಲು `true` ಗೆ ಹೊಂದಿಸಿ                                                                                                                                                                                                                                                                                                                                     |
+| `x-omniroute-no-memory`  | ವಿನಂತಿ      | ಈ ವಿನಂತಿಗಾಗಿ ಮೆಮೊರಿ + ಕೌಶಲ್ಯಗಳ ಇಂಜೆಕ್ಷನ್ ಅನ್ನು ಬಿಟ್ಟುಹೋಗಲು `true` ಗೆ ಹೊಂದಿಸಿ (no-cache ಅನ್ನು ಪ್ರತಿಬಿಂಬಿಸುತ್ತದೆ; ಪ್ರತಿ ಕರೆಯ ಟೋಕನ್/ವೆಚ್ಚದ ಓವರ್ಹೆಡ್ ಅನ್ನು ತಪ್ಪಿಸುತ್ತದೆ)                                                                                                                                                                                                            |
+| `x-omniroute-no-log`     | ವಿನಂತಿ      | ಈ ಇನ್ಫರೆನ್ಸ್ ವಿನಂತಿಗಾಗಿ ವಿನಂತಿ/ಪ್ರತಿಕ್ರಿಯೆಯ ಪೇಲೋಡ್ಗಳನ್ನು ಕಾಲ್ ಲಾಗ್ಗಳಿಂದ ಹೊರಗಿಡಲು `true` ಗೆ ಹೊಂದಿಸಿ (ಎಲ್ಲಾ ಚಾಟ್-ಕುಟುಂಬದ ಮಾರ್ಗಗಳು: Chat Completions, Responses, Messages, Completions, Gemini). ಟೈಮ್ಸ್ಟ್ಯಾಂಪ್, ಮಾದರಿ, ಸ್ಥಿತಿ, ಅವಧಿ ಮತ್ತು ಟೋಕನ್ ಎಣಿಕೆಗಳನ್ನು ಇನ್ನೂ ದಾಖಲಿಸಲಾಗುತ್ತದೆ. ಸಂಪೂರ್ಣ ವಿಷಯ-ಆಪ್ಟ್-ಔಟ್ಗಾಗಿ `x-omniroute-no-memory` ಮತ್ತು `x-omniroute-no-cache` ಜೊತೆಗೆ ಸಂಯೋಜಿಸಿ |
+| `X-OmniRoute-Progress`   | ವಿನಂತಿ      | ಪ್ರಗತಿ ಈವೆಂಟ್ಗಳಿಗಾಗಿ `true` ಗೆ ಹೊಂದಿಸಿ                                                                                                                                                                                                                                                                                                                                          |
+| `X-Session-Id`           | ವಿನಂತಿ      | ಬಾಹ್ಯ ಸೆಷನ್ ಅಫಿನಿಟಿಗಾಗಿ ಸ್ಟಿಕ್ಕಿ ಸೆಷನ್ ಕೀ                                                                                                                                                                                                                                                                                                                                       |
+| `x_session_id`           | ವಿನಂತಿ      | ಅಂಡರ್ಸ್ಕೋರ್ ರೂಪಾಂತರವೂ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ (ನೇರ HTTP)                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Session-Id` | ವಿನಂತಿ      | ಕರೆದಾರರು ಒದಗಿಸಿದ ಸೆಷನ್/ಸಂಭಾಷಣೆ ಟ್ಯಾಗ್ (ಮೆಮೊರಿಗೂ ಕಳುಹಿಸಲಾಗುತ್ತದೆ). ಇದು ಇದ್ದಾಗ, ಪ್ರತಿ-ಸೆಷನ್ ವೆಚ್ಚದ ಹಂಚಿಕೆಗಾಗಿ `call_logs.session_tag` ಗೆ ಅಕ್ಷರಶಃ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ (#8249) — ಇಲ್ಲದಿದ್ದಾಗ ಎಂದಿಗೂ ಕೃತಕವಾಗಿ ರಚಿಸಲಾಗುವುದಿಲ್ಲ                                                                                                                                                          |
+| `Idempotency-Key`        | ವಿನಂತಿ      | ಡಿಡಪ್ ಕೀ (5 ಸೆಕೆಂಡ್ಗಳ ವಿಂಡೋ)                                                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | ವಿನಂತಿ      | ಪರ್ಯಾಯ ಡಿಡಪ್ ಕೀ                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | ವಿನಂತಿ      | ಒಂದೇ-ಮಾದರಿ ವಿನಂತಿಯನ್ನು ಅದರ ಐಡಿಯ ಮೂಲಕ ಒಬ್ಬ ಪೂರೈಕೆದಾರರ ಸಂಪರ್ಕಕ್ಕೆ (ಖಾತೆಗೆ) ಪಿನ್ ಮಾಡಿ — [ಪ್ರತಿ ವಿನಂತಿಗೆ ಖಾತೆ ಪಿನ್ನಿಂಗ್](#account-pinning-per-request) ನೋಡಿ                                                                                                                                                                                                                         |
+| `X-OmniRoute-Cache`      | ಪ್ರತಿಕ್ರಿಯೆ | `HIT` ಅಥವಾ `MISS` (ಸ್ಟ್ರೀಮಿಂಗ್ ಅಲ್ಲದ)                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Idempotent` | ಪ್ರತಿಕ್ರಿಯೆ | ಡಿಡ್ಯೂಪ್ಲಿಕೇಟ್ ಮಾಡಲಾಗಿದ್ದರೆ `true`                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Progress`   | ಪ್ರತಿಕ್ರಿಯೆ | ಪ್ರಗತಿ ಟ್ರ್ಯಾಕಿಂಗ್ ಆನ್ ಆಗಿದ್ದರೆ `enabled`                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Session-Id` | Response    | OmniRoute ಬಳಸಿದ ಪರಿಣಾಮಕಾರಿ ಸೆಷನ್ ID                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Request-Id` | Response    | ವಿನಂತಿಯ ಸಹಸಂಬಂಧ ID (ತಿಳಿದಿದ್ದಾಗ)                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Version`    | Response    | OmniRoute ಬಿಲ್ಡ್ ಆವೃತ್ತಿ (ಯಾವಾಗಲೂ ಇರುತ್ತದೆ)                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Cost-Saved` | Response    | HIT ಸಂದರ್ಭದಲ್ಲಿ ಕ್ಯಾಶ್ ತಪ್ಪಿಸಿದ USD ಮೊತ್ತ (ಕ್ಯಾಶ್ ಹಿಟ್ಗಳಲ್ಲಿ ಮಾತ್ರ)                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Decision`   | Response    | ರೌಟಿಂಗ್ ಟ್ರೇಸ್: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ಕಾಂಬೊ ಸ್ಟ್ರಾಟೆಜಿ, ಅಥವಾ ಕಾಂಬೊ ಅಲ್ಲದ ವಿನಂತಿಗೆ `single`) — ಪೂರ್ಣಗೊಂಡ ಪ್ರತಿಕ್ರಿಯೆಗಳಲ್ಲಿ ಯಾವಾಗಲೂ ಇರುತ್ತದೆ                                                                                                                                                                                              |
 
-> Nginx ಗಮನಿಸಿ: ನೀವು ಅಂಡರ್ಸ್ಕೋರ್ ಹೆಡರ್ಗಳ ಮೇಲೆ ಅವಲಂಬಿತರಾಗಿದ್ದರೆ (ಉದಾಹರಣೆಗೆ `x_session_id`), `underscores_in_headers on;` ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ.
+> Nginx ಸೂಚನೆ: ನೀವು ಅಂಡರ್ಸ್ಕೋರ್ ಹೆಡರ್ಗಳ ಮೇಲೆ (ಉದಾಹರಣೆಗೆ `x_session_id`) ಅವಲಂಬಿತರಾಗಿದ್ದರೆ, `underscores_in_headers on;` ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ.
 
 #### ಪ್ರತಿ ವಿನಂತಿಗೆ ಖಾತೆ ಪಿನ್ನಿಂಗ್
 
-ಒಂದು ಪ್ರೊವೈಡರ್ ಹಲವಾರು ಸಂಪರ್ಕಗಳನ್ನು (ಖಾತೆಗಳು ಅಥವಾ ಕೀಗಳು) ಹೊಂದಿರುವಾಗ, OmniRoute ಸಾಮಾನ್ಯವಾಗಿ ತನ್ನ ಖಾತೆ-ಆಯ್ಕೆ ತಂತ್ರದ ಮೂಲಕ ಒಂದನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ. ವಿನಂತಿಯು ಬದಲಿಗೆ `x-omniroute-connection` ಹೆಡರ್ನೊಂದಿಗೆ ಒಂದು ನಿರ್ದಿಷ್ಟ ಸಂಪರ್ಕವನ್ನು ಪಿನ್ ಮಾಡಬಹುದು:
+ಒಬ್ಬ ಪ್ರೊವೈಡರ್ಗೆ ಹಲವಾರು ಸಂಪರ್ಕಗಳು (ಖಾತೆಗಳು ಅಥವಾ ಕೀಗಳು) ಇದ್ದಾಗ, OmniRoute ಸಾಮಾನ್ಯವಾಗಿ ಅದರ ಖಾತೆ-ಆಯ್ಕೆ ಸ್ಟ್ರಾಟೆಜಿಯ ಮೂಲಕ ಒಂದನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ. ಬದಲಾಗಿ, ವಿನಂತಿಯು `x-omniroute-connection` ಹೆಡರ್ ಮೂಲಕ ನಿರ್ದಿಷ್ಟ ಸಂಪರ್ಕವನ್ನು ಪಿನ್ ಮಾಡಬಹುದು:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,17 +105,14 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id ಅನ್ನು ಎಲ್ಲಿ ಕಂಡುಹಿಡಿಯಬೇಕು.** ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿ provider ಪುಟವನ್ನು ತೆರೆಯಿರಿ
-  (**Dashboard → Providers → <provider>**) ಮತ್ತು connection ಸಾಲಿನಲ್ಲಿರುವ `xxxxxxxx…` id ಚಿಪ್ ಅನ್ನು ಕ್ಲಿಕ್ ಮಾಡಿ — ಇದು ಸಂಪೂರ್ಣ connection id ಅನ್ನು ನಕಲಿಸುತ್ತದೆ.
-- **ಇದು ಯಾವ requests ಅನ್ನು ಮಾನ್ಯಗೊಳಿಸುತ್ತದೆ.** `/v1/chat/completions`, `/v1/messages` ಮತ್ತು
-  `/v1/responses` ಮೇಲಿನ single-model requests (`provider/model`) ಅನ್ನು. Combos ಈ header ಅನ್ನು ನಿರ್ಲಕ್ಷಿಸುತ್ತವೆ: ಪ್ರತಿ combo ಹಂತಕ್ಕೆ ಅದರದೇ connection ಮೂಲಕ account ಅನ್ನು pin ಮಾಡಿ.
-- **ಈ pin ಕಠಿಣವಾದದ್ದು, ಆದ್ಯತೆ ಮಾತ್ರವಲ್ಲ.** Pin ಮಾಡಲಾದ connection ಅನ್ನು ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. Request ಒಳಗೆ failure ಸಂಭವಿಸಿದರೆ accountನ cooldown ದಾಖಲಾಗುತ್ತದೆ, ಆದರೆ ಅದೇ providerನ sibling accountಗೆ rotate ಆಗುವುದಿಲ್ಲ.
-- **Cooldown ಮತ್ತು quota pin ಅನ್ನು ಬಿಡುಗಡೆ ಮಾಡುತ್ತವೆ.** Pin ಮಾಡಲಾದ connection cooldownನಲ್ಲಿರುವಾಗ,
-  quota ಮುಗಿದಿರುವಾಗ ಅಥವಾ quota policy ಮೂಲಕ ನಿರ್ಬಂಧಿಸಲ್ಪಟ್ಟಿರುವಾಗ, ನಂತರದ requests providerನ ಇತರ connectionsಗೆ fallback ಆಗುತ್ತವೆ — unpinned trafficನಂತೆಯೇ.
-- **ತಿಳಿಯದ ಅಥವಾ disabled ids ವಿಫಲವಾಗುತ್ತವೆ.** Providerನ active poolನಲ್ಲಿ ಇಲ್ಲದ id (ಅಳಿಸಲಾದದ್ದು,
-  deactivated ಆಗಿರುವುದು ಅಥವಾ ಬೇರೆ providerಗೆ ಸೇರಿದದ್ದು) ಯಾವುದೇ eligible account ಅನ್ನು ಬಿಟ್ಟುಕೊಡುವುದಿಲ್ಲ; ಆದ್ದರಿಂದ request ಬೇರೆಡೆಗೆ ಮೌನವಾಗಿ route ಆಗುವ ಬದಲು ವಿಫಲವಾಗುತ್ತದೆ.
+- **ID ಎಲ್ಲಿದೆ.** ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿ ಪ್ರೊವೈಡರ್ ಪುಟವನ್ನು ತೆರೆಯಿರಿ
+  (**Dashboard → Providers → <provider>**) ಮತ್ತು ಸಂಪರ್ಕದ ಸಾಲಿನಲ್ಲಿರುವ `xxxxxxxx…` ID ಚಿಪ್ ಕ್ಲಿಕ್ ಮಾಡಿ — ಇದು ಪೂರ್ಣ ಸಂಪರ್ಕ ID ಅನ್ನು ನಕಲಿಸುತ್ತದೆ.
+- **ಯಾವ ವಿನಂತಿಗಳು ಇದನ್ನು ಮಾನ್ಯಗೊಳಿಸುತ್ತವೆ.** `/v1/chat/completions`, `/v1/messages` ಮತ್ತು `/v1/responses` ಮೇಲಿನ ಸಿಂಗಲ್-ಮಾಡೆಲ್ ವಿನಂತಿಗಳು (`provider/model`). ಕಾಂಬೊಗಳು ಈ ಹೆಡರ್ ಅನ್ನು ನಿರ್ಲಕ್ಷಿಸುತ್ತವೆ: ಬದಲಾಗಿ, ಕಾಂಬೊದ ಪ್ರತಿ ಹಂತಕ್ಕೆ ಅದರ ಸ್ವಂತ ಸಂಪರ್ಕದ ಮೂಲಕ ಖಾತೆಯನ್ನು ಪಿನ್ ಮಾಡಿ.
+- **ಪಿನ್ ಆದ್ಯತೆ ಅಲ್ಲ, ಕಡ್ಡಾಯವಾಗಿದೆ.** ಪಿನ್ ಮಾಡಿದ ಸಂಪರ್ಕವನ್ನು ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ವಿನಂತಿಯೊಳಗೆ ವಿಫಲತೆ ಸಂಭವಿಸಿದರೆ, ಖಾತೆಯ ಕೂಲ್ಡೌನ್ ದಾಖಲಿಸಲಾಗುತ್ತದೆ, ಆದರೆ ಅದೇ ಪ್ರೊವೈಡರ್ನ ಸಹೋದರ ಖಾತೆಗೆ ಬದಲಾಯಿಸಲಾಗುವುದಿಲ್ಲ.
+- **ಕೂಲ್ಡೌನ್ ಮತ್ತು ಕೋಟಾ ಪಿನ್ ಅನ್ನು ಬಿಡುಗಡೆ ಮಾಡುತ್ತವೆ.** ಪಿನ್ ಮಾಡಿದ ಸಂಪರ್ಕವು ಕೂಲ್ಡೌನ್ನಲ್ಲಿರುವಾಗ, ಕೋಟಾ ಮುಗಿದಾಗ ಅಥವಾ ಕೋಟಾ ಪಾಲಿಸಿಯಿಂದ ನಿರ್ಬಂಧಿತವಾಗಿರುವಾಗ, ನಂತರದ ವಿನಂತಿಗಳು ಪ್ರೊವೈಡರ್ನ ಇತರ ಸಂಪರ್ಕಗಳಿಗೆ ಫಾಲ್ಬ್ಯಾಕ್ ಆಗುತ್ತವೆ; ಇದು ಪಿನ್ ಮಾಡದ ಟ್ರಾಫಿಕ್ನಂತೆಯೇ ಇರುತ್ತದೆ.
+- **ತಿಳಿಯದ ಅಥವಾ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿದ IDಗಳು ವಿಫಲವಾಗುತ್ತವೆ.** ಪ್ರೊವೈಡರ್ನ ಸಕ್ರಿಯ ಪೂಲ್ನಲ್ಲಿ ಇಲ್ಲದ ID (ಅಳಿಸಲಾದ, ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿದ ಅಥವಾ ಮತ್ತೊಂದು ಪ್ರೊವೈಡರ್ಗೆ ಸೇರಿದ ID) ಯಾವುದೇ ಅರ್ಹ ಖಾತೆಯನ್ನು ಬಿಡುವುದಿಲ್ಲ; ಆದ್ದರಿಂದ ವಿನಂತಿಯು ಮೌನವಾಗಿ ಬೇರೆಡೆಗೆ ರೌಟ್ ಆಗುವ ಬದಲು ವಿಫಲವಾಗುತ್ತದೆ.
 
-Claude Code custom headers ಅನ್ನು `ANTHROPIC_CUSTOM_HEADERS` ಮೂಲಕ ಕಳುಹಿಸುತ್ತದೆ. ಅದನ್ನು `~/.claude/settings.json` ನ `env` blockನಲ್ಲಿ ಇರಿಸಿ, ಅಥವಾ ಪ್ರತಿ projectಗೆ ಬೇರೆ account ಅನ್ನು pin ಮಾಡಲು project-level `.claude/settings.json` ನಲ್ಲಿ ಇರಿಸಿ:
+Claude Code ಕಸ್ಟಮ್ ಹೆಡರ್ಗಳನ್ನು `ANTHROPIC_CUSTOM_HEADERS` ಮೂಲಕ ಕಳುಹಿಸುತ್ತದೆ. ಇದನ್ನು `~/.claude/settings.json` ನ `env` ಬ್ಲಾಕ್ನಲ್ಲಿ ಇರಿಸಿ, ಅಥವಾ ಪ್ರತಿ ಪ್ರಾಜೆಕ್ಟ್ಗೆ ವಿಭಿನ್ನ ಖಾತೆಯನ್ನು ಪಿನ್ ಮಾಡಲು ಪ್ರಾಜೆಕ್ಟ್-ಮಟ್ಟದ `.claude/settings.json` ನಲ್ಲಿ ಇರಿಸಿ:
 
 ```jsonc
 {
@@ -123,12 +124,12 @@ Claude Code custom headers ಅನ್ನು `ANTHROPIC_CUSTOM_HEADERS` ಮೂಲ�
 }
 ```
 
-ಮೂಲ: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` ಮತ್ತು
-`src/sse/services/sessionAffinityPin.ts` (pin release ಮತ್ತು poolನಲ್ಲಿ ಇಲ್ಲದಿರುವ ಪರಿಶೀಲನೆ).
+ಮೂಲ: `src/sse/handlers/chat.ts` (ಹೆಡರ್ ಓದುವುದು), `src/sse/services/auth.ts` ಮತ್ತು
+`src/sse/services/sessionAffinityPin.ts` (ಪಿನ್ ಬಿಡುಗಡೆ ಮತ್ತು ಪೂಲ್ನಲ್ಲಿ ಇಲ್ಲದಿರುವ ಪರಿಶೀಲನೆ).
 
-> **Cost telemetry headers:** non-streaming ಯಶಸ್ವಿ responses ಕೂಡ `X-OmniRoute-*` cost-telemetry set ಅನ್ನು ಒಳಗೊಂಡಿರುತ್ತವೆ — `X-OmniRoute-Response-Cost` (USD, ನಿಖರವಾಗಿ 10 decimals; ಉಚಿತ/ಬೆಲೆ ನಿಗದಿಯಾಗದಿದ್ದರೆ `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ಮತ್ತು `X-OmniRoute-Fallback-Attempts` (`> 0` ಇದ್ದಾಗ ಮಾತ್ರ), ಜೊತೆಗೆ `X-OmniRoute-Request-Id` ಮತ್ತು `X-OmniRoute-Version`. ಇವು chat completions, `/v1/responses`, `/v1/messages`, **ಮತ್ತು media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ಮತ್ತು `/v1/moderations` — ಇವುಗಳಿಂದ ಹೊರಸೂಸಲ್ಪಡುತ್ತವೆ (`/v1/moderations` ನಲ್ಲಿ ಯಾವಾಗಲೂ cost `0`). Pricing ಲಭ್ಯವಿದ್ದಾಗ media cost ಅನ್ನು ಪ್ರತಿ modality (ಪ್ರತಿ image, ಪ್ರತಿ second, ಪ್ರತಿ character, ಪ್ರತಿ search-unit) ಆಧಾರದ ಮೇಲೆ ಲೆಕ್ಕಿಸಲಾಗುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ `0` (fail-open).
+> **ವೆಚ್ಚ ಟೆಲಿಮೆಟ್ರಿ ಹೆಡರ್ಗಳು:** ಸ್ಟ್ರೀಮಿಂಗ್ ಅಲ್ಲದ ಯಶಸ್ವಿ ಪ್ರತಿಕ್ರಿಯೆಗಳು `X-OmniRoute-*` ವೆಚ್ಚ-ಟೆಲಿಮೆಟ್ರಿ ಸೆಟ್ ಅನ್ನು ಸಹ ಒಳಗೊಂಡಿರುತ್ತವೆ — `X-OmniRoute-Response-Cost` (USD, ನಿಶ್ಚಿತ 10 ದಶಮಾಂಶಗಳು; ಉಚಿತ/ಬೆಲೆ ನಿಗದಿಯಾಗದಿದ್ದಾಗ `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ಮತ್ತು `X-OmniRoute-Fallback-Attempts` (`> 0` ಇದ್ದಾಗ ಮಾತ್ರ), ಜೊತೆಗೆ `X-OmniRoute-Request-Id` ಮತ್ತು `X-OmniRoute-Version`. ಇವುಗಳನ್ನು chat completions, `/v1/responses`, `/v1/messages`, **ಮತ್ತು ಮೀಡಿಯಾ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ಮತ್ತು `/v1/moderations` — ಹೊರಸೂಸುತ್ತವೆ (ಯಾವಾಗಲೂ ವೆಚ್ಚ `0`). ಬೆಲೆ ಲಭ್ಯವಿದ್ದರೆ ಮೀಡಿಯಾ ವೆಚ್ಚವನ್ನು ಪ್ರತಿ ಮೋಡಾಲಿಟಿ ಪ್ರಕಾರ (ಪ್ರತಿ ಚಿತ್ರ, ಪ್ರತಿ ಸೆಕೆಂಡ್, ಪ್ರತಿ ಅಕ್ಷರ, ಪ್ರತಿ ಸರ್ಚ್-ಯೂನಿಟ್) ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ `0` (ಫೇಲ್-ಓಪನ್).
 
-> **Cache-hit cost semantics:** semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ಸಂದರ್ಭದಲ್ಲಿ upstream call ಮಾಡಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ `X-OmniRoute-Response-Cost` `0.0000000000` ಆಗಿರುತ್ತದೆ (hit ಅನ್ನು serve ಮಾಡುವ **incremental** cost). ಮೂಲದಲ್ಲಿ ಆಗಿರುವ/ಆಗಬೇಕಿದ್ದ cost ಅನ್ನು `X-OmniRoute-Cost-Saved` ನಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ವರದಿ ಮಾಡಲಾಗುತ್ತದೆ. Billing consumers `X-OmniRoute-Response-Cost` ಅನ್ನು ಒಟ್ಟು ಮಾಡಬೇಕು (hitsಗೆ ಯಾವುದೇ cost ಇಲ್ಲ); cache analytics `X-OmniRoute-Cost-Saved` ಅನ್ನು aggregate ಮಾಡಬಹುದು.
+> **ಕ್ಯಾಶ್-ಹಿಟ್ ವೆಚ್ಚದ ಅರ್ಥ:** ಸೆಮ್ಯಾಂಟಿಕ್-ಕ್ಯಾಶ್ HIT (`X-OmniRoute-Cache-Hit: true`) ಸಂದರ್ಭದಲ್ಲಿ ಯಾವುದೇ ಅಪ್ಸ್ಟ್ರೀಮ್ ಕಾಲ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ `X-OmniRoute-Response-Cost` `0.0000000000` ಆಗಿರುತ್ತದೆ (ಹಿಟ್ ಒದಗಿಸುವ **ಹೆಚ್ಚುವರಿ** ವೆಚ್ಚ). ಮೂಲ/ಆಗಬಹುದಾಗಿದ್ದ ವೆಚ್ಚವನ್ನು `X-OmniRoute-Cost-Saved` ನಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ವರದಿ ಮಾಡಲಾಗುತ್ತದೆ. ಬಿಲ್ಲಿಂಗ್ ಗ್ರಾಹಕರು `X-OmniRoute-Response-Cost` ಅನ್ನು ಒಟ್ಟು ಮಾಡಬೇಕು (ಹಿಟ್ಗಳಿಗೆ ಯಾವುದೇ ವೆಚ್ಚವಿಲ್ಲ); ಕ್ಯಾಶ್ ಅನಾಲಿಟಿಕ್ಸ್ `X-OmniRoute-Cost-Saved` ಅನ್ನು ಒಟ್ಟುಗೂಡಿಸಬಹುದು.
 
 ## ವಿಶೇಷ ನಿರ್ವಹಿತ ಸೆಷನ್ ಲೀಸ್ಗಳು
 
@@ -330,32 +331,51 @@ Content-Type: application/json
 }
 ```
 
-ಲಭ್ಯವಿರುವ providerಗಳಲ್ಲಿ OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (ಸ್ಥಳೀಯ), ComfyUI (ಸ್ಥಳೀಯ) ಸೇರಿವೆ.
+ಲಭ್ಯವಿರುವ ಪೂರೈಕೆದಾರರಲ್ಲಿ OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (ಸ್ಥಳೀಯ), ComfyUI (ಸ್ಥಳೀಯ) ಸೇರಿವೆ.
 
-`n` `data[]` ನಲ್ಲಿ `n` ಚಿತ್ರಗಳನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. upstream API ಪ್ರತಿ ಕರೆಯಲ್ಲಿ ಒಂದು ಚಿತ್ರವನ್ನು ಹಿಂತಿರುಗಿಸುವ providerಗಳಿಗೆ
+`n` `data[]` ನಲ್ಲಿ `n` ಚಿತ್ರಗಳನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಅಪ್ಸ್ಟ್ರೀಮ್ API ಪ್ರತಿ ಕರೆಯಲ್ಲಿ ಒಂದು ಚಿತ್ರವನ್ನು ಹಿಂತಿರುಗಿಸುವ ಪೂರೈಕೆದಾರರಿಗೆ
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) ಗರಿಷ್ಠ 4 ಕರೆಗಳು ಒಂದೇ ಸಮಯದಲ್ಲಿ ನಡೆಯುವಂತೆ, `n` ಪ್ರತ್ಯೇಕ upstream ಕರೆಗಳನ್ನು ಮಾಡಲಾಗುತ್ತದೆ. ಸ್ಥಿರ
-`seed` ಅನ್ನು ಕರೆ ಸೂಚ್ಯಂಕದಿಂದ (`seed`, `seed + 1`, …) offset ಮಾಡಲಾಗುತ್ತದೆ; ಹೀಗಾಗಿ ಚಿತ್ರಗಳು ವಿಭಿನ್ನವಾಗಿದ್ದರೂ ಪುನರುತ್ಪಾದಿಸಬಹುದಾಗಿರುತ್ತವೆ. `n` ಗರಿಷ್ಠ 10ಕ್ಕೆ ಸೀಮಿತವಾಗಿದೆ. ಯಾವುದೇ ಕರೆ ವಿಫಲವಾದರೆ ಸಂಪೂರ್ಣ ವಿನಂತಿಯೇ ವಿಫಲವಾಗುತ್ತದೆ. Fan-out formatಗಳ ಪಟ್ಟಿಯು
-`open-sse/handlers/imageGeneration/fanOut.ts` ನಲ್ಲಿರುವ `SINGLE_IMAGE_FANOUT_FORMATS` ಆಗಿದೆ.
+NVIDIA NIM, Cloudflare Workers AI) ಗರಿಷ್ಠ 4 ಕರೆಗಳು ಒಂದೇ ಸಮಯದಲ್ಲಿ ನಡೆಯುವಂತೆ, `n` ಪ್ರತ್ಯೇಕ ಅಪ್ಸ್ಟ್ರೀಮ್ ಕರೆಗಳನ್ನು ಮಾಡಲಾಗುತ್ತದೆ. ನಿಗದಿತ
+`seed` ಅನ್ನು ಕರೆ ಸೂಚ್ಯಂಕದಿಂದ ಹೆಚ್ಚಿಸಲಾಗುತ್ತದೆ (`seed`, `seed + 1`, …), ಆದ್ದರಿಂದ ಚಿತ್ರಗಳು ವಿಭಿನ್ನವಾಗಿದ್ದರೂ
+ಪುನರುತ್ಪಾದಿಸಬಹುದಾಗಿರುತ್ತವೆ. `n` ಅನ್ನು ಗರಿಷ್ಠ 10ಕ್ಕೆ ಮಿತಿಗೊಳಿಸಲಾಗಿದೆ. ಯಾವುದೇ ಕರೆ ವಿಫಲವಾದರೆ ಸಂಪೂರ್ಣ ವಿನಂತಿಯೇ ವಿಫಲವಾಗುತ್ತದೆ. ಫ್ಯಾನ್-ಔಟ್
+ಫಾರ್ಮ್ಯಾಟ್ಗಳ ಪಟ್ಟಿಯು `open-sse/handlers/imageGeneration/fanOut.ts` ನಲ್ಲಿರುವ
+`SINGLE_IMAGE_FANOUT_FORMATS` ಆಗಿದೆ.
 
-ZenMux ಈಗಿರುವ API-key ಸಂಪರ್ಕವನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ ಮತ್ತು `zenmux/` ಅಥವಾ `zm/` prefixಗಳನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ:
+Codex GPT Image ಮಾದರಿಗಳು (`codex/gpt-image-*`) PNG ಮಾತ್ರ ಹಿಂತಿರುಗಿಸುತ್ತವೆ: `jpeg` ಅಥವಾ `webp` ವಿನಂತಿಸಿದಾಗಲೂ ಅಪ್ಸ್ಟ್ರೀಮ್
+PNG ಬೈಟ್ಗಳೊಂದಿಗೆ `200` ಉತ್ತರಿಸುತ್ತದೆ. ಬೇರೆ ಯಾವುದೇ `output_format`
+(`webp`, `jpeg`, ...) ಹೊಂದಿರುವ ವಿನಂತಿಯನ್ನು ಮೌನವಾಗಿ ನಿರ್ಲಕ್ಷಿಸುವ ಬದಲು HTTP 400 ದೊಂದಿಗೆ ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ; ಅದನ್ನು ಬಿಟ್ಟುಬಿಡಿ ಅಥವಾ
+`png` ಕಳುಹಿಸಿ. `output_compression` ಅನ್ನು ಫಾರ್ವರ್ಡ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ.
+
+ZenMux ಈಗಿರುವ API-ಕೀ ಸಂಪರ್ಕವನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ ಮತ್ತು `zenmux/` ಅಥವಾ `zm/` ಪ್ರಿಫಿಕ್ಸ್ಗಳನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ:
 
 - `zenmux/openai/gpt-image-2` ZenMux ನ OpenAI Images API ಅನ್ನು ಬಳಸುತ್ತದೆ. ಆಯ್ಕೆಗಳಲ್ಲಿ `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background`, ಮತ್ತು `response_format` ಸೇರಿವೆ.
-- `zm/meta/muse-image-1.0` ನಂತಹ ಇತರ publisherಗಳು ZenMux ನ Vertex AI `:predict`
-  endpoint ಅನ್ನು ಬಳಸುತ್ತವೆ. `n` ಅನ್ನು `sampleCount` ಗೆ, `aspect_ratio` ಅನ್ನು `aspectRatio` ಗೆ, ಮತ್ತು `image_size`
-  (`1K`, `2K`, `4K`) ಅನ್ನು `sampleImageSize` ಗೆ mapping ಮಾಡಲಾಗುತ್ತದೆ. pixel `size` ಕೇವಲ aspect ratio ಅನ್ನು ಒದಗಿಸುತ್ತದೆ;
-  ಖಚಿತವಾದ pixel ಆಯಾಮಗಳನ್ನು ಖಚಿತಪಡಿಸುವುದಿಲ್ಲ. ಬೆಂಬಲಿತ ratios, resolutions, ಮತ್ತು counts ಮಾದರಿಯ ಪ್ರಕಾರ ಬದಲಾಗುತ್ತವೆ.
-- `zm/inclusionai/ming-image-0.1-design` ತನ್ನದೇ ಆದ ಆಯಾಮಗಳನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ. `size`,
-  `aspect_ratio`, ಮತ್ತು `image_size` ಅನ್ನು ಬಿಟ್ಟುಬಿಡಿ; ಸ್ಪಷ್ಟ ಮೌಲ್ಯಗಳನ್ನು ನೀಡಿದರೆ HTTP 400 ಹಿಂತಿರುಗುತ್ತದೆ. `output_format` ಬಳಸಿ
+- `zm/meta/muse-image-1.0` ನಂತಹ ಇತರ ಪ್ರಕಾಶಕರು ZenMux ನ Vertex AI `:predict`
+  ಎಂಡ್ಪಾಯಿಂಟ್ ಅನ್ನು ಬಳಸುತ್ತಾರೆ. `n` ಅನ್ನು `sampleCount` ಗೆ, `aspect_ratio` ಅನ್ನು `aspectRatio` ಗೆ, ಮತ್ತು
+  `image_size` (`1K`, `2K`, `4K`) ಅನ್ನು `sampleImageSize` ಗೆ ಮ್ಯಾಪ್ ಮಾಡಲಾಗುತ್ತದೆ. ಪಿಕ್ಸೆಲ್
+  `size` ಕೇವಲ ಆಸ್ಪೆಕ್ಟ್ ಅನುಪಾತವನ್ನು ಒದಗಿಸುತ್ತದೆ; ಪಿಕ್ಸೆಲ್ ಆಯಾಮಗಳು ಖಚಿತವಾಗಿರುವುದಿಲ್ಲ. ಬೆಂಬಲಿತ ಅನುಪಾತಗಳು,
+  ರೆಸಲ್ಯೂಶನ್ಗಳು ಮತ್ತು ಎಣಿಕೆಗಳು ಮಾದರಿಯನುಸಾರ ಬದಲಾಗುತ್ತವೆ.
+- `zm/inclusionai/ming-image-0.1-design` ತನ್ನದೇ ಆಯಾಮಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ. `size`,
+  `aspect_ratio`, ಮತ್ತು `image_size` ಅನ್ನು ಬಿಟ್ಟುಬಿಡಿ; ಸ್ಪಷ್ಟ ಮೌಲ್ಯಗಳನ್ನು ನೀಡಿದರೆ HTTP 400 ಹಿಂತಿರುಗುತ್ತದೆ. `output_format` ಮೂಲಕ
   PNG, JPEG, ಮತ್ತು WebP ಅನ್ನು ವಿನಂತಿಸಬಹುದು.
 
-ಈ integration text-to-image generation ಅನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ; reference-image editing ಅನ್ನು ಅಲ್ಲ. Vertex
-output ಅನ್ನು `data[].b64_json` ಗೆ normalize ಮಾಡಲಾಗುತ್ತದೆ; `response_format: "url"` upstream
-HTTPS URL ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ, ಅಥವಾ image bytes ಮಾತ್ರ ಲಭ್ಯವಿದ್ದಾಗ base64 data URL ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಖಾಲಿ/filtered outputs
-ಖಾಲಿ success ನೀಡುವ ಬದಲು error ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ. Model access ZenMux ಖಾತೆಯ ಮೇಲೆ ಅವಲಂಬಿತವಾಗಿದೆ.
+ಈ ಇಂಟಿಗ್ರೇಶನ್ ಪಠ್ಯದಿಂದ ಚಿತ್ರ ರಚನೆಯನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ, ಉಲ್ಲೇಖ-ಚಿತ್ರ ಸಂಪಾದನೆಯನ್ನು ಅಲ್ಲ. Vertex
+ಔಟ್ಪುಟ್ ಅನ್ನು `data[].b64_json` ಗೆ ಸಾಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ; `response_format: "url"` ಅಪ್ಸ್ಟ್ರೀಮ್
+HTTPS URL ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ ಅಥವಾ ಚಿತ್ರ ಬೈಟ್ಗಳು ಮಾತ್ರ ಲಭ್ಯವಿದ್ದಾಗ base64 ಡೇಟಾ URL ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಖಾಲಿ/ಫಿಲ್ಟರ್ ಮಾಡಲಾದ ಔಟ್ಪುಟ್ಗಳು
+ಖಾಲಿ ಯಶಸ್ಸಿನ ಬದಲಿಗೆ ದೋಷವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ. ಮಾದರಿ ಪ್ರವೇಶವು ZenMux ಖಾತೆಯ ಮೇಲೆ ಅವಲಂಬಿತವಾಗಿರುತ್ತದೆ.
 [ZenMux ನ Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) ಮತ್ತು
 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) ನೋಡಿ.
+
+Microsoft 365 Copilot ಸೈನ್-ಇನ್ ಸಂಪರ್ಕವು Copilot ನ ಅಂತರ್ನಿರ್ಮಿತ ಚಿತ್ರ ಸಾಧನದ ಮೂಲಕ
+`copilot-m365-web/m365-copilot-image` ಅನ್ನು ಒದಗಿಸುತ್ತದೆ: ಪ್ರತಿ ಚಿತ್ರಕ್ಕೆ ಒಂದು Copilot ಟರ್ನ್ (`n` 1–4), `size` ಕೇವಲ
+ದಿಕ್ಕನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ, ಮತ್ತು ಚಿತ್ರಗಳನ್ನು ಇನ್ಲೈನ್ನಲ್ಲಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ (`b64_json`, ಅಥವಾ
+`response_format: "url"` ಗಾಗಿ ಡೇಟಾ URL). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ನೋಡಿ.
+
+Qoder PAT ಸಂಪರ್ಕವು Qoder ಕ್ಲೌಡ್ ಏಜೆಂಟ್ ಮೂಲಕ `qoder/imagegen` (`if/imagegen`) ಅನ್ನು ಒದಗಿಸುತ್ತದೆ; ಇದರಲ್ಲಿ
+ತಲಾ 5 MiB ಗಾತ್ರದ ಗರಿಷ್ಠ 3 ಉಲ್ಲೇಖ ಚಿತ್ರಗಳನ್ನು ಬಳಸಬಹುದು. ಕರೆ ಮಾಡುವವರ prompt ಅನ್ನು ಆ ಏಜೆಂಟ್ಗೆ ಅದರ
+ಸೂಚನೆಯಾಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಏಜೆಂಟ್ ಆಪರೇಟರ್ನ Qoder PAT ಬಳಸಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ. ಈ ಮಾದರಿಗೆ API ಕೀ ಮೂಲಕ ಪ್ರವೇಶ ಹೊಂದಿರುವ ಯಾರಾದರೂ
+ಆದ್ದರಿಂದ ಆಪರೇಟರ್ನ Qoder ಖಾತೆಯಲ್ಲಿರುವ ಏಜೆಂಟ್ ಅನ್ನು ನಿಯಂತ್ರಿಸಬಹುದು (prompt injection). ಇದನ್ನು ವಿಶ್ವಾಸಾರ್ಹ ಕೀಗಳಿಗೆ ಮಾತ್ರ ಬಹಿರಂಗಪಡಿಸಿ:
+ಇತರ ಕೀಗಳನ್ನು `allowedConnections` ಬಳಸಿ ನಿರ್ಬಂಧಿಸಿ, ಹೀಗಾಗಿ ಅವು Qoder ಸಂಪರ್ಕವನ್ನು ತಲುಪಲು ಸಾಧ್ಯವಾಗುವುದಿಲ್ಲ.
 
 ```bash
 # ಎಲ್ಲಾ ಚಿತ್ರ ಮಾದರಿಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ
@@ -380,17 +400,17 @@ Content-Type: application/json
 }
 ```
 
-`model` `provider/model` prefix ಮೂಲಕ OCR provider ಅನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ; bare model id (ಉದಾ.
-`mistral-ocr-latest`) ತನ್ನ ನೋಂದಾಯಿತ provider ಗೆ resolve ಆಗುತ್ತದೆ, ಮತ್ತು `model` ಅನ್ನು ಬಿಟ್ಟುಬಿಟ್ಟರೆ
-Mistral (`mistral-ocr-latest`) ಡೀಫಾಲ್ಟ್ ಆಗಿರುತ್ತದೆ. ನೋಂದಾಯಿತ providerಗಳು (`open-sse/config/ocrRegistry.ts`):
+`model` `provider/model` ಪೂರ್ವಪ್ರತ್ಯಯದ ಮೂಲಕ OCR ಪೂರೈಕೆದಾರರನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ; ಸರಳ ಮಾದರಿ ಐಡಿ (ಉದಾ.
+`mistral-ocr-latest`) ಅದರ ನೋಂದಾಯಿತ ಪೂರೈಕೆದಾರಕ್ಕೆ ಪರಿಹರಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು `model` ಅನ್ನು ನೀಡದಿದ್ದರೆ
+Mistral ಗೆ ಡೀಫಾಲ್ಟ್ ಆಗುತ್ತದೆ (`mistral-ocr-latest`). ನೋಂದಾಯಿತ ಪೂರೈಕೆದಾರರು (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                                 | ಟಿಪ್ಪಣಿಗಳು                                                                                              |
-| ----------------------------- | -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (ಅಥವಾ bare `mistral-ocr-latest`) | Synchronous — ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಒಂದೇ upstream ಕರೆಯಿಂದ ನೇರವಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.                       |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                   | Asynchronous upstream (`analyze` + poll) — ಕೆಳಗೆ ನೋಡಿ.                                                  |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                       | Synchronous, Vertex AI ಯ `openapi/chat/completions` partner endpoint ಮೂಲಕ — auth/URL ಕುರಿತು ಕೆಳಗೆ ನೋಡಿ. |
+| ಪೂರೈಕೆದಾರ ಐಡಿ                 | ಮಾದರಿ ಐಡಿ                               | `model` ಮೌಲ್ಯ                                                | ಟಿಪ್ಪಣಿಗಳು                                                                                                                                                                                                                             |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                    | `mistral/mistral-ocr-latest` (ಅಥವಾ ಸರಳ `mistral-ocr-latest`) | ಸಿಂಕ್ರೋನಸ್ — ಒಂದೇ ಅಪ್ಸ್ಟ್ರೀಮ್ ಕರೆದಿಂದ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ನೇರವಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.                                                                                                                                                    |
+| `azure-document-intelligence` | `prebuilt-read`                         | `azure-document-intelligence/prebuilt-read`                  | ಅಸಿಂಕ್ರೋನಸ್ ಅಪ್ಸ್ಟ್ರೀಮ್ (`analyze` + poll) — ಕೆಳಗೆ ನೋಡಿ.                                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | ಸ್ವಯಂ-ನಿಯೋಜಿತ (ಅಂತರ್ನಿರ್ಮಿತ ಮಾದರಿ ಇಲ್ಲ) | `vertex-deepseek-ocr/<your-deployed-model-id>`               | ನಿಮ್ಮ ಸ್ವಂತ Vertex AI Model Garden DeepSeek-OCR ಎಂಡ್ಪಾಯಿಂಟ್ ಮೂಲಕ ಸಿಂಕ್ರೋನಸ್ (`openapi/chat/completions` ಆಕಾರ); Google ನಿರ್ವಹಿತ `deepseek-ocr-maas` ಅನ್ನು 2026-10-21 ರಂದು (#20423) ನಿವೃತ್ತಿಗೊಳಿಸಿರುವುದರಿಂದ, ಆ ಐಡಿ 400 ಹಿಂತಿರುಗಿಸುತ್ತದೆ. |
 
-ಮೂರು providerಗಳೂ ಒಂದೇ Mistral-shaped body ಯಲ್ಲಿ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತವೆ:
+ಮೂರು ಪೂರೈಕೆದಾರರೂ ಒಂದೇ Mistral-ಆಕಾರದ ಬಾಡಿಯಲ್ಲಿ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಾರೆ:
 
 ```json
 {
@@ -400,28 +420,23 @@ Mistral (`mistral-ocr-latest`) ಡೀಫಾಲ್ಟ್ ಆಗಿರುತ್ತ
 }
 ```
 
-### Azure Document Intelligence poll flow
+### Azure Document Intelligence ಪೋಲ್ ಪ್ರವಾಹ
 
-Azure Document Intelligence ನ `analyze` API asynchronous ಆಗಿದೆ: ಆರಂಭಿಕ ವಿನಂತಿಯು body ಬದಲು
-`Operation-Location` header ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ, ಮತ್ತು ಫಲಿತಾಂಶಕ್ಕಾಗಿ poll ಮಾಡಬೇಕು. Handler
-(`open-sse/handlers/ocr.ts`) ಪ್ರತಿ ಸೆಕೆಂಡಿಗೆ ಒಮ್ಮೆ, ಗರಿಷ್ಠ 30 attempts ವರೆಗೆ ಆ URL ಅನ್ನು poll ಮಾಡುತ್ತದೆ; non-`ok` poll
-response ಅಥವಾ `"failed"` status ಬಂದರೆ ತಕ್ಷಣವೇ ವಿಫಲಗೊಳಿಸುತ್ತದೆ (polling ಮುಂದುವರಿಸುವುದಿಲ್ಲ), ಮತ್ತು attempt budget ಮುಗಿದ ನಂತರವೂ
-operation ನಡೆಯುತ್ತಿದ್ದರೆ `504` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಅಂತಿಮ Azure response ಅನ್ನು caller ಗೆ ಹಿಂತಿರುಗಿಸುವ ಮೊದಲು
-Mistral ಬಳಸುವ ಅದೇ `pages`/`markdown` shape ಗೆ normalize ಮಾಡಲಾಗುತ್ತದೆ; ಆದ್ದರಿಂದ client code ನಲ್ಲಿ provider ಗೆ
-ವಿಶೇಷ case ಅಗತ್ಯವಿಲ್ಲ.
+Azure Document Intelligence ನ `analyze` API ಅಸಿಂಕ್ರೋನಸ್ ಆಗಿದೆ: ಆರಂಭಿಕ ವಿನಂತಿಯು ಬಾಡಿಯ ಬದಲಿಗೆ
+`Operation-Location` ಹೆಡರ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ, ಮತ್ತು ಫಲಿತಾಂಶಕ್ಕಾಗಿ ಪೋಲ್ ಮಾಡಬೇಕು. ಹ್ಯಾಂಡ್ಲರ್
+(`open-sse/handlers/ocr.ts`) ಪ್ರತಿ ಸೆಕೆಂಡಿಗೆ ಒಮ್ಮೆ, ಗರಿಷ್ಠ 30 ಪ್ರಯತ್ನಗಳವರೆಗೆ ಆ URL ಅನ್ನು ಪೋಲ್ ಮಾಡುತ್ತದೆ, ಪೋಲ್ ಪ್ರತಿಕ್ರಿಯೆ `ok` ಆಗಿರದಿದ್ದರೆ ಅಥವಾ `"failed"` ಸ್ಥಿತಿಯಾಗಿದ್ದರೆ ತಕ್ಷಣವೇ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ (ಪೋಲಿಂಗ್
+ಮುಂದುವರಿಸುವುದಿಲ್ಲ), ಮತ್ತು ಪ್ರಯತ್ನಗಳ ಮಿತಿ ಮುಗಿದ ನಂತರವೂ ಕಾರ್ಯಾಚರಣೆ ಚಾಲನೆಯಲ್ಲಿದ್ದರೆ `504` ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಅಂತಿಮ Azure ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು
+ಕರೆಮಾಡುವವರಿಗೆ ಹಿಂತಿರುಗಿಸುವ ಮೊದಲು Mistral ಬಳಸುವ ಅದೇ `pages`/`markdown` ಆಕಾರಕ್ಕೆ ಸಾಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಕ್ಲೈಂಟ್ ಕೋಡ್ ಪೂರೈಕೆದಾರಕ್ಕೆ ವಿಶೇಷ ನಿರ್ವಹಣೆ ಮಾಡಬೇಕಾಗಿಲ್ಲ.
 
-### Vertex AI DeepSeek OCR auth ಮತ್ತು endpoint resolution
+### Vertex AI DeepSeek OCR ದೃಢೀಕರಣ ಮತ್ತು ಎಂಡ್ಪಾಯಿಂಟ್ ಪರಿಹಾರ
 
-`vertex-deepseek-ocr`, chat/image traffic ಗಾಗಿ OmniRoute ಈಗಾಗಲೇ ಬೆಂಬಲಿಸುವ ಅದೇ Vertex AI authentication ಅನ್ನು
-ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ (`open-sse/executors/vertex.ts`): connection ನ API key ಒಂದು
-Service Account JSON credential ಆಗಿರಬಹುದು (JWT-bearer flow ಮೂಲಕ ಅಲ್ಪಾವಧಿಯ OAuth access token ಗೆ ವಿನಿಮಯಗೊಳ್ಳುತ್ತದೆ)
-ಅಥವಾ ಈಗಾಗಲೇ mint ಮಾಡಲಾದ OAuth access token ಆಗಿರಬಹುದು; ಅದನ್ನು ಹಾಗೆಯೇ ಬಳಸಲಾಗುತ್ತದೆ. Upstream endpoint URL
-Vertex ನ ಸಾಮಾನ್ಯ `openapi/chat/completions` partner endpoint ಆಗಿದ್ದು, connection ನ project ಮತ್ತು
-region ನಿಂದ ನಿರ್ಮಿಸಲಾಗುತ್ತದೆ — ಸ್ಪಷ್ಟವಾದ `providerSpecificData.project`/`providerSpecificData.region` ಯಾವಾಗಲೂ
-ಮುನ್ನಡೆ ಪಡೆಯುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ project ಅನ್ನು Service Account JSON ನ `project_id` ನಿಂದ ಪಡೆಯಲಾಗುತ್ತದೆ ಮತ್ತು region
-`us-central1` ಗೆ ಡೀಫಾಲ್ಟ್ ಆಗಿರುತ್ತದೆ. ಎರಡೂ resolutions `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ನಲ್ಲಿ ನಡೆಯುತ್ತವೆ; dispatch ಮಾಡುವ ಮೊದಲು
-`src/app/api/v1/ocr/route.ts` ಅವುಗಳನ್ನು ಬಳಸಿಕೊಂಡು `handleOcr` ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+`vertex-deepseek-ocr` ಚಾಟ್/ಚಿತ್ರ ಟ್ರಾಫಿಕ್ಗಾಗಿ OmniRoute ಈಗಾಗಲೇ ಬೆಂಬಲಿಸುವ ಅದೇ Vertex AI ದೃಢೀಕರಣವನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ
+(`open-sse/executors/vertex.ts`): ಸಂಪರ್ಕದ API ಕೀ ಒಂದು Service Account JSON ಕ್ರೆಡೆನ್ಷಿಯಲ್ ಆಗಿರಬಹುದು (JWT-bearer
+ಪ್ರವಾಹದ ಮೂಲಕ ಅಲ್ಪಾವಧಿಯ OAuth ಆಕ್ಸೆಸ್ ಟೋಕನ್ಗೆ ವಿನಿಮಯಗೊಳ್ಳುತ್ತದೆ) ಅಥವಾ ಈಗಾಗಲೇ ಮುದ್ರಿಸಲಾದ OAuth ಆಕ್ಸೆಸ್ ಟೋಕನ್ ಆಗಿರಬಹುದು, ಅದನ್ನು ಹಾಗೆಯೇ ಬಳಸಲಾಗುತ್ತದೆ. ಅಪ್ಸ್ಟ್ರೀಮ್ ಎಂಡ್ಪಾಯಿಂಟ್ URL ಎಂಬುದು ಸಂಪರ್ಕದ ಪ್ರಾಜೆಕ್ಟ್ ಮತ್ತು ಪ್ರದೇಶದಿಂದ ನಿರ್ಮಿಸಲಾದ Vertex ನ ಸಾಮಾನ್ಯ
+`openapi/chat/completions` ಪಾಲುದಾರ ಎಂಡ್ಪಾಯಿಂಟ್ ಆಗಿದೆ — ಸ್ಪಷ್ಟವಾದ `providerSpecificData.project`/`providerSpecificData.region` ಯಾವಾಗಲೂ ಆದ್ಯತೆ ಪಡೆಯುತ್ತದೆ;
+ಇಲ್ಲದಿದ್ದರೆ ಪ್ರಾಜೆಕ್ಟ್ ಅನ್ನು Service Account JSON ನ `project_id` ನಿಂದ ಪಡೆಯಲಾಗುತ್ತದೆ ಮತ್ತು ಪ್ರದೇಶವು `us-central1` ಗೆ ಡೀಫಾಲ್ಟ್ ಆಗುತ್ತದೆ. ಎರಡೂ ಪರಿಹಾರಗಳು `open-sse/handlers/ocr.ts`
+(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ನಲ್ಲಿ ನಡೆಯುತ್ತವೆ ಮತ್ತು `handleOcr` ಗೆ ಡಿಸ್ಪ್ಯಾಚ್ ಮಾಡುವ ಮೊದಲು
+`src/app/api/v1/ocr/route.ts` ಮೂಲಕ ಬಳಸಲ್ಪಡುತ್ತವೆ.
 
 ---
 
@@ -664,41 +679,44 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## ಹೊಂದಾಣಿಕೆ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು
 
-| Method | Path                                      | Format                                        |
-| ------ | ----------------------------------------- | --------------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                        |
-| POST   | `/v1/messages`                            | Anthropic                                     |
-| POST   | `/v1/responses`                           | OpenAI Responses                              |
-| POST   | `/v1/embeddings`                          | OpenAI                                        |
-| POST   | `/v1/images/generations`                  | OpenAI Images                                 |
-| POST   | `/v1/images/edits`                        | OpenAI Images (ಸಂಪಾದನೆ/inpaint)               |
-| POST   | `/v1/videos/generations`                  | OpenAI-ಶೈಲಿಯ ವೀಡಿಯೊ ಉತ್ಪಾದನೆ                  |
-| POST   | `/v1/music/generations`                   | OpenAI-ಶೈಲಿಯ ಸಂಗೀತ ಉತ್ಪಾದನೆ                   |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                            |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (ಆಡಿಯೊ ಬಾಡಿಯನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ) |
-| POST   | `/v1/rerank`                              | Cohere/Voyage-ಶೈಲಿಯ ಮರು-ಶ್ರೇಣೀಕರಣ             |
-| POST   | `/v1/classify`                            | Jina ವರ್ಗೀಕರಣ (`api.jina.ai`)                 |
-| POST   | `/v1/segment`                             | Jina ಸೆಗ್ಮೆಂಟರ್ (`segment.jina.ai`)           |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                            |
-| GET    | `/v1/models`                              | OpenAI                                        |
-| POST   | `/v1/models/query`                        | ಫಿಲ್ಟರ್ ಮಾಡಲಾದ ಮಾದರಿ ಸಂಕ್ಷಿಪ್ತ ಪಟ್ಟಿ          |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                                     |
-| GET    | `/v1beta/models`                          | Gemini                                        |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                        |
-| POST   | `/v1/api/chat`                            | Ollama                                        |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI ಕ್ಯಾಟಲಾಗ್ ಅಲಿಯಾಸ್                      |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI ಮಾದರಿಗಳ ಅಲಿಯಾಸ್                        |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI ಟೋಕನೈಸ್ ಮಾಡಿದ ಅಲಿಯಾಸ್                  |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses ಟೋಕನೈಸ್ ಮಾಡಿದ ಅಲಿಯಾಸ್        |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama ಟೋಕನೈಸ್ ಮಾಡಿದ ಅಲಿಯಾಸ್                  |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama ಟ್ಯಾಗ್ಗಳ ಟೋಕನೈಸ್ ಮಾಡಿದ ಅಲಿಯಾಸ್         |
+| ವಿಧಾನ | ಮಾರ್ಗ                                     | ಸ್ವರೂಪ                                   |
+| ----- | ----------------------------------------- | ---------------------------------------- |
+| POST  | `/v1/chat/completions`                    | OpenAI                                   |
+| POST  | `/v1/messages`                            | Anthropic                                |
+| POST  | `/v1/responses`                           | OpenAI Responses                         |
+| POST  | `/v1/embeddings`                          | OpenAI                                   |
+| POST  | `/v1/images/generations`                  | OpenAI Images                            |
+| POST  | `/v1/images/edits`                        | OpenAI Images (ಸಂಪಾದನೆ/inpaint)          |
+| POST  | `/v1/videos/generations`                  | OpenAI-ಶೈಲಿಯ ವೀಡಿಯೊ ರಚನೆ                 |
+| POST  | `/v1/music/generations`                   | OpenAI-ಶೈಲಿಯ ಸಂಗೀತ ರಚನೆ                  |
+| POST  | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
+| POST  | `/v1/audio/speech`                        | OpenAI TTS (ಆಡಿಯೊ body ಹಿಂತಿರುಗಿಸುತ್ತದೆ) |
+| POST  | `/v1/rerank`                              | Cohere/Voyage-ಶೈಲಿಯ ಮರುಶ್ರೇಯಾಂಕ          |
+| POST  | `/v1/classify`                            | Jina ವರ್ಗೀಕರಣ (`api.jina.ai`)            |
+| POST  | `/v1/segment`                             | Jina ಸೆಗ್ಮೆಂಟರ್ (`segment.jina.ai`)      |
+| POST  | `/v1/moderations`                         | OpenAI Moderations                       |
+| POST  | `/v1/systemone`                           | System One ಟೈಪ್ ಮಾಡಲಾದ ನಿರ್ಧಾರಗಳು        |
+| POST  | `/v1/decisions`                           | OpenAI Decisions (ನೇಟಿವ್)                |
+| GET   | `/v1/systemone/models`                    | ನಿರ್ಧಾರ-ಮಾದರಿ ಕ್ಯಾಟಲಾಗ್                  |
+| GET   | `/v1/models`                              | OpenAI                                   |
+| POST  | `/v1/models/query`                        | ಫಿಲ್ಟರ್ ಮಾಡಲಾದ ಮಾದರಿ ಸಂಕ್ಷಿಪ್ತ ಪಟ್ಟಿ     |
+| POST  | `/v1/messages/count_tokens`               | Anthropic                                |
+| GET   | `/v1beta/models`                          | Gemini                                   |
+| POST  | `/v1beta/models/{...path}`                | Gemini generateContent                   |
+| POST  | `/v1/api/chat`                            | Ollama                                   |
+| GET   | `/api/v1/vscode/{token}/`                 | OpenAI ಕ್ಯಾಟಲಾಗ್ ಅಲಿಯಾಸ್                 |
+| GET   | `/api/v1/vscode/{token}/models`           | OpenAI ಮಾದರಿಗಳ ಅಲಿಯಾಸ್                   |
+| POST  | `/api/v1/vscode/{token}/chat/completions` | OpenAI ಟೋಕನೈಸ್ ಮಾಡಲಾದ ಅಲಿಯಾಸ್            |
+| POST  | `/api/v1/vscode/{token}/responses`        | OpenAI Responses ಟೋಕನೈಸ್ ಮಾಡಲಾದ ಅಲಿಯಾಸ್  |
+| POST  | `/api/v1/vscode/{token}/api/chat`         | Ollama ಟೋಕನೈಸ್ ಮಾಡಲಾದ ಅಲಿಯಾಸ್            |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | Ollama ಟ್ಯಾಗ್ಗಳ ಟೋಕನೈಸ್ ಮಾಡಲಾದ ಅಲಿಯಾಸ್   |
 
-ಎಲ್ಲಾ POST ಮಾರ್ಗಗಳು ಒಂದೇ ವಿನ್ಯಾಸವನ್ನು ಅನುಸರಿಸುತ್ತವೆ: `Bearer your-api-key` + Zod-ಮೂಲಕ ಮೌಲ್ಯೀಕರಿಸಲಾದ JSON ಬಾಡಿ (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, ಇತ್ಯಾದಿ; `src/shared/validation/schemas.ts` ನೋಡಿ). ಸ್ಕೀಮಾ ವಿಫಲವಾದಾಗ 4xx ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.
+ಎಲ್ಲಾ POST ಮಾರ್ಗಗಳು ಒಂದೇ ರಚನೆಯನ್ನು ಅನುಸರಿಸುತ್ತವೆ: `Bearer your-api-key` + Zod-ಮೂಲ್ಯೀಕರಿಸಿದ JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, ಇತ್ಯಾದಿ, `src/shared/validation/schemas.ts` ನೋಡಿ). ಸ್ಕೀಮಾ ವಿಫಲವಾದಾಗ 4xx ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.
 
-`Authorization: Bearer ...` ಅನ್ನು ಸೇರಿಸಲಾಗದ ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿ, ಕೆಳಗೆ ದಾಖಲಿಸಲಾದ ಕ್ವೆರಿ-ಸ್ಟ್ರಿಂಗ್ ಹೊಂದಾಣಿಕೆ (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ಅಥವಾ ಮೀಸಲಾದ `/api/v1/vscode/{token}/...` ಎಂಡ್ಪಾಯಿಂಟ್ಗಳ ಮೂಲಕ URLನಲ್ಲಿ API ಕೀಗಳನ್ನು OmniRoute ಸ್ವೀಕರಿಸುತ್ತದೆ.
+`Authorization: Bearer ...` ಅನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗದ ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿ, ಕೆಳಗೆ ದಾಖಲಿಸಿರುವ query-string ಹೊಂದಾಣಿಕೆ (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ಮೂಲಕ ಅಥವಾ ಸಮರ್ಪಿತ `/api/v1/vscode/{token}/...` ಎಂಡ್ಪಾಯಿಂಟ್ಗಳ ಮೂಲಕ URL ನಲ್ಲಿ API ಕೀಗಳನ್ನು OmniRoute ಸ್ವೀಕರಿಸುತ್ತದೆ.
 
 ```bash
-# ಮರು-ಶ್ರೇಣೀಕರಣ (ಕ್ಲೌಡ್ ರಿಜಿಸ್ಟ್ರಿ ಪ್ರೊವೈಡರ್, ಅಥವಾ "<prefix>/<model>" ಆಗಿರುವ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪ್ರೊವೈಡರ್ ನೋಡ್)
+# ಮರುಶ್ರೇಯಾಂಕ (ಕ್ಲೌಡ್ ರಿಜಿಸ್ಟ್ರಿ ಪ್ರೊವೈಡರ್, ಅಥವಾ "<prefix>/<model>" ಆಗಿ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪ್ರೊವೈಡರ್ ನೋಡ್)
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
 # Jina ವರ್ಗೀಕರಣ (Foundation API ರುಜುವಾತುಗಳು)
@@ -713,26 +731,48 @@ POST /v1/search      { "query": "...", "provider": "jina-search" }
 # ಮಾಡರೇಷನ್ಗಳು
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (ಅಥವಾ ವಿನಂತಿಸಿದ ಫಾರ್ಮ್ಯಾಟ್) ಬಾಡಿಯನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ
+# TTS — audio/mpeg (ಅಥವಾ ವಿನಂತಿಸಿದ ಸ್ವರೂಪದ) body ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS ಗೆ ಭಾಷೆ ಮತ್ತು ಧ್ವನಿ ಅಗತ್ಯವಿದೆ: `language` ಡೀಫಾಲ್ಟ್ ಆಗಿ "en" ಆಗಿರುತ್ತದೆ; ಧ್ವನಿ
-# ಇಲ್ಲದಿದ್ದರೆ ಅಥವಾ OpenAI ಸ್ಟಾಕ್ ಧ್ವನಿ ಹೆಸರಾಗಿದ್ದರೆ (alloy, nova, …), ಅದು "Adrian" ಆಗುತ್ತದೆ
+# Soniox TTS ಗೆ ಭಾಷೆ ಮತ್ತು ಧ್ವನಿ ಅಗತ್ಯವಿದೆ: `language` ಡೀಫಾಲ್ಟ್ ಆಗಿ "en" ಆಗಿರುತ್ತದೆ; voice ಇಲ್ಲದಿದ್ದರೆ
+# ಅಥವಾ OpenAI ಯ ಸ್ಟಾಕ್ ಧ್ವನಿ ಹೆಸರಾಗಿದ್ದರೆ (alloy, nova, …), ಅದು "Adrian" ಆಗುತ್ತದೆ
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # ಚಿತ್ರ ಸಂಪಾದನೆ (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# ವೀಡಿಯೊ / ಸಂಗೀತ ಉತ್ಪಾದನೆ (ಪ್ರೊವೈಡರ್-ಪೂರ್ವಪ್ರತ್ಯಯ ಹೊಂದಿರುವ ಮಾದರಿ ಐಡಿ)
+# ವೀಡಿಯೊ / ಸಂಗೀತ ರಚನೆ (ಪ್ರೊವೈಡರ್-ಪೂರ್ವಪ್ರತ್ಯಯ ಹೊಂದಿರುವ ಮಾದರಿ ID)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **ರೀರ್ಯಾಂಕ್ ಪೂರೈಕೆದಾರ ನೋಡ್ಗಳು:** `POST /v1/rerank` ಕೂಡ `<node-prefix>/<model>` ಆಗಿ ವಿಳಾಸಗೊಳಿಸಲಾದ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರ ನೋಡ್ಗಳಿಗೆ (oMLX, vLLM, Infinity, ಗೇಟ್ವೇ ಹಿಂದಿರುವ TEI, …) ರವಾನಿಸುತ್ತದೆ. ಲೂಪ್ಬ್ಯಾಕ್ ನೋಡ್ಗಳು (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ಯಾವಾಗಲೂ ಅರ್ಹವಾಗಿರುತ್ತವೆ; ಹಾಗೆಯೇ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ನಲ್ಲಿ ಆಪರೇಟರ್ ಪಟ್ಟಿ ಮಾಡುವ ಹೋಸ್ಟ್ನೇಮ್ಗಳೂ ಅರ್ಹವಾಗಿರುತ್ತವೆ (ಉದಾ., `http://reranker:8080/v1` ನಂತಹ Docker/Compose ಸೇವಾ ಹೆಸರು; ಇವುಗಳನ್ನು ನೇರವಾಗಿ ಕರೆಯಲಾಗುತ್ತದೆ, ಎಂದಿಗೂ `HTTP(S)_PROXY` ಅಥವಾ ಸಂಪರ್ಕದ ಪಿನ್ ಮಾಡಲಾದ ಪ್ರಾಕ್ಸಿ ಮೂಲಕ ಅಲ್ಲ). ಬೇರೆ ಯಾವುದೇ ಹೋಸ್ಟ್ನಲ್ಲಿರುವ ನೋಡ್ಗಳು — LAN ಬಾಕ್ಸ್ ಅಥವಾ Tailscale ಪೀರ್ — ಆಪರೇಟರ್ `RERANK_REMOTE_PROVIDER_NODES` ವೈಶಿಷ್ಟ್ಯ ಧ್ವಜವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ **ಮತ್ತು** ನೋಡ್ನ ಬೇಸ್ URL ಪೂರೈಕೆದಾರ ಹೊರಹೋಗುವ URL ನೀತಿಯನ್ನು (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ಪೂರೈಸಿದಾಗ ಮಾತ್ರ ಅರ್ಹವಾಗಿರುತ್ತವೆ. ಮೆಮೊರಿ ಎಂಜಿನ್ನ ರೀರ್ಯಾಂಕ್ ಹಂತವು ಈ ಮಾರ್ಗವನ್ನು ಲೂಪ್ಬ್ಯಾಕ್ ಮೂಲಕ ಕರೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ Memory ಸೆಟ್ಟಿಂಗ್ಗಳಲ್ಲಿನ `rerankProviderModel` ಗೂ ಇದೇ ನಿಯಮ ಅನ್ವಯಿಸುತ್ತದೆ.
+> **ರೀರ್ಯಾಂಕ್ ಪೂರೈಕೆದಾರ ನೋಡ್ಗಳು:** `POST /v1/rerank` ಸಹ `<node-prefix>/<model>` ಎಂದು ವಿಳಾಸಗೊಳಿಸಲಾದ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರ ನೋಡ್ಗಳಿಗೆ (oMLX, vLLM, Infinity, ಗೇಟ್ವೇ ಹಿಂದಿರುವ TEI, …) ಮಾರ್ಗಗೊಳಿಸುತ್ತದೆ. ಲೂಪ್ಬ್ಯಾಕ್ ನೋಡ್ಗಳು (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ಯಾವಾಗಲೂ ಅರ್ಹವಾಗಿರುತ್ತವೆ; ಹಾಗೆಯೇ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ನಲ್ಲಿ ಆಪರೇಟರ್ ಪಟ್ಟಿ ಮಾಡುವ ಹೋಸ್ಟ್ನೇಮ್ಗಳೂ ಅರ್ಹವಾಗಿರುತ್ತವೆ (ಉದಾ., `http://reranker:8080/v1` ನಂತಹ Docker/Compose ಸೇವಾ ಹೆಸರು; ಇವುಗಳನ್ನು ನೇರವಾಗಿ ಕರೆಯಲಾಗುತ್ತದೆ, ಎಂದಿಗೂ `HTTP(S)_PROXY` ಅಥವಾ ಸಂಪರ್ಕದ ಪಿನ್ ಮಾಡಲಾದ ಪ್ರಾಕ್ಸಿ ಮೂಲಕವಲ್ಲ). ಬೇರೆ ಯಾವುದೇ ಹೋಸ್ಟ್ನಲ್ಲಿರುವ ನೋಡ್ಗಳು — LAN ಬಾಕ್ಸ್ ಅಥವಾ Tailscale ಪೀರ್ — ಆಪರೇಟರ್ `RERANK_REMOTE_PROVIDER_NODES` ವೈಶಿಷ್ಟ್ಯ ಧ್ವಜವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ **ಮತ್ತು** ನೋಡ್ನ ಮೂಲ URL ಪೂರೈಕೆದಾರ ಹೊರಹೋಗುವ URL ನೀತಿಯನ್ನು (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ಪೂರೈಸಿದಾಗ ಮಾತ್ರ ಅರ್ಹವಾಗಿರುತ್ತವೆ. ಮೆಮೊರಿ ಎಂಜಿನ್ನ ರೀರ್ಯಾಂಕ್ ಹಂತವು ಈ ಮಾರ್ಗವನ್ನು ಲೂಪ್ಬ್ಯಾಕ್ ಮೂಲಕ ಕರೆಯುತ್ತದೆ; ಆದ್ದರಿಂದ ಮೆಮೊರಿ ಸೆಟ್ಟಿಂಗ್ಗಳಲ್ಲಿನ `rerankProviderModel` ಗೂ ಇದೇ ನಿಯಮ ಅನ್ವಯಿಸುತ್ತದೆ.
 >
-> **ಸ್ಥಳೀಯ ಸರ್ವರ್ ಆಕಾರಗಳು:** ನೋಡ್ ಅನ್ನು `<base>/v1/rerank` ನಲ್ಲಿ ಮತ್ತು 404 ಬಂದಾಗ `<base>/rerank` ನಲ್ಲಿ (Infinity, TEI) ಕರೆಯಲಾಗುತ್ತದೆ. ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಾಡಿಯಲ್ಲಿ Cohere/OpenAI ಬರವಣಿಗೆ (`documents`, `return_documents`) ಮತ್ತು TEI ಬರವಣಿಗೆ (`texts`, `return_text`) ಎರಡೂ ಇರುತ್ತವೆ; ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು Cohere ಎನ್ವಲಪ್ಗೆ ಸಾಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ: TEI ಯ ಬೇರ್ `[{index, score, text}]`, ಸಣ್ಣ ಗೇಟ್ವೇಗಳಿಂದ ಬರುವ `{results: [{index, score}]}`, ಮತ್ತು Voyage-ಶೈಲಿಯ `{data: [...]}` ಇವೆಲ್ಲವೂ ಕ್ಲೈಂಟ್ಗೆ `{results: [{index, relevance_score, document?}]}` ಆಗಿ ಹಿಂತಿರುಗುತ್ತವೆ; ಇವುಗಳನ್ನು ಸ್ಕೋರ್ ಆಧಾರದಲ್ಲಿ ವಿಂಗಡಿಸಿ `top_n` ಗೆ ಮಿತಿಗೊಳಿಸಲಾಗುತ್ತದೆ.
+> **ಸ್ಥಳೀಯ ಸರ್ವರ್ ಆಕಾರಗಳು:** ನೋಡ್ ಅನ್ನು `<base>/v1/rerank` ನಲ್ಲಿ ಕರೆಯಲಾಗುತ್ತದೆ ಮತ್ತು 404 ಬಂದಾಗ `<base>/rerank` ನಲ್ಲಿ ಕರೆಯಲಾಗುತ್ತದೆ (Infinity, TEI). ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಾಡಿಯು Cohere/OpenAI ಸ್ಪೆಲ್ಲಿಂಗ್ (`documents`, `return_documents`) ಮತ್ತು TEI ಸ್ಪೆಲ್ಲಿಂಗ್ (`texts`, `return_text`) ಎರಡನ್ನೂ ಹೊಂದಿರುತ್ತದೆ; ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು Cohere ಎನ್ವೆಲಪ್ಗೆ ಸಾಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ: TEI ಯ ಬೇರ್ `[{index, score, text}]`, ತೆಳುವಾದ ಗೇಟ್ವೇಗಳಿಂದ ಬರುವ `{results: [{index, score}]}`, ಮತ್ತು Voyage-ಶೈಲಿಯ `{data: [...]}` ಇವೆಲ್ಲವೂ ಕ್ಲೈಂಟ್ಗೆ `{results: [{index, relevance_score, document?}]}` ರೂಪದಲ್ಲಿ, ಸ್ಕೋರ್ ಪ್ರಕಾರ ವಿಂಗಡಿಸಲ್ಪಟ್ಟು, `top_n` ವರೆಗೆ ಮಿತಿಗೊಳಿಸಲ್ಪಟ್ಟು ಮರಳುತ್ತವೆ.
 
-> **ಪೂರೈಕೆದಾರ-ನೋಡ್ ಅನ್ವೇಷಣೆ:** OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರ ನೋಡ್ನಲ್ಲಿರುವ ಮಾದರಿಗಳು ನೋಡ್ ಪ್ರಿಫಿಕ್ಸ್ ಅಡಿಯಲ್ಲಿ `GET /v1/models` ನಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. ಎಂಡ್ಪಾಯಿಂಟ್ ಮೆಟಾಡೇಟಾ ಇಲ್ಲದ ಸಾಲುಗಳು (ಸ್ಥಳೀಯ `/v1/models` ಪಟ್ಟಿಗಳಲ್ಲಿ ಸಾಮಾನ್ಯವಾಗಿ ಕಾಣುವವು) ನೋಡ್ನ `apiType` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತವೆ; ಆದ್ದರಿಂದ `embeddings` ನೋಡ್ನ ಮಾದರಿಗಳ `type: "embedding"` ಆಗಿರುತ್ತದೆ ಮತ್ತು `rerank` ನೋಡ್ನ ಮಾದರಿಗಳ `type: "rerank"` ಆಗಿರುತ್ತದೆ, ಡೀಫಾಲ್ಟ್ ಆಗಿ chat ಗೆ ಬದಲಾಗಿ; ಸಿಂಕ್ ಮಾಡಲಾದ ಅಥವಾ ಕೈಯಾರೆ ಸೇರಿಸಲಾದ ಸಾಲಿನಲ್ಲಿರುವ ಸ್ಪಷ್ಟ `supportedEndpoints` ಗೆ ಇನ್ನೂ ಆದ್ಯತೆ ಇರುತ್ತದೆ.
+> **ಪೂರೈಕೆದಾರ-ನೋಡ್ ಅನ್ವೇಷಣೆ:** OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರ ನೋಡ್ನಲ್ಲಿನ ಮಾದರಿಗಳು ನೋಡ್ ಪೂರ್ವಪ್ರತ್ಯಯದ ಅಡಿಯಲ್ಲಿ `GET /v1/models` ನಲ್ಲಿ ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಯಾವುದೇ ಎಂಡ್ಪಾಯಿಂಟ್ ಮೆಟಾಡೇಟಾವನ್ನು ಹೊಂದಿರದ ಸಾಲುಗಳು (ಸ್ಥಳೀಯ `/v1/models` ಪಟ್ಟಿಗಳಲ್ಲಿ ಸಾಮಾನ್ಯ) ನೋಡ್ನ `apiType` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತವೆ; ಆದ್ದರಿಂದ `embeddings` ನೋಡ್ನ ಮಾದರಿಗಳ `type: "embedding"` ಮತ್ತು `rerank` ನೋಡ್ನ ಮಾದರಿಗಳ `type: "rerank"` ಆಗಿರುತ್ತದೆ, chat ಗೆ ಡೀಫಾಲ್ಟ್ ಆಗುವುದಿಲ್ಲ; ಸಿಂಕ್ ಮಾಡಲಾದ ಅಥವಾ ಕೈಯಾರೆ ಸೇರಿಸಲಾದ ಸಾಲಿನಲ್ಲಿನ ಸ್ಪಷ್ಟ `supportedEndpoints` ಗೆ ಇನ್ನೂ ಆದ್ಯತೆ ಇರುತ್ತದೆ.
+
+### ಟೈಪ್ ಮಾಡಲಾದ ನಿರ್ಧಾರಗಳು
+
+ನಿರ್ಧಾರ ಮಾದರಿಗಳು ಪಠ್ಯವನ್ನು ಉತ್ಪಾದಿಸುವ ಬದಲು ಕ್ಯಾಲಿಬ್ರೇಟ್ ಮಾಡಲಾದ ಸಂಭವನೀಯತೆಗಳೊಂದಿಗೆ ಟೈಪ್ ಮಾಡಲಾದ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತವೆ. ಅವು ಎಂದಿಗೂ chat ಮಾದರಿಗಳಲ್ಲ, ಮತ್ತು ಎರಡು ವೈರ್ ಸ್ವರೂಪಗಳನ್ನು ಎಂದಿಗೂ ಪರಸ್ಪರ ಅನುವಾದಿಸಲಾಗುವುದಿಲ್ಲ:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, ಸ್ಥಳೀಯ Ollama).
+- `POST /v1/decisions` — ಸ್ಥಳೀಯ OpenAI Decisions `{ model, input, questions: [...] }`, `openai` ಸಂಪರ್ಕದಿಂದ ಸೇವೆಗೊಳಿಸಲಾಗುತ್ತದೆ. ಮಾದರಿ `openai/gpt-6-luna` ಆಗಿರುತ್ತದೆ (ಬೇರ್ `gpt-6-luna` ಕೂಡ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ). ಉತ್ತರಗಳು ಪ್ರಶ್ನೆಗಳ ಕ್ರಮದಲ್ಲೇ, ಯಾವುದೇ ಬದಲಾವಣೆಯಿಲ್ಲದೆ ಮರಳುತ್ತವೆ.
+- `GET /v1/systemone/models` — ಎರಡೂ ಪ್ರಕಾರಗಳ ಒಂದು ಕ್ಯಾಟಲಾಗ್; ಪ್ರತಿಯೊಂದು ಸಾಲು ತನ್ನ `api_format` (`systemone` ಅಥವಾ `decisions`) ಅನ್ನು ಸೂಚಿಸುತ್ತದೆ. ಅಂತಿಮ ಪಟ್ಟಿಗೆ `limit` / `after` ಪುಟ ವಿನ್ಯಾಸ ಮಾಡುತ್ತವೆ. `X-OmniRoute-Catalog-Status` ಹೆಡರ್ `complete`, `partial` ಅಥವಾ `unavailable` (503) ಎಂದು ಓದಿಕೊಳ್ಳುತ್ತದೆ.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` ನಲ್ಲಿ ಯಾವುದೇ ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಓದುವ ಮೊದಲು API ಕೀಯ ಮಾದರಿ ಅನುಮತಿ ಪಟ್ಟಿ, `decisions` ಎಂಡ್ಪಾಯಿಂಟ್ ವರ್ಗ, ಬಜೆಟ್ ಮತ್ತು ಸಂಪರ್ಕ ವ್ಯಾಪ್ತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಎಂದರೆ ಕೀಯ ವ್ಯಾಪ್ತಿಯೊಳಗಿನ ಸಂಗ್ರಹಿಸಲಾದ `openai` ಸಂಪರ್ಕ (ಎಂದಿಗೂ ಪರಿಸರ ಕೀ ಅಲ್ಲ); ಸಂಪರ್ಕದ ಮೂಲ URL ಇದು ಈ OmniRoute ಕಡೆಗೆ ಸೂಚಿಸದ, ಕ್ರೆಡೆನ್ಶಿಯಲ್ಗಳು, ಕ್ವೆರಿ ಅಥವಾ ಫ್ರಾಗ್ಮೆಂಟ್ ಇಲ್ಲದ `http(s)` URL ಆಗಿದ್ದಾಗ ಮಾತ್ರ ಗೌರವಿಸಲಾಗುತ್ತದೆ. ಈ ಕರೆಯು `decision` auto-router ([AUTO-COMBO](../routing/AUTO-COMBO.md)) ಬಳಸುವ ಅದೇ ರಕ್ಷಿತ ಸಾರಿಗೆ ಮೂಲಕ ಹೊರಹೋಗುತ್ತದೆ: ಪೂರೈಕೆದಾರ ಹೊರಹೋಗುವ ಗಾರ್ಡ್, ಮರುಪ್ರಯತ್ನಗಳಿಲ್ಲ, ರೀಡೈರೆಕ್ಟ್ಗಳಿಲ್ಲ, 5 ಸೆಕೆಂಡ್ ಟೈಮ್ಔಟ್ ಮತ್ತು 64 KB ಉತ್ತರ ಮಿತಿ (ದೊಡ್ಡ ಉತ್ತರವು 502 ಆಗುತ್ತದೆ). ವಿನಂತಿ ಬಾಡಿಗಳ ಮಿತಿ 4 MiB ಆಗಿದೆ. ಪ್ರತಿಯೊಂದು ಕರೆಯೂ ಹೊಸ `Idempotency-Key` ಕಳುಹಿಸುತ್ತದೆ. ದೋಷಗಳು ಅಪ್ಸ್ಟ್ರೀಮ್ ಸ್ಥಿತಿಯನ್ನು ಮಾತ್ರ ಒಳಗೊಂಡಿರುತ್ತವೆ; ಅದರ ಬಾಡಿ, URL, ಕೀ ಅಥವಾ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಎಂದಿಗೂ ಒಳಗೊಂಡಿರುವುದಿಲ್ಲ.
 
 ### ಸಮರ್ಪಿತ ಪೂರೈಕೆದಾರ ಮಾರ್ಗಗಳು
 
@@ -742,7 +782,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-ಪೂರೈಕೆದಾರ ಪ್ರಿಫಿಕ್ಸ್ ಇಲ್ಲದಿದ್ದರೆ ಅದನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಹೊಂದಿಕೆಯಾಗದ ಮಾದರಿಗಳು `400` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ.
+ಪೂರೈಕೆದಾರ ಪೂರ್ವಪ್ರತ್ಯಯ ಕಾಣೆಯಾಗಿದ್ದರೆ ಅದನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಹೊಂದಿಕೆಯಾಗದ ಮಾದರಿಗಳು `400` ಮರಳಿಸುತ್ತವೆ.
 
 ---
 
@@ -786,95 +826,170 @@ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಬ್ಯಾಚ್ ಪ್ರಕ್ರಿ�
 
 ---
 
-## ಹುಡುಕಾಟ API
+## Search API
 
 ವೆಬ್/ಹುಡುಕಾಟ ಪೂರೈಕೆದಾರರ ಅಮೂರ್ತೀಕರಣ (Tavily, Brave, Exa, Serper ಇತ್ಯಾದಿ).
 
-| ವಿಧಾನ | ಮಾರ್ಗ                  | ವಿವರಣೆ                                                                                                        |
-| ----- | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| GET   | `/v1/search`           | ಕಾನ್ಫಿಗರ್ ಮಾಡಿರುವ ಹುಡುಕಾಟ ಪೂರೈಕೆದಾರರು + ಸಾಮರ್ಥ್ಯಗಳ ಪಟ್ಟಿ                                                      |
-| POST  | `/v1/search`           | ಹುಡುಕಾಟ ಪ್ರಶ್ನೆಯನ್ನು ನಡೆಸಿ — ಬಾಡಿಯನ್ನು `v1SearchSchema` ಮೂಲಕ ಮಾನ್ಯಗೊಳಿಸಲಾಗುತ್ತದೆ, ಕ್ಯಾಶಿಂಗ್/ಕೋಯಲಸಿಂಗ್ಗೆ ಬೆಂಬಲ |
-| GET   | `/v1/search/analytics` | ಪ್ರತಿ ಪೂರೈಕೆದಾರರ ಹಿಟ್/ವಿಳಂಬ/ಕ್ಯಾಶ್ ಅಂಕಿಅಂಶಗಳು                                                                 |
+| Method | Path                   | Description                                                                                                                   |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | ಸಂರಚಿಸಲಾದ ಹುಡುಕಾಟ ಪೂರೈಕೆದಾರರು + ಸಾಮರ್ಥ್ಯಗಳ ಪಟ್ಟಿ                                                                              |
+| POST   | `/v1/search`           | ಹುಡುಕಾಟ ಪ್ರಶ್ನೆಯನ್ನು ನಡೆಸುವುದು — ವಿನಂತಿಯ body ಅನ್ನು `v1SearchSchema` ಮಾನ್ಯಗೊಳಿಸುತ್ತದೆ, caching/coalescing ಅನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ |
+| GET    | `/v1/search/analytics` | ಪ್ರತಿ ಪೂರೈಕೆದಾರರ hit/latency/cache ಅಂಕಿಅಂಶಗಳು                                                                                 |
 
-**ದೃಢೀಕರಣ:** Bearer API ಕೀ (`extractApiKey` + `isValidApiKey`). ಹುಡುಕಾಟ ನೀತಿಯನ್ನು `enforceApiKeyPolicy` ಮೂಲಕ ಜಾರಿಗೊಳಿಸಲಾಗುತ್ತದೆ.
+**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`). ಹುಡುಕಾಟ ನೀತಿಯನ್ನು `enforceApiKeyPolicy` ಮೂಲಕ ಜಾರಿಗೊಳಿಸಲಾಗುತ್ತದೆ.
+
+### ಹೆಸರಿಸಲಾದ ಹುಡುಕಾಟ/ಪಡೆಯುವಿಕೆ ಸಂಯೋಜನೆಗಳು
+
+`POST /v1/search` ಮತ್ತು `POST /v1/web/fetch` ಎರಡೂ ಉಳಿಸಲಾದ combo ಹೆಸರಾಗಿ `model` ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತವೆ.
+`model` ಅಥವಾ ಸ್ಪಷ್ಟವಾದ `provider` ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಒಂದನ್ನು ಬಳಸಿ; ಎರಡನ್ನೂ ಕಳುಹಿಸಿದರೆ `400` ಹಿಂತಿರುಗುತ್ತದೆ.
+ಎರಡೂ fieldಗಳಿಲ್ಲದೆ, ಈಗಿರುವ ಸ್ವಯಂಚಾಲಿತ ಪೂರೈಕೆದಾರ ಆಯ್ಕೆ ಬದಲಾಗದೆ ಉಳಿಯುತ್ತದೆ.
+
+Combo Builder ಮತ್ತು ಅದರ Add Model ಕ್ಯಾಟಲಾಗ್ ಎರಡೂ ಸಂಪರ್ಕಿತ ಪೂರೈಕೆದಾರರಿಗಾಗಿ native web-operation ನಮೂದುಗಳನ್ನು ತೋರಿಸುತ್ತವೆ, ಅವರಿಗೆ ಯಾವುದೇ LLM model list ಇಲ್ಲದಿದ್ದರೂ ಸಹ. Serper **Web search** ಅನ್ನು ತೋರಿಸುತ್ತದೆ;
+Tavily **Web search / Page extraction** ಅನ್ನು ತೋರಿಸುತ್ತದೆ, ಮತ್ತು fetch-only ಪೂರೈಕೆದಾರರು **Page extraction** ಅನ್ನು ತೋರಿಸುತ್ತಾರೆ.
+ನಮೂದು ಮತ್ತು account ಅನ್ನು ಎಂದಿನಂತೆ ಆಯ್ಕೆಮಾಡಿ. ಒಂದೇ Tavily ನಮೂದು ಎರಡೂ web endpointsಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ;
+ಈ operation ನಮೂದುಗಳನ್ನು chat-only client selectors ಅಥವಾ chat model probesಗೆ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.
+
+ಉದಾಹರಣೆಗೆ, ಈ ಕ್ರಮಬದ್ಧ targetsಗಳೊಂದಿಗೆ `shared-free` ಹೆಸರಿನ **priority** combo ರಚಿಸಿ:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+ನಂತರ ಪ್ರತಿಯೊಂದು surfaceನಲ್ಲೂ ಅದೇ ಹೆಸರನ್ನು ಬಳಸಿ:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Search ಮೊದಲು Tavily ಮತ್ತು ನಂತರ Serper ಅನ್ನು ಪರಿಗಣಿಸುತ್ತದೆ; fetch ಮೊದಲು Tavily ಮತ್ತು ನಂತರ Jina Reader ಅನ್ನು ಪರಿಗಣಿಸುತ್ತದೆ;
+chat dedicated search/fetch providers ಅನ್ನು ಬಿಟ್ಟು OpenAI ಅನ್ನು ಪರಿಗಣಿಸುತ್ತದೆ. ಹೊಂದಾಣಿಕೆಯು model ಹೆಸರಿನಲ್ಲಿರುವ ಪದಗಳಿಂದಲ್ಲ,
+search/fetch executor registriesನಿಂದ ಬರುತ್ತದೆ. Filtering credential selection ಮತ್ತು dispatchಗಿಂತ ಮೊದಲು ನಡೆಯುತ್ತದೆ, ಮತ್ತು ಉಳಿಸಲಾದ
+combo ಅನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸುವುದಿಲ್ಲ.
+
+Non-chat capability routes `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used`, ಮತ್ತು `p2c` ಅನ್ನು ಬೆಂಬಲಿಸುತ್ತವೆ. `fusion`, `pipeline`, ಮತ್ತು `context-relay` ಗಳಂತಹ
+chat-only synthesis strategies ಅನ್ನು non-chat routesನಲ್ಲಿ ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ; ಅವುಗಳನ್ನು search ಅಥವಾ generated mediaಗೆ
+ಮೌನವಾಗಿ ಅನ್ವಯಿಸಲಾಗುವುದಿಲ್ಲ.
+ಈಗಿರುವ combo engine upstream quota failures ಸೇರಿದಂತೆ ordered fallback ಅನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ,
+ಮತ್ತು step IDs, account pins, ಪ್ರತಿ-step account allowlists, nested references,
+caller connection/quota scopes ಮತ್ತು combo access policy ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. Results ತಮ್ಮ native
+search/fetch schema ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ, ಇದರಲ್ಲಿ actual provider ಸಹ ಸೇರಿದೆ; `X-OmniRoute-Combo-Trace` routing
+decision ಅನ್ನು ಗುರುತಿಸುತ್ತದೆ. Unknown combos `404` ಹಿಂತಿರುಗಿಸುತ್ತವೆ; inactive combos ಮತ್ತು compatible targets ಇಲ್ಲದ
+combinations `400` ಹಿಂತಿರುಗಿಸುತ್ತವೆ.
+
+ಪ್ರತಿಯೊಂದು combo attempt ಒಂದು explicit provider ಅನ್ನು ಬಳಸುತ್ತದೆ. ಅದು combo ಹಿಂದೆ ಅಡಗಿರುವ native automatic
+provider pool ಅನ್ನು ಆಹ್ವಾನಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. Explicit-provider requests ತಮ್ಮ ಈಗಿರುವ single-provider behavior ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ.
+Dedicated search/fetch providers ಅನ್ನು ಗುರಿಯಾಗಿಸುವ direct chat requests, OpenAI-style executorಗೆ ಮುಂದುವರಿಯುವ ಬದಲು
+ಕಾರ್ಯಗತಗೊಳಿಸಬಹುದಾದ JSON `400` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ.
+
+### ಸಾಮರ್ಥ್ಯ-ನಿರ್ದಿಷ್ಟ combo routes
+
+ಉಳಿಸಲಾದ combos API capabilities ಆಗಿರುವ keysಗಳನ್ನು ಹೊಂದಿರುವ `routes` object ಅನ್ನು ಒಳಗೊಂಡಿರಬಹುದು. ಪ್ರತಿಯೊಂದು route ತನ್ನದೇ ಆದ
+target list, strategy ಮತ್ತು runtime config ಅನ್ನು ಹೊಂದಿರುತ್ತದೆ. ಮೇಲ್ಮಟ್ಟದ `models`, `strategy`, ಮತ್ತು `config` ಗಳು
+legacy-compatible Chat plan ಆಗಿಯೇ ಉಳಿಯುತ್ತವೆ; `routes` ಇಲ್ಲದ ಹಳೆಯ combos ಬದಲಾವಣೆಯಿಲ್ಲದೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ.
+
+ಬೆಂಬಲಿತ route keys ಗಳು `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations`, ಮತ್ತು `audio-generation`. Credential selection, scoring ಅಥವಾ dispatchಗಿಂತ ಮೊದಲು endpoint projection ನಡೆಯುತ್ತದೆ.
+Nested combo references ಅದೇ capabilityಗಾಗಿ child comboಯ route ಅನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತವೆ.
+
+`POST /v1/music/generations` ಮತ್ತು `POST /v1/ocr` ಗಳು `model`ನಲ್ಲಿ combo ಹೆಸರನ್ನು ಸ್ವೀಕರಿಸುತ್ತವೆ. Native
+ElevenLabs-compatible `POST /v1/music` ಸಹ `model_id`ನಲ್ಲಿ combo ಹೆಸರನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ, ಆದರೆ ಆ native endpointನಲ್ಲಿನ ಪ್ರತಿಯೊಂದು
+ಬಳಸಬಹುದಾದ target ಕೂಡ ElevenLabs music model ಆಗಿರಬೇಕು; ಇದರಿಂದ ಅದರ binary response contract ಉಳಿಯುತ್ತದೆ.
+`POST /v1/sound-generation` ಇದೇ native-binary constraint ಅಡಿಯಲ್ಲಿ `model_id`ನಲ್ಲಿ `audio-generation` combo ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ.
+ವಿಭಿನ್ನ music providersಗಾಗಿ `/v1/music/generations` ಬಳಸಿ.
+
+**Auto-select:** `provider` ಇಲ್ಲದೆ, configured connection ಹೊಂದಿರುವ ಅಗ್ಗದ provider ಮೊದಲು ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ ಮತ್ತು ಮುಂದಿನ ಅಗ್ಗದ provider failover ಆಗಿರುತ್ತದೆ. Free last-resort providers (`duckduckgo-free`) ಅನ್ನು ಬೇರೆ ಯಾವುದೂ configured ಆಗಿರದಾಗ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. Self-hosted SearXNG ತನ್ನ connection ನಿಜವಾದ `baseUrl` ಅನ್ನು ಹೊಂದಿದ್ದಾಗ configured ಎಂದು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ (catalog default `http://localhost:8888/search` ಅಲ್ಲ): ಆಗ ಅದು keyed providersಗಿಂತ ಮುಂಚೆ $0 provider ಆಗಿ rank ಆಗುತ್ತದೆ; SearXNG 400, 401, 403 ಅಥವಾ 404 ಹಿಂತಿರುಗಿಸಿದಾಗಲೂ, ಅಗ್ಗದ keyed provider failover ಆಗಿರುತ್ತದೆ. ಮಾನ್ಯವಾದ `http(s)` URL ಅಲ್ಲದ ಅಥವಾ cloud-metadata addressನ್ನು ಸೂಚಿಸುವ `baseUrl` ಅನ್ನು ಪರಿಗಣಿಸಲಾಗುವುದಿಲ್ಲ. Token ಸಂಗ್ರಹಿಸಿರುವ SearXNG connection, `https://` ಅಥವಾ loopback `http://` ಮೇಲೆ ಮಾತ್ರ ಈ ರೀತಿಯಾಗಿ rank ಆಗುತ್ತದೆ. Remote plain `http://` ಮೇಲೆ ಅದು ಎಂದಿಗೂ failover ಆಗುವುದಿಲ್ಲ ಮತ್ತು last resort ಆಗಿಯೇ ಉಳಿಯುತ್ತದೆ; ಬೇರೆ ಯಾವುದೇ provider configured ಆಗಿರದಾಗ ಅಥವಾ ಹೆಸರಿನಿಂದ ವಿನಂತಿಸಿದಾಗ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ಆದ್ದರಿಂದ ಆ ಎರಡು ಸಂದರ್ಭಗಳಲ್ಲಿ token ಅನ್ನು cleartextನಲ್ಲಿ ಕಳುಹಿಸುತ್ತದೆ.
 
 ### Exa ಮತ್ತು Tavily `provider_options`
 
-Exa ಮತ್ತು Tavily ಪೂರೈಕೆದಾರ-ನಿರ್ದಿಷ್ಟ ಕ್ಷೇತ್ರಗಳನ್ನು ನೇಮ್ಸ್ಪೇಸ್ ಮಾಡಿದ ಬ್ಯಾಗ್ನಿಂದ ಓದುತ್ತವೆ:
+Exa ಮತ್ತು Tavily, namespace ಮಾಡಲಾದ ಬ್ಯಾಗ್ನಿಂದ provider-specific ಕ್ಷೇತ್ರಗಳನ್ನು ಓದುತ್ತವೆ:
 `provider_options.exa` (ಅಥವಾ `provider_options["exa-search"]`) ಮತ್ತು `provider_options.tavily`
-(ಅಥವಾ `provider_options["tavily-search"]`). ಕೆಳಗಿನ ಕೀಗಳನ್ನು ಮಾತ್ರ ಫಾರ್ವರ್ಡ್ ಮಾಡಲಾಗುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಕೀಯನ್ನು
-`open-sse/handlers/search/providerOptionsPassthrough.ts` ನಲ್ಲಿರುವ ತನ್ನದೇ Zod ಸ್ಕೀಮಾ ವಿರುದ್ಧ
-ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ತಪ್ಪು ಪ್ರಕಾರದ ಕೀಯನ್ನು ಕೈಬಿಡಲಾಗುತ್ತದೆ. auth, base URL,
-`stream` ಮತ್ತು `outputSchema` ಸೇರಿದಂತೆ ಇತರೆ ಯಾವುದೇ ಕೀಯನ್ನು ನಿರ್ಲಕ್ಷಿಸಲಾಗುತ್ತದೆ. ಇತರೆ ಪೂರೈಕೆದಾರರು ಬಳಸುವ ಫ್ಲಾಟ್ ಕೀಗಳು (`cx`, `depth`, ...) ಹಿಂದಿನಂತೆಯೇ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ.
+(ಅಥವಾ `provider_options["tavily-search"]`). ಕೆಳಗಿನ ಕೀಗಳು ಮಾತ್ರ ಮುಂದಕ್ಕೆ ಕಳುಹಿಸಲಾಗುತ್ತವೆ. ಪ್ರತಿಯೊಂದನ್ನೂ
+`open-sse/handlers/search/providerOptionsPassthrough.ts` ನಲ್ಲಿರುವ ತನ್ನದೇ ಆದ Zod schema ವಿರುದ್ಧ
+ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ತಪ್ಪು ಪ್ರಕಾರದ ಕೀಯನ್ನು ಕೈಬಿಡಲಾಗುತ್ತದೆ. auth, base URL,
+`stream` ಮತ್ತು `outputSchema` ಸೇರಿದಂತೆ ಇತರ ಯಾವುದೇ ಕೀಯನ್ನು ನಿರ್ಲಕ್ಷಿಸಲಾಗುತ್ತದೆ. ಇತರ providers ಬಳಸುವ flat
+ಕೀಗಳು (`cx`, `depth`, ...) ಹಿಂದಿನಂತೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ.
 
-| ಪೂರೈಕೆದಾರ | ಉನ್ನತ-ಮಟ್ಟದ ಕ್ಷೇತ್ರಗಳು                                                                                                                                                                                                                                                                                                                                                    | ನೆಸ್ಟೆಡ್                                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa       | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ಫ್ಲಾಟ್ ಪ್ರಿಮಿಟಿವ್ಗಳು), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                         | ಡೀಫಾಲ್ಟ್ `{ text: true, highlights: true }` ಮೇಲೆ ವಿಲೀನಗೊಳ್ಳುವ `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` |
-| Tavily    | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                           |
+| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` ಡೀಫಾಲ್ಟ್ `{ text: true, highlights: true }` ಮೇಲೆ merge ಮಾಡಲಾಗುತ್ತದೆ |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                 |
 
-ಸಾಮಾನ್ಯ ಕ್ಷೇತ್ರಗಳು ಯಾವಾಗಲೂ ಗೆಲ್ಲುತ್ತವೆ: `query`, `max_results`, `filters` (ಡೊಮೇನ್ಗಳು), `country` ಮತ್ತು
-`search_type` ನಿಂದ ಉತ್ಪನ್ನವಾಗುವ ವಿಷಯ. Exa ನಲ್ಲಿ, `search_type: "news"` ಇದ್ದರೆ
-`category: "news"` ಉಳಿಯುತ್ತದೆ. Tavily `search_type: "finance"` (`topic: "finance"`) ಅನ್ನೂ ಸ್ವೀಕರಿಸುತ್ತದೆ.
+Generic ಕ್ಷೇತ್ರಗಳು ಯಾವಾಗಲೂ ಗೆಲ್ಲುತ್ತವೆ: `query`, `max_results`, `filters` (domains), `country` ಮತ್ತು
+`search_type` ನಿಂದ ಉತ್ಪನ್ನವಾಗುವ topic. Exa ನಲ್ಲಿ, `search_type: "news"` ಇದ್ದರೆ
+`category: "news"` ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. Tavily, `search_type: "finance"` (`topic: "finance"`) ಅನ್ನೂ
+ಸ್ವೀಕರಿಸುತ್ತದೆ.
 
-Firecrawl ಹುಡುಕಾಟದ ವೆಚ್ಚವನ್ನು ಮರಳಿ ನೀಡಲಾದ ಫಲಿತಾಂಶಗಳ ಪ್ರತಿ ಪ್ರಾರಂಭವಾದ 10 ಫಲಿತಾಂಶಗಳ ಬ್ಲಾಕ್ಗೆ ದಾಖಲಿಸಲಾಗುತ್ತದೆ: ಪ್ರತಿ ಬ್ಲಾಕ್ಗೆ $0.002 (2
-ಕ್ರೆಡಿಟ್ಗಳು), ಮತ್ತು ಪ್ರತಿ ಕರೆಯಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಬ್ಲಾಕ್
-([Firecrawl ಬಿಲ್ಲಿಂಗ್](https://docs.firecrawl.dev/billing)): 11 ಫಲಿತಾಂಶಗಳಿಗೆ $0.004 ವೆಚ್ಚವಾಗುತ್ತದೆ.
+Firecrawl search ವೆಚ್ಚವನ್ನು ಪ್ರಾರಂಭಿಸಲಾದ ಪ್ರತಿಯೊಂದು 10 ಹಿಂತಿರುಗಿಸಲಾದ ಫಲಿತಾಂಶಗಳ block ಗೆ $0.002 (2
+credits) ದರದಲ್ಲಿ ದಾಖಲಿಸಲಾಗುತ್ತದೆ; ಪ್ರತಿ call ಗೆ ಕನಿಷ್ಠ ಒಂದು block ಇರುತ್ತದೆ
+([Firecrawl billing](https://docs.firecrawl.dev/billing)): 11 ಫಲಿತಾಂಶಗಳಿಗೆ $0.004 ವೆಚ್ಚವಾಗುತ್ತದೆ.
 
-ಸಾಮಾನ್ಯ `time_range` ಈಗ ಎರಡೂ ಪೂರೈಕೆದಾರರಿಗೆ ತಲುಪುತ್ತದೆ: Exa ಗೆ `startPublishedDate` (ISO
-ಟೈಮ್ಸ್ಟ್ಯಾಂಪ್) ಮತ್ತು Tavily ಗೆ `start_date` (`YYYY-MM-DD`) ದೊರೆಯುತ್ತದೆ. `provider_options`
-ನಲ್ಲಿನ ಸ್ಪಷ್ಟ ದಿನಾಂಕವು ಮ್ಯಾಪ್ ಮಾಡಲಾದ ದಿನಾಂಕವನ್ನು ಓವರ್ರೈಡ್ ಮಾಡುತ್ತದೆ.
+Generic `time_range` ಈಗ ಎರಡೂ providers ಗೆ ತಲುಪುತ್ತದೆ: Exa ಗೆ `startPublishedDate` (ISO
+timestamp) ಮತ್ತು Tavily ಗೆ `start_date` (`YYYY-MM-DD`) ಆಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. `provider_options`
+ನಲ್ಲಿ ನೀಡಲಾದ ಸ್ಪಷ್ಟವಾದ date, map ಮಾಡಲಾದ date ಅನ್ನು ಮೀರಿಸುತ್ತದೆ.
 
-Exa ಫಲಿತಾಂಶಗಳು `id`, `highlights` (`snippet` ಆಗಿ ಬಳಸಲಾದ ಮೊದಲನೆಯದು ಮಾತ್ರವಲ್ಲದೆ ಪ್ರತಿಯೊಂದು ಹೈಲೈಟ್),
-`highlight_scores`, `summary`, `subpages`, `entities` ಮತ್ತು `extras` ಅನ್ನು
+Exa ಫಲಿತಾಂಶಗಳು `id`, `highlights` (`snippet` ಆಗಿ ಬಳಸಲಾದ ಮೊದಲ highlight ಮಾತ್ರವಲ್ಲದೆ ಪ್ರತಿಯೊಂದು
+highlight), `highlight_scores`, `summary`, `subpages`, `entities` ಮತ್ತು `extras` ಅನ್ನು
 `provider_raw` ನಲ್ಲಿ ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. Tavily ಫಲಿತಾಂಶಗಳು `images` ಮತ್ತು `favicon` ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ.
 
-Linkup ಹುಡುಕಾಟದ ವೆಚ್ಚವನ್ನು `depth` `fast` ಮತ್ತು `standard` ಗೆ $0.005 ಹಾಗೂ `deep` ಗೆ $0.05 ಎಂದು ದಾಖಲಿಸಲಾಗುತ್ತದೆ
-([Linkup ಬೆಲೆ ನಿಗದಿ](https://docs.linkup.so/pages/documentation/development/pricing)),
-`depth` `provider_options` ನಿಂದ ಬಂದಿರಲಿ ಅಥವಾ ಸಂಪರ್ಕದ ಸೆಟ್ಟಿಂಗ್ಗಳಿಂದ ಬಂದಿರಲಿ.
+`depth` `fast` ಮತ್ತು `standard` ಗಾಗಿ Linkup search ವೆಚ್ಚವನ್ನು $0.005 ದರದಲ್ಲಿ, ಮತ್ತು `deep` ಗಾಗಿ
+$0.05 ದರದಲ್ಲಿ ದಾಖಲಿಸಲಾಗುತ್ತದೆ
+([Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing)); `depth`
+`provider_options` ನಿಂದ ಬಂದಿದ್ದರೂ ಅಥವಾ connection ನ settings ನಿಂದ ಬಂದಿದ್ದರೂ ಇದು ಅನ್ವಯಿಸುತ್ತದೆ.
 
-Exa `type: "lite"` (Exa 3.0) ಚಿಕ್ಕದಾದ ಕ್ಷೇತ್ರಗಳ ಸಮೂಹವನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ ಮತ್ತು ಬೇರೆ ಯಾವುದೇ ಕ್ಷೇತ್ರವನ್ನು
-ಹೊಂದಿಸಿದಾಗ ಸಂಪೂರ್ಣ ವಿನಂತಿಯನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ. lite ಗಾಗಿ, `additionalQueries`, `systemPrompt` ಮತ್ತು
-`text` ಹಾಗೂ `highlights` ಹೊರತುಪಡಿಸಿದ ಪ್ರತಿಯೊಂದು `contents` ಕೀಯನ್ನು ಕರೆಯುವ ಮೊದಲು ಕೈಬಿಡಲಾಗುತ್ತದೆ.
-ಅವಧಿ ಮೀರಿದ `subpages`, `subpageTarget`, `highlights.numSentences` ಮತ್ತು `highlights.highlightsPerUrl` ಇನ್ನು ಮುಂದೆ
-ಫಾರ್ವರ್ಡ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ.
+Exa `type: "lite"` (Exa 3.0), ಚಿಕ್ಕದಾದ ಕ್ಷೇತ್ರಗಳ ಸಮೂಹವನ್ನು ಮಾತ್ರ ಸ್ವೀಕರಿಸುತ್ತದೆ ಮತ್ತು ಬೇರೆ ಯಾವುದೇ
+ಕ್ಷೇತ್ರವನ್ನು ಹೊಂದಿಸಿದಾಗ ಸಂಪೂರ್ಣ request ಅನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ. lite ಗಾಗಿ, `additionalQueries`,
+`systemPrompt` ಮತ್ತು `contents` ನಲ್ಲಿನ `text` ಮತ್ತು `highlights` ಹೊರತುಪಡಿಸಿದ ಪ್ರತಿಯೊಂದು key ಯನ್ನೂ
+call ಮಾಡುವ ಮೊದಲು ಕೈಬಿಡಲಾಗುತ್ತದೆ. Deprecated ಆಗಿರುವ `subpages`, `subpageTarget`,
+`highlights.numSentences` ಮತ್ತು `highlights.highlightsPerUrl` ಇನ್ನು ಮುಂದೆ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.
 
-ವೆಚ್ಚ ಲೆಕ್ಕಾಚಾರವು ಸಮತಟ್ಟಾದ ರಿಜಿಸ್ಟ್ರಿ `costPerQuery` ಆಗಿರುತ್ತದೆ; ಆದರೆ Exa ತನ್ನದೇ ಬೆಲೆ ನಿಗದಿ ಅನುಸರಿಸುತ್ತದೆ:
-`auto` (ಮತ್ತು ಲೆಗಸಿ `fast`) ಗೆ ಪ್ರತಿ ಕರೆಗಾಗಿ $0.007 ಅಥವಾ `lite` (ಮತ್ತು ಲೆಗಸಿ `instant`) ಗೆ $0.004,
-ಇದು 10 ಫಲಿತಾಂಶಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ; ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ಫಲಿತಾಂಶಕ್ಕೆ $0.001; ಮತ್ತು
-`contents.summary` ಹೊಂದಿಸಿದಾಗ ಮರಳಿ ನೀಡಲಾದ ಪ್ರತಿ ಫಲಿತಾಂಶಕ್ಕೆ $0.001. `search_depth` `basic`, `fast` ಮತ್ತು
-`ultra-fast` ಗಾಗಿ Tavily ಅನ್ನು 1 ಕ್ರೆಡಿಟ್ ($0.008) ಮತ್ತು `advanced` ಗಾಗಿ 2 ಕ್ರೆಡಿಟ್ಗಳು ($0.016) ಎಂದು ದಾಖಲಿಸಲಾಗುತ್ತದೆ
-([Tavily API ಕ್ರೆಡಿಟ್ಗಳು](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true` ಹೊಂದಿರುವ
-ಕರೆಯಲ್ಲಿ Tavily ಅನ್ನು advanced ಗೆ ಅಪ್ಗ್ರೇಡ್ ಮಾಡಿದರೂ ಅದನ್ನು 1 ಕ್ರೆಡಿಟ್ ಎಂದು ದಾಖಲಿಸಲಾಗುತ್ತದೆ.
+ವೆಚ್ಚದ ಲೆಕ್ಕಾಚಾರವು flat registry `costPerQuery` ಅನ್ನು ಅನುಸರಿಸುತ್ತದೆ; ಆದರೆ Exa ತನ್ನದೇ ಆದ pricing ಅನ್ನು
+ಅನುಸರಿಸುತ್ತದೆ: `auto` (ಮತ್ತು legacy `fast`) ಗೆ ಪ್ರತಿ call ಗೆ $0.007 ಅಥವಾ `lite` (ಮತ್ತು legacy
+`instant`) ಗೆ $0.004, ಇದು 10 ಫಲಿತಾಂಶಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ; ಪ್ರತಿಯೊಂದು ಹೆಚ್ಚುವರಿ ಫಲಿತಾಂಶಕ್ಕೆ
+$0.001; ಮತ್ತು `contents.summary` ಹೊಂದಿಸಿದಾಗ ಹಿಂತಿರುಗಿಸಲಾದ ಪ್ರತಿಯೊಂದು ಫಲಿತಾಂಶಕ್ಕೆ $0.001.
+Tavily ನಲ್ಲಿ `search_depth` `basic`, `fast` ಮತ್ತು `ultra-fast` ಗೆ 1 credit ($0.008), ಹಾಗೆಯೇ
+`advanced` ಗೆ 2 credits ($0.016) ಎಂದು ದಾಖಲಿಸಲಾಗುತ್ತದೆ
+([Tavily API credits](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true`
+ಹೊಂದಿರುವ call ಅನ್ನು Tavily advanced ಗೆ upgrade ಮಾಡಿದರೂ, ಅದನ್ನು 1 credit ಎಂದು ದಾಖಲಿಸಲಾಗುತ್ತದೆ.
 
 ---
 
 ## Web Fetch API
 
 ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ ವೆಬ್-ಫೆಚ್ ಪೂರೈಕೆದಾರರ (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract) ಮೂಲಕ URL ನಿಂದ ವಿಷಯವನ್ನು ಹೊರತೆಗೆಯಿರಿ.
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch) ಮೂಲಕ URLನಿಂದ ವಿಷಯವನ್ನು ಹೊರತೆಗೆಯಿರಿ.
 
-Parallel Extract (`parallel-search`, Parallel Search ನಂತೆಯೇ API key) Markdown
-ಮಾತ್ರವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ — ಬೇರೆ ಯಾವುದೇ `format` `400` ಆಗುತ್ತದೆ — ಮತ್ತು ವಿಷಯವನ್ನು
-100,000 ಅಕ್ಷರಗಳಿಗೆ ಮಿತಿಗೊಳಿಸುತ್ತದೆ. ಗುರಿ ಪುಟವನ್ನೇ ಹೊರತೆಗೆಯಲು ಸಾಧ್ಯವಾಗದಿದ್ದಾಗ, ಅಪ್ಸ್ಟ್ರೀಮ್
-ಅದನ್ನು HTTP 200 ಒಳಗೆ ವರದಿ ಮಾಡುತ್ತದೆ; OmniRoute ಅದನ್ನು ನಿಗದಿತ ಸಂದೇಶದೊಂದಿಗೆ `422` ಆಗಿ ತೋರಿಸುತ್ತದೆ.
+Parallel Extract (`parallel-search`, Parallel Searchನಂತೆಯೇ ಅದೇ API key) Markdown
+ಮಾತ್ರವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ — ಬೇರೆ ಯಾವುದೇ `format` ಒಂದು `400` ದೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ — ಮತ್ತು ವಿಷಯವನ್ನು 100,000 ಅಕ್ಷರಗಳಿಗೆ ಮಿತಿಗೊಳಿಸುತ್ತದೆ. ಗುರಿ ಪುಟವನ್ನೇ ಹೊರತೆಗೆಯಲು ಸಾಧ್ಯವಾಗದಾಗ, upstream ಅದನ್ನು HTTP 200 ಒಳಗೆ ವರದಿ ಮಾಡುತ್ತದೆ;
+OmniRoute ಅದನ್ನು ನಿಗದಿತ ಸಂದೇಶದೊಂದಿಗೆ `422` ಆಗಿ ತೋರಿಸುತ್ತದೆ.
 
-| Method | Path            | Description                                                                                 |
-| ------ | --------------- | ------------------------------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL ಅನ್ನು fetch/scrape ಮಾಡುತ್ತದೆ — body ಅನ್ನು `v1WebFetchSchema` ಮೂಲಕ validate ಮಾಡಲಾಗುತ್ತದೆ |
+Keenable Fetch (`keenable-search`) ಸಹ Markdown ಮಾತ್ರವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ (ಬೇರೆ ಯಾವುದೇ `format` ಒಂದು
+`400` ದೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ) ಮತ್ತು ವಿಷಯವನ್ನು 100,000 ಅಕ್ಷರಗಳಿಗೆ ಮಿತಿಗೊಳಿಸುತ್ತದೆ. ಇದು key ಇಲ್ಲದೆಯೂ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ: connection ಇಲ್ಲದೆ ಸ್ಪಷ್ಟವಾದ `provider: "keenable-search"` ವಿನಂತಿಯನ್ನು ಮಾಡಿದಾಗ Keenableನ keyless endpoint ಅನ್ನು ಬಳಸುತ್ತದೆ
+(ಪ್ರತಿ-IP ದರ ಮಿತಿಗಳು ಅನ್ವಯಿಸುತ್ತವೆ). ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ key ಆ ಮಿತಿಗಳನ್ನು ಮಾತ್ರ ತೆಗೆದುಹಾಕುತ್ತದೆ; auto-select key ಕಾನ್ಫಿಗರ್ ಆಗಿರುವಾಗ ಮಾತ್ರ Keenable ಅನ್ನು ಬಳಸುತ್ತದೆ.
+
+| Method | Path            | Description                                                                          |
+| ------ | --------------- | ------------------------------------------------------------------------------------ |
+| POST   | `/v1/web/fetch` | URL ಅನ್ನು fetch/scrape ಮಾಡಿ — body ಅನ್ನು `v1WebFetchSchema` ಮೂಲಕ ಮಾನ್ಯಗೊಳಿಸಲಾಗುತ್ತದೆ |
 
 **Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`). ನೀತಿಯನ್ನು `enforceApiKeyPolicy` ಮೂಲಕ ಜಾರಿಗೊಳಿಸಲಾಗುತ್ತದೆ.
 
-**Quota-aware fallback (#8297):** ಸ್ಪಷ್ಟವಾದ `provider` ನೀಡದಿದ್ದಾಗ, pool
+ಹೆಸರಿಸಲಾದ ಸಂಯೋಜನೆಗಳು ಮೇಲಿನ [`model` routing contract](#named-searchfetch-combinations) ಅನ್ನು
+ಅನುಸರಿಸುತ್ತವೆ; fetch-ನಿರ್ದಿಷ್ಟ ಆಯ್ಕೆಗಳು ಮತ್ತು ಪ್ರತಿಕ್ರಿಯೆಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ.
+
+**Quota-aware fallback (#8297):** `provider` ಅಥವಾ `model` ಯಾವುದನ್ನೂ ನೀಡದಿದ್ದಾಗ, pool
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) ಅನ್ನು ನಿಗದಿತ
-priority ಕ್ರಮದಲ್ಲಿ (fill-first) ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ — rate-limited ಆಗಿದ್ದರೂ configured ಆಗಿರುವ provider ಅನ್ನು
-request ಅನ್ನು short-circuit ಮಾಡುವ ಬದಲು ಬಿಟ್ಟುಹೋಗಲಾಗುತ್ತದೆ, ಮತ್ತು retryable/quota upstream failure
-(HTTP 429 ಯಾವಾಗಲೂ; Firecrawl/Tavily/TinyFish quota-style free tiers ಗಾಗಿ 402/403 —
-Jina Reader ಗೆ ಅಲ್ಲ, ಮತ್ತು ಸರಳವಾದ 400 bad request ಗೆ ಎಂದಿಗೂ ಅಲ್ಲ) request ಸಮಯದಲ್ಲಿ ಪ್ರಯತ್ನಿಸದ ಮುಂದಿನ credential ಹೊಂದಿರುವ provider ಗೆ
-ಮುಂದುವರಿಯುತ್ತದೆ. pool ನಲ್ಲಿರುವ ಪ್ರತಿಯೊಂದು provider ಕೂಡ exhausted ಆಗಿದ್ದರೆ, ಹಿಂದಿನ generic `400` ಬದಲಿಗೆ endpoint ಒಂದು
-`Retry-After` header ಹೊಂದಿರುವ ಏಕೈಕ `429` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಸ್ಪಷ್ಟವಾದ `provider` ಅನ್ನು
-ವಿನಂತಿಸಿದಾಗ, ಯಾವುದೇ silent fallback ಇರುವುದಿಲ್ಲ — rate-limited ಅಥವಾ ವಿಫಲವಾದ explicit
-provider ತನ್ನದೇ error ಅನ್ನು ತೋರಿಸುತ್ತದೆ (rate-limited ಆಗಿದ್ದರೆ `429`, ಇಲ್ಲವಾದರೆ upstream status).
+`parallel-search` → `keenable-search`) ಅನ್ನು
+ನಿಗದಿತ ಆದ್ಯತಾ ಕ್ರಮದಲ್ಲಿ (fill-first) ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ — ದರ-ಮಿತಿಗೊಳಿಸಲಾದರೂ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ ಪೂರೈಕೆದಾರರನ್ನು ವಿನಂತಿಯನ್ನು ತಕ್ಷಣ ನಿಲ್ಲಿಸುವ ಬದಲು ಬಿಟ್ಟುಹೋಗಲಾಗುತ್ತದೆ, ಮತ್ತು retry ಮಾಡಬಹುದಾದ/quota upstream ವೈಫಲ್ಯ
+(HTTP 429 ಯಾವಾಗಲೂ; Firecrawl/Tavily/TinyFish quota-ಶೈಲಿಯ ಉಚಿತ tierಗಳಿಗೆ 402/403 —
+Jina Readerಗೆ ಅಲ್ಲ, ಮತ್ತು ಸರಳವಾದ 400 bad requestಗೆ ಎಂದಿಗೂ ಅಲ್ಲ) ವಿನಂತಿಯ ಸಮಯದಲ್ಲಿ ಪ್ರಯತ್ನಿಸದ ಮುಂದಿನ credential ಹೊಂದಿರುವ ಪೂರೈಕೆದಾರರಿಗೆ ಮುಂದುವರಿಯುತ್ತದೆ. Poolನಲ್ಲಿರುವ ಪ್ರತಿಯೊಂದು ಪೂರೈಕೆದಾರವೂ ಬಳಕೆಯ ಮಿತಿಯನ್ನು ತಲುಪಿದಾಗ, endpoint ಹಿಂದಿನ ಸಾಮಾನ್ಯ `400` ಬದಲಿಗೆ `Retry-After`
+header ಜೊತೆಗೆ ಒಂದೇ `429` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಸ್ಪಷ್ಟವಾದ `provider` ಅನ್ನು ವಿನಂತಿಸಿದಾಗ,
+ಯಾವುದೇ ಮೌನ fallback ಇರುವುದಿಲ್ಲ — ದರ-ಮಿತಿಗೊಳಿಸಲಾದ ಅಥವಾ ವಿಫಲವಾದ ಸ್ಪಷ್ಟ ಪೂರೈಕೆದಾರವು ತನ್ನದೇ ದೋಷವನ್ನು ತೋರಿಸುತ್ತದೆ (ದರ-ಮಿತಿಗೊಳಿಸಿದರೆ `429`, ಇಲ್ಲವಾದರೆ upstream status).
 
 ---
 
@@ -945,61 +1060,58 @@ server ವಿರುದ್ಧ end-to-end validate ಮಾಡಲಾಗಿದೆ: Ch
 
 ## ಕೋಟಾಗಳು ಮತ್ತು ಸಮಸ್ಯೆಗಳ ವರದಿ
 
-| ವಿಧಾನ | ಪಥ                  | ವಿವರಣೆ                                                                                   |
-| ----- | ------------------- | ---------------------------------------------------------------------------------------- |
-| GET   | `/v1/quotas/check`  | ನೋಂದಾಯಿತ ಕೀಲಿಯನ್ನು ನೀಡುವ ಮೊದಲು `provider` + `accountId` ಗಾಗಿ ಕೋಟಾವನ್ನು ಪೂರ್ವ-ಮೌಲ್ಯೀಕರಿಸಿ |
-| POST  | `/v1/issues/report` | GitHub ಗೆ ಕೋಟಾ/ಕೀಲಿ ನೀಡಿಕೆ ವಿಫಲತೆಯನ್ನು ವರದಿ ಮಾಡಿ (`GITHUB_ISSUES_REPO` + token ಅಗತ್ಯ)    |
+| ವಿಧಾನ | ಮಾರ್ಗ               | ವಿವರಣೆ                                                                              |
+| ----- | ------------------- | ----------------------------------------------------------------------------------- |
+| GET   | `/v1/quotas/check`  | ನೋಂದಾಯಿತ ಕೀ ನೀಡುವ ಮೊದಲು `provider` + `accountId` ಗಾಗಿ ಕೋಟಾವನ್ನು ಪೂರ್ವ-ಮೌಲ್ಯೀಕರಿಸಿ   |
+| POST  | `/v1/issues/report` | GitHub ಗೆ ಕೋಟಾ/ಕೀ ನೀಡಿಕೆ ವಿಫಲತೆಯನ್ನು ವರದಿ ಮಾಡಿ (`GITHUB_ISSUES_REPO` + ಟೋಕನ್ ಅಗತ್ಯ) |
 
-**ದೃಢೀಕರಣ:** Bearer API key (`isAuthenticated`).
+**ದೃಢೀಕರಣ:** `/v1/quotas/check` Bearer API ಕೀಯನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ (`isAuthenticated`). `/v1/issues/report` ಗೆ
+ನಿರ್ವಹಣಾ-ಮಟ್ಟದ ದೃಢೀಕರಣ ಮಾತ್ರ ಅಗತ್ಯವಿದೆ (`requireManagementAuth`), `/api/v1/registered-keys` ನಂತೆಯೇ: ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್,
+ಸ್ಥಳೀಯ CLI ಟೋಕನ್, ಅಥವಾ `manage`/`admin` ಸ್ಕೋಪ್ ಹೊಂದಿರುವ API ಕೀ; inference-only API ಕೀಗಳಿಗೆ `403` ದೊರೆಯುತ್ತದೆ.
 
 ### ಕೋಟಾ ಸೆಷನ್ ಮರುಪಡೆಯುವಿಕೆ (ಆಯ್ಕೆಯಾಗಿ ಸಕ್ರಿಯಗೊಳಿಸಬಹುದಾದದ್ದು)
 
-ಟರ್ಮಿನಲ್ ಕೋಟಾ ದೋಷದಿಂದ (`402`/`429`/`503`, ಅದರ body ಯಲ್ಲಿ ಕೋಟಾ ಅಥವಾ credits ಮುಗಿದಿವೆ ಎಂದು ಹೇಳಿದಾಗ)
-ವಿಫಲವಾಗುವ non-streaming `POST /v1/chat/completions` ಅಥವಾ `POST /v1/responses` ಅನ್ನು ದೋಷವಾಗಿ ಹಿಂತಿರುಗಿಸುವ ಬದಲು
-ನಂತರ ಮರುಚಲಾಯಿಸಲು ಕಾಯ್ದಿರಿಸಬಹುದು. ಕರೆ ಮಾಡುವವರು ಪ್ರತಿ ವಿನಂತಿಗೆ ಕೆಳಗಿನ ಮೂರು headers ಮೂಲಕ ಇದನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತಾರೆ:
+ಟರ್ಮಿನಲ್ ಕೋಟಾ ದೋಷದಿಂದ (`402`/`429`/`503`, ಅದರ ಬಾಡಿಯಲ್ಲಿ ಕೋಟಾ ಅಥವಾ ಕ್ರೆಡಿಟ್ಗಳು ಮುಗಿದಿವೆ ಎಂದು ಹೇಳಿರುವಾಗ) ವಿಫಲವಾಗುವ
+stream ಅಲ್ಲದ `POST /v1/chat/completions` ಅಥವಾ `POST /v1/responses` ಅನ್ನು ದೋಷವನ್ನು ಹಿಂತಿರುಗಿಸುವ ಬದಲು
+ತಡೆಹಿಡಿದು ನಂತರ ಮರುಪ್ಲೇ ಮಾಡಬಹುದು. ಕರೆ ಮಾಡುವವರು ಪ್ರತಿ ವಿನಂತಿಗೆ ಮೂರು ಹೆಡರ್ಗಳ ಮೂಲಕ ಇದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುತ್ತಾರೆ:
 
-| Header                       | Value                                      |
-| ---------------------------- | ------------------------------------------ |
-| `x-omniroute-quota-recovery` | `auto`                                     |
-| `x-omniroute-session`        | session id, `[A-Za-z0-9._:-]{1,128}`       |
-| `x-omniroute-recovery-turn`  | ಸೆಷನ್ನೊಳಗೆ ಅನನ್ಯವಾಗಿರುವ turn id (ಅದೇ ನಿಯಮ) |
+| ಹೆಡರ್                        | ಮೌಲ್ಯ                                          |
+| ---------------------------- | ---------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                         |
+| `x-omniroute-session`        | ಸೆಷನ್ ಐಡಿ, `[A-Za-z0-9._:-]{1,128}`            |
+| `x-omniroute-recovery-turn`  | ಸೆಷನ್ನೊಳಗೆ ವಿಶಿಷ್ಟವಾಗಿರುವ ಟರ್ನ್ ಐಡಿ (ಅದೇ ನಿಯಮ) |
 
-`stream: false` ಇರುವ, tools, tool history ಅಥವಾ `previous_response_id` ಇಲ್ಲದ, ಮತ್ತು
-`x-omniroute-connection` pin ಇಲ್ಲದ turns ಮಾತ್ರ ಅರ್ಹವಾಗಿರುತ್ತವೆ. ಜೊತೆಗೆ
-`STORAGE_ENCRYPTION_KEY` ಅನ್ನು ಸೆಟ್ ಮಾಡಿರಬೇಕು (ವಿನಂತಿಯನ್ನು ಗರಿಷ್ಠ 24 ಗಂಟೆಗಳವರೆಗೆ ಎನ್ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಸ್ಥಿತಿಯಲ್ಲಿ
-ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ). ನಂತರ ಪ್ರತಿಕ್ರಿಯೆ `202` ಆಗಿದ್ದು `recovery.poll` ಅನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ; poll ಮಾಡಲು
-`GET /v1/quota-recoveries/{id}` ಬಳಸಿ (`pending` ಇರುವಾಗ `202`, ಪೂರ್ಣಗೊಂಡಾಗ ಮರುಪಡೆಯಲಾದ body ಯೊಂದಿಗೆ `200`) ಅಥವಾ
-`DELETE` ಮೂಲಕ ರದ್ದುಗೊಳಿಸಿ. ಟಿಕೆಟ್ಗಳನ್ನು ಅವನ್ನು ರಚಿಸಿದ API key ಗೆ ಮಾತ್ರ ಕಾಣುವಂತೆ ಮಾಡಲಾಗುತ್ತದೆ. ಮರುಚಲಾವಣೆಯ
-ಫಲಿತಾಂಶ ಖಚಿತವಾಗಿಲ್ಲದಿದ್ದರೆ, ಅದನ್ನು ಎರಡು ಬಾರಿ ಕಳುಹಿಸುವ ಬದಲು `needs_confirmation` ಸ್ಥಿತಿಯಲ್ಲಿ ಕೊನೆಗೊಳಿಸಲಾಗುತ್ತದೆ.
-ಮೂಲ: `src/lib/quota/quotaSessionRecovery.ts`.
+`stream: false` ಹೊಂದಿರುವ, ಯಾವುದೇ tools, tool history ಅಥವಾ `previous_response_id` ಇಲ್ಲದ ಮತ್ತು
+ಯಾವುದೇ `x-omniroute-connection` ಪಿನ್ ಇಲ್ಲದ ಟರ್ನ್ಗಳು ಮಾತ್ರ ಅರ್ಹವಾಗಿರುತ್ತವೆ; ಹಾಗೆಯೇ
+`STORAGE_ENCRYPTION_KEY` ಅನ್ನು ಹೊಂದಿಸಿರಬೇಕು (ವಿನಂತಿಯನ್ನು ಗರಿಷ್ಠ 24 ಗಂಟೆಗಳವರೆಗೆ ಎನ್ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾದ ಸ್ಥಿತಿಯಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ). ಪ್ರತಿಕ್ರಿಯೆ ನಂತರ
+`202` ಆಗಿದ್ದು, `recovery.poll` ಅನ್ನು ಹೊಂದಿರುತ್ತದೆ; `GET /v1/quota-recoveries/{id}` ಮೂಲಕ ಪರಿಶೀಲಿಸಿ
+(ಬಾಕಿ ಇರುವಾಗ `202`, ಪೂರ್ಣಗೊಂಡಾಗ ಮರುಪಡೆಯಲಾದ ಬಾಡಿಯೊಂದಿಗೆ `200`) ಅಥವಾ `DELETE` ಮೂಲಕ ರದ್ದುಗೊಳಿಸಿ. ಟಿಕೆಟ್ಗಳನ್ನು ಅವನ್ನು ರಚಿಸಿದ API ಕೀಗೆ ಮಾತ್ರ ಕಾಣಬಹುದು. ಫಲಿತಾಂಶದ ಬಗ್ಗೆ ಖಚಿತತೆ ಇಲ್ಲದ ಮರುಪ್ಲೇ ಅನ್ನು ಎರಡು ಬಾರಿ ಕಳುಹಿಸುವ ಬದಲು
+`needs_confirmation` ಸ್ಥಿತಿಯಲ್ಲಿ ಮುಕ್ತಾಯಗೊಳಿಸಲಾಗುತ್ತದೆ. ಮೂಲ: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## ಸ್ವಯಂ-ಸೇವಾ ಬಳಕೆ (`/api/usage/om-usage`)
+## ಸ್ವಯಂ ಸೇವಾ ಬಳಕೆ (`/api/usage/om-usage`)
 
-ಯಾವುದೇ API key ತನ್ನದೇ ಆದ ಬಳಕೆ ಮತ್ತು ಕೋಟಾಗಳನ್ನು ಓದಬಹುದು — management auth ಅಗತ್ಯವಿಲ್ಲ. ಕೀಲಿ ಹೊಂದಿರುವವರ
-ಖರ್ಚನ್ನು ತೋರಿಸಲು client (CLI, OmniCopilot panel) ಬಳಸುವ endpoint ಇದಾಗಿದೆ.
+ಯಾವುದೇ API ಕೀ ಓದಬಹುದು** ತನ್ನದೇ ಆದ** ಬಳಕೆ ಮತ್ತು ಕೋಟಾಗಳು — ಯಾವುದೇ ನಿರ್ವಹಣೆ ದೃಢೀಕರಣವಿಲ್ಲ. ಇದು ಕ್ಲೈಂಟ್ (CLI, OmniCopilot ಪ್ಯಾನೆಲ್) ಕೀ ಹೋಲ್ಡರ್ಗೆ ಅವರ ಖರ್ಚು ತೋರಿಸಲು ಬಳಸುವ ಅಂತಿಮ ಬಿಂದುವಾಗಿದೆ.
 
 ```bash
-# ಪಠ್ಯ ರೂಪ (ಐತಿಹಾಸಿಕ ಒಪ್ಪಂದ — terminal ಗಾಗಿ ಸರಳ ಪಠ್ಯ)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# ರಚನಾತ್ಮಕ ರೂಪ — UI ಬಳಸುವ ರೂಪ
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-ಕೀಲಿಯಲ್ಲಿ **`allowUsageCommand`** ಸಕ್ರಿಯವಾಗಿರಬೇಕು (ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ನಿಷ್ಕ್ರಿಯ — dashboard ನ API-key
-manager ಇದನ್ನು ಪ್ರತಿ ಕೀಲಿಗೆ toggle ಮಾಡುತ್ತದೆ). ಇದು ಸಕ್ರಿಯವಾಗಿರದಿದ್ದರೆ endpoint `403` ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+ಕೀಲಿಯು ಹೊಂದಿರಬೇಕು**`allowUsageCommand`** ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ (ಡಿಫಾಲ್ಟ್ ಆಗಿ ಆಫ್ — ಡ್ಯಾಶ್ಬೋರ್ಡ್ನ API-ಕೀ ಮ್ಯಾನೇಜರ್ ಪ್ರತಿ ಕೀಲಿಯನ್ನು ಟಾಗಲ್ ಮಾಡುತ್ತದೆ). ಅದಿಲ್ಲದೆ ಅಂತ್ಯಬಿಂದುವು `403` ಉತ್ತರಿಸುತ್ತದೆ.
 
-`?format=json` ಒಂದು discriminated shape ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ, ಆದ್ದರಿಂದ caller ಎಂದಿಗೂ refusal ನಿಂದ
-data field ಅನ್ನು ಓದುವುದಿಲ್ಲ. ಯಶಸ್ಸಿನ ಸಂದರ್ಭದಲ್ಲಿ:
+`?format=json` ಒಂದು ತಾರತಮ್ಯದ ಆಕಾರವನ್ನು ಹಿಂದಿರುಗಿಸುತ್ತದೆ ಆದ್ದರಿಂದ ಕಾಲರ್ ಎಂದಿಗೂ ನಿರಾಕರಣೆಯಿಂದ ಡೇಟಾ ಕ್ಷೇತ್ರವನ್ನು ಓದುವುದಿಲ್ಲ. ಯಶಸ್ಸಿನ ಮೇಲೆ:
 
 ```jsonc
 {
   "allowed": true,
-  // ಕೀಲಿಯು ಪ್ರತಿ-ಕೀ ಬಳಕೆ ಮಿತಿಗಳಿಗೆ (ದೈನಂದಿನ/ವಾರದ USD) opt in ಮಾಡಿದಾಗ ಮಾತ್ರ ಇರುತ್ತದೆ:
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -1008,9 +1120,9 @@ data field ಅನ್ನು ಓದುವುದಿಲ್ಲ. ಯಶಸ್ಸಿನ
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // ಆಯ್ಕೆಮಾಡಿದ provider quota snapshot, ಇನ್ನೂ ಯಾವುದನ್ನೂ cache ಮಾಡದಿದ್ದಾಗ null:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // ಪ್ರತಿ connection ನ snapshot, ಇದರಿಂದ UI ಹಲವಾರು providers ಅನ್ನು ಪಕ್ಕಪಕ್ಕದಲ್ಲಿ ತೋರಿಸಬಹುದು:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -1018,67 +1130,49 @@ data field ಅನ್ನು ಓದುವುದಿಲ್ಲ. ಯಶಸ್ಸಿನ
 }
 ```
 
-ನಿರಾಕರಣೆಯ ಸಂದರ್ಭದಲ್ಲಿ (`401` ಕೆಟ್ಟ key / `403` ಅನುಮತಿಯಿಲ್ಲ) ಅದೇ route
-`{ "allowed": false, "error": { "message": "…" } }` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ — ಖಾಲಿಯಾಗಿದ್ದರೂ ಇರುವ
-`personal`/`provider` (ಕೀಲಿ ಅನುಮತಿಸಲಾಗಿದೆ, ಆದರೆ ಇನ್ನೂ ಯಾವುದೇ ಮಾಹಿತಿ ಕಲಿತಿಲ್ಲ) ಎಂಬುದು ನಿರಾಕರಣೆಯಿಂದ
-ಬೇರೆ ಸ್ಥಿತಿ. ಈ ಎರಡನ್ನು ವಿಭೇದಿಸುವುದು JSON ರೂಪದಲ್ಲಷ್ಟೇ ಸಾಧ್ಯ.
+ನಿರಾಕರಣೆಯಲ್ಲಿ (`401` ಕೆಟ್ಟ ಕೀ / `403` ಅನುಮತಿಸಲಾಗಿಲ್ಲ) ಅದೇ ಮಾರ್ಗವು `{ "allowed": false, "error": { "message": "…" } }` — ಪ್ರಸ್ತುತ-ಆದರೆ-ಖಾಲಿ `personal`/`provider` (ಕೀಲಿಯನ್ನು ಅನುಮತಿಸಲಾಗಿದೆ, ಇನ್ನೂ ಏನನ್ನೂ ಕಲಿತಿಲ್ಲ) ನಿರಾಕರಣೆಯಿಂದ ವಿಭಿನ್ನ ಸ್ಥಿತಿಯಾಗಿದೆ ಮತ್ತು JSON ರೂಪವು ಮಾತ್ರ ಅವುಗಳನ್ನು ಪ್ರತ್ಯೇಕಿಸುತ್ತದೆ.
 
-**ದೃಢೀಕರಣ:** caller ನ ಸ್ವಂತ Bearer API key, `isValidApiKey` ಮೂಲಕ ಮೌಲ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ — ಇದು management
-surface (`/api/keys/…`) ಅಲ್ಲ; ಅದು `requireManagementAuth` ಹಿಂದೆ ಮುಂದುವರಿಯುತ್ತದೆ.
+**ದೃಢೀಕರಣ:** ಕಾಲರ್ನ ಸ್ವಂತ ಬೇರರ್ API ಕೀ, `isValidApiKey` — ನೊಂದಿಗೆ ಮೌಲ್ಯೀಕರಿಸಲಾಗಿದೆ ಇದು _not_ ನಿರ್ವಹಣಾ ಮೇಲ್ಮೈ (`/api/keys/…`), ಇದು `requireManagementAuth` ಗಿಂತ ಹಿಂದೆ ಉಳಿಯುತ್ತದೆ.
 
-### ಕಚ್ಚಾ ಮತ್ತು Cutoff-Adjusted ಕೋಟಾ ಶೇಕಡಾವಾರುಗಳು
+### ಕಚ್ಚಾ ವರ್ಸಸ್ ಕಟ್ಆಫ್-ಹೊಂದಾಣಿಕೆ ಕೋಟಾ ಶೇಕಡಾವಾರು
 
-`/api/usage/om-usage` ಬಳಸುವಾಗ, callers **plain-text output** ಮತ್ತು ರಚನಾತ್ಮಕ **JSON output** ನಲ್ಲಿ
-ತೋರಿಸಲಾದ ಶೇಕಡಾವಾರುಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸವನ್ನು ಗಮನಿಸಬೇಕು:
+`/api/usage/om-usage` ಸೇವಿಸುವಾಗ, ಕರೆ ಮಾಡುವವರು ಪ್ರಸ್ತುತಪಡಿಸಿದ ಶೇಕಡಾವಾರುಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸವನ್ನು ಗಮನಿಸಬೇಕು** ಸರಳ ಪಠ್ಯ ಔಟ್ಪುಟ್** ಮತ್ತು ರಚನಾತ್ಮಕ**JSON ಔಟ್ಪುಟ್** :
 
-| ಅಂಶ                    | Plain-text ರೂಪ (`/api/usage/om-usage` / `@@om-usage`)                                                   | JSON ರೂಪ (`?format=json`)                                                                  |
-| :--------------------- | :------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
-| **Output field**       | `NN% left` (ಉದಾ., `20% left`)                                                                           | `provider.quotas` / `providers[].quotas`                                                   |
-| **ಮಾಪನ**               | **Cutoff-adjusted ಬಳಸಬಹುದಾದ allowance**: cutoff threshold ಗಿಂತ ಮೇಲಿನ ಉಳಿದ ಸಾಮರ್ಥ್ಯ                      | **ಕಚ್ಚಾ upstream quota**: ಸರಿಹೊಂದಿಸದ provider ಮಾಪನ                                         |
-| **Cutoff scaling**     | `effectiveRemainingPercent()` ಮೂಲಕ scale ಮಾಡಲಾಗುತ್ತದೆ, ಇದರಿಂದ ಸಂರಕ್ಷಿತ reserve `0% left` ಎಂದು ಕಾಣುತ್ತದೆ | ಯಾವುದೂ ಇಲ್ಲ (provider ವರದಿ ಮಾಡಿದ ಕಚ್ಚಾ snapshot ಮೌಲ್ಯಗಳು)                                  |
-| **Threshold data**     | ತೋರಿಸಲಾದ ಶೇಕಡಾವಾರಿನಲ್ಲಿ ಸೇರಿಸಲಾಗಿದೆ                                                                     | ಪ್ರತಿ connection ಗೆ `quotaWindowThresholds` ನಲ್ಲಿ (ಅಥವಾ server defaults) ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ |
-| **ಪ್ರಾಥಮಿಕ ಬಳಕೆದಾರರು** | Interactive CLIs, terminal prompts, human operators                                                     | Programmatic integrations, dashboards, analytics, billing trackers                         |
+| ಅಂಶ                  | ಸರಳ-ಪಠ್ಯ ಸ್ವರೂಪ (`/api/usage/om-usage` / `@@om-usage`)                                              | JSON ಫಾರ್ಮ್ಯಾಟ್ (`?format=json`)                                                        |
+| :------------------- | :-------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| **ಔಟ್ಪುಟ್ ಕ್ಷೇತ್ರ**  | `NN% left` (ಉದಾ, `20% left`)                                                                        | `provider.quotas` / `providers[].quotas`                                                |
+| **ಮಾಪನ**             | **ಕಟ್ಆಫ್-ಹೊಂದಾಣಿಕೆ ಬಳಸಬಹುದಾದ ಭತ್ಯೆ** : ಕಟ್ಆಫ್ ಥ್ರೆಶೋಲ್ಡ್ ಮೇಲೆ ಉಳಿದಿರುವ ಸಾಮರ್ಥ್ಯ                     | **ಕಚ್ಚಾ ಅಪ್ಸ್ಟ್ರೀಮ್ ಕೋಟಾ** : ಸರಿಹೊಂದಿಸದ ಪೂರೈಕೆದಾರ ಮಾಪನ                                  |
+| **ಕಟ್ಆಫ್ ಸ್ಕೇಲಿಂಗ್** | `effectiveRemainingPercent()` ಮೂಲಕ ಸ್ಕೇಲ್ ಮಾಡಲಾಗಿದೆ ಆದ್ದರಿಂದ ಸಂರಕ್ಷಿತ ಮೀಸಲು `0% left` ಎಂದು ಓದುತ್ತದೆ | ಯಾವುದೂ ಇಲ್ಲ (ಒದಗಿಸುವವರು ವರದಿ ಮಾಡಿರುವಂತೆ ಕಚ್ಚಾ ಸ್ನ್ಯಾಪ್ಶಾಟ್ ಮೌಲ್ಯಗಳು)                    |
+| **ಮಿತಿ ಡೇಟಾ**        | ಪ್ರದರ್ಶಿಸಲಾದ ಶೇಕಡಾವಾರು ಪ್ರಮಾಣದಲ್ಲಿ ಸಂಯೋಜಿಸಲಾಗಿದೆ                                                    | ಪ್ರತಿ ಸಂಪರ್ಕಕ್ಕೆ `quotaWindowThresholds` ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗಿದೆ (ಅಥವಾ ಸರ್ವರ್ ಡೀಫಾಲ್ಟ್ಗಳು) |
+| **ಪ್ರಾಥಮಿಕ ಗ್ರಾಹಕ**  | ಇಂಟರಾಕ್ಟಿವ್ CLIs, ಟರ್ಮಿನಲ್ ಪ್ರಾಂಪ್ಟ್ಗಳು, ಮಾನವ ನಿರ್ವಾಹಕರು                                            | ಪ್ರೋಗ್ರಾಮ್ಯಾಟಿಕ್ ಇಂಟಿಗ್ರೇಷನ್ಗಳು, ಡ್ಯಾಶ್ಬೋರ್ಡ್ಗಳು, ವಿಶ್ಲೇಷಣೆಗಳು, ಬಿಲ್ಲಿಂಗ್ ಟ್ರ್ಯಾಕರ್ಗಳು  |
 
-#### Cutoff Adjustment Formula
+#### ಕಟ್ಆಫ್ ಹೊಂದಾಣಿಕೆ ಫಾರ್ಮುಲಾ
 
-Upstream exhaustion ತಡೆಯಲು OmniRoute proactive quota cutoffs ಅನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ (connection
-`quotaWindowThresholds`, provider defaults, ಅಥವಾ global resilience settings ಮೂಲಕ configure ಮಾಡಲಾಗುತ್ತದೆ).
-Quota window ನಲ್ಲಿ cutoff threshold (ಉದಾ., `cutoff = 25%`) ಸಕ್ರಿಯವಾಗಿದ್ದಾಗ, text renderer ಉಳಿದ allowance ಅನ್ನು
-ಈ ರೀತಿಯಾಗಿ ಲೆಕ್ಕಹಾಕುತ್ತದೆ:
+OmniRoute ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಳಲಿಕೆಯನ್ನು ತಡೆಯಲು ಪೂರ್ವಭಾವಿ ಕೋಟಾ ಕಟ್ಆಫ್ಗಳನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ (ಸಂಪರ್ಕ `quotaWindowThresholds`, ಪೂರೈಕೆದಾರರ ಡೀಫಾಲ್ಟ್ಗಳು ಅಥವಾ ಜಾಗತಿಕ ಸ್ಥಿತಿಸ್ಥಾಪಕತ್ವ ಸೆಟ್ಟಿಂಗ್ಗಳ ಮೂಲಕ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿದೆ). ಕೋಟಾ ವಿಂಡೋದಲ್ಲಿ ಕಟ್ಆಫ್ ಥ್ರೆಶೋಲ್ಡ್ (ಉದಾ, `cutoff = 25%`) ಸಕ್ರಿಯವಾಗಿದ್ದಾಗ, ಪಠ್ಯ ರೆಂಡರರ್ ಉಳಿದ ಭತ್ಯೆಯನ್ನು ಹೀಗೆ ಲೆಕ್ಕಾಚಾರ ಮಾಡುತ್ತದೆ:
 
-- `remaining <= cutoff` ಆಗಿದ್ದರೆ: `0%` ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
-- `remaining > cutoff` ಆಗಿದ್ದರೆ: `((remaining - cutoff) / (100 - cutoff)) * 100`.
+- `remaining <= cutoff` ವೇಳೆ : `0%` ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+- `remaining > cutoff` ವೇಳೆ : `((remaining - cutoff) / (100 - cutoff)) * 100` ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
 
-Formatted text output ಇದನ್ನು ಸಮೀಪದ ಪೂರ್ಣಾಂಕಕ್ಕೆ round ಮಾಡುತ್ತದೆ (`Math.round(...)`).
+ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಲಾದ ಪಠ್ಯದ ಔಟ್ಪುಟ್ ಇದನ್ನು ಹತ್ತಿರದ ಪೂರ್ಣಾಂಕಕ್ಕೆ (`Math.round(...)`) ಪೂರ್ತಿಗೊಳಿಸುತ್ತದೆ.
 
-#### Illustrative Example
+#### ವಿವರಣಾತ್ಮಕ ಉದಾಹರಣೆ
 
-ಪೂರೈಕೆದಾರ ವಿಂಡೋದಲ್ಲಿ **60% ಕಚ್ಚಾ ಬಳಕೆ** (ಆದ್ದರಿಂದ **40% ಕಚ್ಚಾ ಉಳಿದ ಕೋಟಾ**) ಮತ್ತು ಸಂರಚಿಸಲಾದ
-**25% ಉಳಿದ-ಕೋಟಾ ಕಡಿತ** ಮಿತಿ ಇದೆ:
+ಒದಗಿಸುವವರ ವಿಂಡೋವನ್ನು ಪರಿಗಣಿಸಿ** 60% ಕಚ್ಚಾ ಬಳಕೆ** (ಆದ್ದರಿಂದ** 40% ಕಚ್ಚಾ ಉಳಿದ ಕೋಟಾ** ) ಮತ್ತು ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿದೆ** 25% ಉಳಿದಿರುವ-ಕೋಟಾ ಕಡಿತ** ಮಿತಿ:
 
-| ಪ್ರತಿನಿಧಿತ್ವ                    | ಲೆಕ್ಕಾಚಾರ                                          | ಉಳಿದದ್ದು |                 ಸೂಚಿಸಲಾದ ಬಳಕೆ                 |
-| :------------------------------ | :------------------------------------------------- | :------: | :-------------------------------------------: |
-| **ಕಚ್ಚಾ JSON (`?format=json`)** | ಅಪ್ಸ್ಟ್ರೀಮ್ ಸ್ನ್ಯಾಪ್ಶಾಟ್ (`quotas[window]`)        | **40%**  |                    **60%**                    |
-| **ಪಠ್ಯ ಸ್ವರೂಪ (`NN% left`)**    | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%**  | **80%** (ಲೆಕ್ಕಾಚಾರ `100 - remaining` ಮಾಡಿದರೆ) |
+| ಪ್ರಾತಿನಿಧ್ಯ                     | ಲೆಕ್ಕಾಚಾರ                                          | ಉಳಿದಿದೆ |              ಸೂಚಿತವಾಗಿ ಬಳಸಲಾಗಿದೆ               |
+| :------------------------------ | :------------------------------------------------- | :-----: | :--------------------------------------------: |
+| **ಕಚ್ಚಾ JSON (`?format=json`)** | ಅಪ್ಸ್ಟ್ರೀಮ್ ಸ್ನ್ಯಾಪ್ಶಾಟ್ (`quotas[window]`)        | **40%** |                    **60%**                     |
+| **ಪಠ್ಯ ಸ್ವರೂಪ (`NN% left`)**    | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** ( `100 - remaining` ಲೆಕ್ಕಾಚಾರ ಮಾಡಿದರೆ) |
 
-- **ಪಠ್ಯದಲ್ಲಿ 20% ಉಳಿದಿದೆ ಎಂದು ಏಕೆ ತೋರಿಸುತ್ತದೆ:** ಖಾತೆಯಲ್ಲಿ ಭೌತಿಕವಾಗಿ ಉಳಿದಿರುವ 40% ಕೋಟಾದಲ್ಲಿ, 25% ಅನ್ನು
-  ಕಡಿತ ನೀತಿಯು ಕಾಯ್ದಿರಿಸುತ್ತದೆ. ಈ ಸಂಪರ್ಕಕ್ಕೆ ರೂಟರ್ ಮಾರ್ಗನಿರ್ದೇಶನ ನಿಲ್ಲಿಸುವ ಮೊದಲು ಲಭ್ಯವಿರುವ 75% ಬಳಕೆಯೋಗ್ಯ
-  ಹೆಡ್ರೂಮ್ನಲ್ಲಿನ 15% ಮಾತ್ರ ಕರೆ ಮಾಡುವವರಿಗೆ ಉಳಿದಿದೆ. ಸ್ಕೇಲಿಂಗ್ನಿಂದ ರೂಟಿಂಗ್ ನಿಲ್ಲುವ ಕ್ಷಣದಲ್ಲೇ ಸಂಪರ್ಕವು
-  ಖಾಲಿಯಾಗಿರುವುದನ್ನು (`0% left`) ಸೂಚಿಸುತ್ತದೆ.
-- **JSON ಕಚ್ಚಾ ಮೌಲ್ಯಗಳನ್ನು ಏಕೆ ಉಳಿಸುತ್ತದೆ:** JSON ಪೇಲೋಡ್ ನಿಖರ ಪೂರೈಕೆದಾರ ಸ್ನ್ಯಾಪ್ಶಾಟ್ (`UsageSnapshot`)
-  ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಆದ್ದರಿಂದ ಬಾಹ್ಯ ಸಾಧನಗಳಿಗೆ ನಿಜವಾದ ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಳಕೆ ಮತ್ತು ಸರ್ವರ್-ಬದಿಯ ನಷ್ಟಕಾರಿ
-  ಸ್ಕೇಲಿಂಗ್ ಇಲ್ಲದ ಸಂಪರ್ಕ-ಮಟ್ಟದ `quotaWindowThresholds` ಲಭ್ಯವಾಗುತ್ತವೆ.
+- **ಪಠ್ಯವು 20% ಎಡವನ್ನು ಏಕೆ ತೋರಿಸುತ್ತದೆ:** ಖಾತೆಯಲ್ಲಿ ಉಳಿದಿರುವ 40% ಭೌತಿಕ ಕೋಟಾದಲ್ಲಿ, 25% ಕಟ್ಆಫ್ ನೀತಿಯಿಂದ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ. ರೂಟರ್ ಈ ಸಂಪರ್ಕಕ್ಕೆ ರೂಟಿಂಗ್ ಮಾಡುವುದನ್ನು ನಿಲ್ಲಿಸುವ ಮೊದಲು ಕಾಲರ್ಗೆ 75% ಬಳಸಬಹುದಾದ ಹೆಡ್ರೂಮ್ನಲ್ಲಿ 15% ಮಾತ್ರ ಉಳಿದಿದೆ. ಸ್ಕೇಲಿಂಗ್ ಸಂಪರ್ಕ ಸಂಕೇತಗಳ ನಿಶ್ಯಕ್ತಿ (`0% left`) ಅನ್ನು ನಿಖರವಾಗಿ ರೂಟಿಂಗ್ ನಿಲ್ಲಿಸುವುದನ್ನು ಖಚಿತಪಡಿಸುತ್ತದೆ.
+- **JSON ಕಚ್ಚಾ ಮೌಲ್ಯಗಳನ್ನು ಏಕೆ ಸಂರಕ್ಷಿಸುತ್ತದೆ:** JSON ಪೇಲೋಡ್ ನಿಖರವಾದ ಪೂರೈಕೆದಾರರ ಸ್ನ್ಯಾಪ್ಶಾಟ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ (`UsageSnapshot`) ಆದ್ದರಿಂದ ಬಾಹ್ಯ ಉಪಕರಣಗಳು ಸರ್ವರ್-ಸೈಡ್ ಲಾಸಿ ಸ್ಕೇಲಿಂಗ್ ಇಲ್ಲದೆ ನೆಲದ-ಸತ್ಯ ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಳಕೆ ಮತ್ತು ಸಂಪರ್ಕ-ಮಟ್ಟದ `quotaWindowThresholds` ಗೆ ಪ್ರವೇಶವನ್ನು ಹೊಂದಿರುತ್ತವೆ.
 
-#### ಗ್ರಾಹಕರ ವಲಸೆ ಮಾರ್ಗದರ್ಶನ
+#### ಗ್ರಾಹಕ ವಲಸೆ ಮಾರ್ಗದರ್ಶನ
 
-ಬಾಹ್ಯ ಏಕೀಕರಣವೊಂದು (ಉದಾಹರಣೆಗೆ, ಎಡಿಟರ್ ಪ್ಲಗಿನ್ ಅಥವಾ ಏಜೆಂಟ್ ವಿಸ್ತರಣೆ) ಹಿಂದೆ ಪಠ್ಯ ಎಂಡ್ಪಾಯಿಂಟ್
-(`NN% left`) ಅನ್ನು ಸ್ಕ್ರೇಪ್ ಮಾಡಿ, ಬಳಸಿದ ಶೇಕಡಾವಾರನ್ನು `100 - NN` ಎಂದು ಲೆಕ್ಕ ಹಾಕುತ್ತಿದ್ದರೆ,
-`?format=json` ಗೆ ವಲಸೆ ಹೋದಾಗ:
+ಬಾಹ್ಯ ಏಕೀಕರಣ (ಉದಾಹರಣೆಗೆ ಎಡಿಟರ್ ಪ್ಲಗಿನ್ ಅಥವಾ ಏಜೆಂಟ್ ವಿಸ್ತರಣೆ) ಹಿಂದೆ ಪಠ್ಯದ ಅಂತಿಮ ಬಿಂದುವನ್ನು (`NN% left`) ಸ್ಕ್ರ್ಯಾಪ್ ಮಾಡಿದ್ದರೆ ಮತ್ತು ಬಳಸಿದ ಶೇಕಡಾವಾರು ಪ್ರಮಾಣವನ್ನು `100 - NN` ಎಂದು ಗಣಿಸಿದ್ದರೆ, `?format=json` ಗೆ ವಲಸೆ ಹೋಗುವುದು ಎಂದರೆ:
 
-- ಕಚ್ಚಾ JSON ಮೌಲ್ಯಗಳನ್ನು ಓದುವುದರಿಂದ **ನಿಜವಾದ ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಳಕೆ** ಪ್ರತಿಬಿಂಬಿಸುತ್ತದೆ (ಮೇಲಿನ ಉದಾಹರಣೆಯಲ್ಲಿ 60% ಬಳಕೆ).
-- ಏಕೀಕರಣವು ಪಠ್ಯ ಎಂಡ್ಪಾಯಿಂಟ್ನ ಬಳಕೆಯೋಗ್ಯ-ಅನುಮತಿ ಅರ್ಥವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು ಬಯಸಿದರೆ, ಸಂಪರ್ಕ-ಮಟ್ಟದ
-  ಓವರ್ರೈಡ್ಗಳಿಗಾಗಿ `quotaWindowThresholds` ಬಳಸಿ ಪರಿಣಾಮಕಾರಿ ಉಳಿದ ಮೊತ್ತದ ಸೂತ್ರವನ್ನು ಕ್ಲೈಂಟ್-ಬದಿಯಲ್ಲಿ
-  ಮೌಲ್ಯಮಾಪನ ಮಾಡಬಹುದು.
+- ಕಚ್ಚಾ JSON ಮೌಲ್ಯಗಳನ್ನು ಓದುವುದು ಪ್ರತಿಫಲಿಸುತ್ತದೆ** ನಿಜವಾದ ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಳಕೆ** (ಮೇಲಿನ ಉದಾಹರಣೆಯಲ್ಲಿ 60% ಬಳಸಲಾಗಿದೆ).
+- ಏಕೀಕರಣವು ಟೆಕ್ಸ್ಟ್ ಎಂಡ್ಪಾಯಿಂಟ್ನ ಬಳಸಬಹುದಾದ-ಭತ್ಯೆಯ ಶಬ್ದಾರ್ಥವನ್ನು ಸಂರಕ್ಷಿಸಲು ಬಯಸಿದರೆ, ಇದು ಸಂಪರ್ಕ-ಮಟ್ಟದ ಅತಿಕ್ರಮಣಗಳಿಗಾಗಿ `quotaWindowThresholds` ಬಳಸಿಕೊಂಡು ಪರಿಣಾಮಕಾರಿ ಉಳಿದ ಸೂತ್ರ ಕ್ಲೈಂಟ್-ಸೈಡ್ ಅನ್ನು ಮೌಲ್ಯಮಾಪನ ಮಾಡಬಹುದು.
 
 ---
 
@@ -1186,55 +1280,44 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ## ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಮತ್ತು ನಿರ್ವಹಣೆ
 
-ನಿರ್ವಹಣಾ ಮಾರ್ಗಗಳು (`/api/*` except public auth/login) ಅನ್ನು **ಸಾಮಾನ್ಯ inference API ಕೀಗಳಿಂದ** ಅನುಮತಿಸಲಾಗುವುದಿಲ್ಲ. ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಕುಟುಂಬಗಳು, ಸ್ಕೋಪ್ಗಳು ಮತ್ತು curl ಉದಾಹರಣೆಗಳಿಗಾಗಿ:
-[ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ](../guides/MANAGEMENT-AUTH.md).
+ಸಾಮಾನ್ಯ inference API ಕೀಗಳಿಂದ Management routes (`/api/*` except public auth/login) ಗೆ **ಅಧಿಕಾರ ನೀಡಲಾಗುವುದಿಲ್ಲ**. ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಕುಟುಂಬಗಳು, ಸ್ಕೋಪ್ಗಳು ಮತ್ತು curl ಉದಾಹರಣೆಗಳಿಗಾಗಿ:
+[Management Authentication](../guides/MANAGEMENT-AUTH.md).
 
 ### ದೃಢೀಕರಣ
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | ಲಾಗಿನ್                                                                                                                                                                                                                                                                                                                                          |
-| `/api/auth/logout`            | POST     | ಲಾಗ್ಔಟ್                                                                                                                                                                                                                                                                                                                                         |
-| `/api/settings/require-login` | GET/POST | ಲಾಗಿನ್ ಸ್ಥಿತಿ (GET, ಸಾರ್ವಜನಿಕ). POST ಪಾಸ್ವರ್ಡ್ ಹೊಂದಿಸುತ್ತದೆ / ಲಾಗಿನ್ ಅನ್ನು ಟಾಗಲ್ ಮಾಡುತ್ತದೆ: ಪಾಸ್ವರ್ಡ್ ಅಸ್ತಿತ್ವದಲ್ಲಿದ್ದ ಬಳಿಕ ಆಪರೇಟರ್ಗೆ ಮಾತ್ರ — ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್, ಸ್ಥಳೀಯ CLI, ಅಥವಾ ಲಾಗಿನ್ ನಿಷ್ಕ್ರಿಯವಾಗಿರುವ ಸ್ಥಿತಿ; API ಕೀಗಳು ಮತ್ತು `oma_` ಟೋಕನ್ಗಳಿಗೆ `403` ಸಿಗುತ್ತದೆ; ಪಾಸ್ವರ್ಡ್ ಬದಲಿಸಲು ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್ `currentPassword` ಅನ್ನು ಕಳುಹಿಸುತ್ತದೆ |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | ಲಾಗಿನ್                                                                                                                                                                                                                                                                                                                                 |
+| `/api/auth/logout`            | POST     | ಲಾಗ್ಔಟ್                                                                                                                                                                                                                                                                                                                                |
+| `/api/settings/require-login` | GET/POST | ಲಾಗಿನ್ ಸ್ಥಿತಿ (GET, ಸಾರ್ವಜನಿಕ). POST ಪಾಸ್ವರ್ಡ್ ಹೊಂದಿಸುತ್ತದೆ / ಲಾಗಿನ್ ಅನ್ನು ಟಾಗಲ್ ಮಾಡುತ್ತದೆ: ಪಾಸ್ವರ್ಡ್ ಅಸ್ತಿತ್ವದಲ್ಲಿದ್ದ ನಂತರ operator-only (ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್, ಸ್ಥಳೀಯ CLI, ಅಥವಾ ಲಾಗಿನ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿರುವಾಗ — API ಕೀಗಳು ಮತ್ತು `oma_` ಟೋಕನ್ಗಳು `403` ಪಡೆಯುತ್ತವೆ); ಪಾಸ್ವರ್ಡ್ ಬದಲಾಯಿಸಲು ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್ `currentPassword` ಕಳುಹಿಸುತ್ತದೆ |
 
-### ಪ್ರೊವೈಡರ್ ನಿರ್ವಹಣೆ
+### Provider ನಿರ್ವಹಣೆ
 
-| Endpoint                                | Method                    | Description                                                                                                                                          |
-| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | ಪ್ರೊವೈಡರ್ಗಳ ಪಟ್ಟಿ / ರಚನೆ                                                                                                                             |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | ಪ್ರೊವೈಡರ್ ನಿರ್ವಹಣೆ                                                                                                                                   |
-| `/api/providers/[id]/test`              | POST                      | ಪ್ರೊವೈಡರ್ ಸಂಪರ್ಕ ಪರೀಕ್ಷೆ                                                                                                                             |
-| `/api/providers/[id]/models`            | GET                       | ಪ್ರೊವೈಡರ್ ಮಾದರಿಗಳ ಪಟ್ಟಿ                                                                                                                              |
-| `/api/providers/validate`               | POST                      | ಪ್ರೊವೈಡರ್ ಸಂರಚನೆ ಪರಿಶೀಲನೆ                                                                                                                            |
-| `/api/providers/bulk`                   | POST                      | ಒಂದು ಪ್ರೊವೈಡರ್ಗಾಗಿ API ಕೀಗಳನ್ನು ಸಮೂಹವಾಗಿ ಸೇರಿಸುವುದು                                                                                                  |
-| `/api/providers/import`                 | POST                      | ಪಾರ್ಸ್ ಮಾಡಿದ CSV/JSON ಫೈಲ್ನಿಂದ ವಿಭಿನ್ನ ಪ್ರೊವೈಡರ್ಗಳ ಪಟ್ಟಿಯನ್ನು ಆಮದು ಮಾಡುವುದು (#6836); ಪ್ರತಿ ಸಾಲಿಗೆ ಭಾಗಶಃ-ವಿಫಲತಾ ಫಲಿತಾಂಶಗಳು                            |
-| `/api/provider-nodes*`                  | Various                   | ಪ್ರೊವೈಡರ್ ನೋಡ್ ನಿರ್ವಹಣೆ                                                                                                                              |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | ಕಸ್ಟಮ್ ಮಾದರಿಗಳು ಮತ್ತು ಪ್ರತಿ-ಮಾದರಿ ಓವರ್ರೈಡ್ಗಳು (ಸೇರಿಸುವುದು, ನವೀಕರಿಸುವುದು, ಮರೆಮಾಡುವುದು/ತೋರಿಸುವುದು, ಅಳಿಸುವುದು)                                          |
-| `/api/provider-models/validate-and-add` | POST                      | ನಿರ್ವಹಣಾ-ದೃಢೀಕೃತ, ಆಯ್ಕೆಮಾಡಬಹುದಾದ ಕಟ್ಟುನಿಟ್ಟಿನ-ಸಂಪರ್ಕ ಪರಿಶೀಲನೆ ಮತ್ತು ಪರಮಾಣು ಕಸ್ಟಮ್-ಮಾದರಿ ನೋಂದಣಿ; [ಮಾದರಿ ಪರಿಶೀಲನೆ](../guides/MODEL-VALIDATION.md) ನೋಡಿ |
+| Endpoint                                | Method                    | Description                                                                                                                                                   |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Providerಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ / ರಚಿಸಿ                                                                                                                             |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Provider ಅನ್ನು ನಿರ್ವಹಿಸಿ                                                                                                                                      |
+| `/api/providers/[id]/test`              | POST                      | Provider ಸಂಪರ್ಕವನ್ನು ಪರೀಕ್ಷಿಸಿ                                                                                                                                |
+| `/api/providers/[id]/models`            | GET                       | Provider ಮಾದರಿಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ                                                                                                                               |
+| `/api/providers/validate`               | POST                      | Provider ಸಂರಚನೆಯನ್ನು ಮಾನ್ಯಗೊಳಿಸಿ                                                                                                                              |
+| `/api/providers/bulk`                   | POST                      | ಒಂದು Providerಗಾಗಿ API ಕೀಗಳನ್ನು ಸಮೂಹವಾಗಿ ಸೇರಿಸಿ                                                                                                                |
+| `/api/providers/import`                 | POST                      | ಪಾರ್ಸ್ ಮಾಡಿದ CSV/JSON ಫೈಲ್ನಿಂದ ವಿಭಿನ್ನ Providerಗಳ LIST ಅನ್ನು ಆಮದು ಮಾಡಿ (#6836); ಪ್ರತಿ ಸಾಲಿಗೆ ಭಾಗಶಃ-ವೈಫಲ್ಯ ಫಲಿತಾಂಶಗಳು                                          |
+| `/api/provider-nodes*`                  | Various                   | Provider ನೋಡ್ ನಿರ್ವಹಣೆ                                                                                                                                        |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | ಕಸ್ಟಮ್ ಮಾದರಿಗಳು ಮತ್ತು ಪ್ರತಿ-ಮಾದರಿ ಓವರ್ರೈಡ್ಗಳು (ಸೇರಿಸಿ, ನವೀಕರಿಸಿ, ಮರೆಮಾಡಿ/ತೋರಿಸಿ, ಅಳಿಸಿ)                                                                       |
+| `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, ಆಯ್ಕೆಯ ಕಟ್ಟುನಿಟ್ಟಿನ-ಸಂಪರ್ಕ ಮಾನ್ಯಗೊಳಿಸುವಿಕೆ ಮತ್ತು ಪರಮಾಣು ಕಸ್ಟಮ್-ಮಾದರಿ ನೋಂದಣಿ; [Model validation](../guides/MODEL-VALIDATION.md) ನೋಡಿ |
 
-ಸಿಂಕ್ ಮಾಡಿದ/ಆಮದು ಮಾಡಿದ ಮಾದರಿಗಳಿಗಾಗಿ, `PUT /api/provider-models` `provider`, `modelId`, ಮತ್ತು
-`maxOutputTokenOverride` ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ: ಧನಾತ್ಮಕ ಪೂರ್ಣಾಂಕವು ಕೈಯಾರೆ ನಿಗದಿಪಡಿಸಿದ output-token ಮಿತಿಯನ್ನು ಹೊಂದಿಸುತ್ತದೆ, ಮತ್ತು
-`null` ಅದನ್ನು ತೆರವುಗೊಳಿಸಿ ಡೀಫಾಲ್ಟ್ ಅನ್ನು ಮರುಸ್ಥಾಪಿಸುತ್ತದೆ. `GET /api/provider-models?provider=<provider>` ಈ ಮೌಲ್ಯಗಳನ್ನು
-`modelOutputOverrides` ನಲ್ಲಿ ಹಿಂತಿರುಗಿಸುತ್ತದೆ; ಇದರಲ್ಲಿ ಕಸ್ಟಮ್-ಮಾದರಿ ಸಾಲು ಇಲ್ಲದ ಮಾದರಿಗಳೂ ಸೇರಿವೆ. ಓವರ್ರೈಡ್ ರನ್ಟೈಮ್ನ
-`max_output_tokens` ಸಾಮರ್ಥ್ಯವನ್ನು ಬಳಸುತ್ತದೆ ಮತ್ತು ಮಾದರಿ ಮರು-ಸಿಂಕ್ ಆದ ಬಳಿಕವೂ ಉಳಿಯುತ್ತದೆ. OpenAI-ಹೊಂದಾಣಿಕೆಯ
-ಪ್ರೊವೈಡರ್ ಪುಟವು ಅದೇ ಸಂಪಾದನೆ/ತೆರವು ನಿಯಂತ್ರಣಗಳನ್ನು ಒದಗಿಸುತ್ತದೆ ಮತ್ತು ಸ್ಪಷ್ಟವಾದ ದೃಶ್ಯ ಬೆಂಬಲವಿರುವ ಮಾದರಿಗಳನ್ನು ಗುರುತಿಸುತ್ತದೆ.
+Google AI Studio (`gemini`) ಗಾಗಿ, ಸಕ್ರಿಯ discovery catalog ಈಗಾಗಲೇ ಅದನ್ನು ಜಾಹೀರಾತು ಮಾಡುತ್ತಿದ್ದಾಗ ಮಾತ್ರ manual custom model name, `GET /v1/models` ನಲ್ಲಿ ಹೊಂದಾಣಿಕೆಯ ಮಾದರಿಯ display label ಅನ್ನು ಬದಲಾಯಿಸುತ್ತದೆ.
+ಲೇಬಲ್ ಸೇರಿಸುವುದರಿಂದ ಕಾಣೆಯಾಗಿರುವ ಮಾದರಿ ಪ್ರಕಟವಾಗುವುದಿಲ್ಲ ಅಥವಾ ಅದರ ಲಭ್ಯವಿರುವ endpoints ಅಥವಾ token limits ಬದಲಾಗುವುದಿಲ್ಲ.
 
-ಹೊಂದಾಣಿಕೆಯ ಪ್ರೊವೈಡರ್ ನೋಡ್ನಲ್ಲಿ, ಬರೆಯುವ ಮಾರ್ಗಗಳು (`POST`, `PUT`, `PATCH`, `DELETE` ಮತ್ತು
-`/api/provider-models/validate-and-add`) ಮಾದರಿ id ಅನ್ನು ಮೂಲ upstream id ಆಗಿ ಸಂಗ್ರಹಿಸುತ್ತವೆ: ಪೂರ್ವಪ್ರತ್ಯಯ ಹೊಂದಿರುವ ಪಟ್ಟಿಯಿಂದ
-ಅಂಟಿಸಲಾದ id ಆಗಿದ್ದರೆ, ನೋಡ್ನ ಸ್ವಂತ ಪೂರ್ವಪ್ರತ್ಯಯದ ಆರಂಭದಲ್ಲಿರುವ ಪುನರಾವರ್ತಿತ ಸರಣಿಯನ್ನು ಒಂದಕ್ಕೆ ಸಂಕುಚಿತಗೊಳಿಸಲಾಗುತ್ತದೆ,
-ಮತ್ತು ಪ್ರತಿಕ್ರಿಯೆಗಳು ಸಂಗ್ರಹಿಸಿದ id ಅನ್ನು ಪ್ರತಿಧ್ವನಿಸುತ್ತವೆ. ಕ್ಯಾನೊನಿಕಲ್ ಪ್ರೊವೈಡರ್ಗಳ ಸ್ಲ್ಯಾಶ್ ಹೊಂದಿರುವ idಗಳನ್ನು
-(ಉದಾ. `nvidia/nemotron-…`) ಹಾಗೆಯೇ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ. `/v1/models` ಎಂದಿಗೂ ಸ್ಟ್ಯಾಕ್ ಮಾಡಲಾದ
-`<prefix>/<prefix>/<model>` id ಅನ್ನು ಹೊರಡಿಸುವುದಿಲ್ಲ.
+ಸಿಂಕ್ ಮಾಡಿದ/ಆಮದು ಮಾಡಿದ ಮಾದರಿಗಳಿಗಾಗಿ, `PUT /api/provider-models` `provider`, `modelId`, ಮತ್ತು `maxOutputTokenOverride` ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ: positive integer manual output-token cap ಅನ್ನು ಹೊಂದಿಸುತ್ತದೆ, ಮತ್ತು `null` ಅದನ್ನು ತೆರವುಗೊಳಿಸಿ default ಅನ್ನು ಮರುಸ್ಥಾಪಿಸುತ್ತದೆ. `GET /api/provider-models?provider=<provider>` ಈ ಮೌಲ್ಯಗಳನ್ನು `modelOutputOverrides` ನಲ್ಲಿ ಹಿಂತಿರುಗಿಸುತ್ತದೆ; ಇದರಲ್ಲಿ custom-model row ಇಲ್ಲದ ಮಾದರಿಗಳೂ ಸೇರಿವೆ. ಈ override runtime `max_output_tokens` capability ಅನ್ನು ಬಳಸುತ್ತದೆ ಮತ್ತು model re-sync ಆದ ನಂತರವೂ ಉಳಿಯುತ್ತದೆ. OpenAI-compatible provider page ಅದೇ edit/clear controls ಅನ್ನು ಒದಗಿಸುತ್ತದೆ ಮತ್ತು explicit vision support ಹೊಂದಿರುವ ಮಾದರಿಗಳನ್ನು ಗುರುತಿಸುತ್ತದೆ.
 
-ಕಸ್ಟಮ್ Chat Completions ನೋಡ್ಗಳು ಸ್ಪಷ್ಟವಾದ reasoning opt-outಗಳನ್ನು ಅಪ್ಸ್ಟ್ರೀಮ್ ಬ್ಯಾಕೆಂಡ್ಗೆ ಹೊಂದಿಸುತ್ತವೆ. ಯಶಸ್ವಿಯಾದ ಸಂಪರ್ಕ ಪರೀಕ್ಷೆಯು `/models` ಎಂಟ್ರಿಯು ಮಾನ್ಯತೆ ಪಡೆದ `owned_by` ಮೌಲ್ಯವನ್ನು ಸಾಬೀತುಪಡಿಸುವ ಪ್ರತಿಯೊಂದು ನಿಖರ ಮಾದರಿ IDಗಾಗಿ chat-template ನಿಯಂತ್ರಣಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಆಯ್ಕೆಮಾಡುತ್ತದೆ:
-`vllm`, `sglang`, ಅಥವಾ `llamacpp`. ಪಾರದರ್ಶಕ OpenAI-ಹೊಂದಾಣಿಕೆಯ wrapperಗಳು ಮೂಲ ಮಾದರಿ ಎಂಟ್ರಿಯನ್ನು nested
-`openai` ಆಬ್ಜೆಕ್ಟ್ನೊಳಗೆ ಉಳಿಸಬಹುದು; ಪತ್ತೆಹಚ್ಚುವಿಕೆ ಇಂತಹ ಗರಿಷ್ಠ ಮೂರು envelopeಗಳವರೆಗೆ ಅನುಸರಿಸುತ್ತದೆ. ಮಾಲೀಕತ್ವ
-ಕಾಣೆಯಾದ, ತಿಳಿಯದ, ಅಥವಾ ಪರಸ್ಪರ ವಿರೋಧಿಯಾದ ಮಾದರಿಗಳು ಸಾಮಾನ್ಯ OpenAI ವರ್ತನೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಪತ್ತೆಹಚ್ಚುವಿಕೆ
-ಈಗಿರುವ catalog ವಿನಂತಿಯನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ, ಯಾವುದೇ completion tokenಗಳನ್ನು ಸೃಷ್ಟಿಸುವುದಿಲ್ಲ, ಮತ್ತು ಸಂಪರ್ಕ
-endpoint ಬದಲಾದಾಗ ಅಮಾನ್ಯಗೊಳ್ಳುತ್ತದೆ.
+ಹೊಂದಾಣಿಕೆಯ Provider node ನಲ್ಲಿ, write paths (`POST`, `PUT`, `PATCH`, `DELETE` ಮತ್ತು
+`/api/provider-models/validate-and-add`) model id ಅನ್ನು bare upstream id ಆಗಿ ಸಂಗ್ರಹಿಸುತ್ತವೆ: prefixed listing ನಿಂದ paste ಮಾಡಲಾದ id ನಲ್ಲಿ node ನ ಸ್ವಂತ prefixನ ಮುಂಚೂಣಿಯಲ್ಲಿರುವ stack ಅನ್ನು collapse ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು responses ಸಂಗ್ರಹಿಸಿದ id ಅನ್ನು echo ಮಾಡುತ್ತವೆ. Canonical providers ನ slashed ids (ಉದಾ. `nvidia/nemotron-…`) ಅನ್ನು ಇದ್ದಂತೆಯೇ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ. `/v1/models` ಎಂದಿಗೂ stacked `<prefix>/<prefix>/<model>` id ಅನ್ನು ಹೊರಸೂಸುವುದಿಲ್ಲ.
 
-ಈ metadata ಅನ್ನು ಬಹಿರಂಗಪಡಿಸದ ಬ್ಯಾಕೆಂಡ್ಗಾಗಿ ವರ್ತನೆಯನ್ನು ಸ್ಥಿರಗೊಳಿಸಲು, ಈಗಿರುವ partial
-provider update API ಬಳಸಿ:
+Custom Chat Completions ನೋಡ್ಗಳು ಸ್ಪಷ್ಟವಾದ reasoning opt-outಗಳನ್ನು upstream backendಗೆ ಹೊಂದಿಸುತ್ತವೆ. ಯಶಸ್ವಿ ಸಂಪರ್ಕ ಪರೀಕ್ಷೆಯು, `/models` ನಮೂದು ಗುರುತಿಸಲಾದ `owned_by` ಮೌಲ್ಯವನ್ನು ಸಾಬೀತುಪಡಿಸುವ ಪ್ರತಿಯೊಂದು ನಿಖರ model IDಗೆ chat-template ನಿಯಂತ್ರಣಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಆಯ್ಕೆಮಾಡುತ್ತದೆ: `vllm`, `sglang`, ಅಥವಾ `llamacpp`.  
+ಪಾರದರ್ಶಕ OpenAI-compatible wrapperಗಳು ಮೂಲ model ನಮೂದನ್ನು nested `openai` object ಒಳಗೆ ಉಳಿಸಬಹುದು; ಪತ್ತೆಹಚ್ಚುವಿಕೆ ಇಂತಹ ಗರಿಷ್ಠ ಮೂರು envelopeಗಳವರೆಗೆ ಅನುಸರಿಸುತ್ತದೆ. ownership ಇಲ್ಲದ, ತಿಳಿಯದ, ಅಥವಾ ಪರಸ್ಪರ ವಿರೋಧಿಸುವ ownership ಹೊಂದಿರುವ models ಸಾಮಾನ್ಯ OpenAI ವರ್ತನೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಪತ್ತೆಹಚ್ಚುವಿಕೆಯು ಈಗಿರುವ catalog request ಅನ್ನು ಮರುಬಳಕೆ ಮಾಡುತ್ತದೆ, ಯಾವುದೇ completion tokens ಅನ್ನು ಸೃಷ್ಟಿಸುವುದಿಲ್ಲ, ಮತ್ತು connection endpoint ಬದಲಾದಾಗ ಅಮಾನ್ಯಗೊಳ್ಳುತ್ತದೆ.
+
+ಈ metadata ಅನ್ನು ಬಹಿರಂಗಪಡಿಸದ backendಗಾಗಿ ವರ್ತನೆಯನ್ನು ಸ್ಥಿರಗೊಳಿಸಲು, ಈಗಿರುವ partial provider update API ಬಳಸಿ:
 
 ```json
 {
@@ -1244,110 +1327,91 @@ provider update API ಬಳಸಿ:
 }
 ```
 
-ಆ body ಅನ್ನು `PUT /api/providers/<connection-id>` ಜೊತೆಗೆ ಕಳುಹಿಸಿ. ಆ ಸಂಪರ್ಕದಲ್ಲಿ, `none` ನ ಸ್ಪಷ್ಟ
-reasoning effort ಅನ್ನು `chat_template_kwargs.thinking=false` ಮತ್ತು
-`chat_template_kwargs.enable_thinking=false` ಆಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಸರ್ವರ್-ಬದಿಯ reasoning ನಿಯಮವು
-effort ಅನ್ನು ಬಲವಂತಪಡಿಸದ ಹೊರತು, ಸ್ಪಷ್ಟ native template ಮೌಲ್ಯಗಳು ಪ್ರಾಮುಖ್ಯತೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಈ
-ಸೆಟ್ಟಿಂಗ್ ಕಸ್ಟಮ್ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಸಂಪರ್ಕವು Chat Completions body ಅನ್ನು dispatch ಮಾಡಿದಾಗ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ;
-Responses ವಿನಂತಿಗಳು ಮತ್ತು ಸಾಮಾನ್ಯ providerಗಳು ತಮ್ಮ native request shape ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಸಾಮಾನ್ಯ OpenAI
-`reasoning_effort` passthrough ಅನ್ನು ಬಲವಂತಪಡಿಸಲು `reasoningControl` ಅನ್ನು `openai` ಗೆ ಹೊಂದಿಸಿ, ಅಥವಾ ಸ್ವಯಂಚಾಲಿತ
-ಪತ್ತೆಹಚ್ಚುವಿಕೆಯನ್ನು ಬಳಸಲು ಅದನ್ನು ಬಿಟ್ಟುಬಿಡಿ/`null` ಗೆ ಹೊಂದಿಸಿ.
+ಆ body ಅನ್ನು `PUT /api/providers/<connection-id>` ಜೊತೆಗೆ ಕಳುಹಿಸಿ. ಆ connectionನಲ್ಲಿ, `none` ಎಂಬ explicit reasoning effort ಅನ್ನು `chat_template_kwargs.thinking=false` ಮತ್ತು `chat_template_kwargs.enable_thinking=false` ಆಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. Server-side reasoning rule ಯಾವುದಾದರೂ effort ಅನ್ನು ಬಲವಂತಪಡಿಸದ ಹೊರತು, explicit native template ಮೌಲ್ಯಗಳು authoritative ಆಗಿಯೇ ಉಳಿಯುತ್ತವೆ. Custom OpenAI-compatible connection Chat Completions body ಅನ್ನು dispatch ಮಾಡಿದಾಗ ಮಾತ್ರ ಈ setting ಅನ್ವಯಿಸುತ್ತದೆ; Responses requests ಮತ್ತು ಸಾಮಾನ್ಯ providers ತಮ್ಮ native request shape ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಸಾಮಾನ್ಯ OpenAI `reasoning_effort` passthrough ಅನ್ನು ಬಲವಂತಪಡಿಸಲು `reasoningControl` ಅನ್ನು `openai` ಗೆ ಹೊಂದಿಸಿ, ಅಥವಾ automatic detection ಬಳಸಲು ಅದನ್ನು ಬಿಟ್ಟುಬಿಡಿ/`null` ಗೆ ಹೊಂದಿಸಿ.
 
-Claude Code auto-mode classifier ವಿನಂತಿಗಳಲ್ಲಿ ಯಾವುದೇ ಸ್ಪಷ್ಟ reasoning ನಿಯಂತ್ರಣಗಳಿಲ್ಲದಿದ್ದಾಗ, native thinking ಅನ್ನು
-ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿದ ಸ್ಥಿತಿಗೆ ಡೀಫಾಲ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಪತ್ತೆಹಚ್ಚುವಿಕೆಯು model ಹೆಸರುಗಳು ಅಥವಾ completion ಮಿತಿಗಳನ್ನು
-ಅಲ್ಲ, Claude-format ವಿನಂತಿಗಳಲ್ಲಿರುವ classifier system marker ಅನ್ನು ಬಳಸುತ್ತದೆ. ಸ್ಪಷ್ಟ body ನಿಯಂತ್ರಣಗಳು,
-ಬೆಂಬಲಿತ effort/thinking headerಗಳು, routing ನಿಯಮಗಳು, ಮತ್ತು resolved model effortಗಳು ತಮ್ಮ ಹಿಂದಿನ ಆದ್ಯತೆಯನ್ನು
-ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಎರಡೂ classifier ಹಂತಗಳು ತಮ್ಮ promptಗಳು, completion ಮಿತಿಗಳು, stop sequenceಗಳು ಮತ್ತು
-ನೈಜ upstream permission verdictಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ; ಎರಡನೇ ಹಂತವು ತನ್ನ ವಿನಂತಿಸಿದ ಗೋಚರ reasoning ಅನ್ನು
-ಸಾಮಾನ್ಯ ಪಠ್ಯವಾಗಿ ಇನ್ನೂ ಉತ್ಪಾದಿಸಬಹುದು.
+ಯಾವುದೇ explicit reasoning controls ಇಲ್ಲದ Claude Code auto-mode classifier requestsಗಳಲ್ಲಿ native thinking ಅನ್ನು default ಆಗಿ disabled ಮಾಡಲಾಗುತ್ತದೆ. Detection model names ಅಥವಾ completion limits ಅನ್ನು ಆಧರಿಸದೆ, Claude-format requestsನ classifier system marker ಅನ್ನು ಬಳಸುತ್ತದೆ. Explicit body controls, supported effort/thinking headers, routing rules, ಮತ್ತು resolved model effortಗಳು ತಮ್ಮ ಈಗಿನ priority ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಎರಡೂ classifier stages ತಮ್ಮ prompts, completion limits, stop sequences, ಮತ್ತು ನೈಜ upstream permission verdictಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ; ಎರಡನೇ stage ತನ್ನ ವಿನಂತಿಸಿದ visible reasoning ಅನ್ನು ಸಾಮಾನ್ಯ ಪಠ್ಯವಾಗಿ ಇನ್ನೂ ಉತ್ಪಾದಿಸಬಹುದು.
 
 ### OAuth ಪ್ರವಾಹಗಳು
 
-| Endpoint                         | Method  | ವಿವರಣೆ                   |
-| -------------------------------- | ------- | ------------------------ |
-| `/api/oauth/[provider]/[action]` | Various | Provider-ನಿರ್ದಿಷ್ಟ OAuth |
+| Endpoint                         | Method  | Description             |
+| -------------------------------- | ------- | ----------------------- |
+| `/api/oauth/[provider]/[action]` | Various | Provider-specific OAuth |
 
 ### Routing ಮತ್ತು Config
 
-| Endpoint              | Method   | ವಿವರಣೆ                                 |
-| --------------------- | -------- | -------------------------------------- |
-| `/api/models`         | GET/PUT  | ಮಾದರಿ ಪಟ್ಟಿ / alias ನವೀಕರಣ             |
-| `/api/models/alias`   | GET/POST | ಮಾದರಿ aliasಗಳು                         |
-| `/api/models/catalog` | GET      | provider + type ಪ್ರಕಾರದ ಎಲ್ಲಾ ಮಾದರಿಗಳು |
-| `/api/combos*`        | Various  | Combo ನಿರ್ವಹಣೆ                         |
-| `/api/keys*`          | Various  | API key ನಿರ್ವಹಣೆ                       |
-| `/api/pricing`        | GET      | ಮಾದರಿ ಬೆಲೆನಿಗದಿ                        |
+| Endpoint              | Method   | Description                   |
+| --------------------- | -------- | ----------------------------- |
+| `/api/models`         | GET/PUT  | Model list / alias update     |
+| `/api/models/alias`   | GET/POST | Model aliases                 |
+| `/api/models/catalog` | GET      | All models by provider + type |
+| `/api/combos*`        | Various  | Combo management              |
+| `/api/keys*`          | Various  | API key management            |
+| `/api/pricing`        | GET      | Model pricing                 |
 
-#### ಮಾದರಿ ಮಿತಿ ಮೂಲಪರಂಪರೆ
+#### Model limit ಮೂಲ ಮಾಹಿತಿ
 
-`GET /api/models?withLimits=1` (`true` ಸಹ; `0`/`false` ಅಥವಾ ಇದನ್ನು ಬಿಟ್ಟುಬಿಟ್ಟರೆ ಡೀಫಾಲ್ಟ್
-payload ಬದಲಾಗದೆ ಉಳಿಯುತ್ತದೆ) ಪ್ರತಿಯೊಂದು ಮಾದರಿ ಸಾಲಿಗೂ `contextWindow`, `maxInputTokens`, `maxOutputTokens` ಮತ್ತು
-`capsSource` ಆಬ್ಜೆಕ್ಟ್ಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಮಿತಿಯನ್ನು ಒದಗಿಸಿದ ನಿಯಮವನ್ನು `capsSource` ಸೂಚಿಸುತ್ತದೆ;
-ಆದ್ದರಿಂದ ಆಶ್ಚರ್ಯಕರವಾದ ಮಿತಿಯನ್ನು (ಉದಾಹರಣೆಗೆ 1M ಮಾದರಿಯಲ್ಲಿ 128k) ಅದರ ಮೂಲದವರೆಗೆ ಪತ್ತೆಹಚ್ಚಬಹುದು. ಪರಿಹರಿಸಲಾದ
-ಮೌಲ್ಯಗಳು routing ಬಳಸುವ ಅದೇ ಮೌಲ್ಯಗಳಾಗಿವೆ; ಈ flag ಕ್ಷೇತ್ರಗಳನ್ನು ಮಾತ್ರ ಸೇರಿಸುತ್ತದೆ ಮತ್ತು ಯಾವುದೇ ಮೌಲ್ಯವನ್ನು
-ಬದಲಾಯಿಸುವುದಿಲ್ಲ. ಬೇರೆ ಯಾವುದೇ `withLimits` ಮೌಲ್ಯವನ್ನು `400` ದೋಷದೊಂದಿಗೆ ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ.
+`GET /api/models?withLimits=1` (`true` ಕೂಡ; `0`/`false` ಅಥವಾ ಇದನ್ನು ಬಿಟ್ಟುಬಿಟ್ಟರೆ default payload ಬದಲಾಗದೆ ಉಳಿಯುತ್ತದೆ) ಪ್ರತಿಯೊಂದು model rowಗೆ `contextWindow`, `maxInputTokens`, `maxOutputTokens` ಮತ್ತು `capsSource` object ಅನ್ನು ಸೇರಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು limit ಅನ್ನು ಒದಗಿಸಿದ rule ಅನ್ನು `capsSource` ಸೂಚಿಸುತ್ತದೆ; ಆದ್ದರಿಂದ ಆಶ್ಚರ್ಯಕರವಾದ limit ಅನ್ನು (ಉದಾಹರಣೆಗೆ 1M model ಮೇಲೆ 128k) ಅದರ ಮೂಲದವರೆಗೆ ಪತ್ತೆಹಚ್ಚಬಹುದು. Resolved values routing ಬಳಸುವ ಅದೇ values ಆಗಿವೆ; ಈ flag fields ಅನ್ನು ಮಾತ್ರ ಸೇರಿಸುತ್ತದೆ ಮತ್ತು ಯಾವುದೇ value ಅನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸುವುದಿಲ್ಲ. ಬೇರೆ ಯಾವುದೇ `withLimits` value ಅನ್ನು `400` ಮೂಲಕ ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ.
 
-| `capsSource` ಮೌಲ್ಯ                           | ಮೂಲ                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| `override:context`                           | ಉಳಿಸಿದ context-window override (`model_context_overrides`)          |
-| `override:max_input` / `override:max_output` | ಉಳಿಸಿದ `max_input_tokens` / `max_output_tokens` capability override |
-| `static-authoritative:<provider>/<model>`    | Static authoritative context-window ಟೇಬಲ್                           |
-| `synced:<provider>/<model>`                  | models.dev ನಿಂದ sync ಮಾಡಲಾದ capability ಸಾಲು                         |
-| `registry:<provider>/<model>`                | Provider registry ಎಂಟ್ರಿ                                            |
-| `spec:<model>`                               | Static model spec                                                   |
-| `effort-base:` prefix                        | effort-suffixed variantನ base modelನಿಂದ ಸಾಲು ಪಡೆಯಲಾಗಿದೆ             |
-| `none`                                       | ಯಾವುದೇ ಮೂಲವೂ ಮಿತಿಯನ್ನು ಘೋಷಿಸುವುದಿಲ್ಲ (ಮೌಲ್ಯ `null`)                 |
+| `capsSource` value                           | Origin                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| `override:context`                           | Persisted context-window override (`model_context_overrides`)          |
+| `override:max_input` / `override:max_output` | Persisted `max_input_tokens` / `max_output_tokens` capability override |
+| `static-authoritative:<provider>/<model>`    | Static authoritative context-window table                              |
+| `synced:<provider>/<model>`                  | models.dev synced capability row                                       |
+| `registry:<provider>/<model>`                | Provider registry entry                                                |
+| `spec:<model>`                               | Static model spec                                                      |
+| `effort-base:` prefix                        | Row borrowed from the base model of an effort-suffixed variant         |
+| `none`                                       | No source declares the limit (value is `null`)                         |
 
-ಅಮಲು: `src/lib/modelCapabilities.ts` ನಲ್ಲಿರುವ
-`getResolvedModelCapabilitiesWithLimitSources()`, ಮತ್ತು `src/lib/modelCapabilityLimits.ts` ನಲ್ಲಿರುವ
-precedence chainಗಳು.
+Implementation: `getResolvedModelCapabilitiesWithLimitSources()` in `src/lib/modelCapabilities.ts` ಮತ್ತು `src/lib/modelCapabilityLimits.ts` ನಲ್ಲಿರುವ precedence chains.
 
 ### ಬಳಕೆ ಮತ್ತು Analytics
 
-| ಎಂಡ್ಪಾಯಿಂಟ್                      | ವಿಧಾನ           | ವಿವರಣೆ                                                                                                                                                                                                                                                                                                                          |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | ಬಳಕೆ ಇತಿಹಾಸ                                                                                                                                                                                                                                                                                                                     |
-| `/api/usage/logs`                | GET             | ಬಳಕೆ ಲಾಗ್ಗಳು                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/request-logs`        | GET             | ವಿನಂತಿ-ಮಟ್ಟದ ಲಾಗ್ಗಳು                                                                                                                                                                                                                                                                                                            |
-| `/api/usage/[connectionId]`      | GET             | ಪ್ರತಿ ಸಂಪರ್ಕದ ಬಳಕೆ                                                                                                                                                                                                                                                                                                              |
-| `/api/usage/token-limits`        | GET/POST/DELETE | ಪ್ರತಿ API ಕೀಗಾಗಿನ ಟೋಕನ್-ಮಿತಿ ಬಜೆಟ್ಗಳು                                                                                                                                                                                                                                                                                           |
-| `/api/usage/model-latency-stats` | GET             | ಪ್ರತಿ provider/model ಗೆ ಚಲಿಸುವ ಲೇಟೆನ್ಸಿ ಒಟ್ಟು ಅಂಕಿಅಂಶಗಳು (avg/p50/p95/p99, ಯಶಸ್ಸಿನ ದರ); ಫಿಲ್ಟರ್ಗಳು: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                             |
-| `/api/usage/cache-health`        | GET             | `call_logs` ಮೇಲಿನ ಪ್ರಾಂಪ್ಟ್-ಕ್ಯಾಶ್ ಆರೋಗ್ಯ ಸಾರಾಂಶ — ಬರೆಯುವಿಕೆ/ಓದುವಿಕೆ ಅನುಪಾತ, p50/p90/p99 ಬರೆಯುವಿಕೆ-ಗಾತ್ರ ವಿತರಣೆ, ಹೆಚ್ಚಿನ ಬರೆಯುವಿಕೆಗಳ ಕೇಂದ್ರೀಕರಣ, ಪ್ರತಿ-ಮಾದರಿ ವಿಭಜನೆ ಮತ್ತು `healthy`/`degraded`/`thrash`/`no-data` ನಿರ್ಣಯ; ಕ್ವೆರಿ ಪ್ಯಾರಾಮೀಟರ್ಗಳು `range` (`1h`\|`24h`\|`7d`\|`30d`, ಡೀಫಾಲ್ಟ್ `24h`) ಮತ್ತು ಐಚ್ಛಿಕ `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | ಬಳಕೆಯ ಇತಿಹಾಸ                                                                                                                                                                                                                                                                                                |
+| `/api/usage/logs`                | GET             | ಬಳಕೆಯ ಲಾಗ್ಗಳು                                                                                                                                                                                                                                                                                               |
+| `/api/usage/request-logs`        | GET             | ವಿನಂತಿ-ಮಟ್ಟದ ಲಾಗ್ಗಳು                                                                                                                                                                                                                                                                                        |
+| `/api/usage/[connectionId]`      | GET             | ಪ್ರತಿ ಸಂಪರ್ಕದ ಬಳಕೆ                                                                                                                                                                                                                                                                                          |
+| `/api/usage/token-limits`        | GET/POST/DELETE | ಪ್ರತಿ API ಕೀಗಾಗಿ ಟೋಕನ್-ಮಿತಿ ಬಜೆಟ್ಗಳು                                                                                                                                                                                                                                                                        |
+| `/api/usage/model-latency-stats` | GET             | ಪ್ರತಿ ಪೂರೈಕೆದಾರ/ಮಾದರಿಯ ರೋಲಿಂಗ್ ಲೇಟೆನ್ಸಿ ಸಮಗ್ರ ಅಂಕಿಅಂಶಗಳು (ಸರಾಸರಿ/p50/p95/p99, ಯಶಸ್ಸಿನ ದರ); ಫಿಲ್ಟರ್ಗಳು: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                      |
+| `/api/usage/cache-health`        | GET             | `call_logs` ಮೇಲಿನ ಪ್ರಾಂಪ್ಟ್-ಕ್ಯಾಶ್ ಆರೋಗ್ಯ ಸಾರಾಂಶ — ಬರಹ/ಓದು ಅನುಪಾತ, p50/p90/p99 ಬರಹ-ಗಾತ್ರ ವಿತರಣೆ, ಹೆಚ್ಚಿನ ಬರಹಗಳ ಕೇಂದ್ರೀಕರಣ, ಪ್ರತಿ ಮಾದರಿಯ ವಿಭಜನೆ, ಮತ್ತು `healthy`/`degraded`/`thrash`/`no-data` ನಿರ್ಣಯ; ಕ್ವೆರಿ ಪ್ಯಾರಾಮೀಟರ್ಗಳು `range` (`1h`\|`24h`\|`7d`\|`30d`, ಡೀಫಾಲ್ಟ್ `24h`) ಮತ್ತು ಐಚ್ಛಿಕ `model` (#8827) |
 
 ### API ಕೀ ಅನುಮತಿಗಳು
 
-`PATCH /api/keys/{id}` ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಕೀಯ ಅನುಮತಿಗಳನ್ನು ನವೀಕರಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು `/api/keys*` ಮಾರ್ಗದಂತೆ ಇದಕ್ಕೆ ನಿರ್ವಹಣಾ ದೃಢೀಕರಣದ ಅಗತ್ಯವಿದೆ ([ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ](../guides/MANAGEMENT-AUTH.md) ನೋಡಿ), ಇನ್ಫರೆನ್ಸ್ ಕೀಯದ್ದಲ್ಲ. ನೀವು ಬದಲಾಯಿಸಲು ಬಯಸುವ ಕ್ಷೇತ್ರಗಳನ್ನು ಮಾತ್ರ ಕಳುಹಿಸಿ; ಅವುಗಳಲ್ಲಿ ಯಾವುದನ್ನೂ ಹೊಂದಿರದ ವಿನಂತಿಯನ್ನು `No valid fields to update` ಎಂಬ ಸಂದೇಶದೊಂದಿಗೆ ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ. ಸ್ವೀಕರಿಸಲಾದ ಕ್ಷೇತ್ರಗಳನ್ನು `src/shared/validation/schemas/keys.ts` ನಲ್ಲಿರುವ `updateKeyPermissionsSchema` ವ್ಯಾಖ್ಯಾನಿಸುತ್ತದೆ.
+`PATCH /api/keys/{id}` ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಕೀಯ ಅನುಮತಿಗಳನ್ನು ನವೀಕರಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು `/api/keys*` ಮಾರ್ಗದಂತೆ, ಇದಕ್ಕೆ ನಿರ್ವಹಣಾ ದೃಢೀಕರಣದ ಅಗತ್ಯವಿದೆ ([Management Authentication](../guides/MANAGEMENT-AUTH.md) ನೋಡಿ), ಇನ್ಫರೆನ್ಸ್ ಕೀಯ ಅಗತ್ಯವಿಲ್ಲ. ನೀವು ಬದಲಾಯಿಸಲು ಬಯಸುವ ಕ್ಷೇತ್ರಗಳನ್ನು ಮಾತ್ರ ಕಳುಹಿಸಿ; ಅವುಗಳಲ್ಲಿ ಯಾವುದನ್ನೂ ಹೊಂದಿರದ ವಿನಂತಿಯನ್ನು `No valid fields to update` ಎಂಬ ದೋಷದೊಂದಿಗೆ ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ. ಸ್ವೀಕರಿಸಲಾದ ಕ್ಷೇತ್ರಗಳನ್ನು `src/shared/validation/schemas/keys.ts` ನಲ್ಲಿನ `updateKeyPermissionsSchema` ವ್ಯಾಖ್ಯಾನಿಸುತ್ತದೆ.
 
-| ಕ್ಷೇತ್ರ                                     | ಪ್ರಕಾರ                                                                  | ಟಿಪ್ಪಣಿಗಳು                                                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                                      | ಸ್ಟ್ರಿಂಗ್, 1-200 ಅಕ್ಷರಗಳು                                               |                                                                                                                                                  |
-| `isActive`                                  | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                  |
-| `isBanned`                                  | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                  |
-| `expiresAt`                                 | ISO 8601 ದಿನಾಂಕ-ಸಮಯ ಅಥವಾ `null`                                         | `null` ಅವಧಿ ಮುಕ್ತಾಯವನ್ನು ತೆರವುಗೊಳಿಸುತ್ತದೆ                                                                                                        |
-| `modelAccessMode`                           | `all` \| `restricted`                                                   | ಮೋಡ್ `all` ಆಗಿರುವಾಗ `allowedModels` ಖಾಲಿಯಾಗಿರಬೇಕು                                                                                                |
-| `allowedModels`, `blockedModels`            | ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ, ಗರಿಷ್ಠ 1000                                            |                                                                                                                                                  |
-| `allowedCombos`                             | ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ, ಗರಿಷ್ಠ 500                                             | ಕೀ ಯಾವ ಕಾಂಬೊಗಳನ್ನು ಕರೆಯಬಹುದು ಎಂಬುದನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ; ನೇರ ಮಾದರಿಗಳನ್ನು `modelAccessMode` / `allowedModels` ನಿಯಂತ್ರಿಸುತ್ತವೆ                      |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                   | `restricted` ಆಗಿರುವಾಗ `allowedConnections` ಖಾಲಿಯಾಗಿರಬಾರದು ಮತ್ತು `all` ಆಗಿರುವಾಗ ಖಾಲಿಯಾಗಿರಬೇಕು                                                     |
-| `allowedConnections`                        | UUID ಗಳ ಅರೇ, ಗರಿಷ್ಠ 100                                                 |                                                                                                                                                  |
-| `allowAutoCombos`                           | ಬೂಲಿಯನ್                                                                 | `false` ಈ ಕೀಯೊಂದಿಗೆ `auto/*` ಮಾದರಿಗಳ ವಿನಂತಿಗಳನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ; ಇದನ್ನು ಎಂದಿಗೂ ಹೊಂದಿಸದ ಕೀಗಳಿಗೆ ಅನುಮತಿ ಇರುತ್ತದೆ                                 |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                           | ಈ ಕೀಗಾಗಿ `GET /v1/models` ಏನನ್ನು ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ (ಕಾಂಬೊಗಳು ಮಾತ್ರ, ಮಾದರಿಗಳು ಮಾತ್ರ, ಅಥವಾ ಎರಡೂ); ಕೀ ಯಾವುದನ್ನು ಕರೆಯಬಹುದು ಎಂಬುದನ್ನು ಇದು ಬದಲಿಸುವುದಿಲ್ಲ |
-| `forcedModel`                               | ಗರಿಷ್ಠ 300 ಅಕ್ಷರಗಳ ಸ್ಟ್ರಿಂಗ್, ಅಥವಾ `null`                               | `X-Route-Model` ಮತ್ತು `body.model` ಗಿಂತ ಆದ್ಯತೆಯಿಂದ ಚಾಟ್ ವಿನಂತಿಗಳನ್ನು ಈ ಮಾದರಿ/ಕಾಂಬೊಗೆ ಮಾರ್ಗಗೊಳಿಸುತ್ತದೆ; ಕೀಯ ಮಿತಿಗಳು ಇನ್ನೂ ಅನ್ವಯಿಸುತ್ತವೆ           |
-| `noLog`, `autoResolve`                      | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                  |
-| `throttleDelayMs`                           | ಪೂರ್ಣಾಂಕ, 0-300000                                                      |                                                                                                                                                  |
-| `maxSessions`                               | ಪೂರ್ಣಾಂಕ, 0-10000                                                       |                                                                                                                                                  |
-| `rateLimits`                                | `{ limit, window }` ಗಳ ಅರೇ (ಧನಾತ್ಮಕ ಪೂರ್ಣಾಂಕಗಳು, ಗರಿಷ್ಠ 50) ಅಥವಾ `null` | `null` ಮಿತಿಗಳನ್ನು ತೆರವುಗೊಳಿಸುತ್ತದೆ                                                                                                               |
-| `accessSchedule`                            | ವೇಳಾಪಟ್ಟಿ ಆಬ್ಜೆಕ್ಟ್ ಅಥವಾ `null`                                         | `null` ವೇಳಾಪಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸುತ್ತದೆ                                                                                                           |
-| `scopes`                                    | ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ, ಗರಿಷ್ಠ 32                                              |                                                                                                                                                  |
-| `allowedEndpoints`                          | ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ, ಗರಿಷ್ಠ 20                                              |                                                                                                                                                  |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                      |                                                                                                                                                  |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | [ಪ್ರತಿ-ಕೀ ಕ್ಯಾಶ್ ಬೈಪಾಸ್](#per-key-cache-bypass) ನೋಡಿ                                                                                             |
-| `compressionEnabled`                        | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                  |
-| `codexServiceMode`                          | Codex ಸೇವಾ ಮೋಡ್ಗಳಲ್ಲಿ ಒಂದು                                              |                                                                                                                                                  |
-| `disableNonPublicModels`                    | boolean                                                                 |                                                                                                                                                  |
-| `allowUsageCommand`                         | boolean                                                                 |                                                                                                                                                  |
-| `usageLimitEnabled`                         | boolean                                                                 |                                                                                                                                                  |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                   |                                                                                                                                                  |
-| `chaosModeEnabled`                          | boolean                                                                 |                                                                                                                                                  |
+| ಕ್ಷೇತ್ರ                                     | ಪ್ರಕಾರ                                                                  | ಟಿಪ್ಪಣಿಗಳು                                                                                                                                                                                                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 ಅಕ್ಷರಗಳು                                                  |                                                                                                                                                                                                                                                                       |
+| `isActive`                                  | boolean                                                                 |                                                                                                                                                                                                                                                                       |
+| `isBanned`                                  | boolean                                                                 |                                                                                                                                                                                                                                                                       |
+| `expiresAt`                                 | ISO 8601 ದಿನಾಂಕ-ಸಮಯ ಅಥವಾ `null`                                         | `null` ಅವಧಿ ಮುಕ್ತಾಯವನ್ನು ತೆರವುಗೊಳಿಸುತ್ತದೆ                                                                                                                                                                                                                             |
+| `modelAccessMode`                           | `all` \| `restricted`                                                   | ಮೋಡ್ `all` ಆಗಿರುವಾಗ `allowedModels` ಖಾಲಿಯಾಗಿರಬೇಕು                                                                                                                                                                                                                     |
+| `allowedModels`, `blockedModels`            | ಗರಿಷ್ಠ 1000 ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ                                             |                                                                                                                                                                                                                                                                       |
+| `allowedCombos`                             | ಗರಿಷ್ಠ 500 ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ                                              | ಈ ಕೀ ಯಾವ ಕಾಂಬೊಗಳನ್ನು ಕರೆಯಬಹುದು ಎಂಬುದನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ; ನೇರ ಮಾದರಿಗಳನ್ನು `modelAccessMode` / `allowedModels` ನಿಯಂತ್ರಿಸುತ್ತವೆ                                                                                                                                         |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                   | `restricted` ಆಗಿರುವಾಗ `allowedConnections` ಖಾಲಿಯಾಗಿರಬಾರದು ಮತ್ತು `all` ಆಗಿರುವಾಗ ಖಾಲಿಯಾಗಿರಬೇಕು                                                                                                                                                                          |
+| `allowedConnections`                        | ಗರಿಷ್ಠ 100 UUIDಗಳ ಅರೇ                                                   |                                                                                                                                                                                                                                                                       |
+| `allowAutoCombos`                           | boolean                                                                 | `false` ಈ ಕೀಯೊಂದಿಗೆ `auto/*` ಮಾದರಿಗಳ ವಿನಂತಿಗಳನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ; ಇದನ್ನು ಎಂದಿಗೂ ಹೊಂದಿಸದ ಕೀಗಳಿಗೆ ಅನುಮತಿ ಇರುತ್ತದೆ                                                                                                                                                      |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                           | ಈ ಕೀಗಾಗಿ `GET /v1/models` ಏನನ್ನು ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ ಎಂಬುದನ್ನು ನಿರ್ಧರಿಸುತ್ತದೆ (ಕಾಂಬೊಗಳು ಮಾತ್ರ, ಮಾದರಿಗಳು ಮಾತ್ರ, ಅಥವಾ ಎರಡೂ); ಕೀ ಏನನ್ನು ಕರೆಯಬಹುದು ಎಂಬುದನ್ನು ಇದು ಬದಲಾಯಿಸುವುದಿಲ್ಲ                                                                                              |
+| `forcedModel`                               | ಗರಿಷ್ಠ 300 ಅಕ್ಷರಗಳ ಸ್ಟ್ರಿಂಗ್, ಅಥವಾ `null`                               | `X-Route-Model` ಮತ್ತು `body.model`ಗಿಂತ ಆದ್ಯತೆಯಿಂದ ಚಾಟ್ ವಿನಂತಿಗಳನ್ನು ಈ ಮಾದರಿ/ಕಾಂಬೊಗೆ ಮಾರ್ಗಗೊಳಿಸುತ್ತದೆ; ಕೀಯ ಮಿತಿಗಳು ಇನ್ನೂ ಅನ್ವಯಿಸುತ್ತವೆ                                                                                                                                 |
+| `noLog`, `autoResolve`                      | boolean                                                                 |                                                                                                                                                                                                                                                                       |
+| `throttleDelayMs`                           | ಪೂರ್ಣಾಂಕ, 0-300000                                                      |                                                                                                                                                                                                                                                                       |
+| `maxSessions`                               | ಪೂರ್ಣಾಂಕ, 0-10000                                                       |                                                                                                                                                                                                                                                                       |
+| `rateLimits`                                | `{ limit, window }` ಗಳ ಅರೇ (ಧನಾತ್ಮಕ ಪೂರ್ಣಾಂಕಗಳು, ಗರಿಷ್ಠ 50) ಅಥವಾ `null` | `null` ಮಿತಿಗಳನ್ನು ತೆರವುಗೊಳಿಸುತ್ತದೆ                                                                                                                                                                                                                                    |
+| `accessSchedule`                            | ವೇಳಾಪಟ್ಟಿ ಆಬ್ಜೆಕ್ಟ್ ಅಥವಾ `null`                                         | `null` ವೇಳಾಪಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸುತ್ತದೆ                                                                                                                                                                                                                                |
+| `scopes`                                    | ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ, ಗರಿಷ್ಠ 32                                              |                                                                                                                                                                                                                                                                       |
+| `allowedEndpoints`                          | ಸ್ಟ್ರಿಂಗ್ಗಳ ಅರೇ, ಗರಿಷ್ಠ 20                                              |                                                                                                                                                                                                                                                                       |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                      |                                                                                                                                                                                                                                                                       |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | [ಪ್ರತಿ-ಕೀ ಕ್ಯಾಶ್ ಬೈಪಾಸ್](#per-key-cache-bypass) ನೋಡಿ                                                                                                                                                                                                                  |
+| `compressionEnabled`                        | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                                                                                                                                       |
+| `codexServiceMode`                          | Codex ಸೇವಾ ಮೋಡ್ಗಳಲ್ಲಿ ಒಂದು                                              |                                                                                                                                                                                                                                                                       |
+| `disableNonPublicModels`                    | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                                                                                                                                       |
+| `allowUsageCommand`                         | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                                                                                                                                       |
+| `usageLimitEnabled`                         | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                                                                                                                                       |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 0 ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಅಥವಾ ಸಮಾನ ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು ಅಥವಾ `null`                  |                                                                                                                                                                                                                                                                       |
+| `fiveHourUsageLimitUsd`                     | 0 ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಅಥವಾ ಸಮಾನ ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು ಅಥವಾ `null`                  | ದೈನಂದಿನ ಮತ್ತು ಸಾಪ್ತಾಹಿಕ ಮಿತಿಗಳಂತೆ ಜಾರಿಗೊಳಿಸಲಾಗುವ ಚಲಿಸುವ 5-ಗಂಟೆಗಳ USD ಬಜೆಟ್ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). ವಿಂಡೋದಲ್ಲಿನ ಅತಿ ಹಳೆಯ ವೆಚ್ಚದ ಅವಧಿ ಮುಗಿಯುವ ಸಮಯವೇ `retry-after`; ಇದರಿಂದ ಕೀ ತನ್ನ ಮಿತಿಯನ್ನು ಬಹಳಷ್ಟು ಮೀರಿದ್ದರೂ ಇನ್ನೂ ನಿರ್ಬಂಧಿತವಾಗಿರಬಹುದು. |
+| `chaosModeEnabled`                          | ಬೂಲಿಯನ್                                                                 |                                                                                                                                                                                                                                                                       |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1358,16 +1422,16 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### ಸೆಟ್ಟಿಂಗ್ಗಳು
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                         |
-| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | ಸಾಮಾನ್ಯ ಸೆಟ್ಟಿಂಗ್ಗಳು. ಭದ್ರತಾ-ನೀತಿ ಕೀಗಳು (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) ಗೆ `currentPassword` ಮತ್ತು ಆಪರೇಟರ್ ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಅಗತ್ಯವಿದೆ — API ಕೀಗಳು ಮತ್ತು `oma_` ಟೋಕನ್ಗಳಿಗೆ `403` ಸಿಗುತ್ತದೆ; ಪ್ರತಿಯೊಂದು ಬದಲಾವಣೆಗೆ `admin` ಆಕ್ಸೆಸ್-ಟೋಕನ್ ಸ್ಕೋಪ್ ಅಗತ್ಯವಿದೆ |
-| `/api/settings/proxy`                 | GET/PUT       | ನೆಟ್ವರ್ಕ್ ಪ್ರಾಕ್ಸಿ ಸಂರಚನೆ                                                                                                                                                                                                                                                                           |
-| `/api/settings/proxy/test`            | POST          | ಪ್ರಾಕ್ಸಿ ಸಂಪರ್ಕವನ್ನು ಪರೀಕ್ಷಿಸಿ                                                                                                                                                                                                                                                                      |
-| `/api/settings/ip-filter`             | GET/PUT       | IP ಅನುಮತಿ ಪಟ್ಟಿ/ನಿರ್ಬಂಧ ಪಟ್ಟಿ                                                                                                                                                                                                                                                                       |
-| `/api/settings/thinking-budget`       | GET/PUT       | ಚಿಂತನೆ/ತಾರ್ಕಿಕ **ವಿನಂತಿ** ಮರುಬರಹ ಮೋಡ್ (passthrough / auto-strip / custom / adaptive). ಸಂಕುಚನದಿಂದ ಸ್ವತಂತ್ರವಾಗಿದೆ. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ನೋಡಿ.                                                                                                                           |
-| `/api/settings/system-prompt`         | GET/PUT       | ಜಾಗತಿಕ ಸಿಸ್ಟಮ್ ಪ್ರಾಂಪ್ಟ್                                                                                                                                                                                                                                                                            |
-| `/api/settings/compression`           | GET/PUT       | ಜಾಗತಿಕ ಸಂಕುಚನ ಸಂರಚನೆ                                                                                                                                                                                                                                                                                |
-| `/api/settings/purge-request-history` | POST          | ವಿನಂತಿ ಲಾಗ್ ಸಾಲುಗಳು ಮತ್ತು ಸ್ಥಳೀಯ ಕಾಲ್-ಲಾಗ್ ಕಲಾಕೃತಿಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ                                                                                                                                                                                                                                |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | ಸಾಮಾನ್ಯ ಸೆಟ್ಟಿಂಗ್ಗಳು. ಭದ್ರತಾ-ನೀತಿ ಕೀಗಳು (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) ಗೆ `currentPassword` ಮತ್ತು ಆಪರೇಟರ್ ರುಜುವಾತು ಅಗತ್ಯ — API ಕೀಗಳು ಮತ್ತು `oma_` ಟೋಕನ್ಗಳಿಗೆ `403` ದೊರೆಯುತ್ತದೆ; ಪ್ರತಿಯೊಂದು ಬದಲಾವಣೆಗೆ `admin` ಪ್ರವೇಶ-ಟೋಕನ್ ಸ್ಕೋಪ್ ಅಗತ್ಯ |
+| `/api/settings/proxy`                 | GET/PUT       | ನೆಟ್ವರ್ಕ್ ಪ್ರಾಕ್ಸಿ ಸಂರಚನೆ                                                                                                                                                                                                                                                               |
+| `/api/settings/proxy/test`            | POST          | ಪ್ರಾಕ್ಸಿ ಸಂಪರ್ಕವನ್ನು ಪರೀಕ್ಷಿಸಿ                                                                                                                                                                                                                                                          |
+| `/api/settings/ip-filter`             | GET/PUT       | IP ಅನುಮತಿಪಟ್ಟಿ/ನಿರ್ಬಂಧಪಟ್ಟಿ                                                                                                                                                                                                                                                             |
+| `/api/settings/thinking-budget`       | GET/PUT       | ಚಿಂತನೆ/ತಾರ್ಕಿಕ **request** ಮರುಬರಹ ಮೋಡ್ (passthrough / auto-strip / custom / adaptive). ಸಂಕುಚನದಿಂದ ಸ್ವತಂತ್ರ. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ನೋಡಿ.                                                                                                                    |
+| `/api/settings/system-prompt`         | GET/PUT       | ಜಾಗತಿಕ ಸಿಸ್ಟಂ ಪ್ರಾಂಪ್ಟ್                                                                                                                                                                                                                                                                 |
+| `/api/settings/compression`           | GET/PUT       | ಜಾಗತಿಕ ಸಂಕುಚನ ಸಂರಚನೆ                                                                                                                                                                                                                                                                    |
+| `/api/settings/purge-request-history` | POST          | ವಿನಂತಿ ಲಾಗ್ ಸಾಲುಗಳು ಮತ್ತು ಸ್ಥಳೀಯ ಕಾಲ್-ಲಾಗ್ ಕಲಾಕೃತಿಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ                                                                                                                                                                                                                    |
 
 ### ಸಂದರ್ಭ ಮತ್ತು ಸಂಕುಚನ
 
@@ -1380,52 +1444,95 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/context/rtk/config`              | GET/PUT        | ಕಸ್ಟಮ್ ಫಿಲ್ಟರ್ಗಳು ಮತ್ತು ಕಚ್ಚಾ-ಔಟ್ಪುಟ್ ಉಳಿಸುವಿಕೆಯನ್ನು ಒಳಗೊಂಡ RTK-ನಿರ್ದಿಷ್ಟ ಸೆಟ್ಟಿಂಗ್ಗಳು |
 | `/api/context/rtk/filters`             | GET            | RTK ಫಿಲ್ಟರ್ ಕ್ಯಾಟಲಾಗ್ ಮತ್ತು ಕಸ್ಟಮ್-ಫಿಲ್ಟರ್ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್                             |
 | `/api/context/rtk/test`                | POST           | ಪಠ್ಯ ಪೇಲೋಡ್ ವಿರುದ್ಧ RTK ಪೂರ್ವವೀಕ್ಷಣೆ/ಪರೀಕ್ಷೆಯನ್ನು ನಡೆಸಿ                                |
-| `/api/context/rtk/raw-output/[id]`     | GET            | ಪಾಯಿಂಟರ್ id ಮೂಲಕ ಉಳಿಸಲಾದ, ರಿಡ್ಯಾಕ್ಟ್ ಮಾಡಿದ ಕಚ್ಚಾ ಔಟ್ಪುಟ್ ಓದಿ                           |
+| `/api/context/rtk/raw-output/[id]`     | GET            | ಪಾಯಿಂಟರ್ ID ಮೂಲಕ ಉಳಿಸಲಾದ ರೆಡಾಕ್ಟ್ ಮಾಡಿದ ಕಚ್ಚಾ ಔಟ್ಪುಟ್ ಓದಿ                              |
 | `/api/context/combos`                  | GET/POST       | ಸಂಕುಚನ ಕಾಂಬೊಗಳ ಪಟ್ಟಿ/ರಚನೆ                                                              |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | ಸಂಕುಚನ ಕಾಂಬೊದ ವಿವರ/ನವೀಕರಣ/ಅಳಿಸುವಿಕೆ                                                    |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | ರೂಟಿಂಗ್ ಕಾಂಬೊಗಳಿಗೆ ಸಂಕುಚನ ಕಾಂಬೊಗಳನ್ನು ನಿಯೋಜಿಸಿ                                         |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | ಸಂಕುಚನ ಕಾಂಬೊ ವಿವರ/ನವೀಕರಣ/ಅಳಿಸುವಿಕೆ                                                     |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | ಸಂಕುಚನ ಕಾಂಬೊಗಳನ್ನು ರೂಟಿಂಗ್ ಕಾಂಬೊಗಳಿಗೆ ನಿಯೋಜಿಸಿ                                         |
 | `/api/context/analytics`               | GET            | ಸಂಕುಚನ ಅನಾಲಿಟಿಕ್ಸ್ ಅಲಿಯಾಸ್                                                             |
 
 ### ಮೇಲ್ವಿಚಾರಣೆ
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | ಸಕ್ರಿಯ ಸೆಷನ್ ಟ್ರ್ಯಾಕಿಂಗ್                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | ಪ್ರತಿ ಖಾತೆಯ ದರ ಮಿತಿಗಳು                                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/monitoring/health`             | GET        | ಆರೋಗ್ಯ ಪರಿಶೀಲನೆ + ಪೂರೈಕೆದಾರ ಸಾರಾಂಶ (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). ನಿರ್ವಹಣಾ ವೀಕ್ಷಣೆಯಲ್ಲಿ `credentialHealth`: ಪ್ರೋಬ್-ಕ್ಯಾಶ್ ಸ್ಕೇಲರ್ಗಳು, `failed>0` ಆಗಿರುವಾಗ `failedConnections`, ಮತ್ತು `staleDbNonOkCount` (ಗೇಜ್ ಅಲ್ಲದ SQLite ಸ್ಟಿಕ್ಕಿ `test_status`) ಸೇರಿವೆ. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ನೋಡಿ. |
-| `/api/cache/stats`                   | GET/DELETE | ಕ್ಯಾಶ್ ಅಂಕಿಅಂಶಗಳು / ತೆರವುಗೊಳಿಸುವಿಕೆ                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/modality-bridge/stats`         | GET        | ಮೆಮೊರಿಯಲ್ಲಿನ `attempts`, ಯಶಸ್ಸುಗಳು/`bridged`, ವೈಫಲ್ಯಗಳು, ಕ್ಯಾಶ್ ಹಿಟ್ಗಳು, `totalLatencyMs`, `latencySamples`, ಮಾದರಿ-ಆಧಾರಿತ `averageLatencyMs`, ಮತ್ತು ಕೊನೆಯ ಬಳಕೆಯ ಸಮಯ (ಪುನರಾರಂಭದಲ್ಲಿ ಮರುಹೊಂದಿಸಲಾಗುತ್ತದೆ; ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ)                                                                                                                                                                                      |
-| `/api/modality-bridge/video/runtime` | GET        | ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ/ಪ್ರೋಬ್ಗೆ ಮೊದಲು ಕಟ್ಟುನಿಟ್ಟಾದ ವಿಶ್ವಾಸಾರ್ಹ-ಲೂಪ್ಬ್ಯಾಕ್ ಪರಿಶೀಲನೆ; ಶುದ್ಧೀಕರಿಸಿದ FFmpeg/ffprobe ಲಭ್ಯತೆ ಮತ್ತು ಆವೃತ್ತಿಗಳು (no-store)                                                                                                                                                                                                                                                                  |
-| `/api/modality-bridge/video/extract` | POST       | ಆಂತರಿಕ ದೃಢೀಕೃತ ವಿಶ್ವಾಸಾರ್ಹ-ಲೂಪ್ಬ್ಯಾಕ್ ಬೈಟ್ ಬ್ರೋಕರ್; 50 MiB ಇನ್ಪುಟ್, ಮಿತಿಗೊಳಿಸಿದ ಕ್ಯೂ/32 MiB ಔಟ್ಪುಟ್, ಸಾಮರ್ಥ್ಯಕ್ಕೆ `503`, ಡಿಸ್ಕನೆಕ್ಟ್ಗೆ `499`, ಡೆಡ್ಲೈನ್ಗೆ `504`; ಇದು ಸಾರ್ವಜನಿಕ ಅಪ್ಲೋಡ್ API ಅಲ್ಲ                                                                                                                                                                                                                |
+| Endpoint                             | Method     | ವಿವರಣೆ                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | ಸಕ್ರಿಯ ಸೆಷನ್ ಟ್ರ್ಯಾಕಿಂಗ್                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/rate-limits`                   | GET        | ಪ್ರತಿ ಖಾತೆಯ ದರ ಮಿತಿಗಳು                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/monitoring/health`             | GET        | ಹೆಲ್ತ್ ಚೆಕ್ + provider ಸಾರಾಂಶ (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). ನಿರ್ವಹಣಾ ವೀಕ್ಷಣೆಯಲ್ಲಿ `credentialHealth`: probe-cache ಸ್ಕೇಲರ್ಗಳು, `failed>0` ಆಗಿರುವಾಗ `failedConnections`, ಮತ್ತು `staleDbNonOkCount` (SQLite sticky `test_status`, gauge ಅಲ್ಲ) ಸೇರಿವೆ. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ನೋಡಿ. |
+| `/api/cache/stats`                   | GET/DELETE | ಕ್ಯಾಶ್ ಅಂಕಿಅಂಶಗಳು / ತೆರವುಗೊಳಿಸುವಿಕೆ                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/modality-bridge/stats`         | GET        | ಮೆಮೊರಿಯಲ್ಲಿನ `attempts`, ಯಶಸ್ಸುಗಳು/`bridged`, ವೈಫಲ್ಯಗಳು, ಕ್ಯಾಶ್ ಹಿಟ್ಗಳು, `totalLatencyMs`, `latencySamples`, sample-ಆಧಾರಿತ `averageLatencyMs`, ಮತ್ತು ಕೊನೆಯ ಬಳಕೆಯ ಸಮಯ (ಮರುಪ್ರಾರಂಭದಲ್ಲಿ ಮರುಹೊಂದಿಸಲಾಗುತ್ತದೆ; ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ)                                                                                                                                                                           |
+| `/api/modality-bridge/video/runtime` | GET        | ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ/probe ಗಿಂತ ಮೊದಲು ಕಟ್ಟುನಿಟ್ಟಾದ trusted-loopback ಪರಿಶೀಲನೆ; ಶುದ್ಧೀಕರಿಸಿದ FFmpeg/ffprobe ಲಭ್ಯತೆ ಮತ್ತು ಆವೃತ್ತಿಗಳು (no-store)                                                                                                                                                                                                                                                              |
+| `/api/modality-bridge/video/extract` | POST       | ಆಂತರಿಕ ದೃಢೀಕೃತ trusted-loopback byte broker; 50 MiB ಇನ್ಪುಟ್, ಮಿತಿಗೊಳಿಸಿದ queue/32 MiB ಔಟ್ಪುಟ್, `503` ಸಾಮರ್ಥ್ಯ, `499` ಸಂಪರ್ಕ ಕಡಿತ, `504` ಗಡುವು; ಇದು ಸಾರ್ವಜನಿಕ upload API ಅಲ್ಲ                                                                                                                                                                                                                          |
+
+### ವೀಡಿಯೊ ಫ್ರೇಮ್ ವಿವರ ಪರಿಶೀಲನೆ
+
+`GET /api/v1/video-bridge/drilldown` ಸ್ಪಷ್ಟವಾಗಿ ಸಮ್ಮತಿಸಲಾದ Video Bridge ವಿನಂತಿಯ ನಂತರ
+`x-omniroute-video-drilldown` ನಲ್ಲಿ ಹಿಂತಿರುಗಿಸಲಾದ tenant-bound opaque handle ಅನ್ನು ಓದುತ್ತದೆ.
+ಓದು ಮತ್ತು `DELETE` ಎರಡಕ್ಕೂ ಯಾವಾಗಲೂ ಮಾನ್ಯ API key ಮತ್ತು operatorನ ಸ್ವತಂತ್ರ
+`modalityBridgeVideoDrilldownRemoteEnabled` ಅನುಮತಿ ಅಗತ್ಯವಿರುತ್ತದೆ. Production retentionಗೆ ಹೆಚ್ಚುವರಿಯಾಗಿ
+`modalityBridgeVideoDrilldownEnabled` ಮತ್ತು ಪ್ರತಿ ಭಾಗಕ್ಕೆ ಕಟ್ಟುನಿಟ್ಟಾದ `drilldown: true` ಅಗತ್ಯವಿರುತ್ತದೆ.
+key ಯ nonempty endpoint allowlist ಇದ್ದರೆ, caller `/v1` ಅಥವಾ `/api/v1` ಬಳಸಿದರೂ GET ಮತ್ತು DELETE ಎರಡಕ್ಕೂ
+ಅದು `video` ಅನ್ನು ಒಳಗೊಂಡಿರಬೇಕು.
+
+GET query: ಅಗತ್ಯವಿರುವ `handle`; ಐಚ್ಛಿಕ `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; legacy `frames` ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ, ಆದರೆ `limit` ಜೊತೆಗೆ ಸಂಯೋಜಿಸಲಾಗುವುದಿಲ್ಲ),
+ಶೂನ್ಯ-ಆಧಾರಿತ `page`, ಮತ್ತು `start`/`end` ಸೆಕೆಂಡುಗಳು. ಎರಡೂ focus ಮಿತಿಗಳನ್ನು
+ಒದಗಿಸಿದಾಗ, `end` `start` ಗಿಂತ ಹೆಚ್ಚಿರಬೇಕು. ನಕಲಿ/ಅಜ್ಞಾತ query keys ಅನ್ನು ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ.
+ಯಶಸ್ವಿ ಪ್ರತಿಕ್ರಿಯೆಗಳಲ್ಲಿ `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`, ಮತ್ತು ಐಚ್ಛಿಕ `focusWindow` ಇರುತ್ತವೆ; no-store JSON
+Base64 ಸೇರಿದಂತೆ 32 MiB ಗೆ ಮಿತಿಗೊಳಿಸಲಾಗಿದೆ. ಗಾತ್ರ ಮೀರಿದ ಔಟ್ಪುಟ್ 413 ಹಿಂತಿರುಗಿಸುತ್ತದೆ; ಕಡಿಮೆ ಫ್ರೇಮ್ಗಳನ್ನು ವಿನಂತಿಸಿ.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+ಅಜ್ಞಾತ, ಅವಧಿ ಮೀರಿದ ಮತ್ತು cross-key GET ಗಳು ಪರಸ್ಪರ ಬೇರ್ಪಡಿಸಲಾಗದ 404 ಪ್ರತಿಕ್ರಿಯೆಗಳಾಗಿರುತ್ತವೆ; cross-key
+DELETE ಮಾಲೀಕರ entry ಅನ್ನು ತೆಗೆದುಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ. ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿದ ಪ್ರವೇಶವು 403, ಇಲ್ಲದ/ಅಮಾನ್ಯ
+ದೃಢೀಕರಣವು 401, ಅಮಾನ್ಯ queries 400, cancellation 499 ಮತ್ತು ತಾತ್ಕಾಲಿಕ ದೋಷಗಳು 503 ಹಿಂತಿರುಗಿಸುತ್ತವೆ.
+Handles ಪ್ರಕ್ರಿಯೆ-ಸ್ಥಳೀಯವಾಗಿದ್ದು, ಹತ್ತು ನಿಮಿಷಗಳ ನಂತರ ಅವಧಿ ಮೀರಿಸುತ್ತವೆ ಮತ್ತು ಮರುಪ್ರಾರಂಭವನ್ನು ಉಳಿದುಕೊಳ್ಳುವುದಿಲ್ಲ.
+ಹೊಸ handles `v1.` ಜೊತೆಗೆ 32-byte random Base64URL token ಅನ್ನು ಬಳಸುತ್ತವೆ; token hashes ಮಾತ್ರ
+ಉಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತವೆ. ಹೊಂದಾಣಿಕೆಗಾಗಿ legacy 64-hex tokens ವಾಕ್ಯರಚನಾತ್ಮಕವಾಗಿ ಓದಬಹುದಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ.
+ಸಮ್ಮತಿ, quotas ಮತ್ತು variant derivation ವಿವರಗಳಿಗಾಗಿ [Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) ನೋಡಿ.
 
 ### ಬ್ಯಾಕಪ್ ಮತ್ತು ರಫ್ತು/ಆಮದು
 
-| Endpoint                    | Method | Description                                                                           |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | ಲಭ್ಯವಿರುವ ಬ್ಯಾಕಪ್ಗಳ ಪಟ್ಟಿ                                                             |
-| `/api/db-backups`           | PUT    | ಕೈಯಾರೆ ಬ್ಯಾಕಪ್ ರಚಿಸಿ                                                                  |
-| `/api/db-backups`           | POST   | ನಿರ್ದಿಷ್ಟ ಬ್ಯಾಕಪ್ನಿಂದ ಮರುಸ್ಥಾಪಿಸಿ                                                     |
-| `/api/db-backups`           | PATCH  | ಬ್ಯಾಕಪ್ ಉಳಿಸಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಉಳಿಸಿ (ಆಪರೇಟರ್ಗೆ ಮಾತ್ರ)                               |
-| `/api/db-backups`           | DELETE | ಉಳಿಸಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳಿಗೆ ಅನುಗುಣವಾಗಿ ಸಂಗ್ರಹಿತ ಬ್ಯಾಕಪ್ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ (ಆಪರೇಟರ್ಗೆ ಮಾತ್ರ) |
-| `/api/db-backups/export`    | GET    | ಡೇಟಾಬೇಸ್ ಅನ್ನು .sqlite ಫೈಲ್ ಆಗಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ                                         |
-| `/api/db-backups/import`    | POST   | ಡೇಟಾಬೇಸ್ ಬದಲಿಸಲು .sqlite ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ (`?dryRun=true` validate ಮಾತ್ರ ಮಾಡುತ್ತದೆ)  |
-| `/api/db-backups/exportAll` | GET    | ಸಂಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಅನ್ನು .tar.gz ಆರ್ಕೈವ್ ಆಗಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ                               |
+| Endpoint                    | Method | Description                                                                |
+| --------------------------- | ------ | -------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | ಲಭ್ಯವಿರುವ ಬ್ಯಾಕಪ್ಗಳ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸಿ                                      |
+| `/api/db-backups`           | PUT    | ಕೈಯಾರೆ ಬ್ಯಾಕಪ್ ರಚಿಸಿ                                                       |
+| `/api/db-backups`           | POST   | ನಿರ್ದಿಷ್ಟ ಬ್ಯಾಕಪ್ನಿಂದ ಮರುಸ್ಥಾಪಿಸಿ                                          |
+| `/api/db-backups`           | PATCH  | ಬ್ಯಾಕಪ್ ಉಳಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಉಳಿಸಿ (ಆಪರೇಟರ್ಗೆ ಮಾತ್ರ)                      |
+| `/api/db-backups`           | DELETE | ಉಳಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳಿಗೆ ಅನುಗುಣವಾಗಿ ಸಂಗ್ರಹಿತ ಬ್ಯಾಕಪ್ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ          |
+| `/api/db-backups/export`    | GET    | ಡೇಟಾಬೇಸ್ ಅನ್ನು .sqlite ಫೈಲ್ ಆಗಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ                              |
+| `/api/db-backups/import`    | POST   | ಡೇಟಾಬೇಸ್ ಬದಲಿಸಲು .sqlite ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ (`?dryRun=true` validates only) |
+| `/api/db-backups/exportAll` | GET    | ಸಂಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಅನ್ನು .tar.gz ಆರ್ಕೈವ್ ಆಗಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ                    |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` ಮತ್ತು `/api/settings/export-json` ಪ್ರತಿಯೊಂದು ಸಂಗ್ರಹಿತ ರುಜುವಾತನ್ನೂ ಒದಗಿಸುತ್ತವೆ, ಆದ್ದರಿಂದ ಅವುಗಳಿಗೆ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್ ಅಥವಾ ಸ್ಥಳೀಯ CLI ಅಗತ್ಯವಿದೆ (ಅಥವಾ ಲಾಗಿನ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿರಬೇಕು). ಯಾವುದೇ ವ್ಯಾಪ್ತಿಯ API ಕೀಗಳು ಮತ್ತು `oma_` ಪ್ರವೇಶ ಟೋಕನ್ಗಳಿಗೆ `403` ಸಿಗುತ್ತದೆ. ಮರುಸ್ಥಾಪನೆಗಳಿಗೂ ಇದೇ ಮಿತಿ ಅನ್ವಯಿಸುತ್ತದೆ: `POST /api/db-backups/import` (`dryRun=true` ಸಹಿತ), `POST /api/db-backups` (id ಮೂಲಕ ಮರುಸ್ಥಾಪನೆ) ಮತ್ತು `POST /api/settings/import-json` ಸಕ್ರಿಯ ಡೇಟಾಬೇಸ್ ಅಥವಾ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಬದಲಿಸುತ್ತವೆ, ಆದ್ದರಿಂದ ಯಂತ್ರದ ರುಜುವಾತಿಗೂ ಅಲ್ಲಿ `403` ಸಿಗುತ್ತದೆ; `omniroute sync import` ಸ್ಥಳೀಯ CLI ರುಜುವಾತನ್ನು ಕಳುಹಿಸುತ್ತದೆ. ಆದ್ದರಿಂದ `DELETE /api/db-backups` (ಸಂಗ್ರಹಿತ ಬ್ಯಾಕಪ್ಗಳನ್ನು ತೆಗೆದುಹಾಕುವುದು) ಮತ್ತು `PATCH /api/db-backups` (ಉಳಿಸಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳು: ಉಳಿಸಿದ ಮೌಲ್ಯಗಳು ಪ್ರತಿಯೊಂದು ಬ್ಯಾಕಪ್ನ ನಂತರದ ಸ್ವಯಂಚಾಲಿತ ತೆಗೆದುಹಾಕುವಿಕೆಯನ್ನು ನಿಯಂತ್ರಿಸುತ್ತವೆ) ಅನ್ನು ಬಳಸಿ. ಪಟ್ಟಿ ಮಾಡುವುದು (`GET`) ಮತ್ತು ಕೈಯಾರೆ ಬ್ಯಾಕಪ್ ರಚಿಸುವುದು (`PUT`) ಸಾಮಾನ್ಯ ನಿರ್ವಹಣಾ ದೃಢೀಕರಣವನ್ನು ಮುಂದುವರಿಸುತ್ತವೆ.
+`/api/db-backups/export`, `/api/db-backups/exportAll` ಮತ್ತು `/api/settings/export-json` ಸಂಗ್ರಹಿತ
+ಪ್ರತಿಯೊಂದು ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಅನ್ನು ಒದಗಿಸುತ್ತವೆ, ಆದ್ದರಿಂದ ಅವುಗಳಿಗೆ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್ ಅಥವಾ ಸ್ಥಳೀಯ CLI
+(ಅಥವಾ ಲಾಗಿನ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿರುವ ಸ್ಥಿತಿ) ಅಗತ್ಯವಿರುತ್ತದೆ. ಯಾವುದೇ ವ್ಯಾಪ್ತಿಯ API ಕೀಗಳು ಮತ್ತು `oma_`
+ಆಕ್ಸೆಸ್ ಟೋಕನ್ಗಳಿಗೆ `403` ದೊರೆಯುತ್ತದೆ. ಮರುಸ್ಥಾಪನೆಗಳಿಗೂ ಇದೇ ಮಿತಿ ಅನ್ವಯಿಸುತ್ತದೆ:
+`POST /api/db-backups/import` (`dryRun=true` ಒಳಗೊಂಡಂತೆ), `POST /api/db-backups` (id ಮೂಲಕ ಮರುಸ್ಥಾಪನೆ)
+ಮತ್ತು `POST /api/settings/import-json` ಸಕ್ರಿಯ ಡೇಟಾಬೇಸ್ ಅಥವಾ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಬದಲಿಸುತ್ತವೆ, ಆದ್ದರಿಂದ
+ಅಲ್ಲಿಯೂ ಯಂತ್ರದ ಕ್ರೆಡೆನ್ಶಿಯಲ್ಗೆ `403` ದೊರೆಯುತ್ತದೆ; `omniroute sync import` ಸ್ಥಳೀಯ CLI ಕ್ರೆಡೆನ್ಶಿಯಲ್ ಅನ್ನು
+ಕಳುಹಿಸುತ್ತದೆ. ಹಾಗೆಯೇ, `DELETE /api/db-backups` (ಸಂಗ್ರಹಿತ ಬ್ಯಾಕಪ್ಗಳನ್ನು ತೆಗೆದುಹಾಕುವುದು) ಮತ್ತು
+`PATCH /api/db-backups` (ಉಳಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳು: ಉಳಿಸಲಾದ ಮೌಲ್ಯಗಳು ಪ್ರತಿಯೊಂದು ಬ್ಯಾಕಪ್ ನಂತರದ ಸ್ವಯಂಚಾಲಿತ
+ತೆಗೆದುಹಾಕುವಿಕೆಯನ್ನು ನಿಯಂತ್ರಿಸುತ್ತವೆ) ಗೂ ಅನ್ವಯಿಸುತ್ತದೆ. ಪಟ್ಟಿಮಾಡುವುದು (`GET`) ಮತ್ತು ಕೈಯಾರೆ ಬ್ಯಾಕಪ್
+ರಚಿಸುವುದು (`PUT`) ಸಾಮಾನ್ಯ ನಿರ್ವಹಣಾ ದೃಢೀಕರಣವನ್ನು ಮುಂದುವರಿಸುತ್ತವೆ.
+
+"ಪ್ರತಿಯೊಂದು ಸಂಗ್ರಹಿತ ಕ್ರೆಡೆನ್ಶಿಯಲ್" ನಿಯಮಕ್ಕೆ ಇರುವ ಏಕೈಕ ವಿನಾಯಿತಿ ಸಿಸ್ಟಮ್-ಮಾಲೀಕತ್ವದ API ಕೀಯ
+ರಹಸ್ಯ (`source = "system"`): ಎರಡು ಡೇಟಾಬೇಸ್ ಡೌನ್ಲೋಡ್ಗಳು ಅದನ್ನು ರಹಸ್ಯವಲ್ಲದ ಗುರುತಿಸುವಿಕೆಯಿಂದ
+ಬದಲಿಸುತ್ತವೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಗಳ JSON ರಫ್ತು ಆ ಕೀಯನ್ನು ಒಳಗೊಂಡಿರುವುದಿಲ್ಲ. ಆದ್ದರಿಂದ ಡೌನ್ಲೋಡ್ ಮಾಡಿದ
+ಫೈಲ್ ಅನ್ನು ಮರುಸ್ಥಾಪಿಸಿದರೆ ಸಿಸ್ಟಮ್ ಕೀಗಳು ಬಳಸಲಾಗದಂತಾಗುತ್ತವೆ; ಸರ್ವರ್ ಬ್ಯಾಕಪ್ ಅನ್ನು id ಮೂಲಕ
+ಮರುಸ್ಥಾಪಿಸಿದರೆ (`POST /api/db-backups`) ಅವು ಉಳಿಯುತ್ತವೆ.
 
 ### ಕ್ಲೌಡ್ ಸಿಂಕ್
 
 | Endpoint               | Method  | Description                |
 | ---------------------- | ------- | -------------------------- |
 | `/api/sync/cloud`      | Various | ಕ್ಲೌಡ್ ಸಿಂಕ್ ಕಾರ್ಯಾಚರಣೆಗಳು |
-| `/api/sync/initialize` | POST    | ಸಿಂಕ್ ಪ್ರಾರಂಭಿಸಿ           |
+| `/api/sync/initialize` | POST    | ಸಿಂಕ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ     |
 | `/api/cloud/*`         | Various | ಕ್ಲೌಡ್ ನಿರ್ವಹಣೆ            |
 
-### ಟನಲ್ಗಳು
+### ಟನ್ನೆಲ್ಗಳು
 
 | Endpoint                   | Method | Description                                                                               |
 | -------------------------- | ------ | ----------------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | ಡ್ಯಾಶ್ಬೋರ್ಡ್ಗಾಗಿ Cloudflare Quick Tunnel ಇನ್ಸ್ಟಾಲ್/ರನ್ಟೈಮ್ ಸ್ಥಿತಿಯನ್ನು ಓದಿ                |
+| `/api/tunnels/cloudflared` | GET    | ಡ್ಯಾಶ್ಬೋರ್ಡ್ಗಾಗಿ Cloudflare Quick Tunnel ಸ್ಥಾಪನೆ/ರನ್ಟೈಮ್ ಸ್ಥಿತಿಯನ್ನು ಓದಿ                  |
 | `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ ಅಥವಾ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ (`action=enable/disable`) |
 | `/api/tunnels/ngrok`       | GET    | ಡ್ಯಾಶ್ಬೋರ್ಡ್ಗಾಗಿ ngrok Tunnel ರನ್ಟೈಮ್ ಸ್ಥಿತಿಯನ್ನು ಓದಿ                                     |
 | `/api/tunnels/ngrok`       | POST   | ngrok Tunnel ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ ಅಥವಾ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ (`action=enable/disable`)            |
@@ -1440,73 +1547,74 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI ಸ್ಥಿತಿ |
 | `/api/cli-tools/runtime/[toolId]`  | GET    | ಸಾಮಾನ್ಯ CLI ರನ್ಟೈಮ್ |
 
-CLI ಪ್ರತಿಕ್ರಿಯೆಗಳು ಇವುಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತವೆ: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+CLI ಪ್ರತಿಕ್ರಿಯೆಗಳಲ್ಲಿ ಇವು ಸೇರಿವೆ: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### ACP ಏಜೆಂಟ್ಗಳು
 
-| Endpoint          | Method | Description                                                         |
-| ----------------- | ------ | ------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | ಸ್ಥಿತಿಯೊಂದಿಗೆ ಪತ್ತೆಯಾದ ಎಲ್ಲಾ ಏಜೆಂಟ್ಗಳ (ಅಂತರ್ನಿರ್ಮಿತ + ಕಸ್ಟಮ್) ಪಟ್ಟಿ |
-| `/api/acp/agents` | POST   | ಕಸ್ಟಮ್ ಏಜೆಂಟ್ ಸೇರಿಸಿ ಅಥವಾ ಪತ್ತೆಹಚ್ಚುವ ಕ್ಯಾಶ್ ಅನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ    |
-| `/api/acp/agents` | DELETE | `id` ಕ್ವೇರಿ ಪ್ಯಾರಾಮೀಟರ್ ಮೂಲಕ ಕಸ್ಟಮ್ ಏಜೆಂಟ್ ತೆಗೆದುಹಾಕಿ               |
+| Endpoint          | Method | Description                                                                     |
+| ----------------- | ------ | ------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | ಸ್ಥಿತಿಯೊಂದಿಗೆ ಪತ್ತೆಯಾದ ಎಲ್ಲಾ ಏಜೆಂಟ್ಗಳ (ಅಂತರ್ನಿರ್ಮಿತ + ಕಸ್ಟಮ್) ಪಟ್ಟಿಯನ್ನು ತೋರಿಸಿ |
+| `/api/acp/agents` | POST   | ಕಸ್ಟಮ್ ಏಜೆಂಟ್ ಸೇರಿಸಿ ಅಥವಾ ಪತ್ತೆಹಚ್ಚುವಿಕೆ ಕ್ಯಾಶ್ ಅನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ             |
+| `/api/acp/agents` | DELETE | `id` ಕ್ವೆರಿ ಪ್ಯಾರಾಮೀಟರ್ ಮೂಲಕ ಕಸ್ಟಮ್ ಏಜೆಂಟ್ ತೆಗೆದುಹಾಕಿ                           |
 
-GET ಪ್ರತಿಕ್ರಿಯೆಯು `agents[]` (id, name, binary, version, installed, protocol, isCustom) ಮತ್ತು `summary` (total, installed, notFound, builtIn, custom) ಒಳಗೊಂಡಿರುತ್ತದೆ.
+GET ಪ್ರತಿಕ್ರಿಯೆಯಲ್ಲಿ `agents[]` (id, name, binary, version, installed, protocol, isCustom) ಮತ್ತು
+`summary` (total, installed, notFound, builtIn, custom) ಸೇರಿವೆ.
 
 ### ಸ್ಥೈರ್ಯ ಮತ್ತು ದರ ಮಿತಿಗಳು
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | ವಿನಂತಿ ಸರತಿ, ಸಂಪರ್ಕ ಕೂಲ್ಡೌನ್, ಪೂರೈಕೆದಾರ ಬ್ರೇಕರ್ ಮತ್ತು ನಿರೀಕ್ಷಣಾ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಪಡೆಯುವುದು/ನವೀಕರಿಸುವುದು                                                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/reset`           | POST      | ಪೂರೈಕೆದಾರ ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್ಗಳನ್ನು ಮರುಹೊಂದಿಸುವುದು                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | GET       | ಸಕ್ರಿಯವಾಗಿರುವ ಪ್ರತಿ-(ಪೂರೈಕೆದಾರ, ಸಂಪರ್ಕ, ಮಾದರಿ) ಲಾಕ್ಔಟ್ಗಳ ಪಟ್ಟಿಯನ್ನು ಉಳಿದ ಸಮಯದ ಆಧಾರದ ಮೇಲೆ ವಿಂಗಡಿಸಿ ತೋರಿಸುವುದು                                                                                                                                                                                                                                                                                                                      |
-| `/api/resilience/model-cooldowns` | DELETE    | ಮಾದರಿ ಲಾಕ್ಔಟ್ ತೆರವುಗೊಳಿಸುವುದು — ಬಾಡಿ `{provider, model}` ಅಥವಾ ಎಲ್ಲವನ್ನೂ ಅಳಿಸಲು `{all: true}`                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                | GET/POST  | ಪ್ರತಿ ಖಾತೆಯ ದರ ಮಿತಿ ಸ್ಥಿತಿ (GET) ಅಥವಾ ಸಂಪರ್ಕಕ್ಕಾಗಿ ದರ-ಮಿತಿ ರಕ್ಷಣೆಯನ್ನು ಟಾಗಲ್ ಮಾಡುವುದು (POST `{connectionId, enabled}`). `rateLimitProtection` ಗಾಗಿ ಬೆಂಬಲಿತ ಬರವಣಿಗೆ ಮಾರ್ಗ (`PUT /api/providers/[id]` ಮೂಲಕ ಎಂದಿಗೂ ಮಾರ್ಪಡಿಸಲಾಗುವುದಿಲ್ಲ). ಗಮನಿಸಿ: `enabled: false` ಸ್ಪಷ್ಟ ರಕ್ಷಣೆಯನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ, ಆದರೆ ಸಕ್ರಿಯ API-key ಸಂಪರ್ಕವನ್ನು ಜಾಗತಿಕ ಸ್ವಯಂ-ಸಕ್ರಿಯಗೊಳಿಸುವ ಸುರಕ್ಷತಾ ಜಾಲದಿಂದ (`autoEnableApiKeyProviders`) ಹೊರಗಿಡುವುದಿಲ್ಲ. |
-| `/api/rate-limit`                 | GET       | ಜಾಗತಿಕ ದರ ಮಿತಿ ಸಂರಚನೆ (deprecated; `/api/rate-limits` ಗೆ ಅಲಿಯಾಸ್)                                                                                                                                                                                                                                                                                                                                                                 |
+| Endpoint                          | ವಿಧಾನ     | ವಿವರಣೆ                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | ವಿನಂತಿ ಸರತಿ, ಸಂಪರ್ಕ ಕೂಲ್ಡೌನ್, provider breaker ಮತ್ತು ನಿರೀಕ್ಷಣಾ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಪಡೆಯುವುದು/ನವೀಕರಿಸುವುದು                                                                                                                                                                                                                                                                                                                               |
+| `/api/resilience/reset`           | POST      | provider circuit breakerಗಳನ್ನು ಮರುಹೊಂದಿಸುವುದು                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/model-cooldowns` | GET       | ಉಳಿದಿರುವ ಸಮಯದ ಆಧಾರದ ಮೇಲೆ ವಿಂಗಡಿಸಲಾದ, ಸಕ್ರಿಯ ಪ್ರತಿ-(provider, connection, model) ಲಾಕ್ಔಟ್ಗಳ ಪಟ್ಟಿಯನ್ನು ಪಡೆಯುವುದು                                                                                                                                                                                                                                                                                                                      |
+| `/api/resilience/model-cooldowns` | DELETE    | model ಲಾಕ್ಔಟ್ ತೆರವುಗೊಳಿಸುವುದು — body `{provider, model}` ಅಥವಾ ಎಲ್ಲವನ್ನೂ ಅಳಿಸಲು `{all: true}`                                                                                                                                                                                                                                                                                                                                        |
+| `/api/rate-limits`                | GET/POST  | ಪ್ರತಿ-ಖಾತೆಯ rate limit ಸ್ಥಿತಿ (GET) ಅಥವಾ ಸಂಪರ್ಕಕ್ಕಾಗಿ rate-limit ರಕ್ಷಣೆಯನ್ನು ಟಾಗಲ್ ಮಾಡುವುದು (POST `{connectionId, enabled}`). `rateLimitProtection` ಗಾಗಿ ಬೆಂಬಲಿತ write path (`PUT /api/providers/[id]` ಮೂಲಕ ಎಂದಿಗೂ ಮಾರ್ಪಡಿಸಲಾಗುವುದಿಲ್ಲ). ಸೂಚನೆ: `enabled: false` ಸ್ಪಷ್ಟ ರಕ್ಷಣೆಯನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ, ಆದರೆ ಸಕ್ರಿಯ API-key ಸಂಪರ್ಕವನ್ನು ಜಾಗತಿಕ ಸ್ವಯಂ-ಸಕ್ರಿಯಗೊಳಿಸುವ ಸುರಕ್ಷತಾ ಜಾಲದಿಂದ (`autoEnableApiKeyProviders`) ಹೊರಗಿಡುವುದಿಲ್ಲ. |
+| `/api/rate-limit`                 | GET       | ಜಾಗತಿಕ rate limit ಸಂರಚನೆ (deprecated; `/api/rate-limits` ಗೆ alias)                                                                                                                                                                                                                                                                                                                                                                  |
 
-> ಎಲ್ಲಾ ನಾಲ್ಕು `/api/resilience/*` ಮಾರ್ಗಗಳಿಗೆ **ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ** (`requireManagementAuth`) ಅಗತ್ಯವಿದೆ. ಪೂರೈಕೆದಾರ ಬ್ರೇಕರ್ ವಿರುದ್ಧ ಸಂಪರ್ಕ ಕೂಲ್ಡೌನ್ ವಿರುದ್ಧ ಮಾದರಿ ಲಾಕ್ಔಟ್ನ ಸಂಪೂರ್ಣ ವಿವರಕ್ಕಾಗಿ [Resilience (extended)](#resilience-extended) ನೋಡಿ.
+> ಎಲ್ಲಾ ನಾಲ್ಕು `/api/resilience/*` ಮಾರ್ಗಗಳಿಗೆ **management auth** (`requireManagementAuth`) ಅಗತ್ಯವಿದೆ. provider breaker, connection cooldown ಮತ್ತು model lockout ನಡುವಿನ ಸಂಪೂರ್ಣ ವಿವರಣೆಗಾಗಿ [Resilience (extended)](#resilience-extended) ನೋಡಿ.
 
 ### ಮೌಲ್ಯಮಾಪನಗಳು
 
-| Endpoint     | Method   | Description                                               |
-| ------------ | -------- | --------------------------------------------------------- |
-| `/api/evals` | GET/POST | ಮೌಲ್ಯಮಾಪನ ಸೂಟ್ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದು / ಮೌಲ್ಯಮಾಪನ ನಡೆಸುವುದು |
+| Endpoint     | ವಿಧಾನ    | ವಿವರಣೆ                                           |
+| ------------ | -------- | ------------------------------------------------ |
+| `/api/evals` | GET/POST | eval suites ಪಟ್ಟಿ ಮಾಡುವುದು / ಮೌಲ್ಯಮಾಪನ ನಡೆಸುವುದು |
 
 ### ನೀತಿಗಳು
 
-| Endpoint        | Method          | Description                      |
+| Endpoint        | ವಿಧಾನ           | ವಿವರಣೆ                           |
 | --------------- | --------------- | -------------------------------- |
-| `/api/policies` | GET/POST/DELETE | ರೂಟಿಂಗ್ ನೀತಿಗಳನ್ನು ನಿರ್ವಹಿಸುವುದು |
+| `/api/policies` | GET/POST/DELETE | routing ನೀತಿಗಳನ್ನು ನಿರ್ವಹಿಸುವುದು |
 
 ### ಅನುಸರಣೆ
 
-| Endpoint                    | Method | Description                  |
-| --------------------------- | ------ | ---------------------------- |
-| `/api/compliance/audit-log` | GET    | ಅನುಸರಣೆ ಆಡಿಟ್ ಲಾಗ್ (ಕೊನೆಯ N) |
+| Endpoint                    | ವಿಧಾನ | ವಿವರಣೆ                      |
+| --------------------------- | ----- | --------------------------- |
+| `/api/compliance/audit-log` | GET   | ಅನುಸರಣೆ audit log (ಕೊನೆಯ N) |
 
 ### v1beta (Gemini-Compatible)
 
-| Endpoint                   | Method | Description                          |
-| -------------------------- | ------ | ------------------------------------ |
-| `/v1beta/models`           | GET    | Gemini ಸ್ವರೂಪದಲ್ಲಿನ ಮಾದರಿಗಳ ಪಟ್ಟಿ    |
-| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` ಎಂಡ್ಪಾಯಿಂಟ್ |
+| Endpoint                   | ವಿಧಾನ | ವಿವರಣೆ                                         |
+| -------------------------- | ----- | ---------------------------------------------- |
+| `/v1beta/models`           | GET   | Gemini ಸ್ವರೂಪದಲ್ಲಿನ ಮಾದರಿಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದು |
+| `/v1beta/models/{...path}` | POST  | Gemini `generateContent` endpoint              |
 
-ಸ್ಥಳೀಯ Gemini SDK ಹೊಂದಾಣಿಕೆಯನ್ನು ನಿರೀಕ್ಷಿಸುವ ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿ ಈ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು Gemini ಯ API ಸ್ವರೂಪವನ್ನು ಅನುಕರಿಸುತ್ತವೆ.
+ಸ್ಥಳೀಯ Gemini SDK ಹೊಂದಾಣಿಕೆಯನ್ನು ನಿರೀಕ್ಷಿಸುವ ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿ ಈ endpoints Gemini API ಸ್ವರೂಪವನ್ನು ಅನುಕರಿಸುತ್ತವೆ.
 
-### ಆಂತರಿಕ / ಸಿಸ್ಟಮ್ APIಗಳು
+### ಆಂತರಿಕ / ಸಿಸ್ಟಂ APIs
 
-| Endpoint                 | Method | Description                                                  |
-| ------------------------ | ------ | ------------------------------------------------------------ |
-| `/api/init`              | GET    | ಅಪ್ಲಿಕೇಶನ್ ಪ್ರಾರಂಭೀಕರಣ ಪರಿಶೀಲನೆ (ಮೊದಲ ರನ್ನಲ್ಲಿ ಬಳಸಲಾಗುತ್ತದೆ) |
-| `/api/tags`              | GET    | Ollama-ಹೊಂದಾಣಿಕೆಯ ಮಾದರಿ ಟ್ಯಾಗ್ಗಳು (Ollama ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿ)    |
-| `/api/restart`           | POST   | ಸರ್ವರ್ನ ಸುಗಮ ಮರುಪ್ರಾರಂಭವನ್ನು ಪ್ರಚೋದಿಸುವುದು                   |
-| `/api/shutdown`          | POST   | ಸರ್ವರ್ನ ಸುಗಮ ಸ್ಥಗಿತಗೊಳಿಸುವಿಕೆಯನ್ನು ಪ್ರಚೋದಿಸುವುದು             |
-| `/api/system/env/repair` | POST   | OAuth ಪೂರೈಕೆದಾರ ಪರಿಸರ ವೇರಿಯಬಲ್ಗಳನ್ನು ಸರಿಪಡಿಸುವುದು            |
-| `/api/system/version`    | GET    | ಪ್ರಸ್ತುತ/ಇತ್ತೀಚಿನ ಆವೃತ್ತಿ, ನವೀಕರಣ ಸ್ಥಿತಿ, ಬಿಡುಗಡೆ ಚಾನಲ್      |
-| `/api/system/version`    | POST   | ಇತ್ತೀಚಿನ ಆವೃತ್ತಿಗೆ ನಿಯೋಜನೆ-ಜಾಗೃತ ನವೀಕರಣವನ್ನು ಪ್ರಾರಂಭಿಸುವುದು  |
+| Endpoint                 | ವಿಧಾನ | ವಿವರಣೆ                                                           |
+| ------------------------ | ----- | ---------------------------------------------------------------- |
+| `/api/init`              | GET   | ಹಿನ್ನೆಲೆ sync ಸೇವೆಗಳನ್ನು ಪ್ರಾರಂಭಿಸುವುದು (management auth)        |
+| `/api/tags`              | GET   | Ollama-ಹೊಂದಾಣಿಕೆಯ model tags (Ollama ಕ್ಲೈಂಟ್ಗಳಿಗಾಗಿ)             |
+| `/api/restart`           | POST  | ಸರ್ವರ್ನ graceful restart ಅನ್ನು ಪ್ರಚೋದಿಸುವುದು                     |
+| `/api/shutdown`          | POST  | ಸರ್ವರ್ನ graceful shutdown ಅನ್ನು ಪ್ರಚೋದಿಸುವುದು                    |
+| `/api/system/env/repair` | POST  | OAuth provider ಪರಿಸರ ಚರಗಳನ್ನು ದುರಸ್ತಿ ಮಾಡುವುದು                   |
+| `/api/system/version`    | GET   | ಪ್ರಸ್ತುತ/ಇತ್ತೀಚಿನ version, update ಸ್ಥಿತಿ, release channel        |
+| `/api/system/version`    | POST  | ಇತ್ತೀಚಿನ version ಗೆ deployment-aware update ಅನ್ನು ಪ್ರಾರಂಭಿಸುವುದು |
 
-> **ಗಮನಿಸಿ:** ಈ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳನ್ನು ಸಿಸ್ಟಮ್ ಆಂತರಿಕವಾಗಿ ಅಥವಾ Ollama ಕ್ಲೈಂಟ್ ಹೊಂದಾಣಿಕೆಗಾಗಿ ಬಳಸುತ್ತದೆ. ಅಂತಿಮ ಬಳಕೆದಾರರು ಸಾಮಾನ್ಯವಾಗಿ ಇವುಗಳನ್ನು ಕರೆಯುವುದಿಲ್ಲ.
+> **ಸೂಚನೆ:** ಈ endpoints ಅನ್ನು ಸಿಸ್ಟಂ ಆಂತರಿಕವಾಗಿ ಅಥವಾ Ollama ಕ್ಲೈಂಟ್ ಹೊಂದಾಣಿಕೆಗಾಗಿ ಬಳಸಲಾಗುತ್ತದೆ. ಅಂತಿಮ ಬಳಕೆದಾರರು ಸಾಮಾನ್ಯವಾಗಿ ಇವನ್ನು ಕರೆಯುವುದಿಲ್ಲ.
 
-### OAuth ಪರಿಸರ ದುರಸ್ತಿ _(v3.6.1+)_
+### OAuth Environment Repair _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1517,7 +1625,7 @@ Content-Type: application/json
 }
 ```
 
-ನಿರ್ದಿಷ್ಟ ಪೂರೈಕೆದಾರಕ್ಕಾಗಿ ಕಾಣೆಯಾದ ಅಥವಾ ಹಾನಿಗೊಳಗಾದ OAuth ಪರಿಸರ ಚರಗಳನ್ನು ಸರಿಪಡಿಸುತ್ತದೆ. ಹಿಂತಿರುಗಿಸುವುದು:
+ನಿರ್ದಿಷ್ಟ ಪೂರೈಕೆದಾರಕ್ಕಾಗಿ ಕಾಣೆಯಾದ ಅಥವಾ ಹಾನಿಗೊಂಡ OAuth ಪರಿಸರ ಚರಗಳನ್ನು ಸರಿಪಡಿಸುತ್ತದೆ. ಹಿಂತಿರುಗಿಸುವುದು:
 
 ```json
 {
@@ -1527,16 +1635,16 @@ Content-Type: application/json
 }
 ```
 
-### ಆವೃತ್ತಿ ಮತ್ತು ಬಿಡುಗಡೆ ಚಾನಲ್
+### ಆವೃತ್ತಿ ಮತ್ತು ಬಿಡುಗಡೆ ಚಾನೆಲ್
 
 ```bash
 GET /api/system/version
 ```
 
-ಲೂಪ್ಬ್ಯಾಕ್ಗೆ ಮಾತ್ರ ಸೀಮಿತವಾದ ನಿರ್ವಹಣಾ ಮಾರ್ಗ (ನಿರ್ವಾಹಕ ದೃಢೀಕರಣ). ಚಾಲನೆಯಲ್ಲಿರುವ ಆವೃತ್ತಿ, ಇತ್ತೀಚಿನ
-ಪ್ರಕಟಿತ ಆವೃತ್ತಿ ಮತ್ತು ಸ್ವಯಂ-ನವೀಕರಣ ಸ್ಥಿತಿಯನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. `releaseChannel` ಮತ್ತು `channels` ಹೆಚ್ಚುವರಿ
-ಕ್ಷೇತ್ರಗಳಾಗಿವೆ (rail 3.8.54); `channel` ತನ್ನ ಅರ್ಥವನ್ನು ಉಳಿಸಿಕೊಂಡಿದೆ — ಡ್ಯಾಶ್ಬೋರ್ಡ್ ನವೀಕರಣಕಾರಕವು ಬಳಸುವ
-ನಿಯೋಜನಾ ವಿಧಾನ (`npm`, `source` ಅಥವಾ `docker-compose`).
+ಲೂಪ್ಬ್ಯಾಕ್ಗೆ ಮಾತ್ರ ಸೀಮಿತವಾದ ನಿರ್ವಹಣಾ ಮಾರ್ಗ (ನಿರ್ವಾಹಕ ದೃಢೀಕರಣ). ಚಾಲನೆಯಲ್ಲಿರುವ ಆವೃತ್ತಿ, ಇತ್ತೀಚೆಗೆ
+ಪ್ರಕಟಿಸಲಾದ ಆವೃತ್ತಿ ಮತ್ತು ಸ್ವಯಂ-ನವೀಕರಣದ ಸ್ಥಿತಿಯನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ. `releaseChannel` ಮತ್ತು `channels` ಸೇರ್ಪಡೆಗೊಂಡ
+ಕ್ಷೇತ್ರಗಳಾಗಿವೆ (rail 3.8.54); `channel` ತನ್ನ ಅರ್ಥವನ್ನು ಉಳಿಸಿಕೊಂಡಿದೆ — ಡ್ಯಾಶ್ಬೋರ್ಡ್ ನವೀಕರಣಕಾರ
+ಬಳಸುವ ನಿಯೋಜನಾ ವಿಧಾನ (`npm`, `source` ಅಥವಾ `docker-compose`).
 
 ```json
 {
@@ -1552,22 +1660,31 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — ಚಾಲನೆಯಲ್ಲಿರುವ ಬಿಲ್ಡ್ನ npm ಚಾನಲ್: `-nightly.*` ಆವೃತ್ತಿಗಳಿಗೆ `nightly`,
-  ಇತರ ಪೂರ್ವ-ಬಿಡುಗಡೆಗಳಿಗೆ (`-rc.*`, `-beta.*`, `-alpha.*`) `next`, `channels.latest` ಗಿಂತ ಹಳೆಯ ಪ್ರಮುಖ
-  ಆವೃತ್ತಿಯ ಸ್ಥಿರ ಆವೃತ್ತಿಗೆ `lts`, ಇಲ್ಲದಿದ್ದರೆ `latest`. ಪ್ರಕಟಣೆಯ ಸಮಯದಲ್ಲಿ npm dist-tag ಅನ್ನು ಆಯ್ಕೆಮಾಡುವ
-  `scripts/release/dist-tag.mjs` ನಲ್ಲಿರುವ ನಿಯಮಗಳೇ ಇಲ್ಲಿಯೂ ಅನ್ವಯಿಸುತ್ತವೆ.
-- `channels` — ಪ್ರತಿಯೊಂದು dist-tag ನ ಪ್ರಕಟಿತ ಮುಖ್ಯ ಆವೃತ್ತಿ, `npm view omniroute dist-tags` ನಿಂದ ಪಡೆಯಲಾಗುತ್ತದೆ
-  (ರೆಜಿಸ್ಟ್ರಿ HTTP fallback), ಮತ್ತು `latest` ಗೆ ಇರುವ ಅದೇ 10 ನಿಮಿಷಗಳ TTL ಬಳಸಿ ಕ್ಯಾಶ್ ಮಾಡಲಾಗುತ್ತದೆ. `latest` ಯಾವಾಗಲೂ
-  ಇರುತ್ತದೆ (`latest` ಕ್ಷೇತ್ರಕ್ಕೆ, ನಂತರ `"unavailable"` ಗೆ fallback ಆಗುತ್ತದೆ); ಆ dist-tag ಅಸ್ತಿತ್ವದಲ್ಲಿದ್ದಾಗ ಮಾತ್ರ
-  `next`, `nightly` ಮತ್ತು `lts` ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತವೆ. `Cache-Control: no-cache` ವಿನಂತಿಯು ಎರಡೂ ಲುಕ್ಅಪ್ಗಳನ್ನು
+- `releaseChannel` — ಚಾಲನೆಯಲ್ಲಿರುವ ಬಿಲ್ಡ್ನ npm ಚಾನೆಲ್: `-nightly.*` ಆವೃತ್ತಿಗಳಿಗೆ `nightly`,
+  ಇತರ ಪೂರ್ವ-ಬಿಡುಗಡೆಗಳಿಗೆ (`-rc.*`, `-beta.*`, `-alpha.*`) `next`, `channels.latest` ಗಿಂತ ಹಳೆಯ
+  ಪ್ರಮುಖ ಆವೃತ್ತಿಯ ಸ್ಥಿರ ಆವೃತ್ತಿಗೆ `lts`, ಇಲ್ಲವಾದರೆ `latest`. ಪ್ರಕಟಿಸುವ ಸಮಯದಲ್ಲಿ npm dist-tag ಆಯ್ಕೆಮಾಡುವ
+  `scripts/release/dist-tag.mjs` ನಿಯಮಗಳೇ ಇಲ್ಲಿಯೂ ಅನ್ವಯಿಸುತ್ತವೆ.
+- `channels` — `npm view omniroute dist-tags` ನಿಂದ (ರಿಜಿಸ್ಟ್ರಿ HTTP fallback) ಪಡೆಯಲಾದ ಪ್ರತಿ dist-tagನ
+  ಪ್ರಕಟಿತ head; `latest` ಗಾಗಿ ಬಳಸುವ ಅದೇ 10 ನಿಮಿಷಗಳ TTLನೊಂದಿಗೆ ಕ್ಯಾಶ್ ಮಾಡಲಾಗುತ್ತದೆ. `latest` ಯಾವಾಗಲೂ
+  ಇರುತ್ತದೆ (`latest` ಕ್ಷೇತ್ರಕ್ಕೆ fallback ಆಗುತ್ತದೆ, ನಂತರ `"unavailable"`); ಆ dist-tag ಅಸ್ತಿತ್ವದಲ್ಲಿದ್ದಾಗ ಮಾತ್ರ
+  `next`, `nightly` ಮತ್ತು `lts` ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತವೆ. `Cache-Control: no-cache` ವಿನಂತಿಯು ಎರಡೂ lookupಗಳನ್ನು
   ರಿಫ್ರೆಶ್ ಮಾಡುತ್ತದೆ.
 
-ಚಾನಲ್ ಮಾದರಿ (`latest` = 4.0 GA ವರೆಗೆ v3, `next` = rc, `nightly` = `develop` ಬಿಲ್ಡ್ಗಳು,
-`lts` = 4.0 GA ನಂತರದ v3 ಪ್ಯಾಚ್ಗಳು) ಅನ್ನು `docs/ops/RELEASE_STRATEGY.md` ನಲ್ಲಿ ವಿವರಿಸಲಾಗಿದೆ.
+`MANAGED_UPDATE_ROLLBACK_ENABLED` ಸಕ್ರಿಯವಾಗಿರುವಾಗ, `GET /api/system/version?operationId=<uuid>` ಬದಲಿಗೆ
+ನಿರ್ವಹಿತ ನವೀಕರಣದ ಶಾಶ್ವತ ತೀರ್ಪನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ (ನಿರ್ವಹಣಾ ದೃಢೀಕರಣ, `Cache-Control: no-store`; ತಪ್ಪಾದ
+id ಗಾಗಿ 400, ತಿಳಿಯದ id ಗಾಗಿ 404). `status` ಮೌಲ್ಯವು `running`, `updated`, `rolled-back`,
+`manual-recovery` ಅಥವಾ `unsupported` ಆಗಿರುತ್ತದೆ; ಜೊತೆಗೆ `phase`, ಎರಡು ಆವೃತ್ತಿಗಳು, `runningVersion`, ಮತ್ತು
+`manual-recovery` ಸಂದರ್ಭದಲ್ಲಿ `snapshotPath` ಹಾಗೂ `recovery.steps` ಇರುತ್ತವೆ. ಹೊಂದಾಣಿಕೆಯಾಗುವ
+`POST` ಹೋಸ್ಟ್ ವ್ಯಾಪ್ತಿಯಲ್ಲಿದ್ದಾಗ ಆ `operationId` ಜೊತೆಗೆ `202` ಉತ್ತರಿಸುತ್ತದೆ (CLI-ನಿರ್ವಹಿತ ಸೇವೆಯ ಅಡಿಯಲ್ಲಿ
+Linuxನಲ್ಲಿ ಜಾಗತಿಕ npm install); ಇಲ್ಲವಾದರೆ ಹಿಂದಿನಂತೆಯೇ ವರ್ತಿಸುತ್ತದೆ. ಕಾರ್ಯವಿಧಾನ ಮತ್ತು ಅದರ ಮಿತಿಗಳಿಗಾಗಿ
+`docs/guides/CLI-INTEGRATIONS.md` ನೋಡಿ.
+
+ಚಾನೆಲ್ ಮಾದರಿ (`latest` = 4.0 GA ವರೆಗೆ v3, `next` = rc, `nightly` = `develop` builds,
+`lts` = 4.0 GA ನಂತರದ v3 patches) ಅನ್ನು `docs/ops/RELEASE_STRATEGY.md` ನಲ್ಲಿ ವಿವರಿಸಲಾಗಿದೆ.
 
 ---
 
-## ಆಡಿಯೋ ಪ್ರತಿಲಿಪಿ
+## ಆಡಿಯೊ ಪ್ರತಿಲಿಪಿ
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1575,10 +1692,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-ಯಾವುದೇ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ STT ಪೂರೈಕೆದಾರರನ್ನು ಬಳಸಿಕೊಂಡು ಆಡಿಯೋ ಫೈಲ್ಗಳ ಪ್ರತಿಲಿಪಿ ಮಾಡಿ. ಮೊದಲ ಪಾತ್
-ಸೆಗ್ಮೆಂಟ್ ಸ್ಥಳೀಯ ಪೂರೈಕೆದಾರರನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ (`openai/…`, `deepgram/…`). ಮತ್ತೊಬ್ಬ
-ವೆಂಡರ್ನ ಮಾದರಿಯನ್ನು ಮರು-ರಫ್ತು ಮಾಡುವ ಗೇಟ್ವೇಗಳು ಅರ್ಹತೆಯಿರುವ ಐಡಿಯನ್ನು ಬಳಸುತ್ತವೆ
+ಯಾವುದೇ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ STT ಪೂರೈಕೆದಾರವನ್ನು ಬಳಸಿಕೊಂಡು ಆಡಿಯೊ ಫೈಲ್ಗಳ ಪ್ರತಿಲಿಪಿ ಮಾಡಿ. ಮೊದಲ ಪಾತ್
+ವಿಭಾಗವು ಸ್ಥಳೀಯ ಪೂರೈಕೆದಾರವನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತದೆ (`openai/…`, `deepgram/…`). ಮತ್ತೊಬ್ಬ
+ವಿಕ್ರೇತಾರ ಮಾದರಿಯನ್ನು ಮರು-ರಫ್ತು ಮಾಡುವ ಗೇಟ್ವೇಗಳು ಅರ್ಹಗೊಳಿಸಿದ ಐಡಿಯನ್ನು ಬಳಸುತ್ತವೆ
 (`openrouter/deepgram/nova-3`).
+
+**Speech to Text** ಟ್ಯಾಬ್ನಲ್ಲಿ **Codex Transcribe (OAuth)** ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ
+`model=cx/transcribe` ಕಳುಹಿಸಿ (`codex/transcribe` ಸಹ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ). OmniRoute
+ಈಗಿರುವ Codex OAuth ಸಂಪರ್ಕವನ್ನು ಮರುಬಳಸಿ, ರೆಕಾರ್ಡಿಂಗ್ ಅನ್ನು ChatGPTಯ ಆಂತರಿಕ
+ಪ್ರತಿಲಿಪಿ ಎಂಡ್ಪಾಯಿಂಟ್ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+
+> **ಅನಧಿಕೃತ ಎಂಡ್ಪಾಯಿಂಟ್.** ಇದು ದಾಖಲಿಸಲಾದ OpenAI API ಅಲ್ಲ. ಆಡಿಯೊವನ್ನು
+> ಸಂಪರ್ಕದಲ್ಲಿ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ ಪ್ರಾಕ್ಸಿಯ ಮೂಲಕ Codex OAuth ಖಾತೆಯ ಅಡಿಯಲ್ಲಿ OpenAIಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ,
+> ಮತ್ತು ಈ ಎಂಡ್ಪಾಯಿಂಟ್ ಯಾವುದೇ ಸೂಚನೆಯಿಲ್ಲದೆ ಬದಲಾಗಬಹುದು ಅಥವಾ ಕಾರ್ಯನಿರ್ವಹಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಬಹುದು. ಇದು ಮಾದರಿಯ
+> ಮೂಲಕ ಮಾತ್ರ ಆಯ್ಕೆಮಾಡಬಹುದಾದದ್ದು: `cx/transcribe` ಅನ್ನು ಎಂದಿಗೂ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಆಯ್ಕೆಮಾಡಲಾಗುವುದಿಲ್ಲ. OpenAIಗೆ
+> ಕಳುಹಿಸಲು ನಿಮಗೆ ಅನುಮತಿ ಇರುವ ಆಡಿಯೊಗೆ ಮಾತ್ರ ಇದನ್ನು ಬಳಸಿ.
+
+ಈ ಮಾದರಿಯು ಗರಿಷ್ಠ 25 MiB ಮತ್ತು 120 ಸೆಕೆಂಡ್ಗಳ `file` ಹೊಂದಿರುವ multipart ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ. ಐಚ್ಛಿಕ
+`response_format` ಮೌಲ್ಯವು `json` (ಡೀಫಾಲ್ಟ್, `text` ಕ್ಷೇತ್ರದೊಂದಿಗೆ) ಅಥವಾ `text` ಆಗಿರಬಹುದು. ಭಾಷೆ,
+ಪ್ರಾಂಪ್ಟ್ಗಳು, ಟೈಮ್ಸ್ಟ್ಯಾಂಪ್ಗಳು ಮತ್ತು ಉಪಶೀರ್ಷಿಕೆ ಸ್ವರೂಪಗಳು ಬೆಂಬಲಿತವಲ್ಲ. FFmpeg ಆಡಿಯೊವನ್ನು ಸ್ಥಳೀಯವಾಗಿ
+ಮೋನೊ 16 kHz PCM16 WAVಗೆ ಪರಿವರ್ತಿಸುತ್ತದೆ. FFmpeg `PATH`ನಲ್ಲಿ ಇರಬೇಕು: ಡೀಫಾಲ್ಟ್ Docker
+ಇಮೇಜ್ನಲ್ಲಿ ಇದು ಇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ಬಳಸಿ ಬಿಲ್ಡ್ ಮಾಡಿ.
+FFmpeg ಇಲ್ಲದೆ ವಿನಂತಿಯು 503 ದೋಷದೊಂದಿಗೆ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ.
 
 **ವಿನಂತಿ:**
 
@@ -1600,22 +1735,23 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**ಮಾದರಿ ಐಡಿಗಳ ಉದಾಹರಣೆಗಳು:** `openai/whisper-1` (OpenAI ಕೀ ಅಗತ್ಯವಿದೆ),
-`openrouter/deepgram/nova-3` (OpenRouter ಕೀ ಅಗತ್ಯವಿದೆ),
-`deepgram/nova-3` (ಸ್ಥಳೀಯ Deepgram ಕೀ ಅಗತ್ಯವಿದೆ). ಕೇವಲ
-`deepgram/nova-3` ವಿನಂತಿಯು **OpenRouter ಅನ್ನು ಬಳಸುವುದಿಲ್ಲ**.
+**ಉದಾಹರಣೆ ಮಾದರಿ ಐಡಿಗಳು:** `openai/whisper-1` (OpenAI ಕೀ ಅಗತ್ಯ),
+`openrouter/deepgram/nova-3` (OpenRouter ಕೀ ಅಗತ್ಯ),
+`deepgram/nova-3` (ಸ್ಥಳೀಯ Deepgram ಕೀ ಅಗತ್ಯ). ಬರಿಯ
+`deepgram/nova-3` ವಿನಂತಿಯು **OpenRouter** ಅನ್ನು ಬಳಸುವುದಿಲ್ಲ.
 
 **ಬೆಂಬಲಿತ ಸ್ವರೂಪಗಳು:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket ಮೂಲಕ ಫೈಲ್-ಮೋಡ್ ಪ್ರತಿಲಿಪಿ (Gemini API ಕೀ ಅಗತ್ಯವಿದೆ). ಅಪ್ಲೋಡ್ ಅನ್ನು `ffmpeg`
-ಬಳಸಿ 16 kHz ಮೊನೊ PCM ಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತದೆ
-(ಫೈಲ್ ಈಗಾಗಲೇ 16 kHz ಮೊನೊ PCM WAV ಆಗಿದ್ದರೆ `PATH` ನಲ್ಲಿ ಇರಬೇಕೆಂಬ ಅಗತ್ಯವಿಲ್ಲ), ಸೆಷನ್ಗೆ
-ಸ್ಟ್ರೀಮ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಅಂತಿಮಗೊಳಿಸಿದ ಪಠ್ಯವನ್ನು `{ "text": "..." }` ರೂಪದಲ್ಲಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ. ಐಚ್ಛಿಕ
-`language` ಮತ್ತು `prompt` ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳನ್ನು ಫಾರ್ವರ್ಡ್ ಮಾಡಲಾಗುತ್ತದೆ. ಮಿತಿಗಳು: 25 MiB ಗಿಂತ ಹೆಚ್ಚಿನ ಅಪ್ಲೋಡ್ಗಳು ಅಥವಾ
-10 ನಿಮಿಷಗಳಿಗಿಂತ ಉದ್ದವಾದ ಡಿಕೋಡ್ ಮಾಡಿದ ಆಡಿಯೋಗೆ `413` ಪ್ರತಿಕ್ರಿಯೆ ಬರುತ್ತದೆ; ಪರಿವರ್ತನೆ
-60 ಸೆಕೆಂಡುಗಳಿಗಿಂತ ಹೆಚ್ಚು ಕಾಲ ನಡೆದರೆ ಅದನ್ನು ನಿಲ್ಲಿಸಲಾಗುತ್ತದೆ ಮತ್ತು `504` ಪ್ರತಿಕ್ರಿಯೆ ಬರುತ್ತದೆ. API ಕೀಯನ್ನು
-`x-goog-api-key` ಹೆಡರ್ನಲ್ಲಿ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, WebSocket URL ನಲ್ಲಿ ಎಂದಿಗೂ ಅಲ್ಲ.
+WebSocket ಮೂಲಕ ಫೈಲ್-ಮೋಡ್ ಪ್ರತಿಲಿಪಿ (Gemini API ಕೀ ಅಗತ್ಯ). ಅಪ್ಲೋಡ್ ಅನ್ನು `ffmpeg`
+ಬಳಸಿ 16 kHz ಮೋನೊ PCMಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತದೆ (`PATH`ನಲ್ಲಿ ಇರಬೇಕು, ಫೈಲ್ ಈಗಾಗಲೇ 16 kHz ಮೋನೊ PCM WAV ಆಗಿರದಿದ್ದರೆ), ಸೆಷನ್ಗೆ
+ಸ್ಟ್ರೀಮ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಅಂತಿಮಗೊಳಿಸಿದ ಪಠ್ಯವನ್ನು `{ "text": "..." }` ಆಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ. ಐಚ್ಛಿಕ
+`language` ಮತ್ತು `prompt` ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳನ್ನು ಫಾರ್ವರ್ಡ್ ಮಾಡಲಾಗುತ್ತದೆ. ಮಿತಿಗಳು: 25 MiBಗಿಂತ ಹೆಚ್ಚಿನ
+ಅಪ್ಲೋಡ್ಗಳು ಅಥವಾ ಡಿಕೋಡ್ ಮಾಡಿದ ಆಡಿಯೊ 10 ನಿಮಿಷಗಳಿಗಿಂತ ದೀರ್ಘವಾಗಿದ್ದರೆ `413` ಪ್ರತಿಕ್ರಿಯೆ ನೀಡಲಾಗುತ್ತದೆ;
+ಪರಿವರ್ತನೆ 60 ಸೆಕೆಂಡ್ಗಳಿಗಿಂತ ಹೆಚ್ಚು ಕಾಲ ನಡೆದರೆ ಅದನ್ನು ಕೊನೆಗೊಳಿಸಿ `504` ಪ್ರತಿಕ್ರಿಯೆ ನೀಡಲಾಗುತ್ತದೆ. API ಕೀಯನ್ನು
+`x-goog-api-key` ಹೆಡರ್ನಲ್ಲಿ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, WebSocket URLನಲ್ಲಿ ಎಂದಿಗೂ ಅಲ್ಲ.
+
+---
 
 ## Ollama ಹೊಂದಾಣಿಕೆ
 
@@ -1785,19 +1921,23 @@ OmniRoute ಈವೆಂಟ್ಗಳಿಗಾಗಿ ಹೊರಹೋಗುವ ವ�
 
 ---
 
-## ನೋಂದಾಯಿತ ಕೀಲಿಗಳು (ಸ್ವಯಂ-ನಿರ್ವಹಣೆ)
+## ನೋಂದಾಯಿತ ಕೀಗಳು (ಸ್ವಯಂ-ನಿರ್ವಹಣೆ)
 
-ಬ್ಯಾಕಿಂಗ್ ಪ್ರೊವೈಡರ್/ಖಾತೆಯ ವಿರುದ್ಧ API ಕೀಲಿಗಳನ್ನು ನೀಡಲು ಮತ್ತು ತಿರುಗಿಸಲು, ದೈನಂದಿನ/ಗಂಟೆಯ ಕೋಟಾಗಳೊಂದಿಗೆ, ಸ್ವಯಂ-ಕೀಲಿ ನಿರ್ವಹಣಾ ಉಪವ್ಯವಸ್ಥೆಯಿಂದ ಬಳಸಲಾಗುತ್ತದೆ.
+ಬ್ಯಾಕಿಂಗ್ ಪ್ರೊವೈಡರ್/ಖಾತೆಯ ವಿರುದ್ಧ API ಕೀಗಳನ್ನು ನೀಡಲು ಮತ್ತು ತಿರುಗಿಸಲು, ದೈನಂದಿನ/ಗಂಟೆಯ ಕೋಟಾಗಳೊಂದಿಗೆ, ಸ್ವಯಂ-ಕೀ ನಿರ್ವಹಣಾ ಉಪವ್ಯವಸ್ಥೆಯಿಂದ ಬಳಸಲಾಗುತ್ತದೆ.
 
-| ವಿಧಾನ  | ಮಾರ್ಗ                                 | ವಿವರಣೆ                                                                                                                                                                                                                              |
-| ------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | ನೋಂದಾಯಿತ ಕೀಲಿಗಳ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸಿ (ಮರೆಮಾಡಿದ ಪೂರ್ವಪ್ರತ್ಯಯ ಮಾತ್ರ)                                                                                                                                                                     |
-| POST   | `/api/v1/registered-keys`             | ಹೊಸ ನೋಂದಾಯಿತ ಕೀಲಿಯನ್ನು ನೀಡಿ — ಬಾಡಿ: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. ಕಚ್ಚಾ ಕೀಲಿಯನ್ನು **ಒಮ್ಮೆ ಮಾತ್ರ** ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಕೋಟಾ ನಿರಾಕರಣೆಯ ಸಂದರ್ಭದಲ್ಲಿ `429` ಹಿಂತಿರುಗಿಸುತ್ತದೆ. |
-| GET    | `/api/v1/registered-keys/[id]`        | ನೋಂದಾಯಿತ ಕೀಲಿಯ ಮೆಟಾಡೇಟಾವನ್ನು ಪಡೆಯಿರಿ (ಕಚ್ಚಾ ಕೀಲಿ ಮಾಹಿತಿ ಇಲ್ಲ)                                                                                                                                                                       |
-| DELETE | `/api/v1/registered-keys/[id]`        | ನೋಂದಾಯಿತ ಕೀಲಿಯನ್ನು ಹಿಂಪಡೆಯಿರಿ                                                                                                                                                                                                       |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | ಸ್ಪಷ್ಟ ಹಿಂಪಡೆಯುವ ಎಂಡ್ಪಾಯಿಂಟ್ (DELETE ನಂತೆಯೇ ಪರಿಣಾಮ)                                                                                                                                                                                 |
+| ವಿಧಾನ  | ಮಾರ್ಗ                                 | ವಿವರಣೆ                                                                                                                                                                                                             |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/v1/registered-keys`             | ನೋಂದಾಯಿತ ಕೀಗಳ ಪಟ್ಟಿಯನ್ನು ಪಡೆಯಿರಿ (ಮರೆಮಾಡಿದ prefix ಮಾತ್ರ)                                                                                                                                                           |
+| POST   | `/api/v1/registered-keys`             | ಹೊಸ ನೋಂದಾಯಿತ ಕೀ ನೀಡಿ — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. ಕಚ್ಚಾ ಕೀಯನ್ನು **ಒಮ್ಮೆ ಮಾತ್ರ** ಹಿಂತಿರುಗಿಸುತ್ತದೆ. ಕೋಟಾ ನಿರಾಕರಣೆಯಾದಾಗ `429` ಹಿಂತಿರುಗಿಸುತ್ತದೆ. |
+| GET    | `/api/v1/registered-keys/[id]`        | ನೋಂದಾಯಿತ ಕೀಯ ಮೆಟಾಡೇಟಾವನ್ನು ಪಡೆಯಿರಿ (ಕಚ್ಚಾ ವಸ್ತು ಇಲ್ಲ)                                                                                                                                                              |
+| DELETE | `/api/v1/registered-keys/[id]`        | ನೋಂದಾಯಿತ ಕೀಯನ್ನು ಹಿಂಪಡೆಯಿರಿ                                                                                                                                                                                        |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | ಸ್ಪಷ್ಟ ಹಿಂಪಡೆಯುವ ಎಂಡ್ಪಾಯಿಂಟ್ (DELETE ನಂತೆಯೇ ಪರಿಣಾಮ)                                                                                                                                                                |
+| GET    | `/api/v1/providers/[provider]/limits` | ಪ್ರೊವೈಡರ್ನ ನೀಡಿಕೆ ಮಿತಿಗಳನ್ನು ಓದಿ                                                                                                                                                                                   |
+| PUT    | `/api/v1/providers/[provider]/limits` | ಪ್ರೊವೈಡರ್ನ ನೀಡಿಕೆ ಮಿತಿಗಳನ್ನು ಹೊಂದಿಸಿ — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                               |
+| GET    | `/api/v1/accounts/[id]/limits`        | ಖಾತೆಯ ನೀಡಿಕೆ ಮಿತಿಗಳನ್ನು ಓದಿ                                                                                                                                                                                        |
+| PUT    | `/api/v1/accounts/[id]/limits`        | ಖಾತೆಯ ನೀಡಿಕೆ ಮಿತಿಗಳನ್ನು ಹೊಂದಿಸಿ — ಪ್ರೊವೈಡರ್ ಮಾರ್ಗದಂತೆಯೇ body                                                                                                                                                       |
 
-**ದೃಢೀಕರಣ:** ನಿರ್ವಹಣಾ ಸೆಷನ್/API ಕೀಲಿ (`requireManagementAuth`) — `/api/keys` ನಲ್ಲಿರುವ ಅದೇ ಗಾರ್ಡ್: ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್, ಸ್ಥಳೀಯ CLI ಟೋಕನ್, ಅಥವಾ `manage`/`admin` ಸ್ಕೋಪ್ ಹೊಂದಿರುವ API ಕೀಲಿ; inference-only API ಕೀಲಿಗಳಿಗೆ `403` ದೊರೆಯುತ್ತದೆ. `/v1/quotas/check` ಮತ್ತು `/v1/issues/report` ಅನ್ನೂ ನೋಡಿ.
+**ಪ್ರಮಾಣೀಕರಣ:** ನಿರ್ವಹಣಾ ಸೆಷನ್/API ಕೀ (`requireManagementAuth`) — `/api/keys` ಗೆ ಇರುವ ಅದೇ ಗಾರ್ಡ್: ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸೆಷನ್, ಸ್ಥಳೀಯ CLI ಟೋಕನ್, ಅಥವಾ `manage`/`admin` ಸ್ಕೋಪ್ ಹೊಂದಿರುವ API ಕೀ; inference-only API ಕೀಗಳಿಗೆ `403` ಸಿಗುತ್ತದೆ. ಇದನ್ನೂ ನೋಡಿ: `/v1/quotas/check` ಮತ್ತು `/v1/issues/report`.
 
 ---
 
@@ -1921,23 +2061,23 @@ curl -X DELETE http://localhost:20128/api/resilience/model-cooldowns \
 
 ## MCP ಸರ್ವರ್
 
-OmniRoute 3 ಸಾರಿಗೆ ವಿಧಾನಗಳು (stdio, SSE, streamable-http) ಮತ್ತು ವ್ಯಾಪ್ತಿಗೊಳಿಸಲಾದ ಟೂಲ್ಗಳನ್ನು ಹೊಂದಿರುವ ಎಂಬೆಡೆಡ್ Model Context Protocol ಸರ್ವರ್ನೊಂದಿಗೆ ಬರುತ್ತದೆ. ಕೆಳಗಿನ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು ಸ್ಥಿತಿ/ಆಡಿಟ್ ಡೇಟಾವನ್ನು ಓದುತ್ತವೆ ಮತ್ತು HTTP ಸಾರಿಗೆ ವಿಧಾನಗಳಿಗೆ ಪ್ರಾಕ್ಸಿ ಮಾಡುತ್ತವೆ.
+OmniRoute 3 ಸಾರಿಗೆಗಳೊಂದಿಗೆ (stdio, SSE, streamable-http) ಮತ್ತು ಸ್ಕೋಪ್ ಮಾಡಲಾದ ಟೂಲ್ಗಳೊಂದಿಗೆ ಎಂಬೆಡ್ ಮಾಡಲಾದ Model Context Protocol ಸರ್ವರ್ ಅನ್ನು ಒದಗಿಸುತ್ತದೆ. ಕೆಳಗಿನ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು ಸ್ಥಿತಿ/ಆಡಿಟ್ ಡೇಟಾವನ್ನು ಓದುತ್ತವೆ ಮತ್ತು HTTP ಸಾರಿಗೆಗಳನ್ನು ಪ್ರಾಕ್ಸಿ ಮಾಡುತ್ತವೆ.
 
-| ವಿಧಾನ  | ಪಥ                     | ವಿವರಣೆ                                                                                                                         |                      |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| GET    | `/api/mcp/status`      | ಹಾರ್ಟ್ಬೀಟ್, ಸಾರಿಗೆ ವಿಧಾನ, ಆನ್ಲೈನ್ ಸ್ಥಿತಿ, ಕೊನೆಯ ಕರೆ, ಪ್ರಮುಖ ಟೂಲ್ಗಳು, 24 ಗಂಟೆಗಳ ಯಶಸ್ಸಿನ ದರ                                      |
-| GET    | `/api/mcp/tools`       | `name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` ಹೊಂದಿರುವ MCP ಟೂಲ್ಗಳ ಪಟ್ಟಿ                            |
-| GET    | `/api/mcp/sse`         | SSE ಸಾರಿಗೆ ವಿಧಾನಕ್ಕಾಗಿ SSE ಸ್ಟ್ರೀಮ್ ತೆರೆಯಿರಿ (MCP ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರೆ ಅಥವಾ ಸಾರಿಗೆ ಹೊಂದಾಣಿಕೆ ಇಲ್ಲದಿದ್ದರೆ `503` ಹಿಂತಿರುಗಿಸುತ್ತದೆ) |
-| POST   | `/api/mcp/sse`         | SSE ಸಾರಿಗೆ ವಿಧಾನದಲ್ಲಿ JSON-RPC ಫ್ರೇಮ್ ಕಳುಹಿಸಿ                                                                                  |
-| GET    | `/api/mcp/stream`      | Streamable HTTP ಸಾರಿಗೆ ವಿಧಾನದ SSE ಬದಿಯನ್ನು ತೆರೆಯಿರಿ (ಸರ್ವರ್ನಿಂದ ಪ್ರಾರಂಭಿಸಲಾದ ಸಂದೇಶಗಳು)                                         |
-| POST   | `/api/mcp/stream`      | Streamable HTTP ಸಾರಿಗೆ ವಿಧಾನದಲ್ಲಿ JSON-RPC ಫ್ರೇಮ್ ಕಳುಹಿಸಿ                                                                      |
-| DELETE | `/api/mcp/stream`      | Streamable HTTP ಸೆಷನ್ ಅನ್ನು ಕೊನೆಗೊಳಿಸಿ                                                                                         |
-| GET    | `/api/mcp/audit`       | ಆಡಿಟ್ ಲಾಗ್ ಅನ್ನು ಪ್ರಶ್ನಿಸಿ — `?limit=`, `?offset=`, `?tool=`, `?success=true                                                   | false`, `?apiKeyId=` |
-| GET    | `/api/mcp/audit/stats` | ಒಟ್ಟುಗೂಡಿಸಿದ ಆಡಿಟ್ ಅಂಕಿಅಂಶಗಳು (ಒಟ್ಟುಗಳು, ಯಶಸ್ಸಿನ ದರ, ಸರಾಸರಿ ಅವಧಿ, ಪ್ರಮುಖ ಟೂಲ್ಗಳು)                                              |
+| ವಿಧಾನ | ಪಥ | ವಿವರಣೆ |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
+| GET | `/api/mcp/status` | ಹಾರ್ಟ್ಬೀಟ್, ಸಾರಿಗೆ, ಆನ್ಲೈನ್ ಸ್ಥಿತಿ, ಕೊನೆಯ ಕರೆ, ಪ್ರಮುಖ ಟೂಲ್ಗಳು, 24 ಗಂಟೆಗಳ ಯಶಸ್ಸಿನ ದರ |
+| GET | `/api/mcp/tools` | `name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` ಹೊಂದಿರುವ MCP ಟೂಲ್ಗಳ ಪಟ್ಟಿ |
+| GET | `/api/mcp/sse` | SSE ಸಾರಿಗೆಗಾಗಿ SSE ಸ್ಟ್ರೀಮ್ ತೆರೆಯುತ್ತದೆ (MCP ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರೆ ಅಥವಾ ಸಾರಿಗೆ ಹೊಂದಿಕೆಯಾಗದಿದ್ದರೆ `503` ಹಿಂತಿರುಗಿಸುತ್ತದೆ) |
+| POST | `/api/mcp/sse` | SSE ಸಾರಿಗೆಯಲ್ಲಿ JSON-RPC ಫ್ರೇಮ್ ಕಳುಹಿಸುತ್ತದೆ |
+| GET | `/api/mcp/stream` | Streamable HTTP ಸಾರಿಗೆಯ SSE ಬದಿಯನ್ನು ತೆರೆಯುತ್ತದೆ (ಸರ್ವರ್ನಿಂದ ಪ್ರಾರಂಭಿಸಲಾದ ಸಂದೇಶಗಳು) |
+| POST | `/api/mcp/stream` | Streamable HTTP ಸಾರಿಗೆಯಲ್ಲಿ JSON-RPC ಫ್ರೇಮ್ ಕಳುಹಿಸುತ್ತದೆ |
+| DELETE | `/api/mcp/stream` | Streamable HTTP ಸೆಷನ್ ಕೊನೆಗೊಳಿಸುತ್ತದೆ |
+| GET | `/api/mcp/audit` | ಆಡಿಟ್ ಲಾಗ್ ಅನ್ನು ಪ್ರಶ್ನಿಸುತ್ತದೆ — `?limit=`, `?offset=`, `?tool=`, `?success=true                                | false`, `?apiKeyId=` |
+| GET | `/api/mcp/audit/stats` | ಒಟ್ಟುಗೂಡಿಸಿದ ಆಡಿಟ್ ಅಂಕಿಅಂಶಗಳು (ಒಟ್ಟುಗಳು, ಯಶಸ್ಸಿನ ದರ, ಸರಾಸರಿ ಅವಧಿ, ಪ್ರಮುಖ ಟೂಲ್ಗಳು) |
 
-**ದೃಢೀಕರಣ:** `sse`/`stream` ಸಾರಿಗೆ ವಿಧಾನಗಳು MCP-ನಿರ್ದಿಷ್ಟ ದೃಢೀಕರಣ ಮೇಲ್ಮೈಯನ್ನು ( `mcp` ಸ್ಕೋಪ್ ಹೊಂದಿರುವ Bearer API ಕೀ) ಅನುಸರಿಸುತ್ತವೆ; `status`/`tools`/`audit*` ಮಾರ್ಗಗಳನ್ನು ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಿಂದ ಓದಬಹುದು (ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಹೋಸ್ಟ್ಗೆ ತಲುಪುವುದನ್ನು ಹೊರತುಪಡಿಸಿ ಹೆಚ್ಚುವರಿ ದೃಢೀಕರಣ ಅಗತ್ಯವಿಲ್ಲ).
+**ದೃಢೀಕರಣ:** `sse`/`stream` ಸಾರಿಗೆಗಳು MCP-ನಿರ್ದಿಷ್ಟ ದೃಢೀಕರಣ ಮೇಲ್ಮೈಯನ್ನು ( `mcp` ಸ್ಕೋಪ್ ಹೊಂದಿರುವ Bearer API ಕೀ) ಅನುಸರಿಸುತ್ತವೆ; `status`/`tools`/`audit*` ಮಾರ್ಗಗಳನ್ನು ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಿಂದ ಓದಬಹುದು (ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಹೋಸ್ಟ್ಗೆ ತಲುಪುವುದನ್ನು ಹೊರತುಪಡಿಸಿ ಹೆಚ್ಚುವರಿ ದೃಢೀಕರಣ ಅಗತ್ಯವಿಲ್ಲ).
 
-> ಎರಡೂ HTTP ಸಾರಿಗೆ ವಿಧಾನಗಳು `settings.mcpEnabled` ಮತ್ತು `settings.mcpTransport` ಮೂಲಕ ನಿಯಂತ್ರಿಸಲ್ಪಡುತ್ತವೆ — ಸಾರಿಗೆ ಹೊಂದಾಣಿಕೆ ಇಲ್ಲದಿದ್ದರೆ `400`, MCP ನಿಷ್ಕ್ರಿಯ ಸ್ಥಿತಿಯಿದ್ದರೆ `503` ಹಿಂತಿರುಗುತ್ತದೆ.
+> ಎರಡೂ HTTP ಸಾರಿಗೆಗಳು `settings.mcpEnabled` ಮತ್ತು `settings.mcpTransport` ಮೂಲಕ ನಿಯಂತ್ರಿಸಲ್ಪಡುತ್ತವೆ — ಸಾರಿಗೆ ಹೊಂದಿಕೆಯಾಗದಿದ್ದರೆ `400`, MCP ನಿಷ್ಕ್ರಿಯ ಸ್ಥಿತಿಯಲ್ಲಿದ್ದರೆ `503` ಹಿಂತಿರುಗುತ್ತದೆ.
 
 ---
 

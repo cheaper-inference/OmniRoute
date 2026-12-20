@@ -1,9 +1,19 @@
 import { isIP } from "node:net";
+import { fetch as undiciFetch } from "undici";
 import {
   runWithProxyContext,
   getOriginalFetch,
   resolveProxyForRequest,
 } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import {
+  registerSafeOutboundFetch,
+  type RegisteredSafeOutboundFetch,
+} from "@omniroute/open-sse/utils/registeredSafeOutboundFetch.ts";
+import {
+  getGuardedDispatcher,
+  isConnectGuardRefusal,
+  type ConnectGuardMode,
+} from "@omniroute/open-sse/utils/connectGuardDispatcher.ts";
 import { FetchTimeoutError, fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
   bareHostname,
@@ -55,11 +65,13 @@ export interface SafeOutboundFetchOptions extends RequestInit {
    *  fetch directly. Use when a provider endpoint has compatibility issues
    *  with the undici dispatcher layer. */
   bypassProxyPatch?: boolean;
-  /** With `guard: "public-only"`, connect to the address that was checked instead of resolving the
-   *  name again. Skipped when the request goes through a proxy or follows redirects. */
+  /** With a checking guard, connect to the address that was checked instead of resolving the name
+   *  again. Skipped when the request goes through a proxy or follows redirects. */
   pinDns?: boolean;
-  /** Resolver used by the `public-only` host check; tests inject a fake one. */
+  /** Resolver used by the host check; tests inject a fake one. */
   dnsLookup?: DnsLookup;
+  /** Optional fetch implementation to delegate to when neither pinDns nor bypassProxyPatch applies. */
+  fetchFn?: typeof globalThis.fetch;
 }
 
 type SafeOutboundFetchPresetMap = {
@@ -208,7 +220,11 @@ function applyUrlGuard(targetUrl: URL, guard: SafeOutboundFetchGuard, method: st
   }
 }
 
-type PinnedFetchFactory = (address: string, family: number) => typeof fetch;
+type PinnedFetchFactory = (
+  address: string,
+  family: number,
+  addresses?: readonly DnsLookupResult[]
+) => typeof fetch;
 let pinnedFetchTestOverride: PinnedFetchFactory | undefined;
 
 /**
@@ -220,8 +236,8 @@ export function setSafeOutboundPinnedFetchTestOverride(factory: PinnedFetchFacto
   pinnedFetchTestOverride = factory;
 }
 
-/** Upper bound for the `public-only` host lookup; the request's own timeout applies when shorter. */
-const PUBLIC_HOST_LOOKUP_TIMEOUT_MS = 5000;
+/** Upper bound for the host lookup; the request's own timeout applies when shorter. */
+const HOST_LOOKUP_TIMEOUT_MS = 5000;
 
 /** Run a lookup that gives up after `timeoutMs` or when `signal` aborts, whichever comes first. */
 function lookupWithDeadline(
@@ -254,12 +270,23 @@ function lookupWithDeadline(
   });
 }
 
+/** Apply the guard to one resolved address, the same way it applies to a literal host. */
+function assertResolvedAddressAllowed(
+  targetUrl: URL,
+  address: string,
+  guard: SafeOutboundFetchGuard
+): void {
+  const url = `${targetUrl.protocol}//${address.includes(":") ? `[${address}]` : address}/`;
+  if (guard === "block-metadata") parseAndValidateNonMetadataUrl(url);
+  else parseAndValidatePublicUrl(url);
+}
+
 /**
- * `public-only` judges the URL's host name, and a name can point at a private address. Resolve it
- * and refuse it when any answer is private, so an attacker-owned name that resolves to loopback,
- * the LAN or a metadata address does not get past a check that only reads the spelling.
+ * The URL guard judges the host name, and a name can point anywhere. Resolve it and refuse it when
+ * any answer is one the guard blocks: `public-only` refuses private, loopback and metadata
+ * addresses; `block-metadata` refuses metadata addresses only, so a name on the LAN keeps working.
  *
- * The lookup is bounded (the request timeout, at most PUBLIC_HOST_LOOKUP_TIMEOUT_MS) and follows
+ * The lookup is bounded (the request timeout, at most HOST_LOOKUP_TIMEOUT_MS) and follows
  * the caller's abort signal, so it never holds a request longer than the request itself would
  * run. When it fails or times out:
  * - with `failClosed` (the connection was going to be pinned to the checked address) the request
@@ -267,10 +294,11 @@ function lookupWithDeadline(
  *   returns — the very answer the check exists to judge;
  * - otherwise the request goes ahead and fails (or not) the way it would have without the check.
  */
-async function resolvePublicHost(
+async function resolveCheckedHost(
   targetUrl: URL,
   method: string,
   options: {
+    guard: SafeOutboundFetchGuard;
     lookup?: DnsLookup;
     timeoutMs?: number;
     signal?: AbortSignal | null;
@@ -282,8 +310,8 @@ async function resolvePublicHost(
 
   const deadline =
     typeof options.timeoutMs === "number" && options.timeoutMs > 0
-      ? Math.min(options.timeoutMs, PUBLIC_HOST_LOOKUP_TIMEOUT_MS)
-      : PUBLIC_HOST_LOOKUP_TIMEOUT_MS;
+      ? Math.min(options.timeoutMs, HOST_LOOKUP_TIMEOUT_MS)
+      : HOST_LOOKUP_TIMEOUT_MS;
 
   let addresses: DnsLookupResult[];
   try {
@@ -302,12 +330,10 @@ async function resolvePublicHost(
 
   for (const { address } of addresses) {
     try {
-      parseAndValidatePublicUrl(
-        `${targetUrl.protocol}//${address.includes(":") ? `[${address}]` : address}/`
-      );
+      assertResolvedAddressAllowed(targetUrl, address, options.guard);
     } catch (error) {
       if (error instanceof OutboundUrlGuardError) {
-        throw new SafeOutboundFetchError(`Host "${host}" resolves to a private or local address`, {
+        throw new SafeOutboundFetchError(`Host "${host}" resolves to a blocked address`, {
           code: "URL_GUARD_BLOCKED",
           url: targetUrl.toString(),
           method,
@@ -392,6 +418,17 @@ function normalizeFetchFailure(
     });
   }
 
+  if (isConnectGuardRefusal(error)) {
+    return new SafeOutboundFetchError(`Host of ${targetUrl} resolves to a blocked address`, {
+      code: "URL_GUARD_BLOCKED",
+      url: targetUrl,
+      method,
+      attempts,
+      isRetryable: false,
+      cause: error,
+    });
+  }
+
   const message = error instanceof Error ? error.message : String(error);
   const code = error && typeof error === "object" ? (error as { code?: string }).code : undefined;
 
@@ -403,6 +440,74 @@ function normalizeFetchFailure(
     isRetryable: code !== "PROXY_UNREACHABLE",
     cause: error,
   });
+}
+
+function shouldPinConnection(
+  targetUrl: URL,
+  options: {
+    guard: SafeOutboundFetchGuard;
+    pinDns: boolean;
+    bypassProxyPatch: boolean;
+    allowRedirect: boolean;
+    proxyConfig: unknown;
+  }
+): boolean {
+  if (options.guard === "none" || options.allowRedirect) return false;
+  // Bypassing the proxy patch skips both proxyConfig and env proxies, so the socket connects
+  // directly without the patched connectGuard — pin DNS unconditionally when a guard is active.
+  if (options.bypassProxyPatch) return true;
+  if (!options.pinDns || options.proxyConfig) return false;
+  return resolveProxyForRequest(targetUrl.toString()).source === "direct";
+}
+
+function createGuardedBypassFetch(guard: ConnectGuardMode, hostname?: string): typeof fetch {
+  const dispatcher = getGuardedDispatcher(guard, hostname);
+  return ((input, init) =>
+    undiciFetch(input as string | URL, {
+      ...(init as Parameters<typeof undiciFetch>[1]),
+      dispatcher,
+    }) as unknown as Promise<Response>) as typeof fetch;
+}
+
+function orderPinnedAddresses(addresses: readonly DnsLookupResult[]): DnsLookupResult[] {
+  const ipv4: DnsLookupResult[] = [];
+  const other: DnsLookupResult[] = [];
+  const seen = new Set<string>();
+  for (const entry of addresses) {
+    const key = `${entry.family}:${entry.address}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (entry.family === 4) ipv4.push(entry);
+    else other.push(entry);
+  }
+  return [...ipv4, ...other];
+}
+
+function resolveFetchFn(
+  targetUrl: URL,
+  options: {
+    guard: SafeOutboundFetchGuard;
+    bypassProxyPatch: boolean;
+    allowRedirect: boolean;
+    pinnedAddresses: readonly DnsLookupResult[] | null;
+    fetchFn?: typeof globalThis.fetch;
+  }
+): typeof fetch | undefined {
+  if (options.pinnedAddresses?.length) {
+    const primary = options.pinnedAddresses[0];
+    if (pinnedFetchTestOverride) {
+      return pinnedFetchTestOverride(primary.address, primary.family, options.pinnedAddresses);
+    }
+    return createPinnedFetch(options.pinnedAddresses);
+  }
+  if (!options.bypassProxyPatch) return options.fetchFn;
+  if (
+    options.guard !== "none" &&
+    (options.allowRedirect || !isIP(bareHostname(targetUrl.hostname)))
+  ) {
+    return createGuardedBypassFetch(options.guard, targetUrl.hostname);
+  }
+  return getOriginalFetch();
 }
 
 export async function safeOutboundFetch(url: string | URL, options: SafeOutboundFetchOptions = {}) {
@@ -417,6 +522,7 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
     bypassProxyPatch = false,
     pinDns = false,
     dnsLookup,
+    fetchFn,
     signal,
     ...fetchOptions
   } = options;
@@ -424,44 +530,54 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
   applyUrlGuard(targetUrl, guard, method);
   // A proxy resolves the name itself and a followed redirect leaves the checked host, so the
   // connection is only pinned to the checked address for a direct request to that one host.
-  const pinsConnection =
-    guard === "public-only" &&
-    pinDns &&
-    !allowRedirect &&
-    !proxyConfig &&
-    resolveProxyForRequest(targetUrl.toString()).source === "direct";
+  // When bypassing the proxy patch with an active guard, enforce DNS pinning + fail-closed
+  // resolution so raw unpatched fetch cannot re-resolve a hostname past the guard.
+  const pinsConnection = shouldPinConnection(targetUrl, {
+    guard,
+    pinDns,
+    bypassProxyPatch,
+    allowRedirect,
+    proxyConfig,
+  });
   const checkedAddresses =
-    guard === "public-only"
-      ? await resolvePublicHost(targetUrl, method, {
+    guard !== "none"
+      ? await resolveCheckedHost(targetUrl, method, {
+          guard,
           lookup: dnsLookup,
           timeoutMs,
           signal,
-          failClosed: pinsConnection,
+          failClosed: pinsConnection || bypassProxyPatch,
         })
       : null;
 
   const retryConfig = getRetryConfig(retry, method);
   const redirect = allowRedirect ? (fetchOptions.redirect ?? "follow") : "manual";
-  const pinTo =
-    pinsConnection && checkedAddresses?.length
-      ? (checkedAddresses.find((entry) => entry.family === 4) ?? checkedAddresses[0])
-      : null;
+  const pinnedAddresses =
+    pinsConnection && checkedAddresses?.length ? orderPinnedAddresses(checkedAddresses) : null;
+  // Without a pin the connection makes its own lookup, so it re-checks that answer. Patched fetch
+  // applies this on its direct route only; a proxy resolves the name itself.
+  const connectGuard =
+    guard !== "none" && !pinnedAddresses && !bypassProxyPatch ? { connectGuard: guard } : {};
 
   for (let attempt = 1; attempt <= retryConfig.attempts; attempt++) {
     try {
       const executeFetch = () =>
         fetchWithTimeout(targetUrl.toString(), {
           ...fetchOptions,
+          ...connectGuard,
           method,
           redirect,
           signal,
           timeoutMs,
-          // When bypassing the proxy patch, use the original native fetch directly.
-          fetchFn: pinTo
-            ? (pinnedFetchTestOverride ?? createPinnedFetch)(pinTo.address, pinTo.family)
-            : bypassProxyPatch
-              ? getOriginalFetch()
-              : undefined,
+          // When bypassing the proxy patch, guarded requests pin DNS (or use the guarded undici
+          // dispatcher if redirects prevent pinning); unguarded callers keep raw native fetch.
+          fetchFn: resolveFetchFn(targetUrl, {
+            guard,
+            bypassProxyPatch,
+            allowRedirect,
+            pinnedAddresses,
+            fetchFn,
+          }),
         });
 
       const response = bypassProxyPatch
@@ -536,3 +652,6 @@ export function getSafeOutboundFetchErrorStatus(error: unknown) {
 
   return null;
 }
+
+// open-sse reaches this guarded fetch through its registration (boundary ratchet).
+registerSafeOutboundFetch(safeOutboundFetch as RegisteredSafeOutboundFetch);

@@ -1,5 +1,6 @@
 import type { HealthAccount, HealthReason, HealthStatus } from "./healthOverview";
 import { parseRuntimeTimestamp } from "./runtimeCooldown";
+import { quotaWindowBase } from "@omniroute/open-sse/services/quotaWindowBase.ts";
 
 export type DisplayKind = "ok" | "cd5" | "cdw" | "act" | "paused" | "empty";
 export type DisplayFilter = DisplayKind | "all" | "critical" | "alert";
@@ -11,6 +12,11 @@ export interface DisplayAccount extends HealthAccount {
   poolId?: string;
 }
 export const DISPLAY_KINDS: DisplayKind[] = ["ok", "cd5", "cdw", "act", "paused", "empty"];
+/** Kinds that mean "quota exhausted, waiting for the window to reopen".
+ *  Single source of truth: compare through this instead of `kind === "cd5"`. */
+export function isCooldownKind(kind: DisplayKind): boolean {
+  return kind === "cd5" || kind === "cdw";
+}
 export const DISPLAY_COLORS: Record<DisplayKind, string> = {
   ok: "var(--color-success)",
   cd5: "var(--color-warning)",
@@ -131,7 +137,7 @@ function selectWaterPercentages(
     poolId || bypassed ? locallyLimited : locallyLimited.filter((cell) => cell.scope !== "scoped");
   const alternatives = new Map<string, typeof waterCells>();
   for (const cell of waterCells) {
-    const base = cell.name.replace(/_freetrial$/, "");
+    const base = quotaWindowBase(cell.name);
     const key = JSON.stringify([cell.scope, cell.scopeId, base]);
     alternatives.set(key, [...(alternatives.get(key) || []), cell]);
   }
@@ -143,7 +149,26 @@ function selectWaterPercentages(
         return above(b) - above(a) || b.percent - a.percent;
       })[0].percent
   );
-  return { percentages, bypassed };
+  // An unknown limiting window cannot be replaced by a known sibling percentage.
+  return {
+    percentages: waterCells.some((cell) => cell.awaitingSync || cell.quotaUnknown)
+      ? []
+      : percentages,
+    bypassed,
+  };
+}
+function lowestPercent(values: number[]): number | null {
+  let lowest = Number.POSITIVE_INFINITY;
+  for (const value of values) {
+    if (Number.isFinite(value) && value < lowest) lowest = value;
+  }
+  return Number.isFinite(lowest) ? lowest : null;
+}
+/** Lowest percentage the given cells report, or null when none reports a finite one. */
+export function reportedPercent(cells: HealthAccount["cells"]): number | null {
+  return cells.some((cell) => cell.awaitingSync || cell.quotaUnknown)
+    ? null
+    : lowestPercent(cells.map((cell) => cell.percent));
 }
 function resolveDisplayState(
   account: HealthAccount,
@@ -186,7 +211,7 @@ function displayFill(
   waitDuration: number
 ) {
   if (kind === "ok") return remainingPct;
-  if (kind !== "cd5" && kind !== "cdw") return null;
+  if (!isCooldownKind(kind)) return null;
   return waitMs === null ? 0 : Math.max(0, Math.min(100, (1 - waitMs / waitDuration) * 100));
 }
 function project(account: HealthAccount, now: number, poolId?: string): DisplayAccount {
@@ -214,7 +239,19 @@ function project(account: HealthAccount, now: number, poolId?: string): DisplayA
     now
   );
   const { percentages, bypassed } = selectWaterPercentages(cells, decision, poolId);
-  const remainingPct = percentages.length ? Math.min(...percentages) : bypassed ? 100 : null;
+  // A bypass (paid credits, extra usage, filtering opt-out) lets the account
+  // serve; it does not refill the plan window. Report what the windows actually
+  // carry. `bypassed` requires at least one ignored cell, and every cell carries
+  // a finite percentage, so this never needs a "full" fallback.
+  // The account meter follows account-level windows; a model-scoped window
+  // (Sonnet, Spark, code review) says nothing about the pool the account is
+  // spending from, unless the account has no other window to report.
+  const accountCells = cells.filter((cell) => cell.scope !== "scoped");
+  const remainingPct = percentages.length
+    ? lowestPercent(percentages)
+    : bypassed
+      ? reportedPercent(accountCells.length ? accountCells : cells)
+      : null;
   const fill = displayFill(state.kind, remainingPct, state.waitMs, state.waitDuration);
   return {
     ...account,

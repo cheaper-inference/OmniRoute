@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 /**
  * Embedding Handler
  *
@@ -17,12 +18,12 @@ import { saveCallLog } from "@/lib/usageDb";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
 import { getCallLogPipelineCaptureStreamChunks } from "@/lib/logEnv";
-import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
+import { extractErrorMessage, toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { stripStaleEncodingHeaders } from "../utils/upstreamResponseHeaders.ts";
-import { sanitizeErrorMessage } from "../utils/error.ts";
+import { parseUpstreamError, sanitizeErrorMessage } from "../utils/error.ts";
 import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
 import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
-import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
+import { fetchRemoteImage } from "../utils/remoteMediaFetch.ts";
 import {
   hasStructuredEmbeddingInput,
   normalizeClovaEmbeddingV2Response,
@@ -53,6 +54,8 @@ import {
   type BedrockEmbeddingItem,
 } from "./bedrockEmbeddings.ts";
 import { resolveBedrockRegion } from "../config/bedrock.ts";
+import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
+import { prepareCloudflareWorkersAiEmbeddings } from "./cloudflareWorkersAiEmbeddings.ts";
 
 interface ClientRawRequest {
   endpoint: string;
@@ -60,9 +63,13 @@ interface ClientRawRequest {
   headers: Record<string, string>;
 }
 
+import { recordEmbeddingConsumption } from "./embeddingUsage";
+
 interface EmbeddingCredentials {
   apiKey?: string | null;
   accessToken?: string | null;
+  copilotToken?: string | null;
+  accountId?: string;
   providerSpecificData?: Record<string, unknown> | null;
 }
 
@@ -81,8 +88,16 @@ interface HandleEmbeddingParams {
   apiKeyId?: string | null;
   apiKeyName?: string | null;
   connectionId?: string | null;
+  /**
+   * Provider id stored on the selected connection. For a custom node this is the node id
+   * (`openai-compatible-embeddings-…`), while `provider` is the model prefix. Error
+   * classification needs the node id; falls back to `provider` when absent.
+   */
+  connectionProvider?: string | null;
   requestedModel?: string | null;
   comboName?: string | null;
+  /** Internal observer: preserve absent usage before the public zero-count fallback. */
+  onUsage?: (usage: Record<string, unknown> | null) => void;
 }
 
 interface EmbeddingFailure {
@@ -147,6 +162,20 @@ interface ParsedEmbeddingResponse {
   usage?: { prompt_tokens?: number; total_tokens?: number };
 }
 
+class EmbeddingPayloadError extends Error {}
+
+async function readEmbeddingResponse(response: Response): Promise<Record<string, unknown>> {
+  const data = (await response.json()) as Record<string, unknown>;
+  const nested = data?.response as { error?: unknown } | null | undefined;
+  const payloadError = data?.error || nested?.error;
+  const errors = Array.isArray(data?.errors) ? data.errors : [];
+  if (!payloadError && errors.length === 0) return data;
+
+  const error: unknown = payloadError || errors[0];
+  const message = typeof error === "string" ? error.trim() : extractErrorMessage(error);
+  throw new EmbeddingPayloadError(message || "Upstream returned an embedding error payload");
+}
+
 const KNOWN_EMBEDDING_FIELDS = new Set(["model", "input", "dimensions", "encoding_format"]);
 
 /** Unwrap one redundant row around an otherwise flat vector. */
@@ -174,6 +203,21 @@ function fillMissingEmbeddingIndex(item: unknown, position: number): void {
   if (typeof record.index !== "number" || !Number.isFinite(record.index)) {
     record.index = position;
   }
+}
+
+/**
+ * Many upstreams ignore `encoding_format` and answer with number arrays. The OpenAI Node SDK
+ * (v4+) asks for base64 and decodes the string, so a float array would be misread. Pack it as
+ * little-endian float32; a vector the upstream already encoded (a string) passes through.
+ */
+function packEmbeddingAsBase64(item: unknown): void {
+  if (!item || typeof item !== "object" || !("embedding" in item)) return;
+  const record = item as { embedding: unknown };
+  const vector = record.embedding;
+  if (!Array.isArray(vector) || !vector.every((value) => typeof value === "number")) return;
+  const bytes = Buffer.alloc(vector.length * 4);
+  vector.forEach((value, i) => bytes.writeFloatLE(value, i * 4));
+  record.embedding = bytes.toString("base64");
 }
 
 function failure(status: number, error: string, headers?: Headers): EmbeddingFailure {
@@ -310,14 +354,22 @@ export function clampEmbeddingStringInput(input: unknown): unknown {
 }
 
 function buildUpstreamBody(runtime: EmbeddingRuntime): Record<string, unknown> {
+  const input = runtime.body.input;
   const upstreamBody: Record<string, unknown> = {
     model: runtime.model,
-    input: clampEmbeddingStringInput(runtime.body.input),
+    input: clampEmbeddingStringInput(
+      runtime.providerConfig.requiresArrayInput && typeof input === "string" ? [input] : input
+    ),
   };
-  if (runtime.body.dimensions !== undefined) upstreamBody.dimensions = runtime.body.dimensions;
   if (runtime.body.encoding_format !== undefined) {
     upstreamBody.encoding_format = runtime.body.encoding_format;
   }
+  // Serverless Inference rejects any field outside its embeddings schema.
+  if (runtime.provider === "digitalocean") {
+    if (typeof runtime.body.user === "string") upstreamBody.user = runtime.body.user;
+    return upstreamBody;
+  }
+  if (runtime.body.dimensions !== undefined) upstreamBody.dimensions = runtime.body.dimensions;
   for (const [key, value] of Object.entries(runtime.body)) {
     if (!KNOWN_EMBEDDING_FIELDS.has(key) && value !== undefined) upstreamBody[key] = value;
   }
@@ -370,11 +422,26 @@ function resolveUpstreamUrl(runtime: EmbeddingRuntime): string {
     : runtime.providerConfig.baseUrl;
 }
 
+/** Token stored under the provider's `tokenField` (top level first, then providerSpecificData). */
+function providerFieldToken(runtime: EmbeddingRuntime): string | null {
+  const field = runtime.providerConfig.tokenField;
+  if (!field || !runtime.credentials) return null;
+  const value = runtime.credentials[field] || runtime.credentials.providerSpecificData?.[field];
+  return typeof value === "string" && value ? value : null;
+}
+
 function buildAuth(
   runtime: EmbeddingRuntime
 ): { headers: Record<string, string>; token: string | null } | EmbeddingFailure {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const token = runtime.credentials?.apiKey || runtime.credentials?.accessToken || null;
+  const headers: Record<string, string> =
+    runtime.providerConfig.identityHeaders === "github-copilot"
+      ? getGitHubCopilotChatHeaders("application/json")
+      : { "Content-Type": "application/json" };
+  const token =
+    providerFieldToken(runtime) ||
+    runtime.credentials?.apiKey ||
+    runtime.credentials?.accessToken ||
+    null;
   if (!token && runtime.providerConfig.authType !== "none") {
     return failure(
       401,
@@ -486,7 +553,27 @@ async function prepareEmbeddingRequest(
     normalizeProviderResponse: null,
   };
   try {
-    await applyStructuredTransport(runtime, prepared, auth.token);
+    if (runtime.provider === "openrouter") {
+      const routing = await applyOpenRouterRouting(prepared.upstreamBody, "completion");
+      if ("error" in routing) return failure(routing.status, routing.error);
+      prepared.upstreamBody = routing.body;
+    }
+    if (runtime.provider === "cloudflare-ai") {
+      const modelWidth = runtime.providerConfig.models.find(
+        (model) => model.id === runtime.model
+      )?.dimensions;
+      Object.assign(
+        prepared,
+        prepareCloudflareWorkersAiEmbeddings(
+          prepared.upstreamUrl,
+          prepared.upstreamBody,
+          runtime.credentials,
+          modelWidth
+        )
+      );
+    } else {
+      await applyStructuredTransport(runtime, prepared, auth.token);
+    }
     return prepared;
   } catch (error) {
     return failure(400, sanitizeErrorMessage(error));
@@ -520,9 +607,6 @@ function resolveSingleTexts(runtime: EmbeddingRuntime): string[] | EmbeddingFail
     clamped.some((item) => typeof item !== "string" || item.trim().length === 0)
   ) {
     return failure(400, "CLOVA Studio embedding v2 accepts non-empty text strings only");
-  }
-  if (runtime.body.encoding_format === "base64") {
-    return failure(400, "CLOVA Studio embedding v2 supports float encoding only");
   }
   if (runtime.body.dimensions !== undefined && Number(runtime.body.dimensions) !== 1024) {
     return failure(400, "CLOVA Studio embedding v2 has a fixed dimension of 1024");
@@ -569,7 +653,7 @@ async function fetchClovaEmbeddingBatch(
     });
     lastHeaders = response.headers;
     if (!response.ok) return response;
-    const rawData = (await response.json()) as Record<string, unknown>;
+    const rawData = await readEmbeddingResponse(response);
     appendClovaEmbedding(normalizeClovaEmbeddingV2Response(rawData), embeddings, usage);
   }
   return new Response(JSON.stringify({ data: embeddings, usage }), {
@@ -702,9 +786,6 @@ async function prepareBedrockTransport(
 ): Promise<void> {
   const family = bedrockEmbeddingFamily(runtime.model || "");
   if (!family) throw new Error(`Unsupported Bedrock embedding model: ${runtime.model}`);
-  if (runtime.body.encoding_format === "base64") {
-    throw new Error("Bedrock embeddings support float encoding only");
-  }
   const items = await collectBedrockEmbeddingItems(runtime.body.input);
   if (items.length === 0) throw new Error("Embedding input was empty");
 
@@ -750,7 +831,7 @@ async function fetchBedrockEmbeddingBatch(
     // Relay upstream failures untouched — Bedrock's own message (invalid model
     // id, on-demand throughput unsupported, access denied) is the useful signal.
     if (!response.ok) return response;
-    const raw = (await response.json()) as Record<string, unknown>;
+    const raw = await readEmbeddingResponse(response);
     // Titan multimodal reports per-item rejections (e.g. image too large) in-band
     // with HTTP 200. That is a problem with the CLIENT's item, so it is raised as
     // a typed error that executeEmbedding turns into a plain 400 — bypassing
@@ -805,7 +886,10 @@ async function handleUpstreamFailure(
   runtime: EmbeddingRuntime,
   response: Response
 ): Promise<EmbeddingFailure> {
-  const errorText = await response.text();
+  const isDigitalOcean = runtime.provider === "digitalocean";
+  const errorText = isDigitalOcean
+    ? (await parseUpstreamError(response, runtime.provider)).message
+    : await response.text();
   runtime.log?.error(
     "EMBED",
     `${runtime.provider} error ${response.status}: ${errorText.slice(0, 200)}`
@@ -841,14 +925,22 @@ async function handleUpstreamFailure(
         runtime.connectionId,
         response.status,
         errorText,
-        runtime.provider,
-        runtime.model
+        runtime.connectionProvider || runtime.provider,
+        runtime.model,
+        null,
+        isDigitalOcean ? { headers: response.headers } : undefined
       );
     } catch {
       // The upstream response has priority over a best-effort cooldown write.
     }
   }
-  return failure(response.status, errorText, stripStaleEncodingHeaders(response.headers));
+  // DigitalOcean and Cloudflare Workers AI echo request details in their error bodies.
+  const sanitize = isDigitalOcean || runtime.provider === "cloudflare-ai";
+  return failure(
+    response.status,
+    sanitize ? sanitizeErrorMessage(errorText) : errorText,
+    stripStaleEncodingHeaders(response.headers)
+  );
 }
 
 function normalizeEmbeddingData(
@@ -863,6 +955,7 @@ function normalizeEmbeddingData(
   if (Array.isArray(responseItems)) {
     responseItems.forEach(flattenSingleRowEmbedding);
     responseItems.forEach(fillMissingEmbeddingIndex);
+    if (runtime.body.encoding_format === "base64") responseItems.forEach(packEmbeddingAsBase64);
   }
   return {
     data,
@@ -910,36 +1003,13 @@ function recordEmbeddingSuccess(
   }).catch(() => {});
 }
 
-async function recordEmbeddingConsumption(
-  runtime: EmbeddingRuntime,
-  data: ParsedEmbeddingResponse,
-  requestCount: number
-): Promise<void> {
-  if (!runtime.apiKeyId || !runtime.connectionId) return;
-  try {
-    const { scheduleRecordConsumption } = await import("@/lib/quota/spendRecorder");
-    scheduleRecordConsumption({
-      apiKeyId: runtime.apiKeyId,
-      connectionId: runtime.connectionId,
-      provider: runtime.provider,
-      model: runtime.model || undefined,
-      cost: {
-        tokens: data.usage?.prompt_tokens || data.usage?.total_tokens || 0,
-        requests: requestCount,
-      },
-    });
-  } catch {
-    // Quota accounting is fail-open.
-  }
-}
-
 async function handleUpstreamSuccess(
   runtime: EmbeddingRuntime,
   prepared: PreparedEmbeddingRequest,
   response: Response,
   requestCount: number
 ): Promise<EmbeddingSuccess> {
-  const rawData = (await response.json()) as Record<string, unknown>;
+  const rawData = await readEmbeddingResponse(response);
   const { data, normalizedResponse } = normalizeEmbeddingData(
     runtime,
     response,
@@ -947,6 +1017,7 @@ async function handleUpstreamSuccess(
     prepared.normalizeProviderResponse
   );
   recordEmbeddingSuccess(runtime, data, normalizedResponse);
+  runtime.onUsage?.(data.usage ?? null);
   await recordEmbeddingConsumption(runtime, data, requestCount);
   return {
     success: true,
@@ -962,6 +1033,7 @@ function handleEmbeddingException(
 ): EmbeddingFailure {
   const message = error instanceof Error ? error.message : String(error);
   const isTimeout =
+    !(error instanceof EmbeddingPayloadError) &&
     error instanceof Error &&
     (error.name === "TimeoutError" ||
       error.name === "AbortError" ||
@@ -1002,7 +1074,7 @@ async function executeEmbedding(
     // Fan-out providers make one upstream call per body/text; count each one.
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
     return response.ok
-      ? handleUpstreamSuccess(runtime, prepared, response, requestCount)
+      ? await handleUpstreamSuccess(runtime, prepared, response, requestCount)
       : handleUpstreamFailure(runtime, response);
   } catch (error) {
     if (error instanceof BedrockItemRejectedError) {

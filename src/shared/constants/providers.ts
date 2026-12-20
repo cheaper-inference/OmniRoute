@@ -1,11 +1,17 @@
 // Re-export service kinds from leaf module (avoids circular dep with providerSchema)
 export type { ServiceKind } from "./serviceKinds";
 export type RiskNoticeVariant =
-  "oauth" | "webCookie" | "deprecated" | "embedded-service" | "official-client-only";
+  | "oauth"
+  | "webCookie"
+  | "deprecated"
+  | "embedded-service"
+  | "official-client-only"
+  | "unofficial-service";
 
 import { NOAUTH_PROVIDERS } from "./providers/noauth";
 export { supportsNoAuthProviderProxy } from "./providers/noauth";
 import { OAUTH_PROVIDERS } from "./providers/oauth";
+import { NOAUTH_DEVICE_CODE_PROVIDER_IDS } from "./oauthDeviceCodeProviders";
 import { WEB_COOKIE_PROVIDERS, resolveWebProviderHost } from "./providers/web-cookie";
 export { resolveWebProviderHost };
 import { APIKEY_PROVIDERS } from "./providers/apikey";
@@ -16,6 +22,10 @@ import { UPSTREAM_PROXY_PROVIDERS } from "./providers/upstream-proxy";
 import { CLOUD_AGENT_PROVIDERS } from "./providers/cloud-agent";
 import { SYSTEM_PROVIDERS } from "./providers/system";
 import { validateProviders } from "../validation/providerSchema";
+import {
+  getCredentialRequirement,
+  worksWithoutCredential,
+} from "../utils/providerCredentialRequirement";
 
 export const FREE_PROVIDERS = {};
 
@@ -51,6 +61,7 @@ export function supportsApiKeyOnFreeProvider(providerId: unknown): boolean {
 // Providers presented as one dashboard card with OAuth as the primary action
 // and a direct API-key alternative. Keep these out of FREE_APIKEY_PROVIDER_IDS.
 const DUAL_AUTH_PROVIDER_IDS = new Set([
+  "copilot-m365-web",
   "clinepass",
   "codebuddy-cn",
   "codebuddy-intl",
@@ -58,11 +69,29 @@ const DUAL_AUTH_PROVIDER_IDS = new Set([
   "muse-code",
   "cline",
   "kilocode",
+  "renderhour",
+  "megabrain",
   "freebuff",
 ]);
 
 export function supportsDualAuthProvider(providerId: unknown): boolean {
   return typeof providerId === "string" && DUAL_AUTH_PROVIDER_IDS.has(providerId);
+}
+
+/**
+ * No-auth providers that ALSO offer a device-code sign-in in the dashboard.
+ *
+ * MiniMax Code is the reference: the provider itself stores no credential
+ * (it reads the local MiniMax Code profile), but an operator can sign in
+ * to their MiniMax account from the dashboard and have the credential
+ * written into that profile. The dashboard row is the account; the
+ * credential lives in the provider's own profile.
+ *
+ * The list lives with the other device-code providers so that the two cannot
+ * drift apart.
+ */
+export function supportsDeviceCodeLogin(providerId: unknown): boolean {
+  return typeof providerId === "string" && NOAUTH_DEVICE_CODE_PROVIDER_IDS.has(providerId);
 }
 
 /**
@@ -75,6 +104,8 @@ export function supportsDualAuthProvider(providerId: unknown): boolean {
  * this compatibility map.
  */
 export const PROVIDER_CONNECTION_FAMILY_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  kimi: ["moonshot"],
+  moonshot: ["kimi"],
   alibaba: ["alibaba-cn"],
   "kimi-coding": ["kimi-coding-apikey"],
   xai: ["xai-oauth", "xao"],
@@ -104,9 +135,75 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "segmind",
   "magnific",
   "deepai",
+  "deapi",
+  "wavespeed",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
+  "gizmo",
+  "kiosapi",
+  "plugsky",
+  "septor",
+  "meldport",
+  "lucidity",
+  "cherryin",
+  "neosantara",
+  "shengsuanyun",
+  "nabh-cloud",
+  "apertis",
+  "modelverse",
+  "kymaapi",
+  "aihubmix",
+  "infron",
+  "impossibl",
+  "vectoree",
+  "routerplex",
+  "standardcompute",
+  "the-grid",
+  "cometapi",
+  "edenai-run",
+  "cortecs",
+  "hanzo",
+  "unisound",
+  "infini-ai",
+  "router9",
+  "inferbase",
+  "jamaibase",
+  "helicone",
+  "therouter",
+  "hostinger",
+  "inferenceapis",
+  "getnadir",
+  "clfaigateway",
+  "pipellm",
+  "matrixorigin",
+  "jiekou",
+  "tokenfactory",
+  "tokenplus",
+  "tokenflux",
+  "moark",
+  "experiential-labs",
+  "crazyrouter",
+  "dreamprompting",
+  "rewind",
+  "netwrck",
+  "amux",
+  "apimart",
+  "ospreyai",
+  "refuseless",
+  "cubence",
+  "fenno",
+  "packycode",
+  "closeai-proxy",
+  "dmxapi",
+  "88api",
+  "aicodewith",
+  "aigocode",
+  "aigc2d",
+  "aicoming-top",
+  "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -137,6 +234,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "fastrouter",
   "anyapi",
   "beatapi",
+  "bf16",
   "electronhub",
   "llmgateway",
   "lyceum",
@@ -166,13 +264,22 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "void-ai",
   "helixmind",
   "tabitoken",
-  "logfare",
   "seekai",
   "tokenmarket",
   "tokenharbor",
+  "jembatanai",
+  "aigrow",
+  "dagon",
   "demonroute",
   "daoxe",
   "gisoo",
+  "atlascloud",
+  "llmtr",
+  "martllm",
+  "cheapaimodel",
+  "iteracompute",
+  "modapi",
+  "trustedrouter",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -204,6 +311,8 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "leonardo",
   "segmind",
   "novita",
+  "deapi",
+  "wavespeed",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).
@@ -211,7 +320,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
 
 // Local / Self-Hosted Providers
 
@@ -255,6 +364,12 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "docker-model-runner",
   "xinference",
   "oobabooga",
+  "jan",
+  "koboldcpp",
+  "gpt4all",
+  "sglang",
+  "tabbyapi",
+  "opencode-server",
 ]);
 
 export function isSelfHostedChatProvider(providerId: unknown): boolean {
@@ -269,19 +384,11 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "searxng-search",
   "firecrawl",
   "copilot-web",
-  "g4f-groq",
-  "g4f-gemini",
-  "g4f-pollinations",
-  "g4f-ollama",
-  "g4f-nvidia",
   "huggingchat",
   "gitlawb",
   "gitlawb-gmi",
-  "naga-ac",
-  // UC (uncensored.com) persona: un-metered subscription chat with NO API key —
-  // auth is a durable Clerk credential stored in providerSpecificData, from which
-  // the executor mints a short-lived session token per connect.
-  "uc",
+  "vertex",
+  "vertex-partner",
 ]);
 
 export function providerAllowsOptionalApiKey(providerId: unknown): boolean {
@@ -291,6 +398,10 @@ export function providerAllowsOptionalApiKey(providerId: unknown): boolean {
     // ponytail: any noAuth provider auto-qualifies — no per-provider maintenance
     canonicalId in NOAUTH_PROVIDERS ||
     providerId in NOAUTH_PROVIDERS ||
+    // The credential registry is the source of truth for what is user-facing:
+    // anything declared optional or none works without a pasted key.
+    worksWithoutCredential(getCredentialRequirement(canonicalId)) ||
+    worksWithoutCredential(getCredentialRequirement(providerId)) ||
     EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS.has(canonicalId) ||
     EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS.has(providerId) ||
     isLocalProvider(canonicalId) ||
@@ -405,6 +516,7 @@ function getOrCreateIdToAlias(): Record<string, string> {
 }
 
 export function getProviderById(id: string) {
+  if (id === "moonshot") id = "kimi";
   return (
     (NOAUTH_PROVIDERS as Record<string, any>)[id] ??
     (OAUTH_PROVIDERS as Record<string, any>)[id] ??
@@ -458,15 +570,32 @@ export const AUTH_METHODS = {
   apikey: { id: "apikey", name: "API Key", icon: "key" },
 };
 
-export function getProviderByAlias(alias: string): AiProviderDefinition | null {
+let _PROVIDER_BY_KEY: Map<string, AiProviderDefinition> | null = null;
+
+// One index over every alias and id. The first provider in section order wins a shared
+// key, the same rule the old linear scan applied.
+function buildProviderByKey(): Map<string, AiProviderDefinition> {
+  const index = new Map<string, AiProviderDefinition>();
   for (const section of _PROVIDER_SECTIONS) {
-    for (const provider of Object.values(section)) {
-      if (provider.alias === alias || provider.id === alias) {
-        return provider as AiProviderDefinition;
+    for (const provider of Object.values(section) as Array<
+      AiProviderDefinition & { alias?: string }
+    >) {
+      for (const key of [provider.alias, provider.id]) {
+        if (key && !index.has(key)) index.set(key, provider);
       }
     }
   }
-  return null;
+  return index;
+}
+
+function getOrCreateProviderByKey(): Map<string, AiProviderDefinition> {
+  _PROVIDER_BY_KEY ??= buildProviderByKey();
+  return _PROVIDER_BY_KEY;
+}
+
+export function getProviderByAlias(alias: string): AiProviderDefinition | null {
+  if (alias === "moonshot") alias = "kimi";
+  return getOrCreateProviderByKey().get(alias) ?? null;
 }
 
 // Helper: Get provider ID from alias

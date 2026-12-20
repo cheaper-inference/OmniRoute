@@ -10,9 +10,13 @@
  */
 
 import { getDbInstance } from "./core";
+import { rawCostSums } from "./usageAnalytics/billing";
+import { queryByDisplayDate } from "./usageAnalytics/displayDate";
 import type { AnalyticsParams } from "./usageAnalytics/sources";
 
 export { buildUnifiedSource, buildPresetUnifiedSource } from "./usageAnalytics/sources";
+export { materializeAnalyticsRollup } from "./usageAnalytics/rollup";
+export type { AnalyticsRollup } from "./usageAnalytics/rollup";
 export type {
   AnalyticsParams,
   BuildUnifiedSourceOptions,
@@ -32,19 +36,19 @@ const UNIFIED_COST_TOKEN_SUMS = `
         COALESCE(SUM(cost_tokens_cache_creation), 0) as costCacheCreationTokens,
         COALESCE(SUM(cost_tokens_reasoning), 0) as costReasoningTokens`;
 
-/** The same split for queries that read usage_history directly. */
-function rawCostSums(table: string): string {
-  const priceable = (column: string) =>
-    `COALESCE(SUM(CASE WHEN ${table}.provider_cost_usd IS NULL THEN ${table}.${column} ELSE 0 END), 0)`;
-  return `
-        COALESCE(SUM(${table}.provider_cost_usd), 0.0) as storedCost,
-        0 as isAggregated,
-        ${priceable("tokens_input")} as costPromptTokens,
-        ${priceable("tokens_output")} as costCompletionTokens,
-        ${priceable("tokens_cache_read")} as costCacheReadTokens,
-        ${priceable("tokens_cache_creation")} as costCacheCreationTokens,
-        ${priceable("tokens_reasoning")} as costReasoningTokens`;
-}
+/** Stored cost and priceable tokens over raw rows of a unified-columns source. */
+const RAW_SOURCE_COST_SUMS = `
+        COALESCE(SUM(stored_cost), 0.0) as storedCost,
+        0 as isAggregated,${UNIFIED_COST_TOKEN_SUMS}`;
+
+/** The account a raw usage row belongs to: its stored key, else provider + connection. */
+const RESOLVED_ACCOUNT_KEY = `COALESCE(
+          NULLIF(account_key, ''),
+          'connection:' || COALESCE(LOWER(provider), 'unknown') || ':' || COALESCE(NULLIF(TRIM(connection_id), ''), 'unknown')
+        )`;
+
+/** Rows that carry an API key id or name. */
+const HAS_API_KEY = `((api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != ''))`;
 
 /** Priceable-token fields carried by every cost row. */
 export interface CostTokenFields {
@@ -60,6 +64,8 @@ export interface CostTokenFields {
 // ---------------------------------------------------------------------------
 
 export interface UsageSummaryRow {
+  estimatedRequests: number;
+  unknownEvidenceRequests: number;
   totalRequests: number;
   promptTokens: number;
   completionTokens: number;
@@ -85,16 +91,18 @@ export function getUsageSummary(unifiedSource: string, params: AnalyticsParams):
     .prepare(
       `
       SELECT
+        COALESCE(SUM(estimated_requests), 0) as estimatedRequests,
+        COALESCE(SUM(unknown_evidence_requests), 0) as unknownEvidenceRequests,
         COALESCE(SUM(requests), 0) as totalRequests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
+        COALESCE(SUM(tokens_total), 0) as totalTokens,
         COUNT(DISTINCT model) as uniqueModels,
         COUNT(DISTINCT COALESCE(NULLIF(account_key, ''), NULLIF(connection_id, ''))) as uniqueAccounts,
         COUNT(DISTINCT COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''))) as uniqueApiKeys,
         COALESCE(SUM(CASE WHEN success = 1 THEN requests ELSE 0 END), 0) as successfulRequests,
-        COALESCE(AVG(latency_ms), 0) as avgLatencyMs,
-        COALESCE(MIN(timestamp), '') as firstRequest,
+        COALESCE(SUM(latency_ms) * 1.0 / NULLIF(SUM(latency_count), 0), 0) as avgLatencyMs,
+        COALESCE(MIN(first_timestamp), '') as firstRequest,
         COALESCE(MAX(timestamp), '') as lastRequest
       FROM ${unifiedSource} AS _u
     `
@@ -102,6 +110,8 @@ export function getUsageSummary(unifiedSource: string, params: AnalyticsParams):
     .get(params) as UsageSummaryRow | undefined;
   return (
     row ?? {
+      estimatedRequests: 0,
+      unknownEvidenceRequests: 0,
       totalRequests: 0,
       promptTokens: 0,
       completionTokens: 0,
@@ -130,23 +140,31 @@ export interface DailyUsageRow {
 /**
  * Daily request + token counts aggregated from the unified source CTE.
  */
-export function getDailyUsage(unifiedSource: string, params: AnalyticsParams): DailyUsageRow[] {
+export function getDailyUsage(
+  unifiedSource: string,
+  params: AnalyticsParams,
+  timeZone?: string
+): DailyUsageRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM ${unifiedSource} AS _u`;
+  return queryByDisplayDate<DailyUsageRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        DATE(timestamp) as date,
+        ${date} as date,
         COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
-      FROM ${unifiedSource} AS _u
-      GROUP BY DATE(timestamp)
+        COALESCE(SUM(tokens_total), 0) as totalTokens
+      ${from}
+      GROUP BY ${date}
       ORDER BY date ASC
     `
-    )
-    .all(params) as DailyUsageRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -156,42 +174,96 @@ export interface DailyCostRow extends CostTokenFields {
   provider: string;
   model: string;
   serviceTier: string;
+  requests: number;
   promptTokens: number;
   completionTokens: number;
   cacheReadTokens: number;
   cacheCreationTokens: number;
   reasoningTokens: number;
+  totalTokens: number;
+  avgLatencyMs: number;
+  successfulRequests: number;
+  lastUsed: string;
   storedCost: number;
+  /** Provider-reported (`provider_cost_usd`) share of `storedCost`. */
+  reportedCost: number;
   isAggregated: number;
 }
 
 /**
- * Per-day, per-provider, per-model token breakdown for cost calculation.
+ * The cost breakdown is already grouped by date and a finer grain, and carries
+ * the same four additive counters as getDailyUsage. Only reuse exact, nonnegative
+ * safe-integer counters; unusual legacy values retain the standalone SQL path.
  */
-export function getDailyCostRows(unifiedSource: string, params: AnalyticsParams): DailyCostRow[] {
+export function dailyUsageFromCostRows(
+  rows: readonly Pick<DailyCostRow, keyof DailyUsageRow>[]
+): DailyUsageRow[] | null {
+  const byDate = new Map<string, DailyUsageRow>();
+  const counters = ["requests", "promptTokens", "completionTokens", "totalTokens"] as const;
+  for (const row of rows) {
+    // Invalid dates are discarded by the route's daily and weekly charts.
+    if (!row.date) continue;
+    const bucket = byDate.get(row.date) ?? {
+      date: row.date,
+      requests: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    };
+    for (const key of counters) {
+      const value = row[key];
+      const sum = bucket[key] + value;
+      if (!Number.isSafeInteger(value) || value < 0 || !Number.isSafeInteger(sum)) return null;
+      bucket[key] = sum;
+    }
+    byDate.set(row.date, bucket);
+  }
+  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/**
+ * Per-day, per-provider, per-model, per-service-tier usage and token breakdown. The analytics
+ * route derives its daily cost, model usage, provider cost and service-tier views from this one
+ * grouped scan; they all share this grain.
+ */
+export function getDailyCostRows(
+  unifiedSource: string,
+  params: AnalyticsParams,
+  timeZone?: string
+): DailyCostRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM ${unifiedSource} AS _u`;
+  return queryByDisplayDate<DailyCostRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        DATE(timestamp) as date,
+        ${date} as date,
         LOWER(provider) as provider,
         LOWER(model) as model,
         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
+        COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
         COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
+        COALESCE(SUM(tokens_total), 0) as totalTokens,
+        COALESCE(SUM(latency_ms) * 1.0 / NULLIF(SUM(latency_count), 0), 0) as avgLatencyMs,
+        COALESCE(SUM(CASE WHEN success = 1 THEN requests ELSE 0 END), 0) as successfulRequests,
+        COALESCE(MAX(timestamp), '') as lastUsed,
         COALESCE(SUM(stored_cost), 0.0) as storedCost,
+        COALESCE(SUM(reported_cost), 0.0) as reportedCost,
         MAX(is_aggregated) as isAggregated,
         ${UNIFIED_COST_TOKEN_SUMS}
-      FROM ${unifiedSource} AS _u
-      GROUP BY DATE(timestamp), LOWER(provider), LOWER(model), serviceTier
+      ${from}
+      GROUP BY ${date}, LOWER(provider), LOWER(model), serviceTier, is_aggregated
       ORDER BY date ASC
     `
-    )
-    .all(params) as DailyCostRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -209,123 +281,32 @@ export interface HeatmapRow {
  * @param heatmapConditions - Array of SQL condition strings (combined with AND).
  * @param params            - Named params referenced inside the conditions.
  */
-export function getHeatmapRows(heatmapConditions: string[], params: AnalyticsParams): HeatmapRow[] {
+export function getHeatmapRows(
+  heatmapConditions: string[],
+  params: AnalyticsParams,
+  timeZone?: string
+): HeatmapRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM usage_history WHERE ${heatmapConditions.join(" AND ")}`;
+  return queryByDisplayDate<HeatmapRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        DATE(timestamp) as date,
+        ${date} as date,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
-      FROM usage_history
-      WHERE ${heatmapConditions.join(" AND ")}
-      GROUP BY DATE(timestamp)
+      ${from}
+      GROUP BY ${date}
       ORDER BY date ASC
-    `
-    )
-    .all(params) as HeatmapRow[];
+    `,
+    false
+  );
 }
 
 // ---------------------------------------------------------------------------
-
-export interface ModelUsageRow extends CostTokenFields {
-  model: string;
-  provider: string;
-  serviceTier: string;
-  requests: number;
-  promptTokens: number;
-  completionTokens: number;
-  cacheReadTokens: number;
-  cacheCreationTokens: number;
-  reasoningTokens: number;
-  totalTokens: number;
-  avgLatencyMs: number;
-  successfulRequests: number;
-  lastUsed: string;
-  storedCost: number;
-  isAggregated: number;
-}
-
-/**
- * Per-model usage aggregates from the unified source CTE.
- */
-export function getModelUsageRows(unifiedSource: string, params: AnalyticsParams): ModelUsageRow[] {
-  const db = getDbInstance();
-  return db
-    .prepare(
-      `
-      SELECT
-        LOWER(model) as model,
-        LOWER(provider) as provider,
-        COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-        COALESCE(SUM(requests), 0) as requests,
-        COALESCE(SUM(tokens_input), 0) as promptTokens,
-        COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
-        COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
-        COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
-        COALESCE(AVG(latency_ms), 0) as avgLatencyMs,
-        COALESCE(SUM(CASE WHEN success = 1 THEN requests ELSE 0 END), 0) as successfulRequests,
-        COALESCE(MAX(timestamp), '') as lastUsed,
-        COALESCE(SUM(stored_cost), 0.0) as storedCost,
-        MAX(is_aggregated) as isAggregated,
-        ${UNIFIED_COST_TOKEN_SUMS}
-      FROM ${unifiedSource} AS _u
-      -- Keep cost inputs separated by day. Historical provider rows do not
-      -- always use one cache-token convention, and computeCostFromPricing's
-      -- non-cached-input clamp is intentionally non-linear across those rows.
-      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier
-      ORDER BY requests DESC
-    `
-    )
-    .all(params) as ModelUsageRow[];
-}
-
-// ---------------------------------------------------------------------------
-
-export interface ProviderCostRow extends CostTokenFields {
-  provider: string;
-  model: string;
-  serviceTier: string;
-  promptTokens: number;
-  completionTokens: number;
-  cacheReadTokens: number;
-  cacheCreationTokens: number;
-  reasoningTokens: number;
-  storedCost: number;
-  isAggregated: number;
-}
-
-/**
- * Per-provider, per-model token breakdown for provider cost calculation.
- */
-export function getProviderCostRows(
-  unifiedSource: string,
-  params: AnalyticsParams
-): ProviderCostRow[] {
-  const db = getDbInstance();
-  return db
-    .prepare(
-      `
-      SELECT
-        LOWER(provider) as provider,
-        LOWER(model) as model,
-        COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-        COALESCE(SUM(tokens_input), 0) as promptTokens,
-        COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
-        COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
-        COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-        COALESCE(SUM(stored_cost), 0.0) as storedCost,
-        MAX(is_aggregated) as isAggregated,
-        ${UNIFIED_COST_TOKEN_SUMS}
-      FROM ${unifiedSource} AS _u
-      GROUP BY DATE(timestamp), LOWER(provider), LOWER(model), serviceTier
-    `
-    )
-    .all(params) as ProviderCostRow[];
-}
 
 // ---------------------------------------------------------------------------
 
@@ -355,8 +336,8 @@ export function getProviderUsageRows(
         COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
-        COALESCE(AVG(latency_ms), 0) as avgLatencyMs,
+        COALESCE(SUM(tokens_total), 0) as totalTokens,
+        COALESCE(SUM(latency_ms) * 1.0 / NULLIF(SUM(latency_count), 0), 0) as avgLatencyMs,
         COALESCE(SUM(CASE WHEN success = 1 THEN requests ELSE 0 END), 0) as successfulRequests
       FROM ${unifiedSource} AS _u
       GROUP BY LOWER(provider)
@@ -385,47 +366,28 @@ export interface AccountCostRow extends CostTokenFields {
 /**
  * Per-account cost breakdown grouped by the identity snapshot stored on each usage event.
  *
- * @param whereClause - SQL WHERE clause (may be empty string); column refs already
- *                      prefixed with `usage_history.` by the caller.
- * @param params      - Named params referenced inside `whereClause`.
+ * @param rawSource - Raw usage rows of the window (`AnalyticsRollup.rawSource`, or a
+ *                    source with the unified columns and no summary rows).
+ * @param params    - Named params referenced inside `rawSource`.
  */
-export function getAccountCostRows(whereClause: string, params: AnalyticsParams): AccountCostRow[] {
+export function getAccountCostRows(rawSource: string, params: AnalyticsParams): AccountCostRow[] {
   const db = getDbInstance();
   return db
     .prepare(
       `
-      WITH account_events AS (
-        SELECT
-          COALESCE(
-            NULLIF(usage_history.account_key, ''),
-            'connection:' || COALESCE(LOWER(usage_history.provider), 'unknown') || ':' || COALESCE(NULLIF(TRIM(usage_history.connection_id), ''), 'unknown')
-          ) as resolved_account_key,
-          usage_history.provider,
-          usage_history.model,
-          usage_history.service_tier,
-          usage_history.timestamp,
-          usage_history.tokens_input,
-          usage_history.tokens_output,
-          usage_history.tokens_cache_read,
-          usage_history.tokens_cache_creation,
-          usage_history.tokens_reasoning,
-          usage_history.provider_cost_usd
-        FROM usage_history
-        ${whereClause}
-      )
       SELECT
-        account_events.resolved_account_key as accountKey,
-        LOWER(account_events.provider) as provider,
-        LOWER(account_events.model) as model,
-        COALESCE(NULLIF(account_events.service_tier, ''), 'standard') as serviceTier,
-        COALESCE(SUM(account_events.tokens_input), 0) as promptTokens,
-        COALESCE(SUM(account_events.tokens_output), 0) as completionTokens,
-        COALESCE(SUM(account_events.tokens_cache_read), 0) as cacheReadTokens,
-        COALESCE(SUM(account_events.tokens_cache_creation), 0) as cacheCreationTokens,
-        COALESCE(SUM(account_events.tokens_reasoning), 0) as reasoningTokens,
-        ${rawCostSums("account_events")}
-      FROM account_events
-      GROUP BY DATE(account_events.timestamp), accountKey, LOWER(account_events.provider), LOWER(account_events.model), serviceTier
+        ${RESOLVED_ACCOUNT_KEY} as accountKey,
+        LOWER(provider) as provider,
+        LOWER(model) as model,
+        COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
+        COALESCE(SUM(tokens_input), 0) as promptTokens,
+        COALESCE(SUM(tokens_output), 0) as completionTokens,
+        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
+        COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
+        COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
+        ${RAW_SOURCE_COST_SUMS}
+      FROM ${rawSource} AS _r
+      GROUP BY DATE(timestamp), accountKey, LOWER(provider), LOWER(model), serviceTier
     `
     )
     .all(params) as AccountCostRow[];
@@ -447,24 +409,18 @@ export interface AccountUsageRow {
 /**
  * Per-account usage aggregates grouped by the identity snapshot stored on each usage event.
  *
- * @param whereClause - SQL WHERE clause (may be empty string); column refs already
- *                      prefixed with `usage_history.` by the caller.
- * @param params      - Named params referenced inside `whereClause`.
+ * @param rawSource - Raw usage rows of the window (`AnalyticsRollup.rawSource`, or a
+ *                    source with the unified columns and no summary rows).
+ * @param params    - Named params referenced inside `rawSource`.
  */
-export function getAccountUsageRows(
-  whereClause: string,
-  params: AnalyticsParams
-): AccountUsageRow[] {
+export function getAccountUsageRows(rawSource: string, params: AnalyticsParams): AccountUsageRow[] {
   const db = getDbInstance();
   return db
     .prepare(
       `
-      WITH account_events AS (
-        SELECT
-          usage_history.*,
-          COALESCE(NULLIF(usage_history.account_key, ''), 'connection:' || COALESCE(LOWER(usage_history.provider), 'unknown') || ':' || COALESCE(NULLIF(TRIM(usage_history.connection_id), ''), 'unknown')) as resolved_account_key
-        FROM usage_history
-        ${whereClause}
+      WITH account_events AS MATERIALIZED (
+        SELECT _r.*, ${RESOLVED_ACCOUNT_KEY} as resolved_account_key
+        FROM ${rawSource} AS _r
       ),
       stable_account_keys AS (
         SELECT DISTINCT account_key
@@ -495,8 +451,7 @@ export function getAccountUsageRows(
             ROW_NUMBER() OVER (
               PARTITION BY account_events.resolved_account_key
               ORDER BY COALESCE(account_events.account_label_priority, 0) DESC,
-                       account_events.timestamp DESC,
-                       account_events.id DESC
+                       account_events.label_rank_key DESC
             ) as label_rank
           FROM account_events
           WHERE (account_events.account_key IS NULL OR account_events.account_key = '')
@@ -512,11 +467,11 @@ export function getAccountUsageRows(
       SELECT
         account_events.resolved_account_key as accountKey,
         COALESCE(NULLIF(TRIM(selected_labels.account_label), ''), NULLIF(TRIM(account_events.connection_id), ''), 'unknown') as account,
-        COUNT(account_events.id) as requests,
+        COALESCE(SUM(account_events.requests), 0) as requests,
         COALESCE(SUM(account_events.tokens_input), 0) as promptTokens,
         COALESCE(SUM(account_events.tokens_output), 0) as completionTokens,
-        COALESCE(SUM(account_events.tokens_input + account_events.tokens_output), 0) as totalTokens,
-        COALESCE(AVG(account_events.latency_ms), 0) as avgLatencyMs,
+        COALESCE(SUM(account_events.tokens_total), 0) as totalTokens,
+        COALESCE(SUM(account_events.latency_ms) * 1.0 / NULLIF(SUM(account_events.latency_count), 0), 0) as avgLatencyMs,
         COALESCE(MAX(account_events.timestamp), '') as lastUsed
       FROM account_events
       LEFT JOIN selected_labels
@@ -549,15 +504,13 @@ export interface ApiKeyUsageRow extends CostTokenFields {
 }
 
 /**
- * Per-API-key usage aggregates from usage_history.
+ * Per-API-key usage aggregates over the raw rows that carry an API key.
  *
- * @param apiKeyWhereClause - Full WHERE clause including api_key presence guard.
- * @param params            - Named params referenced inside `apiKeyWhereClause`.
+ * @param rawSource - Raw usage rows of the window (`AnalyticsRollup.rawSource`, or a
+ *                    source with the unified columns and no summary rows).
+ * @param params    - Named params referenced inside `rawSource`.
  */
-export function getApiKeyUsageRows(
-  apiKeyWhereClause: string,
-  params: AnalyticsParams
-): ApiKeyUsageRow[] {
+export function getApiKeyUsageRows(rawSource: string, params: AnalyticsParams): ApiKeyUsageRow[] {
   const db = getDbInstance();
   return db
     .prepare(
@@ -568,16 +521,16 @@ export function getApiKeyUsageRows(
         LOWER(provider) as provider,
         LOWER(model) as model,
         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-        COUNT(*) as requests,
+        COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
         COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
-        ${rawCostSums("usage_history")}
-      FROM usage_history
-      ${apiKeyWhereClause}
+        COALESCE(SUM(tokens_total), 0) as totalTokens,
+        ${RAW_SOURCE_COST_SUMS}
+      FROM ${rawSource} AS _r
+      WHERE ${HAS_API_KEY}
       GROUP BY DATE(timestamp), COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown'), NULLIF(api_key_id, ''), LOWER(provider), LOWER(model), serviceTier
     `
     )
@@ -641,56 +594,6 @@ export function getApiKeyTotalsRows(
 
 // ---------------------------------------------------------------------------
 
-export interface ServiceTierUsageRow extends CostTokenFields {
-  serviceTier: string;
-  provider: string;
-  model: string;
-  requests: number;
-  promptTokens: number;
-  completionTokens: number;
-  cacheReadTokens: number;
-  cacheCreationTokens: number;
-  reasoningTokens: number;
-  totalTokens: number;
-  storedCost: number;
-  isAggregated: number;
-}
-
-/**
- * Per-service-tier, per-provider, per-model usage aggregates.
- */
-export function getServiceTierUsageRows(
-  unifiedSource: string,
-  params: AnalyticsParams
-): ServiceTierUsageRow[] {
-  const db = getDbInstance();
-  return db
-    .prepare(
-      `
-      SELECT
-        COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-        LOWER(provider) as provider,
-        LOWER(model) as model,
-        COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-        COALESCE(SUM(requests), 0) as requests,
-        COALESCE(SUM(tokens_input), 0) as promptTokens,
-        COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
-        COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
-        COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
-        COALESCE(SUM(stored_cost), 0.0) as storedCost,
-        MAX(is_aggregated) as isAggregated,
-        ${UNIFIED_COST_TOKEN_SUMS}
-      FROM ${unifiedSource} AS _u
-      GROUP BY DATE(timestamp), serviceTier, LOWER(provider), LOWER(model)
-    `
-    )
-    .all(params) as ServiceTierUsageRow[];
-}
-
-// ---------------------------------------------------------------------------
-
 export interface ApiKeyMetadataRow {
   apiKeyId: string | null;
   apiKeyName: string | null;
@@ -699,13 +602,14 @@ export interface ApiKeyMetadataRow {
 }
 
 /**
- * Latest API key name + group key from usage_history for display metadata.
+ * Latest API key name + group key over the raw rows that carry an API key.
  *
- * @param apiKeyWhereClause - Full WHERE clause including api_key presence guard.
- * @param params            - Named params referenced inside `apiKeyWhereClause`.
+ * @param rawSource - Raw usage rows of the window (`AnalyticsRollup.rawSource`, or a
+ *                    source with the unified columns and no summary rows).
+ * @param params    - Named params referenced inside `rawSource`.
  */
 export function getApiKeyMetadataRows(
-  apiKeyWhereClause: string,
+  rawSource: string,
   params: AnalyticsParams
 ): ApiKeyMetadataRow[] {
   const db = getDbInstance();
@@ -717,8 +621,8 @@ export function getApiKeyMetadataRows(
         NULLIF(api_key_name, '') as apiKeyName,
         COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown') as apiKeyGroupKey,
         MAX(timestamp) as lastUsed
-      FROM usage_history
-      ${apiKeyWhereClause}
+      FROM ${rawSource} AS _r
+      WHERE ${HAS_API_KEY}
       GROUP BY NULLIF(api_key_id, ''), NULLIF(api_key_name, '')
       ORDER BY lastUsed DESC
     `
@@ -736,15 +640,52 @@ export interface WeeklyPatternRow {
 }
 
 /**
- * Day-of-week aggregates for the weekly activity pattern chart.
+ * Reuse the already grouped display dates for the weekly activity chart.
+ * UTC interpretation here is of a calendar date, not the original instant:
+ * getDailyUsage has already applied the display zone and retained rollup dates.
+ * Invalid/null dates were ignored by the weekly chart before this change.
+ */
+export function weeklyPatternFromDailyUsage(
+  rows: readonly DailyUsageRow[]
+): WeeklyPatternRow[] | null {
+  const byDay = new Map<number, WeeklyPatternRow>();
+  for (const row of rows) {
+    if (!row.date) continue;
+    const day = new Date(`${row.date}T00:00:00.000Z`).getUTCDay();
+    if (!Number.isFinite(day)) continue;
+    const bucket = byDay.get(day) ?? {
+      dayOfWeek: String(day),
+      days: 0,
+      requests: 0,
+      totalTokens: 0,
+    };
+    bucket.days += 1;
+    bucket.requests += row.requests;
+    bucket.totalTokens += row.totalTokens;
+    if (!Number.isSafeInteger(bucket.requests) || !Number.isSafeInteger(bucket.totalTokens)) {
+      return null;
+    }
+    byDay.set(day, bucket);
+  }
+  return [...byDay.values()].sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek));
+}
+
+/**
+ * Standalone day-of-week aggregates for callers without precomputed daily rows.
  */
 export function getWeeklyPatternRows(
   unifiedSource: string,
-  params: AnalyticsParams
+  params: AnalyticsParams,
+  timeZone?: string
 ): WeeklyPatternRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM ${unifiedSource} AS _u`;
+  return queryByDisplayDate<WeeklyPatternRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
         dayOfWeek,
@@ -753,18 +694,17 @@ export function getWeeklyPatternRows(
         COALESCE(SUM(totalTokens), 0) as totalTokens
       FROM (
         SELECT
-          DATE(timestamp) as date,
-          strftime('%w', timestamp) as dayOfWeek,
+          ${date} as date,
+          strftime('%w', ${date}) as dayOfWeek,
           COALESCE(SUM(requests), 0) as requests,
-          COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
-        FROM ${unifiedSource} AS _u
-        GROUP BY DATE(timestamp), strftime('%w', timestamp)
+          COALESCE(SUM(tokens_total), 0) as totalTokens
+        ${from}
+        GROUP BY ${date}
       )
       GROUP BY dayOfWeek
       ORDER BY dayOfWeek ASC
     `
-    )
-    .all(params) as WeeklyPatternRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -900,6 +840,30 @@ export interface ProviderDailyUsageRow {
 }
 
 /**
+ * A normal unfiltered report already has the provider/date grain in its cost
+ * rows. Keep the dedicated query for independent date filters and malformed
+ * legacy counters; never reinterpret an invalid date or provider.
+ */
+export function providerDailyUsageFromCostRows(
+  rows: readonly Pick<DailyCostRow, keyof ProviderDailyUsageRow>[]
+): ProviderDailyUsageRow[] | null {
+  const byProvider = new Map<string, DailyUsageRow[]>();
+  for (const row of rows) {
+    if (!row.date || typeof row.provider !== "string") return null;
+    const group = byProvider.get(row.provider) ?? [];
+    group.push(row);
+    byProvider.set(row.provider, group);
+  }
+  const result: ProviderDailyUsageRow[] = [];
+  for (const [provider, group] of byProvider) {
+    const daily = dailyUsageFromCostRows(group);
+    if (!daily) return null;
+    for (const row of daily) result.push({ ...row, provider });
+  }
+  return result.sort((a, b) => b.date.localeCompare(a.date) || b.requests - a.requests);
+}
+
+/**
  * Per-day, per-provider request counts + token totals from the unified source CTE.
  * Answers "how many requests did provider X get on date Y" (#4009) — providers that
  * bill per-request rather than per-token need this breakdown, not just the
@@ -908,25 +872,30 @@ export interface ProviderDailyUsageRow {
  */
 export function getProviderDailyUsageRows(
   unifiedSource: string,
-  params: AnalyticsParams
+  params: AnalyticsParams,
+  timeZone?: string
 ): ProviderDailyUsageRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM ${unifiedSource} AS _u`;
+  return queryByDisplayDate<ProviderDailyUsageRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        DATE(timestamp) as date,
+        ${date} as date,
         LOWER(provider) as provider,
-        COUNT(*) as requests,
+        COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
-      FROM ${unifiedSource} AS _u
-      GROUP BY DATE(timestamp), LOWER(provider)
+        COALESCE(SUM(tokens_total), 0) as totalTokens
+      ${from}
+      GROUP BY ${date}, LOWER(provider)
       ORDER BY date DESC, requests DESC
     `
-    )
-    .all(params) as ProviderDailyUsageRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------

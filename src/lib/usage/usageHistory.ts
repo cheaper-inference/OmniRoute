@@ -1,3 +1,4 @@
+import type { PendingUsageTokens } from "./storedUsageEvidence";
 /**
  * Usage History — extracted from usageDb.js (T-15)
  *
@@ -8,6 +9,8 @@
  */
 
 import { getDbInstance } from "../db/core";
+import type { UsageEntry } from "./usageEntry";
+export type { UsageEntry } from "./usageEntry";
 import { normalizePayloadForLog, protectPayloadForLog } from "../logPayloads";
 import {
   redactUrlQuerySecrets,
@@ -19,6 +22,7 @@ import {
   buildLatencyStatsEntry,
   createLatencyBucket,
   mapUsageHistoryRow,
+  normalizeServiceTier,
   resolvePositiveOption,
   toNumber,
   toStringOrNull,
@@ -33,9 +37,16 @@ import {
   storeCompletedDetail,
   getCompletedDetails,
 } from "./completedRequestDetails";
+import * as sessions from "./usageHistory/agentSessionUsage";
+import { loggableSessionTurn } from "./usageHistory/sessionTurn";
 import { shouldPersistToDisk } from "./migrations";
-import { attemptWrite, isWriteLockError, scheduleWriteRetry } from "./usageWriteRetry";
-import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
+import {
+  attemptWrite,
+  isWriteLockError,
+  scheduleWriteRetry,
+  type UsageWriteOptions,
+} from "./usageWriteRetry";
+import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -51,16 +62,12 @@ export type PendingRequestMetadata = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  /** API key the request authenticated with (id + display name, never the secret). */
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
 };
 export type PendingRequestDetail = {
-  tokens?: {
-    in: number;
-    out: number;
-    cacheRead: number | null;
-    cacheCreation: number | null;
-    reasoning: number | null;
-    compressed: number | null;
-  };
+  tokens?: PendingUsageTokens;
   id: string;
   /** Actual durable ID, assigned only after a successful insert. */
   persistedLogId?: string;
@@ -85,6 +92,8 @@ export type PendingRequestDetail = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -92,6 +101,8 @@ export type PendingRequestDetail = {
     openai?: string[];
     client?: string[];
   } | null;
+  /** Cached estimatePendingBytes(streamChunks) for delta accounting on sync. */
+  streamChunksBytes?: number;
 };
 
 export type PendingRequestOwner = Readonly<{
@@ -120,6 +131,12 @@ function normalizePendingMetadata(metadata?: PendingRequestMetadata): PendingReq
 
   if (metadata.clientEndpoint !== undefined) {
     normalized.clientEndpoint = toStringOrNull(metadata.clientEndpoint) || null;
+  }
+  if (metadata.apiKeyId !== undefined) {
+    normalized.apiKeyId = toStringOrNull(metadata.apiKeyId) || null;
+  }
+  if (metadata.apiKeyName !== undefined) {
+    normalized.apiKeyName = toStringOrNull(metadata.apiKeyName) || null;
   }
   if (metadata.providerUrl !== undefined) {
     // Live pending detail is served to the dashboard: never retain `?key=`-style credentials.
@@ -255,11 +272,12 @@ function estimatePendingBytes(value: unknown, seen = new WeakSet<object>()): num
 }
 
 /**
- * Payload fields whose size counts against the pending-map byte ceiling. Stream
+ * Variable-size fields counted against the pending-map byte ceiling. Stream
  * captures are charged too: updatePendingRequestStreamChunksById stores an owned
  * snapshot and re-measures it, so removal must subtract the same field.
  */
 const PENDING_PAYLOAD_FIELDS = [
+  "providerUrl",
   "clientRequest",
   "providerRequest",
   "providerResponse",
@@ -420,6 +438,7 @@ export function sweepStalePendingRequests(
       detail.providerResponse = undefined;
       detail.clientResponse = undefined;
       detail.streamChunks = undefined;
+      detail.streamChunksBytes = undefined;
       detail.stage = undefined;
       detail.stageUpdatedAt = undefined;
       detail.error = undefined;
@@ -822,13 +841,17 @@ export function updatePendingRequestStreamChunksById(
 ): boolean {
   const entry = pendingById.get(id);
   if (!entry) return false;
-  const before = pendingDetailBytes(entry);
+  // Charge only the streamChunks delta instead of re-walking the whole
+  // detail before+after every 64 KB sync (was O(stream²) over a long stream).
+  const before = entry.streamChunksBytes ?? estimatePendingBytes(entry.streamChunks);
   entry.streamChunks = streamChunks
     ? Object.fromEntries(
         Object.entries(streamChunks).map(([key, chunks]) => [key, chunks?.slice()])
       )
     : streamChunks;
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(entry) - before;
+  const after = estimatePendingBytes(entry.streamChunks);
+  entry.streamChunksBytes = after;
+  pendingState.totalPendingDetailBytes += after - before;
   enforcePendingByteCeiling();
   return true;
 }
@@ -864,6 +887,11 @@ export function getPendingRequests(): {
 
 export function getPendingById(): Map<string, PendingRequestDetail> {
   return pendingById;
+}
+
+/** Live in-flight request count for the healthz stall sampler. */
+export function getInflightRequestCount(): number {
+  return pendingById.size;
 }
 
 /**
@@ -935,48 +963,6 @@ export async function getUsageDb(sinceIso?: string | null, limit?: number, curso
 // ──────────────── Save Request Usage ────────────────
 
 /**
- * DB-entity-mapped shape accepted by {@link saveRequestUsage}, mirroring the
- * `usage_history` table columns 1:1 (see `src/lib/db/migrations/`). Convention
- * (#3512): every `usage_history` writer should type its entry against this
- * interface instead of an inline anonymous object or `any` — call sites are
- * intentionally permissive (fields optional/nullable) because rows are built
- * incrementally across several extraction points (chatCore success/failure
- * paths, rejected-request accounting, the Codex Responses WS bridge).
- *
- * `tokens` stays `unknown` on purpose: callers pass either the raw
- * provider-shaped usage object (OpenAI `prompt_tokens`/`completion_tokens`,
- * Anthropic `input_tokens`/`cache_read_input_tokens`, …) or the already
- * normalized `{ input, output, cacheRead, cacheCreation, reasoning }` shape —
- * `getLoggedInputTokens`/`getLoggedOutputTokens`/`getPromptCache*Tokens` in
- * `./tokenAccounting` accept both and extract the right fields.
- */
-export interface UsageEntry {
-  provider?: string | null;
-  model?: string | null;
-  /** Raw or normalized token usage — see the interface doc above. */
-  tokens?: unknown;
-  status?: string | null;
-  success?: boolean;
-  latencyMs?: number;
-  timeToFirstTokenMs?: number;
-  errorCode?: string | null;
-  /** ISO timestamp; defaults to `new Date().toISOString()` when omitted. */
-  timestamp?: string;
-  connectionId?: string | null;
-  apiKeyId?: string | null;
-  apiKeyName?: string | null;
-  serviceTier?: string | null;
-  /** @deprecated legacy snake_case fallback, read only if `serviceTier` is unset. */
-  service_tier?: string | null;
-  comboStrategy?: string | null;
-  /** @deprecated legacy snake_case fallback, read only if `comboStrategy` is unset. */
-  combo_strategy?: string | null;
-  endpoint?: string | null;
-  /** Opaque CLIProxyAPI auth_index. Never a label, path, token, or email. */
-  cpaAuthIndex?: string | null;
-}
-
-/**
  * Controls the legacy natural-key guard for one usage write.
  *
  * Normal callers keep the default so repeated callbacks for one request remain
@@ -988,9 +974,31 @@ export interface SaveRequestUsageOptions {
   deduplicate?: boolean;
 }
 
-/**
- * Save request usage entry to SQLite.
- */
+function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext["mediaWrites"]) {
+  if (
+    mediaWrites &&
+    entry.success === true &&
+    (entry.endpoint === mediaWrites.endpoint ||
+      (entry.endpoint === "video" && mediaWrites.endpoint === "/v1/videos/generations"))
+  ) {
+    mediaWrites.usage = true;
+  }
+}
+
+function resolveUsageAttribution(entry: UsageEntry) {
+  const apiKeyContext = getCallLogApiKeyContext();
+  const mediaWrites = apiKeyContext?.mediaWrites;
+  observeMediaUsage(entry, mediaWrites);
+  return {
+    ...entry,
+    timestamp: entry.timestamp || new Date().toISOString(),
+    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
+    connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
+  };
+}
+
+/** Save request usage entry to SQLite. */
 export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUsageOptions = {}) {
   if (!shouldPersistToDisk) return;
 
@@ -1003,22 +1011,30 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
   // call-log row came out attributed. Attribution matters here more than in call_logs:
   // this table is what the per-key usage aggregation reads. Resolved before the write
   // so a deferred retry (outside the request's async context) keeps the attribution.
-  const apiKeyContext = getCallLogApiKeyContext();
-  const frozenEntry = {
-    ...entry,
-    timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
-    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
-  };
+  const frozenEntry = resolveUsageAttribution(entry);
 
+  // Agent-session counters are priced before the write (pricing is async) and replayed
+  // unchanged by the deferred retry; requests without an agent identity skip the await.
+  let writeOptions: UsageWriteOptions = options;
   try {
-    attemptWrite(frozenEntry, options);
+    if (frozenEntry.agentContext) {
+      const serviceTier = normalizeServiceTier(entry.serviceTier ?? entry.service_tier);
+      const agentSession = await sessions.buildAgentSessionUsage(
+        frozenEntry,
+        frozenEntry.timestamp,
+        serviceTier
+      );
+      // The turn transcript is stored on the session, so it only matters when there is one.
+      const sessionTurn = agentSession ? await loggableSessionTurn(frozenEntry) : null;
+      writeOptions = { ...options, agentSession, sessionTurn };
+    }
+    attemptWrite(frozenEntry, writeOptions);
   } catch (error) {
     if (!isWriteLockError(error)) {
       console.error("Failed to save usage stats:", error);
       return;
     }
-    scheduleWriteRetry(frozenEntry, options);
+    scheduleWriteRetry(frozenEntry, writeOptions);
   }
 }
 

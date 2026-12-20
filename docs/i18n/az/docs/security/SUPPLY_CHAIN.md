@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute npm + Docker artefaktlarını dərc edir. Bu qapılar mənşə, inventar (SBOM) və CVE skanlamasını təmin edir, hamısı Açıq Mənbədir (OSS), buraxılış iş axınlarına inteqrasiya olunmuşdur. **Məsləhət-əsaslı** yanaşma — onlar indi hesabat verir, ilk uğurlu buraxılışdan sonra bloklama səviyyəsinə yüksəldilir.
+OmniRoute npm + Docker artefaktlarını dərc edir. Bu qapılar buraxılış iş axınlarına OSS mənbə, inventar (SBOM) və CVE skanını təmin edir.** Məsləhət - ilk** duruş — indi hesabat verirlər, 1-ci yaşıl buraxılışdan sonra bloklanmağa təşviq edirlər.
 
-| Qapı                | Alət                                           | Harada                        | Bloklayır?                       | Çıxış                                         |
-| ------------------- | ---------------------------------------------- | ----------------------------- | -------------------------------- | --------------------------------------------- |
-| SLSA mənşəyi (npm)  | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | yalnız dərc uğursuz olarsa       | badge npmjs / `npm audit signatures`          |
-| SBOM npm            | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | yalnız generasiya uğursuz olarsa | Release asset + artifact                      |
-| SBOM image          | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | məsləhət xarakterli              | CycloneDX artifact                            |
-| Trivy CVE (SARIF)   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | məsləhət xarakterli              | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL qapı | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **bloklayıcı**                   | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount       | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **bloklayıcı**                   | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard   | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | məsləhət xarakterli              | SARIF → Security + badge                      |
+| Qapı                   | Alət                                                                                           | Harada                                             | Bloklar?                      | Çıxış                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------- | --------------------------------------------------------- |
+| SLSA mənşəsi (npm)     | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                                  | yalnız dərc uğursuz olarsa    | nişan npmjs / `npm audit signatures`                      |
+| SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                                  | yalnız nəsil uğursuz olarsa   | Aktiv + artefaktını buraxın                               |
+| SBOM şəkli             | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (birləşmə)                    | məsləhət                      | CycloneDX artefaktı                                       |
+| SBOM şəkil sertifikatı | `docker/build-push-action` vasitəsilə BuildKit (`sbom: generator=…`, bərkidilmiş syft skaneri) | `docker-publish.yml` (quraşdırma, bütün 4 variant) | yalnız tikinti uğursuz olarsa | SPDX SBOM reyestrdəki şəkil indeksinə əlavə olunur        |
+| Mənbə şəklinin təsdiqi | BuildKit vasitəsilə `docker/build-push-action` (`provenance: mode=max`)                        | `docker-publish.yml` (quraşdırma, bütün 4 variant) | yalnız tikinti uğursuz olarsa | SLSA mənşəyi reyestrdəki şəkil indeksinə əlavə edilmişdir |
+| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (birləşmə)                    | məsləhət                      | SARIF (HIGH+CRITICAL) → Təhlükəsizlik nişanı              |
+| Trivy CRITICAL qapısı  | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (birləşmə)                    | **bloklama**                  | `exit-code: '1'` düzəldilə bilən CRITICAL                 |
+| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                 | `ci.yml` (`quality-extended`)                      | **bloklama**                  | ratchets `metrics.vulnCount` (istiqamət:aşağı)            |
+| OpenSSF Hesab Kartı    | `ossf/scorecard-action`                                                                        | `scorecard.yml` (cron)                             | məsləhət                      | SARIF → Təhlükəsizlik + nişanı                            |
 
-Şəkil CVE ratçeti `docker-publish.yml` faylında **iki addımdan** istifadə edir: SARIF addımı (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL səviyyələrini Təhlükəsizlik tabında bloklamadan görünən saxlayır; _KRİTİK qapı_ addımı (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) **mövcud düzəlişi olan** KRİTİK CVE-də buraxılışı uğursuz edir. `ignore-unfixed` yuxarı axın yaması olmayan əsas şəkil CVE-si üçün buraxılışın bloklanmasının qarşısını alır.
+Həm `audit:deps`, həm də `check:vuln-ratchet`, `config/quality/dependency-audit-exceptions.json` -də nəzərdən keçirilən, müddəti bitən girişin əhatə etdiyi tövsiyələri ötür (yalnız inkişaf yolları, siyahıya alınmış və kritik olmayan məsləhətlər). `docs/architecture/QUALITY_GATES.md` → "Asılılıq üzrə məsləhət istisnaları"na baxın.
+
+Şəkil CVE ratchet istifadə edir** iki addım** `docker-publish.yml` də: SARIF addımı (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL bloklamadan Təhlükəsizlik tabında görünən saxlayır; _CRITICAL gate_ addımı (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE -də buraxılışda uğursuz olur** mövcud bir düzeltme ilə** . `ignore-unfixed` yuxarı yamaq olmadan əsas təsvir CVE üçün buraxılışın bloklanmasının qarşısını alır.
+
+## Şəkil sertifikatlarının yoxlanılması
+
+Təsdiqlənmiş SPDX SBOM BuildKit defolt olan son təsvir mərhələsini əhatə edir. `merge` işi hələ də `main` dan başqa versiyalar üçün iş axınının icrası artefaktı kimi tamamlayıcı CycloneDX SBOM dərc etmək üçün `anchore/sbom-action` istifadə edir.
+
+`<version>` sertifikatları ehtiva edən nəşr edilmiş versiya ilə əvəz edin və bu əmrləri yerinə yetirin.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Eyni əmrlər `-web`, `-bun` və `-web-bun` teq şəkilçiləri və Docker Hub-da `diegosouzapw/omniroute` şəkli ilə işləyir.
 
 ## ⚠️ CVE Fərqliliyi (osv/Trivy qapılarını bloklayır)
 
@@ -31,21 +48,11 @@ osv və ya Trivy yeni aşkar edilmiş CVE səbəbindən qırmızıya çevrildikd
 
 Hər iki qapı, alət olmadıqda və ya ölçmə uğursuz olduqda (osv-scanner PATH-da yoxdur, osv.dev/şəbəkə əlçatmazdır, etibarsız JSON) **zərif şəkildə ÖTÜRÜLÜR** (exit 0) — **ölçmə** uğursuzluğu heç vaxt bloklamır, yalnız **ölçülmüş** reqressiya bloklayır.
 
-## Məlum Qəbul Edilmiş Risklər
+## Təqaüdə çıxmış asılılıq riski
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Saxlanmış promptfoo inkişaf alətini təkmilləşdirdikdən sonra kök kilid faylı artıq `extract-zip` və ya ondan asılılıq kənarını ehtiva etmir. Bu, #14482 də izlənilən əvvəllər qəbul edilmiş `promptfoo` → `@openai/codex-security` → `extract-zip` zəncirini ləğv edir. `tests/unit/extract-zip-14482-exposure.test.ts` də reqressiya yoxlamaları onun yenidən tətbiqini rədd edir və istehsal kodundan idxal qadağanını saxlayır.
 
-`extract-zip@2.0.1` iki yamalanmamış yüksək təhlükəli simlink-traversal məsləhəti daşıyır.
-Yuxarıdakı CVE Variance həllinin "upstream fix yoxdur" qoluna əsasən, bu, bir **qəbul edilmiş riskdir**, yeniləmə deyil:
-
-- **Zəncir:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  `package-lock.json` vasitəsilə təsdiqləndi — bütün asılılıq ağacında yalnız bir paket (`@openai/codex-security`) `extract-zip` elan edir və yalnız bir paket (`promptfoo`) `@openai/codex-security` elan edir.
-- **Zəncirdə heç bir sabit buraxılış mövcud deyil.** `extract-zip@2.0.1` (2020-ci ildə nəşr olunub) paketin son buraxılışıdır — o, dəstəklənmir. `@openai/codex-security`'nin cari npm-latest (`0.1.29`) hələ də `extract-zip@2.0.1` çəkir.
-- **İstehsaldan əlçatmazdır.** `promptfoo` yalnız devDependency-dir (`dependencies` altında heç vaxt siyahıya alınmayıb) və `src/`, `open-sse/` və ya `bin/` altında heç bir fayl `extract-zip` npm paketini idxal etmir — OmniRoute-un öz `extractZip()` köməkçisi (`src/lib/versionManager/binaryManager.ts:93`) yerli `unzip`/`tar` proqramlarına müraciət edir və əlaqəli deyil. `@openai/codex-security` həmçinin extract-zip-in onEntry callback-inin üzərində öz simlink-traversal mühafizəsini təmin edir.
-- `package.json` `overrides` vasitəsilə `extract-zip` **təxəllüs etməyin** — yeganə əlverişli əvəzedici Electron-org-internal-dır və `@openai/codex-security`'nin öz onEntry/defaultDirMode/defaultFileMode yoxlamaları ilə API-uyğunsuzluq təşkil edir; onu ləğv etmək həmin paketin təhlükəsizlik yoxlamalarını səssizcə pozacaq.
-- **Baza xətti:** ölçülmüş osv `vulnCount` (3) dondurulmuş `config/quality/quality-baseline.json` baza xəttindən (27) xeyli aşağıdır — heç bir tənzimləmə dəyişikliyinə ehtiyac yoxdur.
-- **Reqressiya mühafizəsi:** `tests/unit/extract-zip-14482-exposure.test.ts` yuxarıdakı zənciri və istehsalda idxal olunmama invariantını təsdiqləyir; əgər bunlardan hər hansı biri pozularsa (məsələn, gələcək bir PR `extract-zip`-i istehsaldan əlçatan edərsə), CI uğursuz olur.
-- **İzləmə:** #14482 nömrəli məsələ.
+Cari asılılıq təmiri həmçinin Azure şəxsiyyətinin MSAL müştərisi və get-uri-nin FTP müştərisi ilə uyğunluğu ləğv edir. Azure tokeninin əldə edilməsi və FTP axtarışı idarə olunan nəqliyyatlarla sınaqdan keçirilir; hər iki OpenCode paketi öz qurma və sınaq paketlərini idarə edir. Reyestr məsləhət sayları müəyyən bir zamanda ölçmələrdir və kilid faylı bağlandıqdan sonra dəyişə bilər.
 
 ## Backlog: Scorecard məsləhəti → bloklama
 

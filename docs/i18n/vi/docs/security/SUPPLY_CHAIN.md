@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute xuất bản các artifact npm + Docker. Các cổng này cung cấp bằng chứng nguồn gốc (provenance), kiểm kê (SBOM) và quét CVE, tất cả đều là mã nguồn mở (OSS), được tích hợp vào quy trình phát hành. Thái độ **ưu tiên cảnh báo** — chúng báo cáo ngay lập tức, và sẽ chuyển sang trạng thái chặn sau lần phát hành xanh đầu tiên.
+OmniRoute xuất bản các tạo phẩm npm + Docker. Các cổng này cung cấp chức năng quét xuất xứ, kiểm kê (SBOM) và CVE, tất cả OSS, được cắm vào quy trình phát hành.** Tư vấn đầu tiên** tư thế — họ báo cáo ngay bây giờ, thúc đẩy chặn sau lần phát hành xanh đầu tiên.
 
-| Cổng                  | Công cụ                                        | Nơi                           | Chặn?                     | Đầu ra                                      |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------ | :------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | chỉ khi xuất bản thất bại | badge npmjs / `npm audit signatures`        |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | chỉ khi tạo thất bại      | Release asset + artifact                    |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | cảnh báo                  | CycloneDX artifact                          |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | cảnh báo                  | SARIF (MỨC CAO+NGHIÊM TRỌNG) → tab Security |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **chặn**                  | `exit-code: '1'` on fixable CRITICAL        |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **chặn**                  | điều chỉnh `metrics.vulnCount` (hướng:giảm) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | cảnh báo                  | SARIF → Security + huy hiệu                 |
+| Cổng                        | Dụng cụ                                                                                | Ở đâu                                          | Khối?                               | đầu ra                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| xuất xứ SLSA (npm)          | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                              | chỉ khi xuất bản thất bại           | huy hiệu npmjs / `npm audit signatures`                          |
+| SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                              | chỉ khi thế hệ thất bại             | Phát hành tạo phẩm + nội dung                                    |
+| hình ảnh SBOM               | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (hợp nhất)                | tư vấn                              | hiện vật CycloneDX                                               |
+| chứng thực hình ảnh SBOM    | BuildKit qua `docker/build-push-action` (`sbom: generator=…`, máy quét syft được ghim) | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | SPDX SBOM được đính kèm vào chỉ mục hình ảnh trong sổ đăng ký    |
+| Chứng thực hình ảnh xuất xứ | BuildKit qua `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | xuất xứ SLSA được đính kèm với chỉ mục hình ảnh trong sổ đăng ký |
+| Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (hợp nhất)                | tư vấn                              | SARIF (HIGH+CRITICAL) → Tab bảo mật                              |
+| Cổng CRITICAL tầm thường    | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (hợp nhất)                | **chặn**                            | `exit-code: '1'` trên CRITICAL có thể sửa được                   |
+| osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)                  | **chặn**                            | bánh cóc `metrics.vulnCount` (hướng:xuống)                       |
+| Thẻ điểm OpenSSF            | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                         | tư vấn                              | SARIF → Huy hiệu + bảo mật                                       |
 
-Cơ chế điều chỉnh CVE của image sử dụng **hai bước** trong `docker-publish.yml`: bước SARIF (`HIGH,CRITICAL`, `exit-code: 0`) giữ cho các CVE mức HIGH+CRITICAL hiển thị trong tab Security mà không chặn; bước _cổng CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) sẽ làm thất bại quá trình phát hành nếu có CVE mức CRITICAL **có bản vá khả dụng**. `ignore-unfixed` ngăn chặn việc chặn phát hành đối với CVE của image cơ sở mà không có bản vá từ nhà cung cấp.
+Cả `audit:deps` và `check:vuln-ratchet` đều bỏ qua các tư vấn được đề cập trong mục nhập đã hết hạn được xem xét trong `config/quality/dependency-audit-exceptions.json` (các đường dẫn chỉ dành cho nhà phát triển, chỉ các tư vấn được liệt kê và không quan trọng). Xem `docs/architecture/QUALITY_GATES.md` → "Ngoại lệ tư vấn phụ thuộc".
+
+Hình ảnh CVE ratchet sử dụng** hai bước** trong `docker-publish.yml`: bước SARIF (`HIGH,CRITICAL`, `exit-code: 0`) giữ cho HIGH+CRITICAL hiển thị trong tab Bảo mật mà không bị chặn; bước _CRITICAL Gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) không phát hành được trên CRITICAL CVE** với bản sửa lỗi có sẵn** . `ignore-unfixed` ngăn chặn việc phát hành CVE hình ảnh cơ sở mà không có bản vá ngược dòng.
+
+## Xác minh chứng thực hình ảnh
+
+SPDX SBOM được chứng thực bao gồm giai đoạn hình ảnh cuối cùng, là mặc định của BuildKit. Công việc `merge` vẫn sử dụng `anchore/sbom-action` để xuất bản CycloneDX SBOM bổ sung dưới dạng tạo phẩm chạy quy trình làm việc cho các phiên bản khác ngoài `main`.
+
+Thay thế `<version>` bằng phiên bản đã xuất bản bao gồm chứng thực và chạy các lệnh này.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Các lệnh tương tự hoạt động với các hậu tố thẻ `-web`, `-bun` và `-web-bun` cũng như với hình ảnh `diegosouzapw/omniroute` trên Docker Hub.
 
 ## ⚠️ Sự biến động của CVE (các cổng osv/Trivy chặn)
 
@@ -31,36 +48,11 @@ Khi osv hoặc Trivy chuyển sang màu đỏ do một CVE mới được tiết
 
 Cả hai cổng đều **bỏ qua một cách nhẹ nhàng** (exit 0) khi công cụ không có mặt hoặc phép đo thất bại (osv-scanner không có trong PATH, osv.dev/network không thể truy cập, JSON không hợp lệ) — một lỗi **phép đo** không bao giờ chặn, chỉ một sự thoái lui **được đo lường** mới chặn.
 
-## Các rủi ro đã được chấp nhận
+## Rủi ro phụ thuộc khi nghỉ hưu
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Tệp khóa gốc không còn bao gồm `extract-zip` hoặc cạnh phụ thuộc vào nó sau khi nâng cấp công cụ phát triển nhắc nhở được ghim. Điều này sẽ loại bỏ chuỗi `promptfoo` → `@openai/codex-security` → `extract-zip` đã được chấp nhận trước đó được theo dõi trong #14482. Kiểm tra hồi quy trong `tests/unit/extract-zip-14482-exposure.test.ts` từ chối việc giới thiệu lại nó và giữ nguyên lệnh cấm nhập khẩu từ mã sản xuất.
 
-`extract-zip@2.0.1` chứa hai cảnh báo symlink-traversal mức độ nghiêm trọng cao chưa được vá.
-Theo nhánh "không có bản vá upstream" của giải pháp CVE Variance ở trên, đây là một
-**rủi ro được chấp nhận**, không phải là một bản cập nhật:
-
-- **Chuỗi:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Đã xác nhận qua `package-lock.json` — chính xác một gói trong toàn bộ cây phụ thuộc
-  (`@openai/codex-security`) khai báo `extract-zip`, và chính xác một gói
-  (`promptfoo`) khai báo `@openai/codex-security`.
-- **Không có bản phát hành đã sửa lỗi nào tồn tại trong chuỗi.** `extract-zip@2.0.1` (phát hành năm 2020) là bản phát hành cuối cùng của gói — nó không được duy trì. `@openai/codex-security`'s
-  npm-latest hiện tại (`0.1.29`) vẫn kéo `extract-zip@2.0.1`.
-- **Không thể truy cập từ môi trường sản xuất.** `promptfoo` chỉ là devDependency (không bao giờ được liệt kê
-  trong `dependencies`), và không có tệp nào trong `src/`, `open-sse/`, hoặc `bin/` nhập gói
-  npm `extract-zip` — trợ giúp `extractZip()` của OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) sử dụng `unzip`/`tar` gốc
-  và không liên quan. `@openai/codex-security` cũng tích hợp bộ bảo vệ symlink-traversal của riêng mình
-  trên callback onEntry của extract-zip.
-- **Không** nên tạo bí danh `extract-zip` thông qua `overrides` trong `package.json` — giải pháp thay thế khả thi duy nhất
-  là Electron-org-internal và không tương thích API với
-  các kiểm tra onEntry/defaultDirMode/defaultFileMode của `@openai/codex-security`;
-  ghi đè nó sẽ âm thầm phá vỡ các kiểm tra bảo mật của gói đó.
-- **Mức cơ sở:** `vulnCount` (3) được đo bởi osv đã thấp hơn nhiều so với
-  mức cơ sở `config/quality/quality-baseline.json` đã đóng băng (27) — không cần thay đổi ratchet.
-- **Bảo vệ chống hồi quy:** `tests/unit/extract-zip-14482-exposure.test.ts` khẳng định
-  chuỗi và bất biến không nhập từ môi trường sản xuất ở trên; nó sẽ làm CI thất bại nếu một trong hai
-  bị phá vỡ (ví dụ: một PR trong tương lai làm cho `extract-zip` có thể truy cập từ môi trường sản xuất).
-- **Theo dõi:** vấn đề #14482.
+Bản sửa lỗi phụ thuộc hiện tại cũng có phạm vi ghi đè khả năng tương thích với ứng dụng khách MSAL của Azure nhận dạng và ứng dụng khách FTP của get-uri. Việc thu thập mã thông báo Azure và truy xuất FTP được thử nghiệm bằng các phương thức vận chuyển có kiểm soát; cả hai gói OpenCode đều chạy bộ thử nghiệm và xây dựng riêng. Số lượng tư vấn đăng ký là số đo tại một thời điểm và có thể thay đổi sau khi tệp khóa được cam kết.
 
 ## Backlog: Cảnh báo Scorecard → chặn
 

@@ -1,7 +1,7 @@
 ---
 title: "Search Tools Studio"
-version: 3.8.40
-lastUpdated: 2026-06-28
+version: 3.8.53
+lastUpdated: 2026-10-21
 ---
 
 # Search Tools Studio
@@ -57,7 +57,7 @@ New tab for extracting content from a URL via `POST /v1/web/fetch` (created in p
 - Submit → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` renders markdown preview + raw toggle.
 - Cap: if response body > **256 KB**, UI shows `(truncated, view raw)` and opens raw in a Monaco modal (D21).
-- Metadata panel: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search), latency, cost, response size, links count.
+- Metadata panel: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, cost, response size, links count.
 - Uses `useScrapeFetch.ts` hook.
 
 ### Compare Tab
@@ -102,13 +102,52 @@ Runs the same query/URL across up to **4 providers in parallel** (D22):
 
 ## Provider Catalog
 
+### DeepSeek Search and Fetch
+
+The **DeepSeek Search** card belongs under **Search Providers** at `/dashboard/providers`,
+with both Search and Fetch capabilities. It uses the standalone DeepSeek tools APIs,
+independently of the DeepSeek chat model. Add a DeepSeek API key to `deepseek-search`,
+or let the search and fetch routes reuse an active `deepseek` chat connection. API-key
+connection restrictions still apply to that fallback.
+
+`POST /v1/search` only uses DeepSeek Search when the request names it. A request without
+`provider` keeps choosing among the other search providers, even when a DeepSeek
+connection is active.
+
+Use `provider: "deepseek-search"` with `POST /v1/search` or `POST /v1/web/fetch`
+(also available through the existing MCP web tools). Search additionally accepts the
+request alias `deepseek`. Search supports web results, 1–50 results, and queries of
+1–128 Unicode characters including filters. `domain_filter`, `language`, and
+day/week/month/year `time_range` map to query operators. Existing query operators are
+preserved. `provider_options` supports `need_content`, `ori_question`, and IP-based
+`localization`; `content_options.full_page` also enables `need_content`.
+
+Country, pagination offset, hourly ranges, and `content_options.max_characters` are
+rejected rather than silently ignored. Fetch accepts HTTP(S) URLs without embedded
+credentials, returns Markdown only, caps returned content at 100,000 characters, and
+does not support crawl depth or waiting for selectors. Both upstream endpoints are
+fixed and redirects are disabled to protect the API key.
+
+Each successful non-empty upstream request costs **$0.00075**, independent of result
+count. Empty search results and failures cost zero; cached search responses do not
+make another upstream call. This is standalone API pricing: searches the model runs
+through DeepSeek's server-side tools are not billed per request (only model tokens are).
+See the [official Search & Fetch guide](https://api-docs.deepseek.com/guides/search/).
+
+### Catalog response
+
 `ProviderCatalog.tsx` exposes the full provider list from `GET /api/search/providers`
 (extended in F4 to include fetch providers):
 
-| `kind` | `"search"` (20 providers) or `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search) |
+| `kind` | `"search"` (24 providers) or `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
 
 The status is **derived at request time** by checking whether credentials exist and whether
 all keys are currently in cooldown.
+
+`codex-search` (Codex Web Search) has no key of its own: it reuses a connected Codex
+(ChatGPT) account, so each search spends ChatGPT subscription quota and takes about
+10–40 s. It runs when a request names it; automatic selection needs the
+`CODEX_SEARCH_AUTO_FALLBACK_ENABLED` feature flag (off by default).
 
 ---
 
@@ -128,7 +167,7 @@ Only one backend change was needed for this feature:
 
 `src/app/api/search/providers/route.ts` was extended to:
 
-- Include every fetch provider (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`) in the array.
+- Include every fetch provider (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) in the array.
 - Add `kind: "search" | "fetch"` to every item.
 - Add `status: "configured" | "missing" | "rate_limited"` derived from live credential state.
 - Maintain backward compatibility — existing fields (`id`, `name`, etc.) unchanged.

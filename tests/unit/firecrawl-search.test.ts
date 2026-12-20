@@ -20,6 +20,9 @@ const {
   resolveSearchProvider,
 } = await import("../../open-sse/config/searchRegistry.ts");
 const { handleSearch } = await import("../../open-sse/handlers/search.ts");
+const { fetchWithCheckedRedirects } =
+  await import("../../open-sse/handlers/search/redirectGuard.ts");
+const { getGuardedDispatcher } = await import("../../open-sse/utils/connectGuardDispatcher.ts");
 const { v1SearchSchema } = await import("../../src/shared/validation/schemas.ts");
 
 test("firecrawl is registered and selects cleanly", () => {
@@ -31,7 +34,7 @@ test("firecrawl is registered and selects cleanly", () => {
   assert.equal(cfg!.authHeader, "bearer");
   assert.equal(cfg!.baseUrl, "https://api.firecrawl.dev/v2/search");
   assert.equal(cfg!.costPerQuery, 0.002);
-  assert.equal(cfg!.freeMonthlyQuota, 1000);
+  assert.equal(cfg!.freeMonthlyQuota, 500); // https://www.firecrawl.dev/pricing
   assert.deepEqual(cfg!.searchTypes, ["web", "news"]);
   assert.equal(SEARCH_CREDENTIAL_FALLBACKS["firecrawl"], undefined);
 
@@ -207,10 +210,12 @@ test("handleSearch firecrawl maps search_type news to sources news", async () =>
   }
 });
 
-test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root", async () => {
+test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root with local opt-in", async () => {
   const originalFetch = globalThis.fetch;
   const prev = process.env.FIRECRAWL_BASE_URL;
+  const previousLocalOptIn = process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
   process.env.FIRECRAWL_BASE_URL = "http://127.0.0.1:3002";
+  process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = "true";
   let capturedUrl = "";
 
   globalThis.fetch = async (url) => {
@@ -240,7 +245,144 @@ test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root", async ()
     globalThis.fetch = originalFetch;
     if (prev === undefined) delete process.env.FIRECRAWL_BASE_URL;
     else process.env.FIRECRAWL_BASE_URL = prev;
+    if (previousLocalOptIn === undefined) delete process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
+    else process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = previousLocalOptIn;
   }
+});
+
+for (const envBaseUrl of ["http://127.0.0.1:3002", "http://192.168.1.50:3002"]) {
+  test(`handleSearch firecrawl honors FIRECRAWL_BASE_URL ${envBaseUrl} without an opt-in`, async (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: envBaseUrl,
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "",
+      OUTBOUND_SSRF_GUARD_ENABLED: "",
+    });
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({
+        data: { web: [{ url: "https://local.test", title: "Local", description: "ok" }] },
+      })
+    );
+
+    const result = await handleSearch({
+      query: "selfhost without opt-in " + envBaseUrl,
+      provider: "firecrawl",
+      searchType: "web",
+      credentials: { apiKey: "optional-selfhost" },
+      log: null,
+    });
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(String(fetch.mock.calls[0].arguments[0]), envBaseUrl + "/v2/search");
+  });
+}
+
+const blockedFirecrawlRedirects = [
+  {
+    name: "blocks a redirect from the default public endpoint to loopback with the private opt-in",
+    env: { OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true" },
+    location: "http://127.0.0.1:3002",
+  },
+  {
+    name: "blocks a redirect to LAN with only the local opt-in",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    baseUrl: "http://127.0.0.1:3002",
+    location: "http://10.0.0.5:3002",
+  },
+  {
+    name: "blocks a redirect to cloud metadata even with the private opt-in",
+    env: { OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true" },
+    baseUrl: "http://10.0.0.5:3002",
+    location: "http://169.254.169.254",
+  },
+];
+
+for (const { name, env, baseUrl, location } of blockedFirecrawlRedirects) {
+  test("handleSearch firecrawl " + name, async (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: "",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "",
+      OUTBOUND_SSRF_GUARD_ENABLED: "",
+      ...env,
+    });
+    const fetch = t.mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response(null, { status: 307, headers: { location } })
+    );
+
+    const result = await handleSearch({
+      query: name,
+      provider: "firecrawl",
+      searchType: "web",
+      credentials: {
+        apiKey: "fc-test-key",
+        providerSpecificData: baseUrl ? { baseUrl } : undefined,
+      },
+      log: null,
+    });
+
+    assert.equal(result.success, false, JSON.stringify(result));
+    assert.match(result.error ?? "", /blocked (private|cloud-metadata)/i);
+    assert.equal(fetch.mock.callCount(), 1);
+  });
+}
+
+test("handleSearch firecrawl strips Authorization when a redirect changes origin", async (t) => {
+  t.mock.property(process, "env", { ...process.env, FIRECRAWL_BASE_URL: "" });
+  const requests: { url: string; authorization: string | null }[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({
+      url: String(input),
+      authorization: new Headers(init?.headers).get("authorization"),
+    });
+    assert.equal(init?.redirect, "manual");
+    if (requests.length === 1) {
+      return new Response(null, { status: 307, headers: { location: "/same-origin" } });
+    }
+    if (requests.length === 2) {
+      return new Response(null, {
+        status: 307,
+        headers: { location: "https://search.example/results" },
+      });
+    }
+    return Response.json({ data: { web: [] } });
+  });
+
+  const result = await handleSearch({
+    query: "check redirect headers",
+    provider: "firecrawl",
+    searchType: "web",
+    credentials: { apiKey: "fc-test-key" },
+    log: null,
+  });
+
+  assert.equal(result.success, true, JSON.stringify(result));
+  assert.deepEqual(requests, [
+    { url: "https://api.firecrawl.dev/v2/search", authorization: "Bearer fc-test-key" },
+    { url: "https://api.firecrawl.dev/same-origin", authorization: "Bearer fc-test-key" },
+    { url: "https://search.example/results", authorization: null },
+  ]);
+});
+
+test("fetchWithCheckedRedirects guards the first hop under local-only even when guardFirstHop is false", async (t) => {
+  const seenDispatchers: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (_input: string | URL | Request, init?: RequestInit) => {
+    seenDispatchers.push((init as { dispatcher?: unknown } | undefined)?.dispatcher);
+    return Response.json({ ok: true });
+  });
+
+  await fetchWithCheckedRedirects("http://127.0.0.1:3002/v2/search", {}, "firecrawl", false, {
+    guard: "local-only",
+  });
+  await fetchWithCheckedRedirects("http://127.0.0.1:3002/v2/search", {}, "firecrawl", false, {
+    guard: "block-metadata",
+  });
+
+  assert.deepEqual(seenDispatchers, [getGuardedDispatcher("local-only", "127.0.0.1"), undefined]);
 });
 
 test("handleSearch firecrawl ignores legacy v1 envelopes", async () => {

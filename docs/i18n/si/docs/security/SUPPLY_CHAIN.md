@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute මඟින් npm + Docker artifacts ප්රකාශයට පත් කරයි. මෙම ගේට්ටු මඟින් provenance, inventory (SBOM) සහ CVE ස්කෑන් කිරීම සපයයි, මේ සියල්ල OSS වන අතර, නිකුත් කිරීමේ වැඩ ප්රවාහයන්ට සම්බන්ධ කර ඇත. **උපදේශාත්මක-ප්රථම** ස්ථාවරය — ඒවා දැන් වාර්තා කරන අතර, පළමු සාර්ථක නිකුතුවෙන් පසු අවහිර කිරීමේ තත්ත්වයට උසස් කරයි.
+OmniRoute npm + Docker පුරාවස්තු ප්‍රකාශයට පත් කරයි. මෙම ද්වාර මගින් ප්‍රභව, ඉන්වෙන්ටරි (SBOM) සහ CVE ස්කෑනිං, සියලුම OSS, මුදා හැරීමේ කාර්ය ප්‍රවාහයට සම්බන්ධ කර ඇත.** උපදේශනය-පළමු** ඉරියව් — ඔවුන් දැන් වාර්තා කරයි, 1 වන හරිත නිකුතුවෙන් පසු අවහිර කිරීම ප්‍රවර්ධනය කරයි.
 
-| ගේට්ටුව               | මෙවලම                                          | කොහේද                         | අවහිර කරයිද?                  | ප්රතිදානය                                       |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :---------------------------- | :---------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ප්රකාශනය අසාර්ථක වුවහොත් පමණි | badge npmjs / `npm audit signatures`            |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | ජනනය අසාර්ථක වුවහොත් පමණි     | Release asset + artifact                        |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | උපදේශාත්මක                    | CycloneDX artifact                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | උපදේශාත්මක                    | SARIF (HIGH+CRITICAL) → Security tab            |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **අවහිර කරයි**                | නිවැරදි කළ හැකි CRITICAL එකකදී `exit-code: '1'` |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **අවහිර කරයි**                | `metrics.vulnCount` (direction:down) තද කරයි    |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | උපදේශාත්මක                    | SARIF → Security + badge                        |
+| ගේට්ටුව                | මෙවලම                                                                                | කොහෙද                                            | කුට්ටි?                        | ප්රතිදානය                                       |
+| ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------ | ----------------------------------------------- |
+| SLSA මූලාරම්භය (npm)   | `npm --provenance` (OIDC)                                                            | `npm-publish.yml`                                | ප්‍රකාශනය අසාර්ථක වුවහොත් පමණි | ලාංඡනය npmjs / `npm audit signatures`           |
+| SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                           | `npm-publish.yml`                                | පරම්පරාව අසාර්ථක වුවහොත් පමණි  | වත්කම් + කෞතුක වස්තුව මුදා හරින්න               |
+| SBOM රූපය              | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (ඒකාබද්ධ)                   | උපදේශන                         | CycloneDX කෞතුක වස්තුව                          |
+| SBOM රූප සහතික කිරීම   | BuildKit `docker/build-push-action` හරහා (`sbom: generator=…`, පින් කළ syft ස්කෑනරය) | `docker-publish.yml` (ඉදිකිරීම, සියලු ප්‍රභේද 4) | ගොඩනැගීම අසාර්ථක වුවහොත් පමණි  | SPDX SBOM රෙජිස්ට්‍රියේ රූප දර්ශකයට අමුණා ඇත    |
+| ප්‍රභව රූප සහතික කිරීම | BuildKit හරහා `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (ඉදිකිරීම, සියලු ප්‍රභේද 4) | ගොඩනැගීම අසාර්ථක වුවහොත් පමණි  | SLSA ප්‍රභවය රෙජිස්ට්‍රියේ රූප දර්ශකයට අමුණා ඇත |
+| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                          | `docker-publish.yml` (ඒකාබද්ධ)                   | උපදේශන                         | SARIF (HIGH+CRITICAL) → ආරක්ෂක පටිත්ත           |
+| Trivy CRITICAL ගේට්ටුව | `aquasecurity/trivy-action`                                                          | `docker-publish.yml` (ඒකාබද්ධ)                   | **අවහිර කිරීම**                | සවි කළ හැකි CRITICAL මත `exit-code: '1'`        |
+| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                       | `ci.yml` (`quality-extended`)                    | **අවහිර කිරීම**                | ratchets `metrics.vulnCount` (දිශාව:පහළ)        |
+| OpenSSF ලකුණු කාඩ්පත   | `ossf/scorecard-action`                                                              | `scorecard.yml` (cron)                           | උපදේශන                         | SARIF → ආරක්ෂක + ලාංඡනය                         |
 
-image CVE ratchet එක `docker-publish.yml` හි **පියවර දෙකක්** භාවිතා කරයි: SARIF පියවර (`HIGH,CRITICAL`, `exit-code: 0`) මඟින් HIGH+CRITICAL Security tab එකේ අවහිර කිරීමකින් තොරව දෘශ්යමාන කරයි; _CRITICAL gate_ පියවර (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) මඟින් **නිවැරදි කිරීමක් සහිත** CRITICAL CVE එකකදී නිකුතුව අසාර්ථක කරයි. `ignore-unfixed` මඟින් upstream patch එකක් නොමැති base-image CVE එකක් සඳහා නිකුතුව අවහිර කිරීම වළක්වයි.
+`audit:deps` සහ `check:vuln-ratchet` යන දෙකම `config/quality/dependency-audit-exceptions.json` හි සමාලෝචනය කරන ලද, කල් ඉකුත්වන ප්‍රවේශයකින් ආවරණය වන උපදේශන මග හරියි (dev-only paths, ලැයිස්තුගත සහ විවේචනාත්මක නොවන උපදේශන පමණි). `docs/architecture/QUALITY_GATES.md` → "යැපුම් උපදේශන ව්‍යතිරේක" බලන්න.
+
+රූපය CVE ratchet භාවිතා කරයි** පියවර දෙකක්** `docker-publish.yml` හි: SARIF පියවර (`HIGH,CRITICAL`, `exit-code: 0`) අවහිර කිරීමකින් තොරව ආරක්ෂක පටිත්තෙහි HIGH+CRITICAL දෘශ්‍යමාන කරයි; _CRITICAL gate_ පියවර (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE මත මුදා හැරීම අසාර්ථක වේ** ලබා ගත හැකි නිවැරදි කිරීමක් සමඟ** . `ignore-unfixed` upstream patch එකකින් තොරව base-image CVE සඳහා නිකුතුව අවහිර කිරීම වළක්වයි.
+
+## රූප සහතික කිරීම් සත්‍යාපනය කිරීම
+
+සහතික කළ SPDX SBOM අවසන් රූප අදියර ආවරණය කරයි, එය BuildKit පෙරනිමිය වේ. `merge` කාර්යය තවමත් `main` හැර වෙනත් අනුවාද සඳහා කාර්ය ප්‍රවාහ ධාවන කෞතුක වස්තුවක් ලෙස අනුපූරක CycloneDX SBOM ප්‍රකාශනය කිරීමට `anchore/sbom-action` භාවිතා කරයි.
+
+සහතික කිරීම් ඇතුළත් ප්‍රකාශිත අනුවාදයක් සමඟ `<version>` ප්‍රතිස්ථාපනය කර මෙම විධාන ක්‍රියාත්මක කරන්න.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+එම විධානම `-web`, `-bun`, සහ `-web-bun` ටැග් උපසර්ග සමඟ සහ Docker Hub හි `diegosouzapw/omniroute` රූපය සමඟ ක්‍රියා කරයි.
 
 ## ⚠️ CVE විචලනය (osv/Trivy ගේට්ටු අවහිර කිරීම)
 
@@ -31,20 +48,11 @@ osv සහ Trivy මඟින් deps, **නිරන්තරයෙන් ව�
 
 මෙවලම නොමැති විට හෝ මිනුම් අසාර්ථක වූ විට (PATH හි osv-scanner නොමැති වීම, osv.dev/network වෙත ළඟා විය නොහැකි වීම, වලංගු නොවන JSON) ගේට්ටු දෙකම **සුමටව මඟ හරියි** (exit 0) — **මිනුම්** අසාර්ථක වීමක් කිසි විටෙක අවහිර නොකරයි, **මනින ලද** පසුබෑමක් පමණක් අවහිර කරයි.
 
-## දැනට පිළිගත් අවදානම්
+## විශ්රාමික යැපුම් අවදානම
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+අමුණන ලද promptfoo සංවර්ධන මෙවලම උත්ශ්‍රේණිගත කිරීමෙන් පසුව root lockfile හි තවදුරටත් `extract-zip` හෝ එයට පරායත්ත දාරයක් ඇතුළත් නොවේ. මෙය #14482 හි නිරීක්ෂණය කරන ලද කලින් පිළිගත් `promptfoo` → `@openai/codex-security` → `extract-zip` දාමය විශ්‍රාම ගන්වයි. `tests/unit/extract-zip-14482-exposure.test.ts` හි ප්‍රතිගාමී චෙක්පත් එහි නැවත හඳුන්වාදීම ප්‍රතික්ෂේප කරන අතර නිෂ්පාදන කේතයෙන් ආනයනය කිරීම තහනම් කරයි.
 
-`extract-zip@2.0.1` හි පැච් නොකළ ඉහළ-තීව්රතාවයකින් යුත් symlink-traversal උපදෙස් දෙකක් අඩංගු වේ.
-ඉහත සඳහන් CVE Variance පිළියමේ "no upstream fix" ශාඛාවට අනුව, මෙය **පිළිගත් අවදානමක්** මිස වැඩිදියුණු කිරීමක් නොවේ:
-
-- **දාමය:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`. `package-lock.json` හරහා තහවුරු කර ඇත — සමස්ත dependency tree එකේ (`@openai/codex-security`) `extract-zip` ප්රකාශ කරන එක් පැකේජයක් පමණක් ඇති අතර, `promptfoo` ප්රකාශ කරන එක් පැකේජයක් පමණක් `@openai/codex-security` ප්රකාශ කරයි.
-- **දාමයේ කිසිදු තැනක ස්ථාවර නිකුතුවක් නොමැත.** `extract-zip@2.0.1` (2020 දී ප්රකාශයට පත් කරන ලදී) යනු පැකේජයේ අවසාන නිකුතුවයි — එය නඩත්තු නොකෙරේ. `@openai/codex-security` හි වත්මන් npm-latest (`0.1.29`) තවමත් `extract-zip@2.0.1` භාවිතා කරයි.
-- **නිෂ්පාදනයෙන් ළඟා විය නොහැක.** `promptfoo` යනු devDependency-only (කිසි විටෙක `dependencies` යටතේ ලැයිස්තුගත කර නැත), සහ `src/`, `open-sse/`, හෝ `bin/` යටතේ ඇති කිසිදු ගොනුවක් `extract-zip` npm පැකේජය ආයාත නොකරයි — OmniRoute හිම `extractZip()` helper (`src/lib/versionManager/binaryManager.ts:93`) දේශීය `unzip`/`tar` වෙත යොමු වන අතර එය අදාළ නොවේ. `@openai/codex-security` ද extract-zip හි onEntry callback මත තමන්ගේම symlink-traversal ආරක්ෂාවක් සපයයි.
-- **`package.json` `overrides` හරහා `extract-zip` අන්වර්ථ නාම නොකරන්න** — එකම ශක්ය ආදේශකය වන්නේ Electron-org-internal වන අතර `@openai/codex-security` හිම onEntry/defaultDirMode/defaultFileMode පරීක්ෂාවන් සමඟ API-අනුකූල නොවේ; එය අභිබවා යාමෙන් එම පැකේජයේ ආරක්ෂක පරීක්ෂාවන් නිහඬව බිඳ වැටෙනු ඇත.
-- **මූලික මට්ටම:** මනින ලද osv `vulnCount` (3) දැනටමත් ශීත කළ `config/quality/quality-baseline.json` මූලික මට්ටමට (27) වඩා බෙහෙවින් අඩුය — ratchet වෙනසක් අවශ්ය නොවේ.
-- **ප්රතිගාමී ආරක්ෂාව:** `tests/unit/extract-zip-14482-exposure.test.ts` ඉහත දාමය සහ නිෂ්පාදන-ආයාත නොවන invariant තහවුරු කරයි; එය කිසියම් අවස්ථාවක බිඳ වැටුණහොත් (උදා: අනාගත PR එකක් `extract-zip` නිෂ්පාදනයෙන් ළඟා විය හැකි නම්) CI අසාර්ථක වේ.
-- **හඹා යාම:** ගැටලුව #14482.
+වත්මන් පරායත්ත අලුත්වැඩියාව Azure අනන්‍යතාවයේ MSAL සේවාලාභියා සහ get-uri හි FTP සේවාලාභියා වෙත ගැළපුම අභිබවා යයි. Azure ටෝකන් අත්පත් කර ගැනීම සහ FTP ලබා ගැනීම පාලිත ප්රවාහනය සමඟ පරීක්ෂා කරනු ලැබේ; OpenCode පැකේජ දෙකම තමන්ගේම ගොඩනැගීම සහ පරීක්ෂණ කට්ටල ධාවනය කරයි. රෙජිස්ට්‍රි උපදේශන ගණන් යනු යම් අවස්ථාවක මිනුම් වන අතර අගුළු ගොනුව කැපවීමෙන් පසුව වෙනස් විය හැක.
 
 ## Backlog: Scorecard උපදේශනය → අවහිර කිරීම
 

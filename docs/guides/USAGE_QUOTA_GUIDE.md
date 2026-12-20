@@ -1,7 +1,7 @@
 ---
 title: "Usage, Quota & Spend Tracking"
 version: 3.8.40
-lastUpdated: 2026-06-28
+lastUpdated: 2026-12-09
 ---
 
 # Usage, Quota & Spend Tracking
@@ -85,6 +85,36 @@ OmniRoute tracks `cached_tokens` separately from `prompt_tokens` because:
 - Anthropic prompt caching charges a reduced rate for cached tokens (10% of normal)
 - Some providers return `cache_read_input_tokens` that should be priced differently
 - Analytics can show the **cache hit rate** = `cached_tokens / prompt_tokens`
+
+### Cache-write tier diagnostics
+
+The Analytics dashboard's prompt-cache health panel distinguishes provider-reported
+5-minute and 1-hour cache writes. Anthropic's
+`usage.cache_creation.ephemeral_5m_input_tokens` and
+`usage.cache_creation.ephemeral_1h_input_tokens` are retained through streaming and
+non-streaming usage translation and stored with call-log summaries. The combined
+cache-write total is not added to those buckets a second time.
+
+Calls with only a combined write counter, including older records, have an unknown
+tier. A partial breakdown keeps its unassigned remainder unknown; invalid or
+conflicting counters are flagged rather than silently assigned a TTL. Request-side
+TTL markers are not evidence of a billed tier.
+
+The panel's API-equivalent write estimate covers only reported, priced tiers, not
+the whole request. For native Claude/Anthropic model pricing it uses 1.25 times the
+input rate for 5-minute writes and twice the input rate for 1-hour writes. Missing
+pricing is unavailable, not zero. Prices are captured when each new call is logged;
+historical records are not repriced. Subscription accounts can therefore have an
+API-equivalent estimate without incurring that amount as cash spend or subscription
+quota. Existing quota, budget and provider-exact cost calculations are unchanged.
+
+These diagnostics use the existing bounded cache-health summary and call-log
+retention. They do not change request TTL defaults, routing or account selection.
+Capturing client-requested versus effective outgoing TTL at the provider send
+boundary is deferred; this panel reports receipt tiers, not effective outgoing TTL.
+
+Implementation: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts`, and `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -204,20 +234,45 @@ Request ──▶ quotaCheck()
 
 `quotaSnapshots` table stores **historical quota state** for trend analysis:
 
-| Field       | Description                      |
+| Field | Description |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId`  | The key being tracked            |
-| `window`    | "day"                            | "week" | "month" |
-| `used`      | Cost used in this window (cents) |
-| `limit`     | The limit (cents)                |
-| `resetAt`   | When the window resets           |
-| `createdAt` | When the snapshot was taken      |
+| `apiKeyId` | The key being tracked |
+| `window` | "day" | "week" | "month" |
+| `used` | Cost used in this window (cents) |
+| `limit` | The limit (cents) |
+| `resetAt` | When the window resets |
+| `createdAt` | When the snapshot was taken |
 
 Snapshots are taken **on every request** that uses > 0 cost, and used to:
 
 - Render the quota progress bar in the dashboard
 - Show 30-day quota trend charts
 - Trigger alerts when usage approaches the limit
+
+---
+
+## SenseNova Token Plan quota
+
+The SenseNova Token Plan balance is only exposed by the SenseNova console, which rejects the inference API key. To read it, OmniRoute needs a refresh token from the console login (`signin.sensecore.cn`) stored on the connection. Without one, no quota is shown for the connection.
+
+**Which connections:** the built-in `sensenova` provider, and OpenAI- or Anthropic-compatible custom connections whose `providerSpecificData.baseUrl` host is `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Storing the token:** there is no dashboard field for it. Write it through the provider connection API, which requires management auth ([MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md)) and merges `providerSpecificData` with the keys already stored:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` and `sensenovaAccessToken` are listed in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), so they are encrypted at rest and stripped from provider API responses.
+
+**What happens next** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- The quota reader exchanges the refresh token at `https://signin.sensecore.cn/oauth2/token` for a console access token (about 3 hours, or the `expires_in` the console returns) and writes the rotated `sensenovaRefreshToken`, `sensenovaAccessToken` and `sensenovaAccessTokenExpiresAt` back to the connection.
+- The console rotates the refresh token on every exchange and invalidates the previous one, so do not store the same token on two connections or two OmniRoute instances.
+- The balance comes from `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; the account's default pool is reported as two windows, `5h` and `7d`.
 
 ---
 
@@ -329,6 +384,8 @@ Old records are cleaned up by `src/lib/db/cleanup.ts`:
 
 - Triggered by the background cron process
 - Deletes records from `usage_history` older than the configured `usageHistory` retention setting
+- Keeps the rows a running per-key weekly USD limit or input/output token limit still counts, even
+  when the retention setting is shorter than that limit's window
 
 ### Storage Estimation
 

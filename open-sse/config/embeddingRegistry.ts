@@ -30,8 +30,11 @@ export interface EmbeddingModel {
   /**
    * Model-level default request parameters injected into the upstream body when
    * the client did not already supply them. Used for asymmetric embedding models
-   * that require a mandatory parameter — e.g. NVIDIA NIM `nv-embedqa-*` models
-   * reject requests without `input_type` ("query" | "passage"). See issue #1378.
+   * that require a mandatory parameter, e.g. the verified NVIDIA NIM asymmetric
+   * models (`nv-embedqa-e5-v5`, `llama-nemotron-embed-1b-v2`, `nemotron-3-embed-1b`,
+   * `nemotron-3.5-embed-1b`, `nemotron-3.5-embed-8b`), which reject requests
+   * without `input_type` ("query" | "passage"). The default is "query"; clients
+   * indexing passages must send "passage". See issue #1378.
    */
   defaultParams?: Record<string, unknown>;
 }
@@ -39,6 +42,7 @@ export interface EmbeddingModel {
 export interface EmbeddingProvider {
   id: string;
   baseUrl: string;
+  localDefault?: string;
   authType: string;
   authHeader: string;
   models: EmbeddingModel[];
@@ -64,6 +68,17 @@ export interface EmbeddingProvider {
    * ready-to-use endpoint.
    */
   nativeInvokeProtocol?: NativeInvokeEmbeddingProtocol;
+  /**
+   * Credential field holding the bearer token, read from the credentials and then
+   * from `providerSpecificData` before `apiKey`/`accessToken`. GitHub Copilot
+   * rejects the raw OAuth token on its embeddings endpoint and needs the
+   * exchange-derived `copilotToken` instead.
+   */
+  tokenField?: "copilotToken";
+  /** Upstream identity headers sent with every request (the Copilot IDE headers). */
+  identityHeaders?: "github-copilot";
+  /** Wrap a bare string `input` into a one-element array (Copilot answers 400 on a string). */
+  requiresArrayInput?: boolean;
 }
 
 export interface EmbeddingProviderNodeRow {
@@ -183,6 +198,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     models: [{ id: "Qwen/Qwen3-Embedding-8B", name: "Qwen3 Embedding 8B", dimensions: 4096 }],
   },
 
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Qwen3-Embedding-8B", name: "Qwen3 Embedding 8B" }],
+  },
+
   openai: {
     id: "openai",
     baseUrl: "https://api.openai.com/v1/embeddings",
@@ -192,6 +215,25 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "text-embedding-3-small", name: "Text Embedding 3 Small", dimensions: 1536 },
       { id: "text-embedding-3-large", name: "Text Embedding 3 Large", dimensions: 3072 },
       { id: "text-embedding-ada-002", name: "Text Embedding Ada 002", dimensions: 1536 },
+    ],
+  },
+
+  // GitHub Copilot serves embeddings on the same host as its chat API. The
+  // request needs the exchanged copilotToken (refreshed by
+  // src/lib/embeddings/copilotToken.ts) and the chat executor's identity headers.
+  // Copilot's catalog serves text-embedding-3-small and ada-002 only:
+  // text-embedding-3-large answers 400 model_not_supported.
+  github: {
+    id: "github",
+    baseUrl: "https://api.githubcopilot.com/embeddings",
+    authType: "oauth",
+    authHeader: "bearer",
+    tokenField: "copilotToken",
+    identityHeaders: "github-copilot",
+    requiresArrayInput: true,
+    models: [
+      { id: "text-embedding-3-small", name: "Text Embedding 3 Small (GitHub)", dimensions: 1536 },
+      { id: "text-embedding-ada-002", name: "Text Embedding Ada 002 (GitHub)", dimensions: 1536 },
     ],
   },
 
@@ -225,6 +267,26 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     models: [{ id: "mistral-embed", name: "Mistral Embed", dimensions: 1024 }],
   },
 
+  "cloudflare-ai": {
+    id: "cloudflare-ai",
+    baseUrl: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "@cf/baai/bge-base-en-v1.5", name: "BGE Base EN v1.5", dimensions: 768 },
+      { id: "@cf/baai/bge-large-en-v1.5", name: "BGE Large EN v1.5", dimensions: 1024 },
+      { id: "@cf/baai/bge-m3", name: "BGE-M3", dimensions: 1024 },
+    ],
+  },
+
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Bge_M3_FP16", name: "BGE-M3 (deAPI)", dimensions: 1024 }],
+  },
+
   together: {
     id: "together",
     baseUrl: "https://api.together.xyz/v1/embeddings",
@@ -256,14 +318,37 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     baseUrl: "https://integrate.api.nvidia.com/v1/embeddings",
     authType: "apikey",
     authHeader: "bearer",
-    // nv-embedqa-* are asymmetric models: NVIDIA NIM rejects requests without an
-    // `input_type` ("query" | "passage") with 400 "'input_type' parameter is
-    // required". Default to "query" when the client omits it (issue #1378).
+    // The verified NVIDIA NIM asymmetric models below (nv-embedqa-e5-v5,
+    // llama-nemotron-embed-1b-v2, nemotron-3-embed-1b, nemotron-3.5-embed-1b,
+    // nemotron-3.5-embed-8b) reject requests without an `input_type`
+    // ("query" | "passage") with 400 "'input_type' parameter is required".
+    // Default to "query" when the client omits it; clients indexing passages
+    // must send "passage" (issue #1378).
     models: [
       {
         id: "nvidia/nv-embedqa-e5-v5",
         name: "NV EmbedQA E5 v5",
         dimensions: 1024,
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3.5-embed-8b",
+        name: "Nemotron 3.5 Embed 8B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3.5-embed-1b",
+        name: "Nemotron 3.5 Embed 1B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3-embed-1b",
+        name: "Nemotron 3 Embed 1B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/llama-nemotron-embed-1b-v2",
+        name: "Llama Nemotron Embed 1B v2",
         defaultParams: { input_type: "query" },
       },
     ],
@@ -287,6 +372,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "intfloat/e5-large-v2", name: "E5 Large v2", dimensions: 1024 },
       { id: "thenlper/gte-large", name: "GTE Large", dimensions: 1024 },
     ],
+  },
+
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "bge-m3", name: "BGE-M3", dimensions: 1024 }],
   },
 
   // #6976 — OpenRouter serves embeddings via a dedicated OpenAI-compatible
@@ -369,6 +462,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
         modalities: ["text", "image", "audio", "video", "document"],
       },
       { id: "gemini-embedding-001", name: "Gemini Embedding 001", dimensions: 768 },
+    ],
+  },
+
+  // AssetFeed — OpenAI-compatible /embeddings. The upstream model id carries the vendor
+  // prefix, so it stays in the registry id (normalizeProviderScopedModelId keeps it).
+  assetfeed: {
+    id: "assetfeed",
+    baseUrl: "https://api.assetfeed.com/api/v1/models/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "assetfeed/assetfeed-embed-v1.3", name: "AssetFeed Embed v1.3", dimensions: 768 },
     ],
   },
 
@@ -490,12 +595,24 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     id: "ollama-local",
     baseUrl: "http://localhost:11434/v1/embeddings",
     authType: "none",
-    authHeader: "none",
+    // Key optional (reverse proxy in front of Ollama): sent as bearer only when configured.
+    authHeader: "bearer",
     models: [
       { id: "embeddinggemma", name: "EmbeddingGemma" },
       { id: "nomic-embed-text", name: "Nomic Embed Text" },
       { id: "bge-m3", name: "BGE M3" },
     ],
+  },
+
+  // Infinity V3 CLI default port (0.0.0.0:3000). Kept equal to LOCAL_PROVIDERS.infinity.localDefault
+  // by tests/unit/local-runtimes-l1.test.ts; a literal avoids a new open-sse → src import.
+  infinity: {
+    id: "infinity",
+    baseUrl: "http://localhost:3000/v1/embeddings",
+    localDefault: "http://localhost:3000/v1",
+    authType: "none",
+    authHeader: "bearer",
+    models: [],
   },
 
   // Issue #6660: Mixedbread AI — OpenAI-compatible /v1/embeddings, free tier
@@ -547,9 +664,82 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     authHeader: "bearer",
     models: [{ id: "qwen3-embedding", name: "Qwen3 Embedding", dimensions: 4096 }],
   },
+
+  digitalocean: {
+    id: "digitalocean",
+    baseUrl: "https://inference.do-ai.run/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-embedding-0.6b", name: "Qwen3 Embedding 0.6B" }],
+  },
+
+  // ParalonCloud — OpenAI-compatible /v1/embeddings behind the chat API key.
+  paraloncloud: {
+    id: "paraloncloud",
+    baseUrl: "https://paraloncloud.com/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "multilingual-e5-small", name: "Multilingual E5 Small", dimensions: 384 }],
+  },
+
+  // TrustedRouter — OpenAI-compatible /v1/embeddings behind the chat API key.
+  trustedrouter: {
+    id: "trustedrouter",
+    baseUrl: "https://api.trustedrouter.com/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      {
+        id: "openai/text-embedding-3-small",
+        name: "OpenAI Text Embedding 3 Small (TrustedRouter)",
+        dimensions: 1536,
+      },
+      {
+        id: "openai/text-embedding-3-large",
+        name: "OpenAI Text Embedding 3 Large (TrustedRouter)",
+        dimensions: 3072,
+      },
+      {
+        id: "qwen/qwen3-embedding-8b",
+        name: "Qwen3 Embedding 8B (TrustedRouter)",
+        dimensions: 4096,
+      },
+      {
+        id: "qwen/qwen3-embedding-4b",
+        name: "Qwen3 Embedding 4B (TrustedRouter)",
+        dimensions: 2560,
+      },
+      {
+        id: "google/gemini-embedding-001",
+        name: "Gemini Embedding 001 (TrustedRouter)",
+        dimensions: 3072,
+      },
+      {
+        id: "cohere/embed-v4.0",
+        name: "Cohere Embed v4.0 (TrustedRouter)",
+        dimensions: 1536,
+      },
+      {
+        id: "voyage/voyage-3-large",
+        name: "Voyage 3 Large (TrustedRouter)",
+        dimensions: 1024,
+      },
+      {
+        id: "intfloat/multilingual-e5-large-instruct",
+        name: "Multilingual E5 Large Instruct (TrustedRouter)",
+        dimensions: 1024,
+      },
+      {
+        id: "nomic-ai/nomic-embed-text",
+        name: "Nomic Embed Text (TrustedRouter)",
+        dimensions: 768,
+      },
+    ],
+  },
 };
 
 const EMBEDDING_PROVIDER_ALIASES: Record<string, string> = {
+  cf: "cloudflare-ai",
   jina: "jina-ai",
   voyage: "voyage-ai",
   // The dashboard stores LM Studio connections under the hyphenated provider
@@ -559,6 +749,8 @@ const EMBEDDING_PROVIDER_ALIASES: Record<string, string> = {
   "lm-studio": "lmstudio",
   llamacpp: "llama-cpp",
   "llama.cpp": "llama-cpp",
+  paralon: "paraloncloud",
+  gh: "github",
 };
 
 /** Family name used by clients; Jina's public SKU is omni-small. */
@@ -597,7 +789,14 @@ function normalizeProviderScopedModelId(providerId: string, modelId: string): st
     return providerScopedModelId;
   }
 
-  return modelId.startsWith(`${providerId}/`) ? modelId.slice(providerId.length + 1) : modelId;
+  if (modelId.startsWith(`${resolvedProvider}/`)) {
+    const unprefixedModelId = modelId.slice(resolvedProvider.length + 1);
+    if (provider?.models.some((model) => model.id === unprefixedModelId)) {
+      return unprefixedModelId;
+    }
+  }
+
+  return modelId;
 }
 
 function toProviderScopedModelId(providerId: string, modelId: string): string {
@@ -628,6 +827,14 @@ function parsePrefixedEmbeddingModel(
   const dynamicExact = dynamicProviders?.find((provider) => provider.id === rawProvider);
   if (dynamicExact) {
     return { provider: rawProvider, model: modelStr.slice(slashIdx + 1) };
+  }
+
+  // The provider-scoped models endpoint exposes Workers AI's native model IDs.
+  if (
+    rawProvider === "@cf" &&
+    EMBEDDING_PROVIDERS["cloudflare-ai"].models.some((model) => model.id === modelStr)
+  ) {
+    return { provider: "cloudflare-ai", model: modelStr };
   }
 
   const resolvedProvider = resolveEmbeddingProviderId(rawProvider);

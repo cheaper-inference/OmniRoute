@@ -9,6 +9,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-jmq6-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -106,7 +109,7 @@ test("all three connection-test entry points pass the caller's locality", () => 
   assert.match(batch, /const allowLocalSpawn = getRequestPeerLocality\(request\) !== "remote";/);
   assert.match(
     batch,
-    /testSingleConnection\(conn\.id, undefined, \{ allowLocalRuntimeProbe, allowLocalSpawn \}\)/
+    /testSingleConnection\((?:String\()?conn\.id\)?, undefined, \{\s*allowLocalRuntimeProbe,\s*allowLocalSpawn,?\s*\}\)/
   );
   assert.match(
     create,

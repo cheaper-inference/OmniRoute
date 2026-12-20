@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute tippubblika artifacts npm + Docker. Dawn il-gates jipprovdu provenjenza, inventarju (SBOM) u skannjar tal-CVE, kollha OSS, integrati fil-workflows tar-rilaxx. Pożizzjoni **Advisory-first** — jirrappurtaw issa, jippromwovu għal imblukkar wara l-ewwel rilaxx aħdar.
+OmniRoute tippubblika npm + Docker artifacts. Dawn il-gradi jipprovdu provenjenza, inventarju (SBOM) u skanjar CVE, kollha OSS, imdaħħla fil-flussi tax-xogħol tar-rilaxx.** Konsultattiv-ewwel** qagħda — huma jirrappurtaw issa, jippromwovu għall-imblukkar wara l-1 rilaxx aħdar.
 
-| Gate                  | Għodda                                         | Fejn                          | Jimblokka?                         | Output                                               |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :--------------------------------- | :--------------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | biss jekk il-pubblikazzjoni tfalli | badge npmjs / `npm audit signatures`                 |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | biss jekk il-ġenerazzjoni tfalli   | Asset tar-Rilaxx + artifact                          |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | konsultattiv                       | CycloneDX artifact                                   |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | konsultattiv                       | SARIF (HIGH+CRITICAL) → tab tas-Sigurtà              |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **jimblokka**                      | `exit-code: '1'` fuq CRITICAL li jista' jiġi rranġat |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **jimblokka**                      | ratchets `metrics.vulnCount` (direzzjoni:isfel)      |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | konsultattiv                       | SARIF → Sigurtà + badge                              |
+| Bieb                                    | Għodda                                                                                     | Fejn                                             | Blokki?                            | Output                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------ |
+| provenjenza SLSA (npm)                  | `npm --provenance` (OIDC)                                                                  | `npm-publish.yml`                                | biss jekk il-pubblikazzjoni tfalli | badge npmjs / `npm audit signatures`                         |
+| SBOM npm                                | `@cyclonedx/cyclonedx-npm`                                                                 | `npm-publish.yml`                                | biss jekk tonqos il-ġenerazzjoni   | Rilaxx assi + artifact                                       |
+| SBOM image                              | `anchore/sbom-action` (syft)                                                               | `docker-publish.yml` (għaqda)                    | konsultattiv                       | CycloneDX artifact                                           |
+| SBOM attestazzjoni tal-immaġni          | BuildKit permezz ta' `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (bini, l-4 varjanti kollha) | biss jekk build ifalli             | SPDX SBOM mehmuża mal-indiċi tal-immaġni fir-reġistru        |
+| Attestazzjoni ta' xbiha ta' provenjenza | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                           | `docker-publish.yml` (bini, l-4 varjanti kollha) | biss jekk build ifalli             | SLSA provenjenza mehmuża mal-indiċi tal-immaġni fir-reġistru |
+| Trivy CVE (SARIF)                       | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (għaqda)                    | konsultattiv                       | SARIF (HIGH+CRITICAL) → Security tab                         |
+| Trivy CRITICAL gate                     | `aquasecurity/trivy-action`                                                                | `docker-publish.yml` (għaqda)                    | **imblukkar**                      | `exit-code: '1'` fuq fixable CRITICAL                        |
+| osv vulnCount                           | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                             | `ci.yml` (`quality-extended`)                    | **imblukkar**                      | ratchets `metrics.vulnCount` (direction:down)                |
+| OpenSSF Scorecard                       | `ossf/scorecard-action`                                                                    | `scorecard.yml` (cron)                           | konsultattiv                       | SARIF → Sigurtà + badge                                      |
 
-Ir-ratchet tal-CVE tal-immaġni juża **żewġ passi** f'`docker-publish.yml`: il-pass SARIF (`HIGH,CRITICAL`, `exit-code: 0`) iżomm HIGH+CRITICAL viżibbli fit-tab tas-Sigurtà mingħajr ma jimblokka; il-pass _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ifalli r-rilaxx fuq CVE KRITIKU **b'soluzzjoni disponibbli**. `ignore-unfixed` jipprevjeni l-imblukkar tar-rilaxx għal CVE ta' immaġni bażi mingħajr patch upstream.
+Kemm `audit:deps` kif ukoll `check:vuln-ratchet` jaqbżu l-avviżi koperti minn entrata riveduta u li tiskadi `config/quality/dependency-audit-exceptions.json` (mogħdijiet ta' dev biss, pariri elenkati u mhux kritiċi biss). Ara `docs/architecture/QUALITY_GATES.md` → "Eċċezzjonijiet konsultattivi dwar id-dipendenza".
+
+L-immaġni CVE ratchet juża** żewġ passi** `docker-publish.yml`: il-pass SARIF (`HIGH,CRITICAL`, `exit-code: 0`) iżomm HIGH+CRITICAL viżibbli fit-tab tas-Sigurtà mingħajr ma jimblokka; il-pass _KRITIKU gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ifalli r-rilaxx fuq CRITICAL CVE** b'soluzzjoni disponibbli** . `ignore-unfixed` jipprevjeni l-imblukkar tar-rilaxx għal CVE ta 'immaġni bażi mingħajr garża upstream.
+
+## Verifika ta' attestazzjonijiet ta' immaġini
+
+Iż SPDX SBOM attestat ikopri l-istadju finali tal-immaġni, li huwa BuildKit default. Ix-xogħol `merge` għadu juża `anchore/sbom-action` biex jippubblika CycloneDX SBOM kumplimentari bħala artifact run tal-fluss tax-xogħol għal verżjonijiet oħra għajr `main`.
+
+Ibdel `<version>` b'verżjoni ppubblikata li tinkludi attestazzjonijiet u mexxi dawn il-kmandi.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+L-istess kmandi jaħdmu bis-suffissi tat-tikketta `-web`, `-bun`, u `-web-bun` u bl-immaġni `diegosouzapw/omniroute` fuq Docker Hub.
 
 ## ⚠️ Varjanza tal-CVE (gates ta' imblukkar osv/Trivy)
 
@@ -31,36 +48,11 @@ Meta osv jew Trivy jsiru ħomor minħabba CVE żvelat ġdid, ir-rimedju huwa:
 
 Iż-żewġ gates **jaqbżu b'mod grazzjuż** (exit 0) meta l-għodda tkun assenti jew il-kejl ifalli (osv-scanner mhux fil-PATH, osv.dev/network ma jistax jintlaħaq, JSON invalidu) — falliment ta' **kejl** qatt ma jimblokka, biss rigressjoni **mkejla** timblokka.
 
-## Riskji Aċċettati Magħrufa
+## Riskju ta' dipendenza rtirati
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Il-lockfile tal-għeruq m'għadux jinkludi `extract-zip` jew xifer ta' dipendenza miegħu wara li jaġġorna l-għodda tal-iżvilupp promptfoo ippinjat. Dan jirtira l-katina `promptfoo` → `@openai/codex-security` → `extract-zip` aċċettata qabel ittraċċata #14482. Il-kontrolli tar-rigressjoni `tests/unit/extract-zip-14482-exposure.test.ts` jirrifjutaw l-introduzzjoni mill-ġdid tiegħu u jżommu l-projbizzjoni fuq l-importazzjonijiet mill-kodiċi tal-produzzjoni.
 
-`extract-zip@2.0.1` iġorr żewġ pariri ta' symlink-traversal ta' gravità għolja mhux irranġati.
-Skont il-fergħa "l-ebda soluzzjoni upstream" tar-rimedju tal-CVE Variance hawn fuq, dan huwa
-**riskju aċċettat**, mhux żieda:
-
-- **Katina:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Ikkonfermat permezz ta' `package-lock.json` — eżattament pakkett wieħed fis-siġra kollha tad-dipendenza
-  (`@openai/codex-security`) jiddikjara `extract-zip`, u eżattament pakkett wieħed
-  (`promptfoo`) jiddikjara `@openai/codex-security`.
-- **L-ebda rilaxx fiss ma jeżisti mkien fil-katina.** `extract-zip@2.0.1` (ippubblikat fl-2020) huwa l-aħħar rilaxx tal-pakkett — mhuwiex miżmum. `@openai/codex-security`'s
-  npm-latest kurrenti (`0.1.29`) għadu jiġbed `extract-zip@2.0.1`.
-- **Ma jistax jintlaħaq mill-produzzjoni.** `promptfoo` huwa devDependency-only (qatt ma elenkat
-  taħt `dependencies`), u l-ebda fajl taħt `src/`, `open-sse/`, jew `bin/` ma jimporta l-
-  pakkett npm `extract-zip` — il-helper `extractZip()` ta' OmniRoute stess
-  (`src/lib/versionManager/binaryManager.ts:93`) juża `unzip`/`tar` nattiv
-  u mhuwiex relatat. `@openai/codex-security` jinkludi wkoll il-gwardja tiegħu stess ta' symlink-traversal
-  fuq il-callback onEntry ta' extract-zip.
-- **Taliasx** `extract-zip` permezz ta' `package.json` `overrides` — l-unika sostituzzjoni vijabbli
-  hija Electron-org-internal u API-inkompatibbli mal-kontrolli onEntry/defaultDirMode/defaultFileMode ta'
-  `@openai/codex-security`;
-  li tissuperaha tkisser is-silenzju l-kontrolli tas-sigurtà ta' dak il-pakkett.
-- **Bażi:** il-`vulnCount` imkejjel ta' osv (3) diġà huwa ferm taħt il-bażi ffriżata
-  `config/quality/quality-baseline.json` (27) — l-ebda bidla ta' ratchet mhi meħtieġa.
-- **Gwardja ta' rigressjoni:** `tests/unit/extract-zip-14482-exposure.test.ts` jasserixxi l-
-  katina u l-invarjant ta' l-ebda importazzjoni ta' produzzjoni hawn fuq; ifalli CI jekk xi wieħed
-  qatt jinkiser (eż. PR futur jagħmel `extract-zip` jintlaħaq mill-produzzjoni).
-- **Traċċar:** issue #14482.
+It-tiswija tad-dipendenza attwali tikkorrispondi wkoll għall-kompatibilità għall-klijent MSAL ta' Azure identity u għall-klijent FTP ta' get-uri. L-akkwist ta 'tokens Azure u l-irkupru ta FTP huma ttestjati bi trasporti kkontrollati; iż-żewġ pakketti OpenCode imexxu l-bini u t-test suites tagħhom stess. L-għadd tal-konsulenza tar-reġistru huma kejl f'punt fiż-żmien u jistgħu jinbidlu wara li jitwettaq il-lockfile.
 
 ## Backlog: Parir ta' Scorecard → imblukkar
 

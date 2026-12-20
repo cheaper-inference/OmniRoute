@@ -47,12 +47,12 @@
     },
     "azure-ai": {
       "className": "AzureAiExecutor",
-      "configSource": "openai",
+      "configSource": "<custom-config>",
       "provider": "azure-ai"
     },
     "azure-openai": {
       "className": "AzureOpenAIExecutor",
-      "configSource": "openai",
+      "configSource": "<custom-config>",
       "provider": "azure-openai"
     },
     "bb-web": {
@@ -80,6 +80,11 @@
       "configSource": "codebuddy-cn",
       "provider": "codebuddy-cn"
     },
+    "cerebrium": {
+      "className": "CerebriumExecutor",
+      "configSource": "cerebrium",
+      "provider": "cerebrium"
+    },
     "cf": {
       "className": "CloudflareAIExecutor",
       "configSource": "cloudflare-ai",
@@ -94,6 +99,11 @@
       "className": "ChatGptWebCodexExecutor",
       "configSource": "<custom-config>",
       "provider": "chatgpt-web-codex"
+    },
+    "chatgpt": {
+      "className": "ChatGptExecutor",
+      "configSource": "chatgpt",
+      "provider": "chatgpt"
     },
     "chatgpt-web": {
       "className": "ChatGptWebExecutor",
@@ -395,10 +405,25 @@
       "configSource": "<custom-config>",
       "provider": "inner-ai"
     },
+    "inf-code": {
+      "className": "InfCodeExecutor",
+      "configSource": "inf-code",
+      "provider": "inf-code"
+    },
+    "inferbase": {
+      "className": "InferbaseExecutor",
+      "configSource": "inferbase",
+      "provider": "inferbase"
+    },
     "inner-ai": {
       "className": "InnerAiExecutor",
       "configSource": "<custom-config>",
       "provider": "inner-ai"
+    },
+    "jamaibase": {
+      "className": "JamaiBaseExecutor",
+      "configSource": "jamaibase",
+      "provider": "jamaibase"
     },
     "kimi": {
       "className": "MoonshotExecutor",
@@ -440,10 +465,25 @@
       "configSource": "maxai",
       "provider": "maxai"
     },
+    "minimax-code": {
+      "className": "MinimaxCodeExecutor",
+      "configSource": "<custom-config>",
+      "provider": "minimax-code"
+    },
+    "mistral-vibe": {
+      "className": "MistralVibeExecutor",
+      "configSource": "mistral-vibe",
+      "provider": "mistral-vibe"
+    },
+    "mmcode": {
+      "className": "MinimaxCodeExecutor",
+      "configSource": "<custom-config>",
+      "provider": "minimax-code"
+    },
     "moonshot": {
       "className": "MoonshotExecutor",
-      "configSource": "moonshot",
-      "provider": "moonshot"
+      "configSource": "kimi",
+      "provider": "kimi"
     },
     "ms-web": {
       "className": "MuseSparkWebExecutor",
@@ -454,6 +494,11 @@
       "className": "MuseSparkWebExecutor",
       "configSource": "<custom-config>",
       "provider": "muse-spark-web"
+    },
+    "mvibe": {
+      "className": "MistralVibeExecutor",
+      "configSource": "mistral-vibe",
+      "provider": "mistral-vibe"
     },
     "nlpcloud": {
       "className": "NlpCloudExecutor",
@@ -494,6 +539,11 @@
       "className": "OpencodeExecutor",
       "configSource": "opencode-go",
       "provider": "opencode-go"
+    },
+    "opencode-server": {
+      "className": "OpencodeServerExecutor",
+      "configSource": "opencode-server",
+      "provider": "opencode-server"
     },
     "opencode-zen": {
       "className": "OpencodeExecutor",
@@ -540,6 +590,21 @@
       "configSource": "qoder",
       "provider": "qoder"
     },
+    "qwenwork": {
+      "className": "QwenworkExecutor",
+      "configSource": "qwenwork",
+      "provider": "qwenwork"
+    },
+    "qwenwork-enterprise": {
+      "className": "QwenworkExecutor",
+      "configSource": "qwenwork-enterprise",
+      "provider": "qwenwork-enterprise"
+    },
+    "replicate": {
+      "className": "ReplicateExecutor",
+      "configSource": "replicate",
+      "provider": "replicate"
+    },
     "stx": {
       "className": "SyntxExecutor",
       "configSource": "<custom-config>",
@@ -560,20 +625,10 @@
       "configSource": "<custom-config>",
       "provider": "t3-web"
     },
-    "tasw": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
-    },
     "tcw": {
       "className": "TinyCmsExecutor",
       "configSource": "<custom-config>",
       "provider": "tinycms-web"
-    },
-    "tencent-aistudio-web": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
     },
     "tinycms-web": {
       "className": "TinyCmsExecutor",
@@ -701,6 +756,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 140,
+  "keyCount": 151,
   "sharedInstances": []
 }

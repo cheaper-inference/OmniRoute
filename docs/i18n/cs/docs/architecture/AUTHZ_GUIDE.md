@@ -5,11 +5,10 @@
 ---
 
 > **Zdroj pravdy:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Poslední aktualizace:** 2026-09-22 — jmenné prostory rozsahů odkazují na MCP-SERVER.md
 
-OmniRoute používá autorizační řetězec zohledňující routy, který kontroluje každý požadavek API. Klasifikace je **deterministická** a **fail-closed** — cokoli, co nelze klasifikovat, spadá do kategorie `MANAGEMENT` a vyžaduje relaci nebo token s oprávněními pro správu. Tato stránka vysvětluje model určený technikům, kteří udržují routy nebo navrhují nové koncové body.
+OmniRoute má autorizační kanál, který hlídá každý požadavek API. Klasifikace je** deterministický** a** selhání-zavřeno** — cokoli, co nelze klasifikovat, skončí jako `MANAGEMENT` a vyžaduje relace nebo token úrovně správy. Tato stránka vysvětluje model pro inženýry, kteří udržují trasy nebo navrhují nové koncové body.
 
-![Autorizační řetězec (3 třídy rout + vyhodnocení zásad)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > Zdroj: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -149,17 +148,17 @@ Nastavuje se v Nastavení → Zabezpečení; je vypnuté, dokud ho operátor nez
   4. Zrušte nastavení `OMNIROUTE_DISABLE_MFA`, restartujte server a v případě
      potřeby proveďte registraci znovu.
 
-## Třídy tras
+## Třídy trasy
 
-`src/server/authz/types.ts` definuje tři třídy; každá trasa, kterou nelze jednoznačně zařadit, spadá do `MANAGEMENT`.
+`src/server/authz/types.ts` definuje tři třídy; jakákoli cesta, kterou nelze klasifikovat deterministicky, spadá zpět do `MANAGEMENT`.
 
-| Třída        | Popis                                                                                                                                                   | Vyžadovaná autentizace                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `PUBLIC`     | Explicitně bezpečné trasy — přihlášení, odhlášení, stav, inicializace, health, bootstrap onboardingu.                                                   | Žádná                                                                  |
-| `CLIENT_API` | Koncové body pro obsluhu modelů — `/api/v1/*`, `/api/v1beta/*` a aliasy `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Bearer klíč, pokud je zapnuta efektivní feature flag `REQUIRE_API_KEY` |
-| `MANAGEMENT` | Stránky panelu, nastavení, poskytovatelé, klíče, administrátorské a diagnostické koncové body.                                                          | Relace panelu NEBO Bearer s rozsahem `manage`                          |
+| Třída        | Popis                                                                                                                                                      | Je vyžadováno ověření                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `PUBLIC`     | Explicitně bezpečné cesty — přihlášení, odhlášení, stav, zdraví, bootstrap při nástupu.                                                                    | Žádný                                                        |
+| `CLIENT_API` | Koncové body poskytující model — `/api/v1/*`, `/api/v1beta/*`, plus aliasy `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Nosný klíč, když je aktivní příznak funkce `REQUIRE_API_KEY` |
+| `MANAGEMENT` | Stránky řídicího panelu, nastavení, poskytovatelé, klíče, administrační a diagnostické koncové body.                                                       | Dashboard session OR Bearer s rozsahem `manage`              |
 
-Několik akcí `MANAGEMENT` je **pouze pro operátora**: klíč `manage` nestačí. Export uložených pověření (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), obnovení zálohy přes živá data (`POST /api/db-backups/import` včetně `dryRun=true`, `POST /api/db-backups` obnovení podle id, `POST /api/settings/import-json`) a ničení bodů obnovy (úklid přes `DELETE /api/db-backups` a také `PATCH /api/db-backups`, protože uložená retence řídí automatické promazávání po každé záloze) vyžadují relaci panelu, lokální subjekt CLI nebo vypnuté přihlášení. Vydání tokenu synchronizace (`POST /api/sync/tokens`) a vytvoření přístupového tokenu CLI s rozsahem `admin` (`POST /api/cli/tokens`) vyžadují relaci panelu nebo lokální subjekt CLI ve všech režimech přihlášení. Klíče API libovolného rozsahu a přístupové tokeny `oma_` nejsou operátorská pověření: pokud je vyžadováno operátorské pověření, dostanou `403`. Kontrola je v `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Změna nastavení přihlášení je rovněž vyhrazena operátorovi: `POST /api/settings/require-login` (nastavení správcovského hesla / přepnutí `requireLogin`) přijme pouze tato pověření, jakmile heslo existuje — okno prvního spuštění (zatím bez hesla) zůstává beze změny — a relace panelu musí pro nahrazení hesla poslat `currentPassword` (`403`, pokud chybí nebo je špatné, audituje se jako `settings.update_failed`). Lokální CLI a instance s vypnutým přihlášením si zachovávají obnovovací cestu a mohou nastavit heslo bez něj, protože obě jsou vázány na hostitele, který vlastní datový adresář.
+Několik akcí `MANAGEMENT` je** pouze pro operátora** : klíč `manage` nestačí. Export uložených přihlašovacích údajů (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), obnovení zálohy přes aktuální data (`POST /api/db-backups/import` včetně `dryRun=true`, `POST /api/db-backups` restore by id, `POST /api/settings/import-json`), zničení bodů obnovení (`DELETE /api/db-backups` cleanup a `PATCH /api/db-backups` protože zachování, které přetrvává, vede k automatickému ořezávání po každé záloze) vyžaduje relaci řídicího panelu, místní CLI. Vydání synchronizačního tokenu (`POST /api/sync/tokens`) a ražení přístupového tokenu `admin` CLI (`POST /api/cli/tokens`) vyžaduje relaci řídicího panelu nebo místního subjektu CLI v každém režimu přihlášení. Klíče API jakéhokoli rozsahu a přístupové tokeny `oma_` nejsou přihlašovacími údaji operátora: získají `403` kdykoli je potřeba. Šek žije v `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Změna nastavení přihlášení je také pouze pro operátora: `POST /api/settings/require-login` (nastavit heslo pro správu / přepnout `requireLogin`) přijímá pouze tyto přihlašovací údaje, jakmile heslo existuje — okno prvního spuštění (zatím bez hesla) se nezmění — a relace řídicího panelu musí odeslat `currentPassword` aby nahradilo heslo (`403` když chybí nebo je nesprávné, auditováno jako `settings.update_failed`). Místní CLI a instance se zakázaným přihlášením uchovávají cestu pro obnovení a mohou nastavit heslo bez ní, protože obě jsou vázány na hostitele, který vlastní datový adresář.
 
 ## Potrubí
 
@@ -186,57 +185,53 @@ Každá třída trasy má zásady v `src/server/authz/policies/`:
 
 - **`publicPolicy`** (`policies/public.ts`) — vždy vrátí `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — extrahuje nosič, ověřuje přes `validateApiKey()`. Propadne na anonymní pouze tehdy, když je deaktivován efektivní příznak funkce `REQUIRE_API_KEY`. Efektivní příznak je vyřešen pomocí `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`), takže příznaky funkcí ovládacího panelu a proměnné prostředí řídí `/api/v1/*`, `/api/v1beta/*` a aliasy konzistentně; Selhání resolveru uzavřeno. Umožňuje požadavky na relaci řídicího panelu na klientských trasách API (včetně `/api/v1/models`, používaného v katalogu modelů řídicích panelů). Když je Entra ID SSO povolen, Nosič, který je strukturálně token Entra (tři segmenty base64url, `RS*` alg, `kid`), zpracovává větev SSO** před** `validateApiKey()` a jeho verdikt je konečný — nikdy neprojde cestou klíče API nebo větve degradace na anonymní, takže výpadek poskytovatele identity se nemůže stát otevřeným přístupem. Statické klávesy API nejsou ovlivněny. Viz [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — přijímá relaci řídicího panelu, požadavky na interní synchronizaci modelu (porovnané se `/api/providers/[name]/(sync-models|models)`) nebo zcela přeskakuje, pokud `isAuthRequired()` vrátí hodnotu false. Vrátí 403 (`AUTH_001`), když je token nositele přítomen, ale neplatný, jinak 401. Také vynucuje úrovně ochrany trasy (LOCAL_ONLY / ALWAYS_PROTECTED) před jakoukoli auth větví — viz [vrstvy Route Guard](../security/ROUTE_GUARD_TIERS.md). Cesty LOCAL_ONLY v `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (dnes: `/api/mcp/`) mohou být přístupné z bez zpětné smyčky, když klíč Nosiče nese rozsah `manage` ; všechny ostatní cesty LOCAL_ONLY zůstávají striktně-loopback bez ohledu na rozsah.
+- **`managementPolicy`** (`policies/management.ts`) — přijímá relaci řídicího panelu, požadavky na interní synchronizaci modelu (porovnané se `/api/providers/[name]/(sync-models|models)`) nebo zcela přeskakuje, pokud `isAuthRequired()` vrátí hodnotu false. Vrátí 403 (`AUTH_001`), když je token nositele přítomen, ale neplatný, jinak 401. Také vynucuje úrovně ochrany trasy (LOCAL_ONLY / ALWAYS_PROTECTED) před jakoukoli auth větví — viz [vrstvy Route Guard](../security/ROUTE_GUARD_TIERS.md). K cestám LOCAL_ONLY v `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (dnes: `/api/mcp/`) lze přistupovat z bez zpětné smyčky, když klíč Nosiče nese rozsah `manage`/`admin` nebo úzký rozsah `mcp:connect` (`hasMcpConnectOrManageScope`), nebo pomocí ověřené relace řídicího panelu; všechny ostatní cesty LOCAL_ONLY zůstávají striktní smyčkou bez ohledu na rozsah.
 
 Úspěšná politika vrátí `AuthSubject` s `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Následné obslužné programy jej mohou číst prostřednictvím `assertAuth(request, "CLIENT_API")` v `src/server/authz/assertAuth.ts` namísto opětovného spouštění auth logiky.
 
 ## Seznam veřejných tras
 
-`src/shared/constants/publicApiRoutes.ts` je explicitní seznam povolených tras:
+`src/shared/constants/publicApiRoutes.ts` je explicitní seznam povolených:
 
-Seznam je rozdělen podle **tvaru** a toto rozdělení je zásadní (GHSA-74g9-q8f6-793h): prefix se
-porovnává pomocí `startsWith()`, takže odpovídá také každé sousední cestě sdílející jeho počáteční znaky.
-`/api/usage/om-usage` jako prefix označený `/api/usage/om-usage<anything>` jako PUBLIC a Next jej vyhodnotí
-jako `/api/usage/[connectionId]` — handler bez vlastní autentizace.
+Seznam je rozdělen podle** tvar** a rozdělení je nosné (GHSA-74g9-q8f6-793h): předpona je shodná s `startsWith()`, takže také odpovídá každé sousední cestě sdílející její vedoucí znaky. `/api/usage/om-usage` jako prefix označený `/api/usage/om-usage<anything>` PUBLIC a Next to řeší tak, že `/api/usage/[connectionId]` — obslužný program bez vlastního ověření.
 
 ```ts
-// Skutečné podstromy. Každá položka MUSÍ končit znakem "/" (ověřováno unit testem).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // v classify se považuje za CLIENT_API, nikoli za „veřejnou trasu bez autentizace“
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// Jednotlivé trasy, porovnávané PŘESNĚ (s koncovým lomítkem i bez něj).
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // 2. krok přihlášení pro volitelný TOTP; vyžaduje cookie čekajícího MFA
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// Jednotlivé trasy pouze pro čtení, které také používají uvolnění pravidel pro původ CORS.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// Jednotlivá trasa pouze pro čtení BEZ uvolnění pravidel pro CORS.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Trasy pouze pro čtení jsou veřejné **jen** pro bezpečné metody. Poznámka: `classifyRoute()` vylučuje `/api/v1/*` a `/api/v1beta/*` z průchodu PUBLIC — tyto trasy jsou vždy `CLIENT_API`, takže se na ně stále vztahuje zásada klíče Bearer.
+Trasy pouze pro čtení jsou veřejné** pouze** pro bezpečné metody. Poznámka: `classifyRoute()` vylučuje `/api/v1/*` a `/api/v1beta/*` z propadu PUBLIC — ty jsou vždy `CLIENT_API` takže zásada nosného klíče stále platí.
 
 ## Přidání nové trasy
 
@@ -283,46 +278,32 @@ Sadu zvolte podle tvaru, nikoli podle pohodlnosti. Jedna trasa patří do `PUBLI
 
 ## Rozsahy
 
-Tři jmenné prostory. Každý kontrolní mechanismus čte pouze své vlastní řetězce. Porovnání vedle sebe,
-včetně toho, proč `manage` nevyhoví funkci `scopeMatches` pro `read:compression` a proč
-přístupový token s rozsahem `read` nemůže provést `PATCH /api/keys/{id}`, najdete v dokumentu
-[Tři jmenné prostory rozsahů](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Tři jmenné prostory. Každá kontrola čte pouze své vlastní řetězce. Vedle sebe, včetně toho, proč `manage` selže `scopeMatches` pro `read:compression` a proč přístupový token `read` nemůže `PATCH /api/keys/{id}`, jsou [tři obory jmenných prostorů](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-Klíče API obsahují pole `scopes` (uložené jako JSON v `api_keys.scopes`, viz `src/lib/db/apiKeys.ts`).
+Klíče API nesou pole `scopes` (uložené jako JSON v `api_keys.scopes`, viz `src/lib/db/apiKeys.ts`).
 
-### Rozsah správy
+### Rozsah řízení
 
-- `manage` / `admin` — `hasManageScope`. Přístup s tokenem Bearer k trasám rozhraní API pro správu.
-- `mcp:connect`, `self:usage`, `self:account-quota` a
-  `policy:bypass-provider-quota` jsou doplňkové rozsahy s přesnou shodou. Nacházejí se
-  mimo `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` povoluje pouze
-  výjimku pro přístup k `/api/mcp/` mimo rozhraní loopback.
+- `manage` / `admin` — `hasManageScope`. Přístup nosiče ke správě tras API.
+- `mcp:connect`, `self:usage`, `self:account-quota` a `policy:bypass-provider-quota` jsou aditivní rozsahy přesné shody. Sedí venku `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` otevře pouze vyjmutí `/api/mcp/` bez zpětné smyčky.
 
-### Rozsahy nástrojů MCP
+### rozsahy nástrojů MCP
 
-Katalog a pravidla porovnávání (identický řetězec nebo udělený rozsah končící znakem `*`):
-[Rozsahy nástrojů MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` v `src/shared/constants/mcpScopes.ts` je původní typovaná
-podmnožina, nikoli celý tento katalog. Vynucování probíhá v souboru
-`open-sse/mcp-server/scopeEnforcement.ts` poté, co `resolveCallerScopeContext()`
-zjistí rozsahy z ověřovacích údajů MCP, metadat požadavku nebo `OMNIROUTE_MCP_SCOPES`.
-Zůstává vypnuté, pokud není nastaveno `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+Pravidla katalogu a porovnávání (identický řetězec nebo přidělený rozsah končící na `*`): [rozsahy nástrojů MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` v `src/shared/constants/mcpScopes.ts` je původní typovaná podmnožina, nikoli úplný katalog. Vynucení se spustí v `open-sse/mcp-server/scopeEnforcement.ts` poté, co `resolveCallerScopeContext()` vyhodnotí rozsahy z informací o ověření MCP, metadat požadavku nebo `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` jej zapíná globálně (výchozí `false`), ale je vždy vynuceno pro volajícího HTTP/SSE, jehož klíč API postrádá `manage`/`admin` (viz `shouldForceScopeEnforcement()` v `open-sse/mcp-server/scopeEnforcement.ts`), bez ohledu na příznak.
 
 ### Rozsahy přístupových tokenů
 
-`read` / `write` / `admin` u tokenů `oma_live_…`, seřazené funkcí `scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`). Toto pořadí se vztahuje pouze na přihlašovací údaj
-přístupového tokenu. Viz [Ověřování pro správu](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` na žetonech `oma_live_…`, seřazených podle `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). Toto pořadí se vztahuje pouze na pověření přístupového tokenu. Viz [Ověření pro správu](../guides/MANAGEMENT-AUTH.md).
 
-## Přepínač vyžadování autentizace
+## Přepínač vyžadováno ověření
 
-`isAuthRequired()` v `src/shared/utils/apiAuth.ts` rozhoduje, zda se pro požadavek vynucuje **jakákoli** autentizace:
+`isAuthRequired()` v `src/shared/utils/apiAuth.ts` rozhoduje, zda** žádný** auth je vynuceno pro požadavek:
 
-- `settings.requireLogin === false` → autentizace je globálně vypnuta, kromě trvale chráněné úrovně (viz [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)) a volání, která vydávají pověření, jež tato konfigurace přijímá; ta vyžadují stejné pověření jako při zapnutém přihlášení: vydávání tokenů synchronizace, vytváření přístupových tokenů CLI v libovolném rozsahu a vytváření klíče API s rozsahem `manage`/`admin`, udělování tohoto rozsahu klíči, regenerace nebo zobrazení takového klíče (`requireCredentialForManagementScopedKey()` v `src/lib/api/requireManagementAuth.ts`). Klíče určené pouze pro inferenci zůstávají otevřené.
-- Není nastaveno žádné heslo **a** není nastavena proměnná prostředí `INITIAL_PASSWORD` → bootstrap režim povolí průvodce nastavením a požadavky z loopbacku, ale požadavky ze sítě stále vyžadují pověření.
-- Jakákoli chyba databáze → selhání uzavřené (secure-by-default).
+- `settings.requireLogin === false` → auth je globálně zakázáno, s výjimkou vždy chráněné vrstvy (viz [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) ) a volání, která předávají pověření, které přijímá a která potřebují stejné pověření jako při přihlášení: vydávání synchronizačních tokenů, ražení přístupových tokenů CLI v libovolném rozsahu a vytvoření klíče API pomocí klíče `manage` nebo udělení takového klíče /`admin` rozsahu. (`requireCredentialForManagementScopedKey()` v `src/lib/api/requireManagementAuth.ts`). Klíče pouze pro odvození zůstanou otevřené. Zapsání příznaku chráněné funkce (`REQUIRE_API_KEY`, ostatní příznaky zabezpečení a příznaky SSRF / TLS / MCP-scope / sandbox uvedené v [příznakech funkcí](../reference/FEATURE_FLAGS.md#rest-api) ) a uložení nastavení maskování PII (`PUT /api/settings/pii`) také stále potřebuje pověření.
+- Není nakonfigurováno žádné heslo** a** no `INITIAL_PASSWORD` env var → bootstrap režim umožňuje onboarding wizard a požadavky na zpětnou smyčku, ale vystavené síťové požadavky stále potřebují pověření. Výjimka: zapsání příznaku chráněné funkce a uložení nastavení maskování PII (`PUT /api/settings/pii`) vyžaduje pověření i ze zpětné smyčky, takže zpětná smyčka sama o sobě nestačí.
+- Jakákoli chyba DB → se nezdaří uzavřít (zabezpečeno ve výchozím nastavení).
 
-Vynucení klientského API klíče používá `isRequireApiKeyEnabled()` v `src/shared/utils/featureFlags.ts`, nikoli přímé čtení `process.env.REQUIRE_API_KEY`. To je důležité pro nasazené instance: přepnutí `REQUIRE_API_KEY` v Dashboard → Feature Flags uloží přepsání do databáze a okamžitě ovlivní `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` a další kontroly autentizace klientského API, které sdílejí tento pomocník. Pokud nelze přečíst úložiště feature flagů, autentizace klientského API selže uzavřeně a vyžaduje klíč.
+Vynucení klíče API klienta používá `isRequireApiKeyEnabled()` v `src/shared/utils/featureFlags.ts`, nikoli přímé čtení `process.env.REQUIRE_API_KEY`. To je důležité pro nasazené instance: přepnutí `REQUIRE_API_KEY` v Dashboard → Feature Flags uloží přepsání DB a okamžitě ovlivní `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` a další kontroly ověřování klientského rozhraní API, které sdílejí tohoto pomocníka. Pokud nelze číst úložiště příznaků funkcí, klientské ověření API se nezdaří a vyžaduje klíč.
 
 ## Zásadní změna — v3.8.0
 

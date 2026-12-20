@@ -11,6 +11,7 @@ import {
   storeGeminiThoughtSignature,
 } from "../../services/geminiThoughtSignatureStore.ts";
 import { splitMarkdownBoundary } from "../helpers/markdownBoundary.ts";
+import { stripGeminiPlaceholderArgs } from "../helpers/geminiPlaceholderArgs.ts";
 import {
   buildClaudeWebSearchBlockEvents,
   toClaudeWebSearchResults,
@@ -18,6 +19,17 @@ import {
 
 function normalizeToolName(name: string, toolNameMap: unknown, clientTools: unknown): string {
   return restoreDeclaredToolName(name, toolNameMap, clientTools);
+}
+
+// Client-facing Claude usage: prompt_tokens is the accounting-only full prompt
+// (Gemini's promptTokenCount already includes the cached part); the Anthropic
+// usage shape carries the cache-exclusive input_tokens instead.
+function toClaudeClientUsage(usage) {
+  if (!usage) return { input_tokens: 0, output_tokens: 0 };
+  const clientUsage = { ...usage };
+  delete clientUsage.prompt_tokens;
+  delete clientUsage.total_tokens;
+  return clientUsage;
 }
 
 // Helper: flush any buffered Markdown boundary text before closing the open text block
@@ -44,6 +56,31 @@ function flushMarkdownBuffer(state, results) {
     type: "content_block_delta",
     index: state.openTextBlockIdx,
     delta: { type: "text_delta", text: buffered },
+  });
+}
+
+/**
+ * Release an unterminated <tool_call>/<invoke> tail held in the XML buffer as a text delta. At
+ * finish no later chunk can complete it, so it was prose (or a MAX_TOKENS cut mid-call) after
+ * all: same release the openai-to-claude finish path performs.
+ */
+function flushXmlInvokeBuffer(state, results) {
+  const held = state._xmlInvokeBuffer;
+  if (!held) return;
+  state._xmlInvokeBuffer = "";
+  if (state.openTextBlockIdx === null) {
+    const idx = state.contentBlockIndex++;
+    state.openTextBlockIdx = idx;
+    results.push({
+      type: "content_block_start",
+      index: idx,
+      content_block: { type: "text", text: "" },
+    });
+  }
+  results.push({
+    type: "content_block_delta",
+    index: state.openTextBlockIdx,
+    delta: { type: "text_delta", text: held },
   });
 }
 
@@ -79,8 +116,10 @@ function emitGroundingWebSearch(candidate, state, results) {
   const webResults = toClaudeWebSearchResults(collectGroundingWebItems(grounding));
   if (webResults.length === 0) return;
 
-  // Close the open text/thinking block first so the search pair gets fresh indices.
+  // Close the open text/thinking block first so the search pair gets fresh indices. On the
+  // finish chunk the held XML tail is part of that answer text and goes out before the pair.
   flushMarkdownBuffer(state, results);
+  if (candidate.finishReason) flushXmlInvokeBuffer(state, results);
   if (state.openTextBlockIdx !== null) {
     results.push({ type: "content_block_stop", index: state.openTextBlockIdx });
     state.openTextBlockIdx = null;
@@ -115,6 +154,9 @@ export function geminiToClaudeResponse(chunk, state) {
   // Handle Antigravity wrapper
   const response = chunk.response || chunk;
   if (!response || !response.candidates?.[0]) return null;
+  // message_stop closed the stream; a later chunk (for example a trailing usage chunk that
+  // repeats finishReason) must not add events after it.
+  if (state.claudeFinishEmitted) return null;
 
   const results = [];
   const candidate = response.candidates[0];
@@ -174,7 +216,7 @@ export function geminiToClaudeResponse(chunk, state) {
         results.push({
           type: "content_block_start",
           index: idx,
-          content_block: { type: "thinking", thinking: "" },
+          content_block: { type: "thinking", thinking: "", signature: "" },
         });
         results.push({
           type: "content_block_delta",
@@ -198,6 +240,29 @@ export function geminiToClaudeResponse(chunk, state) {
 
       // Function call → tool_use block
       if (part.functionCall) {
+        // A later chunk can re-send a growing snapshot of a call that was already
+        // emitted, with the same id (#19183). The first occurrence is kept, as in
+        // gemini-to-openai.ts; a second tool_use with that id would run the call twice.
+        const providerCallId = part.functionCall.id;
+        if (typeof providerCallId === "string" && providerCallId.length > 0) {
+          const emittedIds: Set<string> = (state.emittedToolUseIds ??= new Set());
+          if (emittedIds.has(providerCallId)) {
+            // The repeat can still carry this call's thoughtSignature; store it for
+            // this call so the next call does not pick it up as pending.
+            if (
+              typeof state.pendingThoughtSignature === "string" &&
+              state.pendingThoughtSignature
+            ) {
+              storeGeminiThoughtSignature(
+                buildGeminiThoughtSignatureKey(state.signatureNamespace, providerCallId),
+                state.pendingThoughtSignature
+              );
+              state.pendingThoughtSignature = null;
+            }
+            continue;
+          }
+          emittedIds.add(providerCallId);
+        }
         // Close any open text block first
         flushMarkdownBuffer(state, results);
         if (state.openTextBlockIdx !== null) {
@@ -239,7 +304,9 @@ export function geminiToClaudeResponse(chunk, state) {
           },
         });
 
-        const argsStr = JSON.stringify(fc.args || {});
+        const argsStr = JSON.stringify(
+          stripGeminiPlaceholderArgs(restoredToolName, fc.args || {}, state.clientTools)
+        );
         results.push({
           type: "content_block_delta",
           index: idx,
@@ -383,18 +450,24 @@ export function geminiToClaudeResponse(chunk, state) {
       usageMeta.promptTokenCount >= 0
         ? usageMeta.promptTokenCount
         : previousRawInput;
-    const candidatesTokens =
+    // A count a snapshot omits keeps its last reported value. previousUsage.output_tokens
+    // already holds candidates + thoughts, so the two are carried separately.
+    if (
       typeof usageMeta.candidatesTokenCount === "number" &&
       Number.isFinite(usageMeta.candidatesTokenCount) &&
       usageMeta.candidatesTokenCount >= 0
-        ? usageMeta.candidatesTokenCount
-        : (previousUsage?.output_tokens ?? 0);
-    const thoughtsTokens =
+    ) {
+      state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
+    }
+    if (
       typeof usageMeta.thoughtsTokenCount === "number" &&
       Number.isFinite(usageMeta.thoughtsTokenCount) &&
       usageMeta.thoughtsTokenCount >= 0
-        ? usageMeta.thoughtsTokenCount
-        : 0;
+    ) {
+      state.geminiThoughtsTokens = usageMeta.thoughtsTokenCount;
+    }
+    const candidatesTokens = state.geminiCandidatesTokens ?? 0;
+    const thoughtsTokens = state.geminiThoughtsTokens ?? 0;
     const hasCachedCount = Object.prototype.hasOwnProperty.call(
       usageMeta,
       "cachedContentTokenCount"
@@ -425,6 +498,9 @@ export function geminiToClaudeResponse(chunk, state) {
       : "unreported";
 
     state.usage = {
+      // Accounting total: Gemini's promptTokenCount already includes cached content.
+      // input_tokens below is the cache-exclusive Anthropic client projection.
+      prompt_tokens: inputTokens,
       input_tokens: Math.max(
         0,
         inputTokens - (typeof effectiveCachedTokens === "number" ? effectiveCachedTokens : 0)
@@ -440,6 +516,8 @@ export function geminiToClaudeResponse(chunk, state) {
   if (candidate.finishReason) {
     // Close any still-open text block before finishing
     flushMarkdownBuffer(state, results);
+    // An unterminated <tool_call>/<invoke> tail was prose after all; release it as text.
+    flushXmlInvokeBuffer(state, results);
     if (state.openTextBlockIdx !== null) {
       results.push({ type: "content_block_stop", index: state.openTextBlockIdx });
       state.openTextBlockIdx = null;
@@ -464,9 +542,10 @@ export function geminiToClaudeResponse(chunk, state) {
     results.push({
       type: "message_delta",
       delta: { stop_reason: stopReason, stop_sequence: null },
-      usage: state.usage || { input_tokens: 0, output_tokens: 0 },
+      usage: toClaudeClientUsage(state.usage),
     });
     results.push({ type: "message_stop" });
+    state.claudeFinishEmitted = true;
   }
 
   return results.length > 0 ? results : null;

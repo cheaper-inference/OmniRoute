@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute huchapisha bidhaa za npm + Docker. Milango hii hutoa uthibitisho wa asili, orodha (SBOM) na uchunguzi wa CVE, zote zikiwa OSS, zimeunganishwa kwenye mtiririko wa kazi wa kutolewa. Msimamo wa **Ushauri-kwanza** — huripoti sasa, na kupandishwa hadhi ya kuzuia baada ya toleo la kwanza lililofaulu.
+OmniRoute huchapisha mabaki ya npm + Docker. Milango hii hutoa asili, hesabu (SBOM) na uchanganuzi wa CVE, zote OSS, zimechomekwa kwenye mtiririko wa kazi wa kutolewa.** Ushauri-kwanza** mkao — wanaripoti sasa, kukuza kuzuia baada ya kutolewa 1 kijani.
 
-| Lango                 | Zana                                           | Wapi                          | Inazuia?                        | Matokeo                                                 |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------------ | :------------------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | tu ikiwa uchapishaji utashindwa | beji npmjs / `npm audit signatures`                     |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | tu ikiwa uzalishaji utashindwa  | Mali ya Toleo + bidhaa                                  |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | ushauri                         | Bidhaa ya CycloneDX                                     |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | ushauri                         | SARIF (HIGH+CRITICAL) → Kichupo cha Usalama             |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **inazuia**                     | `exit-code: '1'` kwenye CRITICAL inayoweza kurekebishwa |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **inazuia**                     | hurekebisha `metrics.vulnCount` (mwelekeo:chini)        |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | ushauri                         | SARIF → Usalama + beji                                  |
+| Lango                         | Zana                                                                                                     | Wapi                                        | Vitalu?                         | Pato                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------- | --------------------------------------------------------------- |
+| asili ya SLSA (npm)           | `npm --provenance` (OIDC)                                                                                | `npm-publish.yml`                           | ikiwa tu uchapishaji utashindwa | beji npmjs / `npm audit signatures`                             |
+| SBOM npm                      | `@cyclonedx/cyclonedx-npm`                                                                               | `npm-publish.yml`                           | ikiwa tu kizazi kitashindwa     | Toa vizalia vya programu +                                      |
+| SBOM picha                    | `anchore/sbom-action` (syft)                                                                             | `docker-publish.yml` (unganisha)            | ushauri                         | CycloneDX mabaki                                                |
+| SBOM uthibitisho wa picha     | BuildKit kupitia `docker/build-push-action` (`sbom: generator=…`, kichanganuzi cha syft kilichobandikwa) | `docker-publish.yml` (jenga, lahaja zote 4) | ikiwa tu ujenzi utashindwa      | SPDX SBOM iliyoambatanishwa na faharasa ya picha kwenye sajili  |
+| Uthibitisho wa picha ya asili | BuildKit kupitia `docker/build-push-action` (`provenance: mode=max`)                                     | `docker-publish.yml` (jenga, lahaja zote 4) | ikiwa tu ujenzi utashindwa      | SLSA asili iliyoambatanishwa na faharisi ya picha kwenye sajili |
+| Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                                                                              | `docker-publish.yml` (unganisha)            | ushauri                         | SARIF (HIGH+CRITICAL) → usalama                                 |
+| Trivy CRITICAL lango          | `aquasecurity/trivy-action`                                                                              | `docker-publish.yml` (unganisha)            | **kuzuia**                      | `exit-code: '1'` kwenye CRITICAL inayoweza kurekebishwa         |
+| osv vulnCount                 | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                           | `ci.yml` (`quality-extended`)               | **kuzuia**                      | ratchets `metrics.vulnCount` (mwelekeo: chini)                  |
+| OpenSSF Kadi ya alama         | `ossf/scorecard-action`                                                                                  | `scorecard.yml` (cron)                      | ushauri                         | SARIF → beji ya usalama +                                       |
 
-Marekebisho ya CVE ya picha hutumia **hatua mbili** katika `docker-publish.yml`: hatua ya SARIF (`HIGH,CRITICAL`, `exit-code: 0`) huweka HIGH+CRITICAL ionekane kwenye kichupo cha Usalama bila kuzuia; hatua ya _lango la CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) hushindwa kutoa toleo kutokana na CVE ya CRITICAL **yenye suluhisho linalopatikana**. `ignore-unfixed` huzuia kuzuia toleo kwa CVE ya picha ya msingi isiyo na kiraka kutoka kwa chanzo kikuu.
+`audit:deps` na `check:vuln-ratchet` zote mbili huruka mashauri yanayotolewa na ingizo lililopitiwa, linaloisha muda katika `config/quality/dependency-audit-exceptions.json` (njia za kutumia tu, mashauri yaliyoorodheshwa na yasiyo muhimu pekee). Tazama `docs/architecture/QUALITY_GATES.md` → "Vighairi vya ushauri wa utegemezi".
+
+Picha CVE ratchet hutumia** hatua mbili** katika `docker-publish.yml`: hatua ya SARIF (`HIGH,CRITICAL`, `exit-code: 0`) huweka HIGH+CRITICAL kuonekana kwenye kichupo cha Usalama bila kuzuia; hatua _CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) inashindwa kutolewa kwa CRITICAL CVE** na fix inapatikana** . `ignore-unfixed` huzuia kuzuia kutolewa kwa CVE ya picha-msingi bila kiraka cha juu.
+
+## Inathibitisha uthibitisho wa picha
+
+SPDX SBOM iliyothibitishwa inashughulikia hatua ya mwisho ya picha, ambayo ni chaguo-msingi ya BuildKit. Kazi ya `merge` bado inatumia `anchore/sbom-action` kuchapisha CycloneDX SBOM inayosaidia kama utendakazi wa vizalia vya programu kwa matoleo mengine zaidi ya `main`.
+
+Badilisha `<version>` na toleo lililochapishwa ambalo linajumuisha uthibitisho na utekeleze amri hizi.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Amri sawa hufanya kazi na viambishi tagi `-web`, `-bun`, na `-web-bun` na picha `diegosouzapw/omniroute` kwenye Docker Hub.
 
 ## ⚠️ Tofauti ya CVE (ikizuia milango ya osv/Trivy)
 
@@ -31,21 +48,11 @@ Wakati osv au Trivy zinageuka nyekundu kutokana na CVE mpya iliyofichuliwa, sulu
 
 Milango yote miwili **huruka kwa upole** (exit 0) wakati zana haipo au kipimo kinashindwa (osv-scanner haipo kwenye PATH, osv.dev/network haipatikani, JSON batili) — kushindwa kwa **kipimo** hakuzuii kamwe, ni udhaifu **uliopimwa** tu ndio unaozuia.
 
-## Hatari Zinazojulikana na Kukubalika
+## Hatari ya utegemezi mstaafu
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Faili ya kufunga mizizi haijumuishi tena `extract-zip` au kingo tegemezi kwake baada ya kusasisha zana ya ukuzaji ya promptfoo iliyobandikwa. Hii inaondoa msururu wa `promptfoo` → `@openai/codex-security` → `extract-zip` uliokubaliwa hapo awali uliofuatiliwa katika #14482. Ukaguzi wa kurudi nyuma katika `tests/unit/extract-zip-14482-exposure.test.ts` unakataa kuletwa kwake tena na kubakiza marufuku ya uagizaji kutoka kwa msimbo wa uzalishaji.
 
-`extract-zip@2.0.1` ina ushauri mbili za usalama wa kiwango cha juu zisizorekebishwa kuhusu symlink-traversal.
-Kulingana na tawi la "hakuna marekebisho ya chanzo" la suluhisho la Tofauti ya CVE hapo juu, hii ni **hatari iliyokubalika**, si nyongeza:
-
-- **Mfuatano:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Imethibitishwa kupitia `package-lock.json` — ni kifurushi kimoja tu katika mti mzima wa utegemezi (`@openai/codex-security`) kinachotangaza `extract-zip`, na ni kifurushi kimoja tu (`promptfoo`) kinachotangaza `@openai/codex-security`.
-- **Hakuna toleo lililorekebishwa lililopo popote kwenye mfuatano.** `extract-zip@2.0.1` (iliyochapishwa 2020) ni toleo la mwisho la kifurushi — halitunzwi. Toleo la sasa la npm-latest la `@openai/codex-security` (`0.1.29`) bado linatumia `extract-zip@2.0.1`.
-- **Haiwezi kufikiwa kutoka uzalishishaji.** `promptfoo` ni devDependency-only (haijawahi kuorodheshwa chini ya `dependencies`), na hakuna faili chini ya `src/`, `open-sse/`, au `bin/` inayoingiza kifurushi cha npm cha `extract-zip` — msaidizi wa OmniRoute mwenyewe `extractZip()` (`src/lib/versionManager/binaryManager.ts:93`) hutumia `unzip`/`tar` asilia na haihusiani. `@openai/codex-security` pia inajumuisha ulinzi wake wa symlink-traversal juu ya onEntry callback ya extract-zip.
-- **Usifanye** alias ya `extract-zip` kupitia `package.json` `overrides` — mbadala pekee unaofaa ni Electron-org-internal na haioani na API ya ukaguzi wa `@openai/codex-security` mwenyewe wa onEntry/defaultDirMode/defaultFileMode; kuibadilisha kungesababisha ukaguzi wa usalama wa kifurushi hicho kuvunjika kimya kimya.
-- **Msingi:** `vulnCount` (3) iliyopimwa ya osv tayari iko chini sana ya msingi uliogandishwa wa `config/quality/quality-baseline.json` (27) — hakuna mabadiliko ya ratchet yanayohitajika.
-- **Ulinzi wa Regression:** `tests/unit/extract-zip-14482-exposure.test.ts` inathibitisha mfuatano na invariant ya kutokuwa na import ya uzalishaji hapo juu; inashindwa CI ikiwa mojawapo itavunjika (k.m. PR ya baadaye inafanya `extract-zip` kufikiwa kutoka uzalishaji).
-- **Ufuatiliaji:** suala #14482.
+Marekebisho ya sasa ya utegemezi pia yanabatilisha wigo wa uoanifu kwa mteja wa MSAL wa kitambulisho cha Azure na mteja wa FTP wa get-uri. Upataji wa ishara ya Azure na urejeshaji wa FTP hujaribiwa na usafirishaji uliodhibitiwa; vifurushi vyote OpenCode vinaendesha vyumba vyao vya kujenga na vya majaribio. Hesabu za ushauri wa Usajili ni vipimo kwa wakati mmoja na zinaweza kubadilika baada ya faili ya kufuli kutekelezwa.
 
 ## Backlog: Ushauri wa Scorecard → kuzuia
 

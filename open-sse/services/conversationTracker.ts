@@ -426,6 +426,17 @@ export function findReconnectMatch(
 
   for (let s = 0; s < chainTurns.length; s++) {
     if (budget.stepsLeft <= 0) break;
+    // A run starting at s verifies at most chainTurns.length - s turns. Once
+    // that cannot beat the current best — shorter, or equal while the best
+    // already holds the preferred anchorHasChild===false — no later start can
+    // win the election either, so stop. Without this, a continuation request
+    // (which always ends with turns not recorded yet, so the full-length exit
+    // below never fires) re-walks the chain from every later start until the
+    // whole step budget is spent.
+    if (best) {
+      const remaining = chainTurns.length - s;
+      if (remaining < bestLength || (remaining === bestLength && !best.anchorHasChild)) break;
+    }
     const anchors = index.byContentHash.get(turnHashes[s]);
     if (!anchors) continue;
     for (const anchorNodeId of anchors) {
@@ -485,7 +496,12 @@ const MAX_STORED_ID_LENGTH = 128;
 
 // Only identifiers known to stay the same for a whole client session. A per-request id
 // here would put every request in its own bucket and mint a conversation each time.
-const CLIENT_SESSION_HEADERS = ["x-claude-code-session-id", "x-opencode-session", "session_id"];
+const CLIENT_SESSION_HEADERS = [
+  "x-claude-code-session-id",
+  "x-opencode-session",
+  "session_id",
+  "x-grok-session-id",
+];
 
 /** Claude Code's `metadata.user_id` is a JSON string carrying the session id. */
 function claudeMetadataSessionId(body: unknown): string | null {

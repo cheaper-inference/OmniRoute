@@ -125,88 +125,50 @@ Mukautettujen suodattimien, luottamuksen, varmennuksen ja raakatuotteen palautuk
 RTK:n upstream-versio ilmoittaa komentotulosteiden pakkauksen säästöksi `60-90%`. Sen README-esimerkissä
 30 minuutin Claude Code -istunnon tokenimäärä pienenee `~118,000` tokenista `~23,900` tokeniin eli säästö on `79.7%`.
 
-## LLMLingua-2 (semanttinen karsinta)
+## LLMLingua-2 (semanttinen karsiminen)
 
-LLMLingua-2-tila suorittaa proosalle **semanttisen tokenien karsinnan** käyttäen pientä ONNX-tokeniluokittelijaa ja täydentää sääntöpohjaisia Caveman- ja RTK-moottoreita:
+LLMLingua-2 -tila toimii** semanttinen merkkien karsiminen** proosaa käyttäen pientä ONNX -merkkiluokittajaa, joka täydentää sääntöpohjaisia Caveman- ja RTK -moottoreita:
 
-- pakkaa proosaa vain muissa kuin järjestelmäviesteissä; aidatut koodilohkot ja muut säilytettävät
-  rakenteet pysyvät aina muuttumattomina
-- suorittaa `@atjsh/llmlingua-2`-taustajärjestelmän (ONNX `@huggingface/transformers`-paketin kautta)
-  työtekijäsäikeessä, joten mallin päättely ei koskaan estä pyynnön tapahtumasilmukkaa
-- on **ketjutettavissa** (`stackPriority` 35): ketjutetussa käsittelyketjussa se suoritetaan rakenteellisten
-  moottoreiden (CCR, session-dedup, headroom, Caveman) jälkeen mutta ennen `ultra`-tilaa, koska
-  semanttinen karsinta on tehokkainta jo rakenteellisesti pakatulle tekstille — esimerkiksi
-  `rtk -> caveman -> llmlingua`
-- **palautuu virhetilanteessa aina alkuperäiseen toimintaan** (puuttuvat valinnaiset riippuvuudet, työtekijän käynnistys, mallin lataus, päättely
-  tai aikakatkaisu) → alkuperäinen teksti palautetaan muuttumattomana, ei koskaan virhettä
+- pakkaa proosaa vain ei-järjestelmäviesteissä; aidattuja koodilohkoja ja muita säilytettyjä rakenteita ei koskaan muuteta
+- suorittaa `@atjsh/llmlingua-2` taustaohjelman (ONNX kautta `@huggingface/transformers`) työsäikeessä, joten mallin päättely ei koskaan estä pyyntötapahtumasilmukkaa
+- on** pinottava** (`stackPriority` 35): pinotussa liukuhihnassa se kulkee rakennemoottoreiden (CCR, session-dedup, headroom, Caveman) jälkeen, mutta ennen `ultra`, koska semanttinen karsiminen on tehokkainta jo rakenteellisesti pakatuissa tekstissä — esim. `rtk -> caveman -> llmlingua`
+- **vika-avautuu mistä tahansa virheestä** (puuttuu valinnainen deps, worker spawn, mallin lataus, päättely tai aikakatkaisu) → alkuperäinen teksti palautetaan muuttumattomana, ei koskaan virhettä
 
-Moottorin sijainti: `open-sse/services/compression/engines/llmlingua/`. Hallintapaneelin sijainti
-on `Dashboard -> Context & Cache -> LLMLingua`.
+Moottorin sijainti: `open-sse/services/compression/engines/llmlingua/`. Kojelaudan pinta on `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Mallit
 
-Oletusmalli on **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-nopea). Tarkempi **BERT-base**-malli (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) on käytettävissä moottorin määrityksen `model`-kentän kautta. `@huggingface/transformers`
-lataa valitun mallin tarvittaessa HuggingFace Hubista hakemistoon
-`${DATA_DIR}/models/llmlingua` ensimmäisellä kutsulla (`modelStore.ts`); `modelPath`-määrityksen
-ohitus ohjaa sen sen sijaan paikalliseen kopioon (offline-ympäristöt / verkosta eristetyt asennukset).
+Oletusmalli on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, nopea). Korkeampi tarkkuus** BERT-tukikohta** malli (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) on saatavilla moottorin konfigurointi `model` -kentän kautta. `@huggingface/transformers` lataa valitun mallin laiskasti HuggingFace Hubista `${DATA_DIR}/models/llmlingua` :hen ensimmäisessä kutsussa (`modelStore.ts`); `modelPath` -asetusten ohitus osoittaa sen sijaan paikalliseen kopioon (offline-asennukset / ilmaväliset asennukset).
 
-### Valinnaiset riippuvuudet ja asennus tarvittaessa
+### Valinnaiset riippuvuudet ja tilausasennukset
 
-Karsittavissa oleva LLMLingua-ajonaikainen vertaisriippuvuuspino on **valinnainen**. Kaksi pakettia on määritetty
-`optionalDependencies`-riippuvuuksiksi tiedostossa `package.json`, ja tuotantokoonti pitää ne **ulkoisina**
-(`scripts/build/prepublish.ts` ei sisällytä niitä):
+Karsittava LLMLingua runtime peer-pino on** valinnainen** . Kaksi pakkausta ilmoitetaan `optionalDependencies` nä `package.json` ssä ja säilytetään** ulkoinen** tuotantokoon mukaan (`scripts/build/prepublish.ts` ei niputa niitä):
 
-| Paketti              | Versio (kiinnitetty) | Huomautukset                                          |
-| -------------------- | -------------------- | ----------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`              | Aloituspaketti; määrittää muut vertaisriippuvuuksiksi |
-| `js-tiktoken`        | `^1.0.20`            | Tokenisoija                                           |
+| Paketti              | Versio (pin) | Huomautuksia                                   |
+| -------------------- | ------------ | ---------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`      | Sisäänpääsy paketti; julistaa muut vertaisiksi |
+| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                      |
 
-`@huggingface/transformers` on kiinnitetty versioon `^4.2.0` (jaettu paikallisen upotuspolun kanssa ja
-jäljitetään myös erilliseen pakettiin); `@atjsh/llmlingua-2@2.0.5` määrittää sen vertaisriippuvuudeksi ehdolla
-`"^3.5.2 || ^4.0.0"`, joten sekä Transformers.js v3 että v4 ovat tuettuja. Versiosta 2.0.4 alkaen
-`@atjsh/llmlingua-2` ei enää vaadi `@tensorflow/tfjs`-pakettia, mikä poisti suurimman yksittäisen
-osan (TensorFlow.js) SLM-pinosta. Vain edellä mainitut kaksi pakettia ovat karsittavia SLM-
-vertaisriippuvuuksia. Tavallinen `npm install` (kehitysympäristössä) asentaa valinnaisen pinon automaattisesti, ellei valinnaisia
-riippuvuuksia jätetä pois.
+`@huggingface/transformers` on kiinnitetty `^4.2.0` hen (jaettu paikallisen upotuspolun kanssa ja jäljitetty myös itsenäiseen nippuun); `@atjsh/llmlingua-2@2.0.5` vertailee sitä `"^3.5.2 || ^4.0.0"` kanssa, joten sekä Transformers.js v3 että v4 ovat tuettuja. Vuodesta 2.0.4 lähtien `@atjsh/llmlingua-2` ei enää vaadi `@tensorflow/tfjs`, mikä poisti suurimman yksittäisen tekijän (TensorFlow.js) SLM pinosta. Vain kaksi yllä olevaa pakettia ovat karsittavia SLM vertaisia. Tavallinen `npm install` (dev) asentaa valinnaisen pinon automaattisesti, ellei valinnaisia riippuvuuksia jätetä pois.
 
-**Miksi tarvittaessa:** npm:ssä julkaistu paketti, erillinen paketti ja Docker-levykuva
-toimitetaan **ilman** näitä riippuvuuksia, jotta ne pysyvät pieninä. Kun riippuvuudet puuttuvat, työtekijän riippuvuustarkistus
-(`@atjsh/llmlingua-2`-ratkaisutesti tiedostossa `worker.ts`) epäonnistuu ja moottori
-**palautuu hiljaisesti alkuperäiseen toimintaan** — LLMLinguan valitseminen ei tee mitään (teksti palautetaan muuttumattomana eikä
-virhettä kirjata). Aktivoi se karsitussa ympäristössä asentamalla valinnainen pino:
+**Miksi on-demand:** npm:n julkaisema paketti, erillinen paketti ja Docker kuvatoimitus** ilman** nämä deps pysyä hoikkana. Kun he ovat poissa, työntekijän riippuvuusportti ( `@atjsh/llmlingua-2` -selvitysanturi `worker.ts`:ssä) epäonnistuu ja moottori** epäonnistuu-avautuu hiljaa** — LLMLingua valinnasta tulee no-op (teksti palautetaan muuttumattomana, virhettä ei kirjata). Aktivoidaksesi sen karsitussa ympäristössä, asenna valinnainen pino:
 
 ```bash
-# kiinnitä package.json-tiedoston optionalDependencies-kohdassa määritettyihin versioihin
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs`-paketin poistaminen (2.0.4+) poistaa aiemmin hallitsevan ~800 MB:n
-osan — jäljelle jäävä tilantarve koostuu transformers.js- ja onnxruntime-node-ajoympäristöistä
-sekä ensimmäisellä käyttökerralla ladattavasta TinyBERT-mallista (~57 MB), jota ei ladata npm:n kautta.
+`@tensorflow/tfjs` poisto (2.0.4 +) eliminoi aiemmin hallitsevan ~ 800 MB -avustajan — jäljellä oleva jalanjälki on transformers.js + onnxruntime-node runtimes sekä TinyBERT malli (~ 57 MB), joka on ladattu ensimmäisellä käyttökerralla (ei np:n kautta).
 
-Ympäristöittäin:
+Ympäristöä kohden:
 
-- **Kehitys / `npm install`** — asennetaan automaattisesti, ellet antanut valitsinta `--omit=optional`
-  (tai `--no-optional`). Toimenpiteitä ei tarvita.
-- **Globaali npm (`npm i -g omniroute`) / itsenäinen asennus** — suorita yllä oleva asennuskomento
-  asennetun paketin hakemistossa tai asenna uudelleen jättämättä valinnaisia riippuvuuksia pois.
-- **Docker** — lisää asennuskomento johdetun levykuvan tasoon; julkaistu levykuva
-  toimitetaan tarkoituksella suppeana.
-- **VPS (PM2)** — asenna sovelluksen `node_modules`-hakemistoon ja käynnistä sitten prosessi uudelleen, jotta
-  worker tarkistaa portin uudelleen.
-- **Raaka Next-itsenäisversio (`npm run build` → `.build/next/standalone/server.js`)** — itsenäisversion
-  jäljitys ei sisällä workeria EIKÄ valinnaisia riippuvuuksia, joten moottori epäonnistuu hiljaisesti avoimeen tilaan.
-  `scripts/build/colocate-standalone.mjs` lisää molemmat uudelleen (workerin esbuild +
-  valinnaisten riippuvuuksien sulkeuma itsenäisversion hakemistopuuhun); se suoritetaan automaattisesti
-  `postbuild`-npm-koukun kautta jokaisen koonnin jälkeen. Idempotentti ja epäonnistuu hallitusti, jos riippuvuuksia ei ole.
+- **Kehittäjä / `npm install`** — asennetaan automaattisesti, ellet läpäissyt `--omit=optional` (tai `--no-optional`). Toimia ei tarvita.
+- **Globaali npm (`npm i -g omniroute`) / erillinen** — suorita yllä oleva asennuskomento asennetun paketin hakemistossa tai asenna uudelleen jättämättä pois valinnaisia depsiä.
+- **Docker** — lisää asennuskomento johdettuun kuvakerrokseen; julkaistu kuva on suunnittelultaan ohut.
+- **VPS (PM2)** — asenna sovelluksen `node_modules`:hen ja käynnistä prosessi sitten uudelleen, jotta työntekijä tutkii portin uudelleen.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komento tarkistaa alkuperäiset riippuvuudet, rakentaa Next.js ja suorittaa sitten `scripts/build/colocate-standalone.mjs`, kun koonti on onnistunut. Kolokaatiokomentosarja niputtaa työntekijän esbuildin kanssa ja kopioi sen valinnaiset riippuvuudet itsenäiseen puuhun, koska Next.js jäljitys jättää ne pois. Kolokaatio on idempotenttia, ja moottori epäonnistuu, kun sen riippuvuudet puuttuvat.
 
-**Varmista, että se on aktiivinen:** kun LLMLingua on valittuna, varsinainen proosateksti todella lyhenee (moottori
-ei enää epäonnistu avoimeen tilaan), ja ensimmäinen pyyntö käynnistää mallin lataamisen hakemistoon
-`${DATA_DIR}/models/llmlingua`. Portti tarkistaa tarkoituksella vain paketin `@atjsh/llmlingua-2` —
-muut vertaisriippuvuudet ovat vain ESM-muodossa, ja `require.resolve` aiheuttaa niiden kohdalla poikkeuksen, vaikka ne olisivat asennettuina — joten
-worker epäonnistuu silti avoimeen tilaan, jos jokin vertaisriippuvuus todella puuttuu `import()`-kutsun aikana.
+**Varmista, että se on aktiivinen:** kun LLMLingua on valittuna, todellinen proosa itse asiassa kutistuu (moottori lakkaa avautumasta), ja ensimmäinen pyyntö käynnistää mallin latauksen `${DATA_DIR}/models/llmlingua` hen. Portti tutkii tarkoituksella vain `@atjsh/llmlingua-2` — muut vertaiset ovat vain ESM:iä ja `require.resolve` heittää niitä jopa silloin, kun — on läsnä, joten työntekijä silti avautuu, jos joku vertaishenkilö todella puuttuu `import()` ajalla.
 
 ## Pinotut käsittelyketjut
 
@@ -291,6 +253,95 @@ Pakkausyhdistelmät ovat nimettyjä pakkausprofiileja, jotka voidaan liittää r
 
 Hallintapaneelin sijainti: `Dashboard -> Context & Cache -> Compression Combos`.
 
+## Edellytykset / käyttäjäopas (CCR & session-dedup)
+
+CCR (`ccr`) ja `session-dedup` korvaavat tai poistavat tekstin ja jättävät a** merkki** takana. Tämä osio on käyttäjille tarkoitettu ohje asiakkaan kytkemiseen, kahden merkin lukemiseen ja poistetun sisällön hakemiseen tai diagnosointiin. Jokaisen moottorin mekaniikka on käsitelty edellä; tämä on "miten annan sen" -taso.
+
+### Kuljetukset ja päätepisteet
+
+MCP palvelimeen, joka paljastaa CCR työkalut, pääsee kolmella tavalla. Oletusperusarvo URL on `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
+
+| Kuljetus                                  | URL / komento                           | Huomautuksia                                                                                                                                      |
+| ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Striimattava HTTP (asiakas, suositeltava) | `http://localhost:20128/api/mcp/stream` | Päätepiste, jonka kanssa nykyiset MCP asiakkaat puhuvat.                                                                                          |
+| Vanha SSE singleton                       | `http://localhost:20128/api/mcp/sse`    | Vanhempi singleton kuljetus. Se** sulkeutuu** suoratoistettavat istunnot; käytä `streamable-http` asiakkaita `/api/mcp/stream` vastaan, älä tätä. |
+| stdio                                     | `omniroute --mcp`                       | IDE MCP -konfiguraatiolle, joka synnyttää prosessin. `--dev` lippua ei ole; `omniroute --mcp` on stdio-sisääntulopiste.                           |
+
+### Tallennustasot (mikä kestää uudelleenkäynnistyksen)
+
+CCR on a** kaksitasoinen** myymälä, ei vain muistissa:
+
+- **Kuuma muistitaso** — lohkokohtainen korkki 2 MiB, pääasiallinen 16 MiB, globaali 64 MiB. Merkintöjen oletusarvo on 24 h TTL (enintään 7 päivää). Täydellinen MCP haku muistista on rajoitettu arvoon 256 KiB; kaikki suurempi on edelleen tavoitettavissa ranged / grep -tilojen kautta.
+- **Kestävä SQLite -taso** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, oletuksena päällä) — tukee muistitasoa, jotta lohko selviytyy LRU -häätöstä, uudelleenkäynnistyksestä tai palautuksesta toiseen ilmentymään. Rivi säilyttää lohkon TTL, joten sen TTL ohi oleva lohko on poissa molemmilta tasoilta.
+
+Kolme suojusta pitävät kestävän tason rajallisena — a lohko pysyy vain muistissa, kun:
+
+1. lohko on ohi** 512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
+2. suoritusaika on pilvikäyttöaika (ei paikallista levyä);
+3. `COMPRESSION_CCR_DURABLE_STORE=false`.
+
+Joten "lohko katosi" ei ole yleinen uudelleenkäynnistystarina: sub-512 KB -lohko paikallisessa, ei-pilvikäyttöympäristössä selviää uudelleenkäynnistyksestä kestävän tason kautta, kunnes sen TTL loppuu, mikäli sen kestävä kirjoitus onnistuu. Tämä kirjoitus on paras yritys ja kulkee pois pyyntöpolulta: se hylätään, kun 1 000 pysyvää kirjoitusta on jo odottamassa, SQLite -kirjoitusvirhe kirjataan lokiin (`[ccr] durable persist failed`) eikä sitä yritetä uudelleen, ja kaatuminen ennen lykättyä kirjoitusajoa menettää myös sen. Tällainen lohko pysyy vain muistissa ja poistuu uudelleenkäynnistyksen jälkeen. Katso muuttujan [ympäristöviite](../reference/ENVIRONMENT.md).
+
+### Kaksi merkkiä
+
+| Merkki                                | Merkitys                                                                                                                                                           | Mitä mallin pitäisi tehdä                                                                                                                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[CCR retrieve hash=<24hex> chars=N]` | Suuri lohko tallennettiin sisältöosoitteeseen.                                                                                                                     | Soita `omniroute_ccr_retrieve`** 24 hex hash kopioitu sanatarkasti** saadaksesi alkuperäisen tekstin takaisin.                                                                                                               |
+| `[dedup:ref sha=…]`                   | `session-dedup` elided teksti, joka on jo lähetetty saman istunnon aikaisemmassa vuorossa. Tämä on an** tahallinen katsominen taaksepäin** , ei menetys tai virhe. | Tehdä** ei** soita mihin tahansa työkaluun ja tee** ei** yritä "rekonstruoida" se. Tekstin ensimmäinen esiintyminen on kanoninen kopio; nykyistä vuoroa ei koskaan kirjoiteta uudelleen, se poistetaan myöhemmässä vuorossa. |
+
+`[dedup:ref]` -katselu on tahallinen protokollapäätös. — ei ole olemassa lähetystä edeltävää rekonstruktiota. Käsittele sitä niin, että "tämä teksti oli jo aiemmin tässä istunnossa".
+
+### Asiakkaan edellytykset
+
+- **Avain (stdio):** stdio-soittajalla ei ole pyyntökohtaista identiteettiä, joten se todennetaan `OMNIROUTE_API_KEY` (asetettu MCP -palvelimen `env` ssä). Ilman sitä soittaja on anonyymi ja työkalut, jotka vaativat päämiehen, voivat heiketä.
+- **`tools[]` on ruiskutuksen ennakkoehto.** CCR retrieve-protocol -käsky (#8033) injektoidaan** vain** kun pyynnön mainostettu `tools[]` osoittaa, että asiakas voi todella saavuttaa `omniroute_ccr_retrieve`. Osuma on erottimella (`__`, `.`, `/`, `:`) rajattu loppuosuus, — ei koskaan paljaalla osamerkkijonolla — joten nimiavaroitu nimi, kuten `mcp__gateway__omniroute_ccr_retrieve` lasketaan silti. Puuttuva tai ei-vastaava `tools[]` tarkoittaa, että käskyä _ei_ syötetä suunnittelun mukaan.
+- **`codemode:false` (OpenCode asiakkaat).** OpenCode on oletuksena Code Mode, joka mainostaa vain alkuperäisiä työkalujaan mallille ja** ei** laita MCP työkalut alkuperäiseen `tools[]` luetteloon. Aseta `codemode: false` MCP -palvelinmerkintään, jotta `omniroute_ccr_*` työkaluja mainostetaan. Tämä on a** asiakas** asetus, ei OmniRoute. OpenCode nimeää työkalun `<server>_<tool>`, joten palvelin nimeltä `omniroute` paljastaa `omniroute_omniroute_ccr_retrieve`; `_` on yksi sovitetuista erottimista, joten CCR -käsky syötetään tämän nimen alle, kun pyyntö sisältää CCR -merkin.
+- **Rehtorit.** Tallennus ja haku eristetään todennettua pääasiallista kohti (per API -avainta). Avain näkee vain omat lohkonsa.
+
+### Laajuudet työkalua kohden
+
+Soveltamisalan valvonta on aina käytössä kapea-alaisille HTTP/SSE soittajille. `omniroute_` CCR -työkalut vaativat:
+
+| Työkalu                  | Laajuus             |
+| ------------------------ | ------------------- |
+| `omniroute_ccr_store`    | `write:compression` |
+| `omniroute_ccr_delete`   | `write:compression` |
+| `omniroute_ccr_retrieve` | `read:compression`  |
+| `omniroute_ccr_inspect`  | `read:compression`  |
+| `omniroute_ccr_list`     | `read:compression`  |
+| `omniroute_ccr_stats`    | `read:compression`  |
+
+Puuttuva laajuus palauttaa an**MCP työkaluvirheen tulos** (`isError: true`, ei HTTP 403 — `403 LOCAL_ONLY` on erillinen loopback-reitinvartijan todennus): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Pienin kaukosäätimen avaimessa voi olla `mcp:connect` (valtuuttaa `/api/mcp/` paikallisen carve-out-toiminnon) sekä sen tarvitseman erityisen read/write alueen.
+
+### Asiakasmatriisi
+
+| Asiakas             | Kuljetus                                       | Konfigurointi käytettäväksi                                                                                                                                                                                                               | `tools[]` mainostettu? (→ CCR -ohje syötetty)                                                                                                                             |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude koodi        | suoratoisto-http                               | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                         | Kyllä — MCP-yhteensopiva; pistetään.                                                                                                                                      |
+| Cursor / Cline      | `stdio`** tai** `streamable-http`              | stdio: `omniroute --mcp` ja `OMNIROUTE_API_KEY` `env`:ssä; tai MCP -etäsyöttö, joka osoittaa `http://localhost:20128/api/mcp/stream` (katso [asennusopas → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Kyllä, — mainostaa `omniroute_ccr_*` -työkaluja.                                                                                                                          |
+| OpenCode            | suoratoisto-http                               | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream` plus `codemode: false`                                                                                                                                           | Vain `codemode: false` mainostetut työkalut; sitten ruiskutetaan ja nimetään `omniroute_omniroute_ccr_retrieve` (katso [Asiakkaan edellytykset](#client-prerequisites) ). |
+| OpenAI-yhteensopiva | OpenAI-yhteensopiva HTTP (chatin täydennykset) | tavallinen keskustelun täydennysohjelma OpenAI-yhteensopivaa päätepistettä vastaan                                                                                                                                                        | **Ei koskaan** — tavallista OpenAI-yhteensopivaa soittajaa ei koskaan käsketty soittamaan työkaluun, eikä ohjetta anneta.                                                 |
+
+### Hakurajoitukset ja sivutus
+
+MCP -työkalun tekstitulokset leikataan `mcpAccessibility.maxTextChars` ympärille (oletusarvo `50000`). Lohkon `full` -palautuksen yläraja on 256 KiB —** ei ole rajatonta täyttä hakua** . Kun lohkon `chars=N` on suuri, sivua se sen sijaan, että vedät koko jutun:
+
+- Nyrkkisääntö:**`chars > 40000` → käytä `mode`** , ei koskaan paljain täynnä.
+- `mode:"grep"` — regex `pattern` sovitettu rivi riviltä, jopa 1 000 vastaavaa riviä (`unique: true` drops toistaa), edullisin "etsi yksi tarvitsemani rivi".
+- `mode:"lines"` — 1-indeksoitu rivialue; vaatii sekä `start` että `end`.
+- `mode:"head"` / `mode:"tail"` — first/last `n` rivit.
+- `mode:"stats"` — rivit, merkit ja tavut laskevat ilman runkoa.
+
+Käytä `mode:"lines"` komentoa `start`/`end` kävelläksesi pitkän lohkon sivuilla sen sijaan, että pyytäisit koko asiaa kerralla.
+
+### Työkalun nimeäminen
+
+Hakutyökalun nimi on tällä hetkellä `omniroute_ccr_retrieve` ( `omniroute_` -etuliite on päivätty palvelinten välisten nimien törmäysten kiertotapa). Selvempi rajoitetun päätetyökalun nimi ja korjaus MCP JSON -tuloksille katkaistu merkkijono puolivälissä seurataan alkupään seurantatoimia; tämä sivu dokumentoi vain nykyisen toimituksen.
+
+### Istunnon elinkaari
+
+Streamable-HTTP-istunnot ovat tyhjäkäynnillä ja palvelin kerää ne; tyhjäkäynnistysikkuna on asetettu `OMNIROUTE_MCP_SESSION_IDLE_MS` (oletusarvo 5 minuuttia; viitataan nimellä, ei kovakoodattu arvo, joten tämä sivu ei ajaudu, kun se muuttuu). Käyttämättömän istunnon oire on HTTP 404 ja `Unknown Mcp-Session-Id` — Korjaustoimenpide on muodostaa yhteys uudelleen tai käynnistää istunto uudelleen,** ei** kiertää avainta, muuttaa laajuutta tai nimetä työkalu uudelleen.
+
 ## API-rajapinta
 
 | Reitti                                 | Tarkoitus                                                          |
@@ -373,7 +424,7 @@ etuliitteet jne.).
 
 ## Validointi
 
-Tämän alueen keskeiset tarkistuspisteet ovat:
+Tämän alueen keskitetyt portit ovat:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

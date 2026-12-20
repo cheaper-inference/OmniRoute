@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // next-intl: return the key so we can assert on stable strings.
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -106,6 +107,33 @@ describe("AddApiKeyModal — import only free models", () => {
     await waitFor(() => onSave.mock.calls.length > 0);
     const payload = onSave.mock.calls[0][0];
     expect(payload.providerSpecificData?.importFreeModelsOnly).toBe(true);
+  });
+});
+
+describe("AddApiKeyModal — free-only import on compatible nodes", () => {
+  it("shows the toggle with the payload-evidence hint on an OpenAI-compatible node", () => {
+    const el = render({
+      provider: "openai-compatible-12345678-1234-1234-1234-123456789abc",
+      providerName: "Aggregator",
+    });
+    expect(el.querySelector(FREE_TOGGLE)).toBeTruthy();
+    expect(el.textContent).toContain("importFreeModelsOnlyCompatibleHint");
+  });
+
+  it("shows the toggle on an Anthropic-compatible node", () => {
+    const el = render({
+      provider: "anthropic-compatible-12345678-1234-1234-1234-123456789abc",
+      providerName: "Anthropic gateway",
+    });
+    expect(el.querySelector(FREE_TOGGLE)).toBeTruthy();
+  });
+
+  it("hides the toggle on a Claude Code-compatible node", () => {
+    const el = render({
+      provider: "anthropic-compatible-cc-12345678-1234-1234-1234-123456789abc",
+      providerName: "CC node",
+    });
+    expect(el.querySelector(FREE_TOGGLE)).toBeNull();
   });
 });
 

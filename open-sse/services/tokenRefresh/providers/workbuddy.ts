@@ -2,7 +2,9 @@
 // Mirrors tokenRefresh/providers/codebuddyCn.ts — same plugin-auth protocol
 // shape, WorkBuddy's own host. See src/lib/oauth/constants/oauth.ts
 // (WORKBUDDY_CONFIG) for the live verification notes.
-import { runWithProxyContext } from "../../../utils/proxyFetch.ts";
+import { WORKBUDDY_USER_AGENT } from "../../../config/providerHeaderProfiles.ts";
+import { runCommittedWithProxyContext } from "../../../utils/proxyFetch.ts";
+import { sanitizeErrorMessage } from "../../../utils/errorSanitization.ts";
 import type { RefreshLogger } from "../shared.ts";
 
 /**
@@ -18,7 +20,7 @@ import type { RefreshLogger } from "../shared.ts";
  * a credential from one is not valid on the other.
  */
 function postRefreshRequest(url: string, refreshToken: string, proxyConfig: unknown) {
-  return runWithProxyContext(proxyConfig, () =>
+  return runCommittedWithProxyContext(proxyConfig, () =>
     fetch(url, {
       method: "POST",
       headers: {
@@ -27,7 +29,7 @@ function postRefreshRequest(url: string, refreshToken: string, proxyConfig: unkn
         "X-Refresh-Token": refreshToken,
         "X-Product": "SaaS",
         "X-Domain": "www.workbuddy.ai",
-        "User-Agent": "WorkBuddy/5.5.6",
+        "User-Agent": WORKBUDDY_USER_AGENT,
       },
       body: "{}",
     })
@@ -46,7 +48,8 @@ async function readRefreshPayload(response, refreshToken: string, log: RefreshLo
   if (!response.ok) {
     log?.error?.("TOKEN_REFRESH", "Failed to refresh WorkBuddy token", {
       status: response.status,
-      error: await response.text(),
+      // The OAuth server can echo the refresh token or client secret back in its error body.
+      error: sanitizeErrorMessage(await response.text()),
     });
     return null;
   }

@@ -16,10 +16,12 @@ import {
 } from "@/shared/constants/xiaomiTokenPlanRegions";
 import { providerText } from "../../providerPageHelpers";
 
+/** Return the region-field defaults and visibility rules for regional providers. */
 export function getProviderRegionConfig(provider?: string) {
   const isAlibabaRegional = isAlibabaRegionalProvider(provider);
   const isXiaomiTokenPlan = isXiaomiTokenPlanProvider(provider);
   const isBedrock = provider === "bedrock";
+  const isAzureSpeech = provider === "azure-speech";
   return {
     defaultRegion: isAlibabaRegional
       ? getDefaultAlibabaProviderRegion(provider)
@@ -27,13 +29,16 @@ export function getProviderRegionConfig(provider?: string) {
         ? "sgp"
         : isBedrock
           ? "eu-west-2"
-          : "us-central1",
+          : isAzureSpeech
+            ? "westeurope"
+            : "us-central1",
     isAlibabaRegional,
     isXiaomiTokenPlan,
     showsRegion:
       isAlibabaRegional ||
       isXiaomiTokenPlan ||
       isBedrock ||
+      isAzureSpeech ||
       provider === "vertex" ||
       provider === "vertex-partner",
   };
@@ -80,12 +85,12 @@ export function AlibabaProviderRegionChoices({
           variant="outline"
           data-region={choice.value}
           onClick={() => onSelect(choice.value)}
-          className="h-auto w-full justify-start whitespace-normal p-4 text-left font-normal"
+          className="h-auto w-full justify-start whitespace-normal p-4 text-left"
         >
           <div className="flex items-start gap-3">
             <Icon name={choice.icon} className="mt-0.5 text-primary" />
             <div className="min-w-0 flex-1">
-              <h3 className="mb-1 font-semibold">{choice.label}</h3>
+              <h3 className="mb-1">{choice.label}</h3>
               <p className="text-sm text-text-muted">{choice.description}</p>
             </div>
           </div>
@@ -139,12 +144,12 @@ export function XiaomiTokenPlanRegionChoices({
           variant="outline"
           data-region={choice.value}
           onClick={() => onSelect(choice.value)}
-          className="h-auto w-full justify-start whitespace-normal p-4 text-left font-normal"
+          className="h-auto w-full justify-start whitespace-normal p-4 text-left"
         >
           <div className="flex items-start gap-3">
             <Icon name={choice.icon} className="mt-0.5 text-primary" />
             <div className="min-w-0 flex-1">
-              <h3 className="mb-1 font-semibold">{choice.label}</h3>
+              <h3 className="mb-1">{choice.label}</h3>
               <p className="text-sm text-text-muted">{choice.description}</p>
             </div>
           </div>
@@ -229,6 +234,7 @@ function AlibabaProviderRegionField({
 
   return (
     <Select
+      native
       label={t("apiRegionLabel")}
       value={value}
       placeholder=""
@@ -266,6 +272,7 @@ export function ProviderRegionField({
   if (isXiaomiTokenPlan && !isAlibabaRegional) {
     return (
       <Select
+        native
         label={providerText(t, "xiaomiTokenPlanRegionLabel", "Token Plan region")}
         value={value}
         placeholder=""

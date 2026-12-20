@@ -7,7 +7,7 @@
  *
  * Never imports from ProviderDetailPageClient.
  */
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { filterUnavailableModelRows } from "@/lib/providers/mergeProviderModelListing";
 import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
 import { Button, Input } from "@/shared/components";
@@ -19,16 +19,17 @@ import { resolveManagedModelAlias } from "@/shared/utils/providerModelAliases";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
   buildCompatMap,
-  formatProviderModelsErrorResponse,
   getDisplayModelAlias,
   providerText,
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
+import CompatibleModelImportModal from "./CompatibleModelImportModal";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import { useModelOutputOverrides } from "../hooks/useModelOutputOverrides";
 import PassthroughModelRow, { type PassthroughModelRowProps } from "./PassthroughModelRow";
+import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -89,30 +90,6 @@ export interface CompatibleModelsSectionProps {
 // Component
 // ---------------------------------------------------------------------------
 
-// #14337: fetch + parse kept out of the component so the mount effect sets state
-// only after the await — the same shape CustomModelsSection uses, and what the
-// set-state-in-effect rule requires.
-async function fetchProviderContextOverrides(
-  providerId: string
-): Promise<Record<string, number> | null> {
-  try {
-    const res = await fetch(`/api/provider-models?provider=${encodeURIComponent(providerId)}`);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const rows = Array.isArray(data?.modelContextOverrides) ? data.modelContextOverrides : [];
-    const next: Record<string, number> = {};
-    for (const row of rows) {
-      const id = typeof row?.modelId === "string" ? row.modelId : null;
-      const value = row?.contextWindowOverride;
-      if (id && typeof value === "number") next[id] = value;
-    }
-    return next;
-  } catch {
-    // A failed read leaves the badges absent; editing still works.
-    return null;
-  }
-}
-
 export default function CompatibleModelsSection({
   providerStorageAlias,
   providerDisplayAlias,
@@ -158,6 +135,7 @@ export default function CompatibleModelsSection({
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [previewConnectionId, setPreviewConnectionId] = useState<string | null>(null);
   const [modelFilter, setModelFilter] = useState("");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
@@ -167,78 +145,10 @@ export default function CompatibleModelsSection({
   const outputOverrides = useModelOutputOverrides(providerStorageAlias, t);
   const visionOverrides = useModelVisionOverrides(providerStorageAlias, t, onModelsChanged);
 
-  // #14337: context-window overrides for rows that have no customModels entry.
-  // GET /api/provider-models returns them per provider; without this the value a
-  // synced row can already store was never read back, so the UI had nothing to
-  // show or seed the editor with.
-  const [contextOverrides, setContextOverrides] = useState<Record<string, number>>({});
-  const [savingContextModelId, setSavingContextModelId] = useState<string | null>(null);
-
-  const loadContextOverrides = useCallback(async () => {
-    const next = await fetchProviderContextOverrides(providerStorageAlias);
-    if (next) setContextOverrides(next);
-  }, [providerStorageAlias]);
-
-  useEffect(() => {
-    const run = async () => {
-      const next = await fetchProviderContextOverrides(providerStorageAlias);
-      if (next) setContextOverrides(next);
-    };
-    void run();
-  }, [providerStorageAlias]);
-
-  const saveContextWindowOverride = useCallback(
-    async (modelId: string, value: number | null) => {
-      // The row signals invalid input as NaN rather than guessing a value.
-      if (typeof value === "number" && Number.isNaN(value)) {
-        notify.error(t("contextWindowOverrideInvalid"));
-        return;
-      }
-      setSavingContextModelId(modelId);
-      try {
-        const res = await fetch("/api/provider-models", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            provider: providerStorageAlias,
-            modelId,
-            // #4125 semantics, unchanged: a number sets the override, null clears
-            // it and the model falls back to the discovered/catalog value.
-            contextWindowOverride: value,
-          }),
-        });
-        if (!res.ok) {
-          const detail = await formatProviderModelsErrorResponse(res);
-          throw new Error(
-            detail ||
-              providerText(
-                t,
-                "failedSaveModelEndpointSettings",
-                "Failed to save model endpoint settings"
-              )
-          );
-        }
-        await loadContextOverrides();
-        notify.success(
-          providerText(t, "savedModelEndpointSettings", "Saved model endpoint settings")
-        );
-      } catch (e) {
-        console.error("Failed to save context window override:", e);
-        notify.error(
-          e instanceof Error && e.message
-            ? e.message
-            : providerText(
-                t,
-                "failedSaveModelEndpointSettings",
-                "Failed to save model endpoint settings"
-              )
-        );
-      } finally {
-        setSavingContextModelId(null);
-      }
-    },
-    [providerStorageAlias, loadContextOverrides, notify, t]
-  );
+  // #14337: context-window overrides for rows that have no customModels entry
+  // (GET returns them per provider; see useProviderContextOverrides).
+  const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
+    useProviderContextOverrides(providerStorageAlias, t);
   const strictFreeBadge = useStrictFreeBadge();
   const customModelMap = useMemo(() => buildCompatMap(customModels), [customModels]);
 
@@ -436,14 +346,19 @@ export default function CompatibleModelsSection({
     }
   };
 
+  const activeConnectionId = connections.find((conn) => conn.isActive !== false && conn.id)?.id;
+  const useSelectiveImport = providerStorageAlias !== "openrouter";
+
   const handleImport = async () => {
-    if (!allowImport || importing) return;
-    const activeConnection = connections.find((conn) => conn.isActive !== false);
-    if (!activeConnection?.id) return;
+    if (!allowImport || importing || !activeConnectionId) return;
+    if (useSelectiveImport) {
+      setPreviewConnectionId(activeConnectionId);
+      return;
+    }
 
     setImporting(true);
     try {
-      await onImportWithProgress(activeConnection.id);
+      await onImportWithProgress(activeConnectionId);
     } catch (error) {
       console.error("Error importing models:", error);
       notify.error(t("failedImportModelsTryAgain"));
@@ -452,7 +367,7 @@ export default function CompatibleModelsSection({
     }
   };
 
-  const canImport = connections.some((conn) => conn.isActive !== false);
+  const canImport = Boolean(activeConnectionId);
 
   // Handle delete: remove from both alias and customModels DB
   const handleDeleteModel = async (modelId: string, alias?: string | null) => {
@@ -502,13 +417,33 @@ export default function CompatibleModelsSection({
             onClick={handleImport}
             disabled={!canImport || importing}
           >
-            {importing ? t("importingModels") : t("importFromModels")}
+            {useSelectiveImport
+              ? providerText(t, "fetchModelsForImport", "Fetch models")
+              : t(importing ? "importingModels" : "importFromModels")}
           </Button>
         )}
       </div>
 
       {allowImport && !canImport && (
         <p className="text-xs text-text-muted">{t("addConnectionToImport")}</p>
+      )}
+
+      {previewConnectionId && (
+        <CompatibleModelImportModal
+          connectionId={previewConnectionId}
+          provider={providerStorageAlias}
+          registeredIds={
+            new Set([
+              ...availableModels.map((model) => model.id),
+              ...customModels.map((model) => model.id),
+              ...fallbackModels.map((model) => model.id),
+              ...providerAliases.map(([, target]) => target.slice(providerStorageAlias.length + 1)),
+            ])
+          }
+          onClose={() => setPreviewConnectionId(null)}
+          onModelsChanged={onModelsChanged}
+          t={t}
+        />
       )}
 
       {allModels.length > 0 && (
@@ -565,15 +500,19 @@ export default function CompatibleModelsSection({
                       const discovered = availableModels.find((row) => row.id === modelId);
                       const selected = customModelMap.get(modelId);
                       const catalog = fallbackModels.find((row) => row.id === modelId);
+                      // Endpoint list and provenance come from the SAME row: mixing
+                      // a discovered list with a registry row's absent provenance
+                      // rendered a declared card as "Assumed".
+                      const endpointSource = selected?.supportedEndpoints?.length
+                        ? selected
+                        : discovered?.supportedEndpoints?.length
+                          ? discovered
+                          : catalog?.supportedEndpoints?.length
+                            ? catalog
+                            : undefined;
                       return {
-                        supportedEndpoints:
-                          selected?.supportedEndpoints ??
-                          discovered?.supportedEndpoints ??
-                          catalog?.supportedEndpoints,
-                        endpointCapabilitySource:
-                          selected?.endpointCapabilitySource ??
-                          discovered?.endpointCapabilitySource ??
-                          catalog?.endpointCapabilitySource,
+                        supportedEndpoints: endpointSource?.supportedEndpoints,
+                        endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
                         discoveredEndpoints: discovered?.supportedEndpoints,
                         resettable: Boolean(
                           discovered && selected?.endpointCapabilitySource === "operator"

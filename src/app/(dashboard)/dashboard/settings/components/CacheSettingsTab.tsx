@@ -1,11 +1,39 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Slider } from "@omniroute/ui-kit/slider";
-import { Button, Card, Badge, Input, Toggle, Select, SegmentedControl } from "@/shared/components";
+import {
+  Button,
+  Card,
+  Badge,
+  Input,
+  NumberInput,
+  Toggle,
+  Select,
+  SegmentedControl,
+} from "@/shared/components";
+import { fieldNumber, fieldText } from "./numberFieldText";
 
 type Message = { type: "success" | "error"; text: string };
+
+async function readApiErrorText(res: Response, fallback: string): Promise<string> {
+  const errBody = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  if (typeof errBody?.error === "string" && errBody.error.trim().length > 0) {
+    return errBody.error.trim();
+  }
+  return fallback;
+}
+
+function logProbeDimensionMismatch(configured: unknown, detected: number, fallbackDim?: number) {
+  const effectiveConfigured = typeof configured === "number" ? configured : fallbackDim;
+  if (typeof effectiveConfigured === "number" && effectiveConfigured !== detected) {
+    console.warn(
+      `[semantic-cache] embedding dimension mismatch: configured ${effectiveConfigured} but the ` +
+        `endpoint returned ${detected}`
+    );
+  }
+}
 
 interface AvailableEmbeddingModelOption {
   id: string;
@@ -35,6 +63,10 @@ interface CacheConfigResponse {
   semanticCacheEmbeddingProvider?: string;
   semanticCacheEmbeddingModel?: string;
   semanticCacheEmbeddingDimension?: number;
+  /** Layer that wins for the effective dimension: env override, stored setting, or default. */
+  semanticCacheEmbeddingDimensionSource?: "env" | "db" | "default";
+  /** Raw stored value, when the DB has one (the env override may mask it). */
+  semanticCacheEmbeddingDimensionConfigured?: number | null;
   semanticCacheEmbeddingBaseUrl?: string;
   semanticCacheEmbeddingApiKey?: string;
   semanticCacheRedisUrl?: string;
@@ -76,6 +108,15 @@ export default function CacheSettingsTab() {
   const [semProvider, setSemProvider] = useState("lemonade");
   const [semModel, setSemModel] = useState("harrier-oss-v1-0.6b");
   const [semDimension, setSemDimension] = useState<number | undefined>(1024);
+  // The runtime resolves the dimension env-first (env → DB → default); the source decides
+  // whether the field may be persisted at all — writing an environment override into the DB
+  // would hide the real stored value behind the same number.
+  const [semDimensionSource, setSemDimensionSource] = useState<"env" | "db" | "default">("default");
+  // True once the operator typed a dimension: a catalog model without `dimensions` metadata
+  // must not silently overwrite that choice.
+  const [dimensionUserSet, setDimensionUserSet] = useState(false);
+  const dimensionUserSetRef = useRef(false);
+  const [detectedDimension, setDetectedDimension] = useState<number | null>(null);
   const [semBaseUrl, setSemBaseUrl] = useState("");
   const [semApiKey, setSemApiKey] = useState("");
   const [semRedisUrl, setSemRedisUrl] = useState("");
@@ -91,11 +132,15 @@ export default function CacheSettingsTab() {
   const [embeddingOptions, setEmbeddingOptions] = useState<EmbeddingProviderOption[]>([]);
 
   // Test Connection State
+  const testRequestIdRef = useRef(0);
   const [testingConnection, setTestingConnection] = useState(false);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     latencyMs?: number;
     dimensions?: number;
+    configuredDimensions?: number;
+    dimensionSource?: "env" | "db" | "default";
+    dimensionMismatch?: boolean;
     resolvedBaseUrl?: string;
     error?: string;
   } | null>(null);
@@ -147,6 +192,13 @@ export default function CacheSettingsTab() {
         }
         if (typeof config.semanticCacheEmbeddingDimension === "number") {
           setSemDimension(config.semanticCacheEmbeddingDimension);
+        }
+        if (
+          config.semanticCacheEmbeddingDimensionSource === "env" ||
+          config.semanticCacheEmbeddingDimensionSource === "db" ||
+          config.semanticCacheEmbeddingDimensionSource === "default"
+        ) {
+          setSemDimensionSource(config.semanticCacheEmbeddingDimensionSource);
         }
         if (typeof config.semanticCacheEmbeddingBaseUrl === "string") {
           setSemBaseUrl(config.semanticCacheEmbeddingBaseUrl);
@@ -232,30 +284,53 @@ export default function CacheSettingsTab() {
     (m) => m.rawId === semModel || m.id === semModel
   );
 
-  // Sync dimensions when model selection changes
+  // Sync dimensions when model selection changes. Only a model that really declares its
+  // vector size may set the field: catalog-absent models (e.g. a local EmbeddingGemma at 768
+  // dims) report no `dimensions`, and the previous value must survive that.
+  const clearPendingTestResult = () => {
+    testRequestIdRef.current += 1;
+    setTestingConnection(false);
+    setTestResult(null);
+  };
+
+  const syncDimensionForSelectedModel = (dimensions: number | undefined) => {
+    if (semDimensionSource === "env") return;
+    setSemDimension(dimensions || undefined);
+    setDimensionUserSet(false);
+    dimensionUserSetRef.current = false;
+    setDetectedDimension(null);
+  };
+
   const handleModelChange = (modelIdOrRaw: string) => {
+    clearPendingTestResult();
     setSemModel(modelIdOrRaw);
     const m = availableModelsForProvider.find(
       (item) => item.rawId === modelIdOrRaw || item.id === modelIdOrRaw
     );
-    if (m?.dimensions) {
-      setSemDimension(m.dimensions);
-    }
-    setTestResult(null);
+    syncDimensionForSelectedModel(m?.dimensions);
   };
 
   const handleProviderChange = (newProvider: string) => {
+    clearPendingTestResult();
     setSemProvider(newProvider);
+    setSemBaseUrl("");
+    setSemApiKey("");
     const provider = embeddingOptions.find((p) => p.id === newProvider);
     if (provider && provider.models.length > 0) {
       const firstModel = provider.models[0];
       setSemModel(firstModel.rawId || firstModel.id);
-      if (firstModel.dimensions) {
-        setSemDimension(firstModel.dimensions);
-      }
+      syncDimensionForSelectedModel(firstModel.dimensions);
+    } else {
+      syncDimensionForSelectedModel(undefined);
     }
-    setTestResult(null);
   };
+
+  const dimensionHint =
+    semDimensionSource === "env"
+      ? t("semanticCacheDimensionEnvHint", { count: semDimension ?? 0 })
+      : detectedDimension !== null && detectedDimension === semDimension
+        ? t("semanticCacheDimensionDetected", { count: detectedDimension })
+        : t("semanticCacheEmbeddingDimensionHint");
 
   // Save Semantic Cache Config
   const saveSemanticCache = async () => {
@@ -271,7 +346,11 @@ export default function CacheSettingsTab() {
       semanticCacheMaxSize: Number(semMaxSize),
       semanticCacheEmbeddingProvider: semProvider,
       semanticCacheEmbeddingModel: semModel,
-      semanticCacheEmbeddingDimension: semDimension ? Number(semDimension) : null,
+      // The environment layer outranks the DB, so an env-derived value is never persisted: it
+      // would conceal the stored setting behind a number the UI cannot change.
+      ...(semDimensionSource === "env"
+        ? {}
+        : { semanticCacheEmbeddingDimension: semDimension ? Number(semDimension) : null }),
       semanticCacheEmbeddingBaseUrl: semBaseUrl.trim() || selectedProviderOption?.baseUrl || null,
       semanticCacheEmbeddingApiKey: semApiKey.trim() || null,
       semanticCacheRedisUrl: semRedisUrl.trim() || null,
@@ -283,11 +362,20 @@ export default function CacheSettingsTab() {
       const res = await fetch("/api/settings/cache-config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        // With the cache off every other field is hidden, so only the flag is saved and the
+        // stored settings stay as they were for when it is turned back on (#23199).
+        body: JSON.stringify(semEnabled ? payload : { semanticCacheEnabled: false }),
       });
 
-      if (!res.ok) throw new Error(`Save failed with status ${res.status}`);
+      if (!res.ok) {
+        const text = await readApiErrorText(res, t("semanticCacheSaveFailed"));
+        setSemMessage({ type: "error", text });
+        return;
+      }
 
+      if (semEnabled && semDimensionSource !== "env") {
+        setSemDimensionSource(semDimension ? "db" : "default");
+      }
       setSemMessage({ type: "success", text: t("semanticCacheSaveSuccess") });
     } catch (err) {
       console.error("Failed to save semantic cache settings:", err);
@@ -299,6 +387,7 @@ export default function CacheSettingsTab() {
 
   // Test embedding connection
   const handleTestConnection = async () => {
+    const reqId = ++testRequestIdRef.current;
     setTestingConnection(true);
     setTestResult(null);
 
@@ -316,11 +405,24 @@ export default function CacheSettingsTab() {
       });
 
       const data = await res.json();
+      if (testRequestIdRef.current !== reqId) return;
       setTestResult(data);
+      if (data?.ok && typeof data.dimensions === "number") {
+        setDetectedDimension(data.dimensions);
+        logProbeDimensionMismatch(data.configuredDimensions, data.dimensions, semDimension);
+        // Offer the probe result when the operator has not pinned a dimension and the
+        // environment does not override the stored value anyway.
+        if (!dimensionUserSetRef.current && semDimensionSource !== "env") {
+          setSemDimension(data.dimensions);
+        }
+      }
     } catch {
+      if (testRequestIdRef.current !== reqId) return;
       setTestResult({ ok: false, error: t("semanticCacheConnectionError") });
     } finally {
-      setTestingConnection(false);
+      if (testRequestIdRef.current === reqId) {
+        setTestingConnection(false);
+      }
     }
   };
 
@@ -343,6 +445,22 @@ export default function CacheSettingsTab() {
     }
   };
 
+  const semanticSaveButton = (
+    <Button size="sm" variant="primary" onClick={saveSemanticCache} disabled={semSaving}>
+      {semSaving ? t("semanticCacheSaving") : t("semanticCacheSave")}
+    </Button>
+  );
+
+  const semanticSaveMessage = semMessage && (
+    <p
+      className={`text-xs ${
+        semMessage.type === "success" ? "text-success font-medium" : "text-error"
+      }`}
+    >
+      {semMessage.text}
+    </p>
+  );
+
   return (
     <div className="flex flex-col gap-6 mt-4">
       {/* ── 1. Semantic Caching Card ── */}
@@ -352,7 +470,7 @@ export default function CacheSettingsTab() {
           <div className="flex items-center justify-between pb-4 border-b border-border/50">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-base text-text-main">
+                <h3 className="ci-heading text-text-main" data-size="md">
                   {t("semanticCacheTitle")}
                 </h3>
                 <Badge variant={semEnabled ? "success" : "default"} size="sm">
@@ -442,11 +560,6 @@ export default function CacheSettingsTab() {
 
                   {/* Model Metadata Badges */}
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {semDimension ? (
-                      <Badge variant="primary" size="sm">
-                        {t("semanticCacheDimensions", { count: semDimension })}
-                      </Badge>
-                    ) : null}
                     {selectedModelOption?.maxTokens ? (
                       <Badge variant="info" size="sm">
                         {t("semanticCacheMaxTokens", { count: selectedModelOption.maxTokens })}
@@ -463,6 +576,30 @@ export default function CacheSettingsTab() {
                         })}
                       </Badge>
                     ) : null}
+                  </div>
+
+                  {/* Vector size carries no catalog metadata for many local models (a catalog
+                      miss left 1024 stuck for a 768-dim model), so it is editable and its
+                      effective source is spelled out instead of inferred. */}
+                  <div className="mt-3">
+                    <NumberInput
+                      id="sem-dimension"
+                      label={t("semanticCacheEmbeddingDimension")}
+                      hint={dimensionHint}
+                      min={1}
+                      max={65536}
+                      step={1}
+                      precision={0}
+                      value={semDimension ?? null}
+                      onValueChange={(value) => {
+                        setSemDimension(value ?? undefined);
+                        setDimensionUserSet(true);
+                        dimensionUserSetRef.current = true;
+                        setDetectedDimension(null);
+                      }}
+                      inputClassName="w-32"
+                      disabled={semSaving || semDimensionSource === "env"}
+                    />
                   </div>
                 </div>
               </div>
@@ -492,15 +629,14 @@ export default function CacheSettingsTab() {
                   </p>
                 </div>
 
-                <Input
+                <NumberInput
                   id="sem-retention"
-                  type="number"
                   label={`${t("semanticCacheRetention")} (${t("semanticCacheMinutes")})`}
                   hint={t("semanticCacheRetentionHint")}
                   min={1}
                   max={10080}
                   value={semTtlMinutes}
-                  onChange={(e) => setSemTtlMinutes(Math.max(1, parseInt(e.target.value) || 1))}
+                  onValueChange={(value) => setSemTtlMinutes(Math.max(1, value || 1))}
                   inputClassName="w-28"
                   disabled={semSaving}
                 />
@@ -512,6 +648,8 @@ export default function CacheSettingsTab() {
                   {t("semanticCacheStorage")}
                 </p>
                 <SegmentedControl
+                  semantics="radio"
+                  aria-label={t("semanticCacheStorage")}
                   value={semBackend}
                   onChange={(val) => setSemBackend(val as "memory" | "redis")}
                   options={[
@@ -522,14 +660,13 @@ export default function CacheSettingsTab() {
 
                 {semBackend === "memory" ? (
                   <div className="mt-3">
-                    <Input
+                    <NumberInput
                       id="sem-max-entries"
-                      type="number"
                       label={t("semanticCacheMaxEntries")}
                       min={10}
                       max={100000}
                       value={semMaxSize}
-                      onChange={(e) => setSemMaxSize(parseInt(e.target.value) || 100)}
+                      onValueChange={(value) => setSemMaxSize(value || 100)}
                       inputClassName="w-32"
                       disabled={semSaving}
                     />
@@ -586,14 +723,17 @@ export default function CacheSettingsTab() {
                 </Button>
 
                 {showAdvanced && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 p-3 rounded-lg bg-bg-subtle border border-border/40">
+                  <Card.Section className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
                     <Input
                       id="sem-base-url"
                       type="text"
                       label={t("semanticCacheBaseUrl")}
                       placeholder="https://custom-embedding.internal/v1"
                       value={semBaseUrl}
-                      onChange={(e) => setSemBaseUrl(e.target.value)}
+                      onChange={(e) => {
+                        clearPendingTestResult();
+                        setSemBaseUrl(e.target.value);
+                      }}
                     />
                     <Input
                       id="sem-api-key"
@@ -601,9 +741,12 @@ export default function CacheSettingsTab() {
                       label={t("semanticCacheApiKey")}
                       placeholder={t("semanticCacheApiKeyPlaceholder")}
                       value={semApiKey}
-                      onChange={(e) => setSemApiKey(e.target.value)}
+                      onChange={(e) => {
+                        clearPendingTestResult();
+                        setSemApiKey(e.target.value);
+                      }}
                     />
-                  </div>
+                  </Card.Section>
                 )}
               </div>
 
@@ -629,14 +772,7 @@ export default function CacheSettingsTab() {
                   </Button>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={saveSemanticCache}
-                  disabled={semSaving}
-                >
-                  {semSaving ? t("semanticCacheSaving") : t("semanticCacheSave")}
-                </Button>
+                {semanticSaveButton}
               </div>
 
               {/* Test Connection Output */}
@@ -650,7 +786,7 @@ export default function CacheSettingsTab() {
                 >
                   {testResult.ok ? (
                     <div className="flex items-center gap-2">
-                      <span className="font-bold">{t("semanticCacheConnectionVerified")}</span>
+                      <span className="font-semibold">{t("semanticCacheConnectionVerified")}</span>
                       <span>
                         {testResult.resolvedBaseUrl
                           ? t("semanticCacheTestSuccessVia", {
@@ -666,26 +802,47 @@ export default function CacheSettingsTab() {
                     </div>
                   ) : (
                     <div>
-                      <span className="font-bold">{t("semanticCacheConnectionFailed")} </span>
+                      <span className="font-semibold">{t("semanticCacheConnectionFailed")} </span>
                       <span>{testResult.error || t("semanticCacheUnknownError")}</span>
                     </div>
                   )}
                 </div>
               )}
 
+              {/* Mismatch Guard — surfaced, never enforced: the configured value is kept. */}
+              {(() => {
+                const effectiveConfigured = semDimension ?? testResult?.configuredDimensions;
+                const hasMismatch =
+                  testResult?.ok &&
+                  typeof testResult.dimensions === "number" &&
+                  typeof effectiveConfigured === "number" &&
+                  testResult.dimensions !== effectiveConfigured;
+                if (!hasMismatch || !(dimensionUserSet || semDimensionSource === "env")) {
+                  return null;
+                }
+                return (
+                  <p className="text-xs text-warning">
+                    {t("semanticCacheDimensionMismatch", {
+                      detected: testResult.dimensions ?? 0,
+                      configured: effectiveConfigured,
+                    })}
+                  </p>
+                );
+              })()}
+
               {/* Clear Message */}
               {clearMessage && <p className="text-xs text-text-muted italic">{clearMessage}</p>}
 
-              {/* Save Message */}
-              {semMessage && (
-                <p
-                  className={`text-xs ${
-                    semMessage.type === "success" ? "text-success font-medium" : "text-error"
-                  }`}
-                >
-                  {semMessage.text}
-                </p>
-              )}
+              {semanticSaveMessage}
+            </div>
+          )}
+
+          {/* The settings above are hidden while the cache is off, but switching it off still
+              has to be saved, so Save stays on the card (#23199). */}
+          {!semEnabled && (
+            <div className="flex flex-col gap-3">
+              <div className="flex justify-end">{semanticSaveButton}</div>
+              {semanticSaveMessage}
             </div>
           )}
         </div>
@@ -699,16 +856,18 @@ export default function CacheSettingsTab() {
             <p className="text-sm text-text-muted mt-1">{t("modelCatalogCacheTtlDescription")}</p>
           </div>
           <div className="flex flex-wrap items-start gap-3">
-            <Input
+            <NumberInput
               id="model-catalog-ttl-ms"
-              type="number"
               aria-label={t("modelCatalogCacheTtlLabel")}
+              suffix={t("semanticCacheMilliseconds")}
               min={MIN_TTL_MS}
               max={MAX_TTL_MS}
+              // The screen shows its own range error; the field does not replace the value.
+              clamp={false}
               step={100}
-              value={catalogTtl}
-              onChange={(event) => {
-                setCatalogTtl(event.target.value);
+              value={fieldNumber(catalogTtl)}
+              onValueChange={(value) => {
+                setCatalogTtl(fieldText(value));
                 setCatalogMessage(null);
               }}
               onKeyDown={(event) => {
@@ -719,7 +878,6 @@ export default function CacheSettingsTab() {
               inputClassName="w-32"
               disabled={catalogLoading || catalogSaving}
             />
-            <span className="py-2.5 text-xs text-text-muted">{t("semanticCacheMilliseconds")}</span>
             <Button
               size="sm"
               variant="primary"

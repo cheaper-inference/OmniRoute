@@ -23,7 +23,17 @@ test("normalizeUsage keeps finite nested cache-read fields for stream cost calcu
       total_tokens: Number.POSITIVE_INFINITY,
       input_tokens_details: { cached_tokens: 2 },
     }),
-    { input_tokens: 12, output_tokens: 3, cached_tokens: 2 }
+    {
+      input_tokens: 12,
+      output_tokens: 3,
+      cached_tokens: 2,
+      usage_evidence: {
+        input: { source: "unknown" },
+        output: { source: "reported" },
+        cacheRead: { source: "reported" },
+        cacheCreation: { source: "unknown" },
+      },
+    }
   );
 });
 
@@ -45,6 +55,12 @@ test("extractUsageFromResponse reads OpenAI chat completion usage", () => {
     completion_tokens: 8,
     cached_tokens: 3,
     reasoning_tokens: 2,
+    usage_evidence: {
+      input: { source: "reported" },
+      output: { source: "reported" },
+      cacheRead: { source: "reported" },
+      cacheCreation: { source: "unknown" },
+    },
   });
 });
 
@@ -66,6 +82,12 @@ test("extractUsageFromResponse reads OpenAI usage when cache/reasoning live unde
     completion_tokens: 8,
     cached_tokens: 4,
     reasoning_tokens: 1,
+    usage_evidence: {
+      input: { source: "reported" },
+      output: { source: "reported" },
+      cacheRead: { source: "reported" },
+      cacheCreation: { source: "unknown" },
+    },
   });
 });
 
@@ -182,6 +204,13 @@ test("extractUsageFromResponse reads Responses API cache_read_input_tokens as ca
   });
 });
 
+const reportedAnthropicUsage = {
+  input: { source: "reported" },
+  output: { source: "reported" },
+  cacheRead: { source: "reported" },
+  cacheCreation: { source: "reported" },
+};
+
 test("extractUsageFromResponse totals Claude prompt tokens with cache read and cache creation", () => {
   const usage = extractUsageFromResponse(
     {
@@ -200,6 +229,7 @@ test("extractUsageFromResponse totals Claude prompt tokens with cache read and c
     completion_tokens: 7,
     cache_read_input_tokens: 4,
     cache_creation_input_tokens: 6,
+    usage_evidence: reportedAnthropicUsage,
   });
 });
 
@@ -222,6 +252,7 @@ for (const provider of ["vertex", "vertex-partner"]) {
       completion_tokens: 7,
       cache_read_input_tokens: 4_000,
       cache_creation_input_tokens: 1_000,
+      usage_evidence: reportedAnthropicUsage,
     });
   });
 }
@@ -244,6 +275,11 @@ test("extractUsageFromResponse surfaces Claude thinking tokens without inflating
     cache_read_input_tokens: 0,
     cache_creation_input_tokens: 0,
     reasoning_tokens: 85,
+    usage_evidence: {
+      ...reportedAnthropicUsage,
+      cacheRead: { source: "unknown" },
+      cacheCreation: { source: "unknown" },
+    },
   });
 });
 
@@ -373,6 +409,20 @@ test("extractUsageFromResponse returns null for non-object response bodies", () 
 
 // ── extractUsage (streaming) tests ──
 
+test("extractUsage preserves the OpenAI Chat provider's reported total", () => {
+  const reported = extractUsage({
+    usage: { prompt_tokens: 100, completion_tokens: 7, total_tokens: 113 },
+  });
+  assert.equal(reported?.prompt_tokens, 100);
+  assert.equal(reported?.completion_tokens, 7);
+  assert.equal(reported?.total_tokens, 113);
+
+  const missing = extractUsage({
+    usage: { prompt_tokens: 100, completion_tokens: 7 },
+  });
+  assert.equal(missing?.total_tokens, undefined);
+});
+
 test("extractUsage reads response.completed with prompt_tokens_details.cached_tokens", () => {
   const usage = extractUsage({
     type: "response.completed",
@@ -478,6 +528,12 @@ test("extractUsageFromResponse reads flat cached_tokens and reasoning_tokens fro
     completion_tokens: 50,
     cached_tokens: 192,
     reasoning_tokens: 49,
+    usage_evidence: {
+      input: { source: "reported" },
+      output: { source: "reported" },
+      cacheRead: { source: "reported" },
+      cacheCreation: { source: "unknown" },
+    },
   });
 });
 
@@ -620,6 +676,7 @@ test("extractUsageFromResponse totals Anthropic cache tokens for a non-native pr
     completion_tokens: 50,
     cache_read_input_tokens: 9_000,
     cache_creation_input_tokens: 900,
+    usage_evidence: reportedAnthropicUsage,
   });
   assert.equal(getLoggedInputTokens(usage), TOTAL_PROMPT_TOKENS);
 });
@@ -636,6 +693,22 @@ test("Anthropic-shaped non-streaming usage matches the native claude id and the 
   assert.equal(getLoggedInputTokens(shaped), getLoggedInputTokens(streamed));
   assert.equal(getPromptCacheReadTokens(shaped), getPromptCacheReadTokens(streamed));
   assert.equal(getPromptCacheCreationTokens(shaped), getPromptCacheCreationTokens(streamed));
+});
+
+test("non-streaming Anthropic extraction preserves explicit token evidence", () => {
+  const evidence = {
+    ...reportedAnthropicUsage,
+    input: { source: "estimated", method: "tokenizer" },
+    cacheCreation: { source: "unknown" },
+  };
+  const usage = extractUsageFromResponse(
+    anthropicMessageBody({ ...ANTHROPIC_USAGE, usage_evidence: evidence }),
+    "claude"
+  );
+
+  assert.deepEqual(usage.usage_evidence, evidence);
+  assert.equal(usage.prompt_tokens, 9_100);
+  assert.equal(usage.estimated, true);
 });
 
 test("Anthropic SSE buffered for a non-streaming request is totalled once", () => {
@@ -697,14 +770,29 @@ test("a Claude-format provider with no prompt cache keeps the cache counters N/A
   assert.equal(getPromptCacheCreationTokensOrNull(usage), null);
 });
 
-test("a native Claude id still reports unreported cache counters as 0", () => {
+test("native Claude usage distinguishes omitted cache counters from reported zeros", () => {
   const usage = extractUsageFromResponse(
     anthropicMessageBody({ input_tokens: 42, output_tokens: 7 }),
     "anthropic"
   );
 
-  assert.equal(getPromptCacheReadTokensOrNull(usage), 0);
-  assert.equal(getPromptCacheCreationTokensOrNull(usage), 0);
+  assert.equal(usage.cache_read_input_tokens, 0);
+  assert.equal(usage.cache_creation_input_tokens, 0);
+  assert.equal(getPromptCacheReadTokensOrNull(usage), null);
+  assert.equal(getPromptCacheCreationTokensOrNull(usage), null);
+
+  const explicitZeros = extractUsageFromResponse(
+    anthropicMessageBody({
+      input_tokens: 42,
+      output_tokens: 7,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 0,
+    }),
+    "anthropic"
+  );
+  assert.deepEqual(explicitZeros.usage_evidence, reportedAnthropicUsage);
+  assert.equal(getPromptCacheReadTokensOrNull(explicitZeros), 0);
+  assert.equal(getPromptCacheCreationTokensOrNull(explicitZeros), 0);
 });
 
 test("a Claude-format provider reporting only one cache counter keeps the other N/A", () => {

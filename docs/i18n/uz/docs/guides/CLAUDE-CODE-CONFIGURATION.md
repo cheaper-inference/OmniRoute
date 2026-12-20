@@ -49,6 +49,57 @@ Entra ID SSO shunday ishlaydi: `scripts/cli/omniroute-sso.mjs token` API kaliti 
 
 ---
 
+## Foydalanish atributi: sessiyalar va loyihalar
+
+OmniRoute har bir API kalit so'rovlarini guruhlarga ajratadi** agent seanslari** va qaysini qayd etadi** loyiha** ustida ishlagan har bir seans (`agent_sessions` jadvali), shuning uchun har bir guruh a'zosi, har bir loyiha va har bir sessiya uchun foydalanish va xarajat haqida xabar berish mumkin.
+
+Mijoz sozlamalarisiz nima qayd etiladi:
+
+| Maydon  | Manba                                                                                                                                                    |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sessiya | `x-claude-code-session-id` sarlavhasi ( `metadata.user_id.session_id` bilan bir xil qiymat), har bir sessiya uchun barqaror                              |
+| Loyiha  | `Primary working directory:` liniyasi Claude Code o'zining muhit xabarida yuboradi; `.claude/worktrees/` ostidagi worktree papkalari ombor nomiga o'tadi |
+| Filial  | git statusidan `Current branch:` Claude Kod birinchi xabar bilan yuboriladi                                                                              |
+| Mijoz   | `user-agent` (`claude-cli/<version>`)                                                                                                                    |
+
+Codex (`<environment_context><cwd>`) va OpenCode (`x-opencode-session`) bir xil tarzda tan olinadi. bilan kalitlar** jurnalsiz** yoqilgan, faqat sessiya identifikatori va sarlavha bilan ta'minlangan loyiha maydonlarini saqlash; so'rovdan o'qilgan hech narsa (yo'l, filial) saqlanmaydi.
+
+### Loyihani aniq nomlash (tavsiya etiladi)
+
+Ishchi katalog mashinalar orasida farq qiladi, shuning uchun bir xil ombor turli yo'llar ostida ko'rsatilishi mumkin. Buning o'rniga loyihani aniq yuboring: Claude Code har bir model so'roviga `ANTHROPIC_CUSTOM_HEADERS` ro'yxatidagi har qanday sarlavhalarni qo'shadi va OmniRoute ulardan ikkitasini o'qiydi:
+
+| Sarlavha                   | Qiymat                                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `x-omniroute-project`      | Loyiha nomi, masalan `omniroute`                                                                |
+| `x-omniroute-project-repo` | Normallashtirilgan masofadan boshqarish pulti, masalan `github.com/cheaper-inference/OmniRoute` |
+
+Ikkalasi ham faqat atribut uchun o'qiladi; ular hech qachon yuqori oqim provayderiga yuborilmaydi.
+
+`ANTHROPIC_CUSTOM_HEADERS` ishga tushirilganda bir marta o'qiladi va sozlamalar fayllari harfiy qiymatlarni saqlaydi, shuning uchun Claude Code ishga tushganda uni hisoblang. Buni `~/.zshrc` yoki `~/.bashrc` ga qo'shing va `claude` loyiha papkasidan boshlashni davom eting:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+`sed` ifodasi har qanday hisob ma'lumotlarini, so'rovlar qatorini va masofaviy URL ichiga o'rnatilgan fragmentni o'chiradi va `ANTHROPIC_CUSTOM_HEADERS` ichidagi sarlavhalar saqlanadi. IDE kengaytmalari Claude kodini qobiqsiz ishga tushiradi, shuning uchun ularning seanslari ishchi katalogga qaytadi.
+
+---
+
 ## Kashfiyot taxalluslari — Claude-ga tegishli bo'lmagan modellarni `/model` tanlovchisida ko'rsatish
 
 Claude Code ning shluz model kashfiyoti faqat `claude` yoki `anthropic` bilan boshlanadigan id-larni ro'yxatga oladi, shuning uchun `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` yoqilganda asl `/model` tanlovchisi odatda **faqat** OmniRoute ning Claude/Anthropic modellarini ko'rsatadi — `kimi/kimi-k2.6` yoki `glm/glm-5.2` hech qachon paydo bo'lmaydi, garchi u bemalol marshrutlansa ham.
@@ -199,30 +250,22 @@ qoʻshimcha bayroq talab qilinmaydi. Har bir chaqiruv uchun `--remote` / `--api-
 
 ---
 
-## Muammolarni bartaraf etish
+## Muammolarni bartaraf qilish; nosozliklarni TUZATISH
 
-**Claude Code shlyuzni eʼtiborsiz qoldiryapti** — `ANTHROPIC_BASE_URL` tarkibida **`/v1`
-yoʻqligini** tasdiqlang va `claude`ni qayta ishga tushiring (muhit ishga tushish vaqtida faqat bir marta oʻqiladi). `omniroute launch`
-buni siz uchun bajaradi.
+**Claude Code shlyuzni e'tiborsiz qoldiradi** — `ANTHROPIC_BASE_URL` ega ekanligini tasdiqlang** `/v1` yo'q** va `claude` qayta ishga tushiring (env ishga tushganda bir marta o'qiladi). `omniroute launch` buni siz uchun hal qiladi.
 
-**`/model` tanlagichi boʻsh / shlyuz modellari yoʻq** — Claude Code
-v2.1.219+ va `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` talab qilinadi. Tanlagichda faqat `claude*` /
-`anthropic*` model identifikatorlari koʻrinadi; boshqa istalgan modelni
-`ANTHROPIC_MODEL=<id>` bilan majburan belgilang (profillar aynan shunday qiladi).
+**`/model` tanlovchisi bo'sh / shlyuz modellari yo'q** — Claude Code v2.1.219 + va `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` kerak. Tanlovchida faqat `claude*` / `anthropic*` modeli IDs ko'rinadi; `ANTHROPIC_MODEL=<id>` bilan boshqa har qanday modelni majburlang (profillar buni qiladi).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code har doim **prefikssiz**
-model identifikatorlarini yuboradi (masalan, `claude-opus-4-8`), shuning uchun Claude Code (`cc/…`) va
-Claude (`claude/…`) provayderlarining ikkalasi ham ulanganida, oddiy identifikator ikkita yoʻnalishga mos keladi va
-OmniRoute taxmin qilishdan bosh tortadi. Buni ikki usuldan biri bilan tuzating: prefiksli identifikatorni
-`ANTHROPIC_MODEL=cc/claude-opus-4-8` orqali belgilang yoki **Prefikssiz Claude modellari uchun Claude Codeʼni afzal koʻrish**
-parametrini yoqing — Claude provayderi sahifasidagi almashtirgich yoki
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standart holatda oʻchirilgan;
-[Muhit](../reference/ENVIRONMENT.md)ga qarang) — bu oddiy `claude-*`
-identifikatorlarini Claude Codeʼga yoʻnaltiradi. Aniq provayder prefikslari har doim ustunlik qiladi.
+**`400 Ambiguous model 'claude-…'`** — Claude kodi har doim yuboriladi** prefikssiz** IDs modeli (masalan, `claude-opus-4-8`), shuning uchun ham Claude Code (`cc/…`) va Claude (`claude/…`) provayderlari ulanganda yalang'och id ikkita marshrutga mos keladi va OmniRoute taxmin qilishdan bosh tortadi. Buni har qanday usulda tuzating: `ANTHROPIC_MODEL=cc/claude-opus-4-8` bilan prefiksli identifikatorni qo'ying yoki yoqing** Prefikssiz Claude modellari uchun Claude kodini afzal ko'ring** Claude provayderi sahifasidagi oʻzgartirish tugmasi yoki `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standart oʻchirilgan; [Atrof-muhitga](../reference/ENVIRONMENT.md) qarang) — — buning oʻrniga yalangʻoch `claude-*` IDs Claude kodiga yoʻnaltiradi. Aniq provayder prefikslari har doim g'alaba qozonadi.
 
-**Autentifikatsiya xatolari** — profilda token saqlanmaydi. `omniroute launch --profile`
-buyrugʻidan foydalaning (u tokenni kiritadi) yoki `ANTHROPIC_AUTH_TOKEN`ni eksport qiling.
+**"avtomatik rejim ... bu seans mos emas" (klassifikator so'rovlari to'lanadi)** — avtomatik rejimda Claude Code serverdan o'z model so'rovlari ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) ichidagi amallarni ko'rib chiqishni so'raydi. Buning uchun `anthropic-beta` qiymati `dangerous-tool-use-2026-09-03` va `safeguards` tana maydoni Anthropic ga juft bo‘lib yetishi kerak, `safeguard_results` va o‘zgarishsiz qaytish uchun yuqori oqim vositasidan foydalanish IDs. OmniRoute buni so'rov mahalliy `claude` provayderiga yoki `anthropic-compatible-*` tuguniga yo'naltirilganda amalga oshiriladi, oqimli yoki yo'q (regressiya himoyasi: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Boshqa maqsadlar ko'rib chiqishni qaytara olmaydi, shuning uchun Claude Code o'zining tasniflagich so'rovlariga qaytadi va bildirishnomani ko'rsatadi:
 
-**Profillar izolyatsiya qilinmagan** — har bir profil alohida `CLAUDE_CONFIG_DIR`ga ega;
-seans ichida `echo $CLAUDE_CONFIG_DIR` buyrugʻi
-`~/.claude/profiles/<name>` manzilini koʻrsatayotganini tekshiring.
+- Antropik bo'lmagan provayderdagi model yoki biriga tushadigan kombinatsiya;
+- so'rov tanasini qayta tiklaydigan va `safeguards` olib yurmaydigan Klod-kodga mos keladigan o'rni tugun (`anthropic-compatible-cc-*`);
+- Ruxsat etilgan beta-versiyalardan oldingi eski OmniRoute yoki shlyuz seanslari uchun Anthropic sahifasi roʻyxati ostidagi Claude Code versiyasi.
+
+`/status` kodini Claude da ishga tushiring: the** Avtomatik rejim serveri** server ko'rib chiqish faol bo'lsa, qator `Enabled` o'qiydi. Ushbu so'rovlar hisob-kitob qilinadimi, Anthropic tomonidan emas, OmniRoute tomonidan hal qilinadi.
+
+**Autentifikatsiya xatolari** — profil hech qanday tokenga ega emas. `omniroute launch --profile` foydalaning (uni kiritadi) yoki `ANTHROPIC_AUTH_TOKEN` eksport qiling.
+
+**Profillar izolyatsiya qilinmaydi** — har bir profil alohida `CLAUDE_CONFIG_DIR`; `~/.claude/profiles/<name>` da sessiya nuqtalari ichida `echo $CLAUDE_CONFIG_DIR` tekshiring.

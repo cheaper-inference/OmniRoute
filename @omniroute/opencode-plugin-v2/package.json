@@ -27,7 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@opencode/plugin": "2.0.12",
+    "@opencode/plugin": "2.1.4",
     "@types/node": "^22.19.19",
     "tsup": "^8.5.1",
     "tsx": "^4.22.3",
@@ -67,6 +67,12 @@
   },
   "overrides": {
     "esbuild": "^0.28.1",
-    "zod": "$zod"
+    "glob": "^14.0.6",
+    "minimatch@>=9.0.0": "^11.0.9",
+    "undici@8": "^8.12.4",
+    "zod": "$zod",
+    "cross-spawn": "^7.1.0",
+    "ws": "^8.23.0",
+    "tar": "7.5.21"
   }
 }

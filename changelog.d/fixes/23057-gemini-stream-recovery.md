@@ -1,0 +1,1 @@
+- **fix(stream-recovery):** Gemini SSE terminal markers are now parsed from complete `data:` JSON events (including the Cloud Code `response` wrapper), so quoted `finishReason` text in model output no longer counts as a terminal marker and `FINISH_REASON_UNSPECIFIED` is ignored

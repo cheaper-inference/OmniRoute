@@ -24,6 +24,11 @@ type CollectorOptions = {
   // content) even though the actual served response was correct.
   format?: string | null;
   fallbackModel?: string | null;
+  // Keep a deep copy of each event (getEvents(), build()'s `events`). Off by default: normal
+  // completion reads only the live summary and the counters, and the copies cost a
+  // structuredClone per chunk plus the heap they hold. Counts and the cap's `_truncated` /
+  // `_droppedEvents` metadata are the same with or without it.
+  retainEvents?: boolean;
 };
 
 type BuildOptions = {
@@ -293,7 +298,7 @@ function createOpenAIReducer(fallbackModel?: string | null): SummaryReducer {
               index: Number.isInteger(toolCall.index) ? Number(toolCall.index) : toolCalls.size,
               type: toString(toolCall.type, "function"),
               function: {
-                name: toString(asRecord(toolCall.function).name, "unknown"),
+                name: toString(asRecord(toolCall.function).name),
                 arguments: deltaArgs,
               },
             });
@@ -343,9 +348,10 @@ function createOpenAIReducer(fallbackModel?: string | null): SummaryReducer {
       let nextIndex = 0;
       // Normalize tool_call indexes to contiguous 0-based (OpenAI contract).
       for (const tc of mergedToolCalls) {
+        const name = tc.function.name || "unknown";
         const splitArgs = splitConcatenatedToolCallArguments(tc.function.arguments);
         if (!splitArgs) {
-          finalToolCalls.push({ ...tc, index: nextIndex++ });
+          finalToolCalls.push({ ...tc, index: nextIndex++, function: { ...tc.function, name } });
           continue;
         }
         for (const [i, args] of splitArgs.entries()) {
@@ -353,7 +359,7 @@ function createOpenAIReducer(fallbackModel?: string | null): SummaryReducer {
             id: tc.id ? `${tc.id}_split${i}` : null,
             index: nextIndex++,
             type: tc.type,
-            function: { name: tc.function.name, arguments: args },
+            function: { name, arguments: args },
           });
         }
       }
@@ -911,8 +917,16 @@ export function compactStructuredStreamPayload(payload: unknown): unknown {
 // and translate mode, all four OPENAI_RESPONSES-shaped build() call sites)
 // now do this consistently.
 export function createStructuredSSECollector(options: CollectorOptions = {}) {
-  const { maxEvents = 2000, maxBytes = 524288, stage, format, fallbackModel } = options;
+  const {
+    maxEvents = 2000,
+    maxBytes = 524288,
+    stage,
+    format,
+    fallbackModel,
+    retainEvents = false,
+  } = options;
   const events: StructuredSSEEvent[] = [];
+  let storedEvents = 0;
   let usedBytes = 0;
   let droppedEvents = 0;
   // Live-updated on every push() regardless of the storage cap above — see
@@ -929,8 +943,14 @@ export function createStructuredSSECollector(options: CollectorOptions = {}) {
       // _tasks/research/2026-08-31_performance-resource-audit.md, Quick Win #2).
       reducer?.ingest(unwrapEventEnvelope(payload));
 
+      // Cap already hit: count the drop without the O(payload) jsonLength walk.
+      if (storedEvents >= maxEvents || usedBytes >= maxBytes) {
+        droppedEvents += 1;
+        return;
+      }
+
       const event: StructuredSSEEvent = {
-        index: events.length + droppedEvents,
+        index: storedEvents + droppedEvents,
         timestamp: new Date().toISOString(),
         data: payload,
       };
@@ -941,14 +961,17 @@ export function createStructuredSSECollector(options: CollectorOptions = {}) {
       }
 
       const serializedSize = jsonLength(event);
-      if (events.length >= maxEvents || usedBytes + serializedSize > maxBytes) {
+      if (usedBytes + serializedSize > maxBytes) {
         droppedEvents += 1;
         return;
       }
 
-      event.data = cloneLogPayload(payload);
       usedBytes += serializedSize;
-      events.push(event);
+      storedEvents += 1;
+      if (retainEvents) {
+        event.data = cloneLogPayload(payload);
+        events.push(event);
+      }
     },
 
     getEvents() {
@@ -956,7 +979,7 @@ export function createStructuredSSECollector(options: CollectorOptions = {}) {
     },
 
     getEventCount() {
-      return events.length + droppedEvents;
+      return storedEvents + droppedEvents;
     },
 
     // The reducer-computed summary, built incrementally from EVERY pushed
@@ -976,9 +999,9 @@ export function createStructuredSSECollector(options: CollectorOptions = {}) {
         _streamed: true,
         _format: "sse-json",
         ...(stage ? { _stage: stage } : {}),
-        _eventCount: events.length + droppedEvents,
+        _eventCount: storedEvents + droppedEvents,
         ...(droppedEvents > 0 ? { _truncated: true, _droppedEvents: droppedEvents } : {}),
-        ...(includeEvents ? { events } : {}),
+        ...(includeEvents && retainEvents ? { events } : {}),
         ...(summary === undefined ? {} : { summary: cloneLogPayload(summary) }),
       };
     },

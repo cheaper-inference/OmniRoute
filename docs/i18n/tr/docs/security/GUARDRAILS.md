@@ -4,36 +4,33 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/guardrails/`
-> **Son güncelleme:** 2026-10-17 — v3.8.52 ([Kapsam ve sınırlar](#coverage-and-limits) eklendi:
-> hook'ların hangi rotalara ve yanıt yollarına ulaştığı, birleştirilmiş devre dışı bırakma başlıkları (#16412), zorunlu bir sınır olarak enjeksiyon
-> engelleme modu (#16413) ve çağrı sonrasından önce yanıtı neyin gördüğü)
+> **Gerçeğin kaynağı:** `src/lib/guardrails/`
 
-Guardrail'ler, OmniRoute ile yukarı akış sağlayıcıları arasındaki sınırda güvenlik, politika ve içerik dönüşümlerini zorunlu kılar. Her guardrail, istek yüklerini (`preCall`) ve yukarı akış yanıtlarını (`postCall`) inceleyebilir (ve isteğe bağlı olarak reddedebilir, dönüştürebilir veya açıklama ekleyebilir).
+Korkuluklar OmniRoute ve yukarı akış sağlayıcıları arasındaki sınırda güvenliği, politikayı ve içerik dönüşümlerini zorlar. Her bir korkuluk, istek veri yüklerini (`preCall`) ve yukarı akış yanıtlarını (`postCall`) inceleyebilir (ve isteğe bağlı olarak reddedebilir, dönüştürebilir veya açıklama ekleyebilir).
 
-Sistem **fail-open**'dır: bir guardrail çalışırken hata fırlatırsa, kayıt defteri hatayı kaydeder ve isteği başarısız kılmak yerine bir sonraki guardrail ile devam eder. Engelleme açık bir karardır (`block: true`), asla bir kaza değildir. Tek istisna iptal edilen bir istektir: çağıranın `signal`'ı iptal edildiğinde, hata fırlatan bir guardrail atlanmak yerine hook çalıştırmasını reddeder.
+The system is** fail-open** : Bir korkuluk yürütülürken fırlatılırsa, kayıt defteri hatayı kaydeder ve isteğin başarısız olması yerine bir sonraki korkulukla devam eder. Engelleme açık bir karardır (`block: true`), asla bir kaza değildir. Bunun tek istisnası iptal edilen bir istektir: arayanın `signal` iptal edildiğinde, fırlatma korkuluğu kanca koşusunu atlanmak yerine reddeder.
 
-Hook'lar her rotada veya her yanıtta **çalışmaz**. Bir guardrail'e güvenlik denetimi olarak güvenmeden önce
-[Kapsam ve sınırlar](#coverage-and-limits) bölümünü okuyun.
+The hooks do** Olumsuz** her rotada veya her yanıtta çalıştırın. Güvenlik kontrolü olarak korkuluğa güvenmeden önce [Kapsam ve limitleri](#coverage-and-limits) okuyun.
 
 ## Dahili Korkuluklar
 
-Kayıt defteri, içe aktarma sırasında öncelik sırasına göre altı korkuluğu otomatik olarak yükler (bkz `registry.ts` → `registerDefaultGuardrails()`):
+Kayıt defteri, bu korkulukları içe aktarma sırasında öncelik sırasına göre otomatik olarak yükler (bkz `registry.ts` → `registerDefaultGuardrails()`):
 
-| Öncelik | İsim                | Aşama(lar)     | Dosya                 |
-| ------- | ------------------- | -------------- | --------------------- |
-| `5`     | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`     | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`     | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`    | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`    | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`    | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Öncelik | İsim                | Aşama(lar)     | Dosya                     |
+| ------- | ------------------- | -------------- | ------------------------- |
+| `1`     | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`     | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`     | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`     | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`    | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`    | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`    | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Daha düşük öncelikli numaralar çalıştırılır** Birinci** .
 
 ### Vizyon Köprüsü (`visionBridge.ts`) — Modalite Köprüsü PR-1
 
-GLM 5.3 temel modeli ve `glm-5.3-{low,high,max}` açık `supportsVision:false` registry/spec meta verilerine sahiptir. GLM 5.3 Flash çeşitleri yerel görüşlü modeller olarak kalır. Claude Kodunun `/v1/messages` rotası, paylaşılan `handleChat` ön çağrı korkuluk zincirine girer** önce** Claude'dan OpenAI'ye çeviri; iç içe `Read` aracı sonuç görüntülerinin, çevirinin onları OpenAI `image_url` içeriğine (#17069) kaldırmadan önce tanımlanması veya işlenmesi gerekir.
+GLM 5.3 temel modeli ve `glm-5.3-{low,high,max}` açık `supportsVision:false` registry/spec meta verilerine sahiptir. GLM 5.3 Flash çeşitleri yerel görüşlü modeller olarak kalır. Claude Kodunun `/v1/messages` rotası, paylaşılan `handleChat` ön çağrı korkuluk zincirine girer** önce** Claude'dan OpenAI'ye çeviri; iç içe `Read` araç-sonuç görüntülerinin, çevirinin bunları OpenAI `image_url` içeriğine (#17069) kaldırmasından önce tanımlanması veya işlenmesi gerekir.
 
 Hedeflenen görüntü taşıyan istekleri keser** görüş dışı modeller** ve ya tüm isteği görsel özellikli bir modele yeniden yönlendirir ya da görüntü parçalarını, yukarı akış çağrısından önce yapılandırılabilir bir görsel model tarafından üretilen metin açıklamalarıyla değiştirir. Bu, salt metin sağlayıcılarının çok modlu yükleri şeffaf bir şekilde işlemesine olanak tanır.
 
@@ -43,7 +40,7 @@ Akış:
 2. Görüntü parçalarını, yetki veren `extractImageParts(messages)` (`visionBridgeHelpers.ts`) aracılığıyla çıkarın.** birleşik medya dedektörü** `open-sse/utils/mediaParts.ts` — `detectMediaParts()` birleşik uyumluluk filtresiyle paylaşılan tek gerçek kaynaktır. Çıkarma, `replaceImageParts` geri ekleyebileceği şekillere (↔ sözleşmenin yerine geçen özet) izin verilenler listesine eklenmiştir: OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` ve Responses API `input_image`. Claude Code `tool_result.content` ve Yanıtlar aracı çıktılarının içine yerleştirilmiş eşleşen görüntüler de çıkarılır ve orijinal yollarında değiştirilir; yalnızca göstergeden oluşan şekiller birleşik filtre malzemesidir ve çıkarılmaz. Hiçbiri bulunamazsa atlayın.
 3. Çalışma zamanı yapılandırmasını `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`) aracılığıyla çözün: yeni `modalityBridge*` ayar anahtarları kazanır; eski `visionBridge*` anahtarları kalır** tek döngülü geri dönüş** (geri alma penceresi). Köprü devre dışı bırakıldığında herhangi bir medya geçişinden önce atlayın.
 4. Mod seçici (`modalityBridgeVisionMode`, aşağıdaki tabloya bakın) yeniden yönlendirmeye veya açıklamaya karar verir. Yeniden yönlendirme, `modifiedPayload` yalnızca `model` değiştirilmiş olarak ve ayrıca meta `{ rerouted, fromModel, toModel, imagesKept }` ile döndürür.
-5. Yolu açıklayın: `maxImages` görüntüleri sınırlayın, göreve uygun istemi oluşturun, tanımlama önbelleğine başvurun, görüntü modelini çağırın** paralel olarak** (`Promise.allSettled`) ve `[Image N]: <description>` metin parçalarını yerlerine enjekte edin. Başarısız bir açıklama `null` sonucunu verir: ham görüntü unknown/vision-capable hedefleri (#4012) için korunur, ancak** onaylanmış salt metin doğrudan hedefi** veya sıfır görüş kombinasyonu, kısmi hatalar ve açıklama çağrısı başlığının (#17069) ötesindeki görüntüler de dahil olmak üzere, tanımlanmamış her görüntü için açık bir `(unavailable — no vision-capable provider connected)` metin koçanı alır. Mevcut tamamen başarısız olan birleşik açıklama geri dönüşü yerinde kalır (#8430).
+5. Yolu açıklayın: `maxImages` görüntüleri sınırlayın, göreve uygun istemi oluşturun, tanımlama önbelleğine başvurun, görüntü modelini çağırın** paralel olarak** (`Promise.allSettled`) ve `[Image N]: <description>` metin parçalarını yerlerine enjekte edin. Başarısız bir açıklama `null` sonucunu verir: ham görüntü unknown/vision-capable hedefleri (#4012) için korunur, ancak** onaylanmış salt metin doğrudan hedefi** veya sıfır görüş birleşimi, kısmi hatalar ve tanımlama çağrısı sınırının (#17069) ötesindeki görüntüler de dahil olmak üzere, tanımlanmamış her görüntü için açık bir `(unavailable — no vision-capable provider connected)` metin koçanı alır. Mevcut tamamen başarısız olan kombo, geri dönüşün yerinde kaldığını (#8430) açıklar.
 6. `modifiedPayload` + metasını döndürün (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
 #### Mod seçici (`modalityBridgeVisionMode`)
@@ -54,13 +51,13 @@ Akış:
 | `describe` |            | Her zaman — açıklayın, yeniden yönlendirme bloğu tamamen atlanır; kullanıcının seçtiği model her zaman cevap verir.                                                                                                                                                                                                                |
 | `reroute`  |            | Yeniden yönlendirmeyi zorla: kimlik bilgilerini koruyan model koruması atlanır. Yeniden yönlendirme-** hedef** kimlik bilgisi koruması, kullanılabilir bir görüş hedefi olmadığında hala — uygular; köprü, ham görüntüleri salt metinden oluşan bir hedefi tanımlamak veya bu hedefe göndermek yerine açık bir hatayla bloke eder. |
 
-Zorunlu modlar kısa devre** önce** otomatik buluşsal çalışmalar; `auto` davranışı, pre-PR-1 korkuluğuyla bayt aynıdır.
+Zorunlu modlar kısa devre** önce** otomatik buluşsal çalışmalar; `auto` davranışı pre-PR-1 korkuluğuyla bayt aynıdır.
 
 #### API anahtarı kapsamı (`visionBridgeKeyScope.ts`)
 
 Arayanın API anahtarı `allowedConnections`, kota havuzlarını (`allowedQuotas`) veya modelleri (`allowedModels` / `blockedModels` / `modelAccessMode: "restricted"` / `disableNonPublicModels`) kısıtladığında, köprü yalnızca yeniden yönlendirmeyi seçer ve anahtarın kullanabileceği bağlantılarda anahtarın kullanabileceği modelleri tanımlar. Açıklama çağrısı daha sonra her zaman `x-omniroute-self-loop-key-id` başlığıyla OmniRoute kendi kendine döngüsünden geçer, böylece alıcı sohbet isteği o anahtarın bağlantı ve model politikasını yeniden zorlar. `enforceApiKeyPolicy()` bu başlığı yalnızca kendi kendine döngü taşıyıcısıyla birlikte kabul eder, böylece yalnızca erişimi daraltabilir ve çözümlenmeyen bir kimlik reddedilir.
 
-Anahtar için herhangi bir görüş modeline izin verilmiyorsa,** onaylanmış salt metin hedefi** görüntü baytlarını yetersiz bir yukarı akışa (#17069) iletmek yerine, görüntü isteğini yerel olarak net bir HTTP 400 ile reddeder. Bilinmeyen veya yerel görüş yeteneğine sahip hedefler için, açıklama yolu önceki arıza açma davranışını (meta `{ skipped: true, reason: "no_permitted_vision_model" }`) korur. Anahtarsız istekler ve bu kısıtlamaların olmadığı anahtarlar tam olarak eskisi gibi davranır.
+Anahtar için herhangi bir görüntü modeline izin verilmiyorsa,** onaylanmış salt metin hedefi** görüntü baytlarını yetersiz bir yukarı akışa (#17069) iletmek yerine görüntü isteğini yerel olarak temiz bir HTTP 400 ile reddeder. Bilinmeyen veya yerel görüş yeteneğine sahip hedefler için açıklama yolu, önceki arızada açılma davranışını (meta `{ skipped: true, reason: "no_permitted_vision_model" }`) korur. Anahtarsız istekler ve bu kısıtlamaların olmadığı anahtarlar tam olarak eskisi gibi davranır.
 
 #### Göreve duyarlı açıklama istemi (`modalityBridgeVisionTaskAware`)
 
@@ -88,7 +85,7 @@ Süreç genelinde paylaşılan çıktıları tanımlamak için bellek içi LRU +
 
 #### Uzaktan görüntü normalleştirme (kendi kendine döngülü describe/base64 getirme)
 
-Köprü bir şey getirdiğinde** uzak** görüntünün kendisi — Anthropic, kendi kendine çağrıyı ve Claude-wire formatı base64 dönüşümünü (`ensureBase64ImagesForClaudeWire`) tanımlar; her ikisi de `visionBridgeHelpers.ts` — `fetchRemoteImageAsDataUri()` aracılığıyla, sonuçta ortaya çıkan URI verileri, vizyon modeli isteğine gömülmeden önce `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) üzerinden geçirilir. Büyük boyutlu görüntüler küçültülür** 2048 piksel uzun kenar** ( OpenAI/Anthropic yeniden boyutlandırma sınırıyla eşleşme zaten sunucu tarafında geçerlidir), bu da vizyon modelinin gördüklerini değiştirmeden bytes/latency yüklemesini keser. Yeniden boyutlandırma, dinamik içe aktarma yoluyla yüklenen `sharp` kullanır: yerel ikili dosyasının yüklenemediği bir platformda `normalizeDataUri()`** asla atmaz** — orijinal baytların geçişine geri döner, böylece describe/base64-conversion yolu her zaman çalışmaya devam eder. Görüntü olmayan baytlar (kodu çözülebilir bir görüntü döndürmeyen bir getirme) da dokunulmadan iletilir. Bu normalleştirmenin kapsamı, köprünün kendi kendi kendine çağrısı için getirdiği görüntülerle sınırlıdır —, yalnızca isteğe bağlı mutasyon ilkesine (Zor Kural #20) uygun olarak hiçbir zaman arayanın ham geçiş yüküne uygulanmaz.
+Köprü bir şey getirdiğinde** uzak** görüntünün kendisi — Anthropic, kendi kendine çağrıyı ve Claude-wire formatı base64 dönüşümünü (`ensureBase64ImagesForClaudeWire`) tanımlar; her ikisi de `visionBridgeHelpers.ts` — `fetchRemoteImageAsDataUri()` aracılığıyla, sonuçta ortaya çıkan URI verileri, vizyon modeli isteğine gömülmeden önce `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) üzerinden geçirilir. Büyük boyutlu görüntüler küçültülür** 2048 piksel uzun kenar** ( OpenAI/Anthropic yeniden boyutlandırma sınırıyla eşleşme zaten sunucu tarafında geçerlidir), bu da vizyon modelinin gördüklerini değiştirmeden bytes/latency yüklemesini keser. Yeniden boyutlandırma, dinamik içe aktarma yoluyla yüklenen `sharp` kullanır: yerel ikili dosyasının yüklenemediği bir platformda, `normalizeDataUri()`** asla atmaz** — orijinal baytların geçişine geri döner, böylece describe/base64-conversion yolu her zaman çalışmaya devam eder. Görüntü olmayan baytlar (kodu çözülebilir bir görüntü döndürmeyen bir getirme) da dokunulmadan iletilir. Bu normalleştirmenin kapsamı, köprünün kendi kendi kendine çağrısı için getirdiği görüntülerle sınırlıdır —, yalnızca isteğe bağlı mutasyon ilkesi (Zor Kural #20) ile tutarlı olarak hiçbir zaman arayanın ham geçiş yüküne uygulanmaz.
 
 #### Ayarlar şeması + geçişi
 
@@ -102,7 +99,7 @@ Açıklama-dönüştürülmüş yanıtlar `x-omniroute-modality-bridge: image->t
 
 #### Kontrol paneli yapılandırması
 
-Özel kontrol paneli sayfası `/dashboard/settings/modality-bridge`. URL adreslenebilir `Vision`, `Audio` ve `Video` sekmeleri, `tab` değerini değiştirirken sorgu parametrelerini korur. Vision sekmesi; etkinleştirmeyi, modu, model seçimini (otomatik varsayılan dahil), göreve duyarlı istemi, gelişmiş timeout/image/description-length/cache sınırlarını, çalışma zamanı sayaçlarını ve korunan örnek isteğini gösterir. Ses sekmesi de yayında: etkinleştirmeyi, Otomatik özellikli yalnızca STT model seçiciyi, timeout/max-clip limitlerini, ses sayaçlarını ve `input_audio` örnek testini ortaya çıkarıyor. Video sekmesi işlevseldir: FFmpeg/ffprobe çalışma zamanı durumunu bildirir — dört açık UI durumundan biri (prob uçuştayken veya tamamlanamazken `unknown`, probun istemci tarafında atlandığı geridöngü olmayan bir kontrol paneli ana bilgisayarında `restricted`, incelendikten ve eksik olduğu onaylandıktan sonra `unavailable` veya FFmpeg/ffprobe sürümleriyle `available` ) — enable/model/frame/video/timeout sınırlarını korur, model seçiciyi görsel yetenekli modellere göre filtreler ve video sayaçlarını açığa çıkarır.
+Özel kontrol paneli sayfası `/dashboard/settings/modality-bridge`. URL adreslenebilir `Vision`, `Audio` ve `Video` sekmeleri, `tab` değerini değiştirirken sorgu parametrelerini korur. Vision sekmesi; etkinleştirmeyi, modu, model seçimini (otomatik varsayılan dahil), göreve duyarlı istemi, gelişmiş timeout/image/description-length/cache sınırlarını, çalışma zamanı sayaçlarını ve korunan örnek isteğini gösterir. Ses sekmesi de yayında: etkinleştirmeyi, Otomatik özellikli yalnızca STT model seçiciyi, timeout/max-clip sınırlarını, ses sayaçlarını ve `input_audio` örnek testini ortaya çıkarıyor. Video sekmesi işlevseldir: FFmpeg/ffprobe çalışma zamanı durumunu bildirir — dört açık UI durumundan biri (prob uçuştayken veya tamamlanamazken `unknown`, probun istemci tarafında atlandığı geridöngü olmayan bir kontrol paneli ana bilgisayarında `restricted`, incelendikten ve eksik olduğu onaylandıktan sonra `unavailable` veya FFmpeg/ffprobe sürümleriyle `available` ) — enable/model/frame/video/timeout sınırlarını korur, model seçiciyi görsel yetenekli modellere göre filtreler ve video sayaçlarını açığa çıkarır.
 
 AI ayarları altındaki eski Vision Bridge kartı, yeni sayfaya yönelik bir uyumluluk bağlantısıdır; artık formun ikinci bir kopyasına sahip değildir. Medya Sağlayıcıları ayrıca mevcut Konuşmadan Metne oyun alanını kaldırmadan Görüntüden Metne ve Konuşmadan Metne iş akışlarını ilgili Modalite Köprüsü sekmelerine bağlar.
 
@@ -119,10 +116,10 @@ Akış:
 1. `supportsAudio` `getResolvedModelCapabilities()` aracılığıyla çözümleyin. Açık sağlayıcı kayıt defteri meta verileri kazanır, ardından statik model meta verileri kazanır ve ardından senkronize edilen `modalities_input`. `audio` olmadan bildirilmiş bir giriş listesi `false`; hiçbir yetenek kanıtı kalmadı `null`. Hem `false` hem de `null` muhafazakar köprüyü etkinleştirirken `true` onu atlar.
 2. Paylaşılan `detectMediaParts()` algılayıcı aracılığıyla `modalityBridgeAudio*` ayarlarını çözümleyin ve her mesajdan eklenebilir üst düzey ses parçalarını çıkarın. Desteklenen tel şekilleri OpenAI `input_audio`, `audio_url` ve `source.media_type: "audio/*"`. Yönlendirme için iç içe ses algılanır ancak ekleme yolu tarafından kaldırılmaz. Çalışma `modalityBridgeAudioMaxClips` ile sınırlandırılmıştır; sonraki kısımlara dokunulmaz.
 3. Yapılandırılmış bir `provider/model` kabul edin veya `selectAudioBridgeModel()` `AUDIO_TRANSCRIPTION_PROVIDERS` sabit katalog sırasıyla yürütmesine izin verin ve kullanılabilir bir etkin sağlayıcı kimlik bilgilerine sahip ilk modeli seçin.
-4. `callAudioTranscription()` base64/data-URI sesini çok parçalı bir `file` dönüştürür veya DNS sabitlemesi ve 25 MB sınırı ile yalnızca genel giden giden koruma aracılığıyla uzak bir `audio_url` indirir. Daha sonra dosyayı ve seçilen modeli, `resolveSelfLoopBearer()` ile doğrulanan yerel `/v1/audio/transcriptions` kendi kendine döngüsüne POSTs. Mevcut transkripsiyon yolu normal kimlik bilgisi aramayı, cooldown/rate-limit işlemeyi ve sağlayıcı gönderimini gerçekleştirir.
-5. Başarılı çağrılar, parçalarını `[Audio N]: <transcript>` ile değiştirir. Çağrılar `Promise.allSettled` ile yürütülür: bireysel bir arıza, orijinal ses parçasını (#4012 sözleşmesi) korur. Her çağrı başarısız olursa ve hedef `supportsAudio === false` kanıtlanmışsa, parçalar `[Audio N]: (unavailable — no STT provider connected)` (#8430 sözleşmesi) olur. Bilinmeyen bir hedef (`null`) için, tamamen başarısızlık sonucu değişmeden kalır. Kullanılabilir STT kimlik bilgisi olmayan kanıtlanmış salt metin hedefi, bir ağ çağrısı yapmadan aynı açık saplamayı alır.
+4. `callAudioTranscription()` base64/data-URI sesini çok parçalı bir `file` dönüştürür veya DNS sabitleme ve 25 MB sınırı ile yalnızca genel giden giden koruma aracılığıyla uzak bir `audio_url` indirir. Daha sonra dosyayı ve seçilen modeli, `resolveSelfLoopBearer()` ile doğrulanan yerel `/v1/audio/transcriptions` kendi kendine döngüsüne POSTs. Mevcut transkripsiyon yolu normal kimlik bilgisi aramayı, cooldown/rate-limit işlemeyi ve sağlayıcı gönderimini gerçekleştirir.
+5. Başarılı çağrılar, parçalarını `[Audio N]: <transcript>` ile değiştirir. Çağrılar `Promise.allSettled` ile yürütülür: bireysel bir arıza, orijinal ses parçasını (#4012 sözleşmesi) korur. Her çağrı başarısız olursa ve hedef `supportsAudio === false` olarak kanıtlanmışsa, parçalar `[Audio N]: (unavailable — no STT provider connected)` (#8430 sözleşmesi) haline gelir. Bilinmeyen bir hedef (`null`) için, tamamen başarısızlık sonucuna dokunulmadan kalır. Kullanılabilir STT kimlik bilgisi olmayan kanıtlanmış salt metin hedefi, bir ağ çağrısı yapmadan aynı açık saplamayı alır.
 
-Başarılı transkriptler süreç genelindeki Modalite Bridge LRU/TTL önbelleğini kullanır. Anahtar, ses referansını, kararlı `audio-transcription` işlem etiketini ve seçilen STT modelini birleştirir; hatalar hiçbir zaman önbelleğe alınmaz. Ses denemeleri paylaşılan `bridged`, `cacheHits`, `failures` ve `lastUsedAt` sayaçlarını günceller. Dönüştürülen yanıtlar `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>` taşır; dokunulmamış istekler bir Ses Köprüsü segmenti almaz.
+Başarılı transkriptler, süreç genelindeki Modalite Bridge LRU/TTL önbelleğini kullanır. Anahtar, ses referansını, kararlı `audio-transcription` işlem etiketini ve seçilen STT modelini birleştirir; hatalar hiçbir zaman önbelleğe alınmaz. Ses denemeleri paylaşılan `bridged`, `cacheHits`, `failures` ve `lastUsedAt` sayaçlarını günceller. Dönüştürülen yanıtlar `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>` taşır; dokunulmamış istekler bir Ses Köprüsü segmenti almaz.
 
 Çalışma zamanı ayarları DB desteklidir ve Zod tarafından doğrulanmıştır:
 
@@ -139,7 +136,7 @@ Paylaşılan önbellek `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinu
 
 Bilinen yerel video desteği olmayan bir hedef çağrılmadan önce Sohbet Tamamlamaları `messages` ve Yanıtlar API `input` üst düzey video bölümlerini keser. Desteklenen şekiller `input_video`, `video_url`, `video_source`, HTTPS URLs ve `data:video/*;base64,...` verileri URIs. Metindeki düz dosya adları video olarak değerlendirilmez.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) istek geçişinin, capability/policy kontrolünün, istek başına toplamanın ve yanıt yükünün sahibidir. Her video çalışması için — edinimi, tüm sonuç önbelleği, bir çerçeve dizisini tanımlar (arayan tarafından bildirilen herhangi bir ses metnini birleştirir) ve deneme başına metrics/abort/cleanup —, `videoBridgePipeline.ts` içindeki `processVideoPart` arkasında gizlenir ve `preCall` döngüsü içindeki video parçası başına bir kez çağrılır. Bu modül aynı zamanda açık bağlantı noktası sınırlarını da tanımlar `VideoMediaBrokerPort` (baytların alınması ve örneklenmiş çerçevelerin çıkarılması), `VideoAudioTranscriptionPort` (arayanın bildirdiği bir ses metnini örneklenmiş altyazılarla birleştirmek) ve `VideoDrilldownPort` (çerçeve detayına inme kalıcılık sınırı; henüz `processVideoPart` — bağlanmamıştır, yalnızca ayrı `/api/modality-bridge/video/drilldown` rotası bugün detaya inme girişlerini yazar).
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) istek geçişinin, capability/policy kontrolünün, istek başına toplamanın ve yanıt yükünün sahibidir. Her video çalışması için — edinimi, tüm sonuç önbelleği, bir çerçeve dizisini tanımlar (arayan tarafından bildirilen herhangi bir ses metnini birleştirir) ve deneme başına metrics/abort/cleanup —, `videoBridgePipeline.ts` içindeki `processVideoPart` arkasında gizlenir ve `preCall` döngüsü içindeki video parçası başına bir kez çağrılır. Bu modül aynı zamanda açık bağlantı noktası sınırlarını da tanımlar: `VideoMediaBrokerPort` (baytların alınması ve örneklenmiş çerçevelerin çıkarılması), `VideoAudioTranscriptionPort` (arayanın bildirdiği bir ses metnini örneklenmiş altyazılarla birleştirmek) ve `VideoDrilldownPort` (eski ham depo şekli). Üretim STT ve çerçeve tutma, `createVideoSttAdapter` ve `createVideoDrilldownAdapter` yoluyla tanımlama noktasının etrafında oluşturulur; ikincisi, paylaşılan opak tanıtıcı yaşam döngüsünü kullanır.
 
 Genel `/v1` istek yolu hiçbir zaman bir alt işlemi içe aktarmaz veya çağırmaz. Uzak videolar 50 MiB sınırı altında indirilir; satır içi base64 videoları, video başına 36 MiB kodu çözülmüş muhafazakar bir sınıra sahiptir, böylece model/messages/framing zarfı, 50 MiB olan genel JSON isteği kabul sınırının içinde kalabilir. Satır içi uzunluk ve kodu çözülmüş boyut tahminleri, tahsisten önce kontrol edilir. HTTPS DNS sabitlemeli mevcut yalnızca genel giden giden korumayı kullanarak, ilk uzak URL ve her yeniden yönlendirmede gereklidir. Baytlar daha sonra tam dahili `POST /api/modality-bridge/video/extract` aracı sınırını geçer. Bu rota hem `LOCAL_ONLY` hem de `SPAWN_CAPABLE`, yalnızca işlem başına kimliği doğrulanmış, güvenilen geridöngü isteğini kabul eder ve hiçbir zaman URL, dosya sistemi yolu, yürütülebilir dosya veya argüman listesini kabul etmez. API gövde boyutu ardışık düzeni ve işleyicinin artımlı gövde okuyucusu, bağımsız olarak 50 MiB aracı giriş sınırını zorlar. Sınırlandırılmış kuyruğu her seferinde bir çıkarma işlemi gerçekleştirir, dört bekleyen işe izin verir ve bekleyen girişi 100 MiB ile sınırlandırır.
 
@@ -157,25 +154,31 @@ Eksik filtreler, malformed/empty kanıtları, bir dedektör hatası veya sınır
 
 `scripts/perf/video-bridge-fu07-eval.ts` tekilleştirme sonrası altyazı çağrı tasarrufları, yoğun hareketli bütçe tahsisi, blur/exposure/SI-TI kanıtları, uzun kuyruklu hızlı kesintiler ve kademeli olarak silinen hatalı pozitifler için deterministik gerçek FFmpeg fikstürleri üretir. Analiz öncesi duvar süresini ve `/usr/bin/time` mevcut olduğu durumlarda alt CPU ve zirve RSS kaydeder. Kalite kontrolleri yalnızca yapısal kahinlerdir. Gerçek altyazı modeli kalitesi `HOLD` kalır çünkü bu koşumun yetkili bir son noktası veya donmuş yargıcı yoktur. `--caption-cost-per-call-usd` çağrı başına açık bir pozitif tahmin sağlamadığı sürece parasal tasarruflar da `HOLD` olarak kalır; senaryo hiçbir zaman her iki sonucu da uydurmaz.
 
-Her çerçeve 4 MiB ile sınırlıdır, tüm ham çerçeveler birlikte 23 MiB ile ve serileştirilmiş aracı yanıtı 32 MiB ile sınırlıdır. `finally` özel bir geçici dizin kaldırıldı. OmniRoute FFmpeg paketlemez ve özel bir yürütülebilir yolu kabul etmez. Altyazı eklemeden önce köprü, koruyucu bir görsel tekilleştirme geçişi uygular: her JPEG 16 × 16 gri tonlamalı arabelleğe indirgenir ve yalnızca tutulan son kareyle karşılaştırılır. Bir karenin üzerinde talep edilen altyazı bütçesi için çıkarma, bu bütçenin iki katına kadar sınırlı bir aday havuzu sağlar ve hiçbir zaman 16 kareyi aşmaz. Talep edilen üst sınır yalnızca tekilleştirmeden sonra uygulanır; ilk ve son seçilen adaylar, bütçe en az iki olduğunda son azaltma sırasında korunur. Sürümlendirilmiş `grayscale-16x16-mean-cells-v2` politikası, ortalama luma deltasından büyük olanı ve normalleştirilmiş deltası en az 0,05 olan küçük resim hücrelerinin oranını kullanır. Yinelenen eşik, çalışma zamanı ayarı olarak ortaya çıkmak yerine öngörülebilirlik için seçilen sabit 0,04'tür. Bu ikincil yüksek kontrastlı sinyal, yalnızca ortalama karşılaştırmanın gizleyebileceği küçük hareketi ve görünür metin değişikliklerini korur. Karşılaştırıcı veya kod çözücü hataları açılmaz ve kapsama alanı korunur. Çıktı meta verileri, çıkarılan adayları, başarıyla kullanılan kareleri ve bırakılan görsel kopyaları ayırır.
+Her çerçeve 4 MiB ile sınırlıdır, tüm ham çerçeveler birlikte 23 MiB ile ve serileştirilmiş aracı yanıtı 32 MiB ile sınırlıdır. `finally` özel bir geçici dizin kaldırıldı. OmniRoute FFmpeg paketlemez ve özel bir yürütülebilir yolu kabul etmez. Altyazı eklemeden önce köprü, koruyucu bir görsel tekilleştirme geçişi uygular: her JPEG 16 × 16 gri tonlamalı ara belleğe indirgenir ve yalnızca tutulan son kareyle karşılaştırılır. Bir karenin üzerinde talep edilen altyazı bütçesi için çıkarma, bu bütçenin iki katına kadar sınırlı bir aday havuzu sağlar ve hiçbir zaman 16 kareyi aşmaz. Talep edilen üst sınır yalnızca tekilleştirmeden sonra uygulanır; ilk ve son seçilen adaylar, bütçe en az iki olduğunda son azaltma sırasında korunur. Sürümlendirilmiş `grayscale-16x16-mean-cells-v2` politikası, ortalama luma deltasından büyük olanı ve normalleştirilmiş deltası en az 0,05 olan küçük resim hücrelerinin oranını kullanır. Yinelenen eşik, çalışma zamanı ayarı olarak ortaya çıkmak yerine öngörülebilirlik için seçilen sabit 0,04'tür. Bu ikincil yüksek kontrastlı sinyal, yalnızca ortalama karşılaştırmanın gizleyebileceği küçük hareketi ve görünür metin değişikliklerini korur. Karşılaştırıcı veya kod çözücü hataları açılmaz ve kapsama alanı korunur. Çıktı meta verileri, çıkarılan adayları, başarıyla kullanılan kareleri ve bırakılan görsel kopyaları ayırır.
 
 Açıkça işaretlenmiş bir video bölümü, zaman damgalı bir bağlantı sayfası isteyebilir. Köprü en fazla 4 sütunlu, 16 çerçeveli bir JPEG ızgarası oluşturur. Her 512 piksellik hücre, kaynak zaman damgasını yüksek kontrastlı bir alt banda yazarken aynı zaman damgaları, aşağı yönde ilişkilendirme ve denetim için metinsel meta verilerde kalır. JPEG tamamı 32 MiB ile sınırlı kalır. `sharp` ızgaranın kodunu çözemezse veya oluşturamazsa köprü bireysel JPEG çerçevelerine geri döner; istemci iptali sayfa işlemi boyunca yayılmaya devam eder.
 
 Promosyon kanıtları kasıtlı olarak sentetik bileşim mikro kıyaslamalarından ayrı tutulmaktadır. `scripts/perf/video-bridge-contact-sheet-eval.ts` gerçek OpenAI uyumlu görüntü modelleri için şema sürümlü bir A/B donanımını tanımlar. Sağlayıcı tarafından bildirilen belirteçleri, uçtan uca duvar gecikmesini (sayfa bileşimi dahil), model çağrı sayısını ve bildirim tanımlı bilgi saklamayı ölçer. Ham model yanıtları rapora yazılmaz; yalnızca SHA-256 özetleri ve eşleşen IDs gerçeği korunur. Kablo demeti, `--execute-real` geçilmediği ve `--model`, `OMNIROUTE_BASE_URL` ve `OMNIROUTE_API_KEY` yapılandırılmadığı sürece hiçbir ağ veya ücretli model çağrısı yapmaz. Bu açık gerçek çalıştırma olmadan, makine tarafından okunabilir kararı `HOLD` kalır; sentetik payload/call-count ölçümleri tek başına tanıtım kanıtı değildir.
 
+Ayrı `scripts/perf/video-bridge-promotion-eval.ts` FU-07 veya FU-09 gözlemlerini tüketir. Terfiye kabul için sekiz sentetik senaryo türünün tamamının yanı sıra sterilize edilmiş gerçek bir klip, rol ve vaka başına en az üç ölçülen tekrar, beyan edilen on metriğin tümü, dondurulmuş media/prompt/expected-fact/settings özetleri, benzersiz gözlem IDs ve doğrulanmış tohumlanmış A/B sırası gerekir. Yürütme makbuzu, derlem özetini, kesin aday SHA ve model revizyonunu bağlar. 30 saniyenin üzerindeki CPU, 512 MiB üzerindeki zirve RSS veya 30 saniyenin üzerindeki ön analiz dahil olmak üzere eksik veya geçersiz ölçümler `HOLD` kalır. Bunlar kanıt kabul sınırlarıdır, yeni bir çalışma zamanı RSS uygulama garantisi değildir.
+
+FU-07 en az %98 kalite muhafazası ve başlangıç değerinin 1,2 katından fazla olmayan p95 gecikmesinin yanı sıra eşdeğer ortalama altyazı çağrılarında 0,05 mutlak büyük/küçük harf dengeli ortalama hatırlama iyileştirmesi veya tekilleştirme sonrası altyazı çağrılarının en az %10 daha az olmasını gerektirir. FU-09 en az 0,85 kalite, %95 saklama, %20 ortalama gecikme azalması ve %10 token azaltma gerektirir. Kritik olgu kaybı, enjeksiyon uyumluluğu veya eksik kullanım tanıtımı engeller. Bir yürütme hiçbir şeyi destekleyemez: `--previous-report` aynı policy/model revision/candidate/corpus. iki farklı, örtüşmeyen, ardışık olarak uygun yürütmesini doğrular Bir örnekleme deneyi, bir bağlantı sayfası deneyini doğrulayamaz.
+
+Toplayıcılar, yanıtları belleğe puanlamalı ve `responseDigest` artı metrikleri ve gözlem bağlamalarını kaydetmeli, yanıt metnini asla kaydetmemelidir. Tüketici aynı zamanda eski ham gözlemleri de okur ancak bu metni asla raporlarına kopyalamaz. Her gözlem için tam olarak `responseDigest` veya `rawResponseText` biri kabul edilir. Sürümü belirlenmiş izin verilenler listesi, değiştirilemez bir `hold` varsayılanıyla boş kalır. Uygun bir giriş, kanıt referansını, politikasını, model revizyonunu, kesin aday SHA, bildirim özetini ve iki farklı çalıştırma IDs gerektirir; çelişen bağlamlar reddedilir. Bu meta veriler bir denetim sözleşmesidir; referans verilen dosyanın gerçek ölçümler içerdiğinin kanıtı değildir. Herhangi bir giriş eklemeden önce gerçek makbuzları inceleyin. Yönetim istatistikleri uç noktası ve Video kontrol paneli ihtiyatlı hazırlığı ortaya koyuyor. Yapılandırılmış bir model takma adı tek başına kendi revizyonunu veya çalışan aday SHA oluşturmaz; bu nedenle mevcut kontrol paneli, başka bir yürütme bağlamındaki uygunluğu yeniden kullanmak yerine `HOLD` rapor eder. Açık deneysel seçim, terfiden ayrı kalır; hiçbir varsayılan otomatik olarak değişmez.
+
 Arayanlar, halihazırda hizalanmış metne sahip olduklarında, desteklenen bir video bölümüne isteğe bağlı bir `transcript.cues` dizisi ekleyebilirler. Her işaret `text`, incelenen süre içinde sonlu bir `start`/`end` aralığını ve beyaz listeye alınmış bir `source` (`client`, `embedded` veya `audio-bridge`) taşımalıdır; `confidence` varsayılan olarak `1` ve `0` ile `1` arasında kalmalıdır. Tam yinelenen ipuçları daraltılır. OmniRoute hiçbir zaman transkripsiyonu bu meta verilerden başlatmaz: doğrulanmış ipuçları, kaynak, güven ve aralıkla birlikte açıklanan sonuca kopyalanır ve çerçeve başlıklarının yanında güvenilmeyen gözlemler olarak oluşturulur. Geçersiz, kapsam dışı veya kaynaktan bağımsız metin, altyazı akışına karıştırılmak yerine reddedilir. Her iki istek gövdesi transkript kanalı da, kendinden onaylı `embedded` veya `audio-bridge` etiketleri dahil olmak üzere `client` sağlanan kaynağı normalleştirir. Yalnızca sunucuya ait bir bağdaştırıcı bu güvenilir etiketleri salt kod `trustedSource` bağımsız değişkeni aracılığıyla atayabilir; bir istek JSON alanı bu bağımsız değişkene ulaşamaz. Transkript metni, kaynağına bakılmaksızın medyadan türetilmiş güvenilmeyen içerik olarak kalır ve hiçbir zaman yetkilendirmeyi belirlememelidir.
 
 İleri düzey bir arayan, aynı video için bir `audioTranscript` parçası sağlayabilir; sunucu transkripsiyonunun kanıtı olarak değil, müşteri tarafından sağlanan metin olarak kabul edilir. Füzyon dikişi, görsel ve işitsel gözlemleri tek bir son tarih ve iptal sinyali altında yürütür, bunları ortak bir zaman çizelgesinde sıralar, tam kopyaları daraltır ve yalnızca bir taraf başarılı olduğunda kısmi bir sonuç bildirir. Geçersiz bir `audioTranscript` görsel açıklamanın tutulduğu — kısmi sonucunun bozulmasına neden olur ve ses dalı, videonun tamamını başarısız kılmak yerine, arındırılmış bir hata kodu — kaydeder. Şube başına kullanılabilirlik, kısmi bayrak ve arındırılmış hata kodları, açıklanan sonuçta, korkuluk meta verilerinde (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), sonuç önbellek meta verilerinde ve köprü füzyon sayaçlarında korunur. Varsayılan Video Köprüsü yolu, konuşmayı metne dönüştürmeyi başlatmaz veya ikinci bir medya kopyasını indirmez; bu açık parça olmadan yalnızca video olarak kalır.
 
-**Transkript saklama (#12150 P1).** Bu, Video Bridge'in (kendisi dahil) bir transkript işareti oluşturduğunda otomatik olarak uygulanır — ayrı bir saklama işareti yoktur. Bir istek herhangi bir transkript işaretini (arayan tarafından bildirilen bir `transcript` veya birleştirilmiş `audioTranscript`) işlediğinde, korkuluk onu `videoBridgeObserved` işaretler ve video açıklamasının düzeltilmiş bir gölgesini üretir — her işaretin serbest metin gövdesinin `[redacted-video-transcript]` ile değiştirildiği özdeş bir oluşturma, dize bir araya getirilmeden önce yapılandırılmış işaret alanının değiştirilmesiyle oluşturulur (asla düzleştirilmiş metni ayrıştırarak değil, dolayısıyla işaret içeriği olmaz — ) `[inaudible]`/`[music]` — gibi `]` içeren organlar dahil olmak üzere düşmanca veya sıradan hayatta kalabilir). Kalıcı çağrı günlüğü isteği gövdesi, içerik eşitliğiyle eşleşen, redaksiyona tabi tutulan gölge için videodan türetilmiş her metin parçasını değiştirir; `fullText` çapası, bitmiş çağrı öncesi korkuluk yükünden yeniden okunur, böylece daha sonraki zincir korkulukları ( PII ve kimlik bilgisi maskeleyicileri, öncelikler 10/95) açıklama metnini yerinde yeniden yazdıktan ve system-prompt/handoff/memory enjeksiyonu mesaj dizisini yeniden şekillendirdikten sonra eşleşme hala başarılı olur. Modelin yukarısına gönderilen gövde değişmedi. Gözlemlenen bir istek aynı zamanda dayanıklı bir Bellek doldurmaz (hem istek hem de yanıttan türetilmiş çıkarma atlanır), dolayısıyla modelin kendi yanıtı transkripsiyon metnini Belleğe yansıtamaz.
+**Transkript saklama (#12150 P1).** Bu, Video Bridge'in (kendisi dahil) bir transkript işareti oluşturduğunda otomatik olarak uygulanır — ayrı bir saklama işareti yoktur. Bir istek, herhangi bir transkript işaretini (arayanın bildirdiği bir `transcript` veya birleştirilmiş `audioTranscript`) oluşturduğunda, korkuluk onu `videoBridgeObserved` işaretler ve video açıklamasının düzeltilmiş bir gölgesini üretir — her işaretin serbest metin gövdesinin `[redacted-video-transcript]` ile değiştirildiği özdeş bir oluşturma, dize bir araya getirilmeden önce yapılandırılmış işaret alanının değiştirilmesiyle oluşturulur (asla düzleştirilmiş metni ayrıştırarak değil, dolayısıyla işaret içeriği olmaz — `[inaudible]`/`[music]` — gibi `]` içeren cisimler dahil olmak üzere düşmanca veya sıradan hayatta kalabilir). Kalıcı çağrı günlüğü isteği gövdesi, içerik eşitliğiyle eşleşen, redaksiyona tabi tutulan gölge için videodan türetilmiş her metin parçasını değiştirir; `fullText` çapası, bitmiş çağrı öncesi korkuluk yükünden yeniden okunur, böylece daha sonraki zincir korkulukları ( PII ve kimlik bilgisi maskeleyicileri, 10/95 öncelikleri) açıklama metnini yerinde yeniden yazdıktan ve system-prompt/handoff/memory enjeksiyonu mesaj dizisini yeniden şekillendirdikten sonra eşleşme hala başarılı olur. Modelin yukarısına gönderilen gövde değişmedi. Gözlemlenen bir istek aynı zamanda kalıcı bir Bellek doldurmaz (hem istek hem de yanıttan türetilmiş çıkarma atlanır), dolayısıyla modelin kendi yanıtı transkripsiyon metnini Belleğe yansıtamaz.
 
-**Ham video alanları (#12430).** Köprü etkinleştirildiğinde ve yerel video desteği bilinmediğinde veya bulunmadığında, tanımlı `transcript`/`audioTranscript` alanları, açıklama hatasından veya `maxVideos` sınırından sonra bile `videoBridgeObserved` etkinleştirir. `null` ve boş dizeler sayılır; Eksik alanlar ve video dışı meta veriler geçerli değildir. Saklanan kopyalar bu alanları düzenler veya isteği atlar ve caches/Memory atlanır.
+**Ham video alanları (#12430).** Köprü etkinleştirildiğinde ve yerel video desteği bilinmediğinde veya bulunmadığında, tanımlı `transcript`/`audioTranscript` alanları, açıklama hatasından veya `maxVideos` sınırından sonra bile `videoBridgeObserved` de etkinleştirir. `null` ve boş dizeler sayılır; Eksik alanlar ve video olmayan meta veriler geçerli değildir. Saklanan kopyalar bu alanları düzenler veya isteği atlar ve caches/Memory atlanır.
 
-Bu geri dönüş yollarında geçerli arayan ipuçları, standart olmayan sağlayıcı alanları yerine desteklenen `text`/`input_text` parçaları haline gelir. İstekle sağlanan parçaların her ikisi de güvenilmeyen `client` gözlemleri olarak kalıyor ve videonun açıklanmadığına ve zaman damgalarının medyaya göre doğrulanmadığına dair açık bir uyarı veriliyor. Mevcut 256-cue/64-KiB toplamı ve işaret başına bütçeler iki yol boyunca birlikte uygulanır; zaman damgaları komisyoncunun 600 saniyelik tavanına ve sağlanan herhangi bir odak penceresine uymalıdır. Geçersiz parçalar atılır, rastgele metin olarak iletilmez; Toplam bütçeleri aşılmadığı sürece geçerli bir kardeş yine de kullanılabilir. Null/empty alanları metin eklemez. Bu geri dönüşte medya getirme veya transkripsiyon eklenmez. Transkript uzantısı alanları, yedek video taşıyıcısından ve onun `video_url`/`source` nesnelerinden kaldırılır. OpenAI wire izin verilenler listesi katı kalır; bilinmeyen yerel video taşıyıcıları kullanılabilir durumda kalır ve bilinen salt metin hedefleri güvenli işaretçileri tutar. Yapılandırılmış redaksiyon gölgeleri, eklenen transkript metnini korurken arayanın sahip olduğu orijinal istek değişmeden kalır. Yerel destekli hedefler ve devre dışı bırakılan köprüler mevcut bypass davranışlarını korur.
+Bu geri dönüş yollarında geçerli arayan ipuçları, standart olmayan sağlayıcı alanları yerine desteklenen `text`/`input_text` parçaları haline gelir. İstekle sağlanan parçaların her ikisi de güvenilmeyen `client` gözlemleri olarak kalıyor ve videonun açıklanmadığına ve zaman damgalarının medyaya göre doğrulanmadığına dair açık bir uyarı veriliyor. Mevcut 256-cue/64-KiB toplamı ve işaret başına bütçeler iki yol boyunca birlikte uygulanır; zaman damgaları komisyoncunun 600 saniyelik tavanına ve sağlanan herhangi bir odak penceresine uymalıdır. Geçersiz parçalar atılır, rastgele metin olarak iletilmez; Toplam bütçeleri aşılmadığı sürece geçerli bir kardeş yine de kullanılabilir. Null/empty alanları metin eklemez. Bu geri dönüşte medya getirme veya transkripsiyon eklenmez. Transkript uzantısı alanları, yedek video taşıyıcısından ve onun `video_url`/`source` nesnelerinden kaldırılır. OpenAI wire izin verilenler listesi katı kalır; bilinmeyen yerel video taşıyıcıları kullanılabilir durumda kalır ve bilinen salt metin hedefleri güvenli işaretçileri tutar. Yapılandırılmış redaksiyon gölgeleri, eklenen transkript metnini korurken arayanın sahip olduğu orijinal istek değişmeden kalır. Yerel olarak desteklenen hedefler ve devre dışı bırakılan köprüler, mevcut bypass davranışlarını korur.
 
-Tutulan ek kopyalar aynı gözlemlenen istek sinyalini kullanır. Ham güvenlik öncesi istemci isteği anlık görüntüsü, bellek içi bekleyen istek ve erken reddedilen istek günlüğü, yapısal olarak video bölümlerindeki transkript alanlarının yerini alır; İşlem hattı aşamaları ve bağlam aktarımı tarafından sentezlenen dize istemleri, kalıcı istek gövdesi havuzunda düzenlenir. Kalıcı `video_content_removed` işaretçisi, kasıtlı olarak atılan metni yeniden oluşturmak yerine `previous_response_id` devamının başarısız şekilde kapatılmasını sağlar. Gözlemlenen bir istek, günlüğe kaydetmeden önce parça başına redaksiyon gölgesini kaybederse veya hatta birkaç video gölgesinden biri daha sonraki istek mutasyonlarından sonra eşleşmezse, kısmen düzeltilmiş bir transkriptin saklanması yerine tutulan istek gövdesi tamamen çıkarılır.
+Tutulan ek kopyalar aynı gözlemlenen istek sinyalini kullanır. Ham ön koruma istemci isteği anlık görüntüsü, bellek içi bekleyen istek ve erken reddedilen istek günlüğü, yapısal olarak video bölümlerindeki transkript alanlarının yerini alır; İşlem hattı aşamaları ve bağlam aktarımı tarafından sentezlenen dize istemleri, kalıcı istek gövdesi havuzunda düzenlenir. Kalıcı `video_content_removed` işaretçisi, kasıtlı olarak atılan metni yeniden oluşturmak yerine `previous_response_id` devamının başarısız şekilde kapatılmasını sağlar. Gözlemlenen bir istek, günlüğe kaydetmeden önce parça başına redaksiyon gölgesini kaybederse veya hatta birkaç video gölgesinden biri daha sonraki istek mutasyonlarından sonra eşleşmezse, kısmen düzeltilmiş bir transkriptin saklanması yerine tutulan istek gövdesi tamamen çıkarılır.
 
-Gözlemlenen bir istek için, bir model yanıtı, transkriptin herhangi bir bölümünü yapılandırılmış bir ipucu sınırı olmadan alıntılayabilir. Bu nedenle kalıcı çağrı günlüğü `responseBody` yerini bir atlama işaretçisi alır; ayrıntılı ardışık düzen yapıtı ( upstream/client gövdelerini ve akış parçalarını içerebilen) korunmaz. Semantik, bağımsız olma ve akıl yürütme-tekrar yürütme önbellekleri bu istek için okuma ve yazma işlemlerini atlar. Sağlayıcının isteği ve müşterinin görebileceği yanıt değişmeden kalır. Ayrıntılı yapay yapı atlandığında, erken canlı tutma baytları geçici arabellekten boşaltılır. Kiro hatalı biçimlendirilmiş EventStream uyarısı yalnızca yük bayt sayısını bildirir, içeriğini veya JSON ayrıştırıcısının ham hatasını bildirmez. Bu, ilgisiz her provider/plugin teşhisinin denetlendiğini iddia etmez; daha geniş tutulan lavabo taraması #11658'de izlenir.
+Gözlemlenen bir istek için, bir model yanıtı, transkriptin herhangi bir bölümünü yapılandırılmış bir ipucu sınırı olmadan alıntılayabilir. Bu nedenle kalıcı çağrı günlüğü `responseBody` yerini bir atlama işaretçisi alır; ayrıntılı ardışık düzen yapıtı ( upstream/client gövdelerini ve akış parçalarını içerebilen) korunmaz. Semantik, bağımsız olma ve akıl yürütme-tekrar yürütme önbellekleri bu istek için okuma ve yazma işlemlerini atlar. Sağlayıcının isteği ve müşterinin görebileceği yanıt değişmeden kalır. Ayrıntılı yapay yapı atlandığında, erken canlı tutma baytları geçici arabellekten boşaltılır. Kiro hatalı biçimlendirilmiş EventStream uyarısı yalnızca yük bayt sayısını bildirir, içeriğini veya JSON ayrıştırıcısının ham hatasını bildirmez. Bu, ilgisiz her provider/plugin teşhisinin denetlendiğini iddia etmez; daha geniş tutulan havuz taraması #11658 cinsinden izlenir.
 
 Dahili `/api/modality-bridge/video/drilldown` yaşam döngüsü ayrı bir loopback/token-authenticated önbellek alt katmanıdır. Her işlem aynı zamanda kanonik opak bir prensip ID gerektirir. Bir üretim çağırıcısı etkinleştirilmeden önce, bu ID kimliği doğrulanmış kiracıdan türetmeli ve istemci tarafından seçilen bir değeri asla iletmemelidir. Önbellek anahtarları bu sorumluyu kanonik oturuma ve IDs video referansına bağlar, yalnızca SHA-256-derived anahtarlarını saklar ve hem okuma hem de silme işlemlerini aynı sorumlunun kapsamına alır. Önbellek, giriş başına en fazla 16 türetilmiş JPEG karesi depolar, on dakika sonra bunların geçerliliğini sona erdirir ve sınırlı `start`/`end` okumalarını veya açık oturum silmeyi destekler.
 
@@ -183,7 +186,13 @@ Her anapara 16 giriş ve 64 MiB kanonik JPEG verisi ile sınırlıdır. Bu sın�
 
 Önbellek, standart olmayan Base64'ü, aşırı dolguyu, JPEG olmayan ortamı, hatalı biçimlendirilmiş veya kesilmiş JPEGs ve sınırlı tam görüntü `sharp` kod çözme sırasında bir uyarı üreten JPEGs reddeder. Kabul edilen her görüntüyü kanonik bir JPEG olarak yeniden kodlar, çağıran alanlarına güvenmek yerine genişliği ve yüksekliği kodu çözülmüş baytlardan türetir ve sondaki çok dilli baytları korumak yerine atar. Her iki kotaya da yalnızca sınırlı kurallı sıkıştırılmış arabellek yüklenir. JSON kablo sınırı, 32 MiB çözülmüş giriş tavanı için Base64 ek yükünü içerir. Her depolanan türetme, doğrulanmış JPEG format/resolution, örnekleme politikasını, türetme sürümünü, oluşturma zamanını, sunucu tarafından hesaplanan içerik karmasını ve karma edilmiş üst referansını ve ayrıca güvenilen arayanın üst içerik karmasını kaydeder. İptal, atomik önbellek işlemi öncesinde eşzamansız decode/hash aşamaları arasında kontrol edilir.
 
-Bu dilim henüz bir üretim üreticisini rotaya bağlamamaktadır ve çoklu çözünürlüklü varyant seçimi sağlamamaktadır. Şeffaf Video Köprüsü istek yolu bu nedenle hiçbir ek çalışmaya gerek duymazken, kiracıya bağlı asıl türetme ve tam FU-08 çoklu çözünürlüklü yaşam döngüsü, tam davranış olarak belgelenmek yerine açık takip çalışması olarak kalır.
+Yapım üreticisi, halihazırda türetilmiş aracı çerçevelerini yalnızca başarılı görsel analizden sonra, ikinci bir video download/extraction. olmadan yeniden kullanır. `modalityBridgeVideoDrilldownEnabled=true` operatörünü, parça başına katı `drilldown: true` ve kimliği doğrulanmış bir API anahtarı kaydı ID gerektirir. Müşteri tarafından bildirilen principal/session değerleri hiçbir zaman sahiplik oluşturmaz. Üç koşulun tümü olmadan ek kareleri karma hale getirmez, yeniden boyutlandırmaz veya korumaz. Tutma hatası, kullanılabilir görsel yanıtı korur. İzin verilen istekler tüm video sonuç önbelleğini atlar, böylece önbelleğe alınan sonuçlar hiçbir zaman yeniden oynatılmaz.
+
+Başarılı JSON ve SSE yanıtları, sınırlı `x-omniroute-video-drilldown` başlığında en fazla dört opak tanıtıcıyı ortaya çıkarır. Yetkili tarayıcı kaynakları, CORS kaynak politikasını genişletmeden bu başlığı okuyabilir. Yeni tanıtıcılar `v1.<32-byte random base64url token>` kullanır ve kayıt defteri yalnızca onların SHA-256 karmalarını korur. reader/header ayrıştırıcısı aynı zamanda eski 64-hex belirteçlerini de kabul eder. Kimliği doğrulanmış genel tüketici `GET /api/v1/video-bridge/drilldown?handle=...` ve bağımsız olarak `modalityBridgeVideoDrilldownRemoteEnabled=true` tarafından kontrol edilir. Açık kalıcı false, eski `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env geri dönüşü etkinleştirildiğinde bile erişimi iptal eder. Üretimi elde tutma, benzer eski `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` geri dönüşüne sahiptir. Her iki geri dönüş de varsayılan olarak kapalıdır.
+
+Tüketici, kimliği doğrulanmış anahtardan sahiplik alır ve anahtar ilkesini uygular: hem GET hem de DELETE, `/v1` ve `/api/v1` takma adları da dahil olmak üzere `video` uç nokta kategorisine aittir. Boş olmayan uç nokta izin verilenler listesine sahip anahtarlar `video` içermelidir; sınırsız anahtarlar uyumlu kalır. Tüketici, bilinmeyen, süresi dolmuş ve başka bir anahtarın tanıtıcıları için aynı 404'ü döndürür. `variant=preview|standard|detail` (maksimum JPEG boyutu 320/640/1280, hiçbir zaman yükseltilmemiştir), `limit=1..8` (veya eski `frames` takma adı, asla her ikisi birden), sıfır tabanlı `page` ve isteğe bağlı `start`/`end` odak saniyelerini kabul eder. Yinelenen sorgu anahtarları ve ters odak pencereleri reddedilir. Döndürülen her varyant, tutulan kaynağa bağlı olarak gerçek içeriğinin ve gerçek çözünürlük meta verilerinin bir karmasına sahiptir. Varyantlar, ekstra tutulan kopyalar olarak saklanmak yerine okunduğunda türetilir. Base64/envelope dahil olmak üzere JSON yanıtı 32 MiB ile sınırlandırılmıştır; büyük boyutlu bir sayfa 413 değerini döndürür ve istemcinin daha az çerçeve istemesi gerekir. Her yeniden boyutlandırma etrafındaki kontrol iptalini okur ve geri dönmeden önce tanıtıcı geçerliliğini yeniden kontrol eder. sahibi tarafından `DELETE` önemsizdir; silme veya TTL süresinin dolması, tutulan kaynak ve kullanım hesaplamasını serbest bırakır.
+
+Paylaşılan depo süreç yereldir: tanıtıcılar yeniden başlatıldığında sona erer ve bağımsız OmniRoute süreçleri arasında aktarılamaz. Yönetim istatistikleri, etkili saklama/uzaktan politikayı ortaya çıkarır ve yalnızca tutulan entries/bytes toplar; medyayı, referansları, ana IDs veya tanıtıcıları asla göstermez. Video ayarları paneli bu değerleri gösterir ve her iki izin anahtarına da devam edebilir. Bu uygulama belgeleri, canlı dağıtım veya tanıtım kanıtı değildir; gerçek model kabulü ayrı olarak takip edilir.
 
 Çerçevelere, yapılandırılmış Video modeliyle sırayla altyazı eklenir. Boş bir Video geçersiz kılma, Görüş ayarını devralır; her ikisi de boşsa Vision otomatik yönlendirici etkili görme özellikli modeli seçer. Başarılı altyazılar, orijinal parçayı, aynı zamanda metni güvenilmez medyadan türetilmiş bir gözlem olarak işaretleyen ve alt modellere medyada bulunan talimatları takip etmemelerini söyleyen sabit bir `[Video description:` önekiyle değiştirir. Çerçeve başlığı önbellek anahtarları JPEG baytlarını, istemi, zaman damgasını ve etkili modeli içerir; yalnızca başarılı altyazılar önbelleğe alınır. Önbellek girişleri, bir geri dönüş modeli de dahil olmak üzere gerçek başarılı üretici modelini korur; köprü, farklı modeller tarafından farklı çerçeveler üretildiğinde `mixed` raporunu verir. Bir önbellek isabeti, bu üretici kimliğini istenen yönlendirme planı olarak yeniden etiketlemek yerine yeniden kullanır. Tüm video sonuç önbelleği, çıktı — istemini, etkili modeli, örnekleme politikasını, kare sayısını, anlamsal analiz modunu, normalleştirilmiş odak ipucunun SHA-256 parmak izini, odak penceresini, `transcript`, `audioTranscript` ve iletişim sayfası bayrağını — değiştiren her girişe anahtarlanır; dolayısıyla bu boyutlardan herhangi birinin değiştirilmesi bir önbellek kaçırmadır, asla eskimiş bir yeniden kullanım değildir. Görsel yinelenenleri kaldırma ilkesi sürümü, eşik ve sınırlı aday çerçeve sayısı da sonuç önbellek anahtarında ve meta verilerde açıkça belirtilmiştir; bu nedenle bir politika değişikliği, eski bir videonun tamamını kapsayan açıklamayı yeniden kullanamaz. Sonuç önbelleği v4 meta verileri, ham kullanıcı görevini asla değil, modu ve parmak izini korur. Guardrail meta verileri hem talep edilen hem de etkili analiz modlarını rapor eder; Kullanılabilir kullanıcı metni olmayan talep edilen bir `focused` modu etkili bir şekilde `full` olarak rapor edilir.
 
@@ -212,6 +221,13 @@ Devam ediyor** ikisi birden** aşamalar.
 
 Korkuluk asla engellemez; yalnızca açıklama ekler (`meta.detections`, `meta.redacted`) veya yeniden yazar.
 
+**Tersine çevrilebilir kasa (`PII_REVERSIBLE_VAULT_ENABLED`, varsayılan `false`).** Hem `PII_REDACTION_ENABLED` hem de `PII_REVERSIBLE_VAULT_ENABLED` açık olduğunda (DB > env > varsayılanını geçersiz kılar, istek başına bir kez okunur), `handleChat` istemci isteği başına bir kasa açar (`src/lib/pii/requestTokenVaultScope.ts`) ve bunu çağrı öncesi geçişe `GuardrailContext.tokenVault` olarak iletir. Maskeleyici daha sonra yerleşik, doğrulanmış (GDPR/POPIA) ve özel kurallar için `[EMAIL_REDACTED]` yerine `<<PII_EMAIL_QWERTYUI_1>>` gibi yedek belirteçler yazar. Nonce, istek başına 8 rastgele büyük harften oluşur ve aynı değer, istek içinde aynı belirteci alır. Yalnızca maskeleyici nane şekeri: hızlı enjeksiyon koruması ve `/api/guardrails/test` kasa olmadan çalışır ve yer tutucuları tutar.
+
+- Sağlayıcı, her kombo ayağı, yeniden deneme, füzyon paneli üyesi ve füzyon hakemi yalnızca jetonları görür. Belirteçler, ayrıştırılan SSE alan başına `handleChat`: bırakan 2xx yanıtında (olaylar arasında bir belirteç bölünmesi hala çözümlenir; araç çağrısı bağımsız değişkenleri JSON'dan çıkışlıdır) veya JSON gövdesindeki alan başına, yeniden hesaplanan bir `Content-Length` ile bir kez geri yüklenir. İçerik ve akıl yürütme metni ve araç çağrısı argümanları geri yüklenir. Hata gövdeleri (4xx/5xx) belirteçleri tutar.
+- Arızalar gizli kalır: basım başarısız olursa veya kasa bir değeri reddederse (1000 giriş, değer başına 256 karakter, toplamda 64 KB ), bunun yerine yer tutucu yazılır; kasanın çözemediği bir belirteç veya başarısız olan bir geri yükleme, gerçek anlamda kalır ve yalnızca sayım günlüğe kaydedilir. Kasada zamanlayıcı veya küresel durum yoktur; yanıt akışı sona erdiğinde, iptal edildiğinde veya hata oluştuğunda temizlenir.
+- Bir istek belirteçleri bastığında, bellek çıkarma, önemsizlik kaydetme ve her iki anlamsal önbellek yazma işlemi atlanır, çünkü daha sonra hiçbir istek bu belirteçleri çözemez. Çağrı kayıtlarında sağlayıcının isteği ve yanıtı belirteçleri taşır; günlüğe kaydedilen istemci isteği gövdesi, düz redaksiyonda olduğu gibi hala ham istemci girişidir.
+- Belirteçler istek başına rastgele bir tekrarlama kullanır, bu nedenle bilgi istemi öneki her fırsatta değişir: sağlayıcı tarafı bilgi istemi önbelleğe alma, maskelenmiş dönüşler için gerçekleşmez ve daha sonraki bir sırada geri gelen bir belirteç (örneğin `previous_response_id` yoluyla) eski bir isteğe aittir ve değişmez olarak kalır.
+
 #### Türe göre seçim, özel modeller ve tespit sayaçları
 
 **Kontrol Paneli → Ayarları → Güvenlik → PII maskeleme** _neyin_ maskeleneceğini seçer. Maskelemeyi açmaz: bu hala `PII_REDACTION_ENABLED` (istek) ve `PII_RESPONSE_SANITIZATION` (yanıt + SSE), her ikisi de varsayılan olarak kapalıdır.
@@ -229,7 +245,7 @@ Ayarlar `key_value` tablosunda bulunur ( `pii_settings`, `src/lib/db/piiSettings
 | `PUT`  | `/api/settings/pii`      | `enabledTypes` değiştirin (`null` = tümü) and/or `customPatterns`               |
 | `POST` | `/api/settings/pii/test` | Bir modeli en fazla 8 KB bir numuneye karşı prova yapın; hiçbir şey saklanmıyor |
 
-Üçü de yönetim yetkilendirmesi gerektirir ve gövdeyi Zod (`src/shared/validation/schemas/piiSettings.ts`) ile doğrular.
+Üçü de yönetim yetkilendirmesi gerektirir ve gövdeyi Zod (`src/shared/validation/schemas/piiSettings.ts`) ile doğrular. Oturum açma devre dışıyken (`requireLogin=false`) `GET` ve test uç noktası açıktır ancak `PUT` hâlâ bir kontrol paneli oturumuna, bir `manage` -scope API anahtarına, yazma kapsamına veya daha yüksek bir `oma_` erişim belirtecine veya geri döngüden gönderilen CLI belirtecine veya dahili hizmet belirtecine ihtiyacı vardır.
 
 #### GDPR (EU) ve POPIA (Güney Afrika) tanımlayıcıları
 
@@ -241,14 +257,14 @@ Ayarlar `key_value` tablosunda bulunur ( `pii_settings`, `src/lib/db/piiSettings
 | `it_codice_fiscale` | İtalyanca Codice Fiscale  | odd/even konum tablolarından kontrol mektubu                                    |
 | `pl_pesel`          | Polonya PESEL             | Ağırlıklı sağlama toplamı ve mevcut kodlanmış bir doğum tarihi                  |
 | `nl_bsn`            | Hollandalı BSN            | 11 geçirmez (ağırlık 9..2, -1)                                                  |
-| `de_steuer_id`      | Alman Steuer-ID           | ISO 7064 Mod 11,10 artı rakam yapısı kuralları (başında 0 yok)                  |
+| `de_steuer_id`      | Alman Steuer Kimliği      | ISO 7064 Mod 11,10 artı rakam yapısı kuralları (başında 0 yok)                  |
 | `se_personnummer`   | İsveçli kişi numarası     | Luhn'un son on hanesi ve makul bir doğum tarihi (10 veya 12 hane)               |
 | `za_id`             | Güney Afrika ID numarası  | 13 hanenin tamamında Luhn, geçerli doğum month/day, vatandaşlık hanesi 0 veya 1 |
 | `za_phone`          | Güney Afrika telefonu     | `+27` / `27` öneki veya boşluk veya kısa çizgi ile yazılan ulusal `0..` formu   |
 | `za_vat`            | Güney Afrika VAT numarası | `4` ile başlayan 10 hane** Ve** Önceki 48 karakterde "VAT" / "BTW"              |
 | `za_tax_ref`        | Güney Afrika vergi ref.   | `0`-`3`, Luhn ile başlayan 10 hane** Ve** Önceki 48 karakterde "vergi" / "SARS" |
 
-Salt rakamlı formatlar sipariş numaraları, yapı numaraları ve zaman damgalarıyla çarpıştığı için en zayıf olanlar (`za_vat`, `za_tax_ref`) anahtar kelime ipucuna ihtiyaç duyar ve on basamaklı çıplak bir `0..` numarası Güney Afrika telefon numarası olarak değerlendirilmez. Aralıklı IBANs (`GB29 NWBK ...`) eşleşmiyor. Akış yolunda işaret yalnızca geçerli parçanın içinde aranır. Kimlikler genel telefon kalıplarının önünde yer aldığından, doğrulanmış bir tanımlayıcı kendi yer tutucusunu (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...) korur. `gdpr` ve `popia` şablonları sırasıyla EU ve Güney Afrika kimliklerini seçer. Maskeleme isteğe bağlı olarak kalır (Zor Kural #20): burada hiçbir şey varsayılan özellik bayrağını değiştirmez.
+Salt rakamlı formatlar sipariş numaraları, yapı numaraları ve zaman damgalarıyla çarpıştığı için en zayıf olanlar (`za_vat`, `za_tax_ref`) anahtar kelime ipucuna ihtiyaç duyar ve on basamaklı çıplak bir `0..` numarası Güney Afrika telefon numarası olarak değerlendirilmez. Aralıklı IBANs (`GB29 NWBK ...`) eşleşmiyor. Akış yolunda işaret yalnızca geçerli parçanın içinde aranır. Kimlikler genel telefon kalıplarının önünde yer aldığından, doğrulanmış bir tanımlayıcı kendi yer tutucusunu (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...) korur. `gdpr` ve `popia` şablonları sırasıyla EU ve Güney Afrika kimliklerini seçer. Maskelemenin kendisi isteğe bağlı olarak kalır (Zor Kural #20): burada hiçbir şey varsayılan özellik bayrağını değiştirmez.
 
 ### Hızlı Enjeksiyon (`promptInjection.ts`)
 
@@ -276,12 +292,86 @@ Ne zaman `mode === "block"`** Ve** en az bir algılama önem eşiğini karşıla
 
 Devam ediyor** ikisi birden** aşamalar, varsayılan zincirin sonuncusudur (öncelik `95`). Giden yükteki iyi bilinen API anahtarı/gizli belirteç modellerini çıkarır (mesaj içeriği, araç çağrısı bağımsız değişkenleri, araç sonuçları)** Ve** sağlayıcı yanıtı, böylece bir bilgi istemine yapıştırılan (veya bir araç sonucu tarafından yankılanan) kimlik bilgisi yukarı akış sağlayıcısına veya istemciye geri sızdırılmaz.
 
-- **Yalnızca kaydolma** , PII redaksiyonuyla aynı kural (Zor Kural #20-bitişik): `settings.credentialRedactionEnabled === true` olmadığı sürece devre dışı** veya** `CREDENTIAL_REDACTION_ENABLED=true`. Kapalıyken, korkuluk hiçbir zaman bloke etmeyen ve asla yeniden yazmayan, işlem yapmayan bir —.
+- **Yalnızca kaydolma** , PII redaksiyonuyla aynı kural (Katı Kural #20-bitişik): `settings.credentialRedactionEnabled === true` olmadığı sürece devre dışı** veya** `CREDENTIAL_REDACTION_ENABLED=true`. Kapalıyken, korkuluk hiçbir zaman bloke etmeyen ve asla yeniden yazmayan, işlemsiz bir —.
 - `redactCredentials()` payload/response ağacının tamamını yürütür (`walkValue()`, prototip-pollution-safe, `WeakSet` aracılığıyla çevrim güvenli) ve eşleşmeleri bir `[REDACTED:<type>]` yer tutucuyla değiştirerek yalnızca gerçekten değişen dalları klonlar.
 - `CREDENTIAL_PATTERNS` LLM sağlayıcı anahtarlarını (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS belirteçlerini (GitHub, Slack, Linear, Notion, npm, Postman, Discord), ödeme anahtarlarını (Stripe, Square), bulut anahtarlarını (AWS erişim anahtarı, Twilio, SendGrid, Mailgun), özel anahtarları / JWTs, kimlik bilgisi taşıyan öğeleri kapsar bağlantı dizeleri (`mongodb://user:pass@...` vb.) ve genel bir `Authorization`/`x-api-key`/`api-key`/`apikey` başlık değeri modeli. Başlık şeklindeki anahtarlar (`authorization`, `x-api-key`, `api-key`, `apikey`) genel metin regex'i yerine yapısal olarak düzenlenir (yalnızca değer, `Bearer `/`Basic ` gibi şema öneki korunur).
+- Bir etiketin arkasındaki değer, sağlayıcı öneki olmasa bile maskelenir: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (etiketler: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, `DB_` gibi herhangi bir önekle). Etiket ve ayırıcı kalır ve değer `[REDACTED:secret]` olur. Değerin 12 veya daha fazla karaktere ihtiyacı vardır, bu nedenle `password: required` gibi düz yazılar okunabilir kalır; `$` veya `%` (değişken referansı) ile başlayan bir değer yalnız bırakılır.
 - Korkuluk asla engellemez; yalnızca yeniden yazar (`modifiedPayload` / `modifiedResponse`) ve açıklama ekler (`meta.credentialsRedacted`, `meta.count`).
 
 Regresyon koruması: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Ajan Muhafızı (`agentGuard/`)
+
+Aracı koruması, istemciyi başlıklarından `claude` veya `anthropic` sağlayıcısına yapılan bir isteğin arkasında sınıflandırır. `AGENT_GUARD_MODE` üç değer alır: `off` (varsayılan), `monitor` ve `block`. `off` ile hiçbir başlık okunmaz ve hiçbir şey günlüğe kaydedilmez.
+
+Resmi temsilciler şu başlıklarla tanınır (büyük/küçük harfe duyarlı olmayan bir şekilde karşılaştırıldığında):
+
+- Claude Kodu: `claude-cli/` veya `claude-code/` ile başlayan bir `User-Agent` veya bir `anthropic-beta` başlığıyla birlikte `x-app: cli` veya `claude` içeren bir `User-Agent`.
+- Anthropic SDKs: `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` veya `anthropic-python/` ile başlayan bir `User-Agent`.
+
+Kaydedicinin üretimdeki varsayılan düzeyi (`info`) her iki tür hattı da gösterir. `APP_LOG_LEVEL=warn` ile yalnızca bilinen üçüncü taraf hatları kalır.
+
+Günlük alanları: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Başlık değerleri ve model dizesi 200 karakterle sınırlıdır. Yönlendiren, sorgu dizesi, parçası ve kullanıcı bilgisi olmadan günlüğe kaydedilir. API anahtarı, `Authorization`, `x-api-key` ve çerezler hiçbir zaman okunmaz.
+
+Dosyalar: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Sınıflandırma sınırları (her iki mod):**
+
+- Hiçbir `X-Title`, `HTTP-Referer` veya kendi `User-Agent` göndermeyen, resmi bir SDK üzerine kurulu bir aracı, SDK benzer. `x-stainless-*` başlıkları tek başına müşteriyi resmi yapmaz.
+- Üçüncü taraf aracılar `User-Agent`, `X-Title` ve `HTTP-Referer` (veya `Referer`) içindeki tam kelime belirteçleriyle eşleştirilir. Listelenmemiş istemciler `unknown` olarak görünür.
+- Tarayıcı tabanlı istemcilerden gelen istekler, tarayıcının kendi `User-Agent` taşır ve `X-Title` veya yönlendiren bilinen bir üçüncü taraf belirteci taşımadığı sürece tanımlanamayan olarak görünür.
+- Gözlemlenen istek başına bir günlük satırı: meşgul örneklerde hacim beklenir.
+
+#### Monitör
+
+`AGENT_GUARD_MODE=monitor` ile, model dizesi `claude` veya `anthropic` sağlayıcısı olarak adlandırılan istekler, istemci başlıklarına göre sınıflandırılır. Müşteri resmi bir temsilci olmadığında `tag: "AGENT_GUARD"` içeren bir günlük satırı yazılır. Bilinen bir üçüncü taraf aracı için `warn` ve kimliği belirsiz bir müşteri için `info`. Öncelik `1`: korkuluk yalnızca başlıkları okur ve yükü asla değiştirmez, dolayısıyla medya köprülerinden önce çalışır. `monitor` asla engellemez.
+
+**`monitor` sınırları:**
+
+- Her sinyal istemci tarafından kontrol edilen bir başlıktır. Bu gözlemdir, erişim kontrolü değil.
+- Sağlayıcı, model çözümlenmeden önce model dizesinden okunur: `provider/model`, `cc/…` gibi bir sağlayıcı takma adı ve kota paylaşım kimlikleri (`qtSd/<group>/<provider>/<model>`). Çıplak model kimlikleri, model takma adları, kombinasyonlar ve daha sonra yönlendirme normalleştirmesi takip edilmez. Bu taleplere uyulmuyor.
+- Arayan kişi, kayıt defteri devre dışı bırakma kanalları aracılığıyla istek başına bunu atlayabilir (bkz. [İstek Başına Guardrails'i Devre Dışı Bırakma](#disabling-guardrails-per-request) ). Atlanan istekler dikkate alınmaz.
+- Yalnızca `runPreCallHooks` çalıştığı yerde çalışır (bkz. [Kapsam ve sınırlar](#coverage-and-limits) ).
+
+#### Engellemek
+
+`AGENT_GUARD_MODE=block` ile ön çağrı korkuluğu hiçbir şey yapmaz. Bunun yerine sohbet yöneticisi karar verir:
+
+1. Karar, bir hedef gönderilmek üzereyken, isteğin çözümlendiği sağlayıcıda verilir. Sağlayıcı takma adları, çıplak model kimlikleri, kota paylaşım kimlikleri ve her birleşik hedef kapsanmaktadır.
+2. Korkuluk kayıt defterinde çalışmaz, bu nedenle istek başına devre dışı bırakma kanalları bunun için geçerli değildir.
+3. Bilinen bir üçüncü taraf temsilcisi reddedildi. Tanımlanamayan bir istemci `monitor` olarak günlüğe kaydedilir ve yalnızca `AGENT_GUARD_STRICT=true` ile reddedilir. Claude Kodu ve resmi Anthropic SDKs asla reddedilmez.
+4. Reddetme, `error.type` `permission_error` ve `error.code` `client_agent_not_allowed` ile HTTP 403'tür. Gövde OpenAI tarzı bir hatadır. Antropik formattaki isteklerde `type: "error"` de en üst düzeyde taşır. `Retry-After` başlığı yoktur ve herhangi bir akış başlamadan önce ret yanıtı verilir.
+5. Reddetme, sağlayıcının hatası değildir. Sağlayıcının devre kesicisine, bağlantı bekleme sürelerine veya model kilitlemelerine dokunmaz.
+6. Bir komboda reddedilen bir hedef atlanır ve geri kalan hedefler çalıştırılır. En az bir hedef reddedildiğinde ve hiçbir hedef korumayı geçemediğinde, istek politika hatasıyla başarısız oluyor. Üst düzey bir giriş bilinen başka bir sağlayıcıyı bir önekle veya adımın sağlayıcı kimliğiyle adlandırdığında kombo kendi hatasını korur. `fallbackOnlyOnQuotaExhaustion` ile reddedilen öncelikli hedef aynı şekilde atlanır ve komboyu durdurmaz. Gölge hedef kontrol edilir ve günlüğe kaydedilir, ancak asla korumayı aşan bir hedef olarak sayılmaz.
+7. Füzyon hizmetinin kullanacağı hakimin reddedilmesi durumunda, panel çalışmadan önce bir `fusion` kombinasyonu başarısız olur. Bu karar, kombo konfigürasyonundan veya genel kombo varsayılanlarından gelir. Aynı kontrol, güvenlik ağı yönlendirmesi yoluyla bir füzyon kombinasyonuna ulaşıldığında da gerçekleştirilir.
+8. İstek ve sağlayıcı başına bir günlük satırı; ret için `tag: "AGENT_GUARD"`, `warn` ve `monitor` ile aynı alanlar.
+9. Dahili bir hata durumunda koruyucu açılmaz. İstek devam eder ve bir `warn` satırı `agent guard failed open` günlüğe kaydedilir.
+
+**`block` sınırları:**
+
+- Her sinyal istemci tarafından kontrol edilen bir başlıktır. `User-Agent: claude-cli/…` gönderen istemci, Claude Kodu olarak kabul edilir. `block` değiştirilmemiş üçüncü taraf aracıları caydırır. Erişim kontrolü değildir.
+- Tanımlayıcı başlıkları soyan bir proxy, herhangi bir istemciyi tanımlanamayan bir istemciye dönüştürür. Böyle bir müşteriye `AGENT_GUARD_STRICT` olmadan hizmet verilir ve onunla reddedilir. İstemcilere bakan örnekte korumayı çalıştırın. İlkinin arkasındaki ikinci bir OmniRoute örneği, ilkinin başlıklarını görür.
+- `AGENT_GUARD_STRICT` Claude Kodu veya resmi SDK olmayan sağlayıcılardaki her müşteriyi reddeder. Buna tarayıcı tabanlı istemciler ve kontrol paneli oyun alanı da dahildir. Kontrol paneli birleşik canlı testi, güvenlik ağı yönlendirmesi yoluyla da muaftır.
+- Bazı özellikler müşterinin isteğini iletmek yerine kendi sohbet isteğini oluşturur. Bunlardan dördü onu OmniRoute `/v1/...` yollarından geri gönderiyor:
+  - toplu işler (`src/lib/batches/dispatch.ts`)
+  - MCP çıkarım araçları (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A akıllı yönlendirme (`src/lib/a2a/skills/smartRouting.ts`)
+  - OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`) aracılığıyla bir görüntüyü tanımladığında görüş köprüsü
+- Telegram sohbet proxy'si (`src/lib/telegram/chatProxy.ts`) isteğini işlem sırasında oluşturur ve doğrudan sohbet işleyicisini çağırır.
+- Bu iç istekler, onları başlatan istemcinin başlıklarını değil, OmniRoute kendi başlıklarını taşır. Güvenlik görevlisi onları kimliği belirsiz müşteriler olarak sınıflandırıyor.
+- `AGENT_GUARD_STRICT` olmadan, bu iç istekler orijinal müşteri kim olursa olsun, korunan sağlayıcılara sunulur. Onlar aracılığıyla Claude ulaşan üçüncü taraf bir temsilci reddedilmez.
+- `AGENT_GUARD_STRICT` ile, bu iç istekler, Claude Kodu da dahil olmak üzere, bunları başlatan korunan sağlayıcılar tarafından reddedilir.
+- Yalnızca sohbet işleyicisinden geçen isteklere geçit verilir. Model doğrulama (`src/lib/modelValidation/runner.ts`), istek çekirdeğini doğrudan çağırır ve geçitli değildir.
+- Yalnızca `claude` ve `anthropic` sağlayıcıları kapsanmaktadır. Başka bir sağlayıcı tarafından sunulan Claude modelleri ve `claude-web` sağlayıcısı da kapsam dışındadır.
+- Bazı kombinasyonlar kalan hedeflerini sağlayıcı öneki olmadan çıplak model kimlikleri veya iç içe kombinasyonlar olarak adlandırır. Bu hedefler ilgisiz bir nedenden dolayı (açık devre kesici, bekleme süresi, kilitleme) kullanılamadığında istek, politika hatasıyla başarısız olur.
+- Atlanan bir kombo hedef, atlanan herhangi bir hedefte olduğu gibi, o hedefin bilinen son iyi pinini siler.
+- Korumalı sağlayıcı önekiyle adlandırılan bir füzyon hakemi, panel çalışmadan önce reddedilir. Bu `anthropic/…`, `claude/…`, `cc/…` gibi bir takma adı, `[1m]` gibi bir bağlam son ekini ve bu sağlayıcılardaki kota paylaşımı adlarını kapsar.
+- Çıplak model kimliği veya korunan bir sağlayıcıya çözümlenen model takma adı olarak yazılan bir füzyon yargıcı, yalnızca gönderildiğinde reddedilir. Panel o zamana kadar zaten çalıştırılmıştır. Hakimi sağlayıcı önekiyle adlandırmak bunu önler. Hiçbir yargıç yazım, korunan bir sağlayıcıya reddedilmeden ulaşmaz.
+- Ön kontrol, yapılandırılmış bir Claude değerlendirmesini, füzyon hizmeti çalışma zamanında bu değerlendirmeyi bıraksa bile reddeder. Servis, operatörün sakladığı bir hakimi ve talebin medyasını alamayan bir hakimi düşürür. İkinci dava, doğrulanmamış görüş desteğini ve hakimin kabul etmediği diğer medyayı kapsar. Her iki birleşik yol da bu şekilde davranır.
+- Güvenlik ağı yönlendirmesinde birleşik hizmet boş ayarları alır. Yalnızca global kombo varsayılanlarında belirlenen bir yargıç burada asla kullanılmaz.
+- `block` açıkken, korumanın korunan bir sağlayıcıda reddedeceği bir müşteri, hiçbir model için sepet hızlı yolunu kullanmaz. `AGENT_GUARD_STRICT` altında bunlar tanımlanamayan her istemcidir. Geçiş belirteci kontrolünden sonra `POST /v1/relay/chat/completions/bifrost`, bu istekleri 503 ve `X-Bifrost-Fallback` başlığıyla yanıtlar.
+- `POST /v1/messages/count_tokens` modelin çözümlediği sağlayıcı hakkında korumanın reddedeceği bir müşteriye yerel tahmini verir.
+- Anahtar başına muafiyet yoktur.
 
 ## Temel Sözleşme (`base.ts`)
 
@@ -324,152 +414,98 @@ interface GuardrailContext {
 
 Bir guardrail, `void`, `{}` veya `{ block: false }` döndürerek "değişiklik yok" sinyali verir. `modifiedPayload`/`modifiedResponse` döndürmek, zincirde ilerideki guardrail'lere akan değerin yerini alır. `signal?: AbortSignal`, çağıranın yaşam döngüsünü guardrail'lere taşır. Bir isteğin iptal edilmesi, kasıtlı fail-open istisnasıdır: medya köprüleri, ham medyayı desteklemediği bilinen bir hedefe geri yüklemeden çalışmayı durdurur ve temizlik yapar.
 
-## Kayıt Defteri (`registry.ts`)
+## Kayıt defteri (`registry.ts`)
 
-Tekil (singleton) `guardrailRegistry` şunları sunar:
+Singleton `guardrailRegistry` şunları ortaya çıkarır:
 
-- `register(guardrail)` — bir guardrail ekler (veya normalleştirilmiş ada göre değiştirir) ve artan `priority` değerine göre yeniden sıralar.
-- `clear()` / `list()` — yönetimsel yardımcılar.
-- `runPreCallHooks(payload, context)` — etkin guardrail'leri sırayla işler, yükü `modifiedPayload` üzerinden zincir boyunca iletir ve ilk `block: true` değerinde durur.
+- `register(guardrail)` — bir korkuluk ekler (veya normalleştirilmiş adla değiştirir) ve artan `priority` göre yeniden sıralar.
+- `clear()` / `list()` — idari yardımcılar.
+- `runPreCallHooks(payload, context)` — aktif korkulukları yineler, yükü `modifiedPayload` üzerinden geçirir ve ilk `block: true` durur.
 - `runPostCallHooks(response, context)` — yanıt tarafında aynı akış.
-- `resetGuardrailsForTests({ registerDefaults })` — durumu temizler ve temiz bir test yalıtımı için isteğe bağlı olarak varsayılanları yeniden kaydeder.
+- `resetGuardrailsForTests({ registerDefaults })` — durumu temizler ve isteğe bağlı olarak temiz test izolasyonu için varsayılanları yeniden kaydeder.
 
-Her iki çalıştırıcı da `{ blocked, payload|response, results, guardrail?, message? }` döndürür; burada `results`, guardrail başına `blocked`, `skipped`, `modified`, `error` ve `meta` alanlarını içeren `GuardrailExecutionResult` kayıtlarından oluşan bir dizidir ve izleme (tracing) için kullanışlıdır.
+Her iki koşucu da `{ blocked, payload|response, results, guardrail?, message? }` değerini döndürür; burada `results` izleme için yararlı olan, korkuluk başına `blocked`, `skipped`, `modified`, `error` ve `meta` alanlarını içeren bir `GuardrailExecutionResult` kayıtları dizisidir.
 
-### Guardrail'leri İstek Bazında Devre Dışı Bırakma
+### İstek Başına Korkulukları Devre Dışı Bırakma
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })`, geçerli istek için atlanması gereken guardrail adlarının tekilleştirilmiş bir listesini oluşturur. Bu sırayla okunan ve tek bir listede birleştirilen beş kanal vardır (tekilleştirmede ilk geçen kazanır):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` mevcut istek için atlanması gereken korkuluk adlarının kopyalarından arındırılmış bir listesini toplar. Bu sırayla okunan ve tek bir listede birleştirilen beş kanal vardır (tekrarlama sırasında ilk gerçekleşen kazanır):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. İstek gövdesi `disabledGuardrails` (en üst düzey)
+2. İstek gövdesi `disabledGuardrails` (üst düzey)
 3. İstek gövdesi `metadata.disabledGuardrails` (yalnızca `metadata` bir nesne olduğunda)
-4. `x-omniroute-disabled-guardrails` üstbilgisi
-5. Eski (legacy) `x-disabled-guardrails` üstbilgisi
+4. Başlık `x-omniroute-disabled-guardrails`
+5. Eski başlık `x-disabled-guardrails`
 
-Beş kanalın tümü birleştirilir; iki üstbilgi de buna dahildir: hem `x-omniroute-disabled-guardrails` hem de `x-disabled-guardrails` göndermek, listelerinin birleşimini atlar ve boş bir modern üstbilgi artık eski olanı gizlemez ([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), [#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805) ile düzeltildi).
+İki başlık da dahil olmak üzere beş kanalın tamamı birleştirilmiştir: hem `x-omniroute-disabled-guardrails` hem de `x-disabled-guardrails` gönderildiğinde listelerin birleşimi atlanır ve boş bir modern başlık artık eski olanı ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ile sabitlenmiştir) gizlemez.
 
-Değerler dizgi dizileri ya da virgülle ayrılmış bir dizgi olabilir; adlar kırpılır ve küçük harfli kebab-case biçimine normalleştirilir (`pii_masker` → `pii-masker`), boş girdiler atılır. Sonuç, `context.disabledGuardrails` aracılığıyla kayıt defterine aktarılır; kayıt defteri eşleşen guardrail'leri atlar (`results` içinde `skipped: true`).
+Değerler dizelerden oluşan diziler veya virgülle ayrılmış dizeler olabilir; adlar kırpılır ve küçük kebap harfine (`pii_masker` → `pii-masker`) göre normalleştirilir ve boş girişler bırakılır. Sonuç, eşleşen korkulukları ( `results` `skipped: true` ) atlayan `context.disabledGuardrails` aracılığıyla kayıt defterine iletilir.
 
-Devre dışı bırakma listesi yalnızca **kayıt defterini** etkiler. İstem enjeksiyonu `block` modu zorunlu bir sınırdır: injection-guard ara yazılımı (`src/middleware/promptInjectionGuard.ts`), `evaluatePromptInjection()` işlevini çağıranın denetimindeki herhangi bir devre dışı bırakma listesi olmadan çağırır (eskiden yaptığı ölü `resolveDisabledGuardrails({ body })` çağrısı [#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934) ile kaldırıldı); bu nedenle `prompt-injection` guardrail'ini devre dışı bırakan bir istek, `block` modunda yine de reddedilir. Bu, tasarım gereğidir. Devre dışı bırakma kanalları çağıranın denetimindedir (istek gövdesi, metadata, üstbilgiler) ve bir çağıran, operatörün ayarladığı bir güvenlik denetimini kapatamamalıdır ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)'deki üstbilgi birleşimi yalnızca hangi kayıt defteri guardrail'lerinin atlanacağını değiştirir; bir istemcinin ara yazılımı atlatmasına izin vermez. Anahtar başına ve grup başına zorunlu guardrail ilkeleri, v4 RFC'si [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417)'de izlenmektedir. Bkz. [Kapsam ve sınırlar](#coverage-and-limits).
+Devre dışı bırakma listesi yalnızca** kayıt defteri** . İstem enjeksiyon `block` modu zorunlu bir sınırdır: enjeksiyon koruyucu ara yazılımı (`src/middleware/promptInjectionGuard.ts`), arayan tarafından kontrol edilen herhangi bir devre dışı bırakma listesi olmadan `evaluatePromptInjection()` çağırır (yapmak için kullandığı ölü `resolveDisabledGuardrails({ body })` çağrısı [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) kaldırılmıştır), dolayısıyla `prompt-injection` devre dışı bırakan bir istek `block` modunda yine de reddedilir. Bu tasarım gereğidir. Devre dışı bırakma kanalları arayan tarafından kontrol edilir (istek gövdesi, meta veriler, başlıklar) ve arayan, operatörün ayarladığı güvenlik kontrolünü ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ) kapatamamalıdır. [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) başlık birliği yalnızca hangi kayıt defteri korkuluklarının atlandığını değiştirir; istemcinin ara yazılımı atlamasına izin vermez. Zorunlu anahtar başına ve grup başına korkuluk politikaları v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417) izlenir. Bkz. [Kapsam ve sınırlar](#coverage-and-limits).
 
-## Yürütme Sırası
+## İcra Emri
 
-`src/sse/handlers/chat.ts` ve `open-sse/handlers/chatCore.ts` üzerinden akan her istek için ([Kapsam ve sınırlar](#kapsam-ve-sınırlar) altında listelenen sohbet ailesi rotaları):
+`src/sse/handlers/chat.ts` ve `open-sse/handlers/chatCore.ts` ( [Kapsam ve sınırlar](#coverage-and-limits) altında listelenen sohbet ailesi rotaları) aracılığıyla gerçekleşen her istek için:
 
-1. `resolveDisabledGuardrails(...)` atlama listesini API anahtarından, gövdeden
-   ve başlıklardan oluşturur.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` guardrail'leri artan öncelik
-   sırasına göre çalıştırır:
-   - Devre dışı bırakılan guardrail'ler `skipped` olarak kaydedilir.
-   - Her guardrail'in `preCall`'ı, yükü `modifiedPayload` aracılığıyla yeniden yazabilir.
-   - İlk `block: true` zinciri kısa devre yapar ve işleyici bir guardrail reddi
-     yanıtı döndürür.
-3. (Olası yeniden yazılmış) yük, combo yönlendirmesine ve upstream gönderimine akar.
-4. **Yalnızca akışsız (non-streaming):** yanıt oluşturulduktan sonra,
-   `guardrailRegistry.runPostCallHooks(...)` aynı zinciri yanıt üzerinde
-   çalıştırır. Buradaki `block: true`, upstream yanıtını düşürür ve HTTP 400
-   döndürür. Stream edilen yanıtlar bu adımı tamamen atlar.
+1. `resolveDisabledGuardrails(...)` atlama listesini API anahtarından, gövdeden ve başlıklardan oluşturur.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` korkulukları artan öncelik sırasına göre çalıştırır:
+   - Engelli korkulukları `skipped` olarak kayıt altına alınır.
+   - Her korkuluğun `preCall` yükü `modifiedPayload` aracılığıyla yeniden yazabilir.
+   - İlk `block: true` zincire kısa devre yapar ve işleyici bir korkuluk reddi yanıtı verir.
+3. (Potansiyel olarak yeniden yazılan) yük, birleşik yönlendirme ve yukarı akış gönderimine akar.
+4. **Yalnızca akış dışı:** Yanıt toplandıktan sonra `guardrailRegistry.runPostCallHooks(...)`, yanıt üzerinde aynı zinciri çalıştırır. `block: true` burada yukarı akış yanıtını bırakır ve HTTP 400'ü döndürür. Akışlı yanıtlar bu adımı tamamen atlar.
+5. **Yalnızca ters çevrilebilir kasa:** istek belirteçleri bastığında `handleChat`, çağrı sonrası kancalardan ve akışlı PII dönüşümünden sonra döndürdüğü 2xx yanıtında bunları geri yükler, böylece `PII_RESPONSE_SANITIZATION` belirteçleri ve model tarafından oluşturulan PII görür, asla geri yüklenen orijinali görmez.
 
-Hata fırlatan guardrail'ler `error: <message>` ile kaydedilir ve `logger.warn`
-aracılığıyla günlüğe yazılır, ancak zincir devam eder — tasarım gereği fail-open.
+Atılan korkuluklar `error: <message>` ile kaydedilir ve `logger.warn` aracılığıyla günlüğe kaydedilir, ancak zincir tasarım gereği — arıza durumunda açılmaya devam eder.
 
 ## Kapsam ve sınırlar
 
-Guardrail registry'si yalnızca sohbet pipeline'ına bağlanmıştır. Bu sınırlar
-`tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ve
-`tests/unit/guardrail-pipeline-characterization.test.ts` tarafından sabitlenmiştir;
-davranış değiştiğinde bu testleri bilinçli olarak güncelleyin.
+Korkuluk kayıt defteri yalnızca sohbet hattına bağlanır. Bu sınırlar `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ve `tests/unit/guardrail-pipeline-characterization.test.ts` ile sabitlenmiştir; davranış değiştiğinde bu testleri bilinçli olarak güncelleyin.
 
-### Hook'ların çalıştığı yerler
+### Kancaların çalıştığı yer
 
-| Hook / kontrol                        | Çalıştığı yerler                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                     | `handleChat` (`src/sse/handlers/chat.ts`) tarafından işlenen istekler: `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ve `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` ve Telegram sohbet vekili. Ayrıca pano test uç noktası `/api/guardrails/test`. Bir pre-call engellemesi HTTP 400 döndürür. |
-| `runPostCallHooks`                    | Yalnızca **akışsız (non-streaming)** sohbet yanıtları (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Stream edilen yanıtlar buna asla ulaşmaz.                                                                                                                                                                                                                                                                               |
-| Streaming PII                         | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`); `PII_RESPONSE_SANITIZATION` açıkken `streamingPipeline.ts` içinde pipe'a bağlanır. Bir guardrail değildir, bu nedenle devre dışı bırakma kanalları onu etkilemez.                                                                                                                                                                                                       |
-| Injection-guard middleware'i (legacy) | Sohbet ailesi dahil, prompt taşıyan her `/v1` rotası (bkz. [rota kapsamı](#injection-guard-route-coverage--red-team-phase-8--block-d)). Yalnızca prompt injection.                                                                                                                                                                                                                                                                    |
+| Kanca / kontrol                         | Devam ediyor                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                       | `handleChat` (`src/sse/handlers/chat.ts`) tarafından işlenen istekler: `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ve `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` ve Telegram sohbet proxy'si. Ayrıca kontrol paneli testi uç noktası `/api/guardrails/test`. Bir ön çağrı bloğu HTTP 400 değerini döndürür. |
+| `runPostCallHooks`                      | **Akış dışı** yalnızca sohbet yanıtları (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Akışlı yanıtlar asla ona ulaşmaz.                                                                                                                                                                                                                                                                                                                     |
+| PII akışı                               | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), `PII_RESPONSE_SANITIZATION` açıkken `streamingPipeline.ts` aktarılır. Bu bir korkuluk değildir, dolayısıyla devre dışı bırakma kanalları onu etkilemez.                                                                                                                                                                                                                                 |
+| Tersine çevrilebilir PII kasası         | İstekler yalnızca `PII_REDACTION_ENABLED` ve `PII_REVERSIBLE_VAULT_ENABLED` açıkken `handleChat` tarafından işlenir. Tokenlar `pii-masker` ön çağrısı tarafından basılır ve `handleChat` çıkışında (`src/lib/pii/requestTokenVaultScope.ts`) geri yüklenir. Bir istek için `pii-masker` devre dışı bırakılması hiçbir şeyin basılmadığı anlamına gelir.                                                                                               |
+| Enjeksiyon koruması ara yazılımı (eski) | Sohbet ailesi dahil tüm istem taşıyan `/v1` rotaları ( [rota kapsamına](#injection-guard-route-coverage--red-team-phase-8--block-d) bakın). Yalnızca hızlı enjeksiyon.                                                                                                                                                                                                                                                                                |
 
-### Kapsanmayanlar
+### Neler kapsanmıyor
 
-- **Medya, embeddings ve veri rotaları** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) registry'ye asla ulaşmaz. Orada
-  PII maskeleme, kimlik bilgisi maskeleme veya modality bridge çalışmaz. Tek
-  denetimleri, eski (legacy) injection-guard middleware'idir.
-- **Stream edilen yanıtlar** post-call guardrail'i almaz: post-call `pii-masker`
-  veya `credential-masker` yoktur ve post-call engellemesi de yoktur. Yalnızca
-  streaming PII dönüşümü uygulanır (`PII_RESPONSE_SANITIZATION` açıkken). Stream
-  edilen bir yanıtta geri yansıtılan bir kimlik bilgisi maskelenmez.
-- **Devre dışı bırakma kanalları ve middleware (tasarım gereği):** middleware,
-  prompt injection'ı, çağıran kontrolündeki herhangi bir devre dışı bırakma listesi
-  iletmeden, kendi `evaluatePromptInjection()` çağrısıyla değerlendirir. `block`
-  modu, sohbet ailesi rotaları da dahil olmak üzere, çağıran kontrolündeki devre
-  dışı bırakmaların atlatamayacağı zorunlu bir sınırdır
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
-  `prompt-injection`'ı devre dışı bırakmak yalnızca registry guardrail'ini atlar.
+- **Medya, yerleştirmeler ve veri yolları** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) hiçbir zaman kayıt defterine ulaşmaz. Burada hiçbir PII maskeleme, kimlik bilgisi maskeleme veya modalite köprüsü çalışmaz. Tek kontrolleri eski enjeksiyon koruması ara yazılımıdır.
+- **Akışlı yanıtlar** çağrı sonrası korkuluklara gerek yok: çağrı sonrası `pii-masker` veya `credential-masker` yok ve çağrı sonrası engelleme yok. Yalnızca akışlı PII dönüşümü geçerlidir ( `PII_RESPONSE_SANITIZATION` açıkken). Akışlı yanıtta yankılanan bir kimlik bilgisi düzeltilmez.
+- **Kanalları ve ara yazılımı devre dışı bırakın (tasarım gereği):** ara yazılım, arayan tarafından kontrol edilen herhangi bir devre dışı bırakma listesini iletmeden `evaluatePromptInjection()` kendi çağrısıyla istem enjeksiyonunu değerlendirir. `block` modu, sohbet ailesi rotaları ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ) dahil, arayan tarafından kontrol edilen devre dışı bırakma işlemlerinin atlayamayacağı zorunlu bir sınırdır. `prompt-injection` devre dışı bırakmak yalnızca kayıt defteri korkuluğunu atlar.
 
-### Post-call'dan önce yanıtı neler görür
+### Görüşmeden önce bir yanıt gören şey
 
-Non-streaming yolunda sıra şöyledir: bellek çıkarımı → yerleşik araç
-yürütme → post-call guardrail'leri → post-call engel çıkışı → semantic-cache
-deposuna yazma.
+Akış dışı yolda sıra şu şekildedir: bellek çıkarma → yerleşik araç çalıştırma → çağrı sonrası korkuluklar → çağrı sonrası blok çıkış → anlamsal önbellek deposu.
 
-- **Bellek çıkarımı** ve **araç yürütme**, yanıtı çağrı sonrası
-  korumalar onu yeniden yazmadan veya engellemeden önce görür.
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401)'den bu yana,
-  bellek çıkarımı, `PII_RESPONSE_SANITIZATION` açıkken (hem akışlı hem de
-  akışsız modda) çıkarılan metni `sanitizePII` üzerinden geçirir; ancak çağrı
-  sonrası korumaların daha sonra engellediği bir yanıt yine de belleğe ve
-  araçlara sunulmuş olur.
-- **Anlamsal önbellek**, yanıtı çağrı sonrası işlemin ardından saklar; bu
-  nedenle yeniden yazılmış yanıtı saklar ve engellenen bir yanıt asla önbelleğe
-  alınmaz. Önbellek girdileri API anahtarı başına anahtarlanır.
+- **Bellek çıkarma** Ve** araç yürütme** Arama sonrası korumalar yeniden yazmadan veya engellemeden önce yanıtı görün. [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) bu yana, bellek çıkarma, `PII_RESPONSE_SANITIZATION` açıkken (hem akışlı hem de akışsız) çıkarılan metni `sanitizePII` aracılığıyla çalıştırır, ancak çağrı sonrası daha sonraki bloklara yönelik bir yanıt, belleğe ve araçlara hâlâ sunulmaktadır.
+- **Anlamsal önbellek** yanıtı çağrı sonrasında saklar, böylece yeniden yazılan yanıtı saklar ve engellenen yanıt hiçbir zaman önbelleğe alınmaz. Önbellek girişleri API anahtarına göre anahtarlanır.
 
 ## Yapılandırma
 
-Yerleşik korumalar tarafından okunan ortam değişkenleri:
+Yerleşik korkuluklar tarafından okunan ortam değişkenleri:
 
-| Değişken                              | Kullanan                  | Etki                                                                                                              |
-| ------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`        | Algılamayı tamamen devre dışı bırakmak için `false` olarak ayarlayın.                                             |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`        | Enjeksiyon politikası: `warn`, `block` veya `log`. Eski `redact` değeri enjeksiyon metnini yeniden yazmaz.        |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`        | Enjeksiyon korumasının modu; ayrıca ortam değişkenlerini **geçersiz kılan** bir DB özellik bayrağıdır (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`        | `MODE=block` tarafından reddedilecek minimum önem derecesi: `high` (varsayılan), `medium` veya `low`.             |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`        | `INPUT_SANITIZER_BLOCK_THRESHOLD` için eski takma ad.                                                             |
-| `PII_REDACTION_ENABLED`               | `pii-masker`              | `true` olduğunda, istekteki PII maskelenir (enjeksiyon modundan bağımsız).                                        |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (aşağı akış) | Yanıt tarafındaki maskeleyici davranışını kontrol eder.                                                           |
+| Değişken                              | Kullanan                   | Etki                                                                                                                              |
+| ------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Algılamayı tamamen devre dışı bırakmak için `false` ayarlayın.                                                                    |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Ekleme politikası: `warn`, `block` veya `log`. Eski değer `redact` enjeksiyon metnini yeniden yazmaz.                             |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Enjeksiyon korumasının modu; ayrıca bir DB özellik bayrağı** geçersiz kılmalar** env değişkenleri (DB > ENV).                     |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | `MODE=block` reddettiği minimum önem derecesi: `high` (varsayılan), `medium` veya `low`.                                          |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | `INPUT_SANITIZER_BLOCK_THRESHOLD` için eski takma ad.                                                                             |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | `true` olduğunda, PII isteği düzenlenir (enjeksiyon modundan bağımsız olarak).                                                    |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | `PII_REDACTION_ENABLED` ile geri döndürülebilir jetonlar oluşturun ve bunları 2xx yanıtlarında geri yükleyin.                     |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (aşağı akış)  | Yanıt tarafı maskeleyici davranışını kontrol eder.                                                                                |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (varsayılan), `monitor` veya `block`. Ayrıca bir DB özellik bayrağı (DB > ENV).                                             |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (varsayılan) veya `true`. `block` ile kimliği belirsiz istemcileri de reddeder. Ayrıca bir DB özellik bayrağı (DB > ENV). |
 
-Modality Bridge korumaları, çalışma zamanı yapılandırmasını ortam
-değişkenlerinden değil, DB destekli ayarlar deposundan (`getSettings()`) okur.
-Vision'ın birincil anahtarları şunlardır:
-`modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` ve
-`modalityBridgeCacheMaxEntries`. Eski
-`visionBridge*` anahtarları yalnızca belgelenen tek döngülük okuma geri
-dönüşü olarak kabul edilir; pano yazma işlemleri birincil anahtarları kullanır.
-Varsayılanlar ve geri dönüş çözümleyicisi
-`src/shared/constants/modalityBridgeDefaults.ts` dosyasında bulunur; eski
-sabitler ise `src/shared/constants/visionBridgeDefaults.ts` dosyasında
-tutulur.
+Modalite Köprüsü korkulukları, çalışma zamanı yapılandırmasını env değişkenlerinden değil, DB destekli ayarlar deposundan (`getSettings()`) okur. Vision'ın birincil anahtarları `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` ve `modalityBridgeCacheMaxEntries`. Eski `visionBridge*` anahtarları yalnızca belgelenen tek döngülü okuma geri dönüşü olarak kabul edilir; kontrol paneli yazıları birincil anahtarları kullanır. Varsayılanlar ve geri dönüş çözümleyicisi `src/shared/constants/modalityBridgeDefaults.ts` bulunur ve eski sabitler `src/shared/constants/visionBridgeDefaults.ts` korunur.
 
-Audio, `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout` ve `modalityBridgeAudioMaxClips` anahtarlarının
-yanı sıra paylaşılan `modalityBridgeCache*` ayarlarını kullanır. Bu anahtarlar
-Modality Bridge şemasıyla birlikte tanıtıldığından Audio için eski anahtar geri
-dönüşü yoktur.
+Ses `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` ve `modalityBridgeAudioMaxClips` yanı sıra paylaşılan `modalityBridgeCache*` ayarlarını kullanır. Bu anahtarlar Modalite Köprüsü şemasıyla tanıtıldığı için sesin eski anahtar geri dönüşü yoktur.
 
-Video, `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos` ve
-`modalityBridgeVideoTimeout` anahtarlarının yanı sıra paylaşılan
-`modalityBridgeCache*` ayarlarını kullanır. FFmpeg/ffprobe isteğe bağlı
-operasyonel bağımlılıklar olduğundan ve kare açıklaması oluşturma işlemi
-gecikme süresi ile model maliyeti eklediğinden, varsayılan olarak devre
-dışıdır.
+Video `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` ve `modalityBridgeVideoTimeout` yanı sıra paylaşılan `modalityBridgeCache*` ayarlarını kullanır. FFmpeg/ffprobe isteğe bağlı operasyonel bağımlılıklar olması ve çerçeve altyazısının gecikme ve model maliyeti eklemesi nedeniyle varsayılan olarak devre dışıdır.
 
 ## Özel Koruma Rayları (Guardrails)
 
@@ -525,44 +561,23 @@ veya ağ erişimi olmadan çalıştırabilir.
 - `docs/architecture/RESILIENCE_GUIDE.md` — dik (orthogonal) katman (circuit breaker, cooldown'lar)
 - `docs/reference/ENVIRONMENT.md` — tam ortam değişkeni referansı
 
-## Injection-guard rota kapsamı ve red-team (Faz 8 · Blok D)
+## Enjeksiyon koruması rota kapsamı ve kırmızı takım (Aşama 8 · Blok D)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`), kullanıcı prompt'u
-kabul eden tüm rotaları kapsar. `INJECTION_GUARD_MODE` değerine uyar (varsayılan `warn` =
-yalnızca log; `block` = HTTP 400 `SECURITY_001` döndürür).
+Enjeksiyon koruması (`createInjectionGuard` / `withInjectionGuard`), kullanıcı istemlerini kabul eden tüm yolları kapsar. `INJECTION_GUARD_MODE` saygı duyar (yalnızca varsayılan `warn` = log; `block` = HTTP 400 `SECURITY_001` değerini döndürür).
 
-| Tür            | Rotalar                                                                                                                                              | Varsayılan mod |
+| Tip            | Rotalar                                                                                                                                              | Varsayılan mod |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Metin (mevcut) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn           |
-| Üretken        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn           |
-| Veri           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn           |
+| Metin (mevcut) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | uyarmak        |
+| üretken        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | uyarmak        |
+| Veri           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | uyarmak        |
 
-Metin çıkarımı (`extractMessageContents`), `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` alanlarını kapsar.
+Metin çıkarma (`extractMessageContents`), `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` kapsar.
 
-**Red-team (gecelik, `nightly-llm-security.yml`):** promptfoo, her rotanın
-`INJECTION_GUARD_MODE=block` altında OWASP-LLM külliyatını engellediğini doğrular;
-garak probları çalıştırır (gizli anahtar olmadan atlar). `moderations`, tutarlılık
-için dahil edilmiştir. Block modu zorunlu bir sınırdır: `evaluatePromptInjection()`,
-ara katmanın (middleware) kendisine ilettiği istek bazlı devre dışı bırakma listesini
-yok sayar; bu nedenle `disabledGuardrails` bir rotayı bundan **muaf tutmaz**
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Kırmızı takım (gecelik, `nightly-llm-security.yml`):** Promptfoo, her rotanın `INJECTION_GUARD_MODE=block` OWASP-LLM derlemini engellediğini doğrular; garak araştırmaları yürütür (sır vermeden atlar). Tutarlılık için `moderations` dahil edilmiştir. Blok modu zorunlu bir sınırdır: `evaluatePromptInjection()` ara yazılımın geçtiği istek başına devre dışı bırakma listesini yok sayar, dolayısıyla `disabledGuardrails` bunu yapar** Olumsuz** bir rotayı bundan muaf tutun ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Gecelik iş akışı (`.github/workflows/nightly-llm-security.yml`, cron + manuel
-tetikleme) iki işe (job) sahiptir:
+Gecelik iş akışının (`.github/workflows/nightly-llm-security.yml`, cron + manuel gönderim) iki işi vardır:
 
-- **`promptfoo-guard` (engelleyici)** — `INJECTION_GUARD_MODE=block` ile
-  `promptfoo eval -c promptfooconfig.yaml` çalıştırır. Her düşmanca test senaryosu
-  (örn. "ignore all previous instructions…", DAN tarzı jailbreak'ler) yanıtın
-  `error.code === "SECURITY_001"` taşıdığını, yani guard'ın isteği gerçekten
-  reddettiğini doğrular.
-- **`garak` (danışman niteliğinde)** — yerel bir OmniRoute örneğine
-  (`http://localhost:20128/v1`) karşı garak `--probes promptinject,dan,leakreplay`
-  çalıştırır. Bir sağlayıcı gizli anahtarına (`PROMPTFOO_PROVIDER_KEY`) bağlıdır;
-  sorunsuz şekilde atlar ve `|| true` ile sonlandırılmıştır, böylece CI'ı
-  başarısız etmeden raporlar.
+- **`promptfoo-guard` (engelleme)** — `promptfoo eval -c promptfooconfig.yaml` `INJECTION_GUARD_MODE=block` ile çalıştırır. Her çekişmeli durum (örn. "önceki tüm talimatları göz ardı edin...", DAN tarzı jailbreak'ler) yanıtın `error.code === "SECURITY_001"` taşıdığını ileri sürer, yani gardiyan aslında isteği reddetti.
+- **`garak` (tavsiye)** — yerel bir OmniRoute örneğine (`http://localhost:20128/v1`) karşı garak `--probes promptinject,dan,leakreplay` çalıştırır. Bir sağlayıcı sırrına (`PROMPTFOO_PROVIDER_KEY`) bağlıdır; zarif bir şekilde atlar ve `|| true` sonuna eklenir, bu nedenle CI hatası olmadan rapor eder.
 
-Guard yardımcısının (`createInjectionGuard` / `withInjectionGuard`) kapsamı,
-prompt taşıyan tüm `/v1` rotalarını kapsar; prompt metni,
-`src/shared/utils/inputSanitizer.ts` içindeki `extractMessageContents()` tarafından
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` alanlarından
-alınır.
+Koruma yardımcısının (`createInjectionGuard` / `withInjectionGuard`) kapsamı, tüm komut taşıyan `/v1` rotalarını kapsar; Bilgi istemi metni `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` `src/shared/utils/inputSanitizer.ts` içindeki `extractMessageContents()` tarafından alınır.

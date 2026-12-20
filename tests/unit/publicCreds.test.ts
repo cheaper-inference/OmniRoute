@@ -60,10 +60,20 @@ test("resolvePublicCred('openference_id') returns the public PKCE client id shap
   assert.equal(v.length, 9);
 });
 
+test("resolvePublicCred('renderhour_id') returns the RenderHour public PKCE client id shape", () => {
+  const v = resolvePublicCred("renderhour_id");
+  assert.match(v, /^rhc_[a-z]+$/);
+  assert.equal(v.length, 13);
+});
+
 test("resolvePublicCred('muse_id') returns the public Meta Muse CLI numeric client id", () => {
   const v = resolvePublicCred("muse_id");
   assert.match(v, /^\d+$/);
   assert.ok(v.length >= 12);
+});
+
+test("QwenWork resolves a UUID-shaped public PKCE client ID", () => {
+  assert.match(resolvePublicCred("qwenwork_id"), /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
 });
 
 test("encode/decode roundtrip is stable across arbitrary plaintexts", () => {
@@ -136,4 +146,8 @@ test("decoded values are stable across calls (no internal state)", () => {
   assert.equal(a, b);
   assert.equal(b, c);
   assert.ok(a.length > 0);
+});
+
+test("resolvePublicCred('sensenova_id') returns the SenseNova console client id", () => {
+  assert.equal(resolvePublicCred("sensenova_id"), "nova");
 });

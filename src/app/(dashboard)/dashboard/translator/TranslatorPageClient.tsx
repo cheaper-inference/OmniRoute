@@ -4,7 +4,8 @@ import Icon from "@/shared/components/Icon";
 
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Card, SegmentedControl } from "@/shared/components";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Badge, Card, SegmentedControl, SegmentedPanel, SegmentedTabs } from "@/shared/components";
 // Imported from its module (not the barrel) so the page's barrel stubs in tests stay as they were.
 import KitButton from "@/shared/components/Button";
 import TranslatorConceptCard from "./components/TranslatorConceptCard";
@@ -19,7 +20,7 @@ import TestBenchAccordion from "./components/advanced/TestBenchAccordion";
 import CompressionPreviewAccordion from "./components/advanced/CompressionPreviewAccordion";
 import { useTranslateDeepLink } from "./hooks/useTranslateDeepLink";
 import { useTranslateSession } from "./hooks/useTranslateSession";
-import type { AdvancedSlug, TranslatorTab } from "./types";
+import type { AdvancedSlug, RawJsonSeed, TranslatorTab } from "./types";
 
 export default function TranslatorPageClient() {
   return (
@@ -36,11 +37,31 @@ function TranslatorLoading() {
 
 function TranslatorPageClientInner() {
   const t = useTranslations("translator");
+  const tSidebar = useTranslations("sidebar");
+  const tHeader = useTranslations("header");
   const [sharedInputContent, setSharedInputContent] = useState("");
   const { state, setTab, setAdvanced } = useTranslateDeepLink();
 
   // Lift session to shell so PipelineView can receive real steps
   const session = useTranslateSession();
+
+  // KEA-10222: "see translated JSON" opens the Raw JSON panel on the request the session translated
+  // and its output (not the live draft). Each request gets a new id, used as the panel's key, so the
+  // editors start from it and stay editable.
+  const [rawJsonSeed, setRawJsonSeed] = useState<{ id: number; seed: RawJsonSeed } | null>(null);
+  const handleSeeTranslatedJson = useCallback(() => {
+    const r = session.result;
+    if (!r.translatedJson || !r.request) return;
+    const seed: RawJsonSeed = {
+      input: r.request.json,
+      output: r.translatedJson,
+      intermediate: r.intermediateJson,
+      sourceFormat: r.request.source,
+      targetFormat: r.target,
+      path: r.pipelinePath,
+    };
+    setRawJsonSeed((prev) => ({ id: (prev?.id ?? 0) + 1, seed }));
+  }, [session.result]);
 
   const makeOpenHandler = (slug: AdvancedSlug) => (open: boolean) => {
     if (open) {
@@ -132,6 +153,8 @@ function TranslatorPageClientInner() {
   const advancedSlot = (
     <AdvancedSection forceOpenSlug={state.advanced}>
       <RawJsonPanel
+        key={rawJsonSeed?.id ?? 0}
+        seed={rawJsonSeed?.seed ?? null}
         slug="rawjson"
         forceOpen={state.advanced === "rawjson"}
         onOpenChange={makeOpenHandler("rawjson")}
@@ -164,35 +187,45 @@ function TranslatorPageClientInner() {
   ];
 
   return (
-    <div className="space-y-6 min-w-0">
+    <SegmentedTabs
+      value={state.tab}
+      onChange={(v) => setTab(v as TranslatorTab)}
+      className="min-w-0 gap-6"
+    >
+      <PageHeader
+        compact
+        title={tSidebar("translator")}
+        description={tHeader("translatorDescription")}
+      />
       <TranslatorConceptCard />
 
       <AutoFeaturesCard />
 
       <div className="flex justify-end min-w-0 overflow-x-auto">
         <SegmentedControl
+          semantics="tabs"
           options={tabOptions}
-          value={state.tab}
-          onChange={(v) => setTab(v as TranslatorTab)}
           size="md"
           aria-label={t("tabTranslateAriaLabel")}
           className="min-w-max"
         />
       </div>
 
-      {state.tab === "translate" && (
+      <SegmentedPanel value="translate" className="space-y-6">
         <TranslateTab
           forceOpenAdvancedSlug={state.advanced}
           onAdvancedSlugChange={(slug) => setAdvanced(slug)}
           session={session}
           onInputChange={setSharedInputContent}
+          onSeeTranslatedJson={handleSeeTranslatedJson}
         />
-      )}
+        {advancedSlot}
+      </SegmentedPanel>
 
-      {state.tab === "translate" && advancedSlot}
-
-      {state.tab === "monitor" && <MonitorTab onGoToTranslate={() => setTab("translate")} />}
-    </div>
+      <SegmentedPanel value="monitor">
+        <MonitorTab onGoToTranslate={() => setTab("translate")} />
+      </SegmentedPanel>
+    </SegmentedTabs>
   );
 }
 
@@ -211,7 +244,9 @@ function AutoFeaturesCard() {
       >
         <div className="flex items-center gap-2">
           <Icon name="auto_fix_high" size={20} className="text-primary" />
-          <h3 className="text-sm font-semibold text-text-main">{t("autoFeaturesTitle")}</h3>
+          <h3 className="ci-heading" data-size="sm">
+            {t("autoFeaturesTitle")}
+          </h3>
           <Badge variant="primary" size="sm">
             {t("autoFeaturesCount")}
           </Badge>
@@ -312,7 +347,7 @@ function FeatureChip({
         <Icon name={icon} size={16} className={colorMap.icon} />
         <p className="text-xs font-semibold text-text-main">{title}</p>
       </div>
-      <p className="text-[10px] leading-relaxed text-text-muted">{description}</p>
+      <p className="text-xs leading-relaxed text-text-muted">{description}</p>
     </div>
   );
 }

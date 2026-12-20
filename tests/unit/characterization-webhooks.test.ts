@@ -92,7 +92,12 @@ test("surface: webhook modules runtime exports", () => {
         "encryptMetadata",
         "notifyWebhookEvent",
       ],
-      eventDescriptions: ["EVENT_DESCRIPTIONS", "WEBHOOK_EVENT_VALUES"],
+      eventDescriptions: [
+        "EVENT_DESCRIPTIONS",
+        "OPT_IN_WEBHOOK_EVENTS",
+        "WEBHOOK_EVENT_VALUES",
+        "isOptInWebhookEvent",
+      ],
       slack: ["buildSlackPayload"],
       telegram: ["buildTelegramPayload", "buildTelegramUrl"],
       discord: ["buildDiscordPayload"],
@@ -109,12 +114,21 @@ test("surface: event catalogue (values ↔ descriptions)", () => {
       "quota.exceeded",
       "proxy.set_aside",
       "proxy.pool.exhausted",
+      "provider.reset_redeemed",
+      "provider.exhausted",
+      "connection.auth_failed",
+      "token.refresh_failed",
       "test.ping",
     ]
   );
   assert.deepEqual(Object.keys(eventDescriptions.EVENT_DESCRIPTIONS), [
     ...eventDescriptions.WEBHOOK_EVENT_VALUES,
   ]);
+  // Not covered by a "*" subscription: a webhook must name them.
+  assert.deepEqual(
+    [...eventDescriptions.OPT_IN_WEBHOOK_EVENTS],
+    ["connection.auth_failed", "token.refresh_failed"]
+  );
   for (const desc of Object.values(eventDescriptions.EVENT_DESCRIPTIONS)) {
     assert.deepEqual(Object.keys(desc).sort(), ["description", "emoji", "exampleData", "label"]);
   }

@@ -2,6 +2,7 @@ import { extractUsage } from "./usageTracking.ts";
 import { parseSSEDataPayload } from "./streamHelpers.ts";
 import {
   backfillResponsesCompletedOutput,
+  markPendingResponsesFunctionCallsCompleted,
   normalizeResponsesSseIds,
   normalizeResponsesCompletedUsage,
   pushUniqueResponsesOutputItems,
@@ -30,16 +31,22 @@ export type PassthroughTailProcessorContext = {
   updateClaudeEmptyResponseLifecycle: (payload: unknown) => void;
   passthroughEventPrefix: EventPrefixBuffer;
   emitConvertedOutput: (output: string) => void;
+  emitClientPayloadOutput?: (payload: JsonRecord, output: string) => void;
   pushProviderPayload: (payload: unknown) => void;
   pushClientPayload: (payload: unknown) => void;
   sanitizeUsagePayload: (payload: unknown) => boolean;
   setPassthroughResponsesId: (value: string) => void;
   setUsage: (value: unknown) => void;
+  mergeCacheCreationUsage: (value: unknown) => void;
   addTotalContentLength: (value: number) => void;
   appendPassthroughContent: (value: string) => void;
   appendPassthroughReasoning: (value: string) => void;
   getResponsesReasoningKey: (payload: Record<string, unknown>) => string | null;
   markResponsesReasoningSummarySeen: (key: string) => void;
+  passthroughCommentary: {
+    drops: (parsed: JsonRecord) => boolean;
+    closeGap: (parsed: JsonRecord) => boolean;
+  };
   emitSyntheticResponsesReasoningSummary: (payload: Record<string, unknown>) => void;
   passthroughResponsesOutputItems: unknown[];
   passthroughResponsesPendingFunctionCalls: Map<string, JsonRecord>;
@@ -68,6 +75,7 @@ function handleResponsesTailPayload(
   output: string,
   context: PassthroughTailProcessorContext
 ): string {
+  const commentaryGapClosed = context.passthroughCommentary.closeGap(parsed);
   const responsesIdsNormalized = normalizeResponsesSseIds(parsed);
   const parsedResponse = asRecord(parsed.response);
   const responseId =
@@ -142,7 +150,10 @@ function handleResponsesTailPayload(
       if (typeof parsed.arguments === "string") {
         pending.arguments = parsed.arguments;
       }
-      pushUniqueResponsesOutputItems(context.passthroughResponsesOutputItems, [pending]);
+      pushUniqueResponsesOutputItems(
+        context.passthroughResponsesOutputItems,
+        markPendingResponsesFunctionCallsCompleted([pending])
+      );
     }
   }
   // #18600 — restore the client's original tool name on the tail `done` item
@@ -184,26 +195,24 @@ function handleResponsesTailPayload(
     parsed.type === "response.completed" &&
     context.passthroughResponsesPendingFunctionCalls.size > 0
   ) {
-    pushUniqueResponsesOutputItems(context.passthroughResponsesOutputItems, [
-      ...context.passthroughResponsesPendingFunctionCalls.values(),
-    ]);
+    pushUniqueResponsesOutputItems(
+      context.passthroughResponsesOutputItems,
+      markPendingResponsesFunctionCallsCompleted(
+        context.passthroughResponsesPendingFunctionCalls.values(),
+        context.passthroughResponsesOutputItems
+      )
+    );
     context.passthroughResponsesPendingFunctionCalls.clear();
     context.setPassthroughResponsesCurrentFunctionCallKey(null);
   }
 
-  // #18600 — restore provider tool-name aliases (and #7936 identities) on the
-  // remaining tail event shapes: `output_item.added` and the
-  // `response.incomplete`/`response.failed`/`response.done` and cancellation snapshots.
-  // The output-item done and completed branches above restored their own copies.
-  if (
-    parsed.type === "response.output_item.added" ||
-    parsed.type === "response.incomplete" ||
-    parsed.type === "response.failed" ||
-    parsed.type === "response.done" ||
-    parsed.type === "response.cancelled" ||
-    parsed.type === "response.canceled"
-  ) {
-    responsesIdentityRestored = context.restoreResponsesToolNames(parsed);
+  // #18600 — restore provider tool-name aliases (and #7936 identities) on every other tail
+  // event too: argument events, output_item.added, and the tools/tool_choice that any
+  // response object echoes. The branches above restored their own copies; the helper is
+  // idempotent, so a restoration they made is kept rather than overwritten.
+  if (typeof parsed.type === "string") {
+    responsesIdentityRestored =
+      context.restoreResponsesToolNames(parsed) || responsesIdentityRestored;
   }
 
   const textualToolCallBackfilled =
@@ -229,6 +238,7 @@ function handleResponsesTailPayload(
     stripped ||
     backfilled ||
     textualToolCallBackfilled ||
+    commentaryGapClosed ||
     responsesIdsNormalized ||
     usageNormalized ||
     responsesIdentityRestored
@@ -336,10 +346,15 @@ export function processBufferedPassthroughLine(
     if (context.sanitizeUsagePayload(parsed)) {
       output = `data: ${JSON.stringify(parsed)}\n\n`;
     }
+    context.mergeCacheCreationUsage(extractUsage(parsed));
     const parsedType = typeof parsed.type === "string" ? parsed.type : "";
     const isResponses = parsedType.startsWith("response.");
     const isClaude = context.isClaudeEventPayload(parsed);
 
+    if (isResponses && context.passthroughCommentary.drops(parsed)) {
+      context.clearPendingPassthroughEvent();
+      return false;
+    }
     if (isResponses) {
       output = handleResponsesTailPayload(parsed, output, context);
     } else if (!isClaude) {
@@ -351,7 +366,11 @@ export function processBufferedPassthroughLine(
     context.pushClientPayload(parsed);
 
     output = context.passthroughEventPrefix.prefixData(output, line);
-    context.emitConvertedOutput(output);
+    if (context.emitClientPayloadOutput) {
+      context.emitClientPayloadOutput(parsed, output);
+    } else {
+      context.emitConvertedOutput(output);
+    }
     if (projectedFailure) {
       context.abortFailure(projectedFailure.internalFailure, projectedFailure.publicMessage);
       return true;

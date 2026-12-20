@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute npm + Docker आर्टिफैक्ट प्रकाशित करता है। ये गेट प्रोवेनेंस, इन्वेंट्री (SBOM) और CVE स्कैनिंग प्रदान करते हैं, ये सभी OSS हैं, और रिलीज़ वर्कफ़्लो में प्लग किए गए हैं। **सलाह-प्रथम** दृष्टिकोण — वे अभी रिपोर्ट करते हैं, और पहली सफल रिलीज़ के बाद अवरुद्ध करने के लिए बढ़ावा देते हैं।
+OmniRoute npm + Docker कलाकृतियों को प्रकाशित किया। ये गेट उद्गम, इन्वेंट्री (SBOM) और CVE स्कैनिंग प्रदान करते हैं, सभी OSS, रिलीज़ वर्कफ़्लो में प्लग किए गए हैं।** सलाह-प्रथम** आसन — वे अब रिपोर्ट करते हैं, पहली हरी रिलीज़ के बाद ब्लॉकिंग को बढ़ावा देते हैं।
 
-| गेट                   | टूल                                            | कहाँ                          | ब्लॉक करता है?              | आउटपुट                                            |
-| --------------------- | ---------------------------------------------- | ----------------------------- | --------------------------- | ------------------------------------------------- |
-| SLSA प्रोवेनेंस (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | केवल तभी जब प्रकाशन विफल हो | बैज npmjs / `npm audit signatures`                |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | केवल तभी जब जनरेशन विफल हो  | रिलीज़ एसेट + आर्टिफैक्ट                          |
-| SBOM इमेज             | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | सलाहकारी                    | CycloneDX आर्टिफैक्ट                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | सलाहकारी                    | SARIF (HIGH+CRITICAL) → सुरक्षा टैब               |
-| Trivy CRITICAL गेट    | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **अवरुद्ध करने वाला**       | `exit-code: '1'` फिक्स करने योग्य CRITICAL पर     |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **अवरुद्ध करने वाला**       | `metrics.vulnCount` को रैटचेट करता है (दिशा:नीचे) |
-| OpenSSF स्कोरकार्ड    | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | सलाहकारी                    | SARIF → सुरक्षा + बैज                             |
+| दरवाज़ा             | औजार                                                                                              | कहाँ                                        | ब्लॉक?                           | उत्पादन                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
+| SLSA उद्गम (एनपीएम) | `npm --provenance` (OIDC)                                                                         | `npm-publish.yml`                           | केवल तभी जब प्रकाशन विफल हो जाए  | बैज एनपीएमजेएस/ `npm audit signatures`                   |
+| SBOM एनपीएम         | `@cyclonedx/cyclonedx-npm`                                                                        | `npm-publish.yml`                           | केवल अगर पीढ़ी विफल हो जाती है   | एसेट + आर्टिफैक्ट जारी करें                              |
+| SBOM छवि            | `anchore/sbom-action` (सिफ्ट)                                                                     | `docker-publish.yml` (विलय)                 | परामर्शी                         | CycloneDX विरूपण साक्ष्य                                 |
+| SBOM छवि सत्यापन    | BuildKit `docker/build-push-action` के माध्यम से (`sbom: generator=…`, पिन किया हुआ सिफ्ट स्कैनर) | `docker-publish.yml` (बिल्ड, सभी 4 वेरिएंट) | केवल अगर निर्माण विफल हो जाता है | SPDX SBOM रजिस्ट्री में छवि अनुक्रमणिका से जुड़ा हुआ है  |
+| उद्गम छवि सत्यापन   | BuildKit `docker/build-push-action` के माध्यम से (`provenance: mode=max`)                         | `docker-publish.yml` (बिल्ड, सभी 4 वेरिएंट) | केवल अगर निर्माण विफल हो जाता है | SLSA उद्गम रजिस्ट्री में छवि अनुक्रमणिका से जुड़ा हुआ है |
+| ट्रिवी CVE (SARIF)  | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (विलय)                 | परामर्शी                         | SARIF (HIGH+CRITICAL) → सुरक्षा टैब                      |
+| ट्रिवी CRITICAL गेट | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (विलय)                 | **अवरुद्ध**                      | ठीक करने योग्य CRITICAL पर `exit-code: '1'`              |
+| ओएसवी vulnCount     | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                    | `ci.yml` (`quality-extended`)               | **अवरुद्ध**                      | रैचेट्स `metrics.vulnCount` (दिशा: नीचे)                 |
+| OpenSSF स्कोरकार्ड  | `ossf/scorecard-action`                                                                           | `scorecard.yml` (क्रोन)                     | परामर्शी                         | SARIF → सुरक्षा + बैज                                    |
 
-इमेज CVE रैटचेट `docker-publish.yml` में **दो चरणों** का उपयोग करता है: SARIF चरण (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL को सुरक्षा टैब में बिना अवरुद्ध किए दृश्यमान रखता है; _CRITICAL गेट_ चरण (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) एक CRITICAL CVE पर रिलीज़ को विफल कर देता है **जिसके लिए एक फिक्स उपलब्ध है**। `ignore-unfixed` अपस्ट्रीम पैच के बिना बेस-इमेज CVE के लिए रिलीज़ को अवरुद्ध होने से रोकता है।
+`audit:deps` और `check:vuln-ratchet` दोनों `config/quality/dependency-audit-exceptions.json` (केवल विकास पथ, सूचीबद्ध और गैर-महत्वपूर्ण सलाह) में समीक्षा की गई, समाप्त होने वाली प्रविष्टि द्वारा कवर की गई सलाह को छोड़ देते हैं। `docs/architecture/QUALITY_GATES.md` → "निर्भरता सलाहकार अपवाद" देखें।
+
+छवि CVE रैचेट उपयोग करता है** दो कदम** `docker-publish.yml` में: SARIF चरण (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL बिना अवरुद्ध किए सुरक्षा टैब में दृश्यमान रखता है; _CRITICAL गेट_ चरण (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE पर रिलीज़ विफल हो जाता है** एक फिक्स उपलब्ध के साथ** . `ignore-unfixed` बिना अपस्ट्रीम पैच के बेस-इमेज CVE के लिए रिलीज़ को ब्लॉक करने से रोकता है।
+
+## छवि सत्यापन का सत्यापन
+
+सत्यापित SPDX SBOM अंतिम छवि चरण को कवर करता है, जो BuildKit डिफ़ॉल्ट है। `merge` कार्य अभी भी `main` के अलावा अन्य संस्करणों के लिए वर्कफ़्लो रन आर्टिफैक्ट के रूप में एक पूरक CycloneDX SBOM प्रकाशित करने के लिए `anchore/sbom-action` उपयोग करता है।
+
+`<version>` एक प्रकाशित संस्करण से बदलें जिसमें सत्यापन शामिल हो और इन आदेशों को चलाएँ।
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+वही कमांड `-web`, `-bun`, और `-web-bun` टैग प्रत्यय और Docker हब पर `diegosouzapw/omniroute` छवि के साथ काम करते हैं।
 
 ## ⚠️ CVE भिन्नता (osv/Trivy गेट्स को अवरुद्ध करना)
 
@@ -31,20 +48,11 @@ osv और Trivy deps की तुलना CVE डेटाबेस से �
 
 दोनों गेट **सफलतापूर्वक छोड़ देते हैं** (exit 0) जब टूल अनुपस्थित होता है या माप विफल हो जाता है (PATH में osv-scanner नहीं है, osv.dev/network पहुंच योग्य नहीं है, अमान्य JSON) — एक **माप** विफलता कभी ब्लॉक नहीं करती है, केवल एक **मापी गई** प्रतिगमन ब्लॉक करती है।
 
-## ज्ञात स्वीकृत जोखिम
+## सेवानिवृत्त निर्भरता जोखिम
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+पिन किए गए प्रॉम्प्टफू डेवलपमेंट टूल को अपग्रेड करने के बाद रूट लॉकफ़ाइल में अब `extract-zip` या निर्भरता किनारा शामिल नहीं है। यह #14482 में ट्रैक की गई पहले से स्वीकृत `promptfoo` → `@openai/codex-security` → `extract-zip` श्रृंखला को रिटायर कर देता है। `tests/unit/extract-zip-14482-exposure.test.ts` में प्रतिगमन जांच इसके पुन: परिचय को अस्वीकार करती है और उत्पादन कोड से आयात पर प्रतिबंध बरकरार रखती है।
 
-`extract-zip@2.0.1` में दो अनपैच्ड उच्च-गंभीरता वाले सिम्लिंक-ट्रैवर्सल एडवाइजरी हैं।
-उपरोक्त CVE विचरण उपाय की "कोई अपस्ट्रीम फिक्स नहीं" शाखा के अनुसार, यह एक **स्वीकृत जोखिम** है, न कि एक वृद्धि:
-
-- **श्रृंखला:** `promptfoo` (देवडिपेंडेंसी) → `@openai/codex-security` → `extract-zip@2.0.1`। `package-lock.json` के माध्यम से पुष्टि की गई — पूरे डिपेंडेंसी ट्री में ठीक एक पैकेज (`@openai/codex-security`) `extract-zip` घोषित करता है, और ठीक एक पैकेज (`promptfoo`) `@openai/codex-security` घोषित करता है।
-- **श्रृंखला में कहीं भी कोई निश्चित रिलीज़ मौजूद नहीं है।** `extract-zip@2.0.1` (2020 में प्रकाशित) पैकेज की अंतिम रिलीज़ है — इसे बनाए नहीं रखा गया है। `@openai/codex-security` का वर्तमान npm-latest (`0.1.29`) अभी भी `extract-zip@2.0.1` को खींचता है।
-- **उत्पादन से अप्राप्य।** `promptfoo` केवल देवडिपेंडेंसी है (`dependencies` के तहत कभी सूचीबद्ध नहीं), और `src/`, `open-sse/`, या `bin/` के तहत कोई भी फ़ाइल `extract-zip` npm पैकेज को आयात नहीं करती है — OmniRoute का अपना `extractZip()` हेल्पर (`src/lib/versionManager/binaryManager.ts:93`) नेटिव `unzip`/`tar` को शेल करता है और असंबद्ध है। `@openai/codex-security` भी extract-zip के onEntry कॉलबैक के ऊपर अपना खुद का सिम्लिंक-ट्रैवर्सल गार्ड भेजता है।
-- `package.json` `overrides` के माध्यम से `extract-zip` को उपनाम **न दें** — एकमात्र व्यवहार्य ड्रॉप-इन प्रतिस्थापन Electron-org-internal है और `@openai/codex-security` के अपने onEntry/defaultDirMode/defaultFileMode चेक के साथ API-असंगत है; इसे ओवरराइड करने से उस पैकेज के सुरक्षा चेक चुपचाप टूट जाएंगे।
-- **बेसलाइन:** मापा गया osv `vulnCount` (3) पहले से ही जमे हुए `config/quality/quality-baseline.json` बेसलाइन (27) से काफी कम है — किसी रैटचेट परिवर्तन की आवश्यकता नहीं है।
-- **रिग्रेशन गार्ड:** `tests/unit/extract-zip-14482-exposure.test.ts` उपरोक्त श्रृंखला और नो-प्रोडक्शन-इम्पोर्ट इनवेरिएंट की पुष्टि करता है; यदि इनमें से कोई भी कभी टूटता है (उदाहरण के लिए, एक भविष्य का पीआर `extract-zip` को उत्पादन से पहुंच योग्य बनाता है) तो यह सीआई को विफल कर देता है।
-- **ट्रैकिंग:** इश्यू #14482।
+वर्तमान निर्भरता मरम्मत Azure पहचान के MSAL क्लाइंट और get-uri के FTP क्लाइंट के लिए अनुकूलता ओवरराइड का दायरा भी बढ़ाती है। Azure टोकन अधिग्रहण और FTP पुनर्प्राप्ति का परीक्षण नियंत्रित परिवहन के साथ किया जाता है; दोनों OpenCode पैकेज अपने स्वयं के बिल्ड और टेस्ट सूट चलाते हैं। रजिस्ट्री सलाहकार गणना एक समय में माप हैं और लॉकफ़ाइल प्रतिबद्ध होने के बाद बदल सकती हैं।
 
 ## बैकलॉग: स्कोरकार्ड एडवाइजरी → ब्लॉकिंग
 

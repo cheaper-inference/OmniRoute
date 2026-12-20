@@ -34,6 +34,11 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   "ollamaCloudUsageCookie",
   "ollamaCloudCookie",
   "usageCookie",
+  // SenseNova's quota endpoint only accepts a console session, so the rotating
+  // refresh token and its short-lived access token ride on the connection. They
+  // are account credentials exactly like the console cookies above.
+  "sensenovaRefreshToken",
+  "sensenovaAccessToken",
   // Some connectors store a second credential or session token inside the
   // metadata object. These fields are already redacted from dashboard/audit
   // responses, but without declaring them here their SQLite values leak in
@@ -53,6 +58,9 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   // enveloped (see mapProviderSpecificDataSecrets); the dashboard shows and
   // edits the list, so the API returns it masked exactly like `apiKey`.
   "extraApiKeys",
+  // The Zed Hosted billing portal link embeds its Orb portal token, so the whole
+  // value is a credential even though it looks like a URL.
+  "billingPortalUrl",
   // Short-lived provider sub-tokens that refresh / mint flows write back into
   // the metadata object (open-sse/executors/ghe-copilot.ts,
   // open-sse/services/tokenRefresh/providers/museCode.ts + kiro.ts,
@@ -119,32 +127,23 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
  * Not credentials at rest, but never echoed to a client or written to an audit record:
  * the transient ChatGPT Web (Codex) handles, the system-managed Codex fingerprint seed
  * (mirrors sub2api stripping `codex_fingerprint_seed`) and the runtime-only Codex
- * identity carriers (in-memory per request, never persisted). The server-side
+ * identity carriers (in-memory per request, never persisted), connection-level
+ * custom header origins, and `rawAuthJson`, the whole Grok Build auth.json that imports
+ * before this change kept (no longer written; a migration removes it). The server-side
  * partial-update merge keeps them alive without the client round-tripping them.
  */
 export const PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS = [
+  "rawAuthJson",
   "runtimeKey",
   "validationId",
   "codexFingerprintSeed",
   "codexClientIdentity",
   "codexOriginalIdentityHeaders",
   "codexTurnStateEcho",
+  "customHeaderOverrideNames",
 ] as const;
 
 export type ProviderSpecificSecretField = (typeof PROVIDER_SPECIFIC_SECRET_FIELDS)[number];
-
-/**
- * True for a key that holds a credential even though it is not a fixed name in
- * PROVIDER_SPECIFIC_SECRET_FIELDS: WordPress names its session cookie
- * `wordpress_logged_in_<siteHash>`, so veoaifree-web rows may store any suffixed variant
- * (open-sse/utils/wordpressSessionKey.ts, #17041).
- */
-export function isProviderSpecificSecretKey(key: string): boolean {
-  return (
-    (PROVIDER_SPECIFIC_SECRET_FIELDS as readonly string[]).includes(key) ||
-    isWordPressLoggedInKey(key)
-  );
-}
 
 /** Declared secret fields plus any dynamically-named secret key present in `data`. */
 export function providerSpecificSecretKeysIn(data: Record<string, unknown>): string[] {

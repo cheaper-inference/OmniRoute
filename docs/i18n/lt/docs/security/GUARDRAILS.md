@@ -5,44 +5,32 @@
 ---
 
 > **Tiesos šaltinis:** `src/lib/guardrails/`
-> **Paskutinį kartą atnaujinta:** 2026-10-17 — v3.8.52 (pridėta [Aprėptis ir apribojimai](#coverage-and-limits):
-> kuriuos maršrutus ir atsakymų kelius pasiekia kabliukai, sujungtos išjungimo antraštės (#16412), injekcijos
-> blokavimo režimas kaip privaloma riba (#16413) ir kas mato atsakymą prieš post-call)
 
-Apsaugos (angl. _guardrails_) vykdo saugos, politikos ir turinio transformacijas
-riboje tarp OmniRoute ir išorinių tiekėjų. Kiekviena apsauga gali tikrinti (ir
-pasirinktinai atmesti, transformuoti arba anotuoti) užklausų duomenis
-(`preCall`) ir išorinių tiekėjų atsakymus (`postCall`).
+Apsauginiai turėklai užtikrina saugumą, politiką ir turinio transformacijas ties riba tarp OmniRoute ir tiekėjų. Kiekvienas apsauginis turėklas gali tikrinti (ir pasirinktinai atmesti, transformuoti arba komentuoti) užklausų naudingąsias apkrovas (`preCall`) ir atsakymus prieš srovę (`postCall`).
 
-Sistema veikia **fail-open** principu (gedus lieka atvira): jei apsauga vykdymo
-metu meta klaidą, registras užregistruoja klaidą ir pereina prie kitos apsaugos,
-o ne žlugdo užklausos. Blokavimas yra sąmoningas sprendimas (`block: true`),
-niekada – atsitiktinumas. Vienintelė išimtis – nutraukta užklausa: kai kvietėjo
-`signal` nutraukiamas, klaidą metanti apsauga atmeta kabliuko vykdymą, o ne būna
-praleidžiama.
+Sistema yra** nesėkmingas** : jei vykdymo metu apsauginis turėklas išmeta, registras užfiksuoja klaidą ir tęsia kitą apsauginį turėklą, o ne neįvykdo užklausos. Blokavimas yra aiškus sprendimas (`block: true`), niekada nelaimingas atsitikimas. Vienintelė išimtis yra nutraukta užklausa: kai skambinančiojo `signal` nutraukiamas, metantis apsauginis turėklas atmeta kabliuko paleidimą, o ne praleidžiamas.
 
-Kabliukai **nevykdomi** kiekviename maršrute ir ne su kiekvienu atsakymu. Prieš
-pasikliaudami apsauga kaip saugumo priemone, perskaitykite
-[Aprėptis ir apribojimai](#coverage-and-limits).
+Kabliukai daro** ne** bėgti kiekviename maršrute arba kiekvienu atsakymu. Prieš pasikliaudami apsauginiu turėklu kaip apsaugos kontrolę, perskaitykite [„Aprėptis ir apribojimai“](#coverage-and-limits).
 
 ## Įmontuoti apsauginiai turėklai
 
-Registras automatiškai įkelia šešis apsauginius turėklus pirmumo tvarka importuojant (žr. `registry.ts` → `registerDefaultGuardrails()`):
+Registras automatiškai įkelia šiuos apsauginius turėklus pirmumo tvarka importuojant (žr. `registry.ts` → `registerDefaultGuardrails()`):
 
-| Pirmenybė | Vardas              | Etapas (-ai)   | Failas                |
-| --------- | ------------------- | -------------- | --------------------- |
-| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Pirmenybė | Vardas              | Etapas (-ai)   | Failas                    |
+| --------- | ------------------- | -------------- | ------------------------- |
+| `1`       | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Paleidžiami žemesnio prioriteto numeriai** pirma** .
 
 ### Vision Bridge (`visionBridge.ts`) — Modality Bridge PR-1
 
-GLM 5.3 bazinis modelis ir `glm-5.3-{low,high,max}` turi aiškius `supportsVision:false` registry/spec metaduomenis. GLM 5.3 Flash“ variantai išlieka vietiniais modeliais. Claude kodo `/v1/messages` maršrutas patenka į bendrinamą `handleChat` išankstinio skambučio apsauginių turėklų grandinę** prieš** vertimas iš Claude į OpenAI; įdėtieji `Read` įrankio rezultatų vaizdai turi būti aprašyti arba apdoroti, kol vertimas pakelia juos į OpenAI `image_url` turinį (#17069).
+GLM 5.3 bazinis modelis ir `glm-5.3-{low,high,max}` turi aiškius `supportsVision:false` registry/spec metaduomenis. GLM 5.3 Flash“ variantai išlieka vietiniais modeliais. Claude kodo `/v1/messages` maršrutas patenka į bendrinamą `handleChat` išankstinio skambučio apsauginių turėklų grandinę** prieš** vertimas iš Claude į OpenAI; įdėtieji `Read` įrankio rezultatų vaizdai turi būti aprašyti arba apdoroti, kol vertimas juos pakelia į OpenAI `image_url` turinį (#17069).
 
 Perima vaizdinius užklausas, skirtas** neregėjimo modeliai** ir arba nukreipia visą užklausą į regėjimą palaikantį modelį, arba pakeičia vaizdo dalis tekstiniais aprašymais, sukurtais konfigūruojamo regėjimo modelio prieš iškvietimą. Tai leidžia tik teksto teikėjams skaidriai tvarkyti daugiarūšius krovinius.
 
@@ -50,16 +38,16 @@ Srautas:
 
 1. Praleiskite, jei tikslinis modelis jau palaiko regėjimą (nebent jis rodomas priverstinio tilto sąraše `isVisionBridgeForcedModel`).
 2. Išskleiskite vaizdo dalis per `extractImageParts(messages)` (`visionBridgeHelpers.ts`), kuri perduoda į** vieningas žiniasklaidos detektorius** `detectMediaParts()` in `open-sse/utils/mediaParts.ts` — vienintelis tiesos šaltinis, bendrinamas su kombinuotu suderinamumo filtru. Ištraukimas įtrauktas į leistinų formų, kurias `replaceImageParts` gali susijungti atgal, sąrašą (ištrauka ↔ pakeičia sutartį): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` ir Atsakymai API `input_image`. Atitinkami vaizdai, įterpti Claude Code `tool_result.content` ir atsakymų įrankio išvestėse, taip pat išgaunami ir pakeičiami pradiniais keliais; Tik indikatoriaus formos yra kombinuoto filtro medžiaga ir nėra išgaunamos. Praleiskite, jei nerasta.
-3. Išspręskite vykdymo laiko konfigūraciją per `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): laimi nauji `modalityBridge*` nustatymų klavišai; senieji `visionBridge*` raktai išlieka a** vieno ciklo atsarginė dalis** (grįžimo langas). Praleiskite prieš bet kokį žiniasklaidos perėjimą, kai tiltas išjungtas.
+3. Išspręskite vykdymo laiko konfigūraciją per `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): nauji `modalityBridge*` nustatymų klavišai laimi; senieji `visionBridge*` raktai išlieka a** vieno ciklo atsarginė dalis** (grįžimo langas). Praleiskite prieš bet kokį žiniasklaidos perėjimą, kai tiltas išjungtas.
 4. Režimo parinkiklis (`modalityBridgeVisionMode`, žr. lentelę žemiau) nusprendžia pakeisti maršrutą, palyginti su aprašymu. Reroute grąžina `modifiedPayload` su pakeista tik `model` ir meta `{ rerouted, fromModel, toModel, imagesKept }`.
-5. Apibūdinkite kelią: apribokite vaizdus `maxImages`, sukurkite užduotį atpažįstantį raginimą, peržiūrėkite aprašo talpyklą, iškvieskite regėjimo modelį** lygiagrečiai** (`Promise.allSettled`), ir įterpkite `[Image N]: <description>` teksto dalis į jų vietą. Nepavykus aprašymas duoda `null`: neapdorotas vaizdas išsaugomas unknown/vision-capable taikiniams (#4012), bet** patvirtintas tik teksto tiesioginis tikslas** arba „zero-vision“ derinys gauna aiškų `(unavailable — no vision-capable provider connected)` teksto skiltį kiekvienam neaprašytam vaizdui, įskaitant dalines gedimus ir vaizdus, viršijančius aprašymo skambučio viršutinę ribą (#17069). Esamas visų nesėkmingų aprašų derinys lieka galioti (#8430).
+5. Apibūdinkite kelią: apribokite vaizdus `maxImages`, sukurkite užduotį suvokiantį raginimą, peržiūrėkite aprašo talpyklą, iškvieskite regėjimo modelį** lygiagrečiai** (`Promise.allSettled`), ir įterpkite `[Image N]: <description>` teksto dalis į jų vietą. Nepavykus aprašymas duoda `null`: neapdorotas vaizdas išsaugomas unknown/vision-capable taikiniams (#4012), bet** patvirtintas tik teksto tiesioginis tikslas** arba zero-vision derinys gauna aiškų `(unavailable — no vision-capable provider connected)` teksto skiltį kiekvienam neaprašytam vaizdui, įskaitant dalinius gedimus ir vaizdus, užžengiančius už aprašymo skambučio ribos (#17069). Esamas visų nesėkmingų derinys, apibūdinantis atsarginį variantą, lieka vietoje (#8430).
 6. Grąžinkite `modifiedPayload` + meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
 #### Režimo parinkiklis (`modalityBridgeVisionMode`)
 
 | Režimas    | Numatytoji | Elgesys                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔          | Senas euristinis, nepaliestas (#6640/#7204): nekombinuoti/`auto/` modeliai nukreipia į geriausią regėjimo modelį, nebent pradinis modelis jau turi tinkamus naudoti kredencialus (tada aprašykite); kombinuoti tikslai visada aprašomi.                                                           |
+| `auto`     | ✔          | Senasis euristinis, nepaliestas (#6640/#7204): ne Combo/`auto/` modeliai nukreipia į geriausią regėjimo modelį, nebent pradinis modelis jau turi tinkamus naudoti kredencialus (tada aprašykite); kombinuoti tikslai visada aprašomi.                                                             |
 | `describe` |            | Visada apibūdinkite — maršruto keitimo blokas būtų visiškai praleistas; visada atsako vartotojo pasirinktas modelis.                                                                                                                                                                              |
 | `reroute`  |            | Priverstinis maršruto keitimas: modelio saugojimo kredencialų apsauga apeinama. Maršrutas iš naujo -** taikinys** kredencialų apsauga vis tiek taiko — kai nėra tinkamo regėjimo objekto, tiltas blokuoja su aiškia klaida, o ne aprašo arba siunčia neapdorotus vaizdus tik tekstiniam objektui. |
 
@@ -69,7 +57,7 @@ Priverstinių režimų trumpasis jungimas** prieš** automatinis euristikos vykd
 
 Kai skambinančiojo API klavišas apriboja `allowedConnections`, kvotų telkinius (`allowedQuotas`) arba modelius (`allowedModels` / `blockedModels` / `modelAccessMode: "restricted"` / `disableNonPublicModels`), tiltas tik parenka maršrutą ir aprašo modelius, kuriuos gali naudoti raktas, o jungtyse, kurias gali naudoti raktas. Tada aprašomasis skambutis visada eina per OmniRoute savarankišką kilpą su `x-omniroute-self-loop-key-id` antrašte, todėl pokalbio užklausa, kurią gauna, vėl įgyvendina to rakto ryšio ir modelio politiką. `enforceApiKeyPolicy()` gerbia tą antraštę tik kartu su savaiminio ciklo nešikliu, todėl gali tik susiaurinti prieigą, o id, kuris neišsprendžiamas, yra atmetamas.
 
-Jei raktui neleidžiamas joks regėjimo modelis, a** patvirtintas tik teksto tikslas** atmeta vaizdo užklausą vietoje su aiškiu HTTP 400, o ne persiunčia vaizdo baitus į nepajėgią prieš srovę (#17069). Taikiniams, turintiems nežinomą arba savąjį regėjimą, aprašymo kelias išlaiko savo ankstesnę nesėkmės atkūrimo elgseną (meta `{ skipped: true, reason: "no_permitted_vision_model" }`). Užklausos be rakto ir raktai be šių apribojimų veikia lygiai taip pat, kaip ir anksčiau.
+Jei raktui neleidžiamas joks regėjimo modelis, a** patvirtintas tik teksto tikslas** atmeta vaizdo užklausą vietoje su aiškiu HTTP 400, o ne persiunčia vaizdo baitus į nepajėgią prieš srovę (#17069). Taikiniams, turintiems nežinomą arba įprastą regėjimo galimybę, aprašomas kelias išlaiko savo ankstesnę nesėkmės atkūrimo elgseną (meta `{ skipped: true, reason: "no_permitted_vision_model" }`). Užklausos be rakto ir raktai be šių apribojimų veikia lygiai taip pat, kaip ir anksčiau.
 
 #### Užduotis suprantantis aprašo raginimas (`modalityBridgeVisionTaskAware`)
 
@@ -97,7 +85,7 @@ Atmintyje esanti LRU + TTL talpykla išvestims apibūdinti, bendrinama visame pr
 
 #### Nuotolinis vaizdo normalizavimas (savaiminio ciklo describe/base64 gavimas)
 
-Kai tiltas atneša a** nuotoliniu būdu** pats vaizdas — Anthropic aprašo savaiminį iškvietimą ir Claude-wire formato base64 konvertavimą (`ensureBase64ImagesForClaudeWire`), abu per `fetchRemoteImageAsDataUri()` in `visionBridgeHelpers.ts` — gauti duomenys URI perduodami per `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) prieš įterpiant į regėjimo modelio užklausą. Per dideli vaizdai sumažinami iki a** 2048px ilgio kraštas** (atitinka dydžio keitimo ribą OpenAI/Anthropic jau taikoma serverio pusė), kuri sumažina įkėlimo bytes/latency nekeičiant to, ką mato vizijos modelis. Keičiant dydį naudojamas `sharp`, įkeltas naudojant dinaminį importavimą: platformoje, kur nepavyksta įkelti savo dvejetainio failo, `normalizeDataUri()`** niekada nemeta** — jis grįžta į pradinių baitų perdavimą, todėl describe/base64-conversion kelias visada veikia. Ne vaizdo baitai (paėmimas, kuris negrąžino iškoduojamo vaizdo) taip pat perduodami nepaliesti. Šis normalizavimas taikomas vaizdams, kuriuos tiltas gauna savaiminiam skambučiui — jis niekada netaikomas skambinančiojo neapdorotai praėjimo apkrovai, laikantis tik pasirinkimo mutacijos principo (20 griežta taisyklė).
+Kai tiltas atneša a** nuotolinio valdymo pultas** pats vaizdas — Anthropic aprašo savaiminį iškvietimą ir Claude-wire formato base64 konvertavimą (`ensureBase64ImagesForClaudeWire`), abu per `fetchRemoteImageAsDataUri()` in `visionBridgeHelpers.ts` — gauti duomenys URI perduodami per `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) prieš įterpiant į regėjimo modelio užklausą. Per dideli vaizdai sumažinami iki a** 2048px ilgio kraštas** (atitinka dydžio keitimo ribą OpenAI/Anthropic jau taikoma serverio pusė), kuri sumažina įkėlimo bytes/latency nekeičiant to, ką mato vizijos modelis. Keičiant dydį naudojamas `sharp`, įkeliamas naudojant dinaminį importavimą: platformoje, kur nepavyksta įkelti savo dvejetainio failo, `normalizeDataUri()`** niekada nemeta** — jis grįžta į pradinių baitų perdavimą, todėl describe/base64-conversion kelias visada veikia. Ne vaizdo baitai (paėmimas, kuris negrąžino dekoduojamo vaizdo) taip pat perduodami nepaliesti. Šis normalizavimas taikomas vaizdams, kuriuos tiltas gauna savo paties iškvietimui — jis niekada netaikomas neapdorotam skambinančiojo pralaidumo kroviniui, atitinkantį tik pasirenkamos mutacijos principą (kieta taisyklė #20).
 
 #### Nustatymų schema + migracija
 
@@ -115,7 +103,7 @@ Specialus prietaisų skydelio puslapis yra `/dashboard/settings/modality-bridge`
 
 Buvusi Vision Bridge kortelė AI nustatymuose yra suderinamumo nuoroda į naują puslapį; jai nebepriklauso antrasis formos egzempliorius. Medijos teikėjai taip pat susieja vaizdo į tekstą ir kalbos į tekstą darbo eigas su atitinkamais Modality Bridge skirtukais, nepašalindami esamos kalbos į tekstą žaidimų aikštelės.
 
-**Savarankiško įėjimo aplinkkelis:** kai aprašomi skambučio maršrutai per paties OmniRoute `/v1` saviciklą (nestandartinis teikėjo modelis), antrinė užklausa siunčia `x-omniroute-admission-bypass: internal` ir yra autentifikuojama naudojant išspręstą savaiminio ciklo kredencialą — vietinį `sk_omniroute` sentinel vietiniu režimu arba operatoriaus sukonfigūruotas `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env raktas vis tiek gali būti naudojamas (# `REQUIRE_API_KEY=true` ) skambinti. Apėjimas taikomas tik už tuos tikslius kredencialus, todėl išoriniai klientai negali naudoti antraštės, kad praleistų priėmimą. (#1350)
+**Savarankiško įėjimo aplinkkelis:** kai aprašomi skambučio maršrutai per OmniRoute `/v1` kilpą (nestandartinis teikėjo modelis), antrinė užklausa siunčia `x-omniroute-admission-bypass: internal` ir yra autentifikuojama naudojant išspręstą savaiminio ciklo kredencialą — vietinį `sk_omniroute` sentinel vietiniu režimu arba operatoriaus sukonfigūruotą `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` `REQUIRE_API_KEY=true` raktą, kad būtų galima naudoti #1350) skambinti. Apėjimas taikomas tik už tuos tikslius kredencialus, todėl išoriniai klientai negali naudoti antraštės, kad praleistų priėmimą.
 
 Pasenusios numatytosios nuostatos gyvena `src/shared/constants/visionBridgeDefaults.ts`; nauji mode/task-aware/cache numatytieji nustatymai ir nustatymų sprendiklis veikia `src/shared/constants/modalityBridgeDefaults.ts`. Apsauginis turėklas atskleidžia `deps` konstruktoriaus parinktį, todėl bandymai gali įterpti netikrus `getSettings` ir `callVisionModel` diegimus.
 
@@ -129,7 +117,7 @@ Srautas:
 2. Išspręskite `modalityBridgeAudio*` nustatymus ir iš kiekvieno pranešimo ištraukite sujungiamas aukščiausio lygio garso dalis per bendrinamą `detectMediaParts()` detektorių. Palaikomos vielos formos yra OpenAI `input_audio`, `audio_url` ir `source.media_type: "audio/*"`. Įdėtas garsas aptinkamas nukreipiant, bet nepašalinamas sujungimo keliu. Darbas apribotas `modalityBridgeAudioMaxClips`; vėlesnės dalys lieka nepaliestos.
 3. Gerbkite sukonfigūruotą `provider/model` arba leiskite `selectAudioBridgeModel()` vaikščioti `AUDIO_TRANSCRIPTION_PROVIDERS` stabilia katalogo tvarka ir pasirinkite pirmąjį modelį su tinkamu naudoti aktyviu teikėjo kredencialu.
 4. `callAudioTranscription()` konvertuoja base64/data-URI garsą į kelių dalių `file` arba atsisiunčia nuotolinį `audio_url` per tik viešą išeinančią apsaugą su DNS prisegimu ir 25 MB susiejimu. Tada POSTs failas ir pasirinktas modelis į vietinę `/v1/audio/transcriptions` saviciklą, autentifikuotą naudojant `resolveSelfLoopBearer()`. Esamas transkripcijos maršrutas atlieka įprastą kredencialų paiešką, cooldown/rate-limit tvarkymą ir teikėjo siuntimą.
-5. Sėkmingų skambučių dalis pakeičiama `[Audio N]: <transcript>`. Skambučiai vykdomi naudojant `Promise.allSettled`: atskiras gedimas išsaugo originalią garso dalį (nr. #4012 sutartis). Jei kiekvienas skambutis nepavyksta ir taikinys įrodomas `supportsAudio === false`, dalys tampa `[Audio N]: (unavailable — no STT provider connected)` (#8430 sutartis). Jei tai nežinomas tikslas (`null`), visos nesėkmės rezultatas lieka nepaliestas. Įrodyta, kad tik teksto taikinys, neturintis tinkamų naudoti STT kredencialų, gauna tą patį aiškų įrašą, neskelbdamas tinklo skambučio.
+5. Sėkmingų skambučių dalis pakeičiama `[Audio N]: <transcript>`. Skambučiai vykdomi naudojant `Promise.allSettled`: atskiras gedimas išsaugo originalią garso dalį (#4012 sutartis). Jei kiekvienas skambutis nepavyksta ir tikslas yra įrodytas `supportsAudio === false`, dalys tampa `[Audio N]: (unavailable — no STT provider connected)` (#8430 sutartis). Jei tai nežinomas tikslas (`null`), visos nesėkmės rezultatas lieka nepaliestas. Įrodyta, kad tik teksto taikinys, neturintis tinkamų naudoti STT kredencialų, gauna tą patį aiškų įrašą, neskelbdamas tinklo skambučio.
 
 Sėkminguose nuorašuose naudojama viso proceso Modality Bridge LRU/TTL talpykla. Raktas sujungia garso nuorodą, stabilios `audio-transcription` operacijos etiketę ir pasirinktą STT modelį; gedimai niekada nėra talpinami. Garso bandymai atnaujina bendrinamus `bridged`, `cacheHits`, `failures` ir `lastUsedAt` skaitiklius. Transformuoti atsakymai neša `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; nepaliestos užklausos negauna garso tilto segmento.
 
@@ -146,15 +134,15 @@ Bendrinamą talpyklą ir toliau valdo `modalityBridgeCacheEnabled`, `modalityBri
 
 ### Vaizdo įrašų tiltas (`videoBridge.ts`, `videoBridgePipeline.ts`)
 
-Perima aukščiausio lygio vaizdo įrašų dalis pokalbių užbaigimo `messages` ir atsakymų API `input` prieš iškviečiant tikslą be žinomo vietinio vaizdo palaikymo. Palaikomos formos yra `input_video`, `video_url`, `video_source`, HTTPS URLs ir `data:video/*;base64,...` data URIs. Paprasti failų pavadinimai tekste nėra laikomi vaizdo įrašais.
+Perima aukščiausio lygio vaizdo įrašų dalis pokalbių užbaigimo `messages` ir atsakymų API `input` prieš iškviečiant tikslą be žinomo vietinio vaizdo palaikymo. Palaikomos formos yra `input_video`, `video_url`, `video_source`, HTTPS URLs ir `data:video/*;base64,...` data URIs. Paprasti failų pavadinimai tekste nelaikomi vaizdo įrašais.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) priklauso užklausos perkėlimas, capability/policy patikra, užklausos agregacija ir atsakymo apkrova. Kiekvieno vaizdo įrašo darbo — gavimas, viso rezultato talpykla, aprašanti kadrų seką (kuri sujungia bet kokį skambinančiojo deklaruotą garso įrašą) ir kiekvieno bandymo metrics/abort/cleanup — yra paslėpta už `processVideoPart` `videoBridgePipeline.ts`, iškviečiama vieną kartą kiekvienoje vaizdo įrašo dalyje `preCall` kilpoje. Šis modulis taip pat apibrėžia aiškias prievado ribas `VideoMediaBrokerPort` (baitų gavimas ir atrinktų kadrų išskyrimas), `VideoAudioTranscriptionPort` (skambintojo deklaruoto garso nuorašo sujungimas su atrinktais subtitrais) ir `VideoDrilldownPort` (kadrų gręžimo patvarumo riba; dar neįjungta į `processVideoPart` — maršrutą įrašomi tik atskiri įrašai `/api/modality-bridge/video/drilldown` šiandien).
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) priklauso užklausos perkėlimas, capability/policy patikra, užklausos agregacija ir atsakymo apkrova. Kiekvieno vaizdo įrašo darbo — gavimas, viso rezultato talpykla, aprašanti kadrų seką (kuri sujungia bet kokį skambinančiojo deklaruotą garso įrašą) ir kiekvieno bandymo metrics/abort/cleanup — yra paslėpta už `processVideoPart` `videoBridgePipeline.ts`, iškviečiama vieną kartą kiekvienoje vaizdo įrašo dalyje `preCall` kilpoje. Šis modulis taip pat apibrėžia aiškias prievado ribas `VideoMediaBrokerPort` (baitų gavimas ir atrinktų kadrų išskyrimas), `VideoAudioTranscriptionPort` (skambintojo deklaruoto garso nuorašo sujungimas su atrinktomis antraštėmis) ir `VideoDrilldownPort` (senstelėjusi neapdorotos parduotuvės forma). Gamybos STT ir rėmo sulaikymas sudaromas aplink aprašomą prievadą per `createVideoSttAdapter` ir `createVideoDrilldownAdapter`; pastarasis naudoja bendrą nepermatomos rankenos gyvavimo ciklą.
 
-Viešasis `/v1` užklausos kelias niekada neimportuoja ir neiškviečia antrinio proceso. Nuotoliniai vaizdo įrašai atsisiunčiami 50 MiB ribose; Inline base64 vaizdo įrašai turi konservatyvų 36 MiB dekoduotą vaizdo įrašo ribą, todėl model/messages/framing vokas gali likti viešosios JSON užklausos priėmimo ribos 50 MiB ribose. Prieš paskirstant tikrinami eilučių ilgio ir dekoduoto dydžio įverčiai. HTTPS reikalingas pradiniame nuotoliniame URL ir kiekviename peradresavime, naudojant esamą tik viešą išeinančią apsaugą su DNS prisegimu. Tada baitai kerta tikslią vidinę `POST /api/modality-bridge/video/extract` tarpininko ribą. Šis maršrutas yra ir `LOCAL_ONLY` ir `SPAWN_CAPABLE`, priima tik proceso autentifikuotą, patikimą atgalinio ciklo užklausą ir niekada nepriima URL, failų sistemos kelio, vykdomojo failo ar argumentų sąrašo. API korpuso dydžio vamzdynas ir prižiūrėtojo laipsniškas korpuso skaitytuvas nepriklausomai užtikrina 50 MiB tarpininko įvesties dangtelį. Jo apribotoje eilėje vienu metu vykdomas vienas ištraukimas, leidžiamos keturios laukiančios užduotys, o laukiančios įvesties ribos yra 100 MiB.
+Viešasis `/v1` užklausos kelias niekada neimportuoja ir neiškviečia antrinio proceso. Nuotoliniai vaizdo įrašai atsisiunčiami 50 MiB ribose; Inline base64 vaizdo įrašai turi konservatyvų 36 MiB dekoduotą vaizdo įrašo ribą, todėl model/messages/framing vokas gali likti viešosios JSON užklausos priėmimo ribos 50 MiB ribose. Prieš paskirstant tikrinami eilučių ilgio ir dekoduoto dydžio įverčiai. HTTPS reikalingas pradiniame nuotoliniame URL ir kiekviename peradresavime, naudojant esamą tik viešą išeinančią apsaugą su DNS prisegimu. Tada baitai kerta tikslią vidinę `POST /api/modality-bridge/video/extract` tarpininko ribą. Tas maršrutas yra ir `LOCAL_ONLY` ir `SPAWN_CAPABLE`, jis priima tik kiekvienam procesui autentifikuotą, patikimą atgalinio ciklo užklausą ir niekada nepriima URL, failų sistemos kelio, vykdomojo failo ar argumentų sąrašo. API korpuso dydžio vamzdynas ir prižiūrėtojo laipsniškas korpuso skaitytuvas nepriklausomai užtikrina 50 MiB tarpininko įvesties dangtelį. Jo apribotoje eilėje vienu metu vykdomas vienas ištraukimas, leidžiamos keturios laukiančios užduotys, o laukiančios įvesties ribos yra 100 MiB.
 
 Brokerio viduje `ffprobe` skaito privatų vietinį failą; į fiksuoto formato leidžiamųjų sąrašą neįtraukiami grojaraščio ir aprašo formatai. Leidžiamų MOV šeimos sudėtinių rodinių išorinės MOV duomenų nuorodos pagal numatytuosius nustatymus lieka išjungtos, o fiksuota komanda jų nepasirenka. Tiek `ffprobe` tiek `ffmpeg` naudoja `file` -only protokolo baltąjį sąrašą, vieną giją, fiksuotus argumentų masyvus, be apvalkalo ir vykdomuosius failus, išspręstus iš `PATH`. Prisegtų paveikslėlių viršelių srautai nėra tinkami leisti. Visi leidžiami srautai turi atitikti apribojimus, o aiškus numatytasis srautas yra pageidaujamas prieš deterministinį žemiausio indekso atsarginį srautą. Vaizdo įrašai ribojami iki 600 sekundžių, 8 192 pikselių kiekviename matmenyje ir 33 554 432 šaltinio pikselių. FFmpeg atrenka 1–16 vidurio taško JPEG kadrų, sumažina ilgąjį kraštą iki daugiausiai iki 1 024 pikselių nedidindamas mažesnių įvesties mastelio ir niekada negauna URL. Pagal numatytuosius nustatymus atranka yra `uniform`. Pasirenkama `scene_aware` ir eksperimentinė `segment_aware` politika atlieka vieną papildomą fiksuotą FFmpeg perėjimą per jau patvirtintą vietinį srautą, pasirenka ribotas `showinfo` scenos laiko žymes ir deterministiškai grįžta į tuos pačius vienodus vidurio taškus detektoriaus gedimo, skirtojo laiko, netinkamai suformuotos išvesties ar tuščio kandidatų rinkinio atveju. Segmento suvokimo režimas paskirsto vidurio taško pavyzdžius proporcingai patvirtintiems scenos intervalams; segmentą žinomi įrodymai ir atsarginis elgesys yra išsamiai aprašyti toliau. Kietas 16 kadrų riba taikomas pasirinkus kiekvienoje politikoje. Kai scenos užklausa turi tik vieno kadro biudžetą, ji naudoja vienodą aktyvaus viso vaizdo įrašo arba fokusavimo lango vidurio tašką ir praneša `policyEffective: uniform`: vienas pasirinktas scenos kadras negali išsaugoti abiejų laiko galų. Skambinantis asmuo gali pasirinktinai pateikti baigtinį fokusavimo langą (`start`/`end` sekundės); ribos apribojamos laikmenos trukme, atvirkštiniai arba nebaigti langai atmetami, o visos atrankos strategijos atliekamos tik normalizuoto intervalo ribose. Gautas langas įtraukiamas į atrankos metaduomenis ir į nepatikimą aprašo priešdėlį, kad paskesni modeliai galėtų atskirti sutelktą ištrauką nuo visos laiko juostos.
 
-Semantinės antraštės dėmesys yra atskiras, aiškus nustatymas. Numatytasis `full` analizės režimas išsaugo esamą kadro raginimą ir niekada nepersiunčia užklausos teksto antraštės modeliui. `focused` režimu tiltas nuskaito tik naujausią netuščią vartotojo sukurtą `text`/`input_text` iš to paties pokalbių ar atsakymų konteinerio, normalizuoja jį į NFC, sutraukia valdymo simbolius ir tarpą ir apriboja iki 500 unikodo kodo taškų. Tuščias rezultatas grįžta į tikslią `full` raginimą. Naudojama užuomina yra suskirstyta į JSON tam skirtame nepatikimo vartotojo konteksto bloke ir gali teikti pirmenybę tik pastebimai detalei; ji negali nepaisyti atskiro įspėjimo, kad nesilaikoma laikmenoje matomų ar girdimų instrukcijų. Teksto fokusavimas niekada nenurodo `start`/`end` ir nekeičia laiko mėginių ėmiklio.
+Semantinės antraštės dėmesys yra atskiras, aiškus nustatymas. Numatytasis `full` analizės režimas išsaugo esamą kadro raginimą ir niekada nepersiunčia užklausos teksto į antraštės modelį. `focused` režimu tiltas nuskaito tik naujausią netuščią vartotojo sukurtą `text`/`input_text` iš to paties pokalbių ar atsakymų konteinerio, normalizuoja jį į NFC, sutraukia valdymo simbolius ir tarpą ir apriboja iki 500 unikodo kodo taškų. Tuščias rezultatas grįžta į tikslią `full` raginimą. Naudojama užuomina yra suskirstyta į JSON tam skirtame nepatikimo vartotojo konteksto bloke ir gali teikti pirmenybę tik pastebimai detalei; ji negali nepaisyti atskiro įspėjimo, kad nesilaikoma laikmenoje matomų ar girdimų instrukcijų. Teksto fokusavimas niekada nenurodo `start`/`end` ir nekeičia laiko mėginių ėmiklio.
 
 #### FU-07 struktūrinio segmento įrodymai
 
@@ -164,27 +152,33 @@ Struktūrinės reikšmės yra deterministiniai atrankos įrodymai, o ne semantin
 
 Trūksta filtrų, malformed/empty įrodymai, detektoriaus klaida arba ribotas išankstinės analizės skirtasis laikas neatitinka tikslios vienodos vidurio taško politikos. Skambinančiojo nutraukimo arba tarpininko termino atidarymas nenutrūksta: jis nutraukia skrydžio metu vykstantį subprocesą, neleidžia vėliau išgauti kadrų, o privatus laikinas medis pašalinamas iš `finally`.
 
-`scripts/perf/video-bridge-fu07-eval.ts` sukuria deterministinius realius FFmpeg įrenginius, skirtus sutaupyti po subtitrų iškvietimo, tankaus biudžeto paskirstymo, blur/exposure/SI-TI įrodymų, greitų pjūvių su ilga uodega ir laipsniško klaidingų teigiamų rezultatų išnykimo. Jis įrašo išankstinės analizės sienelės laiką ir, jei yra `/usr/bin/time`, antrinį CPU ir didžiausią RSS. Jo kokybės patikrinimai yra tik struktūriniai orakulai. Tikroji antraštės modelio kokybė išlieka `HOLD` nes šis diržas neturi patvirtinto galutinio taško ar užšaldyto teisėjo. Pinigų santaupos taip pat išlieka `HOLD` nebent `--caption-cost-per-call-usd` pateiktų aiškų teigiamą vieno skambučio įvertį; scenarijus niekada nesufabrikuoja nė vieno rezultato.
+`scripts/perf/video-bridge-fu07-eval.ts` sukuria deterministinius realius FFmpeg įrenginius, skirtus sutaupyti po subtitrų iškvietimo, tankaus biudžeto paskirstymo, blur/exposure/SI-TI įrodymų, greitų pjūvių su ilga uodega ir laipsniško klaidingų teigiamų rezultatų išnykimo. Jis įrašo išankstinės analizės sienelės laiką ir, jei yra `/usr/bin/time`, antrinį CPU ir didžiausią RSS. Jo kokybės patikrinimai yra tik struktūriniai orakulai. Tikroji antraštės modelio kokybė išlieka `HOLD` nes šis diržas neturi patvirtinto galutinio taško ar užšaldyto teisėjo. Pinigų santaupos taip pat išlieka `HOLD` nebent `--caption-cost-per-call-usd` pateiktų aiškų teigiamą vieno skambučio įvertį; scenarijus niekada nesukuria nei vieno rezultato.
 
-Kiekvienas kadras yra apribotas iki 4 MiB, visi neapdoroti kadrai kartu iki 23 MiB, o serijinio tarpininko atsakas iki 32 MiB. Privatus laikinas katalogas pašalinamas iš `finally`. OmniRoute nesujungia FFmpeg ir nepriima pasirinktinio vykdomojo kelio. Prieš pateikdamas antraštes, tiltas taiko konservatyvų vizualinį dubliavimo panaikinimą: kiekvienas JPEG sumažinamas iki 16 × 16 pilkos spalvos buferio ir lyginamas tik su paskutiniu išsaugotu kadru. Jei pageidaujamas subtitrų biudžetas viršija vieną kadrą, išskyrimas suteikia ribotą kandidatų grupę iki dvigubai didesnio biudžeto ir niekada ne daugiau kaip 16 kadrų. Prašoma viršutinė riba taikoma tik pašalinus dubliavimą, o pirmieji ir galutiniai atrinkti kandidatai išsaugomi galutinio retinimo metu, kai biudžetas yra ne mažesnis kaip du. Versija `grayscale-16x16-mean-cells-v2` politika naudoja didesnę iš vidutinės luma delta ir miniatiūros langelių, kurių normalizuota delta yra bent 0,05, santykį. Pasikartojimo slenkstis yra pastovi 0,04, pasirinkta dėl nuspėjamumo, o ne rodoma kaip vykdymo laiko nustatymas. Šis antrinis didelio kontrasto signalas išsaugo nedidelius judesius ir matomus teksto pakeitimus, kuriuos galima paslėpti tik vidutiniu palyginimu. Komparatoriaus arba dekoderio klaidos nepavyksta atidaryti ir išlaikyti aprėptį. Išvesties metaduomenys atskiria išskleisti kandidatus, sėkmingai panaudotus kadrus ir atmesti vaizdinius dublikatus.
+Kiekvienas kadras yra apribotas iki 4 MiB, visi neapdoroti kadrai kartu iki 23 MiB, o serijinio tarpininko atsakas iki 32 MiB. Privatus laikinas katalogas pašalinamas iš `finally`. OmniRoute nesujungia FFmpeg ir nepriima pasirinktinio vykdomojo kelio. Prieš pateikdamas antraštes, tiltas taiko konservatyvų vizualinį dubliavimo panaikinimą: kiekvienas JPEG sumažinamas iki 16 × 16 pilkos spalvos buferio ir lyginamas tik su paskutiniu išsaugotu kadru. Jei pageidaujamas subtitrų biudžetas viršija vieną kadrą, išskyrimas suteikia ribotą kandidatų grupę iki dvigubai didesnio biudžeto ir niekada ne daugiau kaip 16 kadrų. Prašoma viršutinė riba taikoma tik pašalinus dubliavimą, o pirmieji ir galutiniai atrinkti kandidatai išsaugomi galutinio retinimo metu, kai biudžetas yra ne mažesnis kaip du. Versija `grayscale-16x16-mean-cells-v2` politika naudoja didesnę iš vidutinės luma delta ir miniatiūros langelių, kurių normalizuota delta yra bent 0,05, santykį. Pasikartojančioji riba yra pastovi 0,04, pasirinkta dėl nuspėjamumo, o ne rodoma kaip vykdymo laiko nustatymas. Šis antrinis didelio kontrasto signalas išsaugo nedidelį judesį ir matomus teksto pakeitimus, kuriuos galima paslėpti tik palyginus. Komparatoriaus arba dekoderio klaidos nepavyksta atidaryti ir išlaikyti aprėptį. Išvesties metaduomenys atskiria išskleistus kandidatus, sėkmingai panaudotus kadrus ir pašalintus vaizdinius dublikatus.
 
 Aiškiai pažymėta vaizdo įrašo dalis gali reikalauti kontaktinio lapo su laiko žyma. Tiltas sudaro daugiausia 4 kolonų, 16 rėmų JPEG tinklelį. Kiekvienas 512 pikselių langelis įrašo šaltinio laiko žymą į didelio kontrasto apatinę juostą, o tos pačios laiko žymos išlieka tekstiniuose metaduomenyse, kad būtų galima susieti ir tikrinti. Visas JPEG lieka apribotas iki 32 MiB. Jei `sharp` negali iššifruoti arba sudaryti tinklelio, tiltas grįžta į atskirus JPEG kadrus; kliento nutraukimas vis tiek sklinda per lapo operaciją.
 
 Reklamos įrodymai yra sąmoningai atskirti nuo sintetinės sudėties mikrobenchmark. `scripts/perf/video-bridge-contact-sheet-eval.ts` apibrėžia schemos versijos A/B diržus tikriems su OpenAI suderinamiems regėjimo modeliams. Jis matuoja teikėjo praneštus prieigos raktus, visos sienos delsą (įskaitant lapo sudėtį), modelio skambučių skaičių ir akivaizdžiai apibrėžtų faktų išsaugojimą. Neapdoroti modelio atsakymai į ataskaitą nerašomi; išsaugomi tik SHA-256 santraukos ir suderinti faktai IDs. Laidai nesukelia tinklo ar mokamo modelio skambučio, nebent `--execute-real` perduodamas ir `--model`, `OMNIROUTE_BASE_URL` ir `OMNIROUTE_API_KEY` sukonfigūruoti. Be to aiškaus tikrojo paleidimo jo mašininiu būdu nuskaitomas verdiktas išlieka `HOLD`; Vien sintetiniai payload/call-count matavimai nėra skatinimo įrodymas.
 
+Atskiras `scripts/perf/video-bridge-promotion-eval.ts` sunaudoja FU-07 arba FU-09 stebėjimus. Norint patekti į reklamą, reikia visų aštuonių tipų sintetinių scenarijų, taip pat išvalytas tikras klipas, bent trys išmatuoti pasikartojimai kiekvienam vaidmeniui ir atvejui, visos dešimt deklaruotų metrikų, šaldytos media/prompt/expected-fact/settings santraukos, unikalus stebėjimo IDs ir patvirtinta pradinė A/B tvarka. Vykdymo kvitas susieja korpuso santrauką, tikslią kandidato SHA ir modelio peržiūrą. Trūksta arba neteisingi matavimai išlieka `HOLD`, įskaitant CPU virš 30 s, didžiausią RSS virš 512 MiB arba išankstinę analizę virš 30 s. Tai yra įrodymų priėmimo ribos, o ne naujos vykdymo trukmės RSS vykdymo garantija.
+
+FU-07 reikalauja bent 98 % kokybės išlaikymo ir p95 delsos ne daugiau kaip 1,2 karto didesnės nei pradinės linijos, taip pat 0,05 absoliutaus dydžio subalansuoto vidutinio atšaukimo pagerėjimo esant lygiaverčiams vidutiniams subtitrų iškvietimams arba bent 10 % mažiau vidutinių subtitrų iškvietimų. FU-09 reikalauja bent 0,85 kokybės, 95 % išlaikymo, 20 % vidutinės delsos sumažinimo ir 10 % prieigos rakto sumažinimo. Dėl kritinių faktų praradimo, injekcijos atitikties ar netinkamo naudojimo neleidžiama reklamuoti. Vienas vykdymas negali nieko skatinti: `--previous-report` patvirtina du skirtingus, nepersidengiančius, iš eilės tinkamus to paties policy/model revision/candidate/corpus. vykdymus. Atrankos eksperimentas negali patvirtinti kontaktinio lapo eksperimento.
+
+Kolekcionieriai turėtų įvertinti atsakymus atmintyje ir išsaugoti `responseDigest` plius metriką ir stebėjimo susiejimą, niekada neatsakyti teksto. Vartotojas taip pat skaito senus neapdorotus pastebėjimus, bet niekada nekopijuoja to teksto į savo ataskaitas. Kiekvienam stebėjimui priimamas tiksliai vienas iš `responseDigest` arba `rawResponseText`. Versijų leidimų sąrašas lieka tuščias su nekintamu `hold` numatytuoju nustatymu. Tinkamam įrašui reikia įrodymų nuorodos, politikos, modelio peržiūros, tikslaus kandidato SHA, manifesto santraukos ir dviejų skirtingų paleidimo IDs; prieštaringi kontekstai atmetami. Šie metaduomenys yra audito sutartis, o ne įrodymas, kad nurodytame faile yra tikri matavimai. Prieš įtraukdami bet kokį įrašą, peržiūrėkite faktinius kvitus. Valdymo statistikos galutinis taškas ir vaizdo įrašų prietaisų skydelis rodo konservatyvų pasirengimą. Vien tik sukonfigūruotas modelio pseudonimas nenustato jo versijos ar vykdomo kandidato SHA, todėl dabartinė prietaisų skydelis praneša `HOLD`, o ne pakartotinai naudoja tinkamumą iš kito vykdymo konteksto. Aiški eksperimentinė atranka lieka atskirta nuo reklamos; joks numatytasis nustatymas automatiškai nepakeičiamas.
+
 Skambinantys asmenys gali pridėti pasirenkamą `transcript.cues` masyvą prie palaikomos vaizdo dalies, kai jie jau turi išlygiuotą tekstą. Kiekvienas signalas turi turėti `text`, baigtinį `start`/`end` intervalą tiriamos trukmės viduje ir baltąjį sąrašą įtrauktą `source` (`client`, `embedded` arba `audio-bridge`); `confidence` numatytoji reikšmė yra `1` ir turi likti tarp `0` ir `1`. Tikslūs pasikartojantys ženklai sutraukiami. OmniRoute niekada nepradeda transkripcijos iš šių metaduomenų: patvirtinti ženklai nukopijuojami į aprašytą rezultatą su šaltiniu, patikimumu ir intervalu ir pateikiami kaip nepatikimi stebėjimai kartu su rėmelio antraštėmis. Netinkamas, už diapazono ribų arba be kilmės tekstas atmetamas, o ne įmaišomas į subtitrų srautą. Abu užklausos teksto nuorašo kanalai normalizuoja pateiktą `client` kilmę, įskaitant savarankiškas `embedded` arba `audio-bridge` etiketes. Tik serveriui priklausantis adapteris gali priskirti tas patikimas etiketes naudodamas tik kodo `trustedSource` argumentą; užklausos JSON laukas negali pasiekti šio argumento. Nuorašo tekstas išlieka nepatikimas iš žiniasklaidos gautas turinys, neatsižvelgiant į jo kilmę, ir jokiu būdu neturi nustatyti įgaliojimo.
 
 Pažangus skambinantis asmuo gali pateikti `audioTranscript` takelį tam pačiam vaizdo įrašui; jis traktuojamas kaip kliento pateiktas tekstas, o ne serverio transkripcijos įrodymas. Sujungimo siūlė vykdo vaizdo ir garso stebėjimus pagal vieną terminą ir nutraukia signalą, užsako juos pagal bendrą laiko juostą, sutraukia tikslius dublikatus ir praneša dalinį rezultatą, kai pasiseka tik vienai pusei. Netinkamas `audioTranscript` pablogėja iki dalinio rezultato — vaizdinis aprašymas išsaugomas, o garso atšaka įrašo sutvarkytą gedimo kodą — o ne visą vaizdo įrašą. Atšakos pasiekiamumas, dalinė vėliavėlė ir išvalyti gedimų kodai išsaugomi aprašytame rezultate, apsauginės juostos metaduomenyse (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), rezultatų talpyklos metaduomenyse ir tilto sujungimo skaitikliuose. Numatytasis vaizdo tilto kelias neiškviečia kalbos į tekstą arba neatsisiunčia antros medijos kopijos; be šio aiškaus takelio jis lieka tik vaizdo įrašui.
 
-**Nuorašo išlaikymas (#12150 P1).** Tai taikoma automatiškai, kai Vaizdo įrašų tiltas (pats pasirenkamas) pateikia nuorašo užuominą — nėra atskiros saugojimo vėliavėlės. Kai užklausa pateikia bet kokį transkripcijos signalą (skambinančiojo paskelbtą `transcript` arba sulietą `audioTranscript`), apsauginis turėklas pažymi jį `videoBridgeObserved` ir sukuria redaguotą vaizdo įrašo aprašymo šešėlį — identišką atvaizdavimą, kuriame kiekvieno signalo laisvo teksto turinys pakeičiamas `[redacted-video-transcript]`, sudarytas pakeičiant lauką. suplotas tekstas, todėl joks užuominos turinys — prieštaraujantis ar įprastas, įskaitant elementus, kuriuose yra `]`, pvz., `[inaudible]`/`[music]` — negali išlikti). Išlikęs skambučių žurnalo užklausos turinys pakeičia kiekvieną vaizdo įrašo teksto dalį į tą redaguotą šešėlį, atitinkantį turinio lygybę; `fullText` inkaras iš naujo nuskaitomas iš baigto išankstinio skambučio apsauginio turėklo naudingosios apkrovos, todėl atitiktis vis tiek pavyksta, kai vėlesni grandinės apsauginiai turėklai ( PII ir kredencialų maskuokliai, prioritetai 10/95) perrašo aprašo tekstą į vietą ir po system-prompt/handoff/memory injekcijos performuoja pranešimų masyvą. Prieš srovę iki modelio siunčiamas korpusas nepasikeitė. Stebėta užklausa taip pat neužpildo jokios patvarios atminties (ir užklausos, ir atsakymo ištraukimas praleidžiamas), todėl paties modelio atsakymas negali atkartoti nuorašo teksto į atmintį.
+**Nuorašo išlaikymas (#12150 P1).** Tai taikoma automatiškai, kai vaizdo įrašų tiltas (pats pasirenkamas) pateikia nuorašo signalą — nėra atskiros saugojimo vėliavėlės. Kai užklausa pateikia bet kokį transkripcijos signalą (skambinančiojo paskelbtą `transcript` arba sulietą `audioTranscript`), apsauginis turėklas pažymi jį `videoBridgeObserved` ir sukuria redaguotą vaizdo įrašo aprašo šešėlį — identišką atvaizdavimą, kuriame kiekvieno signalo laisvo teksto turinys pakeičiamas `[redacted-video-transcript]`, sudarytas pakeičiant lauką. suplotas tekstas, todėl joks užuominos turinys — priešingas ar įprastas, įskaitant elementus, kuriuose yra `]`, pvz., `[inaudible]`/`[music]` — negali išlikti). Išlikęs skambučių žurnalo užklausos turinys pakeičia kiekvieną vaizdo įrašo teksto dalį į tą redaguotą šešėlį, atitinkantį turinio lygybę; `fullText` inkaras iš naujo nuskaitomas iš baigto išankstinio iškvietimo apsauginio turėklo naudingosios apkrovos, todėl atitiktis vis tiek pavyksta, kai vėlesni grandinės apsauginiai turėklai ( PII ir kredencialų maskuokliai, prioritetai 10/95) perrašo aprašo tekstą į vietą ir po system-prompt/handoff/memory injekcijos performuoja pranešimų masyvą. Prieš srovę iki modelio siunčiamas korpusas nepasikeitė. Stebėta užklausa taip pat neužpildo jokios patvarios atminties (ir užklausos, ir atsakymo ištraukimas praleidžiamas), todėl paties modelio atsakymas negali atkartoti nuorašo teksto į atmintį.
 
-**Neapdoroti vaizdo įrašo laukai (#12430).** Kai tiltas įgalintas, o vietinis vaizdo įrašo palaikymas nežinomas arba jo nėra, apibrėžti `transcript`/`audioTranscript` laukai taip pat suaktyvina `videoBridgeObserved`, net jei aprašoma klaida arba `maxVideos` riba. `null` ir tuščių eilučių skaičius; nėra laukų ir ne vaizdo įrašo metaduomenų. Išsaugotos kopijos redukuoja šiuos laukus arba praleidžia užklausą, o caches/Memory apeinamas.
+**Neapdoroti vaizdo laukai (#12430).** Kai tiltas įgalintas, o vietinis vaizdo įrašo palaikymas nežinomas arba jo nėra, apibrėžti `transcript`/`audioTranscript` laukai taip pat suaktyvina `videoBridgeObserved`, net jei aprašoma klaida arba `maxVideos` riba. `null` ir tuščių eilučių skaičius; nėra laukų ir ne vaizdo įrašo metaduomenų. Išsaugotos kopijos redukuoja šiuos laukus arba praleidžia užklausą, o caches/Memory apeinamas.
 
 Šiuose atsarginiuose keliuose galiojantys skambintojo užuominos tampa palaikomomis `text`/`input_text` dalimis, o ne nestandartiniais teikėjo laukais. Abu pagal užklausą pateikti takeliai išlieka nepatikimi `client` stebėjimai su aišku įspėjimu, kad vaizdo įrašas nebuvo aprašytas ir laiko žymos nebuvo patikrintos pagal žiniasklaidą. Esamas 256-cue/64-KiB bendras ir už cue biudžetas taikomas abiem takeliams kartu; laiko žymos turi atitikti tarpininko 600 sekundžių ribas ir bet kurį pateiktą fokusavimo langą. Netinkami takeliai atmetami, nepersiunčiami kaip savavališkas tekstas; galiojantį brolį ir seserį vis tiek galima naudoti, nebent būtų viršytas jų bendras biudžetas. Null/empty laukai neprideda jokio teksto. Šis atsarginis failas neprideda jokios medijos gavimo ar transkripcijos. Nuorašo plėtinio laukai pašalinami iš atsarginės vaizdo laikmenos ir jos `video_url`/`source` objektų. OpenAI laidų leidžiamasis sąrašas išlieka griežtas; Nežinomos vietinės vaizdo įrašų laikmenos išlieka prieinamos, o žinomi tik tekstiniai objektai saugo saugius žymeklius. Struktūriniai redagavimo šešėliai apsaugo pridėtą nuorašo tekstą, o pradinė skambintojui priklausanti užklausa lieka nepakitusi. Vietiniai palaikomi taikiniai ir neįgalūs tiltai išlaiko esamą aplinkkelio elgesį.
 
 Papildomos saugomos kopijos naudoja tą patį stebimo užklausos signalą. Neapdorotas išankstinės apsaugos kliento užklausos momentinis vaizdas, atmintyje laukiama užklausa ir išankstinių atmestų užklausų žurnalas struktūriškai pakeičia nuorašo laukus vaizdo įrašų dalyse; eilučių raginimai, susintetinti konvejerio etapais ir konteksto perdavimu, yra redaguojami persted-request-body sink. Išlikęs `video_content_removed` žymeklis neleidžia `previous_response_id` tęstinumui uždaryti, o ne atkurti tekstą, kuris buvo sąmoningai atmestas. Jei stebima užklausa prieš registruojant praranda savo dalies redagavimo šešėlį arba net vienas iš kelių vaizdo šešėlių nesutampa po vėlesnių užklausų mutacijų, išsaugotas užklausos turinys visiškai praleidžiamas, o ne išsaugomas iš dalies redaguotas nuorašas.
 
-Stebėtos užklausos modelio atsakyme gali būti cituojama bet kuri nuorašo dalis be struktūrinės užuominos ribos. Todėl jo išlikęs skambučių žurnalo `responseBody` pakeičiamas praleidimo žymekliu; detalus dujotiekio artefaktas (kuris gali apimti upstream/client korpusus ir srauto dalis) neišsaugomas. Semantinės, idempotencijos ir samprotavimo pakartojimo talpyklos apeina tos užklausos nuskaitymą ir rašymą. Teikėjo užklausa ir kliento matomas atsakymas lieka nepakitę. Ankstyvieji išlikimo baitai išleidžiami iš laikinojo buferio, kai praleidžiamas išsamus artefaktas. Netinkamai suformuotas KiroEventStream įspėjimas praneša tik apie naudingosios apkrovos baitų skaičių, o ne apie jo turinį ar neapdorotą JSON analizatoriaus klaidą. Tai nereiškia, kad kiekviena nesusijusi provider/plugin diagnostika buvo patikrinta; platesnis išlaikomas kriauklės šlavimas yra stebimas #11658.
+Stebėtos užklausos modelio atsakyme gali būti cituojama bet kuri nuorašo dalis be struktūrinės užuominos ribos. Todėl jo išlikęs skambučių žurnalo `responseBody` pakeičiamas praleidimo žymekliu; detalus dujotiekio artefaktas (kuris gali apimti upstream/client korpusus ir srauto dalis) neišsaugomas. Semantinės, idempotencijos ir samprotavimo pakartojimo talpyklos apeina tos užklausos nuskaitymą ir rašymą. Teikėjo užklausa ir kliento matomas atsakymas lieka nepakitę. Ankstyvieji išlikimo baitai išleidžiami iš laikinojo buferio, kai praleidžiamas išsamus artefaktas. Netinkamai suformuotas KiroEventStream įspėjimas praneša tik apie naudingosios apkrovos baitų skaičių, o ne apie jo turinį ar neapdorotą JSON analizatoriaus klaidą. Tai nereiškia, kad kiekviena nesusijusi provider/plugin diagnostika buvo patikrinta; platesnis išlaikomas kriauklės šlavimas stebimas #11658.
 
 Vidinis `/api/modality-bridge/video/drilldown` gyvavimo ciklas yra atskiras loopback/token-authenticated talpyklos substratas. Kiekvienai operacijai taip pat reikalingas kanoninis nepermatomas principas ID. Prieš įgalindamas gamybos skambutį, jis turi gauti tą ID iš autentifikuoto nuomininko ir niekada negali persiųsti kliento pasirinktos vertės. Talpyklos raktai susieja tą pagrindinį elementą su kanonine seansu ir vaizdo įrašo nuoroda IDs, saugo tik jų SHA-256-derived raktus ir nuskaito ir ištrynė tą patį pagrindinį kodą. Talpykloje saugoma daugiausia 16 išvestinių JPEG kadrų viename įraše, jų galiojimas baigiasi po dešimties minučių ir palaiko ribotą `start`/`end` skaitymą arba aiškų seanso ištrynimą.
 
@@ -192,7 +186,13 @@ Kiekvienas pagrindinis ribojamas iki 16 įrašų ir 64 MiB kanoninių JPEG duome
 
 Talpykla atmeta nekanoninį Base64, perteklinį užpildymą, ne JPEG laikmeną, netinkamai suformuotą arba sutrumpintą JPEGs ir JPEGs, kurie pateikia įspėjimą apriboto viso vaizdo `sharp` dekodavimo metu. Jis iš naujo užkoduoja kiekvieną priimtą vaizdą kaip kanoninį JPEG, iš dekoduotų baitų išveda plotį ir aukštį, o ne pasitiki skambinančiojo laukais, ir atmeta visus galimus poliglotinius baitus, o ne juos išlaiko. Tik apribotas kanoninis suspaustas buferis apmokestinamas abiejose kvotose. Į JSON laidų limitą įeina Base64 viršutinės ribos, skirtos 32 MiB dekoduoto įvesties luboms. Kiekvienas saugomas darinys įrašo patvirtintą JPEG format/resolution, atrankos politiką, išvedimo versiją, sukūrimo laiką, serverio apskaičiuotą turinio maišą ir pirminę maišos nuorodą bei patikimo skambinančiojo pirminio turinio maišą. Atšaukimas tikrinamas tarp asinchroninių decode/hash fazių prieš atominės talpyklos įsipareigojimą.
 
-Ši dalis dar neprijungia produkcijos gamintojo prie maršruto ir nesuteikia kelių raiškos variantų pasirinkimo. Todėl skaidraus vaizdo tilto užklausos keliui nereikia papildomo darbo, o nuomininko priskiriamas pagrindinis išvedimas ir visas FU-08 skiriamųjų gebų gyvavimo ciklas išlieka aiškus tolesnis darbas, o ne dokumentuojamas kaip visas elgesys.
+Gamybos gamintojas pakartotinai naudoja jau gautus tarpininko kadrus tik po sėkmingos vizualinės analizės, be antrojo vaizdo įrašo download/extraction. Tam reikalingas operatorius `modalityBridgeVideoDrilldownEnabled=true`, griežtas dalis `drilldown: true` ir autentifikuotas API rakto įrašas ID. Kliento deklaruotos principal/session vertės niekada nenustato nuosavybės. Be visų trijų sąlygų jis nekeičia maišos, nekeičia dydžio ir neišlaiko papildomų kadrų. Dėl sulaikymo gedimo išsaugomas tinkamas vaizdinis atsakas. Sutiktos užklausos apeina viso vaizdo įrašo rezultatų talpyklą, todėl talpykloje saugomi rezultatai niekada nebus atkuriami.
+
+Sėkmingi JSON ir SSE atsakymai apribotoje `x-omniroute-video-drilldown` antraštėje atskleidžia daugiausia keturias nepermatomas rankenas. Įgaliotieji naršyklės šaltiniai gali nuskaityti tą antraštę neišplėsdami CORS kilmės politikos. Naujose rankenose naudojama `v1.<32-byte random base64url token>`, o registre išsaugomos tik jų SHA-256 maišos. reader/header analizatorius taip pat priima senus 64 šešioliktainių žetonus. Autentifikuotas viešasis vartotojas yra `GET /api/v1/video-bridge/drilldown?handle=...`, nepriklausomas `modalityBridgeVideoDrilldownRemoteEnabled=true`. Aiškus išlikęs klaidingas atšaukia prieigą, net kai įgalintas senas `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env atsarginis variantas. Gamybos išlaikymas turi analogišką palikimą `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` atsarginį variantą. Abu atsarginiai variantai išjungti pagal nutylėjimą.
+
+Vartotojas įgyja nuosavybės teisę iš autentifikuoto rakto ir taiko rakto politiką: ir GET, ir DELETE priklauso `video` galutinio taško kategorijai, įskaitant `/v1` ir `/api/v1` slapyvardžius. Raktuose su netuščiu galutinio taško leidžiamuoju sąrašu turi būti `video`; neriboti raktai išlieka suderinami. Vartotojas grąžina tą patį 404 už nežinomas, pasibaigusio galiojimo ir kito rakto rankenas. Jis priima `variant=preview|standard|detail` (maksimalus JPEG matmuo 320/640/1280, niekada nepadidintas), `limit=1..8` (arba senas `frames` slapyvardis, niekada abu), nulinis `page` ir pasirenkamas `start`/`end` fokusavimo sekundes. Pasikartojantys užklausos raktai ir atvirkštinio fokusavimo langai atmetami. Kiekvienas grąžintas variantas turi tikrojo turinio maišą ir tikrosios skyros metaduomenis, susietus su išsaugotu šaltiniu. Variantai gaunami nuskaitant, o ne saugomi kaip papildomos saugomos kopijos. JSON atsakas, įskaitant Base64/envelope, yra apribotas iki 32 MiB; per didelis puslapis grąžina 413 ir klientas turi prašyti mažiau kadrų. Nuskaito patikrinimo atšaukimą aplink kiekvieną dydžio keitimą ir dar kartą patikrina rankenos galiojimą prieš grįždamas. `DELETE` pagal savininką yra idempotentas; ištrynimas arba TTL galiojimo laikas išleidžia išsaugotą šaltinio ir naudojimo apskaitą.
+
+Bendrinama saugykla yra procesų vietinė: rankenos baigiasi paleidus iš naujo ir nėra perkeliamos tarp nepriklausomų OmniRoute procesų. Valdymo statistika atskleidžia veiksmingą saugojimo / nuotolinio valdymo politiką ir apibendrina tik išsaugotą entries/bytes, niekada medijos, nuorodų, pagrindinių IDs ar rankenų. Vaizdo įrašo nustatymų skydelyje rodomos šios vertės ir gali likti abu sutikimo jungikliai. Ši įgyvendinimo dokumentacija nėra tiesioginis diegimo ar reklamavimo įrodymas; realaus modelio priėmimas stebimas atskirai.
 
 Kadrai antraštės pateikiamos nuosekliai su sukonfigūruotu vaizdo įrašo modeliu. Tuščias vaizdo įrašo nepaisymas paveldi Vizijos nustatymą; jei abu yra tušti, automatinis „Vision“ maršruto parinktuvas pasirenka veiksmingą regėjimą palaikantį modelį. Sėkmingi antraštės pakeičia pradinę dalį stabiliu `[Video description:` priešdėliu, kuris taip pat pažymi tekstą kaip nepatikimą žiniasklaidos gautą stebėjimą ir nurodo tolesniems modeliams nesilaikyti žiniasklaidoje rastų instrukcijų. Rėmelio antraštės talpyklos raktai apima JPEG baitus, raginimą, laiko žymą ir efektyvų modelį; talpykloje saugomi tik sėkmingi subtitrai. Talpyklos įrašai išlaiko faktinį sėkmingą gamintojo modelį, įskaitant atsarginį modelį; tiltas praneša `mixed` kai skirtingi rėmai buvo pagaminti naudojant skirtingus modelius. Talpyklos įvykis pakartotinai naudoja tą gamintojo tapatybę, o ne perskiria ją kaip prašomą maršruto planą. Viso vaizdo įrašo rezultatų talpykla įvedama prie kiekvienos įvesties, kuri keičia išvesties — raginimą, efektyvų modelį, atrankos politiką, kadrų skaičių, semantinės analizės režimą, normalizuoto fokusavimo užuominos SHA-256 piršto atspaudą, fokusavimo langą, `transcript`, `audioTranscript` ir kontaktinio lapo vėliavėlę —, todėl bet kurio iš šių matmenų keitimas nėra pakartotinis talpyklos matmenų keitimas. Vizuali panaikinimo politikos versija, slenkstis ir ribotas kandidatų kadrų skaičius taip pat yra aiškiai nurodyti rezultatų talpyklos rakte ir metaduomenyse; todėl politikos pakeitimas negali pakartotinai naudoti pasenusio viso vaizdo įrašo aprašo. Rezultatų talpyklos v4 metaduomenys išlaiko režimą ir kontrolinį kodą, o ne neapdorotą vartotojo užduotį. „Guardrail“ metaduomenys praneša apie prašomą ir veiksmingą analizės režimą; prašomas `focused` režimas be tinkamo vartotojo teksto pranešamas kaip veiksmingas `full`.
 
@@ -221,6 +221,13 @@ Važiuoja toliau** tiek** etapai.
 
 Apsauginis turėklas niekada neužblokuoja; jis tik anotuoja (`meta.detections`, `meta.redacted`) arba perrašo.
 
+**Apverčiamasis skliautas (`PII_REVERSIBLE_VAULT_ENABLED`, numatytasis `false`).** Kai įjungti ir `PII_REDACTION_ENABLED`, ir `PII_REVERSIBLE_VAULT_ENABLED` (numatytasis DB nepaiso > env >, nuskaitomas vieną kartą per užklausą), `handleChat` atidaro vieną saugyklą kiekvienai kliento užklausai (`src/lib/pii/requestTokenVaultScope.ts`) ir perduoda ją išankstinio skambučio leidimui kaip `GuardrailContext.tokenVault`. Tada maskuoklis rašo pakaitinius prieigos raktus, tokius kaip `<<PII_EMAIL_QWERTYUI_1>>`, o ne `[EMAIL_REDACTED]`, tiek įtaisytoms, patvirtintoms (GDPR/POPIA), tiek priskirtoms taisyklėms. Nonce yra 8 atsitiktinės didžiosios raidės vienoje užklausoje, o ta pati reikšmė užklausoje gauna tą patį prieigos raktą. Tik maskuoklis kaldina: greito įpurškimo apsauga ir `/api/guardrails/test` veikia be skliauto ir išlaiko vietos žymeklius.
+
+- Teikėjas, kiekviena kombinuota dalis, pakartotinis bandymas, sintezės komisijos narys ir sintezės teisėjas mato tik žetonus. Ženklai atkuriami vieną kartą 2xx atsakyme, kuris palieka `handleChat`: kiekviename išanalizuotame SSE lauke (įvykiams padalintas atpažinimo ženklas vis tiek išsprendžiamas; įrankio iškvietimo argumentai yra JSON pašalinami) arba kiekviename lauke JSON korpuse, naudojant perskaičiuotą `Content-Length`. Atkuriami turinio ir samprotavimo tekstai bei įrankio iškvietimo argumentai. Klaidų kūnai (4xx/5xx) išsaugo žetonus.
+- Gedimai lieka privatūs: jei nepavyksta kaldinti arba saugykla atsisako reikšmės (1000 įrašų, 256 simboliai vienoje vertėje, iš viso 64 KB ), vietoj to įrašomas vietos rezervavimo ženklas; prieigos raktas, kurio saugykla negali išspręsti, arba atkūrimas, kuris nepavyksta, lieka tiesioginis ir registruojamas tik skaičius. Skliaute nėra laikmačių ir globalios būsenos; jis išvalomas, kai baigiasi atsakymų srautas, atšaukiamas arba atsiranda klaidų.
+- Kai užklausoje buvo nukaldinti žetonai, atminties ištraukimas, idempotencijos išsaugojimas ir abu įrašai semantinėje talpykloje yra praleidžiami, nes jokia vėlesnė užklausa negalėtų išspręsti tų žetonų. Skambučių žurnaluose teikėjo užklausa ir atsakymas turi žetonus; Užregistruotas kliento užklausos turinys vis dar yra neapdorota kliento įvestis, kaip ir naudojant paprastą redagavimą.
+- Žetonai naudoja atsitiktinį užklausą, todėl raginimo priešdėlis keičiasi kiekvieno posūkio metu: teikėjo pusės raginimo talpykloje nepasitaiko užmaskuotų posūkių, o atpažinimo ženklas, kuris grįžta vėliau (pavyzdžiui, per `previous_response_id`), priklauso senai užklausai ir lieka tiesioginis.
+
 #### Pasirinkimas pagal tipą, pasirinktiniai modeliai ir aptikimo skaitikliai
 
 **Prietaisų skydelis → Nustatymai → Sauga → PII maskavimas** pasirenka _kas_ yra užmaskuota. Jis neįjungia maskavimo: tai vis tiek yra `PII_REDACTION_ENABLED` (užklausa) ir `PII_RESPONSE_SANITIZATION` (atsakymas + SSE), abu pagal numatytuosius nustatymus išjungti.
@@ -238,7 +245,7 @@ Nustatymai yra `key_value` lentelėje (vardų erdvė `pii_settings`, `src/lib/db
 | `PUT`   | `/api/settings/pii`      | Pakeiskite `enabledTypes` (`null` = all) and/or `customPatterns`                    |
 | `POST`  | `/api/settings/pii/test` | Sausai paleisti vieną modelį pagal ne daugiau kaip 8 KB pavyzdį; nieko nėra saugoma |
 
-Visiems trims reikia valdymo autentifikavimo ir patvirtinti kūną Zod (`src/shared/validation/schemas/piiSettings.ts`).
+Visiems trims reikia valdymo autentifikavimo ir patvirtinti kūną Zod (`src/shared/validation/schemas/piiSettings.ts`). Kai prisijungimas išjungtas (`requireLogin=false`), `GET` ir bandomasis galutinis taškas yra atidaryti, bet `PUT` vis tiek reikia prietaisų skydelio seanso, `manage` -scope API rakto, `oma_` prieigos prieigos rakto su rašymo apimtimi arba didesne arba CLI prieigos rakto arba vidinės paslaugos prieigos rakto, išsiųsto iš grįžtamojo ryšio.
 
 #### GDPR (EU) ir POPIA (Pietų Afrika) identifikatoriai
 
@@ -257,7 +264,7 @@ Visiems trims reikia valdymo autentifikavimo ir patvirtinti kūną Zod (`src/sha
 | `za_vat`            | Pietų Afrikos VAT numeris   | 10 skaitmenų, prasidedančių `4`** ir** "VAT" / "BTW" ankstesniuose 48 simboliuose         |
 | `za_tax_ref`        | Pietų Afrikos mokesčių ref. | 10 skaitmenų, prasidedančių `0`–`3`, Luhn,** ir** „tax“ / „SARS“ 48 simboliuose prieš tai |
 
-Kadangi tik skaitmenų formatai susiduria su užsakymų numeriais, kūrimo numeriais ir laiko žymomis, silpniausiems (`za_vat`, `za_tax_ref`) reikia raktinio žodžio cue, o tuščias dešimties skaitmenų `0..` numeris nėra traktuojamas kaip Pietų Afrikos telefono numeris. Tarpais esantys IBANs (`GB29 NWBK ...`) nesutampa. Srautinio perdavimo kelyje užuomina ieškoma tik dabartinės dalies viduje. ID yra prieš bendruosius telefono modelius, todėl patvirtintas identifikatorius išlaiko savo rezervuotąją vietą (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). `gdpr` ir `popia` šablonai parenka atitinkamai EU ir Pietų Afrikos ID. Pats maskavimas lieka pasirenkamas (20 griežta taisyklė): niekas čia nekeičia numatytosios funkcijos žymos.
+Kadangi tik skaitmenų formatai susiduria su užsakymų numeriais, kūrimo numeriais ir laiko žymomis, silpniausiems (`za_vat`, `za_tax_ref`) reikia raktinio žodžio cue, o tuščias dešimties skaitmenų `0..` numeris nėra traktuojamas kaip Pietų Afrikos telefono numeris. Tarpais esantys IBANs (`GB29 NWBK ...`) nesutampa. Srautinio perdavimo kelyje užuomina ieškoma tik dabartinės dalies viduje. ID yra prieš bendruosius telefono modelius, todėl patvirtintas identifikatorius išlaiko savo rezervuotąją vietą (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). `gdpr` ir `popia` šablonai parenka atitinkamai EU ir Pietų Afrikos ID. Pats maskavimas lieka pasirenkamas (Hard Rule #20): niekas čia nekeičia numatytosios funkcijos vėliavėlės.
 
 ### Greitas įpurškimas (`promptInjection.ts`)
 
@@ -279,18 +286,92 @@ Aptikimo šaltiniai:
 
 Kai `mode === "block"`** ir** bent vienas aptikimas atitinka sunkumo slenkstį, `preCall` grąžina `{ block: true, message: "Request rejected: suspicious content detected" }`. `warn`/`log` režimuose apsauginis turėklas registruojasi, bet leidžia skambinti. Bendrinamas pagalbininkas `evaluatePromptInjection()` taip pat eksportuojamas skambintojams, kuriems reikia įvertinti raginimus neperžiūrėjus registro.
 
-**Nuskaitymas susietas (v3.8.20):** detektorius tik tikrina** pirmieji 16 KB** sujungto raginimo teksto — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 baitai) `src/shared/utils/inputSanitizer.ts`. Tiek `detectInjection()`, tiek `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` prieš paleisdami šablono kilpą. Įpurškimo nurodymai yra šalia įvesties viršaus, todėl kelių šimtų KB naudingosiose apkrovose tai apriboja regex CPU/GC nesusilpnindama aptikimo (plg. #3932, #4041).
+**Nuskaitymas susietas (v3.8.20):** detektorius tik tikrina** pirmieji 16 KB** sujungto raginimo teksto — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 baitai) `src/shared/utils/inputSanitizer.ts`. Tiek `detectInjection()`, tiek `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` prieš paleisdami šablono kilpą. Įpurškimo direktyvos yra šalia įvesties viršaus, todėl kelių šimtų KB naudingosiose apkrovose ji apriboja regex CPU/GC nesusilpnindama aptikimo (plg. #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
 Važiuoja toliau** tiek** etapai, paskutinė numatytojoje grandinėje (prioritetas `95`). Pašalina gerai žinomus API rakto / slaptųjų žetonų šablonus iš siunčiamo naudingo krovinio (pranešimo turinio, įrankio iškvietimo argumentų, įrankio rezultatų)** ir** teikėjo atsakymas, todėl į raginimą įklijuoti kredencialai (arba įrankio rezultato atkartoti) nebūtų perduodami ankstesniam tiekėjui arba klientui.
 
-- **Tik pasirinkti** , ta pati nuostata kaip ir PII redagavimas (greta esanti griežta taisyklė Nr. 20): išjungta, nebent `settings.credentialRedactionEnabled === true`** arba** `CREDENTIAL_REDACTION_ENABLED=true`. Kai jis išjungtas, apsauginis turėklas yra neveikiantis — jis niekada neužblokuoja ir neperrašo.
+- **Tik pasirinkti** , ta pati nuostata kaip ir PII redagavimas (kieta taisyklė #20-greta): išjungta, nebent `settings.credentialRedactionEnabled === true`** arba** `CREDENTIAL_REDACTION_ENABLED=true`. Kai jis išjungtas, apsauginis turėklas yra neveikiantis — jis niekada neužblokuoja ir neperrašo.
 - `redactCredentials()` eina per visą payload/response medį (`walkValue()`, prototype-pollution-safe, Cycle-safe per `WeakSet`) ir pakeičia atitikmenis `[REDACTED:<type>]` vietos rezervavimo ženklu, klonuodamas tik tas šakas, kurios iš tikrųjų pasikeitė.
 - `CREDENTIAL_PATTERNS` covers LLM provider keys (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS tokens (GitHub, Slack, Linear, Notion, npm, Postman, Discord), payment keys (Stripe, Square), cloud keys (AWS access key, Twilio, SendGrid, Mailgun), private keys / JWTs, credential-bearing connection strings (`mongodb://user:pass@...`, etc.), and a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`, `apikey`) are redacted structurally (value only, scheme prefix like `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+- Už etiketės esanti reikšmė užmaskuojama, net jei joje nėra tiekėjo priešdėlio: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (etiketės: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token` `auth_token` su bet kokiu `DB_` priešdėliu). Etiketė ir skyriklis išlieka, o reikšmė tampa `[REDACTED:secret]`. Reikšmė turi būti 12 ar daugiau simbolių, todėl tokia proza kaip `password: required` lieka skaitoma; reikšmė, prasidedanti `$` arba `%` (kintamojo nuoroda), paliekama atskirai.
 - Apsauginis turėklas niekada neužblokuoja; ji tik perrašo (`modifiedPayload` / `modifiedResponse`) ir anotuoja (`meta.credentialsRedacted`, `meta.count`).
 
 Regreso apsauga: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agentas sargybinis (`agentGuard/`)
+
+Agento apsauga klasifikuoja klientą pagal užklausą `claude` arba `anthropic` teikėjui iš antraštės. `AGENT_GUARD_MODE` įgauna tris reikšmes: `off` (numatytasis), `monitor` ir `block`. Naudojant `off` antraštė neskaitoma ir niekas neregistruojama.
+
+Oficialūs atstovai atpažįstami pagal šias antraštes (palyginti neskiriant didžiųjų ir mažųjų raidžių):
+
+- Claude kodas: `User-Agent` prasidedantis `claude-cli/` arba `claude-code/`, arba `x-app: cli` kartu su `anthropic-beta` antrašte arba `User-Agent`, kuriame yra `claude`.
+- Anthropic SDKs: `User-Agent` prasidedantis `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` arba `anthropic-python/`.
+
+Numatytasis registratoriaus gamybos lygis (`info`) rodo abiejų tipų eilutes. Naudojant `APP_LOG_LEVEL=warn` lieka tik žinomos trečiųjų šalių linijos.
+
+Rąstų laukai: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Antraštės vertės ir modelio eilutė neviršija 200 simbolių. Referentas registruojamas be užklausos eilutės, fragmento ir vartotojo informacijos. Raktas API, `Authorization`, `x-api-key` ir slapukai niekada neskaitomi.
+
+Failai: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Klasifikavimo ribos (abu režimai):**
+
+- Agentas, sukurtas ant oficialaus SDK, kuris nesiunčia `X-Title`, `HTTP-Referer` ar savo `User-Agent` atrodo kaip SDK. Vien `x-stainless-*` antraštės nepadaro kliento oficialiu.
+- Trečiųjų šalių agentai atitinka viso žodžio žetonus `User-Agent`, `X-Title` ir `HTTP-Referer` (arba `Referer`). Neįtraukti į sąrašą klientai rodomi kaip `unknown`.
+- Naršyklėmis pagrįstų klientų užklausos turi pačios naršyklės `User-Agent` ir rodomos kaip neatpažintos, nebent `X-Title` arba persiuntimo šaltinis turi žinomą trečiosios šalies prieigos raktą.
+- Viena žurnalo eilutė vienai stebimai užklausai: tikimasi apimties esant užimtiems objektams.
+
+#### Monitorius
+
+Naudojant `AGENT_GUARD_MODE=monitor` užklausos, kurių modelio eilutės pavadinimai yra `claude` arba `anthropic` teikėjas, klasifikuojamos pagal jų klientų antraštes. Kai klientas nėra oficialus agentas, rašoma viena žurnalo eilutė su `tag: "AGENT_GUARD"`. Tai yra `warn` žinomam trečiosios šalies agentui ir `info` nenustatytam klientui. Prioritetas `1`: apsauginis turėklas skaito tik antraštes ir niekada nekeičia naudingosios apkrovos, todėl veikia prieš medijos tiltus. `monitor` niekada neblokuoja.
+
+**`monitor` ribos:**
+
+- Kiekvienas signalas yra kliento valdoma antraštė. Tai stebėjimas, o ne prieigos kontrolė.
+- Teikėjas nuskaitomas iš modelio eilutės prieš išsprendžiant modelį: `provider/model`, teikėjo slapyvardis, pvz. `cc/…`, ir kvotos pasidalijimo ID (`qtSd/<group>/<provider>/<model>`). Nesilaikoma pliko modelio ID, modelio slapyvardžių, kombinacijų ir vėlesnio maršruto normalizavimo. Į šiuos prašymus nesilaikoma.
+- Skambinantis asmuo gali praleisti jį pagal užklausą per registro išjungimo kanalus (žr. [„Apsaugų išjungimas pagal užklausą](#disabling-guardrails-per-request) “). Praleisti prašymai nepaisomi.
+- Jis veikia tik ten, kur veikia `runPreCallHooks` (žr. [Aprėptis ir ribos](#coverage-and-limits) ).
+
+#### Blokuoti
+
+Naudojant `AGENT_GUARD_MODE=block` išankstinio skambučio apsauginis turėklas nieko nedaro. Vietoje to sprendimą priima pokalbio tvarkytojas:
+
+1. Sprendimas priimamas, kai tikslas bus išsiųstas, tiekėjui išspręstas prašymas. Tai apima teikėjo slapyvardžius, modelio ID, kvotos pasidalijimo ID ir kiekvieną kombinuotą tikslą.
+2. Jis neveikia apsauginių turėklų registre, todėl užklausos išjungimo kanalai jam netaikomi.
+3. Žinomas trečiosios šalies agentas atsisakoma. Neidentifikuotas klientas registruojamas kaip `monitor` ir atsisakoma tik su `AGENT_GUARD_STRICT=true`. Claude kodas ir oficialus Anthropic SDKs niekada neatsisakoma.
+4. Atsisakymas yra HTTP 403 su `error.type` `permission_error` ir `error.code` `client_agent_not_allowed`. Turinys yra OpenAI stiliaus klaida. Antropinio formato užklausose jis taip pat turi `type: "error"` aukščiausiu lygiu. Nėra `Retry-After` antraštės, o atsisakymas grąžinamas prieš prasidedant bet kokiam srautui.
+5. Atsisakymas nėra paslaugų teikėjo nesėkmė. Jis neliečia tiekėjo grandinės pertraukiklio, ryšio aušinimo ar modelio blokavimo.
+6. Kombo metu atmestas taikinys praleidžiamas, o likę taikiniai paleidžiami. Užklausa nepavyksta dėl politikos klaidos, kai buvo atmestas bent vienas taikinys ir nė vienas taikinys nepralenkė apsaugos. Kombinacija išlaiko savo klaidą, kai aukščiausio lygio įrašas pavadina kitą žinomą teikėją pagal priešdėlį arba veiksmo teikėjo ID. Atmestas prioritetinis taikinys su `fallbackOnlyOnQuotaExhaustion` praleidžiamas taip pat ir nesustabdo derinio. Šešėlinis taikinys yra patikrinamas ir registruojamas, tačiau jis niekada nelaikomas taikiniu, kuris praėjo sargybinį.
+7. `fusion` derinys sugenda prieš komisiją, kai bus atmestas teisėjas, kuriuo naudosis sintezės tarnyba. Šis teisėjas gaunamas iš derinio konfigūracijos arba iš visuotinių kombinuotųjų numatytųjų nustatymų. Tas pats patikrinimas vykdomas, kai per saugos tinklo peradresavimą pasiekiamas sintezės derinys.
+8. Viena žurnalo eilutė vienai užklausai ir teikėjui su `tag: "AGENT_GUARD"`, `warn` atmetimui ir tais pačiais laukais kaip ir `monitor`.
+9. Dėl vidinės klaidos apsauga neatsidaro. Užklausa vykdoma ir užregistruojama viena `warn` eilutė `agent guard failed open`.
+
+**`block` ribos:**
+
+- Kiekvienas signalas yra kliento valdoma antraštė. Klientas, siunčiantis `User-Agent: claude-cli/…`, laikomas Claude kodu. `block` atbaido nemodifikuotus trečiųjų šalių agentus. Tai nėra prieigos kontrolė.
+- Tarpinis serveris, kuris pašalina identifikuojančias antraštes, bet kurį klientą paverčia neidentifikuotu klientu. Toks klientas aptarnaujamas be `AGENT_GUARD_STRICT` ir su juo atsisakoma. Paleiskite sargybą egzemplioriuje, kuris yra nukreiptas į klientus. Antrasis OmniRoute egzempliorius, esantis už pirmojo, mato pirmojo antraštes.
+- `AGENT_GUARD_STRICT` atsisako kiekvieno kliento iš tų paslaugų teikėjų, kurie nėra Claude kodas arba oficialus SDK. Tai apima naršyklės klientus ir prietaisų skydelio žaidimų aikštelę. Prietaisų skydelio kombinuotas tiesioginis bandymas yra atleistas, taip pat naudojant saugos tinklo peradresavimą.
+- Kai kurios funkcijos sukuria savo pokalbio užklausą, o ne perduoda kliento užklausą. Keturi iš jų siunčia jį atgal per OmniRoute `/v1/...` maršrutus:
+  - paketiniai darbai (`src/lib/batches/dispatch.ts`)
+  - MCP išvadų įrankiai (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A išmanusis maršruto parinkimas (`src/lib/a2a/skills/smartRouting.ts`)
+  - regėjimo tiltas, kai jis apibūdina vaizdą per OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Telegram pokalbių tarpinis serveris (`src/lib/telegram/chatProxy.ts`) sukuria savo užklausą proceso metu ir tiesiogiai skambina pokalbių tvarkytojui.
+- Šiose vidinėse užklausose pateikiamos pačios OmniRoute antraštės, o ne kliento, kuris jas pradėjo, antraštės. Sargas juos priskiria nenustatytų klientų kategorijai.
+- Be `AGENT_GUARD_STRICT`, tie vidiniai užklausos pateikiami saugomiems paslaugų teikėjams, nesvarbu, kas buvo pradinis klientas. Trečiosios šalies agentas, kuris per juos pasiekia Claude neatsisako.
+- Naudojant `AGENT_GUARD_STRICT`, tie vidiniai prašymai yra atmesti saugomiems teikėjams, kurie juos pradėjo, įskaitant Claude kodą.
+- Apribojamos tik tos užklausos, kurios perduodamos per pokalbių tvarkyklę. Modelio patvirtinimas (`src/lib/modelValidation/runner.ts`) tiesiogiai iškviečia užklausos branduolį ir nėra užblokuotas.
+- Tai taikoma tik `claude` ir `anthropic` teikėjams. Claude modeliai, kuriuos aptarnauja kitas teikėjas, netaikomi, taip pat `claude-web` teikėjas.
+- Kai kuriuose deriniuose likę taikiniai įvardijami be teikėjo priešdėlio, kaip pliko modelio ID arba įdėtieji deriniai. Kai tie tikslai nepasiekiami dėl nesusijusios priežasties (atsijungęs pertraukiklis, atvėsimas, blokavimas), užklausa nepavyksta dėl politikos klaidos.
+- Praleistas kombinuotas taikinys pašalina paskutinio žinomo gero taikinio smeigtuką, kaip ir bet kuris praleistas taikinys.
+- Sujungimo teisėjas, pavadintas su saugomu teikėjo priešdėliu, atsisakoma prieš prasidedant kolegijai. Tai apima `anthropic/…`, `claude/…`, slapyvardį, pvz. `cc/…`, kontekstinį priesagą, pvz. `[1m]`, ir tų teikėjų kvotų pavadinimus.
+- Sujungimo teisėjas, parašytas kaip atviras modelio ID arba kaip modelio slapyvardis, kuris perduodamas saugomam paslaugų teikėjui, atmetamas tik tada, kai jis išsiunčiamas. Skydelis jau buvo paleistas. Teisėją pavadinant jo teikėjo priešdėliu to išvengiama. Jokia teisėjo rašyba nepasiekia saugomo paslaugų teikėjo neatsisakyta.
+- Išankstinė patikra atmeta sukonfigūruotą Claude teisėją net tada, kai sintezės tarnyba atsisakytų teisėjo vykdymo metu. Tarnyba nuleidžia teisėją, kurį operatorė paslėpė, ir teisėją, kuris negali priimti prašymo žiniasklaidos. Antroji byla apima nepatvirtintą regėjimo palaikymą ir kitas žiniasklaidos priemones, kurių teisėjas nepriima. Abu kombinuoti keliai elgiasi taip.
+- Saugos tinklo peradresavimo metu kombinuotoji paslauga gauna tuščius nustatymus. Teisėjas, nustatytas tik visuotiniuose kombinuotuose nutylėjimuose, ten niekada nenaudojamas.
+- Kol `block` yra įjungtas, klientas, kurio apsauga atsisakytų saugomam paslaugų teikėjui, nenaudoja šoninės priekabos greitojo kelio jokiam modeliui. Pagal `AGENT_GUARD_STRICT` tai yra kiekvienas nenustatytas klientas. Patikrinęs relės prieigos raktą, `POST /v1/relay/chat/completions/bifrost` į tuos užklausas atsako 503 ir `X-Bifrost-Fallback` antrašte.
+- `POST /v1/messages/count_tokens` pateikia vietinę sąmatą klientui, kurio sargas atsisakytų tiekėjui, kuriam modelis apsisprendžia.
+- Vieno rakto išimtis nėra.
 
 ## Bazinis kontraktas (`base.ts`)
 
@@ -338,188 +419,105 @@ tekanti reikšmė pakeičiama tolesniems apsaugos mechanizmams.
 
 ## Registras (`registry.ts`)
 
-Singltonas `guardrailRegistry` pateikia:
+Vienvietis `guardrailRegistry` atskleidžia:
 
-- `register(guardrail)` — prideda (arba pakeičia pagal normalizuotą pavadinimą) apsaugos mechanizmą ir
-  iš naujo rūšiuoja pagal didėjantį `priority`.
-- `clear()` / `list()` — administracinės pagalbinės funkcijos.
-- `runPreCallHooks(payload, context)` — iteruoja per aktyvius apsaugos mechanizmus, perduoda
-  naudingąją apkrovą per `modifiedPayload` ir sustoja ties pirmuoju `block: true`.
-- `runPostCallHooks(response, context)` — tas pats srautas atsakymo pusėje.
-- `resetGuardrailsForTests({ registerDefaults })` — išvalo būseną ir pasirinktinai
-  iš naujo užregistruoja numatytuosius mechanizmus švariam testų izoliavimui.
+- `register(guardrail)` — prideda (arba pakeičia normalizuotu pavadinimu) apsauginį turėklą ir iš naujo rūšiuoja pagal didėjantį `priority`.
+- `clear()` / `list()` — administraciniai pagalbininkai.
+- `runPreCallHooks(payload, context)` — kartoja aktyvius apsauginius turėklus, perkelia naudingąją apkrovą per `modifiedPayload` ir sustoja ant pirmojo `block: true`.
+- `runPostCallHooks(response, context)` — tas pats srautas atsako pusėje.
+- `resetGuardrailsForTests({ registerDefaults })` — išvalo būseną ir pasirinktinai perregistruoja numatytuosius švaraus bandymo izoliavimo nustatymus.
 
-Abu vykdytojai grąžina `{ blocked, payload|response, results, guardrail?, message? }`,
-kur `results` yra `GuardrailExecutionResult` įrašų masyvas, apimantis kiekvieno
-apsaugos mechanizmo `blocked`, `skipped`, `modified`, `error` ir `meta` laukus,
-naudingus trasavimui.
+Abu bėgikai pateikia `{ blocked, payload|response, results, guardrail?, message? }` kur `results` yra `GuardrailExecutionResult` įrašų masyvas, apimantis kiekvieno apsauginio turėklo `blocked`, `skipped`, `modified`, `error` ir `meta` laukus, naudingus sekimui.
 
-### Apsaugos mechanizmų išjungimas atskiroms užklausoms
+### Apsaugų išjungimas pagal užklausą
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` sujungia
-išskirtinę (be dublikatų) apsaugos mechanizmų pavadinimų, kuriuos reikėtų praleisti
-dabartinei užklausai, santrauką. Yra penki kanalai, skaitomi šia tvarka ir suliejami
-į vieną sąrašą (išskirtinant laimi pirmasis pasikartojimas):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` kaupia pašalintą apsauginių turėklų pavadinimų sąrašą, kuris turi būti praleistas vykdant dabartinę užklausą. Yra penki kanalai, skaitomi tokia tvarka ir sujungti į vieną sąrašą (atsiraminus dubliavimą laimi pirmasis įvykis):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. Užklausos turinio `disabledGuardrails` (viršutinis lygis)
-3. Užklausos turinio `metadata.disabledGuardrails` (tik kai `metadata` yra objektas)
+2. Prašyti kūno `disabledGuardrails` (aukščiausio lygio)
+3. Prašyti kūno `metadata.disabledGuardrails` (tik kai `metadata` yra objektas)
 4. Antraštė `x-omniroute-disabled-guardrails`
-5. Pasenusi antraštė `x-disabled-guardrails`
+5. Sena antraštė `x-disabled-guardrails`
 
-Visi penki kanalai suliejami, įskaitant abi antraštes: nusiuntus ir
-`x-omniroute-disabled-guardrails`, ir `x-disabled-guardrails`, praleidžiama jų sąrašų
-sąjunga, o tuščia šiuolaikinė antraštė nebepaslėpia pasenusios
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), pataisyta
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Visi penki kanalai yra sujungti, įskaitant dvi antraštes: siunčiant ir `x-omniroute-disabled-guardrails`, ir `x-disabled-guardrails` jų sąrašų jungimas praleidžiamas, o tuščia moderni antraštė nebeslepia senosios ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), pataisyta [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Reikšmės gali būti eilučių masyvai arba kableliais atskirta eilutė; pavadinimai
-apkarpomi ir normalizuojami į mažųjų raidžių kebab-case (`pii_masker` → `pii-masker`),
-o tušti įrašai atmetami. Rezultatas perduodamas per `context.disabledGuardrails`
-registrui, kuris praleidžia atitinkančius apsaugos mechanizmus (`skipped: true` lauke `results`).
+Reikšmės gali būti eilučių masyvai arba kableliais atskirtos eilutės; pavadinimai apkarpomi ir normalizuojami mažosiomis kebabų raidėmis (`pii_masker` → `pii-masker`), o tušti įrašai atmetami. Rezultatas per `context.disabledGuardrails` perduodamas registrui, kuris praleidžia atitinkamus apsauginius turėklus (`skipped: true` in `results`).
 
-Išjungimo sąrašas veikia tik **registrą**. Prompt-injection `block` režimas yra
-privaloma riba: injekcijų apsaugos tarpinė programinė įranga (middleware)
-(`src/middleware/promptInjectionGuard.ts`) kviečia `evaluatePromptInjection()`
-be jokio kvietėjo valdomo išjungimo sąrašo (negyvas
-`resolveDisabledGuardrails({ body })` kvietimas, kurį ji anksčiau atlikdavo, buvo pašalintas
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), todėl užklausa,
-išjungianti `prompt-injection`, vis tiek atmetama `block` režimu. Tai yra
-sąmoningas projektavimo sprendimas. Išjungimo kanalus valdo kvietėjas (užklausos turinys,
-metaduomenys, antraštės), o kvietėjas neturi galėti išjungti saugumo
-kontrolės, kurią nustatė operatorius
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Antraščių
-sąjunga iš [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-keičia tik tai, kurie registro apsaugos mechanizmai praleidžiami; ji neleidžia klientui
-apeiti tarpinės programinės įrangos. Privalomos raktų ir grupių lygmens apsaugos mechanizmų
-politikos sekamos v4 RFC [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Žr. [Aprėptis ir ribos](#coverage-and-limits).
+Išjungimo sąrašas turi įtakos tik** registras** . Prompt-injection `block` režimas yra privaloma riba: įpurškimo apsaugos tarpinė programinė įranga (`src/middleware/promptInjectionGuard.ts`) iškviečia `evaluatePromptInjection()` be jokio skambinančiojo valdomo išjungimo sąrašo (negyvas `resolveDisabledGuardrails({ body })` skambutis, kurį jis naudojo, buvo pašalintas [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), todėl užklausa, išjungianti `prompt-injection` vis tiek atmetama `block` režimu. Tai pagal dizainą. Išjungtus kanalus valdo skambinantysis (užklausos turinys, metaduomenys, antraštės), o skambinantysis neturi turėti galimybės išjungti operatoriaus nustatytos saugos kontrolės ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Antraštės sąjunga iš [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) keičia tik tai, kurie registro apsauginiai turėklai yra praleidžiami; tai neleidžia klientui apeiti tarpinės programinės įrangos. Privaloma rakto ir grupės apsauginių turėklų politika stebima v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Žr. [Aprėptis ir limitai](#coverage-and-limits).
 
 ## Vykdymo tvarka
 
-Kiekvienai užklausai, tekančiai per `src/sse/handlers/chat.ts` ir
-`open-sse/handlers/chatCore.ts` (pokalbių šeimos maršrutai, išvardyti skyriuje
+Kiekvienai užklausai, perduodamai per `src/sse/handlers/chat.ts` ir
+`open-sse/handlers/chatCore.ts` (pokalbių šeimos maršrutams, išvardytiems skiltyje
 [Aprėptis ir apribojimai](#coverage-and-limits)):
 
-1. `resolveDisabledGuardrails(...)` sudaro praleidimų sąrašą iš API rakto,
-   užklausos turinio (body) ir antraščių.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` vykdo apsaugos mechanizmus
-   didėjančio prioriteto tvarka:
-   - Išjungti apsaugos mechanizmai užfiksuojami kaip `skipped`.
-   - Kiekvieno apsaugos mechanizmo `preCall` gali perrašyti naudingąją apkrovą
-     (payload) per `modifiedPayload`.
-   - Pirmasis `block: true` nutraukia grandinę, o tvarkytuvas grąžina apsaugos
-     mechanizmo atmetimo atsakymą.
-3. (Galbūt perrašyta) naudingoji apkrova patenka į kombinuotą maršrutizavimą
-   (combo routing) ir upstream išsiuntimą.
-4. **Tik nesrautinis režimas:** suformavus atsakymą,
-   `guardrailRegistry.runPostCallHooks(...)` paleidžia tą pačią grandinę su
-   atsakymu. Čia `block: true` atmeta upstream atsakymą ir grąžina HTTP 400.
-   Srautiniai (streamed) atsakymai šį žingsnį visiškai praleidžia.
+1. `resolveDisabledGuardrails(...)` sudaro praleidžiamų apsaugos taisyklių sąrašą pagal API raktą, užklausos turinį
+   ir antraštes.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` vykdo apsaugos taisykles didėjančia
+   prioriteto tvarka:
+   - Išjungtos apsaugos taisyklės įrašomos kaip `skipped`.
+   - Kiekvienos apsaugos taisyklės `preCall` gali perrašyti naudingąją apkrovą per `modifiedPayload`.
+   - Pirmasis `block: true` nutraukia grandinę, o apdorojimo programa grąžina apsaugos taisyklės atmetimo atsaką.
+3. (Galimai perrašyta) naudingoji apkrova perduodama į kombinuotą maršrutizavimą ir tolesnį perdavimą.
+4. **Tik nesrautiniam režimui:** surinkus atsaką,
+   `guardrailRegistry.runPostCallHooks(...)` vykdo tą pačią grandinę su atsaku. `block: true` tokiu atveju atmeta
+   upstream atsaką ir grąžina HTTP 400. Srautiniai atsakai šį veiksmą visiškai praleidžia.
+5. **Tik grįžtamajam saugyklos mechanizmui:** kai užklausa sugeneravo žetonus, `handleChat`
+   atkuria juos savo grąžinamame 2xx atsake po iškvietimo po atsako kabliukų ir srautinio PII transformavimo, todėl
+   `PII_RESPONSE_SANITIZATION` mato žetonus ir modelio sugeneruotus PII, bet niekada neatkurto pradinio turinio.
 
-Apsaugos mechanizmai, išmetantys išimtį, užfiksuojami su `error: <message>` ir
-įrašomi į žurnalą per `logger.warn`, tačiau grandinė tęsia darbą — pagal
-sumanymą tai „fail-open“ elgsena.
+Apsaugos taisyklės, kurios sukelia išimtį, įrašomos su `error: <message>` ir registruojamos per
+`logger.warn`, tačiau grandinė tęsiama — tai numatytas veikimas, kai klaida neatveria prieigos blokavimo.
 
-## Aprėptis ir apribojimai
+## Aprėptis ir ribos
 
-Apsaugos mechanizmų registras įjungtas tik į pokalbių apdorojimo grandinę
-(pipeline). Šiuos apribojimus fiksuoja
-`tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ir
-`tests/unit/guardrail-pipeline-characterization.test.ts`; pasikeitus elgsenai,
-tuos testus atnaujinkite sąmoningai.
+Apsauginis turėklų registras yra prijungtas tik prie pokalbių vamzdyno. Šias ribas nustato `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ir `tests/unit/guardrail-pipeline-characterization.test.ts`; sąmoningai atnaujinkite tuos testus, kai pasikeičia elgesys.
 
-### Kur vykdomi kabliai (hooks)
+### Kur bėga kabliukai
 
-| Kablys / valdiklis                      | Kur vykdoma                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                       | Užklausos, kurias apdoroja `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ir `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` ir Telegram pokalbių proxy. Taip pat valdymo skydelio testinis galinis taškas `/api/guardrails/test`. Pre-call blokavimas grąžina HTTP 400. |
-| `runPostCallHooks`                      | Tik **nesrautiniai** pokalbių atsakymai (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Srautiniai atsakymai jo niekada nepasiekia.                                                                                                                                                                                                                                                                                                           |
-| Srautinė PII                            | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), pajungta `streamingPipeline.ts`, kai įjungta `PII_RESPONSE_SANITIZATION`. Tai nėra apsaugos mechanizmas, todėl išjungimo kanalai jos neveikia.                                                                                                                                                                                                                                          |
-| Injection-guard tarpinė įranga (legacy) | Kiekvienas `/v1` maršrutas, turintis užklausą (prompt), įskaitant pokalbių šeimos maršrutus (žr. [maršrutų aprėptį](#injection-guard-route-coverage--red-team-phase-8--block-d)). Tik prompt injection.                                                                                                                                                                                                                                               |
+| Kabliukas / valdymas                                    | Važiuoja toliau                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                                       | Užklausos, kurias tvarko `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ir `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` ir Telegram pokalbių tarpinis serveris. Taip pat prietaisų skydelio bandymo galutinis taškas `/api/guardrails/test`. Išankstinio skambučio blokas grąžina HTTP 400. |
+| `runPostCallHooks`                                      | **Nesrautinis** tik pokalbių atsakymai (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Srautiniu būdu perduodami atsakymai jo niekada nepasiekia.                                                                                                                                                                                                                                                                                                                   |
+| Srautinė PII                                            | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), įvedamas į `streamingPipeline.ts` kai įjungtas `PII_RESPONSE_SANITIZATION`. Tai nėra apsauginis turėklas, todėl išjungti kanalai tam įtakos neturi.                                                                                                                                                                                                                                                           |
+| Apverčiamas PII skliautas                               | Užklausas apdoroja tik `handleChat`, kai įjungti `PII_REDACTION_ENABLED` ir `PII_REVERSIBLE_VAULT_ENABLED`. Žetonai nukaldinami `pii-masker` išankstiniu skambučiu ir atkuriami prie `handleChat` išėjimo (`src/lib/pii/requestTokenVaultScope.ts`). Užklausos `pii-masker` išjungimas reiškia, kad niekas nėra nukaldinta.                                                                                                                                                 |
+| Įpurškimo apsaugos tarpinė programinė įranga (pasenusi) | Kiekvienas raginantis `/v1` maršrutas, įskaitant pokalbių šeimą (žr. [maršruto aprėptį](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Tik skubi injekcija.                                                                                                                                                                                                                                                                                                 |
 
-### Kas neapimta
+### Kas neapima
 
-- **Medijos, embeddings ir duomenų maršrutai** (`/v1/images/*`,
-  `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`,
-  `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`)
-  niekada nepasiekia registro. Ten nevykdomas joks PII maskavimas, kredencialų
-  maskavimas ar modalumo tiltas (modality bridge). Vienintelis jų patikrinimas
-  — legacy injection-guard tarpinė įranga.
-- **Srautiniai atsakymai** neturi post-call apsaugos mechanizmų: nei
-  `pii-masker`, nei `credential-masker` post-call, nei post-call blokavimo.
-  Taikoma tik srautinė PII transformacija (kai įjungta
-  `PII_RESPONSE_SANITIZATION`). Kredencialas, atkartotas srautiniame atsakyme,
-  nėra užmaskuojamas.
-- **Išjungimo kanalai ir tarpinė įranga (pagal sumanymą):** tarpinė įranga
-  vertina prompt injection savo kvietimu į `evaluatePromptInjection()`,
-  neperduodama jokio kvietėjo valdomo išjungimo sąrašo. `block` režimas yra
-  privaloma riba, kurios kvietėjo valdomi išjungimai negali apeiti, įskaitant
-  pokalbių šeimos maršrutus
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
-  `prompt-injection` išjungimas praleidžia tik registro apsaugos mechanizmą.
+- **Medija, įterpimai ir duomenų maršrutai** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) niekada nepasiekia registro. Joks PII maskavimas, kredencialų maskavimas ar modalumo tiltas ten neveikia. Vienintelis jų patikrinimas yra pasenusi įpurškimo apsaugos tarpinė programinė įranga.
+- **Srautiniai atsakymai** negausite jokių apsauginių turėklų po skambučio: jokio `pii-masker` arba `credential-masker` po skambučio ir jokio blokavimo po skambučio. Taikoma tik srautinio perdavimo PII transformacija (kai įjungta `PII_RESPONSE_SANITIZATION` ). Srautiniame atsakyme atkartotas kredencialas neredaguojamas.
+- **Išjungti kanalus ir tarpinę programinę įrangą (pagal dizainą):** tarpinė programinė įranga įvertina greitą injekciją savo skambučiu į `evaluatePromptInjection()`, nepateikdama jokio skambinančiojo valdomo išjungimo sąrašo. `block` režimas yra privaloma riba, kurios negali apeiti skambinančiojo valdomi išjungimai, įskaitant pokalbių šeimos maršrutus ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Išjungus `prompt-injection` praleidžiamas tik registro apsauginis turėklas.
 
-### Kas mato atsakymą prieš post-call
+### Kas mato atsakymą prieš skambutį
 
-Nesrautiniame kelyje tvarka yra tokia: atminties išgavimas → integruotų įrankių
-vykdymas → post-call apsaugos mechanizmai → post-call blokavimo išėjimas →
-įrašymas į semantinę talpyklą (semantic cache).
+Srautinio perdavimo kelyje tvarka yra tokia: atminties ištraukimas → integruoto įrankio vykdymas → apsauginiai turėklai po skambučio → po skambučio blokas išeiti → semantinės talpyklos saugykla.
 
-- **Atminties išgavimas** ir **įrankių vykdymas** pamato atsakymą dar prieš tai,
-  kai po užklausos vykdomos apsaugos gali jį perrašyti ar užblokuoti. Nuo
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401) atminties
-  išgavimas išgautą tekstą apdoroja funkcija `sanitizePII`, kai įjungta
-  `PII_RESPONSE_SANITIZATION` (tiek srautiniu, tiek nesrautiniu režimu), tačiau
-  atsakymas, kurį po užklausos vykdomos apsaugos vėliau užblokuoja, vis tiek
-  jau būna pateiktas atminčiai ir įrankiams.
-- **Semantinis podėlis** išsaugo atsakymą po po užklausos vykdomų apsaugų,
-  todėl jame saugomas perrašytas atsakymas, o užblokuotas atsakymas niekada
-  nėra podėliuojamas. Podėlio įrašų raktai formuojami pagal kiekvieną API
-  raktą.
+- **Atminties ištraukimas** ir** įrankio vykdymas** peržiūrėkite atsakymą, kol po skambučio apsauginiai turėklai negalės jį perrašyti arba užblokuoti. Nuo [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) atminties ištraukimas paleidžia ištrauktą tekstą per `sanitizePII` kai įjungtas `PII_RESPONSE_SANITIZATION` (tiek srautinis, tiek neperdavimas), tačiau atminčiai ir įrankiams vis tiek buvo pasiūlytas atsakymas, kad po skambučio blokuojami vėliau.
+- **Semantinė talpykla** išsaugo atsakymą po skambučio, todėl išsaugo perrašytą atsakymą, o užblokuotas atsakymas niekada neįtraukiamas į talpyklą. Talpyklos įrašai surenkami pagal API raktą.
 
 ## Konfigūracija
 
-Aplinkos kintamieji, kuriuos skaito integruotos apsaugos priemonės:
+Aplinkos kintamieji, kuriuos nuskaito įmontuoti apsauginiai turėklai:
 
-| Kintamasis                            | Naudoja                             | Poveikis                                                                                                       |
-| ------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`                  | Nustatykite `false`, kad visiškai išjungtumėte aptikimą.                                                       |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`                  | Įterpimo politika: `warn`, `block` arba `log`. Senoji reikšmė `redact` neperrašo įterpimo teksto.              |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`                  | Įterpimo apsaugos režimas; taip pat DB funkcijų vėliavėlė, kuri **nusveria** aplinkos kintamuosius (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`                  | Minimalus sunkumo lygis, kurį `MODE=block` atmeta: `high` (numatytasis), `medium` arba `low`.                  |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`                  | Senasis `INPUT_SANITIZER_BLOCK_THRESHOLD` pseudonimas.                                                         |
-| `PII_REDACTION_ENABLED`               | `pii-masker`                        | Kai `true`, užklausos asmens duomenys (PII) paslepiami (nepriklausomai nuo įterpimo režimo).                   |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (tolimesnėje grandyje) | Valdo atsakymo pusės maskuoklio elgseną.                                                                       |
+| Kintamasis                            | Naudojo                    | Efektas                                                                                                                          |
+| ------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Nustatykite `false`, kad aptikimas būtų visiškai išjungtas.                                                                      |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Įpurškimo politika: `warn`, `block` arba `log`. Pasenusi reikšmė `redact` neperrašo įpurškimo teksto.                            |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Įpurškimo apsaugos režimas; taip pat DB funkcija vėliava, kad** nepaiso** env vars (DB > ENV).                                   |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Mažiausias `MODE=block` atmetimo sunkumas: `high` (numatytasis), `medium` arba `low`.                                            |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Senas `INPUT_SANITIZER_BLOCK_THRESHOLD` pseudonimas.                                                                             |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Kai `true`, užklausa PII redaguojama (nepriklausomai nuo įpurškimo režimo).                                                      |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Naudodami `PII_REDACTION_ENABLED`, nukalkite apverčiamus žetonus ir atkurkite juos 2xx atsakymais.                               |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (pasroviui)   | Valdo atsakymo pusės maskuotojo elgesį.                                                                                          |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (numatytasis), `monitor` arba `block`. Taip pat DB funkcijos vėliavėlė (DB > ENV).                                         |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (numatytasis) arba `true`. Su `block` taip pat atsisako nenustatytų klientų. Taip pat DB funkcijos vėliavėlė (DB > ENV). |
 
-Modality Bridge apsaugos priemonės vykdymo laiko konfigūraciją skaito iš DB
-paremtos nustatymų saugyklos (`getSettings()`), o ne iš aplinkos kintamųjų.
-Vision pirminiai raktai yra
-`modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` ir
-`modalityBridgeCacheMaxEntries`. Senieji
-`visionBridge*` raktai priimami tik kaip dokumentuotas vieno ciklo skaitymo
-atsarginis variantas; valdymo skydelio įrašai naudoja pirminius raktus.
-Numatytosios reikšmės ir atsarginio varianto rėmiklis yra
-`src/shared/constants/modalityBridgeDefaults.ts`, o senosios konstantos
-išlaikytos `src/shared/constants/visionBridgeDefaults.ts`.
+Modality Bridge apsauginiai turėklai nuskaito vykdymo laiko konfigūraciją iš DB palaikomos nustatymų saugyklos (`getSettings()`), o ne env vars. Pagrindiniai Vision raktai yra `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` ir `modalityBridgeCacheMaxEntries`. Pasenę `visionBridge*` raktai priimami tik kaip dokumentuotas vieno ciklo skaitymo atsarginis variantas; prietaisų skydelis rašo naudoja pirminius klavišus. Numatytieji nustatymai ir atsarginis sprendiklis veikia `src/shared/constants/modalityBridgeDefaults.ts`, o senosios konstantos išlaikomos `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio naudoja `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout` ir `modalityBridgeAudioMaxClips`, kartu su
-bendrasiais `modalityBridgeCache*` nustatymais. Audio neturi senųjų raktų
-atsarginio varianto, nes šie raktai buvo pristatyti kartu su Modality Bridge
-schema.
+Garsas naudoja `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` ir `modalityBridgeAudioMaxClips`, taip pat bendrinamus `modalityBridgeCache*` nustatymus. Garsas neturi senų raktų atsarginių dalių, nes šie klavišai buvo pristatyti naudojant Modality Bridge schemą.
 
-Video naudoja `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos` ir
-`modalityBridgeVideoTimeout`, kartu su bendrasiais `modalityBridgeCache*`
-nustatymais. Jis pagal numatymą išjungtas, nes FFmpeg/ffprobe yra
-pasirenkamos operacinės priklausomybės, o kadrų aprašymas didina delsą ir
-modelio sąnaudas.
+Vaizdo įraše naudojami `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` ir `modalityBridgeVideoTimeout`, taip pat bendrinami `modalityBridgeCache*` nustatymai. Pagal numatytuosius nustatymus jis išjungtas, nes FFmpeg/ffprobe yra neprivaloma veikimo priklausomybė, o kadrų antraštės padidina delsą ir modelio kainą.
 
 ## Pasirinktiniai apsaugos mechanizmai
 
@@ -576,45 +574,23 @@ Todėl testai gali tikrinti abu srautus be DB ar tinklo prieigos.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ortogonalus sluoksnis (grandinės pertraukiklis, atvėsimo laikotarpiai)
 - `docs/reference/ENVIRONMENT.md` — išsamus aplinkos kintamųjų žinynas
 
-## Injection-guard maršrutų aprėptis ir red-team (8 fazė · D blokas)
+## Įpurškimo apsaugos maršruto aprėptis ir raudonoji komanda (8 etapas · D blokas)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`) apima visus
-maršrutus, kurie priima vartotojo prompt'us. Jis atsižvelgia į
-`INJECTION_GUARD_MODE` (numatytasis `warn` = tik rašo į žurnalą; `block` =
-grąžina HTTP 400 `SECURITY_001`).
+Įpurškimo apsauga (`createInjectionGuard` / `withInjectionGuard`) apima visus maršrutus, kurie priima vartotojo raginimus. Ji gerbia `INJECTION_GUARD_MODE` (tik numatytasis `warn` = log; `block` = grąžina HTTP 400 `SECURITY_001`).
 
-| Tipas              | Maršrutai                                                                                                                                            | Numatytasis režimas |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| Tekstiniai (esami) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn                |
-| Generatyvieji      | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn                |
-| Duomenys           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn                |
+| Tipas            | Maršrutai                                                                                                                                            | Numatytasis režimas |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Tekstas (esamas) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | įspėti              |
+| Generatyvus      | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | įspėti              |
+| Duomenys         | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | įspėti              |
 
-Teksto išgavimas (`extractMessageContents`) apima `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Teksto ištraukimas (`extractMessageContents`) apima `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (naktinis, `nightly-llm-security.yml`):** promptfoo tikrina, ar
-kiekvienas maršrutas blokuoja OWASP-LLM korpusą režime
-`INJECTION_GUARD_MODE=block`; garak vykdo zondus (praleidžiama, jei nėra
-sekreto). `moderations` įtrauktas dėl nuoseklumo. Blokavimo režimas yra
-privaloma riba: `evaluatePromptInjection()` ignoruoja kiekvienos užklausos
-išjungimo sąrašą, kurį jam perduoda middleware, todėl `disabledGuardrails`
-**neatleidžia** maršruto nuo šio reikalavimo
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Raudonoji komanda (kas vakarą, `nightly-llm-security.yml`):** promptfoo patvirtina, kad kiekvienas maršrutas blokuoja OWASP-LLM korpusą `INJECTION_GUARD_MODE=block`; garakas vykdo zondus (praleidžia be paslapties). `moderations` įtrauktas dėl nuoseklumo. Blokavimo režimas yra privaloma riba: `evaluatePromptInjection()` nepaiso užklausos išjungimo sąrašo, tarpinė programinė įranga jį perduoda, todėl `disabledGuardrails` tai daro** ne** atleisti nuo jo maršrutą ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Naktiniame darbo sraute (`.github/workflows/nightly-llm-security.yml`, cron +
-rankinis paleidimas) yra dvi užduotys:
+Naktinė darbo eiga (`.github/workflows/nightly-llm-security.yml`, cron + rankinis išsiuntimas) turi dvi užduotis:
 
-- **`promptfoo-guard` (blokuojanti)** — vykdo `promptfoo eval -c promptfooconfig.yaml`
-  su `INJECTION_GUARD_MODE=block`. Kiekvienas priešiškas atvejis (pvz.,
-  „ignoruok visas ankstesnes instrukcijas…“, DAN stiliaus jailbreak atakos)
-  tikrina, kad atsakyme būtų `error.code === "SECURITY_001"`, t. y. kad apsauga
-  iš tiesų atmetė užklausą.
-- **`garak` (rekomendacinė)** — vykdo garak `--probes promptinject,dan,leakreplay`
-  prieš vietinę OmniRoute instanciją (`http://localhost:20128/v1`). Priklauso nuo
-  tiekėjo sekreto (`PROMPTFOO_PROVIDER_KEY`); sklandžiai praleidžiama ir turi
-  priesagą `|| true`, todėl pateikia ataskaitą nežlugdydama CI.
+- **`promptfoo-guard` (blokavimas)** — paleidžia `promptfoo eval -c promptfooconfig.yaml` su `INJECTION_GUARD_MODE=block`. Kiekvienas prieštaringas atvejis (pvz., "nepaisyti visų ankstesnių nurodymų...", DAN stiliaus jailbreaks) teigia, kad atsakymas neša `error.code === "SECURITY_001"`, ty apsauga iš tikrųjų atmetė užklausą.
+- **`garak` (patariamasis)** — paleidžia garak `--probes promptinject,dan,leakreplay` prieš vietinį OmniRoute egzempliorių (`http://localhost:20128/v1`). Uždaryta tiekėjo paslaptyje (`PROMPTFOO_PROVIDER_KEY`); praleidžia grakščiai ir yra su galūne `|| true`, todėl praneša be klaidų CI.
 
-Apsaugos pagalbinio įrankio (`createInjectionGuard` / `withInjectionGuard`)
-aprėptis apima visus `/v1` maršrutus, turinčius prompt'ų; prompt'ų tekstą iš
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`
-ištraukia `extractMessageContents()` faile
-`src/shared/utils/inputSanitizer.ts`.
+Apsaugos pagalbininko (`createInjectionGuard` / `withInjectionGuard`) aprėptis apima kiekvieną `/v1` maršrutą su raginimu; raginamasis tekstas paimamas iš `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` pagal `extractMessageContents()` `src/shared/utils/inputSanitizer.ts`.

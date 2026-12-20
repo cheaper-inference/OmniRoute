@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute julkaisee npm- ja Docker-artefakteja. Nämä portit tarjoavat alkuperän (provenance), inventaarion (SBOM) ja CVE-skannauksen, kaikki OSS-pohjaisia ja integroituina julkaisuprosesseihin. **Neuvova ensin** -lähestymistapa – ne raportoivat nyt, ja siirtyvät estävään tilaan ensimmäisen onnistuneen julkaisun jälkeen.
+OmniRoute julkaisee npm + Docker -esineitä. Nämä portit tarjoavat alkuperän, inventaarion (SBOM) ja CVE -skannauksen, kaikki OSS, liitettynä julkaisutyönkulkuihin.** Neuvoa-antava ensin** asennon — he raportoivat nyt, edistävät estämistä ensimmäisen vihreän julkaisun jälkeen.
 
-| Portti                | Työkalu                                        | Missä                         | Estääkö?                        | Tuloste                                           |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------------ | :------------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | vain jos julkaisu epäonnistuu   | badge npmjs / `npm audit signatures`              |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | vain jos generointi epäonnistuu | Release asset + artifact                          |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | neuvova                         | CycloneDX artifact                                |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | neuvova                         | SARIF (HIGH+CRITICAL) → Security tab              |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **estää**                       | `exit-code: '1'` on fixable CRITICAL              |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **estää**                       | kiristää `metrics.vulnCount`-arvoa (suunta: alas) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | neuvova                         | SARIF → Security + badge                          |
+| Portti                | Työkalu                                                                                     | Jossa                                              | Lohkot?                           | Lähtö                                              |
+| --------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------- | -------------------------------------------------- |
+| SLSA alkuperä (npm)   | `npm --provenance` (OIDC)                                                                   | `npm-publish.yml`                                  | vain jos julkaisu epäonnistuu     | merkki npmjs / `npm audit signatures`              |
+| SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                                  | `npm-publish.yml`                                  | vain jos sukupolvi epäonnistuu    | Vapauta resurssi + artefakti                       |
+| SBOM kuva             | `anchore/sbom-action` (syft)                                                                | `docker-publish.yml` (yhdistää)                    | neuvoa-antava                     | CycloneDX artefakti                                |
+| SBOM -kuvatodistus    | BuildKit `docker/build-push-action` kautta (`sbom: generator=…`, kiinnitetty syft-skanneri) | `docker-publish.yml` (rakennus, kaikki 4 versiota) | vain jos rakentaminen epäonnistuu | SPDX SBOM on liitetty rekisterin kuvahakemistoon   |
+| Alkuperäkuvatodistus  | BuildKit `docker/build-push-action` kautta (`provenance: mode=max`)                         | `docker-publish.yml` (rakennus, kaikki 4 versiota) | vain jos rakentaminen epäonnistuu | SLSA alkuperä liitteenä rekisterin kuvahakemistoon |
+| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                                 | `docker-publish.yml` (yhdistää)                    | neuvoa-antava                     | SARIF (HIGH+CRITICAL) → Suojaus-välilehti          |
+| Trivy CRITICAL portti | `aquasecurity/trivy-action`                                                                 | `docker-publish.yml` (yhdistää)                    | **esto**                          | `exit-code: '1'` korjattavassa CRITICAL            |
+| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                              | `ci.yml` (`quality-extended`)                      | **esto**                          | räikkä `metrics.vulnCount` (suunta:alas)           |
+| OpenSSF tuloskortti   | `ossf/scorecard-action`                                                                     | `scorecard.yml` (cron)                             | neuvoa-antava                     | SARIF → Turvallisuus + -merkki                     |
 
-Kuvan CVE-kiristys käyttää **kahta vaihetta** tiedostossa `docker-publish.yml`: SARIF-vaihe (`HIGH,CRITICAL`, `exit-code: 0`) pitää HIGH+CRITICAL-löydökset näkyvissä Turvallisuus-välilehdellä estämättä julkaisua; _CRITICAL-portin_ vaihe (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) epäonnistuttaa julkaisun, jos kriittinen CVE **korjauksella on saatavilla**. `ignore-unfixed` estää julkaisun estämisen peruskuvan CVE:n vuoksi, jos ylävirran korjausta ei ole.
+Sekä `audit:deps` että `check:vuln-ratchet` ohittavat tarkistetun, vanhentuvan merkinnän kattamat ilmoitukset `config/quality/dependency-audit-exceptions.json` :ssä (vain kehittäjille suunnatut polut, luetellut ja ei-kriittiset ilmoitukset). Katso `docs/architecture/QUALITY_GATES.md` → "Riippuvuudesta kertovat poikkeukset".
+
+Kuva CVE ratchet käyttää** kaksi askelta** `docker-publish.yml`:ssä: SARIF vaihe (`HIGH,CRITICAL`, `exit-code: 0`) pitää HIGH+CRITICAL näkyvissä Suojaus-välilehdellä ilman estoa; _KRIITTINEN portin_ vaihe (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) epäonnistuu julkaisussa CRITICAL CVE** korjaus saatavilla** . `ignore-unfixed` estää julkaisun estämisen peruskuvassa CVE ilman ylävirran korjaustiedostoa.
+
+## Kuvatodistusten tarkistaminen
+
+Varmennettu SPDX SBOM kattaa viimeisen kuvavaiheen, joka on BuildKit oletus. `merge` -työ käyttää edelleen `anchore/sbom-action` täydentävän CycloneDX SBOM julkaisemiseen työnkulun ajon artefaktina muille versioille kuin `main`.
+
+Korvaa `<version>` julkaistulla versiolla, joka sisältää todistuksia, ja suorita nämä komennot.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Samat komennot toimivat `-web`, `-bun` ja `-web-bun` -tunnisteen jälkiliitteiden ja `diegosouzapw/omniroute` -kuvan kanssa Docker Hubissa.
 
 ## ⚠️ CVE-vaihtelu (osv/Trivy-porttien estäminen)
 
@@ -31,35 +48,11 @@ Kun osv tai Trivy muuttuvat punaisiksi äskettäin paljastuneen CVE:n vuoksi, ko
 
 Molemmat portit **ohittavat siististi** (exit 0), jos työkalu puuttuu tai mittaus epäonnistuu (osv-scanner ei ole PATHissa, osv.dev/verkko tavoittamaton, virheellinen JSON) — **mittauksen** epäonnistuminen ei koskaan estä, vain **mitattu** regressio estää.
 
-## Tunnetut hyväksytyt riskit
+## Eläkkeellä oleva riippuvuusriski
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Päälukkotiedosto ei enää sisällä `extract-zip` tai sen riippuvuusreunaa kiinnitetyn promptfoo-kehitystyökalun päivityksen jälkeen. Tämä poistaa käytöstä aiemmin hyväksytyn `promptfoo` → `@openai/codex-security` → `extract-zip` -ketjun, joka on jäljitetty #14482 ssä. `tests/unit/extract-zip-14482-exposure.test.ts` :n regressiotarkistukset hylkäävät sen uudelleen käyttöönoton ja säilyttävät tuotantokoodin tuontikiellon.
 
-`extract-zip@2.0.1` sisältää kaksi paikkaamatonta korkean vakavuusasteen symlink-traversal-haavoittuvuutta.
-Yllä mainitun CVE Variance -korjauksen "ei ylävirran korjausta" -haaran mukaisesti tämä on
-**hyväksytty riski**, ei päivitys:
-
-- **Ketju:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Vahvistettu `package-lock.json`-tiedoston kautta — täsmälleen yksi paketti koko riippuvuuspuussa
-  (`@openai/codex-security`) ilmoittaa `extract-zip`-paketista, ja täsmälleen yksi paketti
-  (`promptfoo`) ilmoittaa `@openai/codex-security`-paketista.
-- **Korjattua julkaisua ei ole olemassa missään ketjun osassa.** `extract-zip@2.0.1` (julkaistu 2020) on paketin viimeinen julkaisu — sitä ei ylläpidetä. `@openai/codex-security`:n
-  nykyinen npm-latest (`0.1.29`) vetää edelleen `extract-zip@2.0.1`-paketin.
-- **Saavuttamaton tuotannosta.** `promptfoo` on vain kehitysriippuvuus (ei koskaan lueteltu
-  `dependencies`-kohdassa), eikä mikään tiedosto `src/`, `open-sse/` tai `bin/` -kansioissa tuo
-  `extract-zip` npm-pakettia — OmniRouten oma `extractZip()`-apufunktio
-  (`src/lib/versionManager/binaryManager.ts:93`) kutsuu natiiveja `unzip`/`tar`-komentoja
-  ja on asiaan liittymätön. `@openai/codex-security` sisältää myös oman symlink-traversal-suojauksensa `extract-zip`:n onEntry-takaisinkutsun lisäksi.
-- **Älä** aliasoi `extract-zip`-pakettia `package.json`-tiedoston `overrides`-kohdan kautta — ainoa käyttökelpoinen
-  suora korvaaja on Electron-organisaation sisäinen ja API-yhteensopimaton
-  `@openai/codex-security`:n omien onEntry/defaultDirMode/defaultFileMode-tarkistusten kanssa;
-  sen ohittaminen rikkoisi hiljaisesti kyseisen paketin tietoturvatarkistukset.
-- **Perustaso:** mitattu osv `vulnCount` (3) on jo selvästi alle jäädytetyn
-  `config/quality/quality-baseline.json`-perustason (27) — räikkämuutosta ei tarvita.
-- **Regressiosuoja:** `tests/unit/extract-zip-14482-exposure.test.ts` vahvistaa
-  yllä mainitun ketjun ja tuotantoon tuonnin kiellon; se epäonnistuu CI:ssä, jos jompikumpi
-  rikkoutuu (esim. tuleva PR tekee `extract-zip`-paketista saavutettavan tuotannosta).
-- **Seuranta:** asia #14482.
+Nykyinen riippuvuuden korjaus kattaa myös yhteensopivuuden ohitukset Azure-identiteetin MSAL asiakkaalle ja get-urin FTP asiakkaalle. Azure-tunnuksen hankinta ja FTP -haku testataan ohjatuilla kuljetuksilla; molemmat OpenCode -paketit käyttävät omia rakennus- ja testiohjelmistojaan. Rekisterin ohjearvot ovat mittauksia tietyllä hetkellä ja voivat muuttua sen jälkeen, kun lukitustiedosto on sitoutunut.
 
 ## Jatkokehitys: Scorecard-neuvonta → estävä
 

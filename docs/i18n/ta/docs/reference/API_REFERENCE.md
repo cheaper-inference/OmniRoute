@@ -14,37 +14,37 @@ OpenAI-உடன் இணக்கமான நெறிமுறை மற்�
 
 ---
 
-## உள்ளடக்க அட்டவணை
+## பொருளடக்கம்
 
-- [Chat Completions](#chat-completions)
-- [Exclusive Managed Session Leases](#exclusive-managed-session-leases)
-- [Embeddings](#embeddings)
-- [Image Generation](#image-generation)
-- [Document OCR](#document-ocr)
-- [List Models](#list-models)
-- [Provider Plugin Manifest](#provider-plugin-manifest)
-- [Compatibility Endpoints](#compatibility-endpoints)
-- [Files API](#files-api)
-- [Batches API](#batches-api)
-- [Search API](#search-api)
-- [WebSocket Streaming](#websocket-streaming)
-- [Quotas & Issues Reporting](#quotas--issues-reporting)
-- [Semantic Cache](#semantic-cache)
-- [CLIProxyAPI Management Compatibility](#cliproxyapi-management-compatibility)
-- [Dashboard & Management](#dashboard--management)
-- [Combo Management](#combo-management)
-- [Webhooks](#webhooks)
-- [Registered Keys (Auto-Management)](#registered-keys-auto-management)
-- [Agents Protocol](#agents-protocol)
-- [Management Proxies](#management-proxies)
-- [Resilience (extended)](#resilience-extended)
-- [Skills](#skills)
-- [Memory](#memory)
-- [MCP Server](#mcp-server)
-- [A2A Server](#a2a-server)
-- [Cloud, Evals & Assess](#cloud-evals--assess)
-- [Request Processing](#request-processing)
-- [Authentication](#authentication)
+- [அரட்டை நிறைவுகள்](#chat-completions)
+- [பிரத்தியேக நிர்வகிக்கப்பட்ட அமர்வு குத்தகைகள்](#exclusive-managed-session-leases)
+- [உட்பொதிப்புகள்](#embeddings)
+- [பட உருவாக்கம்](#image-generation)
+- [ஆவணம் OCR](#document-ocr)
+- [பட்டியல் மாதிரிகள்](#list-models)
+- [வழங்குநர் செருகுநிரல் மேனிஃபெஸ்ட்](#provider-plugin-manifest)
+- [பொருந்தக்கூடிய இறுதிப்புள்ளிகள்](#compatibility-endpoints)
+- [கோப்புகள் API](#files-api)
+- [தொகுதிகள் API](#batches-api)
+- [API தேடுங்கள்](#search-api)
+- [WebSocket ஸ்ட்ரீமிங்](#websocket-streaming)
+- [ஒதுக்கீடுகள் & சிக்கல்கள் அறிக்கை](#quotas--issues-reporting)
+- [சொற்பொருள் கேச்](#semantic-cache)
+- [CLIProxyAPI மேலாண்மை இணக்கத்தன்மை](#cliproxyapi-management-compatibility)
+- [டாஷ்போர்டு & மேலாண்மை](#dashboard--management)
+- [சேர்க்கை மேலாண்மை](#combo-management)
+- [வெப்ஹூக்ஸ்](#webhooks)
+- [பதிவு செய்யப்பட்ட விசைகள் (தானியங்கு மேலாண்மை)](#registered-keys-auto-management)
+- [முகவர்கள் நெறிமுறை](#agents-protocol)
+- [மேலாண்மை ப்ராக்ஸிகள்](#management-proxies)
+- [மீள்தன்மை (நீட்டிக்கப்பட்ட)](#resilience-extended)
+- [திறன்கள்](#skills)
+- [நினைவகம்](#memory)
+- [MCP சேவையகம்](#mcp-server)
+- [A2A சேவையகம்](#a2a-server)
+- [கிளவுட், ஏவல்ஸ் & மதிப்பீடு](#cloud-evals--assess)
+- [கோரிக்கை செயலாக்கம்](#request-processing)
+- [அங்கீகாரம்](#authentication)
 
 ---
 
@@ -64,33 +64,37 @@ Content-Type: application/json
 }
 ```
 
+மாடல் தீர்மானிப்பில் அறியப்படாத மாடல் தெரிவிக்கப்படும்போது, upstream வழங்குநரைத் தொடர்புகொள்வதற்கு முன் OmniRoute, `error.code` இல் `model_not_found` என அமைத்து HTTP `404` ஐத் திருப்பி அனுப்புகிறது.
+இது `/v1/messages` மற்றும் `/v1/responses` ஆகியவற்றுக்கும் பொருந்தும்.
+
 ### தனிப்பயன் தலைப்புகள்
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                         |
-| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | கோரிக்கை  | தற்காலிகச் சேமிப்பைப் புறக்கணிக்க `true` ஆக அமைக்கவும்                                                                                                                                                                                              |
-| `x-omniroute-no-memory`  | கோரிக்கை  | இந்தக் கோரிக்கைக்கான நினைவகம் + திறன்கள் உட்சேர்ப்பைத் தவிர்க்க `true` ஆக அமைக்கவும் (no-cache-ஐப் பிரதிபலிக்கிறது; ஒவ்வொரு அழைப்புக்குமான டோக்கன்/செலவு மேல்செலவைத் தவிர்க்கிறது)                                                                  |
-| `X-OmniRoute-Progress`   | கோரிக்கை  | முன்னேற்ற நிகழ்வுகளுக்கு `true` ஆக அமைக்கவும்                                                                                                                                                                                                       |
-| `X-Session-Id`           | கோரிக்கை  | வெளிப்புற அமர்வு ஒட்டுமைக்கான நிலையான அமர்வு விசை                                                                                                                                                                                                   |
-| `x_session_id`           | கோரிக்கை  | அடிக்கோடு மாறுபாடும் ஏற்கப்படுகிறது (நேரடி HTTP)                                                                                                                                                                                                    |
-| `X-OmniRoute-Session-Id` | கோரிக்கை  | அழைப்பாளர் வழங்கிய அமர்வு/உரையாடல் குறிச்சொல் (நினைவகத்திற்கும் வழங்கப்படுகிறது). இது இருந்தால், ஒவ்வொரு அமர்வுக்குமான செலவுப் பண்புக்கூறலுக்காக (#8249) `call_logs.session_tag`-இல் அப்படியே சேமிக்கப்படும் — இல்லாதபோது ஒருபோதும் உருவாக்கப்படாது |
-| `Idempotency-Key`        | கோரிக்கை  | நகல் நீக்கல் விசை (5 வினாடி காலவரம்பு)                                                                                                                                                                                                              |
-| `X-Request-Id`           | கோரிக்கை  | மாற்று நகல் நீக்கல் விசை                                                                                                                                                                                                                            |
-| `x-omniroute-connection` | கோரிக்கை  | ஒற்றை-மாதிரி கோரிக்கையை அதன் அடையாளத்தின் மூலம் ஒரு வழங்குநர் இணைப்பில் (கணக்கில்) நிலைநிறுத்தவும் — [ஒரு கோரிக்கைக்கான கணக்கு நிலைநிறுத்தல்](#account-pinning-per-request) என்பதைப் பார்க்கவும்                                                    |
-| `X-OmniRoute-Cache`      | பதில்     | `HIT` அல்லது `MISS` (ஸ்ட்ரீமிங் அல்லாதது)                                                                                                                                                                                                           |
-| `X-OmniRoute-Idempotent` | பதில்     | நகல் நீக்கம் செய்யப்பட்டிருந்தால் `true`                                                                                                                                                                                                            |
-| `X-OmniRoute-Progress`   | பதில்     | முன்னேற்றக் கண்காணிப்பு இயக்கப்பட்டிருந்தால் `enabled`                                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | பதில்     | OmniRoute பயன்படுத்திய செயல்திறன் அமர்வு ID                                                                                                                                                                                                         |
-| `X-OmniRoute-Request-Id` | பதில்     | கோரிக்கை தொடர்பு ID (தெரிந்திருக்கும்போது)                                                                                                                                                                                                          |
-| `X-OmniRoute-Version`    | பதில்     | OmniRoute உருவாக்கப் பதிப்பு (எப்போதும் இருக்கும்)                                                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | பதில்     | `HIT`-இல் தற்காலிகச் சேமிப்பால் தவிர்க்கப்பட்ட USD செலவு (தற்காலிகச் சேமிப்பு வெற்றிகளுக்கு மட்டும்)                                                                                                                                                |
-| `X-OmniRoute-Decision`   | பதில்     | வழிமாற்றுத் தடம்: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` என்பது கூட்டு உத்தி; கூட்டு அல்லாத கோரிக்கைக்கு `single`) — நிறைவு பதில்களில் எப்போதும் இருக்கும்                                                                   |
+| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | கோரிக்கை  | தற்காலிகச் சேமிப்பைத் தவிர்க்க `true` என அமைக்கவும்                                                                                                                                                                                                                                                                                                                                                                      |
+| `x-omniroute-no-memory`  | கோரிக்கை  | இந்தக் கோரிக்கைக்கான நினைவகம் + திறன்கள் உட்செலுத்தலைத் தவிர்க்க `true` என அமைக்கவும் (no-cache-ஐப் பிரதிபலிக்கிறது; ஒவ்வொரு அழைப்பிற்குமான டோக்கன்/செலவு மேல்நிலையைத் தவிர்க்கிறது)                                                                                                                                                                                                                                     |
+| `x-omniroute-no-log`     | கோரிக்கை  | இந்த inference கோரிக்கைக்கான கோரிக்கை/பதில் payload-களை அழைப்புப் பதிவுகளில் சேர்க்காமல் இருக்க `true` என அமைக்கவும் (அனைத்து chat-family வழித்தடங்கள்: Chat Completions, Responses, Messages, Completions, Gemini). நேரமுத்திரை, மாதிரி, நிலை, கால அளவு மற்றும் டோக்கன் எண்ணிக்கைகள் தொடர்ந்து பதிவு செய்யப்படும். முழுமையான உள்ளடக்க விலகலுக்கு `x-omniroute-no-memory` மற்றும் `x-omniroute-no-cache` உடன் இணைக்கவும் |
+| `X-OmniRoute-Progress`   | கோரிக்கை  | முன்னேற்ற நிகழ்வுகளுக்கு `true` என அமைக்கவும்                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-Session-Id`           | கோரிக்கை  | வெளிப்புற அமர்வு இணைப்புக்கான நிலையான அமர்வு விசை                                                                                                                                                                                                                                                                                                                                                                        |
+| `x_session_id`           | கோரிக்கை  | அடிக்கோடு மாறுபாடும் ஏற்கப்படுகிறது (நேரடி HTTP)                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | கோரிக்கை  | அழைப்பாளர் வழங்கிய அமர்வு/உரையாடல் குறிச்சொல் (நினைவகத்திற்கும் அனுப்பப்படுகிறது). இது இருக்கும் போது, ஒவ்வொரு அமர்வுக்குமான செலவு ஒதுக்கீட்டிற்காக (#8249) `call_logs.session_tag`-இல் மாற்றமின்றி சேமிக்கப்படும் — இல்லாதபோது ஒருபோதும் உருவாக்கப்படாது                                                                                                                                                                |
+| `Idempotency-Key`        | கோரிக்கை  | நகல் கண்டறிதல் விசை (5 விநாடி சாளரம்)                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | கோரிக்கை  | மாற்று நகல் கண்டறிதல் விசை                                                                                                                                                                                                                                                                                                                                                                                               |
+| `x-omniroute-connection` | கோரிக்கை  | ஒற்றை-மாதிரி கோரிக்கையை ஒரு வழங்குநர் இணைப்பில் (கணக்கு) அதன் ஐடியைப் பயன்படுத்தி பிணைக்கவும் — [ஒரு கோரிக்கைக்கு கணக்கைப் பிணைத்தல்](#account-pinning-per-request) என்பதைப் பார்க்கவும்                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Cache`      | பதில்     | `HIT` அல்லது `MISS` (ஸ்ட்ரீமிங் அல்லாதது)                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Idempotent` | பதில்     | நகல் கோரிக்கை கண்டறியப்பட்டால் `true`                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Progress`   | பதில்     | முன்னேற்றக் கண்காணிப்பு இயக்கத்தில் இருந்தால் `enabled`                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Session-Id` | Response  | OmniRoute பயன்படுத்திய பயனுள்ள session ID                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Request-Id` | Response  | கோரிக்கை தொடர்பு ID (தெரிந்திருக்கும்போது)                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Version`    | Response  | OmniRoute உருவாக்கப் பதிப்பு (எப்போதும் இருக்கும்)                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Cost-Saved` | Response  | HIT நேரத்தில் cache தவிர்த்த USD தொகை (cache hits மட்டும்)                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` என்பது combo strategy; combo அல்லாத கோரிக்கைக்கு `single`) — நிறைவு பதில்களில் எப்போதும் இருக்கும்                                                                                                                                                                                                                                          |
 
-> Nginx குறிப்பு: அடிக்கோடு கொண்ட தலைப்புகளை (எடுத்துக்காட்டாக `x_session_id`) சார்ந்திருந்தால், `underscores_in_headers on;` என்பதை இயக்கவும்.
+> Nginx குறிப்பு: underscore headers-ஐ (உதாரணமாக `x_session_id`) சார்ந்திருந்தால், `underscores_in_headers on;` என்பதை இயக்கவும்.
 
-#### ஒரு கோரிக்கைக்கான கணக்கு நிலைநிறுத்தல்
+#### ஒவ்வொரு கோரிக்கைக்கும் account pinning
 
-ஒரு வழங்குநரிடம் பல இணைப்புகள் (கணக்குகள் அல்லது விசைகள்) இருக்கும்போது, OmniRoute பொதுவாக அதன் கணக்குத் தேர்வு உத்தியின் மூலம் ஒன்றைத் தேர்ந்தெடுக்கும். அதற்குப் பதிலாக, ஒரு கோரிக்கை குறிப்பிட்ட இணைப்பொன்றை `x-omniroute-connection` தலைப்பின் மூலம் நிலைநிறுத்தலாம்:
+ஒரு provider-க்கு பல connections (accounts அல்லது keys) இருக்கும்போது, OmniRoute பொதுவாக அதன் account-selection strategy மூலம் ஒன்றைத் தேர்ந்தெடுக்கும். அதற்கு பதிலாக, `x-omniroute-connection` header மூலம் ஒரு குறிப்பிட்ட connection-ஐ கோரிக்கை pin செய்யலாம்:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -100,28 +104,15 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id-ஐ எங்கே கண்டறிவது.** Dashboard-இல் provider பக்கத்தைத் திறந்து
-  (**Dashboard → Providers → <provider>**), connection வரிசையில் உள்ள `xxxxxxxx…` id chip-ஐக் கிளிக்
-  செய்யவும் — அது முழு connection id-ஐ நகலெடுக்கும்.
-- **எந்தக் கோரிக்கைகள் இதை மதிக்கும்.** `/v1/chat/completions`, `/v1/messages` மற்றும்
-  `/v1/responses` ஆகியவற்றில் உள்ள ஒற்றை-model கோரிக்கைகள் (`provider/model`). Combos இந்த
-  header-ஐப் புறக்கணிக்கும்: ஒவ்வொரு combo படிக்கும் அதன் சொந்த connection மூலம் account-ஐ pin
-  செய்யவும்.
-- **இந்த pin ஒரு கடுமையான கட்டுப்பாடு; விருப்பத்தேர்வு அல்ல.** Pin செய்யப்பட்ட connection மட்டுமே
-  பயன்படுத்தப்படும். கோரிக்கைக்குள் ஏற்படும் தோல்வி account-இன் cooldown-ஐப் பதிவு செய்யும்; ஆனால்
-  அதே provider-இன் sibling account-க்கு மாறாது.
-- **Cooldown மற்றும் quota ஆகியவை pin-ஐ விடுவிக்கும்.** Pin செய்யப்பட்ட connection cooldown-இல்
-  இருக்கும் போது, quota முடிந்திருந்தால் அல்லது quota policy காரணமாகத் தடுக்கப்பட்டிருந்தால், அடுத்த
-  கோரிக்கைகள் provider-இன் பிற connections-க்கு fallback ஆகும்; இது pin செய்யப்படாத traffic போலவே
-  செயல்படும்.
-- **அறியப்படாத அல்லது முடக்கப்பட்ட ids தோல்வியடையும்.** Provider-இன் active pool-இல் இல்லாத id
-  (நீக்கப்பட்டது, செயலிழக்கச் செய்யப்பட்டது அல்லது வேறு provider-க்கு சொந்தமானது) eligible account
-  எதுவும் இல்லாத நிலையை உருவாக்கும்; எனவே கோரிக்கை வேறு இடத்துக்கு அமைதியாக route ஆகாமல்
-  தோல்வியடையும்.
+- **ID-ஐ எங்கே காணலாம்.** Dashboard-ல் provider பக்கத்தைத் திறந்து
+  (**Dashboard → Providers → <provider>**), connection வரிசையில் உள்ள `xxxxxxxx…` ID chip-ஐக் கிளிக் செய்யவும்
+  — இது முழு connection ID-ஐ நகலெடுக்கும்.
+- **எந்தக் கோரிக்கைகள் இதை ஏற்கின்றன.** `/v1/chat/completions`, `/v1/messages` மற்றும் `/v1/responses` ஆகியவற்றில் உள்ள single-model கோரிக்கைகள் (`provider/model`) இதை ஏற்கின்றன. Combos இந்த header-ஐப் புறக்கணிக்கும்: ஒவ்வொரு combo படிக்கும், அந்தப் படியின் சொந்த connection மூலம் account-ஐ pin செய்யவும்.
+- **இந்த pin கண்டிப்பானது, விருப்பத்தேர்வு அல்ல.** Pin செய்யப்பட்ட connection மட்டுமே பயன்படுத்தப்படும். கோரிக்கைக்குள் தோல்வி ஏற்பட்டால், அந்த account-ன் cooldown பதிவு செய்யப்படும்; ஆனால் அதே provider-ன் sibling account-க்கு மாறாது.
+- **Cooldown மற்றும் quota pin-ஐ விடுவிக்கும்.** Pin செய்யப்பட்ட connection cooldown நிலையில் இருக்கும்போது, quota தீர்ந்துவிட்டாலோ அல்லது quota policy-யால் தடுக்கப்பட்டாலோ, பின்னர் வரும் கோரிக்கைகள் provider-ன் பிற connections-க்கு fallback ஆகும்; இது pin செய்யப்படாத traffic போலவே செயல்படும்.
+- **தெரியாத அல்லது முடக்கப்பட்ட IDs தோல்வியடையும்.** Provider-ன் active pool-ல் இல்லாத ID (நீக்கப்பட்டது, செயலிழக்கச் செய்யப்பட்டது அல்லது வேறு provider-க்கு உரியது) eligible account எதையும் விடாது; எனவே கோரிக்கை வேறு இடத்துக்கு அமைதியாக route செய்யப்படாமல் தோல்வியடையும்.
 
-Claude Code தனிப்பயன் headers-ஐ `ANTHROPIC_CUSTOM_HEADERS` மூலம் அனுப்புகிறது. அதை
-`~/.claude/settings.json` இன் `env` block-இல் அமைக்கவும்; அல்லது ஒவ்வொரு project-க்கும் வேறு
-account-ஐ pin செய்ய project-level `.claude/settings.json` இல் அமைக்கவும்:
+Claude Code தனிப்பயன் headers-ஐ `ANTHROPIC_CUSTOM_HEADERS` மூலம் அனுப்புகிறது. இதை `~/.claude/settings.json`-ன் `env` block-ல் இடவும்; அல்லது ஒவ்வொரு project-க்கும் வேறு account-ஐ pin செய்ய, project-level `.claude/settings.json`-ல் இடவும்:
 
 ```jsonc
 {
@@ -133,12 +124,12 @@ account-ஐ pin செய்ய project-level `.claude/settings.json` இல் 
 }
 ```
 
-மூலம்: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` மற்றும்
-`src/sse/services/sessionAffinityPin.ts` (pin release மற்றும் pool-இல் இல்லாததற்கான சரிபார்ப்பு).
+மூலம்: `src/sse/handlers/chat.ts` (header வாசிப்பு), `src/sse/services/auth.ts` மற்றும்
+`src/sse/services/sessionAffinityPin.ts` (pin release மற்றும் pool-ல் இல்லாததற்கான சரிபார்ப்பு).
 
-> **Cost telemetry headers:** streaming அல்லாத வெற்றிகரமான responses-களிலும் `X-OmniRoute-*` cost-telemetry தொகுப்பு இருக்கும் — `X-OmniRoute-Response-Cost` (USD, நிலையான 10 தசமங்கள்; இலவசம்/விலை நிர்ணயிக்கப்படாததற்கு `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, மற்றும் `X-OmniRoute-Fallback-Attempts` (`> 0` இருக்கும் போது மட்டும்), மேலும் `X-OmniRoute-Request-Id` மற்றும் `X-OmniRoute-Version`. இவை chat completions, `/v1/responses`, `/v1/messages`, **மற்றும் media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, மற்றும் `/v1/moderations` — அனைத்திலும் வெளியிடப்படும் (`/v1/moderations` இல் எப்போதும் cost `0`). Pricing கிடைக்கும் போது media cost ஒவ்வொரு modality-க்கும் (ஒவ்வொரு image-க்கும், ஒவ்வொரு second-க்கும், ஒவ்வொரு character-க்கும், ஒவ்வொரு search-unit-க்கும்) கணக்கிடப்படும்; இல்லையெனில் `0` (fail-open).
+> **Cost telemetry headers:** streaming அல்லாத வெற்றிகரமான பதில்களிலும் `X-OmniRoute-*` cost-telemetry தொகுப்பு இடம்பெறும் — `X-OmniRoute-Response-Cost` (USD, நிலையான 10 தசமங்கள்; இலவசம்/விலை நிர்ணயிக்கப்படாததற்கு `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, மற்றும் `X-OmniRoute-Fallback-Attempts` (`> 0` இருக்கும்போது மட்டும்), மேலும் `X-OmniRoute-Request-Id` மற்றும் `X-OmniRoute-Version`. இவை chat completions, `/v1/responses`, `/v1/messages`, **மற்றும் media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, மற்றும் `/v1/moderations` — ஆகியவற்றால் வெளியிடப்படுகின்றன (`0` என்ற cost எப்போதும்). Pricing கிடைக்கும்போது media cost ஒவ்வொரு modality-க்கும் (ஒவ்வொரு image, ஒவ்வொரு second, ஒவ்வொரு character, ஒவ்வொரு search-unit) கணக்கிடப்படும்; இல்லையெனில் `0` (fail-open).
 
-> **Cache-hit cost semantics:** semantic-cache HIT-இல் (`X-OmniRoute-Cache-Hit: true`) upstream call எதுவும் செய்யப்படாது; எனவே `X-OmniRoute-Response-Cost` என்பது `0.0000000000` (அந்த hit-ஐ வழங்குவதற்கான **incremental** cost). முதலில் இருந்த/இருந்திருக்கக்கூடிய cost தனியாக `X-OmniRoute-Cost-Saved` இல் தெரிவிக்கப்படும். Billing consumers `X-OmniRoute-Response-Cost`-ஐ கூட்ட வேண்டும் (hits-க்கு எந்தச் செலவும் இல்லை); cache analytics `X-OmniRoute-Cost-Saved`-ஐத் தொகுக்கலாம்.
+> **Cache-hit cost semantics:** semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ஏற்பட்டால் upstream call எதுவும் செய்யப்படாது; ஆகவே `X-OmniRoute-Response-Cost` என்பது `0.0000000000` (hit-ஐ வழங்குவதற்கான **incremental** cost). முதலில் இருந்த/இருந்திருக்கக்கூடிய cost தனியாக `X-OmniRoute-Cost-Saved`-ல் தெரிவிக்கப்படும். Billing consumers `X-OmniRoute-Response-Cost`-ஐக் கூட்ட வேண்டும் (hits-க்கு செலவு இல்லை); cache analytics `X-OmniRoute-Cost-Saved`-ஐத் தொகுக்கலாம்.
 
 ## பிரத்தியேக நிர்வகிக்கப்படும் அமர்வு குத்தகைகள்
 
@@ -332,32 +323,43 @@ Content-Type: application/json
 }
 ```
 
-கிடைக்கும் வழங்குநர்களில் OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (உள்ளூர்), ComfyUI (உள்ளூர்) ஆகியவை அடங்கும்.
+கிடைக்கும் வழங்குநர்களில் OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (உள்ளமை), ComfyUI (உள்ளமை) ஆகியவை அடங்கும்.
 
-`n` என்பது `data[]` இல் `n` படங்களைத் திருப்பி வழங்கும். upstream API ஒவ்வொரு அழைப்பிற்கும் ஒரு படத்தைத் திருப்பி வழங்கும் வழங்குநர்களுக்கு
+`n` ஆனது `data[]` இல் `n` படங்களை வழங்கும். மேல்நிலை API ஒவ்வொரு அழைப்புக்கும் ஒரு படத்தைத் திருப்பி வழங்கும் வழங்குநர்களுக்கு
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI), அதிகபட்சம் ஒரே நேரத்தில் 4 அழைப்புகள் இயக்கப்படும் வகையில்
-`n` தனித்தனி upstream அழைப்புகள் செய்யப்படும். நிலையான `seed`, அழைப்பு குறியீட்டால் (`seed`, `seed + 1`, …) மாற்றியமைக்கப்படும்; இதனால் படங்கள் வேறுபட்டவையாக இருந்தாலும் மீண்டும் உருவாக்கக்கூடியவையாக இருக்கும். `n` இன் அதிகபட்ச மதிப்பு 10. ஏதேனும் ஓர் அழைப்பு தோல்வியடைந்தால், கோரிக்கை முழுவதுமாகத் தோல்வியடையும். fan-out வடிவங்களின் பட்டியல்
-`open-sse/handlers/imageGeneration/fanOut.ts` இல் உள்ள `SINGLE_IMAGE_FANOUT_FORMATS` ஆகும்.
+NVIDIA NIM, Cloudflare Workers AI), அதிகபட்சம் 4 அழைப்புகள் ஒரே நேரத்தில் செயல்படும் வகையில் `n` தனித்தனி மேல்நிலை அழைப்புகள் செய்யப்படும். நிலையான
+`seed` ஆனது அழைப்பு குறியீட்டால் (`seed`, `seed + 1`, …) மாற்றப்படும்; இதனால் படங்கள் வேறுபட்டவையாக இருந்தாலும் மீண்டும் உருவாக்கக்கூடியவையாக இருக்கும். `n` இன் அதிகபட்ச மதிப்பு 10 ஆகும். ஏதேனும் ஓர் அழைப்பு தோல்வியடைந்தால், முழுக் கோரிக்கையும் தோல்வியடையும். விசிறிப்பரவல் வடிவங்களின் பட்டியல் `SINGLE_IMAGE_FANOUT_FORMATS` ஆனது
+`open-sse/handlers/imageGeneration/fanOut.ts` இல் உள்ளது.
 
-ZenMux, ஏற்கனவே உள்ள API-key இணைப்பை மீண்டும் பயன்படுத்துகிறது; மேலும் `zenmux/` அல்லது `zm/` முன்னொட்டுகளை ஏற்கிறது:
+Codex GPT Image மாதிரிகள் (`codex/gpt-image-*`) PNG-ஐ மட்டுமே திருப்பி வழங்கும்: `jpeg` அல்லது `webp` கோரப்பட்டாலும், மேல்நிலைச் சேவை PNG பைட்டுகளுடன்
+`200` பதிலை வழங்கும். வேறு ஏதேனும் `output_format`
+(`webp`, `jpeg`, ...) கொண்ட கோரிக்கை அமைதியாகப் புறக்கணிக்கப்படுவதற்குப் பதிலாக HTTP 400 பிழையுடன் நிராகரிக்கப்படும்; அதை விடுத்துவிடவும் அல்லது `png` என அனுப்பவும். `output_compression` மேல்நிலைச் சேவைக்கு அனுப்பப்படாது.
 
-- `zenmux/openai/gpt-image-2`, ZenMux-ன் OpenAI Images API-ஐப் பயன்படுத்துகிறது. விருப்பங்களில் `size`,
+ZenMux ஏற்கனவே உள்ள API-key இணைப்பை மீண்டும் பயன்படுத்துகிறது; மேலும் `zenmux/` அல்லது `zm/` முன்னொட்டுகளை ஏற்றுக்கொள்கிறது:
+
+- `zenmux/openai/gpt-image-2` ஆனது ZenMux-ன் OpenAI Images API-ஐப் பயன்படுத்துகிறது. விருப்பங்களில் `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background`, மற்றும் `response_format` ஆகியவை அடங்கும்.
 - `zm/meta/muse-image-1.0` போன்ற பிற வெளியீட்டாளர்கள், ZenMux-ன் Vertex AI `:predict`
-  endpoint-ஐப் பயன்படுத்துகின்றனர். `n` என்பது `sampleCount` ஆகவும், `aspect_ratio` என்பது
-  `aspectRatio` ஆகவும், `image_size` (`1K`, `2K`, `4K`) என்பது `sampleImageSize` ஆகவும் மாற்றப்படும். பிக்சல்
-  `size`, உறுதியான பிக்சல் பரிமாணங்களை வழங்காமல், aspect ratio-வை மட்டுமே வழங்கும். ஆதரிக்கப்படும் விகிதங்கள்,
-  தெளிவுத்திறன்கள் மற்றும் எண்ணிக்கைகள் மாதிரிக்கு ஏற்ப மாறுபடும்.
-- `zm/inclusionai/ming-image-0.1-design`, அதன் சொந்த பரிமாணங்களைத் தேர்ந்தெடுக்கும். `size`,
-  `aspect_ratio`, மற்றும் `image_size` ஆகியவற்றைத் தவிர்க்கவும்; வெளிப்படையான மதிப்புகள் HTTP 400-ஐத் திருப்பி வழங்கும். `output_format` மூலம் PNG, JPEG, மற்றும் WebP ஆகியவற்றைக் கோரலாம்.
+  முனைப்புள்ளியைப் பயன்படுத்துகின்றனர். `n` ஆனது `sampleCount` ஆகவும், `aspect_ratio` ஆனது `aspectRatio` ஆகவும், `image_size`
+  (`1K`, `2K`, `4K`) ஆனது `sampleImageSize` ஆகவும் மாற்றப்படுகிறது. பிக்சல் `size` ஆனது அகல-உயர விகிதத்தை மட்டுமே வழங்கும்;
+  பிக்சல் பரிமாணங்கள் உறுதி செய்யப்படாது. ஆதரிக்கப்படும் விகிதங்கள், தீர்மானங்கள் மற்றும் எண்ணிக்கைகள் மாதிரிக்கு ஏற்ப மாறுபடும்.
+- `zm/inclusionai/ming-image-0.1-design` அதன் சொந்த பரிமாணங்களைத் தேர்ந்தெடுக்கிறது. `size`,
+  `aspect_ratio`, மற்றும் `image_size` ஆகியவற்றை விடுத்துவிடவும்; வெளிப்படையான மதிப்புகள் HTTP 400 பிழையைத் திருப்பி வழங்கும். PNG, JPEG, மற்றும் WebP ஆகியவற்றை `output_format` மூலம் கோரலாம்.
 
-இந்த ஒருங்கிணைப்பு, உரையிலிருந்து படத்தை உருவாக்குவதை ஆதரிக்கிறது; reference-image editing-ஐ ஆதரிக்காது. Vertex
-வெளியீடு `data[].b64_json` ஆக இயல்பாக்கப்படுகிறது; `response_format: "url"` என்பது upstream
-HTTPS URL-ஐத் திருப்பி வழங்கும், அல்லது பட bytes மட்டுமே கிடைக்கும்போது base64 data URL-ஐத் திருப்பி வழங்கும். காலியான/வடிகட்டப்பட்ட வெளியீடுகள்,
-காலியான வெற்றிப் பதிலாக அல்லாமல், பிழையைத் திருப்பி வழங்கும். மாதிரி அணுகல், ZenMux கணக்கைப் பொறுத்தது.
+இந்த ஒருங்கிணைப்பு உரையிலிருந்து பட உருவாக்கத்தை ஆதரிக்கிறது; குறிப்பு-படத் திருத்தத்தை ஆதரிக்காது. Vertex
+வெளியீடு `data[].b64_json` ஆக இயல்பாக்கப்படுகிறது; `response_format: "url"` ஆனது மேல்நிலை
+HTTPS URL-ஐத் திருப்பி வழங்கும், அல்லது பட பைட்டுகள் மட்டுமே கிடைக்கும்போது base64 தரவு URL-ஐத் திருப்பி வழங்கும். காலியான அல்லது வடிகட்டப்பட்ட வெளியீடுகள்
+காலியான வெற்றியாகத் திருப்பி வழங்கப்படுவதற்குப் பதிலாகப் பிழையைத் திருப்பி வழங்கும். மாதிரி அணுகல் ZenMux கணக்கைப் பொறுத்தது.
 [ZenMux-ன் Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) மற்றும்
 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) ஆகியவற்றைப் பார்க்கவும்.
+
+Microsoft 365 Copilot உள்நுழைவு இணைப்பு, Copilot-ன் உள்ளமைக்கப்பட்ட படக் கருவி மூலம்
+`copilot-m365-web/m365-copilot-image` ஐ வழங்குகிறது: ஒவ்வொரு படத்திற்கும் ஒரு Copilot turn (`n` 1–4), `size` ஆனது திசைநிலையை மட்டுமே
+வழிநடத்தும்; படங்கள் inline-ஆகத் திருப்பி வழங்கப்படும் (`b64_json`, அல்லது
+`response_format: "url"` க்கான தரவு URL). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ஐப் பார்க்கவும்.
+
+Qoder PAT இணைப்பு, Qoder மேக முகவர் மூலம் `qoder/imagegen` (`if/imagegen`) ஐ வழங்குகிறது; ஒவ்வொன்றும் 5 MiB அளவுள்ள
+அதிகபட்சம் 3 குறிப்பு படங்களை இது ஏற்றுக்கொள்கிறது. அழைப்பாளரின் prompt அந்த முகவருக்கான வழிமுறையாக அனுப்பப்படுகிறது; முகவர் இயக்குநரின் Qoder PAT-உடன் இயங்குகிறது. இந்த மாதிரியை அணுகக்கூடிய API விசை கொண்ட எவரும் இயக்குநரின் Qoder கணக்கில் உள்ள முகவரை இவ்வாறு வழிநடத்த முடியும் (prompt injection). நம்பகமான விசைகளுக்கு மட்டுமே இதை வெளிப்படுத்தவும்: பிற விசைகள் Qoder இணைப்பை அணுக முடியாதபடி `allowedConnections` மூலம் அவற்றைக் கட்டுப்படுத்தவும்.
 
 ```bash
 # அனைத்து பட மாதிரிகளையும் பட்டியலிடுக
@@ -382,17 +384,17 @@ Content-Type: application/json
 }
 ```
 
-`model`, `provider/model` முன்னொட்டு மூலம் OCR வழங்குநரைத் தேர்ந்தெடுக்கிறது; முன்னொட்டு இல்லாத மாதிரி id (எ.கா.
-`mistral-ocr-latest`), பதிவுசெய்யப்பட்ட அதன் வழங்குநருக்குத் தீர்மானிக்கப்படும்; `model` குறிப்பிடப்படாவிட்டால்,
-Mistral-க்கு (`mistral-ocr-latest`) இயல்புநிலையாகும். பதிவுசெய்யப்பட்ட வழங்குநர்கள் (`open-sse/config/ocrRegistry.ts`):
+`model` என்பது `provider/model` முன்னொட்டின் மூலம் OCR வழங்குநரைத் தேர்ந்தெடுக்கிறது; வெறும் மாதிரி அடையாளம் (எ.கா.
+`mistral-ocr-latest`) அதன் பதிவுசெய்யப்பட்ட வழங்குநருக்குத் தீர்வு காணப்படும், மேலும் `model` விடுபட்டிருந்தால்
+Mistral (`mistral-ocr-latest`) இயல்புநிலையாகப் பயன்படுத்தப்படும். பதிவுசெய்யப்பட்ட வழங்குநர்கள் (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                               | Notes                                                                                                                         |
-| ----------------------------- | -------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | ஒத்திசைவு — ஒரே upstream அழைப்பிலிருந்து பதில் நேரடியாகத் திருப்பி வழங்கப்படும்.                                              |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                 | ஒத்திசைவற்ற upstream (`analyze` + poll) — கீழே காண்க.                                                                         |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                     | ஒத்திசைவு, Vertex AI-ன் `openapi/chat/completions` partner endpoint வழியாக — அங்கீகாரம்/URL குறித்த விவரங்களுக்கு கீழே காண்க. |
+| வழங்குநர் id                  | மாதிரி id                                           | `model` மதிப்பு                                                   | குறிப்புகள்                                                                                                                                                                                                                                |
+| ----------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`                                | `mistral/mistral-ocr-latest` (அல்லது வெறும் `mistral-ocr-latest`) | ஒத்திசைவானது — ஒரே upstream அழைப்பிலிருந்து பதில் நேரடியாகத் திருப்பி அனுப்பப்படும்.                                                                                                                                                       |
+| `azure-document-intelligence` | `prebuilt-read`                                     | `azure-document-intelligence/prebuilt-read`                       | ஒத்திசைவற்ற upstream (`analyze` + poll) — கீழே காண்க.                                                                                                                                                                                      |
+| `vertex-deepseek-ocr`         | சுயமாகப் பயன்படுத்தப்படும் (உள்ளமைந்த மாதிரி இல்லை) | `vertex-deepseek-ocr/<your-deployed-model-id>`                    | உங்கள் சொந்த Vertex AI Model Garden DeepSeek-OCR endpoint (`openapi/chat/completions` வடிவம்) வழியாக ஒத்திசைவானது; Google நிர்வகித்த `deepseek-ocr-maas`-ஐ 2026-10-21 அன்று நிறுத்தியது (#20423), எனவே அந்த id 400-ஐத் திருப்பி அனுப்பும். |
 
-மூன்று வழங்குநர்களும் ஒரே Mistral-வடிவிலான body-ஐத் திருப்பி வழங்குகின்றனர்:
+மூன்று வழங்குநர்களும் ஒரே Mistral-வடிவிலான உடலில் பதிலளிக்கின்றனர்:
 
 ```json
 {
@@ -402,25 +404,29 @@ Mistral-க்கு (`mistral-ocr-latest`) இயல்புநிலையா
 }
 ```
 
-### Azure Document Intelligence poll flow
+### Azure Document Intelligence poll ஓட்டம்
 
-Azure Document Intelligence-ன் `analyze` API ஒத்திசைவற்றதாகும்: தொடக்கக் கோரிக்கை body-க்குப் பதிலாக
-`Operation-Location` header-ஐத் திருப்பி வழங்கும்; மேலும், முடிவைப் பெற poll செய்ய வேண்டும். handler
-(`open-sse/handlers/ocr.ts`), அந்த URL-ஐ ஒவ்வொரு வினாடியும் அதிகபட்சம் 30 முயற்சிகளுக்கு poll செய்யும்; `ok` அல்லாத poll பதில் அல்லது `"failed"` status ஏற்பட்டால், உடனடியாகத் தோல்வியடையும் (poll செய்வதைத் தொடராது); மேலும், முயற்சி வரம்பு முடிந்த பிறகும் operation இயங்கிக்கொண்டிருந்தால் `504`-ஐத் திருப்பி வழங்கும். இறுதி Azure பதில்,
-caller-க்குத் திருப்பி வழங்கப்படுவதற்கு முன், Mistral பயன்படுத்தும் அதே `pages`/`markdown` வடிவத்திற்கு
-இயல்பாக்கப்படும்; ஆகவே client code-ல் வழங்குநருக்கேற்ப தனிப்பட்ட செயலாக்கம் தேவையில்லை.
+Azure Document Intelligence-இன் `analyze` API ஒத்திசைவற்றது: தொடக்கக் கோரிக்கை உடலுக்குப் பதிலாக
+`Operation-Location` தலைப்பைத் திருப்பி அனுப்புகிறது, மேலும் முடிவுக்காக poll செய்ய வேண்டும். கையாளுநர்
+(`open-sse/handlers/ocr.ts`) ஒவ்வொரு வினாடிக்கும் அதிகபட்சம் 30 முயற்சிகள் வரை அந்த URL-ஐ poll செய்கிறது, `ok` அல்லாத
+poll பதில் அல்லது `"failed"` நிலை ஏற்பட்டால் உடனடியாகத் தோல்வியடைகிறது (poll செய்வதைத் தொடராது), மேலும்
+முயற்சி வரம்பு முடிந்த பிறகும் operation இயங்கிக் கொண்டிருந்தால் `504`-ஐத் திருப்பி அனுப்புகிறது. இறுதி Azure பதில்
+திருப்பி அனுப்பப்படுவதற்கு முன், Mistral பயன்படுத்தும் அதே `pages`/`markdown` வடிவமாக இயல்பாக்கப்படுகிறது; எனவே
+வாடிக்கையாளர் குறியீட்டில் வழங்குநருக்கேற்ப தனிப்பட்ட கையாளுதல் தேவையில்லை.
 
-### Vertex AI DeepSeek OCR auth and endpoint resolution
+### Vertex AI DeepSeek OCR அங்கீகாரம் மற்றும் endpoint தீர்மானம்
 
-`vertex-deepseek-ocr`, chat/image traffic-க்காக OmniRoute ஏற்கனவே ஆதரிக்கும் அதே Vertex AI authentication-ஐ மீண்டும் பயன்படுத்துகிறது
-(`open-sse/executors/vertex.ts`): connection-ன் API key, Service Account JSON credential ஆக இருந்து JWT-bearer
-flow மூலம் குறுகிய கால OAuth access token-ஆக மாற்றப்படலாம், அல்லது ஏற்கனவே உருவாக்கப்பட்ட OAuth access token
-அப்படியே பயன்படுத்தப்படலாம். upstream endpoint URL, connection-ன் project மற்றும் region-இலிருந்து உருவாக்கப்படும் Vertex-ன்
-பொதுவான `openapi/chat/completions` partner endpoint ஆகும் — வெளிப்படையாக வழங்கப்படும்
-`providerSpecificData.project`/`providerSpecificData.region` எப்போதும் முன்னுரிமை பெறும்; இல்லையெனில் project,
-Service Account JSON-ன் `project_id`-இலிருந்து பெறப்படும்; region, `us-central1` ஆக இயல்புநிலைப்படும். இரண்டு தீர்மானங்களும்
-`open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) இல் நடைபெறும்; மேலும்
-`handleOcr`-க்கு dispatch செய்வதற்கு முன் `src/app/api/v1/ocr/route.ts` மூலம் பயன்படுத்தப்படும்.
+`vertex-deepseek-ocr`, chat/image போக்குவரத்துக்கு OmniRoute ஏற்கனவே ஆதரிக்கும் அதே Vertex AI அங்கீகாரத்தை
+(`open-sse/executors/vertex.ts`) மீண்டும் பயன்படுத்துகிறது: connection-இன் API key என்பது Service Account JSON
+சான்றாக இருக்கலாம் (JWT-bearer ஓட்டத்தின் மூலம் குறுகிய கால OAuth access token-ஆக மாற்றப்படும்) அல்லது ஏற்கனவே
+உருவாக்கப்பட்ட OAuth access token-ஆக இருக்கலாம்; அது அப்படியே பயன்படுத்தப்படும். upstream endpoint URL ஆனது
+connection-இன் project மற்றும் region-இலிருந்து உருவாக்கப்படும் Vertex-இன் பொதுவான
+`openapi/chat/completions` கூட்டாளர் endpoint ஆகும் — வெளிப்படையாக வழங்கப்பட்ட
+`providerSpecificData.project`/`providerSpecificData.region` எப்போதும் முன்னுரிமை பெறும்; இல்லையெனில் project
+Service Account JSON-இன் `project_id`-இலிருந்து பெறப்படும், மேலும் region இயல்புநிலையாக `us-central1` ஆகும்.
+இரண்டு தீர்மானங்களும் `open-sse/handlers/ocr.ts`-இல்
+(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) நடைபெறுகின்றன; dispatch செய்வதற்கு முன் இவை
+`src/app/api/v1/ocr/route.ts` மூலம் `handleOcr`-க்கு அனுப்பப்படுகின்றன.
 
 ---
 
@@ -656,79 +662,104 @@ Upstream contracts: [sound effects](https://elevenlabs.io/docs/api-reference/tex
 
 ---
 
-## இணக்கத்தன்மை முனைப்புள்ளிகள்
+## இணக்கத்தன்மை முனையங்கள்
 
-| முறை | பாதை                                      | வடிவம்                                        |
-| ---- | ----------------------------------------- | --------------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                        |
-| POST | `/v1/messages`                            | Anthropic                                     |
-| POST | `/v1/responses`                           | OpenAI Responses                              |
-| POST | `/v1/embeddings`                          | OpenAI                                        |
-| POST | `/v1/images/generations`                  | OpenAI Images                                 |
-| POST | `/v1/images/edits`                        | OpenAI Images (திருத்தம்/inpaint)             |
-| POST | `/v1/videos/generations`                  | OpenAI-style வீடியோ உருவாக்கம்                |
-| POST | `/v1/music/generations`                   | OpenAI-style இசை உருவாக்கம்                   |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                            |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (ஆடியோ body-ஐத் திருப்பியளிக்கும்) |
-| POST | `/v1/rerank`                              | Cohere/Voyage-style மறுவரிசைப்படுத்தல்        |
-| POST | `/v1/classify`                            | Jina classify (`api.jina.ai`)                 |
-| POST | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)            |
-| POST | `/v1/moderations`                         | OpenAI Moderations                            |
-| GET  | `/v1/models`                              | OpenAI                                        |
-| POST | `/v1/models/query`                        | வடிகட்டப்பட்ட மாதிரி குறும்பட்டியல்           |
-| POST | `/v1/messages/count_tokens`               | Anthropic                                     |
-| GET  | `/v1beta/models`                          | Gemini                                        |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                        |
-| POST | `/v1/api/chat`                            | Ollama                                        |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI catalog alias                          |
-| GET  | `/api/v1/vscode/{token}/models`           | OpenAI models alias                           |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized alias                        |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized alias              |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized alias                        |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias                   |
+| முறை | பாதை                                      | வடிவம்                                                 |
+| ---- | ----------------------------------------- | ------------------------------------------------------ |
+| POST | `/v1/chat/completions`                    | OpenAI                                                 |
+| POST | `/v1/messages`                            | Anthropic                                              |
+| POST | `/v1/responses`                           | OpenAI Responses                                       |
+| POST | `/v1/embeddings`                          | OpenAI                                                 |
+| POST | `/v1/images/generations`                  | OpenAI Images                                          |
+| POST | `/v1/images/edits`                        | OpenAI Images (திருத்தம்/inpaint)                      |
+| POST | `/v1/videos/generations`                  | OpenAI-பாணி வீடியோ உருவாக்கம்                          |
+| POST | `/v1/music/generations`                   | OpenAI-பாணி இசை உருவாக்கம்                             |
+| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                                     |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (ஆடியோ உடலைத் திருப்பும்)                   |
+| POST | `/v1/rerank`                              | Cohere/Voyage-பாணி மறுவரிசைப்படுத்தல்                  |
+| POST | `/v1/classify`                            | Jina வகைப்படுத்தல் (`api.jina.ai`)                     |
+| POST | `/v1/segment`                             | Jina பிரிப்பான் (`segment.jina.ai`)                    |
+| POST | `/v1/moderations`                         | OpenAI Moderations                                     |
+| POST | `/v1/systemone`                           | System One வகைப்பட்ட முடிவுகள்                         |
+| POST | `/v1/decisions`                           | OpenAI Decisions (நேட்டிவ்)                            |
+| GET  | `/v1/systemone/models`                    | முடிவு-மாதிரி பட்டியல்                                 |
+| GET  | `/v1/models`                              | OpenAI                                                 |
+| POST | `/v1/models/query`                        | வடிகட்டிய மாதிரி குறும்பட்டியல்                        |
+| POST | `/v1/messages/count_tokens`               | Anthropic                                              |
+| GET  | `/v1beta/models`                          | Gemini                                                 |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent                                 |
+| POST | `/v1/api/chat`                            | Ollama                                                 |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI பட்டியல் மாற்றுப்பெயர்                          |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI மாதிரிகள் மாற்றுப்பெயர்                         |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI டோக்கன் செய்யப்பட்ட மாற்றுப்பெயர்               |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses டோக்கன் செய்யப்பட்ட மாற்றுப்பெயர்     |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama டோக்கன் செய்யப்பட்ட மாற்றுப்பெயர்               |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama குறிச்சொற்கள் டோக்கன் செய்யப்பட்ட மாற்றுப்பெயர் |
 
-அனைத்து POST பாதைகளும் ஒரே வடிவத்தைப் பின்பற்றுகின்றன: `Bearer your-api-key` + Zod மூலம் சரிபார்க்கப்பட்ட JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` போன்றவை; `src/shared/validation/schemas.ts`-ஐப் பார்க்கவும்). Schema சரிபார்ப்பு தோல்வியுற்றால் 4xx திருப்பியளிக்கப்படும்.
+அனைத்து POST வழித்தடங்களும் ஒரே வடிவத்தைப் பின்பற்றுகின்றன: `Bearer your-api-key` + Zod மூலம் சரிபார்க்கப்பட்ட JSON உடல் (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` போன்றவை, `src/shared/validation/schemas.ts` ஐப் பார்க்கவும்). ஸ்கீமா தோல்வியுற்றால் 4xx திருப்பி அனுப்பப்படும்.
 
-`Authorization: Bearer ...`-ஐ இணைக்க முடியாத clients-க்காக, கீழே ஆவணப்படுத்தப்பட்டுள்ள query-string இணக்கத்தன்மை (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) வழியாகவோ அல்லது பிரத்யேக `/api/v1/vscode/{token}/...` endpoints வழியாகவோ URL-ல் API keys-ஐ OmniRoute ஏற்றுக்கொள்கிறது.
+`Authorization: Bearer ...` ஐ இணைக்க முடியாத கிளையன்ட்களுக்காக, கீழே ஆவணப்படுத்தப்பட்டுள்ள query-string இணக்கத்தன்மை (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) அல்லது பிரத்யேக `/api/v1/vscode/{token}/...` முனையங்கள் வழியாக URL-ல் API விசைகளையும் OmniRoute ஏற்றுக்கொள்கிறது.
 
 ```bash
-# மறுவரிசைப்படுத்தல் (cloud registry provider அல்லது "<prefix>/<model>" ஆக உள்ள OpenAI-compatible provider node)
+# மறுவரிசைப்படுத்தல் (கிளவுட் பதிவேட்டுப் புரவைடர் அல்லது "<prefix>/<model>" ஆக உள்ள OpenAI-இணக்கமான புரவைடர் முனை)
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (Foundation API credentials)
+# Jina வகைப்படுத்தல் (Foundation API நற்சான்றுகள்)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina segmenter
+# Jina பிரிப்பான்
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
+# Jina தேடல் (s.jina.ai; புரவைடர் மாற்றுப்பெயர்கள்: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Moderations
+# மிதப்படுத்தல்கள்
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (அல்லது கோரப்பட்ட வடிவம்) body-ஐத் திருப்பியளிக்கும்
+# TTS — audio/mpeg (அல்லது கோரப்பட்ட வடிவம்) உடலைத் திருப்பும்
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS-க்கு மொழியும் குரலும் தேவை: `language` இயல்பாக "en" ஆகும்; voice இல்லாவிட்டால்
-# அல்லது OpenAI-ன் இயல்புநிலை voice பெயர் (alloy, nova, …) வழங்கப்பட்டால் "Adrian" ஆகும்
+# Soniox TTS க்கு மொழியும் குரலும் தேவை: `language` இன் இயல்புநிலை "en"; விடுபட்ட
+# குரல் அல்லது OpenAI இன் உள்ளமைக்கப்பட்ட குரல் பெயர் (alloy, nova, …) "Adrian" ஆகிறது
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # படத் திருத்தம் (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# வீடியோ / இசை உருவாக்கம் (provider-prefixed model id)
+# வீடியோ / இசை உருவாக்கம் (புரவைடர் முன்னொட்டுடன் கூடிய மாதிரி அடையாளம்)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **மறுவரிசைப்படுத்தல் வழங்குநர் முனைகள்:** `POST /v1/rerank` ஆனது `<node-prefix>/<model>` எனக் குறிப்பிடப்படும் OpenAI-இணக்கமான வழங்குநர் முனைகளுக்கும் (oMLX, vLLM, Infinity, ஒரு gateway-க்குப் பின்னால் உள்ள TEI, …) வழியிடுகிறது. Loopback முனைகள் (`localhost`, `127.0.0.1`, `172.16.0.0/12`) எப்போதும் தகுதியுடையவை; மேலும் `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-ல் இயக்குநர் பட்டியலிடும் ஹோஸ்ட் பெயர்களும் தகுதியுடையவை (எ.கா., `http://reranker:8080/v1` போன்ற Docker/Compose சேவைப் பெயர்; இவை நேரடியாக அழைக்கப்படுகின்றன, `HTTP(S)_PROXY` அல்லது இணைப்பில் பொருத்தப்பட்ட proxy வழியாக ஒருபோதும் செல்லாது). வேறு எந்த host-லும் உள்ள முனைகள் — LAN பெட்டி அல்லது Tailscale peer — இயக்குநர் `RERANK_REMOTE_PROVIDER_NODES` feature flag-ஐ இயக்கி, முனையின் base URL வழங்குநர் outbound URL கொள்கையை (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) கடந்து சென்றால் மட்டுமே தகுதியுடையவை. நினைவக இயந்திரத்தின் மறுவரிசைப்படுத்தல் படி இந்த வழித்தடத்தை loopback வழியாக அழைக்கிறது; எனவே Memory அமைப்புகளில் உள்ள `rerankProviderModel`-க்கும் இதே விதி பொருந்தும்.
+> **Rerank வழங்குநர் முனைகள்:** `POST /v1/rerank` கோரிக்கைகள் `<node-prefix>/<model>` எனக் குறிப்பிடப்படும், OpenAI-க்கு இணக்கமான வழங்குநர் முனைகளுக்கும் (oMLX, vLLM, Infinity, gateway-க்குப் பின்னால் உள்ள TEI, …) வழிமாற்றப்படுகின்றன. Loopback முனைகள் (`localhost`, `127.0.0.1`, `172.16.0.0/12`) எப்போதும் தகுதியுடையவை. அதேபோல், `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-ல் இயக்குநர் பட்டியலிடும் hostnames-உம் தகுதியுடையவை (எ.கா., `http://reranker:8080/v1` போன்ற Docker/Compose service name); இவை நேரடியாக அழைக்கப்படுகின்றன, `HTTP(S)_PROXY` அல்லது connection-ன் pinned proxy வழியாக ஒருபோதும் அல்ல. வேறு எந்த host-இலும் உள்ள முனைகள் — LAN box அல்லது Tailscale peer — இயக்குநர் `RERANK_REMOTE_PROVIDER_NODES` feature flag-ஐ இயக்கி, முனையின் base URL provider outbound URL policy (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)-ஐ கடக்கும்போது மட்டுமே தகுதியுடையவை. Memory engine-ன் rerank படி இந்த route-ஐ loopback வழியாக அழைக்கிறது; ஆகவே Memory settings-இல் உள்ள `rerankProviderModel`-க்கும் இதே விதியே பொருந்தும்.
 >
-> **உள்ளக சேவையக வடிவங்கள்:** முனை `<base>/v1/rerank` வழியாகவும், 404 ஏற்பட்டால் `<base>/rerank` வழியாகவும் (Infinity, TEI) அழைக்கப்படுகிறது. upstream body-யில் Cohere/OpenAI எழுத்துவடிவம் (`documents`, `return_documents`) மற்றும் TEI எழுத்துவடிவம் (`texts`, `return_text`) இரண்டும் உள்ளன; upstream response ஆனது Cohere envelope-ஆக இயல்பாக்கப்படுகிறது: TEI-யின் bare `[{index, score, text}]`, மெல்லிய gateway-களிலிருந்து வரும் `{results: [{index, score}]}`, மற்றும் Voyage-பாணி `{data: [...]}` ஆகிய அனைத்தும் client-க்கு `{results: [{index, relevance_score, document?}]}` எனத் திரும்புகின்றன; இவை score அடிப்படையில் வரிசைப்படுத்தப்பட்டு `top_n` அளவில் கட்டுப்படுத்தப்படுகின்றன.
+> **Local server வடிவங்கள்:** முனை `<base>/v1/rerank`-ல் அழைக்கப்படுகிறது; 404 கிடைத்தால் `<base>/rerank`-ல் அழைக்கப்படுகிறது (Infinity, TEI). Upstream body-யில் Cohere/OpenAI எழுத்துமுறை (`documents`, `return_documents`) மற்றும் TEI எழுத்துமுறை (`texts`, `return_text`) இரண்டும் இடம்பெறும். Upstream response Cohere envelope-ஆக இயல்பாக்கப்படுகிறது: TEI-ன் bare `[{index, score, text}]`, thin gateways-லிருந்து வரும் `{results: [{index, score}]}`, மற்றும் Voyage-பாணி `{data: [...]}` ஆகியவை அனைத்தும் client-க்கு `{results: [{index, relevance_score, document?}]}` ஆகத் திரும்புகின்றன; score அடிப்படையில் வரிசைப்படுத்தப்பட்டும் `top_n` அளவில் கட்டுப்படுத்தப்பட்டும் இருக்கும்.
 
-> **வழங்குநர்-முனை கண்டறிதல்:** OpenAI-இணக்கமான வழங்குநர் முனையில் உள்ள மாதிரிகள் `GET /v1/models`-ல் முனை prefix-ன் கீழ் தோன்றும். endpoint metadata எதையும் கொண்டிருக்காத வரிசைகள் (உள்ளக `/v1/models` பட்டியல்களில் வழக்கமானவை) முனையின் `apiType`-ஐப் பெறுகின்றன; ஆகவே `embeddings` முனையின் மாதிரிகள் `type: "embedding"` ஆகவும், `rerank` முனையின் மாதிரிகள் `type: "rerank"` ஆகவும் இருக்கும்; இவை இயல்பாக chat ஆக மாறாது. ஒத்திசைக்கப்பட்ட அல்லது கைமுறையாகச் சேர்க்கப்பட்ட வரிசையில் வெளிப்படையான `supportedEndpoints` இருந்தால் அதற்கே முன்னுரிமை வழங்கப்படும்.
+> **Provider-node கண்டறிதல்:** OpenAI-க்கு இணக்கமான provider node-இல் உள்ள models, node prefix-ன் கீழ் `GET /v1/models`-ல் தோன்றும். Endpoint metadata எதுவும் இல்லாத rows (உள்ளூர் `/v1/models` listings-க்கு வழக்கமானது) node-ன் `apiType`-ஐப் பெறுகின்றன; ஆகவே `embeddings` node-ன் models `type: "embedding"` ஆகவும், `rerank` node-ன் models `type: "rerank"` ஆகவும் இருக்கும்; chat-ஆக இயல்புநிலைப்படுத்தப்படாது. Sync செய்யப்பட்ட அல்லது கைமுறையாகச் சேர்க்கப்பட்ட row-வில் வெளிப்படையாகக் குறிப்பிடப்பட்ட `supportedEndpoints` இதை விட முன்னுரிமை பெறும்.
 
-### பிரத்யேக வழங்குநர் வழித்தடங்கள்
+### வகைப்படுத்தப்பட்ட முடிவுகள்
+
+Decision models உரையை உருவாக்குவதற்குப் பதிலாக, calibrated probabilities மூலம் வகைப்படுத்தப்பட்ட கேள்விகளுக்குப் பதிலளிக்கின்றன. அவை ஒருபோதும் chat models அல்ல; மேலும் இரண்டு wire formats-ம் ஒன்றிலிருந்து மற்றொன்றாக ஒருபோதும் மொழிபெயர்க்கப்படாது:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, local Ollama).
+- `POST /v1/decisions` — native OpenAI Decisions `{ model, input, questions: [...] }`, `openai` connection மூலம் வழங்கப்படுகிறது. Model `openai/gpt-6-luna` (bare `gpt-6-luna`-உம் செயல்படும்). Answers கேள்விகளின் வரிசைப்படியே, மாற்றமின்றி திரும்பும்.
+- `GET /v1/systemone/models` — இரு வகைகளையும் கொண்ட ஒரே catalog; ஒவ்வொரு row-வும் அதன் `api_format`-ஐ (`systemone` அல்லது `decisions`) குறிப்பிடும். இறுதிப் பட்டியலை `limit` / `after` மூலம் பக்கங்களாகப் பெறலாம். `X-OmniRoute-Catalog-Status` header-ன் மதிப்பு `complete`, `partial` அல்லது `unavailable` (503) ஆக இருக்கும்.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions`-ல் எந்த credential-ஐயும் வாசிப்பதற்கு முன், API key-ன் model allowlist, `decisions` endpoint category, budget மற்றும் connection scope ஆகியவை சரிபார்க்கப்படும். Credential என்பது key-ன் scope-க்குள் சேமிக்கப்பட்டுள்ள `openai` connection ஆகும் (environment key ஒருபோதும் அல்ல); connection base URL என்பது credentials, query அல்லது fragment இல்லாத `http(s)` URL ஆகவும், இந்த OmniRoute-ஐ நோக்காததாகவும் இருந்தால் மட்டுமே அது ஏற்கப்படும். இந்த அழைப்பு `decision` auto-router ([AUTO-COMBO](../routing/AUTO-COMBO.md))-இன் அதே பாதுகாக்கப்பட்ட transport வழியாகச் செல்கிறது: provider outbound guard, retries இல்லை, redirects இல்லை, 5 s timeout மற்றும் 64 KB answer cap (இதைக் கடக்கும் answer 502 ஆகும்). Request bodies 4 MiB-க்கு வரையறுக்கப்படுகின்றன. ஒவ்வொரு அழைப்பும் புதிய `Idempotency-Key`-ஐ அனுப்பும். Errors upstream status-ஐ மட்டும் கொண்டிருக்கும்; அதன் body, URL, key அல்லது prompt ஒருபோதும் இடம்பெறாது.
+
+### அர்ப்பணிக்கப்பட்ட Provider Routes
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -736,7 +767,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-வழங்குநர் prefix விடுபட்டிருந்தால் அது தானாகச் சேர்க்கப்படும். பொருந்தாத மாதிரிகள் `400`-ஐத் திருப்பும்.
+Provider prefix விடுபட்டிருந்தால் அது தானாகச் சேர்க்கப்படும். பொருந்தாத models `400`-ஐத் திருப்பும்.
 
 ---
 
@@ -782,92 +813,179 @@ OpenAI-இணக்கமான பேட்ச் செயலாக்கம�
 
 ## தேடல் API
 
-வலை/தேடல் வழங்குநர் abstraction (Tavily, Brave, Exa, Serper போன்றவை).
+Web/search வழங்குநர் abstraction (Tavily, Brave, Exa, Serper போன்றவை).
 
-| Method | Path                   | Description                                                                                                |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | உள்ளமைக்கப்பட்ட தேடல் வழங்குநர்கள் மற்றும் திறன்களின் பட்டியல்                                             |
-| POST   | `/v1/search`           | தேடல் வினவலை இயக்குதல் — உடல் `v1SearchSchema` மூலம் சரிபார்க்கப்படுகிறது; caching/coalescing ஆதரவு உள்ளது |
-| GET    | `/v1/search/analytics` | ஒவ்வொரு வழங்குநருக்குமான hit/latency/cache புள்ளிவிவரங்கள்                                                 |
+| முறை | பாதை                   | விளக்கம்                                                                                                          |
+| ---- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| GET  | `/v1/search`           | கட்டமைக்கப்பட்ட தேடல் வழங்குநர்கள் மற்றும் திறன்களைப் பட்டியலிடுகிறது                                             |
+| POST | `/v1/search`           | தேடல் வினவலை இயக்குகிறது — உடல் `v1SearchSchema` மூலம் சரிபார்க்கப்படுகிறது; caching/coalescing ஆதரிக்கப்படுகிறது |
+| GET  | `/v1/search/analytics` | ஒவ்வொரு வழங்குநருக்குமான hit/latency/cache புள்ளிவிவரங்கள்                                                        |
 
 **அங்கீகாரம்:** Bearer API key (`extractApiKey` + `isValidApiKey`). தேடல் கொள்கை `enforceApiKeyPolicy` மூலம் அமல்படுத்தப்படுகிறது.
 
+### பெயரிடப்பட்ட தேடல்/fetch சேர்க்கைகள்
+
+`POST /v1/search` மற்றும் `POST /v1/web/fetch` இரண்டும் சேமிக்கப்பட்ட combo பெயராக `model`-ஐ ஏற்கின்றன.
+`model` அல்லது வெளிப்படையான `provider` ஆகியவற்றில் ஒன்றைப் பயன்படுத்தவும்; இரண்டையும் அனுப்பினால்
+`400` திரும்பும். இரு புலங்களும் இல்லையெனில், ஏற்கனவே உள்ள தானியங்கி வழங்குநர் தேர்வு மாறாமல் இருக்கும்.
+
+Combo Builder மற்றும் அதன் Add Model பட்டியல் ஆகிய இரண்டும், இணைக்கப்பட்ட வழங்குநர்களுக்கான native web-operation உள்ளீடுகளை,
+அவர்களிடம் LLM model பட்டியல் இல்லாவிட்டாலும், வெளிப்படுத்துகின்றன. Serper-ல் **Web search**;
+Tavily-ல் **Web search / Page extraction**, மேலும் fetch-only வழங்குநர்களில் **Page extraction** காட்டப்படும்.
+உள்ளீட்டையும் கணக்கையும் வழக்கம்போல் தேர்ந்தெடுக்கவும். ஒரே Tavily உள்ளீடு இரு web endpoint-களுக்கும் சேவை செய்கிறது;
+இந்த operation உள்ளீடுகள் chat-only client selector-களிலோ chat model probe-களிலோ சேர்க்கப்படாது.
+
+எடுத்துக்காட்டாக, பின்வரும் வரிசைப்படுத்தப்பட்ட இலக்குகளுடன் `shared-free` எனும் **priority** combo-வை உருவாக்கவும்:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+பின்னர் ஒவ்வொரு surface-லும் அதே பெயரைப் பயன்படுத்தவும்:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Search, Tavily-ஐத் தொடர்ந்து Serper-ஐக் கருதுகிறது; fetch, Tavily-ஐத் தொடர்ந்து Jina Reader-ஐக் கருதுகிறது;
+chat, dedicated search/fetch வழங்குநர்களைத் தவிர்த்து OpenAI-ஐக் கருதுகிறது. Compatibility
+என்பது model பெயரில் உள்ள சொற்களிலிருந்து அல்ல, search/fetch executor registry-களிலிருந்து வருகிறது.
+Filtering, credential selection மற்றும் dispatch ஆகியவற்றுக்கு முன்பே நடைபெறும்; மேலும் சேமிக்கப்பட்ட combo-வை ஒருபோதும் மாற்றாது.
+
+Non-chat capability route-கள் `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used`, மற்றும் `p2c` ஆகியவற்றை ஆதரிக்கின்றன. `fusion`, `pipeline`, மற்றும்
+`context-relay` போன்ற chat-only synthesis strategy-கள் non-chat route-களில் நிராகரிக்கப்படுகின்றன;
+அவை search அல்லது generated media மீது அமைதியாகப் பயன்படுத்தப்படுவதில்லை.
+ஏற்கனவே உள்ள combo engine, upstream quota failure-களையும் உள்ளடக்கிய ordered fallback-ஐக் கையாள்கிறது;
+மேலும் step ID-கள், account pin-கள், ஒவ்வொரு step-க்குமான account allowlist-கள், nested reference-கள்,
+caller connection/quota scope-கள் மற்றும் combo access policy ஆகியவற்றைப் பாதுகாக்கிறது. முடிவுகள் அவற்றின் native
+search/fetch schema-வை, உண்மையான provider உட்பட, தக்கவைத்துக் கொள்கின்றன; `X-OmniRoute-Combo-Trace`
+routing முடிவைக் குறிப்பிடுகிறது. அறியப்படாத combo-கள் `404`-ஐத் திருப்புகின்றன; செயலற்ற combo-களும்
+compatible target எதுவும் இல்லாத சேர்க்கைகளும் `400`-ஐத் திருப்புகின்றன.
+
+ஒவ்வொரு combo முயற்சியும் ஒரு வெளிப்படையான provider-ஐப் பயன்படுத்துகிறது. Combo-வின் பின்னால் மறைந்து இருக்கும்
+native automatic provider pool-ஐ அது அழைக்க முடியாது. Explicit-provider request-கள் அவற்றின்
+ஏற்கனவே உள்ள single-provider நடத்தையைத் தக்கவைத்துக் கொள்கின்றன. Dedicated search/fetch provider-களை இலக்காகக்
+கொண்ட நேரடி chat request-கள், OpenAI-style executor-க்கு வழிமாறுவதற்குப் பதிலாக, செயல்படுத்தக்கூடிய JSON
+`400`-ஐத் திருப்புகின்றன.
+
+### திறன்-குறிப்பிட்ட combo route-கள்
+
+சேமிக்கப்பட்ட combo-களில் API திறன்களைக் keys-ஆகக் கொண்ட `routes` object இருக்கலாம். ஒவ்வொரு route-க்கும்
+தனது target list, strategy மற்றும் runtime config இருக்கும். உயர்நிலை `models`, `strategy` மற்றும் `config`
+ஆகியவை legacy-compatible Chat plan-ஆகவே தொடர்கின்றன; `routes` இல்லாத பழைய combo-கள் மாற்றமின்றி தொடர்ந்து செயல்படும்.
+
+ஆதரிக்கப்படும் route key-கள் `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations`, மற்றும் `audio-generation` ஆகியவையாகும். Credential selection, scoring அல்லது
+dispatch நடைபெறுவதற்கு முன்பே endpoint projection நடைபெறும். Nested combo reference-கள், அதே திறனுக்கான
+child combo-வின் route-ஐத் தேர்ந்தெடுக்கின்றன.
+
+`POST /v1/music/generations` மற்றும் `POST /v1/ocr` ஆகியவை `model`-ல் combo பெயரை ஏற்கின்றன. Native
+ElevenLabs-compatible `POST /v1/music` ஆனது `model_id`-ல் combo பெயரையும் ஏற்கிறது; ஆனால் அந்த native endpoint-ல்
+பயன்படுத்தக்கூடிய ஒவ்வொரு target-மும் ElevenLabs music model ஆக இருக்க வேண்டும், இதனால் அதன் binary response contract
+பாதுகாக்கப்படும். `POST /v1/sound-generation` ஆனது அதே native-binary constraint-இன் கீழ் `model_id`-ல்
+`audio-generation` combo-வை ஏற்கிறது. பல்வேறு music provider-களுக்கு `/v1/music/generations`-ஐப் பயன்படுத்தவும்.
+
+**Auto-select:** `provider` இல்லையெனில், configured connection கொண்ட மிகக் குறைந்த விலையுள்ள provider முதலில்
+இயங்கும்; அடுத்த குறைந்த விலையுள்ள provider failover ஆகும். Free last-resort provider-கள் (`duckduckgo-free`)
+வேறு எதுவும் configured இல்லாதபோது மட்டுமே பயன்படுத்தப்படும். Self-hosted SearXNG, அதன் connection உண்மையான
+`baseUrl`-ஐச் சேமித்திருந்தால் (catalog default `http://localhost:8888/search` அல்ல), configured ஆகக் கருதப்படும்:
+அதன்பின் அது keyed provider-களுக்கு முன்பாக $0 provider ஆக rank செய்யப்படும்; SearXNG `400`, `401`, `403` அல்லது
+`404` அளித்தாலும், குறைந்த விலையுள்ள keyed provider failover ஆக இருக்கும். செல்லுபடியாகும் `http(s)` URL அல்லாத
+அல்லது cloud-metadata address-ஐச் சுட்டும் `baseUrl` configured ஆகக் கருதப்படாது. Token-ஐச் சேமிக்கும் SearXNG
+connection, `https://` அல்லது loopback `http://` மீது மட்டுமே இவ்வாறு rank செய்யப்படும். Remote plain `http://` மீது
+அது ஒருபோதும் failover ஆகாது; மேலும் வேறு provider எதுவும் configured இல்லாதபோது அல்லது பெயரால் கோரப்பட்டபோது மட்டுமே
+last resort ஆகப் பயன்படுத்தப்படும். எனவே அந்த இரு சூழல்களிலும் token cleartext-ஆக அனுப்பப்படும்.
+
 ### Exa மற்றும் Tavily `provider_options`
 
-Exa மற்றும் Tavily, namespace செய்யப்பட்ட bag-இலிருந்து வழங்குநர்-குறிப்பிட்ட புலங்களைப் படிக்கின்றன:
+Exa மற்றும் Tavily ஆகியவை provider-specific புலங்களை namespace செய்யப்பட்ட bag-இலிருந்து படிக்கின்றன:
 `provider_options.exa` (அல்லது `provider_options["exa-search"]`) மற்றும் `provider_options.tavily`
-(அல்லது `provider_options["tavily-search"]`). கீழே உள்ள keys மட்டுமே முன்னோக்கி அனுப்பப்படும். ஒவ்வொன்றும்
+(அல்லது `provider_options["tavily-search"]`). கீழே உள்ள keys மட்டுமே forward செய்யப்படுகின்றன. ஒவ்வொன்றும்
 `open-sse/handlers/search/providerOptionsPassthrough.ts`-இல் உள்ள தனித்தனி Zod schema-க்கு எதிராகச் சரிபார்க்கப்படுகிறது,
-தவறான வகையுடைய key நீக்கப்படும். வேறு எந்த key-யும் புறக்கணிக்கப்படும்; இதில் auth, base URL,
-`stream` மற்றும் `outputSchema` ஆகியவையும் அடங்கும். பிற வழங்குநர்களால் பயன்படுத்தப்படும் flat keys (`cx`, `depth`, ...)
-முன்பைப் போலவே செயல்படும்.
+தவறான type கொண்ட key நீக்கப்படுகிறது. அங்கீகாரம், base URL, `stream` மற்றும் `outputSchema` உட்பட, வேறு எந்த key-யும்
+புறக்கணிக்கப்படுகிறது. மற்ற providers பயன்படுத்தும் flat keys (`cx`, `depth`, ...) முன்பைப் போலவே செயல்படும்.
 
 | Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` இயல்புநிலை `{ text: true, highlights: true }` மீது merge செய்யப்படும் |
 | Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                   |
 
-பொதுவான புலங்கள் எப்போதும் முன்னுரிமை பெறும்: `query`, `max_results`, `filters` (domains), `country` மற்றும்
-`search_type`-இலிருந்து பெறப்படும் topic. Exa-வில், `search_type: "news"` ஆனது `category: "news"`-ஐத்
-தக்கவைக்கிறது. Tavily, `search_type: "finance"` (`topic: "finance"`) என்பதையும் ஏற்கிறது.
+பொதுவான fields எப்போதும் முன்னுரிமை பெறும்: `query`, `max_results`, `filters` (domains), `country` மற்றும்
+`search_type` இலிருந்து பெறப்படும் topic. Exa-வில், `search_type: "news"` என்பது `category: "news"`-ஐத் தக்கவைக்கும்.
+Tavily, `search_type: "finance"` (`topic: "finance"`) என்பதையும் ஏற்கிறது.
 
-Firecrawl தேடல் செலவு, திருப்பி வழங்கப்பட்ட முடிவுகளின் ஒவ்வொரு தொடங்கிய 10-முடிவுகள் block-க்கும் $0.002 (2
-credits) என்ற விகிதத்தில், ஒவ்வொரு அழைப்புக்கும் குறைந்தது ஒரு block என்ற அடிப்படையில் பதிவு செய்யப்படுகிறது
-([Firecrawl கட்டண விவரங்கள்](https://docs.firecrawl.dev/billing)): 11 முடிவுகளுக்கு $0.004 செலவாகும்.
+Firecrawl search செலவு, திரும்ப வழங்கப்பட்ட முடிவுகளில் தொடங்கப்பட்ட ஒவ்வொரு 10 முடிவுகளின் block-க்கும் $0.002 (2
+கிரெடிட்கள்) எனவும், ஒவ்வொரு call-க்கும் குறைந்தது ஒரு block எனவும் பதிவு செய்யப்படுகிறது
+([Firecrawl billing](https://docs.firecrawl.dev/billing)): 11 முடிவுகளுக்கு $0.004 செலவாகும்.
 
-பொதுவான `time_range` இப்போது இரு வழங்குநர்களையும் சென்றடைகிறது: Exa-க்கு `startPublishedDate` (ISO
-timestamp), Tavily-க்கு `start_date` (`YYYY-MM-DD`) கிடைக்கும். `provider_options`-இல் வெளிப்படையாகக்
-குறிப்பிடப்பட்ட தேதி, map செய்யப்பட்ட தேதியை மீறுகிறது.
+பொதுவான `time_range` இப்போது இரு providers-க்கும் சென்றடைகிறது: Exa-க்கு `startPublishedDate` (ISO timestamp)
+எனவும், Tavily-க்கு `start_date` (`YYYY-MM-DD`) எனவும் அனுப்பப்படுகிறது. `provider_options`-இல் குறிப்பிடப்பட்ட
+வெளிப்படையான date, map செய்யப்பட்ட date-ஐ மீறி முன்னுரிமை பெறும்.
 
 Exa முடிவுகள் `id`, `highlights` (`snippet`-ஆகப் பயன்படுத்தப்படும் முதல் highlight மட்டும் அல்லாமல், ஒவ்வொரு
 highlight-உம்), `highlight_scores`, `summary`, `subpages`, `entities` மற்றும் `extras` ஆகியவற்றை
-`provider_raw`-இல் தக்கவைத்துக்கொள்கின்றன. Tavily முடிவுகள் `images` மற்றும் `favicon` ஆகியவற்றைத் தக்கவைத்துக்கொள்கின்றன.
+`provider_raw`-இல் வைத்திருக்கும். Tavily முடிவுகள் `images` மற்றும் `favicon` ஆகியவற்றை வைத்திருக்கும்.
 
-Linkup தேடல் செலவு `depth` `fast` மற்றும் `standard` ஆகியவற்றுக்கு $0.005 ஆகவும், `deep`-க்கு $0.05 ஆகவும்
-பதிவு செய்யப்படுகிறது ([Linkup விலை நிர்ணயம்](https://docs.linkup.so/pages/documentation/development/pricing)),
-`depth` `provider_options`-இலிருந்து வந்தாலும் அல்லது connection-ன் settings-இலிருந்து வந்தாலும் இதே விதி பொருந்தும்.
+`depth` `fast` மற்றும் `standard` ஆகியவற்றுக்கு Linkup search செலவு $0.005 ஆகவும், `deep`-க்கு $0.05 ஆகவும்
+பதிவு செய்யப்படுகிறது ([Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing)).
+`depth` என்பது `provider_options`-இலிருந்து வந்தாலும் அல்லது connection-ன் settings-இலிருந்து வந்தாலும் இது பொருந்தும்.
 
-Exa `type: "lite"` (Exa 3.0) குறைந்த எண்ணிக்கையிலான புலங்களை மட்டுமே ஏற்கிறது; வேறு ஏதேனும் புலம்
-அமைக்கப்பட்டால் முழு request-ஐயும் நிராகரிக்கிறது. lite-க்கு, `additionalQueries`, `systemPrompt` மற்றும்
-`contents`-இல் உள்ள `text` மற்றும் `highlights` தவிர்ந்த ஒவ்வொரு key-யும் அழைப்புக்கு முன் நீக்கப்படும்.
-நீக்கப்பட்ட `subpages`, `subpageTarget`, `highlights.numSentences` மற்றும் `highlights.highlightsPerUrl`
-இனி முன்னோக்கி அனுப்பப்படாது.
+Exa `type: "lite"` (Exa 3.0), குறைந்த எண்ணிக்கையிலான fields-ஐ ஏற்கிறது; வேறு எந்த field அமைக்கப்பட்டிருந்தாலும்
+முழு request-ஐ நிராகரிக்கிறது. lite-க்கு, `additionalQueries`, `systemPrompt` மற்றும் `text`, `highlights`
+தவிர்ந்த ஒவ்வொரு `contents` key-யும் call-க்கு முன் நீக்கப்படும். deprecated ஆன `subpages`, `subpageTarget`,
+`highlights.numSentences` மற்றும் `highlights.highlightsPerUrl` இனி forward செய்யப்படாது.
 
-செலவுக் கணக்கீடு flat registry `costPerQuery`-ஆகும்; ஆனால் Exa மட்டும் Exa-வின் சொந்த விலை நிர்ணயத்தைப்
-பின்பற்றுகிறது: `auto` (மற்றும் legacy `fast`)-க்கு ஒவ்வொரு அழைப்புக்கும் $0.007 அல்லது `lite` (மற்றும்
-legacy `instant`)-க்கு $0.004, இது 10 முடிவுகளை உள்ளடக்கியது; அதன் பின்னர் வரும் ஒவ்வொரு முடிவுக்கும்
-$0.001; மேலும் `contents.summary` அமைக்கப்பட்டிருந்தால் திருப்பி வழங்கப்படும் ஒவ்வொரு முடிவுக்கும் $0.001.
-Tavily-க்கு `search_depth` `basic`, `fast` மற்றும் `ultra-fast` ஆகியவற்றில் 1 credit ($0.008), `advanced`-க்கு
-2 credits ($0.016) எனப் பதிவு செய்யப்படுகிறது
-([Tavily API credits](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true` கொண்ட
-அழைப்பை Tavily advanced-ஆக மேம்படுத்தினாலும், அது 1 credit-ஆகவே பதிவு செய்யப்படும்.
+செலவுக் கணக்கீடு flat registry `costPerQuery`-ஐப் பின்பற்றும்; ஆனால் Exa மட்டும் Exa-வின் சொந்த pricing-ஐப்
+பின்பற்றுகிறது: `auto` (மற்றும் legacy `fast`)-க்கு ஒரு call-க்கு $0.007 அல்லது `lite` (மற்றும் legacy `instant`)-க்கு
+$0.004, இது 10 முடிவுகளை உள்ளடக்கும்; ஒவ்வொரு கூடுதல் முடிவுக்கும் $0.001; மேலும் `contents.summary`
+அமைக்கப்பட்டிருந்தால், திரும்ப வழங்கப்படும் ஒவ்வொரு முடிவுக்கும் $0.001. Tavily-ல் `search_depth` `basic`, `fast`
+மற்றும் `ultra-fast` ஆகியவற்றுக்கு 1 credit ($0.008) என்றும், `advanced`-க்கு 2 credits ($0.016) என்றும் பதிவு
+செய்யப்படுகிறது ([Tavily API credits](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true`
+கொண்ட call-ஐ Tavily advanced-ஆக மேம்படுத்தினாலும், அது 1 credit-ஆகவே பதிவு செய்யப்படும்.
 
 ---
 
-## Web Fetch API
+## வலைப் பெறுதல் API
 
-கட்டமைக்கப்பட்ட web-fetch வழங்குநர் (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract) மூலம் URL-இலிருந்து உள்ளடக்கத்தைப் பிரித்தெடுக்கவும்.
+கட்டமைக்கப்பட்ட வலைப் பெறுதல் வழங்குநர் (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch) மூலம் URL இலிருந்து உள்ளடக்கத்தைப் பிரித்தெடுக்கவும்.
 
-Parallel Extract (`parallel-search`, Parallel Search-க்கு பயன்படுத்தப்படும் அதே API key) Markdown-ஐ மட்டுமே
-திருப்பி அளிக்கிறது — வேறு எந்த `format` மதிப்பும் `400` பிழையை ஏற்படுத்தும் — மேலும் உள்ளடக்கத்தை 100,000 எழுத்துகளாக வரம்பிடுகிறது. இலக்கு பக்கத்தையே பிரித்தெடுக்க முடியாதபோது, upstream அதை HTTP 200-க்குள் தெரிவிக்கிறது;
-OmniRoute அதை நிலையான செய்தியுடன் `422` ஆக வெளிப்படுத்துகிறது.
+Parallel Extract (`parallel-search`, Parallel Search-க்கான அதே API key) Markdown
+மட்டுமே வழங்குகிறது — வேறு எந்த `format`-மும் `400` பிழையை ஏற்படுத்தும் — மேலும் உள்ளடக்கத்தை
+100,000 எழுத்துகளாக வரம்பிடுகிறது. இலக்குப் பக்கத்தையே பிரித்தெடுக்க முடியாதபோது, upstream அதை HTTP 200-க்குள்
+புகாரளிக்கிறது; OmniRoute அதை நிலையான செய்தியுடன் `422` ஆக வெளிப்படுத்துகிறது.
 
-| Method | Path            | Description                                                                       |
-| ------ | --------------- | --------------------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL-ஐ fetch/scrape செய்கிறது — body `v1WebFetchSchema` மூலம் சரிபார்க்கப்படுகிறது |
+Keenable Fetch (`keenable-search`) கூட Markdown மட்டுமே வழங்குகிறது (வேறு எந்த `format`-மும்
+`400` பிழையை ஏற்படுத்தும்), மேலும் உள்ளடக்கத்தை 100,000 எழுத்துகளாக வரம்பிடுகிறது. இது key இல்லாமலும் செயல்படும்: connection இல்லாமல்
+`provider: "keenable-search"` என்ற வெளிப்படையான கோரிக்கை அனுப்பப்பட்டால், Keenable-ன் keyless endpoint
+(ஒவ்வொரு IP-க்குமான rate limits) பயன்படுத்தப்படுகிறது. கட்டமைக்கப்பட்ட key அந்த வரம்புகளை மட்டுமே நீக்கும்; auto-select, key கட்டமைக்கப்பட்டிருக்கும்போது மட்டுமே Keenable-ஐப் பயன்படுத்தும்.
 
-**அங்கீகாரம்:** Bearer API key (`extractApiKey` + `isValidApiKey`).
+| Method | Path            | Description                                                                               |
+| ------ | --------------- | ----------------------------------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | ஒரு URL-ஐப் பெறுதல்/ஸ்கிரேப் செய்தல் — body `v1WebFetchSchema` மூலம் சரிபார்க்கப்படுகிறது |
 
-`enforceApiKeyPolicy` மூலம் கொள்கை அமல்படுத்தப்படுகிறது.
+**அங்கீகாரம்:** Bearer API key (`extractApiKey` + `isValidApiKey`). கொள்கை `enforceApiKeyPolicy` மூலம் செயல்படுத்தப்படுகிறது.
 
-**Quota-aware fallback (#8297):** வெளிப்படையான `provider` எதுவும் வழங்கப்படாதபோது, pool
+பெயரிடப்பட்ட சேர்க்கைகள் மேலே உள்ள [`model` routing contract](#named-searchfetch-combinations)-ஐப்
+பயன்படுத்துகின்றன; fetch-க்கான குறிப்பிட்ட விருப்பங்களும் பதில்களும் பாதுகாக்கப்படுகின்றன.
+
+**Quota-aware fallback (#8297):** `provider` அல்லது `model` எதுவும் வழங்கப்படாதபோது, pool
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) நிலையான
-முன்னுரிமை வரிசையில் (fill-first) பரிசோதிக்கப்படுகிறது — rate-limited ஆனாலும் கட்டமைக்கப்பட்ட வழங்குநர், கோரிக்கையை உடனடியாக நிறுத்துவதற்குப் பதிலாகத் தவிர்க்கப்படுகிறார்; மேலும் retry செய்யக்கூடிய/quota சார்ந்த upstream தோல்வி
-(HTTP 429 எப்போதும்; Firecrawl/Tavily/TinyFish quota-வகை இலவச அடுக்குகளுக்கு 402/403 —
-Jina Reader-க்கு அல்ல, மேலும் சாதாரண 400 தவறான கோரிக்கைக்கு ஒருபோதும் அல்ல) கோரிக்கை நேரத்தில் அடுத்ததாக முயற்சிக்கப்படாத credential கொண்ட வழங்குநரிடம் தொடர்ந்து செல்கிறது. pool-இல் உள்ள ஒவ்வொரு வழங்குநரும் exhausted ஆகும்போது, endpoint முந்தைய பொதுவான `400`-க்குப் பதிலாக
-`Retry-After` header உடன் ஒரே ஒரு `429`-ஐத் திருப்பி அளிக்கிறது. வெளிப்படையான `provider` கோரப்பட்டால், அமைதியான fallback எதுவும் இல்லை — rate-limited அல்லது தோல்வியடைந்த வெளிப்படையான வழங்குநர் தனது சொந்தப் பிழையை வெளிப்படுத்துகிறது (rate-limited ஆக இருந்தால் `429`, இல்லையெனில் upstream status).
+`parallel-search` → `keenable-search`) நிலையான
+priority வரிசையில் (முதலில் நிரப்புதல்) ஒவ்வொன்றாகப் பார்க்கப்படுகிறது — rate-limited ஆனாலும்
+கட்டமைக்கப்பட்ட provider, கோரிக்கையை உடனடியாக நிறுத்துவதற்குப் பதிலாகத் தவிர்க்கப்படுகிறது; மேலும் retryable/quota upstream failure
+(HTTP 429 எப்போதும்; Firecrawl/Tavily/TinyFish quota-style free tiers-க்கு 402/403 —
+Jina Reader-க்கு அல்ல, மேலும் சாதாரண 400 bad request-க்கு ஒருபோதும் அல்ல) கோரிக்கை நேரத்தில் அடுத்த
+முயற்சிக்கப்படாத credentialed provider-க்கு அனுப்பப்படுகிறது. pool-இல் உள்ள ஒவ்வொரு provider-மும் பயன்படுத்த முடியாத நிலைக்கு வந்தால், endpoint முந்தைய பொதுவான `400`-க்குப்
+பதிலாக `Retry-After` header உடன் ஒரே `429`-ஐத் திருப்பி வழங்குகிறது. வெளிப்படையாக `provider` கோரப்பட்டால்,
+மறைமுக fallback எதுவும் இல்லை — rate-limited அல்லது தோல்வியடைந்த வெளிப்படையான provider, தன் சொந்தப் பிழையை வெளிப்படுத்துகிறது (rate-limited என்றால் `429`, இல்லையெனில் upstream status).
 
 ---
 
@@ -938,49 +1056,60 @@ CLI, `base_url + /responses`-ஐ WebSocket ஆக upgrade செய்து, Om
 
 ## ஒதுக்கீடுகள் மற்றும் சிக்கல் அறிக்கையிடல்
 
-| Method | Path                | Description                                                                                                       |
-| ------ | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/quotas/check`  | பதிவு செய்யப்பட்ட விசையை வழங்குவதற்கு முன் `provider` + `accountId` க்கான ஒதுக்கீட்டை முன்கூட்டியே சரிபார்க்கவும் |
-| POST   | `/v1/issues/report` | GitHub-க்கு ஒதுக்கீடு/விசை வழங்கல் தோல்வியைப் புகாரளிக்கவும் (`GITHUB_ISSUES_REPO` + token தேவை)                  |
+| முறை | பாதை                | விளக்கம்                                                                                                  |
+| ---- | ------------------- | --------------------------------------------------------------------------------------------------------- |
+| GET  | `/v1/quotas/check`  | பதிவுசெய்யப்பட்ட விசையை வழங்குவதற்கு முன், `provider` + `accountId` க்கான ஒதுக்கீட்டை முன் சரிபார்க்கிறது |
+| POST | `/v1/issues/report` | GitHub-க்கு ஒதுக்கீடு/விசை வழங்கல் தோல்வியைப் புகாரளிக்கிறது (`GITHUB_ISSUES_REPO` + token தேவை)          |
 
-**அங்கீகாரம்:** Bearer API key (`isAuthenticated`).
+**அங்கீகாரம்:** `/v1/quotas/check` ஒரு Bearer API விசையை (`isAuthenticated`) ஏற்கிறது. `/v1/issues/report` என்பது
+`/api/v1/registered-keys` போல நிர்வாகத்திற்கு மட்டும் (`requireManagementAuth`): dashboard அமர்வு,
+உள்ளூர் CLI token, அல்லது `manage`/`admin` scope கொண்ட API விசை; inference-only API விசைகளுக்கு `403` கிடைக்கும்.
 
-### ஒதுக்கீட்டு அமர்வு மீட்பு (விருப்பத்தேர்வு)
+### ஒதுக்கீட்டு அமர்வு மீட்பு (விருப்பத் தேர்வு)
 
-terminal quota error (`402`/`429`/`503`, அதன் body ஒதுக்கீடு அல்லது credits தீர்ந்துவிட்டதாகக் கூறும்) காரணமாக தோல்வியடையும் streaming அல்லாத `POST /v1/chat/completions` அல்லது `POST /v1/responses` கோரிக்கையை, பிழையைத் திருப்பி அனுப்புவதற்குப் பதிலாக, பின்னர் மீண்டும் இயக்குவதற்காக நிறுத்தி வைக்கலாம். கோருபவர் ஒவ்வொரு கோரிக்கைக்கும் பின்வரும் மூன்று headers மூலம் இதைத் தேர்வு செய்கிறார்:
+terminal ஒதுக்கீட்டுப் பிழையுடன் (`402`/`429`/`503`, அதன் body-ல் ஒதுக்கீடு அல்லது credits தீர்ந்துவிட்டதாகக் கூறப்படும்)
+தோல்வியடையும், streaming அல்லாத `POST /v1/chat/completions` அல்லது `POST /v1/responses` கோரிக்கையை,
+பிழையைத் திருப்பி அனுப்புவதற்குப் பதிலாக பின்னர் மீண்டும் இயக்குவதற்காக நிறுத்தி வைக்கலாம். அழைப்பாளர் ஒவ்வொரு
+கோரிக்கைக்கும் பின்வரும் மூன்று headers மூலம் இதைத் தேர்வு செய்கிறார்:
 
-| Header                       | Value                                         |
-| ---------------------------- | --------------------------------------------- |
-| `x-omniroute-quota-recovery` | `auto`                                        |
-| `x-omniroute-session`        | session id, `[A-Za-z0-9._:-]{1,128}`          |
-| `x-omniroute-recovery-turn`  | session-க்குள் தனித்துவமான turn id (அதே விதி) |
+| Header                       | Value                                       |
+| ---------------------------- | ------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                      |
+| `x-omniroute-session`        | அமர்வு id, `[A-Za-z0-9._:-]{1,128}`         |
+| `x-omniroute-recovery-turn`  | அமர்வுக்குள் தனித்துவமான turn id (அதே விதி) |
 
-`stream: false` ஆகவும், tools, tool history அல்லது `previous_response_id` இல்லாமலும், `x-omniroute-connection` pin இல்லாமலும் உள்ள turns மட்டுமே தகுதியுடையவை; மேலும் `STORAGE_ENCRYPTION_KEY` அமைக்கப்பட்டிருக்க வேண்டும் (கோரிக்கை அதிகபட்சம் 24 மணிநேரம் குறியாக்கப்பட்ட நிலையில் சேமிக்கப்படும்). அதன் பின்னர் பதில் `202` ஆகவும், `recovery.poll` உடனும் இருக்கும்; `GET /v1/quota-recoveries/{id}` மூலம் poll செய்யலாம் (நிலுவையில் இருக்கும்போது `202`, நிறைவடைந்ததும் மீட்கப்பட்ட body உடன் `200`) அல்லது `DELETE` மூலம் ரத்து செய்யலாம். Tickets-ஐ அவற்றை உருவாக்கிய API key மட்டுமே காண முடியும். மீண்டும் இயக்கப்பட்டதன் முடிவு உறுதியற்றதாக இருந்தால், அது இருமுறை அனுப்பப்படுவதற்குப் பதிலாக `needs_confirmation` நிலையில் முடிவடையும். மூலம்: `src/lib/quota/quotaSessionRecovery.ts`.
+`stream: false` கொண்ட, tools, tool history அல்லது `previous_response_id` இல்லாத, மேலும்
+`x-omniroute-connection` pin இல்லாத turn-கள் மட்டுமே தகுதியுடையவை; அதோடு
+`STORAGE_ENCRYPTION_KEY` அமைக்கப்பட்டிருக்க வேண்டும் (கோரிக்கை 24 மணி நேரம் வரை மறைகுறியாக்கப்பட்ட நிலையில் சேமிக்கப்படும்). பதில்
+`202` ஆகவும், `recovery.poll` உடனும் வரும்; `GET /v1/quota-recoveries/{id}` மூலம் poll செய்யலாம்
+(நிலுவையில் இருக்கும்போது `202`, முடிந்ததும் மீட்டெடுக்கப்பட்ட body உடன் `200`) அல்லது `DELETE` மூலம்
+ரத்து செய்யலாம். Tickets-ஐ அவற்றை உருவாக்கிய API விசை மட்டுமே காண முடியும். முடிவு உறுதியற்றதாக இருக்கும்
+replay, இரண்டு முறை அனுப்பப்படுவதற்குப் பதிலாக `needs_confirmation` நிலையில் முடிவடையும். மூலம்: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## சுயசேவைப் பயன்பாடு (`/api/usage/om-usage`)
+## சுய சேவை பயன்பாடு (`/api/usage/om-usage`)
 
-எந்த API key-யும் **தனது சொந்த** பயன்பாடு மற்றும் ஒதுக்கீடுகளைப் படிக்கலாம் — management auth தேவையில்லை. ஒரு key holder-க்கு அவர்களின் செலவைக் காட்ட client (CLI, OmniCopilot panel) பயன்படுத்தும் endpoint இதுவாகும்.
+எந்த API விசையையும் படிக்க முடியும்** அதன் சொந்த** பயன்பாடு மற்றும் ஒதுக்கீடுகள் — மேலாண்மை அங்கீகாரம் இல்லை. இது ஒரு கிளையன்ட் (CLI, OmniCopilot குழு) ஒரு முக்கிய வைத்திருப்பவருக்கு அவர்கள் செலவழித்ததைக் காட்டப் பயன்படுத்தும் இறுதிப் புள்ளியாகும்.
 
 ```bash
-# உரை வடிவம் (வரலாற்றுச் contract — terminal-க்கான plain text)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# கட்டமைக்கப்பட்ட வடிவம் — UI பயன்படுத்துவது
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-இந்த key-க்கு **`allowUsageCommand`** இயக்கப்பட்டிருக்க வேண்டும் (இயல்புநிலையில் முடக்கப்பட்டுள்ளது — dashboard-இன் API-key manager இதை ஒவ்வொரு key-க்கும் மாற்றுகிறது). இது இல்லையெனில் endpoint `403` பதிலை வழங்கும்.
+சாவி கண்டிப்பாக இருக்க வேண்டும்**`allowUsageCommand`** இயக்கப்பட்டது (இயல்புநிலையாக — டாஷ்போர்டின் API-விசை மேலாளர் அதை ஒரு விசைக்கு மாற்றுகிறது). அது இல்லாமல் இறுதிப்புள்ளி `403` பதிலளிக்கிறது.
 
-`?format=json` வேறுபடுத்தப்பட்ட வடிவத்தைத் திருப்பி வழங்குகிறது; எனவே ஒரு caller ஒருபோதும் மறுப்புப் பதிலிலிருந்து data field-ஐப் படிக்காது. வெற்றியடைந்தபோது:
+`?format=json` ஒரு பாரபட்சமான வடிவத்தை வழங்குகிறது, எனவே அழைப்பாளர் மறுப்பிலிருந்து தரவு புலத்தைப் படிக்க மாட்டார். வெற்றி குறித்து:
 
 ```jsonc
 {
   "allowed": true,
-  // key தனிப்பட்ட பயன்பாட்டு வரம்புகளை (தினசரி/வாராந்திர USD) தேர்வுசெய்திருந்தால் மட்டுமே இருக்கும்:
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -989,9 +1118,9 @@ curl -H "Authorization: Bearer <your-api-key>" \
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // தேர்ந்தெடுக்கப்பட்ட provider-இன் quota snapshot, இதுவரை எதுவும் cache செய்யப்படவில்லை என்றால் null:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // ஒவ்வொரு connection-இன் snapshot; இதனால் UI பல provider-களை அருகருகே காட்ட முடியும்:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -999,60 +1128,49 @@ curl -H "Authorization: Bearer <your-api-key>" \
 }
 ```
 
-மறுப்பின்போது (`401` தவறான key / `403` அனுமதிக்கப்படவில்லை), அதே route
-`{ "allowed": false, "error": { "message": "…" } }` என்பதைத் திருப்பி வழங்கும் — காலியாக இருந்தாலும் இருக்கும் `personal`/`provider`
-(key அனுமதிக்கப்பட்டது, இதுவரை எதுவும் அறியப்படவில்லை) என்பது மறுப்பிலிருந்து வேறுபட்ட நிலையாகும்; மேலும் JSON வடிவம் மட்டுமே இந்த இரு நிலைகளையும் வேறுபடுத்திக் காட்டுகிறது.
+மறுத்தால் (`401` மோசமான விசை / `403` அனுமதிக்கப்படவில்லை) அதே பாதையானது `{ "allowed": false, "error": { "message": "…" } }` — தற்போதைய-ஆனால்-வெற்று `personal`/`provider` (விசை அனுமதிக்கப்படுகிறது, இதுவரை எதுவும் கற்றுக் கொள்ளப்படவில்லை) என்பது மறுப்பிலிருந்து வேறுபட்ட நிலையாகும், மேலும் JSON படிவம் மட்டுமே அவற்றை வேறுபடுத்துகிறது.
 
-**அங்கீகாரம்:** caller-இன் சொந்த Bearer API key, `isValidApiKey` மூலம் சரிபார்க்கப்படுகிறது — இது _management surface_ (`/api/keys/…`) அல்ல; அது `requireManagementAuth`-க்கு பின்னால் தொடர்ந்தும் இருக்கும்.
+**அங்கீகாரம்:** அழைப்பவரின் சொந்த தாங்கி API விசை, `isValidApiKey` — உடன் சரிபார்க்கப்பட்டது, இது _not_ மேலாண்மை மேற்பரப்பு (`/api/keys/…`), இது `requireManagementAuth` பின்னால் இருக்கும்.
 
-### Raw மற்றும் Cutoff-Adjusted ஒதுக்கீட்டு சதவீதங்கள்
+### ரா மற்றும் கட்ஆஃப்-சரிசெய்யப்பட்ட ஒதுக்கீடு சதவீதங்கள்
 
-`/api/usage/om-usage`-ஐப் பயன்படுத்தும்போது, **plain-text output** மற்றும் கட்டமைக்கப்பட்ட **JSON output** ஆகியவற்றில் காட்டப்படும் சதவீதங்களுக்கு இடையிலான வேறுபாட்டைக் callers கவனிக்க வேண்டும்:
+`/api/usage/om-usage` உட்கொள்ளும் போது, அழைப்பாளர்கள் வழங்கிய சதவீதங்களுக்கு இடையிலான வேறுபாட்டைக் கவனிக்க வேண்டும்** எளிய உரை வெளியீடு** மற்றும் கட்டமைக்கப்பட்ட**JSON வெளியீடு** :
 
-| Aspect               | Plain-text format (`/api/usage/om-usage` / `@@om-usage`)                                                        | JSON format (`?format=json`)                                                                         |
-| :------------------- | :-------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Output field**     | `NN% left` (எ.கா., `20% left`)                                                                                  | `provider.quotas` / `providers[].quotas`                                                             |
-| **Measurement**      | **Cutoff-adjusted usable allowance**: cutoff threshold-க்கு மேலுள்ள மீதமுள்ள திறன்                              | **Raw upstream quota**: மாற்றப்படாத provider அளவீடு                                                  |
-| **Cutoff scaling**   | `effectiveRemainingPercent()` மூலம் அளவிடப்படுகிறது; இதனால் பாதுகாக்கப்பட்ட reserve `0% left` எனக் காட்டப்படும் | இல்லை (provider தெரிவித்த raw snapshot values)                                                       |
-| **Threshold data**   | காட்டப்படும் சதவீதத்தில் இணைக்கப்பட்டுள்ளது                                                                     | ஒவ்வொரு connection-க்கும் `quotaWindowThresholds`-இல் (அல்லது server defaults-இல்) சேமிக்கப்படுகிறது |
-| **Primary consumer** | Interactive CLIs, terminal prompts, human operators                                                             | Programmatic integrations, dashboards, analytics, billing trackers                                   |
+| அம்சம்                | எளிய உரை வடிவம் (`/api/usage/om-usage` / `@@om-usage`)                                                            | JSON வடிவம் (`?format=json`)                                                          |
+| :-------------------- | :---------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| **வெளியீடு புலம்**    | `NN% left` (எ.கா., `20% left`)                                                                                    | `provider.quotas` / `providers[].quotas`                                              |
+| **அளவீடு**            | **கட்ஆஃப்-சரிசெய்யப்பட்ட பயன்படுத்தக்கூடிய கொடுப்பனவு** : வெட்டு வாசலுக்கு மேல் மீதமுள்ள திறன்                    | **ரா அப்ஸ்ட்ரீம் ஒதுக்கீடு** : சரிசெய்யப்படாத வழங்குநர் அளவீடு                        |
+| **கட்ஆஃப் ஸ்கேலிங்**  | `effectiveRemainingPercent()` வழியாக அளவிடப்படுகிறது, எனவே பாதுகாக்கப்பட்ட இருப்பு `0% left` என வாசிக்கப்படுகிறது | எதுவும் இல்லை (வழங்குபவர் அறிக்கையின்படி மூல ஸ்னாப்ஷாட் மதிப்புகள்)                   |
+| **வரம்பு தரவு**       | காட்டப்படும் சதவீதத்தில் இணைக்கப்பட்டது                                                                           | ஒரு இணைப்புக்கு `quotaWindowThresholds` இல் சேமிக்கப்படும் (அல்லது சர்வர் இயல்புநிலை) |
+| **முதன்மை நுகர்வோர்** | ஊடாடும் CLIs, முனையத் தூண்டுதல்கள், மனித ஆபரேட்டர்கள்                                                             | நிரல் ஒருங்கிணைப்புகள், டாஷ்போர்டுகள், பகுப்பாய்வுகள், பில்லிங் டிராக்கர்கள்          |
 
-#### Cutoff Adjustment Formula
+#### கட்ஆஃப் அட்ஜஸ்ட்மெண்ட் ஃபார்முலா
 
-Upstream exhaustion-ஐத் தடுக்க OmniRoute proactive quota cutoffs-ஐ ஆதரிக்கிறது (connection-இன் `quotaWindowThresholds`, provider defaults அல்லது global resilience settings மூலம் கட்டமைக்கப்படுகிறது). ஒரு quota window-இல் cutoff threshold (எ.கா., `cutoff = 25%`) செயல்பாட்டில் இருக்கும்போது, text renderer மீதமுள்ள allowance-ஐ இவ்வாறு கணக்கிடுகிறது:
+OmniRoute அப்ஸ்ட்ரீம் சோர்வைத் தடுக்க முன்முயற்சியான ஒதுக்கீடு வெட்டுக்களை ஆதரிக்கிறது (இணைப்பு `quotaWindowThresholds`, வழங்குநரின் இயல்புநிலைகள் அல்லது உலகளாவிய பின்னடைவு அமைப்புகள் வழியாக உள்ளமைக்கப்பட்டது). ஒதுக்கீட்டுச் சாளரத்தில் ஒரு கட்ஆஃப் த்ரெஷோல்ட் (எ.கா., `cutoff = 25%`) செயல்பாட்டில் இருக்கும்போது, உரை ரெண்டரர் மீதமுள்ள கொடுப்பனவை இவ்வாறு கணக்கிடுகிறார்:
 
-- `remaining <= cutoff` என்றால்: `0%`-ஐத் திருப்பி வழங்கும்.
-- `remaining > cutoff` என்றால்: `((remaining - cutoff) / (100 - cutoff)) * 100`-ஐத் திருப்பி வழங்கும்.
+- `remaining <= cutoff` என்றால்: `0%` ஐத் தருகிறது.
+- `remaining > cutoff` என்றால்: `((remaining - cutoff) / (100 - cutoff)) * 100` ஐத் தருகிறது.
 
-வடிவமைக்கப்பட்ட text output இதை அருகிலுள்ள முழு எண்ணாக (`Math.round(...)`) round செய்கிறது.
+வடிவமைக்கப்பட்ட உரை வெளியீடு இதை அருகிலுள்ள முழு எண்ணுக்கு (`Math.round(...)`) சுற்றும்.
 
 #### விளக்க உதாரணம்
 
-வழங்குநர் சாளரம் **60% மூலப் பயன்பாடு** (அதனால் **40% மூல மீத ஒதுக்கீடு**) மற்றும் அமைக்கப்பட்ட
-**25% மீத-ஒதுக்கீட்டு வெட்டு** வரம்புடன் இருப்பதாகக் கருதுக:
+உடன் வழங்குநர் சாளரத்தைக் கவனியுங்கள்** 60% மூல பயன்பாடு** (எனவே** மீதமுள்ள 40% ஒதுக்கீடு** ) மற்றும் ஒரு கட்டமைக்கப்பட்டது** 25% மீதி-ஒதுக்கீடு வெட்டு** வாசல்:
 
-| பிரதிநிதித்துவம்              | கணக்கீடு                                           |  மீதம்  |            குறிக்கப்படும் பயன்பாடு            |
-| :---------------------------- | :------------------------------------------------- | :-----: | :-------------------------------------------: |
-| **மூல JSON (`?format=json`)** | மேல்நிலை snapshot (`quotas[window]`)               | **40%** |                    **60%**                    |
-| **உரை வடிவம் (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (`100 - remaining` எனக் கணக்கிட்டால்) |
+| பிரதிநிதித்துவம்              | கணக்கீடு                                           | மீதமுள்ளவை |       மறைமுகமாக பயன்படுத்தப்பட்டது        |
+| :---------------------------- | :------------------------------------------------- | :--------: | :---------------------------------------: |
+| **மூல JSON (`?format=json`)** | அப்ஸ்ட்ரீம் ஸ்னாப்ஷாட் (`quotas[window]`)          |  **40%**   |                  **60%**                  |
+| **உரை வடிவம் (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` |  **20%**   | **80%** ( `100 - remaining` கணக்கிட்டால்) |
 
-- **உரை ஏன் 20% மீதம் எனக் காட்டுகிறது:** கணக்கில் உடலளவில் மீதமுள்ள 40% ஒதுக்கீட்டில், வெட்டு கொள்கையால்
-  25% ஒதுக்கப்பட்டுள்ளது. இந்த இணைப்பிற்கான வழியனுப்பலை router நிறுத்துவதற்கு முன், பயன்படுத்தக்கூடிய 75% தலைவாய்ப்பில்
-  அழைப்பாளர் 15% மட்டுமே மீதமாகக் கொண்டுள்ளார். அளவிடுதல், வழியனுப்பல் நிறுத்தப்படும் நேரத்திலேயே இணைப்பு
-  தீர்ந்துவிட்டதைக் (`0% left`) துல்லியமாகச் சுட்டிக்காட்டுவதை உறுதிசெய்கிறது.
-- **JSON ஏன் மூல மதிப்புகளைப் பாதுகாக்கிறது:** JSON payload சரியான வழங்குநர் snapshot-ஐ (`UsageSnapshot`)
-  வழங்குகிறது; எனவே வெளிப்புறக் கருவிகள், சேவையகப் பக்க இழப்புள்ள அளவிடல் இல்லாமல், உண்மையான மேல்நிலைப் பயன்பாடு
-  மற்றும் இணைப்பு-நிலை `quotaWindowThresholds` ஆகியவற்றை அணுக முடியும்.
+- **உரை ஏன் 20% இடதுபுறத்தைக் காட்டுகிறது:** கணக்கில் மீதமுள்ள 40% இயற்பியல் ஒதுக்கீட்டில், 25% வெட்டுக் கொள்கையால் ஒதுக்கப்பட்டுள்ளது. ரூட்டர் இந்த இணைப்பிற்கு ரூட்டிங் செய்வதை நிறுத்தும் முன், 75% பயன்படுத்தக்கூடிய ஹெட்ரூமில் 15% மட்டுமே அழைப்பாளரிடம் உள்ளது. ரூட்டிங் நிறுத்தப்படும் போது, இணைப்பு சமிக்ஞைகள் தீர்ந்து போவதை (`0% left`) அளவிடுதல் உறுதி செய்கிறது.
+- **JSON ஏன் மூல மதிப்புகளைப் பாதுகாக்கிறது:** JSON பேலோட் சரியான வழங்குநரின் ஸ்னாப்ஷாட்டை (`UsageSnapshot`) வழங்குகிறது, எனவே வெளிப்புறக் கருவிகள் சர்வர்-சைட் லாசி ஸ்கேலிங் இல்லாமல் கிரவுண்ட்-ட்ரூத் அப்ஸ்ட்ரீம் பயன்பாடு மற்றும் இணைப்பு-நிலை `quotaWindowThresholds` ஆகியவற்றை அணுகலாம்.
 
-#### நுகர்வோர் இடமாற்ற வழிகாட்டி
+#### நுகர்வோர் இடம்பெயர்வு வழிகாட்டுதல்
 
-வெளிப்புற ஒருங்கிணைப்பு (எடுத்துக்காட்டாக, ஒரு editor plugin அல்லது agent extension) முன்பு உரை
-endpoint-ஐ (`NN% left`) பிரித்து, பயன்படுத்திய சதவீதத்தை `100 - NN` எனக் கணக்கிட்டிருந்தால், `?format=json`-க்கு
-மாறுவதன் பொருள்:
+வெளிப்புற ஒருங்கிணைப்பு (எடிட்டர் செருகுநிரல் அல்லது முகவர் நீட்டிப்பு போன்றவை) முன்பு உரை இறுதிப்புள்ளியை (`NN% left`) ஸ்கிராப் செய்து, பயன்படுத்தப்பட்ட சதவீதத்தை `100 - NN` ஆகக் கணக்கிட்டால், `?format=json` க்கு இடம்பெயர்வது:
 
-- மூல JSON மதிப்புகளைப் படிப்பது **உண்மையான மேல்நிலைப் பயன்பாட்டை** பிரதிபலிக்கும் (மேலுள்ள எடுத்துக்காட்டில் 60% பயன்படுத்தப்பட்டது).
-- ஒருங்கிணைப்பு உரை endpoint-இன் பயன்படுத்தக்கூடிய-அனுமதி பொருளைத் தொடர்ந்து பயன்படுத்த விரும்பினால், இணைப்பு-நிலை
-  மேலெழுதல்களுக்கான `quotaWindowThresholds`-ஐப் பயன்படுத்தி, பயனுள்ள மீதமுள்ள சதவீத சூத்திரத்தை client-side-இல் மதிப்பிடலாம்.
+- raw JSON மதிப்புகளைப் படிப்பது பிரதிபலிக்கும்** உண்மையான அப்ஸ்ட்ரீம் நுகர்வு** (மேலே உள்ள எடுத்துக்காட்டில் 60% பயன்படுத்தப்பட்டது).
+- டெக்ஸ்ட் எண்ட்பாயின்ட்டின் பயன்படுத்தக்கூடிய-அலவன்ஸ் சொற்பொருளைப் பாதுகாக்க ஒருங்கிணைப்பு விரும்பினால், இணைப்பு நிலை மேலெழுதலுக்கு `quotaWindowThresholds` பயன்படுத்தி பயனுள்ள மீதமுள்ள ஃபார்முலா கிளையன்ட் பக்கத்தை மதிப்பீடு செய்யலாம்.
 
 ---
 
@@ -1148,9 +1266,9 @@ https://api.anthropic.com/api/oauth/usage` மற்றும் Codex `GET http
 
 ---
 
-## டாஷ்போர்டு & மேலாண்மை
+## டாஷ்போர்டு மற்றும் மேலாண்மை
 
-மேலாண்மை வழித்தடங்கள் (`/api/*` except பொது auth/login) **வழக்கமான inference API keys மூலம் அங்கீகரிக்கப்படுவதில்லை**. நற்சான்று குடும்பங்கள், வரம்புகள் மற்றும் curl எடுத்துக்காட்டுகளுக்கு:
+பொது அங்கீகாரம்/உள்நுழைவைத் தவிர, (`/api/*`)-இல் உள்ள மேலாண்மை வழித்தடங்கள் சாதாரண inference API keys மூலம் **அங்கீகரிக்கப்படுவதில்லை**. நற்சான்றிதழ் குடும்பங்கள், scopes மற்றும் curl எடுத்துக்காட்டுகளுக்கு:
 [மேலாண்மை அங்கீகாரம்](../guides/MANAGEMENT-AUTH.md).
 
 ### அங்கீகாரம்
@@ -1159,38 +1277,33 @@ https://api.anthropic.com/api/oauth/usage` மற்றும் Codex `GET http
 | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/api/auth/login`             | POST     | உள்நுழைவு                                                                                                                                                                                                                                                                                                                                  |
 | `/api/auth/logout`            | POST     | வெளியேறுதல்                                                                                                                                                                                                                                                                                                                                |
-| `/api/settings/require-login` | GET/POST | உள்நுழைவு நிலை (GET, பொது). POST கடவுச்சொல்லை அமைக்கிறது / உள்நுழைவை மாற்றுகிறது: கடவுச்சொல் இருந்தவுடன் இயக்குநருக்கு மட்டும் (டாஷ்போர்டு அமர்வு, உள்ளக CLI, அல்லது உள்நுழைவு முடக்கப்பட்டிருந்தால் — API keys மற்றும் `oma_` tokens க்கு `403` கிடைக்கும்); கடவுச்சொல்லை மாற்றுவதற்கு டாஷ்போர்டு அமர்வு `currentPassword`-ஐ அனுப்புகிறது |
+| `/api/settings/require-login` | GET/POST | உள்நுழைவு நிலை (GET, பொது). POST கடவுச்சொல்லை அமைக்கிறது / உள்நுழைவை மாற்றுகிறது: கடவுச்சொல் இருந்தவுடன் ஆபரேட்டருக்கு மட்டும் (டாஷ்போர்டு அமர்வு, உள்ளூர் CLI அல்லது உள்நுழைவு முடக்கப்பட்டிருத்தல் — API keys மற்றும் `oma_` tokens க்கு `403` கிடைக்கும்); கடவுச்சொல்லை மாற்றுவதற்கு டாஷ்போர்டு அமர்வு `currentPassword`-ஐ அனுப்புகிறது |
 
 ### வழங்குநர் மேலாண்மை
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                                        |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | வழங்குநர்களைப் பட்டியலிடுதல் / உருவாக்குதல்                                                                                                                                                        |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | வழங்குநரை நிர்வகித்தல்                                                                                                                                                                             |
-| `/api/providers/[id]/test`              | POST                      | வழங்குநர் இணைப்பைச் சோதித்தல்                                                                                                                                                                      |
-| `/api/providers/[id]/models`            | GET                       | வழங்குநர் மாதிரிகளைப் பட்டியலிடுதல்                                                                                                                                                                |
-| `/api/providers/validate`               | POST                      | வழங்குநர் கட்டமைப்பைச் சரிபார்த்தல்                                                                                                                                                                |
-| `/api/providers/bulk`                   | POST                      | ஒரு வழங்குநருக்கான API keys-ஐ மொத்தமாகச் சேர்த்தல்                                                                                                                                                 |
-| `/api/providers/import`                 | POST                      | பகுக்கப்பட்ட CSV/JSON கோப்பிலிருந்து பல்வகை வழங்குநர் LIST-ஐ இறக்குமதி செய்தல் (#6836); ஒவ்வொரு வரிக்கும் பகுதி-தோல்வி முடிவுகள்                                                                   |
-| `/api/provider-nodes*`                  | Various                   | வழங்குநர் முனை மேலாண்மை                                                                                                                                                                            |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | தனிப்பயன் மாதிரிகள் மற்றும் ஒவ்வொரு மாதிரிக்குமான மேலெழுதல்கள் (சேர்த்தல், புதுப்பித்தல், மறைத்தல்/காண்பித்தல், நீக்குதல்)                                                                         |
-| `/api/provider-models/validate-and-add` | POST                      | மேலாண்மை-அங்கீகரிக்கப்பட்ட, விருப்பமாகத் தேர்ந்தெடுக்கக்கூடிய கடுமையான-இணைப்பு சரிபார்ப்பு மற்றும் அணு தனிப்பயன்-மாதிரி பதிவு; [மாதிரி சரிபார்ப்பு](../guides/MODEL-VALIDATION.md)-ஐப் பார்க்கவும் |
+| Endpoint                                | Method                    | Description                                                                                                                                                                               |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | வழங்குநர்களைப் பட்டியலிடுதல் / உருவாக்குதல்                                                                                                                                               |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | வழங்குநரை நிர்வகித்தல்                                                                                                                                                                    |
+| `/api/providers/[id]/test`              | POST                      | வழங்குநர் இணைப்பைச் சோதித்தல்                                                                                                                                                             |
+| `/api/providers/[id]/models`            | GET                       | வழங்குநர் மாடல்களைப் பட்டியலிடுதல்                                                                                                                                                        |
+| `/api/providers/validate`               | POST                      | வழங்குநர் கட்டமைப்பைச் சரிபார்த்தல்                                                                                                                                                       |
+| `/api/providers/bulk`                   | POST                      | ஒரு வழங்குநருக்கான API keys-ஐ மொத்தமாகச் சேர்த்தல்                                                                                                                                        |
+| `/api/providers/import`                 | POST                      | பகுக்கப்பட்ட CSV/JSON கோப்பிலிருந்து பல்வேறு வழங்குநர்களைக் கொண்ட LIST-ஐ இறக்குமதி செய்தல் (#6836); ஒவ்வொரு வரிக்கும் பகுதி-தோல்வி முடிவுகள்                                              |
+| `/api/provider-nodes*`                  | Various                   | வழங்குநர் முனை மேலாண்மை                                                                                                                                                                   |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | தனிப்பயன் மாடல்கள் மற்றும் ஒவ்வொரு மாடலுக்குமான மேலெழுதல்கள் (சேர்த்தல், புதுப்பித்தல், மறைத்தல்/காண்பித்தல், நீக்குதல்)                                                                  |
+| `/api/provider-models/validate-and-add` | POST                      | மேலாண்மை-அங்கீகாரம் பெற்ற, விருப்பத்தேர்வு செய்யப்பட்ட கடுமையான இணைப்பு சரிபார்ப்பு மற்றும் அணு தனிப்பயன்-மாடல் பதிவு; [மாடல் சரிபார்ப்பு](../guides/MODEL-VALIDATION.md)-ஐப் பார்க்கவும் |
 
-ஒத்திசைக்கப்பட்ட/இறக்குமதி செய்யப்பட்ட மாதிரிகளுக்கு, `PUT /api/provider-models` ஆனது `provider`, `modelId` மற்றும்
-`maxOutputTokenOverride` ஆகியவற்றை ஏற்கிறது: நேர்ம முழு எண் கைமுறை output-token வரம்பை அமைக்கிறது, மேலும் `null`
-அதை அழித்து இயல்புநிலையை மீட்டமைக்கிறது. `GET /api/provider-models?provider=<provider>` ஆனது இந்த மதிப்புகளை
-`modelOutputOverrides`-இல் வழங்குகிறது; இதில் தனிப்பயன்-மாதிரி வரிசை இல்லாத மாதிரிகளும் அடங்கும். இந்த மேலெழுதல்
-runtime `max_output_tokens` திறனைப் பயன்படுத்துகிறது மற்றும் மாதிரி மீண்டும் ஒத்திசைக்கப்பட்டாலும் நீடிக்கிறது. OpenAI-இணக்கமான
-வழங்குநர் பக்கம் அதே திருத்து/அழி கட்டுப்பாடுகளை வழங்குகிறது மற்றும் வெளிப்படையான vision ஆதரவு கொண்ட மாதிரிகளைக் குறிக்கிறது.
+Google AI Studio (`gemini`)-க்கு, கைமுறையாக அமைக்கப்படும் தனிப்பயன் மாடல் பெயர், செயலில் உள்ள discovery catalog ஏற்கனவே அந்த மாடலை விளம்பரப்படுத்தினால் மட்டுமே, `GET /v1/models`-இல் பொருந்தும் மாடலின் காட்சி லேபிளை மாற்றும். லேபிளைச் சேர்ப்பது காணாமல் போன மாடலை வெளியிடாது அல்லது அதன் கிடைக்கும் endpoints அல்லது token limits-ஐ மாற்றாது.
 
-இணக்கமான வழங்குநர் முனையில், எழுதும் வழித்தடங்கள் (`POST`, `PUT`, `PATCH`, `DELETE` மற்றும்
-`/api/provider-models/validate-and-add`) மாதிரி id-ஐ upstream-இன் அடிப்படை id ஆகச் சேமிக்கின்றன: முன்னொட்டு கொண்ட பட்டியலிலிருந்து ஒட்டப்பட்ட id-ல், முனையின் சொந்த முன்னொட்டின் தொடக்க அடுக்குகள் ஏதேனும் இருந்தால் அவை சுருக்கப்படுகின்றன, மேலும் பதில்கள் சேமிக்கப்பட்ட id-ஐ எதிரொலிக்கின்றன. canonical வழங்குநர்களின் slash கொண்ட id-கள் (எ.கா. `nvidia/nemotron-…`) அப்படியே சேமிக்கப்படுகின்றன. `/v1/models` ஒருபோதும் அடுக்கப்பட்ட `<prefix>/<prefix>/<model>` id-ஐ வெளியிடாது.
+ஒத்திசைக்கப்பட்ட/இறக்குமதி செய்யப்பட்ட மாடல்களுக்கு, `PUT /api/provider-models` ஆனது `provider`, `modelId` மற்றும் `maxOutputTokenOverride`-ஐ ஏற்கிறது: நேர்மறை முழு எண் கைமுறை output-token வரம்பை அமைக்கும், மேலும் `null` அதை அழித்து இயல்புநிலையை மீட்டமைக்கும். `GET /api/provider-models?provider=<provider>` ஆனது, தனிப்பயன்-மாடல் வரிசை இல்லாத மாடல்களையும் சேர்த்து, இந்த மதிப்புகளை `modelOutputOverrides`-இல் வழங்குகிறது. இந்த மேலெழுதல் runtime `max_output_tokens` திறனைப் பயன்படுத்துகிறது மற்றும் மாடல் மீண்டும் ஒத்திசைக்கப்பட்டாலும் நிலைத்திருக்கும். OpenAI-உடன் இணக்கமான வழங்குநர் பக்கம் இதே திருத்து/அழி கட்டுப்பாடுகளை வழங்குகிறது மற்றும் வெளிப்படையான vision ஆதரவு கொண்ட மாடல்களைக் குறிக்கிறது.
 
-தனிப்பயன் Chat Completions முனைகள், வெளிப்படையாகக் குறிப்பிடப்பட்ட reasoning opt-out-களை upstream backend-க்கு ஏற்றவாறு மாற்றியமைக்கின்றன. வெற்றிகரமான இணைப்புச் சோதனை, `/models` பதிவில் அங்கீகரிக்கப்பட்ட `owned_by` மதிப்பு இருப்பது நிரூபிக்கப்படும் ஒவ்வொரு துல்லியமான model ID-க்கும் chat-template கட்டுப்பாடுகளைத் தானாகத் தேர்ந்தெடுக்கிறது: `vllm`, `sglang`, அல்லது `llamacpp`.
-வெளிப்படையான OpenAI-இணக்கமான wrappers, அசல் model பதிவை nested
-`openai` object-க்குள் பாதுகாத்திருக்கலாம்; கண்டறிதல் இத்தகைய envelopes-களில் அதிகபட்சம் மூன்று நிலைகள் வரை தொடர்கிறது. Ownership இல்லாத, அறியப்படாத, அல்லது முரண்படும் ownership கொண்ட models, வழக்கமான OpenAI நடத்தையைத் தொடர்கின்றன. கண்டறிதல் ஏற்கனவே உள்ள catalog request-ஐ மீண்டும் பயன்படுத்துகிறது, completion tokens எதையும் உருவாக்காது, மேலும் connection endpoint மாறும்போது செல்லாததாக்கப்படுகிறது.
+இணக்கமான வழங்குநர் முனையில், எழுதும் பாதைகள் (`POST`, `PUT`, `PATCH`, `DELETE` மற்றும்
+`/api/provider-models/validate-and-add`) மாடல் id-ஐ upstream-இன் bare id ஆகச் சேமிக்கின்றன: prefix சேர்க்கப்பட்ட பட்டியலிலிருந்து ஒட்டப்பட்ட id என்றால், முனையின் சொந்த prefix-இன் தொடக்கத்தில் தொடர்ச்சியாக உள்ள prefix-கள் சுருக்கப்பட்டு, பதில்கள் சேமிக்கப்பட்ட id-ஐ பிரதிபலிக்கின்றன. Canonical வழங்குநர்களின் slash கொண்ட id-கள் (எ.கா. `nvidia/nemotron-…`) அப்படியே சேமிக்கப்படுகின்றன. `/v1/models` ஒருபோதும் அடுக்கப்பட்ட `<prefix>/<prefix>/<model>` id-ஐ வெளியிடாது.
 
-இந்த metadata-வை வெளிப்படுத்தாத backend-க்கு நடத்தையை நிலைநிறுத்த, ஏற்கனவே உள்ள partial provider update API-ஐப் பயன்படுத்தவும்:
+தனிப்பயன் Chat Completions முனைகள், வெளிப்படையாகக் குறிப்பிடப்பட்ட reasoning opt-out-களை upstream backend-க்கு ஏற்றவாறு மாற்றியமைக்கின்றன. வெற்றிகரமான இணைப்புச் சோதனை, `/models` உள்ளீட்டில் அங்கீகரிக்கப்பட்ட `owned_by` மதிப்பு இருப்பது நிரூபிக்கப்படும் ஒவ்வொரு துல்லியமான model ID-க்கும் chat-template கட்டுப்பாடுகளைத் தானாகத் தேர்ந்தெடுக்கிறது: `vllm`, `sglang`, அல்லது `llamacpp`. வெளிப்படையான OpenAI-இணக்கமான wrappers, அசல் model உள்ளீட்டை nested `openai` object-க்குள் பாதுகாக்கக்கூடும்; கண்டறிதல் அதிகபட்சம் இதுபோன்ற மூன்று envelopes வரை பின்தொடரும். ownership இல்லாத, தெரியாத, அல்லது முரண்படும் models வழக்கமான OpenAI நடத்தையைத் தொடரும். கண்டறிதல் ஏற்கனவே உள்ள catalog request-ஐ மீண்டும் பயன்படுத்துகிறது, completion tokens எதையும் உருவாக்காது, மேலும் connection endpoint மாறும்போது invalidated செய்யப்படும்.
+
+இந்த metadata-ஐ வெளிப்படுத்தாத backend-க்கான நடத்தையை நிலைநிறுத்த, ஏற்கனவே உள்ள partial provider update API-ஐப் பயன்படுத்தவும்:
 
 ```json
 {
@@ -1200,91 +1313,91 @@ runtime `max_output_tokens` திறனைப் பயன்படுத்த
 }
 ```
 
-அந்த body-ஐ `PUT /api/providers/<connection-id>` உடன் அனுப்பவும். அந்த connection-இல், `none` என்ற வெளிப்படையான reasoning effort, `chat_template_kwargs.thinking=false` மற்றும் `chat_template_kwargs.enable_thinking=false` ஆக அனுப்பப்படுகிறது. Server-side reasoning rule ஒன்று effort-ஐ கட்டாயப்படுத்தாவிட்டால், வெளிப்படையான native template values முன்னுரிமை பெறுகின்றன. தனிப்பயன் OpenAI-இணக்கமான connection ஒன்று Chat Completions body-ஐ dispatch செய்யும் போது மட்டுமே இந்த அமைப்பு பொருந்தும்; Responses requests மற்றும் வழக்கமான providers தங்களுடைய native request வடிவத்தையே வைத்திருக்கும். வழக்கமான OpenAI `reasoning_effort` passthrough-ஐ கட்டாயப்படுத்த `reasoningControl`-ஐ `openai` என அமைக்கவும், அல்லது automatic detection-ஐப் பயன்படுத்த அதை விடுபடுத்தவும்/`null` என அமைக்கவும்.
+இந்த body-ஐ `PUT /api/providers/<connection-id>` உடன் அனுப்பவும். அந்த connection-ல், `none` எனக் குறிப்பிடப்பட்ட reasoning effort, `chat_template_kwargs.thinking=false` மற்றும் `chat_template_kwargs.enable_thinking=false` ஆக அனுப்பப்படும். Explicit native template values, server-side reasoning rule ஒன்று effort-ஐ கட்டாயப்படுத்தாத வரை, முன்னுரிமையைக் கொண்டிருக்கும். தனிப்பயன் OpenAI-இணக்கமான connection ஒன்று Chat Completions body-ஐ dispatch செய்யும் போது மட்டுமே இந்த அமைப்பு பொருந்தும்; Responses requests மற்றும் வழக்கமான providers தங்களின் native request shape-ஐத் தொடரும். வழக்கமான OpenAI `reasoning_effort` passthrough-ஐ கட்டாயப்படுத்த `reasoningControl`-ஐ `openai` என அமைக்கவும்; அல்லது automatic detection-ஐப் பயன்படுத்த அதை விடுபடுத்தவும்/`null` என அமைக்கவும்.
 
-Claude Code auto-mode classifier requests-ல் வெளிப்படையான reasoning controls எதுவும் இல்லாதபோது, native thinking இயல்புநிலையாக disabled ஆக அமைக்கப்படுகிறது. கண்டறிதல், model names அல்லது completion limits-ஐ அல்லாமல், Claude-format requests-இல் உள்ள classifier-ன் system marker-ஐப் பயன்படுத்துகிறது. வெளிப்படையான body controls, ஆதரிக்கப்படும் effort/thinking headers, routing rules, மற்றும் resolved model effort ஆகியவை தங்களுடைய முந்தைய முன்னுரிமையைத் தொடர்கின்றன. இரு classifier நிலைகளும் தங்களுடைய prompts, completion limits, stop sequences, மற்றும் உண்மையான upstream permission verdicts-ஐப் பாதுகாக்கின்றன; இரண்டாவது நிலை, கோரிய visible reasoning-ஐ சாதாரண உரையாக இன்னும் உருவாக்கக்கூடும்.
+Claude Code auto-mode classifier requests, explicit reasoning controls எதுவும் இல்லாதபோது, native thinking-ஐ disabled என இயல்புநிலையாகக் கருதும். கண்டறிதல் model names அல்லது completion limits-ஐ அல்லாமல், Claude-format requests-இல் உள்ள classifier-ன் system marker-ஐப் பயன்படுத்துகிறது. Explicit body controls, supported effort/thinking headers, routing rules, மற்றும் resolved model effort ஆகியவை தங்களின் ஏற்கனவே உள்ள முன்னுரிமையைத் தொடரும். இரண்டு classifier stages-உம் தங்களின் prompts, completion limits, stop sequences, மற்றும் உண்மையான upstream permission verdicts-ஐத் தக்கவைத்துக் கொள்கின்றன; இரண்டாவது stage, கோரிய visible reasoning-ஐ ordinary text ஆக உருவாக்கக்கூடும்.
 
 ### OAuth ஓட்டங்கள்
 
-| Endpoint                         | Method  | Description            |
-| -------------------------------- | ------- | ---------------------- |
-| `/api/oauth/[provider]/[action]` | Various | Provider-சார்ந்த OAuth |
+| Endpoint                         | Method  | Description             |
+| -------------------------------- | ------- | ----------------------- |
+| `/api/oauth/[provider]/[action]` | Various | Provider-specific OAuth |
 
 ### Routing & Config
 
-| Endpoint              | Method   | Description                                  |
-| --------------------- | -------- | -------------------------------------------- |
-| `/api/models`         | GET/PUT  | Model பட்டியல் / alias புதுப்பிப்பு          |
-| `/api/models/alias`   | GET/POST | Model aliases                                |
-| `/api/models/catalog` | GET      | Provider + type அடிப்படையிலான அனைத்து models |
-| `/api/combos*`        | Various  | Combo மேலாண்மை                               |
-| `/api/keys*`          | Various  | API key மேலாண்மை                             |
-| `/api/pricing`        | GET      | Model விலை நிர்ணயம்                          |
+| Endpoint              | Method   | Description                   |
+| --------------------- | -------- | ----------------------------- |
+| `/api/models`         | GET/PUT  | Model list / alias update     |
+| `/api/models/alias`   | GET/POST | Model aliases                 |
+| `/api/models/catalog` | GET      | All models by provider + type |
+| `/api/combos*`        | Various  | Combo management              |
+| `/api/keys*`          | Various  | API key management            |
+| `/api/pricing`        | GET      | Model pricing                 |
 
-#### Model limit-ன் மூலம்
+#### Model limit provenance
 
-`GET /api/models?withLimits=1` (`true` என்பதும் பொருந்தும்; `0`/`false` அல்லது இதை விடுபடுத்துவது இயல்புநிலை payload-ஐ மாற்றமின்றி வைத்திருக்கும்) ஒவ்வொரு model row-க்கும் `contextWindow`, `maxInputTokens`, `maxOutputTokens` மற்றும் `capsSource` object-ஐச் சேர்க்கிறது. ஒவ்வொரு limit-ஐ வழங்கிய rule-ஐ `capsSource` குறிப்பிடுகிறது; இதனால் ஆச்சரியமளிக்கும் limit (உதாரணமாக, 1M model-ல் 128k) அதன் மூலத்திற்குப் பின்தொடரப்படலாம். தீர்மானிக்கப்பட்ட values-களையே routing பயன்படுத்துகிறது; இந்த flag fields-ஐ மட்டுமே சேர்க்கிறது, எந்த value-ஐயும் மாற்றாது. வேறு எந்த `withLimits` value-மும் `400` உடன் நிராகரிக்கப்படும்.
+`GET /api/models?withLimits=1` (`true` என்பதும் ஏற்கப்படும்; `0`/`false` அல்லது இதை விடுபடுத்துவது இயல்புநிலை payload-ஐ மாற்றமின்றி வைத்திருக்கும்) ஒவ்வொரு model row-க்கும் `contextWindow`, `maxInputTokens`, `maxOutputTokens` மற்றும் `capsSource` object-ஐச் சேர்க்கிறது. ஒவ்வொரு limit-ஐ வழங்கிய விதியை `capsSource` குறிப்பிடுகிறது; இதனால் எதிர்பாராத limit (எடுத்துக்காட்டாக, 1M model-ல் 128k) அதன் மூலத்திற்குத் தடமறியப்படலாம். தீர்மானிக்கப்பட்ட values, routing பயன்படுத்தும் அதே values ஆகும்; இந்த flag fields-ஐ மட்டுமே சேர்க்கிறது, எந்த value-ஐயும் மாற்றாது. வேறு எந்த `withLimits` value-உம் `400` உடன் நிராகரிக்கப்படும்.
 
-| `capsSource` value                           | Origin                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `override:context`                           | நிலைநிறுத்தப்பட்ட context-window override (`model_context_overrides`)          |
-| `override:max_input` / `override:max_output` | நிலைநிறுத்தப்பட்ட `max_input_tokens` / `max_output_tokens` capability override |
-| `static-authoritative:<provider>/<model>`    | Static authoritative context-window அட்டவணை                                    |
-| `synced:<provider>/<model>`                  | models.dev-ல் ஒத்திசைக்கப்பட்ட capability row                                  |
-| `registry:<provider>/<model>`                | Provider registry பதிவு                                                        |
-| `spec:<model>`                               | Static model spec                                                              |
-| `effort-base:` prefix                        | effort-suffixed variant-ன் base model-லிருந்து பெறப்பட்ட row                   |
-| `none`                                       | எந்த source-மும் limit-ஐ அறிவிக்கவில்லை (value `null`)                         |
+| `capsSource` value                           | Origin                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------- |
+| `override:context`                           | சேமிக்கப்பட்ட context-window override (`model_context_overrides`)          |
+| `override:max_input` / `override:max_output` | சேமிக்கப்பட்ட `max_input_tokens` / `max_output_tokens` capability override |
+| `static-authoritative:<provider>/<model>`    | Static authoritative context-window table                                  |
+| `synced:<provider>/<model>`                  | models.dev-இல் ஒத்திசைக்கப்பட்ட capability row                             |
+| `registry:<provider>/<model>`                | Provider registry entry                                                    |
+| `spec:<model>`                               | Static model spec                                                          |
+| `effort-base:` prefix                        | effort-suffixed variant-ன் base model-இலிருந்து பெறப்பட்ட row              |
+| `none`                                       | எந்த source-உம் limit-ஐ அறிவிக்கவில்லை (value `null`)                      |
 
-Implementation: `src/lib/modelCapabilities.ts`-இல் உள்ள `getResolvedModelCapabilitiesWithLimitSources()`
-மற்றும் `src/lib/modelCapabilityLimits.ts`-இல் உள்ள precedence chains.
+Implementation: `src/lib/modelCapabilities.ts` இல் உள்ள `getResolvedModelCapabilitiesWithLimitSources()` மற்றும் `src/lib/modelCapabilityLimits.ts` இல் உள்ள precedence chains.
 
-### பயன்பாடு & Analytics
+### Usage & Analytics
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                                                                   |
+| Endpoint                         | Method          | விளக்கம்                                                                                                                                                                                                                                                                                                                                                                      |
 | -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/usage/history`             | GET             | பயன்பாட்டு வரலாறு                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/logs`                | GET             | பயன்பாட்டுப் பதிவுகள்                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/usage/request-logs`        | GET             | கோரிக்கை-நிலைப் பதிவுகள்                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/logs`                | GET             | பயன்பாட்டு பதிவுகள்                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/usage/request-logs`        | GET             | கோரிக்கை-நிலை பதிவுகள்                                                                                                                                                                                                                                                                                                                                                        |
 | `/api/usage/[connectionId]`      | GET             | ஒவ்வொரு இணைப்பிற்குமான பயன்பாடு                                                                                                                                                                                                                                                                                                                                               |
 | `/api/usage/token-limits`        | GET/POST/DELETE | ஒவ்வொரு API விசைக்குமான டோக்கன்-வரம்பு பட்ஜெட்டுகள்                                                                                                                                                                                                                                                                                                                           |
-| `/api/usage/model-latency-stats` | GET             | வழங்குநர்/மாடலுக்கு ஏற்ப சுழலும் தாமதத் திரட்டு (avg/p50/p95/p99, வெற்றிவிகிதம்); வடிகட்டிகள்: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                                                |
-| `/api/usage/cache-health`        | GET             | `call_logs`-இல் உள்ள அழைப்பு தற்காலிகச் சேமிப்பகத்தின் ஆரோக்கியச் சுருக்கம் — எழுதுதல்/வாசித்தல் விகிதம், p50/p90/p99 எழுதுதல்-அளவு விநியோகம், அதிக-எழுதுதல் செறிவு, ஒவ்வொரு மாடலுக்குமான பிரிப்பு, மேலும் `healthy`/`degraded`/`thrash`/`no-data` தீர்ப்பு; வினவல் அளவுருக்கள் `range` (`1h`\|`24h`\|`7d`\|`30d`, இயல்புநிலை `24h`) மற்றும் விருப்பத்தேர்வான `model` (#8827) |
+| `/api/usage/model-latency-stats` | GET             | வழங்குநர்/மாதிரி அடிப்படையிலான நகரும் தாமதத் தொகுப்பு (avg/p50/p95/p99, வெற்றி விகிதம்); வடிப்பான்கள்: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                                        |
+| `/api/usage/cache-health`        | GET             | `call_logs` இல் உள்ள அழைப்புகளின் அடிப்படையிலான prompt-cache ஆரோக்கியச் சுருக்கம் — எழுதுதல்/படித்தல் விகிதம், p50/p90/p99 எழுதுதல்-அளவு பகிர்வு, அதிக எழுதுதலின் செறிவு, ஒவ்வொரு மாதிரிக்குமான பிரிப்பு, மேலும் `healthy`/`degraded`/`thrash`/`no-data` தீர்ப்பு; வினவல் அளவுருக்கள் `range` (`1h`\|`24h`\|`7d`\|`30d`, இயல்புநிலை `24h`) மற்றும் விருப்பமான `model` (#8827) |
 
 ### API விசை அனுமதிகள்
 
-`PATCH /api/keys/{id}` ஏற்கனவே உள்ள விசையின் அனுமதிகளைப் புதுப்பிக்கிறது. ஒவ்வொரு `/api/keys*` வழித்தடத்தையும் போலவே, இதற்கும் மேலாண்மை அங்கீகாரம் தேவைப்படுகிறது ([மேலாண்மை அங்கீகாரம்](../guides/MANAGEMENT-AUTH.md)-ஐப் பார்க்கவும்); inference key தேவையில்லை. நீங்கள் மாற்ற விரும்பும் புலங்களை மட்டும் அனுப்பவும்; அவற்றில் எதுவும் இல்லாத கோரிக்கை `No valid fields to update` என்ற செய்தியுடன் நிராகரிக்கப்படும். ஏற்கப்படும் புலங்கள் `src/shared/validation/schemas/keys.ts`-இல் உள்ள `updateKeyPermissionsSchema` மூலம் வரையறுக்கப்படுகின்றன.
+`PATCH /api/keys/{id}` ஏற்கனவே உள்ள விசையின் அனுமதிகளைப் புதுப்பிக்கிறது. ஒவ்வொரு `/api/keys*` வழித்தடத்தையும் போல, இதற்கும் மேலாண்மை அங்கீகாரம் தேவைப்படுகிறது ([மேலாண்மை அங்கீகாரம்](../guides/MANAGEMENT-AUTH.md) என்பதைப் பார்க்கவும்); inference key பயன்படுத்தக் கூடாது. நீங்கள் மாற்ற விரும்பும் புலங்களை மட்டும் அனுப்பவும்; அவற்றில் எதுவும் இல்லாத கோரிக்கை `No valid fields to update` என்ற செய்தியுடன் நிராகரிக்கப்படும். ஏற்கப்படும் புலங்கள் `src/shared/validation/schemas/keys.ts` இல் உள்ள `updateKeyPermissionsSchema` மூலம் வரையறுக்கப்படுகின்றன.
 
-| புலம்                                       | வகை                                                                        | குறிப்புகள்                                                                                                                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | சரம், 1-200 எழுத்துகள்                                                     |                                                                                                                                                                                 |
-| `isActive`                                  | பூலியன்                                                                    |                                                                                                                                                                                 |
-| `isBanned`                                  | பூலியன்                                                                    |                                                                                                                                                                                 |
-| `expiresAt`                                 | ISO 8601 தேதி நேரம் அல்லது `null`                                          | `null` காலாவதியை அழிக்கும்                                                                                                                                                      |
-| `modelAccessMode`                           | `all` \| `restricted`                                                      | பயன்முறை `all` ஆக இருக்கும்போது `allowedModels` காலியாக இருக்க வேண்டும்                                                                                                         |
-| `allowedModels`, `blockedModels`            | அதிகபட்சம் 1000 சரங்களைக் கொண்ட வரிசை                                      |                                                                                                                                                                                 |
-| `allowedCombos`                             | அதிகபட்சம் 500 சரங்களைக் கொண்ட வரிசை                                       | இந்த விசை அழைக்கக்கூடிய சேர்க்கைகளை நிர்ணயிக்கிறது; நேரடி மாதிரிகள் `modelAccessMode` / `allowedModels` மூலம் கட்டுப்படுத்தப்படுகின்றன                                          |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                      | `restricted` ஆக இருக்கும்போது `allowedConnections` காலியாக இல்லாமல் இருக்க வேண்டும்; `all` ஆக இருக்கும்போது காலியாக இருக்க வேண்டும்                                             |
-| `allowedConnections`                        | அதிகபட்சம் 100 UUID-களைக் கொண்ட வரிசை                                      |                                                                                                                                                                                 |
-| `allowAutoCombos`                           | பூலியன்                                                                    | `false` ஆக இருந்தால், இந்த விசையுடன் `auto/*` மாதிரிகளுக்கான கோரிக்கைகள் நிராகரிக்கப்படும்; இதை ஒருபோதும் அமைக்காத விசைகள் அனுமதிக்கப்படும்                                     |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                              | இந்த விசைக்காக `GET /v1/models` பட்டியலிடுவது என்ன என்பதை நிர்ணயிக்கிறது (சேர்க்கைகள் மட்டும், மாதிரிகள் மட்டும் அல்லது இரண்டும்); விசை அழைக்கக்கூடியவற்றை இது மாற்றாது         |
-| `forcedModel`                               | அதிகபட்சம் 300 எழுத்துகளைக் கொண்ட சரம் அல்லது `null`                       | `X-Route-Model` மற்றும் `body.model` ஆகியவற்றைக் காட்டிலும் முன்னுரிமையுடன் அரட்டை கோரிக்கைகளை இந்த மாதிரி/சேர்க்கைக்கு வழிமாற்றுகிறது; விசையின் வரம்புகள் தொடர்ந்து பொருந்தும் |
-| `noLog`, `autoResolve`                      | பூலியன்                                                                    |                                                                                                                                                                                 |
-| `throttleDelayMs`                           | முழு எண், 0-300000                                                         |                                                                                                                                                                                 |
-| `maxSessions`                               | முழு எண், 0-10000                                                          |                                                                                                                                                                                 |
-| `rateLimits`                                | `{ limit, window }` வரிசை (நேர்ம முழு எண்கள், அதிகபட்சம் 50) அல்லது `null` | `null` வரம்புகளை அழிக்கும்                                                                                                                                                      |
-| `accessSchedule`                            | அட்டவணைப் பொருள் அல்லது `null`                                             | `null` அட்டவணையை அழிக்கும்                                                                                                                                                      |
-| `scopes`                                    | அதிகபட்சம் 32 சரங்களைக் கொண்ட வரிசை                                        |                                                                                                                                                                                 |
-| `allowedEndpoints`                          | அதிகபட்சம் 20 சரங்களைக் கொண்ட வரிசை                                        |                                                                                                                                                                                 |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                         |                                                                                                                                                                                 |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                       | [ஒவ்வொரு விசைக்கும் கேச் பைபாஸ்](#per-key-cache-bypass) என்பதைப் பார்க்கவும்                                                                                                    |
-| `compressionEnabled`                        | பூலியன்                                                                    |                                                                                                                                                                                 |
-| `codexServiceMode`                          | Codex சேவை முறைகளில் ஒன்று                                                 |                                                                                                                                                                                 |
-| `disableNonPublicModels`                    | boolean                                                                    |                                                                                                                                                                                 |
-| `allowUsageCommand`                         | boolean                                                                    |                                                                                                                                                                                 |
-| `usageLimitEnabled`                         | boolean                                                                    |                                                                                                                                                                                 |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                      |                                                                                                                                                                                 |
-| `chaosModeEnabled`                          | boolean                                                                    |                                                                                                                                                                                 |
+| புலம்                                       | வகை                                                                            | குறிப்புகள்                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 எழுத்துகள்                                                       |                                                                                                                                                                                                                                                                                                                        |
+| `isActive`                                  | boolean                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `isBanned`                                  | boolean                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `expiresAt`                                 | ISO 8601 தேதி-நேரம் அல்லது `null`                                              | `null` காலாவதியை நீக்குகிறது                                                                                                                                                                                                                                                                                           |
+| `modelAccessMode`                           | `all` \| `restricted`                                                          | பயன்முறை `all` ஆக இருக்கும்போது `allowedModels` காலியாக இருக்க வேண்டும்                                                                                                                                                                                                                                                |
+| `allowedModels`, `blockedModels`            | சரங்களின் வரிசை, அதிகபட்சம் 1000                                               |                                                                                                                                                                                                                                                                                                                        |
+| `allowedCombos`                             | சரங்களின் வரிசை, அதிகபட்சம் 500                                                | இந்த விசை அழைக்கக்கூடிய காம்போக்களைக் கட்டுப்படுத்துகிறது; நேரடி மாடல்கள் `modelAccessMode` / `allowedModels` மூலம் நிர்வகிக்கப்படுகின்றன                                                                                                                                                                              |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                          | `restricted` ஆக இருக்கும்போது `allowedConnections` காலியாக இருக்கக்கூடாது; `all` ஆக இருக்கும்போது காலியாக இருக்க வேண்டும்                                                                                                                                                                                              |
+| `allowedConnections`                        | UUID-களின் வரிசை, அதிகபட்சம் 100                                               |                                                                                                                                                                                                                                                                                                                        |
+| `allowAutoCombos`                           | boolean                                                                        | `false` எனில், இந்த விசையுடன் `auto/*` மாடல்களுக்கான கோரிக்கைகள் நிராகரிக்கப்படும்; இதை ஒருபோதும் அமைக்காத விசைகள் அனுமதிக்கப்படும்                                                                                                                                                                                    |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                  | இந்த விசைக்காக `GET /v1/models` எதைப் பட்டியலிடுகிறது என்பதைக் குறிப்பிடுகிறது (காம்போக்கள் மட்டும், மாடல்கள் மட்டும் அல்லது இரண்டும்); இது விசை அழைக்கக்கூடியவற்றை மாற்றாது                                                                                                                                           |
+| `forcedModel`                               | அதிகபட்சம் 300 எழுத்துகளைக் கொண்ட string, அல்லது `null`                        | அரட்டை கோரிக்கைகளை `X-Route-Model` மற்றும் `body.model`-ஐ மீறி, இந்த மாடல்/காம்போவுக்குச் செலுத்துகிறது; விசையின் வரம்புகள் தொடர்ந்து பொருந்தும்                                                                                                                                                                       |
+| `noLog`, `autoResolve`                      | boolean                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `throttleDelayMs`                           | integer, 0-300000                                                              |                                                                                                                                                                                                                                                                                                                        |
+| `maxSessions`                               | முழு எண், 0-10000                                                              |                                                                                                                                                                                                                                                                                                                        |
+| `rateLimits`                                | `{ limit, window }`-இன் வரிசை (நேர்ம முழு எண்கள், அதிகபட்சம் 50) அல்லது `null` | `null` வரம்புகளை அழிக்கும்                                                                                                                                                                                                                                                                                             |
+| `accessSchedule`                            | அட்டவணைப் பொருள் அல்லது `null`                                                 | `null` அட்டவணையை அழிக்கும்                                                                                                                                                                                                                                                                                             |
+| `scopes`                                    | சரங்களின் வரிசை, அதிகபட்சம் 32                                                 |                                                                                                                                                                                                                                                                                                                        |
+| `allowedEndpoints`                          | சரங்களின் வரிசை, அதிகபட்சம் 20                                                 |                                                                                                                                                                                                                                                                                                                        |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                             |                                                                                                                                                                                                                                                                                                                        |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                           | [ஒவ்வொரு விசைக்கும் கேச் புறக்கணிப்பு](#per-key-cache-bypass) என்பதைப் பார்க்கவும்                                                                                                                                                                                                                                     |
+| `compressionEnabled`                        | பூலியன்                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `codexServiceMode`                          | Codex சேவை முறைகளில் ஒன்று                                                     |                                                                                                                                                                                                                                                                                                                        |
+| `disableNonPublicModels`                    | பூலியன்                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `allowUsageCommand`                         | பூலியன்                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `usageLimitEnabled`                         | பூலியன்                                                                        |                                                                                                                                                                                                                                                                                                                        |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 0-க்குச் சமமானது அல்லது அதைவிடப் பெரிய எண் அல்லது `null`                       |                                                                                                                                                                                                                                                                                                                        |
+| `fiveHourUsageLimitUsd`                     | 0-க்குச் சமமானது அல்லது அதைவிடப் பெரிய எண் அல்லது `null`                       | சுழலும் 5-மணி நேர USD பட்ஜெட், தினசரி மற்றும் வாராந்திர வரம்புகளைப் போலவே செயல்படுத்தப்படுகிறது (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` என்பது சாளரத்தில் உள்ள மிகப் பழைய செலவு காலாவதியாகும் நேரமாகும்; இதனால் ஒரு விசை அதன் வரம்பை வெகுவாகத் தாண்டியிருந்தாலும் தடுக்கப்பட்டிருக்கலாம். |
+| `chaosModeEnabled`                          | பூலியன்                                                                        |                                                                                                                                                                                                                                                                                                                        |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1295,49 +1408,77 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### அமைப்புகள்
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | பொதுவான அமைப்புகள். பாதுகாப்புக் கொள்கை விசைகளுக்கு (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` மற்றும் ஆபரேட்டர் நற்சான்றிதழ் தேவை — API விசைகள் மற்றும் `oma_` டோக்கன்களுக்கு `403` கிடைக்கும்; ஒவ்வொரு மாற்றத்திற்கும் `admin` அணுகல்-டோக்கன் scope தேவை |
-| `/api/settings/proxy`                 | GET/PUT       | பிணைய ப்ராக்ஸி உள்ளமைவு                                                                                                                                                                                                                                                                                           |
-| `/api/settings/proxy/test`            | POST          | ப்ராக்ஸி இணைப்பைச் சோதிக்கிறது                                                                                                                                                                                                                                                                                    |
-| `/api/settings/ip-filter`             | GET/PUT       | IP அனுமதிப்பட்டியல்/தடுப்புப்பட்டியல்                                                                                                                                                                                                                                                                             |
-| `/api/settings/thinking-budget`       | GET/PUT       | சிந்தனை/தர்க்க **கோரிக்கை** மறுஎழுதும் முறை (passthrough / auto-strip / custom / adaptive). சுருக்கத்திலிருந்து தனித்தது. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)-ஐப் பார்க்கவும்.                                                                                                                     |
-| `/api/settings/system-prompt`         | GET/PUT       | உலகளாவிய system prompt                                                                                                                                                                                                                                                                                            |
-| `/api/settings/compression`           | GET/PUT       | உலகளாவிய சுருக்க உள்ளமைவு                                                                                                                                                                                                                                                                                         |
-| `/api/settings/purge-request-history` | POST          | கோரிக்கைப் பதிவு வரிசைகள் மற்றும் உள்ளமைப்பு call-log கலைப்பொருட்களை அழிக்கிறது                                                                                                                                                                                                                                   |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | பொது அமைப்புகள். பாதுகாப்புக் கொள்கை விசைகளுக்கு (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` மற்றும் ஆபரேட்டர் நற்சான்று தேவை — API விசைகள் மற்றும் `oma_` டோக்கன்களுக்கு `403` கிடைக்கும்; ஒவ்வொரு மாற்றச் செயலுக்கும் `admin` அணுகல்-டோக்கன் scope தேவை |
+| `/api/settings/proxy`                 | GET/PUT       | பிணையப் proxy உள்ளமைவு                                                                                                                                                                                                                                                                                          |
+| `/api/settings/proxy/test`            | POST          | proxy இணைப்பைச் சோதிக்கவும்                                                                                                                                                                                                                                                                                     |
+| `/api/settings/ip-filter`             | GET/PUT       | IP அனுமதிப்பட்டியல்/தடுப்புப்பட்டியல்                                                                                                                                                                                                                                                                           |
+| `/api/settings/thinking-budget`       | GET/PUT       | சிந்தனை/பகுத்தறிதல் **கோரிக்கை** rewrite பயன்முறை (passthrough / auto-strip / custom / adaptive). compression-இலிருந்து சுயாதீனமானது. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ஐப் பார்க்கவும்.                                                                                                       |
+| `/api/settings/system-prompt`         | GET/PUT       | உலகளாவிய system prompt                                                                                                                                                                                                                                                                                          |
+| `/api/settings/compression`           | GET/PUT       | உலகளாவிய compression உள்ளமைவு                                                                                                                                                                                                                                                                                   |
+| `/api/settings/purge-request-history` | POST          | கோரிக்கைப் பதிவு வரிசைகளையும் உள்ளூர் call-log கலைப்பொருட்களையும் அழிக்கவும்                                                                                                                                                                                                                                    |
 
-### சூழல் மற்றும் சுருக்கம்
+### சூழல் & Compression
 
-| Endpoint                               | Method         | Description                                                                                      |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked சுருக்கத்தின் முன்னோட்டம்                         |
-| `/api/compression/language-packs`      | GET            | கிடைக்கக்கூடிய Caveman மொழித் தொகுப்புகளைப் பட்டியலிடுதல்                                        |
-| `/api/compression/rules`               | GET            | Caveman விதி மெட்டாடேட்டாவைப் பட்டியலிடுதல்                                                      |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman-சார்ந்த அமைப்புகளுக்கான மாற்றுப்பெயர்                                                    |
-| `/api/context/rtk/config`              | GET/PUT        | தனிப்பயன் வடிப்பான்கள் மற்றும் மூல-வெளியீட்டுத் தக்கவைப்பையும் உள்ளடக்கிய RTK-சார்ந்த அமைப்புகள் |
-| `/api/context/rtk/filters`             | GET            | RTK வடிப்பான் அட்டவணை மற்றும் தனிப்பயன் வடிப்பான் கண்டறிதல்கள்                                   |
-| `/api/context/rtk/test`                | POST           | உரைப் payload-க்கு எதிராக RTK முன்னோட்டம்/சோதனையை இயக்குதல்                                      |
-| `/api/context/rtk/raw-output/[id]`     | GET            | சுட்டி id மூலம் தக்கவைக்கப்பட்ட மறைக்கப்பட்ட மூல வெளியீட்டைப் படித்தல்                           |
-| `/api/context/combos`                  | GET/POST       | சுருக்கக் கூட்டணிகளைப் பட்டியலிடுதல்/உருவாக்குதல்                                                |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | சுருக்கக் கூட்டணி விவரங்களைப் பெறுதல்/புதுப்பித்தல்/நீக்குதல்                                    |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | சுருக்கக் கூட்டணிகளை வழிமாற்றக் கூட்டணிகளுக்கு ஒதுக்குதல்                                        |
-| `/api/context/analytics`               | GET            | சுருக்கப் பகுப்பாய்வுகளுக்கான மாற்றுப்பெயர்                                                      |
+| Endpoint                               | Method         | Description                                                                   |
+| -------------------------------------- | -------------- | ----------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked compression-ஐ முன்னோட்டமிடவும் |
+| `/api/compression/language-packs`      | GET            | கிடைக்கக்கூடிய Caveman மொழித் தொகுப்புகளின் பட்டியல்                          |
+| `/api/compression/rules`               | GET            | Caveman விதி மெட்டாடேட்டாவின் பட்டியல்                                        |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman-சார்ந்த அமைப்புகளுக்கான alias                                         |
+| `/api/context/rtk/config`              | GET/PUT        | தனிப்பயன் filters மற்றும் raw-output retention உட்பட RTK-சார்ந்த அமைப்புகள்   |
+| `/api/context/rtk/filters`             | GET            | RTK filter பட்டியல் மற்றும் தனிப்பயன் filter கண்டறிதல் தகவல்கள்               |
+| `/api/context/rtk/test`                | POST           | text payload-க்கு எதிராக RTK முன்னோட்டம்/சோதனையை இயக்கவும்                    |
+| `/api/context/rtk/raw-output/[id]`     | GET            | pointer id மூலம் வைத்திருக்கப்பட்ட redacted raw output-ஐப் படிக்கவும்         |
+| `/api/context/combos`                  | GET/POST       | Compression combo பட்டியல்/உருவாக்கம்                                         |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Compression combo விவரங்கள்/புதுப்பித்தல்/நீக்குதல்                           |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Compression combo-களை routing combo-களுக்கு ஒதுக்கவும்                        |
+| `/api/context/analytics`               | GET            | Compression analytics-க்கான alias                                             |
 
 ### கண்காணிப்பு
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | செயலில் உள்ள அமர்வுகளைக் கண்காணித்தல்                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/rate-limits`                   | GET        | ஒவ்வொரு கணக்கிற்குமான விகித வரம்புகள்                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/monitoring/health`             | GET        | ஆரோக்கியச் சரிபார்ப்பு + வழங்குநர் சுருக்கம் (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). நிர்வாகக் காட்சியில் `credentialHealth` அடங்கும்: probe-cache அளவுகோல்கள், `failed>0` ஆக இருக்கும்போது `failedConnections`, மற்றும் `staleDbNonOkCount` (SQLite sticky `test_status`, gauge அல்ல). [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ஐப் பார்க்கவும். |
-| `/api/cache/stats`                   | GET/DELETE | தற்காலிகச் சேமிப்பு புள்ளிவிவரங்கள் / அழித்தல்                                                                                                                                                                                                                                                                                                                                                                                              |
-| `/api/modality-bridge/stats`         | GET        | நினைவகத்தில் உள்ள `attempts`, வெற்றிகள்/`bridged`, தோல்விகள், தற்காலிகச் சேமிப்பு வெற்றிகள், `totalLatencyMs`, `latencySamples`, மாதிரி-அடிப்படையிலான `averageLatencyMs`, மற்றும் கடைசிப் பயன்பாட்டு நேரம் (மறுதொடக்கத்தில் மீட்டமைக்கப்படும்; நிர்வாக அங்கீகாரம் தேவை)                                                                                                                                                                     |
-| `/api/modality-bridge/video/runtime` | GET        | நிர்வாக அங்கீகாரம்/ஆய்வுக்கு முன் கடுமையான நம்பகமான loopback சரிபார்ப்பு; சுத்திகரிக்கப்பட்ட FFmpeg/ffprobe கிடைப்புத்தன்மை மற்றும் பதிப்புகள் (no-store)                                                                                                                                                                                                                                                                                   |
-| `/api/modality-bridge/video/extract` | POST       | உள்புற அங்கீகரிக்கப்பட்ட நம்பகமான loopback byte broker; 50 MiB உள்ளீடு, வரையறுக்கப்பட்ட queue/32 MiB வெளியீடு, `503` திறன் வரம்பு, `499` துண்டிப்பு, `504` காலக்கெடு; பொதுப் பதிவேற்ற API அல்ல                                                                                                                                                                                                                                              |
+| Endpoint                             | Method     | விளக்கம்                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | செயலில் உள்ள அமர்வு கண்காணிப்பு                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/rate-limits`                   | GET        | ஒவ்வொரு கணக்கிற்குமான விகித வரம்புகள்                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/monitoring/health`             | GET        | சுகாதாரச் சரிபார்ப்பு + வழங்குநர் சுருக்கம் (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). மேலாண்மைக் காட்சியில் `credentialHealth`: probe-cache அளவுருக்கள், `failed>0` இருக்கும்போது `failedConnections`, மற்றும் `staleDbNonOkCount` (SQLite sticky `test_status`, gauge அல்ல) ஆகியவை அடங்கும். [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)-ஐப் பார்க்கவும். |
+| `/api/cache/stats`                   | GET/DELETE | கேச் புள்ளிவிவரங்கள் / அழித்தல்                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/modality-bridge/stats`         | GET        | நினைவகத்தில் உள்ள `attempts`, வெற்றிகள்/`bridged`, தோல்விகள், கேச் பொருத்தங்கள், `totalLatencyMs`, `latencySamples`, மாதிரி அடிப்படையிலான `averageLatencyMs`, மற்றும் கடைசிப் பயன்பாட்டு நேரம் (மறுதொடக்கத்தில் மீட்டமைக்கப்படும்; மேலாண்மை அங்கீகாரம் தேவை)                                                                                                                                                                                    |
+| `/api/modality-bridge/video/runtime` | GET        | மேலாண்மை அங்கீகாரம்/ஆய்வுக்கு முன் கடுமையான நம்பகமான loopback சரிபார்ப்பு; சுத்திகரிக்கப்பட்ட FFmpeg/ffprobe கிடைப்புநிலை மற்றும் பதிப்புகள் (no-store)                                                                                                                                                                                                                                                                                         |
+| `/api/modality-bridge/video/extract` | POST       | உள்புற அங்கீகரிக்கப்பட்ட நம்பகமான loopback byte broker; 50 MiB உள்ளீடு, வரையறுக்கப்பட்ட queue/32 MiB வெளியீடு, `503` திறன் வரம்பு, `499` துண்டிப்பு, `504` காலக்கெடு; பொது upload API அல்ல                                                                                                                                                                                                                                                      |
 
-### காப்புப்பிரதி & ஏற்றுமதி/இறக்குமதி
+### Video frame drill-down
 
-| Endpoint                    | Method | விளக்கம்                                                                           |
+`GET /api/v1/video-bridge/drilldown` என்பது வெளிப்படையாக ஒப்புதல் அளிக்கப்பட்ட Video Bridge கோரிக்கைக்குப்
+பிறகு `x-omniroute-video-drilldown`-ல் திருப்பி வழங்கப்படும் tenant-க்கு கட்டுப்பட்ட opaque handle-ஐப் படிக்கிறது.
+படித்தல் மற்றும் `DELETE` இரண்டிற்கும் எப்போதும் செல்லுபடியாகும் API key மற்றும் இயக்குநரின் சுயாதீன
+`modalityBridgeVideoDrilldownRemoteEnabled` அனுமதி தேவை. உற்பத்தி retention-க்கு கூடுதலாக
+`modalityBridgeVideoDrilldownEnabled` மற்றும் ஒவ்வொரு பகுதியிலும் கடுமையான `drilldown: true` தேவை.
+key-க்கு காலியாக இல்லாத endpoint allowlist இருந்தால், அழைப்பாளர் `/v1` அல்லது `/api/v1`-ஐப் பயன்படுத்தினாலும்,
+GET மற்றும் DELETE இரண்டிற்கும் அதில் `video` இருக்க வேண்டும்.
+
+GET query: தேவைப்படும் `handle`; விருப்பமான `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; legacy `frames` ஏற்கப்படும், ஆனால் `limit` உடன் இணைக்க முடியாது),
+பூஜ்ஜியத்திலிருந்து தொடங்கும் `page`, மற்றும் `start`/`end` வினாடிகள். இரு focus வரம்புகளும்
+வழங்கப்பட்டால், `end` என்பது `start`-ஐ விட அதிகமாக இருக்க வேண்டும். Duplicate/unknown query keys
+நிராகரிக்கப்படும். வெற்றிகரமான பதில்களில் `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`, மற்றும் விருப்பமான `focusWindow` அடங்கும்; no-store JSON Base64 உட்பட
+32 MiB-க்கு வரையறுக்கப்பட்டுள்ளது. அளவை மீறும் வெளியீடு 413-ஐத் திருப்பும்; குறைவான frames-ஐக் கோரவும்.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` என்பது `{ "removed": 0|1 }`-ஐத் திருப்பும்.
+தெரியாத, காலாவதியான மற்றும் cross-key GET-கள் வேறுபடுத்த முடியாத 404 பதில்களாக இருக்கும்; cross-key
+DELETE உரிமையாளரின் entry-ஐ அகற்ற முடியாது. முடக்கப்பட்ட அணுகல் 403-ஐயும், இல்லாத/செல்லாத
+அங்கீகாரம் 401-ஐயும், செல்லாத queries 400-ஐயும், ரத்து 499-ஐயும், தற்காலிகப் பிழைகள் 503-ஐயும்
+திருப்பும். Handles செயல்முறை-உள்ளகமானவை, பத்து நிமிடங்களுக்குப் பிறகு காலாவதியாகும், மேலும்
+மறுதொடக்கத்தில் நிலைத்திருக்காது. புதிய handles `v1.` மற்றும் 32-byte சீரற்ற Base64URL token-ஐப் பயன்படுத்தும்;
+token hashes மட்டுமே சேமிக்கப்படும். Legacy 64-hex tokens இணக்கத்தன்மைக்காக தொடரியல் ரீதியாகப் படிக்கக்கூடியவையாக இருக்கும்.
+ஒப்புதல், quotas மற்றும் variant derivation விவரங்களுக்கு
+[Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)-ஐப் பார்க்கவும்.
+
+### Backup & Export/Import
+
+| Endpoint                    | Method | Description                                                                        |
 | --------------------------- | ------ | ---------------------------------------------------------------------------------- |
 | `/api/db-backups`           | GET    | கிடைக்கக்கூடிய காப்புப்பிரதிகளைப் பட்டியலிடு                                       |
 | `/api/db-backups`           | PUT    | கைமுறை காப்புப்பிரதியை உருவாக்கு                                                   |
@@ -1349,21 +1490,27 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/db-backups/exportAll` | GET    | முழு காப்புப்பிரதியை .tar.gz காப்பகமாகப் பதிவிறக்கு                                |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` மற்றும் `/api/settings/export-json` ஆகியவை
-சேமிக்கப்பட்டுள்ள அனைத்து நற்சான்றுகளையும் வழங்குகின்றன; எனவே அவற்றுக்கு டாஷ்போர்டு அமர்வு அல்லது
-உள்ளூர் CLI தேவை (அல்லது உள்நுழைவு முடக்கப்பட்டிருக்க வேண்டும்). எந்த வரம்புடைய API key-களும்
-மற்றும் `oma_` அணுகல் டோக்கன்களும் `403` பிழையைப் பெறும். மீட்டமைப்புகளுக்கும் இதே வரம்பு பொருந்தும்:
-`POST /api/db-backups/import` (`dryRun=true` உட்பட), `POST /api/db-backups` (id மூலம் மீட்டமைத்தல்)
-மற்றும் `POST /api/settings/import-json` ஆகியவை செயல்பாட்டிலுள்ள தரவுத்தளம் அல்லது அமைப்புகளை
-மாற்றுகின்றன; எனவே இயந்திர நற்சான்றும் அங்கே `403` பிழையைப் பெறும்; `omniroute sync import` உள்ளூர்
-CLI நற்சான்றை அனுப்புகிறது. ஆகவே `DELETE /api/db-backups` (சேமிக்கப்பட்ட காப்புப்பிரதிகளை அகற்றுதல்)
-மற்றும் `PATCH /api/db-backups` (தக்கவைப்பு அமைப்புகள்: ஒவ்வொரு காப்புப்பிரதிக்குப் பிறகும் தானியங்கி
-அகற்றலைச் சேமிக்கப்பட்ட மதிப்புகள் கட்டுப்படுத்துகின்றன) ஆகியவற்றைப் பயன்படுத்தவும். பட்டியலிடுதல்
-(`GET`) மற்றும் கைமுறை காப்புப்பிரதியை உருவாக்குதல் (`PUT`) ஆகியவை வழக்கமான மேலாண்மை
-அங்கீகாரத்தைத் தொடர்கின்றன.
+சேமிக்கப்பட்டுள்ள ஒவ்வொரு நற்சான்றிதழையும் வழங்குகின்றன; எனவே அவற்றுக்கு dashboard அமர்வு அல்லது
+உள்ளமை CLI தேவைப்படும் (அல்லது உள்நுழைவு முடக்கப்பட்டிருக்க வேண்டும்). எந்த வரம்பிலான API விசைகளும்
+மற்றும் `oma_` அணுகல் டோக்கன்களும் `403` பெறும். மீட்டமைப்புகளுக்கும் இதே வரம்பு பொருந்தும்:
+`POST /api/db-backups/import` (`dryRun=true` உட்பட), `POST /api/db-backups` (id மூலம் மீட்டமை)
+மற்றும் `POST /api/settings/import-json` ஆகியவை நேரடி தரவுத்தளம் அல்லது அமைப்புகளை மாற்றுகின்றன;
+எனவே இயந்திர நற்சான்றிதழுக்கும் அங்கு `403` கிடைக்கும்; `omniroute sync import` உள்ளமை CLI
+நற்சான்றிதழை அனுப்புகிறது. `DELETE /api/db-backups` (சேமிக்கப்பட்ட காப்புப்பிரதிகளை அகற்றுதல்)
+மற்றும் `PATCH /api/db-backups` (தக்கவைப்பு அமைப்புகள்: ஒவ்வொரு காப்புப்பிரதிக்குப் பிறகும்
+தானியங்கி அகற்றுதலை நிலைத்த சேமிக்கப்பட்ட மதிப்புகள் இயக்குகின்றன) ஆகியவற்றுக்கும் இதே பொருந்தும்.
+பட்டியலிடுதல் (`GET`) மற்றும் கைமுறை காப்புப்பிரதியை உருவாக்குதல் (`PUT`) ஆகியவை வழக்கமான
+மேலாண்மை அங்கீகாரத்தைத் தொடர்ந்து பயன்படுத்துகின்றன.
+
+“சேமிக்கப்பட்டுள்ள ஒவ்வொரு நற்சான்றிதழுக்கும்” ஒரே விதிவிலக்கு, கணினிக்குச் சொந்தமான API விசையின்
+ரகசியம் (`source = "system"`): இரண்டு தரவுத்தளப் பதிவிறக்கங்களும் அதை ரகசியமற்ற குறியீட்டால்
+மாற்றுகின்றன; அமைப்புகள் JSON ஏற்றுமதி அந்த விசையை விடுபடுத்துகிறது. எனவே பதிவிறக்கம் செய்யப்பட்ட
+கோப்பை மீட்டமைத்தால் கணினி விசைகள் பயன்பாட்டில் இருக்காது; சேவையகக் காப்புப்பிரதியை id மூலம்
+மீட்டமைத்தால் (`POST /api/db-backups`) அவை பாதுகாக்கப்படும்.
 
 ### கிளவுட் ஒத்திசைவு
 
-| Endpoint               | Method  | விளக்கம்                       |
+| Endpoint               | Method  | Description                    |
 | ---------------------- | ------- | ------------------------------ |
 | `/api/sync/cloud`      | Various | கிளவுட் ஒத்திசைவு செயல்பாடுகள் |
 | `/api/sync/initialize` | POST    | ஒத்திசைவைத் தொடங்கு            |
@@ -1371,16 +1518,16 @@ CLI நற்சான்றை அனுப்புகிறது. ஆகவ�
 
 ### சுரங்கங்கள்
 
-| Endpoint                   | Method | விளக்கம்                                                                  |
+| Endpoint                   | Method | Description                                                               |
 | -------------------------- | ------ | ------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | டாஷ்போர்டுக்கான Cloudflare Quick Tunnel நிறுவல்/இயக்கநேர நிலையைப் படி     |
+| `/api/tunnels/cloudflared` | GET    | dashboard-க்கான Cloudflare Quick Tunnel நிறுவல்/இயக்கநேர நிலையைப் படி     |
 | `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel-ஐ இயக்கு அல்லது முடக்கு (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | டாஷ்போர்டுக்கான ngrok Tunnel இயக்கநேர நிலையைப் படி                        |
+| `/api/tunnels/ngrok`       | GET    | dashboard-க்கான ngrok Tunnel இயக்கநேர நிலையைப் படி                        |
 | `/api/tunnels/ngrok`       | POST   | ngrok Tunnel-ஐ இயக்கு அல்லது முடக்கு (`action=enable/disable`)            |
 
 ### CLI கருவிகள்
 
-| Endpoint                           | Method | விளக்கம்               |
+| Endpoint                           | Method | Description            |
 | ---------------------------------- | ------ | ---------------------- |
 | `/api/cli-tools/claude-settings`   | GET    | Claude CLI நிலை        |
 | `/api/cli-tools/codex-settings`    | GET    | Codex CLI நிலை         |
@@ -1392,26 +1539,27 @@ CLI பதில்களில் இவை அடங்கும்: `installe
 
 ### ACP முகவர்கள்
 
-| Endpoint          | Method | விளக்கம்                                                                           |
-| ----------------- | ------ | ---------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | கண்டறியப்பட்ட அனைத்து முகவர்களையும் (உள்ளமைந்த + தனிப்பயன்) நிலைமையுடன் பட்டியலிடு |
-| `/api/acp/agents` | POST   | தனிப்பயன் முகவரைச் சேர் அல்லது கண்டறிதல் தற்காலிக சேமிப்பைப் புதுப்பி              |
-| `/api/acp/agents` | DELETE | `id` query param மூலம் தனிப்பயன் முகவரை அகற்று                                     |
+| Endpoint          | Method | Description                                                                    |
+| ----------------- | ------ | ------------------------------------------------------------------------------ |
+| `/api/acp/agents` | GET    | நிலை உட்பட கண்டறியப்பட்ட அனைத்து முகவர்களையும் (உள்ளமை + தனிப்பயன்) பட்டியலிடு |
+| `/api/acp/agents` | POST   | தனிப்பயன் முகவரைச் சேர் அல்லது கண்டறிதல் தற்காலிக சேமிப்பைப் புதுப்பி          |
+| `/api/acp/agents` | DELETE | `id` வினவல் அளவுரு மூலம் தனிப்பயன் முகவரை அகற்று                               |
 
-GET பதிலில் `agents[]` (id, name, binary, version, installed, protocol, isCustom) மற்றும் `summary` (total, installed, notFound, builtIn, custom) ஆகியவை அடங்கும்.
+GET பதிலில் `agents[]` (id, name, binary, version, installed, protocol, isCustom) மற்றும்
+`summary` (total, installed, notFound, builtIn, custom) ஆகியவை அடங்கும்.
 
-### மீள்திறன் மற்றும் விகித வரம்புகள்
+### மீள்திறன் & விகித வரம்புகள்
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/resilience`                 | GET/PATCH | கோரிக்கை வரிசை, இணைப்பு குளிர்விப்பு காலம், வழங்குநர் பிரேக்கர் மற்றும் காத்திருப்பு அமைப்புகளைப் பெறுதல்/புதுப்பித்தல்                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/reset`           | POST      | வழங்குநர் சர்க்யூட் பிரேக்கர்களை மீட்டமைத்தல்                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/model-cooldowns` | GET       | செயலில் உள்ள ஒவ்வொரு (வழங்குநர், இணைப்பு, மாதிரி) முடக்கங்களையும், மீதமுள்ள நேரத்தின் அடிப்படையில் வரிசைப்படுத்திப் பட்டியலிடுதல்                                                                                                                                                                                                                                                                                                                                        |
-| `/api/resilience/model-cooldowns` | DELETE    | மாதிரி முடக்கத்தை நீக்குதல் — body `{provider, model}` அல்லது அனைத்தையும் அழிக்க `{all: true}`                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/rate-limits`                | GET/POST  | ஒவ்வொரு கணக்கிற்குமான விகித வரம்பு நிலை (GET), அல்லது இணைப்பிற்கான விகித-வரம்புப் பாதுகாப்பை மாற்றுதல் (POST `{connectionId, enabled}`). `rateLimitProtection`-க்கான ஆதரிக்கப்படும் எழுதும் வழி (இது `PUT /api/providers/[id]` வழியாக ஒருபோதும் மாற்றப்படாது). குறிப்பு: `enabled: false` என்பது வெளிப்படையான பாதுகாப்பை முடக்கும்; ஆனால் செயலில் உள்ள API-key இணைப்பை உலகளாவிய தானாக-செயல்படுத்தும் பாதுகாப்பு அமைப்பிலிருந்து (`autoEnableApiKeyProviders`) விலக்காது. |
-| `/api/rate-limit`                 | GET       | உலகளாவிய விகித வரம்பு உள்ளமைவு (காலாவதியானது; `/api/rate-limits`-க்கான மாற்றுப்பெயர்)                                                                                                                                                                                                                                                                                                                                                                                    |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | கோரிக்கை வரிசை, இணைப்பு குளிர்விப்பு காலம், வழங்குநர் பிரேக்கர் மற்றும் காத்திருப்பு அமைப்புகளைப் பெறுதல்/புதுப்பித்தல்                                                                                                                                                                                                                                                                                                                                    |
+| `/api/resilience/reset`           | POST      | வழங்குநர் சர்க்யூட் பிரேக்கர்களை மீட்டமைத்தல்                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/resilience/model-cooldowns` | GET       | செயலிலுள்ள ஒவ்வொரு (வழங்குநர், இணைப்பு, மாடல்) தடைகளையும், மீதமுள்ள நேரத்தின் அடிப்படையில் வரிசைப்படுத்தி பட்டியலிடுதல்                                                                                                                                                                                                                                                                                                                                    |
+| `/api/resilience/model-cooldowns` | DELETE    | மாடல் தடையை நீக்குதல் — body `{provider, model}` அல்லது அனைத்தையும் அழிக்க `{all: true}`                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/rate-limits`                | GET/POST  | ஒவ்வொரு கணக்கிற்குமான விகித வரம்பு நிலை (GET), அல்லது இணைப்பிற்கான விகித-வரம்புப் பாதுகாப்பை மாற்றுதல் (POST `{connectionId, enabled}`). `rateLimitProtection`-க்கான ஆதரிக்கப்படும் எழுதும் பாதை (`PUT /api/providers/[id]` வழியாக ஒருபோதும் மாற்றப்படாது). குறிப்பு: `enabled: false`, வெளிப்படையான பாதுகாப்பை முடக்கும்; ஆனால் செயலில் உள்ள API-key இணைப்பை உலகளாவிய தானியங்கு-இயக்கப் பாதுகாப்பு வலையிலிருந்து (`autoEnableApiKeyProviders`) விலக்காது. |
+| `/api/rate-limit`                 | GET       | உலகளாவிய விகித வரம்பு உள்ளமைவு (காலாவதியானது; `/api/rate-limits`-க்கான மாற்றுப்பெயர்)                                                                                                                                                                                                                                                                                                                                                                      |
 
-> நான்கு `/api/resilience/*` வழித்தடங்களுக்கும் **நிர்வாக அங்கீகாரம்** (`requireManagementAuth`) தேவை. வழங்குநர் பிரேக்கர், இணைப்பு குளிர்விப்பு காலம் மற்றும் மாதிரி முடக்கம் ஆகியவற்றின் முழு விளக்கத்திற்கு [Resilience (விரிவாக்கப்பட்டது)](#resilience-extended) என்பதைப் பார்க்கவும்.
+> நான்கு `/api/resilience/*` வழித்தடங்களுக்கும் **மேலாண்மை அங்கீகாரம்** (`requireManagementAuth`) தேவை. வழங்குநர் பிரேக்கர், இணைப்பு குளிர்விப்பு காலம் மற்றும் மாடல் தடை ஆகியவற்றின் முழுமையான விளக்கத்திற்கு [Resilience (extended)](#resilience-extended) என்பதைப் பார்க்கவும்.
 
 ### மதிப்பீடுகள்
 
@@ -1421,40 +1569,40 @@ GET பதிலில் `agents[]` (id, name, binary, version, installed, prot
 
 ### கொள்கைகள்
 
-| Endpoint        | Method          | Description                          |
-| --------------- | --------------- | ------------------------------------ |
-| `/api/policies` | GET/POST/DELETE | வழிப்படுத்தல் கொள்கைகளை நிர்வகித்தல் |
+| Endpoint        | Method          | Description                        |
+| --------------- | --------------- | ---------------------------------- |
+| `/api/policies` | GET/POST/DELETE | வழிமாற்றுக் கொள்கைகளை நிர்வகித்தல் |
 
-### இணக்கப்பாடு
+### இணக்கத்தன்மை
 
-| Endpoint                    | Method | Description                                      |
-| --------------------------- | ------ | ------------------------------------------------ |
-| `/api/compliance/audit-log` | GET    | இணக்கப்பாட்டு தணிக்கைப் பதிவு (கடைசி N பதிவுகள்) |
+| Endpoint                    | Method | Description                                       |
+| --------------------------- | ------ | ------------------------------------------------- |
+| `/api/compliance/audit-log` | GET    | இணக்கத்தன்மைத் தணிக்கைப் பதிவு (கடைசி N பதிவுகள்) |
 
-### v1beta (Gemini-இணக்கமானது)
+### v1beta (Gemini-உடன் இணக்கமானது)
 
-| Endpoint                   | Method | Description                                 |
-| -------------------------- | ------ | ------------------------------------------- |
-| `/v1beta/models`           | GET    | Gemini வடிவத்தில் மாதிரிகளைப் பட்டியலிடுதல் |
-| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` endpoint           |
+| Endpoint                   | Method | Description                                |
+| -------------------------- | ------ | ------------------------------------------ |
+| `/v1beta/models`           | GET    | Gemini வடிவத்தில் மாடல்களைப் பட்டியலிடுதல் |
+| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` முனையம்           |
 
-இந்த endpoint-கள், சொந்த Gemini SDK இணக்கத்தன்மையை எதிர்பார்க்கும் கிளையண்டுகளுக்காக Gemini-யின் API வடிவத்தைப் பின்பற்றுகின்றன.
+நேட்டிவ் Gemini SDK இணக்கத்தன்மையை எதிர்பார்க்கும் கிளையண்டுகளுக்காக, இந்த முனையங்கள் Gemini-யின் API வடிவத்தைப் பிரதிபலிக்கின்றன.
 
 ### உள் / கணினி API-கள்
 
-| Endpoint                 | Method | Description                                                                |
-| ------------------------ | ------ | -------------------------------------------------------------------------- |
-| `/api/init`              | GET    | பயன்பாட்டுத் தொடக்கச் சரிபார்ப்பு (முதல் இயக்கத்தில் பயன்படுத்தப்படுகிறது) |
-| `/api/tags`              | GET    | Ollama-இணக்கமான மாதிரி குறிச்சொற்கள் (Ollama கிளையண்டுகளுக்காக)            |
-| `/api/restart`           | POST   | சேவையகத்தைச் சீராக மறுதொடக்கம் செய்யத் தொடங்குதல்                          |
-| `/api/shutdown`          | POST   | சேவையகத்தைச் சீராக நிறுத்தத் தொடங்குதல்                                    |
-| `/api/system/env/repair` | POST   | OAuth வழங்குநர் சூழல் மாறிகளைச் சரிசெய்தல்                                 |
-| `/api/system/version`    | GET    | தற்போதைய/சமீபத்திய பதிப்பு, புதுப்பிப்பு நிலை, வெளியீட்டு சேனல்            |
-| `/api/system/version`    | POST   | சமீபத்திய பதிப்பிற்கான deployment-aware புதுப்பிப்பைத் தொடங்குதல்          |
+| Endpoint                 | Method | Description                                                                  |
+| ------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `/api/init`              | GET    | பின்னணி ஒத்திசைவுச் சேவைகளைத் தொடங்குதல் (மேலாண்மை அங்கீகாரம்)               |
+| `/api/tags`              | GET    | Ollama-உடன் இணக்கமான மாடல் குறிச்சொற்கள் (Ollama கிளையண்டுகளுக்காக)          |
+| `/api/restart`           | POST   | சேவையகத்தைச் சீராக மறுதொடக்கம் செய்யத் தூண்டுதல்                             |
+| `/api/shutdown`          | POST   | சேவையகத்தைச் சீராக நிறுத்தத் தூண்டுதல்                                       |
+| `/api/system/env/repair` | POST   | OAuth வழங்குநர் சூழல் மாறிகளைச் சரிசெய்தல்                                   |
+| `/api/system/version`    | GET    | தற்போதைய/சமீபத்திய பதிப்பு, புதுப்பிப்பு நிலை, வெளியீட்டு சேனல்              |
+| `/api/system/version`    | POST   | சமீபத்திய பதிப்பிற்கான வெளியீட்டு-விழிப்புணர்வுள்ள புதுப்பிப்பைத் தொடங்குதல் |
 
-> **குறிப்பு:** இந்த endpoint-கள் கணினியால் உள்நாட்டில் அல்லது Ollama கிளையண்ட் இணக்கத்தன்மைக்காகப் பயன்படுத்தப்படுகின்றன. இறுதிப் பயனர்களால் இவை வழக்கமாக அழைக்கப்படுவதில்லை.
+> **குறிப்பு:** இந்த முனையங்கள் கணினியால் உள்நாட்டில் அல்லது Ollama கிளையண்ட் இணக்கத்தன்மைக்காகப் பயன்படுத்தப்படுகின்றன. இறுதிப் பயனர்களால் இவை பொதுவாக அழைக்கப்படுவதில்லை.
 
-### OAuth சூழல் சரிசெய்தல் _(v3.6.1+)_
+### OAuth சூழல் பழுதுபார்ப்பு _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1465,7 +1613,7 @@ Content-Type: application/json
 }
 ```
 
-குறிப்பிட்ட வழங்குநருக்கான விடுபட்ட அல்லது சேதமடைந்த OAuth சூழல் மாறிகளைச் சரிசெய்கிறது. திருப்பியளிப்பது:
+குறிப்பிட்ட வழங்குநருக்கான விடுபட்ட அல்லது சிதைந்த OAuth சூழல் மாறிகளைச் சரிசெய்கிறது. பின்வருவனவற்றைத் திருப்பி வழங்குகிறது:
 
 ```json
 {
@@ -1481,10 +1629,10 @@ Content-Type: application/json
 GET /api/system/version
 ```
 
-Loopback-க்கு மட்டும் கிடைக்கும் மேலாண்மை வழித்தடம் (நிர்வாக அங்கீகாரம்). இயங்கும் பதிப்பு, சமீபத்திய
-வெளியிடப்பட்ட பதிப்பு மற்றும் தானியங்கி புதுப்பிப்பு நிலையைத் திருப்பியளிக்கிறது. `releaseChannel` மற்றும் `channels` ஆகியவை
-கூடுதல் புலங்கள் (rail 3.8.54); `channel` தனது பொருளைத் தக்கவைத்துக்கொள்கிறது — dashboard updater
-பயன்படுத்தும் deployment mode (`npm`, `source` அல்லது `docker-compose`).
+Loopback-க்கு மட்டும் கிடைக்கும் நிர்வாக வழித்தடம் (நிர்வாக அங்கீகாரம்). இயங்கும் பதிப்பு, சமீபத்திய
+வெளியிடப்பட்ட பதிப்பு மற்றும் தானியங்கு புதுப்பிப்பு நிலையைத் திருப்பி வழங்குகிறது. `releaseChannel` மற்றும் `channels` ஆகியவை
+கூடுதல் புலங்கள் (rail 3.8.54); `channel` அதன் பொருளைத் தக்கவைக்கிறது — dashboard updater பயன்படுத்தும்
+deployment mode (`npm`, `source` அல்லது `docker-compose`).
 
 ```json
 {
@@ -1500,15 +1648,22 @@ Loopback-க்கு மட்டும் கிடைக்கும் ம�
 }
 ```
 
-- `releaseChannel` — இயங்கும் build-இன் npm channel: `-nightly.*` பதிப்புகளுக்கு `nightly`,
-  பிற pre-release பதிப்புகளுக்கு (`-rc.*`, `-beta.*`, `-alpha.*`) `next`, `channels.latest`-ஐவிட
-  பழைய major-இன் stable பதிப்புக்கு `lts`, இல்லையெனில் `latest`. வெளியிடும் நேரத்தில் npm dist-tag-ஐத்
-  தேர்ந்தெடுக்கும் `scripts/release/dist-tag.mjs`-இல் உள்ள அதே விதிகள் இங்கும் பயன்படுத்தப்படுகின்றன.
+- `releaseChannel` — இயங்கும் build-இன் npm சேனல்: `-nightly.*` பதிப்புகளுக்கு `nightly`,
+  பிற முன்வெளியீடுகளுக்கு (`-rc.*`, `-beta.*`, `-alpha.*`) `next`, `channels.latest`-ஐ விடப் பழைய
+  major-இன் நிலையான பதிப்புக்கு `lts`, இல்லையெனில் `latest`. வெளியிடும் நேரத்தில் npm dist-tag-ஐத் தேர்ந்தெடுக்கும்
+  `scripts/release/dist-tag.mjs` இல் உள்ள அதே விதிகள் இங்கும் பயன்படுத்தப்படுகின்றன.
 - `channels` — ஒவ்வொரு dist-tag-இன் வெளியிடப்பட்ட head, `npm view omniroute dist-tags`-இலிருந்து
-  (registry HTTP fallback) பெறப்படுகிறது; `latest`-க்குப் பயன்படுத்தப்படும் அதே 10-நிமிட TTL-இல்
-  cache செய்யப்படுகிறது. `latest` எப்போதும் இருக்கும் (`latest` புலத்திற்குத் திரும்பும், பின்னர்
-  `"unavailable"`); அந்த dist-tag இருந்தால் மட்டுமே `next`, `nightly` மற்றும் `lts` தோன்றும்.
-  `Cache-Control: no-cache` கோரிக்கை இரு தேடல்களையும் புதுப்பிக்கும்.
+  (registry HTTP fallback), `latest` உடன் பயன்படுத்தப்படும் அதே 10 நிமிட TTL-இல் cache செய்யப்படுகிறது. `latest` எப்போதும் இருக்கும்
+  (`latest` புலத்துக்கு fallback ஆகவும், பின்னர் `"unavailable"` ஆகவும் மாறும்); அந்த dist-tag இருந்தால் மட்டுமே
+  `next`, `nightly` மற்றும் `lts` தோன்றும். `Cache-Control: no-cache` கோரிக்கை இரு lookup-களையும் புதுப்பிக்கும்.
+
+`MANAGED_UPDATE_ROLLBACK_ENABLED` இயக்கப்பட்டிருந்தால், `GET /api/system/version?operationId=<uuid>` அதற்குப் பதிலாக
+managed update-இன் நீடித்த முடிவைத் திருப்பி வழங்குகிறது (management auth, `Cache-Control: no-store`; தவறான id-க்கு 400,
+அறியப்படாத ஒன்றுக்கு 404). `status` என்பது `running`, `updated`, `rolled-back`, `manual-recovery` அல்லது `unsupported` ஆகியவற்றில்
+ஒன்றாக இருக்கும்; அதனுடன் `phase`, இரு பதிப்புகள், `runningVersion`, மேலும் `manual-recovery` நிலையில்
+`snapshotPath` மற்றும் `recovery.steps` ஆகியவையும் இருக்கும். பொருந்தும் `POST`, host வரம்பிற்குள் இருந்தால்
+அந்த `operationId` உடன் `202` பதிலை வழங்குகிறது (CLI-managed service கீழ் Linux-இல் global npm install);
+இல்லையெனில் முன்புபோலவே செயல்படும். செயல்முறை மற்றும் அதன் வரம்புகளுக்கு `docs/guides/CLI-INTEGRATIONS.md`-ஐப் பார்க்கவும்.
 
 சேனல் மாதிரி (`latest` = 4.0 GA வெளியாகும் வரை v3, `next` = rc, `nightly` = `develop` builds,
 `lts` = 4.0 GA-க்குப் பிறகான v3 patches) `docs/ops/RELEASE_STRATEGY.md`-இல் விவரிக்கப்பட்டுள்ளது.
@@ -1523,10 +1678,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-உள்ளமைக்கப்பட்ட எந்த STT வழங்குநரையும் பயன்படுத்தி ஆடியோ கோப்புகளை உரையாக மாற்றவும். முதல் பாதை
-பகுதி நேட்டிவ் வழங்குநரைத் தேர்ந்தெடுக்கிறது (`openai/…`, `deepgram/…`). மற்றொரு விற்பனையாளரின்
-மாதிரியை மறுவெளியிடும் கேட்வேகள் தகுதிப்படுத்தப்பட்ட id-ஐப் பயன்படுத்துகின்றன
+கட்டமைக்கப்பட்ட எந்த STT வழங்குநரையும் பயன்படுத்தி ஆடியோ கோப்புகளை உரைமாற்றம் செய்யவும். முதல் பாதைப்
+பகுதி native வழங்குநரைத் தேர்ந்தெடுக்கிறது (`openai/…`, `deepgram/…`). மற்றொரு விற்பனையாளரின்
+மாதிரியை மறுஏற்றுமதி செய்யும் கேட்வேகள் qualified id-ஐப் பயன்படுத்துகின்றன
 (`openrouter/deepgram/nova-3`).
+
+**Speech to Text** தாவலில் **Codex Transcribe (OAuth)** என்பதைத் தேர்ந்தெடுக்கவும் அல்லது
+`model=cx/transcribe` அனுப்பவும் (`codex/transcribe` என்பதும் செயல்படும்). OmniRoute ஏற்கனவே
+உள்ள Codex OAuth இணைப்பை மீண்டும் பயன்படுத்தி, பதிவை ChatGPT-யின் உள் உரைமாற்ற
+endpoint-க்கு அனுப்புகிறது.
+
+> **அதிகாரப்பூர்வமற்ற endpoint.** இது ஆவணப்படுத்தப்பட்ட OpenAI API அல்ல. ஆடியோ, இணைப்பில்
+> கட்டமைக்கப்பட்ட proxy வழியாக, Codex OAuth கணக்கின் கீழ் OpenAI-க்கு அனுப்பப்படுகிறது; மேலும்
+> இந்த endpoint எந்த முன்னறிவிப்பும் இன்றி மாறலாம் அல்லது செயல்படாமல் போகலாம். இது மாதிரியின்
+> அடிப்படையில் மட்டும் opt-in செய்யப்படுகிறது: `cx/transcribe` தானாக ஒருபோதும் தேர்ந்தெடுக்கப்படாது.
+> OpenAI-க்கு அனுப்ப உங்களுக்கு அனுமதி உள்ள ஆடியோவுக்கு மட்டுமே இதைப் பயன்படுத்தவும்.
+
+இந்த மாதிரி 25 MiB மற்றும் 120 வினாடிகள் வரை உள்ள multipart `file`-ஐ ஏற்கிறது. விருப்பமான
+`response_format` என்பது `json` (இயல்புநிலை, `text` புலத்துடன்) அல்லது `text` ஆகும். மொழி,
+prompts, timestamps மற்றும் subtitle வடிவங்கள் ஆதரிக்கப்படாது. FFmpeg ஆடியோவை உள்நாட்டில்
+mono 16 kHz PCM16 WAV ஆக மாற்றுகிறது. FFmpeg `PATH`-இல் இருக்க வேண்டும்: இயல்புநிலை Docker
+image-ல் இது சேர்க்கப்படவில்லை; எனவே `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` உடன் build செய்யவும்.
+FFmpeg இல்லையெனில் கோரிக்கை 503 பிழையுடன் தோல்வியடையும்.
 
 **கோரிக்கை:**
 
@@ -1548,22 +1721,22 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**மாதிரி id-களின் எடுத்துக்காட்டுகள்:** `openai/whisper-1` (OpenAI விசை தேவை),
-`openrouter/deepgram/nova-3` (OpenRouter விசை தேவை),
-`deepgram/nova-3` (நேட்டிவ் Deepgram விசை தேவை). வெறும்
-`deepgram/nova-3` கோரிக்கை OpenRouter-ஐப் **பயன்படுத்தாது**.
+**எடுத்துக்காட்டு மாதிரி id-கள்:** `openai/whisper-1` (OpenAI key தேவை),
+`openrouter/deepgram/nova-3` (OpenRouter key தேவை),
+`deepgram/nova-3` (native Deepgram key தேவை). தனித்த
+`deepgram/nova-3` கோரிக்கை **OpenRouter**-ஐப் பயன்படுத்தாது.
 
 **ஆதரிக்கப்படும் வடிவங்கள்:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket வழியாக கோப்பு-முறை உரைமாற்றம் செய்யப்படுகிறது (Gemini API விசை தேவை). பதிவேற்றம்
-`ffmpeg` மூலம் 16 kHz mono PCM ஆக மாற்றப்படுகிறது
-(கோப்பு ஏற்கனவே 16 kHz mono PCM WAV ஆக இல்லாவிட்டால், `PATH`-இல் இருக்க வேண்டும்), பின்னர் அமர்வுக்கு
-ஸ்ட்ரீம் செய்யப்பட்டு, இறுதி செய்யப்பட்ட உரை `{ "text": "..." }` ஆகத் திருப்பி அனுப்பப்படுகிறது. விருப்பமான
-`language` மற்றும் `prompt` படிவப் புலங்கள் முன்னோக்கி அனுப்பப்படுகின்றன. வரம்புகள்: 25 MiB-ஐ விட அதிகமான
-பதிவேற்றங்கள் அல்லது 10 நிமிடங்களுக்கும் அதிகமான நீளம் கொண்ட டிகோட் செய்யப்பட்ட ஆடியோ
-`413` பதிலைப் பெறும்; 60 s-ஐ விட நீண்ட நேரம் இயங்கும் மாற்றம் நிறுத்தப்பட்டு `504` பதிலை அளிக்கும். API விசை
-`x-goog-api-key` தலைப்பில் மட்டுமே அனுப்பப்படுகிறது; WebSocket URL-இல் ஒருபோதும் அனுப்பப்படாது.
+WebSocket வழியாக file-mode உரைமாற்றம் (Gemini API key தேவை). பதிவேற்றம் `ffmpeg` மூலம்
+16 kHz mono PCM ஆக மாற்றப்பட்டு (`PATH`-இல் இருக்க வேண்டும்; கோப்பு ஏற்கனவே 16 kHz mono PCM WAV
+ஆக இருந்தால் இது தேவையில்லை), session-க்கு stream செய்யப்படுகிறது; இறுதி செய்யப்பட்ட உரை
+`{ "text": "..." }` ஆகத் திருப்பி அனுப்பப்படுகிறது. விருப்பமான `language` மற்றும் `prompt` form
+fields முன்னனுப்பப்படுகின்றன. வரம்புகள்: 25 MiB-க்கு அதிகமான பதிவேற்றங்கள் அல்லது decode செய்யப்பட்ட
+10 நிமிடங்களுக்கு மேற்பட்ட ஆடியோ `413` பதிலை அளிக்கும்; 60 வினாடிகளுக்கு மேல் நீடிக்கும்
+மாற்றம் நிறுத்தப்பட்டு `504` பதில் அளிக்கப்படும். API key `x-goog-api-key` header-ல் மட்டும்
+அனுப்பப்படுகிறது; WebSocket URL-ல் ஒருபோதும் அனுப்பப்படாது.
 
 ---
 
@@ -1735,19 +1908,23 @@ OmniRoute நிகழ்வுகளுக்கான வெளிச்செ
 
 ---
 
-## பதிவுசெய்யப்பட்ட விசைகள் (தானியங்கி மேலாண்மை)
+## பதிவு செய்யப்பட்ட விசைகள் (தானியங்கி மேலாண்மை)
 
-பின்தள வழங்குநர்/கணக்கிற்கு எதிராக API விசைகளை வழங்கவும் சுழற்றவும், தினசரி/மணிநேர ஒதுக்கீடுகளுடன், தானியங்கி விசை மேலாண்மை துணை அமைப்பால் பயன்படுத்தப்படுகிறது.
+தினசரி/மணிநேர ஒதுக்கீடுகளுடன், ஆதரவு வழங்குநர்/கணக்குக்கு எதிராக API விசைகளை வழங்கவும் சுழற்றவும் தானியங்கி-விசை மேலாண்மை துணை அமைப்பால் பயன்படுத்தப்படுகிறது.
 
-| Method | Path                                  | Description                                                                                                                                                                                                                                        |
-| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | பதிவுசெய்யப்பட்ட விசைகளைப் பட்டியலிடு (மறைக்கப்பட்ட முன்னொட்டு மட்டும்)                                                                                                                                                                            |
-| POST   | `/api/v1/registered-keys`             | புதிய பதிவுசெய்யப்பட்ட விசையை வழங்கு — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. மூல விசை **ஒருமுறை மட்டும்** திருப்பியளிக்கப்படும். ஒதுக்கீடு மறுக்கப்பட்டால் `429` திருப்பியளிக்கப்படும். |
-| GET    | `/api/v1/registered-keys/[id]`        | பதிவுசெய்யப்பட்ட விசையின் மெட்டாடேட்டாவைப் பெறுக (மூலப் பொருள் இல்லை)                                                                                                                                                                              |
-| DELETE | `/api/v1/registered-keys/[id]`        | பதிவுசெய்யப்பட்ட விசையைத் திரும்பப்பெறுக                                                                                                                                                                                                           |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | வெளிப்படையான திரும்பப்பெறல் endpoint (DELETE போன்ற அதே விளைவு)                                                                                                                                                                                     |
+| Method | Path                                  | Description                                                                                                                                                                                                                     |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | பதிவு செய்யப்பட்ட விசைகளின் பட்டியலைக் காட்டும் (மறைக்கப்பட்ட முன்னொட்டு மட்டும்)                                                                                                                                               |
+| POST   | `/api/v1/registered-keys`             | புதிய பதிவு செய்யப்பட்ட விசையை வழங்கும் — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. மூல விசையை **ஒருமுறை** மட்டுமே வழங்கும். ஒதுக்கீடு மறுக்கப்பட்டால் `429`-ஐ வழங்கும். |
+| GET    | `/api/v1/registered-keys/[id]`        | பதிவு செய்யப்பட்ட விசையின் மெட்டாடேட்டாவைப் பெறும் (மூலப் பொருள் இல்லை)                                                                                                                                                         |
+| DELETE | `/api/v1/registered-keys/[id]`        | பதிவு செய்யப்பட்ட விசையைத் திரும்பப் பெறும்                                                                                                                                                                                     |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | வெளிப்படையான திரும்பப்பெறல் முனைப்புள்ளி (DELETE போன்ற அதே விளைவு)                                                                                                                                                              |
+| GET    | `/api/v1/providers/[provider]/limits` | வழங்குநரின் வழங்கல் வரம்புகளைப் படிக்கும்                                                                                                                                                                                       |
+| PUT    | `/api/v1/providers/[provider]/limits` | வழங்குநரின் வழங்கல் வரம்புகளை அமைக்கும் — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                         |
+| GET    | `/api/v1/accounts/[id]/limits`        | கணக்கின் வழங்கல் வரம்புகளைப் படிக்கும்                                                                                                                                                                                          |
+| PUT    | `/api/v1/accounts/[id]/limits`        | கணக்கின் வழங்கல் வரம்புகளை அமைக்கும் — வழங்குநர் வழிக்கான அதே body                                                                                                                                                              |
 
-**அங்கீகாரம்:** மேலாண்மை அமர்வு/API விசை (`requireManagementAuth`) — `/api/keys` க்கான அதே பாதுகாப்பு: டாஷ்போர்டு அமர்வு, உள்ளக CLI டோக்கன், அல்லது `manage`/`admin` scope கொண்ட API விசை; inference-only API விசைகளுக்கு `403` கிடைக்கும். மேலும் `/v1/quotas/check` மற்றும் `/v1/issues/report` ஆகியவற்றைப் பார்க்கவும்.
+**அங்கீகாரம்:** மேலாண்மை அமர்வு/API விசை (`requireManagementAuth`) — `/api/keys`-க்கான அதே பாதுகாப்பு விதி: டாஷ்போர்டு அமர்வு, உள்ளூர் CLI டோக்கன் அல்லது `manage`/`admin` scope கொண்ட API விசை; inference-only API விசைகளுக்கு `403` கிடைக்கும். மேலும் `/v1/quotas/check` மற்றும் `/v1/issues/report` ஆகியவற்றையும் பார்க்கவும்.
 
 ---
 

@@ -20,10 +20,16 @@ import {
 } from "@/shared/utils/modelCatalogSearch";
 import { providerText } from "../providerPageHelpers";
 import { Input as KitInput } from "@omniroute/ui-kit/input";
-import { Button, Checkbox, FilterPills } from "@/shared/components";
+import { Badge, Button, Checkbox, FilterPills } from "@/shared/components";
 import ModelComboBadge from "./ModelComboBadge";
 import ModelCompatPopover from "./ModelCompatPopover";
+import {
+  ContextWindowOverrideEditButton,
+  ContextWindowOverrideField,
+  useContextWindowOverrideEditor,
+} from "./ContextWindowOverrideEditor";
 import ModelEndpointTagsEditor, { type ModelEndpointEditorInfo } from "./ModelEndpointTagsEditor";
+import ModelVisionOverrideEditor from "./ModelVisionOverrideEditor";
 
 // ---------------------------------------------------------------------------
 // Shared prop types
@@ -49,31 +55,36 @@ export type ModelCompatSavePatch = {
 // ModelSourceBadge
 // ---------------------------------------------------------------------------
 
-function getModelSourceBadgeClass(source?: string): string {
+type ModelSourceBadgeTone = {
+  variant?: "default" | "info" | "success" | "warning";
+  tone?: "chart-3";
+};
+
+function getModelSourceBadgeTone(source?: string): ModelSourceBadgeTone {
   switch (normalizeModelCatalogSource(source)) {
     case "imported":
-      return "border-info/30 bg-info/10 text-info";
+      return { variant: "info" };
     case "custom":
-      return "border-success/30 bg-success/10 text-success";
+      return { variant: "success" };
     case "fallback":
-      return "border-warning/30 bg-warning/10 text-warning";
+      return { variant: "warning" };
     case "alias":
-      return "border-chart-3/30 bg-chart-3/10 text-chart-3";
+      return { tone: "chart-3" };
     case "system":
     default:
-      return "border-border bg-sidebar/70 text-text-muted";
+      return { variant: "default" };
   }
 }
 
 export function ModelSourceBadge({ source }: { source?: string }) {
   return (
-    <span
-      className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${getModelSourceBadgeClass(
-        source
-      )}`}
+    <Badge
+      size="sm"
+      {...getModelSourceBadgeTone(source)}
+      className="shrink-0 whitespace-nowrap uppercase"
     >
       {getModelCatalogSourceLabel(source)}
-    </span>
+    </Badge>
   );
 }
 
@@ -248,7 +259,14 @@ export function ModelVisibilityToolbar({
 // ---------------------------------------------------------------------------
 
 export interface ModelRowProps {
-  model: { id: string; name?: string; source?: string; isHidden?: boolean };
+  model: {
+    id: string;
+    name?: string;
+    source?: string;
+    isHidden?: boolean;
+    /** Built-in model absent from the provider's authoritative synced catalog. */
+    liveCatalogMissing?: boolean;
+  };
   fullModel: string;
   provider: string;
   alias?: string;
@@ -270,6 +288,16 @@ export interface ModelRowProps {
   onTestModel?: (modelId: string, fullModel: string) => Promise<void>;
   testStatus?: "ok" | "error" | "quota" | null;
   testingModel?: boolean;
+  // Manual context-window override for catalog models. Opt-in: without the
+  // callback the row renders exactly as before (no badge, no editor).
+  contextWindowOverride?: number | null;
+  onSaveContextWindowOverride?: (modelId: string, value: number | null) => Promise<void>;
+  savingContextOverride?: boolean;
+  // Manual "Vision capable" override (#23363), same control as compatible rows.
+  // Opt-in: without the callback no checkbox renders.
+  visionOverride?: boolean | null;
+  onSaveVisionOverride?: (modelId: string, value: boolean | null) => Promise<boolean>;
+  savingVisionOverride?: boolean;
   endpointInfo?: ModelEndpointEditorInfo;
 }
 
@@ -295,9 +323,20 @@ export default function ModelRow({
   onTestModel,
   testStatus,
   testingModel,
+  contextWindowOverride,
+  onSaveContextWindowOverride,
+  savingContextOverride,
+  visionOverride,
+  onSaveVisionOverride,
+  savingVisionOverride,
   endpointInfo,
 }: ModelRowProps) {
   const isHidden = Boolean(model.isHidden);
+  const contextEditor = useContextWindowOverrideEditor({
+    modelId: model.id,
+    override: contextWindowOverride,
+    onSave: onSaveContextWindowOverride,
+  });
   const [editing, setEditing] = useState(false);
   const [aliasValue, setAliasValue] = useState(alias || "");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -354,19 +393,41 @@ export default function ModelRow({
       </div>
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-2xs"
+        tone="muted"
         icon={copied === `model-${model.id}` ? "check" : "content_copy"}
         onClick={() => onCopy(fullModel, `model-${model.id}`)}
-        className="absolute right-2 top-2 rounded p-0.5 size-6 min-h-6 text-text-muted"
+        className="absolute right-2 top-2"
         title={t("copyModel")}
         aria-label={t("copyModel")}
       />
-      {/* Line 2 (never wraps): source, alias (truncates) and the actions, in the name's column. */}
-      <div className="flex min-w-0 items-center gap-2 pl-6">
+      {/* Line 2: source, alias (truncates) and the actions, in the name's column. It wraps
+          (the actions drop to their own row) instead of spilling into the next card (#19543). */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-6">
         <ModelSourceBadge source={model.source} />
-        {combos && combos.length > 0 && <ModelComboBadge combos={combos} t={t} />}
+        {model.liveCatalogMissing && (
+          <Badge
+            variant="warning"
+            size="sm"
+            title={providerText(
+              t,
+              "liveCatalogMissingHint",
+              "The provider's live model list no longer includes this model, so requests to it are rejected."
+            )}
+          >
+            {providerText(t, "liveCatalogMissing", "Not in live catalog")}
+          </Badge>
+        )}
+        {onSaveContextWindowOverride && (
+          <ContextWindowOverrideField
+            editor={contextEditor}
+            override={contextWindowOverride}
+            saving={savingContextOverride}
+            t={t}
+          />
+        )}
         {onSetAlias && (
-          <span className="flex min-w-0 flex-1 items-center text-[10px] gap-1">
+          <span className="flex min-w-0 flex-1 basis-16 items-center text-3xs gap-1">
             {editing ? (
               <KitInput
                 ref={inputRef}
@@ -378,11 +439,11 @@ export default function ModelRow({
                 onKeyDown={handleKeyDown}
                 placeholder={providerText(t, "aliasInputPlaceholder", "alias name")}
                 aria-label={providerText(t, "aliasInputPlaceholder", "alias name")}
-                className="h-5 min-h-0 w-24 px-1 text-[9px]"
+                className="h-5 min-h-0 w-24 px-1 text-3xs"
               />
             ) : (
               <span
-                className={`min-w-0 truncate text-[10px] italic cursor-pointer hover:text-primary transition-colors ${alias ? "text-primary/80" : "text-text-muted/70"}`}
+                className={`min-w-0 truncate text-3xs italic cursor-pointer hover:text-primary transition-colors ${alias ? "text-primary/80" : "text-text-muted/70"}`}
                 onClick={startEditing}
                 title={
                   alias
@@ -397,16 +458,16 @@ export default function ModelRow({
             )}
           </span>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
           {onToggleHidden && testStatus === "error" && (
             <Button
               variant="ghost"
-              size="sm"
+              size="2xs"
               icon="block"
               loading={!!togglingHidden}
               onClick={() => onToggleHidden(model.id, true)}
               disabled={togglingHidden}
-              className="h-6 min-h-0 gap-1 rounded px-1 text-[11px] text-error"
+              className="text-error"
               title={providerText(
                 t,
                 "blacklistModelTooltip",
@@ -416,13 +477,32 @@ export default function ModelRow({
               <span>{providerText(t, "blacklistModel", "Blacklist")}</span>
             </Button>
           )}
+          <ModelVisionOverrideEditor
+            modelId={model.id}
+            value={visionOverride}
+            onSave={onSaveVisionOverride}
+            saving={savingVisionOverride}
+            t={t}
+          />
+          {onSaveContextWindowOverride && (
+            <ContextWindowOverrideEditButton editor={contextEditor} t={t} />
+          )}
           {onTestModel && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-2xs"
+              tone="muted"
               onClick={() => onTestModel(model.id, fullModel)}
               disabled={testingModel}
-              className={`size-6 min-h-6 rounded ${testStatus === "ok" ? "text-success" : testStatus === "quota" ? "text-warning" : testStatus === "error" ? "text-error" : "text-text-muted"}`}
+              className={
+                testStatus === "ok"
+                  ? "text-success"
+                  : testStatus === "quota"
+                    ? "text-warning"
+                    : testStatus === "error"
+                      ? "text-error"
+                      : undefined
+              }
               title={
                 testingModel
                   ? t("testingModel")
@@ -431,7 +511,7 @@ export default function ModelRow({
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
                       : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
+                        ? `${t("testModel")} (${providerText(t, "modelTestFailed", "Model test failed")})`
                         : t("testModel")
               }
               aria-label={
@@ -441,9 +521,7 @@ export default function ModelRow({
                     ? "OK"
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
-                      : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
-                        : t("testModel")
+                      : t("testModel")
               }
             >
               {testingModel ? (
@@ -452,8 +530,6 @@ export default function ModelRow({
                 <Icon name="check_circle" size={14} />
               ) : testStatus === "quota" ? (
                 <Icon name="warning" size={14} />
-              ) : testStatus === "error" ? (
-                <Icon name="error" size={14} />
               ) : (
                 <Icon name="play_circle" size={14} />
               )}
@@ -462,11 +538,11 @@ export default function ModelRow({
           {onToggleHidden && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-2xs"
+              tone="muted"
               icon={isHidden ? "visibility_off" : "visibility"}
               onClick={() => onToggleHidden(model.id, !isHidden)}
               disabled={togglingHidden}
-              className="size-6 min-h-6 rounded text-text-muted"
               title={
                 isHidden
                   ? providerText(t, "showModel", "Show model")
@@ -494,7 +570,13 @@ export default function ModelRow({
           />
         </div>
       </div>
-      {/* Line 3: endpoint capability tags (#16929) wrap freely, so line 2 stays one row. */}
+      {/* Combo badges get their own line: several of them never fit beside the actions (#19543). */}
+      {combos && combos.length > 0 && (
+        <div className="min-w-0 pl-6">
+          <ModelComboBadge combos={combos} t={t} />
+        </div>
+      )}
+      {/* Line 3: endpoint capability tags (#16929) wrap freely. */}
       {endpointInfo && (
         <div className="min-w-0 pl-6">
           <ModelEndpointTagsEditor provider={provider} modelId={model.id} t={t} {...endpointInfo} />

@@ -4,9 +4,9 @@
 
 ---
 
-> **מקור האמת:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** עודכן לאחרונה:** 2026-06-28 — v3.8.40
+> **מקור האמת:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute לוכד את עוזר `reasoning_content` המיוצר על ידי מודלים של מצב חשיבה ומציג אותו בשקיפות בבקשות מרובות פניות כאשר הספק במעלה הזרם דורש זאת. זה מבטל את השגיאות HTTP 400 שספקים קפדניים מעלים כאשר היסטוריית השיחות של לקוח חסרה את ההיגיון של התור הקודם.
+OmniRoute לוכדת עוזר `reasoning_content` המיוצר על ידי מודלים של מצב חשיבה ומציג אותו בשקיפות בבקשות מרובות פניות כאשר הספק במעלה הזרם דורש זאת. זה מבטל את השגיאות HTTP 400 שספקים קפדניים מעלים כאשר היסטוריית השיחות של לקוח חסרה את ההיגיון של התור הקודם.
 
 ## למה זה קיים
 
@@ -24,19 +24,21 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 לכידה מתרחשת ב- `open-sse/handlers/chatCore.ts` (שני אתרים, בשני אתרי הקריאה של `cacheReasoningFromAssistantMessage` ). השידור החוזר מתרחש ב- `open-sse/translator/index.ts` לאחר כפיית הסכמה אך לפני השליחה.
+
+ערכי כלים-קריאה מאוחסנים תחת `buildToolCallCacheKey()`, תקציר של היקף הבקשה ומזהה הקריאה לכלי, כך שאותו מזהה המשמש מפתח API אחר או סשן אחר אינו בוחר את הערך. ההיקף מגיע מ- `buildReasoningCacheScope()`: מזהה מפתח API, בתוספת מפתח ההפעלה כאשר לבקשה יש אחד. עמודת `tool_call_id` ולוח המחוונים מציגים אפוא תקציר זה עבור ערכים אלה.
 
 סיבובי עוזר רגילים (ללא כלים) מקודדים בצורה שונה: `buildAssistantMessageCacheKey()` מעכל את היקף הפגישה בתוספת התמלול המנורמל בפורמט OpenAI עד לאותו תור, מכיוון ש- DeepSeek דורש את ההיגיון של _כל_ תור קודם ברגע `tools` קיים. עבור יעדי Responses-API (לדוגמה `opencode-go/deepseek-v4-flash`, מנותב ל- `/responses`) הגוף במעלה הזרם נושא `input`, לא `messages`, אז `translateRequest()` (`open-sse/translator/index.ts`) מדווח על תמליל הציר שהוא עיכל באמצעות אפשרות התקשרות חוזרת ואתרי הלכידה מעכלים את אותו תמליל. אישור ההשמעה החוזר של Responses פועל על ציר OpenAI עבור כל פורמט מקור, כך שגם לקוחות Anthropic Messages (Claude → OpenAI → Responses) מושמעים מחדש.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) מחזירה חשיבה אטומה הקשורה למתקשר 
 - כל בקשות `muse-code` עוקפות קריאה וכתיבה של מטמון סמנטי, כולל כתיבת סטרימינג, כך שפלט אטום במטמון לא יכול לרכוש בעל הפעלה אחר.
 
 שומרי רגרסיה: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, ו- `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## חידוש זרם חתוך ביעד הבא (הצטרפות)
+
+שילוב מחייב יעד סטרימינג ברגע שהוא הפיק פלט, כך שגזרה שמגיעה מאוחר יותר משמשת להגיע ללקוח ככשל. עבור שילובים שמצטרפים, השילוב עצמו יכול לחדש את התשובה ביעד הבא שלה. זה נפרד ממטמון ההיגיון לעיל (הוא אף פעם לא כותב אליו) ומהשחזור של אותו יעד ב- `open-sse/services/streamRecovery.ts`.
+
+- **לְאַפשֵׁר:** דגל התכונה `COMBO_STREAM_CHECKPOINT_ENABLED` (ברירת מחדל** כבוי** ) וכן, בשילובים** שֶׁלוֹ** config, `resumeStreamFromCheckpoint: true` בתוספת `reasoningCheckpointProviders` לא ריק . הגדרות → Combo ברירת מחדל אף פעם לא מעניקה אף אחת מהן.
+- **תְחוּם:** בקשת השלמות צ'אט מבחירה יחידה בסטרימינג עם היסטוריית טקסט רגיל (ללא כלים, תוצאות כלי או מדיה), ללא הפעלה קשורה או מודל מוצמד, שיגור רציף (ללא גידור, ללא יעד מוגן עדיפות), ויעד מאוחר יותר שהספק שלו רשום. כל דבר אחר שומר על ההתנהגות של היום. תגובות, הודעות וזרמים ילידים של Gemini אינם מחודשים.
+- **מחסום:** בזמן שהנחל זורם, כל אירוע שלם מועבר ללא שינוי והטקסט והנימוק הפשוט שלו נשמרים בזיכרון (לכל היותר** 64 KiB** , מעולם לא נרשם). הנמקה חתומה, מוצפנת או מוסתרת מסמנת את המחסום כלא שלם ונקודת ביקורת לא מלאה לעולם לא מועברת.
+- **הגזרה:** מסגרת `stream_error` של השער, שגיאת תחבורה או גוף שמסתיים ללא טרמינל. הכישלון הזה מתאפק עד שהשילוב יודע אם החידוש עבד. קריאת כלי, סירוב, מספר אפשרויות, מסוף לגיטימי, ניתוק לקוח או כל מסגרת שהקומבו לא מזהה מסיימת את התביעה: הזרם ממשיך ללא נגיעה.
+- **המחליף:** שיגור אחד, אל היעד הבא ברשימה שהשערים הרגילים של המשולבת מודים, תוך שימוש במשבצת אחת מתקציב הניסיון המשותף וללא ניסיון משולב, משפחתי או תחבורה חוזר. הוא מקבל את הטקסט שנמסר ואת ההיגיון כמצוטט נתונים לא מהימנים בהודעת מערכת מובילה (מחרוזות בצורת אישורים מוסכמים) והודעה מדויקת** לְעַגֵן** : 64 נקודות הקוד האחרונות של הטקסט שנמסר. אם לא נמסר טקסט, ההחלפה פשוט עונה מהנימוק.
+- **התפר:** כל ההחלפה נקראת תחילה (לכל היותר** 64 KiB** ו** 30 שניות** מהחתך) וחייב להיות מסוף ידוע (`stop` או `length`), ללא קריאה לכלי ובחירה אחת. כאשר הטקסט נמסר, התווים הראשונים שלו חייבים להיות זהים בדיוק לעוגן (ללא נורמליזציה של Unicode או רווח לבן); ההד מוסר פעם אחת. לאחר מכן הלקוח מקבל רק את המילים שאחרי העוגן, בזהות (`id`, `model`, `created`) של הזרם שהוא כבר קורא, נתח מסוף אחד, טריילר השימוש של המחליף אם הוא שלח אחד, ו- `[DONE]` בודד. הנימוק של המחליף עצמו אינו מועבר.
+- **כשזה לא עובד:** ללא מטרה רשומה, עוגן חסר, תחליף כושל או גדול מדי, או מחסום לא שלם. הלקוח שומר על הקידומת שכבר יש לו ומקבל את הכשל המקורי, שכבר מחוטא.
+- **עֲדִיפוּת:** אם ההתאוששות עם אותו יעד כבר פתרה את החתך, המשולבת לא רואה גזירה ולא עושה כלום. עבור חיתוך המשולבת עשויה להתחדש, חידוש המשולב מקבל עדיפות על המשך אמצע הזרם באותו יעד (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): המשולב מסמן את השיגור עם שדה גוף פנימי שנמחק לפני הבקשה במעלה הזרם, והמטפל במעלה הזרם מדלג על ההמשך הזה (ניסיון חוזר לפני שפלט כלשהו לא יושפע).
+- **חֶשׁבּוֹנָאוּת:** כל ניסיון אמיתי, כולל החלפה שאינה מניבה דבר עבור הלקוח, נשלח דרך הנתיב הרגיל של דגם יחיד ונרשם כבקשת משולבת.
+
+משמר רגרסיה: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## ראה גם
 

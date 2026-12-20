@@ -7,6 +7,7 @@ export type DiscoveryClass = "account-live" | "openai-compat" | "static-only";
 export const ACCOUNT_LIVE_PROVIDER_IDS = [
   "claude",
   "codex",
+  "chatgpt",
   "github",
   "ghe-copilot",
   "agy",
@@ -15,6 +16,7 @@ export const ACCOUNT_LIVE_PROVIDER_IDS = [
   "cursor",
   "cu",
   "grok-cli",
+  "dothoosh",
 ] as const;
 
 const ACCOUNT_LIVE = new Set<string>(ACCOUNT_LIVE_PROVIDER_IDS);

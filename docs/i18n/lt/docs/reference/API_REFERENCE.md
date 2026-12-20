@@ -65,35 +65,39 @@ Content-Type: application/json
 }
 ```
 
+Kai modelio nustatymo metu nurodomas nežinomas modelis, „OmniRoute“ grąžina HTTP `404`, o prieš susisiekdama su tiekėju, esančiu aukštesniame lygyje, nustato `error.code` reikšmę `model_not_found`.
+Tai taip pat taikoma `/v1/messages` ir `/v1/responses`.
+
 ### Pasirinktinės antraštės
 
-| Antraštė                 | Kryptis   | Aprašas                                                                                                                                                                                                                         |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Užklausa  | Nustatykite `true`, kad būtų apeita talpykla                                                                                                                                                                                    |
-| `x-omniroute-no-memory`  | Užklausa  | Nustatykite `true`, kad šiai užklausai būtų praleistas atminties ir įgūdžių įterpimas (atspindi no-cache veikimą; išvengiama kiekvieno iškvietimo žetonų ir sąnaudų papildomos naštos)                                          |
-| `X-OmniRoute-Progress`   | Užklausa  | Nustatykite `true`, kad būtų įjungti eigos įvykiai                                                                                                                                                                              |
-| `X-Session-Id`           | Užklausa  | Pastovus seanso raktas išorinei seanso sąsajai                                                                                                                                                                                  |
-| `x_session_id`           | Užklausa  | Taip pat priimamas variantas su pabraukimu (tiesioginiam HTTP)                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | Užklausa  | Iškvietėjo pateikta seanso / pokalbio žyma (taip pat perduodama į atmintį). Jei yra, išsaugoma pažodžiui lauke `call_logs.session_tag`, kad būtų galima priskirti sąnaudas pagal seansą (#8249) — jei nėra, niekada nesukuriama |
-| `Idempotency-Key`        | Užklausa  | Dublikatų šalinimo raktas (5 s langas)                                                                                                                                                                                          |
-| `X-Request-Id`           | Užklausa  | Alternatyvus dublikatų šalinimo raktas                                                                                                                                                                                          |
-| `x-omniroute-connection` | Užklausa  | Prisega vieno modelio užklausą prie vieno teikėjo ryšio (paskyros) pagal jo ID — žr. [Paskyros prisegimas pagal užklausą](#account-pinning-per-request)                                                                         |
-| `X-OmniRoute-Cache`      | Atsakymas | `HIT` arba `MISS` (ne srautinio perdavimo atveju)                                                                                                                                                                               |
-| `X-OmniRoute-Idempotent` | Atsakymas | `true`, jei dublikatas pašalintas                                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | Atsakymas | `enabled`, jei įjungtas eigos stebėjimas                                                                                                                                                                                        |
-| `X-OmniRoute-Session-Id` | Atsakymas | „OmniRoute“ naudojamas faktinis seanso ID                                                                                                                                                                                       |
-| `X-OmniRoute-Request-Id` | Atsakymas | Užklausos susiejimo ID (kai žinomas)                                                                                                                                                                                            |
-| `X-OmniRoute-Version`    | Atsakymas | „OmniRoute“ komponavimo versija (visada pateikiama)                                                                                                                                                                             |
-| `X-OmniRoute-Cost-Saved` | Atsakymas | USD suma, kurios išvengta naudojant talpyklą įvykus `HIT` (tik talpyklos įvykiams)                                                                                                                                              |
-| `X-OmniRoute-Decision`   | Atsakymas | Maršrutizavimo sekimas: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` yra kombinuota strategija arba `single`, jei užklausa nėra kombinuota) — visada pateikiama užbaigimo atsakymuose                          |
+| Antraštė                 | Kryptis   | Aprašymas                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | Užklausa  | Nustatykite `true`, kad apeitumėte podėlį                                                                                                                                                                                                                                                                                                                                                              |
+| `x-omniroute-no-memory`  | Užklausa  | Nustatykite `true`, kad šios užklausos metu nebūtų įterpiama atmintis ir įgūdžiai (veikia kaip no-cache; išvengiama papildomų kiekvieno iškvietimo žetonų ir sąnaudų)                                                                                                                                                                                                                                  |
+| `x-omniroute-no-log`     | Užklausa  | Nustatykite `true`, kad šios išvados užklausos iškvietimų žurnaluose nebūtų įrašomi užklausos / atsakymo duomenys (visiems pokalbių šeimos maršrutams: Chat Completions, Responses, Messages, Completions, Gemini). Laiko žyma, modelis, būsena, trukmė ir žetonų skaičius vis tiek įrašomi. Naudokite kartu su `x-omniroute-no-memory` ir `x-omniroute-no-cache`, kad visiškai atsisakytumėte turinio |
+| `X-OmniRoute-Progress`   | Užklausa  | Nustatykite `true`, kad būtų siunčiami eigos įvykiai                                                                                                                                                                                                                                                                                                                                                   |
+| `X-Session-Id`           | Užklausa  | Priklijuotosios sesijos raktas išorinės sesijos susiejimui                                                                                                                                                                                                                                                                                                                                             |
+| `x_session_id`           | Užklausa  | Taip pat priimamas variantas su pabraukimu (tiesioginiam HTTP)                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | Užklausa  | Iškvietėjo pateikta sesijos / pokalbio žyma (taip pat perduodama atminčiai). Kai pateikta, pažodžiui išsaugoma `call_logs.session_tag`, kad būtų galima priskirti sąnaudas pagal sesiją (#8249) — kai jos nėra, ji niekada nesukuriama                                                                                                                                                                 |
+| `Idempotency-Key`        | Užklausa  | Dublikatų šalinimo raktas (5 sek. langas)                                                                                                                                                                                                                                                                                                                                                              |
+| `X-Request-Id`           | Užklausa  | Alternatyvus dublikatų šalinimo raktas                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | Užklausa  | Prisekite vieno modelio užklausą prie vieno teikėjo ryšio (paskyros) pagal jo ID — žr. [Paskyros prisegimas pagal užklausą](#account-pinning-per-request)                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Cache`      | Atsakymas | `HIT` arba `MISS` (ne srautiniu režimu)                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Idempotent` | Atsakymas | `true`, jei dublikatas pašalintas                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Progress`   | Atsakymas | `enabled`, jei eigos sekimas įjungtas                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Session-Id` | Atsakas   | Veiksmingas sesijos ID, kurį naudoja OmniRoute                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Request-Id` | Atsakas   | Užklausos koreliacijos ID (kai žinomas)                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Version`    | Atsakas   | OmniRoute komponavimo versija (visada pateikiama)                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Cost-Saved` | Atsakas   | USD suma, kurios išvengta naudojant talpyklą esant HIT (tik talpyklos pataikymų atveju)                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Decision`   | Atsakas   | Maršrutizavimo pėdsakas: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` yra kombinuota strategija arba `single`, kai užklausa nėra kombinuota) — visada pateikiamas užbaigimo atsakuose                                                                                                                                                                                                 |
 
-> „Nginx“ pastaba: jei naudojate antraštes su pabraukimais (pavyzdžiui, `x_session_id`), įjunkite `underscores_in_headers on;`.
+> Nginx pastaba: jei naudojate antraštes su pabraukimo simboliais (pavyzdžiui, `x_session_id`), įjunkite `underscores_in_headers on;`.
 
-#### Paskyros prisegimas pagal užklausą
+#### Paskyros prisegimas kiekvienai užklausai
 
-Kai teikėjas turi kelis ryšius (paskyras arba raktus), „OmniRoute“ paprastai pasirenka vieną
-naudodamas savo paskyros pasirinkimo strategiją. Vietoj to užklausa gali būti prisegta prie vieno konkretaus ryšio
-naudojant antraštę `x-omniroute-connection`:
+Kai teikėjas turi kelias jungtis (paskyras arba raktus), OmniRoute paprastai pasirenka vieną
+naudodamas paskyrų pasirinkimo strategiją. Tačiau užklausa gali prisegti vieną konkrečią jungtį
+naudodama `x-omniroute-connection` antraštę:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -104,23 +108,24 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Kur rasti ID.** Atidarykite teikėjo puslapį valdymo skydelyje
-  (**Dashboard → Providers → <provider>**) ir spustelėkite `xxxxxxxx…` ID žymą ryšio
-  eilutėje — taip nukopijuojamas visas ryšio ID.
-- **Kurios užklausos jo paiso.** Vieno modelio užklausos (`provider/model`) į
-  `/v1/chat/completions`, `/v1/messages` ir `/v1/responses`. Kombinuotos užklausos antraštės nepaiso:
-  kiekvienam kombinacijos žingsniui paskirkite paskyrą per jo paties ryšį.
-- **Prisegimas yra griežtas, o ne pageidavimas.** Prisegtas ryšys naudojamas išskirtinai. Užklausos
-  metu įvykusi klaida užregistruoja paskyros atvėsimo laikotarpį, bet **neperjungia** į gretimą to paties teikėjo paskyrą.
-- **Atvėsimo laikotarpis ir kvota atšaukia prisegimą.** Kol prisegtas ryšys yra atvėsimo laikotarpyje,
-  išeikvota kvota arba užblokuotas kvotos strategijos, vėlesnės užklausos grįžta prie kitų teikėjo ryšių,
-  lygiai taip pat kaip srautas be prisegimo.
-- **Nežinomi arba išjungti ID sukelia klaidą.** ID, kurio nėra aktyviame teikėjo telkinyje (ištrintas,
-  deaktyvuotas arba priklausantis kitam teikėjui), nepalieka tinkamos paskyros, todėl užklausa nepavyksta,
-  užuot tyliai nukreipta kitur.
+  (**Dashboard → Providers → <provider>**) ir spustelėkite `xxxxxxxx…` ID žymą jungties
+  eilutėje — taip nukopijuosite visą jungties ID.
+- **Kurios užklausos į jį atsižvelgia.** Vieno modelio užklausos (`provider/model`) į
+  `/v1/chat/completions`, `/v1/messages` ir `/v1/responses`. Kombinuotos užklausos antraštės
+  nepaiso: paskyrą kiekvienam kombinacijos veiksmui prisegkite per paties veiksmo jungtį.
+- **Prisegimas yra griežtas, o ne pageidavimas.** Prisegta jungtis naudojama išimtinai. Jei
+  užklausa nepavyksta, paskyrai užregistruojamas atvėsimo laikotarpis, tačiau į kitą tos pačios
+  teikėjo paskyrą nepersijungiama.
+- **Atvėsimo laikotarpis ir kvota panaikina prisegimą.** Kol prisegta jungtis yra atvėsimo
+  būsenoje, vėlesnės užklausos, kai kvota išnaudota arba užklausa užblokuota kvotos politikos,
+  grįžta prie kitų teikėjo jungčių, lyg tai būtų neprisegtas srautas.
+- **Nežinomi arba išjungti ID sukelia klaidą.** ID, kurio nėra aktyviame teikėjo telkinyje
+  (panaikintas, deaktyvintas arba priklausantis kitam teikėjui), nepalieka tinkamos paskyros,
+  todėl užklausa nepavyksta, užuot tyliai nukreipta kitur.
 
-Claude Code siunčia pasirinktines antraštes per `ANTHROPIC_CUSTOM_HEADERS`. Įrašykite ją į `env` bloką
-`~/.claude/settings.json` faile arba projekto lygio `.claude/settings.json` faile, kad kiekvienam projektui
-galėtumėte prisegti skirtingą paskyrą:
+Claude Code siunčia pasirinktines antraštes per `ANTHROPIC_CUSTOM_HEADERS`. Įrašykite ją į
+`~/.claude/settings.json` bloką `env` arba į projekto lygio `.claude/settings.json`, kad
+kiekvienam projektui galėtumėte prisegti kitą paskyrą:
 
 ```jsonc
 {
@@ -133,11 +138,11 @@ galėtumėte prisegti skirtingą paskyrą:
 ```
 
 Šaltinis: `src/sse/handlers/chat.ts` (antraštės nuskaitymas), `src/sse/services/auth.ts` ir
-`src/sse/services/sessionAffinityPin.ts` (prisegimo atšaukimas ir patikra, ar nėra telkinyje).
+`src/sse/services/sessionAffinityPin.ts` (prisegimo panaikinimas ir patikra, ar jungties nėra telkinyje).
 
-> **Sąnaudų telemetrijos antraštės:** sėkminguose atsakymuose be srautinio perdavimo taip pat pateikiamas `X-OmniRoute-*` sąnaudų telemetrijos rinkinys — `X-OmniRoute-Response-Cost` (USD, tiksliai 10 skaitmenų po kablelio; `0.0000000000`, jei nemokama arba kaina nenustatyta), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ir `X-OmniRoute-Fallback-Attempts` (tik kai reikšmė > 0), taip pat `X-OmniRoute-Request-Id` ir `X-OmniRoute-Version`. Jie pateikiami pokalbių užbaigimo, `/v1/responses`, `/v1/messages` **ir medijos galinių punktų** atsakymuose — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ir `/v1/moderations` (visada su `0` sąnaudomis). Medijos sąnaudos apskaičiuojamos pagal modalumą (vienai nuotraukai, sekundei, simboliui, paieškos vienetui), kai kainodara pasiekiama; kitu atveju reikšmė yra `0` (fail-open).
+> **Sąnaudų telemetrijos antraštės:** sėkminguose neperduodamuose srautu atsakuose taip pat pateikiamas `X-OmniRoute-*` sąnaudų telemetrijos rinkinys — `X-OmniRoute-Response-Cost` (USD, fiksuoti 10 skaitmenų po kablelio; `0.0000000000`, kai nemokama arba kaina nenustatyta), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ir `X-OmniRoute-Fallback-Attempts` (tik kai reikšmė > 0), taip pat `X-OmniRoute-Request-Id` ir `X-OmniRoute-Version`. Juos pateikia pokalbių užbaigtys, `/v1/responses`, `/v1/messages` **ir medijos galiniai taškai** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ir `/v1/moderations` (visada su `0` sąnaudomis). Medijos sąnaudos apskaičiuojamos pagal modalumą (už vaizdą, sekundę, simbolį arba paieškos vienetą), kai kainodara prieinama, kitu atveju grąžinama `0` (leidžiama tęsti įvykus klaidai).
 
-> **Talpyklos pataikymo sąnaudų semantika:** semantinės talpyklos pataikymo atveju (`X-OmniRoute-Cache-Hit: true`) iškvietimas į aukštesnį lygį neatliekamas, todėl `X-OmniRoute-Response-Cost` yra `0.0000000000` (**prieauginės** pataikymo aptarnavimo sąnaudos). Pradinės / būtų buvusios sąnaudos atskirai pateikiamos `X-OmniRoute-Cost-Saved`. Atsiskaitymo vartotojai turėtų sumuoti `X-OmniRoute-Response-Cost` (pataikymai nieko nekainuoja); talpyklos analizė gali agreguoti `X-OmniRoute-Cost-Saved`.
+> **Talpyklos pataikymo sąnaudų reikšmė:** esant semantinės talpyklos HIT (`X-OmniRoute-Cache-Hit: true`), iškvietimas į išorinę sistemą neatliekamas, todėl `X-OmniRoute-Response-Cost` yra `0.0000000000` (**prieauginės** pataikymo aptarnavimo sąnaudos). Pradinės / numatytos sąnaudos atskirai pateikiamos `X-OmniRoute-Cost-Saved`. Atsiskaitymo vartotojai turėtų sumuoti `X-OmniRoute-Response-Cost` (pataikymai nieko nekainuoja); talpyklos analizėje galima agreguoti `X-OmniRoute-Cost-Saved`.
 
 ## Išskirtinės valdomos sesijos nuomos
 
@@ -367,34 +372,47 @@ Content-Type: application/json
 
 Galimi teikėjai: OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (vietinis), ComfyUI (vietinis).
 
-`n` grąžina `n` vaizdų masyve `data[]`. Teikėjams, kurių pirminė API grąžina po vieną vaizdą per iškvietimą
+`n` grąžina `n` vaizdų masyve `data[]`. Teikėjams, kurių upstream API per vieną iškvietimą grąžina vieną vaizdą
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI), atliekami `n` atskiri pirminės API iškvietimai, vienu metu
-vykdoma ne daugiau kaip 4. Fiksuotas `seed` pakeičiamas pagal iškvietimo indeksą (`seed`, `seed + 1`, …),
-todėl vaizdai skiriasi, tačiau išlieka atkuriami. `n` ribojamas iki 10. Visa užklausa laikoma
-nepavykusia, jei nepavyksta bent vienas iškvietimas. Išsišakojimo formatų sąrašas yra
-`SINGLE_IMAGE_FANOUT_FORMATS` faile
+NVIDIA NIM, Cloudflare Workers AI), atliekami `n` atskiri upstream iškvietimai, vienu metu vykdoma ne daugiau kaip 4. Fiksuotas
+`seed` paslenkamas pagal iškvietimo indeksą (`seed`, `seed + 1`, …), todėl vaizdai skiriasi, bet išlieka atkuriami. `n` ribojamas iki 10. Visa užklausa laikoma nepavykusia, jei nepavyksta bet kuris iškvietimas. Išsišakojančių formatų sąrašas yra `SINGLE_IMAGE_FANOUT_FORMATS` faile
 `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+Codex GPT Image modeliai (`codex/gpt-image-*`) grąžina tik PNG: upstream atsako `200` būsenos kodu ir
+PNG baitais net tada, kai prašomas `jpeg` arba `webp`. Užklausa su bet kuriuo kitu `output_format`
+(`webp`, `jpeg`, ...) atmetama su HTTP 400 klaida, o ne tyliai ignoruojama; šį parametrą praleiskite arba
+siųskite `png`. `output_compression` neperduodamas.
 
 ZenMux pakartotinai naudoja esamą API rakto ryšį ir priima `zenmux/` arba `zm/` prefiksus:
 
 - `zenmux/openai/gpt-image-2` naudoja ZenMux OpenAI Images API. Galimos parinktys: `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background` ir `response_format`.
-- Kiti leidėjai, pvz., `zm/meta/muse-image-1.0`, naudoja ZenMux Vertex AI `:predict`
+- Kiti leidėjai, pavyzdžiui, `zm/meta/muse-image-1.0`, naudoja ZenMux Vertex AI `:predict`
   galinį tašką. `n` susiejamas su `sampleCount`, `aspect_ratio` – su `aspectRatio`, o `image_size`
-  (`1K`, `2K`, `4K`) – su `sampleImageSize`. Pikseliais nurodytas `size` pateikia tik kraštinių
-  santykį, o ne garantuojamus pikselių matmenis. Palaikomi santykiai, raiškos ir kiekiai priklauso
-  nuo modelio.
-- `zm/inclusionai/ming-image-0.1-design` pats pasirenka matmenis. Nenurodykite `size`,
-  `aspect_ratio` ir `image_size`; nurodžius aiškias reikšmes grąžinamas HTTP 400. PNG, JPEG ir WebP
-  galima užklausti naudojant `output_format`.
+  (`1K`, `2K`, `4K`) – su `sampleImageSize`. Pikselių `size` nurodo tik kraštinių santykį,
+  bet negarantuoja pikselių matmenų. Palaikomi kraštinių santykiai, raiškos ir kiekiai priklauso nuo modelio.
+- `zm/inclusionai/ming-image-0.1-design` pats parenka matmenis. Praleiskite `size`,
+  `aspect_ratio` ir `image_size`; nurodžius aiškias reikšmes grąžinama HTTP 400 klaida. PNG, JPEG ir WebP
+  galima prašyti naudojant `output_format`.
 
-Ši integracija palaiko teksto pavertimą vaizdu, bet ne nuorodinių vaizdų redagavimą. Vertex
-išvestis normalizuojama į `data[].b64_json`; `response_format: "url"` grąžina pirminės API
-HTTPS URL arba base64 duomenų URL, kai pasiekiami tik vaizdo baitai. Tuščios arba filtruotos
-išvestys grąžina klaidą, o ne tuščią sėkmingą atsaką. Prieiga prie modelių priklauso nuo ZenMux
-paskyros. Žr. [ZenMux Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) ir
+Ši integracija palaiko teksto pavertimą vaizdu, bet ne vaizdo pagal nuorodinį vaizdą redagavimą. Vertex
+išvestis normalizuojama į `data[].b64_json`; `response_format: "url"` grąžina upstream
+HTTPS URL arba baz64 duomenų URL, kai pasiekiami tik vaizdo baitai. Tuščios arba filtruotos išvestys
+grąžina klaidą, o ne sėkmingą atsaką be duomenų. Prieiga prie modelio priklauso nuo ZenMux paskyros.
+Žr. [ZenMux Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) ir
 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+„Microsoft 365 Copilot“ prisijungimo ryšys per Copilot integruotą vaizdų įrankį teikia
+`copilot-m365-web/m365-copilot-image`: kiekvienam vaizdui atliekamas vienas Copilot pokalbio veiksmas
+(`n` 1–4), `size` nurodo tik orientaciją, o vaizdai grąžinami tiesiogiai (`b64_json` arba duomenų URL, kai
+`response_format: "url"`). Žr. [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Qoder PAT ryšys per Qoder debesijos agentą teikia `qoder/imagegen` (`if/imagegen`), palaikydamas
+iki 3 nuorodinių vaizdų, kurių kiekvienas gali būti iki 5 MiB. Iškvietėjo raginimas perduodamas šiam
+agentui kaip jo instrukcija, o agentas veikia naudodamas operatoriaus Qoder PAT. Todėl bet kuris naudotojas,
+kurio API raktas gali pasiekti šį modelį, gali valdyti operatoriaus Qoder paskyros agentą (raginimo
+įterpimas). Šį modelį suteikite tik patikimiems raktams: apribokite kitus raktus naudodami
+`allowedConnections`, kad jie negalėtų pasiekti Qoder ryšio.
 
 ```bash
 # Išvardyti visus vaizdų modelius
@@ -419,18 +437,18 @@ Content-Type: application/json
 }
 ```
 
-`model` pasirenka OCR teikėją naudodamas `provider/model` prefiksą; modelio ID be prefikso (pvz.,
-`mistral-ocr-latest`) susiejamas su registruotu teikėju, o nenurodžius `model`, pagal numatytuosius
-nustatymus naudojamas Mistral (`mistral-ocr-latest`). Registruoti teikėjai
+`model` parenka OCR teikėją pagal `provider/model` prefiksą; vien tik modelio ID (pvz.,
+`mistral-ocr-latest`) susiejamas su jam registruotu teikėju, o nenurodžius `model`, pagal
+numatytuosius nustatymus naudojamas Mistral (`mistral-ocr-latest`). Registruoti teikėjai
 (`open-sse/config/ocrRegistry.ts`):
 
-| Teikėjo ID                    | Modelio ID           | `model` reikšmė                                          | Pastabos                                                                                                                                 |
-| ----------------------------- | -------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (arba `mistral-ocr-latest`) | Sinchroninis – atsakymas grąžinamas tiesiai iš vienintelio pirminės API iškvietimo.                                                      |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`              | Asinchroninis pirminės API procesas (`analyze` + apklausa) – žr. toliau.                                                                 |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                  | Sinchroninis, per Vertex AI `openapi/chat/completions` partnerio galinį tašką – informacija apie autentifikavimą ir URL pateikta toliau. |
+| Provider id                   | Model id                          | `model` value                                               | Notes                                                                                                                                                                                                                 |
+| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Sinchroninis — atsakymas grąžinamas tiesiogiai iš vieno iškvietimo į aukštesnio lygio teikėją.                                                                                                                        |
+| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | Asinchroninis aukštesnio lygio teikėjo procesas (`analyze` + apklausa) — žr. toliau.                                                                                                                                  |
+| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Sinchroninis, naudojant jūsų pačių Vertex AI Model Garden DeepSeek-OCR galinį punktą (`openapi/chat/completions` forma); „Google“ pašalino valdomą `deepseek-ocr-maas` 2026-10-21 (#20423), todėl šis ID grąžina 400. |
 
-Visi trys teikėjai atsako tuo pačiu į Mistral panašiu turiniu:
+Visi trys teikėjai atsako tuo pačiu Mistral formato turiniu:
 
 ```json
 {
@@ -440,29 +458,31 @@ Visi trys teikėjai atsako tuo pačiu į Mistral panašiu turiniu:
 }
 ```
 
-### Azure Document Intelligence apklausos eiga
+### „Azure Document Intelligence“ apklausos procesas
 
-Azure Document Intelligence `analyze` API yra asinchroninė: pradinė užklausa grąžina
-`Operation-Location` antraštę, o ne turinį, todėl rezultatą reikia apklausti. Apdorojimo programa
-(`open-sse/handlers/ocr.ts`) apklausia tą URL kas sekundę, atlikdama ne daugiau kaip 30 bandymų,
-nedelsdama nutraukia procesą (nebetęsia apklausos), jei apklausos atsakas nėra `ok` arba būsena yra
-`"failed"`, ir grąžina `504`, jei pasibaigus bandymams operacija vis dar vykdoma. Galutinis Azure
-atsakas normalizuojamas į tokią pačią `pages`/`markdown` struktūrą, kurią naudoja Mistral, prieš
-grąžinant jį iškvietėjui, todėl kliento kodui nereikia specialiai apdoroti teikėjo.
+„Azure Document Intelligence“ `analyze` API veikia asinchroniškai: pradinė užklausa grąžina
+`Operation-Location` antraštę vietoje turinio, o rezultato reikia laukti siunčiant apklausos
+užklausas. Apdorojimo priemonė (`open-sse/handlers/ocr.ts`) siunčia užklausas į šį URL kas sekundę,
+daugiausia 30 kartų, nedelsdama nutraukia procesą (nebesiunčia apklausų užklausų), jei apklausos
+atsakymas nėra `ok` arba būsena yra `"failed"`, ir grąžina `504`, jei operacija vis dar vykdoma
+išnaudojus visą bandymų skaičių. Galutinis „Azure“ atsakymas prieš grąžinant jį iškvietėjui
+normalizuojamas į tą pačią `pages`/`markdown` struktūrą, kurią naudoja Mistral, todėl kliento
+kodui nereikia specialiai apdoroti teikėjo.
 
-### Vertex AI DeepSeek OCR autentifikavimas ir galinio taško nustatymas
+### Vertex AI DeepSeek OCR autentifikavimas ir galinio punkto nustatymas
 
-`vertex-deepseek-ocr` pakartotinai naudoja tą patį Vertex AI autentifikavimą, kurį OmniRoute jau
-palaiko pokalbių ir vaizdų srautams (`open-sse/executors/vertex.ts`): ryšio API raktas yra
-arba Service Account JSON kredencialas (naudojant JWT nešėjo srautu iškeičiamas į trumpalaikį OAuth
-prieigos žetoną), arba jau sugeneruotas OAuth prieigos žetonas, naudojamas toks, koks yra. Pirminės
-API galinio taško URL yra bendrasis Vertex `openapi/chat/completions` partnerio galinis taškas,
-sukuriamas pagal ryšio projektą ir regioną – aiškiai nurodyti
-`providerSpecificData.project`/`providerSpecificData.region` visada turi pirmenybę;
-kitu atveju projektas nustatomas iš Service Account JSON `project_id`, o regionas pagal numatytuosius
-nustatymus yra `us-central1`. Abi reikšmės nustatomos faile `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), o prieš perduodant apdorojimą
-`handleOcr`, jos naudojamos faile `src/app/api/v1/ocr/route.ts`.
+`vertex-deepseek-ocr` pakartotinai naudoja tą patį Vertex AI autentifikavimą, kurį „OmniRoute“
+jau palaiko pokalbių ir vaizdų srautams (`open-sse/executors/vertex.ts`): ryšio API raktas yra
+arba „Service Account“ JSON kredencialas (pakeičiamas į trumpalaikį OAuth prieigos raktą per
+JWT nešėjo srautą), arba jau sugeneruotas OAuth prieigos raktas, naudojamas toks, koks yra.
+Aukštesnio lygio teikėjo galinio punkto URL yra bendrasis „Vertex“ partnerio galinis punktas
+`openapi/chat/completions`, sudarytas pagal ryšio projektą ir regioną — aiškiai nurodyti
+`providerSpecificData.project`/`providerSpecificData.region` visada turi pirmenybę; kitu atveju
+projektas nustatomas iš „Service Account“ JSON `project_id`, o regionas pagal numatytuosius
+nustatymus yra `us-central1`. Abu nustatymai atliekami
+`open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), o šios
+reikšmės naudojamos `src/app/api/v1/ocr/route.ts` prieš perduodant valdymą
+`handleOcr`.
 
 ---
 
@@ -704,40 +724,43 @@ Išorinės sistemos sutartys: [garso efektai](https://elevenlabs.io/docs/api-ref
 
 ---
 
-## Suderinamumo galiniai punktai
+## Suderinamumo galiniai taškai
 
-| Metodas | Kelias                                    | Formatą                                       |
-| ------- | ----------------------------------------- | --------------------------------------------- |
-| POST    | `/v1/chat/completions`                    | OpenAI                                        |
-| POST    | `/v1/messages`                            | Anthropic                                     |
-| POST    | `/v1/responses`                           | OpenAI Responses                              |
-| POST    | `/v1/embeddings`                          | OpenAI                                        |
-| POST    | `/v1/images/generations`                  | OpenAI Images                                 |
-| POST    | `/v1/images/edits`                        | OpenAI Images (redagavimas / įterpimas)       |
-| POST    | `/v1/videos/generations`                  | OpenAI stiliaus vaizdo įrašų generavimas      |
-| POST    | `/v1/music/generations`                   | OpenAI stiliaus muzikos generavimas           |
-| POST    | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                            |
-| POST    | `/v1/audio/speech`                        | OpenAI TTS (grąžina garso turinį)             |
-| POST    | `/v1/rerank`                              | Cohere/Voyage stiliaus perrikiavimas          |
-| POST    | `/v1/classify`                            | Jina klasifikavimas (`api.jina.ai`)           |
-| POST    | `/v1/segment`                             | Jina segmentavimo įrankis (`segment.jina.ai`) |
-| POST    | `/v1/moderations`                         | OpenAI moderavimas                            |
-| GET     | `/v1/models`                              | OpenAI                                        |
-| POST    | `/v1/models/query`                        | Filtruotas trumpasis modelių sąrašas          |
-| POST    | `/v1/messages/count_tokens`               | Anthropic                                     |
-| GET     | `/v1beta/models`                          | Gemini                                        |
-| POST    | `/v1beta/models/{...path}`                | Gemini generateContent                        |
-| POST    | `/v1/api/chat`                            | Ollama                                        |
-| GET     | `/api/v1/vscode/{token}/`                 | OpenAI katalogo pseudonimas                   |
-| GET     | `/api/v1/vscode/{token}/models`           | OpenAI modelių pseudonimas                    |
-| POST    | `/api/v1/vscode/{token}/chat/completions` | OpenAI pseudonimas su žetonu                  |
-| POST    | `/api/v1/vscode/{token}/responses`        | OpenAI Responses pseudonimas su žetonu        |
-| POST    | `/api/v1/vscode/{token}/api/chat`         | Ollama pseudonimas su žetonu                  |
-| GET     | `/api/v1/vscode/{token}/api/tags`         | Ollama žymų pseudonimas su žetonu             |
+| Metodas | Kelias                                    | Formatas                                       |
+| ------- | ----------------------------------------- | ---------------------------------------------- |
+| POST    | `/v1/chat/completions`                    | OpenAI                                         |
+| POST    | `/v1/messages`                            | Anthropic                                      |
+| POST    | `/v1/responses`                           | OpenAI Responses                               |
+| POST    | `/v1/embeddings`                          | OpenAI                                         |
+| POST    | `/v1/images/generations`                  | OpenAI Images                                  |
+| POST    | `/v1/images/edits`                        | OpenAI Images (redagavimas / inpainting)       |
+| POST    | `/v1/videos/generations`                  | OpenAI stiliaus vaizdo įrašų generavimas       |
+| POST    | `/v1/music/generations`                   | OpenAI stiliaus muzikos generavimas            |
+| POST    | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                             |
+| POST    | `/v1/audio/speech`                        | OpenAI TTS (grąžina garso turinį)              |
+| POST    | `/v1/rerank`                              | Cohere/Voyage stiliaus perrikiavimas           |
+| POST    | `/v1/classify`                            | Jina klasifikavimas (`api.jina.ai`)            |
+| POST    | `/v1/segment`                             | Jina segmentavimo įrankis (`segment.jina.ai`)  |
+| POST    | `/v1/moderations`                         | OpenAI moderavimas                             |
+| POST    | `/v1/systemone`                           | Tipizuoti System One sprendimai                |
+| POST    | `/v1/decisions`                           | OpenAI sprendimai (vietiniai)                  |
+| GET     | `/v1/systemone/models`                    | Sprendimų modelių katalogas                    |
+| GET     | `/v1/models`                              | OpenAI                                         |
+| POST    | `/v1/models/query`                        | Filtruotas trumpasis modelių sąrašas           |
+| POST    | `/v1/messages/count_tokens`               | Anthropic                                      |
+| GET     | `/v1beta/models`                          | Gemini                                         |
+| POST    | `/v1beta/models/{...path}`                | Gemini generateContent                         |
+| POST    | `/v1/api/chat`                            | Ollama                                         |
+| GET     | `/api/v1/vscode/{token}/`                 | OpenAI katalogo pseudonimas                    |
+| GET     | `/api/v1/vscode/{token}/models`           | OpenAI modelių pseudonimas                     |
+| POST    | `/api/v1/vscode/{token}/chat/completions` | OpenAI pseudonimas su prieigos raktu           |
+| POST    | `/api/v1/vscode/{token}/responses`        | OpenAI Responses pseudonimas su prieigos raktu |
+| POST    | `/api/v1/vscode/{token}/api/chat`         | Ollama pseudonimas su prieigos raktu           |
+| GET     | `/api/v1/vscode/{token}/api/tags`         | Ollama žymų pseudonimas su prieigos raktu      |
 
-Visi POST maršrutai naudoja tą pačią struktūrą: `Bearer your-api-key` + Zod patvirtintas JSON turinys (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ir kt.; žr. `src/shared/validation/schemas.ts`). Jei schema neatitinka, grąžinamas 4xx atsakas.
+Visi POST maršrutai naudoja tą pačią struktūrą: `Bearer your-api-key` + Zod patvirtintą JSON turinį (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ir kt.; žr. `src/shared/validation/schemas.ts`). Jei schema nepatvirtinama, grąžinamas 4xx atsakas.
 
-Klientams, kurie negali pridėti `Authorization: Bearer ...`, OmniRoute taip pat priima API raktus URL adrese per užklausos eilutės suderinamumą (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) arba per specialius `/api/v1/vscode/{token}/...` galinius punktus, aprašytus toliau.
+Klientams, kurie negali pridėti `Authorization: Bearer ...`, OmniRoute taip pat priima API raktus URL adrese naudojant užklausos eilutės suderinamumą (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) arba specialius `/api/v1/vscode/{token}/...` galinius taškus, aprašytus toliau.
 
 ```bash
 # Perrikiavimas (debesijos registro teikėjas arba su OpenAI suderinamas teikėjo mazgas kaip "<prefix>/<model>")
@@ -749,7 +772,7 @@ POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."
 # Jina segmentavimo įrankis
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina paieška (s.jina.ai; teikėjų pseudonimai: jina-search, jina-ai, jina)
+# Jina paieška (s.jina.ai; teikėjo pseudonimai: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderavimas
@@ -758,8 +781,8 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 # TTS — grąžina audio/mpeg (arba nurodyto formato) turinį
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS reikia kalbos ir balso: `language` numatytoji reikšmė yra "en"; jei nenurodytas
-# balsas arba naudojamas OpenAI standartinio balso pavadinimas (alloy, nova, …), pasirenkama "Adrian"
+# Soniox TTS reikia kalbos ir balso: `language` numatytoji reikšmė yra "en"; jei trūksta
+# balso arba nurodytas OpenAI standartinio balso pavadinimas (alloy, nova, …), naudojama "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Vaizdo redagavimas (multipart)
@@ -770,32 +793,68 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Perrikiavimo teikėjo mazgai:** `POST /v1/rerank` taip pat nukreipia į su OpenAI suderinamus teikėjo mazgus
-> (oMLX, vLLM, Infinity, TEI už šliuzo, …), nurodomus kaip `<node-prefix>/<model>`. Grįžtamojo ryšio
-> mazgai (`localhost`, `127.0.0.1`, `172.16.0.0/12`) visada tinkami, taip pat ir pagrindiniai kompiuteriai, kuriuos
-> operatorius nurodo `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (pvz., Docker/Compose paslaugos pavadinimas, toks
-> kaip `http://reranker:8080/v1`; į juos kreipiamasi tiesiogiai, niekada per `HTTP(S)_PROXY` ar
-> prisijungimo prisegtą tarpinį serverį). Mazgai bet kuriame kitame
-> pagrindiniame kompiuteryje — LAN kompiuteryje ar Tailscale lygiarūšio tinkle esančiame kompiuteryje — tinkami
-> tik tada, kai operatorius įjungia `RERANK_REMOTE_PROVIDER_NODES` funkcijos vėliavėlę **ir** mazgo bazinis URL
-> atitinka teikėjo išeinančių URL politiką (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` /
-> `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Atminties modulio perrikiavimo veiksmas iškviečia šį maršrutą per
-> grįžtamąjį ryšį, todėl ta pati taisyklė taikoma `rerankProviderModel` atminties nustatymuose.
+> **Perrikiavimo teikėjo mazgai:** `POST /v1/rerank` taip pat nukreipia užklausas į su OpenAI suderinamus teikėjo mazgus
+> (oMLX, vLLM, Infinity, TEI už tinklų sietuvo, …), nurodomus kaip `<node-prefix>/<model>`. Grįžtamojo
+> ryšio mazgai (`localhost`, `127.0.0.1`, `172.16.0.0/12`) visada tinkami, taip pat ir prieglobos vardai,
+> kuriuos operatorius nurodo `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (pvz., Docker/Compose paslaugos vardas,
+> toks kaip `http://reranker:8080/v1`; į šiuos mazgus kreipiamasi tiesiogiai, niekada per
+> `HTTP(S)_PROXY` ar ryšio prisegtą tarpinį serverį). Mazgai bet kuriame kitame
+> prieglobos kompiuteryje — LAN kompiuteryje ar Tailscale lygiarangyje — tinkami tik tada, kai operatorius įjungia
+> `RERANK_REMOTE_PROVIDER_NODES` funkcijos vėliavėlę **ir** mazgo bazinis URL atitinka teikėjo
+> išorinių užklausų URL politiką (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
+> Atminties modulio perrikiavimo veiksmas iškviečia šį maršrutą per
+> grįžtamąjį ryšį, todėl ta pati taisyklė taikoma `rerankProviderModel` Atminties nuostatose.
 >
 > **Vietinio serverio formos:** į mazgą kreipiamasi adresu `<base>/v1/rerank`, o gavus 404 — adresu `<base>/rerank`
-> (Infinity, TEI). Užklausos turinyje siunčiami ir Cohere/OpenAI pavadinimai (`documents`,
-> `return_documents`), ir TEI pavadinimai (`texts`, `return_text`), o teikėjo atsakymas
-> normalizuojamas į Cohere voką: TEI neapgaubtas `[{index, score, text}]`, `{results: [{index, score}]}`
-> iš plonų šliuzų ir Voyage formato `{data: [...]}` klientui grąžinami kaip
+> (Infinity, TEI). Išsiunčiamame kūne pateikiami abu Cohere/OpenAI pavadinimai (`documents`,
+> `return_documents`) ir TEI pavadinimai (`texts`, `return_text`), o upstream atsakymas
+> normalizuojamas į Cohere apvalkalą: TEI paprastas `[{index, score, text}]`, plonų tinklų sietuvų
+> `{results: [{index, score}]}` ir Voyage stiliaus `{data: [...]}` klientui grąžinami kaip
 > `{results: [{index, relevance_score, document?}]}`, surikiuoti pagal balą ir apriboti iki `top_n`.
 
 > **Teikėjo mazgų aptikimas:** modeliai OpenAI suderinamame teikėjo mazge pateikiami `GET /v1/models`
-> atsakyme su mazgo prefiksu. Įrašai, kuriuose nėra galinio taško metaduomenų (tai būdinga vietiniams `/v1/models` sąrašams),
-> paveldi mazgo `apiType`, todėl `embeddings` mazgo modelių `type: "embedding"`, o
-> `rerank` mazgo modelių `type: "rerank"` reikšmė nenustatoma kaip numatytoji pokalbių reikšmė; aiškiai
-> nurodytas `supportedEndpoints` sinchronizuotoje arba rankiniu būdu pridėtoje eilutėje vis tiek turi pirmenybę.
+> atsakyme po mazgo prefiksu. Eilutės, kuriose nėra galinio taško metaduomenų (tai įprasta vietinių `/v1/models`
+> sąrašų atveju), paveldi mazgo `apiType`, todėl `embeddings` mazgo modelių `type: "embedding"`, o
+> `rerank` mazgo modelių `type: "rerank"` vietoje numatytojo `chat`; aiškiai nurodytas
+> `supportedEndpoints` sinchronizuotoje arba rankiniu būdu pridėtoje eilutėje vis tiek turi pirmenybę.
 
-### Dedikuoti teikėjų maršrutai
+### Tipizuoti sprendimai
+
+Sprendimų modeliai atsako į tipizuotus klausimus pateikdami kalibruotas tikimybes, o ne generuodami
+tekstą. Jie niekada nėra pokalbių modeliai, o abu laidiniai formatai niekada neverčiami vienas į kitą:
+
+- `POST /v1/systemone` — „System One“ `{ model, state, questions: { <id>: … } }` („TypeSafe Jev“,
+  „OpenRouter“ sprendimai, „Cloudflare Workers AI“, vietinis „Ollama“).
+- `POST /v1/decisions` — savasis „OpenAI Decisions“ `{ model, input, questions: [...] }`, teikiamas per
+  `openai` ryšį. Modelis yra `openai/gpt-6-luna` (taip pat veikia paprastas `gpt-6-luna`).
+  Atsakymai grąžinami klausimų tvarka, nepakeisti.
+- `GET /v1/systemone/models` — vienas abiejų tipų katalogas; kiekvienoje eilutėje nurodomas jos `api_format`
+  (`systemone` arba `decisions`). `limit` / `after` puslapiuoja galutinį sąrašą.
+  Antraštės `X-OmniRoute-Catalog-Status` reikšmė yra `complete`, `partial` arba `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Naudojant `/v1/decisions`, prieš nuskaitant bet kokius kredencialus patikrinamas API rakto modelių leidžiamasis
+sąrašas, `decisions` galinio taško kategorija, biudžetas ir ryšio aprėptis. Kredencialas yra rakto aprėptyje
+saugomas `openai` ryšys (niekada ne aplinkos raktas); ryšio bazinis URL naudojamas tik tada, kai tai yra
+`http(s)` URL be kredencialų, užklausos parametrų ar fragmento ir jis nenukreipia į šį „OmniRoute“.
+Iškvieta siunčiama per tą patį apsaugotą transportą kaip ir `decision`
+automatinis maršrutizatorius ([AUTO-COMBO](../routing/AUTO-COMBO.md)): teikėjo išorinių užklausų apsauga,
+jokių pakartotinių bandymų, jokių peradresavimų, 5 s skirtasis laikas ir 64 KB atsakymo riba (didesnis
+atsakymas grąžina 502). Užklausų kūnai ribojami iki 4 MiB. Kiekvienai iškvietai siunčiamas naujas
+`Idempotency-Key`. Klaidos pateikia tik upstream būseną, niekada jo kūno, URL, rakto ar raginimo.
+
+### Specializuoti teikėjų maršrutai
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -803,7 +862,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Jei teikėjo prefikso trūksta, jis pridedamas automatiškai. Jei modelis nesutampa, grąžinama `400`.
+Teikėjo prefiksas pridedamas automatiškai, jei jo trūksta. Nesutampantys modeliai grąžina `400`.
 
 ---
 
@@ -852,80 +911,181 @@ atšaukiant ir tikrinant `input_file_id` kuriant). `GET /v1/batches` atmeta anon
 
 Žiniatinklio / paieškos teikėjų abstrakcija (Tavily, Brave, Exa, Serper ir kt.).
 
-| Metodas | Kelias                 | Aprašymas                                                                                                                                       |
-| ------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/v1/search`           | Sukonfigūruotų paieškos teikėjų ir jų galimybių sąrašas                                                                                         |
-| POST    | `/v1/search`           | Vykdyti paieškos užklausą — užklausa tikrinama pagal `v1SearchSchema`, palaikomas spartinančiosios atmintinės naudojimas ir užklausų sujungimas |
-| GET     | `/v1/search/analytics` | Kiekvieno teikėjo rezultatų, delsos ir spartinančiosios atmintinės statistika                                                                   |
+| Metodas | Kelias                 | Aprašymas                                                                                                             |
+| ------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/v1/search`           | Išvardija sukonfigūruotus paieškos teikėjus ir jų galimybes                                                           |
+| POST    | `/v1/search`           | Vykdo paieškos užklausą — užklausos turinys tikrinamas pagal `v1SearchSchema`, palaiko kešavimą ir užklausų sujungimą |
+| GET     | `/v1/search/analytics` | Kiekvieno teikėjo įvykių, delsos ir kešo statistika                                                                   |
 
-**Autentifikavimas:** „Bearer“ API raktas (`extractApiKey` + `isValidApiKey`). Paieškos politika užtikrinama naudojant `enforceApiKeyPolicy`.
+**Autentifikavimas:** Bearer API raktas (`extractApiKey` + `isValidApiKey`). Paieškos politika užtikrinama naudojant `enforceApiKeyPolicy`.
+
+### Pavadintos paieškos / gavimo kombinacijos
+
+Tiek `POST /v1/search`, tiek `POST /v1/web/fetch` priima `model` kaip išsaugotos kombinacijos pavadinimą.
+Naudokite arba `model`, arba aiškiai nurodytą `provider`; siunčiant abu grąžinama `400`.
+Jei nenurodytas nė vienas iš šių laukų, esamas automatinis teikėjo pasirinkimas nesikeičia.
+
+Tiek „Combo Builder“, tiek jo „Add Model“ katalogas prijungtiems teikėjams pateikia savuosius žiniatinklio operacijų įrašus, net jei jie neturi LLM modelių sąrašo. Serper rodo
+**Paieška internete**; Tavily rodo **Paieška internete / Puslapio išgavimas**, o tik gavimą palaikantys teikėjai rodo **Puslapio išgavimas**.
+Pasirinkite įrašą ir paskyrą kaip įprasta. Vienas Tavily įrašas naudojamas abiem žiniatinklio galiniams taškams;
+šie operacijų įrašai neįtraukiami į tik pokalbiams skirtus klientų parinkiklius ar pokalbių modelių tikrinimus.
+
+Pavyzdžiui, sukurkite **priority** kombinaciją pavadinimu `shared-free` su šiais eilės tvarka nurodytais taikiniais:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+Tada naudokite tą patį pavadinimą kiekvienoje sąsajoje:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Paieška pirmiausia svarsto Tavily, tada Serper; gavimas pirmiausia svarsto Tavily, tada Jina Reader;
+pokalbiai praleidžia specializuotus paieškos / gavimo teikėjus ir svarsto OpenAI. Suderinamumą
+užtikrina paieškos / gavimo vykdytojų registrai, o ne modelio pavadinime esantys žodžiai.
+Filtravimas atliekamas prieš parenkant kredencialus ir išsiunčiant užklausą, o išsaugota kombinacija niekada
+nekeičiama.
+
+Ne pokalbių galimybių maršrutai palaiko `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used` ir `p2c`. Tik pokalbiams skirtos sintezės strategijos, tokios kaip
+`fusion`, `pipeline` ir `context-relay`, ne pokalbių maršrutuose atmetamos, o ne
+tyliai pritaikomos paieškai ar generuojamai medijai.
+Esamas kombinacijų modulis tvarko atsarginį perėjimą pagal eilę, įskaitant kvotos viršijimo klaidas iš aukštesnio lygio paslaugų,
+ir išsaugo veiksmų ID, paskyros pririšimus, kiekvieno veiksmo paskyrų leidžiamuosius sąrašus,
+įdėtas nuorodas, skambinančiojo ryšio / kvotos sritis ir kombinacijos prieigos politiką. Rezultatuose išsaugoma
+jiems būdinga paieškos / gavimo schema, įskaitant tikrąjį teikėją; `X-OmniRoute-Combo-Trace` nurodo
+maršrutizavimo sprendimą. Nežinomos kombinacijos grąžina `404`; neaktyvios kombinacijos ir kombinacijos,
+kuriose nėra suderinamų taikinių, grąžina `400`.
+
+Kiekvienas kombinacijos bandymas naudoja vieną aiškiai nurodytą teikėją.
+Jis negali užkulisiuose iškviesti už kombinacijos ribų esančio savojo automatinio teikėjų telkinio.
+Užklausos su aiškiai nurodytu teikėju išlaiko esamą vieno teikėjo elgseną. Tiesioginės pokalbių užklausos,
+nukreiptos į specializuotus paieškos / gavimo teikėjus, grąžina informatyvų JSON `400`, užuot
+perėjusios prie OpenAI tipo vykdytojo.
+
+### Konkrečių galimybių kombinacijų maršrutai
+
+Išsaugotose kombinacijose gali būti `routes` objektas, kurio raktai yra API galimybės. Kiekvienas maršrutas turi
+savo taikinių sąrašą, strategiją ir vykdymo konfigūraciją. Aukščiausio lygio `models`, `strategy` ir `config`
+išlieka su senesnėmis versijomis suderinamu pokalbių planu; senos kombinacijos be `routes` toliau veikia nepakitusios.
+
+Palaikomi maršrutų raktai: `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations` ir `audio-generation`. Galinio taško projekcija atliekama prieš parenkant kredencialus,
+įvertinant ar išsiunčiant užklausą. Įdėtos kombinacijų nuorodos tai pačiai galimybei parenka antrinės kombinacijos maršrutą.
+
+`POST /v1/music/generations` ir `POST /v1/ocr` priima kombinacijos pavadinimą laukelyje `model`. Savąjį
+su ElevenLabs suderinamą `POST /v1/music` taip pat galima naudoti su kombinacijos pavadinimu laukelyje `model_id`,
+tačiau kiekvienas tinkamas taikinys šiame savajame galiniame taške turi būti ElevenLabs muzikos modelis, kad
+būtų išsaugota jo dvejetainio atsako sutartis. `POST /v1/sound-generation` priima `audio-generation` kombinaciją laukelyje `model_id`, taikant
+tą patį savąjį dvejetainio atsako apribojimą. Įvairiems muzikos teikėjams naudokite `/v1/music/generations`.
+
+**Automatinis pasirinkimas:** jei nenurodytas `provider`, pirmiausia vykdomas pigiausias teikėjas su sukonfigūruotu ryšiu,
+o kitas pagal kainą tampa atsarginiu. Nemokami kraštutinės atsargos teikėjai (`duckduckgo-free`) naudojami tik tada,
+kai niekas kitas nesukonfigūruota. Savarankiškai talpinamas SearXNG laikomas sukonfigūruotu, kai jo ryšyje išsaugotas tikras
+`baseUrl` (ne katalogo numatytasis `http://localhost:8888/search`): tokiu atveju jis vertinamas kaip 0 USD teikėjas prieš
+teikėjus, kuriems reikia rakto, o pigiausias teikėjas su raktu tampa atsarginiu, taip pat kai SearXNG grąžina 400, 401, 403 arba 404.
+`baseUrl`, kuris nėra galiojantis `http(s)` URL arba nurodo debesijos metaduomenų adresą, neįskaitomas. SearXNG ryšys,
+kuriame išsaugotas prieigos raktas, taip vertinamas tik naudojant `https://` arba ciklinio adreso `http://`.
+Naudojant nuotolinį paprastą `http://`, jis niekada nėra atsarginis teikėjas ir lieka kraštutinės atsargos teikėju;
+jis naudojamas tik tada, kai nesukonfigūruotas joks kitas teikėjas arba kai iškviečiamas pagal pavadinimą, todėl
+abiem šiais atvejais prieigos raktas siunčiamas nešifruotu tekstu.
 
 ### Exa ir Tavily `provider_options`
 
-Exa ir Tavily skaito konkrečiam teikėjui skirtus laukus iš vardų sričių rinkinio:
+„Exa“ ir „Tavily“ teikėjui būdingus laukus nuskaito iš vardų srities rinkinio:
 `provider_options.exa` (arba `provider_options["exa-search"]`) ir `provider_options.tavily`
-(arba `provider_options["tavily-search"]`). Persiunčiami tik toliau nurodyti raktai. Kiekvienas jų
-tikrinamas pagal atskirą Zod schemą faile `open-sse/handlers/search/providerOptionsPassthrough.ts`,
-o netinkamo tipo raktas pašalinamas. Visi kiti raktai ignoruojami, įskaitant autentifikavimą, bazinį URL,
-`stream` ir `outputSchema`. Kitų teikėjų naudojami plokšti raktai (`cx`, `depth`, ...) veikia kaip anksčiau.
+(arba `provider_options["tavily-search"]`). Persiunčiami tik toliau nurodyti raktai. Kiekvienas iš jų
+tikrinamas pagal atskirą „Zod“ schemą faile
+`open-sse/handlers/search/providerOptionsPassthrough.ts`, o netinkamo tipo raktas pašalinamas. Bet
+kuris kitas raktas ignoruojamas, įskaitant autentifikavimo duomenis, bazinį URL,
+`stream` ir `outputSchema`. Kitų teikėjų naudojami plokštieji raktai (`cx`, `depth`, ...) veikia
+kaip anksčiau.
 
-| Teikėjas | Aukščiausio lygio laukai                                                                                                                                                                                                                                                                                                                                                  | Įdėtieji                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (plokštieji primityvai), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                        | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` sujungti su numatytosiomis reikšmėmis `{ text: true, highlights: true }` |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                      |
+| Teikėjas | Aukščiausio lygio laukai                                                                                                                                                                                                                                                                                                                                                  | Įdėtiniai                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (plokštieji primityvai), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                        | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` suliejami su numatytuoju `{ text: true, highlights: true }` |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                         |
 
 Bendrieji laukai visada turi pirmenybę: `query`, `max_results`, `filters` (domenai), `country` ir
-tema, išvesta iš `search_type`. Naudojant Exa, `search_type: "news"` išlaiko `category: "news"`.
-Tavily taip pat priima `search_type: "finance"` (`topic: "finance"`).
+tema, išvesta iš `search_type`. Naudojant „Exa“, `search_type: "news"` išlaiko
+`category: "news"`. „Tavily“ taip pat priima `search_type: "finance"` (`topic: "finance"`).
 
-„Firecrawl“ paieškos kaina registruojama už kiekvieną pradėtą 10 grąžintų rezultatų bloką — po 0,002 USD (2
-kreditus) už bloką ir mažiausiai už vieną bloką per iškvietimą
-([„Firecrawl“ kainodara](https://docs.firecrawl.dev/billing)): 11 rezultatų kainuoja 0,004 USD.
+„Firecrawl“ paieškos kaina registruojama už kiekvieną pradėtą 10 grąžintų rezultatų bloką — po
+$0.002 (2 kreditus) už bloką, o vienam iškvietimui taikomas bent vienas blokas
+([„Firecrawl“ atsiskaitymas](https://docs.firecrawl.dev/billing)): 11 rezultatų kainuoja $0.004.
 
-Bendrasis `time_range` dabar pasiekia abu teikėjus: Exa gauna `startPublishedDate` (ISO laiko žymą),
-o Tavily gauna `start_date` (`YYYY-MM-DD`). Aiškiai `provider_options` nurodyta data
-pakeičia susietąją.
+Bendrasis `time_range` dabar pasiekia abu teikėjus: „Exa“ gauna `startPublishedDate` (ISO
+laiko žymą), o „Tavily“ — `start_date` (`YYYY-MM-DD`). Aiškiai nurodyta data
+`provider_options` perrašo susietąją.
 
-Exa rezultatuose `provider_raw` išsaugomi `id`, `highlights` (kiekvienas paryškinimas, ne tik pirmasis,
-naudojamas kaip `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` ir `extras`.
-Tavily rezultatuose išsaugomi `images` ir `favicon`.
+„Exa“ rezultatuose `id`, `highlights` (kiekvienas paryškinimas, ne tik pirmasis, naudotas kaip
+`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` ir `extras` išsaugomi
+`provider_raw`. „Tavily“ rezultatuose išsaugomi `images` ir `favicon`.
 
-„Linkup“ paieškos kaina registruojama kaip 0,005 USD, kai `depth` yra `fast` arba `standard`, ir kaip 0,05 USD,
-kai `depth` yra `deep` ([„Linkup“ kainodara](https://docs.linkup.so/pages/documentation/development/pricing)),
-neatsižvelgiant į tai, ar `depth` gaunamas iš `provider_options`, ar iš ryšio nustatymų.
+„Linkup“ paieškos kaina registruojama kaip $0.005, kai `depth` yra `fast` arba `standard`, ir
+$0.05, kai `deep` ([„Linkup“ kainodara](https://docs.linkup.so/pages/documentation/development/pricing)),
+nesvarbu, ar `depth` gaunamas iš `provider_options`, ar iš ryšio nustatymų.
 
-Exa `type: "lite"` („Exa 3.0“) priima mažesnį laukų rinkinį ir atmeta visą užklausą, jei nustatomas bet kuris
-kitas laukas. Naudojant lite, prieš iškvietimą pašalinami `additionalQueries`, `systemPrompt` ir visi
-`contents` raktai, išskyrus `text` ir `highlights`. Nebepersiunčiami nebenaudojami
-`subpages`, `subpageTarget`, `highlights.numSentences` ir `highlights.highlightsPerUrl`.
+„Exa“ `type: "lite"` („Exa 3.0“) priima mažesnį laukų rinkinį ir atmeta visą užklausą, kai
+nustatomas bet kuris kitas laukas. Naudojant lite, prieš iškvietimą pašalinami
+`additionalQueries`, `systemPrompt` ir visi `contents` raktai, išskyrus `text` ir `highlights`.
+Nebepersiunčiami pasenę `subpages`, `subpageTarget`, `highlights.numSentences` ir
+`highlights.highlightsPerUrl`.
 
-Kainos apskaitai naudojamas nekintantis registras `costPerQuery`, išskyrus Exa, kuris taiko savo kainodarą:
-0,007 USD už iškvietimą naudojant `auto` (ir senąjį `fast`) arba 0,004 USD naudojant `lite` (ir senąjį
-`instant`), apimant 10 rezultatų; 0,001 USD už kiekvieną papildomą rezultatą; ir 0,001 USD už
-kiekvieną grąžintą rezultatą, kai nustatytas `contents.summary`. Tavily registruojamas kaip 1 kreditas
-(0,008 USD), kai `search_depth` yra `basic`, `fast` arba `ultra-fast`, ir 2 kreditai (0,016 USD), kai
-`advanced` ([Tavily API kreditai](https://docs.tavily.com/documentation/api-credits)). Iškvietimas su
-`auto_parameters: true`, kurio metu Tavily atnaujina paiešką į advanced, vis tiek registruojamas kaip 1 kreditas.
-
----
+Sąnaudų apskaita naudoja plokščią registrą `costPerQuery`, išskyrus „Exa“, kuri vadovaujasi
+savo kainodara: $0.007 už iškvietimą, kai naudojamas `auto` (ir senasis `fast`), arba $0.004,
+kai naudojamas `lite` (ir senasis `instant`), apimant 10 rezultatų; $0.001 už kiekvieną
+papildomą rezultatą; ir $0.001 už kiekvieną grąžintą rezultatą, kai nustatytas
+`contents.summary`. „Tavily“ registruojamas kaip 1 kreditas ($0.008), kai
+`search_depth` yra `basic`, `fast` arba `ultra-fast`, ir 2 kreditai ($0.016), kai `advanced`
+([„Tavily“ API kreditai](https://docs.tavily.com/documentation/api-credits)). Iškvietimas su
+`auto_parameters: true`, kurį „Tavily“ atnaujina į advanced, vis tiek registruojamas kaip
+1 kreditas.
 
 ## Web Fetch API
 
-Ištraukia turinį iš URL naudodama sukonfigūruotą žiniatinklio išgavimo teikėją („Firecrawl“, „Jina
-Reader“, „Tavily Extract“, „TinyFish Fetch“, „Nimble Extract“, „Parallel Extract“).
+Ištraukite turinį iš URL naudodami sukonfigūruotą žiniatinklio gavimo teikėją („Firecrawl“, „Jina
+Reader“, „Tavily Extract“, „TinyFish Fetch“, „Nimble Extract“, „Parallel Extract“, „Keenable Fetch“).
 
-„Parallel Extract“ (`parallel-search`, tas pats API raktas kaip ir „Parallel Search“) grąžina tik „Markdown“ — bet koks kitas `format` sukelia `400` klaidą, o turinio apimtis ribojama iki 100 000 simbolių. Kai pačio tikslinio puslapio nepavyksta išgauti, upstream sistema apie tai praneša HTTP 200 atsakyme; „OmniRoute“ tai pateikia kaip `422` su fiksuotu pranešimu.
+„Parallel Extract“ (`parallel-search`, naudoja tą patį API raktą kaip „Parallel Search“) grąžina tik Markdown —
+bet kokia kita `format` reikšmė sukelia `400` klaidą, o turinys apribojamas iki 100 000 simbolių. Kai
+pačio tikslinio puslapio nepavyksta išgauti, upstream sistema apie tai praneša HTTP 200 atsakyme;
+„OmniRoute“ tai pateikia kaip `422` su fiksuotu pranešimu.
 
-| Metodas | Kelias          | Aprašymas                                                              |
-| ------- | --------------- | ---------------------------------------------------------------------- |
-| POST    | `/v1/web/fetch` | Iškviečia / nuskaito URL — užklausos turinį tikrina `v1WebFetchSchema` |
+„Keenable Fetch“ (`keenable-search`) taip pat grąžina tik Markdown (bet kokia kita `format` reikšmė
+sukelia `400` klaidą), o turinys apribojamas iki 100 000 simbolių. Jis veikia ir be rakto: aiškiai
+nurodžius `provider: "keenable-search"` ir nepateikus ryšio, naudojamas „Keenable“ galinis taškas be rakto
+(taikomi vienam IP adresui skirti užklausų dažnio limitai). Sukonfigūruotas raktas tik panaikina šiuos
+limitus; automatinio pasirinkimo režimas naudoja „Keenable“ tik tada, kai raktas sukonfigūruotas.
 
-**Autentifikavimas:** „Bearer“ API raktas (`extractApiKey` + `isValidApiKey`). Politika taikoma naudojant `enforceApiKeyPolicy`.
+| Metodas | Kelias          | Aprašymas                                                                |
+| ------- | --------------- | ------------------------------------------------------------------------ |
+| POST    | `/v1/web/fetch` | Iškviesti / nuskaityti URL — užklausa tikrinama pagal `v1WebFetchSchema` |
 
-**Kvotą atsižvelgiantis rezervinis mechanizmas (#8297):** kai nenurodytas aiškus `provider`, telkinys
+**Autentifikavimas:** „Bearer“ API raktas (`extractApiKey` + `isValidApiKey`). Politika užtikrinama naudojant `enforceApiKeyPolicy`.
+
+Pavadintos kombinacijos naudoja [`model` maršrutizavimo sutartį](#named-searchfetch-combinations)
+aukščiau, išsaugodamos konkrečias gavimo parinktis ir atsakymus.
+
+**Kvotą atsižvelgiantis rezervinis pasirinkimas (#8297):** kai nepateikiamas nei `provider`, nei `model`, telkinys
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) tikrinamas nustatyta
-prioriteto tvarka (pirmiausia naudojamas pirmasis tinkamas teikėjas) — sukonfigūruotas, tačiau greičio ribojamas teikėjas praleidžiamas, užuot nutraukus užklausą, o pakartotinai bandytina / kvotos upstream klaida (HTTP 429 visada; 402/403 „Firecrawl“ / „Tavily“ / „TinyFish“ kvotos tipo nemokamiems planams — netaikoma „Jina Reader“ ir niekada netaikoma paprastai netinkamai 400 užklausai) užklausos metu perduodama kitam dar neišbandytam teikėjui, turinčiam kredencialus. Kai visi telkinio teikėjai išnaudoti, galinis taškas grąžina vieną `429` (su `Retry-After` antrašte), o ne ankstesnį bendrinį `400`. Kai aiškiai nurodytas `provider`, tylus rezervinis mechanizmas nenaudojamas — greičio ribojamo arba neatsakančio aiškiai nurodyto teikėjo klaida pateikiama tiesiogiai (`429`, jei taikomas greičio ribojimas, kitu atveju upstream būsena).
+`parallel-search` → `keenable-search`) pereinamas fiksuota
+prioriteto tvarka (pirmiausia užpildomas pirmasis) — teikėjas, kurio užklausų dažnio limitas pasiektas, bet kuris
+yra sukonfigūruotas, praleidžiamas, užuot nutraukus užklausą, o pakartotinai bandoma / kvotos viršijimo upstream klaida
+(HTTP 429 visada; 402/403 „Firecrawl“ / „Tavily“ / „TinyFish“ kvotos tipo nemokamuose planuose —
+bet ne „Jina Reader“ atveju ir niekada ne dėl paprastos 400 klaidos) užklausos vykdymo metu perduodama
+kitam dar neišbandytam kredencialus turinčiam teikėjui. Kai visi telkinio teikėjai išnaudoti, galinis taškas grąžina vieną
+`429` (su `Retry-After` antrašte), o ne ankstesnę bendrinę `400` klaidą. Kai aiškiai nurodomas `provider`, tylaus
+rezervinio pasirinkimo nėra — teikėjo, kurio užklausų dažnio limitas pasiektas arba kuris sugenda, klaida pateikiama
+tiesiogiai (`429`, jei pasiektas užklausų dažnio limitas, kitu atveju upstream būsena).
 
 ---
 
@@ -992,63 +1152,59 @@ CLI pakeičia `base_url + /responses` į WebSocket, o „OmniRoute“ perduoda j
 
 ## Kvotų ir problemų ataskaitos
 
-| Metodas | Kelias              | Aprašymas                                                                                             |
-| ------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| GET     | `/v1/quotas/check`  | Iš anksto patikrinti `provider` + `accountId` kvotą prieš išduodant registruotą raktą                 |
-| POST    | `/v1/issues/report` | Pranešti apie kvotos / rakto išdavimo nesėkmę „GitHub“ (reikia `GITHUB_ISSUES_REPO` + prieigos rakto) |
+| Method | Path                | Description                                                                                          |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/quotas/check`  | Iš anksto patikrinti kvotą `provider` + `accountId` kombinacijai prieš išduodant registruotą raktą   |
+| POST   | `/v1/issues/report` | Pranešti apie kvotos / rakto išdavimo klaidą „GitHub“ (reikia `GITHUB_ISSUES_REPO` + prieigos rakto) |
 
-**Autentifikavimas:** „Bearer“ API raktas (`isAuthenticated`).
+**Autentifikavimas:** `/v1/quotas/check` naudoja „Bearer“ API raktą (`isAuthenticated`). `/v1/issues/report` skirtas
+tik valdymui (`requireManagementAuth`), kaip ir `/api/v1/registered-keys`: prietaisų skydelio sesija,
+vietinis CLI prieigos raktas arba API raktas su `manage`/`admin` sritimi; tik išvadoms skirti API raktai gauna `403`.
 
-### Kvotos seanso atkūrimas (pasirenkama funkcija)
+### Kvotos sesijos atkūrimas (pasirenkama)
 
-Neužsikraunantis srautu `POST /v1/chat/completions` arba `POST /v1/responses`, kuris baigiasi
-galutine kvotos klaida (`402`/`429`/`503`, kurios atsakyme nurodoma, kad kvota arba kreditai
-išeikvoti), gali būti atidėtas ir vėliau pakartotas, užuot grąžinus klaidą. Skambinantysis
-pasirenka šią funkciją kiekvienai užklausai, nurodydamas tris antraštes:
+Nestreaminanti `POST /v1/chat/completions` arba `POST /v1/responses` užklausa, kuri baigiasi
+galutine kvotos klaida (`402`/`429`/`503`), kurios atsakyme nurodoma, kad kvota arba kreditai išnaudoti,
+gali būti išsaugota ir pakartota vėliau, užuot grąžinus klaidą. Iškvietėjas gali pasirinkti šią parinktį kiekvienai
+užklausai, nurodydamas tris antraštes:
 
-| Antraštė                     | Reikšmė                                       |
-| ---------------------------- | --------------------------------------------- |
-| `x-omniroute-quota-recovery` | `auto`                                        |
-| `x-omniroute-session`        | seanso ID, `[A-Za-z0-9._:-]{1,128}`           |
-| `x-omniroute-recovery-turn`  | seanse unikalus posūkio ID (ta pati taisyklė) |
+| Header                       | Value                                             |
+| ---------------------------- | ------------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                            |
+| `x-omniroute-session`        | sesijos ID, `[A-Za-z0-9._:-]{1,128}`              |
+| `x-omniroute-recovery-turn`  | per sesiją unikalus posūkio ID (ta pati taisyklė) |
 
-Tinkamos naudoti tik užklausos su `stream: false`, be įrankių, įrankių istorijos ar
-`previous_response_id` ir be `x-omniroute-connection` prisegimo; taip pat turi būti nustatytas
-`STORAGE_ENCRYPTION_KEY` (užklausa saugoma užšifruota iki 24 val.). Tada atsakymas yra `202` su
-`recovery.poll`; apklauskite `GET /v1/quota-recoveries/{id}` (`202`, kol laukiama, `200` su
-atkurtu atsakymu, kai užbaigta) arba atšaukite naudodami `DELETE`. Bilietai matomi tik juos
-sukūrusiam API raktui. Jei pakartotinio siuntimo rezultatas neaiškus, atkūrimas baigiamas būsena
-`needs_confirmation`, o užklausa nesiunčiama du kartus. Šaltinis: `src/lib/quota/quotaSessionRecovery.ts`.
+Tinkamos tik `stream: false` užklausos be įrankių, įrankių istorijos ar `previous_response_id`, taip pat
+be `x-omniroute-connection` prisegimo; be to, turi būti nustatytas `STORAGE_ENCRYPTION_KEY`
+(užklausa saugoma šifruota iki 24 val.). Tada atsakymas yra `202` su
+`recovery.poll`; apklauskite naudodami `GET /v1/quota-recoveries/{id}` (`202`, kol vykdoma,
+`200` su atkurtu turiniu, kai baigta) arba atšaukite naudodami `DELETE`. Bilietai matomi tik juos sukūrusiam API
+raktui. Jei pakartotinio vykdymo rezultatas neaiškus, būsena tampa `needs_confirmation`, užuot užklausą išsiuntus du kartus. Šaltinis: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## Naudojimas savitarnoje (`/api/usage/om-usage`)
+## Savitarnos naudojimas (`/api/usage/om-usage`)
 
-Bet kuris API raktas gali skaityti **savo** naudojimą ir kvotas — valdymo autentifikavimas
-nereikalingas. Tai yra galinis taškas, kurį klientas (CLI, „OmniCopilot“ skydelis) naudoja,
-kad rakto turėtojui parodytų jo išlaidas.
+Bet kuris API klavišas gali skaityti** savo** naudojimas ir kvotos — nėra valdymo autentifikavimo. Tai galutinis taškas, kurį klientas (CLI, OmniCopilot skydelis) naudoja, kad parodytų raktų turėtojui savo išlaidas.
 
 ```bash
-# Teksto forma (istorinė sutartis — paprastas tekstas terminalui)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# Struktūrinė forma — tai, ką naudoja UI
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-Raktui turi būti įjungta **`allowUsageCommand`** (pagal numatytuosius nustatymus išjungta —
-valdymo skydelio API raktų tvarkytuvė ją įjungia arba išjungia kiekvienam raktui). Jei ji
-neįjungta, galinis taškas atsako `403`.
+Raktas turi būti**`allowUsageCommand`** įjungta (pagal numatytuosius nustatymus išjungta — prietaisų skydelio API raktų tvarkyklė perjungia jį pagal raktą). Be jo galutinis taškas atsako `403`.
 
-`?format=json` grąžina diferencijuotą struktūrą, todėl skambinantysis niekada neskaito duomenų
-lauko iš atsisakymo atsakymo. Sėkmės atveju:
+`?format=json` grąžina išskirtinę formą, todėl skambinantysis niekada neskaito duomenų lauko apie atsisakymą. Apie sėkmę:
 
 ```jsonc
 {
   "allowed": true,
-  // pateikiama tik tada, kai raktas pasirinko konkrečiam raktui taikomus naudojimo limitus (dienos / savaitės USD):
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -1057,9 +1213,9 @@ lauko iš atsisakymo atsakymo. Sėkmės atveju:
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // pasirinkto teikėjo kvotos momentinė kopija arba null, kai dar niekas neįrašyta į podėlį:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // kiekvieno ryšio momentinė kopija, kad UI galėtų greta pateikti kelis teikėjus:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -1067,66 +1223,49 @@ lauko iš atsisakymo atsakymo. Sėkmės atveju:
 }
 ```
 
-Atsisakymo atveju (`401` netinkamas raktas / `403` neleidžiama) tas pats maršrutas grąžina
-`{ "allowed": false, "error": { "message": "…" } }` — esama, bet tuščia `personal`/`provider`
-reikšmė (raktui leidžiama, tačiau dar nieko nesužinota) yra kita būsena nei atsisakymas, ir tik
-JSON forma leidžia jas atskirti.
+Atsisakius (`401` blogas raktas / `403` neleidžiamas) tas pats maršrutas grąžina `{ "allowed": false, "error": { "message": "…" } }` — esamas, bet tuščias `personal`/`provider` (raktas leidžiamas, dar nieko neišmokta) skiriasi nuo atsisakymo būsena, ir tik JSON forma juos išskiria.
 
-**Autentifikavimas:** skambinančiojo nuosavas „Bearer“ API raktas, patikrintas naudojant
-`isValidApiKey` — tai _ne_ valdymo sąsaja (`/api/keys/…`), kuri ir toliau saugoma naudojant
-`requireManagementAuth`.
+**Auth:** paties skambinančiojo nešiklio API klavišas, patvirtintas `isValidApiKey` — tai _nėra_ valdymo paviršius (`/api/keys/…`), kuris lieka už `requireManagementAuth`.
 
-### Neapdoroti ir pagal ribą pakoreguoti kvotų procentai
+### Neapdoroti ir pagal ribą pakoreguoti kvotos procentai
 
-Naudodami `/api/usage/om-usage`, skambinantieji turėtų atkreipti dėmesį į skirtumą tarp
-procentų, pateikiamų **paprastojo teksto išvestyje**, ir struktūrinėje **JSON išvestyje**:
+Vartodami `/api/usage/om-usage`, skambinantieji turėtų atkreipti dėmesį į skirtumą tarp procentų, pateiktų** paprasto teksto išvestis** ir struktūrinis**JSON išvestis** :
 
-| Aspektas                    | Paprastojo teksto formatas (`/api/usage/om-usage` / `@@om-usage`)                                  | JSON formatas (`?format=json`)                                                                     |
-| :-------------------------- | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| **Išvesties laukas**        | `NN% left` (pvz., `20% left`)                                                                      | `provider.quotas` / `providers[].quotas`                                                           |
-| **Matavimas**               | **Pagal ribą pakoreguota panaudojama leistina apimtis**: likusi talpa virš ribos                   | **Neapdorota tiekėjo kvota**: nepakoreguotas tiekėjo matavimas                                     |
-| **Ribos mastelio keitimas** | Keičiama naudojant `effectiveRemainingPercent()`, todėl apsaugotas rezervas rodomas kaip `0% left` | Netaikoma (neapdorotos momentinės reikšmės, kurias pateikė tiekėjas)                               |
-| **Ribos duomenys**          | Įtraukti į rodomą procentinę reikšmę                                                               | Saugomi `quotaWindowThresholds` kiekvienam ryšiui (arba naudojami serverio numatytieji nustatymai) |
-| **Pagrindinis naudotojas**  | Interaktyvūs CLI, terminalo raginimai, operatoriai                                                 | Programinės integracijos, skydeliai, analitika, atsiskaitymo sekimo priemonės                      |
+| Aspektas                        | Paprasto teksto formatas (`/api/usage/om-usage` / `@@om-usage`)                             | JSON formatas (`?format=json`)                                                           |
+| :------------------------------ | :------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------- |
+| **Išvesties laukas**            | `NN% left` (pvz., `20% left`)                                                               | `provider.quotas` / `providers[].quotas`                                                 |
+| **Matavimas**                   | **Pagal ribą pakoreguota naudingoji pašalpa** : likusi talpa virš ribinės ribos             | **Neapdorota prieš srovę kvota** : nekoreguotas teikėjo matavimas                        |
+| **Atjungimo mastelio keitimas** | Pakeista per `effectiveRemainingPercent()` todėl saugomas rezervas skaitomas kaip `0% left` | Nėra (neapdorotos momentinės nuotraukos vertės, kurias pranešė teikėjas)                 |
+| **Slenksčio duomenys**          | Įtraukta į rodomą procentą                                                                  | Saugoma `quotaWindowThresholds` kiekvienam ryšiui (arba serverio numatytieji nustatymai) |
+| **Pirminis vartotojas**         | Interaktyvus CLIs, terminalo raginimai, žmonių operatoriai                                  | Programinės integracijos, prietaisų skydeliai, analizė, atsiskaitymo stebėjimo priemonės |
 
-#### Ribos koregavimo formulė
+#### Ribos reguliavimo formulė
 
-„OmniRoute“ palaiko proaktyvias kvotų ribas, kad būtų išvengta tiekėjo kvotos išeikvojimo
-(sukonfigūruojama naudojant ryšio `quotaWindowThresholds`, tiekėjo numatytuosius nustatymus
-arba visuotinius atsparumo nustatymus). Kai kvotos lange aktyvi ribinė reikšmė
-(pvz., `cutoff = 25%`), teksto atvaizdavimo priemonė apskaičiuoja likusią leistiną apimtį taip:
+OmniRoute palaiko aktyvius kvotų apribojimus, kad būtų išvengta išankstinio išnaudojimo (konfigūruojama naudojant ryšį `quotaWindowThresholds`, tiekėjo numatytuosius nustatymus arba visuotinio atsparumo nustatymus). Kai kvotos lange aktyvus ribinis slenkstis (pvz., `cutoff = 25%`), teksto atvaizdavimo priemonė apskaičiuoja likusį leidimą taip:
 
-- Jei `remaining <= cutoff`: grąžinama `0%`.
-- Jei `remaining > cutoff`: grąžinama `((remaining - cutoff) / (100 - cutoff)) * 100`.
+- Jei `remaining <= cutoff`: grąžina `0%`.
+- Jei `remaining > cutoff`: grąžina `((remaining - cutoff) / (100 - cutoff)) * 100`.
 
-Suformatuota teksto išvestis suapvalinama iki artimiausio sveikojo skaičiaus (`Math.round(...)`).
+Suformatuoto teksto išvestis suapvalina jį iki artimiausio sveikojo skaičiaus (`Math.round(...)`).
 
-#### Iliustruojantis pavyzdys
+#### Iliustratyvus pavyzdys
 
-Apsvarstykime teikėjo langą, kuriame **žaliasis naudojimas sudaro 60 %** (taigi **žaliai likusi kvota sudaro 40 %**), o sukonfigūruota
-**25 % likusios kvotos ribinė reikšmė**:
+Apsvarstykite teikėjo langą su** 60% neapdorotas naudojimas** (todėl** 40 % žaliavos likusios kvotos** ) ir sukonfigūruotas** Likusios kvotos ribojimas 25%.** slenkstis:
 
-| Atvaizdavimas                      | Skaičiavimas                                       | Likutis  |            Numanomas panaudojimas             |
-| :--------------------------------- | :------------------------------------------------- | :------: | :-------------------------------------------: |
-| **Žaliasis JSON (`?format=json`)** | Tiekėjo momentinė reikšmė (`quotas[window]`)       | **40 %** |                   **60 %**                    |
-| **Teksto formatas (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20 %** | **80 %** (jei skaičiuojama `100 - remaining`) |
+| Atstovavimas                          | Skaičiavimas                                       |  Likę   |               Numanoma Naudota                |
+| :------------------------------------ | :------------------------------------------------- | :-----: | :-------------------------------------------: |
+| **Neapdorotas JSON (`?format=json`)** | Momentinė nuotrauka prieš srovę (`quotas[window]`) | **40%** |                    **60%**                    |
+| **Teksto formatas (`NN% left`)**      | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80 %** (jei skaičiuojant `100 - remaining`) |
 
-- **Kodėl tekste rodoma, kad liko 20 %:** Iš fiziškai paskyroje likusios 40 % kvotos 25 % rezervuojama
-  ribinės reikšmės strategijos. Skambinančiajam lieka tik 15 % iš 75 % pasiekiamos erdvės iki tol, kol
-  maršrutizatorius nustos maršrutizuoti užklausas į šį ryšį. Mastelio keitimas užtikrina, kad ryšys signalizuotų
-  išnaudojimą (`0% left`) tiksliai tuo metu, kai maršrutizavimas bus sustabdytas.
-- **Kodėl JSON išsaugo neapdorotas reikšmes:** JSON naudingoji apkrova grąžina tikslią tiekėjo momentinę reikšmę (`UsageSnapshot`),
-  todėl išoriniai įrankiai gali pasiekti faktinį tiekėjo naudojimą ir ryšio lygio
-  `quotaWindowThresholds` be serverio atliekamo informacijos praradimo dėl mastelio keitimo.
+- **Kodėl tekstas rodomas 20 %:** Iš 40 % paskyroje likusios fizinės kvotos 25 % rezervuojama pagal atjungimo politiką. Skambintojui lieka tik 15 % iš 75 % naudingos erdvės, kol maršruto parinktuvas nustos nukreipti į šį ryšį. Mastelio keitimas užtikrina ryšio signalų išeikvojimą (`0% left`) tiksliai tada, kai maršrutas bus nutrauktas.
+- **Kodėl JSON išsaugo neapdorotas vertybes:** JSON naudingoji apkrova pateikia tikslią teikėjo momentinę kopiją (`UsageSnapshot`), todėl išoriniai įrankiai turi prieigą prie pagrindinės tiesos naudojimo ir ryšio lygio `quotaWindowThresholds` be nuostolingo serverio mastelio.
 
-#### Vartotojų perkėlimo gairės
+#### Vartotojų migracijos gairės
 
-Jei išorinė integracija (pvz., rengyklės papildinys arba agento plėtinys) anksčiau nuskaitydavo teksto
-galinį tašką (`NN% left`) ir apskaičiuodavo panaudotą procentinę dalį kaip `100 - NN`, perkeliant į `?format=json`:
+Jei išorinis integravimas (pvz., redaktoriaus įskiepis arba agento plėtinys) anksčiau nubraukė teksto galinį tašką (`NN% left`) ir apskaičiavo panaudotą procentą kaip `100 - NN`, perėjimas į `?format=json` reiškia:
 
-- Nuskaitant neapdorotas JSON reikšmes bus rodomas **faktinis tiekėjo naudojimas** (pirmiau pateiktame pavyzdyje panaudota 60 %).
-- Jei integracija nori išsaugoti teksto galinio taško pasiekiamos kvotos semantiką, ji gali
-  kliento pusėje įvertinti efektyvios likusios kvotos formulę, naudodama ryšio lygio perrašymus `quotaWindowThresholds`.
+- Neapdorotų JSON verčių skaitymas atsispindės** faktinis suvartojimas** (60 % naudojama aukščiau esančiame pavyzdyje).
+- Jei integracija nori išsaugoti teksto galinio taško naudojamo leidimo semantiką, ji gali įvertinti efektyvią likusią formulę kliento pusėje, naudodama `quotaWindowThresholds` ryšio lygio nepaisymui.
 
 ---
 
@@ -1230,49 +1369,53 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ---
 
-## Valdymo skydas ir valdymas
+## Skydelis ir valdymas
 
-Valdymo maršrutai (`/api/*`, išskyrus viešą autentifikavimą / prisijungimą) **nėra** autorizuojami įprastais išvadų API raktais. Kredencialų šeimos, sritys ir `curl` pavyzdžiai:
+Valdymo maršrutai (`/api/*`, išskyrus viešą autentifikavimą / prisijungimą) **nėra autorizuojami** įprastais išvadų API raktais. Kredencialų šeimos, sritys ir `curl` pavyzdžiai:
 [Valdymo autentifikavimas](../guides/MANAGEMENT-AUTH.md).
 
 ### Autentifikavimas
 
-| Endpoint                      | Metodas  | Aprašymas                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Prisijungimas                                                                                                                                                                                                                                                                                                                            |
-| `/api/auth/logout`            | POST     | Atsijungimas                                                                                                                                                                                                                                                                                                                             |
-| `/api/settings/require-login` | GET/POST | Prisijungimo būsena (GET, vieša). POST nustato slaptažodį / perjungia prisijungimą: kai slaptažodis jau egzistuoja, leidžiama tik operatoriui (valdymo skydelio sesija, vietinė CLI arba išjungtas prisijungimas — API raktai ir `oma_` žetonai gauna `403`); valdymo skydelio sesija siunčia `currentPassword`, kad pakeistų slaptažodį |
+| Galinis taškas                | Metodas  | Aprašymas                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/auth/login`             | POST     | Prisijungimas                                                                                                                                                                                                                                                                                                                  |
+| `/api/auth/logout`            | POST     | Atsijungimas                                                                                                                                                                                                                                                                                                                   |
+| `/api/settings/require-login` | GET/POST | Prisijungimo būsena (GET – viešas). POST nustato slaptažodį / perjungia prisijungimą: operatoriui skirtas tik tada, kai slaptažodis jau egzistuoja (skydelio sesija, vietinis CLI arba prisijungimas išjungtas — API raktai ir `oma_` žetonai gauna `403`); skydelio sesija siunčia `currentPassword`, kad pakeistų slaptažodį |
 
 ### Teikėjų valdymas
 
-| Endpoint                                | Metodas                   | Aprašymas                                                                                                                                                                                    |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Teikėjų sąrašo gavimas / kūrimas                                                                                                                                                             |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Teikėjo valdymas                                                                                                                                                                             |
-| `/api/providers/[id]/test`              | POST                      | Teikėjo ryšio tikrinimas                                                                                                                                                                     |
-| `/api/providers/[id]/models`            | GET                       | Teikėjo modelių sąrašo gavimas                                                                                                                                                               |
-| `/api/providers/validate`               | POST                      | Teikėjo konfigūracijos tikrinimas                                                                                                                                                            |
-| `/api/providers/bulk`                   | POST                      | Masinis API raktų įtraukimas VIENAM teikėjui                                                                                                                                                 |
-| `/api/providers/import`                 | POST                      | Įvairiarūšio teikėjų SĄRAŠO importavimas iš išanalizuoto CSV/JSON failo (#6836); dalinio nesėkmingo rezultato pateikimas kiekvienai eilutei                                                  |
-| `/api/provider-nodes*`                  | Įvairūs                   | Teikėjo mazgų valdymas                                                                                                                                                                       |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Pasirinktiniai modeliai ir kiekvieno modelio perrašymai (įtraukimas, atnaujinimas, slėpimas / rodymas, trynimas)                                                                             |
-| `/api/provider-models/validate-and-add` | POST                      | Naudojant valdymo autentifikavimą, pasirinktinai atliekamas griežtas ryšio tikrinimas ir atominė pasirinktinio modelio registracija; žr. [Modelio tikrinimas](../guides/MODEL-VALIDATION.md) |
+| Galinis taškas                          | Metodas                   | Aprašymas                                                                                                                                                                         |
+| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Teikėjų sąrašas / kūrimas                                                                                                                                                         |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Teikėjo valdymas                                                                                                                                                                  |
+| `/api/providers/[id]/test`              | POST                      | Teikėjo ryšio tikrinimas                                                                                                                                                          |
+| `/api/providers/[id]/models`            | GET                       | Teikėjo modelių sąrašas                                                                                                                                                           |
+| `/api/providers/validate`               | POST                      | Teikėjo konfigūracijos tikrinimas                                                                                                                                                 |
+| `/api/providers/bulk`                   | POST                      | Vieno teikėjo API raktų įtraukimas paketiniu būdu                                                                                                                                 |
+| `/api/providers/import`                 | POST                      | Heterogeninio teikėjų SĄRAŠO importavimas iš išanalizuoto CSV/JSON failo (#6836); daliniai nesėkmės rezultatai pagal eilutes                                                      |
+| `/api/provider-nodes*`                  | Įvairūs                   | Teikėjo mazgų valdymas                                                                                                                                                            |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Pasirinktiniai modeliai ir kiekvieno modelio nepaisymo reikšmės (įtraukti, atnaujinti, paslėpti / rodyti, ištrinti)                                                               |
+| `/api/provider-models/validate-and-add` | POST                      | Valdymo autentifikavimu apsaugotas, pasirenkamas griežtas ryšio tikrinimas ir atominė pasirinktinio modelio registracija; žr. [Modelio tikrinimas](../guides/MODEL-VALIDATION.md) |
+
+Naudojant „Google AI Studio“ (`gemini`), rankiniu būdu nustatytas pasirinktinio modelio pavadinimas pakeičia atitinkamo modelio rodomą etiketę
+`GET /v1/models` tik tada, kai aktyviame aptikimo kataloge tas modelis jau skelbiamas.
+Pridėjus etiketę trūkstamas modelis nepaskelbiamas ir nekeičiami jo galimi galiniai taškai ar žetonų limitai.
 
 Sinchronizuotiems / importuotiems modeliams `PUT /api/provider-models` priima `provider`, `modelId` ir
 `maxOutputTokenOverride`: teigiamas sveikasis skaičius nustato rankinę išvesties žetonų ribą, o `null`
-ją išvalo ir atkuria numatytąją reikšmę. `GET /api/provider-models?provider=<provider>` grąžina šias reikšmes lauke
-`modelOutputOverrides`, įskaitant modelius, neturinčius pasirinktinio modelio įrašo. Perrašymas naudoja vykdymo metu taikomą `max_output_tokens` galimybę ir išlieka pakartotinai sinchronizavus modelį. Su OpenAI suderinamo
-teikėjo puslapyje pateikiami tie patys redagavimo / išvalymo valdikliai, o modeliai su aiškiai nurodytu vaizdų palaikymu pažymimi.
+ją išvalo, kad būtų atkurta numatytoji reikšmė. `GET /api/provider-models?provider=<provider>` grąžina šias reikšmes lauke
+`modelOutputOverrides`, įskaitant modelius, neturinčius pasirinktinio modelio eilutės. Nepaisymo reikšmė naudoja vykdymo metu taikomą `max_output_tokens`
+galimybę ir išlieka pakartotinai sinchronizavus modelį. Su „OpenAI“ suderinamo teikėjo puslapyje siūlomi tokie patys redagavimo / išvalymo valdikliai, o modeliai su aiškiu vaizdų palaikymu pažymimi.
 
-Suderinamame teikėjo mazge įrašymo keliai (`POST`, `PUT`, `PATCH`, `DELETE` ir
-`/api/provider-models/validate-and-add`) saugo modelio ID kaip bazinį aukštesniojo lygmens teikėjo ID: jei ID
-įklijuotas iš sąrašo su priešdėliu, pašalinama bet kokia pradžioje esanti mazgo nuosavo priešdėlio seka, o
-atsakymai grąžina išsaugotą ID. Kanoninių teikėjų ID su pasviraisiais brūkšniais (pvz., `nvidia/nemotron-…`) saugomi pažodžiui. `/v1/models` niekada nepateikia sudėtinio `<prefix>/<prefix>/<model>` ID.
+Suderinamame teikėjo mazge rašymo keliai (`POST`, `PUT`, `PATCH`, `DELETE` ir
+`/api/provider-models/validate-and-add`) išsaugo modelio ID kaip grynąjį pirminio teikėjo ID: ID,
+įklijuoto iš sąrašo su prefiksu, pradžioje esanti mazgo nuosavo prefikso seka sutraukiama, o
+atsakymuose grąžinamas išsaugotas ID. Kanoninių teikėjų ID su pasviraisiais brūkšniais (pvz. `nvidia/nemotron-…`) išsaugomi pažodžiui. `/v1/models` niekada nesugeneruoja sudėtinio `<prefix>/<prefix>/<model>` ID.
 
-Pasirinktiniai „Chat Completions“ mazgai pritaiko aiškias samprotavimo atsisakymo nuostatas pradiniam backend'ui. Sėkmingai atlikus ryšio testą, kiekvienam tiksliam modelio ID, kurio `/models` įraše nurodyta atpažįstama `owned_by` reikšmė: `vllm`, `sglang` arba `llamacpp`, automatiškai parenkami pokalbio šablono valdikliai. Skaidrūs su OpenAI suderinami apvalkalai gali išsaugoti pradinį modelio įrašą įdėtame
-`openai` objekte; aptikimas tikrina iki trijų tokių apvalkalų. Modeliams, kurių nuosavybės informacija trūksta, yra nežinoma arba prieštaringa, paliekama įprasta OpenAI elgsena. Aptikimui pakartotinai naudojama esama katalogo užklausa, sugeneruojama nulis užbaigimo žetonų, o pakeitus ryšio galinį tašką aptikimas panaikinamas.
+Pasirinktiniai „Chat Completions“ mazgai pritaiko aiškius samprotavimo atsisakymus aukštesnio lygio backend sistemai. Sėkmingai patikrinus ryšį, kiekvienam tiksliam modelio ID, kurio `/models` įrašas patvirtina atpažįstamą `owned_by` reikšmę: `vllm`, `sglang` arba `llamacpp`, automatiškai parenkami pokalbio šablono valdikliai. Skaidrūs su OpenAI suderinami apvalkalai gali išsaugoti pradinį modelio įrašą įdėtame
+`openai` objekte; aptikimas seka ne daugiau kaip tris tokius apvalkalus. Modeliai, kurių nuosavybės informacija trūksta, yra nežinoma arba prieštaringa, išlaiko įprastą OpenAI veikimą. Aptikimas pakartotinai naudoja esamą katalogo užklausą, nesugeneruoja jokių užbaigimo žetonų ir tampa negaliojantis pasikeitus ryšio galiniam taškui.
 
-Norėdami nustatyti elgseną backend'ui, kuris neteikia šių metaduomenų, naudokite esamą dalinio teikėjo atnaujinimo API:
+Norėdami užfiksuoti elgseną backend sistemai, kuri nepateikia šių metaduomenų, naudokite esamą dalinio teikėjo atnaujinimo API:
 
 ```json
 {
@@ -1282,92 +1425,92 @@ Norėdami nustatyti elgseną backend'ui, kuris neteikia šių metaduomenų, naud
 }
 ```
 
-Siųskite šį turinį su `PUT /api/providers/<connection-id>`. Šiame ryšyje aiškiai nurodytos `none` samprotavimo pastangos siunčiamos kaip `chat_template_kwargs.thinking=false` ir
-`chat_template_kwargs.enable_thinking=false`. Aiškiai nurodytos savosios šablono reikšmės išlieka viršesnės, nebent serverio pusėje taikoma samprotavimo taisyklė priverstinai nustato pastangų lygį. Nuostata taikoma tik tada, kai pasirinktinis su OpenAI suderinamas ryšys siunčia Chat Completions turinį; Responses užklausos ir įprasti teikėjai išlaiko savąją užklausos struktūrą. Nustatykite `reasoningControl` reikšmę į `openai`, kad priverstinai būtų perduodamas įprastas OpenAI `reasoning_effort`, arba praleiskite ją / nustatykite į `null`, kad būtų naudojamas automatinis aptikimas.
+Siųskite šį turinį naudodami `PUT /api/providers/<connection-id>`. Naudojant šį ryšį, aiškiai nurodytos samprotavimo pastangos `none` siunčiamos kaip `chat_template_kwargs.thinking=false` ir
+`chat_template_kwargs.enable_thinking=false`. Aiškiai nurodytos vietinio šablono reikšmės išlieka viršesnės, nebent serverio samprotavimo taisyklė priverstinai nustato pastangų lygį. Šis nustatymas taikomas tik tada, kai pasirinktinis su OpenAI suderinamas ryšys siunčia Chat Completions turinį; Responses užklausos ir įprasti teikėjai išlaiko savo vietinę užklausos struktūrą. Nustatykite `reasoningControl` į `openai`, kad būtų priverstinai naudojamas įprastas OpenAI `reasoning_effort` perdavimas, arba praleiskite jį / nustatykite į `null`, kad būtų naudojamas automatinis aptikimas.
 
-„Claude Code“ automatinio režimo klasifikatoriaus užklausose savasis mąstymas pagal numatytuosius nustatymus išjungiamas, kai jose nėra aiškių samprotavimo valdiklių. Aptikimui naudojama klasifikatoriaus sistemos žymė „Claude“ formato užklausose, o ne modelių pavadinimai ar užbaigimo limitai. Aiškūs turinio valdikliai, palaikomos pastangų / mąstymo antraštės, maršrutizavimo taisyklės ir nustatytos modelio pastangos išlaiko esamą prioritetą. Abu klasifikatoriaus etapai išlaiko savo raginimus, užbaigimo limitus, stabdymo sekas ir tikrus pradinio upstream leidimo sprendimus; antrasis etapas vis dar gali pateikti prašytą matomą samprotavimą kaip įprastą tekstą.
+„Claude Code“ automatinio režimo klasifikatoriaus užklausose vietinis mąstymas pagal numatytuosius nustatymus išjungiamas, kai jose nėra aiškių samprotavimo valdiklių. Aptikimas naudoja klasifikatoriaus sistemos žymeklį „Claude“ formato užklausose, o ne modelių pavadinimus ar užbaigimo limitus. Aiškūs turinio valdikliai, palaikomos pastangų / mąstymo antraštės, maršrutizavimo taisyklės ir nustatytos modelio pastangos išlaiko esamą prioritetą. Abu klasifikatoriaus etapai išlaiko savo raginimus, užbaigimo limitus, stabdymo sekas ir tikrus aukštesnio lygio leidimo sprendimus; antrasis etapas vis dar gali sugeneruoti savo prašytą matomą samprotavimą kaip įprastą tekstą.
 
 ### OAuth srautai
 
-| Endpoint                         | Method  | Description             |
-| -------------------------------- | ------- | ----------------------- |
-| `/api/oauth/[provider]/[action]` | Įvairūs | Teikėjui būdingas OAuth |
+| Endpoint                         | Method  | Description                       |
+| -------------------------------- | ------- | --------------------------------- |
+| `/api/oauth/[provider]/[action]` | Various | Konkrečiam teikėjui skirtas OAuth |
 
 ### Maršrutizavimas ir konfigūracija
 
-| Endpoint              | Method   | Description                                 |
-| --------------------- | -------- | ------------------------------------------- |
-| `/api/models`         | GET/PUT  | Modelių sąrašas / slapyvardžio atnaujinimas |
-| `/api/models/alias`   | GET/POST | Modelių slapyvardžiai                       |
-| `/api/models/catalog` | GET      | Visi modeliai pagal teikėją ir tipą         |
-| `/api/combos*`        | Įvairūs  | Kombinacijų valdymas                        |
-| `/api/keys*`          | Įvairūs  | API raktų valdymas                          |
-| `/api/pricing`        | GET      | Modelių kainodara                           |
+| Endpoint              | Method   | Description                               |
+| --------------------- | -------- | ----------------------------------------- |
+| `/api/models`         | GET/PUT  | Modelių sąrašas / pseudonimo atnaujinimas |
+| `/api/models/alias`   | GET/POST | Modelių pseudonimai                       |
+| `/api/models/catalog` | GET      | Visi modeliai pagal teikėją ir tipą       |
+| `/api/combos*`        | Various  | Derinių valdymas                          |
+| `/api/keys*`          | Various  | API raktų valdymas                        |
+| `/api/pricing`        | GET      | Modelių kainodara                         |
 
-#### Modelio limitų kilmė
+#### Modelio limito kilmė
 
-`GET /api/models?withLimits=1` (taip pat `true`; `0`/`false` arba parametro praleidimas palieka numatytąją naudingąją apkrovą nepakeistą) prie kiekvienos modelio eilutės prideda `contextWindow`, `maxInputTokens`, `maxOutputTokens` ir `capsSource` objektą. `capsSource` nurodo taisyklę, kuri pateikė kiekvieną limitą, todėl netikėtą limitą (pavyzdžiui, 128k 1M modelyje) galima atsekti iki jo kilmės. Nustatytos reikšmės yra tos pačios, kurias naudoja maršrutizavimas; ši vėliavėlė tik prideda laukus ir niekada nekeičia reikšmės. Bet kokia kita `withLimits` reikšmė atmetama su `400`.
+`GET /api/models?withLimits=1` (taip pat `true`; `0`/`false` arba parametro praleidimas palieka numatytąją naudingąją informaciją nepakeistą) prie kiekvienos modelio eilutės prideda `contextWindow`, `maxInputTokens`, `maxOutputTokens` ir `capsSource` objektą. `capsSource` nurodo taisyklę, kuri pateikė kiekvieną limitą, todėl netikėtą limitą (pavyzdžiui, 128k 1M modelyje) galima atsekti iki jo kilmės. Nustatytos reikšmės yra tos pačios, kurias naudoja maršrutizavimas; ši vėliavėlė tik prideda laukus ir niekada nekeičia jokios reikšmės. Bet kuri kita `withLimits` reikšmė atmetama su `400`.
 
-| `capsSource` reikšmė                         | Kilmė                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| `override:context`                           | Išsaugotas konteksto lango perrašymas (`model_context_overrides`)         |
-| `override:max_input` / `override:max_output` | Išsaugotas `max_input_tokens` / `max_output_tokens` galimybės perrašymas  |
-| `static-authoritative:<provider>/<model>`    | Statinė autoritetinga konteksto lango lentelė                             |
-| `synced:<provider>/<model>`                  | Iš „models.dev“ sinchronizuota galimybių eilutė                           |
-| `registry:<provider>/<model>`                | Teikėjo registro įrašas                                                   |
-| `spec:<model>`                               | Statinė modelio specifikacija                                             |
-| `effort-base:` prefiksas                     | Eilutė pasiskolinta iš pastangų sufiksą turinčio varianto bazinio modelio |
-| `none`                                       | Nė vienas šaltinis nenurodo limito (reikšmė yra `null`)                   |
+| `capsSource` reikšmė                         | Kilmė                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| `override:context`                           | Išsaugotas konteksto lango perrašymas (`model_context_overrides`)        |
+| `override:max_input` / `override:max_output` | Išsaugotas `max_input_tokens` / `max_output_tokens` galimybės perrašymas |
+| `static-authoritative:<provider>/<model>`    | Statinė autoritetinga konteksto lango lentelė                            |
+| `synced:<provider>/<model>`                  | Su modeliai.dev sinchronizuota galimybių eilutė                          |
+| `registry:<provider>/<model>`                | Teikėjo registro įrašas                                                  |
+| `spec:<model>`                               | Statinė modelio specifikacija                                            |
+| `effort-base:` prefix                        | Eilutė paimta iš bazinio modelio – varianto su pastangų sufiksu          |
+| `none`                                       | Nė vienas šaltinis limito nenurodo (reikšmė yra `null`)                  |
 
-Įgyvendinimas: `getResolvedModelCapabilitiesWithLimitSources()` faile `src/lib/modelCapabilities.ts`
-ir prioritetų grandinės faile `src/lib/modelCapabilityLimits.ts`.
+Įgyvendinimas: `getResolvedModelCapabilitiesWithLimitSources()` faile `src/lib/modelCapabilities.ts` ir pirmumo grandinės faile `src/lib/modelCapabilityLimits.ts`.
 
-### Naudojimas ir analitika
+### Naudojimas ir analizė
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                                                         |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Naudojimo istorija                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/logs`                | GET             | Naudojimo žurnalai                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/request-logs`        | GET             | Užklausų lygio žurnalai                                                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/[connectionId]`      | GET             | Naudojimas pagal ryšį                                                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Kiekvienam API raktui taikomi žetonų limitų biudžetai                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/model-latency-stats` | GET             | Slenkanti kiekvieno teikėjo / modelio delsos agregacija (vidurkis/p50/p95/p99, sėkmės rodiklis); filtrai: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                           |
-| `/api/usage/cache-health`        | GET             | Raginimų podėlio būklės suvestinė pagal `call_logs` — įrašymo / skaitymo santykis, p50/p90/p99 įrašymo dydžio pasiskirstymas, didelės įrašymo apimties koncentracija, skaidymas pagal modelį ir `healthy`/`degraded`/`thrash`/`no-data` įvertis; užklausos parametrai `range` (`1h`\|`24h`\|`7d`\|`30d`, numatytoji reikšmė `24h`) ir pasirinktinis `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Naudojimo istorija                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/usage/logs`                | GET             | Naudojimo žurnalai                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/usage/request-logs`        | GET             | Užklausų lygmens žurnalai                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/usage/[connectionId]`      | GET             | Naudojimas pagal ryšį                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Žetonų limitų biudžetai pagal API raktą                                                                                                                                                                                                                                                                                                                                           |
+| `/api/usage/model-latency-stats` | GET             | Slenkantis agreguotas delsos rodiklis pagal teikėją / modelį (vidurkis/p50/p95/p99, sėkmės rodiklis); filtrai: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                                    |
+| `/api/usage/cache-health`        | GET             | Spartinančiosios raginimų atmintinės būklės suvestinė pagal `call_logs` — rašymo / skaitymo santykis, p50/p90/p99 rašymo dydžio pasiskirstymas, intensyvaus rašymo koncentracija, išskaidymas pagal modelį ir `healthy`/`degraded`/`thrash`/`no-data` įvertis; užklausos parametrai `range` (`1h`\|`24h`\|`7d`\|`30d`, numatytoji reikšmė `24h`) ir pasirinktinis `model` (#8827) |
 
-### API rakto leidimai
+### API raktų leidimai
 
-`PATCH /api/keys/{id}` atnaujina esamo rakto leidimus. Kaip ir kiekvienam `/api/keys*` maršrutui, jam reikalingas valdymo autorizavimas (žr. [Valdymo autentifikavimas](../guides/MANAGEMENT-AUTH.md)), o ne išvadų raktas. Siųskite tik tuos laukus, kuriuos norite pakeisti; užklausa, kurioje nėra nė vieno iš jų, atmetama su klaida `No valid fields to update`. Priimami laukai apibrėžti faile `src/shared/validation/schemas/keys.ts`, naudojant `updateKeyPermissionsSchema`.
+`PATCH /api/keys/{id}` atnaujina esamo rakto leidimus. Kaip ir kiekvienam `/api/keys*` maršrutui, jam reikalingas valdymo autorizavimas (žr. [Valdymo autentifikavimas](../guides/MANAGEMENT-AUTH.md)), o ne išvadų raktas. Siųskite tik laukus, kuriuos norite pakeisti; užklausa, kurioje nėra nė vieno iš jų, atmetama su klaida `No valid fields to update`. Priimtinus laukus apibrėžia `updateKeyPermissionsSchema` faile `src/shared/validation/schemas/keys.ts`.
 
-| Field                                       | Type                                                                          | Notes                                                                                                                                               |
-| ------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | eilutė, 1–200 simbolių                                                        |                                                                                                                                                     |
-| `isActive`                                  | loginė reikšmė                                                                |                                                                                                                                                     |
-| `isBanned`                                  | loginė reikšmė                                                                |                                                                                                                                                     |
-| `expiresAt`                                 | ISO 8601 data ir laikas arba `null`                                           | `null` panaikina galiojimo pabaigos laiką                                                                                                           |
-| `modelAccessMode`                           | `all` \| `restricted`                                                         | Kai režimas yra `all`, `allowedModels` turi būti tuščias                                                                                            |
-| `allowedModels`, `blockedModels`            | eilučių masyvas, iki 1000                                                     |                                                                                                                                                     |
-| `allowedCombos`                             | eilučių masyvas, iki 500                                                      | Nurodo, kuriuos derinius raktas gali iškviesti; tiesioginiams modeliams taikomi `modelAccessMode` / `allowedModels`                                 |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                         | Kai reikšmė yra `restricted`, `allowedConnections` turi būti netuščias, o kai `all` – tuščias                                                       |
-| `allowedConnections`                        | UUID masyvas, iki 100                                                         |                                                                                                                                                     |
-| `allowAutoCombos`                           | loginė reikšmė                                                                | `false` atmeta šio rakto užklausas dėl `auto/*` modelių; raktams, kuriuose ši reikšmė niekada nenustatyta, leidžiama                                |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                 | Ką `GET /v1/models` pateikia šiam raktui (tik derinius, tik modelius arba abu); tai nekeičia, ką raktas gali iškviesti                              |
-| `forcedModel`                               | eilutė iki 300 simbolių arba `null`                                           | Nukreipia pokalbių užklausas į šį modelį / derinį, pirmenybę teikiant jam prieš `X-Route-Model` ir `body.model`; rakto apribojimai vis tiek taikomi |
-| `noLog`, `autoResolve`                      | loginė reikšmė                                                                |                                                                                                                                                     |
-| `throttleDelayMs`                           | sveikasis skaičius, 0–300000                                                  |                                                                                                                                                     |
-| `maxSessions`                               | sveikasis skaičius, 0–10000                                                   |                                                                                                                                                     |
-| `rateLimits`                                | `{ limit, window }` masyvas (teigiami sveikieji skaičiai, iki 50) arba `null` | `null` panaikina apribojimus                                                                                                                        |
-| `accessSchedule`                            | tvarkaraščio objektas arba `null`                                             | `null` panaikina tvarkaraštį                                                                                                                        |
-| `scopes`                                    | eilučių masyvas, iki 32                                                       |                                                                                                                                                     |
-| `allowedEndpoints`                          | eilučių masyvas, iki 20                                                       |                                                                                                                                                     |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                            |                                                                                                                                                     |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                          | Žr. [podėlio apėjimas vienam raktui](#per-key-cache-bypass)                                                                                         |
-| `compressionEnabled`                        | loginė reikšmė                                                                |                                                                                                                                                     |
-| `codexServiceMode`                          | vienas iš „Codex“ paslaugos režimų                                            |                                                                                                                                                     |
-| `disableNonPublicModels`                    | boolean                                                                       |                                                                                                                                                     |
-| `allowUsageCommand`                         | boolean                                                                       |                                                                                                                                                     |
-| `usageLimitEnabled`                         | boolean                                                                       |                                                                                                                                                     |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                         |                                                                                                                                                     |
-| `chaosModeEnabled`                          | boolean                                                                       |                                                                                                                                                     |
+| Laukas                                      | Tipas                                                                         | Pastabos                                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | eilutė, 1–200 simbolių                                                        |                                                                                                                                                                                                                                                                                        |
+| `isActive`                                  | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `isBanned`                                  | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `expiresAt`                                 | ISO 8601 data ir laikas arba `null`                                           | `null` pašalina galiojimo pabaigos laiką                                                                                                                                                                                                                                               |
+| `modelAccessMode`                           | `all` \| `restricted`                                                         | `allowedModels` turi būti tuščias, kai režimas yra `all`                                                                                                                                                                                                                               |
+| `allowedModels`, `blockedModels`            | eilučių masyvas, iki 1000                                                     |                                                                                                                                                                                                                                                                                        |
+| `allowedCombos`                             | eilučių masyvas, iki 500                                                      | Nurodo, kuriuos derinius raktas gali iškviesti; tiesioginius modelius valdo `modelAccessMode` / `allowedModels`                                                                                                                                                                        |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                         | `allowedConnections` turi būti netuščias, kai režimas yra `restricted`, ir tuščias, kai režimas yra `all`                                                                                                                                                                              |
+| `allowedConnections`                        | UUID masyvas, iki 100                                                         |                                                                                                                                                                                                                                                                                        |
+| `allowAutoCombos`                           | loginė reikšmė                                                                | `false` atmeta užklausas dėl `auto/*` modelių naudojant šį raktą; raktams, kuriuose ši reikšmė niekada nenustatyta, tai leidžiama                                                                                                                                                      |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                 | Ką `GET /v1/models` pateikia šiam raktui (tik derinius, tik modelius arba abu); tai nekeičia, ką raktas gali iškviesti                                                                                                                                                                 |
+| `forcedModel`                               | eilutė iki 300 simbolių arba `null`                                           | Nukreipia pokalbių užklausas į šį modelį / derinį, pirmenybę teikiant jam prieš `X-Route-Model` ir `body.model`; raktui taikomi apribojimai vis tiek galioja                                                                                                                           |
+| `noLog`, `autoResolve`                      | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `throttleDelayMs`                           | sveikasis skaičius, 0–300000                                                  |                                                                                                                                                                                                                                                                                        |
+| `maxSessions`                               | sveikasis skaičius, 0–10000                                                   |                                                                                                                                                                                                                                                                                        |
+| `rateLimits`                                | `{ limit, window }` masyvas (teigiami sveikieji skaičiai, iki 50) arba `null` | `null` pašalina apribojimus                                                                                                                                                                                                                                                            |
+| `accessSchedule`                            | tvarkaraščio objektas arba `null`                                             | `null` pašalina tvarkaraštį                                                                                                                                                                                                                                                            |
+| `scopes`                                    | eilučių masyvas, iki 32                                                       |                                                                                                                                                                                                                                                                                        |
+| `allowedEndpoints`                          | eilučių masyvas, iki 20                                                       |                                                                                                                                                                                                                                                                                        |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                            |                                                                                                                                                                                                                                                                                        |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                          | Žr. [Talpyklos apėjimas pagal raktą](#per-key-cache-bypass)                                                                                                                                                                                                                            |
+| `compressionEnabled`                        | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `codexServiceMode`                          | vienas iš „Codex“ paslaugos režimų                                            |                                                                                                                                                                                                                                                                                        |
+| `disableNonPublicModels`                    | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `allowUsageCommand`                         | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `usageLimitEnabled`                         | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | skaičius >= 0 arba `null`                                                     |                                                                                                                                                                                                                                                                                        |
+| `fiveHourUsageLimitUsd`                     | skaičius >= 0 arba `null`                                                     | Slenkantis 5 valandų USD biudžetas, taikomas kaip dienos ir savaitės limitai (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` nurodo, kada iš lango pašalinamos seniausios išlaidos, todėl raktas, gerokai viršijantis savo limitą, vis dar gali būti blokuojamas. |
+| `chaosModeEnabled`                          | loginė reikšmė                                                                |                                                                                                                                                                                                                                                                                        |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1378,161 +1521,198 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Nustatymai
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Bendrieji nustatymai. Saugos politikos raktams (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) reikia `currentPassword` ir operatoriaus kredencialo — API raktai ir `oma_` žetonai gauna `403`; kiekvienai mutacijai reikalinga `admin` prieigos žetono sritis |
-| `/api/settings/proxy`                 | GET/PUT       | Tinklo tarpinio serverio konfigūracija                                                                                                                                                                                                                                                         |
-| `/api/settings/proxy/test`            | POST          | Tarpinio serverio ryšio tikrinimas                                                                                                                                                                                                                                                             |
-| `/api/settings/ip-filter`             | GET/PUT       | IP leidžiamųjų / blokuojamųjų sąrašas                                                                                                                                                                                                                                                          |
-| `/api/settings/thinking-budget`       | GET/PUT       | Mąstymo / samprotavimo **užklausų** perrašymo režimas (passthrough / auto-strip / custom / adaptive). Nepriklauso nuo glaudinimo. Žr. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                      |
-| `/api/settings/system-prompt`         | GET/PUT       | Visuotinis sistemos raginimas                                                                                                                                                                                                                                                                  |
-| `/api/settings/compression`           | GET/PUT       | Visuotinė glaudinimo konfigūracija                                                                                                                                                                                                                                                             |
-| `/api/settings/purge-request-history` | POST          | Išvalyti užklausų žurnalo eilutes ir vietinius iškvietimų žurnalo artefaktus                                                                                                                                                                                                                   |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Bendrieji nustatymai. Saugos politikos raktams (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) reikia `currentPassword` ir operatoriaus kredencialo — API raktai ir `oma_` prieigos žetonai gauna `403`; kiekvienai mutacijai reikia `admin` prieigos žetono srities |
+| `/api/settings/proxy`                 | GET/PUT       | Tinklo tarpinio serverio konfigūracija                                                                                                                                                                                                                                                               |
+| `/api/settings/proxy/test`            | POST          | Tarpinio serverio ryšio testavimas                                                                                                                                                                                                                                                                   |
+| `/api/settings/ip-filter`             | GET/PUT       | IP leidžiamųjų ir blokuojamųjų sąrašas                                                                                                                                                                                                                                                               |
+| `/api/settings/thinking-budget`       | GET/PUT       | Mąstymo / samprotavimo **užklausos** perrašymo režimas (pasirinktinio perdavimo / automatinio pašalinimo / pasirinktinio / adaptyviojo). Nepriklauso nuo glaudinimo. Žr. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                         |
+| `/api/settings/system-prompt`         | GET/PUT       | Visuotinis sistemos raginimas                                                                                                                                                                                                                                                                        |
+| `/api/settings/compression`           | GET/PUT       | Visuotinė glaudinimo konfigūracija                                                                                                                                                                                                                                                                   |
+| `/api/settings/purge-request-history` | POST          | Išvalyti užklausų žurnalo eilutes ir vietinius iškvietimų žurnalo artefaktus                                                                                                                                                                                                                         |
 
 ### Kontekstas ir glaudinimas
 
-| Endpoint                               | Metodas        | Aprašas                                                                                         |
-| -------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Peržiūrėti off/lite/standard/aggressive/ultra/RTK/stacked glaudinimą                            |
-| `/api/compression/language-packs`      | GET            | Išvardyti pasiekiamus Caveman kalbų paketus                                                     |
-| `/api/compression/rules`               | GET            | Išvardyti Caveman taisyklių metaduomenis                                                        |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman specifinių nustatymų pseudonimas                                                        |
-| `/api/context/rtk/config`              | GET/PUT        | RTK specifiniai nustatymai, įskaitant pasirinktinius filtrus ir neapdorotos išvesties saugojimą |
-| `/api/context/rtk/filters`             | GET            | RTK filtrų katalogas ir pasirinktinių filtrų diagnostika                                        |
-| `/api/context/rtk/test`                | POST           | Paleisti RTK peržiūrą / testą su tekstiniu naudinguoju paketu                                   |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Nuskaityti išsaugotą redaguotą neapdorotą išvestį pagal rodyklės id                             |
-| `/api/context/combos`                  | GET/POST       | Glaudinimo derinių sąrašo gavimas / kūrimas                                                     |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Glaudinimo derinio informacijos gavimas / atnaujinimas / ištrynimas                             |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Priskirti glaudinimo derinius maršrutizavimo deriniams                                          |
-| `/api/context/analytics`               | GET            | Glaudinimo analizės pseudonimas                                                                 |
+| Endpoint                               | Method         | Description                                                                                       |
+| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Išjungto / lite / standartinio / agresyvaus / ultra / RTK / sudėtinio glaudinimo peržiūra         |
+| `/api/compression/language-packs`      | GET            | Išvardyti pasiekiamus „Caveman“ kalbos paketus                                                    |
+| `/api/compression/rules`               | GET            | Išvardyti „Caveman“ taisyklių metaduomenis                                                        |
+| `/api/context/caveman/config`          | GET/PUT        | „Caveman“ specifinių nustatymų pseudonimas                                                        |
+| `/api/context/rtk/config`              | GET/PUT        | RTK specifiniai nustatymai, įskaitant pasirinktinius filtrus ir neapdorotos išvesties išsaugojimą |
+| `/api/context/rtk/filters`             | GET            | RTK filtrų katalogas ir pasirinktinio filtro diagnostika                                          |
+| `/api/context/rtk/test`                | POST           | Paleisti RTK peržiūrą / testą su teksto naudinguoju kroviniu                                      |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Nuskaityti išsaugotą redaguotą neapdorotą išvestį pagal rodyklės ID                               |
+| `/api/context/combos`                  | GET/POST       | Glaudinimo derinių sąrašo gavimas / kūrimas                                                       |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Glaudinimo derinio išsamios informacijos peržiūra / atnaujinimas / ištrynimas                     |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Priskirti glaudinimo derinius maršrutizavimo deriniams                                            |
+| `/api/context/analytics`               | GET            | Glaudinimo analizės pseudonimas                                                                   |
 
-### Stebėjimas
+### Stebėsena
 
-| Endpoint                             | Metodas    | Aprašas                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Aktyvių seansų stebėjimas                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/rate-limits`                   | GET        | Paskyrai taikomi spartos ribojimai                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/monitoring/health`             | GET        | Būklės patikra ir teikėjų suvestinė (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Valdymo rodinyje pateikiama `credentialHealth`: bandymo podėlio skaliarinės reikšmės, `failedConnections`, kai `failed>0`, ir `staleDbNonOkCount` (SQLite fiksuota `test_status` reikšmė, ne matuoklis). Žr. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Podėlio statistika / išvalymas                                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/modality-bridge/stats`         | GET        | Atmintyje saugomi `attempts`, sėkmingi bandymai / `bridged`, nesėkmės, podėlio pataikymai, `totalLatencyMs`, `latencySamples`, imčių skaičiumi pagrįstas `averageLatencyMs` ir paskutinio naudojimo laikas (paleidus iš naujo nustatoma; reikalingas valdymo autentifikavimas)                                                                                                                                               |
-| `/api/modality-bridge/video/runtime` | GET        | Griežta patikimo grįžtamojo ryšio sąsajos patikra prieš valdymo autentifikavimą / bandymą; nuasmeninta FFmpeg/ffprobe pasiekiamumo ir versijų informacija (no-store)                                                                                                                                                                                                                                                         |
-| `/api/modality-bridge/video/extract` | POST       | Vidinis autentifikuotas patikimos grįžtamojo ryšio sąsajos baitų tarpininkas; 50 MiB įvestis, ribota eilė / 32 MiB išvestis, `503` dėl pajėgumo, `499` atsijungus, `504` viršijus terminą; ne viešoji įkėlimo API                                                                                                                                                                                                            |
+| Endpoint                             | Metodas    | Aprašymas                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Aktyvių seansų sekimas                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/rate-limits`                   | GET        | Atskiros paskyros užklausų dažnio ribos                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/monitoring/health`             | GET        | Sveikatos patikra + teikėjo suvestinė (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Valdymo rodinyje pateikiama `credentialHealth`: probe talpyklos skaliarai, `failedConnections`, kai `failed>0`, ir `staleDbNonOkCount` (SQLite fiksuota `test_status` reikšmė, ne matuoklis). Žr. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Talpyklos statistika / išvalymas                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/modality-bridge/stats`         | GET        | Atmintyje saugomi `attempts`, sėkmingų bandymų / `bridged`, nesėkmių, talpyklos pataikymų skaičiai, `totalLatencyMs`, `latencySamples`, imtimi pagrįstas `averageLatencyMs` ir paskutinio naudojimo laikas (paleidus iš naujo nustatoma; reikalingas valdymo autentifikavimas)                                                                                                                                      |
+| `/api/modality-bridge/video/runtime` | GET        | Griežta patikimo vietinio ciklo patikra prieš valdymo autentifikavimą / zondavimą; išvalyta FFmpeg/ffprobe prieinamumo ir versijų informacija (no-store)                                                                                                                                                                                                                                                            |
+| `/api/modality-bridge/video/extract` | POST       | Vidinis autentifikuotas patikimo vietinio ciklo baitų tarpininkas; 50 MiB įvestis, ribota eilė / 32 MiB išvestis, `503` esant pajėgumo trūkumui, `499` atsijungus, `504` viršijus terminą; tai nėra vieša įkėlimo API                                                                                                                                                                                               |
+
+### Vaizdo kadrų išsamus tyrimas
+
+`GET /api/v1/video-bridge/drilldown` nuskaito su nuomotoju susietą nepermatomą identifikatorių, grąžintą
+`x-omniroute-video-drilldown` antraštėje po aiškiai patvirtinto Video Bridge užklausos.
+Tiek skaitymui, tiek `DELETE` visada reikalingas galiojantis API raktas ir atskiras operatoriaus
+`modalityBridgeVideoDrilldownRemoteEnabled` leidimas. Gamybinis saugojimas papildomai
+reikalauja `modalityBridgeVideoDrilldownEnabled` ir griežtos kiekvienos dalies
+`drilldown: true` reikšmės.
+Jei raktas turi netuščios galinių taškų leidžiamų sąrašą, jame turi būti `video` tiek GET, tiek DELETE užklausoms,
+neatsižvelgiant į tai, ar skambinantysis naudoja `/v1`, ar `/api/v1`.
+
+GET užklausa: privalomas `handle`; pasirinktiniai `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; senasis `frames` priimamas, tačiau negali būti naudojamas kartu su `limit`),
+nulinės pradžios `page` ir `start` / `end` sekundėmis. Kai pateikiamos abi fokusavimo ribos,
+`end` turi būti didesnis už `start`. Pasikartojantys / nežinomi užklausos raktai atmetami.
+Sėkminguose atsakymuose pateikiami `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant` ir pasirinktinis `focusWindow`; no-store JSON dydis, įskaitant Base64, ribojamas iki 32 MiB.
+Viršijus išvesties dydį grąžinama 413; prašykite mažiau kadrų.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` grąžina `{ "removed": 0|1 }`.
+Nežinomi, pasibaigusio galiojimo ir su kitu raktu susiję GET prašymai pateikia neatskiriamus 404 atsakymus;
+su kitu raktu susijusi DELETE užklausa negali pašalinti savininko įrašo.
+Išjungta prieiga grąžina 403, trūkstamas / netinkamas autentifikavimas – 401, netinkamos užklausos – 400,
+atšaukimas – 499, o laikinosios klaidos – 503.
+Identifikatoriai yra lokalūs procesui, nustoja galioti po dešimties minučių ir neišlieka paleidus iš naujo.
+Nauji identifikatoriai naudoja `v1.` ir 32 baitų atsitiktinį Base64URL žetoną; išsaugomos tik žetonų maišos.
+Suderinamumo tikslais senieji 64 šešioliktainiai žetonai išlieka sintaksiškai nuskaitomi.
+Žr. [Video Bridge apsaugos priemonės](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets),
+kur pateikiama išsami informacija apie sutikimą, kvotas ir variantų išvedimą.
 
 ### Atsarginės kopijos ir eksportavimas / importavimas
 
-| Endpoint                    | Method | Description                                                                       |
-| --------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Išvardyti galimas atsargines kopijas                                              |
-| `/api/db-backups`           | PUT    | Sukurti rankinę atsarginę kopiją                                                  |
-| `/api/db-backups`           | POST   | Atkurti iš konkrečios atsarginės kopijos                                          |
-| `/api/db-backups`           | PATCH  | Išsaugoti atsarginių kopijų saugojimo nustatymus (tik operatoriui)                |
-| `/api/db-backups`           | DELETE | Išvalyti saugomas atsargines kopijas pagal saugojimo nustatymus (tik operatoriui) |
-| `/api/db-backups/export`    | GET    | Atsisiųsti duomenų bazę kaip .sqlite failą                                        |
-| `/api/db-backups/import`    | POST   | Įkelti .sqlite failą ir pakeisti duomenų bazę (`?dryRun=true` tik patikrina)      |
-| `/api/db-backups/exportAll` | GET    | Atsisiųsti visą atsarginę kopiją kaip .tar.gz archyvą                             |
+| Endpoint                    | Metodas | Aprašymas                                                                         |
+| --------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET     | Išvardyti galimas atsargines kopijas                                              |
+| `/api/db-backups`           | PUT     | Sukurti rankinę atsarginę kopiją                                                  |
+| `/api/db-backups`           | POST    | Atkurti iš konkrečios atsarginės kopijos                                          |
+| `/api/db-backups`           | PATCH   | Išsaugoti atsarginių kopijų saugojimo nustatymus (tik operatoriui)                |
+| `/api/db-backups`           | DELETE  | Išvalyti saugomas atsargines kopijas pagal saugojimo nustatymus (tik operatoriui) |
+| `/api/db-backups/export`    | GET     | Atsisiųsti duomenų bazę kaip .sqlite failą                                        |
+| `/api/db-backups/import`    | POST    | Įkelti .sqlite failą duomenų bazei pakeisti (`?dryRun=true` tik patikrina)        |
+| `/api/db-backups/exportAll` | GET     | Atsisiųsti visą atsarginę kopiją kaip .tar.gz archyvą                             |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` ir `/api/settings/export-json` pateikia
-visus išsaugotus kredencialus, todėl jiems reikalinga prietaisų skydelio sesija arba vietinė CLI (arba išjungtas
-prisijungimas). Bet kokios apimties API raktai ir `oma_` prieigos raktai gauna `403`. Atkūrimams taikoma ta pati
-riba: `POST /api/db-backups/import` (įskaitant `dryRun=true`), `POST /api/db-backups` (atkūrimas
-pagal ID) ir `POST /api/settings/import-json` pakeičia aktyvią duomenų bazę arba nustatymus, todėl
-įrenginio kredencialas čia taip pat gauna `403`; `omniroute sync import` siunčia vietinės CLI kredencialą. Taip pat
-naudokite `DELETE /api/db-backups` (saugomų atsarginių kopijų išvalymas) ir `PATCH /api/db-backups` (saugojimo nustatymai:
-išsaugotos reikšmės valdo automatinį išvalymą po kiekvienos atsarginės kopijos sukūrimo). Sąrašo sudarymui (`GET`) ir rankinės
-atsarginės kopijos sukūrimui (`PUT`) toliau naudojamas įprastas valdymo autentifikavimas.
+`/api/db-backups/export`, `/api/db-backups/exportAll` ir `/api/settings/export-json` perduoda
+visus saugomus kredencialus, todėl jiems reikalinga prietaisų skydelio sesija arba vietinė CLI
+(arba išjungtas prisijungimas). Bet kokios aprėpties API raktai ir `oma_` prieigos žetonai
+gauna `403`. Atkūrimams taikoma ta pati riba: `POST /api/db-backups/import` (`dryRun=true` taip pat),
+`POST /api/db-backups` (atkūrimas pagal ID) ir `POST /api/settings/import-json` pakeičia veikiančią
+duomenų bazę arba nustatymus, todėl įrenginio kredencialas ten taip pat gauna `403`; `omniroute sync import`
+siunčia vietinės CLI kredencialą. Taip pat ir `DELETE /api/db-backups` (saugomų atsarginių kopijų
+valymas) bei `PATCH /api/db-backups` (saugojimo nustatymai: išsaugotos reikšmės naudojamos
+automatiniam valymui po kiekvienos atsarginės kopijos sukūrimo). Išvardijimui (`GET`) ir rankinės
+atsarginės kopijos sukūrimui (`PUT`) taikomas įprastas valdymo autentifikavimas.
+
+Vienintelė išimtis iš „kiekvieno saugomo kredencialo“ yra sistemos valdomo API rakto paslaptis
+(`source = "system"`): abu duomenų bazės atsisiuntimai ją pakeičia neslapta žyma, o nustatymų
+JSON eksportas rakto neįtraukia. Todėl atkūrus atsisiųstą failą sistemos raktai lieka
+nenaudojami; atkūrus serverio atsarginę kopiją pagal ID (`POST /api/db-backups`), jie išsaugomi.
 
 ### Debesies sinchronizavimas
 
-| Endpoint               | Method  | Description                         |
+| Endpoint               | Metodas | Aprašymas                           |
 | ---------------------- | ------- | ----------------------------------- |
-| `/api/sync/cloud`      | Various | Debesies sinchronizavimo operacijos |
+| `/api/sync/cloud`      | Įvairūs | Debesies sinchronizavimo operacijos |
 | `/api/sync/initialize` | POST    | Inicijuoti sinchronizavimą          |
-| `/api/cloud/*`         | Various | Debesies valdymas                   |
+| `/api/cloud/*`         | Įvairūs | Debesies valdymas                   |
 
 ### Tuneliai
 
-| Endpoint                   | Method | Description                                                                       |
-| -------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Nuskaityti „Cloudflare Quick Tunnel“ diegimo / vykdymo būseną prietaisų skydeliui |
-| `/api/tunnels/cloudflared` | POST   | Įjungti arba išjungti „Cloudflare Quick Tunnel“ (`action=enable/disable`)         |
-| `/api/tunnels/ngrok`       | GET    | Nuskaityti „ngrok Tunnel“ vykdymo būseną prietaisų skydeliui                      |
-| `/api/tunnels/ngrok`       | POST   | Įjungti arba išjungti „ngrok Tunnel“ (`action=enable/disable`)                    |
+| Endpoint                   | Metodas | Aprašymas                                                                        |
+| -------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET     | Nuskaityti Cloudflare Quick Tunnel diegimo ir vykdymo būseną prietaisų skydeliui |
+| `/api/tunnels/cloudflared` | POST    | Įjungti arba išjungti Cloudflare Quick Tunnel (`action=enable/disable`)          |
+| `/api/tunnels/ngrok`       | GET     | Nuskaityti ngrok Tunnel vykdymo būseną prietaisų skydeliui                       |
+| `/api/tunnels/ngrok`       | POST    | Įjungti arba išjungti ngrok Tunnel (`action=enable/disable`)                     |
 
 ### CLI įrankiai
 
-| Endpoint                           | Method | Description                  |
-| ---------------------------------- | ------ | ---------------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Claude CLI būsena            |
-| `/api/cli-tools/codex-settings`    | GET    | Codex CLI būsena             |
-| `/api/cli-tools/droid-settings`    | GET    | Droid CLI būsena             |
-| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI būsena          |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Bendroji CLI vykdymo aplinka |
+| Endpoint                           | Metodas | Aprašymas                    |
+| ---------------------------------- | ------- | ---------------------------- |
+| `/api/cli-tools/claude-settings`   | GET     | Claude CLI būsena            |
+| `/api/cli-tools/codex-settings`    | GET     | Codex CLI būsena             |
+| `/api/cli-tools/droid-settings`    | GET     | Droid CLI būsena             |
+| `/api/cli-tools/openclaw-settings` | GET     | OpenClaw CLI būsena          |
+| `/api/cli-tools/runtime/[toolId]`  | GET     | Bendroji CLI vykdymo aplinka |
 
 CLI atsakymai apima: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### ACP agentai
 
-| Endpoint          | Method | Description                                                                    |
-| ----------------- | ------ | ------------------------------------------------------------------------------ |
-| `/api/acp/agents` | GET    | Išvardyti visus aptiktus agentus (integruotus ir pasirinktinius) bei jų būseną |
-| `/api/acp/agents` | POST   | Pridėti pasirinktinį agentą arba atnaujinti aptikimo talpyklą                  |
-| `/api/acp/agents` | DELETE | Pašalinti pasirinktinį agentą pagal `id` užklausos parametrą                   |
+| Endpoint          | Metodas | Aprašymas                                                                      |
+| ----------------- | ------- | ------------------------------------------------------------------------------ |
+| `/api/acp/agents` | GET     | Išvardyti visus aptiktus agentus (integruotus ir pasirinktinius) bei jų būseną |
+| `/api/acp/agents` | POST    | Pridėti pasirinktinį agentą arba atnaujinti aptikimo podėlį                    |
+| `/api/acp/agents` | DELETE  | Pašalinti pasirinktinį agentą pagal `id` užklausos parametrą                   |
 
-GET atsakyme pateikiami `agents[]` (id, name, binary, version, installed, protocol, isCustom) ir `summary` (total, installed, notFound, builtIn, custom).
+GET atsakyme pateikiama `agents[]` (id, name, binary, version, installed, protocol, isCustom) ir
+`summary` (total, installed, notFound, builtIn, custom).
 
 ### Atsparumas ir užklausų dažnio ribos
 
-| Endpoint                          | Method    | Aprašymas                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Gauti / atnaujinti užklausų eilės, ryšio atvėsimo, teikėjo grandinės pertraukiklio ir laukimo nustatymus                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/reset`           | POST      | Iš naujo nustatyti teikėjų grandinės pertraukiklius                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | GET       | Išvardyti aktyvius atskirus (teikėjo, ryšio, modelio) blokavimus, surikiuotus pagal likusį laiką                                                                                                                                                                                                                                                                                                                          |
-| `/api/resilience/model-cooldowns` | DELETE    | Išvalyti modelio blokavimą — turinys `{provider, model}` arba `{all: true}`, kad būtų išvalyti visi blokavimai                                                                                                                                                                                                                                                                                                            |
-| `/api/rate-limits`                | GET/POST  | Paskyros spartos ribojimo būsena (GET) arba spartos ribojimo apsaugos perjungimas ryšiui (POST `{connectionId, enabled}`). Palaikomas rašymo kelias `rateLimitProtection` (niekada nekeičiamas per `PUT /api/providers/[id]`). Pastaba: `enabled: false` išjungia aiškiai nustatytą apsaugą, tačiau nepašalina aktyvaus API rakto ryšio iš visuotinės automatinio įjungimo saugos sistemos (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Visuotinė spartos ribojimo konfigūracija (nebenaudojama; alternatyvus adresas į `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                       |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | Gauti / atnaujinti užklausų eilės, ryšio atvėsimo, tiekėjo pertraukiklio ir laukimo parametrus                                                                                                                                                                                                                                                                                                                                 |
+| `/api/resilience/reset`           | POST      | Iš naujo nustatyti tiekėjų grandinės pertraukiklius                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/resilience/model-cooldowns` | GET       | Išvardyti aktyvius kiekvieno (tiekėjo, ryšio, modelio) blokavimus, surūšiuotus pagal likusį laiką                                                                                                                                                                                                                                                                                                                              |
+| `/api/resilience/model-cooldowns` | DELETE    | Išvalyti modelio blokavimą — užklausa `{provider, model}` arba `{all: true}`, kad būtų išvalyti visi blokavimai                                                                                                                                                                                                                                                                                                                |
+| `/api/rate-limits`                | GET/POST  | Paskyros spartos ribojimo būsena (GET) arba įjungti / išjungti ryšio spartos ribojimo apsaugą (POST `{connectionId, enabled}`). Palaikomas `rateLimitProtection` įrašymo būdas (niekada nekeičiamas per `PUT /api/providers/[id]`). Pastaba: `enabled: false` išjungia aiškiai nurodytą apsaugą, tačiau nepašalina aktyvaus API rakto ryšio iš visuotinės automatinio įjungimo saugos priemonės (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Visuotinė spartos ribojimo konfigūracija (nebenaudojama; alternatyvus adresas į `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                            |
 
-> Visiems keturiems `/api/resilience/*` maršrutams reikalingas **valdymo autentifikavimas** (`requireManagementAuth`). Žr. [Atsparumas (išplėstinis)](#resilience-extended), kur pateiktas išsamus teikėjo grandinės pertraukiklio, ryšio atvėsimo ir modelio blokavimo paaiškinimas.
+> Visiems keturiems `/api/resilience/*` maršrutams reikalingas **valdymo autentifikavimas** (`requireManagementAuth`). Išsamų tiekėjo pertraukiklio, ryšio atvėsimo ir modelio blokavimo paaiškinimą rasite [Atsparumas (išplėstinis)](#resilience-extended).
 
 ### Vertinimai
 
-| Endpoint     | Method   | Aprašymas                                         |
+| Endpoint     | Method   | Description                                       |
 | ------------ | -------- | ------------------------------------------------- |
 | `/api/evals` | GET/POST | Išvardyti vertinimo rinkinius / vykdyti vertinimą |
 
 ### Strategijos
 
-| Endpoint        | Method          | Aprašymas                           |
+| Endpoint        | Method          | Description                         |
 | --------------- | --------------- | ----------------------------------- |
 | `/api/policies` | GET/POST/DELETE | Tvarkyti maršrutizavimo strategijas |
 
 ### Atitiktis
 
-| Endpoint                    | Method | Aprašymas                                        |
+| Endpoint                    | Method | Description                                      |
 | --------------------------- | ------ | ------------------------------------------------ |
 | `/api/compliance/audit-log` | GET    | Atitikties audito žurnalas (paskutiniai N įrašų) |
 
 ### v1beta (suderinama su Gemini)
 
-| Endpoint                   | Method | Aprašymas                                |
+| Endpoint                   | Method | Description                              |
 | -------------------------- | ------ | ---------------------------------------- |
 | `/v1beta/models`           | GET    | Išvardyti modelius Gemini formatu        |
 | `/v1beta/models/{...path}` | POST   | Gemini `generateContent` galinis punktas |
 
-Šie galiniai punktai atkartoja Gemini API formatą klientams, kuriems reikalingas vietinis suderinamumas su Gemini SDK.
+Šie galiniai punktai atkartoja Gemini API formatą klientams, kuriems reikalingas savasis suderinamumas su Gemini SDK.
 
 ### Vidinės / sistemos API
 
-| Endpoint                 | Method | Aprašymas                                                        |
-| ------------------------ | ------ | ---------------------------------------------------------------- |
-| `/api/init`              | GET    | Programos inicijavimo patikra (naudojama pirmojo paleidimo metu) |
-| `/api/tags`              | GET    | Su Ollama suderinamos modelių žymos (Ollama klientams)           |
-| `/api/restart`           | POST   | Paleisti valdomą serverio paleidimą iš naujo                     |
-| `/api/shutdown`          | POST   | Paleisti valdomą serverio išjungimą                              |
-| `/api/system/env/repair` | POST   | Pataisyti OAuth teikėjo aplinkos kintamuosius                    |
-| `/api/system/version`    | GET    | Dabartinė / naujausia versija, naujinimo būsena, leidimų kanalas |
-| `/api/system/version`    | POST   | Pradėti diegimui pritaikytą naujinimą į naujausią versiją        |
+| Endpoint                 | Method | Description                                                           |
+| ------------------------ | ------ | --------------------------------------------------------------------- |
+| `/api/init`              | GET    | Paleisti foninio sinchronizavimo paslaugas (valdymo autentifikavimas) |
+| `/api/tags`              | GET    | Su Ollama suderinamos modelių žymos (Ollama klientams)                |
+| `/api/restart`           | POST   | Inicijuoti tvarkingą serverio paleidimą iš naujo                      |
+| `/api/shutdown`          | POST   | Inicijuoti tvarkingą serverio išjungimą                               |
+| `/api/system/env/repair` | POST   | Pataisyti OAuth tiekėjo aplinkos kintamuosius                         |
+| `/api/system/version`    | GET    | Dabartinė / naujausia versija, atnaujinimo būsena, leidimų kanalas    |
+| `/api/system/version`    | POST   | Pradėti diegimą atsižvelgiant į naujausią versiją                     |
 
-> **Pastaba:** Šie galiniai punktai sistemos naudojami viduje arba suderinamumui su Ollama klientais užtikrinti. Galutiniai naudotojai paprastai jų nekviečia.
+> **Pastaba:** Šie galiniai punktai sistemos naudojami viduje arba skirti suderinamumui su Ollama klientais. Galutiniai naudotojai paprastai jų nekviečia.
 
 ### OAuth aplinkos taisymas _(v3.6.1+)_
 
@@ -1561,9 +1741,9 @@ Pataiso trūkstamus arba sugadintus konkretaus teikėjo OAuth aplinkos kintamuos
 GET /api/system/version
 ```
 
-Tik „loopback“ sąsajai skirtas valdymo maršrutas (administratoriaus autentifikavimas). Grąžina vykdomą versiją, naujausią
-paskelbtą versiją ir automatinio atnaujinimo būseną. `releaseChannel` ir `channels` yra papildomi
-laukeliai (3.8.54 leidimas); `channel` išlaiko savo reikšmę — diegimo režimą, kurį naudoja valdymo skydelio atnaujintuvas
+Tik „loopback“ sąsajai skirtas valdymo maršrutas (administratoriaus autentifikavimas). Grąžina veikiančią versiją, naujausią
+paskelbtą versiją ir automatinio atnaujinimo būseną. `releaseChannel` ir `channels` yra papildomi laukai (3.8.54 leidimas); `channel`
+išlaiko savo reikšmę — diegimo režimą, kurį naudoja skydelio atnaujintuvas
 (`npm`, `source` arba `docker-compose`).
 
 ```json
@@ -1580,16 +1760,19 @@ laukeliai (3.8.54 leidimas); `channel` išlaiko savo reikšmę — diegimo reži
 }
 ```
 
-- `releaseChannel` — vykdomos versijos npm kanalas: `nightly`, jei versijos yra `-nightly.*`,
-  `next`, jei tai kiti išankstiniai leidimai (`-rc.*`, `-beta.*`, `-alpha.*`), `lts`, jei tai stabili versija, kurios
-  pagrindinė versija senesnė nei `channels.latest`, kitu atveju — `latest`. Taikomos tos pačios taisyklės kaip ir
-  `scripts/release/dist-tag.mjs`, kuris paskelbimo metu parenka npm dist-tag.
-- `channels` — kiekvieno dist-tag paskelbta naujausia versija, gaunama iš `npm view omniroute dist-tags` (su registro
-  HTTP atsarginiu mechanizmu), saugoma naudojant tą pačią 10 minučių TTL kaip ir `latest`. `latest` visada pateikiamas
-  (grįžtama prie `latest` lauko, tada prie `"unavailable"`); `next`, `nightly` ir `lts` pateikiami tik tada, kai toks dist-tag
-  egzistuoja. Užklausa su `Cache-Control: no-cache` atnaujina abu paieškos rezultatus.
+- `releaseChannel` — veikiančios versijos npm kanalas: `nightly`, skirtas `-nightly.*` versijoms,
+  `next`, skirtas kitiems išankstiniams leidimams (`-rc.*`, `-beta.*`, `-alpha.*`), `lts`, skirtas stabiliai versijai,
+  priklausančiai senesnei pagrindinei versijai nei `channels.latest`, kitu atveju — `latest`. Taikomos tos pačios taisyklės kaip ir
+  `scripts/release/dist-tag.mjs`, kuri paskelbimo metu parenka npm dist-tag.
+- `channels` — kiekvieno dist-tag paskelbta naujausia versija, gaunama iš `npm view omniroute dist-tags` (naudojant registrų HTTP atsarginį mechanizmą), ir talpinama naudojant tą pačią 10 minučių TTL reikšmę kaip ir `latest`. `latest` visada pateikiamas
+  (jei reikia, naudojama `latest` lauko reikšmė, o tada — `"unavailable"`); `next`, `nightly` ir `lts` pateikiami
+  tik tada, kai toks dist-tag egzistuoja. Užklausa su `Cache-Control: no-cache` atnaujina abu paieškos rezultatus.
 
-Kanalų modelis (`latest` = v3 iki 4.0 GA, `next` = rc, `nightly` = `develop` versijos,
+Kai įjungtas `MANAGED_UPDATE_ROLLBACK_ENABLED`, `GET /api/system/version?operationId=<uuid>` grąžina
+nuolatinį valdomo atnaujinimo rezultatą (valdymo autentifikavimas, `Cache-Control: no-store`; 400, jei ID netinkamai suformuotas, 404, jei jis nežinomas). `status` reikšmė yra `running`, `updated`, `rolled-back`,
+`manual-recovery` arba `unsupported`, taip pat pateikiami `phase`, abi versijos, `runningVersion`, o `manual-recovery` atveju — `snapshotPath` ir `recovery.steps`. Atitinkamas `POST` grąžina `202` su tuo `operationId`, kai priegloba patenka į taikymo sritį (visuotinis npm diegimas sistemoje „Linux“, naudojant CLI valdomą paslaugą); kitu atveju veikia kaip anksčiau. Proceso eigą ir jo ribojimus žr. `docs/guides/CLI-INTEGRATIONS.md`.
+
+Kanalų modelis (`latest` = v3 iki 4.0 GA, `next` = rc, `nightly` = `develop` komponavimo versijos,
 `lts` = v3 pataisos po 4.0 GA) aprašytas faile `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
@@ -1603,9 +1786,26 @@ Content-Type: multipart/form-data
 ```
 
 Transkribuokite garso failus naudodami bet kurį sukonfigūruotą STT teikėją. Pirmasis kelio
-segmentas nurodo savąjį teikėją (`openai/…`, `deepgram/…`). Tarpiniai serveriai, kurie
-pakartotinai teikia kito tiekėjo modelį, naudoja kvalifikuotą identifikatorių
+segmentas parenka savąjį teikėją (`openai/…`, `deepgram/…`). Tarpiniai serveriai, kurie
+iš naujo eksportuoja kito tiekėjo modelį, naudoja kvalifikuotą identifikatorių
 (`openrouter/deepgram/nova-3`).
+
+Skirtuke **Teksto vertimas iš kalbos** pasirinkite **Codex Transcribe (OAuth)** arba siųskite
+`model=cx/transcribe` (`codex/transcribe` taip pat veikia). OmniRoute pakartotinai naudoja
+esamą Codex OAuth ryšį ir siunčia įrašą į vidinį ChatGPT transkribavimo galinį punktą.
+
+> **Neoficialus galinis punktas.** Tai nėra dokumentuota OpenAI API. Garso įrašas siunčiamas
+> į OpenAI naudojant Codex OAuth paskyrą (per ryšio sukonfigūruotą tarpinį serverį), o
+> galinis punktas gali būti pakeistas arba nustoti veikti be įspėjimo. Jis pasirenkamas tik
+> pagal modelį: `cx/transcribe` niekada nepasirenkamas automatiškai. Naudokite jį tik garso
+> įrašams, kuriuos turite teisę siųsti į OpenAI.
+
+Šis modelis priima iki 25 MiB dydžio ir 120 sekundžių trukmės daugialypės terpės
+`file`. Pasirinktinis `response_format` gali būti `json` (numatytoji reikšmė, su
+`text` lauku) arba `text`. Kalba, raginimai, laiko žymos ir subtitrų formatai nepalaikomi.
+FFmpeg vietoje konvertuoja garsą į monofoninį 16 kHz PCM16 WAV. FFmpeg turi būti
+`PATH`: numatytajame Docker atvaizde jo nėra, todėl sukurkite atvaizdą naudodami
+`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Be FFmpeg užklausa nepavyksta su 503.
 
 **Užklausa:**
 
@@ -1616,7 +1816,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-**Atsakymas:**
+**Atsakas:**
 
 ```json
 {
@@ -1629,18 +1829,18 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Modelių identifikatorių pavyzdžiai:** `openai/whisper-1` (reikalingas OpenAI raktas),
 `openrouter/deepgram/nova-3` (reikalingas OpenRouter raktas),
-`deepgram/nova-3` (reikalingas savasis Deepgram raktas). Užklausa su paprastu
-`deepgram/nova-3` **nenaudoja** OpenRouter.
+`deepgram/nova-3` (reikalingas savasis Deepgram raktas). Paprasta
+`deepgram/nova-3` užklausa **nenaudoja** OpenRouter.
 
 **Palaikomi formatai:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failų režimo transkribavimas per „Gemini Live“
-WebSocket (reikalingas Gemini API raktas). Įkeltas failas konvertuojamas į 16 kHz mono PCM naudojant `ffmpeg`
-(`ffmpeg` turi būti nurodytas `PATH`, nebent failas jau yra 16 kHz mono PCM WAV), perduodamas į seansą, o
-užbaigtas tekstas grąžinamas kaip `{ "text": "..." }`. Pasirinktiniai `language` ir `prompt` formų laukai
-persiunčiami toliau. Apribojimai: įkėlimams, didesniems nei 25 MiB, arba dekoduotam garsui, ilgesniam nei
-10 minučių, grąžinamas atsakymas `413`; jei konvertavimas trunka ilgiau nei 60 s, jis nutraukiamas ir
-grąžinamas atsakymas `504`. API raktas siunčiamas tik `x-goog-api-key` antraštėje, niekada ne WebSocket URL.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failų režimo transkribavimas per Gemini Live
+WebSocket (reikalingas Gemini API raktas). Įkėlimas konvertuojamas į 16 kHz monofoninį PCM naudojant `ffmpeg`
+(turi būti `PATH`, nebent failas jau yra 16 kHz monofoninis PCM WAV), perduodamas į seansą, o
+galutinis tekstas grąžinamas kaip `{ "text": "..." }`. Pasirinktiniai `language` ir `prompt` formų laukai
+persiunčiami. Apribojimai: įkėlus didesnį nei 25 MiB failą arba iššifravus ilgesnį nei 10 minučių garso įrašą
+grąžinamas `413`; jei konvertavimas trunka ilgiau nei 60 s, jis nutraukiamas ir grąžinamas `504`. API raktas
+siunčiamas tik `x-goog-api-key` antraštėje, niekada ne WebSocket URL.
 
 ---
 
@@ -1812,19 +2012,23 @@ Išeinančios žiniatinklio kabliukų prenumeratos, skirtos „OmniRoute“ įvy
 
 ---
 
-## Užregistruoti raktai (automatinis valdymas)
+## Registruoti raktai (automatinis valdymas)
 
-Naudojama automatiniam raktų valdymo posistemiui, kad išduotų ir pasuktų API raktus pagalbinio teikėjo / paskyros atžvilgiu, taikant dienos / valandos kvotas.
+Naudojama automatinio raktų valdymo posistemės, kad būtų išduodami ir rotuojami API raktai pagalbinėje teikėjo / paskyros sistemoje, taikant dienos / valandos kvotas.
 
-| Method | Path                                  | Description                                                                                                                                                                                                           |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | Išvardyti užregistruotus raktus (tik užmaskuotas prefiksas)                                                                                                                                                           |
-| POST   | `/api/v1/registered-keys`             | Išduoti naują užregistruotą raktą — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Neapdorotas raktas grąžinamas **vieną kartą**. Kvotai neleidus, grąžinama `429`. |
-| GET    | `/api/v1/registered-keys/[id]`        | Gauti užregistruoto rakto metaduomenis (be neapdorotos medžiagos)                                                                                                                                                     |
-| DELETE | `/api/v1/registered-keys/[id]`        | Atšaukti užregistruotą raktą                                                                                                                                                                                          |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | Aiškus atšaukimo galinis taškas (poveikis toks pats kaip DELETE)                                                                                                                                                      |
+| Metodas | Kelias                                | Aprašymas                                                                                                                                                                                                                 |
+| ------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/v1/registered-keys`             | Išvardyti registruotus raktus (rodoma tik užmaskuota prefikso dalis)                                                                                                                                                      |
+| POST    | `/api/v1/registered-keys`             | Išduoti naują registruotą raktą — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Neapdorotas raktas grąžinamas **vieną kartą**. Kvotos atmetimo atveju grąžinama `429`. |
+| GET     | `/api/v1/registered-keys/[id]`        | Gauti registruoto rakto metaduomenis (be neapdorotos medžiagos)                                                                                                                                                           |
+| DELETE  | `/api/v1/registered-keys/[id]`        | Atšaukti registruotą raktą                                                                                                                                                                                                |
+| POST    | `/api/v1/registered-keys/[id]/revoke` | Aiškus atšaukimo galinis punktas (poveikis toks pats kaip DELETE)                                                                                                                                                         |
+| GET     | `/api/v1/providers/[provider]/limits` | Perskaityti teikėjo išdavimo limitus                                                                                                                                                                                      |
+| PUT     | `/api/v1/providers/[provider]/limits` | Nustatyti teikėjo išdavimo limitus — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                        |
+| GET     | `/api/v1/accounts/[id]/limits`        | Perskaityti paskyros išdavimo limitus                                                                                                                                                                                     |
+| PUT     | `/api/v1/accounts/[id]/limits`        | Nustatyti paskyros išdavimo limitus — toks pats body kaip teikėjo maršrute                                                                                                                                                |
 
-**Autentifikavimas:** valdymo sesija / API raktas (`requireManagementAuth`) — ta pati apsauga kaip `/api/keys`: prietaisų skydelio sesija, vietinis CLI prieigos raktas arba API raktas su `manage` / `admin` apimtimi; tik išvadoms skirti API raktai gauna `403`. Taip pat žr. `/v1/quotas/check` ir `/v1/issues/report`.
+**Autentifikavimas:** valdymo sesija / API raktas (`requireManagementAuth`) — ta pati apsauga kaip `/api/keys`: skydelio sesija, vietinis CLI prieigos raktas arba API raktas su `manage`/`admin` apimtimi; tik išvadoms skirti API raktai gauna `403`. Taip pat žr. `/v1/quotas/check` ir `/v1/issues/report`.
 
 ---
 

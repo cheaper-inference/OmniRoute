@@ -3,15 +3,23 @@
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
 import {
+  GPT_6_2_ASTRA_PRICING,
+  GPT_6_2_SOL_PRICING,
   GPT_6_ASTRA_PRICING,
+  CLAUDE_FABLE_5_2_PRICING,
+  GPT_6_TERRA_PRICING,
   CLAUDE_FABLE_5_1_PRICING,
   CLAUDE_HAIKU_5_PRICING,
   CLAUDE_OPUS_5_5_PRICING,
   CLAUDE_OPUS_5_PRICING,
   CLAUDE_SONNET_5_PRICING,
+  CLAUDE_SONNET_5_5_PRICING,
   GEMINI_3_7_FLASH_PROMO_PRICING,
   GEMINI_3_8_FLASH_PROMO_PRICING,
   GEMINI_4_ARGON_PROMO_PRICING,
+  GEMINI_4_CARBON_PROMO_PRICING,
+  GEMINI_4_HYDROGEN_PRICING,
+  GEMINI_4_NEON_PRICING,
   GPT_5_3_CODEX_PRICING,
   GPT_5_5_PRICING,
   GPT_5_6_LUNA_PRICING,
@@ -48,6 +56,23 @@ const ANTIGRAVITY_PRICING = {
   "gemini-4-argon-low": GEMINI_4_ARGON_PROMO_PRICING,
   "gemini-4-argon-medium": GEMINI_4_ARGON_PROMO_PRICING,
   "gemini-4-argon-high": GEMINI_4_ARGON_PROMO_PRICING,
+  "gemini-4-carbon": GEMINI_4_CARBON_PROMO_PRICING,
+  "gemini-4-carbon-low": GEMINI_4_CARBON_PROMO_PRICING,
+  "gemini-4-carbon-medium": GEMINI_4_CARBON_PROMO_PRICING,
+  "gemini-4-carbon-high": GEMINI_4_CARBON_PROMO_PRICING,
+  "gemini-4-hydrogen": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-low": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-medium": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-high": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-xhigh": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-tiered-high": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-tiered-xhigh": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-sonar": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-neon": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-low": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-medium": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-high": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-xhigh": GEMINI_4_NEON_PRICING,
   "gemini-3.5-flash-lite": {
     input: 0.3,
     output: 2.5,
@@ -86,9 +111,9 @@ const ANTIGRAVITY_PRICING = {
   "claude-opus-5-5-low": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-medium": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-high": CLAUDE_OPUS_5_5_PRICING,
-  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_PRICING,
+  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_5_PRICING,
   "gpt-oss-120b-medium": {
     input: 0.5,
     output: 2.0,
@@ -117,6 +142,10 @@ const GPT_6_1_SOL_CODEX_PRICING = {
   ...GPT_6_SOL_CODEX_PRICING,
   cached: 0.1,
 };
+// GPT-6.1 Terra shares its API price with the Codex credit-equivalent rate:
+// 25 / 1.25 / 125 credits per MTok at 25 credits/USD.
+// https://learn.chatgpt.com/docs/pricing#token-rates (checked 2026-11-09)
+const GPT_6_1_TERRA_CODEX_PRICING = GPT_6_TERRA_PRICING;
 const GPT_6_LUNA_CODEX_PRICING = {
   input: 0.1,
   output: 0.5,
@@ -127,6 +156,7 @@ const GPT_6_LUNA_CODEX_PRICING = {
 
 export const DEFAULT_PRICING_OAUTH = {
   cc: {
+    "claude-fable-5-2": CLAUDE_FABLE_5_2_PRICING,
     "claude-fable-5-1": CLAUDE_FABLE_5_1_PRICING,
     "claude-fable-5": {
       input: 10.0,
@@ -165,14 +195,10 @@ export const DEFAULT_PRICING_OAUTH = {
       reasoning: 15.0,
       cache_creation: 3.75,
     },
-    "claude-sonnet-5": {
-      input: 3.0,
-      output: 15.0,
-      cached: 0.3,
-      reasoning: 15.0,
-      cache_creation: 3.75,
-    },
-    "claude-sonnet-5-5": CLAUDE_SONNET_5_PRICING,
+    "claude-sonnet-5": CLAUDE_SONNET_5_PRICING,
+    "claude-sonnet-5-5": CLAUDE_SONNET_5_5_PRICING,
+    // Retired from the selectable catalog but kept priced for historical usage
+    // accounting: archived rows with no stored cost snapshot still need them.
     "claude-opus-4-5-20251101": {
       input: 5.0,
       output: 25.0,
@@ -197,6 +223,9 @@ export const DEFAULT_PRICING_OAUTH = {
     "claude-haiku-5-5": CLAUDE_HAIKU_5_PRICING,
   },
   cx: {
+    // Standard API rates as a reference estimate for subscription usage.
+    "gpt-6.2-sol": GPT_6_2_SOL_PRICING,
+    "gpt-6.2-astra": GPT_6_2_ASTRA_PRICING,
     "gpt-6-astra": GPT_6_ASTRA_CODEX_PRICING,
     "gpt-6-astra-ultra": GPT_6_ASTRA_CODEX_PRICING,
     "gpt-6-astra-max": GPT_6_ASTRA_CODEX_PRICING,
@@ -218,6 +247,13 @@ export const DEFAULT_PRICING_OAUTH = {
     "gpt-6.1-sol-high": GPT_6_1_SOL_CODEX_PRICING,
     "gpt-6.1-sol-medium": GPT_6_1_SOL_CODEX_PRICING,
     "gpt-6.1-sol-low": GPT_6_1_SOL_CODEX_PRICING,
+    "gpt-6.1-terra": GPT_6_1_TERRA_CODEX_PRICING,
+    "gpt-6.1-terra-ultra": GPT_6_1_TERRA_CODEX_PRICING,
+    "gpt-6.1-terra-max": GPT_6_1_TERRA_CODEX_PRICING,
+    "gpt-6.1-terra-xhigh": GPT_6_1_TERRA_CODEX_PRICING,
+    "gpt-6.1-terra-high": GPT_6_1_TERRA_CODEX_PRICING,
+    "gpt-6.1-terra-medium": GPT_6_1_TERRA_CODEX_PRICING,
+    "gpt-6.1-terra-low": GPT_6_1_TERRA_CODEX_PRICING,
     "gpt-6-luna": GPT_6_LUNA_CODEX_PRICING,
     "gpt-6-luna-max": GPT_6_LUNA_CODEX_PRICING,
     "gpt-6-luna-xhigh": GPT_6_LUNA_CODEX_PRICING,

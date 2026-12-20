@@ -4,26 +4,36 @@
 
 ---
 
-OmniRoute publikuoja npm + Docker artefaktus. Šie vartai užtikrina kilmę,
-inventorių (SBOM) ir CVE nuskaitymą, visa tai yra atvirojo kodo (OSS), integruota į išleidimo darbo eigas.
-**Pirmiausia patariamoji** pozicija – jie praneša dabar, o blokuojančiais tampa po pirmojo
-sėkmingo išleidimo.
+OmniRoute skelbia npm + Docker artefaktus. Šie vartai suteikia kilmę, inventorių (SBOM) ir CVE nuskaitymą, visi OSS, prijungti prie išleidimo darbo eigos.** Patariamasis – pirmiausia** laikysena — jie praneša dabar, skatina blokavimą po 1-ojo žalio išleidimo.
 
-| Vartai                | Įrankis                                        | Kur                               | Blokuoja?                       | Išvestis                                     |
-| :-------------------- | :--------------------------------------------- | :-------------------------------- | :------------------------------ | :------------------------------------------- |
-| SLSA kilmė (npm)      | `npm --provenance` (OIDC)                      | `npm-publish.yml`                 | tik jei publikavimas nepavyksta | ženklelis npmjs / `npm audit signatures`     |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`                 | tik jei generavimas nepavyksta  | Išleidimo turtas + artefaktas                |
-| SBOM atvaizdas        | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (sujungimas) | patariamasis                    | CycloneDX artefaktas                         |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (sujungimas) | patariamasis                    | SARIF (HIGH+CRITICAL) → Skirtukas „Security“ |
-| Trivy CRITICAL vartai | `aquasecurity/trivy-action`                    | `docker-publish.yml` (sujungimas) | **blokuojantis**                | `exit-code: '1'` esant pataisomam CRITICAL   |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`)     | **blokuojantis**                | didina `metrics.vulnCount` (kryptis: žemyn)  |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)            | patariamasis                    | SARIF → Skirtukas „Security“ + ženklelis     |
+| Vartai                        | Įrankis                                                                                   | Kur                                              | Blokai?                                | Išvestis                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------- | -------------------------------------------------- |
+| SLSA kilmė (npm)              | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                                | tik jei nepavyksta paskelbti           | ženklelis npmjs / `npm audit signatures`           |
+| SBOM npm                      | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                                | tik jei generavimas nepavyksta         | Išleisk išteklių + artefaktą                       |
+| SBOM vaizdas                  | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (sujungti)                  | patariamoji                            | CycloneDX artefaktas                               |
+| SBOM vaizdo patvirtinimas     | BuildKit per `docker/build-push-action` (`sbom: generator=…`, prisegtas Syft skaitytuvas) | `docker-publish.yml` (statyti, visi 4 variantai) | tik tuo atveju, jei nepavyksta sukurti | SPDX SBOM pridedamas prie vaizdų rodyklės registre |
+| Kilmės atvaizdo patvirtinimas | BuildKit per `docker/build-push-action` (`provenance: mode=max`)                          | `docker-publish.yml` (statyti, visi 4 variantai) | tik tuo atveju, jei nepavyksta sukurti | SLSA kilmė, pridėta prie vaizdų rodyklės registre  |
+| Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | patariamoji                            | SARIF (HIGH+CRITICAL) → Saugumo skirtukas          |
+| Smulkūs CRITICAL vartai       | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | **blokavimas**                         | `exit-code: '1'` ant pataisomo CRITICAL            |
+| osv vulnCount                 | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                            | `ci.yml` (`quality-extended`)                    | **blokavimas**                         | reketai `metrics.vulnCount` (kryptis: žemyn)       |
+| OpenSSF rezultatų kortelė     | `ossf/scorecard-action`                                                                   | `scorecard.yml` (kronas)                         | patariamoji                            | SARIF → Apsaugos + ženklelis                       |
 
-Atvaizdo CVE „ratchet“ naudoja **du žingsnius** `docker-publish.yml`: SARIF žingsnis
-(`HIGH,CRITICAL`, `exit-code: 0`) išlaiko HIGH+CRITICAL matomus skirtuke „Security“
-neblokuodamas; _CRITICAL vartų_ žingsnis (`severity: CRITICAL`, `ignore-unfixed: true`,
-`exit-code: 1`) nutraukia išleidimą, jei aptinkamas CRITICAL CVE **su galimu pataisymu**. `ignore-unfixed`
-neleidžia blokuoti išleidimo dėl bazinio atvaizdo CVE be aukštesniojo lygio pataisymo.
+Tiek `audit:deps`, tiek `check:vuln-ratchet` praleidžia įspėjimus, kuriems taikomas peržiūrėtas, baigiantis galioti `config/quality/dependency-audit-exceptions.json` įrašas (tik kūrimo keliai, tik sąraše esantys ir nekritiniai patarimai). Žr. `docs/architecture/QUALITY_GATES.md` → „Patariamosios priklausomybės išimtys“.
+
+Vaizdas CVE reketas naudoja** du žingsniai** `docker-publish.yml`: SARIF žingsnis (`HIGH,CRITICAL`, `exit-code: 0`) išlaiko HIGH+CRITICAL matomą skirtuke Sauga be blokavimo; _CRITICAL gate_ žingsnis (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) nepavyksta paleisti CRITICAL CVE** su galimu pataisymu** . `ignore-unfixed` neleidžia blokuoti pagrindinio vaizdo CVE atleidimo be pataisos prieš srovę.
+
+## Atvaizdų patvirtinimų tikrinimas
+
+Patvirtintas SPDX SBOM apima galutinį vaizdo etapą, kuris yra numatytasis BuildKit. `merge` užduotis vis dar naudoja `anchore/sbom-action`, kad paskelbtų papildomą CycloneDX SBOM kaip darbo eigos paleidimo artefaktą kitoms nei `main` versijoms.
+
+Pakeiskite `<version>` paskelbta versija, kurioje yra atestacijos, ir paleiskite šias komandas.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Tos pačios komandos veikia su `-web`, `-bun` ir `-web-bun` žymų priesagomis ir su `diegosouzapw/omniroute` vaizdu Docker Hub.
 
 ## ⚠️ CVE Variacija (blokuojantys osv/Trivy vartai)
 
@@ -49,36 +59,11 @@ Abu vartai **gracingai PRALEIDŽIA** (išeina 0), kai įrankio nėra arba matavi
 nepavyksta (osv-scanner nėra PATH, osv.dev/tinklas nepasiekiamas, neteisingas JSON) –
 **matavimo** gedimas niekada neblokuoja, blokuoja tik **išmatuota** regresija.
 
-## Žinomos priimtinos rizikos
+## Išėjus į pensiją priklausomybės rizika
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+Atnaujinus prisegtą „promptfoo“ kūrimo įrankį, šakniniame užrakto faile nebėra `extract-zip` arba jo priklausomybės krašto. Taip panaikinama anksčiau priimta `promptfoo` → `@openai/codex-security` → `extract-zip` grandinė, sekama #14482. Regresijos patikros `tests/unit/extract-zip-14482-exposure.test.ts` atmeta jo pakartotinį įvedimą ir išlaiko draudimą importuoti iš gamybos kodo.
 
-`extract-zip@2.0.1` turi du nepašalintus didelio rimtumo simbolinių nuorodų perėjimo patarimus.
-Pagal aukščiau minėtą CVE Varianto pataisos „nėra pataisymo iš tiekėjo“ šaką, tai yra
-**priimtina rizika**, o ne atnaujinimas:
-
-- **Grandinė:** `promptfoo` (kūrimo priklausomybė) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  Patvirtinta per `package-lock.json` – lygiai vienas paketas visame priklausomybių
-  medyje (`@openai/codex-security`) deklaruoja `extract-zip`, ir lygiai vienas paketas
-  (`promptfoo`) deklaruoja `@openai/codex-security`.
-- **Visoje grandinėje nėra išleistos pataisytos versijos.** `extract-zip@2.0.1` (išleistas 2020 m.) yra paskutinė paketo versija – jis nebepalaikomas. `@openai/codex-security`
-  dabartinė naujausia npm versija (`0.1.29`) vis dar naudoja `extract-zip@2.0.1`.
-- **Nepasiekiamas iš gamybos aplinkos.** `promptfoo` yra tik kūrimo priklausomybė (niekada nenurodyta
-  `dependencies` sąraše), ir joks failas `src/`, `open-sse/` ar `bin/` kataloguose neimportuoja
-  `extract-zip` npm paketo – OmniRoute nuosavas `extractZip()` pagalbinis metodas
-  (`src/lib/versionManager/binaryManager.ts:93`) naudoja vietines `unzip`/`tar`
-  komandas ir yra nesusijęs. `@openai/codex-security` taip pat turi savo simbolinių nuorodų perėjimo
-  apsaugą, papildančią `extract-zip` `onEntry` atgalinio iškvietimo funkciją.
-- **Nekurkite** `extract-zip` pseudonimo per `package.json` `overrides` – vienintelis tinkamas
-  pakeitimas yra „Electron-org-internal“ ir jis yra API nesuderinamas su
-  `@openai/codex-security` `onEntry`/`defaultDirMode`/`defaultFileMode` patikromis;
-  jį perrašius, tyliai sugadintų to paketo saugumo patikras.
-- **Pradinė reikšmė:** išmatuotas osv `vulnCount` (3) jau yra gerokai mažesnis už užfiksuotą
-  `config/quality/quality-baseline.json` pradinę reikšmę (27) – nereikia keisti ribos.
-- **Regresijos apsauga:** `tests/unit/extract-zip-14482-exposure.test.ts` patvirtina
-  grandinę ir aukščiau minėtą neimportavimo į gamybos aplinką invariantą; CI nepavyks, jei bet kuris iš jų kada nors
-  bus pažeistas (pvz., būsimas PR padarys `extract-zip` pasiekiamą iš gamybos aplinkos).
-- **Sekimas:** problema #14482.
+Dabartinis priklausomybės taisymas taip pat apima suderinamumo nepaisymą „Azure“ tapatybės MSAL klientui ir „get-uri“ „ FTP klientui. „Azure“ prieigos rakto gavimas ir FTP gavimas yra išbandomi naudojant kontroliuojamą transportavimą; abu OpenCode paketai paleidžia savo kūrimo ir testavimo rinkinius. Registro patariamieji skaičiai yra matavimai tam tikru momentu ir gali pasikeisti, kai užrakinamas failas.
 
 ## Atsilikimas: „Scorecard“ patarimas → blokavimas
 

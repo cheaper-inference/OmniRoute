@@ -10,6 +10,7 @@ import { VisionBridgeGuardrail } from "./visionBridge";
 import { AudioBridgeGuardrail } from "./audioBridge";
 import { VideoBridgeGuardrail } from "./videoBridge";
 import { CredentialMaskerGuardrail } from "./credentialMasker";
+import { AgentGuardGuardrail } from "./agentGuard/guardrail";
 
 /**
  * `preCall`/`postCall` may legitimately return nothing — that is the documented
@@ -74,11 +75,14 @@ function getGuardrailLogger(context: GuardrailContext) {
 }
 
 function guardrailLogMetadata(meta: Record<string, unknown> | null) {
-  if (!meta || !("videoBridgeLogRedaction" in meta)) return meta ?? undefined;
-  // The shadow contains the original transcript for downstream log redaction.
-  // Keep it in execution results, but never emit it to diagnostic transports.
+  if (!meta || (!("videoBridgeLogRedaction" in meta) && !("videoDrilldownHandles" in meta))) {
+    return meta ?? undefined;
+  }
+  // Retain transcript shadows and private drill-down handles for runtime use,
+  // but never emit either to diagnostic transports.
   const diagnostic = { ...meta };
   delete diagnostic.videoBridgeLogRedaction;
+  delete diagnostic.videoDrilldownHandles;
   return diagnostic;
 }
 
@@ -302,6 +306,7 @@ let defaultGuardrailsRegistered = false;
 export function registerDefaultGuardrails() {
   if (defaultGuardrailsRegistered) return guardrailRegistry;
 
+  guardrailRegistry.register(new AgentGuardGuardrail());
   guardrailRegistry.register(new VisionBridgeGuardrail());
   guardrailRegistry.register(new AudioBridgeGuardrail());
   guardrailRegistry.register(new VideoBridgeGuardrail());

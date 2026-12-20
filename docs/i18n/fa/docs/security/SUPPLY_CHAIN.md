@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute آرتیفکتهای npm + Docker را منتشر میکند. این دروازهها اصالت (provenance)، موجودی (SBOM) و اسکن CVE را فراهم میکنند، که همگی متنباز (OSS) هستند و در جریانهای کاری انتشار (release workflows) ادغام شدهاند. رویکرد **مشاورهای-اول** — آنها اکنون گزارش میدهند، و پس از اولین انتشار موفق (green release) به حالت مسدودکننده ارتقا مییابند.
+OmniRoute مصنوعات npm + Docker را منتشر می کند. این گیتها منشأ، موجودی (SBOM) و اسکن CVE را ارائه میکنند که همگی OSS و به جریانهای کاری انتشار متصل میشوند.** مشاوره اول** وضعیت — آنها در حال حاضر گزارش می دهند، پس از انتشار سبز 1 به مسدود کردن تبلیغ می کنند.
 
-| دروازه                | ابزار                                          | کجا                           | مسدود میکند؟            | خروجی                                           |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :---------------------- | :---------------------------------------------- |
-| اصالت SLSA (npm)      | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | فقط در صورت شکست انتشار | نشان npmjs / `npm audit signatures`             |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | فقط در صورت شکست تولید  | دارایی انتشار + آرتیفکت                         |
-| SBOM ایمیج            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | مشاورهای                | آرتیفکت CycloneDX                               |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | مشاورهای                | SARIF (HIGH+CRITICAL) → تب Security             |
-| دروازه CRITICAL Trivy | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **مسدودکننده**          | `exit-code: '1'` در CRITICAL قابل رفع           |
-| شمارش آسیبپذیری osv   | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **مسدودکننده**          | `metrics.vulnCount` را تنظیم میکند (جهت: نزولی) |
-| کارت امتیازی OpenSSF  | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | مشاورهای                | SARIF → Security + نشان                         |
+| دروازه                   | ابزار                                                                                 | کجا                                   | بلوک؟                              | خروجی                                             |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- | ------------------------------------------------- |
+| منشأ SLSA (npm)          | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                     | فقط در صورتی که انتشار ناموفق باشد | نشان npmjs / `npm audit signatures`               |
+| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                     | فقط در صورتی که نسل شکست بخورد     | مصنوع دارایی + را آزاد کنید                       |
+| تصویر SBOM               | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (ادغام)          | مشاوره ای                          | مصنوع CycloneDX                                   |
+| تصدیق تصویر SBOM         | BuildKit از طریق `docker/build-push-action` (`sbom: generator=…`، اسکنر syft پین شده) | `docker-publish.yml` (ساخت، هر 4 نوع) | فقط در صورت شکست ساختن             | SPDX SBOM به نمایه تصویر در رجیستری پیوست شده است |
+| تصدیق تصویر منشأ         | BuildKit از طریق `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (ساخت، هر 4 نوع) | فقط در صورت شکست ساختن             | منشأ SLSA به نمایه تصویر در رجیستری پیوست شده است |
+| تروی CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (ادغام)          | مشاوره ای                          | SARIF (HIGH+CRITICAL) → امنیت                     |
+| دروازه CRITICAL بی اهمیت | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (ادغام)          | **مسدود کردن**                     | `exit-code: '1'` در CRITICAL قابل تعمیر           |
+| osv vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)         | **مسدود کردن**                     | جغجغه `metrics.vulnCount` (جهت: پایین)            |
+| کارت امتیازی OpenSSF     | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                | مشاوره ای                          | SARIF → امنیت +                                   |
 
-تنظیمکننده CVE ایمیج از **دو مرحله** در `docker-publish.yml` استفاده میکند: مرحله SARIF (`HIGH,CRITICAL`, `exit-code: 0`) موارد HIGH+CRITICAL را در تب Security بدون مسدود کردن قابل مشاهده نگه میدارد؛ مرحله _دروازه CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) انتشار را در صورت وجود یک CVE از نوع CRITICAL **با راهحل موجود** با شکست مواجه میکند. `ignore-unfixed` از مسدود شدن انتشار برای یک CVE ایمیج پایه بدون پچ بالادستی جلوگیری میکند.
+هم `audit:deps` و `check:vuln-ratchet` از توصیههای تحت پوشش یک ورودی بازبینیشده و در حال انقضا در `config/quality/dependency-audit-exceptions.json` صرفنظر میکنند (فقط مسیرهای توسعهدهنده، فقط توصیههای فهرستشده و غیر بحرانی). به `docs/architecture/QUALITY_GATES.md` → "استثناهای مشاوره وابستگی" مراجعه کنید.
+
+تصویر CVE ضامن دار استفاده می کند** دو قدم** در `docker-publish.yml`: مرحله SARIF (`HIGH,CRITICAL`، `exit-code: 0`) HIGH+CRITICAL را بدون مسدود کردن در برگه امنیت قابل مشاهده نگه میدارد. مرحله _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) روی CRITICAL CVE آزاد نمی شود** با یک تعمیر موجود** . `ignore-unfixed` از مسدود کردن انتشار CVE با تصویر پایه بدون پچ بالادستی جلوگیری می کند.
+
+## تأیید تصدیق تصویر
+
+SPDX SBOM تایید شده مرحله تصویر نهایی را پوشش می دهد که پیش فرض BuildKit است. کار `merge` همچنان `anchore/sbom-action` برای انتشار یک CycloneDX SBOM مکمل به عنوان مصنوع اجرای جریان کار برای نسخههایی غیر از `main` استفاده میکند.
+
+`<version>` با یک نسخه منتشر شده که شامل گواهی است جایگزین کنید و این دستورات را اجرا کنید.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+همین دستورات با پسوندهای تگ `-web`، `-bun` و `-web-bun` و با تصویر `diegosouzapw/omniroute` در Docker Hub کار می کنند.
 
 ## ⚠️ واریانس CVE (مسدود کردن دروازههای osv/Trivy)
 
@@ -31,33 +48,11 @@ osv و Trivy وابستگیها را با پایگاههای داده CVE که *
 
 هر دو دروازه در صورت عدم وجود ابزار یا شکست اندازهگیری (osv-scanner در PATH نیست، osv.dev/network غیرقابل دسترس است، JSON نامعتبر است) **به آرامی رد میشوند** (exit 0) — شکست **اندازهگیری** هرگز مسدود نمیکند، فقط یک رگرسیون **اندازهگیری شده** مسدود میکند.
 
-## ریسکهای پذیرفتهشده شناختهشده
+## خطر وابستگی بازنشسته
 
-### extract-zip 2.0.1 — GHSA-7pqw-9j4j-h8q3 / GHSA-jmr9-qjv8-65gv (#14482)
+پس از ارتقاء ابزار توسعه promptfoo پین شده، فایل lock root دیگر شامل `extract-zip` یا لبه وابستگی به آن نیست. این امر زنجیره `promptfoo` → `@openai/codex-security` → `extract-zip` #14482 که قبلاً پذیرفته شده بود بازنشسته میکند. بررسی های رگرسیون در `tests/unit/extract-zip-14482-exposure.test.ts` معرفی مجدد آن را رد کرده و ممنوعیت واردات از کد تولید را حفظ می کند.
 
-`extract-zip@2.0.1` دارای دو مشاوره امنیتی وصلهنشده با شدت بالا در مورد پیمایش سیملینک (symlink-traversal) است.
-بر اساس شاخه "عدم وجود راهحل بالادستی" (no upstream fix) از راهکار واریانس CVE در بالا، این یک
-**ریسک پذیرفتهشده** است، نه یک ارتقا:
-
-- **زنجیره:** `promptfoo` (devDependency) → `@openai/codex-security` → `extract-zip@2.0.1`.
-  تایید شده از طریق `package-lock.json` — دقیقاً یک پکیج در کل درخت وابستگی
-  (`@openai/codex-security`) `extract-zip` را اعلام میکند، و دقیقاً یک پکیج
-  (`promptfoo`) `@openai/codex-security` را اعلام میکند.
-- **هیچ نسخه ثابتی در هیچ کجای زنجیره وجود ندارد.** `extract-zip@2.0.1` (منتشر شده در ۲۰۲۰) آخرین نسخه منتشر شده این پکیج است — و بدون پشتیبانی است. `@openai/codex-security`
-  نسخه فعلی npm-latest (`0.1.29`) همچنان `extract-zip@2.0.1` را فراخوانی میکند.
-- **غیرقابل دسترس از محیط تولید.** `promptfoo` فقط وابستگی توسعه (devDependency-only) است (هرگز
-  تحت `dependencies` لیست نشده است)، و هیچ فایلی در `src/`، `open-sse/`، یا `bin/` پکیج npm
-  `extract-zip` را ایمپورت نمیکند — کمککننده `extractZip()` خود OmniRoute
-  (`src/lib/versionManager/binaryManager.ts:93`) از `unzip`/`tar` بومی استفاده میکند
-  و نامرتبط است. `@openai/codex-security` همچنین محافظ پیمایش سیملینک (symlink-traversal) خود را
-  علاوه بر callback `onEntry` مربوط به `extract-zip` ارائه میدهد.
-- **نام مستعار قرار ندهید** برای `extract-zip` از طریق `overrides` در `package.json` — تنها جایگزین قابل استفاده مستقیم
-  (drop-in replacement) که موجود است، Electron-org-internal است و با بررسیهای `onEntry`/`defaultDirMode`/`defaultFileMode`
-  خود `@openai/codex-security` ناسازگار با API است؛ جایگزینی آن بیصدا بررسیهای امنیتی آن پکیج را از کار میاندازد.
-- **خط مبنا:** `vulnCount` اندازهگیری شده osv (3) در حال حاضر بسیار پایینتر از
-  خط مبنای ثابت شده `config/quality/quality-baseline.json` (27) است — نیازی به تغییر ratchet نیست.
-- **محافظ رگرسیون:** `tests/unit/extract-zip-14482-exposure.test.ts` زنجیره و ثابت عدم ایمپورت در تولید (no-production-import invariant) بالا را تایید میکند؛ در صورت شکست هر یک (مثلاً یک PR آینده `extract-zip` را از محیط تولید قابل دسترس کند)، CI را با خطا مواجه میکند.
-- **پیگیری:** issue #14482.
+تعمیر وابستگی کنونی همچنین سازگاری را به مشتری MSAL هویت Azure و مشتری FTP get-uri لغو می کند. کسب توکن Azure و بازیابی FTP با حمل و نقل کنترل شده آزمایش می شود. هر دو بسته OpenCode مجموعه های ساخت و آزمایش خود را اجرا می کنند. شمارش مشاوره رجیستری اندازه گیری در یک نقطه از زمان است و می تواند پس از تعهد فایل قفل تغییر کند.
 
 ## بکلاگ: مشاوره Scorecard → مسدودکننده
 

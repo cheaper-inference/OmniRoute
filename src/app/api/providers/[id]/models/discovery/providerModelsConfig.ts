@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { getAntigravityModelsDiscoveryUrls } from "@omniroute/open-sse/config/antigravityUpstream.ts";
+import { isCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import {
   getGrokBuildModelsHeaders,
   GROK_BUILD_MODELS_URL,
@@ -23,6 +25,7 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/kimi/coding/runtime.ts";
 import { ALIBABA_MODEL_STUDIO_MODELS } from "@omniroute/open-sse/config/providers/registry/alibaba/index.ts";
 import { QWEN_CLOUD_TEXT_MODELS } from "@omniroute/open-sse/config/providers/registry/qwen-cloud/index.ts";
+import { LLMTR_MODELS_URL } from "@omniroute/open-sse/config/providers/registry/llmtr/index.ts";
 import { filterAlibabaFreeEligibleModels } from "@omniroute/open-sse/services/alibabaFreeTierDiscovery.ts";
 import { shouldUseLiveAlibabaFreeModelDiscovery } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isDashscopeTextModelId } from "@omniroute/open-sse/services/dashscopeTextModels.ts";
@@ -31,6 +34,7 @@ import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/openco
 import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
+import { asRecord, toNonEmptyString } from "./helpers";
 import {
   CLOUDFLARE_MODELS_SEARCH_URL,
   nextCloudflareModelsPageUrl,
@@ -131,6 +135,165 @@ export function parsePerplexitySonarModels(data: any): any[] {
     (model: any) => typeof model?.id === "string" && /^sonar(-|$)/.test(model.id)
   );
 }
+
+// EmpirioLabs AI's public /v1/models also lists image, video, speech and embedding
+// models. Each entry names the routes it serves in `supported_endpoints`, so keep
+// only the chat completions models and carry the catalog's context window, output
+// limit and image input, which the synced catalog would otherwise lack.
+const EMPIRIOLABS_CHAT_ENDPOINT = "POST /v1/chat/completions";
+
+export function parseEmpirioLabsChatModels(data: any): any[] {
+  const models = Array.isArray(data?.data) ? data.data : [];
+  return models
+    .filter(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        model.id.length > 0 &&
+        Array.isArray(model.supported_endpoints) &&
+        model.supported_endpoints.includes(EMPIRIOLABS_CHAT_ENDPOINT)
+    )
+    .map((model: any) => ({
+      id: model.id,
+      name:
+        typeof model.display_name === "string" && model.display_name
+          ? model.display_name
+          : model.id,
+      ...(typeof model.context_window === "number" && model.context_window > 0
+        ? { contextLength: model.context_window }
+        : {}),
+      ...(typeof model.max_output_tokens === "number" && model.max_output_tokens > 0
+        ? { outputTokenLimit: model.max_output_tokens }
+        : {}),
+      ...(Array.isArray(model.input_modalities) && model.input_modalities.includes("image")
+        ? { supportsVision: true }
+        : {}),
+    }));
+}
+
+// TrustedRouter's public /v1/models lists ~600+ rows across chat, responses,
+// embeddings, rerank, video, image, and decision models. Each row carries a
+// `trustedrouter` metadata block (`supports_chat`, `configuration_hidden`,
+// `internal_only`, `synthetic_monitor`) alongside OpenRouter-style context,
+// `top_provider.max_completion_tokens`, `architecture.input_modalities`, and
+// `supported_parameters`. Keep visible chat models and preserve their limits
+// and capabilities; embeddings are merged from EMBEDDING_PROVIDERS.trustedrouter.
+/** Visible chat rows only: hidden, internal and synthetic-monitor rows are not offered. */
+function isVisibleTrustedRouterChat(meta: Record<string, unknown>): boolean {
+  return (
+    meta.supports_chat === true &&
+    meta.configuration_hidden !== true &&
+    meta.internal_only !== true &&
+    meta.synthetic_monitor !== true
+  );
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  return typeof value === "number" && value > 0 ? value : undefined;
+}
+
+function trustedRouterRowToModel(id: string, model: Record<string, unknown>) {
+  const topProvider = asRecord(model.top_provider);
+  const architecture = asRecord(model.architecture);
+  const inputModalities = Array.isArray(architecture.input_modalities)
+    ? architecture.input_modalities
+    : [];
+  const supportedParams = Array.isArray(model.supported_parameters)
+    ? model.supported_parameters
+    : [];
+  const contextLength =
+    positiveNumber(model.context_length) ?? positiveNumber(topProvider.context_length);
+  const outputTokenLimit = positiveNumber(topProvider.max_completion_tokens);
+
+  return {
+    id,
+    name: typeof model.name === "string" && model.name ? model.name : id,
+    ...(contextLength !== undefined ? { contextLength } : {}),
+    ...(outputTokenLimit !== undefined ? { outputTokenLimit } : {}),
+    ...(inputModalities.includes("image") ? { supportsVision: true } : {}),
+    ...(supportedParams.includes("tools") ? { supportsTools: true } : {}),
+    ...(supportedParams.includes("reasoning") ? { supportsThinking: true } : {}),
+  };
+}
+
+export function parseTrustedRouterChatModels(data: unknown): Array<Record<string, unknown>> {
+  const models = asRecord(data).data;
+  const results: Array<Record<string, unknown>> = [];
+
+  for (const raw of Array.isArray(models) ? models : []) {
+    const model = asRecord(raw);
+    const id = typeof model.id === "string" ? model.id : "";
+    if (!id || !isVisibleTrustedRouterChat(asRecord(model.trustedrouter))) continue;
+    results.push(trustedRouterRowToModel(id, model));
+  }
+
+  return results;
+}
+
+function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
+  const { data: rows } = asRecord(data);
+  if (!Array.isArray(rows)) return [];
+
+  return rows.flatMap((row: unknown) => {
+    const model = asRecord(row);
+    const id = toNonEmptyString(model.id);
+    if (!id) return [];
+    const operations = model.supported_operations;
+    if (
+      Array.isArray(operations) &&
+      operations.length > 0 &&
+      !operations.includes("CHAT_COMPLETIONS")
+    ) {
+      return [];
+    }
+
+    // Discovery stores upstream IDs. Public listings add the routing prefix.
+    return [{ ...model, id, name: toNonEmptyString(model.name ?? model.display_name) ?? id }];
+  });
+}
+
+export function parseRegistryModelsResponse(data: unknown): unknown[] {
+  const response = data as { data?: unknown; models?: unknown } | null;
+  return Array.isArray(data)
+    ? data
+    : Array.isArray(response?.data)
+      ? response.data
+      : Array.isArray(response?.models)
+        ? response.models
+        : [];
+}
+
+const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
+  "/v1/chat/completions",
+  "/v1/responses",
+  "/v1/messages",
+]);
+const cheaperInferenceModelsRowSchema = z.looseObject({
+  supported_endpoints: z.array(z.unknown()).optional(),
+});
+
+export function parseCheaperInferenceModels(data: unknown): unknown[] {
+  return parseRegistryModelsResponse(data).flatMap((model) => {
+    const parsed = cheaperInferenceModelsRowSchema.safeParse(model);
+    if (!parsed.success) return [];
+    const row = parsed.data;
+    if (
+      row.supported_endpoints &&
+      !row.supported_endpoints.some(
+        (endpoint) =>
+          typeof endpoint === "string" &&
+          CHEAPER_INFERENCE_SYNC_ENDPOINTS.has(endpoint.trim().replace(/^[A-Za-z]+\s+/, ""))
+      )
+    ) {
+      return [];
+    }
+    const id =
+      toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
+    return id && isCheaperInferenceBatchVariant("cheaperinference", id)
+      ? [{ ...row, supportedInApi: true }]
+      : [model];
+  });
+}
+
 export type ProviderModelsHeaderContext = {
   id?: string;
   authType?: string;
@@ -158,6 +321,13 @@ export type ProviderModelsConfigEntry = {
    * one, or null on the last page. Without it only `nextPageToken` is followed.
    */
   nextPageUrl?: (data: any, currentUrl: string) => string | null;
+  /**
+   * Do not forward `providerSpecificData.customHeaders` on this discovery
+   * request. Set when the catalog URL belongs to a third party that must never
+   * receive the connection's headers (e.g. `fal-openrouter` reading OpenRouter's
+   * public catalog: those headers were configured for fal, not openrouter.ai).
+   */
+  skipConnectionCustomHeaders?: boolean;
 };
 
 export function assembleProviderModelsHeaders(
@@ -169,7 +339,9 @@ export function assembleProviderModelsHeaders(
   if (!config.buildHeaders && config.authHeader && !config.authQuery) {
     headers[config.authHeader] = (config.authPrefix || "") + token;
   }
-  applyConnectionCustomHeaders(headers, context?.providerSpecificData);
+  if (!config.skipConnectionCustomHeaders) {
+    applyConnectionCustomHeaders(headers, context?.providerSpecificData);
+  }
   return headers;
 }
 
@@ -190,6 +362,12 @@ const ALIBABA_MODEL_STUDIO_MODELS_CONFIG: ProviderModelsConfigEntry = {
 const QWEN_CLOUD_TEXT_MODELS_CONFIG: ProviderModelsConfigEntry = {
   ...DASHSCOPE_TEXT_MODELS_CONFIG,
   parseResponse: parseQwenCloudTextModels,
+};
+
+const QWEN_CLOUD_TOKEN_PLAN_TEXT_MODELS_CONFIG: ProviderModelsConfigEntry = {
+  ...DASHSCOPE_TEXT_MODELS_CONFIG,
+  url: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models",
+  parseResponse: parseDashscopeTextModels,
 };
 
 function getKimiThinkingType(model: any): "only" | "both" | "no" | undefined {
@@ -597,6 +775,16 @@ export function getXaiOauthLiveModelsConfig(): ProviderModelsConfigEntry | undef
   }
 }
 
+// OpenRouter's /api/v1/models is public (200 with or without a key) and is also
+// the catalog served by fal.ai's OpenRouter router. Shared so both entries stay
+// in sync; only the real OpenRouter connection authenticates the probe.
+const OPENROUTER_PUBLIC_MODELS_CONFIG: ProviderModelsConfigEntry = {
+  url: "https://openrouter.ai/api/v1/models",
+  method: "GET",
+  headers: { "Content-Type": "application/json" },
+  parseResponse: (data) => data.data || [],
+};
+
 // Provider models endpoints configuration
 export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> = {
   alibaba: ALIBABA_MODEL_STUDIO_MODELS_CONFIG,
@@ -631,6 +819,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     parseResponse: (data) => normalizeOpenAiLikeModelsResponse(data, "huggingface"),
   },
   "qwen-cloud": QWEN_CLOUD_TEXT_MODELS_CONFIG,
+  "qwen-cloud-token-plan": QWEN_CLOUD_TOKEN_PLAN_TEXT_MODELS_CONFIG,
   antigravity: {
     url: getAntigravityModelsDiscoveryUrls()[0],
     method: "POST",
@@ -686,12 +875,16 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     parseResponse: parseGrokBuildModels,
   },
   openrouter: {
-    url: "https://openrouter.ai/api/v1/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
+    ...OPENROUTER_PUBLIC_MODELS_CONFIG,
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || [],
+  },
+  // fal's router serves the OpenRouter catalog but has no /models endpoint of
+  // its own. Deliberately no authHeader, and no connection custom headers
+  // either: the connection's fal key and headers must never reach openrouter.ai.
+  "fal-openrouter": {
+    ...OPENROUTER_PUBLIC_MODELS_CONFIG,
+    skipConnectionCustomHeaders: true,
   },
   aimlapi: {
     // #5570: AI/ML API's live catalog lives at the public, auth-free /models
@@ -843,6 +1036,28 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || data.models || [],
   },
+  empiriolabs: {
+    url: "https://api.empiriolabs.ai/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseEmpirioLabsChatModels,
+  },
+  trustedrouter: {
+    url: "https://api.trustedrouter.com/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseTrustedRouterChatModels,
+  },
+  llmtr: {
+    url: LLMTR_MODELS_URL,
+    method: "GET",
+    headers: {},
+    parseResponse: parseLlmtrChatModels,
+  },
   openference: {
     url: "https://api.openference.com/v1/models",
     method: "GET",
@@ -934,6 +1149,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || data.models || [],
   },
+  megabrain: {
+    url: "https://api.getmegabrain.com/api/openrouter/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: (data) => data.data || data.models || [],
+  },
   "ollama-cloud": {
     // Hosted Ollama lists directly callable models at /api/tags (#16823).
     url: "https://ollama.com/api/tags",
@@ -1003,6 +1226,20 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   // without x-opencode-session are what OpenCode's operator warning names).
   "opencode-zen": buildOpencodeModelsDiscoveryEntry("https://opencode.ai/zen/v1/models"),
   "opencode-go": buildOpencodeModelsDiscoveryEntry("https://opencode.ai/zen/go/v1/models"),
+  // #21219 — z.ai's API-key provider serves an OpenAI-shaped model list on the
+  // general /api/paas/v4/models surface (verified live 2026-11-25, Bearer auth,
+  // 13 glm ids). Same key family as the coding-plan endpoints; the Anthropic-compat
+  // /api/anthropic/v1/models surface returns the same ids, but this entry keeps the
+  // general surface so both pay-as-you-go and coding-plan keys work. Mirror of the
+  // working glm-cn entry (open.bigmodel.cn).
+  zai: {
+    url: "https://api.z.ai/api/paas/v4/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: (data) => data.data || data.models || [],
+  },
   "glm-cn": {
     url: "https://open.bigmodel.cn/api/coding/paas/v4/models",
     method: "GET",

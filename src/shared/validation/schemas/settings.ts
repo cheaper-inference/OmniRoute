@@ -95,8 +95,8 @@ export const waitForCooldownSettingsSchema = z
     maxRetries: z.number().int().min(0).max(10).optional(),
     maxRetryWaitSec: z.number().int().min(0).max(300).optional(),
     // #18390: read by normalizeWaitForCooldownSettings, which also floors it at
-    // maxRetryWaitSec * 1000. The ceiling matches its 5 minute cap.
-    budgetMs: z.number().int().min(0).max(300_000).optional(),
+    // maxRetryWaitSec * 1000. #23110: the ceiling matches its 10 minute cap.
+    budgetMs: z.number().int().min(0).max(600_000).optional(),
   })
   .strict();
 
@@ -131,6 +131,7 @@ export const streamStallCooldownSettingsSchema = z
 export const p2cLatencySettingsSchema = z
   .object({
     weight: z.number().int().min(0).max(20).optional(),
+    oneSidedFloorMs: z.number().int().min(0).max(600_000).optional(),
   })
   .strict();
 
@@ -210,8 +211,37 @@ export const tokenRefreshBreakerSettingsSchema = z
   })
   .strict();
 
+const preferredOverrideTimeoutSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(120_000)
+  .refine((value) => value === 0 || value >= 500, "Must be 0 or at least 500 ms");
+
+const preferredTimeoutOverridesSchema = z
+  .record(
+    z
+      .string()
+      .min(1)
+      .max(180)
+      .regex(/^[a-z0-9][a-z0-9._/@:+-]*\*?$/i),
+    preferredOverrideTimeoutSchema
+  )
+  .refine((value) => Object.keys(value).length <= 64, "Too many timeout overrides");
+
+export const preferredAccountFailoverSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    defaultTimeoutMs: z.number().int().min(500).max(120_000).optional(),
+    providerTimeoutsMs: preferredTimeoutOverridesSchema.optional(),
+    modelTimeoutsMs: preferredTimeoutOverridesSchema.optional(),
+  })
+  .strict();
+
 export const updateResilienceSchema = z
   .object({
+    preferredAccountFailover: preferredAccountFailoverSchema.optional(),
+    antigravityTimingTelemetry: z.object({ enabled: z.boolean().optional() }).strict().optional(),
     requestQueue: requestQueueSettingsSchema.optional(),
     connectionCooldown: z
       .object({
@@ -258,7 +288,9 @@ export const updateResilienceSchema = z
             rpm: z.number().int().min(1).optional(),
             concurrency: z.number().int().min(1).optional(),
             providerConcurrency: z.number().int().min(0).max(100_000).optional(),
+            defaultConnectionConcurrency: z.number().int().min(1).max(10_000).optional(),
             rateLimitCooldownSeconds: z.number().int().min(1).max(21_600).optional(),
+            retryAfterHeaderMaxSeconds: z.number().int().min(1).max(2_592_000).optional(),
           })
           .strict()
       )
@@ -270,6 +302,8 @@ export const updateResilienceSchema = z
   .superRefine((value, ctx) => {
     const provided = [
       value.requestQueue,
+      value.preferredAccountFailover,
+      value.antigravityTimingTelemetry,
       value.connectionCooldown,
       value.providerBreaker,
       value.tokenRefreshBreaker,

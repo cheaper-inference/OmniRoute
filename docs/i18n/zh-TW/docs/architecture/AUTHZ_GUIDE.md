@@ -4,12 +4,11 @@
 
 ---
 
-> **真實來源：** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **上次更新：** 2026-09-22 — 範圍命名空間指向 MCP-SERVER.md
+> **真實來源：** `src/server/authz/`、`src/shared/constants/publicApiRoutes.ts`、`src/lib/api/requireManagementAuth.ts`、`src/shared/utils/apiAuth.ts`
 
-OmniRoute 具有一個路由感知授權管道，用於把關每個 API 請求。分類是**確定性**且**故障關閉**的 — 任何無法分類的內容最終都會歸類為 `MANAGEMENT`，並要求會話或管理級別的令牌。本頁解釋了供維護路由或設計新端點的工程師使用的模型。
+OmniRoute 採用具備路由感知能力的授權管線，會控管每個 API 請求。分類是**確定性的**，並採取**失敗關閉（fail-closed）**策略——任何無法分類的內容都會歸類為 `MANAGEMENT`，並要求工作階段或管理級權杖。本頁說明此模型，供維護路由或設計新端點的工程師參考。
 
-![授權管道（3 種路由類別 + 策略評估）](../diagrams/exported/authz-pipeline.svg)
+![AuthZ 管線（3 個路由類別 + 政策評估）](../diagrams/exported/authz-pipeline.svg)
 
 > 來源：[diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -125,56 +124,69 @@ Dashboard 管理員登入也支援選擇啟用的 OIDC（OpenID Connect）流程
 
 ## 路由類別
 
-`src/server/authz/types.ts` 定義了三種類別；任何無法被確定性分類的路由都會退回為 `MANAGEMENT`。
+`src/server/authz/types.ts` 定義了三個類別；任何無法確定分類的路由都會回退至 `MANAGEMENT`。
 
-| 類別         | 說明                                                                                                                                  | 所需認證                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `PUBLIC`     | 明確安全的路由：登入、登出、狀態、初始化、健康檢查、新手引導啟動。                                                                    | 無                                                        |
-| `CLIENT_API` | 模型服務端點：`/api/v1/*`、`/api/v1beta/*`，以及別名 `/v1/*`、`/v1beta/*`、`/chat/completions`、`/responses`、`/models`、`/codex/*`。 | 當有效的 `REQUIRE_API_KEY` 功能旗標啟用時需要 Bearer 金鑰 |
-| `MANAGEMENT` | 儀表板頁面、設定、提供者、金鑰、管理與診斷端點。                                                                                      | 儀表板工作階段，或具有 `manage` 範圍的 Bearer             |
+| 類別         | 描述                                                                                                                                   | 所需驗證                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `PUBLIC`     | 明確安全的路由 — 登入、登出、狀態、健康檢查、初始設定引導。                                                                            | 無                                                        |
+| `CLIENT_API` | 模型服務端點 — `/api/v1/*`、`/api/v1beta/*`，以及別名 `/v1/*`、`/v1beta/*`、`/chat/completions`、`/responses`、`/models`、`/codex/*`。 | 啟用有效的 `REQUIRE_API_KEY` 功能旗標時，需要 Bearer 金鑰 |
+| `MANAGEMENT` | 儀表板頁面、設定、提供者、金鑰、管理及診斷端點。                                                                                       | 儀表板工作階段或具有 `manage` 範圍的 Bearer               |
 
-部分 `MANAGEMENT` 操作是**僅限操作員**的：只有 `manage` 金鑰是不夠的。匯出已儲存的憑證（`GET /api/settings/export-json`、`GET /api/db-backups/export`、`GET /api/db-backups/exportAll`）、將備份還原到現有資料之上（`POST /api/db-backups/import`，包括 `dryRun=true`；依 id 進行的 `POST /api/db-backups` 還原；`POST /api/settings/import-json`）、銷毀還原點（`DELETE /api/db-backups` 的清理，以及 `PATCH /api/db-backups`，因為它持久化的保留策略會驅動每次備份後的自動修剪）時，需要儀表板工作階段、本機 CLI 主體，或已停用登入。核發同步權杖（`POST /api/sync/tokens`）以及核發 `admin` CLI 存取權杖（`POST /api/cli/tokens`）在所有登入模式下都需要儀表板工作階段或本機 CLI 主體。任何範圍的 API 金鑰與 `oma_` 存取權杖都不是操作員憑證：在需要操作員憑證的地方，它們會收到 `403`。檢查邏輯位於 `src/lib/api/operatorCredential.ts`（`resolveOperatorCredential()` / `requireOperatorCredential()`）。變更登入設定同樣僅限操作員：一旦存在密碼，`POST /api/settings/require-login`（設定管理密碼 / 切換 `requireLogin`）只接受這些憑證。首次執行的引導視窗（尚無密碼）維持不變；儀表板工作階段必須傳送 `currentPassword` 才能取代密碼（缺少或錯誤時回傳 `403`，並記錄為 `settings.update_failed`）。本機 CLI 以及已停用登入的執行個體保留復原路徑，可以在不提供密碼的情況下設定密碼，因為兩者都綁定到擁有資料目錄的主機。
+部分 `MANAGEMENT` 動作**僅限操作員**：`manage` 金鑰並不足夠。匯出儲存的
+憑證（`GET /api/settings/export-json`、`GET /api/db-backups/export`、
+`GET /api/db-backups/exportAll`）、在即時資料上還原備份
+（`POST /api/db-backups/import`，包括 `dryRun=true`、`POST /api/db-backups` 依 ID
+還原、`POST /api/settings/import-json`）、刪除還原點（`DELETE /api/db-backups` 清理，
+以及 `PATCH /api/db-backups`，因為其持續時間會驅動每次備份後的自動清理）都需要儀表板工作階段、
+本機 CLI 主體，或停用登入。簽發同步權杖（`POST /api/sync/tokens`）以及鑄造
+`admin` CLI 存取權杖（`POST /api/cli/tokens`）在所有登入模式下都需要儀表板工作階段或本機 CLI 主體。
+任何範圍的 API 金鑰和 `oma_` 存取權杖都不是操作員憑證：在需要操作員憑證時，它們會收到 `403`。
+檢查位於 `src/lib/api/operatorCredential.ts`（`resolveOperatorCredential()` /
+`requireOperatorCredential()`）。變更登入設定同樣僅限操作員：
+`POST /api/settings/require-login`（設定管理密碼／切換 `requireLogin`）在密碼存在後
+只接受這些憑證 — 首次執行的初始設定視窗（尚無密碼）維持不變 — 且儀表板工作階段必須傳送
+`currentPassword` 才能取代密碼（缺少或錯誤時為 `403`，並以 `settings.update_failed` 記錄稽核）。
+本機 CLI 和停用登入的執行個體保留復原路徑，且可以不使用密碼設定密碼，因為兩者都繫結至擁有資料目錄的主機。
 
-## 管道
+## 管線
 
 ```
-Incoming request → src/proxy.ts
-  → runAuthzPipeline() in src/server/authz/pipeline.ts
-    1. Strip trusted internal headers (x-omniroute-auth-*, x-omniroute-route-class)
-    2. Generate request id, classify route via classifyRoute()
-    3. If pathname == "/" → redirect /dashboard
-    4. If draining (graceful shutdown) and /api/* → 503
-    5. If non-GET /api/* → checkBodySize() guard
-    6. If OPTIONS → CORS preflight 204
-    7. If options.enforce == false → pass-through with route-class headers
-    8. Otherwise: POLICIES[routeClass].evaluate(ctx)
-       - allow  → stamp x-omniroute-auth-{kind,id,label,scopes} → NextResponse.next()
-       - reject → JSON error w/ correlation_id (dashboard pages → 302 /login)
+傳入請求 → src/proxy.ts
+  → src/server/authz/pipeline.ts 中的 runAuthzPipeline()
+    1. 移除受信任的內部標頭（x-omniroute-auth-*、x-omniroute-route-class）
+    2. 產生請求 id，透過 classifyRoute() 分類路由
+    3. 如果 pathname == "/" → 導向 /dashboard
+    4. 如果正在排空（正常關閉）且為 /api/* → 503
+    5. 如果為非 GET 的 /api/* → 檢查 checkBodySize() 防護
+    6. 如果為 OPTIONS → CORS 預檢 204
+    7. 如果 options.enforce == false → 搭配路由類別標頭直接通過
+    8. 否則：POLICIES[routeClass].evaluate(ctx)
+       - allow  → 加入 x-omniroute-auth-{kind,id,label,scopes} → NextResponse.next()
+       - reject → 帶有 correlation_id 的 JSON 錯誤（Dashboard 頁面 → 302 /login）
 ```
 
-可信內部標頭（在`src/server/authz/headers.ts`中定義）是**從傳入請求中剝離**分類之前—客戶端無法預先填入`x-omniroute-auth-*`來模擬主題。
+受信任的內部標頭（定義於 `src/server/authz/headers.ts`）會在分類前從**傳入請求**中移除 — 用戶端無法預先填入 `x-omniroute-auth-*` 來冒充主體。
 
-### 保單合約
+### 政策契約
 
-每個路由類別在`src/server/authz/policies/`中都有一個策略：
+每個路由類別在 `src/server/authz/policies/` 中都有一項政策：
 
-- **`publicPolicy`** (`policies/public.ts`) —總是回傳`allow({ kind: "anonymous", id: "anonymous" })`。
-- **`clientApiPolicy`** (`policies/clientApi.ts`) —提取 Bearer，透過`validateApiKey()`進行驗證。只有當有效`REQUIRE_API_KEY`功能標誌被停用時才會轉為匿名。有效標誌透過`isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) 解析，因此儀表板功能標誌和環境變數一致地管理`/api/v1/*`、 `/api/v1beta/*`和別名；解析器故障無法關閉。允許客戶端API路由（包括儀表板模型目錄使用的`/api/v1/models`）上的儀表板會話請求。當啟用 Entra ID SSO時，結構上是 Entra 令牌的 Bearer（三個 base64url 段、 `RS*` alg、 `kid`）由SSO分支處理**前**`validateApiKey()`及其判決是最終的—它永遠不會落入 API 金鑰路徑或降級為匿名分支，因此身分提供者中斷不能成為開放存取。靜態API密鑰不受影響。參見[Entra ID SSO](../security/ENTRA_SSO.md) 。
-- **`managementPolicy`** (`policies/management.ts`) —接受儀表板會話、內部模型同步請求（與`/api/providers/[name]/(sync-models|models)`匹配），或者如果`isAuthRequired()`返回 false，則完全跳過。當不記名令牌存在但無效時傳回 403 (`AUTH_001`)，否則傳回 401。在任何 auth 分支—也查看[Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)之前強制執行路由保護層 (LOCAL_ONLY / ALWAYS_PROTECTED)。當 Bearer key 攜帶`manage`範圍時，可以從非環回訪問`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`中的LOCAL_ONLY路徑（今天： `/api/mcp/`）；無論範圍如何，所有其他LOCAL_ONLY路徑都保持嚴格環回。
+- **`publicPolicy`**（`policies/public.ts`）— 一律回傳 `allow({ kind: "anonymous", id: "anonymous" })`。
+- **`clientApiPolicy`**（`policies/clientApi.ts`）— 擷取 Bearer，透過 `validateApiKey()` 進行驗證。只有在有效的 `REQUIRE_API_KEY` 功能旗標停用時，才會退回匿名狀態。有效旗標透過 `isRequireApiKeyEnabled()` 解析（`DB feature flag override > process.env.REQUIRE_API_KEY > default`），因此 Dashboard 功能旗標與環境變數會一致地控管 `/api/v1/*`、`/api/v1beta/*` 及其別名；解析器失敗時會採取拒絕存取。允許 Dashboard 工作階段請求存取用戶端 API 路由（包括 Dashboard 用於模型目錄的 `/api/v1/models`）。
+  啟用 Entra ID SSO 時，結構上屬於 Entra 權杖的 Bearer（三個 base64url 區段、`RS*` 演算法、`kid`）會在 `validateApiKey()` **之前**由 SSO 分支處理，且其判定結果為最終結果 — 絕不會退回 API 金鑰路徑或降級為匿名，因此身分提供者中斷不會轉變為開放存取。靜態 API 金鑰不受影響。請參閱 [Entra ID SSO](../security/ENTRA_SSO.md)。
+- **`managementPolicy`**（`policies/management.ts`）— 接受 Dashboard 工作階段、內部模型同步請求（符合 `/api/providers/[name]/(sync-models|models)`），或在 `isAuthRequired()` 回傳 false 時完全略過。當存在 Bearer 權杖但無效時，回傳 403（`AUTH_001`）；其他情況回傳 401。此外，會在任何驗證分支之前強制執行路由防護層級（LOCAL_ONLY / ALWAYS_PROTECTED）— 請參閱 [路由防護層級](../security/ROUTE_GUARD_TIERS.md)。`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` 中的 LOCAL_ONLY 路徑（目前為 `/api/mcp/`）可在非迴路位址來源存取，前提是 Bearer 金鑰帶有 `manage`/`admin` 範圍或狹義的 `mcp:connect` 範圍（`hasMcpConnectOrManageScope`），或具有已驗證的 Dashboard 工作階段；所有其他 LOCAL_ONLY 路徑無論範圍為何，仍嚴格限制為迴路位址。
 
-成功的策略會回到`AuthSubject`和`kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`。下游處理程序可以透過`src/server/authz/assertAuth.ts`中的`assertAuth(request, "CLIENT_API")`讀取它，而不是重新運行身份驗證邏輯。
+成功的政策會回傳 `AuthSubject`，其 `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`。下游處理常式可透過 `src/server/authz/assertAuth.ts` 中的 `assertAuth(request, "CLIENT_API")` 讀取該主體，而不必重新執行驗證邏輯。
 
 ## 公開路由清單
 
 `src/shared/constants/publicApiRoutes.ts` 是明確的允許清單：
 
-此清單依**形狀**分割，而這個分割會影響安全性（GHSA-74g9-q8f6-793h）：前綴會使用
-`startsWith()` 進行比對，因此也會比對所有共用其開頭字元的相鄰路徑。
-以 `/api/usage/om-usage` 作為前綴，會將 `/api/usage/om-usage<anything>` 標記為 PUBLIC，而 Next 會將其解析為
-`/api/usage/[connectionId]` —— 這是一個本身沒有驗證機制的處理常式。
+清單依 **形狀** 分割，而此分割具有關鍵作用（GHSA-74g9-q8f6-793h）：前綴會使用 `startsWith()` 進行比對，因此也會比對所有共用其開頭字元的相鄰路徑。
+`/api/usage/om-usage` 作為前綴會將 `/api/usage/om-usage<anything>` 標記為 PUBLIC，而 Next 會將其解析為 `/api/usage/[connectionId]` — 這是一個本身沒有驗證機制的處理常式。
 
 ```ts
-// 真正的子樹。每個項目都必須以 "/" 結尾（由單元測試斷言）。
+// 真正的子樹。每個項目都必須以 "/" 結尾（由單元測試驗證）。
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
   "/api/v1/", // 在 classify 中視為 CLIENT_API，而不是「無驗證的公開路由」
@@ -184,33 +196,32 @@ PUBLIC_API_ROUTE_PREFIXES = [
   "/api/cursor-cli/",
 ];
 
-// 單一路由，會進行完全比對（可帶或不帶結尾斜線）。
+// 單一路由，使用完全相符方式比對（有或沒有結尾斜線皆可）。
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // 已選擇啟用 TOTP 時的登入步驟 2；需要 MFA-pending cookie
-  "/api/init",
+  "/api/auth/mfa/verify", // 選擇啟用 TOTP 時的登入步驟 2；需要 MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// 也套用 CORS 來源放寬規則的唯讀單一路由。
+// 也採用 CORS origin 放寬政策的唯讀單一路由。
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// 不套用 CORS 放寬規則的唯讀單一路由。
+// 不採用 CORS 放寬政策的唯讀單一路由。
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-唯讀路由只有在安全的方法下才是公開的。注意：`classifyRoute()` 會將 `/api/v1/*` 和 `/api/v1beta/*` 排除在 PUBLIC 的回退處理之外 —— 這些路由一律是 `CLIENT_API`，因此仍會套用 Bearer 金鑰政策。
+唯讀路由僅在安全方法下才是公開的。注意：`classifyRoute()` 會將 `/api/v1/*` 和 `/api/v1beta/*` 排除在 PUBLIC 回退機制之外 — 這些路由一律是 `CLIENT_API`，因此仍會套用 Bearer 金鑰政策。
 
 ## 新增路由
 
@@ -257,41 +268,41 @@ export async function POST(request: Request) {
 
 ## 範圍
 
-三個命名空間。每個檢查器只讀取其自身的字串。關於為什麼 `manage` 會使 `read:compression` 的 `scopeMatches` 失敗，以及為什麼 `read` 存取權杖無法 `PATCH /api/keys/{id}` 的並排說明，請參閱[三個範圍命名空間](../frameworks/MCP-SERVER.md#three-scope-namespaces)。
+三個命名空間。每個檢查器只讀取其自身的字串。並排比較（包括為何 `manage` 對 `read:compression` 的 `scopeMatches` 檢查失敗，以及為何 `read` 存取權杖無法執行 `PATCH /api/keys/{id}`），請參閱[三個範圍命名空間](../frameworks/MCP-SERVER.md#three-scope-namespaces)。
 
-API 金鑰帶有一個 `scopes` 陣列（以 JSON 格式儲存在 `api_keys.scopes` 中，請參閱 `src/lib/db/apiKeys.ts`）。
+API 金鑰帶有 `scopes` 陣列（以 JSON 儲存於 `api_keys.scopes`，請參閱 `src/lib/db/apiKeys.ts`）。
 
 ### 管理範圍
 
-- `manage` / `admin` — `hasManageScope`。對管理 API 路由的 Bearer 存取。
+- `manage` / `admin` — `hasManageScope`。對管理 API 路由的 Bearer 存取權。
 - `mcp:connect`、`self:usage`、`self:account-quota` 和
-  `policy:bypass-provider-quota` 是附加的精確匹配範圍。它們位於
-  `MANAGEMENT_API_KEY_SCOPES` 之外。`mcp:connect` 僅開啟
-  `/api/mcp/` 非迴路（non-loopback）的劃分。
+  `policy:bypass-provider-quota` 是附加的完全相符範圍。它們位於 `MANAGEMENT_API_KEY_SCOPES` 之外。`mcp:connect` 僅開啟 `/api/mcp/` 的非迴路介面例外。
 
 ### MCP 工具範圍
 
-目錄和匹配規則（相同字串，或以 `*` 結尾的已授予範圍）：
+目錄與比對規則（相同字串，或以 `*` 結尾的已授予範圍）：
 [MCP 工具範圍](../frameworks/MCP-SERVER.md#mcp-tool-scopes)。
-`src/shared/constants/mcpScopes.ts` 中的 `MCP_SCOPE_LIST` 是原始的類型化
-子集，而非完整的目錄。在 `resolveCallerScopeContext()` 從 MCP 驗證資訊、請求中繼資料或 `OMNIROUTE_MCP_SCOPES` 解析範圍後，執行會在
-`open-sse/mcp-server/scopeEnforcement.ts` 中進行。除非 `OMNIROUTE_MCP_ENFORCE_SCOPES=true`，否則它會保持關閉。
+`src/shared/constants/mcpScopes.ts` 中的 `MCP_SCOPE_LIST` 是原始的具類型子集，而不是完整目錄。執行強制檢查的位置在
+`open-sse/mcp-server/scopeEnforcement.ts`，此流程會在 `resolveCallerScopeContext()` 從 MCP 驗證資訊、請求中繼資料或 `OMNIROUTE_MCP_SCOPES` 解析範圍後執行。
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` 會全域啟用此功能（預設為 `false`），但對於 API 金鑰缺少 `manage`/`admin` 的 HTTP/SSE 呼叫者，無論旗標設定為何，始終會強制執行（請參閱 `open-sse/mcp-server/scopeEnforcement.ts` 中的 `shouldForceScopeEnforcement()`）。
 
 ### 存取權杖範圍
 
-`oma_live_…` 權杖上的 `read` / `write` / `admin`，按 `scopeSatisfies` 排序
-（`src/lib/accessTokens/scopes.ts`）。此排序僅適用於存取權杖憑證。請參閱
-[管理驗證](../guides/MANAGEMENT-AUTH.md)。
+`oma_live_…` 權杖上的 `read` / `write` / `admin`，依 `scopeSatisfies` 排序
+（`src/lib/accessTokens/scopes.ts`）。此排序僅適用於存取權杖憑證。請參閱[管理驗證](../guides/MANAGEMENT-AUTH.md)。
 
-## 認證需求開關
+## 需要驗證切換
 
-`src/shared/utils/apiAuth.ts` 中的 `isAuthRequired()` 決定某個請求是否需要**任何**認證：
+`isAuthRequired()` in `src/shared/utils/apiAuth.ts` 會決定要求是否強制執行任何驗證：
 
-- `settings.requireLogin === false` → 全域停用認證，但以下情況除外：始終受保護的層級（參見 [路由守衛層級](../security/ROUTE_GUARD_TIERS.md)），以及核發其所接受憑證的呼叫。這些呼叫需要與開啟登入時相同的憑證：核發同步權杖、以任何範圍核發 CLI 存取權杖、建立具有 `manage`/`admin` 範圍的 API 金鑰、把該範圍授予某個金鑰，或重新產生、顯示此類金鑰（`src/lib/api/requireManagementAuth.ts` 中的 `requireCredentialForManagementScopedKey()`）。僅用於推論的金鑰仍保持開放。
-- 未設定密碼**且**未設定 `INITIAL_PASSWORD` 環境變數 → 引導模式允許使用新手引導精靈與回送（loopback）請求，但暴露在網路上的請求仍需要憑證。
-- 任何資料庫錯誤 → 失敗時預設拒絕（fail closed，即預設安全）。
+- `settings.requireLogin === false` → 全域停用驗證，但 always-protected
+  層級除外（請參閱 [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)），以及會發放其接受之憑證的呼叫仍然需要與啟用登入時相同的憑證，包括簽發同步權杖、以任何範圍建立 CLI 存取權杖，以及建立具有 `manage`/`admin` 範圍的 API 金鑰、將該範圍授予金鑰，或重新產生或揭露此類金鑰
+  （`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`）。
+  僅限推論的金鑰仍保持開放。寫入受保護的功能旗標（`REQUIRE_API_KEY`、其他 Security 旗標，以及 [Feature Flags](../reference/FEATURE_FLAGS.md#rest-api) 中列出的 SSRF / TLS / MCP-scope / sandbox 旗標）和儲存 PII 遮罩設定（`PUT /api/settings/pii`）也仍需要憑證。
+- 未設定密碼 **且** 沒有 `INITIAL_PASSWORD` 環境變數 → bootstrap 模式允許 onboarding wizard 和迴路要求，但對外公開的網路要求仍需要憑證。例外：寫入受保護的功能旗標和儲存 PII 遮罩設定（`PUT /api/settings/pii`）即使來自迴路也需要憑證，因此僅有迴路來源在這些情況下並不足夠。
+- 任何 DB 錯誤 → 採取拒絕預設（secure-by-default）。
 
-用戶端 API 金鑰的強制執行使用 `src/shared/utils/featureFlags.ts` 中的 `isRequireApiKeyEnabled()`，而非直接讀取 `process.env.REQUIRE_API_KEY`。這對已部署的執行個體很重要：在儀表板 → 功能旗標中切換 `REQUIRE_API_KEY` 會儲存一個資料庫覆寫值，並立即影響 `/v1/*`、`/v1beta/*`、`/models`、`/responses`、`/chat/completions`、`/codex/*` 以及其他共用此輔助函式的用戶端 API 認證檢查。若無法讀取功能旗標儲存區，用戶端 API 認證會失敗時預設拒絕，並要求提供金鑰。
+用戶端 API 金鑰強制執行使用 `isRequireApiKeyEnabled()` in `src/shared/utils/featureFlags.ts`，而不是直接讀取 `process.env.REQUIRE_API_KEY`。這對已部署的執行個體很重要：在 Dashboard → Feature Flags 中切換 `REQUIRE_API_KEY` 會儲存 DB 覆寫值，並立即影響 `/v1/*`、`/v1beta/*`、`/models`、`/responses`、`/chat/completions`、`/codex/*`，以及其他共用此 helper 的用戶端 API 驗證檢查。如果無法讀取功能旗標儲存區，用戶端 API 驗證會採取拒絕預設，並要求金鑰。
 
 ## 破壞性變更 — v3.8.0
 

@@ -1,5 +1,8 @@
 import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
 import { register } from "../registry.ts";
+import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
+import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
+import { readChatCacheReadCounter } from "../helpers/chatCacheRead.ts";
 import { FORMATS } from "../formats.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../request/openai-to-claude.ts";
 import {
@@ -8,6 +11,8 @@ import {
   findToolCallSchema,
 } from "../helpers/toolCallShim.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
+import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
+import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
 import { openAIFinishReasonToClaudeStopReason } from "../../utils/finishReason.ts";
 import {
   isInternalReasoningPlaceholder,
@@ -18,6 +23,7 @@ import { restoreDeclaredToolName } from "../../services/declaredToolCasing.ts";
 import { sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { splitMarkdownBoundary } from "../helpers/markdownBoundary.ts";
 import { hasDsmlToolCalls, parseDsmlToolCalls } from "../../utils/dsmlToolCalls.ts";
+import { needsDotsParsing, parseDotsToolCalls } from "../../utils/dotsToolCalls.ts";
 import {
   createDirectivePreambleStripper,
   createSystemPreambleStripper,
@@ -140,6 +146,31 @@ function stopThinkingBlock(state, results) {
   state.thinkingBlockStarted = false;
 }
 
+function emitThinkingDelta(state, results, text: string) {
+  if (!state.thinkingBlockStarted) {
+    state.thinkingBlockIndex = state.nextBlockIndex++;
+    state.thinkingBlockStarted = true;
+    results.push({
+      type: "content_block_start",
+      index: state.thinkingBlockIndex,
+      content_block: { type: "thinking", thinking: "", signature: "" },
+    });
+  }
+  results.push({
+    type: "content_block_delta",
+    index: state.thinkingBlockIndex,
+    delta: { type: "thinking_delta", thinking: text },
+  });
+}
+
+function flushDeferredThinking(state, results) {
+  const text = state.deferredClaudeThinking;
+  if (!text) return;
+  state.deferredClaudeThinking = undefined;
+  emitThinkingDelta(state, results, text);
+  stopThinkingBlock(state, results);
+}
+
 // Helper: flush any buffered Markdown boundary text before closing a text block
 function flushMarkdownBuffer(state, results) {
   const buffered = state._markdownBuffer;
@@ -208,7 +239,7 @@ function resolveToolCallKey(state, tc, incomingName: string): number {
   return fresh;
 }
 
-function createToolCallEntry(tc, incomingName: string) {
+function createToolCallEntry(tc, incomingName: string, schemas?) {
   return {
     // An id-less call still needs an addressable tool_use id (sanitizeToolId
     // mints a random one); a real id arriving before the block opens wins.
@@ -219,7 +250,9 @@ function createToolCallEntry(tc, incomingName: string) {
     blockIndex: undefined,
     // Shimmed tools buffer their raw args and emit a single corrected
     // input_json_delta at content_block_stop time (see finish handler).
-    shimmed: incomingName ? hasToolCallShim(incomingName) : false,
+    shimmed: incomingName
+      ? hasToolCallShim(incomingName, findToolCallSchema(incomingName, schemas))
+      : false,
     argBuffer: "",
     startEmitted: false,
     // Arguments arrived before any id/name: hold them until the call is known.
@@ -227,7 +260,7 @@ function createToolCallEntry(tc, incomingName: string) {
   };
 }
 
-function adoptToolCallIdentity(toolInfo, tc, incomingName: string): void {
+function adoptToolCallIdentity(toolInfo, tc, incomingName: string, schemas?): void {
   if (tc.id && !toolInfo.startEmitted && (toolInfo.syntheticId || !toolInfo.id)) {
     toolInfo.id = sanitizeToolId(tc.id);
     toolInfo.upstreamId = tc.id;
@@ -235,7 +268,7 @@ function adoptToolCallIdentity(toolInfo, tc, incomingName: string): void {
   }
   if (incomingName && !toolInfo.startEmitted && !toolInfo.name) {
     toolInfo.name = incomingName;
-    toolInfo.shimmed = hasToolCallShim(incomingName);
+    toolInfo.shimmed = hasToolCallShim(incomingName, findToolCallSchema(incomingName, schemas));
   }
   if (tc.id || incomingName) toolInfo.awaitingIdentity = false;
 }
@@ -272,16 +305,21 @@ const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
 // open blocks and end with an Anthropic `error` event instead of fabricating an
 // `end_turn`. state.upstreamError makes stream.ts record the failure (same
 // contract as the openai→responses flush, #15309).
-function flushTruncatedClaudeStream(state) {
-  if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
-  state.claudeFinishEmitted = true;
-  const results = [];
+function closeClaudeBlocksForError(state, results) {
   stopThinkingBlock(state, results);
   stopTextBlock(state, results);
   for (const [, toolInfo] of state.toolCalls) {
     if (!toolInfo.startEmitted || typeof toolInfo.blockIndex !== "number") continue;
     results.push({ type: "content_block_stop", index: toolInfo.blockIndex });
   }
+  flushDeferredThinking(state, results);
+}
+
+function flushTruncatedClaudeStream(state) {
+  if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
+  state.claudeFinishEmitted = true;
+  const results = [];
+  closeClaudeBlocksForError(state, results);
   state.upstreamError = {
     status: 502,
     type: "server_error",
@@ -313,11 +351,10 @@ function readUsageCounters(usage) {
   return {
     promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
-    cacheReadTokens: firstNumber(promptDetails?.cached_tokens ?? inputDetails?.cached_tokens),
-    cacheCreateTokens: firstNumber(
-      promptDetails?.cache_creation_tokens ?? inputDetails?.cache_creation_tokens
-    ),
-    writeInPrompt: (promptDetails ?? inputDetails)?.cache_creation_in_prompt !== false,
+    reportedCacheReadTokens: readChatCacheReadCounter(usage),
+    cacheCreateTokens: isTopLevelCacheWriteOnly(usage) ? null : readCacheWriteUsage(usage).total,
+    writeInPrompt:
+      (promptDetails?.cache_creation_in_prompt ?? inputDetails?.cache_creation_in_prompt) !== false,
     reasoningTokens: firstNumber(
       usage.completion_tokens_details?.reasoning_tokens ??
         usage.output_tokens_details?.reasoning_tokens ??
@@ -333,7 +370,7 @@ function trackUsageFromChunk(chunk, state) {
   const {
     promptTokens,
     outputTokens,
-    cacheReadTokens,
+    reportedCacheReadTokens,
     cacheCreateTokens,
     writeInPrompt,
     reasoningTokens,
@@ -342,21 +379,38 @@ function trackUsageFromChunk(chunk, state) {
   // #2215 reports cache creation outside prompt_tokens.
   const inputTokens = Math.max(
     0,
-    promptTokens - cacheReadTokens - (writeInPrompt ? cacheCreateTokens : 0)
+    promptTokens - (reportedCacheReadTokens ?? 0) - (writeInPrompt ? (cacheCreateTokens ?? 0) : 0)
   );
+  const creationFields = mergeCacheCreationFields(state.usage, chunk.usage);
+  // A partial follow-up snapshot may omit the cache-creation total while the state
+  // retains it from an earlier chunk. mergeCacheCreationFields only preserves a total
+  // that arrived with tier buckets, so carry the retained plain total explicitly.
+  const previousCreation =
+    typeof state.usage?.cache_creation_input_tokens === "number"
+      ? state.usage.cache_creation_input_tokens
+      : 0;
+  const creationTokens = cacheCreateTokens !== null ? cacheCreateTokens : previousCreation;
+  // Anthropic's input_tokens EXCLUDES both cache counters, but call_logs and every
+  // accounting consumer treat prompt_tokens as the full input total. Keep the full
+  // count beside the client projection: dropping it made a cached Claude turn log
+  // the uncached tail as tokens_in (103152-token prompt recorded as 496).
+  const fullPromptTokens = inputTokens + (reportedCacheReadTokens ?? 0) + creationTokens;
 
   state.usage = {
+    ...creationFields,
+    ...(creationTokens > 0 ? { cache_creation_input_tokens: creationTokens } : {}),
+    prompt_tokens: fullPromptTokens,
     input_tokens: inputTokens,
     output_tokens: outputTokens,
   };
 
-  // Add cache_read_input_tokens if present
-  if (cacheReadTokens > 0) {
-    state.usage.cache_read_input_tokens = cacheReadTokens;
+  // A reported zero is evidence of no cached input, not an unknown count.
+  if (reportedCacheReadTokens !== undefined) {
+    state.usage.cache_read_input_tokens = reportedCacheReadTokens;
   }
 
   // Add cache_creation_input_tokens if present
-  if (cacheCreateTokens > 0) {
+  if (cacheCreateTokens !== null) {
     state.usage.cache_creation_input_tokens = cacheCreateTokens;
   }
 
@@ -368,14 +422,44 @@ function trackUsageFromChunk(chunk, state) {
   }
 }
 
-// Client-facing Claude usage: the accounting-only reasoning_tokens is not part of
-// the Anthropic usage shape.
+// Client-facing Claude usage: the accounting-only reasoning_tokens and the full
+// prompt_tokens total are not part of the Anthropic usage shape (Claude clients
+// add cache_read_input_tokens to input_tokens themselves).
 function toClaudeClientUsage(usage) {
   if (!usage) return { input_tokens: 0, output_tokens: 0 };
-  if (usage.reasoning_tokens === undefined) return usage;
   const clientUsage = { ...usage };
   delete clientUsage.reasoning_tokens;
+  delete clientUsage.prompt_tokens;
+  delete clientUsage.total_tokens;
   return clientUsage;
+}
+
+type PendingToolCall = { id: string; name: string; args: Record<string, string> };
+
+/**
+ * Pull Dots Studio `<dots_function_call>` blocks out of a text delta, carrying an
+ * unfinished block across chunks in `state._dotsHoldback`.
+ */
+function extractDotsToolCalls(
+  state: { _dotsHoldback?: string; clientTools?: unknown },
+  text: string
+): { content: string; toolCalls: PendingToolCall[] } {
+  const pending = state._dotsHoldback;
+  state._dotsHoldback = undefined;
+  const input = pending ? pending + text : text;
+  if (!needsDotsParsing(input)) return { content: input, toolCalls: [] };
+  const result = parseDotsToolCalls(input, {
+    tools: Array.isArray(state.clientTools) ? state.clientTools : [],
+  });
+  if (result.holdback) state._dotsHoldback = result.holdback;
+  return {
+    content: result.content,
+    toolCalls: result.toolCalls.map((tc) => ({
+      id: tc.id,
+      name: tc.function.name,
+      args: JSON.parse(tc.function.arguments) as Record<string, string>,
+    })),
+  };
 }
 
 // Convert OpenAI stream chunk to Claude format
@@ -428,6 +512,7 @@ export function openaiToClaudeResponse(chunk, state) {
     state._pendingXmlToolCalls = [];
     state._dsmlHoldback = undefined;
     state._xmlInvokeBuffer = "";
+    state._dotsHoldback = undefined;
     state._markdownBuffer = "";
     state._markdownCodeSpanRun = 0;
     state._markdownTrailingBackslash = false;
@@ -469,47 +554,32 @@ export function openaiToClaudeResponse(chunk, state) {
     reasoningContent =
       (typeof reasoningContent === "string" ? reasoningContent : "") + inlineThink.reasoning;
   }
-  const hasReasoning =
+  if (
     typeof reasoningContent === "string" &&
     reasoningContent !== "" &&
-    !isInternalReasoningPlaceholder(reasoningContent);
-  if (hasReasoning) {
+    !isInternalReasoningPlaceholder(reasoningContent)
+  ) {
     // Gate the thinking block EMISSION on requestedThinking, with the same
     // tri-state the non-streaming path documents (responseTranslator.ts):
     // `false` = client opted out, suppress; `true` = client opted in, relay;
     // `undefined` = legacy caller that never passed it, keep the original
-    // "always a thinking block" relay. Only an explicit opt-out suppresses —
-    // `=== true` here silently dropped reasoning for every legacy caller while
-    // the JSON path kept relaying it (#12905 follow-up). The _reasoningAccum
-    // accumulation below stays OUTSIDE the gate and always runs, so fix B still
-    // synthesizes a text block for reasoning-only opt-out responses (no 502).
-    if (state.requestedThinking !== false) {
-      stopTextBlock(state, results);
-
-      if (!state.thinkingBlockStarted) {
-        state.thinkingBlockIndex = state.nextBlockIndex++;
-        state.thinkingBlockStarted = true;
-        results.push({
-          type: "content_block_start",
-          index: state.thinkingBlockIndex,
-          content_block: { type: "thinking", thinking: "" },
-        });
+    // "always a thinking block" relay (#12905). Opt-out turns retain reasoning
+    // for the reasoning-only text fallback below.
+    if (state.requestedThinking === false) {
+      if (chargeRetained(state, reasoningContent.length, { optional: true })) {
+        state._reasoningAccum = (state._reasoningAccum || "") + reasoningContent;
       }
-
-      results.push({
-        type: "content_block_delta",
-        index: state.thinkingBlockIndex,
-        delta: { type: "thinking_delta", thinking: reasoningContent },
-      });
+    } else if (state.toolCalls?.size && isTerminalReasoningRecoveryEnabled()) {
+      // A terminal summary may arrive before the open tool blocks finish.
+      // Claude SDKs dispatch a block when it stops, so defer thinking until
+      // after the tool's final input delta and stop.
+      if (chargeRetained(state, reasoningContent.length, { optional: true })) {
+        state.deferredClaudeThinking = (state.deferredClaudeThinking || "") + reasoningContent;
+      }
+    } else {
+      stopTextBlock(state, results);
+      emitThinkingDelta(state, results, reasoningContent);
     }
-
-    // FIX B: accumulate the reasoning text so the finish handler can synthesize
-    // a text content block when the response ends reasoning-only (no ordinary
-    // content block). Claude Code's autocompact parser extracts the summary from
-    // a TEXT content block — a thinking block alone is judged "empty response"
-    // and the compact is rejected, looping the session. When real content DOES
-    // arrive, it starts its own text block and this buffer is simply ignored.
-    state._reasoningAccum = (state._reasoningAccum || "") + reasoningContent;
   }
 
   // Refusal text is literal output, never input for XML/DSML tool-call shims.
@@ -606,18 +676,24 @@ export function openaiToClaudeResponse(chunk, state) {
         }));
       }
 
+      // Dots Studio <dots_function_call> markup
+      const { content: dotsContent, toolCalls: dotsToolCalls } = extractDotsToolCalls(
+        state,
+        dsmlContent
+      );
+
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
       const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(
-        bufferedPrefix + dsmlContent,
+        bufferedPrefix + dotsContent,
         state
       );
 
-      // Accumulate extracted tool calls for emission at finish. DSML and XML
+      // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.
-      if (xmlToolCalls.length > 0 || dsmlToolCalls.length > 0) {
+      if (xmlToolCalls.length > 0 || dsmlToolCalls.length > 0 || dotsToolCalls.length > 0) {
         // Close any ongoing text block before tool calls
         stopTextBlock(state, results);
-        state._pendingXmlToolCalls.push(...xmlToolCalls, ...dsmlToolCalls);
+        state._pendingXmlToolCalls.push(...xmlToolCalls, ...dsmlToolCalls, ...dotsToolCalls);
       }
 
       // Defer any trailing incomplete Markdown boundary token to the next chunk.
@@ -685,13 +761,13 @@ export function openaiToClaudeResponse(chunk, state) {
       // patch a content_block_start after it is emitted, so content_block_start
       // is DEFERRED until the name arrives (#2077 / decolua/9router#2077).
       if (!state.toolCalls.has(idx) && (tc.id || incomingName || tc.function?.arguments)) {
-        state.toolCalls.set(idx, createToolCallEntry(tc, incomingName));
+        state.toolCalls.set(idx, createToolCallEntry(tc, incomingName, state.toolSchemas));
       }
 
       const toolInfo = state.toolCalls.get(idx);
       if (toolInfo) {
         // Capture a late-arriving id or name (streamed after the initial chunk).
-        adoptToolCallIdentity(toolInfo, tc, incomingName);
+        adoptToolCallIdentity(toolInfo, tc, incomingName, state.toolSchemas);
         if (!toolInfo.awaitingIdentity) ensureToolBlockIndex(state, toolInfo, results);
 
         // Emit content_block_start once we have a name. If arguments arrive before
@@ -711,8 +787,14 @@ export function openaiToClaudeResponse(chunk, state) {
           // Always buffer the raw stream so shimmed tools can re-emit a
           // corrected JSON at stop time.
           const existingArgs = toolInfo.argBuffer || "";
-          const nextArgs = appendToolCallArgumentDelta(existingArgs, tc.function.arguments);
-          let deltaStr = nextArgs.slice(existingArgs.length);
+          const incomingArgs = tc.function.arguments;
+          const nextArgs = appendToolCallArgumentDelta(existingArgs, incomingArgs, state);
+          // The new bytes are the tail of the short incoming fragment. Slicing the grown
+          // buffer would flatten it, and each slice would then pin the whole old prefix.
+          let deltaStr =
+            typeof incomingArgs === "string"
+              ? incomingArgs.slice(incomingArgs.length - (nextArgs.length - existingArgs.length))
+              : nextArgs.slice(existingArgs.length);
           toolInfo.argBuffer = nextArgs;
 
           if (!toolInfo.startEmitted || toolInfo.shimmed || !deltaStr) {
@@ -751,6 +833,14 @@ export function openaiToClaudeResponse(chunk, state) {
   // for Responses→Claude streams (#5828 regression).
   if (choice.finish_reason && !state.claudeFinishEmitted) {
     if (!hasChunkUsage && !flushingPendingFinish) {
+      if (state.upstreamError && state.deferredClaudeThinking) {
+        // An upstream translator already failed the stream (Responses EOF without a
+        // terminal), so no usage follows and stream.ts aborts after this pass. Release the
+        // held thinking now and leave the terminal to that error.
+        state.claudeFinishEmitted = true;
+        closeClaudeBlocksForError(state, results);
+        return results;
+      }
       state.pendingClaudeFinishChoice = choice;
       return results.length > 0 ? results : null;
     }
@@ -764,15 +854,17 @@ export function openaiToClaudeResponse(chunk, state) {
     // dropped the held text silently — for a single-chunk response whose block
     // never closes, that is the ENTIRE answer replaced by an empty message.
     // Release whatever is still held before the terminal blocks are emitted.
-    // The same goes for an unclosed <invoke>/<tool_call> tag and the DSML holdback:
+    // The same goes for an unclosed <invoke>/<tool_call> tag and the DSML/Dots holdback:
     // no further chunk can complete them, so they were prose and must reach the client.
     const flushedPreamble =
       (state._directiveStripper?.flush?.() ?? "") +
       (state._systemPreambleStripper?.flush?.() ?? "") +
       (state._xmlInvokeBuffer ?? "") +
-      (state._dsmlHoldback ?? "");
+      (state._dsmlHoldback ?? "") +
+      (state._dotsHoldback ?? "");
     state._xmlInvokeBuffer = "";
     state._dsmlHoldback = undefined;
+    state._dotsHoldback = undefined;
     if (flushedPreamble) {
       if (!state.textBlockStarted || state.textBlockClosed) {
         state.textBlockIndex = state.nextBlockIndex++;
@@ -857,6 +949,8 @@ export function openaiToClaudeResponse(chunk, state) {
         index: toolInfo.blockIndex,
       });
     }
+
+    flushDeferredThinking(state, results);
 
     // Emit any XML-extracted tool calls (from models like Dracarys that
     // emit <invoke> blocks in content instead of JSON tool_calls in delta)

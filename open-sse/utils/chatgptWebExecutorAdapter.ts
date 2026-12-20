@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { PROMPT_COMPACTED_HEADER } from "../config/responseHeaders.ts";
 import { acquireBrowserContext, openPage, releaseBrowserContext } from "../services/browserPool.ts";
 import type { ExecuteInput, ProviderCredentials } from "../executors/base.ts";
 import {
@@ -22,7 +23,8 @@ import { parseToolCallsFromText, serializeToolsToPrompt } from "../translator/we
 
 type JsonRecord = Record<string, unknown>;
 
-const CHATGPT_WEB_PAGE_URL = "https://chatgpt.com/?temporary-chat=true";
+/** The page every clean-room turn runs on: ChatGPT's temporary chat, which keeps no history. */
+export const CHATGPT_WEB_PAGE_URL = "https://chatgpt.com/?temporary-chat=true";
 const MAX_PROMPT_BYTES = 4 * 1024 * 1024;
 /**
  * ChatGPT Web rejects a single composer submission that is too large ("The message you
@@ -64,6 +66,7 @@ export interface ChatGptWebStorageState {
 
 export interface PreparedChatGptWebBrowserRequest {
   prompt: string;
+  compacted?: boolean;
   selection: ChatGptWebUiSelection;
   attachments: ChatGptWebAttachmentSource[];
   tools: unknown[];
@@ -285,14 +288,14 @@ function clampText(text: string, budget: number): string {
 function compactTranscript(
   messages: Array<{ role: string; text: string }>,
   budget: number
-): string {
+): { transcript: string; compacted: boolean } {
   const render = ({ role, text }: { role: string; text: string }): string =>
     `${role[0].toUpperCase()}${role.slice(1)}:\n${text}`;
 
   const plain = messages.map(render).join("\n\n");
   // Fast path: nothing to compact, so leave the transcript byte-identical to the original
   // flattening (callers and tests rely on that exact shape).
-  if (plain.length <= budget) return plain;
+  if (plain.length <= budget) return { transcript: plain, compacted: false };
 
   // Compaction: always pin the ORIGINAL user request. Dropping it made the model answer
   // "the task from the omitted earlier messages isn't visible here" instead of acting.
@@ -326,7 +329,7 @@ function compactTranscript(
       text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}). The original request above is preserved.]`,
     });
   }
-  return blocks.map(({ text }) => text).join("\n\n");
+  return { transcript: blocks.map(({ text }) => text).join("\n\n"), compacted: dropped > 0 };
 }
 
 /** Flattens one OpenAI chat message (text, assistant tool requests, tool results) to prompt text. */
@@ -359,7 +362,7 @@ function normalizePromptMessage(value: unknown): { role: string; text: string } 
   return { role: value.role, text: [toolResult || text, toolCalls].filter(Boolean).join("\n") };
 }
 
-function buildPrompt(body: JsonRecord, tools: unknown[]): string {
+function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; compacted: boolean } {
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     throw new Error("ChatGPT Web clean-room adapter requires messages");
   }
@@ -393,8 +396,15 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): string {
   const userMessages = messages.filter(({ role }) => role === "user" || role === "tool");
   const singleUserOnly = userMessages.length === 1 && messages.length === 1;
   let transcript: string;
+  let compacted = false;
   if (singleUserOnly) {
     transcript = userMessages[0].text;
+    // A lone message is not compacted, so the clamp below would silently cut its middle.
+    if (transcript.length > MAX_PROMPT_CHARS) {
+      throw new Error(
+        `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${MAX_PROMPT_CHARS})`
+      );
+    }
   } else {
     const fixed = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
       .filter(Boolean)
@@ -412,22 +422,29 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): string {
         ? { role, text: clampText(text, systemPromptBudget) }
         : { role, text }
     );
-    transcript = compactTranscript(normalized, transcriptBudget);
+    const result = compactTranscript(normalized, transcriptBudget);
+    transcript = result.transcript;
+    compacted = result.compacted || normalized.some(({ text }, i) => text !== messages[i].text);
   }
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
     .join("\n\n");
+  return finalizePrompt(promptWithTools, compacted);
+}
+
+function finalizePrompt(
+  promptWithTools: string,
+  compacted: boolean
+): { prompt: string; compacted: boolean } {
   if (!promptWithTools.trim())
     throw new Error("ChatGPT Web clean-room adapter requires non-empty text");
   if (promptWithTools.length > MAX_PROMPT_CHARS) {
-    // ChatGPT Web refuses oversized composer submissions; fail with the budget in the message
-    // rather than letting the browser surface an opaque "message too long" turn.
-    return `${clampText(promptWithTools, MAX_PROMPT_CHARS)}`;
+    return { prompt: clampText(promptWithTools, MAX_PROMPT_CHARS), compacted: true };
   }
   if (new TextEncoder().encode(promptWithTools).byteLength > MAX_PROMPT_BYTES) {
     throw new Error("ChatGPT Web clean-room adapter prompt is too large");
   }
-  return promptWithTools;
+  return { prompt: promptWithTools, compacted };
 }
 
 function reasoningEffort(body: JsonRecord): string | null {
@@ -511,12 +528,13 @@ export function prepareChatGptWebBrowserRequest(
 ): PreparedChatGptWebBrowserRequest {
   if (!isRecord(body)) throw new Error("ChatGPT Web clean-room adapter requires an object body");
   const tools = requestedToolsForTurn(body);
-  const prompt = buildPrompt(body, tools);
+  const { prompt, compacted } = buildPrompt(body, tools);
   const attachments = extractChatGptWebAttachmentSources(
     body.messages as Array<{ role?: string; content?: unknown }>
   );
   return {
     prompt,
+    ...(compacted && { compacted }),
     selection: resolveSelection(model, body),
     attachments,
     tools,
@@ -607,11 +625,16 @@ export function resolveChatGptWebBrowserAcquireTimeoutMs(
   return positiveTimeout(env.CHATGPT_WEB_BROWSER_ACQUIRE_TIMEOUT_MS, 45_000);
 }
 
+interface ChatGptWebSessionHandle {
+  session: ChatGptWebBrowserSession;
+  close(): Promise<void>;
+}
+
 async function acquireSessionPage(
   input: ChatGptWebSessionFactoryInput,
   digest: string,
   headless: boolean
-): Promise<ChatGptWebBrowserSession> {
+): Promise<ChatGptWebSessionHandle> {
   const timeoutMs = resolveChatGptWebBrowserAcquireTimeoutMs();
   let timer: NodeJS.Timeout | undefined;
   try {
@@ -631,39 +654,39 @@ async function acquireSessionPage(
       // navigation between turns, which destroyed in-flight `page.evaluate` calls
       // ("Execution context was destroyed, most likely because of a navigation") and left the
       // composer unable to accept text. The pooled *context* still keeps cookies and warm state.
-      const page = await openPage(pooled);
-      return page;
+      return openPage(pooled);
     })();
     const timeout = new Promise<never>((_, reject) => {
       // Deliberately NOT unref'd: this bound must fire even when the pending browser
       // work holds no active libuv handle — an unresolved CDP call settles nothing,
       // so an unref'd timer lets the process exit silently instead of surfacing it.
-      timer = setTimeout(
-        () =>
-          reject(
-            new Error(
-              `ChatGPT Web browser launch timed out after ${timeoutMs}ms ` +
-                `(headless=${headless}). The browser could not be started or reach chatgpt.com.`
-            )
-          ),
-        timeoutMs
-      );
+      timer = setTimeout(() => {
+        // A late page has no request to own its cleanup.
+        void acquire.then((page) => page.close()).catch(() => {});
+        reject(
+          new Error(
+            `ChatGPT Web browser launch timed out after ${timeoutMs}ms ` +
+              `(headless=${headless}). The browser could not be started or reach chatgpt.com.`
+          )
+        );
+      }, timeoutMs);
     });
     const page = await Promise.race([acquire, timeout]);
-    return new PlaywrightChatGptWebBrowserSession(page, {
+    const session = new PlaywrightChatGptWebBrowserSession(page, {
       pageUrl: CHATGPT_WEB_PAGE_URL,
       selection: input.selection,
-      // Per-turn page: close it on cleanup so reused contexts do not accumulate pages.
-      closePageOnCleanup: true,
     });
+    return { session, close: () => page.close().catch(() => {}) };
   } finally {
     if (timer) clearTimeout(timer);
   }
 }
 
-async function createDefaultSession(
-  input: ChatGptWebSessionFactoryInput
-): Promise<ChatGptWebBrowserSession> {
+async function acquireTurnSession(
+  input: ChatGptWebSessionFactoryInput,
+  createSession: ChatGptWebExecutorAdapterDeps["createSession"]
+): Promise<ChatGptWebSessionHandle> {
+  if (createSession) return { session: await createSession(input), async close() {} };
   return acquireSessionPage(input, chatGptWebPoolDigest(input), resolveChatGptWebHeadless());
 }
 
@@ -898,6 +921,22 @@ async function withContextTurnLock<T>(key: string, task: () => Promise<T>): Prom
   }
 }
 
+function buildSuccessfulTurnResponse(
+  input: Pick<ExecuteInput, "model" | "stream">,
+  result: ChatGptWebBrowserTurnResult,
+  tools: unknown[],
+  compacted: boolean | undefined,
+  deps: ChatGptWebExecutorAdapterDeps
+): Response {
+  const response = buildChatGptWebOpenAiResponse(input.model, result, input.stream, {
+    id: deps.id?.(),
+    created: deps.now ? Math.floor(deps.now() / 1000) : undefined,
+    tools,
+  });
+  if (compacted) response.headers.set(PROMPT_COMPACTED_HEADER, "true");
+  return response;
+}
+
 export async function executeChatGptWebCleanRoom(
   input: Pick<ExecuteInput, "model" | "body" | "stream" | "credentials" | "signal">,
   deps: ChatGptWebExecutorAdapterDeps = {}
@@ -920,7 +959,6 @@ export async function executeChatGptWebCleanRoom(
       optionalString(providerData?.chromeExecutablePath)
     ),
   };
-  const createSession = deps.createSession ?? createDefaultSession;
   const runTurn = deps.runTurn ?? runChatGptWebBrowserTurn;
 
   // One retry on a fresh context: the app-shell redirect is transient and a reused
@@ -934,8 +972,9 @@ export async function executeChatGptWebCleanRoom(
     const maxAttempts = 3;
     let lastError: unknown;
     let correctedPrompt: string | null = null;
+    let compacted = prepared.compacted;
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      const session = await createSession(sessionInput);
+      const { session, close } = await acquireTurnSession(sessionInput, deps.createSession);
       try {
         const result = await runTurn(session, {
           prompt: correctedPrompt ?? prepared.prompt,
@@ -951,14 +990,12 @@ export async function executeChatGptWebCleanRoom(
           shouldRetryWithToolReminder(result, prepared.tools, originalMessages)
         ) {
           // Re-issue once, telling the model that describing work is not doing it.
-          correctedPrompt = clampText(prepared.prompt + TOOL_REMINDER_PROMPT, MAX_PROMPT_CHARS);
+          const withReminder = prepared.prompt + TOOL_REMINDER_PROMPT;
+          correctedPrompt = clampText(withReminder, MAX_PROMPT_CHARS);
+          compacted ||= correctedPrompt !== withReminder;
           continue;
         }
-        return buildChatGptWebOpenAiResponse(input.model, result, input.stream, {
-          id: deps.id?.(),
-          created: deps.now ? Math.floor(deps.now() / 1000) : undefined,
-          tools: prepared.tools,
-        });
+        return buildSuccessfulTurnResponse(input, result, prepared.tools, compacted, deps);
       } catch (error) {
         lastError = error;
         const retryable = isRetryableChatGptWebHandshake(error);
@@ -966,6 +1003,8 @@ export async function executeChatGptWebCleanRoom(
         // Drop the pooled context so the retry gets a brand-new page and handshake. Safe while
         // this request holds the turn lock: no sibling turn is using the context.
         await releaseBrowserContext(poolKey).catch(() => {});
+      } finally {
+        await close();
       }
     }
     throw lastError;

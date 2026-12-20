@@ -13,6 +13,7 @@ import {
   saveQuotaSnapshot,
   getLatestQuotaSnapshotsForConnection,
   isUnreportedQuotaSnapshot,
+  RETIRED_QUOTA_WINDOW_RAW_DATA,
 } from "@/lib/db/quotaSnapshots";
 import { recordProviderQuotaResetEventIfChanged } from "@/lib/db/quotaResetEvents";
 import { ACTIVE_TTL_MS, parseDate, type QuotaCacheEntry, type QuotaInfo } from "./quotaCacheState";
@@ -69,6 +70,30 @@ function savedCodexSnapshotMatches(
   );
 }
 
+function normalizeDisplayName(displayName?: string): string | null {
+  return typeof displayName === "string" && displayName.trim() ? displayName.trim() : null;
+}
+
+function normalizeWindowSeconds(windowSeconds?: number | null): number | null {
+  return typeof windowSeconds === "number" && Number.isFinite(windowSeconds) && windowSeconds > 0
+    ? windowSeconds
+    : null;
+}
+
+function snapshotWindowMetadataMatches(
+  priorWindow: QuotaInfo | undefined,
+  normalized: QuotaInfo
+): boolean {
+  if (!priorWindow) return true;
+  return (
+    priorWindow.fractionReported === normalized.fractionReported &&
+    normalizeDisplayName(priorWindow.displayName) ===
+      normalizeDisplayName(normalized.displayName) &&
+    normalizeWindowSeconds(priorWindow.windowSeconds) ===
+      normalizeWindowSeconds(normalized.windowSeconds)
+  );
+}
+
 /**
  * #4438 stays unchanged for other providers. Codex also needs a fresh durable fact:
  * a warm cache timestamp does not prove its deduplicated snapshot survived restart.
@@ -77,18 +102,16 @@ function quotaWindowSnapshotIsCurrent(
   connectionId: string,
   provider: string,
   windowKey: string,
-  remainingPercentage: number,
+  normalized: QuotaInfo,
   windowExhausted: boolean,
   fractionReported: boolean,
-  reportedFlag: boolean | undefined,
-  resetAt: string | null,
   prior: QuotaCacheEntry | null,
   codexSnapshots: { current?: ReturnType<typeof getLatestQuotaSnapshotsForConnection> }
 ): boolean {
   const priorWindow = prior?.quotas?.[windowKey];
   if (
-    quotaSnapshotChanged(prior, windowKey, remainingPercentage, windowExhausted) ||
-    (priorWindow !== undefined && priorWindow.fractionReported !== reportedFlag)
+    quotaSnapshotChanged(prior, windowKey, normalized.remainingPercentage, windowExhausted) ||
+    !snapshotWindowMetadataMatches(priorWindow, normalized)
   )
     return false;
   if (provider !== "codex" || !fractionReported) return true;
@@ -96,10 +119,30 @@ function quotaWindowSnapshotIsCurrent(
   return savedCodexSnapshotMatches(
     codexSnapshots.current,
     windowKey,
-    remainingPercentage,
+    normalized.remainingPercentage,
     windowExhausted,
-    resetAt
+    normalized.resetAt
   );
+}
+
+/** Interpretation-only snapshot metadata; the Codex owner epoch is opaque, never credentials. */
+function quotaSnapshotMetadata(
+  codexOwnerEpoch: string | null,
+  fractionReported: boolean,
+  displayName?: string,
+  windowSeconds?: number | null
+): string | null {
+  const cleanDisplayName = normalizeDisplayName(displayName);
+  const cleanWindowSeconds = normalizeWindowSeconds(windowSeconds);
+  if (!codexOwnerEpoch && fractionReported && !cleanDisplayName && cleanWindowSeconds === null) {
+    return null;
+  }
+  return JSON.stringify({
+    ...(!fractionReported ? { fractionReported: false } : {}),
+    ...(codexOwnerEpoch ? { codexOwnerEpoch } : {}),
+    ...(cleanDisplayName ? { displayName: cleanDisplayName } : {}),
+    ...(cleanWindowSeconds !== null ? { windowSeconds: cleanWindowSeconds } : {}),
+  });
 }
 
 function persistOneQuotaWindow(
@@ -111,7 +154,8 @@ function persistOneQuotaWindow(
   quotas: Record<string, QuotaInfo>,
   prior: QuotaCacheEntry | null,
   retainedCodexWindows: Set<string>,
-  codexSnapshots: { current?: ReturnType<typeof getLatestQuotaSnapshotsForConnection> }
+  codexSnapshots: { current?: ReturnType<typeof getLatestQuotaSnapshotsForConnection> },
+  codexOwnerEpoch: string | null
 ): void {
   if (!quotaInfo || typeof quotaInfo !== "object") return;
   const normalized = quotas[windowKey];
@@ -144,11 +188,9 @@ function persistOneQuotaWindow(
       connectionId,
       provider,
       windowKey,
-      remainingPercentage,
+      normalized,
       windowExhausted,
       fractionReported,
-      normalized.fractionReported,
-      normalized.resetAt,
       prior,
       codexSnapshots
     )
@@ -164,7 +206,12 @@ function persistOneQuotaWindow(
       next_reset_at: normalized.resetAt,
       window_duration_ms: entry.windowDurationMs ?? null,
       // Persist only the interpretation, never the raw provider payload.
-      raw_data: fractionReported ? null : JSON.stringify({ fractionReported: false }),
+      raw_data: quotaSnapshotMetadata(
+        codexOwnerEpoch,
+        fractionReported,
+        normalized.displayName,
+        normalized.windowSeconds
+      ),
     });
   } catch (error) {
     console.error("[quotaCache] Failed to save snapshot:", error);
@@ -178,7 +225,8 @@ export function persistQuotaWindowSnapshots(
   rawQuotas: Record<string, unknown>,
   quotas: Record<string, QuotaInfo>,
   prior: QuotaCacheEntry | null,
-  retainedCodexWindows: Set<string>
+  retainedCodexWindows: Set<string>,
+  codexOwnerEpoch: string | null = null
 ): void {
   const codexSnapshots: { current?: ReturnType<typeof getLatestQuotaSnapshotsForConnection> } = {};
   for (const [windowKey, quotaInfo] of Object.entries(rawQuotas)) {
@@ -191,7 +239,51 @@ export function persistQuotaWindowSnapshots(
       quotas,
       prior,
       retainedCodexWindows,
-      codexSnapshots
+      codexSnapshots,
+      codexOwnerEpoch
     );
   }
+}
+
+/**
+ * Retire every window known for this connection (cached or persisted) that a complete usage
+ * reading no longer reports: providers add and remove windows, so its absence there means the
+ * window is gone. Appends one retirement record per window (history is kept) so a restart does
+ * not rehydrate it. Returns the retired window keys.
+ */
+export function retireUnreportedQuotaWindows(
+  connectionId: string,
+  provider: string,
+  reported: Record<string, QuotaInfo>,
+  prior: QuotaCacheEntry | null
+): string[] {
+  const reportedKeys = new Set(Object.keys(reported));
+  const known = new Set(Object.keys(prior?.quotas ?? {}));
+  try {
+    for (const row of getLatestQuotaSnapshotsForConnection(connectionId)) {
+      const saved = row as unknown as Record<string, unknown>;
+      const key = saved.windowKey ?? row.window_key;
+      if (typeof key === "string" && key) known.add(key);
+    }
+  } catch (error) {
+    console.error("[quotaCache] Failed to read snapshots for window retirement:", error);
+  }
+  const retired = [...known].filter((key) => !reportedKeys.has(key)).sort();
+  for (const windowKey of retired) {
+    try {
+      saveQuotaSnapshot({
+        provider,
+        connection_id: connectionId,
+        window_key: windowKey,
+        remaining_percentage: null,
+        is_exhausted: 0,
+        next_reset_at: null,
+        window_duration_ms: null,
+        raw_data: RETIRED_QUOTA_WINDOW_RAW_DATA,
+      });
+    } catch (error) {
+      console.error("[quotaCache] Failed to retire quota window:", error);
+    }
+  }
+  return retired;
 }

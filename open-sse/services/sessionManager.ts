@@ -5,7 +5,8 @@
  * prompt caching, and per-session tracking.
  */
 
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
+import { resolveTtlMsFromEnv } from "../utils/ttlFromEnv.ts";
 
 interface SessionEntry {
   createdAt: number;
@@ -41,8 +42,10 @@ const sessions = new Map<string, SessionEntry>();
 // Hard cap on active sessions to prevent memory exhaustion
 const MAX_SESSIONS = 200;
 
-// Auto-cleanup sessions older than 15 minutes (reduced from 30)
-const SESSION_TTL_MS = 15 * 60 * 1000;
+// Auto-cleanup sessions older than the TTL (15 minutes by default, reduced from 30).
+// Operators with long agent sessions can raise it via OMNIROUTE_SESSION_TTL_MIN
+// without a rebuild; invalid values (blank/NaN/≤0) keep the default.
+const SESSION_TTL_MS = resolveTtlMsFromEnv("OMNIROUTE_SESSION_TTL_MIN", 15);
 const _cleanupTimer = setInterval(() => {
   const now = Date.now();
   // Evict expired sessions
@@ -141,7 +144,7 @@ export function generateSessionId(
   if (parts.length === 0) return null;
 
   const fingerprint = parts.join("|");
-  return createHash("sha256").update(fingerprint).digest("hex").slice(0, 16);
+  return opaqueTokenFingerprint(fingerprint, { length: 16 });
 }
 
 /**
@@ -348,20 +351,37 @@ export function extractExternalSessionId(
 // ─── Internal Helpers ───────────────────────────────────────────────────────
 
 function hashShort(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 8);
+  return opaqueTokenFingerprint(text, { length: 8 });
+}
+
+// Claude Code starts its system prompt with a billing line that changes on every turn. It is
+// not part of the conversation, so the fingerprint must not hash it. The body is never changed.
+const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
+
+function withoutBillingLine(system: unknown): unknown {
+  if (typeof system === "string") return system.replace(BILLING_LINE, "");
+  if (!Array.isArray(system)) return system;
+  return system.flatMap((block) => {
+    const text = (block as { text?: unknown } | null)?.text;
+    if (typeof text !== "string" || !BILLING_LINE.test(text)) return [block];
+    const rest = text.replace(BILLING_LINE, "");
+    return rest ? [{ ...block, text: rest }] : [];
+  });
 }
 
 function extractSystemPrompt(body: SessionBody | null | undefined): string | null {
   if (!body || typeof body !== "object") return null;
   // Claude format: body.system
-  if (body.system) {
-    return typeof body.system === "string" ? body.system : JSON.stringify(body.system);
+  const system = withoutBillingLine(body.system);
+  if (system) {
+    return typeof system === "string" ? system : JSON.stringify(system);
   }
   // OpenAI format: messages[0].role === "system"
   if (Array.isArray(body.messages)) {
     const sys = body.messages.find((m) => m?.role === "system" || m?.role === "developer");
     if (sys) {
-      return typeof sys.content === "string" ? sys.content : JSON.stringify(sys.content);
+      const content = withoutBillingLine(sys.content);
+      return typeof content === "string" ? content : JSON.stringify(content);
     }
   }
   return null;

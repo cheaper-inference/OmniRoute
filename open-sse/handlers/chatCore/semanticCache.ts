@@ -1,18 +1,62 @@
 import {
   generateSignature,
-  getCachedResponse,
+  getCachedResponseEntry,
   isCacheableForRead,
   recordSemanticCacheHit,
   outputContractOf,
 } from "@/lib/semanticCache";
 import { calculateCost } from "@/lib/usage/costCalculator";
-import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
 import { finalizePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
 import { synthesizeOpenAiSseFromJson } from "../../utils/jsonToSse.ts";
+import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
+import { FORMATS } from "../../translator/formats.ts";
+import { getHeaderValueCaseInsensitive } from "./headers.ts";
+import { resolveChatCoreRequestFormat } from "./requestFormat.ts";
+import { echoModelInObject, echoModelInSseLine } from "../../services/responseModelEcho.ts";
+
+/**
+ * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
+ * when that is the wire format this client expects; otherwise treat it as a miss. A miss
+ * costs one upstream call; a wrong replay breaks the client.
+ */
+function canReplayCachedResponse(
+  cached: Record<string, unknown>,
+  clientFormat: string,
+  stream: boolean
+): boolean {
+  if (clientFormat === FORMATS.OPENAI) return Array.isArray(cached.choices);
+  if (stream) return false;
+  if (clientFormat === FORMATS.CLAUDE) return cached.type === "message";
+  if (clientFormat === FORMATS.OPENAI_RESPONSES) return cached.object === "response";
+  return false;
+}
+
+/**
+ * The model rewrites a live answer gets, applied to a private copy of a cached one so the stored
+ * entry keeps the upstream model. JSON: the resolved model (matches X-OmniRoute-Model, #6426), then
+ * the alias the client asked for when the echo is on (#1311). A replayed SSE stream only gets the
+ * alias, as a live stream does.
+ */
+function privateCopy<T>(value: T): T {
+  try {
+    return structuredClone(value);
+  } catch {
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+}
+
+function echoModelInSse(sse: string, echoModel: string | null | undefined): string {
+  if (!echoModel || !sse) return sse;
+  return sse
+    .split("\n")
+    .map((line) => echoModelInSseLine(line, echoModel))
+    .join("\n");
+}
 
 export function isSemanticCacheEnabled(
   settings: Record<string, unknown>,
@@ -23,7 +67,7 @@ export function isSemanticCacheEnabled(
   return (
     apiKeyInfo?.cacheDefaultMode !== "bypass" &&
     settings.semanticCacheEnabled !== false &&
-    getUserDatabaseSettings().cache.semanticCacheEnabled !== false
+    isSemanticCacheDbEnabled()
   );
 }
 
@@ -33,6 +77,7 @@ export async function checkSemanticCache({
   clientRawRequest,
   model,
   provider,
+  comboStrategy,
   stream,
   reqLogger,
   effectiveServiceTier,
@@ -43,14 +88,16 @@ export async function checkSemanticCache({
   apiKeyId,
   cacheDefaultMode,
   videoTranscriptSensitive,
+  echoModel,
 }: {
   semanticCacheEnabled: boolean;
   // Only the fields this read path actually touches are named; everything else
   // on the request body stays `unknown` via the index signature.
   body: Record<string, unknown> & { temperature?: number; top_p?: number };
-  clientRawRequest: { headers?: unknown } | null;
+  clientRawRequest: { headers?: unknown; endpoint?: unknown } | null;
   model: string;
   provider: string;
+  comboStrategy?: string | null;
   stream: boolean;
   reqLogger: { logConvertedResponse: (response: Record<string, unknown>) => void };
   effectiveServiceTier: string | null | undefined;
@@ -61,6 +108,8 @@ export async function checkSemanticCache({
   apiKeyId?: string | null;
   cacheDefaultMode?: "legacy" | "bypass" | null;
   videoTranscriptSensitive?: boolean;
+  /** The alias to echo back (#1311), when the client gets its own alias in the response. */
+  echoModel?: string | null;
 }) {
   if (provider === "muse-code" || videoTranscriptSensitive) return null;
   // Per-key bypass: skip cache lookup entirely when the API key opts out.
@@ -78,11 +127,13 @@ export async function checkSemanticCache({
     });
 
     let cached: Record<string, unknown> | null = null;
+    let originalCostUsd: number | null | undefined;
     let hitType: "exact" | "semantic" = "exact";
     let similarity: number | undefined;
 
     if (managerResult.hit && managerResult.entry) {
       cached = managerResult.entry.response;
+      originalCostUsd = managerResult.entry.originalCostUsd;
       hitType = managerResult.type || "exact";
       similarity = managerResult.similarity;
     } else {
@@ -96,33 +147,64 @@ export async function checkSemanticCache({
         body.temperature,
         body.top_p,
         apiKeyId ?? undefined,
-        outputContractOf(body)
+        outputContractOf(body),
+        // #22632: the manager's direct hash is provider-scoped (cacheByProvider
+        // defaults to true); without the same scoping here the legacy fallback
+        // served another provider's temperature-0 response for the same model id.
+        {
+          provider,
+          cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+        }
       );
-      const legacyCached = getCachedResponse(signature);
-      if (legacyCached) {
-        cached = legacyCached as Record<string, unknown>;
-        hitType = "exact";
+      const legacyEntry = getCachedResponseEntry(signature);
+      if (legacyEntry) {
+        cached = legacyEntry.response as Record<string, unknown>;
+        originalCostUsd = legacyEntry.originalCostUsd;
+      }
+    }
+
+    if (cached) {
+      const headers = clientRawRequest?.headers as Record<string, unknown> | Headers | null;
+      const { clientResponseFormat } = resolveChatCoreRequestFormat({
+        clientRawRequest: { endpoint: clientRawRequest?.endpoint, headers },
+        body,
+        provider,
+        userAgent: getHeaderValueCaseInsensitive(headers, "user-agent"),
+      });
+      if (!canReplayCachedResponse(cached, clientResponseFormat, stream)) {
+        log?.debug?.(
+          "CACHE",
+          `Semantic cache entry skipped: not replayable as ${clientResponseFormat} (stream=${stream})`
+        );
+        cached = null;
       }
     }
 
     if (cached) {
       log?.debug?.("CACHE", `Semantic cache HIT (${hitType}) for ${model} (stream=${stream})`);
-      reqLogger.logConvertedResponse(cached);
+      // What this request is served: a private copy with this request's model rewrites.
+      const served = privateCopy(cached);
+      if (!stream) echoModelInObject(served, model);
+      echoModelInObject(served, echoModel);
+      reqLogger.logConvertedResponse(served);
       const cachedUsage =
         extractUsageFromResponse(cached, provider) ||
         (cached?.usage as Record<string, unknown> | undefined);
-      const cachedCost = cachedUsage
-        ? await calculateCost(provider, model, cachedUsage as Record<string, number>, {
-            serviceTier: effectiveServiceTier,
-          })
-        : 0;
+      // Older entries and streaming writes can lack the original cost.
+      const cachedCost =
+        originalCostUsd ??
+        (cachedUsage
+          ? await calculateCost(provider, model, cachedUsage as Record<string, number>, {
+              serviceTier: effectiveServiceTier,
+            })
+          : 0);
       persistAttemptLogs({
         status: 200,
         tokens: cached?.usage,
         responseBody: cached,
         providerRequest: null,
         providerResponse: null,
-        clientResponse: cached,
+        clientResponse: served,
         // Both hit types are served without an upstream call; attemptLogging only
         // knows "semantic" | "upstream", so a similarity hit must not fall through
         // to "upstream" (#14159). The hit type is surfaced via the response headers.
@@ -134,13 +216,16 @@ export async function checkSemanticCache({
       finalizePendingScope(pendingScope, {
         status: 200,
         providerResponse: cached,
-        clientResponse: cached,
+        clientResponse: served,
       });
 
       const cachedSse = stream
-        ? managerResult.entry
-          ? manager.synthesizeSseFromEntry(managerResult.entry)
-          : synthesizeOpenAiSseFromJson(JSON.stringify(cached))
+        ? echoModelInSse(
+            managerResult.entry
+              ? manager.synthesizeSseFromEntry(managerResult.entry)
+              : synthesizeOpenAiSseFromJson(JSON.stringify(cached)),
+            echoModel
+          )
         : "";
 
       const tokensSaved = managerResult.entry
@@ -155,14 +240,22 @@ export async function checkSemanticCache({
         body.temperature,
         body.top_p,
         apiKeyId ?? undefined,
-        outputContractOf(body)
+        outputContractOf(body),
+        // Same scoping as the fallback read above: on a legacy exact hit the
+        // recorded hit key must be the key the entry is actually stored under.
+        {
+          provider,
+          cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+        }
       );
 
       const targetSignature =
         managerResult.entry?.signature ||
         (hitType === "exact" ? requestSignature : managerResult.entry?.hash);
 
-      if (targetSignature) {
+      // getCachedResponse already counted a legacy hit (hits, tokens, hit_count); counting it
+      // again here doubled both. Only a hit served by the manager still needs the record.
+      if (targetSignature && managerResult.entry) {
         recordSemanticCacheHit(targetSignature, tokensSaved);
       }
 
@@ -196,6 +289,7 @@ export async function checkSemanticCache({
       attachOmniRouteMetaHeaders(headers, {
         provider,
         model,
+        strategy: comboStrategy ?? "single",
         cacheHit: true,
         latencyMs: Date.now() - startTime,
         usage: cachedUsage,
@@ -204,7 +298,7 @@ export async function checkSemanticCache({
       });
       return {
         success: true,
-        response: new Response(cachedSse || JSON.stringify(cached), {
+        response: new Response(cachedSse || JSON.stringify(served), {
           headers,
         }),
       };

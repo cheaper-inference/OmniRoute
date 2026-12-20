@@ -49,7 +49,7 @@ Har bir joylashtirish `/openapi.yaml` manzilida o‘z spetsifikatsiya nusxasini 
 
 ---
 
-## Chat yakunlash
+## Chat Completions
 
 ```bash
 POST /v1/chat/completions
@@ -65,33 +65,37 @@ Content-Type: application/json
 }
 ```
 
+Modelni aniqlash nomaʼlum model haqida xabar berganida, OmniRoute yuqori oqim provayderiga murojaat qilishdan oldin `error.code` qiymati `model_not_found` qilib o‘rnatilgan holda HTTP `404` qaytaradi.
+Bu `/v1/messages` va `/v1/responses` uchun ham amal qiladi.
+
 ### Maxsus sarlavhalar
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                         |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | So‘rov    | Keshni chetlab o‘tish uchun `true` qiymatiga o‘rnating                                                                                                                                                                                                              |
-| `x-omniroute-no-memory`  | So‘rov    | Ushbu so‘rov uchun xotira + ko‘nikmalarni kiritishni o‘tkazib yuborish uchun `true` qiymatiga o‘rnating (no-cache bilan bir xil ishlaydi; har bir chaqiruv uchun token/xarajat qo‘shimcha sarfini oldini oladi)                                                     |
-| `X-OmniRoute-Progress`   | So‘rov    | Jarayon hodisalari uchun `true` qiymatiga o‘rnating                                                                                                                                                                                                                 |
-| `X-Session-Id`           | So‘rov    | Tashqi sessiya bog‘liqligi uchun yopishqoq sessiya kaliti                                                                                                                                                                                                           |
-| `x_session_id`           | So‘rov    | Pastki chiziqli varianti ham qabul qilinadi (to‘g‘ridan-to‘g‘ri HTTP)                                                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | So‘rov    | Chaqiruvchi taqdim etgan sessiya/suhbat tegi (xotiraga ham uzatiladi). Mavjud bo‘lganda, sessiya bo‘yicha xarajatlarni bog‘lash uchun `call_logs.session_tag` maydoniga aynan o‘z holicha saqlanadi (#8249) — mavjud bo‘lmaganda hech qachon avtomatik yaratilmaydi |
-| `Idempotency-Key`        | So‘rov    | Takroriylikni bartaraf etish kaliti (5 soniyalik oyna)                                                                                                                                                                                                              |
-| `X-Request-Id`           | So‘rov    | Muqobil takroriylikni bartaraf etish kaliti                                                                                                                                                                                                                         |
-| `x-omniroute-connection` | So‘rov    | Bitta modelga yuboriladigan so‘rovni ID raqami bo‘yicha bitta provayder ulanishiga (akkauntga) biriktirish — [Har bir so‘rov uchun akkauntni biriktirish](#account-pinning-per-request) bo‘limiga qarang                                                            |
-| `X-OmniRoute-Cache`      | Javob     | `HIT` yoki `MISS` (oqimlashtirilmagan)                                                                                                                                                                                                                              |
-| `X-OmniRoute-Idempotent` | Javob     | Takroriylik bartaraf etilgan bo‘lsa `true`                                                                                                                                                                                                                          |
-| `X-OmniRoute-Progress`   | Javob     | Jarayon kuzatuvi yoqilgan bo‘lsa `enabled`                                                                                                                                                                                                                          |
-| `X-OmniRoute-Session-Id` | Javob     | OmniRoute tomonidan ishlatilgan amaldagi sessiya IDsi                                                                                                                                                                                                               |
-| `X-OmniRoute-Request-Id` | Javob     | So‘rovni bog‘lash IDsi (ma’lum bo‘lganda)                                                                                                                                                                                                                           |
-| `X-OmniRoute-Version`    | Javob     | OmniRoute yig‘ilmasi versiyasi (har doim mavjud)                                                                                                                                                                                                                    |
-| `X-OmniRoute-Cost-Saved` | Javob     | `HIT` holatida kesh tejagan AQSh dollari (faqat keshga mos kelish holatlarida)                                                                                                                                                                                      |
-| `X-OmniRoute-Decision`   | Javob     | Yo‘naltirish izi: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` kombinatsiyalangan strategiya yoki kombinatsiyalanmagan so‘rov uchun `single`) — yakuniy javoblar uchun har doim mavjud                                                             |
+| Sarlavha                 | Yo‘nalish | Tavsif                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | So‘rov    | Keshni chetlab o‘tish uchun `true` qiymatiga o‘rnating                                                                                                                                                                                                                                                                                                                                                               |
+| `x-omniroute-no-memory`  | So‘rov    | Ushbu so‘rov uchun memory + skills injectionni o‘tkazib yuborish uchun `true` qiymatiga o‘rnating (no-cache bilan bir xil ishlaydi; har bir chaqiruv uchun token/xarajat sarfini kamaytiradi)                                                                                                                                                                                                                        |
+| `x-omniroute-no-log`     | So‘rov    | Ushbu inference so‘rovi uchun so‘rov/javob ma’lumotlarini chaqiruv jurnallariga kiritmaslik uchun `true` qiymatiga o‘rnating (barcha chat-family yo‘nalishlari: Chat Completions, Responses, Messages, Completions, Gemini). Vaqt tamg‘asi, model, holat, davomiylik va tokenlar soni baribir qayd etiladi. To‘liq kontentni rad etish uchun `x-omniroute-no-memory` va `x-omniroute-no-cache` bilan birga ishlating |
+| `X-OmniRoute-Progress`   | So‘rov    | Jarayon hodisalari uchun `true` qiymatiga o‘rnating                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-Session-Id`           | So‘rov    | Tashqi sessiya bog‘liqligi uchun yopishqoq sessiya kaliti                                                                                                                                                                                                                                                                                                                                                            |
+| `x_session_id`           | So‘rov    | Pastki chiziqli varianti ham qabul qilinadi (to‘g‘ridan-to‘g‘ri HTTP)                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Session-Id` | So‘rov    | Chaqiruvchi taqdim etgan sessiya/suhbat tegi (memoryga ham uzatiladi). Mavjud bo‘lganda, har bir sessiya bo‘yicha xarajatlarni hisoblash uchun `call_logs.session_tag` maydoniga aynan o‘z holicha saqlanadi (#8249) — mavjud bo‘lmaganda hech qachon avtomatik yaratilmaydi                                                                                                                                         |
+| `Idempotency-Key`        | So‘rov    | Dublikatlarni aniqlash kaliti (5 soniyalik oyna)                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-Request-Id`           | So‘rov    | Muqobil dublikatlarni aniqlash kaliti                                                                                                                                                                                                                                                                                                                                                                                |
+| `x-omniroute-connection` | So‘rov    | Bitta modelga yuboriladigan so‘rovni identifikatori bo‘yicha bitta provayder ulanishiga (akkauntga) biriktirish — [Har bir so‘rov uchun akkauntni biriktirish](#account-pinning-per-request) bo‘limiga qarang                                                                                                                                                                                                        |
+| `X-OmniRoute-Cache`      | Javob     | `HIT` yoki `MISS` (oqimsiz)                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Idempotent` | Javob     | Dublikatlar bartaraf etilgan bo‘lsa, `true`                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Progress`   | Javob     | Jarayon kuzatuvi yoqilgan bo‘lsa, `enabled`                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | Response  | OmniRoute tomonidan foydalanilgan samarali sessiya IDsi                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Request-Id` | Response  | So‘rov korrelyatsiya IDsi (ma’lum bo‘lganda)                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Version`    | Response  | OmniRoute build versiyasi (har doim mavjud)                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Cost-Saved` | Response  | HIT holatida kesh tejagan USD miqdori (faqat keshdan foydalanilgan holatlarda)                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Response  | Marshrutlash izi: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` — kombinatsiyalangan strategiya yoki combo bo‘lmagan so‘rov uchun `single`) — yakunlanish javoblarida har doim mavjud                                                                                                                                                                                                                |
 
-> Nginx eslatmasi: agar pastki chiziqli sarlavhalarga (masalan, `x_session_id`) tayansangiz, `underscores_in_headers on;` direktivasini yoqing.
+> Nginx eslatmasi: agar pastki chiziqli headerlarga (masalan, `x_session_id`) tayansangiz, `underscores_in_headers on;` parametrini yoqing.
 
-#### Har bir so‘rov uchun akkauntni biriktirish
+#### Har bir so‘rov uchun akkauntni mahkamlash
 
-Provayderda bir nechta ulanishlar (akkauntlar yoki kalitlar) mavjud bo‘lsa, OmniRoute odatda akkaunt tanlash strategiyasi orqali ulardan birini tanlaydi. So‘rov o‘rniga `x-omniroute-connection` sarlavhasi yordamida ma’lum bir ulanishga biriktirilishi mumkin:
+Provayderda bir nechta ulanish (akkaunt yoki kalitlar) mavjud bo‘lsa, OmniRoute odatda akkauntni tanlash strategiyasi orqali ulardan birini tanlaydi. Buning o‘rniga so‘rov muayyan ulanishni `x-omniroute-connection` headeri yordamida mahkamlashi mumkin:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,27 +105,26 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Id ni qayerdan topish mumkin.** Dashboarddagi provayder sahifasini oching
-  (**Dashboard → Providers → <provider>**) va ulanish qatoridagi `xxxxxxxx…` id chipini bosing —
-  bu to‘liq ulanish id sini nusxalaydi.
-- **U qaysi so‘rovlarda ishlaydi.** `/v1/chat/completions`, `/v1/messages` va
-  `/v1/responses` dagi bitta modelga yuboriladigan so‘rovlarda (`provider/model`). Kombinatsiyalar
-  sarlavhani e’tiborsiz qoldiradi: har bir kombinatsiya bosqichi uchun hisobni bosqichning
-  o‘z ulanishi orqali biriktiring.
-- **Biriktirish qat’iy, afzallik emas.** Biriktirilgan ulanishdan faqat o‘zi foydalaniladi.
-  So‘rov ichidagi xatolik hisobning kutish holatini qayd etadi, ammo shu provayderga tegishli
-  boshqa hisobga o‘tmaydi.
-- **Kutish holati va kvota biriktirishni bekor qiladi.** Biriktirilgan ulanish kutish holatida
-  bo‘lganida, kvota tugaganida yoki kvota siyosati tomonidan bloklanganida, keyingi so‘rovlar
-  xuddi biriktirilmagan trafik kabi provayderning boshqa ulanishlariga o‘tadi.
-- **Noma’lum yoki o‘chirilgan id lar xatolik bilan yakunlanadi.** Provayderning faol havzasida
-  mavjud bo‘lmagan id (o‘chirilgan, faolsizlantirilgan yoki boshqa provayderga tegishli id)
-  mos hisob qoldirmaydi, shuning uchun so‘rov boshqa joyga jimgina yo‘naltirilish o‘rniga
+- **IDni qayerdan topish mumkin.** Dashboarddagi provayder sahifasini oching
+  (**Dashboard → Providers → <provider>**) va ulanish qatoridagi `xxxxxxxx…` ID chipini bosing —
+  shunda to‘liq ulanish IDsi nusxalanadi.
+- **Qaysi so‘rovlar buni qo‘llab-quvvatlaydi.** `/v1/chat/completions`, `/v1/messages` va
+  `/v1/responses` manzillaridagi bitta modelga oid so‘rovlar (`provider/model`). Combo so‘rovlari
+  headerni e’tiborsiz qoldiradi: har bir combo bosqichi uchun akkauntni shu bosqichning o‘z
+  ulanishi orqali mahkamlang.
+- **Mahkamlash qat’iy, afzallik emas.** Mahkamlangan ulanishdan faqat o‘zi foydalaniladi.
+  So‘rov ichidagi xatolik akkauntning kutish muddatini qayd etadi, ammo ayni provayderdagi
+  boshqa akkauntga o‘tmaydi.
+- **Kutish muddati va kvota mahkamlashni bekor qiladi.** Mahkamlangan ulanish kutish holatida
+  bo‘lganida, kvota tugagan yoki kvota siyosati tomonidan bloklanganida, keyingi so‘rovlar
+  mahkamlanmagan trafik kabi provayderning boshqa ulanishlariga o‘tadi.
+- **Noma’lum yoki o‘chirilgan IDlar xatolik bilan yakunlanadi.** Provayderning faol havzasida
+  mavjud bo‘lmagan ID (o‘chirilgan, deaktivatsiya qilingan yoki boshqa provayderga tegishli)
+  mos akkaunt qoldirmaydi, shuning uchun so‘rov boshqa joyga yashirincha yo‘naltirilish o‘rniga
   xatolik bilan yakunlanadi.
 
-Claude Code maxsus sarlavhalarni `ANTHROPIC_CUSTOM_HEADERS` orqali yuboradi. Uni
-`~/.claude/settings.json` faylining `env` blokiga yoki har bir loyiha uchun boshqa hisobni
-biriktirish maqsadida loyiha darajasidagi `.claude/settings.json` fayliga qo‘shing:
+Claude Code maxsus headerlarni `ANTHROPIC_CUSTOM_HEADERS` orqali yuboradi. Uni `~/.claude/settings.json` faylining
+`env` blokiga yoki har bir loyiha uchun boshqa akkauntni mahkamlash maqsadida loyiha darajasidagi `.claude/settings.json` fayliga qo‘shing:
 
 ```jsonc
 {
@@ -133,32 +136,12 @@ biriktirish maqsadida loyiha darajasidagi `.claude/settings.json` fayliga qo‘s
 }
 ```
 
-Manba: `src/sse/handlers/chat.ts` (sarlavhani o‘qish), `src/sse/services/auth.ts` va
-`src/sse/services/sessionAffinityPin.ts` (biriktirishni bekor qilish va havzada mavjud
-bo‘lmagan ulanishni tekshirish).
+Manba: `src/sse/handlers/chat.ts` (headerni o‘qish), `src/sse/services/auth.ts` va
+`src/sse/services/sessionAffinityPin.ts` (mahkamlashni bekor qilish va havzada mavjud emasligini tekshirish).
 
-> **Xarajat telemetriyasi sarlavhalari:** oqimdan foydalanilmaydigan muvaffaqiyatli javoblarda
-> `X-OmniRoute-*` xarajat telemetriyasi to‘plami ham yuboriladi —
-> `X-OmniRoute-Response-Cost` (AQSh dollari, o‘nlikdan keyin aniq 10 ta raqam;
-> bepul yoki narxi belgilanmagan holatda `0.0000000000`), `X-OmniRoute-Tokens-In` /
-> `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`,
-> `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` va `X-OmniRoute-Fallback-Attempts`
-> (faqat `> 0` bo‘lganda), shuningdek `X-OmniRoute-Request-Id` va `X-OmniRoute-Version`.
-> Ular chat completions, `/v1/responses`, `/v1/messages` **va media endpointlari** —
-> `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`,
-> `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`,
-> `/v1/music/generations` va `/v1/moderations` (har doim `0` xarajat bilan) tomonidan
-> yuboriladi. Media xarajati narxlash mavjud bo‘lganda har bir modallik bo‘yicha
-> (har bir rasm, har bir soniya, har bir belgi, har bir qidiruv birligi uchun) hisoblanadi,
-> aks holda `0` qiymati qaytariladi (xatolik sababli ishlashni to‘xtatmaydi).
+> **Xarajat telemetriyasi headerlari:** oqimsiz muvaffaqiyatli javoblarda ham `X-OmniRoute-*` xarajat telemetriyasi to‘plami — `X-OmniRoute-Response-Cost` (USD, 10 ta kasr raqami bilan; bepul yoki narxi belgilanmagan holatlar uchun `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` va `X-OmniRoute-Fallback-Attempts` (faqat `0` dan katta bo‘lganda), shuningdek `X-OmniRoute-Request-Id` va `X-OmniRoute-Version` mavjud bo‘ladi. Ular chat completions, `/v1/responses`, `/v1/messages`, **va media endpointlari** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` va `/v1/moderations` (har doim `0` xarajat bilan) tomonidan chiqariladi. Media xarajati narx mavjud bo‘lsa, har bir modallik bo‘yicha (har bir rasm, soniya, belgi yoki qidiruv birligi uchun) hisoblanadi; aks holda `0` bo‘ladi (fail-open).
 
-> **Keshdan olingan natija xarajati semantikasi:** semantik keshda HIT
-> (`X-OmniRoute-Cache-Hit: true`) yuz berganda upstream chaqiruv amalga oshirilmaydi,
-> shuning uchun `X-OmniRoute-Response-Cost` `0.0000000000` ga teng bo‘ladi
-> (natijani keshdan taqdim etishning **qo‘shimcha** xarajati). Asl yoki yuz berishi mumkin
-> bo‘lgan xarajat `X-OmniRoute-Cost-Saved` da alohida ko‘rsatiladi. Hisob-kitobni amalga
-> oshiruvchi iste’molchilar `X-OmniRoute-Response-Cost` ni jamlashi kerak (HIT lar
-> hech narsa turmaydi); kesh tahlili esa `X-OmniRoute-Cost-Saved` ni jamlashi mumkin.
+> **Keshdan foydalanilgan holatdagi xarajat semantikasi:** semantik keshdagi HIT holatida (`X-OmniRoute-Cache-Hit: true`) upstream chaqiruvi amalga oshirilmaydi, shuning uchun `X-OmniRoute-Response-Cost` qiymati `0.0000000000` bo‘ladi (HITni taqdim etishning **qo‘shimcha** xarajati). Asl yoki yuzaga kelishi mumkin bo‘lgan xarajat alohida ravishda `X-OmniRoute-Cost-Saved`da bildiriladi. Billing iste’molchilari `X-OmniRoute-Response-Cost` qiymatlarini jamlashi kerak (HIT holatlari hech qanday xarajat qilmaydi); kesh tahlili esa `X-OmniRoute-Cost-Saved`ni jamlashi mumkin.
 
 ## Eksklyuziv boshqariladigan sessiya ijara-lari
 
@@ -337,7 +320,7 @@ GET /v1/embeddings
 
 ---
 
-## Tasvir yaratish
+## Rasm yaratish
 
 ```bash
 POST /v1/images/generations
@@ -351,43 +334,33 @@ Content-Type: application/json
 }
 ```
 
-Mavjud provayderlar qatoriga OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (mahalliy), ComfyUI (mahalliy) kiradi.
+Mavjud provayderlar qatoriga OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (lokal) va ComfyUI (lokal) kiradi.
 
-`n` qiymati `data[]` ichida `n` ta tasvirni qaytaradi. Yuqori oqim APIʼsi har bir chaqiruvda bitta tasvir qaytaradigan provayderlar
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) uchun yuqori oqimga `n` ta alohida chaqiruv yuboriladi, bir vaqtda ko‘pi bilan 4 tasi bajariladi. Belgilangan
-`seed` qiymati chaqiruv indeksi bo‘yicha siljitiladi (`seed`, `seed + 1`, …), shuning uchun tasvirlar farq qiladi, ammo ularni
-qayta hosil qilish mumkin bo‘lib qoladi. `n` qiymati ko‘pi bilan 10 bo‘lishi mumkin. Agar chaqiruvlardan birortasi muvaffaqiyatsiz tugasa, butun so‘rov
-muvaffaqiyatsiz hisoblanadi. Parallel tarqatish formatlari ro‘yxati `open-sse/handlers/imageGeneration/fanOut.ts`
-faylidagi `SINGLE_IMAGE_FANOUT_FORMATS` ichida joylashgan.
+`n` `data[]` ichida `n` ta rasm qaytaradi. Yuqori oqimdagi API’si har bir chaqiruv uchun bittadan rasm qaytaradigan provayderlar (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) uchun yuqori oqimga `n` ta alohida chaqiruv yuboriladi; bir vaqtda ko‘pi bilan 4 tasi bajariladi. Belgilangan `seed` chaqiruv indeksiga ko‘ra siljitiladi (`seed`, `seed + 1`, …), shuning uchun rasmlar bir-biridan farq qiladi, ammo qayta ishlab chiqarish mumkin bo‘lib qoladi. `n` qiymati 10 bilan cheklangan. Har qanday chaqiruv muvaffaqiyatsiz tugasa, butun so‘rov muvaffaqiyatsiz bo‘ladi. Fan-out formatlari ro‘yxati `SINGLE_IMAGE_FANOUT_FORMATS` o‘zgaruvchisida
+`open-sse/handlers/imageGeneration/fanOut.ts` joylashgan.
 
-ZenMux mavjud API kaliti ulanishidan qayta foydalanadi va `zenmux/` yoki `zm/` prefikslarini qabul qiladi:
+Codex GPT Image modellari (`codex/gpt-image-*`) faqat PNG qaytaradi: yuqori oqim `jpeg` yoki `webp` so‘ralganida ham PNG baytlaridan iborat `200` javobini qaytaradi. Boshqa istalgan `output_format` (`webp`, `jpeg`, ...) bilan yuborilgan so‘rov e’tiborsiz qoldirilish o‘rniga HTTP 400 bilan rad etiladi; bu parametrni olib tashlang yoki `png` yuboring. `output_compression` yuqori oqimga uzatilmaydi.
 
-- `zenmux/openai/gpt-image-2` ZenMuxʼning OpenAI Images APIʼsidan foydalanadi. Parametrlarga `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background` va `response_format` kiradi.
-- `zm/meta/muse-image-1.0` kabi boshqa nashriyotchilar ZenMuxʼning Vertex AI `:predict`
-  so‘nggi nuqtasidan foydalanadi. `n` — `sampleCount` ga, `aspect_ratio` — `aspectRatio` ga, `image_size`
-  (`1K`, `2K`, `4K`) esa `sampleImageSize` ga mos keladi. Piksellarda berilgan `size` faqat tomonlar nisbatini belgilaydi,
-  aniq piksel o‘lchamlari kafolatlanmaydi. Qo‘llab-quvvatlanadigan nisbatlar, aniqliklar va miqdorlar modelga qarab farq qiladi.
-- `zm/inclusionai/ming-image-0.1-design` o‘z o‘lchamlarini o‘zi tanlaydi. `size`,
-  `aspect_ratio` va `image_size` ni ko‘rsatmang; aniq qiymatlar HTTP 400 javobini qaytaradi. PNG, JPEG va WebP
-  formatlarini `output_format` orqali so‘rash mumkin.
+ZenMux mavjud API-kalit ulanishidan qayta foydalanadi va `zenmux/` yoki `zm/` prefikslarini qabul qiladi:
 
-Bu integratsiya matndan tasvir yaratishni qo‘llab-quvvatlaydi, namuna tasvirni tahrirlashni emas. Vertex
-chiqishi `data[].b64_json` ko‘rinishiga meʼyorlashtiriladi; `response_format: "url"` yuqori oqimdagi
-HTTPS URLʼni yoki faqat tasvir baytlari mavjud bo‘lsa, base64 maʼlumotlar URLʼini qaytaradi. Bo‘sh yoki filtrlab tashlangan chiqishlar
-bo‘sh muvaffaqiyatli javob o‘rniga xato qaytaradi. Modellardan foydalanish imkoniyati ZenMux hisobiga bog‘liq.
-[ZenMux Vertex APIʼsi](https://docs.zenmux.ai/api/vertexai/generate-images) va
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) hujjatlariga qarang.
+- `zenmux/openai/gpt-image-2` ZenMux’ning OpenAI Images API’sidan foydalanadi. Parametrlar qatoriga `size`, `quality`, `n`, `output_format`, `output_compression`, `background` va `response_format` kiradi.
+- `zm/meta/muse-image-1.0` kabi boshqa nashriyotchilar ZenMux’ning Vertex AI `:predict` endpoint’idan foydalanadi. `n` `sampleCount` ga, `aspect_ratio` `aspectRatio` ga, `image_size` (`1K`, `2K`, `4K`) esa `sampleImageSize` ga mos keladi. Piksel ko‘rinishidagi `size` faqat tomonlar nisbatini taqdim etadi, aniq piksel o‘lchamlarini kafolatlamaydi. Qo‘llab-quvvatlanadigan nisbatlar, o‘lchamlar va sonlar modelga qarab farq qiladi.
+- `zm/inclusionai/ming-image-0.1-design` o‘z o‘lchamlarini mustaqil tanlaydi. `size`, `aspect_ratio` va `image_size` parametrlarini yubormang; aniq qiymatlar HTTP 400 qaytaradi. `output_format` orqali PNG, JPEG va WebP so‘ralishi mumkin.
+
+Bu integratsiya matndan rasm yaratishni qo‘llab-quvvatlaydi, namunaviy rasmni tahrirlashni emas. Vertex chiqishi `data[].b64_json` ko‘rinishida standartlashtiriladi; `response_format: "url"` yuqori oqimdagi HTTPS URL’ni yoki faqat rasm baytlari mavjud bo‘lganda base64 ma’lumotlar URL’ini qaytaradi. Bo‘sh yoki filtrlangan natijalar bo‘sh muvaffaqiyatli javob o‘rniga xato qaytaradi. Modellarga kirish ZenMux hisobiga bog‘liq. [ZenMux’ning Vertex API’si](https://docs.zenmux.ai/api/vertexai/generate-images) va [OpenAI Images API’si](https://docs.zenmux.ai/api/openai/generate-an-image) ga qarang.
+
+Microsoft 365 Copilot tizimiga kirish ulanishi Copilot’ning ichki rasm vositasi orqali `copilot-m365-web/m365-copilot-image` modeliga xizmat ko‘rsatadi: har bir rasm uchun bitta Copilot turn’i (`n` 1–4), `size` faqat yo‘nalishni boshqaradi, rasmlar esa inline tarzda qaytariladi (`b64_json` yoki `response_format: "url"` uchun ma’lumotlar URL’i). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ga qarang.
+
+Qoder PAT ulanishi Qoder bulut agenti orqali `qoder/imagegen` (`if/imagegen`) modeliga xizmat ko‘rsatadi; har biri 5 MiB gacha bo‘lgan 3 tagacha namunaviy rasmni qabul qiladi. Chaqiruvchining prompt’i ushbu agentga uning ko‘rsatmasi sifatida uzatiladi, agent esa operatorning Qoder PAT’i bilan ishlaydi. Shu sababli API-kaliti ushbu modelga kira oladigan har qanday foydalanuvchi operatorning Qoder hisobidagi agentni boshqarishi mumkin (prompt injection). Ushbu modelni faqat ishonchli kalitlarga taqdim eting: boshqa kalitlar Qoder ulanishiga kira olmasligi uchun ularni `allowedConnections` orqali cheklang.
 
 ```bash
-# Barcha tasvir modellarini ro‘yxatlash
+# Barcha rasm modellarini ro‘yxatlash
 GET /v1/images/generations
 ```
 
 ---
 
-## Hujjat OCRʼi
+## Hujjat OCR
 
 ```bash
 POST /v1/ocr
@@ -403,17 +376,17 @@ Content-Type: application/json
 }
 ```
 
-`model` OCR provayderini `provider/model` prefiksi orqali tanlaydi; prefikssiz model identifikatori (masalan,
-`mistral-ocr-latest`) ro‘yxatdan o‘tgan provayderiga moslashtiriladi, `model` ko‘rsatilmasa esa standart sifatida
-Mistral (`mistral-ocr-latest`) ishlatiladi. Ro‘yxatdan o‘tgan provayderlar (`open-sse/config/ocrRegistry.ts`):
+`model` OCR provayderini `provider/model` prefiksi orqali tanlaydi; oddiy model identifikatori (masalan,
+`mistral-ocr-latest`) roʻyxatdan oʻtgan provayderiga moslashtiriladi, `model` koʻrsatilmaganida esa
+Mistral (`mistral-ocr-latest`) standart qiymat sifatida ishlatiladi. Roʻyxatdan oʻtgan provayderlar (`open-sse/config/ocrRegistry.ts`):
 
-| Provayder identifikatori      | Model identifikatori | `model` qiymati                                                     | Izohlar                                                                                                                         |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (yoki prefikssiz `mistral-ocr-latest`) | Sinxron — javob yuqori oqimga yuborilgan yagona chaqiruvdan bevosita qaytariladi.                                               |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                         | Asinxron yuqori oqim (`analyze` + so‘rovnoma) — quyiga qarang.                                                                  |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                             | Sinxron, Vertex AIʼning `openapi/chat/completions` hamkorlik so‘nggi nuqtasi orqali — autentifikatsiya/URL uchun quyiga qarang. |
+| Provayder identifikatori      | Model identifikatori                          | `model` qiymati                                                | Izoh                                                                                                                                                                                                                                                          |
+| ----------------------------- | --------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                          | `mistral/mistral-ocr-latest` (yoki oddiy `mistral-ocr-latest`) | Sinxron — javob yagona upstream chaqiruvdan bevosita qaytariladi.                                                                                                                                                                                             |
+| `azure-document-intelligence` | `prebuilt-read`                               | `azure-document-intelligence/prebuilt-read`                    | Asinxron upstream (`analyze` + poll) — quyida koʻrsatilgan.                                                                                                                                                                                                   |
+| `vertex-deepseek-ocr`         | oʻzi joylashtirilgan (oʻrnatilgan model yoʻq) | `vertex-deepseek-ocr/<your-deployed-model-id>`                 | Sinxron, oʻzingizning Vertex AI Model Garden DeepSeek-OCR endpointingiz orqali (`openapi/chat/completions` shakli); Google 2026-10-21 sanasida boshqariladigan `deepseek-ocr-maas` xizmatini tugatgan (#20423), shuning uchun bu identifikator 400 qaytaradi. |
 
-Har uchala provayder ham bir xil Mistral shaklidagi tanada javob beradi:
+Barcha uchta provayder bir xil Mistral shaklidagi javob tanasini qaytaradi:
 
 ```json
 {
@@ -423,27 +396,30 @@ Har uchala provayder ham bir xil Mistral shaklidagi tanada javob beradi:
 }
 ```
 
-### Azure Document Intelligence so‘rovnoma jarayoni
+### Azure Document Intelligence soʻrov natijasini tekshirish oqimi
 
-Azure Document Intelligenceʼning `analyze` APIʼsi asinxron: dastlabki so‘rov tana o‘rniga
-`Operation-Location` sarlavhasini qaytaradi va natijani so‘rovnoma orqali tekshirish kerak. Ishlov beruvchi
-(`open-sse/handlers/ocr.ts`) ushbu URLʼni har soniyada, ko‘pi bilan 30 marta tekshiradi, `ok` bo‘lmagan so‘rovnoma javobi yoki `"failed"` holati yuz bersa darhol muvaffaqiyatsiz tugaydi (tekshirishda davom etmaydi) va
-urinishlar limiti tugaganidan keyin ham amal bajarilayotgan bo‘lsa, `504` qaytaradi. Yakuniy Azure javobi
-chaqiruvchiga qaytarilishidan oldin Mistral ishlatadigan bir xil `pages`/`markdown` ko‘rinishiga
-meʼyorlashtiriladi, shuning uchun mijoz kodi provayder uchun alohida holatni qayta ishlashi shart emas.
+Azure Document Intelligence `analyze` APIʼsi asinxron ishlaydi: dastlabki soʻrov tana oʻrniga
+`Operation-Location` sarlavhasini qaytaradi va natija soʻrovlar orqali tekshirilishi kerak. Handler
+(`open-sse/handlers/ocr.ts`) bu URLʼga har soniyada, koʻpi bilan 30 marta soʻrov yuboradi, `ok`
+boʻlmagan tekshiruv javobida yoki `"failed"` holatida darhol xatolik qaytaradi (soʻrov yuborishni
+davom ettirmaydi) va urinishlar limiti tugaganidan keyin operatsiya hali ham bajarilayotgan boʻlsa,
+`504` qaytaradi. Yakuniy Azure javobi chaqiruvchiga qaytarilishidan oldin Mistral ishlatadigan
+`pages`/`markdown` shakliga normallashtiriladi, shu sababli mijoz kodi provayderni alohida
+koʻrib chiqishi shart emas.
 
-### Vertex AI DeepSeek OCR autentifikatsiyasi va so‘nggi nuqtani aniqlash
+### Vertex AI DeepSeek OCR autentifikatsiyasi va endpointni aniqlash
 
-`vertex-deepseek-ocr` OmniRoute chat/tasvir trafigi uchun allaqachon qo‘llab-quvvatlaydigan ayni Vertex AI autentifikatsiyasidan
-(`open-sse/executors/vertex.ts`) qayta foydalanadi: ulanishning API kaliti Service Account JSON hisob maʼlumotlari
-(JWT-bearer jarayoni orqali qisqa muddatli OAuth kirish tokeniga almashtiriladi) yoki o‘zgartirilmasdan ishlatiladigan,
-oldindan yaratilgan OAuth kirish tokeni bo‘ladi. Yuqori oqim so‘nggi nuqtasi URLʼi Vertexʼning umumiy
-`openapi/chat/completions` hamkorlik so‘nggi nuqtasi bo‘lib, ulanish loyihasi va hududidan tuziladi —
-aniq ko‘rsatilgan `providerSpecificData.project`/`providerSpecificData.region` har doim ustunlik qiladi;
-aks holda loyiha Service Account JSONʼidagi `project_id` dan olinadi va standart hudud sifatida
-`us-central1` ishlatiladi. Har ikkala aniqlash ham `open-sse/handlers/ocr.ts` faylida
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) bajariladi va `handleOcr` ga yuborishdan oldin
-`src/app/api/v1/ocr/route.ts` tomonidan ishlatiladi.
+`vertex-deepseek-ocr` OmniRoute chat/rasm trafigi uchun allaqachon qoʻllab-quvvatlaydigan Vertex AI
+autentifikatsiyasidan foydalanadi (`open-sse/executors/vertex.ts`): ulanishning API kaliti
+Service Account JSON maʼlumotlari (JWT-bearer oqimi orqali qisqa muddatli OAuth kirish tokeniga
+almashtiriladi) yoki mavjud OAuth kirish tokeni boʻlishi mumkin; ikkinchi holatda u oʻzgartirilmay
+ishlatiladi. Upstream endpoint URL manzili Vertexʼning umumiy
+`openapi/chat/completions` hamkor endpointi boʻlib, ulanishning loyihasi va hududidan hosil qilinadi —
+aniq koʻrsatilgan `providerSpecificData.project`/`providerSpecificData.region` har doim ustunlikka
+ega; aks holda loyiha Service Account JSONʼidagi `project_id` qiymatidan olinadi, hudud esa
+standart tarzda `us-central1` boʻladi. Har ikkala aniqlash ham
+`open-sse/handlers/ocr.ts` ichida (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`)
+bajariladi va `src/app/api/v1/ocr/route.ts` tomonidan `handleOcr` ga yuborishdan oldin ishlatiladi.
 
 ---
 
@@ -692,47 +668,50 @@ Upstream shartnomalari: [ovoz effektlari](https://elevenlabs.io/docs/api-referen
 
 ## Moslik endpointlari
 
-| Usul | Yo‘l                                      | Format                                    |
-| ---- | ----------------------------------------- | ----------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                    |
-| POST | `/v1/messages`                            | Anthropic                                 |
-| POST | `/v1/responses`                           | OpenAI Responses                          |
-| POST | `/v1/embeddings`                          | OpenAI                                    |
-| POST | `/v1/images/generations`                  | OpenAI Images                             |
-| POST | `/v1/images/edits`                        | OpenAI Images (tahrirlash/inpaint)        |
-| POST | `/v1/videos/generations`                  | OpenAI uslubidagi video generatsiyasi     |
-| POST | `/v1/music/generations`                   | OpenAI uslubidagi musiqa generatsiyasi    |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                        |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (audio tanasini qaytaradi)     |
-| POST | `/v1/rerank`                              | Cohere/Voyage uslubidagi qayta tartiblash |
-| POST | `/v1/classify`                            | Jina tasniflagichi (`api.jina.ai`)        |
-| POST | `/v1/segment`                             | Jina segmentatori (`segment.jina.ai`)     |
-| POST | `/v1/moderations`                         | OpenAI Moderations                        |
-| GET  | `/v1/models`                              | OpenAI                                    |
-| POST | `/v1/models/query`                        | Filtrlangan modellar qisqa ro‘yxati       |
-| POST | `/v1/messages/count_tokens`               | Anthropic                                 |
-| GET  | `/v1beta/models`                          | Gemini                                    |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                    |
-| POST | `/v1/api/chat`                            | Ollama                                    |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI katalog taxallusi                  |
-| GET  | `/api/v1/vscode/{token}/models`           | OpenAI modellar taxallusi                 |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenli taxallus                   |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenli taxallusi        |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenli taxallus                   |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama teglari tokenli taxallusi          |
+| Method | Path                                      | Format                                    |
+| ------ | ----------------------------------------- | ----------------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                                    |
+| POST   | `/v1/messages`                            | Anthropic                                 |
+| POST   | `/v1/responses`                           | OpenAI Responses                          |
+| POST   | `/v1/embeddings`                          | OpenAI                                    |
+| POST   | `/v1/images/generations`                  | OpenAI Images                             |
+| POST   | `/v1/images/edits`                        | OpenAI Images (tahrirlash/inpainting)     |
+| POST   | `/v1/videos/generations`                  | OpenAI uslubidagi video generatsiyasi     |
+| POST   | `/v1/music/generations`                   | OpenAI uslubidagi musiqa generatsiyasi    |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                        |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (audio body qaytaradi)         |
+| POST   | `/v1/rerank`                              | Cohere/Voyage uslubidagi qayta tartiblash |
+| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)             |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)        |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                        |
+| POST   | `/v1/systemone`                           | System One tiplangan qarorlar             |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (native)                 |
+| GET    | `/v1/systemone/models`                    | Qaror modellari katalogi                  |
+| GET    | `/v1/models`                              | OpenAI                                    |
+| POST   | `/v1/models/query`                        | Filtrlangan modellar qisqa roʻyxati       |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                                 |
+| GET    | `/v1beta/models`                          | Gemini                                    |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                    |
+| POST   | `/v1/api/chat`                            | Ollama                                    |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI katalog taxallusi                  |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI modellari taxallusi                |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenlangan taxallusi              |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenlangan taxallusi    |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenlangan taxallusi              |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama teglari tokenlangan taxallusi      |
 
-Barcha POST yo‘llari bir xil shakldan foydalanadi: `Bearer your-api-key` + Zod tomonidan tekshirilgan JSON tanasi (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` va boshqalar, `src/shared/validation/schemas.ts` fayliga qarang). Sxema tekshiruvi muvaffaqiyatsiz bo‘lsa, 4xx qaytariladi.
+Barcha POST yoʻnalishlari bir xil shaklga amal qiladi: `Bearer your-api-key` + Zod tomonidan tekshiriladigan JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` va boshqalar, `src/shared/validation/schemas.ts` fayliga qarang). Sxema tekshiruvi muvaffaqiyatsiz boʻlsa, 4xx qaytariladi.
 
-`Authorization: Bearer ...` sarlavhasini biriktira olmaydigan mijozlar uchun OmniRoute API kalitlarini URL manzilida ham qabul qiladi: query-string mosligi (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) yoki quyida hujjatlashtirilgan maxsus `/api/v1/vscode/{token}/...` endpointlari orqali.
+`Authorization: Bearer ...` sarlavhasini biriktira olmaydigan mijozlar uchun OmniRoute API kalitlarini URL orqali quyidagi usullardan biri bilan ham qabul qiladi: query-string mosligi (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) yoki quyida hujjatlashtirilgan maxsus `/api/v1/vscode/{token}/...` endpointlari.
 
 ```bash
-# Qayta tartiblash (bulut registri provayderi yoki "<prefix>/<model>" ko‘rinishidagi OpenAI bilan mos provayder tuguni)
+# Qayta tartiblash (bulut reyestri provayderi yoki "<prefix>/<model>" ko‘rinishidagi OpenAI bilan mos provayder tuguni)
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina tasniflash (Foundation API hisob ma’lumotlari)
+# Jina classify (Foundation API hisob ma’lumotlari)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina segmentatori
+# Jina segmenteri
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
 # Jina qidiruvi (s.jina.ai; provayder taxalluslari: jina-search, jina-ai, jina)
@@ -741,28 +720,50 @@ POST /v1/search      { "query": "...", "provider": "jina-search" }
 # Moderatsiyalar
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (yoki so‘ralgan formatdagi) tanani qaytaradi
+# TTS — audio/mpeg (yoki so‘ralgan formatdagi) body qaytaradi
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS uchun til va ovoz talab qilinadi: `language` sukut bo‘yicha "en" qiymatiga ega; yetishmayotgan
-# ovoz yoki OpenAI standart ovoz nomi (alloy, nova, …) "Adrian" ga aylantiriladi
+# Soniox TTS uchun til va ovoz talab qilinadi: `language` sukut bo‘yicha "en" qiymatiga ega;
+# ovoz ko‘rsatilmasa yoki OpenAI standart ovoz nomi (alloy, nova, …) berilsa, "Adrian" ga o‘zgartiriladi
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Rasmni tahrirlash (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Video / musiqa generatsiyasi (provayder prefiksli model identifikatori)
+# Video / musiqa generatsiyasi (provayder prefiksiga ega model identifikatori)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Rerank provayder tugunlari:** `POST /v1/rerank` endi `<node-prefix>/<model>` manzili orqali OpenAI bilan mos provayder tugunlariga (oMLX, vLLM, Infinity, gateway ortidagi TEI, …) ham yo‘naltiriladi. Loopback tugunlari (`localhost`, `127.0.0.1`, `172.16.0.0/12`) har doim mos keladi, shuningdek operator `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` da ko‘rsatgan xost nomlari ham mos keladi (masalan, `http://reranker:8080/v1` kabi Docker/Compose xizmati nomi; bunday tugunlar to‘g‘ridan-to‘g‘ri chaqiriladi, hech qachon `HTTP(S)_PROXY` yoki ulanishning biriktirilgan proksisi orqali emas). Boshqa istalgan xostdagi tugunlar — LAN kompyuteri yoki Tailscale peer’i — faqat operator `RERANK_REMOTE_PROVIDER_NODES` feature flag’ini yoqqanida **va** tugunning asosiy URL’i provayderning chiqish URL siyosatidan (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) o‘tgandagina mos keladi. Xotira mexanizmining rerank bosqichi loopback orqali ushbu yo‘nalishni chaqiradi, shuning uchun Xotira sozlamalaridagi `rerankProviderModel` uchun ham ayni qoida amal qiladi.
+> **Rerank provayder tugunlari:** `POST /v1/rerank` shuningdek `<node-prefix>/<model>` sifatida ko‘rsatilgan OpenAI bilan mos provayder tugunlariga (oMLX, vLLM, Infinity, gateway ortidagi TEI, …) yo‘naltiriladi. Loopback tugunlari (`localhost`, `127.0.0.1`, `172.16.0.0/12`) har doim mos keladi, shuningdek operator `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` da ko‘rsatgan xost nomlari ham mos keladi (masalan, `http://reranker:8080/v1` kabi Docker/Compose xizmat nomi; bunday tugunlarga to‘g‘ridan-to‘g‘ri murojaat qilinadi, hech qachon `HTTP(S)_PROXY` yoki ulanishning biriktirilgan proksisi orqali emas). Boshqa istalgan xostdagi tugunlar — LAN qurilmasi yoki Tailscale peer’i — faqat operator `RERANK_REMOTE_PROVIDER_NODES` feature flag’ini yoqqanda **va** tugunning asosiy URL manzili provayderning chiquvchi URL siyosatidan (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) o‘tganda mos keladi. Xotira mexanizmining rerank bosqichi ushbu marshrutni loopback orqali chaqiradi, shuning uchun Xotira sozlamalaridagi `rerankProviderModel` uchun ham ayni qoida amal qiladi.
 >
-> **Mahalliy server shakllari:** tugun `<base>/v1/rerank` manzilida chaqiriladi va 404 holatida `<base>/rerank` manzilida chaqiriladi (Infinity, TEI). Upstream tanasi Cohere/OpenAI yozilish variantini (`documents`, `return_documents`) ham, TEI yozilish variantini (`texts`, `return_text`) ham o‘z ichiga oladi, upstream javobi esa Cohere konvertiga normallashtiriladi: TEI’ning oddiy `[{index, score, text}]` javobi, yupqa gateway’lardan keladigan `{results: [{index, score}]}` va Voyage uslubidagi `{data: [...]}` javoblarning barchasi mijozga `{results: [{index, relevance_score, document?}]}` ko‘rinishida, ball bo‘yicha saralangan va `top_n` bilan cheklangan holda qaytariladi.
+> **Local server shakllari:** tugun `<base>/v1/rerank` manzilida, 404 holatida esa `<base>/rerank` manzilida (Infinity, TEI) chaqiriladi. Upstream body Cohere/OpenAI yozilishlarini (`documents`, `return_documents`) hamda TEI yozilishlarini (`texts`, `return_text`) o‘z ichiga oladi va upstream javobi Cohere envelope’iga normallashtiriladi: TEI’ning oddiy `[{index, score, text}]`, yupqa gateway’lardan keladigan `{results: [{index, score}]}` va Voyage uslubidagi `{data: [...]}` javoblarining barchasi mijozga `{results: [{index, relevance_score, document?}]}` ko‘rinishida, score bo‘yicha saralangan va `top_n` bilan cheklangan holda qaytariladi.
 
-> **Provayder tugunlarini aniqlash:** OpenAI bilan mos provayder tugunidagi modellar `GET /v1/models` javobida tugun prefiksi ostida ko‘rinadi. Endpoint metama’lumotlariga ega bo‘lmagan qatorlar (mahalliy `/v1/models` ro‘yxatlariga xos holat) tugunning `apiType` qiymatini meros qilib oladi, shuning uchun `embeddings` tugunidagi modellar chat turiga sukut bo‘yicha o‘tish o‘rniga `type: "embedding"`, `rerank` tugunidagi modellar esa `type: "rerank"` bo‘ladi; sinxronlangan yoki qo‘lda qo‘shilgan qatordagi aniq `supportedEndpoints` qiymati bundan ustun turadi.
+> **Provayder tugunlarini aniqlash:** OpenAI bilan mos provayder tugunidagi modellar `GET /v1/models` javobida tugun prefiksi ostida paydo bo‘ladi. Endpoint metama’lumotlariga ega bo‘lmagan qatorlar (odatda local `/v1/models` ro‘yxatlarida uchraydi) tugunning `apiType` qiymatini meros qilib oladi, shuning uchun `embeddings` tugunidagi modellar chat turiga sukut bo‘yicha o‘rnatilish o‘rniga `type: "embedding"`, `rerank` tugunidagi modellar esa `type: "rerank"` bo‘ladi; sinxronlangan yoki qo‘lda qo‘shilgan qatordagi aniq `supportedEndpoints` baribir ustuvor hisoblanadi.
 
-### Maxsus provayder yo‘nalishlari
+### Tiplangan qarorlar
+
+Qaror modellari matn yaratish o‘rniga kalibrlangan ehtimollar bilan tiplangan savollarga javob beradi. Ular hech qachon chat modellari bo‘lmaydi va ikki wire formati hech qachon bir-biriga o‘girilmaydi:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, local Ollama).
+- `POST /v1/decisions` — `openai` ulanishi orqali taqdim etiladigan native OpenAI Decisions `{ model, input, questions: [...] }`. Model `openai/gpt-6-luna` (`gpt-6-luna` ko‘rinishidagi qisqa nom ham ishlaydi). Javoblar savollar tartibida, o‘zgartirilmagan holda qaytariladi.
+- `GET /v1/systemone/models` — ikkala turdagi modellarni o‘z ichiga olgan yagona katalog; har bir qator o‘zining `api_format` qiymatini (`systemone` yoki `decisions`) ko‘rsatadi. `limit` / `after` yakuniy ro‘yxatni sahifalarga ajratadi. `X-OmniRoute-Catalog-Status` header’i `complete`, `partial` yoki `unavailable` (503) qiymatini bildiradi.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` da API key’ning model allowlist’i, `decisions` endpoint kategoriyasi, byudjet va ulanish doirasi har qanday credential o‘qilishidan oldin tekshiriladi. Credential — key doirasidagi saqlangan `openai` ulanishidir (hech qachon muhit key’i emas); ulanishning asosiy URL manzili faqat credential’lari, query’si yoki fragmenti bo‘lmagan va ushbu OmniRoute’ga yo‘naltirilmagan `http(s)` URL bo‘lgandagina qo‘llanadi. Chaqiruv `decision` auto-router’i ([AUTO-COMBO](../routing/AUTO-COMBO.md)) bilan bir xil himoyalangan transport orqali amalga oshiriladi: provayderning chiquvchi trafik himoyasi, qayta urinishlarsiz, redirect’larsiz, 5 soniyalik timeout va 64 KB javob limiti (kattaroq javob 502 qaytaradi). Request body’lari 4 MiB bilan cheklangan. Har bir chaqiruv yangi `Idempotency-Key` yuboradi. Xatolar faqat upstream status’ni o‘z ichiga oladi, uning body’si, URL manzili, key’i yoki prompt’i esa hech qachon qaytarilmaydi.
+
+### Maxsus provayder marshrutlari
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -818,101 +819,181 @@ yaratish paytidagi `input_file_id` tekshiruvi uchun). `GET /v1/batches` anonim c
 
 ## Qidiruv API
 
-Web/qidiruv provayderlari abstraksiyasi (Tavily, Brave, Exa, Serper va boshqalar).
+Veb/qidiruv provayderlari abstraksiyasi (Tavily, Brave, Exa, Serper va boshqalar).
 
-| Metod | Yo‘l                   | Tavsif                                                                                                          |
-| ----- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| GET   | `/v1/search`           | Sozlangan qidiruv provayderlari va imkoniyatlarini ro‘yxatlash                                                  |
-| POST  | `/v1/search`           | Qidiruv so‘rovini bajarish — `v1SearchSchema` orqali tekshiriladi, keshlash/birlashtirishni qo‘llab-quvvatlaydi |
-| GET   | `/v1/search/analytics` | Har bir provayder bo‘yicha natija/kechikish/kesh statistikasi                                                   |
+| Method | Path                   | Description                                                                                                          |
+| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | Sozlangan qidiruv provayderlari va imkoniyatlarini roʻyxatlash                                                       |
+| POST   | `/v1/search`           | Qidiruv soʻrovini bajarish — body `v1SearchSchema` orqali tekshiriladi, keshlash/birlashtirishni qoʻllab-quvvatlaydi |
+| GET    | `/v1/search/analytics` | Provayderlar kesimida natija/kechikish/kesh statistikasi                                                             |
 
-**Autentifikatsiya:** Bearer API kaliti (`extractApiKey` + `isValidApiKey`). Qidiruv siyosati
-`enforceApiKeyPolicy` orqali qo‘llanadi.
+**Autentifikatsiya:** Bearer API kaliti (`extractApiKey` + `isValidApiKey`). Qidiruv siyosati `enforceApiKeyPolicy` orqali tatbiq etiladi.
+
+### Nomlangan qidiruv/olib kelish kombinatsiyalari
+
+`POST /v1/search` va `POST /v1/web/fetch` ikkalasi ham saqlangan kombinatsiya nomi sifatida `model`ni qabul qiladi.
+`model` yoki aniq `provider`dan foydalaning; ikkalasini yuborish `400` qaytaradi.
+Ikkala maydon ham boʻlmasa, mavjud avtomatik provayder tanlovi oʻzgarishsiz qoladi.
+
+Combo Builder va uning Add Model katalogi ulangan provayderlar uchun, hatto ularda LLM modellari roʻyxati boʻlmasa ham, mahalliy veb-amaliyot yozuvlarini koʻrsatadi. Serper’da **Veb-qidiruv**;
+Tavily’da **Veb-qidiruv / Sahifani ajratib olish**, faqat olib kelishni qoʻllab-quvvatlaydigan provayderlarda esa **Sahifani ajratib olish** koʻrsatiladi.
+Yozuv va hisobni odatdagidek tanlang. Bitta Tavily yozuvi ikkala veb-endpoint uchun ham xizmat qiladi;
+bu amaliyot yozuvlari faqat chat uchun moʻljallangan mijoz tanlagichlariga yoki chat modellari tekshiruvlariga qoʻshilmaydi.
+
+Masalan, quyidagi tartiblangan maqsadlar bilan `shared-free` nomli **ustuvorlik** kombinatsiyasini yarating:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+Soʻng har bir sirt uchun bir xil nomdan foydalaning:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Qidiruv Tavily, keyin Serperni koʻrib chiqadi; olib kelish Tavily, keyin Jina Readerni koʻrib chiqadi;
+chat maxsus qidiruv/olib kelish provayderlarini oʻtkazib yuboradi va OpenAIʼni koʻrib chiqadi. Moslik model nomidagi soʻzlar orqali emas,
+qidiruv/olib kelish bajaruvchilari registrlari orqali taʼminlanadi.
+Filtrlash hisob maʼlumotlarini tanlash va joʻnatishdan oldin amalga oshiriladi hamda saqlangan kombinatsiyani hech qachon oʻzgartirmaydi.
+
+Chatga tegishli boʻlmagan imkoniyat yoʻnalishlari `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used` va `p2c`ni qoʻllab-quvvatlaydi. `fusion`, `pipeline` va `context-relay` kabi faqat chat uchun moʻljallangan sintez strategiyalari
+chatga tegishli boʻlmagan yoʻnalishlarda rad etiladi, qidiruv yoki generatsiya qilingan medianing qoʻllaniladigan strategiyasiga
+jimgina aylantirilmaydi.
+Mavjud kombinatsiya mexanizmi yuqori darajadagi kvota xatolarini ham qamrab olgan holda tartiblangan zaxira tanlovini boshqaradi
+va qadam identifikatorlari, hisob pinlari, har bir qadam uchun hisoblarning ruxsat etilgan roʻyxatlari, ichma-ich havolalar,
+chaqiruvchi ulanish/kvota doiralari hamda kombinatsiyaga kirish siyosatini saqlab qoladi. Natijalar oʻzining
+mahalliy qidiruv/olib kelish sxemasini, jumladan haqiqiy provayderni saqlab qoladi; `X-OmniRoute-Combo-Trace` yoʻnaltirish qarorini
+koʻrsatadi. Nomaʼlum kombinatsiyalar `404` qaytaradi; faol boʻlmagan kombinatsiyalar va mos maqsadlari yoʻq kombinatsiyalar `400` qaytaradi.
+
+Har bir kombinatsiya urinishi bitta aniq provayderdan foydalanadi. U kombinatsiya ortida mahalliy avtomatik
+provayder havzasini ishga tushira olmaydi. Aniq provayder koʻrsatilgan soʻrovlar mavjud yagona provayderli xatti-harakatni saqlab qoladi.
+Maxsus qidiruv/olib kelish provayderlariga yoʻnaltirilgan bevosita chat soʻrovlari OpenAI uslubidagi bajaruvchiga
+tushib qolish oʻrniga amaliy JSON `400` qaytaradi.
+
+### Imkoniyatga xos kombinatsiya yoʻnalishlari
+
+Saqlangan kombinatsiyalar API imkoniyatlari kalitlari boʻlgan `routes` obyektini oʻz ichiga olishi mumkin. Har bir yoʻnalish oʻzining
+maqsadlar roʻyxati, strategiyasi va ish vaqti konfiguratsiyasiga ega. Yuqori darajadagi `models`, `strategy` va `config`
+eski versiyalar bilan mos Chat rejasini saqlab qoladi; `routes`siz eski kombinatsiyalar oʻzgarishsiz ishlashda davom etadi.
+
+Qoʻllab-quvvatlanadigan yoʻnalish kalitlari: `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations` va `audio-generation`. Endpoint proyeksiyasi hisob maʼlumotlarini tanlash, baholash yoki joʻnatishdan oldin amalga oshiriladi.
+Ichma-ich kombinatsiya havolalari ayni imkoniyat uchun farzand kombinatsiyaning yoʻnalishini tanlaydi.
+
+`POST /v1/music/generations` va `POST /v1/ocr` `model`da kombinatsiya nomini qabul qiladi. ElevenLabs bilan mos mahalliy
+`POST /v1/music` ham `model_id`da kombinatsiya nomini qabul qiladi, biroq uning mahalliy ikkilik javob shartnomasi
+saqlanishi uchun ushbu mahalliy endpointdagi har bir foydalanish mumkin boʻlgan maqsad ElevenLabs musiqa modeli boʻlishi kerak.
+`POST /v1/sound-generation` ham xuddi shu mahalliy ikkilik cheklov ostida `model_id`da `audio-generation` kombinatsiyasini qabul qiladi.
+Turli musiqa provayderlari uchun `/v1/music/generations`dan foydalaning.
+
+**Avtomatik tanlash:** `provider`siz sozlangan ulanishga ega eng arzon provayder avval ishga tushadi,
+keyingi eng arzon provayder esa zaxira hisoblanadi. Bepul soʻnggi chora provayderlari (`duckduckgo-free`) faqat boshqa hech narsa sozlanmaganida ishlatiladi.
+Oʻz serveringizda joylashtirilgan SearXNG ulanishida haqiqiy `baseUrl` (katalogdagi standart `http://localhost:8888/search` emas) saqlangan zahoti sozlangan hisoblanadi:
+shundan keyin u kalit asosidagi provayderlardan oldinda $0 provayder sifatida reytinglanadi, eng arzon kalitli provayder esa zaxira boʻladi,
+jumladan SearXNG `400`, `401`, `403` yoki `404` qaytargan holatlarda ham. Yaroqli `http(s)` URL boʻlmagan yoki bulut metamaʼlumotlari manziliga
+yoʻnaltirilgan `baseUrl` hisobga olinmaydi. Token saqlaydigan SearXNG ulanishi bunday reytingni faqat `https://` yoki loopback `http://` orqali oladi.
+Masofaviy oddiy `http://` orqali u hech qachon zaxira boʻlmaydi va soʻrov nomi bilan berilganida yoki boshqa provayder sozlanmaganidagina
+soʻnggi chora sifatida ishlatiladi; shu ikki holatda token ochiq matn koʻrinishida yuboriladi.
 
 ### Exa va Tavily `provider_options`
 
-Exa va Tavily provayderga xos maydonlarni nomlar sohasi bilan ajratilgan xaltadan o‘qiydi:
+Exa va Tavily provayderga xos maydonlarni namespaced bagdan o‘qiydi:
 `provider_options.exa` (yoki `provider_options["exa-search"]`) va `provider_options.tavily`
 (yoki `provider_options["tavily-search"]`). Faqat quyidagi kalitlar uzatiladi. Ularning har biri
-`open-sse/handlers/search/providerOptionsPassthrough.ts` ichidagi o‘z Zod sxemasiga muvofiq
-tekshiriladi, noto‘g‘ri turga ega kalit esa olib tashlanadi. Boshqa barcha kalitlar, jumladan
-autentifikatsiya, asosiy URL, `stream` va `outputSchema` e’tiborga olinmaydi. Boshqa
-provayderlar ishlatadigan tekis kalitlar (`cx`, `depth`, ...) avvalgidek ishlaydi.
+`open-sse/handlers/search/providerOptionsPassthrough.ts` faylidagi o‘z Zod sxemasiga
+tekshiriladi va turi noto‘g‘ri bo‘lgan kalit olib tashlanadi. Boshqa istalgan kalit, jumladan
+auth, base URL, `stream` va `outputSchema` e’tiborsiz qoldiriladi. Boshqa provayderlar
+ishlatadigan tekis kalitlar (`cx`, `depth`, ...) avvalgidek ishlaydi.
 
 | Provayder | Yuqori darajadagi maydonlar                                                                                                                                                                                                                                                                                                                                               | Ichki                                                                                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Exa       | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (tekis primitivlar), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                            | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` standart `{ text: true, highlights: true }` qiymati ustiga birlashtiriladi |
 | Tavily    | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                        |
 
-Umumiy maydonlar har doim ustunlik qiladi: `query`, `max_results`, `filters` (domenlar),
-`country` va `search_type` dan hosil qilinadigan mavzu. Exa’da `search_type: "news"`
-`category: "news"` qiymatini saqlab qoladi. Tavily shuningdek `search_type: "finance"` qiymatini
-(`topic: "finance"`) qabul qiladi.
+Umumiy maydonlar har doim ustun keladi: `query`, `max_results`, `filters` (domenlar), `country`
+va `search_type` asosida aniqlanadigan mavzu. Exa’da `search_type: "news"` qiymati
+`category: "news"`ni saqlab qoladi. Tavily shuningdek `search_type: "finance"`ni ham qabul
+qiladi (`topic: "finance"`).
 
-Firecrawl qidiruvi narxi qaytarilgan natijalarning har boshlangan 10 talik bloki uchun, har
-bir blokka $0.002 (2 kredit) miqdorida va har bir chaqiruv uchun kamida bitta blok hisobida
-qayd etiladi ([Firecrawl hisob-kitobi](https://docs.firecrawl.dev/billing)): 11 ta natija $0.004 turadi.
+Firecrawl qidiruvi uchun xarajat qaytarilgan natijalarning boshlangan har bir 10 talik bloki
+bo‘yicha, har bir blok uchun $0.002 (2 kredit) miqdorida va har bir chaqiruv uchun kamida
+bitta blok hisobida qayd etiladi
+([Firecrawl billing](https://docs.firecrawl.dev/billing)): 11 ta natija $0.004 turadi.
 
-Umumiy `time_range` endi ikkala provayderga ham yetib boradi: Exa `startPublishedDate` (ISO
-vaqt tamg‘asi) ni, Tavily esa `start_date` (`YYYY-MM-DD`) ni oladi. `provider_options` dagi
-aniq sana moslashtirilgan sanani bekor qiladi.
+Umumiy `time_range` endi ikkala provayderga ham yetib boradi: Exa `startPublishedDate`ni
+(ISO vaqt tamg‘asi), Tavily esa `start_date`ni (`YYYY-MM-DD`) oladi. `provider_options`dagi
+aniq sana xaritalangan sanani bekor qiladi.
 
-Exa natijalari `id`, `highlights` (`snippet` sifatida ishlatiladigan faqat birinchisi emas,
-barcha highlightlar), `highlight_scores`, `summary`, `subpages`, `entities` va `extras`
-qiymatlarini `provider_raw` ichida saqlaydi. Tavily natijalari `images` va `favicon` ni saqlaydi.
+Exa natijalari `id`, `highlights` (`snippet` uchun ishlatilgan birinchisi emas, barcha
+highlightlar), `highlight_scores`, `summary`, `subpages`, `entities` va `extras`ni
+`provider_raw` ichida saqlaydi. Tavily natijalari `images` va `favicon`ni saqlaydi.
 
-Linkup qidiruvi narxi `depth` `fast` va `standard` uchun $0.005, `deep` uchun esa $0.05
-miqdorida qayd etiladi ([Linkup narxlari](https://docs.linkup.so/pages/documentation/development/pricing)),
-`depth` `provider_options` dan yoki ulanish sozlamalaridan olinganidan qat’i nazar.
+Linkup qidiruvi uchun `depth` `fast` va `standard` bo‘lganda $0.005, `deep` bo‘lganda esa
+$0.05 miqdorida xarajat qayd etiladi
+([Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing)),
+`depth` `provider_options`dan yoki ulanish sozlamalaridan kelganidan qat’i nazar.
 
 Exa `type: "lite"` (Exa 3.0) kichikroq maydonlar to‘plamini qabul qiladi va boshqa istalgan
-maydon o‘rnatilgan bo‘lsa, butun so‘rovni rad etadi. `lite` uchun `additionalQueries`,
-`systemPrompt` va `text` hamda `highlights` dan tashqari barcha `contents` kalitlari chaqiruvdan
-oldin olib tashlanadi. Eskirgan `subpages`, `subpageTarget`, `highlights.numSentences` va
-`highlights.highlightsPerUrl` endi uzatilmaydi.
+maydon o‘rnatilgan bo‘lsa, butun so‘rovni rad etadi. Lite uchun chaqiruvdan oldin
+`additionalQueries`, `systemPrompt` va `text` hamda `highlights`dan tashqari barcha
+`contents` kalitlari olib tashlanadi. Eskirgan `subpages`, `subpageTarget`,
+`highlights.numSentences` va `highlights.highlightsPerUrl` endi uzatilmaydi.
 
-Xarajatlarni hisoblash tekis `costPerQuery` reyestri asosida amalga oshiriladi, faqat Exa
-bundan mustasno: u Exa’ning o‘z narxlash tizimiga amal qiladi — `auto` (va eski `fast`) uchun
-har bir chaqiruvga $0.007 yoki `lite` (va eski `instant`) uchun $0.004, bu 10 ta natijani
-qamrab oladi; har bir qo‘shimcha natija uchun $0.001; `contents.summary` o‘rnatilganda esa
-qaytarilgan har bir natija uchun $0.001. Tavily `search_depth` `basic`, `fast` va `ultra-fast`
-uchun 1 kredit ($0.008), `advanced` uchun esa 2 kredit ($0.016) miqdorida qayd etiladi
-([Tavily API kreditlari](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true`
-bilan berilgan chaqiruv Tavily tomonidan `advanced` darajasiga ko‘tarilsa ham, u 1 kredit
-sifatida qayd etiladi.
-
----
+Xarajatlarni hisoblash `costPerQuery` tekis registri asosida amalga oshiriladi, Exa bundan
+mustasno: u Exa’ning o‘z narxlash tizimiga amal qiladi — `auto` (va eski `fast`) uchun har
+bir chaqiruvga $0.007 yoki `lite` (va eski `instant`) uchun $0.004, bu 10 ta natijani qamrab
+oladi; har bir qo‘shimcha natija uchun $0.001; `contents.summary` o‘rnatilgan bo‘lsa, qaytarilgan
+har bir natija uchun $0.001. Tavily `search_depth` `basic`, `fast` va `ultra-fast` bo‘lganda
+1 kredit ($0.008), `advanced` bo‘lganda esa 2 kredit ($0.016) sifatida qayd etiladi
+([Tavily API credits](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true`
+bo‘lgan va Tavily `advanced`ga ko‘targan chaqiruv hamon 1 kredit sifatida qayd etiladi.
 
 ## Web Fetch API
 
-Sozlangan web-fetch provayderi (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract) orqali URL’dan kontent ajrating.
+Sozlangan web-fetch provayderi orqali URL'dan kontent ajrating (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
 
-Parallel Extract (`parallel-search`, Parallel Search bilan bir xil API kaliti) faqat Markdown
-qaytaradi — boshqa har qanday `format` qiymati `400` xatosiga olib keladi — va kontentni
-100,000 ta belgigacha cheklaydi. Maqsadli sahifaning o‘zini ajratib bo‘lmaganda, upstream bu
-holatni HTTP 200 ichida bildiradi; OmniRoute esa buni belgilangan xabar bilan `422` sifatida
-taqdim etadi.
+Parallel Extract (`parallel-search`, Parallel Search bilan bir xil API kalitidan foydalanadi) faqat Markdown
+qaytaradi — boshqa har qanday `format` qiymati `400` xatosiga olib keladi — va kontentni 100 000 ta belgigacha
+cheklaydi. Maqsadli sahifaning o‘zidan kontent ajratib bo‘lmaganda, upstream bu holatni HTTP 200 ichida xabar qiladi;
+OmniRoute esa buni belgilangan xabar bilan `422` sifatida ko‘rsatadi.
 
-| Metod | Yo‘l            | Tavsif                                                                  |
-| ----- | --------------- | ----------------------------------------------------------------------- |
-| POST  | `/v1/web/fetch` | URL’ni olish/skrap qilish — tana `v1WebFetchSchema` orqali tekshiriladi |
+Keenable Fetch (`keenable-search`) ham faqat Markdown qaytaradi (boshqa har qanday `format` qiymati
+`400` xatosiga olib keladi) va kontentni 100 000 ta belgigacha cheklaydi. U kalitsiz ishlaydi: `provider: "keenable-search"` ko‘rsatilgan
+va ulanish mavjud bo‘lmagan so‘rovlar Keenable'ning kalitsiz endpoint'idan foydalanadi
+(IP bo‘yicha tezlik cheklovlari bilan). Sozlangan kalit faqat ushbu cheklovlarni olib tashlaydi;
+avtomatik tanlash Keenable'dan faqat kalit sozlanganida foydalanadi.
+
+| Method | Path            | Description                                                            |
+| ------ | --------------- | ---------------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | URL'ni olish/qirib olish — tana `v1WebFetchSchema` orqali tekshiriladi |
 
 **Autentifikatsiya:** Bearer API kaliti (`extractApiKey` + `isValidApiKey`). Siyosat `enforceApiKeyPolicy` orqali qo‘llanadi.
 
-**Kvotani hisobga oluvchi fallback (#8297):** aniq `provider` berilmaganda, havza
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) qat’iy
-ustuvorlik tartibida (fill-first) ko‘rib chiqiladi — tezlik chekloviga uchragan, ammo sozlangan provayder
-so‘rovni qisqa tutashtirish o‘rniga o‘tkazib yuboriladi, qayta urinish mumkin bo‘lgan/kvotaga oid upstream xatosi
-(HTTP 429 har doim; Firecrawl/Tavily/TinyFish kvota uslubidagi bepul tariflari uchun 402/403 —
-Jina Reader uchun emas va oddiy noto‘g‘ri so‘rov bo‘lgan 400 uchun hech qachon emas) so‘rov vaqtida hali sinab
-ko‘rilmagan keyingi autentifikatsiyalangan provayderga o‘tadi. Havzadagi barcha provayderlar tugaganda, endpoint
-oldingi umumiy `400` o‘rniga `Retry-After`
-sarlavhasi bilan yagona `429` qaytaradi. Aniq `provider` so‘ralganda, yashirin fallback mavjud emas — tezlik cheklangan yoki
-ishlamayotgan aniq provayder o‘z xatosini qaytaradi (tezlik cheklangan bo‘lsa `429`, aks holda upstream holati).
+Nomlangan kombinatsiyalar yuqoridagi [`model` yo‘naltirish shartnomasi](#named-searchfetch-combinations)
+asosida fetch'ga xos parametrlar va javoblarni saqlagan holda ishlaydi.
 
----
+**Kvotadan xabardor fallback (#8297):** `provider` ham, `model` ham berilmaganda, pool
+(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
+`parallel-search` → `keenable-search`) belgilangan
+ustuvorlik tartibida (birinchi bo‘lib to‘ldirish) ko‘rib chiqiladi — tezlik chekloviga
+uchragan, ammo sozlangan provayder so‘rovni qisqa tutashuv bilan to‘xtatish o‘rniga o‘tkazib yuboriladi,
+qayta urinib ko‘rish mumkin bo‘lgan/quota bilan bog‘liq upstream xatosi
+(HTTP 429 har doim; Firecrawl/Tavily/TinyFish’ning quota uslubidagi bepul tariflari uchun 402/403 —
+Jina Reader uchun emas va oddiy noto‘g‘ri so‘rov bo‘lgan 400 uchun hech qachon emas) so‘rov vaqtida
+hali sinab ko‘rilmagan, kredensiallari mavjud keyingi provayderga o‘tkaziladi. Pooldagi barcha provayderlar
+tugaganida endpoint avvalgi umumiy `400` o‘rniga bitta `429` ( `Retry-After`
+sarlavhasi bilan) qaytaradi. Aniq `provider` so‘ralganda, yashirin fallback mavjud emas —
+tezlik cheklangan yoki xatoga uchragan aniq provayder o‘z xatosini qaytaradi (tezlik cheklangan bo‘lsa `429`,
+aks holda upstream statusi).
 
 ## WebSocket orqali oqim uzatish
 
@@ -973,21 +1054,22 @@ CLI `base_url + /responses` manzilini WebSocket’ga yangilaydi va OmniRoute uni
 
 ---
 
-## Kvotalar va muammolar haqida hisobot berish
+## Kvotalar va muammolar haqida hisobot
 
-| Usul | Yo‘l                | Tavsif                                                                                                     |
-| ---- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET  | `/v1/quotas/check`  | Ro‘yxatdan o‘tkazilgan kalitni berishdan oldin `provider` + `accountId` uchun kvotani oldindan tekshirish  |
-| POST | `/v1/issues/report` | GitHub’ga kvota/kalit berishdagi xatolik haqida xabar berish (`GITHUB_ISSUES_REPO` + token talab qilinadi) |
+| Usul | Yoʻl                | Tavsif                                                                                                        |
+| ---- | ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| GET  | `/v1/quotas/check`  | Roʻyxatdan oʻtkazilgan kalit berilishidan oldin `provider` + `accountId` uchun kvotani oldindan tekshirish    |
+| POST | `/v1/issues/report` | GitHubʼga kvota/kalit berilishidagi xatolik haqida xabar berish (`GITHUB_ISSUES_REPO` + token talab qilinadi) |
 
-**Autentifikatsiya:** Bearer API kaliti (`isAuthenticated`).
+**Autentifikatsiya:** `/v1/quotas/check` Bearer API kalitini qabul qiladi (`isAuthenticated`). `/v1/issues/report` faqat
+boshqaruv uchun (`requireManagementAuth`), `/api/v1/registered-keys` kabi ishlaydi: dashboard sessiyasi,
+mahalliy CLI tokeni yoki `manage`/`admin` qamroviga ega API kaliti; faqat xulosa chiqarish uchun moʻljallangan API kalitlari `403` xatosini oladi.
 
 ### Kvota sessiyasini tiklash (ixtiyoriy)
 
-Terminal kvota xatosi (`402`/`429`/`503`, uning tanasida kvota yoki kreditlar tugagani ko‘rsatilgan) bilan
-yakunlangan oqimsiz `POST /v1/chat/completions` yoki `POST /v1/responses` so‘rovini xatolikni qaytarish
-o‘rniga keyinroq qayta ijro etish uchun vaqtincha saqlash mumkin. Chaqiruvchi har bir so‘rov uchun quyidagi
-uchta sarlavha bilan ushbu imkoniyatni yoqadi:
+Terminal kvota xatosi bilan (`402`/`429`/`503`, uning tanasida kvota yoki kreditlar tugagani aytilgan) muvaffaqiyatsiz tugagan
+oqimsiz `POST /v1/chat/completions` yoki `POST /v1/responses` xatosni qaytarish oʻrniga keyinroq qayta ijro etish uchun saqlab qoʻyilishi mumkin. Chaqiruvchi har bir
+soʻrov uchun quyidagi uchta sarlavha orqali bu imkoniyatni yoqadi:
 
 | Sarlavha                     | Qiymat                                                         |
 | ---------------------------- | -------------------------------------------------------------- |
@@ -995,43 +1077,37 @@ uchta sarlavha bilan ushbu imkoniyatni yoqadi:
 | `x-omniroute-session`        | sessiya identifikatori, `[A-Za-z0-9._:-]{1,128}`               |
 | `x-omniroute-recovery-turn`  | sessiya ichida noyob burilish identifikatori (xuddi shu qoida) |
 
-Faqat `stream: false`, vositalarsiz, vositalar tarixi yoki `previous_response_id` mavjud bo‘lmagan va
-`x-omniroute-connection` biriktirilmagan burilishlar mos keladi; shuningdek, `STORAGE_ENCRYPTION_KEY`
-o‘rnatilgan bo‘lishi kerak (so‘rov 24 soatgacha shifrlangan holda saqlanadi). Shundan so‘ng javob
-`202` va `recovery.poll` bilan qaytariladi; `GET /v1/quota-recoveries/{id}` orqali tekshiriladi
-(kutilayotgan paytda `202`, yakunlanganda tiklangan tana bilan `200`) yoki `DELETE` orqali bekor qilinadi.
-Talonga faqat uni yaratgan API kaliti orqali ko‘rish mumkin. Natijasi noaniq bo‘lgan qayta ijro
-ikki marta yuborilmasligi uchun `needs_confirmation` holatida yakunlanadi. Manba:
-`src/lib/quota/quotaSessionRecovery.ts`.
+Faqat `stream: false` boʻlgan, vositalarsiz, vositalar tarixisiz yoki `previous_response_id` siz va
+`x-omniroute-connection` biriktirilmagan burilishlargina mos keladi; bundan tashqari, `STORAGE_ENCRYPTION_KEY` oʻrnatilgan boʻlishi kerak
+(soʻrov 24 soatgacha shifrlangan holda saqlanadi). Shundan soʻng javob `202` boʻladi va unda
+`recovery.poll` mavjud; `GET /v1/quota-recoveries/{id}` orqali tekshiriladi (`202` — kutilmoqda, `200` —
+yakunlanganda tiklangan tana bilan) yoki `DELETE` orqali bekor qilinadi. Talonlar faqat ularni yaratgan API
+kalitiga koʻrinadi. Natijasi noaniq boʻlgan qayta ijro ikki marta yuborish oʻrniga `needs_confirmation` holatida tugaydi. Manba: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## O‘z-o‘ziga xizmat ko‘rsatishdan foydalanish (`/api/usage/om-usage`)
+## O'z-o'ziga xizmat ko'rsatishdan foydalanish (`/api/usage/om-usage`)
 
-Har qanday API kaliti **o‘zining** foydalanishi va kvotalarini o‘qishi mumkin — boshqaruv autentifikatsiyasi
-talab qilinmaydi. Bu mijoz (CLI, OmniCopilot paneli) kalit egasiga uning sarf-xarajatlarini ko‘rsatish
-uchun foydalanadigan endpointdir.
+Har qanday API kaliti o'qiy oladi** o'zining** foydalanish va kvotalar — boshqaruv auth yo'q. Bu mijoz (CLI, OmniCopilot paneli) kalit egasiga sarflagan mablag'larini ko'rsatish uchun foydalanadigan oxirgi nuqtadir.
 
 ```bash
-# Matnli shakl (tarixiy shartnoma — terminal uchun oddiy matn)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# Strukturaviy shakl — UI iste’mol qiladigan ko‘rinish
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-Kalitda **`allowUsageCommand`** yoqilgan bo‘lishi kerak (sukut bo‘yicha o‘chiq — dashboard’dagi API-kalit
-menejeri uni har bir kalit uchun alohida o‘zgartiradi). U yoqilmagan bo‘lsa, endpoint `403` javobini qaytaradi.
+Kalitda bo'lishi kerak**`allowUsageCommand`** yoqilgan (standart bo'yicha o'chirilgan — asboblar panelidagi API-kalit menejeri uni har bir tugmachaga almashtiradi). Busiz oxirgi nuqta `403` javob beradi.
 
-`?format=json` ajratilgan shaklni qaytaradi, shuning uchun chaqiruvchi rad etilgan javobdan hech qachon
-ma’lumot maydonini o‘qimaydi. Muvaffaqiyatli javob:
+`?format=json` diskriminatsiyalangan shaklni qaytaradi, shuning uchun qo'ng'iroq qiluvchi hech qachon rad etishdan tashqari ma'lumotlar maydonini o'qimaydi. Muvaffaqiyat haqida:
 
 ```jsonc
 {
   "allowed": true,
-  // faqat kalit har bir kalit uchun foydalanish cheklovlarini (kunlik/haftalik USD) yoqqanida mavjud:
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -1040,9 +1116,9 @@ ma’lumot maydonini o‘qimaydi. Muvaffaqiyatli javob:
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // tanlangan provayder kvotasi holati yoki hali hech narsa keshlanmaganida null:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // har bir ulanishning holati, shunda UI bir nechta provayderni yonma-yon ko‘rsatishi mumkin:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -1050,67 +1126,49 @@ ma’lumot maydonini o‘qimaydi. Muvaffaqiyatli javob:
 }
 ```
 
-Rad etilganda (`401` noto‘g‘ri kalit / `403` ruxsat berilmagan) xuddi shu yo‘nalish
-`{ "allowed": false, "error": { "message": "…" } }` javobini qaytaradi — mavjud, ammo bo‘sh
-`personal`/`provider` (kalitga ruxsat berilgan, hali hech narsa aniqlanmagan) rad etishdan boshqa holatdir
-va faqat JSON shakli ularni farqlaydi.
+Rad etishda (`401` yomon kalit / `403` ruxsat berilmaydi) xuddi shu marshrut `{ "allowed": false, "error": { "message": "…" } }` — mavjud-lekin bo'sh `personal`/`provider` qaytaradi (kalitga ruxsat berilgan, hali hech narsa o'rganilmagan) rad etishdan boshqa holat va faqat JSON shakli ularni ajratib turadi.
 
-**Autentifikatsiya:** chaqiruvchining o‘z Bearer API kaliti, `isValidApiKey` bilan tekshiriladi — bu
-`requireManagementAuth` himoyasida qoladigan boshqaruv interfeysi (`/api/keys/…`) **emas**.
+**Muallif:** qo'ng'iroq qiluvchining `isValidApiKey` — bilan tasdiqlangan Bearer API kaliti bu `requireManagementAuth` dan orqada qoladigan boshqaruv yuzasi (`/api/keys/…`) emas.
 
-### Xom va chegara bo‘yicha moslashtirilgan kvota foizlari
+### Raw vs. Cutoff-tuzatilgan kvota foizlari
 
-`/api/usage/om-usage` dan foydalanayotganda chaqiruvchilar **oddiy matnli chiqish** va strukturaviy
-**JSON chiqishi** tomonidan taqdim etiladigan foizlar o‘rtasidagi farqni hisobga olishlari kerak:
+`/api/usage/om-usage` iste'mol qilganda, qo'ng'iroq qiluvchilar tomonidan taqdim etilgan foizlar orasidagi farqni qayd etishlari kerak** oddiy matnli chiqish** va tuzilgan**JSON chiqishi** :
 
-| Jihat                      | Oddiy matn formati (`/api/usage/om-usage` / `@@om-usage`)                                                         | JSON formati (`?format=json`)                                                           |
-| :------------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| **Chiqish maydoni**        | `NN% left` (masalan, `20% left`)                                                                                  | `provider.quotas` / `providers[].quotas`                                                |
-| **O‘lchov**                | **Chegara bo‘yicha moslashtirilgan foydalanish mumkin bo‘lgan ruxsat**: chegara qiymatidan yuqorida qolgan sig‘im | **Provayderning xom kvotasi**: moslashtirilmagan provayder o‘lchovi                     |
-| **Chegarani masshtablash** | Himoyalangan zaxira `0% left` sifatida ko‘rsatilishi uchun `effectiveRemainingPercent()` orqali masshtablanadi    | Mavjud emas (provayder xabar qilgan xom holat qiymatlari)                               |
-| **Chegara ma’lumotlari**   | Ko‘rsatiladigan foizga kiritiladi                                                                                 | Har bir ulanish uchun `quotaWindowThresholds` da (yoki server standartlarida) saqlanadi |
-| **Asosiy iste’molchi**     | Interaktiv CLI’lar, terminal so‘rovlari, inson operatorlar                                                        | Dasturiy integratsiyalar, dashboard’lar, tahlil va hisob-kitob kuzatuvchilari           |
+| Aspekt                    | Oddiy matn formati (`/api/usage/om-usage` / `@@om-usage`)                                                          | JSON formati (`?format=json`)                                                      |
+| :------------------------ | :----------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Chiqish maydoni**       | `NN% left` (masalan, `20% left`)                                                                                   | `provider.quotas` / `providers[].quotas`                                           |
+| **O'lchov**               | **Kesish bo'yicha sozlangan foydalanish uchun ruxsatnoma** : chegara chegarasidan yuqori qolgan quvvat             | **Yuqori oqim kvotasi** : sozlanmagan provayder o'lchovi                           |
+| **Chiqib ketish miqyosi** | `effectiveRemainingPercent()` orqali masshtablangan, shuning uchun himoyalangan zaxira `0% left` sifatida o'qiladi | Yo'q (provayder tomonidan e'lon qilingan snapshot qiymatlari)                      |
+| **Chegara ma'lumotlari**  | Ko'rsatilgan foizga kiritilgan                                                                                     | Har bir ulanish uchun `quotaWindowThresholds` da saqlanadi (yoki server standarti) |
+| **Asosiy iste'molchi**    | Interaktiv CLIs, terminal takliflari, inson operatorlari                                                           | Dasturiy integratsiya, asboblar paneli, tahlillar, hisob-kitob kuzatuvchilari      |
 
-#### Chegarani moslashtirish formulasi
+#### Chiqib ketishni sozlash formulasi
 
-OmniRoute yuqori oqimdagi tugashlarning oldini olish uchun proaktiv kvota chegaralarini qo‘llab-quvvatlaydi
-(ular ulanishdagi `quotaWindowThresholds`, provayder standartlari yoki global barqarorlik sozlamalari
-orqali sozlanadi). Kvota oynasida chegara (masalan, `cutoff = 25%`) faol bo‘lsa, matn ko‘rsatuvchisi
-qolgan ruxsatni quyidagicha hisoblaydi:
+OmniRoute yuqori oqim tugashining oldini olish uchun proaktiv kvotani cheklashni qo'llab-quvvatlaydi ( `quotaWindowThresholds` ulanishi, provayderning standart sozlamalari yoki global moslashuvchanlik sozlamalari orqali sozlangan). Kvota oynasida kesish chegarasi (masalan, `cutoff = 25%`) faol bo'lsa, matnni yaratuvchisi qolgan ruxsatni quyidagicha hisoblaydi:
 
-- Agar `remaining <= cutoff` bo‘lsa: `0%` qaytaradi.
-- Agar `remaining > cutoff` bo‘lsa: `((remaining - cutoff) / (100 - cutoff)) * 100`.
+- Agar `remaining <= cutoff`: `0%` ni qaytaradi.
+- Agar `remaining > cutoff`: `((remaining - cutoff) / (100 - cutoff)) * 100` ni qaytaradi.
 
-Formatlangan matn chiqishi buni eng yaqin butun songacha (`Math.round(...)`) yaxlitlaydi.
+Formatlangan matn chiqishi buni eng yaqin butun songa (`Math.round(...)`) yaxlitlaydi.
 
-#### Misol tariqasida
+#### Tasviriy misol
 
-Provider oynasida **60% xom foydalanish** (shuning uchun **40% xom qolgan kvota**) va sozlangan
-**25% qolgan-kvota kesish** chegarasi mavjud:
+bilan provayder oynasini ko'rib chiqing** 60% xom ashyodan foydalanish** (shuning uchun** 40% xom qolgan kvotalar** ) va sozlangan** 25% qolgan - kvotaning chegarasi** chegara:
 
-| Ko‘rinish                     | Hisoblash                                          | Qolgan  |           Nazarda tutilgan foydalanilgan           |
-| :---------------------------- | :------------------------------------------------- | :-----: | :------------------------------------------------: |
-| **Xom JSON (`?format=json`)** | Yuqori oqim surati (`quotas[window]`)              | **40%** |                      **60%**                       |
-| **Matn formati (`NN% left`)** | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (agar `100 - remaining` orqali hisoblansa) |
+| Vakillik                      | Hisoblash                                          | Qolgan  |                 Ishlatilgan                 |
+| :---------------------------- | :------------------------------------------------- | :-----: | :-----------------------------------------: |
+| **Raw JSON (`?format=json`)** | Yuqori oqim surati (`quotas[window]`)              | **40%** |                   **60%**                   |
+| **Matn formati (`NN% left`)** | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (agar `100 - remaining` hisoblansa) |
 
-- **Matn nima uchun 20% qolganini ko‘rsatadi:** Hisobdagi jismoniy kvotaning 40% qolgani ichidan 25% kesish siyosati tomonidan
-  band qilinadi. Router ushbu ulanishga yo‘naltirishni to‘xtatishidan oldin chaqiruvchida foydalanish mumkin bo‘lgan 75% zaxiraning
-  atigi 15% qolgani mavjud. Masshtablash ulanish yo‘naltirish to‘xtatiladigan paytda aynan (`0% left`) tugaganini bildirishi uchun
-  ta’minlaydi.
-- **JSON nima uchun xom qiymatlarni saqlab qoladi:** JSON ma’lumotlar to‘plami aniq provayder suratini (`UsageSnapshot`) qaytaradi,
-  shuning uchun tashqi vositalar server tomonidagi axborot yo‘qotuvchi masshtablashsiz yuqori oqimdagi foydalanish va ulanish darajasidagi
-  `quotaWindowThresholds` qiymatlaridan foydalanishi mumkin.
+- **Nima uchun matn 20% qolganini ko'rsatadi:** Hisobda qolgan 40% jismoniy kvotaning 25% cheklov siyosati bo'yicha saqlanadi. Router ushbu ulanishga yo'naltirishni to'xtatgunga qadar qo'ng'iroq qiluvchining 75% foydalanish mumkin bo'lgan bo'sh joyning atigi 15% qoladi. Masshtablash ulanish signallarining tugashini (`0% left`) aniq marshrutlash to'xtatilganda ta'minlaydi.
+- **Nima uchun JSON xom qiymatlarni saqlaydi:** JSON foydali yuki provayderning aniq suratini (`UsageSnapshot`) qaytaradi, shuning uchun tashqi vositalar server tomonida yoʻqotishsiz masshtablashsiz yerdan yuqori oqimdan foydalanish va ulanish darajasidagi `quotaWindowThresholds` ga kirish huquqiga ega.
 
-#### Iste’molchilarni ko‘chirish bo‘yicha yo‘riqnoma
+#### Iste'molchilar migratsiyasi bo'yicha qo'llanma
 
-Agar tashqi integratsiya (masalan, muharrir plagini yoki agent kengaytmasi) ilgari matn
-endpointidan (`NN% left`) ma’lumotlarni ajratib olib, foydalanilgan foizni `100 - NN` sifatida hisoblagan bo‘lsa,
-`?format=json` ga ko‘chirish quyidagilarni anglatadi:
+Agar tashqi integratsiya (masalan, muharrir plagini yoki agent kengaytmasi) avval matn so‘nggi nuqtasini (`NN% left`) qirib tashlagan bo‘lsa va foydalanilgan foizni `100 - NN` sifatida hisoblagan bo‘lsa, `?format=json` ga o‘tish quyidagilarni anglatadi:
 
-- Xom JSON qiymatlarini o‘qish **haqiqiy yuqori oqim iste’molini** aks ettiradi (yuqoridagi misolda foydalanilgan qiymat 60%).
-- Agar integratsiya matn endpointining foydalanish mumkin bo‘lgan ruxsat semantikasini saqlab qolishni istasa, u
-  ulanish darajasidagi almashtirishlar uchun `quotaWindowThresholds` dan foydalanib, samarali qolgan qiymat formulasini mijoz tomonida
-  hisoblay oladi.
+- Xom JSON qiymatlarini o'qish aks etadi** yuqori oqimdagi haqiqiy iste'mol** (60% yuqoridagi misolda ishlatilgan).
+- Agar integratsiya matn so‘nggi nuqtasining foydalanish mumkin bo‘lgan semantikasini saqlab qolishni istasa, u ulanish darajasini bekor qilish uchun `quotaWindowThresholds` yordamida mijoz tomonida qolgan samarali formulani baholashi mumkin.
 
 ---
 
@@ -1219,47 +1277,46 @@ bo‘lsa ham talab qilinadi (yo‘llar `ALWAYS_PROTECTED_API_PATHS` tarkibida). 
 
 ## Boshqaruv paneli va boshqaruv
 
-Management yo‘llari (`/api/*`, ommaviy autentifikatsiya/tizimga kirishdan tashqari) **oddiy inference API kalitlari** orqali avtorizatsiya qilinmaydi. Hisob ma’lumotlari oilalari, qamrovlar va curl misollari:
+Management routes (`/api/*` except public auth/login) **oddiy inference API kalitlari orqali avtorizatsiya qilinmaydi**. Hisob ma’lumotlari oilalari, qamrovlar va curl misollari:
 [Management Authentication](../guides/MANAGEMENT-AUTH.md).
 
 ### Autentifikatsiya
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Tizimga kirish                                                                                                                                                                                                                                                                                                                                             |
-| `/api/auth/logout`            | POST     | Tizimdan chiqish                                                                                                                                                                                                                                                                                                                                           |
-| `/api/settings/require-login` | GET/POST | Tizimga kirish holati (GET, ommaviy). POST parolni o‘rnatadi / tizimga kirishni almashtiradi: parol mavjud bo‘lgandan keyin faqat operator uchun (boshqaruv paneli sessiyasi, lokal CLI yoki tizimga kirish o‘chirilgan — API kalitlari va `oma_` tokenlari `403` oladi); boshqaruv paneli sessiyasi parolni almashtirish uchun `currentPassword` yuboradi |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Tizimga kirish                                                                                                                                                                                                                                                                                                                     |
+| `/api/auth/logout`            | POST     | Tizimdan chiqish                                                                                                                                                                                                                                                                                                                   |
+| `/api/settings/require-login` | GET/POST | Kirish holati (GET, ommaviy). POST parolni o‘rnatadi / kirishni almashtiradi: parol mavjud bo‘lgandan so‘ng faqat operator uchun (boshqaruv paneli sessiyasi, lokal CLI yoki kirish o‘chirilgan — API kalitlari va `oma_` tokenlari `403` oladi); boshqaruv paneli sessiyasi parolni almashtirish uchun `currentPassword` yuboradi |
 
 ### Provayderlarni boshqarish
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                                     |
-| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Provayderlar ro‘yxatini olish / yaratish                                                                                                                                                        |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Provayderni boshqarish                                                                                                                                                                          |
-| `/api/providers/[id]/test`              | POST                      | Provayder ulanishini sinash                                                                                                                                                                     |
-| `/api/providers/[id]/models`            | GET                       | Provayder modellari ro‘yxatini olish                                                                                                                                                            |
-| `/api/providers/validate`               | POST                      | Provayder konfiguratsiyasini tekshirish                                                                                                                                                         |
-| `/api/providers/bulk`                   | POST                      | BITTA provayder uchun API kalitlarini ommaviy qo‘shish                                                                                                                                          |
-| `/api/providers/import`                 | POST                      | Tahlil qilingan CSV/JSON faylidan turli provayderlar RO‘YXATINI import qilish (#6836); har bir qator bo‘yicha qisman xatolik natijalari                                                         |
-| `/api/provider-nodes*`                  | Various                   | Provayder tugunlarini boshqarish                                                                                                                                                                |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Maxsus modellar va har bir model uchun almashtirishlar (qo‘shish, yangilash, yashirish/ko‘rsatish, o‘chirish)                                                                                   |
-| `/api/provider-models/validate-and-add` | POST                      | Boshqaruv autentifikatsiyasi bilan himoyalangan, ixtiyoriy qat’iy ulanish tekshiruvi va maxsus modelni atomik ro‘yxatdan o‘tkazish; [Model validation](../guides/MODEL-VALIDATION.md) ga qarang |
+| Endpoint                                | Method                    | Description                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Provayderlarni ro‘yxatlash / yaratish                                                                                                                                                         |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Provayderni boshqarish                                                                                                                                                                        |
+| `/api/providers/[id]/test`              | POST                      | Provayder ulanishini sinash                                                                                                                                                                   |
+| `/api/providers/[id]/models`            | GET                       | Provayder modellarini ro‘yxatlash                                                                                                                                                             |
+| `/api/providers/validate`               | POST                      | Provayder konfiguratsiyasini tekshirish                                                                                                                                                       |
+| `/api/providers/bulk`                   | POST                      | BITTA provayder uchun API kalitlarini ommaviy qo‘shish                                                                                                                                        |
+| `/api/providers/import`                 | POST                      | Tahlil qilingan CSV/JSON faylidan turli provayderlar RO‘YXATINI import qilish (#6836); har bir qator bo‘yicha qisman xatolik natijalari                                                       |
+| `/api/provider-nodes*`                  | Various                   | Provayder tugunlarini boshqarish                                                                                                                                                              |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Maxsus modellar va har bir model uchun almashtirishlar (qo‘shish, yangilash, yashirish/ko‘rsatish, o‘chirish)                                                                                 |
+| `/api/provider-models/validate-and-add` | POST                      | Boshqaruv autentifikatsiyasidan o‘tgan, ixtiyoriy qat’iy ulanish tekshiruvi va maxsus modelni atomik ro‘yxatdan o‘tkazish; [Model validation](../guides/MODEL-VALIDATION.md) bo‘limiga qarang |
+
+Google AI Studio (`gemini`) uchun qo‘lda kiritilgan maxsus model nomi
+`GET /v1/models` dagi mos modelning ko‘rsatiladigan yorlig‘ini faqat faol aniqlash katalogi uni allaqachon e’lon qilgan bo‘lsa o‘zgartiradi.
+Yorliq qo‘shish mavjud bo‘lmagan modelni e’lon qilmaydi yoki uning mavjud endpointlari yoxud token cheklovlarini o‘zgartirmaydi.
 
 Sinxronlangan/import qilingan modellar uchun `PUT /api/provider-models` `provider`, `modelId` va
-`maxOutputTokenOverride` qiymatlarini qabul qiladi: musbat butun son qo‘lda belgilangan chiqish tokenlari
-chegarasini o‘rnatadi, `null` esa standart qiymatni tiklash uchun uni tozalaydi. `GET /api/provider-models?provider=<provider>` ushbu qiymatlarni
-`modelOutputOverrides` ichida, hatto maxsus model qatoriga ega bo‘lmagan modellar uchun ham qaytaradi. Bu almashtirish
-ishlash vaqtidagi `max_output_tokens` imkoniyatidan foydalanadi va model qayta sinxronlanganda ham saqlanib qoladi. OpenAI bilan mos
-provayder sahifasida xuddi shu tahrirlash/tozalash boshqaruvlari mavjud bo‘lib, aniq tasvirni ko‘rish qo‘llab-quvvatlashiga ega modellarni belgilaydi.
+`maxOutputTokenOverride` ni qabul qiladi: musbat butun son qo‘lda berilgan chiqish tokenlari chegarasini o‘rnatadi, `null` esa standart qiymatni tiklash uchun uni tozalaydi. `GET /api/provider-models?provider=<provider>` ushbu qiymatlarni `modelOutputOverrides` ichida, jumladan maxsus model qatorisiz modellar uchun ham qaytaradi. Almashtirish runtime `max_output_tokens` imkoniyatidan foydalanadi va model qayta sinxronlanganda ham saqlanib qoladi. OpenAI bilan mos provayder sahifasi xuddi shunday tahrirlash/tozalash boshqaruvlarini taqdim etadi va aniq vision qo‘llab-quvvatlashiga ega modellarni belgilaydi.
 
 Mos provayder tugunida yozish yo‘llari (`POST`, `PUT`, `PATCH`, `DELETE` va
-`/api/provider-models/validate-and-add`) model identifikatorini yuqori oqimdagi yalang‘och identifikator sifatida saqlaydi: prefiksli ro‘yxatdan
-qo‘yilgan identifikator tugunning o‘z prefiksining boshidagi takroriy ketma-ketlikni qisqartiradi va javoblarda saqlangan identifikator qaytariladi. Kanonik provayderlarning qiya chiziqli identifikatorlari (masalan, `nvidia/nemotron-…`)
-o‘zgartirilmasdan saqlanadi. `/v1/models` hech qachon ichma-ich joylashgan `<prefix>/<prefix>/<model>` identifikatorini chiqarmaydi.
+`/api/provider-models/validate-and-add`) model identifikatorini yuqori oqimdagi yalang‘och identifikator sifatida saqlaydi: tugunning prefiksli ro‘yxatidan joylashtirilgan identifikatorning boshidagi tugunning o‘z prefikslari ketma-ketligi birlashtiriladi va javoblar saqlangan identifikatorni qaytaradi. Kanonik provayderlarning qiya chiziqli identifikatorlari (masalan, `nvidia/nemotron-…`) o‘zgarishsiz saqlanadi. `/v1/models` hech qachon `<prefix>/<prefix>/<model>` ko‘rinishidagi takroriy identifikatorni chiqarmaydi.
 
-Custom Chat Completions tugunlari aniq reasoning opt-out sozlamalarini upstream backend uchun moslashtiradi. Muvaffaqiyatli ulanish testi `/models` yozuvida tan olingan `owned_by` qiymati: `vllm`, `sglang` yoki `llamacpp` ekanini tasdiqlagan har bir aniq model ID uchun chat-template boshqaruvlarini avtomatik tanlaydi. Shaffof OpenAI-compatible wrapperlar asl model yozuvini ichki `openai` obyektida saqlab qolishi mumkin; aniqlash bunday envelope’larning uchtasigacha davom etadi. Egalik ma’lumoti mavjud bo‘lmagan, noma’lum yoki qarama-qarshi bo‘lgan modellar oddiy OpenAI xatti-harakatini saqlab qoladi. Aniqlash mavjud katalog so‘rovini qayta ishlatadi, completion tokenlarini yaratmaydi va ulanish endpointi o‘zgarganda bekor qilinadi.
+Maxsus Chat Completions tugunlari aniq reasoning o‘chirib qo‘yish so‘rovlarini upstream backend uchun moslashtiradi. Muvaffaqiyatli ulanish testi `/models` yozuvida `owned_by` qiymati tan olinganligini isbotlovchi har bir aniq model ID uchun chat-template boshqaruvlarini avtomatik tanlaydi: `vllm`, `sglang` yoki `llamacpp`. Shaffof OpenAI-ga mos wrapperlar original model yozuvini ichma-ich joylashgan
+`openai` obyektida saqlab qolishi mumkin; aniqlash uchta shunday envelope gacha amalga oshiriladi. Egalik ma’lumotlari mavjud bo‘lmagan, noma’lum yoki qarama-qarshi bo‘lgan modellar odatiy OpenAI xatti-harakatini saqlab qoladi. Aniqlash mavjud katalog so‘rovidan qayta foydalanadi, hech qanday completion tokenlarini yaratmaydi va ulanish endpointi o‘zgarganda bekor qilinadi.
 
-Bu metama’lumotni taqdim etmaydigan backend uchun xatti-harakatni belgilash maqsadida mavjud qisman provider update API’dan foydalaning:
+Ushbu metama’lumotlarni taqdim etmaydigan backend uchun xatti-harakatni belgilash uchun mavjud qisman provider yangilash API’sidan foydalaning:
 
 ```json
 {
@@ -1269,9 +1326,9 @@ Bu metama’lumotni taqdim etmaydigan backend uchun xatti-harakatni belgilash ma
 }
 ```
 
-Ushbu body’ni `PUT /api/providers/<connection-id>` bilan yuboring. Bu ulanishda `none` qiymatiga ega aniq reasoning effort `chat_template_kwargs.thinking=false` va `chat_template_kwargs.enable_thinking=false` sifatida yuboriladi. Server tomoni reasoning qoidasi effort’ni majburlamasa, aniq native template qiymatlari ustuvor bo‘lib qoladi. Bu sozlama faqat custom OpenAI-compatible ulanish Chat Completions body’sini yuborganda qo‘llanadi; Responses so‘rovlari va oddiy providerlar o‘zlarining native request shaklini saqlab qoladi. Oddiy OpenAI `reasoning_effort` passthrough’ini majburlash uchun `reasoningControl` qiymatini `openai` qilib belgilang yoki avtomatik aniqlashdan foydalanish uchun uni olib tashlang/`null` qilib belgilang.
+Ushbu body’ni `PUT /api/providers/<connection-id>` bilan yuboring. Ushbu ulanishda `none` qiymatiga ega aniq reasoning effort `chat_template_kwargs.thinking=false` va `chat_template_kwargs.enable_thinking=false` sifatida yuboriladi. Server tomonidagi reasoning qoidasi effort’ni majbur qilmasa, aniq native template qiymatlari ustuvor bo‘lib qoladi. Ushbu sozlama faqat maxsus OpenAI-ga mos ulanish Chat Completions body’sini jo‘natganda qo‘llanadi; Responses so‘rovlari va odatiy providerlar native so‘rov shaklini saqlab qoladi. Oddiy OpenAI `reasoning_effort` passthrough’ini majburlash uchun `reasoningControl` qiymatini `openai` qilib belgilang yoki avtomatik aniqlashdan foydalanish uchun uni olib tashlang/`null` qilib belgilang.
 
-Claude Code auto-mode classifier so‘rovlari aniq reasoning boshqaruvlarini o‘z ichiga olmaganda, native thinking’ni sukut bo‘yicha o‘chirilgan holatga o‘rnatadi. Aniqlash model nomlari yoki completion limitlaridan emas, Claude-format so‘rovlaridagi classifier’ning system marker’idan foydalanadi. Aniq body boshqaruvlari, qo‘llab-quvvatlanadigan effort/thinking header’lari, routing qoidalari va aniqlangan model effort’i mavjud ustuvorliklarini saqlab qoladi. Har ikkala classifier bosqichi ham o‘z prompt’lari, completion limitlari, stop sequence’lari va upstream’dan olingan haqiqiy ruxsat verdict’larini saqlab qoladi; ikkinchi bosqich so‘ralgan visible reasoning’ni oddiy matn sifatida hali ham hosil qilishi mumkin.
+Claude Code auto-mode classifier so‘rovlari aniq reasoning boshqaruvlarini o‘z ichiga olmaganda, native thinking’ni sukut bo‘yicha o‘chirilgan holatga o‘rnatadi. Aniqlash model nomlari yoki completion limitlaridan emas, Claude-format so‘rovlaridagi classifier’ning system marker’idan foydalanadi. Aniq body boshqaruvlari, qo‘llab-quvvatlanadigan effort/thinking header’lari, routing qoidalari va aniqlangan model effort’i mavjud ustuvorligini saqlab qoladi. Har ikkala classifier bosqichi ham o‘z promptlari, completion limitlari, stop sequence’lari va upstream’dan olingan haqiqiy permission verdict’larini saqlab qoladi; ikkinchi bosqich hali ham o‘zi so‘ragan ko‘rinadigan reasoning’ni oddiy matn sifatida hosil qilishi mumkin.
 
 ### OAuth oqimlari
 
@@ -1292,67 +1349,68 @@ Claude Code auto-mode classifier so‘rovlari aniq reasoning boshqaruvlarini o�
 
 #### Model limitlarining kelib chiqishi
 
-`GET /api/models?withLimits=1` (`true` ham mumkin; `0`/`false` yoki parametrni qoldirib ketish standart payload’ni o‘zgartirmaydi) har bir model qatoriga `contextWindow`, `maxInputTokens`, `maxOutputTokens` va `capsSource` obyektini qo‘shadi. `capsSource` har bir limitni ta’minlagan qoidani ko‘rsatadi, shuning uchun kutilmagan limitni (masalan, 1M modelda 128k) uning kelib chiqishigacha kuzatish mumkin. Aniqlangan qiymatlar routing foydalanadigan qiymatlarning o‘zidir; bu flag faqat maydonlarni qo‘shadi va hech qachon qiymatni o‘zgartirmaydi. Boshqa istalgan `withLimits` qiymati `400` bilan rad etiladi.
+`GET /api/models?withLimits=1` (`true` ham; `0`/`false` yoki uni tushirib qoldirish standart payload’ni o‘zgartirmaydi) har bir model qatoriga `contextWindow`, `maxInputTokens`, `maxOutputTokens` va `capsSource` obyektini qo‘shadi. `capsSource` har bir limitni ta’minlagan qoidani nomlaydi, shuning uchun kutilmagan limitni (masalan, 1M modelda 128k) uning kelib chiqishigacha kuzatish mumkin. Aniqlangan qiymatlar routing foydalanadigan qiymatlar bilan bir xil; flag faqat maydonlarni qo‘shadi va hech qachon qiymatni o‘zgartirmaydi. Boshqa har qanday `withLimits` qiymati `400` bilan rad etiladi.
 
-| `capsSource` value                           | Kelib chiqishi                                                         |
+| `capsSource` qiymati                         | Manba                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
 | `override:context`                           | Saqlangan context-window override (`model_context_overrides`)          |
 | `override:max_input` / `override:max_output` | Saqlangan `max_input_tokens` / `max_output_tokens` capability override |
 | `static-authoritative:<provider>/<model>`    | Statik authoritative context-window jadvali                            |
-| `synced:<provider>/<model>`                  | models.dev’dan sinxronlangan capability qatori                         |
+| `synced:<provider>/<model>`                  | models.dev bilan sinxronlangan capability qatori                       |
 | `registry:<provider>/<model>`                | Provider registry yozuvi                                               |
 | `spec:<model>`                               | Statik model spetsifikatsiyasi                                         |
-| `effort-base:` prefix                        | Effort-suffixed variantning base modelidan olingan qator               |
+| `effort-base:` prefiksi                      | Effort suffixed variantning base modelidan olingan qator               |
 | `none`                                       | Hech bir manba limitni e’lon qilmaydi (qiymat `null`)                  |
 
-Implementatsiya: `src/lib/modelCapabilities.ts` ichidagi `getResolvedModelCapabilitiesWithLimitSources()` va `src/lib/modelCapabilityLimits.ts` ichidagi ustuvorlik zanjirlari.
+Amalga oshirish: `src/lib/modelCapabilities.ts` faylidagi `getResolvedModelCapabilitiesWithLimitSources()` va `src/lib/modelCapabilityLimits.ts` faylidagi ustuvorlik zanjirlari.
 
 ### Foydalanish va analitika
 
-| Endpoint                         | Method          | Tavsif                                                                                                                                                                                                                                                                                                                                |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Foydalanish tarixi                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/logs`                | GET             | Foydalanish jurnallari                                                                                                                                                                                                                                                                                                                |
-| `/api/usage/request-logs`        | GET             | So‘rov darajasidagi jurnallar                                                                                                                                                                                                                                                                                                         |
-| `/api/usage/[connectionId]`      | GET             | Ulanish bo‘yicha foydalanish                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Har bir API kaliti uchun token chegarasi budjetlari                                                                                                                                                                                                                                                                                   |
-| `/api/usage/model-latency-stats` | GET             | Provayder/model bo‘yicha sirpanma kechikishlar yig‘indisi (avg/p50/p95/p99, muvaffaqiyat darajasi); filtrlar: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                         |
-| `/api/usage/cache-health`        | GET             | `call_logs` bo‘yicha prompt-kesh holati xulosasi — yozish/o‘qish nisbati, p50/p90/p99 yozish hajmi taqsimoti, katta yozishlar konsentratsiyasi, model bo‘yicha ajratish va `healthy`/`degraded`/`thrash`/`no-data` bahosi; so‘rov parametrlari `range` (`1h`\|`24h`\|`7d`\|`30d`, standart qiymat `24h`) va ixtiyoriy `model` (#8827) |
+| Endpoint                         | Method          | Tavsif                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/usage/history`             | GET             | Foydalanish tarixi                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/usage/logs`                | GET             | Foydalanish jurnallari                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/request-logs`        | GET             | Soʻrov darajasidagi jurnallar                                                                                                                                                                                                                                                                                                                                            |
+| `/api/usage/[connectionId]`      | GET             | Ulanish bo‘yicha foydalanish                                                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Har bir API kaliti uchun token limiti budjetlari                                                                                                                                                                                                                                                                                                                         |
+| `/api/usage/model-latency-stats` | GET             | Provayder/model bo‘yicha kechikishlarning suriluvchi agregati (o‘rtacha/p50/p95/p99, muvaffaqiyat darajasi); filtrlar: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                   |
+| `/api/usage/cache-health`        | GET             | `call_logs` bo‘yicha prompt keshi holatining umumiy xulosasi — yozish/o‘qish nisbati, yozish hajmi taqsimotining p50/p90/p99 qiymatlari, ko‘p yozishlar konsentratsiyasi, har bir model bo‘yicha ajratma va `healthy`/`degraded`/`thrash`/`no-data` bahosi; so‘rov parametrlari: `range` (`1h`\|`24h`\|`7d`\|`30d`, standart qiymati `24h`) va ixtiyoriy `model` (#8827) |
 
 ### API kaliti ruxsatlari
 
-`PATCH /api/keys/{id}` mavjud kalit ruxsatlarini yangilaydi. Har bir `/api/keys*` yo‘nalishi kabi, unga boshqaruv avtorizatsiyasi kerak ([Boshqaruv autentifikatsiyasi](../guides/MANAGEMENT-AUTH.md) bo‘limiga qarang), inference kaliti emas. Faqat o‘zgartirmoqchi bo‘lgan maydonlarni yuboring; ulardan hech biri bo‘lmagan so‘rov `No valid fields to update` xatosi bilan rad etiladi. Qabul qilinadigan maydonlar `src/shared/validation/schemas/keys.ts` dagi `updateKeyPermissionsSchema` tomonidan belgilanadi.
+`PATCH /api/keys/{id}` mavjud kalit ruxsatlarini yangilaydi. Har bir `/api/keys*` yo‘nalishi kabi, buning uchun ham boshqaruv avtorizatsiyasi kerak (qarang: [Boshqaruv autentifikatsiyasi](../guides/MANAGEMENT-AUTH.md)), inference kaliti emas. Faqat oʻzgartirmoqchi boʻlgan maydonlarni yuboring; ularning hech biri mavjud boʻlmagan soʻrov `No valid fields to update` xatosi bilan rad etiladi. Qabul qilinadigan maydonlar `src/shared/validation/schemas/keys.ts` faylidagi `updateKeyPermissionsSchema` tomonidan belgilanadi.
 
-| Maydon                                      | Turi                                                                                 | Izohlar                                                                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, 1-200 ta belgi                                                               |                                                                                                                                                                                  |
-| `isActive`                                  | boolean                                                                              |                                                                                                                                                                                  |
-| `isBanned`                                  | boolean                                                                              |                                                                                                                                                                                  |
-| `expiresAt`                                 | ISO 8601 sana-vaqti yoki `null`                                                      | `null` amal qilish muddatini tozalaydi                                                                                                                                           |
-| `modelAccessMode`                           | `all` \| `restricted`                                                                | Rejim `all` bo‘lganda `allowedModels` bo‘sh bo‘lishi kerak                                                                                                                       |
-| `allowedModels`, `blockedModels`            | satrlar massivi, 1000 tagacha                                                        |                                                                                                                                                                                  |
-| `allowedCombos`                             | satrlar massivi, 500 tagacha                                                         | Kalit chaqirishi mumkin bo‘lgan kombinatsiyalarni cheklaydi; bevosita modellar `modelAccessMode` / `allowedModels` orqali boshqariladi                                           |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                                | `restricted` bo‘lganda `allowedConnections` bo‘sh bo‘lmasligi, `all` bo‘lganda esa bo‘sh bo‘lishi kerak                                                                          |
-| `allowedConnections`                        | UUIDlar massivi, 100 tagacha                                                         |                                                                                                                                                                                  |
-| `allowAutoCombos`                           | boolean                                                                              | `false` ushbu kalit bilan `auto/*` modellariga yuborilgan so‘rovlarni rad etadi; buni hech qachon o‘rnatmagan kalitlarga ruxsat beriladi                                         |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                        | Ushbu kalit uchun `GET /v1/models` nimani ko‘rsatishini belgilaydi (faqat kombinatsiyalar, faqat modellar yoki ikkalasi); bu kalit nimani chaqirishi mumkinligini o‘zgartirmaydi |
-| `forcedModel`                               | 300 tagacha belgidan iborat satr yoki `null`                                         | Chat so‘rovlarini `X-Route-Model` va `body.model` ustidan ushbu model/kombinatsiyaga yo‘naltiradi; kalit cheklovlari baribir amal qiladi                                         |
-| `noLog`, `autoResolve`                      | boolean                                                                              |                                                                                                                                                                                  |
-| `throttleDelayMs`                           | butun son, 0-300000                                                                  |                                                                                                                                                                                  |
-| `maxSessions`                               | butun son, 0-10000                                                                   |                                                                                                                                                                                  |
-| `rateLimits`                                | `{ limit, window }` obyektlari massivi (musbat butun sonlar, 50 tagacha) yoki `null` | `null` cheklovlarni tozalaydi                                                                                                                                                    |
-| `accessSchedule`                            | jadval obyekti yoki `null`                                                           | `null` jadvalni tozalaydi                                                                                                                                                        |
-| `scopes`                                    | satrlar massivi, 32 tagacha                                                          |                                                                                                                                                                                  |
-| `allowedEndpoints`                          | satrlar massivi, 20 tagacha                                                          |                                                                                                                                                                                  |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                                   |                                                                                                                                                                                  |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                                 | [Kalit bo‘yicha keshni chetlab o‘tish](#per-key-cache-bypass) bo‘limiga qarang                                                                                                   |
-| `compressionEnabled`                        | boolean                                                                              |                                                                                                                                                                                  |
-| `codexServiceMode`                          | Codex xizmat rejimlaridan biri                                                       |                                                                                                                                                                                  |
-| `disableNonPublicModels`                    | boolean                                                                              |                                                                                                                                                                                  |
-| `allowUsageCommand`                         | boolean                                                                              |                                                                                                                                                                                  |
-| `usageLimitEnabled`                         | boolean                                                                              |                                                                                                                                                                                  |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                                |                                                                                                                                                                                  |
-| `chaosModeEnabled`                          | boolean                                                                              |                                                                                                                                                                                  |
+| Maydon                                      | Turi                                                                      | Izohlar                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 belgi                                                       |                                                                                                                                                                                                                                                                                                               |
+| `isActive`                                  | boolean                                                                   |                                                                                                                                                                                                                                                                                                               |
+| `isBanned`                                  | boolean                                                                   |                                                                                                                                                                                                                                                                                                               |
+| `expiresAt`                                 | ISO 8601 sana-vaqti yoki `null`                                           | `null` amal qilish muddatini bekor qiladi                                                                                                                                                                                                                                                                     |
+| `modelAccessMode`                           | `all` \| `restricted`                                                     | Rejim `all` bo‘lganda `allowedModels` bo‘sh bo‘lishi kerak                                                                                                                                                                                                                                                    |
+| `allowedModels`, `blockedModels`            | satrlar massivi, 1000 tagacha                                             |                                                                                                                                                                                                                                                                                                               |
+| `allowedCombos`                             | satrlar massivi, 500 tagacha                                              | Kalit qaysi kombolarga murojaat qilishi mumkinligini belgilaydi; bevosita modellar `modelAccessMode` / `allowedModels` orqali boshqariladi                                                                                                                                                                    |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                     | `restricted` bo‘lganda `allowedConnections` bo‘sh bo‘lmasligi, `all` bo‘lganda esa bo‘sh bo‘lishi kerak                                                                                                                                                                                                       |
+| `allowedConnections`                        | UUIDlar massivi, 100 tagacha                                              |                                                                                                                                                                                                                                                                                                               |
+| `allowAutoCombos`                           | boolean                                                                   | `false` ushbu kalit bilan `auto/*` modellariga yuborilgan so‘rovlarni rad etadi; buni hech qachon o‘rnatmagan kalitlarga ruxsat beriladi                                                                                                                                                                      |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                             | Ushbu kalit uchun `GET /v1/models` nimalarni ko‘rsatadi (faqat kombolar, faqat modellar yoki ikkalasi); bu kalit murojaat qilishi mumkin bo‘lgan narsalarni o‘zgartirmaydi                                                                                                                                    |
+| `forcedModel`                               | 300 belgigacha bo‘lgan satr yoki `null`                                   | Chat so‘rovlarini `X-Route-Model` va `body.model` parametrlaridan ustun ravishda ushbu model/komboga yo‘naltiradi; kalit cheklovlari baribir qo‘llanadi                                                                                                                                                       |
+| `noLog`, `autoResolve`                      | boolean                                                                   |                                                                                                                                                                                                                                                                                                               |
+| `throttleDelayMs`                           | butun son, 0-300000                                                       |                                                                                                                                                                                                                                                                                                               |
+| `maxSessions`                               | butun son, 0-10000                                                        |                                                                                                                                                                                                                                                                                                               |
+| `rateLimits`                                | `{ limit, window }` massivi (musbat butun sonlar, 50 tagacha) yoki `null` | `null` limitlarni tozalaydi                                                                                                                                                                                                                                                                                   |
+| `accessSchedule`                            | jadval obyekti yoki `null`                                                | `null` jadvalni tozalaydi                                                                                                                                                                                                                                                                                     |
+| `scopes`                                    | satrlar massivi, 32 tagacha                                               |                                                                                                                                                                                                                                                                                                               |
+| `allowedEndpoints`                          | satrlar massivi, 20 tagacha                                               |                                                                                                                                                                                                                                                                                                               |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                        |                                                                                                                                                                                                                                                                                                               |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                      | [Kalit bo‘yicha keshni chetlab o‘tish](#per-key-cache-bypass) bo‘limiga qarang                                                                                                                                                                                                                                |
+| `compressionEnabled`                        | mantiqiy qiymat                                                           |                                                                                                                                                                                                                                                                                                               |
+| `codexServiceMode`                          | Codex xizmat rejimlaridan biri                                            |                                                                                                                                                                                                                                                                                                               |
+| `disableNonPublicModels`                    | mantiqiy qiymat                                                           |                                                                                                                                                                                                                                                                                                               |
+| `allowUsageCommand`                         | mantiqiy qiymat                                                           |                                                                                                                                                                                                                                                                                                               |
+| `usageLimitEnabled`                         | mantiqiy qiymat                                                           |                                                                                                                                                                                                                                                                                                               |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 0 dan katta yoki unga teng son yoki `null`                                |                                                                                                                                                                                                                                                                                                               |
+| `fiveHourUsageLimitUsd`                     | 0 dan katta yoki unga teng son yoki `null`                                | Aylanuvchi 5 soatlik USD budjeti, kunlik va haftalik limitlar kabi qo‘llanadi (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` oynadagi eng eski sarf muddati tugaydigan vaqtni ko‘rsatadi; bu limitidan ancha oshib ketgan kalitning hali ham bloklangan bo‘lishiga olib kelishi mumkin. |
+| `chaosModeEnabled`                          | mantiqiy qiymat                                                           |                                                                                                                                                                                                                                                                                                               |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1363,92 +1421,123 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Sozlamalar
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Umumiy sozlamalar. Xavfsizlik siyosati kalitlari (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) uchun `currentPassword` va operator hisob ma’lumotlari kerak — API kalitlari va `oma_` tokenlari `403` xatosini oladi; har bir o‘zgartirish uchun `admin` kirish tokeni doirasi kerak |
-| `/api/settings/proxy`                 | GET/PUT       | Tarmoq proksi konfiguratsiyasi                                                                                                                                                                                                                                                                                         |
-| `/api/settings/proxy/test`            | POST          | Proksi ulanishini sinash                                                                                                                                                                                                                                                                                               |
-| `/api/settings/ip-filter`             | GET/PUT       | IP ruxsat berilganlar/qora ro‘yxati                                                                                                                                                                                                                                                                                    |
-| `/api/settings/thinking-budget`       | GET/PUT       | Fikrlash/mulohaza yuritish **so‘rovi**ni qayta yozish rejimi (o‘tkazib yuborish / avtomatik olib tashlash / maxsus / moslashuvchan). Siqishdan mustaqil. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ga qarang.                                                                                                 |
-| `/api/settings/system-prompt`         | GET/PUT       | Global tizim promti                                                                                                                                                                                                                                                                                                    |
-| `/api/settings/compression`           | GET/PUT       | Global siqish konfiguratsiyasi                                                                                                                                                                                                                                                                                         |
-| `/api/settings/purge-request-history` | POST          | So‘rov jurnali qatorlari va mahalliy chaqiruv jurnali artefaktlarini tozalash                                                                                                                                                                                                                                          |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Umumiy sozlamalar. Xavfsizlik siyosati kalitlari (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) uchun `currentPassword` va operator kredensiali talab qilinadi — API kalitlari va `oma_` tokenlari `403` oladi; har bir o‘zgartirish uchun `admin` kirish tokeni sohasi kerak |
+| `/api/settings/proxy`                 | GET/PUT       | Tarmoq proksi konfiguratsiyasi                                                                                                                                                                                                                                                                                 |
+| `/api/settings/proxy/test`            | POST          | Proksi ulanishini sinash                                                                                                                                                                                                                                                                                       |
+| `/api/settings/ip-filter`             | GET/PUT       | IP ruxsat berilganlar/qora ro‘yxati                                                                                                                                                                                                                                                                            |
+| `/api/settings/thinking-budget`       | GET/PUT       | Fikrlash/mulohaza yuritish **so‘rovini** qayta yozish rejimi (passthrough / auto-strip / custom / adaptive). Siqishdan mustaqil. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ga qarang.                                                                                                                 |
+| `/api/settings/system-prompt`         | GET/PUT       | Global tizim prompti                                                                                                                                                                                                                                                                                           |
+| `/api/settings/compression`           | GET/PUT       | Global siqish konfiguratsiyasi                                                                                                                                                                                                                                                                                 |
+| `/api/settings/purge-request-history` | POST          | So‘rov jurnali qatorlari va mahalliy chaqiruv jurnali artefaktlarini tozalash                                                                                                                                                                                                                                  |
 
 ### Kontekst va siqish
 
-| Endpoint                               | Method         | Tavsif                                                                         |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------ |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked siqishni oldindan ko‘rish       |
-| `/api/compression/language-packs`      | GET            | Mavjud Caveman til paketlari ro‘yxati                                          |
-| `/api/compression/rules`               | GET            | Caveman qoidalari metama’lumotlari ro‘yxati                                    |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman’ga xos sozlamalar taxallusi                                            |
-| `/api/context/rtk/config`              | GET/PUT        | RTK’ga xos sozlamalar, jumladan maxsus filtrlar va xom chiqishni saqlab qolish |
-| `/api/context/rtk/filters`             | GET            | RTK filtrlari katalogi va maxsus filtr diagnostikasi                           |
-| `/api/context/rtk/test`                | POST           | Matn yuklamasi bo‘yicha RTK oldindan ko‘rish/testini ishga tushirish           |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Ko‘rsatkich identifikatori orqali saqlangan, tahrirlangan xom chiqishni o‘qish |
-| `/api/context/combos`                  | GET/POST       | Siqish kombinatsiyalari ro‘yxati/yaratish                                      |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Siqish kombinatsiyasi tafsilotlari/yangilash/o‘chirish                         |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Siqish kombinatsiyalarini marshrutlash kombinatsiyalariga biriktirish          |
-| `/api/context/analytics`               | GET            | Siqish tahlili taxallusi                                                       |
+| Endpoint                               | Method         | Description                                                                             |
+| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked siqishni oldindan ko‘rish                |
+| `/api/compression/language-packs`      | GET            | Mavjud Caveman til paketlari ro‘yxatini olish                                           |
+| `/api/compression/rules`               | GET            | Caveman qoidalari metama’lumotlari ro‘yxatini olish                                     |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman’ga xos sozlamalar taxallusi                                                     |
+| `/api/context/rtk/config`              | GET/PUT        | Maxsus filtrlar va xom chiqishni saqlab qolishni o‘z ichiga olgan RTK’ga xos sozlamalar |
+| `/api/context/rtk/filters`             | GET            | RTK filtrlari katalogi va maxsus filtr diagnostikasi                                    |
+| `/api/context/rtk/test`                | POST           | Matn yuklamasida RTK oldindan ko‘rishi/sinovini ishga tushirish                         |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Saqlab qolingan tahrirlangan xom chiqishni ko‘rsatkich identifikatori bo‘yicha o‘qish   |
+| `/api/context/combos`                  | GET/POST       | Siqish kombinatsiyalari ro‘yxatini olish/yaratish                                       |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Siqish kombinatsiyasi tafsilotlarini ko‘rish/yangilash/o‘chirish                        |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Siqish kombinatsiyalarini marshrutlash kombinatsiyalariga biriktirish                   |
+| `/api/context/analytics`               | GET            | Siqish tahlili taxallusi                                                                |
 
 ### Monitoring
 
-| Endpoint                             | Method     | Tavsif                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Faol sessiyalarni kuzatish                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | Har bir hisob uchun tezlik cheklovlari                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/monitoring/health`             | GET        | Ishlash holatini tekshirish + provayder xulosasi (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Boshqaruv ko‘rinishida `credentialHealth`: probe-kesh skalyarlari, `failed>0` bo‘lganda `failedConnections` va `staleDbNonOkCount` (SQLite’ning yopishqoq `test_status` qiymati, gauge emas) mavjud. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) bo‘limiga qarang. |
-| `/api/cache/stats`                   | GET/DELETE | Kesh statistikasi / tozalash                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/modality-bridge/stats`         | GET        | Xotiradagi `attempts`, muvaffaqiyatlar/`bridged`, xatolar, keshdan foydalanishlar, `totalLatencyMs`, `latencySamples`, namunalar bilan ifodalangan `averageLatencyMs` va oxirgi foydalanish vaqti (qayta ishga tushirilganda tiklanadi; boshqaruv autentifikatsiyasi talab etiladi)                                                                                                                                                                |
-| `/api/modality-bridge/video/runtime` | GET        | Boshqaruv autentifikatsiyasi/tekshiruvidan oldin qat’iy ishonchli loopback tekshiruvi; FFmpeg/ffprobe mavjudligi va versiyalarining sanitarizatsiyalangan ma’lumotlari (saqlanmaydi)                                                                                                                                                                                                                                                               |
-| `/api/modality-bridge/video/extract` | POST       | Ichki autentifikatsiyalangan ishonchli loopback bayt brokeri; kirish hajmi 50 MiB, navbat 32 MiB chiqish bilan cheklangan, sig‘im uchun `503`, uzilish uchun `499`, muddat tugashi uchun `504`; ommaviy yuklash API’i emas                                                                                                                                                                                                                         |
+| Endpoint                             | Method     | Tavsif                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Faol sessiyalarni kuzatish                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/rate-limits`                   | GET        | Har bir hisob uchun tezlik cheklovlari                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/monitoring/health`             | GET        | Sogʻliqni tekshirish + provayder xulosasi (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Boshqaruv koʻrinishida `credentialHealth`: probe-kesh skalyarlari, `failed>0` boʻlganda `failedConnections` va `staleDbNonOkCount` (SQLite yopishqoq `test_status`, gauge emas) mavjud. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ga qarang. |
+| `/api/cache/stats`                   | GET/DELETE | Kesh statistikasi / keshni tozalash                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/modality-bridge/stats`         | GET        | Xotiradagi `attempts`, muvaffaqiyatlar/`bridged`, xatolar, keshga tushishlar, `totalLatencyMs`, `latencySamples`, namunalar bilan ifodalangan `averageLatencyMs` va oxirgi foydalanish vaqti (qayta ishga tushirilganda tiklanadi; boshqaruv autentifikatsiyasi talab qilinadi)                                                                                                                                         |
+| `/api/modality-bridge/video/runtime` | GET        | Boshqaruv autentifikatsiyasi/tekshiruvidan oldin qatʼiy ishonchli loopback tekshiruvi; FFmpeg/ffprobe mavjudligi va versiyalarining sanitizatsiyalangan maʼlumotlari (no-store)                                                                                                                                                                                                                                         |
+| `/api/modality-bridge/video/extract` | POST       | Ichki autentifikatsiyalangan ishonchli loopback bayt brokeri; kirish hajmi 50 MiB, navbat 32 MiB chiqish bilan chegaralangan, sigʻim uchun `503`, uzilish uchun `499`, deadline uchun `504`; ommaviy yuklash APIʼsi emas                                                                                                                                                                                                |
+
+### Video kadrlarini batafsil koʻrish
+
+`GET /api/v1/video-bridge/drilldown` ochiq rozilik berilgan Video Bridge soʻrovidan
+soʻng `x-omniroute-video-drilldown` da qaytarilgan tenantga bogʻlangan noaniq handleʼni oʻqiydi.
+Oʻqish va `DELETE` amallari har doim yaroqli API kaliti hamda operatorning mustaqil
+`modalityBridgeVideoDrilldownRemoteEnabled` ruxsatini talab qiladi. Ishlab chiqarishdagi saqlash uchun qoʻshimcha ravishda
+`modalityBridgeVideoDrilldownEnabled` va har bir qism uchun qatʼiy `drilldown: true` talab qilinadi.
+Agar kalitda boʻsh boʻlmagan endpoint allowlist mavjud boʻlsa, chaqiruvchi `/v1` yoki `/api/v1` dan foydalanishidan qatʼi nazar,
+GET va DELETE uchun unda `video` boʻlishi kerak.
+
+GET soʻrovi: majburiy `handle`; ixtiyoriy `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; legacy `frames` qabul qilinadi, ammo `limit` bilan birga ishlatilishi mumkin emas),
+nolga asoslangan `page` va soniyalardagi `start`/`end`. Ikkala fokus chegarasi
+berilganda, `end` `start` dan katta boʻlishi kerak. Takroriy/nomaʼlum query kalitlari
+rad etiladi. Muvaffaqiyatli javoblarda `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant` va ixtiyoriy `focusWindow` boʻladi; no-store JSON Base64 bilan birga
+32 MiB hajm bilan cheklangan. Hajmi kattalashtirilgan chiqish 413 qaytaradi; kamroq kadr soʻrang.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` ni qaytaradi.
+Nomaʼlum, muddati oʻtgan va boshqa kalitga tegishli GET soʻrovlari farqlanmaydigan 404 javoblarini qaytaradi;
+boshqa kalitga tegishli DELETE egasining yozuvini oʻchira olmaydi. Oʻchirilgan kirish 403,
+autentifikatsiya yoʻq yoki yaroqsiz boʻlsa 401, yaroqsiz queryʼlar 400, bekor qilish 499 va vaqtinchalik xatolar 503 qaytaradi.
+Handleʼlar jarayon lokalida boʻlib, oʻn daqiqadan soʻng muddati tugaydi va qayta ishga tushirilganda saqlanib qolmaydi.
+Yangi handleʼlar `v1.` hamda 32 baytli tasodifiy Base64URL tokenidan foydalanadi; faqat token xeshlari saqlanadi.
+Moslik uchun eski 64-hex tokenlar sintaktik jihatdan oʻqiladigan boʻlib qoladi.
+Rozilik, kvotalar va variant hosil qilish tafsilotlari uchun
+[Video Bridge himoya qoidalari](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) ga qarang.
 
 ### Zaxiralash va eksport/import
 
-| Endpoint                    | Method | Tavsif                                                                                            |
+| Endpoint                    | Method | Description                                                                                       |
 | --------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
 | `/api/db-backups`           | GET    | Mavjud zaxira nusxalarini roʻyxatlash                                                             |
 | `/api/db-backups`           | PUT    | Qoʻlda zaxira nusxasini yaratish                                                                  |
 | `/api/db-backups`           | POST   | Muayyan zaxira nusxasidan tiklash                                                                 |
-| `/api/db-backups`           | PATCH  | Zaxira nusxalarini saqlash sozlamalarini saqlash (faqat operator uchun)                           |
-| `/api/db-backups`           | DELETE | Saqlangan zaxira nusxalarini saqlash sozlamalariga muvofiq tozalash                               |
+| `/api/db-backups`           | PATCH  | Zaxira nusxalarini saqlash sozlamalarini saqlash (faqat operatorlar)                              |
+| `/api/db-backups`           | DELETE | Saqlangan zaxira nusxalarini saqlash sozlamalariga muvofiq tozalash (faqat operatorlar)           |
 | `/api/db-backups/export`    | GET    | Maʼlumotlar bazasini .sqlite fayli sifatida yuklab olish                                          |
 | `/api/db-backups/import`    | POST   | Maʼlumotlar bazasini almashtirish uchun .sqlite faylini yuklash (`?dryRun=true` faqat tekshiradi) |
 | `/api/db-backups/exportAll` | GET    | Toʻliq zaxira nusxasini .tar.gz arxivi sifatida yuklab olish                                      |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` va `/api/settings/export-json` barcha
-saqlangan hisob maʼlumotlarini taqdim etadi, shuning uchun ular dashboard sessiyasini yoki
-mahalliy CLIʼni (yoki login oʻchirilgan boʻlishini) talab qiladi. Har qanday qamrovdagi API
-kalitlari va `oma_` kirish tokenlari uchun `403` qaytariladi. Tiklash amallari ham xuddi shu
-chegaraga ega: `POST /api/db-backups/import` (`dryRun=true` ham kiradi), `POST /api/db-backups`
-(id boʻyicha tiklash) va `POST /api/settings/import-json` ishlayotgan maʼlumotlar bazasi yoki
-sozlamalarni almashtiradi, shuning uchun mashina hisob maʼlumotlari uchun bu yerda ham `403`
-qaytariladi; `omniroute sync import` mahalliy CLI hisob maʼlumotlarini yuboradi. Shuningdek,
-`DELETE /api/db-backups` (saqlangan zaxira nusxalarini tozalash) va `PATCH /api/db-backups`
-(saqlash sozlamalari: saqlangan qiymatlar har bir zaxira nusxasidan keyingi avtomatik tozalashni
-boshqaradi) uchun ham shu qoida amal qiladi. Roʻyxatlash (`GET`) va qoʻlda zaxira nusxasini
-yaratish (`PUT`) odatiy boshqaruv autentifikatsiyasidan foydalanadi.
+saqlangan hisob maʼlumotlarini taqdim etadi, shuning uchun ular dashboard sessiyasi yoki mahalliy CLI (yoki
+kirish o‘chirilgan boʻlishi)ni talab qiladi. Har qanday qamrovdagi API kalitlari va
+`oma_` kirish tokenlari `403` xatosini oladi. Tiklash amallarida ham xuddi shu
+chegara amal qiladi: `POST /api/db-backups/import` (`dryRun=true` ham kiradi), `POST /api/db-backups` (ID boʻyicha tiklash)
+va `POST /api/settings/import-json` faol maʼlumotlar bazasi yoki sozlamalarni almashtiradi, shuning uchun
+mashina hisob maʼlumotlari bu yerda ham `403` xatosini oladi; `omniroute sync import` mahalliy CLI hisob maʼlumotlarini yuboradi. Xuddi shuningdek,
+`DELETE /api/db-backups` (saqlangan zaxira nusxalarini tozalash) va `PATCH /api/db-backups` (saqlash sozlamalari:
+saqlangan qiymatlar har bir zaxira nusxasidan keyingi avtomatik tozalashni boshqaradi) ham shu chegaraga ega. Roʻyxatlash (`GET`) va
+qoʻlda zaxira nusxasini yaratish (`PUT`) odatiy boshqaruv autentifikatsiyasidan foydalanadi.
+
+"Saqlangan barcha hisob maʼlumotlari" qoidasining yagona istisnosi tizimga tegishli API kalitining
+(`source = "system"`) maxfiy qismidir: ikkala maʼlumotlar bazasi yuklab olish amali
+uni maxfiy boʻlmagan marker bilan almashtiradi, sozlamalar JSON eksporti esa kalitni chiqarib tashlaydi. Yuklab olingan faylni
+tiklash natijasida tizim kalitlaridan foydalanib boʻlmaydi; server zaxirasini ID boʻyicha (`POST /api/db-backups`) tiklash esa ularni saqlab qoladi.
 
 ### Bulutli sinxronlash
 
-| Endpoint               | Method  | Tavsif                        |
+| Endpoint               | Method  | Description                   |
 | ---------------------- | ------- | ----------------------------- |
 | `/api/sync/cloud`      | Various | Bulutli sinxronlash amallari  |
 | `/api/sync/initialize` | POST    | Sinxronlashni ishga tushirish |
 | `/api/cloud/*`         | Various | Bulutni boshqarish            |
 
-### Tunnel’lar
+### Tunnel'lar
 
-| Endpoint                   | Method | Tavsif                                                                       |
+| Endpoint                   | Method | Description                                                                  |
 | -------------------------- | ------ | ---------------------------------------------------------------------------- |
 | `/api/tunnels/cloudflared` | GET    | Dashboard uchun Cloudflare Quick Tunnel oʻrnatilishi/ishlash holatini oʻqish |
-| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnelʼni yoqish yoki oʻchirish (`action=enable/disable`)   |
-| `/api/tunnels/ngrok`       | GET    | Dashboard uchun ngrok Tunnelʼining ishlash holatini oʻqish                   |
-| `/api/tunnels/ngrok`       | POST   | ngrok Tunnelʼini yoqish yoki oʻchirish (`action=enable/disable`)             |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel'ni yoqish yoki oʻchirish (`action=enable/disable`)   |
+| `/api/tunnels/ngrok`       | GET    | Dashboard uchun ngrok Tunnel'ining ishlash holatini oʻqish                   |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel'ini yoqish yoki oʻchirish (`action=enable/disable`)             |
 
 ### CLI vositalari
 
-| Endpoint                           | Method | Tavsif              |
+| Endpoint                           | Method | Description         |
 | ---------------------------------- | ------ | ------------------- |
 | `/api/cli-tools/claude-settings`   | GET    | Claude CLI holati   |
 | `/api/cli-tools/codex-settings`    | GET    | Codex CLI holati    |
@@ -1460,65 +1549,65 @@ CLI javoblari quyidagilarni oʻz ichiga oladi: `installed`, `runnable`, `command
 
 ### ACP agentlari
 
-| Endpoint          | Method | Tavsif                                                                 |
-| ----------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Holati bilan aniqlangan barcha agentlarni (ichki + maxsus) roʻyxatlash |
-| `/api/acp/agents` | POST   | Maxsus agent qoʻshish yoki aniqlash keshini yangilash                  |
-| `/api/acp/agents` | DELETE | `id` soʻrov parametri boʻyicha maxsus agentni olib tashlash            |
+| Endpoint          | Method | Description                                                                  |
+| ----------------- | ------ | ---------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Aniqlangan barcha agentlarni (oʻrnatilgan + maxsus) holati bilan roʻyxatlash |
+| `/api/acp/agents` | POST   | Maxsus agent qoʻshish yoki aniqlash keshini yangilash                        |
+| `/api/acp/agents` | DELETE | `id` soʻrov parametri boʻyicha maxsus agentni olib tashlash                  |
 
 GET javobi `agents[]` (id, name, binary, version, installed, protocol, isCustom) va `summary` (total, installed, notFound, builtIn, custom) ni oʻz ichiga oladi.
 
-### Barqarorlik va tezlik cheklovlari
+### Barqarorlik va soʻrovlar tezligi cheklovlari
 
-| Endpoint                          | Method    | Tavsif                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/resilience`                 | GET/PATCH | So‘rovlar navbati, ulanishni sovitish davri, provayder uzgichi va kutish sozlamalarini olish/yangilash                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/reset`           | POST      | Provayderlarning uzgichlarini tiklash                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/resilience/model-cooldowns` | GET       | Faol provayder–ulanish–model bo‘yicha blokirovkalarni qolgan vaqt bo‘yicha saralangan holda ro‘yxatlash                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | DELETE    | Model blokirovkasini tozalash — `{provider, model}` tanasi yoki barchasini o‘chirish uchun `{all: true}`                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/rate-limits`                | GET/POST  | Hisob bo‘yicha tezlik cheklovi holati (GET) yoki ulanish uchun tezlik cheklovidan himoyalanishni almashtirish (POST `{connectionId, enabled}`). `rateLimitProtection` uchun qo‘llab-quvvatlanadigan yozish yo‘li (`PUT /api/providers/[id]` orqali hech qachon o‘zgartirilmaydi). Eslatma: `enabled: false` aniq himoyani o‘chiradi, ammo faol API-kalitli ulanishni global avtomatik yoqish xavfsizlik mexanizmidan (`autoEnableApiKeyProviders`) chiqarib tashlamaydi. |
-| `/api/rate-limit`                 | GET       | Global tezlik cheklovi konfiguratsiyasi (eskirgan; `/api/rate-limits` uchun taxallus)                                                                                                                                                                                                                                                                                                                                                                                    |
+| Endpoint                          | Metod     | Tavsif                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | So‘rovlar navbati, ulanishni sovitish, provayder uzgichi va kutish sozlamalarini olish/yangilash                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/reset`           | POST      | Provayderlarning uzgichlarini tiklash                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience/model-cooldowns` | GET       | Faol provayder, ulanish va model bo‘yicha bloklashlar ro‘yxatini qolgan vaqt bo‘yicha saralab ko‘rsatish                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | DELETE    | Model bloklanishini tozalash — `{provider, model}` tanasi yoki hammasini o‘chirish uchun `{all: true}`                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/rate-limits`                | GET/POST  | Hisob bo‘yicha tezlik limiti holati (GET) yoki ulanish uchun tezlik limiti himoyasini almashtirish (POST `{connectionId, enabled}`). `rateLimitProtection` uchun qo‘llab-quvvatlanadigan yozish yo‘li (`PUT /api/providers/[id]` orqali hech qachon o‘zgartirilmaydi). Eslatma: `enabled: false` aniq himoyani o‘chiradi, ammo faol API kalitli ulanishni global avtomatik yoqish xavfsizlik tarmog‘idan (`autoEnableApiKeyProviders`) chiqarib tashlamaydi. |
+| `/api/rate-limit`                 | GET       | Global tezlik limiti konfiguratsiyasi (eskirgan; `/api/rate-limits` uchun taxallus)                                                                                                                                                                                                                                                                                                                                                                          |
 
-> Barcha to‘rtta `/api/resilience/*` yo‘nalishi **boshqaruv autentifikatsiyasi**ni (`requireManagementAuth`) talab qiladi. Provayder uzgichi, ulanishni sovitish davri va model blokirovkasi haqida to‘liq ma’lumot uchun [Resilience (kengaytirilgan)](#resilience-extended) bo‘limiga qarang.
+> Barcha to‘rtta `/api/resilience/*` yo‘nalishi **boshqaruv autentifikatsiyasi**ni (`requireManagementAuth`) talab qiladi. Provayder uzgichi, ulanishni sovitish va model bloklanishi haqida to‘liq tafsilotlar uchun [Resilience (kengaytirilgan)](#resilience-extended) bo‘limiga qarang.
 
 ### Baholashlar
 
-| Endpoint     | Method   | Tavsif                                                          |
+| Endpoint     | Metod    | Tavsif                                                          |
 | ------------ | -------- | --------------------------------------------------------------- |
 | `/api/evals` | GET/POST | Baholash to‘plamlarini ro‘yxatlash / baholashni ishga tushirish |
 
 ### Siyosatlar
 
-| Endpoint        | Method          | Tavsif                                |
+| Endpoint        | Metod           | Tavsif                                |
 | --------------- | --------------- | ------------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Marshrutlash siyosatlarini boshqarish |
+| `/api/policies` | GET/POST/DELETE | Yo‘naltirish siyosatlarini boshqarish |
 
 ### Muvofiqlik
 
-| Endpoint                    | Method | Tavsif                                  |
-| --------------------------- | ------ | --------------------------------------- |
-| `/api/compliance/audit-log` | GET    | Muvofiqlik auditi jurnali (oxirgi N ta) |
+| Endpoint                    | Metod | Tavsif                                  |
+| --------------------------- | ----- | --------------------------------------- |
+| `/api/compliance/audit-log` | GET   | Muvofiqlik auditi jurnali (oxirgi N ta) |
 
 ### v1beta (Gemini bilan mos)
 
-| Endpoint                   | Method | Tavsif                               |
-| -------------------------- | ------ | ------------------------------------ |
-| `/v1beta/models`           | GET    | Gemini formatidagi modellar ro‘yxati |
-| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` yo‘nalishi  |
+| Endpoint                   | Metod | Tavsif                                  |
+| -------------------------- | ----- | --------------------------------------- |
+| `/v1beta/models`           | GET   | Modellarni Gemini formatida ro‘yxatlash |
+| `/v1beta/models/{...path}` | POST  | Gemini `generateContent` yo‘nalishi     |
 
-Bu yo‘nalishlar Gemini SDK’ining asl mosligini kutadigan mijozlar uchun Gemini API formatini aks ettiradi.
+Bu yo‘nalishlar mahalliy Gemini SDK mosligini kutadigan mijozlar uchun Gemini API formatini aks ettiradi.
 
-### Ichki / Tizim API’lari
+### Ichki / Tizim API'lari
 
-| Endpoint                 | Method | Tavsif                                                                        |
-| ------------------------ | ------ | ----------------------------------------------------------------------------- |
-| `/api/init`              | GET    | Ilovani ishga tushirish tekshiruvi (birinchi ishga tushirishda foydalaniladi) |
-| `/api/tags`              | GET    | Ollama bilan mos model teglari (Ollama mijozlari uchun)                       |
-| `/api/restart`           | POST   | Serverni to‘g‘ri yakunlab qayta ishga tushirish                               |
-| `/api/shutdown`          | POST   | Server ishini to‘g‘ri yakunlash                                               |
-| `/api/system/env/repair` | POST   | OAuth provayderi muhit o‘zgaruvchilarini tiklash                              |
-| `/api/system/version`    | GET    | Joriy/eng so‘nggi versiya, yangilanish holati, reliz kanali                   |
-| `/api/system/version`    | POST   | Eng so‘nggi versiyaga joylashtirishni hisobga olgan yangilanishni boshlash    |
+| Endpoint                 | Metod | Tavsif                                                                      |
+| ------------------------ | ----- | --------------------------------------------------------------------------- |
+| `/api/init`              | GET   | Fon sinxronlash xizmatlarini ishga tushirish (boshqaruv autentifikatsiyasi) |
+| `/api/tags`              | GET   | Ollama bilan mos model teglari (Ollama mijozlari uchun)                     |
+| `/api/restart`           | POST  | Serverni nazokat bilan qayta ishga tushirishni boshlash                     |
+| `/api/shutdown`          | POST  | Serverni nazokat bilan o‘chirishni boshlash                                 |
+| `/api/system/env/repair` | POST  | OAuth provayderi muhit o‘zgaruvchilarini tiklash                            |
+| `/api/system/version`    | GET   | Joriy/eng so‘nggi versiya, yangilanish holati, reliz kanali                 |
+| `/api/system/version`    | POST  | Eng so‘nggi versiyaga joylashtirishni hisobga olgan yangilanishni boshlash  |
 
 > **Eslatma:** Bu yo‘nalishlardan tizim ichki ravishda yoki Ollama mijozlari bilan moslik uchun foydalanadi. Odatda ular oxirgi foydalanuvchilar tomonidan chaqirilmaydi.
 
@@ -1533,7 +1622,7 @@ Content-Type: application/json
 }
 ```
 
-Muayyan provayder uchun yetishmayotgan yoki buzilgan OAuth muhit o‘zgaruvchilarini tiklaydi. Quyidagilarni qaytaradi:
+Muayyan provayder uchun yetishmayotgan yoki buzilgan OAuth muhit o‘zgaruvchilarini tiklaydi. Quyidagini qaytaradi:
 
 ```json
 {
@@ -1549,9 +1638,9 @@ Muayyan provayder uchun yetishmayotgan yoki buzilgan OAuth muhit o‘zgaruvchila
 GET /api/system/version
 ```
 
-Faqat loopback orqali foydalaniladigan boshqaruv yo‘li (administrator autentifikatsiyasi). Ishlayotgan versiya, eng so‘nggi
-nashr qilingan versiya va avtomatik yangilash holatini qaytaradi. `releaseChannel` va `channels` qo‘shimcha
-maydonlardir (rail 3.8.54); `channel` o‘z ma’nosini saqlab qoladi — dashboard yangilagichi foydalanadigan
+Faqat loopback uchun mo‘ljallangan boshqaruv yo‘li (administrator autentifikatsiyasi). Ishlayotgan versiya, oxirgi
+e’lon qilingan versiya va avtomatik yangilash holatini qaytaradi. `releaseChannel` va `channels` — qo‘shimcha
+maydonlar (rail 3.8.54); `channel` o‘z ma’nosini saqlab qoladi — dashboard yangilagichi foydalanadigan
 joylashtirish rejimi (`npm`, `source` yoki `docker-compose`).
 
 ```json
@@ -1569,16 +1658,25 @@ joylashtirish rejimi (`npm`, `source` yoki `docker-compose`).
 ```
 
 - `releaseChannel` — ishlayotgan buildning npm kanali: `-nightly.*` versiyalari uchun `nightly`,
-  boshqa pre-relizlar (`-rc.*`, `-beta.*`, `-alpha.*`) uchun `next`, `channels.latest` dagidan
-  eskiroq major versiyaning barqaror versiyasi uchun `lts`, aks holda `latest`. Nashr qilish vaqtida npm dist-tag’ini
-  tanlaydigan `scripts/release/dist-tag.mjs` bilan bir xil qoidalar qo‘llanadi.
-- `channels` — `npm view omniroute dist-tags` buyrug‘idan olingan (registry HTTP fallback orqali) har bir dist-tag’ning
-  nashr qilingan eng so‘nggi versiyasi; `latest` bilan bir xil 10 daqiqalik TTL asosida keshlanadi. `latest` har doim mavjud
-  (avval `latest` maydoniga, keyin `"unavailable"` qiymatiga qaytadi); `next`, `nightly` va `lts` faqat tegishli dist-tag mavjud
-  bo‘lgandagina ko‘rsatiladi. `Cache-Control: no-cache` so‘rovi ikkala qidiruv natijasini ham yangilaydi.
+  boshqa oldindan chiqarilgan versiyalar (`-rc.*`, `-beta.*`, `-alpha.*`) uchun `next`, quyidagi versiyadan
+  eski major versiyaning barqaror versiyasi uchun `lts`: `channels.latest`, aks holda `latest`. Bu
+  nashr qilish vaqtida npm dist-tag’ini tanlaydigan `scripts/release/dist-tag.mjs` bilan bir xil qoidalar.
+- `channels` — har bir dist-tag’ning e’lon qilingan eng so‘nggi versiyasi, `npm view omniroute dist-tags` dan
+  (registry HTTP fallback). `latest` bilan bir xil 10 daqiqalik TTL asosida keshlanadi. `latest` har doim mavjud
+  (avval `latest` maydoniga, so‘ngra `"unavailable"` qiymatiga qaytadi); `next`, `nightly` va `lts` faqat
+  tegishli dist-tag mavjud bo‘lganda ko‘rinadi. `Cache-Control: no-cache` so‘rovi ikkala qidiruvni ham yangilaydi.
+
+`MANAGED_UPDATE_ROLLBACK_ENABLED` yoqilganida, `GET /api/system/version?operationId=<uuid>` o‘rniga boshqariladigan
+yangilanishning doimiy natijasini qaytaradi (boshqaruv autentifikatsiyasi, `Cache-Control: no-store`; noto‘g‘ri
+formatdagi identifikator uchun 400, noma’lum identifikator uchun 404). `status` qiymati `running`, `updated`,
+`rolled-back`, `manual-recovery` yoki `unsupported` bo‘lishi mumkin; javobda `phase`, ikkala versiya,
+`runningVersion` hamda `manual-recovery` holatida `snapshotPath` va `recovery.steps` bo‘ladi. Mos keluvchi
+`POST` host qamrovga kirsa (`CLI-managed service` ostidagi Linux tizimidagi global npm o‘rnatmasi),
+`operationId` bilan `202` javobini qaytaradi; aks holda avvalgidek ishlaydi. Jarayon va uning cheklovlari
+uchun `docs/guides/CLI-INTEGRATIONS.md` ga qarang.
 
 Kanal modeli (`latest` = 4.0 GA gacha v3, `next` = rc, `nightly` = `develop` buildlari,
-`lts` = 4.0 GA dan keyingi v3 patchlari) `docs/ops/RELEASE_STRATEGY.md` faylida tasvirlangan.
+`lts` = 4.0 GA dan keyingi v3 patchlari) `docs/ops/RELEASE_STRATEGY.md` da tavsiflangan.
 
 ---
 
@@ -1590,8 +1688,27 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Sozlangan istalgan STT provayderidan foydalanib audio fayllarni transkripsiya qiling. Yo‘lning birinchi segmenti mahalliy provayderni (`openai/…`, `deepgram/…`) tanlaydi. Boshqa vendor modelini qayta eksport qiladigan gatewaylar kvalifikatsiyalangan identifikatordan foydalanadi
+Har qanday sozlangan STT provayderidan foydalanib audio fayllarni transkripsiya qiling. Birinchi yo‘l
+segmenti native provayderni tanlaydi (`openai/…`, `deepgram/…`). Boshqa vendor modelini
+qayta eksport qiladigan gateway'lar kvalifikatsiyalangan id'dan foydalanadi
 (`openrouter/deepgram/nova-3`).
+
+**Codex Transcribe (OAuth)** ni **Nutqdan matnga** bo‘limida tanlang yoki
+`model=cx/transcribe` yuboring (`codex/transcribe` ham ishlaydi). OmniRoute mavjud Codex OAuth
+ulanishidan qayta foydalanadi va yozuvni ChatGPT'ning ichki transkripsiya endpoint'iga yuboradi.
+
+> **Norasmiy endpoint.** Bu OpenAI tomonidan hujjatlashtirilgan API emas. Audio
+> Codex OAuth hisobidan OpenAI'ga (ulanishda sozlangan proksi orqali) yuboriladi va
+> endpoint ogohlantirishsiz o‘zgarishi yoki ishlamay qolishi mumkin. U faqat model orqali
+> ixtiyoriy ravishda yoqiladi: `cx/transcribe` hech qachon avtomatik tanlanmaydi. Undan faqat
+> OpenAI'ga yuborishga vakolatingiz bo‘lgan audio uchun foydalaning.
+
+Bu model hajmi 25 MiB gacha va davomiyligi 120 soniyagacha bo‘lgan multipart `file`ni qabul qiladi. Ixtiyoriy
+`response_format` qiymati `json` (standart, `text` maydoni bilan) yoki `text` bo‘lishi mumkin. Til,
+promptlar, vaqt belgilari va subtitr formatlari qo‘llab-quvvatlanmaydi. FFmpeg audioni mahalliy
+ravishda mono 16 kHz PCM16 WAV formatiga o‘giradi. FFmpeg `PATH`da bo‘lishi shart: standart Docker
+image uni o‘z ichiga olmaydi, shuning uchun `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` bilan build qiling.
+FFmpeg bo‘lmasa, so‘rov 503 xatosi bilan yakunlanadi.
 
 **So‘rov:**
 
@@ -1613,21 +1730,22 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Model identifikatorlariga misollar:** `openai/whisper-1` (OpenAI kalitini talab qiladi),
+**Model id'lariga misollar:** `openai/whisper-1` (OpenAI kalitini talab qiladi),
 `openrouter/deepgram/nova-3` (OpenRouter kalitini talab qiladi),
-`deepgram/nova-3` (mahalliy Deepgram kalitini talab qiladi). Oddiy
-`deepgram/nova-3` so‘rovi OpenRouter’dan **foydalanmaydi**.
+`deepgram/nova-3` (native Deepgram kalitini talab qiladi). Oddiy
+`deepgram/nova-3` so‘rovi **OpenRouter**dan foydalanmaydi.
 
 **Qo‘llab-quvvatlanadigan formatlar:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket orqali fayl rejimida transkripsiya qilish (Gemini API kalitini talab qiladi). Yuklangan fayl
-`ffmpeg` yordamida 16 kHz mono PCM formatiga o‘tkaziladi
-(`PATH` da bo‘lishi kerak, agar fayl allaqachon 16 kHz mono PCM WAV bo‘lmasa), sessiyaga uzatiladi va
-yakuniy matn `{ "text": "..." }` ko‘rinishida qaytariladi. Ixtiyoriy `language` va `prompt` forma maydonlari
-uzatiladi. Cheklovlar: 25 MiB dan katta yuklamalar yoki dekodlangan audio davomiyligi 10 daqiqadan
-uzun bo‘lsa, `413` javobi qaytariladi; konvertatsiya 60 soniyadan ko‘proq davom etsa, jarayon
-to‘xtatiladi va `504` javobi qaytariladi. API kaliti faqat `x-goog-api-key` sarlavhasida yuboriladi, hech qachon WebSocket URL manzilida emas.
+WebSocket orqali fayl rejimida transkripsiya (Gemini API kalitini talab qiladi). Yuklangan fayl
+`ffmpeg` yordamida 16 kHz mono PCM formatiga o‘giriladi
+(fayl allaqachon 16 kHz mono PCM WAV bo‘lmasa, `PATH`da bo‘lishi shart), sessiyaga oqim orqali
+uzatiladi va yakuniy matn `{ "text": "..." }` ko‘rinishida qaytariladi. Ixtiyoriy `language` va
+`prompt` form maydonlari uzatiladi. Cheklovlar: 25 MiB dan katta yuklamalar yoki dekodlangan audio
+10 daqiqadan uzun bo‘lsa, `413` javobi qaytariladi; konvertatsiya 60 soniyadan uzoq davom etsa,
+jarayon to‘xtatiladi va `504` javobi qaytariladi. API kaliti faqat `x-goog-api-key` sarlavhasida
+yuboriladi, WebSocket URL'ida hech qachon yuborilmaydi.
 
 ---
 
@@ -1799,19 +1917,23 @@ OmniRoute hodisalari (so‘rov yakunlanishi, kvota tugashi, kalitni almashtirish
 
 ---
 
-## Ro‘yxatdan o‘tkazilgan kalitlar (avtomatik boshqaruv)
+## Roʻyxatdan oʻtkazilgan kalitlar (avtomatik boshqaruv)
 
-Avtomatik kalitlarni boshqarish quyi tizimi tomonidan zaxira provayder/hisobga qarshi API kalitlarini chiqarish va almashtirish, shuningdek kunlik/soatlik kvotalarni boshqarish uchun foydalaniladi.
+API kalitlarini zaxira provayderi/hisobi orqali berish va almashtirish, kunlik/soatlik kvotalar bilan ishlash uchun avtomatik kalitlarni boshqarish quyi tizimi tomonidan foydalaniladi.
 
-| Method | Path                                  | Description                                                                                                                                                                                                                       |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | Ro‘yxatdan o‘tkazilgan kalitlar ro‘yxati (faqat niqoblangan prefiks)                                                                                                                                                              |
-| POST   | `/api/v1/registered-keys`             | Yangi ro‘yxatdan o‘tkazilgan kalit chiqarish — tana: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Xom kalit **faqat bir marta** qaytariladi. Kvota rad etilganda `429` qaytariladi. |
-| GET    | `/api/v1/registered-keys/[id]`        | Ro‘yxatdan o‘tkazilgan kalit metama’lumotlarini olish (xom kalit materiali mavjud emas)                                                                                                                                           |
-| DELETE | `/api/v1/registered-keys/[id]`        | Ro‘yxatdan o‘tkazilgan kalitni bekor qilish                                                                                                                                                                                       |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | Kalitni bekor qilishning aniq endpointi (`DELETE` bilan bir xil ta’sir)                                                                                                                                                           |
+| Usul   | Yoʻl                                  | Tavsif                                                                                                                                                                                                                     |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | Roʻyxatdan oʻtkazilgan kalitlar roʻyxati (faqat niqoblangan prefiks)                                                                                                                                                       |
+| POST   | `/api/v1/registered-keys`             | Yangi roʻyxatdan oʻtkazilgan kalit berish — tanasi: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Xom kalit **bir marta** qaytariladi. Kvota rad etilganda `429` qaytariladi. |
+| GET    | `/api/v1/registered-keys/[id]`        | Roʻyxatdan oʻtkazilgan kalit metamaʼlumotlarini olish (xom material mavjud emas)                                                                                                                                           |
+| DELETE | `/api/v1/registered-keys/[id]`        | Roʻyxatdan oʻtkazilgan kalitni bekor qilish                                                                                                                                                                                |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | Aniq bekor qilish endpointi (DELETE bilan bir xil taʼsirga ega)                                                                                                                                                            |
+| GET    | `/api/v1/providers/[provider]/limits` | Provayderning berish cheklovlarini oʻqish                                                                                                                                                                                  |
+| PUT    | `/api/v1/providers/[provider]/limits` | Provayderning berish cheklovlarini oʻrnatish — tanasi: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                             |
+| GET    | `/api/v1/accounts/[id]/limits`        | Hisobning berish cheklovlarini oʻqish                                                                                                                                                                                      |
+| PUT    | `/api/v1/accounts/[id]/limits`        | Hisobning berish cheklovlarini oʻrnatish — provayder yoʻli bilan bir xil tana                                                                                                                                              |
 
-**Autentifikatsiya:** boshqaruv sessiyasi/API kaliti (`requireManagementAuth`) — `/api/keys` dagi kabi tekshiruv: dashboard sessiyasi, mahalliy CLI tokeni yoki `manage`/`admin` qamroviga ega API kaliti; faqat inference uchun mo‘ljallangan API kalitlari uchun `403` qaytariladi. Shuningdek, `/v1/quotas/check` va `/v1/issues/report` ga qarang.
+**Autentifikatsiya:** boshqaruv sessiyasi/API kaliti (`requireManagementAuth`) — `/api/keys` uchun ishlatiladigan ayni himoya: dashboard sessiyasi, mahalliy CLI tokeni yoki `manage`/`admin` doirasiga ega API kaliti; faqat inferensiya uchun moʻljallangan API kalitlari `403` oladi. Shuningdek, `/v1/quotas/check` va `/v1/issues/report` ga qarang.
 
 ---
 

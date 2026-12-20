@@ -65,33 +65,36 @@ Content-Type: application/json
 }
 ```
 
-### අභිරුචි Headers
+ආකෘති නිරාකරණයෙන් නොදන්නා ආකෘතියක් වාර්තා කළ විට, upstream සැපයුම්කරුවෙකු සම්බන්ධ කර ගැනීමට පෙර OmniRoute විසින් `error.code` හි අගය `model_not_found` ලෙස සකසා HTTP `404` ප්රතිචාරයක් ලබා දෙයි. මෙය `/v1/messages` සහ `/v1/responses` සඳහාද අදාළ වේ.
 
-| ශීර්ෂය                   | දිශාව     | විස්තර                                                                                                                                                                                                        |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | ඉල්ලීම    | හැඹිලිය මඟහැරීමට `true` ලෙස සකසන්න                                                                                                                                                                            |
-| `x-omniroute-no-memory`  | ඉල්ලීම    | මෙම ඉල්ලීම සඳහා memory + skills injection මඟහැරීමට `true` ලෙස සකසන්න (no-cache හි හැසිරීම අනුකරණය කරයි; එක් ඇමතුමකට අදාළ token/cost අමතර බර වළක්වයි)                                                          |
-| `X-OmniRoute-Progress`   | ඉල්ලීම    | ප්රගති සිදුවීම් සඳහා `true` ලෙස සකසන්න                                                                                                                                                                        |
-| `X-Session-Id`           | ඉල්ලීම    | බාහිර සැසි affinity සඳහා ස්ථාවර සැසි යතුර                                                                                                                                                                     |
-| `x_session_id`           | ඉල්ලීම    | underscore ප්රභේදයද පිළිගනී (සෘජු HTTP)                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | ඉල්ලීම    | ඇමතුම්කරු සපයන සැසි/සංවාද ටැගය (memory වෙතද යොමු කරයි). මෙය පවතින විට, per-session cost attribution සඳහා `call_logs.session_tag` වෙත එය අකුරටම සුරකියි (#8249) — නොමැති විට කිසිවිටෙක ස්වයංක්රීයව සාදන්නේ නැත |
-| `Idempotency-Key`        | ඉල්ලීම    | අනුපිටපත් හඳුනාගැනීමේ යතුර (තත්පර 5ක කවුළුව)                                                                                                                                                                  |
-| `X-Request-Id`           | ඉල්ලීම    | විකල්ප අනුපිටපත් හඳුනාගැනීමේ යතුර                                                                                                                                                                             |
-| `x-omniroute-connection` | ඉල්ලීම    | තනි-මාදිලි ඉල්ලීමක් එහි id මඟින් එක් provider connection (ගිණුමක්) වෙත සීමා කරන්න — [ඉල්ලීමකට ගිණුම් සීමා කිරීම](#account-pinning-per-request) බලන්න                                                          |
-| `X-OmniRoute-Cache`      | ප්රතිචාරය | `HIT` හෝ `MISS` (streaming නොවන)                                                                                                                                                                              |
-| `X-OmniRoute-Idempotent` | ප්රතිචාරය | අනුපිටපත් ඉවත් කර ඇත්නම් `true`                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | ප්රතිචාරය | ප්රගති ලුහුබැඳීම සක්රීය නම් `enabled`                                                                                                                                                                         |
-| `X-OmniRoute-Session-Id` | ප්රතිචාරය | OmniRoute විසින් භාවිත කළ සත්ය සැසි ID                                                                                                                                                                        |
-| `X-OmniRoute-Request-Id` | ප්රතිචාරය | ඉල්ලීම් සම්බන්ධතා id (දන්නා විට)                                                                                                                                                                              |
-| `X-OmniRoute-Version`    | ප්රතිචාරය | OmniRoute build අනුවාදය (සෑම විටම පවතී)                                                                                                                                                                       |
-| `X-OmniRoute-Cost-Saved` | ප්රතිචාරය | HIT එකකදී හැඹිලිය මඟින් ඉතිරි කළ USD (හැඹිලි hits සඳහා පමණි)                                                                                                                                                  |
-| `X-OmniRoute-Decision`   | ප්රතිචාරය | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` යනු combo strategy එක හෝ combo නොවන ඉල්ලීමක් සඳහා `single` වේ) — completion responses මත සෑම විටම පවතී                           |
+### අභිරුචි ශීර්ෂಿಕೆಗಳು
+
+| Header                   | දිශාව    | විස්තර                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | ඉල්ලීම   | හැඹිය මඟහැරීමට `true` ලෙස සකසන්න                                                                                                                                                                                                                                                                                                                                  |
+| `x-omniroute-no-memory`  | ඉල්ලීම   | මෙම ඉල්ලීම සඳහා මතකය + කුසලතා ඇතුළත් කිරීම මඟහැරීමට `true` ලෙස සකසන්න (no-cache හැසිරීම අනුකරණය කරයි; එක් ඇමතුමකට අදාළ ටෝකන්/පිරිවැය අතිරේකය වළක්වයි)                                                                                                                                                                                                             |
+| `x-omniroute-no-log`     | ඉල්ලීම   | මෙම අනුමාන ඉල්ලීම සඳහා ඉල්ලීම්/ප්රතිචාර payloads ඇමතුම් ලොගවලින් ඉවත් කිරීමට `true` ලෙස සකසන්න (සියලු chat-family මාර්ග: Chat Completions, Responses, Messages, Completions, Gemini). වේලාමුද්රාව, ආකෘතිය, තත්ත්වය, කාලසීමාව සහ ටෝකන් ගණන් තවදුරටත් වාර්තා වේ. සම්පූර්ණ අන්තර්ගතය ඉවත් කිරීමට `x-omniroute-no-memory` සහ `x-omniroute-no-cache` සමඟ ඒකාබද්ධ කරන්න |
+| `X-OmniRoute-Progress`   | ඉල්ලීම   | ප්රගති සිදුවීම් සඳහා `true` ලෙස සකසන්න                                                                                                                                                                                                                                                                                                                            |
+| `X-Session-Id`           | ඉල්ලීම   | බාහිර සැසි අනුබද්ධතාව සඳහා ස්ථාවර සැසි යතුර                                                                                                                                                                                                                                                                                                                       |
+| `x_session_id`           | ඉල්ලීම   | යටි ඉරි ප්රභේදය ද පිළිගනී (සෘජු HTTP)                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Session-Id` | ඉල්ලීම   | ඇමතුම්කරු විසින් සපයන සැසි/සංවාද ටැගය (මතකයට ද සපයයි). මෙය තිබෙන විට, එක් එක් සැසිය අනුව පිරිවැය ආරෝපණය සඳහා `call_logs.session_tag` වෙත වචනාර්ථයෙන්ම සුරකියි (#8249) — නොමැති විට කිසි විටෙකත් කෘත්රිමව නිර්මාණය නොකරයි                                                                                                                                          |
+| `Idempotency-Key`        | ඉල්ලීම   | අනුපිටපත් හඳුනාගැනීමේ යතුර (තත්පර 5ක කවුළුව)                                                                                                                                                                                                                                                                                                                      |
+| `X-Request-Id`           | ඉල්ලීම   | විකල්ප අනුපිටපත් හඳුනාගැනීමේ යතුර                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | ඉල්ලීම   | තනි ආකෘති ඉල්ලීමක් එහි id මඟින් එක් සැපයුම්කරු සම්බන්ධතාවයකට (ගිණුමකට) සම්බන්ධ කර තබන්න — [ඉල්ලීමකට ගිණුම් සම්බන්ධ කර තැබීම](#account-pinning-per-request) බලන්න                                                                                                                                                                                                  |
+| `X-OmniRoute-Cache`      | ප්රතිචාර | `HIT` හෝ `MISS` (ප්රවාහනය නොවන)                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Idempotent` | ප්රතිචාර | අනුපිටපත් ඉවත් කර ඇත්නම් `true`                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Progress`   | ප්රතිචාර | ප්රගති ලුහුබැඳීම සක්රිය නම් `enabled`                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Session-Id` | Response | OmniRoute විසින් භාවිත කරන ඵලදායී සැසි ID                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Request-Id` | Response | ඉල්ලීමේ සහසම්බන්ධතා id (දන්නා විට)                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Version`    | Response | OmniRoute build අනුවාදය (සෑම විටම පවතී)                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Cost-Saved` | Response | HIT එකකදී cache මඟින් ඉතිරි කළ USD (cache hits සඳහා පමණි)                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Decision`   | Response | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` යනු combo strategy එක වන අතර, combo නොවන ඉල්ලීමක් සඳහා `single` වේ) — completion responses මත සෑම විටම පවතී                                                                                                                                                                          |
 
 > Nginx සටහන: ඔබ underscore headers මත රඳා පවතින්නේ නම් (උදාහරණයක් ලෙස `x_session_id`), `underscores_in_headers on;` සක්රීය කරන්න.
 
-#### ඉල්ලීමකට ගිණුම් සීමා කිරීම
+#### එක් එක් ඉල්ලීම සඳහා ගිණුම pin කිරීම
 
-Provider එකකට connections කිහිපයක් (ගිණුම් හෝ keys) ඇති විට, OmniRoute සාමාන්යයෙන් එහි account-selection strategy හරහා එකක් තෝරයි. ඒ වෙනුවට, ඉල්ලීමකට `x-omniroute-connection` header එක සමඟ එක් නිශ්චිත connection එකක් සීමා කළ හැක:
+provider එකකට සම්බන්ධතා කිහිපයක් (ගිණුම් හෝ යතුරු) ඇති විට, OmniRoute සාමාන්යයෙන් එහි account-selection strategy එක හරහා එකක් තෝරා ගනී. ඒ වෙනුවට, ඉල්ලීමකට නිශ්චිත එක් සම්බන්ධතාවක් `x-omniroute-connection` header එක සමඟ pin කළ හැක:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,14 +104,24 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id එක සොයාගත හැකි ස්ථානය.** ඩෑෂ්බෝඩයේ provider පිටුව විවෘත කර
-  (**Dashboard → Providers → <provider>**) සම්බන්ධතා පේළියක ඇති `xxxxxxxx…` id chip එක ක්ලික් කරන්න — එවිට සම්පූර්ණ connection id එක පිටපත් වේ.
-- **එය අනුගමනය කරන requests.** `/v1/chat/completions`, `/v1/messages` සහ `/v1/responses` මත ඇති තනි-model requests (`provider/model`) මෙය අනුගමනය කරයි. Combos header එක නොසලකා හරියි: ඒ වෙනුවට combo පියවරකට account එකක් pin කිරීමට එම පියවරේම connection එක භාවිත කරන්න.
-- **මෙම pin එක දැඩි නියමයකි, මනාපයක් නොවේ.** Pin කළ connection එක පමණක් භාවිත වේ. Request එක ඇතුළත failure එකක් සිදුවුවහොත් account එකේ cooldown එක වාර්තා වේ, නමුත් එම provider එකේ sibling account එකකට මාරු නොවේ.
-- **Cooldown සහ quota මඟින් pin එක නිදහස් කරයි.** Pin කළ connection එක cooldown තත්ත්වයේ පවතින විට, quota අවසන් වී ඇති විට හෝ quota policy එකක් මඟින් අවහිර වී ඇති විට, පසුව එන requests provider එකේ අනෙකුත් connections වෙත fallback වේ — pin නොකළ traffic මෙන්ම.
-- **නොදන්නා හෝ අක්රිය ids අසාර්ථක වේ.** Provider එකේ සක්රිය pool එකේ නොමැති id එකක් (මකා දැමූ, deactivated කළ, හෝ වෙනත් provider එකකට අයත් එකක්) සුදුසු account එකක් ඉතිරි නොකරයි. එබැවින් request එක නිහඬව වෙනත් ස්ථානයකට route කිරීම වෙනුවට අසාර්ථක වේ.
+- **id එක සොයා ගත හැකි ස්ථානය.** Dashboard හි provider පිටුව විවෘත කරන්න
+  (**Dashboard → Providers → <provider>**) සහ connection
+  row එකක ඇති `xxxxxxxx…` id chip එක ක්ලික් කරන්න — එවිට සම්පූර්ණ connection id එක පිටපත් වේ.
+- **එය පිළිපදින ඉල්ලීම්.** `/v1/chat/completions`, `/v1/messages` සහ `/v1/responses` මත
+  single-model requests (`provider/model`) සඳහා මෙය අදාළ වේ. Combos මෙම header එක නොසලකා හරී: එක් එක්
+  combo step සඳහා එම step එකේම connection එක හරහා ගිණුම pin කරන්න.
+- **මෙම pin එක දැඩි එකක් මිස මනාපයක් නොවේ.** Pin කළ connection එක පමණක් භාවිත කෙරේ. ඉල්ලීම
+  තුළ අසාර්ථක වීමක් සිදු වුවහොත්, ගිණුමේ cooldown එක සටහන් වේ, නමුත් එම provider එකේ
+  සහෝදර ගිණුමකට මාරු නොවේ.
+- **Cooldown සහ quota මඟින් pin එක නිදහස් කරයි.** Pin කළ connection එක cooldown වෙමින් පවතින විට,
+  quota අවසන් වූ විට හෝ quota policy එකකින් අවහිර වූ විට, පසුව එන ඉල්ලීම් provider එකේ
+  අනෙකුත් connections වෙත fallback වේ; මෙය pin නොකළ traffic මෙන්ම සිදු වේ.
+- **නොදන්නා හෝ අක්රිය කළ ids අසාර්ථක වේ.** Provider එකේ active pool එකේ නොමැති id එකක් (මකා දැමූ,
+  deactivated කළ, හෝ වෙනත් provider එකකට අයත් එකක්) කිසිදු සුදුසු ගිණුමක් ඉතිරි නොකරයි. එබැවින්,
+  ඉල්ලීම නිහඬව වෙනත් ස්ථානයකට routing කිරීම වෙනුවට අසාර්ථක වේ.
 
-Claude Code custom headers යවන්නේ `ANTHROPIC_CUSTOM_HEADERS` හරහාය. එය `~/.claude/settings.json` හි `env` block එකට, හෝ එක් එක් project එකට වෙනස් account එකක් pin කිරීමට project-level `.claude/settings.json` වෙත එක් කරන්න:
+Claude Code විසින් custom headers යවන්නේ `ANTHROPIC_CUSTOM_HEADERS` හරහාය. එය `~/.claude/settings.json` හි
+`env` block එකට, හෝ එක් එක් project සඳහා වෙනස් ගිණුමක් pin කිරීමට project-level `.claude/settings.json` එකකට දමන්න:
 
 ```jsonc
 {
@@ -120,12 +133,12 @@ Claude Code custom headers යවන්නේ `ANTHROPIC_CUSTOM_HEADERS` හර�
 }
 ```
 
-මූලාශ්රය: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` සහ
-`src/sse/services/sessionAffinityPin.ts` (pin release සහ pool එකෙන් නොමැතිදැයි පරීක්ෂා කිරීම).
+මූලාශ්රය: `src/sse/handlers/chat.ts` (header කියවීම), `src/sse/services/auth.ts` සහ
+`src/sse/services/sessionAffinityPin.ts` (pin නිදහස් කිරීම සහ pool එකෙන් නොමැති බව පරීක්ෂා කිරීම).
 
-> **පිරිවැය telemetry headers:** streaming නොවන සාර්ථක responses ද `X-OmniRoute-*` cost-telemetry කට්ටලය රැගෙන එයි — `X-OmniRoute-Response-Cost` (USD, ස්ථිර දශම ස්ථාන 10ක්; නොමිලේ/මිල නියම කර නොමැති විට `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, සහ `X-OmniRoute-Fallback-Attempts` (0 ට වැඩි විට පමණක්), එමෙන්ම `X-OmniRoute-Request-Id` සහ `X-OmniRoute-Version`. මේවා chat completions, `/v1/responses`, `/v1/messages`, **සහ media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, සහ `/v1/moderations` — මඟින් නිකුත් කරයි (`/v1/moderations` සඳහා පිරිවැය සැමවිටම `0` වේ). Pricing ලබා ගත හැකි විට media පිරිවැය එක් එක් modality එක අනුව (එක් image එකකට, තත්පරයකට, character එකකට, එක් search-unit එකකට) ගණනය කෙරේ; එසේ නොමැති විට එය `0` වේ (fail-open).
+> **පිරිවැය telemetry headers:** streaming නොවන සාර්ථක responses තුළ `X-OmniRoute-*` පිරිවැය-telemetry කට්ටලයද අඩංගු වේ — `X-OmniRoute-Response-Cost` (USD, ස්ථිර දශම ස්ථාන 10ක්; නොමිලේ/මිල නියම කර නොමැති විට `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, සහ `X-OmniRoute-Fallback-Attempts` (0ට වැඩි විට පමණි), එසේම `X-OmniRoute-Request-Id` සහ `X-OmniRoute-Version`. මේවා chat completions, `/v1/responses`, `/v1/messages`, **සහ media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, සහ `/v1/moderations` — මඟින් නිකුත් කෙරේ (`/v1/moderations` සඳහා පිරිවැය සෑම විටම `0` වේ). මිල නියම කිරීම පවතින විට media පිරිවැය එක් එක් modality අනුව (එක් රූපයකට, එක් තත්පරයකට, එක් අක්ෂරයකට, එක් search-unit එකකට) ගණනය කෙරේ; එසේ නොමැති නම් එය `0` වේ (fail-open).
 
-> **Cache-hit පිරිවැය අර්ථකථනය:** semantic-cache HIT එකකදී (`X-OmniRoute-Cache-Hit: true`) upstream call එකක් සිදු නොවන බැවින්, `X-OmniRoute-Response-Cost` හි අගය `0.0000000000` වේ (hit එක ලබා දීමේ **incremental** පිරිවැය). මුල්/සිදු වීමට තිබූ පිරිවැය `X-OmniRoute-Cost-Saved` තුළ වෙනම වාර්තා වේ. Billing consumers විසින් `X-OmniRoute-Response-Cost` එකතුව ගත යුතුය (hits සඳහා පිරිවැයක් නොමැත); cache analytics මඟින් `X-OmniRoute-Cost-Saved` එකතුව කළ හැක.
+> **Cache-hit පිරිවැය semantics:** semantic-cache HIT එකකදී (`X-OmniRoute-Cache-Hit: true`) upstream call එකක් සිදු නොවන බැවින්, `X-OmniRoute-Response-Cost` අගය `0.0000000000` වේ (hit එක ලබා දීමේ **incremental** පිරිවැය). මුල්/සිදු වීමට තිබූ පිරිවැය වෙනම `X-OmniRoute-Cost-Saved` තුළ වාර්තා කෙරේ. Billing consumers විසින් `X-OmniRoute-Response-Cost` එකතුව ගත යුතුය (hits සඳහා පිරිවැයක් නැත); cache analytics මඟින් `X-OmniRoute-Cost-Saved` එකතු කළ හැක.
 
 ## සුවිශේෂී කළමනාකරණය කළ සැසි ලීසිං
 
@@ -325,33 +338,53 @@ Content-Type: application/json
 }
 ```
 
-ලබා ගත හැකි providers අතර OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (දේශීය), ComfyUI (දේශීය) ඇතුළත් වේ.
+පවතින සපයන්නන් අතර OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local) ඇතුළත් වේ.
 
-`n` මඟින් `data[]` තුළ රූප `n`ක් ලබා දේ. upstream API මඟින් එක් call එකකට එක් රූපයක් ලබා දෙන providers
+`n` මඟින් `data[]` තුළ රූප `n`ක් ලබා දෙයි. upstream API මඟින් එක් ඇමතුමකට එක් රූපයක් ලබා දෙන සපයන්නන්
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) සඳහා වෙන වෙනම upstream calls `n`ක් සිදු කෙරෙන අතර, එකවර ක්රියාත්මක වන calls සංඛ්යාව 4කට සීමා වේ. ස්ථාවර
-`seed` එකක් call index එකෙන් (`seed`, `seed + 1`, …) offset කෙරෙන බැවින්, රූප වෙනස් වන නමුත් නැවත ජනනය කළ හැකි ලෙස පවතී. `n` අගය උපරිම 10කට සීමා වේ. කිසියම් call එකක් අසාර්ථක වුවහොත් සමස්ත request එකම අසාර්ථක වේ. fan-out formats ලැයිස්තුව
+NVIDIA NIM, Cloudflare Workers AI) සඳහා උපරිම වශයෙන් එකවර ක්රියාත්මක වන ඇමතුම් 4ක් සමඟ වෙන වෙනම upstream ඇමතුම් `n`ක් සිදු කරයි. ස්ථාවර
+`seed` එකක් ඇමතුම් දර්ශකය අනුව (`seed`, `seed + 1`, …) offset කරනු ලබන බැවින් රූප වෙනස් වන නමුත්
+ප්රතිනිෂ්පාදනය කළ හැකි ලෙස පවතී. `n` උපරිම 10කට සීමා වේ. කිසියම් ඇමතුමක් අසාර්ථක වුවහොත් සම්පූර්ණ ඉල්ලීමම අසාර්ථක වේ. fan-out ආකෘති ලැයිස්තුව
 `open-sse/handlers/imageGeneration/fanOut.ts` හි `SINGLE_IMAGE_FANOUT_FORMATS` වේ.
 
-ZenMux පවතින API-key connection එක නැවත භාවිත කරන අතර `zenmux/` හෝ `zm/` prefixes පිළිගනී:
+Codex GPT Image මාදිලි (`codex/gpt-image-*`) PNG පමණක් ලබා දෙයි: `jpeg` හෝ `webp` ඉල්ලා තිබුණත් upstream ප්රතිචාරය
+PNG bytes සමඟ `200` වේ. වෙනත් ඕනෑම `output_format` එකක්
+(`webp`, `jpeg`, ...) සහිත ඉල්ලීමක් නිහඬව නොසලකා හැරීම වෙනුවට HTTP 400 සමඟ ප්රතික්ෂේප කරනු ලැබේ; එය ඉවත් කරන්න හෝ
+`png` යවන්න. `output_compression` forward නොකෙරේ.
 
-- `zenmux/openai/gpt-image-2` මඟින් ZenMux හි OpenAI Images API භාවිත කරයි. විකල්ප අතර `size`,
+ZenMux දැනට පවතින API-key සම්බන්ධතාවය නැවත භාවිත කරන අතර `zenmux/` හෝ `zm/` prefixes පිළිගනී:
+
+- `zenmux/openai/gpt-image-2` ZenMux හි OpenAI Images API භාවිත කරයි. විකල්ප අතර `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background`, සහ `response_format` ඇතුළත් වේ.
 - `zm/meta/muse-image-1.0` වැනි අනෙකුත් publishers, ZenMux හි Vertex AI `:predict`
-  endpoint භාවිත කරයි. `n` මඟින් `sampleCount` වෙතද, `aspect_ratio` මඟින් `aspectRatio` වෙතද, සහ `image_size`
-  (`1K`, `2K`, `4K`) මඟින් `sampleImageSize` වෙතද සිතියම්ගත කෙරේ. pixel `size` එකක් මඟින් සපයන්නේ aspect ratio එක පමණක් වන අතර, pixel dimensions සහතික නොවේ. සහාය දක්වන ratios, resolutions, සහ counts model එක අනුව වෙනස් වේ.
-- `zm/inclusionai/ming-image-0.1-design` තමන්ගේම dimensions තෝරා ගනී. `size`,
-  `aspect_ratio`, සහ `image_size` නොසපයන්න; පැහැදිලිව අගයන් සැපයුවහොත් HTTP 400 ලැබේ. `output_format` සමඟ PNG, JPEG, සහ WebP ඉල්ලා සිටිය හැක.
+  endpoint භාවිත කරයි. `n` `sampleCount` වෙත, `aspect_ratio` `aspectRatio` වෙත, සහ `image_size`
+  (`1K`, `2K`, `4K`) `sampleImageSize` වෙත map වේ. Pixel `size` මඟින් සපයන්නේ aspect ratio එකක් පමණක් වන අතර
+  නියමිත pixel මාන සහතික නොවේ. සහාය දක්වන ratios, resolutions, සහ counts මාදිලිය අනුව වෙනස් වේ.
+- `zm/inclusionai/ming-image-0.1-design` තමන්ගේම මාන තෝරා ගනී. `size`,
+  `aspect_ratio`, සහ `image_size` ඉවත් කරන්න; පැහැදිලි අගයන් HTTP 400 ලබා දෙයි. `output_format` සමඟ PNG, JPEG, සහ WebP
+  ඉල්ලා සිටිය හැක.
 
-මෙම integration මඟින් text-to-image generation සඳහා සහාය දක්වන අතර reference-image editing සඳහා සහාය නොදක්වයි. Vertex
+මෙම ඒකාබද්ධ කිරීම reference-image editing නොව text-to-image generation සඳහා සහාය දක්වයි. Vertex
 output `data[].b64_json` ලෙස සාමාන්යකරණය කෙරේ; `response_format: "url"` මඟින් upstream
-HTTPS URL එකක් හෝ image bytes පමණක් ලබා ගත හැකි විට base64 data URL එකක් ලබා දේ. හිස්/filtered outputs
-සඳහා හිස් success එකක් වෙනුවට error එකක් ලබා දේ. Model access එක ZenMux account එක මත රඳා පවතී.
-[ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) සහ
+HTTPS URL එකක් හෝ රූප bytes පමණක් ලබා ගත හැකි විට base64 data URL එකක් ලබා දෙයි. හිස්/filtered outputs
+හිස් සාර්ථක ප්රතිචාරයක් වෙනුවට දෝෂයක් ලබා දෙයි. මාදිලි ප්රවේශය ZenMux ගිණුම මත රඳා පවතී.
+[ZenMux හි Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) සහ
 [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) බලන්න.
 
+Microsoft 365 Copilot sign-in සම්බන්ධතාවයක් Copilot හි built-in image tool හරහා
+`copilot-m365-web/m365-copilot-image` සපයයි: එක් රූපයකට එක් Copilot turn එකක් (`n` 1–4), `size` මඟින්
+orientation පමණක් steering කරයි, සහ රූප inline ලෙස ආපසු ලබා දෙයි (`b64_json`, හෝ
+`response_format: "url"` සඳහා data URL එකක්). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) බලන්න.
+
+Qoder PAT සම්බන්ධතාවයක් Qoder cloud agent එකක් හරහා `qoder/imagegen` (`if/imagegen`) සපයයි; එයට
+එක් එක් 5 MiB ප්රමාණයේ reference images 3ක් දක්වා සහාය ඇත. callerගේ prompt එක එම agent වෙත එහි
+instruction ලෙස යවනු ලබන අතර, agent ක්රියාත්මක වන්නේ operatorගේ Qoder PAT සමඟය. එබැවින් මෙම
+මාදිලිය වෙත ළඟා විය හැකි API key එකක් ඇති ඕනෑම අයෙකුට operatorගේ Qoder ගිණුමේ agent එකක් මෙහෙයවිය හැක
+(prompt injection). එය විශ්වාසදායක keys වෙත පමණක් නිරාවරණය කරන්න: Qoder connection වෙත ළඟා විය නොහැකි වන පරිදි අනෙකුත් keys
+`allowedConnections` සමඟ සීමා කරන්න.
+
 ```bash
-# සියලුම image models ලැයිස්තුගත කරන්න
+# සියලු රූප මාදිලි ලැයිස්තුගත කරන්න
 GET /v1/images/generations
 ```
 
@@ -373,17 +406,17 @@ Content-Type: application/json
 }
 ```
 
-`model` මඟින් `provider/model` prefix එකක් හරහා OCR provider තෝරා ගනී; හිස් model id එකක් (උදා.
-`mistral-ocr-latest`) එහි ලියාපදිංචි provider වෙත resolve වන අතර, `model` නොසපයා ඇති විට default එක ලෙස
-Mistral (`mistral-ocr-latest`) භාවිත වේ. ලියාපදිංචි providers (`open-sse/config/ocrRegistry.ts`):
+`model` මඟින් `provider/model` උපසර්ගයක් හරහා OCR සපයන්නා තෝරයි; සරල model id එකක් (උදාහරණයක් ලෙස,
+`mistral-ocr-latest`) එහි ලියාපදිංචි කළ සපයන්නා වෙත විසඳනු ලබන අතර, `model` ලබා නොදුන්නේ නම් පෙරනිමියෙන්
+Mistral (`mistral-ocr-latest`) භාවිත වේ. ලියාපදිංචි කළ සපයන්නන් (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                               | සටහන්                                                                                               |
-| ----------------------------- | -------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | සමමුහුර්ත — ප්රතිචාරය එකම upstream call එකෙන් සෘජුවම ලබා දේ.                                        |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                 | අසමමුහුර්ත upstream (`analyze` + poll) — පහත බලන්න.                                                 |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                     | සමමුහුර්ත, Vertex AI හි `openapi/chat/completions` partner endpoint හරහා — auth/URL සඳහා පහත බලන්න. |
+| සපයන්නාගේ id                  | Model id                                 | `model` අගය                                                | සටහන්                                                                                                                                                                                                                                      |
+| ----------------------------- | ---------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`                     | `mistral/mistral-ocr-latest` (හෝ සරල `mistral-ocr-latest`) | සමමුහුර්ත — තනි upstream ඇමතුමෙන් ප්රතිචාරය සෘජුවම ආපසු ලබා දේ.                                                                                                                                                                            |
+| `azure-document-intelligence` | `prebuilt-read`                          | `azure-document-intelligence/prebuilt-read`                | අසමමුහුර්ත upstream (`analyze` + poll) — පහත බලන්න.                                                                                                                                                                                        |
+| `vertex-deepseek-ocr`         | ස්වයං-යෙදවූ (ඇතුළත් කළ model එකක් නොමැත) | `vertex-deepseek-ocr/<your-deployed-model-id>`             | සමමුහුර්ත, ඔබගේම Vertex AI Model Garden DeepSeek-OCR endpoint එක හරහා (`openapi/chat/completions` ආකෘතිය); Google විසින් කළමනාකරණය කළ `deepseek-ocr-maas` 2026-10-21 දින විශ්රාම ගන්වා ඇත (#20423), එබැවින් එම id මඟින් 400 ආපසු ලබා දෙයි. |
 
-providers තුනම එකම Mistral-ආකාරයේ body එකකින් ප්රතිචාර දක්වයි:
+සපයන්නන් තුනම එකම Mistral-ආකාරයේ body එකකින් ප්රතිචාර දක්වයි:
 
 ```json
 {
@@ -395,20 +428,25 @@ providers තුනම එකම Mistral-ආකාරයේ body එකකින
 
 ### Azure Document Intelligence poll ප්රවාහය
 
-Azure Document Intelligence හි `analyze` API එක අසමමුහුර්ත වේ: ආරම්භක request එක body එකක් වෙනුවට
-`Operation-Location` header එකක් ලබා දෙන අතර, ප්රතිඵලය poll කළ යුතුය. handler එක
-(`open-sse/handlers/ocr.ts`) එම URL එක සෑම තත්පරයකට වරක් attempts 30ක් දක්වා poll කරයි, non-`ok` poll response එකක් හෝ `"failed"` status එකක් ලැබුණු විට ඉක්මනින් අසාර්ථක වේ (තවදුරටත් poll නොකරයි), සහ attempt budget එක අවසන් වූ පසුවත් operation එක ක්රියාත්මක නම් `504` ලබා දේ. අවසන් Azure response එක caller වෙත ලබා දීමට පෙර Mistral විසින් භාවිත කරන එකම `pages`/`markdown` ආකෘතියට සාමාන්යකරණය කෙරෙන බැවින්, client code එකට provider එක අනුව විශේෂ හැසිරීමක් අවශ්ය නොවේ.
+Azure Document Intelligence හි `analyze` API එක අසමමුහුර්ත වේ: ආරම්භක ඉල්ලීම body එකක් වෙනුවට
+`Operation-Location` header එකක් ආපසු ලබා දෙන අතර, ප්රතිඵලය සඳහා poll කළ යුතුය. handler එක
+(`open-sse/handlers/ocr.ts`) එම URL එක සෑම තත්පරයකට වරක්, උපරිම උත්සාහ 30ක් දක්වා poll කරයි, poll ප්රතිචාරයක්
+`ok` නොවන විට හෝ `"failed"` තත්ත්වයක් ලැබුණු විට වහාම අසාර්ථක වේ (තවදුරටත් poll නොකරයි), සහ උත්සාහ
+සීමාව අවසන් වූ පසුවත් මෙහෙයුම ක්රියාත්මක නම් `504` ආපසු ලබා දෙයි. අවසාන Azure ප්රතිචාරය ආපසු ලබා දීමට
+පෙර Mistral භාවිත කරන `pages`/`markdown` ආකෘතියටම සාමාන්යකරණය කරනු ලබන බැවින්, client කේතයට
+සපයන්නා අනුව විශේෂ හැසිරවීමක් අවශ්ය නොවේ.
 
-### Vertex AI DeepSeek OCR auth සහ endpoint resolution
+### Vertex AI DeepSeek OCR auth සහ endpoint විසඳීම
 
-`vertex-deepseek-ocr` chat/image traffic සඳහා OmniRoute දැනටමත් සහාය දක්වන එකම Vertex AI authentication නැවත භාවිත කරයි
-(`open-sse/executors/vertex.ts`): connection හි API key එක Service Account JSON credential එකක් (JWT-bearer
-flow හරහා කෙටි කාලීන OAuth access token එකකට හුවමාරු කරනු ලබන) හෝ එලෙසම භාවිත කරන දැනටමත් mint කර ඇති OAuth access token එකක් විය හැක. upstream endpoint URL එක Vertex හි සාමාන්ය
-`openapi/chat/completions` partner endpoint එක වන අතර, එය connection හි project සහ
-region මත පදනම්ව ගොඩනගනු ලැබේ — පැහැදිලි `providerSpecificData.project`/`providerSpecificData.region` අගයන් සෑම විටම ප්රමුඛ වේ;
-එසේ නොමැති නම් project එක Service Account JSON හි `project_id` වෙතින් ලබා ගන්නා අතර region එක
-`us-central1` ලෙස default වේ. මෙම resolutions දෙකම `open-sse/handlers/ocr.ts` හි
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) සිදු කෙරෙන අතර, `handleOcr` වෙත dispatch කිරීමට පෙර
+`vertex-deepseek-ocr` chat/image traffic සඳහා OmniRoute දැනටමත් සහාය දක්වන Vertex AI authentication එකම
+(`open-sse/executors/vertex.ts`) නැවත භාවිත කරයි: connection හි API key එක Service Account JSON credential එකක්
+විය හැකි අතර (JWT-bearer ප්රවාහය හරහා කෙටි කාලීන OAuth access token එකකට හුවමාරු කරනු ලැබේ), නැතහොත්
+දැනටමත් mint කර ඇති OAuth access token එකක් ලෙස එය වෙනස් නොකර භාවිත කළ හැක. upstream endpoint URL එක
+Vertex හි සාමාන්ය `openapi/chat/completions` partner endpoint එක වන අතර, එය connection හි project සහ
+region මත පදනම්ව ගොඩනඟයි — පැහැදිලි `providerSpecificData.project`/`providerSpecificData.region` අගයක්
+සෑම විටම ප්රමුඛ වේ; එසේ නොමැති නම් project එක Service Account JSON හි `project_id` වෙතින් ලබා ගන්නා අතර
+region එක පෙරනිමියෙන් `us-central1` වේ. මෙම විසඳීම් දෙකම `open-sse/handlers/ocr.ts` හි
+(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) සිදු වන අතර, `handleOcr` වෙත dispatch කිරීමට පෙර
 `src/app/api/v1/ocr/route.ts` මඟින් භාවිත කරයි.
 
 ---
@@ -635,96 +673,138 @@ Upstream contracts: [sound effects](https://elevenlabs.io/docs/api-reference/tex
 
 ---
 
-## ගැළපුම් අන්ත ලක්ෂ්ය
+## අනුකූලතා අන්ත ලක්ෂ්ය
 
-| Method | Path                                      | Format                                      |
-| ------ | ----------------------------------------- | ------------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                      |
-| POST   | `/v1/messages`                            | Anthropic                                   |
-| POST   | `/v1/responses`                           | OpenAI Responses                            |
-| POST   | `/v1/embeddings`                          | OpenAI                                      |
-| POST   | `/v1/images/generations`                  | OpenAI Images                               |
-| POST   | `/v1/images/edits`                        | OpenAI Images (සංස්කරණය/ඇතුළත්-පින්තාරු)    |
-| POST   | `/v1/videos/generations`                  | OpenAI-ශෛලියේ වීඩියෝ උත්පාදනය               |
-| POST   | `/v1/music/generations`                   | OpenAI-ශෛලියේ සංගීත උත්පාදනය                |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                          |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (ශ්රව්ය අන්තර්ගතය ආපසු ලබා දෙයි) |
-| POST   | `/v1/rerank`                              | Cohere/Voyage-ශෛලියේ නැවත ශ්රේණිගත කිරීම    |
-| POST   | `/v1/classify`                            | Jina වර්ගීකරණය (`api.jina.ai`)              |
-| POST   | `/v1/segment`                             | Jina ඛණ්ඩකය (`segment.jina.ai`)             |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                          |
-| GET    | `/v1/models`                              | OpenAI                                      |
-| POST   | `/v1/models/query`                        | පෙරහන් කළ ආකෘති කෙටි ලැයිස්තුව              |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                                   |
-| GET    | `/v1beta/models`                          | Gemini                                      |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                      |
-| POST   | `/v1/api/chat`                            | Ollama                                      |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI නාමාවලි අන්වර්ථය                     |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI models අන්වර්ථය                      |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI ටෝකනීකෘත අන්වර්ථය                    |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses ටෝකනීකෘත අන්වර්ථය          |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama ටෝකනීකෘත අන්වර්ථය                    |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama tags ටෝකනීකෘත අන්වර්ථය               |
+| ක්රමය | මාර්ගය                                    | ආකෘතිය                                   |
+| ----- | ----------------------------------------- | ---------------------------------------- |
+| POST  | `/v1/chat/completions`                    | OpenAI                                   |
+| POST  | `/v1/messages`                            | Anthropic                                |
+| POST  | `/v1/responses`                           | OpenAI Responses                         |
+| POST  | `/v1/embeddings`                          | OpenAI                                   |
+| POST  | `/v1/images/generations`                  | OpenAI Images                            |
+| POST  | `/v1/images/edits`                        | OpenAI Images (සංස්කරණය/inpaint)         |
+| POST  | `/v1/videos/generations`                  | OpenAI-ආකාරයේ වීඩියෝ උත්පාදනය            |
+| POST  | `/v1/music/generations`                   | OpenAI-ආකාරයේ සංගීත උත්පාදනය             |
+| POST  | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
+| POST  | `/v1/audio/speech`                        | OpenAI TTS (ශ්රව්ය අන්තර්ගතය ලබා දෙයි)   |
+| POST  | `/v1/rerank`                              | Cohere/Voyage-ආකාරයේ නැවත ශ්රේණිගත කිරීම |
+| POST  | `/v1/classify`                            | Jina වර්ගීකරණය (`api.jina.ai`)           |
+| POST  | `/v1/segment`                             | Jina කොටස්කරු (`segment.jina.ai`)        |
+| POST  | `/v1/moderations`                         | OpenAI Moderations                       |
+| POST  | `/v1/systemone`                           | System One ටයිප් කළ තීරණ                 |
+| POST  | `/v1/decisions`                           | OpenAI Decisions (දේශීය)                 |
+| GET   | `/v1/systemone/models`                    | තීරණ-මාදිලි නාමාවලිය                     |
+| GET   | `/v1/models`                              | OpenAI                                   |
+| POST  | `/v1/models/query`                        | පෙරහන් කළ මාදිලි කෙටි ලැයිස්තුව          |
+| POST  | `/v1/messages/count_tokens`               | Anthropic                                |
+| GET   | `/v1beta/models`                          | Gemini                                   |
+| POST  | `/v1beta/models/{...path}`                | Gemini generateContent                   |
+| POST  | `/v1/api/chat`                            | Ollama                                   |
+| GET   | `/api/v1/vscode/{token}/`                 | OpenAI නාමාවලි අන්වර්ථය                  |
+| GET   | `/api/v1/vscode/{token}/models`           | OpenAI මාදිලි අන්වර්ථය                   |
+| POST  | `/api/v1/vscode/{token}/chat/completions` | OpenAI ටෝකනීකරණය කළ අන්වර්ථය             |
+| POST  | `/api/v1/vscode/{token}/responses`        | OpenAI Responses ටෝකනීකරණය කළ අන්වර්ථය   |
+| POST  | `/api/v1/vscode/{token}/api/chat`         | Ollama ටෝකනීකරණය කළ අන්වර්ථය             |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | Ollama ටැග් ටෝකනීකරණය කළ අන්වර්ථය        |
 
-සියලුම POST මාර්ග එකම ආකෘතිය අනුගමනය කරයි: `Bearer your-api-key` + Zod මඟින් වලංගු කරන ලද JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ආදිය; `src/shared/validation/schemas.ts` බලන්න). ස්කීමා වලංගු කිරීම අසමත් වූ විට 4xx ආපසු ලබා දේ.
+සියලුම POST මාර්ග එකම ආකෘතිය අනුගමනය කරයි: `Bearer your-api-key` + Zod මගින් වලංගු කළ JSON අන්තර්ගතය (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ආදිය, `src/shared/validation/schemas.ts` බලන්න). ස්කීමා වලංගු නොවූ විට 4xx ප්රතිචාරයක් ලබා දෙයි.
 
-`Authorization: Bearer ...` එක් කළ නොහැකි සේවාදායකයන් සඳහා, OmniRoute URL තුළ API යතුරු ද පිළිගනී. එය query-string ගැළපුම (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) හෝ පහත ලේඛනගත කර ඇති විශේෂිත `/api/v1/vscode/{token}/...` අන්ත ලක්ෂ්ය හරහා සිදු කළ හැක.
+`Authorization: Bearer ...` එක් කළ නොහැකි සේවාදායකයන් සඳහා, පහත ලේඛනගත කර ඇති විමසුම්-තන්තු අනුකූලතා (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) හෝ කැපවූ `/api/v1/vscode/{token}/...` අන්ත ලක්ෂ්ය හරහා URL තුළ API යතුරුද OmniRoute පිළිගනී.
 
 ```bash
-# නැවත ශ්රේණිගත කිරීම (cloud registry provider එකක් හෝ "<prefix>/<model>" ලෙස OpenAI-අනුකූල provider node එකක්)
+# නැවත ශ්රේණිගත කිරීම (ක්ලවුඩ් රෙජිස්ට්රි සැපයුම්කරුවෙකු හෝ "<prefix>/<model>" ලෙස OpenAI-අනුකූල සැපයුම්කරු නෝඩයක්)
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina වර්ගීකරණය (Foundation API credentials)
+# Jina වර්ගීකරණය (Foundation API අක්තපත්ර)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina ඛණ්ඩකය
+# Jina කොටස්කරු
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina සෙවුම (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
+# Jina සෙවුම (s.jina.ai; සැපයුම්කරු අන්වර්ථ: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# මධ්යස්ථකරණය
+# මධ්යස්ථකරණ
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (හෝ ඉල්ලූ ආකෘතියේ) අන්තර්ගතය ආපසු ලබා දෙයි
+# TTS — audio/mpeg (හෝ ඉල්ලා ඇති ආකෘතියේ) අන්තර්ගතයක් ලබා දෙයි
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS සඳහා භාෂාවක් සහ හඬක් අවශ්ය වේ: `language` හි පෙරනිමි අගය "en" වේ; voice එකක් නොමැති නම්
-# හෝ OpenAI හි පෙරනිමි voice නාමයක් (alloy, nova, …) ලබා දී ඇත්නම් එය "Adrian" බවට පත් වේ
+# Soniox TTS සඳහා භාෂාවක් සහ හඬක් අවශ්ය වේ: `language` හි පෙරනිමි අගය "en" වේ; අස්ථානගත
+# හඬක් හෝ OpenAI සම්මත හඬ නාමයක් (alloy, nova, …) "Adrian" බවට පත් වේ
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # රූප සංස්කරණය (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# වීඩියෝ / සංගීත උත්පාදනය (provider-prefixed model id)
+# වීඩියෝ / සංගීත උත්පාදනය (සැපයුම්කරු-පෙරකුරු සහිත මාදිලි හැඳුනුම)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Rerank සැපයුම්කරු නෝඩ්:** `POST /v1/rerank` මඟින් `<node-prefix>/<model>` ලෙස ලිපිනගත කර ඇති OpenAI-අනුකූල සැපයුම්කරු නෝඩ් (oMLX, vLLM, Infinity, gateway එකක් පිටුපස ඇති TEI, …) වෙතද මාර්ගගත කරයි. Loopback
-> නෝඩ් (`localhost`, `127.0.0.1`, `172.16.0.0/12`) සැමවිටම සුදුසු වන අතර, `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` හි
-> ක්රියාකරු ලැයිස්තුගත කරන hostname ද එසේම සුදුසු වේ (උදාහරණයක් ලෙස `http://reranker:8080/v1` වැනි Docker/Compose සේවා නාමයක්;
-> මේවා සෘජුවම අමතනු ලබන අතර, කිසිවිටෙක `HTTP(S)_PROXY` හරහා හෝ සම්බන්ධතාවයක නියම කර ඇති proxy එක හරහා නොයයි). වෙනත්
-> ඕනෑම host එකක ඇති නෝඩ් — LAN පරිගණකයක් හෝ Tailscale peer එකක් — ක්රියාකරු විසින්
-> `RERANK_REMOTE_PROVIDER_NODES` feature flag එක සක්රීය කළ විට **සහ** නෝඩයේ මූලික URL එක provider outbound URL ප්රතිපත්තිය
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) සපුරාලන විට පමණක් සුදුසු වේ.
-> Memory engine හි rerank පියවර මෙම route එක loopback හරහා අමතන බැවින්, Memory settings හි ඇති
+> **Rerank provider නෝඩ:** `POST /v1/rerank` OpenAI-අනුකූල provider නෝඩ වෙතද රවුට් කරයි
+> (oMLX, vLLM, Infinity, gateway එකක් පිටුපස ඇති TEI, …), ඒවා `<node-prefix>/<model>` ලෙස
+> ලිපිනය කර ඇත. Loopback නෝඩ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) සෑම විටම සුදුසු වන අතර,
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` හි operator ලැයිස්තුගත කරන hostname ද සුදුසු වේ (උදාහරණයක් ලෙස,
+> `http://reranker:8080/v1` වැනි Docker/Compose service නාමයක්; මේවා සෘජුවම අමතනු ලබන අතර,
+> කිසි විටෙකත් `HTTP(S)_PROXY` හෝ connection එකක pinned proxy හරහා නොයයි). වෙනත්
+> host එකක ඇති නෝඩ — LAN පරිගණකයක් හෝ Tailscale peer එකක් — සුදුසු වන්නේ operator විසින්
+> `RERANK_REMOTE_PROVIDER_NODES` feature flag එක සක්රිය කර ඇති විට **සහ** නෝඩයේ base URL එක
+> provider outbound URL policy (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) සමත් වන විට පමණි.
+> memory engine හි rerank පියවර මෙම route එක loopback හරහා අමතන බැවින්, Memory settings හි
 > `rerankProviderModel` සඳහාද එම නීතියම බලපායි.
 >
-> **දේශීය server හැඩතල:** නෝඩය `<base>/v1/rerank` වෙතත්, 404 ලැබුණහොත් `<base>/rerank` වෙතත් අමතනු ලබයි
-> (Infinity, TEI). upstream body එකෙහි Cohere/OpenAI අක්ෂර වින්යාසය (`documents`,
-> `return_documents`) සහ TEI අක්ෂර වින්යාසය (`texts`, `return_text`) යන දෙකම අඩංගු වන අතර, upstream response එක
-> Cohere envelope එකට සාමාන්යකරණය කරනු ලබයි: TEI හි bare `[{index, score, text}]`, සිහින් gateway වලින් ලැබෙන
-> `{results: [{index, score}]}`, සහ Voyage ආකාරයේ `{data: [...]}` යන සියල්ල client වෙත
-> `{results: [{index, relevance_score, document?}]}` ලෙස, score අනුව වර්ගීකරණය කර `top_n` දක්වා සීමා කර ආපසු ලැබේ.
+> **Local server හැඩතල:** නෝඩය `<base>/v1/rerank` වෙතත්, 404 ලැබුණු විට `<base>/rerank` වෙතත්
+> (Infinity, TEI) අමතනු ලැබේ. upstream body එකෙහි Cohere/OpenAI spelling (`documents`,
+> `return_documents`) සහ TEI spelling (`texts`, `return_text`) දෙකම අඩංගු වේ. upstream response එක
+> Cohere envelope එකට සාමාන්යකරණය කරනු ලැබේ: TEI හි bare `[{index, score, text}]`, thin gateway වලින් ලැබෙන
+> `{results: [{index, score}]}`, සහ Voyage-style `{data: [...]}` යන සියල්ල client වෙත
+> `{results: [{index, relevance_score, document?}]}` ලෙස ආපසු එවනු ලබන අතර, score අනුව sort කර
+> `top_n` සීමාවට කපා දමනු ලැබේ.
 
-> **සැපයුම්කරු-නෝඩ් සොයාගැනීම:** OpenAI-අනුකූල සැපයුම්කරු නෝඩයක ඇති models, නෝඩ් prefix එක යටතේ
-> `GET /v1/models` තුළ දිස්වේ. endpoint metadata නොමැති rows (දේශීය `/v1/models` ලැයිස්තුගත කිරීම් සඳහා සාමාන්ය)
-> නෝඩයේ `apiType` අගය උරුම කරගනී. එබැවින් `embeddings` නෝඩයක models `type: "embedding"` ලෙසත්,
-> `rerank` නෝඩයක models `type: "rerank"` ලෙසත් සලකනු ලබන අතර, පෙරනිමියෙන් chat ලෙස නොසලකයි; synchronized හෝ
-> අතින් එක් කළ row එකක පැහැදිලි `supportedEndpoints` තිබේ නම් එයට තවමත් ප්රමුඛත්වය ලැබේ.
+> **Provider-node සොයාගැනීම:** OpenAI-අනුකූල provider නෝඩයක models, නෝඩ prefix එක යටතේ
+> `GET /v1/models` හි දිස් වේ. endpoint metadata නොමැති rows (සාමාන්යයෙන් local `/v1/models` listings සඳහා)
+> නෝඩයේ `apiType` උරුම කර ගනී. එබැවින් `embeddings` නෝඩයක models `type: "embedding"` ලෙසත්,
+> `rerank` නෝඩයක models chat වෙත default වීම වෙනුවට `type: "rerank"` ලෙසත් දිස් වේ; sync කරන ලද හෝ
+> අතින් එක් කළ row එකක පැහැදිලි `supportedEndpoints` තිබේ නම් එයට තවමත් ප්රමුඛතාව ලැබේ.
 
-### කැපවූ සැපයුම්කරු මාර්ග
+### වර්ගීකෘත තීරණ
+
+තීරණ ආකෘති text ජනනය කිරීම වෙනුවට calibrated probabilities සමඟ වර්ගීකෘත ප්රශ්නවලට පිළිතුරු දෙයි.
+ඒවා කිසි විටෙකත් chat models නොවන අතර, wire formats දෙක කිසි විටෙකත් එකිනෙකට පරිවර්තනය නොකෙරේ:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  OpenRouter decisions, Cloudflare Workers AI, local Ollama).
+- `POST /v1/decisions` — native OpenAI Decisions `{ model, input, questions: [...] }`, `openai`
+  connection එකක් මඟින් සේවය කරයි. model එක `openai/gpt-6-luna` වේ (bare `gpt-6-luna` ද ක්රියා කරයි).
+  පිළිතුරු ප්රශ්න අනුපිළිවෙළටම, කිසිදු වෙනසකින් තොරව ආපසු ලැබේ.
+- `GET /v1/systemone/models` — වර්ග දෙකම අඩංගු එක් catalog එකක්; සෑම row එකක්ම එහි `api_format`
+  (`systemone` හෝ `decisions`) නම් කරයි. අවසන් list එක සඳහා `limit` / `after` මඟින් pagination සිදු කරයි.
+  `X-OmniRoute-Catalog-Status` header එකෙහි `complete`, `partial` හෝ `unavailable` (503) ලෙස දැක්වේ.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` මත, credential එකක් කියවීමට පෙර API key හි model allowlist, `decisions` endpoint category,
+budget සහ connection scope පරීක්ෂා කරනු ලැබේ. Credential එක key හි scope ඇතුළත ගබඩා කර ඇති
+`openai` connection එක වේ (කිසි විටෙකත් environment key එකක් නොවේ); connection base URL එක ගරු කරනු ලබන්නේ
+එය credentials, query හෝ fragment නොමැති, මෙම OmniRoute වෙත යොමු නොවන `http(s)` URL එකක් වූ විට පමණි.
+මෙම call එක `decision` auto-router ([AUTO-COMBO](../routing/AUTO-COMBO.md)) භාවිත කරන එම guarded transport
+හරහාම පිටත් වේ: provider outbound guard, retries නොමැතිව, redirects නොමැතිව, තත්පර 5ක timeout එකක් සහ
+64 KB answer cap එකක් සමඟ (විශාල answer එකක් 502 වේ). Request bodies 4 MiB දක්වා සීමා කර ඇත.
+සෑම call එකක්ම නව `Idempotency-Key` එකක් යවයි. Errors තුළ upstream status එක පමණක් අඩංගු වන අතර,
+එහි body, URL, key හෝ prompt කිසි විටෙකත් අඩංගු නොවේ.
+
+### විශේෂිත Provider Routes
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -732,7 +812,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-නොමැති නම් provider prefix එක ස්වයංක්රීයව එක් කරනු ලබයි. නොගැළපෙන models සඳහා `400` ආපසු ලැබේ.
+අඩු නම් provider prefix එක ස්වයංක්රීයව එක් කරනු ලැබේ. නොගැළපෙන models `400` ආපසු ලබා දෙයි.
 
 ---
 
@@ -770,91 +850,164 @@ OpenAI-අනුකූල කණ්ඩායම් සැකසීම.
 
 ## සෙවුම් API
 
-වෙබ්/සෙවුම් සපයන්නන් සඳහා වන abstraction එක (Tavily, Brave, Exa, Serper ආදිය).
+වෙබ්/සෙවුම් සැපයුම්කරු වියුක්තකරණය (Tavily, Brave, Exa, Serper, ආදිය).
 
-| Method | Path                   | Description                                                                                                       |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | වින්යාස කර ඇති සෙවුම් සපයන්නන් සහ හැකියාවන් ලැයිස්තුගත කිරීම                                                      |
-| POST   | `/v1/search`           | සෙවුම් විමසුමක් ක්රියාත්මක කිරීම — `v1SearchSchema` මගින් body එක වලංගු කරයි; caching/coalescing සඳහා සහාය දක්වයි |
-| GET    | `/v1/search/analytics` | සෑම සපයන්නෙකුටම අදාළ hit/latency/cache සංඛ්යාලේඛන                                                                 |
+| Method | Path                   | Description                                                                                                           |
+| ------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | වින්යාස කර ඇති සෙවුම් සැපයුම්කරුවන් සහ හැකියාවන් ලැයිස්තුගත කිරීම                                                     |
+| POST   | `/v1/search`           | සෙවුම් විමසුමක් ධාවනය කිරීම — සිරුර `v1SearchSchema` මගින් වලංගුකරණය කරනු ලබන අතර caching/coalescing සඳහා සහාය දක්වයි |
+| GET    | `/v1/search/analytics` | එක් එක් සැපයුම්කරුගේ hit/latency/cache සංඛ්යාලේඛන                                                                     |
 
-**සත්යාපනය:** Bearer API key (`extractApiKey` + `isValidApiKey`). සෙවුම් ප්රතිපත්තිය `enforceApiKeyPolicy` හරහා බලාත්මක කරයි.
+**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`). සෙවුම් ප්රතිපත්තිය `enforceApiKeyPolicy` හරහා බලාත්මක කෙරේ.
+
+### නම් කළ search/fetch සංයෝජන
+
+`POST /v1/search` සහ `POST /v1/web/fetch` යන දෙකම සුරකින ලද සංයෝජන නාමයක් ලෙස `model` පිළිගනී.
+`model` හෝ පැහැදිලි `provider` එකක් භාවිත කරන්න; දෙකම යැවූ විට `400` ආපසු ලබා දෙයි.
+ක්ෂේත්ර දෙකෙන් එකක්වත් නොමැති විට, පවතින ස්වයංක්රීය සැපයුම්කරු තේරීම වෙනසකින් තොරව පවතී.
+
+Combo Builder සහ එහි Add Model catalog යන දෙකම සම්බන්ධිත සැපයුම්කරුවන් සඳහා native web-operation ඇතුළත් කිරීම් නිරාවරණය කරයි, ඔවුන් සතුව LLM model ලැයිස්තුවක් නොමැති අවස්ථාවලදී පවා. Serper මගින් **Web search** පෙන්වයි;
+Tavily මගින් **Web search / Page extraction** පෙන්වයි, fetch-only සැපයුම්කරුවන් මගින් **Page extraction** පෙන්වයි.
+ඇතුළත් කිරීම සහ ගිණුම සාමාන්ය පරිදි තෝරන්න. එක් Tavily ඇතුළත් කිරීමක් web endpoints දෙකම සඳහා සේවය කරයි;
+මෙම operation ඇතුළත් කිරීම් chat-only client selectors හෝ chat model probes වෙත එක් නොකෙරේ.
+
+උදාහරණයක් ලෙස, පහත අනුපිළිවෙළගත targets සහිත `shared-free` නමින් **priority** සංයෝජනයක් සාදන්න:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+ඉන්පසු සෑම surface එකකම එකම නාමය භාවිත කරන්න:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Search මගින් Tavily පසුව Serper සලකා බලයි; fetch මගින් Tavily පසුව Jina Reader සලකා බලයි;
+chat මගින් විශේෂිත search/fetch සැපයුම්කරුවන් මඟහැර OpenAI සලකා බලයි. අනුකූලතාව ලැබෙන්නේ
+model නාමයක ඇති වචනවලින් නොව, search/fetch executor registries වෙතිනි.
+Filtering සිදු වන්නේ credential selection සහ dispatch වලට පෙර වන අතර, සුරකින ලද සංයෝජනය කිසිවිටෙක සංස්කරණය නොකරයි.
+
+Non-chat capability routes මගින් `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used`, සහ `p2c` සඳහා සහාය දක්වයි. `fusion`, `pipeline`, සහ `context-relay` වැනි
+chat-only synthesis strategies, search හෝ generated media වෙත නිහඬව යෙදවීම වෙනුවට non-chat routes මත ප්රතික්ෂේප කරනු ලැබේ.
+පවතින combo engine මගින් upstream quota failures ඇතුළුව අනුපිළිවෙළගත fallback හසුරුවන අතර,
+step IDs, account pins, එක් එක් step සඳහා account allowlists, nested references,
+caller connection/quota scopes සහ combo access policy රඳවා ගනී. ප්රතිඵල ඒවායේ native
+search/fetch schema රඳවා ගනී, සැබෑ provider ද ඇතුළුව; `X-OmniRoute-Combo-Trace` මගින් routing decision හඳුනා ගනී.
+නොදන්නා combos සඳහා `404` ආපසු ලැබේ; inactive combos සහ අනුකූල targets නොමැති සංයෝජන සඳහා `400` ආපසු ලැබේ.
+
+සෑම combo උත්සාහයක්ම එක් පැහැදිලි provider එකක් භාවිත කරයි. එයට combo එකේ පිටුපසින් native automatic
+provider pool කැඳවිය නොහැක. පැහැදිලි-provider requests ඒවායේ පවතින single-provider හැසිරීම රඳවා ගනී.
+විශේෂිත search/fetch providers ඉලක්ක කරන සෘජු chat requests, OpenAI-style executor එකකට වැටී යාම වෙනුවට
+ක්රියාත්මක කළ හැකි JSON `400` එකක් ආපසු ලබා දෙයි.
+
+### Capability-specific combo routes
+
+සුරකින ලද combos සතුව API capabilities වන keys සහිත `routes` object එකක් තිබිය හැක. සෑම route එකකටම
+තමන්ගේ target list, strategy සහ runtime config හිමි වේ. ඉහළ මට්ටමේ `models`, `strategy` සහ `config`
+legacy-compatible Chat plan ලෙස පවතී; `routes` නොමැති පැරණි combos වෙනසකින් තොරව තවදුරටත් ක්රියා කරයි.
+
+සහාය දක්වන route keys වන්නේ `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations`, සහ `audio-generation` ය. Endpoint projection සිදු වන්නේ credential
+selection, scoring හෝ dispatch වලට පෙරය. Nested combo references මගින් එම capability සඳහා child combo හි route තෝරයි.
+
+`POST /v1/music/generations` සහ `POST /v1/ocr` මගින් `model` තුළ combo නාමයක් පිළිගනී. Native
+ElevenLabs-compatible `POST /v1/music` මගින් `model_id` තුළ combo නාමයක් ද පිළිගනී, නමුත් එම native endpoint හි භාවිත කළ හැකි සෑම
+target එකක්ම ElevenLabs music model එකක් විය යුතුය, එවිට එහි binary response contract
+රඳවා ගත හැක. `POST /v1/sound-generation` මගින් එම native-binary constraint යටතේ `model_id` තුළ
+`audio-generation` combo එකක් පිළිගනී. විවිධ music providers සඳහා `/v1/music/generations` භාවිත කරන්න.
+
+**Auto-select:** `provider` නොමැති විට, වින්යාසගත connection එකක් සහිත අඩුම මිලැති provider පළමුව ධාවනය වන අතර
+ඊළඟ අඩුම මිලැති provider failover වේ. Free last-resort providers (`duckduckgo-free`) භාවිත කරන්නේ වෙනත් කිසිවක් වින්යාස කර නොමැති විට පමණි.
+Self-hosted SearXNG එකක් එහි connection මගින් සැබෑ `baseUrl` එකක් (catalog default `http://localhost:8888/search` නොවන) ගබඩා කළ පසු වින්යාසගත එකක් ලෙස සැලකේ:
+එවිට එය keyed providers වලට ඉදිරියෙන් $0 provider එකක් ලෙස ශ්රේණිගත වන අතර, SearXNG 400, 401, 403 හෝ 404 ආපසු ලබා දෙන විට පවා,
+අඩුම මිලැති keyed provider failover ලෙස පවතී. වලංගු `http(s)` URL එකක් නොවන හෝ cloud-metadata address එකක් වෙත යොමු වන
+`baseUrl` එකක් ගණන් නොගැනේ. Token එකක් ගබඩා කරන SearXNG connection එකක් මෙලෙස ශ්රේණිගත වන්නේ `https://` හෝ loopback `http://` හරහා පමණි.
+Remote plain `http://` හරහා එය කිසිවිටෙක failover එකක් නොවන අතර, වෙනත් provider එකක් වින්යාස කර නොමැති විට හෝ
+නාමයෙන් ඉල්ලා සිටින විට පමණක් භාවිත කරන last resort එකක් ලෙස පවතී; එම අවස්ථා දෙකේදී token එක cleartext ලෙස යවනු ලැබේ.
 
 ### Exa සහ Tavily `provider_options`
 
-Exa සහ Tavily provider-විශේෂිත ක්ෂේත්ර namespace කළ bag එකකින් කියවයි:
+Exa සහ Tavily නම් කළ namespace සහිත bag එකකින් provider-විශේෂිත fields කියවයි:
 `provider_options.exa` (හෝ `provider_options["exa-search"]`) සහ `provider_options.tavily`
-(හෝ `provider_options["tavily-search"]`). පහත දැක්වෙන keys පමණක් ඉදිරියට යවනු ලැබේ. සෑම key එකක්ම
-`open-sse/handlers/search/providerOptionsPassthrough.ts` හි ඇති තමන්ගේම Zod schema එකට එරෙහිව
-පරීක්ෂා කරන අතර, වැරදි type එකක් සහිත key එකක් ඉවත් කරනු ලැබේ. auth, base URL,
-`stream` සහ `outputSchema` ඇතුළුව වෙනත් ඕනෑම key එකක් නොසලකා හරිනු ලැබේ. අනෙකුත් සපයන්නන්
+(හෝ `provider_options["tavily-search"]`) යන ඒවායින්. පහත keys පමණක් ඉදිරියට යවනු ලැබේ. සෑම එකක්ම
+`open-sse/handlers/search/providerOptionsPassthrough.ts` හි තමන්ගේම Zod schema එකට එරෙහිව පරීක්ෂා
+කරනු ලබන අතර, වැරදි type එකක් සහිත key එකක් ඉවත් කරනු ලැබේ. auth, base URL,
+`stream` සහ `outputSchema` ඇතුළුව වෙනත් ඕනෑම key එකක් නොසලකා හරිනු ලැබේ. වෙනත් providers විසින්
 භාවිත කරන flat keys (`cx`, `depth`, ...) පෙර පරිදිම ක්රියා කරයි.
 
-| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | පෙරනිමි `{ text: true, highlights: true }` මත merge කරන `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                     |
+| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` පෙරනිමි `{ text: true, highlights: true }` මත merge කරනු ලැබේ |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                           |
 
-සාමාන්ය fields සෑම විටම ප්රමුඛ වේ: `query`, `max_results`, `filters` (domains), `country` සහ
-`search_type` වෙතින් ව්යුත්පන්න කරන topic එක. Exa හි `search_type: "news"` මගින්
-`category: "news"` පවත්වා ගනී. Tavily `search_type: "finance"` (`topic: "finance"`) ද
-පිළිගනී.
+Generic fields සෑම විටම ප්රමුඛ වේ: `query`, `max_results`, `filters` (domains), `country` සහ
+`search_type` වෙතින් ව්යුත්පන්න කරන topic එක. Exa හි, `search_type: "news"` මඟින්
+`category: "news"` එලෙසම පවත්වා ගනී. Tavily `search_type: "finance"` ද පිළිගනී
+(`topic: "finance"`).
 
-Firecrawl සෙවුම් පිරිවැය, ආපසු ලබා දෙන ප්රතිඵල 10 බැගින් වූ ආරම්භ කළ block එකකට,
-එක් block එකක් සඳහා $0.002 (credits 2) ලෙසත්, එක් call එකකට අවම වශයෙන් එක් block එකක් ලෙසත්
-වාර්තා කරයි ([Firecrawl billing](https://docs.firecrawl.dev/billing)): ප්රතිඵල 11ක් සඳහා $0.004ක් වැය වේ.
+Firecrawl search පිරිවැය, ආපසු ලබා දුන් results 10කින් ආරම්භ කරන සෑම block එකකටම $0.002 (credits 2)
+ලෙසත්, එක් call එකකට අවම වශයෙන් එක් block එකක් ලෙසත් වාර්තා කරනු ලැබේ
+([Firecrawl බිල්පත්කරණය](https://docs.firecrawl.dev/billing)): results 11ක් සඳහා $0.004ක් වැය වේ.
 
-සාමාන්ය `time_range` දැන් සපයන්නන් දෙදෙනා වෙතම යවනු ලැබේ: Exa වෙත `startPublishedDate`
-(ISO timestamp) ලෙසත්, Tavily වෙත `start_date` (`YYYY-MM-DD`) ලෙසත්. `provider_options` හි
-නිශ්චිතව දක්වා ඇති date එකක් mapping කළ date එක අභිබවා යයි.
+Generic `time_range` දැන් providers දෙකටම ලැබේ: Exa වෙත `startPublishedDate` (ISO timestamp) සහ
+Tavily වෙත `start_date` (`YYYY-MM-DD`) ලෙස යවනු ලැබේ. `provider_options` හි පැහැදිලිව දක්වා ඇති
+date එක mapped date එක අභිබවා යයි.
 
-Exa ප්රතිඵල `id`, `highlights` (`snippet` සඳහා භාවිත කරන පළමු එක පමණක් නොව සෑම highlight එකක්ම),
-`highlight_scores`, `summary`, `subpages`, `entities` සහ `extras` යන ඒවා `provider_raw` තුළ
-පවත්වා ගනී. Tavily ප්රතිඵල `images` සහ `favicon` පවත්වා ගනී.
+Exa results `id`, `highlights` (`snippet` සඳහා භාවිත කළ පළමු එක පමණක් නොව, සෑම highlight එකක්ම),
+`highlight_scores`, `summary`, `subpages`, `entities` සහ `extras` `provider_raw` තුළ පවත්වා ගනී.
+Tavily results `images` සහ `favicon` පවත්වා ගනී.
 
-`depth` `fast` සහ `standard` සඳහා $0.005ක් ලෙසත්, `deep` සඳහා $0.05ක් ලෙසත් Linkup සෙවුම්
-පිරිවැය වාර්තා කරයි ([Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing)),
-`depth` පැමිණෙන්නේ `provider_options` වෙතින්ද නැතහොත් connection හි settings වෙතින්ද යන්න නොසලකා.
+`depth` `fast` සහ `standard` සඳහා $0.005ක් ලෙසත්, `deep` සඳහා $0.05ක් ලෙසත් Linkup search
+පිරිවැය වාර්තා කරනු ලැබේ
+([Linkup මිල ගණන්](https://docs.linkup.so/pages/documentation/development/pricing)),
+`depth` ලැබෙන්නේ `provider_options` වෙතින් වුවද connection හි settings වෙතින් වුවද එය අදාළ වේ.
 
-Exa `type: "lite"` (Exa 3.0) කුඩා fields සමූහයක් පිළිගන්නා අතර, වෙනත් ඕනෑම field එකක්
-සකසා ඇති විට සම්පූර්ණ request එක ප්රතික්ෂේප කරයි. lite සඳහා, call එකට පෙර
-`additionalQueries`, `systemPrompt` සහ `text` හා `highlights` හැර සෑම `contents` key එකක්ම
-ඉවත් කරනු ලැබේ. අත්හැර දමා ඇති `subpages`, `subpageTarget`, `highlights.numSentences` සහ
+Exa `type: "lite"` (Exa 3.0) කුඩා fields කට්ටලයක් පිළිගන්නා අතර වෙනත් කිසියම් field එකක්
+සකසා තිබේ නම් සම්පූර්ණ request එක ප්රතික්ෂේප කරයි. lite සඳහා, `additionalQueries`, `systemPrompt`
+සහ `contents` හි `text` සහ `highlights` හැර අනෙකුත් සෑම key එකක්ම call එකට පෙර ඉවත් කරනු ලැබේ.
+අවලංගු කර ඇති `subpages`, `subpageTarget`, `highlights.numSentences` සහ
 `highlights.highlightsPerUrl` තවදුරටත් ඉදිරියට යවනු නොලැබේ.
 
-පිරිවැය ගණනය කිරීම `costPerQuery` වන flat registry එක භාවිත කරයි; Exa සඳහා පමණක් Exa හි
-ස්වකීය pricing අනුගමනය කරයි: `auto` (සහ legacy `fast`) සඳහා call එකකට $0.007ක් හෝ
-`lite` (සහ legacy `instant`) සඳහා $0.004ක්, ප්රතිඵල 10ක් ආවරණය කරමින්; එක් අමතර ප්රතිඵලයක්
-සඳහා $0.001ක්; සහ `contents.summary` සකසා ඇති විට ආපසු ලබා දෙන සෑම ප්රතිඵලයක් සඳහාම
-$0.001ක්. `search_depth` `basic`, `fast` සහ `ultra-fast` සඳහා Tavily credits 1ක් ($0.008)
-ලෙසත්, `advanced` සඳහා credits 2ක් ($0.016) ලෙසත් වාර්තා කරයි
+පිරිවැය ගණනය flat registry එක වන `costPerQuery` අනුව සිදු වේ. එහෙත් Exa සඳහා Exa හිම
+මිල ගණන් අනුගමනය කරයි: results 10ක් ආවරණය කරමින් `auto` (සහ legacy `fast`) සඳහා call එකකට
+$0.007ක් හෝ `lite` (සහ legacy `instant`) සඳහා $0.004ක්; ඉන්පසු එක් එක් අමතර result එකකට
+$0.001ක්; සහ `contents.summary` සකසා ඇති විට ආපසු ලබා දෙන සෑම result එකකටම $0.001ක්.
+`search_depth` `basic`, `fast` සහ `ultra-fast` සඳහා Tavily credits 1ක් ($0.008) ලෙසත්,
+`advanced` සඳහා credits 2ක් ($0.016) ලෙසත් වාර්තා කරනු ලැබේ
 ([Tavily API credits](https://docs.tavily.com/documentation/api-credits)). `auto_parameters: true`
-සහිත call එකක් Tavily විසින් advanced වෙත upgrade කළද එය තවමත් credit 1ක් ලෙස වාර්තා කරයි.
+සහිත call එකක් Tavily විසින් advanced වෙත උසස් කළද එය තවමත් credit 1ක් ලෙස වාර්තා කරනු ලැබේ.
 
 ---
 
 ## Web Fetch API
 
-වින්යාස කළ web-fetch provider එකක් (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract) හරහා URL එකකින් අන්තර්ගතය උපුටා ගන්න.
+සකසා ඇති web-fetch provider එකක් (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch) හරහා URL එකකින් අන්තර්ගතය උපුටා ගන්න.
 
-Parallel Extract (`parallel-search`, Parallel Search සඳහා භාවිත කරන API key එකම) ලබා දෙන්නේ Markdown
-පමණි — වෙනත් ඕනෑම `format` එකක් `400` දෝෂයකට හේතු වේ — සහ අන්තර්ගතය අක්ෂර 100,000කට සීමා කරයි. ඉලක්ක පිටුවම උපුටා ගත නොහැකි විට, upstream සේවාව එය HTTP 200ක් ඇතුළත වාර්තා කරයි;
-OmniRoute එය ස්ථාවර පණිවිඩයක් සහිත `422` ලෙස ඉදිරිපත් කරයි.
+Parallel Extract (`parallel-search`, Parallel Search හා එකම API key භාවිත කරයි) Markdown
+පමණක් ආපසු ලබා දෙයි — වෙනත් ඕනෑම `format` එකක් `400` දෝෂයක් ඇති කරයි — සහ අන්තර්ගතය අක්ෂර 100,000කට සීමා කරයි. ඉලක්ක පිටුවම උපුටා ගත නොහැකි විට, upstream සේවාව එය HTTP 200 ප්රතිචාරයක් තුළ වාර්තා කරයි; OmniRoute එය ස්ථාවර පණිවිඩයක් සහිත `422` ලෙස ඉදිරිපත් කරයි.
 
-| ක්රමය | මාර්ගය          | විස්තර                                                                  |
-| ----- | --------------- | ----------------------------------------------------------------------- |
-| POST  | `/v1/web/fetch` | URL එක fetch/scrape කිරීම — body එක `v1WebFetchSchema` මගින් වලංගු කරයි |
+Keenable Fetch (`keenable-search`) ද Markdown පමණක් ආපසු ලබා දෙයි (වෙනත් ඕනෑම `format` එකක් `400` දෝෂයක් ඇති කරයි) සහ අන්තර්ගතය අක්ෂර 100,000කට සීමා කරයි. එය key එකක් නොමැතිවද ක්රියා කරයි: connection එකක් නොමැති explicit `provider: "keenable-search"` request එකක් Keenable හි key රහිත endpoint එක භාවිත කරයි (IP එකකට අදාළ rate limits). සකසා ඇති key එකක් එම limits පමණක් ඉවත් කරයි; auto-select මඟින් Keenable භාවිත කරන්නේ key එකක් සකසා ඇති විට පමණි.
 
-**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`). ප්රතිපත්තිය `enforceApiKeyPolicy` හරහා බලාත්මක කරයි.
+| Method | Path            | Description                                                                    |
+| ------ | --------------- | ------------------------------------------------------------------------------ |
+| POST   | `/v1/web/fetch` | URL එකක් ලබාගැනීම/උපුටාගැනීම — body එක `v1WebFetchSchema` මඟින් වලංගුකරණය කරයි |
 
-**Quota-aware fallback (#8297):** පැහැදිලි `provider` එකක් ලබා නොදුන් විට, pool එක
+**සත්යාපනය:** Bearer API key (`extractApiKey` + `isValidApiKey`). ප්රතිපත්තිය `enforceApiKeyPolicy` මඟින් ක්රියාත්මක කරයි.
+
+නම් කළ සංයෝජන ඉහත [`model` routing contract](#named-searchfetch-combinations) භාවිත කරයි; fetch-විශේෂිත විකල්ප සහ ප්රතිචාර එලෙසම රඳවා ගනී.
+
+**Quota-aware fallback (#8297):** `provider` හෝ `model` කිසිවක් ලබා දී නොමැති විට, pool එක
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) ස්ථාවර
-ප්රමුඛතා අනුපිළිවෙළකින් (fill-first) පරීක්ෂා කරයි — rate-limited නමුත් වින්යාස කර ඇති provider එකක් request එක කෙටි කර නතර කිරීම වෙනුවට මඟ හරියි, සහ නැවත උත්සාහ කළ හැකි/quota upstream failure එකක් (HTTP 429 සැමවිටම; Firecrawl/Tavily/TinyFish quota ආකාරයේ free tiers සඳහා 402/403 —
-Jina Reader සඳහා නොවේ, සහ සාමාන්ය 400 bad request එකක් සඳහා කිසිවිටෙක නොවේ) request කරන අවස්ථාවේදී තවමත් උත්සාහ නොකළ credential සහිත ඊළඟ provider වෙත යොමු කරයි. Pool එකේ සෑම provider එකක්ම අවසන් වූ විට, endpoint එක පෙර තිබූ සාමාන්ය `400` වෙනුවට `Retry-After` header එකක් සහිත තනි `429` එකක් ලබා දෙයි. පැහැදිලි `provider` එකක් ඉල්ලා ඇති විට, නිහඬ fallback එකක් **නොමැත** — rate-limited හෝ අසාර්ථක වූ පැහැදිලි provider එක තමන්ගේම දෝෂය ඉදිරිපත් කරයි (rate-limited නම් `429`, එසේ නොමැතිනම් upstream status එක).
-
----
+`parallel-search` → `keenable-search`) ස්ථාවර ප්රමුඛතා අනුපිළිවෙළකට (පිරවීම-ප්රථම) සලකා බලයි — rate-limited නමුත් සකසා ඇති provider එකක් request එක කෙටි මඟින් අවසන් කරනවා වෙනුවට මඟහරින අතර, නැවත උත්සාහ කළ හැකි/quota upstream failure එකක් (HTTP 429 සෑම විටම; Firecrawl/Tavily/TinyFish quota ආකාරයේ නොමිලේ tiers සඳහා 402/403 — Jina Reader සඳහා නොවේ, එසේම සාමාන්ය 400 bad request එකක් සඳහා කිසිවිටෙක නොවේ) request එකේදී තවම උත්සාහ නොකළ මීළඟ credential සහිත provider වෙත ගලා යයි. Pool එකේ සෑම provider එකක්ම අවසන් වූ විට, endpoint එක පෙර තිබූ සාමාන්ය `400` වෙනුවට (`Retry-After` header එකක් සහිත) තනි `429` ප්රතිචාරයක් ලබා දෙයි. Explicit `provider` එකක් ඉල්ලා ඇති විට, නිහඬ fallback එකක් **නොමැත** — rate-limited හෝ අසාර්ථක explicit provider එක තමන්ගේම දෝෂය ඉදිරිපත් කරයි (rate-limited නම් `429`, එසේ නොමැති නම් upstream status එක).
 
 ## WebSocket Streaming
 
@@ -917,21 +1070,18 @@ CLI එක `base_url + /responses` WebSocket එකක් බවට upgrade ක�
 
 ---
 
-## කෝටා සහ ගැටලු වාර්තාකරණය
+## කෝටා සහ ගැටලු වාර්තා කිරීම
 
-| ක්රමය | මාර්ගය              | විස්තරය                                                                                                |
-| ----- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| GET   | `/v1/quotas/check`  | ලියාපදිංචි කළ යතුරක් නිකුත් කිරීමට පෙර `provider` + `accountId` සඳහා කෝටාව පූර්ව වලංගු කිරීම           |
-| POST  | `/v1/issues/report` | GitHub වෙත කෝටා/යතුරු නිකුත් කිරීමේ අසාර්ථකත්වයක් වාර්තා කිරීම (`GITHUB_ISSUES_REPO` + ටෝකනය අවශ්ය වේ) |
+| ක්රමය | මාර්ගය              | විස්තරය                                                                                               |
+| ----- | ------------------- | ----------------------------------------------------------------------------------------------------- |
+| GET   | `/v1/quotas/check`  | ලියාපදිංචි කළ යතුරක් නිකුත් කිරීමට පෙර `provider` + `accountId` සඳහා කෝටාව පූර්ව-වලංගු කිරීම          |
+| POST  | `/v1/issues/report` | GitHub වෙත කෝටා/යතුරු නිකුත් කිරීමේ අසාර්ථකත්වයක් වාර්තා කිරීම (`GITHUB_ISSUES_REPO` + ටෝකනය අවශ්යයි) |
 
-**සත්යාපනය:** Bearer API යතුර (`isAuthenticated`).
+**සත්යාපනය:** `/v1/quotas/check` මඟින් Bearer API යතුරක් (`isAuthenticated`) භාවිත කරයි. `/v1/issues/report` කළමනාකරණයට පමණක් සීමා වේ (`requireManagementAuth`), `/api/v1/registered-keys` මෙන්ම: ඩෑෂ්බෝඩ් සැසියක්, දේශීය CLI ටෝකනයක්, හෝ `manage`/`admin` පරාසයක් සහිත API යතුරක් භාවිත කළ හැක; inference-only API යතුරු සඳහා `403` ලැබේ.
 
-### කෝටා සැසිය ප්රතිසාධනය (විකල්පයෙන් සක්රීය කළ හැක)
+### කෝටා සැසි ප්රතිසාධනය (විකල්පයෙන් සක්රීය කළ හැක)
 
-ප්රවාහගත නොවන `POST /v1/chat/completions` හෝ `POST /v1/responses` ඉල්ලීමක්
-අවසන් කෝටා දෝෂයකින් (`402`/`429`/`503`, එහි body එකේ කෝටාව හෝ credits අවසන් වී ඇති බව සඳහන් වන විට)
-අසාර්ථක වුවහොත්, දෝෂය ආපසු ලබා දීම වෙනුවට එය තාවකාලිකව තබා පසුව නැවත ධාවනය කළ හැක. ඉල්ලීම්කරු එක් එක්
-ඉල්ලීම සඳහා පහත headers තුන සමඟ මෙය සක්රීය කරයි:
+අවසන් කෝටා දෝෂයක් (`402`/`429`/`503`, එහි body තුළ කෝටාව හෝ credits අවසන් වී ඇති බව සඳහන් වේ) හේතුවෙන් අසාර්ථක වන streaming නොවන `POST /v1/chat/completions` හෝ `POST /v1/responses` ඉල්ලීමක්, දෝෂය ආපසු ලබා දීම වෙනුවට පසුව නැවත ධාවනය කිරීමට තාවකාලිකව රඳවා තැබිය හැක. ඉල්ලීමකට අනුව caller විසින් headers තුනක් සමඟ මෙය සක්රීය කරයි:
 
 | Header                       | අගය                                 |
 | ---------------------------- | ----------------------------------- |
@@ -939,41 +1089,32 @@ CLI එක `base_url + /responses` WebSocket එකක් බවට upgrade ක�
 | `x-omniroute-session`        | සැසි id, `[A-Za-z0-9._:-]{1,128}`   |
 | `x-omniroute-recovery-turn`  | සැසිය තුළ අනන්ය turn id (එම නීතියම) |
 
-`stream: false` වන, tools, tool history හෝ `previous_response_id` නොමැති, සහ
-`x-omniroute-connection` pin එකක් නොමැති turns පමණක් සුදුසු වන අතර, `STORAGE_ENCRYPTION_KEY` සකසා තිබිය යුතුය
-(ඉල්ලීම පැය 24ක් දක්වා සංකේතනය කර ගබඩා කරනු ලැබේ). එවිට ප්රතිචාරය
-`202` සහ `recovery.poll` සමඟ ලැබේ; `GET /v1/quota-recoveries/{id}` මඟින් විමසන්න (`pending` අතරතුර `202`,
-සම්පූර්ණ වූ විට ප්රතිසාධනය කළ body එක සමඟ `200`) හෝ `DELETE` මඟින් අවලංගු කරන්න. ටිකට්පත් සෑදූ API
-යතුරට පමණක් දෘශ්ය වේ. ප්රතිඵලය අවිනිශ්චිත වන නැවත ධාවනයක් දෙවරක් යැවීම වෙනුවට
-`needs_confirmation` තත්ත්වයෙන් අවසන් වේ. මූලාශ්රය: `src/lib/quota/quotaSessionRecovery.ts`.
+`stream: false` turns පමණක්, tools, tool history හෝ `previous_response_id` නොමැති විටත්, `x-omniroute-connection` pin එකක් නොමැති විටත් සුදුසුකම් ලබයි. එසේම `STORAGE_ENCRYPTION_KEY` සකසා තිබිය යුතුය (ඉල්ලීම පැය 24ක් දක්වා සංකේතනය කර ගබඩා කෙරේ). ඉන්පසු ප්රතිචාරය `202` වන අතර `recovery.poll` අඩංගු වේ; `GET /v1/quota-recoveries/{id}` මඟින් පරීක්ෂා කරන්න (`202` පවතින විට, අවසන් වූ විට ප්රතිසාධනය කළ body සමඟ `200`) හෝ `DELETE` මඟින් අවලංගු කරන්න. ටිකට්පත් ඒවා සාදන ලද API යතුරට පමණක් දෘශ්යමාන වේ. ප්රතිඵලය අවිනිශ්චිත වන නැවත ධාවනයක් දෙවරක් යැවීම වෙනුවට `needs_confirmation` තත්ත්වයෙන් අවසන් වේ. මූලාශ්රය: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## ස්වයං-සේවා භාවිතය (`/api/usage/om-usage`)
+## ස්වයං සේවා භාවිතය (`/api/usage/om-usage`)
 
-ඕනෑම API යතුරකට තමන්ගේම භාවිතය සහ කෝටා කියවිය හැක — කළමනාකරණ සත්යාපනයක් අවශ්ය නොවේ. යතුරු හිමියාගේ
-වියදම පෙන්වීමට client එකක් (CLI, OmniCopilot panel එක) භාවිත කරන endpoint එක මෙයයි.
+ඕනෑම API යතුරක් කියවිය හැක** තමන්ගේම** භාවිතය සහ කෝටා — කළමනාකරණ සත්‍යාපනය නැත. සේවාලාභියෙකු (CLI, OmniCopilot පැනලය) යතුරු දරන්නෙකුට තම වියදම් පෙන්වීමට භාවිතා කරන අවසාන ලක්ෂ්‍යය මෙයයි.
 
 ```bash
-# පාඨ ආකාරය (ඉතිහාසගත ගිවිසුම — terminal එකක් සඳහා සරල පාඨය)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# ව්යුහගත ආකාරය — UI එකක් භාවිත කරන ආකාරය
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-යතුරට **`allowUsageCommand`** සක්රීය කර තිබිය යුතුය (පෙරනිමියෙන් අක්රීයයි — dashboard හි API-key
-manager එක එක් එක් යතුර සඳහා මෙය වෙනස් කරයි). එය නොමැති විට endpoint එක `403` ලබා දෙයි.
+යතුර තිබිය යුතුය**`allowUsageCommand`** සබල කර ඇත (පෙරනිමියෙන් අක්‍රියයි — උපකරණ පුවරුවේ API-යතුරු කළමනාකරු එය යතුරකට ටොගල් කරයි). එය නොමැතිව අවසාන ලක්ෂ්‍යය පිළිතුරු දෙයි `403`.
 
-`?format=json` මඟින් වෙනස් තත්ත්වයන් හඳුනාගත හැකි ආකෘතියක් ලබා දෙයි, එබැවින් ප්රතික්ෂේප කළ
-ප්රතිචාරයකින් data field එකක් කියවීමට caller කෙනෙකුට කිසිදා සිදු නොවේ. සාර්ථක වූ විට:
+`?format=json` වෙනස් කොට සැලකූ හැඩයක් ලබා දෙයි, එබැවින් ඇමතුමක් ලබා දෙන්නෙකු ප්‍රතික්ෂේප කිරීමකින් දත්ත ක්ෂේත්‍රයක් කිසි විටෙක කියවන්නේ නැත. සාර්ථකත්වය මත:
 
 ```jsonc
 {
   "allowed": true,
-  // යතුර එක් එක් යතුර සඳහා භාවිත සීමාවන්ට (දෛනික/සතිපතා USD) තෝරාගෙන ඇති විට පමණක් පවතී:
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -982,9 +1123,9 @@ manager එක එක් එක් යතුර සඳහා මෙය වෙන
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // තෝරාගත් provider කෝටා snapshot එක, කිසිවක් තවම cache කර නොමැති විට null:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // සෑම connection එකකම snapshot එක, එවිට UI එකකට providers කිහිපයක් එකිනෙකට අසලින් පෙන්විය හැක:
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -992,65 +1133,49 @@ manager එක එක් එක් යතුර සඳහා මෙය වෙන
 }
 ```
 
-ප්රතික්ෂේප කිරීමකදී (`401` නරක යතුර / `403` අවසර නොමැත) එම route එකම
-`{ "allowed": false, "error": { "message": "…" } }` ආපසු ලබා දෙයි — පවතින නමුත් හිස්
-`personal`/`provider` එකක් (යතුරට අවසර ඇත, තවම කිසිවක් දැනගෙන නොමැත) ප්රතික්ෂේප කිරීමකින් වෙනස්
-තත්ත්වයකි, එම තත්ත්වයන් දෙක වෙන්කර හඳුනාගත හැක්කේ JSON ආකෘතියෙන් පමණි.
+ප්‍රතික්ෂේප කිරීමේදී (`401` නරක යතුර / `403` අවසර නැත) එම මාර්ගයම `{ "allowed": false, "error": { "message": "…" } }` — වත්මන්-නමුත්-හිස් `personal`/`provider` (යතුර අවසර දී ඇත, තවම කිසිවක් ඉගෙන ගෙන නැත) ප්‍රතික්ෂේප කිරීමකින් වෙනස් තත්වයක් වන අතර JSON ආකෘතිය පමණක් ඒවා වෙන්කර හඳුනා ගනී.
 
-**සත්යාපනය:** `isValidApiKey` සමඟ වලංගු කරන caller ගේම Bearer API යතුර — මෙය
-`requireManagementAuth` පිටුපස පවතින කළමනාකරණ surface එක (`/api/keys/…`) නොවේ.
+**සත්‍යාපනය:** අමතන්නාගේම Bearer API යතුර, `isValidApiKey` — සමඟ වලංගු වන මෙය _not_ කළමනාකරණ මතුපිට (`/api/keys/…`) වේ, එය `requireManagementAuth` පිටුපසින් පවතී.
 
-### අමු සහ සීමා-ගැළපූ කෝටා ප්රතිශත
+### අමු එදිරිව කඩඉම්-ගැළපුම් කෝටා ප්‍රතිශතය
 
-`/api/usage/om-usage` භාවිත කරන විට, **සරල-පාඨ output** සහ ව්යුහගත **JSON output** මඟින්
-ඉදිරිපත් කරන ප්රතිශත අතර වෙනස callers සැලකිල්ලට ගත යුතුය:
+`/api/usage/om-usage` පරිභෝජනය කරන විට, අමතන්නන් විසින් ඉදිරිපත් කරන ලද ප්‍රතිශත අතර වෙනස සටහන් කළ යුතුය** සරල පෙළ ප්‍රතිදානය** සහ ව්‍යුහගත**JSON ප්‍රතිදානය** :
 
-| අංගය                   | සරල-පාඨ ආකෘතිය (`/api/usage/om-usage` / `@@om-usage`)                                          | JSON ආකෘතිය (`?format=json`)                                                    |
-| :--------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| **Output field**       | `NN% left` (උදා., `20% left`)                                                                  | `provider.quotas` / `providers[].quotas`                                        |
-| **මිනුම**              | **සීමා-ගැළපූ භාවිත කළ හැකි අවසරය**: cutoff threshold එකට ඉහළින් ඉතිරි ධාරිතාව                  | **අමු upstream කෝටාව**: provider මඟින් මනින ලද, වෙනස් නොකළ අගය                  |
-| **Cutoff scaling**     | `effectiveRemainingPercent()` හරහා පරිමාණය කරයි, එවිට ආරක්ෂිත reserve එක `0% left` ලෙස පෙන්වයි | කිසිවක් නැත (provider මඟින් වාර්තා කළ අමු snapshot අගයන්)                       |
-| **Threshold data**     | පෙන්වන ප්රතිශතයට ඇතුළත් කර ඇත                                                                  | එක් connection එකකට `quotaWindowThresholds` තුළ (හෝ server defaults) ගබඩා කර ඇත |
-| **ප්රධාන පාරිභෝගිකයා** | අන්තර්ක්රියාකාරී CLIs, terminal prompts, මානව operators                                        | ක්රමලේඛනගත integrations, dashboards, analytics, billing trackers                |
+| පැතිකඩ                    | සරල පෙළ ආකෘතිය (`/api/usage/om-usage` / `@@om-usage`)                                      | JSON ආකෘතිය (`?format=json`)                                                   |
+| :------------------------ | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| **ප්රතිදාන ක්ෂේත්රය**     | `NN% left` (උදා, `20% left`)                                                               | `provider.quotas` / `providers[].quotas`                                       |
+| **මැනීම**                 | **කඩඉම් ගැලපුම් භාවිතා කළ හැකි දීමනාව** : කැපුම් සීමාවට ඉහලින් ඉතිරි ධාරිතාව               | **Raw upstream කෝටාව** : සකස් නොකළ සැපයුම්කරු මැනීම                            |
+| **කඩඉම් පරිමාණය**         | `effectiveRemainingPercent()` හරහා පරිමාණය කර ඇති නිසා ආරක්ෂිත රක්ෂිතය `0% left` ලෙස කියවේ | කිසිවක් නැත (සැපයුම්කරු විසින් වාර්තා කර ඇති පරිදි raw snapshot අගයන්)         |
+| **සීමාව දත්ත**            | ප්රදර්ශනය කරන ලද ප්රතිශතයට ඇතුළත් කර ඇත                                                    | එක් සම්බන්ධතාවයකට `quotaWindowThresholds` හි ගබඩා කර ඇත (හෝ සේවාදායක පෙරනිමිය) |
+| **ප්‍රාථමික පාරිභෝගිකයා** | අන්තර් ක්රියාකාරී CLIs, පර්යන්ත විමසුම්, මානව ක්රියාකරුවන්                                 | ක්‍රමලේඛන ඒකාබද්ධ කිරීම්, උපකරණ පුවරු, විශ්ලේෂණ, බිල්පත් ට්‍රැකර්              |
 
-#### Cutoff ගැළපුම් සූත්රය
+#### කඩඉම් ගැලපුම් සූත්‍රය
 
-Upstream exhaustion වැළැක්වීම සඳහා OmniRoute ක්රියාශීලී කෝටා cutoffs සඳහා සහාය දක්වයි (connection
-`quotaWindowThresholds`, provider defaults, හෝ global resilience settings හරහා වින්යාස කරයි). කෝටා window එකක
-cutoff threshold එකක් (උදා., `cutoff = 25%`) සක්රීය විට, text renderer එක ඉතිරි අවසරය මෙසේ ගණනය කරයි:
+OmniRoute උඩුගං විඩාව වැලැක්වීමට ක්‍රියාශීලී කෝටා කඩඉම් සඳහා සහය දක්වයි (සම්බන්ධතාවය `quotaWindowThresholds`, සැපයුම්කරු පෙරනිමි හෝ ගෝලීය ඔරොත්තු දීමේ සැකසුම් හරහා වින්‍යාස කර ඇත). කඩඉම් එළිපත්තක් (උදා, `cutoff = 25%`) කෝටා කවුළුවක ක්‍රියාත්මක වන විට, පෙළ විදැහුම්කරු ඉතිරි දීමනාව මෙසේ ගණනය කරයි:
 
 - `remaining <= cutoff` නම්: `0%` ආපසු ලබා දෙයි.
-- `remaining > cutoff` නම්: `((remaining - cutoff) / (100 - cutoff)) * 100`.
+- `remaining > cutoff` නම්: `((remaining - cutoff) / (100 - cutoff)) * 100` ආපසු ලබා දෙයි.
 
-ආකෘතිගත කළ text output එක මෙය ආසන්න පූර්ණ සංඛ්යාවකට round කරයි (`Math.round(...)`).
+ෆෝමැට් කරන ලද පෙළ ප්‍රතිදානය මෙය ආසන්නතම පූර්ණ සංඛ්‍යාවට වට කරයි (`Math.round(...)`).
 
-#### නිදර්ශනාත්මක උදාහරණය
+#### නිදර්ශන උදාහරණය
 
-සැපයුම්කරු කවුළුවක **60% අමු භාවිතයක්** (එබැවින් **40% අමු ඉතිරි කෝටාවක්**) සහ වින්යාස කළ
-**25% ඉතිරි-කෝටා කප්පාදු** සීමාවක් ඇතැයි සලකන්න:
+සමඟ සැපයුම්කරු කවුළුවක් සලකා බලන්න** 60% අමු භාවිතය** (එබැවින්** 40% අමු ඉතිරි කෝටාව** ) සහ වින්‍යාස කර ඇත** 25% ඉතිරි-කෝටා කප්පාදුව** එළිපත්ත:
 
-| නිරූපණය                       | ගණනය කිරීම                                         |  ඉතිරි  |                ඇඟවෙන භාවිතය                 |
-| :---------------------------- | :------------------------------------------------- | :-----: | :-----------------------------------------: |
-| **අමු JSON (`?format=json`)** | උඩුගත ප්රවාහ ස්නැප්ෂොට් (`quotas[window]`)         | **40%** |                   **60%**                   |
-| **පාඨ ආකෘතිය (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (`100 - remaining` ගණනය කරන්නේ නම්) |
+| නියෝජනය                       | ගණනය කිරීම                                         |  ඉතිරි  |           ව්යංගයෙන් භාවිතා කරන ලදී           |
+| :---------------------------- | :------------------------------------------------- | :-----: | :------------------------------------------: |
+| **අමු JSON (`?format=json`)** | Upstream snapshot (`quotas[window]`)               | **40%** |                   **60%**                    |
+| **පෙළ ආකෘතිය (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** ( `100 - remaining` ගණනය කරන්නේ නම්) |
 
-- **පාඨයේ 20% ක් ඉතිරි බව පෙන්වන්නේ ඇයි:** ගිණුමේ භෞතිකව ඉතිරිව ඇති 40% කෝටාවෙන් 25% ක් කප්පාදු ප්රතිපත්තිය
-  මගින් වෙන් කර ඇත. රවුටරය මෙම සම්බන්ධතාව වෙත ගමනාගමනය යැවීම නවත්වන තෙක් භාවිත කළ හැකි 75% ක ඉඩෙහි
-  ඉතිරිව ඇත්තේ 15% ක් පමණි. පරිමාණය කිරීම මගින් රවුටින් කිරීම නවත්වන අවස්ථාවේදීම සම්බන්ධතාවය අවසන්වීම
-  (`0% left`) සංඥා කරන බව සහතික කරයි.
-- **JSON අමු අගයන් රඳවා ගන්නේ ඇයි:** JSON payloadය නිශ්චිත සැපයුම්කරු ස්නැප්ෂොට් (`UsageSnapshot`) ලබා දෙයි,
-  එබැවින් බාහිර මෙවලම්වලට සර්වරය-පාර්ශ්වීය තොරතුරු නැතිවන පරිමාණයකින් තොරව, සත්ය උඩුගත ප්රවාහ භාවිතය සහ
-  සම්බන්ධතා මට්ටමේ `quotaWindowThresholds` වෙත ප්රවේශ විය හැක.
+- **පෙළ 20% ඉතිරිව ඇත්තේ ඇයි:** ගිණුමේ ඉතිරිව ඇති 40% භෞතික කෝටාවෙන් 25% කඩඉම් ප්‍රතිපත්තිය මගින් වෙන් කර ඇත. රවුටරය මෙම සබැඳුම වෙත ගමන් කිරීම නැවැත්වීමට පෙර ඇමතුම්කරුට ඉතිරිව ඇත්තේ 75% භාවිත කළ හැකි හිස් කාමරයෙන් 15%ක් පමණි. පරිමාණ කිරීම මඟින් මාර්ගගත කිරීම නතර වන විට සම්බන්ධතා සංඥා ක්ෂය වීම (`0% left`) සහතික කරයි.
+- **JSON අමු අගයන් ආරක්ෂා කරන්නේ ඇයි:** JSON ගෙවීමේ ප්‍රමාණය නිශ්චිත සැපයුම්කරුගේ ස්නැප්ෂොට් (`UsageSnapshot`) ලබා දෙයි, එබැවින් බාහිර මෙවලම්වලට සර්වර්-පාර්ශ්වික පාඩු සහිත පරිමාණයකින් තොරව භූ-සත්‍ය උඩු යටිකුරු භාවිතය සහ සම්බන්ධතා මට්ටමේ `quotaWindowThresholds` වෙත ප්‍රවේශය ඇත.
 
-#### පාරිභෝගික සංක්රමණ මාර්ගෝපදේශය
+#### පාරිභෝගික සංක්‍රමණ මාර්ගෝපදේශය
 
-බාහිර ඒකාබද්ධකයක් (සංස්කාරක ප්ලගිනයක් හෝ ඒජන්ට් දිගුවක් වැනි) මීට පෙර පාඨ අන්ත ලක්ෂ්යය
-(`NN% left`) පාර්ස් කර භාවිත ප්රතිශතය `100 - NN` ලෙස ගණනය කළේ නම්, `?format=json` වෙත සංක්රමණය වීමෙන්:
+බාහිර අනුකලනයක් (සංස්කාරක ප්ලගිනයක් හෝ නියෝජිත දිගුවක් වැනි) පෙර පෙළ අන්ත ලක්ෂ්‍යය (`NN% left`) ඉවත් කර භාවිත කළ ප්‍රතිශතය `100 - NN` ලෙස ගණනය කළේ නම්, `?format=json` වෙත සංක්‍රමණය වීම යනු:
 
-- අමු JSON අගයන් කියවීමෙන් **සත්ය උඩුගත ප්රවාහ පරිභෝජනය** (ඉහත උදාහරණයේ 60% භාවිතය) පිළිබිඹු වේ.
-- ඒකාබද්ධකයට පාඨ අන්ත ලක්ෂ්යයේ භාවිත කළ හැකි-දීමනා අර්ථකථනය රඳවා ගැනීමට අවශ්ය නම්, සම්බන්ධතා මට්ටමේ
-  අභිබවා සැකසීම් සඳහා `quotaWindowThresholds` භාවිත කරමින්, ඵලදායී ඉතිරි සූත්රය සේවාදායක පාර්ශ්වයෙන් ඇගයීමට
-  හැකිය.
+- raw JSON අගයන් කියවීමෙන් පිළිබිඹු වේ** සැබෑ උඩුගත පරිභෝජනය** (ඉහත උදාහරණයේ 60% භාවිතා කර ඇත).
+- අනුකලනයට පෙළ අන්ත ලක්ෂ්‍යයේ භාවිත කළ හැකි දීමනා අර්ථකථනය ආරක්ෂා කිරීමට අවශ්‍ය නම්, සම්බන්ධතා මට්ටමේ අභිබවා යාම සඳහා `quotaWindowThresholds` භාවිතයෙන් ඵලදායී ඉතිරි සූත්‍රය සේවාදායක පැත්ත ඇගයීමට ලක් කළ හැක.
 
 ---
 
@@ -1156,52 +1281,48 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ---
 
-## ඩෑෂ්බෝඩ් සහ කළමනාකරණය
+## උපකරණ පුවරුව සහ කළමනාකරණය
 
-(පොදු auth/login හැර) `/api/*` කළමනාකරණ මාර්ග සාමාන්ය inference API යතුරු මඟින් **අවසරලත් නොවේ**. අක්තපත්ර පවුල්, පරාස සහ curl උදාහරණ:
+පොදු සත්යාපනය/පිවිසුම හැරුණු විට, කළමනාකරණ මාර්ග (`/api/*`) **සාමාන්ය inference API යතුරු මඟින් බලයලත් නොවේ**. අක්තපත්ර පවුල්, පරාස සහ curl උදාහරණ සඳහා:
 [කළමනාකරණ සත්යාපනය](../guides/MANAGEMENT-AUTH.md).
 
 ### සත්යාපනය
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                         |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | පුරනය වීම                                                                                                                                                                                                                                                                                                           |
-| `/api/auth/logout`            | POST     | පිටවීම                                                                                                                                                                                                                                                                                                              |
-| `/api/settings/require-login` | GET/POST | පුරනය වීමේ තත්ත්වය (GET, පොදු). POST මඟින් මුරපදය සකසයි / පුරනය වීම සක්රිය හෝ අක්රිය කරයි: මුරපදයක් පවතින විට පමණක් ක්රියාකරුට සීමා වේ (ඩෑෂ්බෝඩ් සැසිය, ප්රාදේශීය CLI, හෝ පුරනය වීම අක්රිය කර ඇති විට — API යතුරු සහ `oma_` ටෝකනවලට `403` ලැබේ); මුරපදය ප්රතිස්ථාපනය කිරීමට ඩෑෂ්බෝඩ් සැසියක් `currentPassword` යවයි |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                            |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/auth/login`             | POST     | පිවිසීම                                                                                                                                                                                                                                                                                                |
+| `/api/auth/logout`            | POST     | පිටවීම                                                                                                                                                                                                                                                                                                 |
+| `/api/settings/require-login` | GET/POST | පිවිසුම් තත්ත්වය (GET, පොදු). POST මඟින් මුරපදය සකසයි / පිවිසුම toggle කරයි: මුරපදයක් පවතින විට operator පමණක් — dashboard session, local CLI, හෝ පිවිසුම අක්රිය කර ඇති විට — මෙය කළ හැක (`403` ලැබෙන API keys සහ `oma_` tokens හැර); මුරපුවරු session එකක් මුරපදය වෙනස් කිරීමට `currentPassword` යවයි |
 
 ### සැපයුම්කරු කළමනාකරණය
 
-| Endpoint                                | Method                    | Description                                                                                                                                                    |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | සැපයුම්කරුවන් ලැයිස්තුගත කිරීම / නිර්මාණය කිරීම                                                                                                                |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | සැපයුම්කරුවෙකු කළමනාකරණය කිරීම                                                                                                                                 |
-| `/api/providers/[id]/test`              | POST                      | සැපයුම්කරු සම්බන්ධතාව පරීක්ෂා කිරීම                                                                                                                            |
-| `/api/providers/[id]/models`            | GET                       | සැපයුම්කරුගේ මාදිලි ලැයිස්තුගත කිරීම                                                                                                                           |
-| `/api/providers/validate`               | POST                      | සැපයුම්කරුගේ වින්යාසය වලංගු කිරීම                                                                                                                              |
-| `/api/providers/bulk`                   | POST                      | එක් සැපයුම්කරුවෙකු සඳහා API යතුරු සමූහ වශයෙන් එක් කිරීම                                                                                                        |
-| `/api/providers/import`                 | POST                      | විග්රහ කළ CSV/JSON ගොනුවකින් විවිධ සැපයුම්කරුවන්ගේ LIST ආනයනය කිරීම (#6836); එක් එක් පේළිය සඳහා අර්ධ-අසාර්ථක ප්රතිඵල                                           |
-| `/api/provider-nodes*`                  | Various                   | සැපයුම්කරු නෝඩ් කළමනාකරණය                                                                                                                                      |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | අභිරුචි මාදිලි සහ එක් එක් මාදිලිය සඳහා අභිබවා සැකසුම් (එක් කිරීම, යාවත්කාලීන කිරීම, සැඟවීම/පෙන්වීම, මකා දැමීම)                                                 |
-| `/api/provider-models/validate-and-add` | POST                      | කළමනාකරණ-සත්යාපිත, තේරීමෙන් සක්රිය කරන දැඩි-සම්බන්ධතා වලංගුකරණය සහ පරමාණුක අභිරුචි-මාදිලි ලියාපදිංචිය; [මාදිලි වලංගුකරණය](../guides/MODEL-VALIDATION.md) බලන්න |
+| Endpoint                                | Method                    | Description                                                                                                                                                       |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | සැපයුම්කරුවන් ලැයිස්තුගත කිරීම / නිර්මාණය කිරීම                                                                                                                   |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | සැපයුම්කරුවෙකු කළමනාකරණය කිරීම                                                                                                                                    |
+| `/api/providers/[id]/test`              | POST                      | සැපයුම්කරු සම්බන්ධතාව පරීක්ෂා කිරීම                                                                                                                               |
+| `/api/providers/[id]/models`            | GET                       | සැපයුම්කරුගේ ආකෘති ලැයිස්තුගත කිරීම                                                                                                                               |
+| `/api/providers/validate`               | POST                      | සැපයුම්කරුගේ වින්යාසය වලංගු කිරීම                                                                                                                                 |
+| `/api/providers/bulk`                   | POST                      | එක් සැපයුම්කරුවෙකු සඳහා API යතුරු සමූහ වශයෙන් එක් කිරීම                                                                                                           |
+| `/api/providers/import`                 | POST                      | විග්රහ කළ CSV/JSON ගොනුවකින් විවිධ වර්ගවල සැපයුම්කරුවන්ගේ ලැයිස්තුවක් ආයාත කිරීම (#6836); එක් පේළියකට අර්ධ-අසාර්ථක ප්රතිඵල                                        |
+| `/api/provider-nodes*`                  | Various                   | සැපයුම්කරු නෝඩ් කළමනාකරණය                                                                                                                                         |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | අභිරුචි ආකෘති සහ එක් එක් ආකෘතිය සඳහා වන අතික්රමණයන් (එක් කිරීම, යාවත්කාලීන කිරීම, සැඟවීම/පෙන්වීම, මකා දැමීම)                                                      |
+| `/api/provider-models/validate-and-add` | POST                      | කළමනාකරණ-සත්යාපනය සහිත, තේරීමෙන් සක්රිය කරන දැඩි-සම්බන්ධතා වලංගුකරණය සහ පරමාණුක අභිරුචි-ආකෘති ලියාපදිංචිය; [ආකෘති වලංගුකරණය](../guides/MODEL-VALIDATION.md) බලන්න |
 
-සමමුහුර්ත කළ/ආනයනය කළ මාදිලි සඳහා, `PUT /api/provider-models` මඟින් `provider`, `modelId`, සහ
-`maxOutputTokenOverride` පිළිගනී: ධන පූර්ණ සංඛ්යාවක් අතින් ප්රතිදාන-ටෝකන් සීමාව සකසන අතර, `null`
-එය පෙරනිමිය ප්රතිස්ථාපනය කිරීමට හිස් කරයි. `GET /api/provider-models?provider=<provider>` මඟින් මෙම අගයන්
-`modelOutputOverrides` තුළ, අභිරුචි-මාදිලි පේළියක් නොමැති මාදිලිද ඇතුළුව, ලබා දෙයි. අභිබවා සැකසුම runtime
-`max_output_tokens` හැකියාව භාවිත කරන අතර මාදිලියක් නැවත සමමුහුර්ත කළද පවතී. OpenAI-අනුකූල
-සැපයුම්කරු පිටුවේ එම සංස්කරණ/හිස් කිරීමේ පාලන ලබා දෙන අතර පැහැදිලි vision සහාය සහිත මාදිලි සලකුණු කරයි.
+Google AI Studio (`gemini`) සඳහා, අතින් සකසන අභිරුචි ආකෘති නාමයක්, සක්රිය සොයාගැනීමේ නාමාවලිය දැනටමත් එය ප්රකාශ කරන්නේ නම් පමණක් `GET /v1/models` හි ගැළපෙන ආකෘතියේ පෙන්වන ලේබලය වෙනස් කරයි.
+ලේබලයක් එක් කිරීමෙන් නොපවතින ආකෘතියක් ප්රකාශයට පත් නොවන අතර, එහි පවතින endpoint හෝ token සීමාද වෙනස් නොවේ.
+
+සමමුහුර්ත කළ/ආයාත කළ ආකෘති සඳහා, `PUT /api/provider-models` මඟින් `provider`, `modelId`, සහ `maxOutputTokenOverride` පිළිගනී: ධන පූර්ණ සංඛ්යාවක් අතින් සකසන output-token සීමාවක් සකසන අතර, `null` මඟින් එය ඉවත් කර පෙරනිමි අගය නැවත ස්ථාපනය කරයි. `GET /api/provider-models?provider=<provider>` මඟින් අභිරුචි-ආකෘති පේළියක් නොමැති ආකෘති ඇතුළුව, මෙම අගයන් `modelOutputOverrides` තුළ ලබා දෙයි. මෙම අතික්රමණය runtime `max_output_tokens` හැකියාව භාවිත කරන අතර ආකෘතියක් නැවත සමමුහුර්ත කළ පසුවද පවතී. OpenAI-අනුකූල සැපයුම්කරු පිටුවේද එම සංස්කරණය/ඉවත් කිරීමේ පාලන සපයන අතර, පැහැදිලි vision සහාය ඇති ආකෘති සලකුණු කරයි.
 
 අනුකූල සැපයුම්කරු නෝඩයක, ලිවීමේ මාර්ග (`POST`, `PUT`, `PATCH`, `DELETE` සහ
-`/api/provider-models/validate-and-add`) මාදිලි id එක ප්රාථමික upstream id ලෙස ගබඩා කරයි: node එකේම
-prefix එකක් එක් කර ඇති ලැයිස්තුවකින් අලවන ලද id එකක තිබෙන එම prefix එකේ ඉදිරිපස ඇති සියලුම අනුක්රමික
-පෙළගැස්ම එක් prefix එකකට සංකුචිත කරනු ලබන අතර, ප්රතිචාර ගබඩා කළ id එක නැවත ලබා දෙයි. Canonical providers හි slash සහිත
-id (උදා: `nvidia/nemotron-…`) එලෙසම ගබඩා කරයි. `/v1/models` කිසි විටෙකත් ගොඩගැසූ
-`<prefix>/<prefix>/<model>` id එකක් නිකුත් නොකරයි.
+`/api/provider-models/validate-and-add`) මඟින් ආකෘති ID එක bare upstream ID ලෙස ගබඩා කරයි: prefix එකක් සහිත ලැයිස්තුවකින් paste කළ ID එකකට නෝඩයේම prefix එකේ ආරම්භක අනුක්රමය තිබේ නම් එය එකකට සංකෝචනය කරනු ලබන අතර, ප්රතිචාරවල ගබඩා කළ ID එකම නැවත ලබා දෙයි. Canonical providers හි slash අඩංගු ID (උදාහරණයක් ලෙස `nvidia/nemotron-…`) ඒ ආකාරයෙන්ම ගබඩා කරයි. `/v1/models` කිසිවිටෙකත් stacked `<prefix>/<prefix>/<model>` ID එකක් නිකුත් නොකරයි.
 
-Custom Chat Completions nodes මඟින් පැහැදිලි reasoning opt-out upstream backend වෙත අනුවර්තනය කරයි. සාර්ථක සම්බන්ධතා පරීක්ෂණයක් මඟින්, `/models` ප්රවේශය මඟින් හඳුනාගත් `owned_by` අගයක් — `vllm`, `sglang`, හෝ `llamacpp` — සනාථ කරන එක් එක් නිශ්චිත model ID සඳහා chat-template පාලන ස්වයංක්රීයව තෝරා ගනී.  
-විනිවිද පෙනෙන OpenAI-අනුකූල wrappers මඟින් මුල් model entry එක nested `openai` object එකක් තුළ රඳවා තැබිය හැක; හඳුනාගැනීම එවැනි envelopes තුනක් දක්වා අනුගමනය කරයි. ownership නොමැති, නොදන්නා, හෝ ගැටෙන models සාමාන්ය OpenAI හැසිරීම රඳවා ගනී. හඳුනාගැනීම දැනටමත් පවතින catalog request එක නැවත භාවිත කරයි, completion tokens කිසිවක් ජනනය නොකරයි, සහ connection endpoint එක වෙනස් වූ විට අවලංගු වේ.
+Custom Chat Completions නෝඩ් මඟින් පැහැදිලි reasoning opt-out upstream backend එකට අනුවර්තනය කරයි. සාර්ථක සම්බන්ධතා පරීක්ෂණයකින්, `/models` ඇතුළත් කිරීම මඟින් හඳුනාගත් `owned_by` අගයක් සනාථ කරන සෑම නිශ්චිත model ID එකක් සඳහාම chat-template පාලන ස්වයංක්රීයව තෝරාගනී: `vllm`, `sglang`, හෝ `llamacpp`.
+විනිවිද පෙනෙන OpenAI-compatible wrapper මඟින් මුල් model entry එක nested
+`openai` object එකක් තුළ රඳවාගත හැක; හඳුනාගැනීම එවැනි envelope තුනක් දක්වා අනුගමනය කරයි. හිස්,
+නොදන්නා, හෝ පරස්පර ownership සහිත models සාමාන්ය OpenAI හැසිරීම තබාගනී. හඳුනාගැනීම පවතින catalog request එක නැවත භාවිත කරන අතර completion tokens කිසිවක් ජනනය නොකරයි; connection endpoint එක වෙනස් වූ විට එය අවලංගු වේ.
 
-මෙම metadata හෙළි නොකරන backend එකක් සඳහා හැසිරීම ස්ථිර කිරීමට, පවතින partial provider update API එක භාවිත කරන්න:
+එම metadata හෙළි නොකරන backend එකක් සඳහා හැසිරීම pin කිරීමට, පවතින partial provider update API එක භාවිත කරන්න:
 
 ```json
 {
@@ -1211,9 +1332,9 @@ Custom Chat Completions nodes මඟින් පැහැදිලි reasoning
 }
 ```
 
-එම body එක `PUT /api/providers/<connection-id>` සමඟ යවන්න. එම connection එකේදී, `none` හි explicit reasoning effort එකක් `chat_template_kwargs.thinking=false` සහ `chat_template_kwargs.enable_thinking=false` ලෙස යවනු ලැබේ. Server-side reasoning rule එකක් effort එකක් බලෙන් නියම නොකරන තාක්, explicit native template values ප්රමුඛතාව රඳවා ගනී. මෙම setting එක අදාළ වන්නේ custom OpenAI-compatible connection එකක් Chat Completions body එකක් dispatch කරන විට පමණි; Responses requests සහ සාමාන්ය providers ඔවුන්ගේ native request shape එක රඳවා ගනී. සාමාන්ය OpenAI `reasoning_effort` passthrough බලෙන් යෙදීමට `reasoningControl` `openai` ලෙස සකසන්න, නැතහොත් ස්වයංක්රීය හඳුනාගැනීම භාවිත කිරීමට එය ඉවත් කරන්න/`null` ලෙස සකසන්න.
+එම body එක `PUT /api/providers/<connection-id>` සමඟ යවන්න. එම connection එකේ, `none` හි explicit reasoning effort එක `chat_template_kwargs.thinking=false` සහ `chat_template_kwargs.enable_thinking=false` ලෙස යවනු ලැබේ. Server-side reasoning rule එකක් effort එකක් බලෙන් යොදන්නේ නැතිනම්, explicit native template values ප්රමුඛ වේ. මෙම setting එක අදාළ වන්නේ custom OpenAI-compatible connection එකක් Chat Completions body එකක් dispatch කරන විට පමණි; Responses requests සහ සාමාන්ය providers ඔවුන්ගේ native request shape තබාගනී. සාමාන්ය OpenAI `reasoning_effort` passthrough බලෙන් යෙදීමට `reasoningControl` `openai` ලෙස සකසන්න, නැතහොත් automatic detection භාවිත කිරීමට එය නොයවන්න/`null` ලෙස සකසන්න.
 
-Claude Code auto-mode classifier requests තුළ explicit reasoning controls නොමැති විට, native thinking disabled ලෙස default වේ. හඳුනාගැනීම model names හෝ completion limits මත නොව, Claude-format requests තුළ classifierගේ system marker මත පදනම් වේ. Explicit body controls, සහාය දක්වන effort/thinking headers, routing rules, සහ resolved model effort ඔවුන්ගේ පවතින ප්රමුඛතාව රඳවා ගනී. Classifier stages දෙකම ඔවුන්ගේ prompts, completion limits, stop sequences, සහ සැබෑ upstream permission verdicts රඳවා ගනී; දෙවන stage එකට තවමත් එය ඉල්ලා සිටි visible reasoning සාමාන්ය text ලෙස නිපදවිය හැක.
+Claude Code auto-mode classifier requests තුළ පැහැදිලි reasoning controls නොමැති විට, native thinking disabled ලෙස default වේ. Detection එක model names හෝ completion limits නොව, Claude-format requests තුළ classifier හි system marker භාවිත කරයි. Explicit body controls, සහාය දක්වන effort/thinking headers, routing rules, සහ resolved model effort ඔවුන්ගේ පවතින ප්රමුඛතාව තබාගනී. Classifier stages දෙකම ඔවුන්ගේ prompts, completion limits, stop sequences, සහ සැබෑ upstream permission verdicts රඳවාගනී; දෙවන stage එකට තවමත් එය ඉල්ලා සිටි visible reasoning සාමාන්ය text ලෙස නිපදවිය හැක.
 
 ### OAuth ප්රවාහ
 
@@ -1223,18 +1344,20 @@ Claude Code auto-mode classifier requests තුළ explicit reasoning controls 
 
 ### Routing සහ Config
 
-| Endpoint              | Method   | Description                         |
-| --------------------- | -------- | ----------------------------------- |
-| `/api/models`         | GET/PUT  | Model ලැයිස්තුව / alias යාවත්කාලීනය |
-| `/api/models/alias`   | GET/POST | Model aliases                       |
-| `/api/models/catalog` | GET      | provider + type අනුව සියලුම models  |
-| `/api/combos*`        | Various  | Combo කළමනාකරණය                     |
-| `/api/keys*`          | Various  | API key කළමනාකරණය                   |
-| `/api/pricing`        | GET      | Model මිලකරණය                       |
+| Endpoint              | Method   | Description                              |
+| --------------------- | -------- | ---------------------------------------- |
+| `/api/models`         | GET/PUT  | Model ලැයිස්තුව / alias යාවත්කාලීන කිරීම |
+| `/api/models/alias`   | GET/POST | Model aliases                            |
+| `/api/models/catalog` | GET      | provider + type අනුව සියලුම models       |
+| `/api/combos*`        | Various  | Combo කළමනාකරණය                          |
+| `/api/keys*`          | Various  | API key කළමනාකරණය                        |
+| `/api/pricing`        | GET      | Model pricing                            |
 
-#### Model limit හි මූලාශ්රය
+#### Model limit මූලාශ්රය
 
-`GET /api/models?withLimits=1` (`true` ද ඇතුළුව; `0`/`false` හෝ එය නොසපයා සිටීම default payload එක නොවෙනස්ව තබයි) සෑම model row එකකටම `contextWindow`, `maxInputTokens`, `maxOutputTokens` සහ `capsSource` object එකක් එක් කරයි. එක් එක් limit එක සපයන rule එක `capsSource` මඟින් නම් කරයි, එබැවින් අනපේක්ෂිත limit එකක් (උදාහරණයක් ලෙස 1M model එකක 128k) එහි මූලාරම්භය දක්වා සොයාගත හැක. Resolved values routing භාවිත කරන ඒවාටම සමාන වේ; මෙම flag එක fields පමණක් එක් කරන අතර කිසිදු value එකක් වෙනස් නොකරයි. වෙනත් ඕනෑම `withLimits` value එකක් `400` සමඟ ප්රතික්ෂේප කරනු ලැබේ.
+`GET /api/models?withLimits=1` (එසේම `true`; `0`/`false` හෝ එය නොයැවීමෙන් default
+payload එක වෙනස් නොවේ) සෑම model row එකකටම `contextWindow`, `maxInputTokens`, `maxOutputTokens` සහ `capsSource`
+object එකක් එක් කරයි. සෑම limit එකක්ම සපයන rule එක `capsSource` නම් කරන බැවින්, පුදුම සහගත limit එකක් (උදාහරණයක් ලෙස 1M model එකක 128k) එහි මූලාරම්භය දක්වා සොයාගත හැක. Resolved values routing භාවිත කරන ඒවාටම සමාන වේ; මෙම flag එක fields පමණක් එක් කරන අතර කිසිදු value එකක් වෙනස් නොකරයි. වෙනත් ඕනෑම `withLimits` value එකක් `400` සමඟ ප්රතික්ෂේප කෙරේ.
 
 | `capsSource` value                           | Origin                                                                 |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
@@ -1244,57 +1367,59 @@ Claude Code auto-mode classifier requests තුළ explicit reasoning controls 
 | `synced:<provider>/<model>`                  | models.dev synced capability row                                       |
 | `registry:<provider>/<model>`                | Provider registry entry                                                |
 | `spec:<model>`                               | Static model spec                                                      |
-| `effort-base:` prefix                        | effort-suffixed variant එකක base model වෙතින් ලබාගත් row එක            |
+| `effort-base:` prefix                        | effort-suffixed variant එකක base model එකෙන් ලබාගත් row                |
 | `none`                                       | කිසිදු source එකක් limit එක ප්රකාශ නොකරයි (value එක `null`)            |
 
-ක්රියාත්මක කිරීම: `src/lib/modelCapabilities.ts` හි `getResolvedModelCapabilitiesWithLimitSources()` සහ `src/lib/modelCapabilityLimits.ts` හි precedence chains.
+Implementation: `getResolvedModelCapabilitiesWithLimitSources()` in `src/lib/modelCapabilities.ts`
+සහ `src/lib/modelCapabilityLimits.ts` හි precedence chains.
 
 ### භාවිතය සහ Analytics
 
-| Endpoint                         | Method          | විස්තර                                                                                                                                                                                                                                                                                                             |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/usage/history`             | GET             | භාවිත ඉතිහාසය                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/logs`                | GET             | භාවිත ලොග                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/request-logs`        | GET             | ඉල්ලීම් මට්ටමේ ලොග                                                                                                                                                                                                                                                                                                 |
-| `/api/usage/[connectionId]`      | GET             | එක් සම්බන්ධතාවකට භාවිතය                                                                                                                                                                                                                                                                                            |
-| `/api/usage/token-limits`        | GET/POST/DELETE | එක් API යතුරකට ටෝකන-සීමා අයවැය                                                                                                                                                                                                                                                                                     |
-| `/api/usage/model-latency-stats` | GET             | එක් provider/model එකකට පෙරළෙන latency එකතුව (සාමාන්යය/p50/p95/p99, සාර්ථකතා අනුපාතය); පෙරහන්: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                     |
-| `/api/usage/cache-health`        | GET             | `call_logs` හරහා prompt-cache සෞඛ්ය සාරාංශය — ලිවීම/කියවීම අනුපාතය, p50/p90/p99 ලිවීම්-ප්රමාණ ව්යාප්තිය, විශාල ලිවීම් සාන්ද්රණය, එක් model එකකට වෙන් කළ විශ්ලේෂණය සහ `healthy`/`degraded`/`thrash`/`no-data` තීරණය; විමසුම් පරාමිතීන් `range` (`1h`\|`24h`\|`7d`\|`30d`, පෙරනිමිය `24h`) සහ විකල්ප `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | භාවිත ඉතිහාසය                                                                                                                                                                                                                                                                                                          |
+| `/api/usage/logs`                | GET             | භාවිත ලොග්                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/request-logs`        | GET             | ඉල්ලීම් මට්ටමේ ලොග්                                                                                                                                                                                                                                                                                                    |
+| `/api/usage/[connectionId]`      | GET             | සම්බන්ධතාවකට අදාළ භාවිතය                                                                                                                                                                                                                                                                                               |
+| `/api/usage/token-limits`        | GET/POST/DELETE | එක් API යතුරකට අදාළ ටෝකන්-සීමා අයවැය                                                                                                                                                                                                                                                                                   |
+| `/api/usage/model-latency-stats` | GET             | සැපයුම්කරු/මාදිලිය අනුව පෙරළෙන ප්රමාද සමස්තය (සාමාන්යය/p50/p95/p99, සාර්ථකතා අනුපාතය); පෙරහන්: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                         |
+| `/api/usage/cache-health`        | GET             | `call_logs` හරහා prompt-cache සෞඛ්ය සාරාංශය — ලිවීම්/කියවීම් අනුපාතය, p50/p90/p99 ලිවීම්-ප්රමාණ ව්යාප්තිය, අධික ලිවීම් සංකේන්ද්රණය, එක් එක් මාදිලිය අනුව වෙන්කිරීම, සහ `healthy`/`degraded`/`thrash`/`no-data` තීන්දුව; විමසුම් පරාමිතීන් `range` (`1h`\|`24h`\|`7d`\|`30d`, පෙරනිමිය `24h`) සහ විකල්ප `model` (#8827) |
 
 ### API යතුරු අවසර
 
-`PATCH /api/keys/{id}` මඟින් පවතින යතුරක අවසර යාවත්කාලීන කරයි. සෑම `/api/keys*` මාර්ගයක් මෙන්ම, මෙයටද කළමනාකරණ අවසරකරණය අවශ්ය වේ ([කළමනාකරණ සත්යාපනය](../guides/MANAGEMENT-AUTH.md) බලන්න), inference යතුරක් නොවේ. ඔබට වෙනස් කිරීමට අවශ්ය ක්ෂේත්ර පමණක් යවන්න; ඒ කිසිවක් නොමැති ඉල්ලීමක් `No valid fields to update` සමඟ ප්රතික්ෂේප කෙරේ. පිළිගනු ලබන ක්ෂේත්ර `src/shared/validation/schemas/keys.ts` හි `updateKeyPermissionsSchema` මඟින් නිර්වචනය කර ඇත.
+`PATCH /api/keys/{id}` මඟින් පවතින යතුරක අවසර යාවත්කාලීන කරයි. සෑම `/api/keys*` මාර්ගයක් මෙන්ම, මෙයටද කළමනාකරණ අධිකාරීකරණය අවශ්ය වේ ([කළමනාකරණ සත්යාපනය](../guides/MANAGEMENT-AUTH.md) බලන්න), inference යතුරක් නොවේ. ඔබට වෙනස් කිරීමට අවශ්ය ක්ෂේත්ර පමණක් යවන්න; ඒවා කිසිවක් නොමැති ඉල්ලීමක් `No valid fields to update` සමඟ ප්රතික්ෂේප කෙරේ. පිළිගනු ලබන ක්ෂේත්ර `src/shared/validation/schemas/keys.ts` හි `updateKeyPermissionsSchema` මඟින් අර්ථ දක්වා ඇත.
 
-| ක්ෂේත්රය                                    | වර්ගය                                                               | සටහන්                                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, අක්ෂර 1-200                                                 |                                                                                                                            |
-| `isActive`                                  | boolean                                                             |                                                                                                                            |
-| `isBanned`                                  | boolean                                                             |                                                                                                                            |
-| `expiresAt`                                 | ISO 8601 දිනය-වේලාව හෝ `null`                                       | `null` කල් ඉකුත්වීම ඉවත් කරයි                                                                                              |
-| `modelAccessMode`                           | `all` \| `restricted`                                               | මාදිලිය `all` වන විට `allowedModels` හිස් විය යුතුය                                                                        |
-| `allowedModels`, `blockedModels`            | string අරාවක්, උපරිම 1000ක්                                         |                                                                                                                            |
-| `allowedCombos`                             | string අරාවක්, උපරිම 500ක්                                          | මෙම යතුරට ඇමතීමට හැකි combos පාලනය කරයි; සෘජු models `modelAccessMode` / `allowedModels` මඟින් පාලනය වේ                    |
-| `connectionAccessMode`                      | `all` \| `restricted`                                               | `restricted` වන විට `allowedConnections` හිස් නොවිය යුතු අතර, `all` වන විට හිස් විය යුතුය                                  |
-| `allowedConnections`                        | UUID අරාවක්, උපරිම 100ක්                                            |                                                                                                                            |
-| `allowAutoCombos`                           | boolean                                                             | `false` මඟින් මෙම යතුර සමඟ `auto/*` models සඳහා වන ඉල්ලීම් ප්රතික්ෂේප කරයි; මෙය කිසිවිටෙක සකසා නොමැති යතුරුවලට අවසර ඇත     |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                       | මෙම යතුර සඳහා `GET /v1/models` ලැයිස්තුගත කරන දේ (combos පමණක්, models පමණක් හෝ දෙකම); එය යතුරට ඇමතිය හැකි දේ වෙනස් නොකරයි |
-| `forcedModel`                               | අක්ෂර 300ක් දක්වා වූ string එකක් හෝ `null`                          | `X-Route-Model` සහ `body.model` අභිබවා chat ඉල්ලීම් මෙම model/combo වෙත යොමු කරයි; යතුරේ සීමා තවදුරටත් අදාළ වේ             |
-| `noLog`, `autoResolve`                      | boolean                                                             |                                                                                                                            |
-| `throttleDelayMs`                           | integer, 0-300000                                                   |                                                                                                                            |
-| `maxSessions`                               | integer, 0-10000                                                    |                                                                                                                            |
-| `rateLimits`                                | `{ limit, window }` අරාවක් (ධන integer අගයන්, උපරිම 50ක්) හෝ `null` | `null` සීමා ඉවත් කරයි                                                                                                      |
-| `accessSchedule`                            | schedule object එකක් හෝ `null`                                      | `null` schedule එක ඉවත් කරයි                                                                                               |
-| `scopes`                                    | string අරාවක්, උපරිම 32ක්                                           |                                                                                                                            |
-| `allowedEndpoints`                          | string අරාවක්, උපරිම 20ක්                                           |                                                                                                                            |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                  |                                                                                                                            |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                | [යතුරකට අදාළ cache bypass කිරීම](#per-key-cache-bypass) බලන්න                                                              |
-| `compressionEnabled`                        | boolean                                                             |                                                                                                                            |
-| `codexServiceMode`                          | Codex service modes වලින් එකක්                                      |                                                                                                                            |
-| `disableNonPublicModels`                    | boolean                                                             |                                                                                                                            |
-| `allowUsageCommand`                         | boolean                                                             |                                                                                                                            |
-| `usageLimitEnabled`                         | boolean                                                             |                                                                                                                            |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                               |                                                                                                                            |
-| `chaosModeEnabled`                          | boolean                                                             |                                                                                                                            |
+| ක්ෂේත්රය                                    | වර්ගය                                                          | සටහන්                                                                                                                                                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, අක්ෂර 1-200                                            |                                                                                                                                                                                                                                                                   |
+| `isActive`                                  | boolean                                                        |                                                                                                                                                                                                                                                                   |
+| `isBanned`                                  | boolean                                                        |                                                                                                                                                                                                                                                                   |
+| `expiresAt`                                 | ISO 8601 දිනය-වේලාව හෝ `null`                                  | `null` කල් ඉකුත්වීම ඉවත් කරයි                                                                                                                                                                                                                                     |
+| `modelAccessMode`                           | `all` \| `restricted`                                          | මාදිලිය `all` වන විට `allowedModels` හිස් විය යුතුය                                                                                                                                                                                                               |
+| `allowedModels`, `blockedModels`            | string අරාවක්, උපරිම 1000ක්                                    |                                                                                                                                                                                                                                                                   |
+| `allowedCombos`                             | string අරාවක්, උපරිම 500ක්                                     | මෙම යතුරට ඇමතිය හැකි combos සීමා කරයි; සෘජු models පාලනය වන්නේ `modelAccessMode` / `allowedModels` මගිනි                                                                                                                                                          |
+| `connectionAccessMode`                      | `all` \| `restricted`                                          | `restricted` වන විට `allowedConnections` හිස් නොවිය යුතු අතර, `all` වන විට හිස් විය යුතුය                                                                                                                                                                         |
+| `allowedConnections`                        | UUID අරාවක්, උපරිම 100ක්                                       |                                                                                                                                                                                                                                                                   |
+| `allowAutoCombos`                           | boolean                                                        | `false` මඟින් මෙම යතුර සමඟ `auto/*` models සඳහා වන ඉල්ලීම් ප්රතික්ෂේප කරයි; මෙය කිසි විටෙක සකසා නොමැති යතුරු සඳහා අවසර ඇත                                                                                                                                         |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                  | මෙම යතුර සඳහා `GET /v1/models` මඟින් ලැයිස්තුගත කරන්නේ කුමක්ද යන්න (combos පමණක්, models පමණක් හෝ දෙකම); මෙය යතුරට ඇමතිය හැකි දේ වෙනස් නොකරයි                                                                                                                     |
+| `forcedModel`                               | අක්ෂර 300ක් දක්වා වූ string එකක්, හෝ `null`                    | `X-Route-Model` සහ `body.model` අභිබවා chat ඉල්ලීම් මෙම model/combo වෙත යොමු කරයි; යතුරේ සීමාවන් තවදුරටත් අදාළ වේ                                                                                                                                                 |
+| `noLog`, `autoResolve`                      | boolean                                                        |                                                                                                                                                                                                                                                                   |
+| `throttleDelayMs`                           | integer, 0-300000                                              |                                                                                                                                                                                                                                                                   |
+| `maxSessions`                               | පූර්ණ සංඛ්යාව, 0-10000                                         |                                                                                                                                                                                                                                                                   |
+| `rateLimits`                                | `{ limit, window }` අරාව (ධන පූර්ණ සංඛ්යා, උපරිම 50) හෝ `null` | `null` සීමාවන් ඉවත් කරයි                                                                                                                                                                                                                                          |
+| `accessSchedule`                            | කාලසටහන් වස්තුවක් හෝ `null`                                    | `null` කාලසටහන ඉවත් කරයි                                                                                                                                                                                                                                          |
+| `scopes`                                    | තන්තු අරාවක්, උපරිම 32                                         |                                                                                                                                                                                                                                                                   |
+| `allowedEndpoints`                          | තන්තු අරාවක්, උපරිම 20                                         |                                                                                                                                                                                                                                                                   |
+| `streamDefaultMode`                         | `legacy` \| `json`                                             |                                                                                                                                                                                                                                                                   |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                           | [යතුරකට-විශේෂිත cache මඟහැරීම](#per-key-cache-bypass) බලන්න                                                                                                                                                                                                       |
+| `compressionEnabled`                        | බූලියානු අගය                                                   |                                                                                                                                                                                                                                                                   |
+| `codexServiceMode`                          | Codex සේවා මාදිලිවලින් එකක්                                    |                                                                                                                                                                                                                                                                   |
+| `disableNonPublicModels`                    | බූලියානු අගය                                                   |                                                                                                                                                                                                                                                                   |
+| `allowUsageCommand`                         | බූලියානු අගය                                                   |                                                                                                                                                                                                                                                                   |
+| `usageLimitEnabled`                         | බූලියානු අගය                                                   |                                                                                                                                                                                                                                                                   |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 0 හෝ ඊට වැඩි සංඛ්යාවක් හෝ `null`                               |                                                                                                                                                                                                                                                                   |
+| `fiveHourUsageLimitUsd`                     | 0 හෝ ඊට වැඩි සංඛ්යාවක් හෝ `null`                               | දෛනික සහ සතිපතා සීමාවන් මෙන් ක්රියාත්මක වන, පැය 5ක් පෙරළෙන USD අයවැය (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` යනු කවුළුවේ ඇති පැරණිතම වියදම කල් ඉකුත් වන වේලාවයි. එම නිසා සීමාව ඉක්මවා බොහෝ දුරට ගිය යතුරක් තවමත් අවහිර වී තිබිය හැක. |
+| `chaosModeEnabled`                          | බූලියානු අගය                                                   |                                                                                                                                                                                                                                                                   |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1305,74 +1430,111 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### සැකසුම්
 
-| Endpoint                              | Method        | විස්තර                                                                                                                                                                                                                                                                              |
-| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | සාමාන්ය සැකසුම්. ආරක්ෂක-ප්රතිපත්ති යතුරු (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) සඳහා `currentPassword` සහ ක්රියාකරු අක්තපත්රයක් අවශ්ය වේ — API යතුරු සහ `oma_` ටෝකන සඳහා `403` ලැබේ; සෑම වෙනස් කිරීමකටම `admin` ප්රවේශ-ටෝකන පරාසය අවශ්ය වේ |
-| `/api/settings/proxy`                 | GET/PUT       | ජාල ප්රොක්සි වින්යාසය                                                                                                                                                                                                                                                               |
-| `/api/settings/proxy/test`            | POST          | ප්රොක්සි සම්බන්ධතාව පරීක්ෂා කිරීම                                                                                                                                                                                                                                                   |
-| `/api/settings/ip-filter`             | GET/PUT       | IP අවසර ලැයිස්තුව/අවහිර ලැයිස්තුව                                                                                                                                                                                                                                                   |
-| `/api/settings/thinking-budget`       | GET/PUT       | සිතීමේ/තර්ක කිරීමේ **ඉල්ලීම්** නැවත ලිවීමේ මාදිලිය (passthrough / auto-strip / custom / adaptive). සම්පීඩනයෙන් ස්වාධීන වේ. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) බලන්න.                                                                                                |
-| `/api/settings/system-prompt`         | GET/PUT       | ගෝලීය පද්ධති ප්රොම්ප්ට්                                                                                                                                                                                                                                                             |
-| `/api/settings/compression`           | GET/PUT       | ගෝලීය සම්පීඩන වින්යාසය                                                                                                                                                                                                                                                              |
-| `/api/settings/purge-request-history` | POST          | ඉල්ලීම් ලොග් පේළි සහ දේශීය ඇමතුම්-ලොග් කෞතුක වස්තු මකා දැමීම                                                                                                                                                                                                                        |
+| Endpoint                              | Method        | විස්තර                                                                                                                                                                                                                                                                               |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/settings`                       | GET/PUT/PATCH | සාමාන්ය සැකසුම්. ආරක්ෂක-ප්රතිපත්ති යතුරු (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) සඳහා `currentPassword` සහ ක්රියාකරු අක්තපත්රයක් අවශ්ය වේ — API යතුරු සහ `oma_` ටෝකන සඳහා `403` ලැබේ; සෑම වෙනස් කිරීමකටම `admin` access-token scope අවශ්ය වේ |
+| `/api/settings/proxy`                 | GET/PUT       | ජාල ප්රොක්සි වින්යාසය                                                                                                                                                                                                                                                                |
+| `/api/settings/proxy/test`            | POST          | ප්රොක්සි සම්බන්ධතාව පරීක්ෂා කිරීම                                                                                                                                                                                                                                                    |
+| `/api/settings/ip-filter`             | GET/PUT       | IP අවසර ලැයිස්තුව/අවහිර ලැයිස්තුව                                                                                                                                                                                                                                                    |
+| `/api/settings/thinking-budget`       | GET/PUT       | සිතීම/තර්කනය සඳහා **request** නැවත ලිවීමේ මාදිලිය (passthrough / auto-strip / custom / adaptive). සම්පීඩනයෙන් ස්වාධීන වේ. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) බලන්න.                                                                                                  |
+| `/api/settings/system-prompt`         | GET/PUT       | ගෝලීය පද්ධති ප්රොම්ප්ටය                                                                                                                                                                                                                                                              |
+| `/api/settings/compression`           | GET/PUT       | ගෝලීය සම්පීඩන වින්යාසය                                                                                                                                                                                                                                                               |
+| `/api/settings/purge-request-history` | POST          | ඉල්ලීම් ලොග් පේළි සහ දේශීය call-log කෞතුක දත්ත මකා දැමීම                                                                                                                                                                                                                             |
 
 ### සන්දර්භය සහ සම්පීඩනය
 
-| Endpoint                               | Method         | Description                                                              |
+| Endpoint                               | Method         | විස්තර                                                                   |
 | -------------------------------------- | -------------- | ------------------------------------------------------------------------ |
 | `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked සම්පීඩනයේ පෙරදසුන         |
-| `/api/compression/language-packs`      | GET            | පවතින Caveman භාෂා පැකේජ ලැයිස්තුගත කරන්න                                |
-| `/api/compression/rules`               | GET            | Caveman රීති පාරදත්ත ලැයිස්තුගත කරන්න                                    |
+| `/api/compression/language-packs`      | GET            | ලබා ගත හැකි Caveman භාෂා පැකේජ ලැයිස්තුගත කිරීම                          |
+| `/api/compression/rules`               | GET            | Caveman නීති පාරදත්ත ලැයිස්තුගත කිරීම                                    |
 | `/api/context/caveman/config`          | GET/PUT        | Caveman-විශේෂිත සැකසුම් අන්වර්ථය                                         |
 | `/api/context/rtk/config`              | GET/PUT        | අභිරුචි පෙරහන් සහ අමු ප්රතිදාන රඳවා තබා ගැනීම ඇතුළුව RTK-විශේෂිත සැකසුම් |
-| `/api/context/rtk/filters`             | GET            | RTK පෙරහන් නාමාවලිය සහ අභිරුචි පෙරහන් නිශ්චය තොරතුරු                     |
-| `/api/context/rtk/test`                | POST           | පාඨ payload එකකට එරෙහිව RTK පෙරදසුන/පරීක්ෂණය ක්රියාත්මක කරන්න            |
-| `/api/context/rtk/raw-output/[id]`     | GET            | pointer id මඟින් රඳවා ඇති redacted අමු ප්රතිදානය කියවන්න                 |
-| `/api/context/combos`                  | GET/POST       | සම්පීඩන සංයෝජන ලැයිස්තුව/සාදන්න                                          |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | සම්පීඩන සංයෝජන විස්තර/යාවත්කාලීන/මකන්න                                   |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | සම්පීඩන සංයෝජන routing සංයෝජන වෙත පවරන්න                                 |
+| `/api/context/rtk/filters`             | GET            | RTK පෙරහන් නාමාවලිය සහ අභිරුචි පෙරහන් නිර්ණය                             |
+| `/api/context/rtk/test`                | POST           | පාඨ payload එකකට එරෙහිව RTK පෙරදසුන/පරීක්ෂණය ධාවනය කිරීම                 |
+| `/api/context/rtk/raw-output/[id]`     | GET            | pointer id මගින් රඳවාගත් සංශෝධිත අමු ප්රතිදානය කියවීම                    |
+| `/api/context/combos`                  | GET/POST       | සම්පීඩන සංයෝජන ලැයිස්තුව/නිර්මාණය                                        |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | සම්පීඩන සංයෝජන විස්තර/යාවත්කාලීන කිරීම/මකා දැමීම                         |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | සම්පීඩන සංයෝජන රවුටින් සංයෝජන වෙත පැවරීම                                 |
 | `/api/context/analytics`               | GET            | සම්පීඩන විශ්ලේෂණ අන්වර්ථය                                                |
 
-### නිරීක්ෂණය
+### අධීක්ෂණය
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | සක්රිය සැසි ලුහුබැඳීම                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | එක් ගිණුමකට අදාළ rate limits                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/monitoring/health`             | GET        | සෞඛ්ය පරීක්ෂාව + provider සාරාංශය (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). කළමනාකරණ දසුනට `credentialHealth`: probe-cache scalars, `failed>0` වූ විට `failedConnections`, සහ `staleDbNonOkCount` (gauge නොවන SQLite sticky `test_status`) ඇතුළත් වේ. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) බලන්න. |
-| `/api/cache/stats`                   | GET/DELETE | Cache සංඛ්යාලේඛන / හිස් කරන්න                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/modality-bridge/stats`         | GET        | මතකයේ ඇති `attempts`, successes/`bridged`, failures, cache hits, `totalLatencyMs`, `latencySamples`, sample-පාදක `averageLatencyMs`, සහ අවසන් භාවිත වේලාව (නැවත ආරම්භ කිරීමේදී යළි සකසයි; කළමනාකරණ සත්යාපනය)                                                                                                                                                                                  |
-| `/api/modality-bridge/video/runtime` | GET        | කළමනාකරණ සත්යාපනය/පරීක්ෂණයට පෙර දැඩි trusted-loopback පරීක්ෂාව; පිරිසිදු කළ FFmpeg/ffprobe ලබාගත හැකි බව සහ අනුවාද (no-store)                                                                                                                                                                                                                                                                 |
-| `/api/modality-bridge/video/extract` | POST       | අභ්යන්තර සත්යාපිත trusted-loopback byte broker; 50 MiB ආදානය, සීමා කළ පෝලිම/32 MiB ප්රතිදානය, `503` ධාරිතාව, `499` විසන්ධි වීම, `504` අවසන් කාලසීමාව; පොදු upload API එකක් නොවේ                                                                                                                                                                                                               |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/sessions`                      | GET        | සක්රිය සැසි ලුහුබැඳීම                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                   | GET        | ගිණුමකට අදාළ අනුපාත සීමා                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/monitoring/health`             | GET        | සෞඛ්ය පරීක්ෂාව + සපයන්නාගේ සාරාංශය (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). කළමනාකරණ දසුනට `credentialHealth`: probe-cache ස්කේලර්, `failed>0` විට `failedConnections`, සහ `staleDbNonOkCount` (මිනුම නොව SQLite sticky `test_status`) ඇතුළත් වේ. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) බලන්න. |
+| `/api/cache/stats`                   | GET/DELETE | Cache සංඛ්යාලේඛන / හිස් කිරීම                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/modality-bridge/stats`         | GET        | මතකය තුළ ඇති `attempts`, සාර්ථකතා/`bridged`, අසාර්ථකතා, cache hits, `totalLatencyMs`, `latencySamples`, නියැදි-පාදක `averageLatencyMs`, සහ අවසන් භාවිත වේලාව (නැවත ආරම්භයේදී යළි සකසයි; කළමනාකරණ සත්යාපනය)                                                                                                                                                                                 |
+| `/api/modality-bridge/video/runtime` | GET        | කළමනාකරණ සත්යාපනය/පරීක්ෂණයට පෙර දැඩි විශ්වාසදායක loopback පරීක්ෂාව; සනීපාරක්ෂිත FFmpeg/ffprobe ලබාගත හැකි බව සහ අනුවාද (no-store)                                                                                                                                                                                                                                                          |
+| `/api/modality-bridge/video/extract` | POST       | අභ්යන්තර සත්යාපිත විශ්වාසදායක loopback byte broker; 50 MiB ආදානය, සීමා කළ පෝලිම/32 MiB ප්රතිදානය, ධාරිතාව සඳහා `503`, විසන්ධි වීම සඳහා `499`, අවසන් කාලසීමාව සඳහා `504`; පොදු upload API එකක් නොවේ                                                                                                                                                                                         |
 
-### උපස්ථ සහ අපනයනය/ආනයනය
+### වීඩියෝ රාමු විස්තරාත්මක පරීක්ෂාව
 
-| Endpoint                    | Method | විස්තර                                                                                                      |
-| --------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | ලබා ගත හැකි උපස්ථ ලැයිස්තුගත කරන්න                                                                          |
-| `/api/db-backups`           | PUT    | අතින් උපස්ථයක් සාදන්න                                                                                       |
-| `/api/db-backups`           | POST   | නිශ්චිත උපස්ථයකින් ප්රතිසාධනය කරන්න                                                                         |
-| `/api/db-backups`           | PATCH  | උපස්ථ රඳවාගැනීමේ සැකසුම් සුරකින්න (ක්රියාකරුට පමණි)                                                         |
-| `/api/db-backups`           | DELETE | රඳවාගැනීමේ සැකසුම් අනුව ගබඩා කර ඇති උපස්ථ පිරිසිදු කරන්න (ක්රියාකරුට පමණි)                                  |
-| `/api/db-backups/export`    | GET    | දත්ත සමුදාය .sqlite ගොනුවක් ලෙස බාගන්න                                                                      |
-| `/api/db-backups/import`    | POST   | දත්ත සමුදාය ප්රතිස්ථාපනය කිරීම සඳහා .sqlite ගොනුව උඩුගත කරන්න (`?dryRun=true` පමණක් වලංගුභාවය පරීක්ෂා කරයි) |
-| `/api/db-backups/exportAll` | GET    | සම්පූර්ණ උපස්ථය .tar.gz සංරක්ෂිතයක් ලෙස බාගන්න                                                              |
+`GET /api/v1/video-bridge/drilldown` මඟින් පැහැදිලිව එකඟ වූ Video Bridge ඉල්ලීමකින්
+පසුව `x-omniroute-video-drilldown` තුළ ආපසු ලබා දෙන tenant-බැඳි අපැහැදිලි handle එකක් කියවයි.
+කියවීම් සහ `DELETE` යන දෙකටම වලංගු API key එකක් සහ ක්රියාකරුගේ ස්වාධීන
+`modalityBridgeVideoDrilldownRemoteEnabled` අවසරය සැමවිටම අවශ්ය වේ.
+නිෂ්පාදන retention සඳහා අමතරව `modalityBridgeVideoDrilldownEnabled` සහ එක් එක් කොටස සඳහා දැඩි
+`drilldown: true` අවශ්ය වේ.
+key එකට හිස් නොවන endpoint allowlist එකක් තිබේ නම්, caller `/v1` හෝ `/api/v1` භාවිත කළත්,
+GET සහ DELETE දෙකටම එයට `video` ඇතුළත් විය යුතුය.
+
+GET query: අවශ්ය `handle`; විකල්ප `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; පැරණි `frames` පිළිගන්නා නමුත් `limit` සමඟ ඒකාබද්ධ කළ නොහැක),
+ශුන්යයෙන් ආරම්භ වන `page`, සහ `start`/`end` තත්පර.
+focus සීමා දෙකම සපයා ඇති විට, `end` `start` ට වඩා විශාල විය යුතුය.
+අනුපිටපත්/නොදන්නා query keys ප්රතික්ෂේප කරනු ලැබේ.
+සාර්ථක ප්රතිචාරවල `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`, සහ විකල්ප `focusWindow` අඩංගු වේ; no-store JSON එක Base64 ඇතුළුව
+32 MiB දක්වා සීමා වේ. ප්රතිදානය විශාල නම් 413 ආපසු ලබා දේ; අඩු රාමු ඉල්ලන්න.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` මඟින් `{ "removed": 0|1 }` ආපසු ලබා දෙයි.
+නොදන්නා, කල් ඉකුත් වූ සහ වෙනත් key එකකට අයත් GET ඉල්ලීම් වෙන්කර හඳුනාගත නොහැකි 404 ප්රතිචාර වේ;
+වෙනත් key එකකට අයත් DELETE ඉල්ලීමකට හිමිකරුගේ entry ඉවත් කළ නොහැක.
+අක්රිය කළ ප්රවේශය 403, නොමැති/අවලංගු සත්යාපනය 401, අවලංගු queries 400,
+අවලංගු කිරීම 499 සහ තාවකාලික දෝෂ 503 ලබා දෙයි.
+Handles ක්රියාවලි-දේශීය වන අතර මිනිත්තු දහයකට පසු කල් ඉකුත් වේ; නැවත ආරම්භයකින් පසු නොපවතී.
+නව handles `v1.` සහ 32-byte අහඹු Base64URL token එකක් භාවිත කරයි; රඳවා තබා ගන්නේ token hashes පමණි.
+අනුකූලතාව සඳහා පැරණි 64-hex tokens වාක්යමය ලෙස තවමත් කියවිය හැක.
+එකඟතාව, quotas සහ variant derivation විස්තර සඳහා
+[Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
+බලන්න.
+
+### උපස්ථ සහ Export/Import
+
+| Endpoint                    | Method | Description                                                                                               |
+| --------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | ලබාගත හැකි උපස්ථ ලැයිස්තුගත කරන්න                                                                         |
+| `/api/db-backups`           | PUT    | අතින් උපස්ථයක් සාදන්න                                                                                     |
+| `/api/db-backups`           | POST   | නිශ්චිත උපස්ථයකින් ප්රතිස්ථාපනය කරන්න                                                                     |
+| `/api/db-backups`           | PATCH  | උපස්ථ රඳවාගැනීමේ සැකසුම් සුරකින්න (ක්රියාකරුට පමණි)                                                       |
+| `/api/db-backups`           | DELETE | රඳවාගැනීමේ සැකසුම් අනුව ගබඩා කර ඇති උපස්ථ ඉවත් කරන්න (ක්රියාකරුට පමණි)                                    |
+| `/api/db-backups/export`    | GET    | දත්තගබඩාව .sqlite ගොනුවක් ලෙස බාගන්න                                                                      |
+| `/api/db-backups/import`    | POST   | දත්තගබඩාව ප්රතිස්ථාපනය කිරීම සඳහා .sqlite ගොනුව උඩුගත කරන්න (`?dryRun=true` පමණක් වලංගුභාවය පරීක්ෂා කරයි) |
+| `/api/db-backups/exportAll` | GET    | සම්පූර්ණ උපස්ථය .tar.gz සංරක්ෂිතයක් ලෙස බාගන්න                                                            |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` සහ `/api/settings/export-json` මඟින්
-ගබඩා කර ඇති සෑම අක්තපත්රයක්ම ලබා දෙන බැවින්, ඒවාට dashboard සැසිය හෝ දේශීය CLI (හෝ
-පිවිසීම අක්රිය කර තිබීම) අවශ්ය වේ. ඕනෑම පරාසයක API keys සහ `oma_` access tokens සඳහා
-`403` ලැබේ. ප්රතිසාධන සඳහාද එම සීමාව අදාළ වේ: `POST /api/db-backups/import` (`dryRun=true` ඇතුළුව),
-`POST /api/db-backups` (id මඟින් ප්රතිසාධනය) සහ `POST /api/settings/import-json` මඟින් සජීවී
-දත්ත සමුදාය හෝ සැකසුම් ප්රතිස්ථාපනය කරන බැවින්, යන්ත්ර අක්තපත්රයකටද එහිදී `403` ලැබේ;
-`omniroute sync import` මඟින් දේශීය CLI අක්තපත්රය යවයි. එබැවින් `DELETE /api/db-backups`
-(ගබඩා කර ඇති උපස්ථ පිරිසිදු කිරීම) සහ `PATCH /api/db-backups` (රඳවාගැනීමේ සැකසුම්:
-සෑම උපස්ථයකින් පසුවම ස්වයංක්රීය පිරිසිදු කිරීම සඳහා ස්ථිරව සුරකින ලද අගයන් භාවිත වේ) කරන්න.
-ලැයිස්තුගත කිරීම (`GET`) සහ අතින් උපස්ථයක් සෑදීම (`PUT`) සාමාන්ය කළමනාකරණ
-අවසර පරීක්ෂාව භාවිත කරයි.
+ගබඩා කර ඇති සෑම අක්තපත්රයක්ම ලබා දෙන බැවින්, ඒවාට dashboard සැසිය හෝ ප්රාදේශීය CLI
+(හෝ login අක්රිය කර තිබීම) අවශ්ය වේ. ඕනෑම පරාසයක API keys සහ `oma_` access tokens සඳහා
+`403` ලැබේ. ප්රතිස්ථාපන සඳහාද එම සීමාව අදාළ වේ: `POST /api/db-backups/import` (`dryRun=true` ඇතුළුව),
+`POST /api/db-backups` (id මඟින් ප්රතිස්ථාපනය) සහ `POST /api/settings/import-json` සජීවී දත්තගබඩාව
+හෝ සැකසුම් ප්රතිස්ථාපනය කරන බැවින්, යන්ත්ර අක්තපත්රයකට එහිදීද `403` ලැබේ; `omniroute sync import`
+ප්රාදේශීය CLI අක්තපත්රය යවයි. එසේම, `DELETE /api/db-backups` (ගබඩා කර ඇති උපස්ථ ඉවත් කිරීම) සහ
+`PATCH /api/db-backups` (රඳවාගැනීමේ සැකසුම්: සෑම උපස්ථයකින් පසුවම ස්වයංක්රීයව ඉවත් කිරීම සඳහා
+ස්ථිරව සුරකින ලද අගයන් භාවිත වේ) සඳහාද මෙය අදාළ වේ. ලැයිස්තුගත කිරීම (`GET`) සහ අතින්
+උපස්ථයක් සෑදීම (`PUT`) සාමාන්ය කළමනාකරණ සත්යාපනය දිගටම භාවිත කරයි.
+
+"ගබඩා කර ඇති සෑම අක්තපත්රයක්ම" යන්නට ඇති එකම ව්යතිරේකය වන්නේ පද්ධතියට අයත් API key එකක
+(`source = "system"`) රහසයි: දත්තගබඩා බාගැනීම් දෙක එය රහස්ය නොවන සලකුණකින් ප්රතිස්ථාපනය
+කරන අතර, settings JSON අපනයනයේදී එම key එක ඇතුළත් නොවේ. එබැවින් බාගත කළ ගොනුවක් ප්රතිස්ථාපනය
+කිරීමෙන් system keys භාවිත කළ නොහැකි තත්ත්වයට පත්වේ; server backup එකක් id මඟින් ප්රතිස්ථාපනය
+කිරීමෙන් (`POST /api/db-backups`) ඒවා පවතිනු ඇත.
 
 ### Cloud සමමුහුර්තකරණය
 
-| Endpoint               | Method  | විස්තර                      |
+| Endpoint               | Method  | Description                 |
 | ---------------------- | ------- | --------------------------- |
 | `/api/sync/cloud`      | Various | Cloud සමමුහුර්තකරණ මෙහෙයුම් |
 | `/api/sync/initialize` | POST    | සමමුහුර්තකරණය ආරම්භ කරන්න   |
@@ -1380,16 +1542,16 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### උමං
 
-| Endpoint                   | Method | විස්තර                                                                   |
+| Endpoint                   | Method | Description                                                              |
 | -------------------------- | ------ | ------------------------------------------------------------------------ |
 | `/api/tunnels/cloudflared` | GET    | dashboard සඳහා Cloudflare Quick Tunnel ස්ථාපන/ධාවන තත්ත්වය කියවන්න       |
-| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel සක්රිය හෝ අක්රිය කරන්න (`action=enable/disable`) |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel සක්රීය හෝ අක්රීය කරන්න (`action=enable/disable`) |
 | `/api/tunnels/ngrok`       | GET    | dashboard සඳහා ngrok Tunnel ධාවන තත්ත්වය කියවන්න                         |
-| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel සක්රිය හෝ අක්රිය කරන්න (`action=enable/disable`)            |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel සක්රීය හෝ අක්රීය කරන්න (`action=enable/disable`)            |
 
 ### CLI මෙවලම්
 
-| Endpoint                           | Method | විස්තර                  |
+| Endpoint                           | Method | Description             |
 | ---------------------------------- | ------ | ----------------------- |
 | `/api/cli-tools/claude-settings`   | GET    | Claude CLI තත්ත්වය      |
 | `/api/cli-tools/codex-settings`    | GET    | Codex CLI තත්ත්වය       |
@@ -1397,43 +1559,43 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI තත්ත්වය    |
 | `/api/cli-tools/runtime/[toolId]`  | GET    | සාමාන්ය CLI ධාවන පරිසරය |
 
-CLI ප්රතිචාරවලට ඇතුළත් වන්නේ: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+CLI ප්රතිචාරවලට මේවා ඇතුළත් වේ: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### ACP නියෝජිතයන්
 
-| Endpoint          | Method | විස්තර                                                                             |
-| ----------------- | ------ | ---------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | තත්ත්වය සමඟ අනාවරණය කළ සියලුම නියෝජිතයන් (අන්තර්නിർමිත + අභිරුචි) ලැයිස්තුගත කරන්න |
-| `/api/acp/agents` | POST   | අභිරුචි නියෝජිතයක් එක් කරන්න හෝ අනාවරණ හැඹිලිය නැවුම් කරන්න                        |
-| `/api/acp/agents` | DELETE | `id` විමසුම් පරාමිතිය මඟින් අභිරුචි නියෝජිතයක් ඉවත් කරන්න                          |
+| Endpoint          | Method | Description                                                                      |
+| ----------------- | ------ | -------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | තත්ත්වය සමඟ හඳුනාගත් සියලුම නියෝජිතයන් (අන්තර්නിർමිත + අභිරුචි) ලැයිස්තුගත කරන්න |
+| `/api/acp/agents` | POST   | අභිරුචි නියෝජිතයෙකු එක් කරන්න හෝ හඳුනාගැනීමේ cache එක නැවුම් කරන්න               |
+| `/api/acp/agents` | DELETE | `id` query param මඟින් අභිරුචි නියෝජිතයෙකු ඉවත් කරන්න                            |
 
 GET ප්රතිචාරයට `agents[]` (id, name, binary, version, installed, protocol, isCustom) සහ
 `summary` (total, installed, notFound, builtIn, custom) ඇතුළත් වේ.
 
-### ඔරොත්තු දීමේ හැකියාව සහ අනුපාත සීමා
+### ප්රතිරෝධක හැකියාව සහ අනුපාත සීමා
 
-| Endpoint                          | Method    | විස්තර                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | ඉල්ලීම් පෝලිම, සම්බන්ධතා සිසිලන කාලය, provider breaker සහ රැඳී සිටීමේ සැකසුම් ලබාගැනීම/යාවත්කාලීන කිරීම                                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/reset`           | POST      | provider circuit breakers යළි පිහිටුවීම                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/model-cooldowns` | GET       | ඉතිරි කාලය අනුව අනුපිළිවෙළට සකස් කළ, සක්රිය එක් එක් (provider, connection, model) lockouts ලැයිස්තුගත කිරීම                                                                                                                                                                                                                                                                                                                               |
-| `/api/resilience/model-cooldowns` | DELETE    | model lockout එකක් ඉවත් කිරීම — body `{provider, model}` හෝ සියල්ල මකා දැමීමට `{all: true}`                                                                                                                                                                                                                                                                                                                                               |
-| `/api/rate-limits`                | GET/POST  | එක් ගිණුමකට අදාළ rate limit තත්ත්වය (GET) හෝ connection එකක් සඳහා rate-limit ආරක්ෂාව සක්රිය/අක්රිය කිරීම (POST `{connectionId, enabled}`). `rateLimitProtection` සඳහා සහාය දක්වන ලිවීමේ මාර්ගය (`PUT /api/providers/[id]` හරහා කිසිවිටෙක වෙනස් නොකෙරේ). සටහන: `enabled: false` මඟින් පැහැදිලි ආරක්ෂාව අක්රිය කළද, සක්රිය API-key connection එකක් ගෝලීය ස්වයංක්රීය සක්රීය කිරීමේ ආරක්ෂක ජාලයෙන් (`autoEnableApiKeyProviders`) ඉවත් නොකරයි. |
-| `/api/rate-limit`                 | GET       | ගෝලීය rate limit වින්යාසය (අවලංගු කර ඇත; `/api/rate-limits` සඳහා alias එකකි)                                                                                                                                                                                                                                                                                                                                                              |
+| Endpoint                          | Method    | විස්තර                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | ඉල්ලීම් පෝලිම, සම්බන්ධතා සිසිලන කාලය, provider breaker සහ රැඳී සිටීමේ සැකසුම් ලබා ගැනීම/යාවත්කාලීන කිරීම                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/reset`           | POST      | provider circuit breakers යළි පිහිටුවීම                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience/model-cooldowns` | GET       | සක්රිය per-(provider, connection, model) lockouts ලැයිස්තුගත කිරීම, ඉතිරි කාලය අනුව අනුපිළිවෙළට සකස් කර                                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience/model-cooldowns` | DELETE    | model lockout එකක් හිස් කිරීම — body `{provider, model}` හෝ සියල්ල මකා දැමීමට `{all: true}`                                                                                                                                                                                                                                                                                                                                    |
+| `/api/rate-limits`                | GET/POST  | එක් ගිණුමකට අදාළ rate limit තත්ත්වය (GET) හෝ සම්බන්ධතාවයක් සඳහා rate-limit ආරක්ෂාව toggle කිරීම (POST `{connectionId, enabled}`). `rateLimitProtection` සඳහා සහාය දක්වන ලිවීමේ මාර්ගය (`PUT /api/providers/[id]` හරහා කිසිවිටෙක වෙනස් නොකරයි). සටහන: `enabled: false` මඟින් පැහැදිලි ආරක්ෂාව අක්රිය කරයි, නමුත් සක්රිය API-key සම්බන්ධතාවයක් ගෝලීය ස්වයංක්රීය-සක්රිය ආරක්ෂක ජාලයෙන් (`autoEnableApiKeyProviders`) ඉවත් නොකරයි. |
+| `/api/rate-limit`                 | GET       | ගෝලීය rate limit වින්යාසය (අවලංගු කර ඇත; `/api/rate-limits` සඳහා alias එකකි)                                                                                                                                                                                                                                                                                                                                                   |
 
-> සියලුම `/api/resilience/*` මාර්ග සඳහා **management auth** (`requireManagementAuth`) අවශ්ය වේ. provider breaker, connection cooldown සහ model lockout අතර සම්පූර්ණ විස්තරයක් සඳහා [Resilience (විස්තීර්ණ)](#resilience-extended) බලන්න.
+> `/api/resilience/*` මාර්ග හතරටම **management auth** (`requireManagementAuth`) අවශ්ය වේ. provider breaker, connection cooldown සහ model lockout අතර සම්පූර්ණ විස්තරයක් සඳහා [Resilience (extended)](#resilience-extended) බලන්න.
 
 ### ඇගයීම්
 
-| Endpoint     | Method   | විස්තර                                           |
-| ------------ | -------- | ------------------------------------------------ |
-| `/api/evals` | GET/POST | eval suites ලැයිස්තුගත කිරීම / ඇගයීම ධාවනය කිරීම |
+| Endpoint     | Method   | විස්තර                                               |
+| ------------ | -------- | ---------------------------------------------------- |
+| `/api/evals` | GET/POST | eval කට්ටල ලැයිස්තුගත කිරීම / ඇගයීම ක්රියාත්මක කිරීම |
 
 ### ප්රතිපත්ති
 
-| Endpoint        | Method          | විස්තර                           |
-| --------------- | --------------- | -------------------------------- |
-| `/api/policies` | GET/POST/DELETE | routing policies කළමනාකරණය කිරීම |
+| Endpoint        | Method          | විස්තර                             |
+| --------------- | --------------- | ---------------------------------- |
+| `/api/policies` | GET/POST/DELETE | routing ප්රතිපත්ති කළමනාකරණය කිරීම |
 
 ### අනුකූලතාව
 
@@ -1448,21 +1610,21 @@ GET ප්රතිචාරයට `agents[]` (id, name, binary, version, instal
 | `/v1beta/models`           | GET    | Gemini ආකෘතියෙන් models ලැයිස්තුගත කිරීම |
 | `/v1beta/models/{...path}` | POST   | Gemini `generateContent` endpoint        |
 
-ස්වදේශීය Gemini SDK අනුකූලතාව අපේක්ෂා කරන clients සඳහා මෙම endpoints Gemini හි API ආකෘතිය අනුකරණය කරයි.
+මෙම endpoints, native Gemini SDK අනුකූලතාව අපේක්ෂා කරන clients සඳහා Gemini හි API ආකෘතිය අනුකරණය කරයි.
 
 ### අභ්යන්තර / පද්ධති APIs
 
 | Endpoint                 | Method | විස්තර                                                    |
 | ------------------------ | ------ | --------------------------------------------------------- |
-| `/api/init`              | GET    | යෙදුම් ආරම්භක පරීක්ෂාව (පළමු ධාවනයේදී භාවිත කෙරේ)         |
+| `/api/init`              | GET    | පසුබිම් sync සේවා ආරම්භ කිරීම (management auth)           |
 | `/api/tags`              | GET    | Ollama-අනුකූල model tags (Ollama clients සඳහා)            |
-| `/api/restart`           | POST   | graceful server restart එකක් ආරම්භ කිරීම                  |
-| `/api/shutdown`          | POST   | graceful server shutdown එකක් ආරම්භ කිරීම                 |
+| `/api/restart`           | POST   | graceful server restart එකක් ක්රියාත්මක කිරීම             |
+| `/api/shutdown`          | POST   | graceful server shutdown එකක් ක්රියාත්මක කිරීම            |
 | `/api/system/env/repair` | POST   | OAuth provider පරිසර විචල්ය අලුත්වැඩියා කිරීම             |
 | `/api/system/version`    | GET    | වත්මන්/නවතම version එක, update තත්ත්වය, release channel   |
 | `/api/system/version`    | POST   | නවතම version වෙත deployment-aware update එකක් ආරම්භ කිරීම |
 
-> **සටහන:** මෙම endpoints පද්ධතිය විසින් අභ්යන්තරව හෝ Ollama client අනුකූලතාව සඳහා භාවිත කෙරේ. සාමාන්යයෙන් අවසාන පරිශීලකයන් විසින් මේවා කැඳවන්නේ නැත.
+> **සටහන:** මෙම endpoints පද්ධතිය විසින් අභ්යන්තරව හෝ Ollama client අනුකූලතාව සඳහා භාවිත කරයි. සාමාන්යයෙන් අවසාන පරිශීලකයන් විසින් ඒවා කැඳවනු නොලැබේ.
 
 ### OAuth පරිසර අලුත්වැඩියාව _(v3.6.1+)_
 
@@ -1475,7 +1637,7 @@ Content-Type: application/json
 }
 ```
 
-විශේෂිත සැපයුම්කරුවෙකු සඳහා අස්ථානගත වූ හෝ දූෂිත වූ OAuth පරිසර විචල්ය අලුත්වැඩියා කරයි. ප්රතිඵලය:
+නිශ්චිත සැපයුම්කරුවෙකු සඳහා අස්ථානගත වූ හෝ දූෂිත වූ OAuth පරිසර විචල්ය අලුත්වැඩියා කරයි. ආපසු ලබා දෙන්නේ:
 
 ```json
 {
@@ -1491,10 +1653,10 @@ Content-Type: application/json
 GET /api/system/version
 ```
 
-Loopback සඳහා පමණක් වන කළමනාකරණ මාර්ගය (පරිපාලක සත්යාපනය). ධාවනය වන අනුවාදය, නවතම
-ප්රකාශිත අනුවාදය සහ ස්වයංක්රීය යාවත්කාලීන තත්ත්වය ලබා දෙයි. `releaseChannel` සහ `channels` අමතර
-ක්ෂේත්ර වේ (rail 3.8.54); `channel` එහි අර්ථය රඳවා ගනී — dashboard updater භාවිත කරන
-deployment mode එක (`npm`, `source` හෝ `docker-compose`).
+loopback වෙත පමණක් සීමා වූ කළමනාකරණ මාර්ගයකි (පරිපාලක සත්යාපනය). ධාවනය වන අනුවාදය, නවතම
+ප්රකාශිත අනුවාදය සහ ස්වයංක්රීය යාවත්කාලීන තත්ත්වය ආපසු ලබා දෙයි. `releaseChannel` සහ `channels` යනු එකතු කළ
+ක්ෂේත්ර වේ (rail 3.8.54); `channel` එහි අර්ථය එලෙසම තබා ගනී — උපකරණ පුවරුවේ යාවත්කාලීනකය
+භාවිත කරන යෙදවුම් ආකාරය (`npm`, `source` හෝ `docker-compose`).
 
 ```json
 {
@@ -1510,18 +1672,25 @@ deployment mode එක (`npm`, `source` හෝ `docker-compose`).
 }
 ```
 
-- `releaseChannel` — ධාවනය වන build එකේ npm channel එක: `-nightly.*` අනුවාද සඳහා `nightly`,
-  අනෙකුත් පෙර-නිකුතු (`-rc.*`, `-beta.*`, `-alpha.*`) සඳහා `next`, `channels.latest` ට වඩා
-  පැරණි major එකක ස්ථාවර අනුවාදයක් සඳහා `lts`, එසේ නොමැති නම් `latest`. මෙය
-  publish කරන අවස්ථාවේ npm dist-tag එක තෝරන `scripts/release/dist-tag.mjs` හි ඇති නීතිවලට සමාන වේ.
-- `channels` — `npm view omniroute dist-tags` වෙතින් (registry HTTP fallback) ලැබෙන සෑම dist-tag එකකම
-  ප්රකාශිත head එක වන අතර, `latest` සඳහා භාවිත කරන විනාඩි 10ක TTL එකෙන්ම cache කරනු ලැබේ. `latest`
-  සැමවිටම පවතී (`latest` ක්ෂේත්රයට fallback වන අතර, ඉන්පසු `"unavailable"` වෙත fallback වේ);
-  එම dist-tag එක පවතින විට පමණක් `next`, `nightly` සහ `lts` පෙන්වයි. `Cache-Control: no-cache` ඉල්ලීමක්
-  lookup දෙකම නැවුම් කරයි.
+- `releaseChannel` — ධාවනය වන build එකේ npm නාලිකාව: `-nightly.*` අනුවාද සඳහා `nightly`,
+  වෙනත් පූර්ව නිකුතු (`-rc.*`, `-beta.*`, `-alpha.*`) සඳහා `next`, `channels.latest` ට වඩා
+  පැරණි ප්රධාන අනුවාදයක ස්ථාවර අනුවාදයක් සඳහා `lts`, එසේ නොමැති නම් `latest`. ප්රකාශන අවස්ථාවේ
+  npm dist-tag තෝරා ගන්නා `scripts/release/dist-tag.mjs` හි නීතිම මෙහිද අදාළ වේ.
+- `channels` — `npm view omniroute dist-tags` වෙතින් ලැබෙන එක් එක් dist-tag හි ප්රකාශිත ප්රමුඛ අනුවාදය (registry
+  HTTP පසුබැසීම සහිතව), `latest` සඳහා භාවිත වන මිනිත්තු 10ක TTL එකම යොදා ගනිමින් cache කරයි. `latest` සැමවිටම පවතී
+  (පළමුව `latest` ක්ෂේත්රය වෙතත්, පසුව `"unavailable"` වෙතත් පසුබසී); `next`, `nightly` සහ `lts` පෙන්වන්නේ
+  අදාළ dist-tag එක පවතින විට පමණි. `Cache-Control: no-cache` ඉල්ලීමක් සෙවීම් දෙකම නැවුම් කරයි.
 
-නාලිකා ආකෘතිය (`latest` = 4.0 GA වන තෙක් v3, `next` = rc, `nightly` = `develop` builds,
-`lts` = 4.0 GA නිකුතුවෙන් පසු v3 patches) `docs/ops/RELEASE_STRATEGY.md` හි විස්තර කර ඇත.
+`MANAGED_UPDATE_ROLLBACK_ENABLED` සක්රිය කර ඇති විට, `GET /api/system/version?operationId=<uuid>` මඟින් ඒ වෙනුවට
+කළමනාකරණය කළ යාවත්කාලීනයක ස්ථිර තීන්දුව ආපසු ලබා දෙයි (කළමනාකරණ සත්යාපනය, `Cache-Control: no-store`; වැරදි
+ආකෘතියක id එකක් සඳහා 400 ද, නොදන්නා එකක් සඳහා 404 ද ලැබේ). `status` යනු `running`, `updated`, `rolled-back`,
+`manual-recovery` හෝ `unsupported` වන අතර, `phase`, අනුවාද දෙක, `runningVersion`, සහ
+`manual-recovery` සඳහා `snapshotPath` හා `recovery.steps` ද ඇතුළත් වේ. සත්කාරකය අදාළ විෂය පථය තුළ තිබෙන විට (CLI මඟින් කළමනාකරණය කරන සේවාව යටතේ Linux මත
+ගෝලීය npm ස්ථාපනයක්), ගැළපෙන `POST` එක එම `operationId` සමඟ `202` ප්රතිචාරයක් ලබා දෙයි;
+එසේ නොමැති නම් එය පෙර පරිදිම ක්රියා කරයි. ප්රවාහය සහ එහි සීමාවන් සඳහා `docs/guides/CLI-INTEGRATIONS.md` බලන්න.
+
+නාලිකා ආකෘතිය (`latest` = 4.0 GA දක්වා v3, `next` = rc, `nightly` = `develop` build,
+`lts` = 4.0 GA පසු v3 patch) `docs/ops/RELEASE_STRATEGY.md` හි විස්තර කර ඇත.
 
 ---
 
@@ -1533,10 +1702,30 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-වින්යාස කර ඇති ඕනෑම STT සැපයුම්කරුවෙකු භාවිතයෙන් ශ්රව්ය ගොනු පිටපත් කරන්න. පථයේ පළමු
-කොටස native සැපයුම්කරු තෝරයි (`openai/…`, `deepgram/…`). වෙනත් වෙළෙන්දෙකුගේ ආකෘතිය
-නැවත නිරාවරණය කරන ගේට්වේ සුදුසුකම් ලත් id එකක් භාවිත කරයි
+වින්යාස කර ඇති ඕනෑම STT සපයන්නෙකු භාවිතයෙන් ශ්රව්ය ගොනු පිටපත් කරන්න. පළමු මාර්ග
+කොටස මඟින් ස්වදේශීය සපයන්නා තෝරනු ලැබේ (`openai/…`, `deepgram/…`). වෙනත්
+වෙළෙන්දෙකුගේ ආකෘතියක් නැවත නිරාවරණය කරන ගේට්වේ, සුදුසුකම් ලත් id එකක් භාවිත කරයි
 (`openrouter/deepgram/nova-3`).
+
+**කථනයෙන් පෙළට** ටැබය තුළ **Codex Transcribe (OAuth)** තෝරන්න, නැතහොත්
+`model=cx/transcribe` යවන්න (`codex/transcribe` ද ක්රියා කරයි). OmniRoute
+පවතින Codex OAuth සම්බන්ධතාවයක් නැවත භාවිත කර පටිගත කිරීම ChatGPT හි අභ්යන්තර
+පිටපත්කරණ අන්ත ලක්ෂ්යයට යවයි.
+
+> **නිල නොවන අන්ත ලක්ෂ්යයකි.** මෙය ලේඛනගත කළ OpenAI API එකක් නොවේ. ශ්රව්යය
+> Codex OAuth ගිණුම යටතේ (සම්බන්ධතාවයේ වින්යාස කළ ප්රොක්සිය හරහා) OpenAI වෙත යවනු ලබන
+> අතර, මෙම අන්ත ලක්ෂ්යය දැනුම්දීමකින් තොරව වෙනස් වීමට හෝ ක්රියා කිරීම නතර කිරීමට හැකිය.
+> මෙය ආකෘතිය අනුව පමණක් තෝරාගත හැකි විකල්පයකි:
+> `cx/transcribe` කිසිවිටෙක ස්වයංක්රීයව තෝරා නොගනී. OpenAI වෙත යැවීමට ඔබට අවසර ඇති
+> ශ්රව්ය සඳහා පමණක් මෙය භාවිත කරන්න.
+
+මෙම ආකෘතිය උපරිම 25 MiB සහ තත්පර 120 දක්වා වූ multipart `file` එකක් පිළිගනී.
+විකල්ප `response_format` අගය `json` (පෙරනිමිය, `text` ක්ෂේත්රයක් සහිත) හෝ
+`text` වේ. භාෂාව, ප්රොම්ප්ට්, කාලමුද්රා සහ උපසිරැසි ආකෘති සහාය නොදක්වයි. FFmpeg
+මඟින් ශ්රව්යය දේශීයව mono 16 kHz PCM16 WAV බවට පරිවර්තනය කරයි. FFmpeg
+`PATH` තුළ තිබිය යුතුය: පෙරනිමි Docker image එකට එය ඇතුළත් නොවන බැවින්,
+`--build-arg OMNIROUTE_INSTALL_FFMPEG=1` සමඟ build කරන්න.
+FFmpeg නොමැති විට ඉල්ලීම 503 දෝෂයකින් අසාර්ථක වේ.
 
 **ඉල්ලීම:**
 
@@ -1560,20 +1749,22 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **උදාහරණ ආකෘති ids:** `openai/whisper-1` (OpenAI යතුරක් අවශ්ය වේ),
 `openrouter/deepgram/nova-3` (OpenRouter යතුරක් අවශ්ය වේ),
-`deepgram/nova-3` (native Deepgram යතුරක් අවශ්ය වේ). හිස්
-`deepgram/nova-3` ඉල්ලීමක් **OpenRouter භාවිත නොකරයි**.
+`deepgram/nova-3` (ස්වදේශීය Deepgram යතුරක් අවශ්ය වේ). සරල
+`deepgram/nova-3` ඉල්ලීමක් **OpenRouter** භාවිත නොකරයි.
 
 **සහාය දක්වන ආකෘති:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket හරහා ගොනු-මාදිලි පිටපත්කරණය (Gemini API යතුරක් අවශ්ය වේ). උඩුගත කිරීම
-`ffmpeg` භාවිතයෙන් 16 kHz mono PCM වෙත පරිවර්තනය කර (`ffmpeg` `PATH` මත තිබිය
-යුතුය, ගොනුව දැනටමත් 16 kHz mono PCM WAV එකක් නොවේ නම්), සැසිය වෙත ප්රවාහනය කර,
-අවසන් කළ පෙළ `{ "text": "..." }` ලෙස ආපසු ලබා දෙයි. විකල්ප `language` සහ `prompt` පෝරම ක්ෂේත්ර
-ඉදිරියට යොමු කෙරේ. සීමාවන්: 25 MiB ඉක්මවන උඩුගත කිරීම් හෝ විකේතනය කළ ශ්රව්යයේ
-දිග මිනිත්තු 10කට වඩා වැඩි නම් `413` ප්රතිචාරයක් ලැබේ; පරිවර්තනය තත්පර 60කට
-වඩා දිගු කාලයක් ධාවනය වුවහොත් එය නවතා `504` ප්රතිචාරයක් ලබා දෙයි. API යතුර
-යවනු ලබන්නේ `x-goog-api-key` ශීර්ෂය තුළ පමණක් වන අතර, කිසිවිටෙක WebSocket URL එක තුළ නොවේ.
+WebSocket හරහා ගොනු-ප්රකාර පිටපත්කරණය (Gemini API යතුරක් අවශ්ය වේ). උඩුගත කිරීම
+`ffmpeg` මඟින් 16 kHz mono PCM බවට පරිවර්තනය කර (`PATH` තුළ තිබිය යුතුය, ගොනුව දැනටමත්
+16 kHz mono PCM WAV එකක් නම් හැර), සැසිය වෙත ප්රවාහනය කර අවසන් කළ පෙළ
+`{ "text": "..." }` ලෙස ආපසු ලබා දෙයි. විකල්ප `language` සහ `prompt` form ක්ෂේත්ර
+ඉදිරියට යවනු ලැබේ. සීමාවන්: 25 MiB ඉක්මවන උඩුගත කිරීම් හෝ විකේතනය කළ ශ්රව්යය
+මිනිත්තු 10කට වඩා දිගු වූ විට `413` ප්රතිචාරයක් ලැබේ; පරිවර්තනය තත්පර 60කට
+වඩා ක්රියාත්මක වුවහොත් එය නවතා `504` ප්රතිචාරයක් ලබා දෙයි. API යතුර යවනු ලබන්නේ
+`x-goog-api-key` ශීර්ෂය තුළ පමණක් වන අතර, කිසිවිටෙක WebSocket URL එක තුළ නොයවයි.
+
+---
 
 ## Ollama අනුකූලතාව
 
@@ -1745,17 +1936,21 @@ OmniRoute සිදුවීම් (ඉල්ලීම් සම්පූර්�
 
 ## ලියාපදිංචි කළ යතුරු (ස්වයංක්රීය කළමනාකරණය)
 
-දෛනික/පැයක කෝටා සහිත, පසුබිම් provider/account එකකට එරෙහිව API යතුරු නිකුත් කිරීමට සහ භ්රමණය කිරීමට ස්වයංක්රීය යතුරු කළමනාකරණ උපපද්ධතිය භාවිත කරයි.
+දෛනික/පැයක කෝටා සමඟ, පසුබිම් සැපයුම්කරුවෙකු/ගිණුමකට එරෙහිව API යතුරු නිකුත් කිරීමට සහ භ්රමණය කිරීමට ස්වයංක්රීය යතුරු කළමනාකරණ උපපද්ධතිය භාවිත කරයි.
 
-| ක්රමය  | මාර්ගය                                | විස්තරය                                                                                                                                                                                                                           |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | ලියාපදිංචි කළ යතුරු ලැයිස්තුගත කරන්න (ආවරණය කළ prefix පමණි)                                                                                                                                                                       |
-| POST   | `/api/v1/registered-keys`             | නව ලියාපදිංචි කළ යතුරක් නිකුත් කරන්න — අන්තර්ගතය: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. මුල් යතුර **එක් වරක් පමණක්** ආපසු ලබා දෙයි. කෝටා ප්රතික්ෂේපයකදී `429` ආපසු ලබා දෙයි. |
-| GET    | `/api/v1/registered-keys/[id]`        | ලියාපදිංචි කළ යතුරක පාර-දත්ත ලබා ගන්න (මුල් දත්ත නොමැත)                                                                                                                                                                           |
-| DELETE | `/api/v1/registered-keys/[id]`        | ලියාපදිංචි කළ යතුරක් අවලංගු කරන්න                                                                                                                                                                                                 |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | පැහැදිලි අවලංගු කිරීමේ endpoint එක (DELETE හා සමාන බලපෑමක්)                                                                                                                                                                       |
+| Method | Path                                  | Description                                                                                                                                                                                                                      |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | ලියාපදිංචි කළ යතුරු ලැයිස්තුගත කරන්න (සැඟවූ prefix එක පමණි)                                                                                                                                                                      |
+| POST   | `/api/v1/registered-keys`             | නව ලියාපදිංචි කළ යතුරක් නිකුත් කරන්න — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. අමු යතුර **එක් වරක් පමණක්** ආපසු ලබා දෙයි. කෝටා ප්රතික්ෂේප කිරීමකදී `429` ආපසු ලබා දෙයි. |
+| GET    | `/api/v1/registered-keys/[id]`        | ලියාපදිංචි කළ යතුරක metadata ලබා ගන්න (අමු ද්රව්ය නොමැත)                                                                                                                                                                         |
+| DELETE | `/api/v1/registered-keys/[id]`        | ලියාපදිංචි කළ යතුරක් අවලංගු කරන්න                                                                                                                                                                                                |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | පැහැදිලි අවලංගු කිරීමේ endpoint එක (DELETE හා සමාන ප්රතිඵලය)                                                                                                                                                                     |
+| GET    | `/api/v1/providers/[provider]/limits` | සැපයුම්කරුගේ නිකුත් කිරීමේ සීමාවන් කියවන්න                                                                                                                                                                                       |
+| PUT    | `/api/v1/providers/[provider]/limits` | සැපයුම්කරුගේ නිකුත් කිරීමේ සීමාවන් සකසන්න — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                        |
+| GET    | `/api/v1/accounts/[id]/limits`        | ගිණුමේ නිකුත් කිරීමේ සීමාවන් කියවන්න                                                                                                                                                                                             |
+| PUT    | `/api/v1/accounts/[id]/limits`        | ගිණුමේ නිකුත් කිරීමේ සීමාවන් සකසන්න — සැපයුම්කරුගේ route එකට සමාන body එක                                                                                                                                                        |
 
-**සත්යාපනය:** කළමනාකරණ session/API key (`requireManagementAuth`) — `/api/keys` සඳහා භාවිත කරන එකම ආරක්ෂක පරීක්ෂකය: dashboard session එකක්, දේශීය CLI token එකක්, හෝ `manage`/`admin` scope සහිත API key එකක්; inference-only API keys සඳහා `403` ලැබේ. `/v1/quotas/check` සහ `/v1/issues/report` ද බලන්න.
+**සත්යාපනය:** කළමනාකරණ session/API key (`requireManagementAuth`) — `/api/keys` සඳහා භාවිත කරන එම guard එකම: dashboard session එකක්, local CLI token එකක්, හෝ `manage`/`admin` scope සහිත API key එකක්; inference-only API keys සඳහා `403` ලැබේ. `/v1/quotas/check` සහ `/v1/issues/report` ද බලන්න.
 
 ---
 

@@ -7,7 +7,7 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
-import { getModelTargetFormat } from "../config/providerModels.ts";
+import { COPILOT_RESPONSES_ONLY_MODEL_ID, getModelTargetFormat } from "../config/providerModels.ts";
 import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getGitHubCopilotChatHeaders,
@@ -126,10 +126,12 @@ export class GithubExecutor extends BaseExecutor {
     // 9router#102: Copilot Codex models advertise supported_endpoints: ["/responses"]
     // and 400 on /chat/completions. Route any *-codex id to /responses even when it
     // isn't in the curated registry, so newly-shipped Codex models work out of the box.
+    // #18825: the MAI Code family (mai-code-*) too: /chat/completions answers 400
+    // no_available_model_endpoints even when /models lists that endpoint.
     // 9router#1536: but never route Gemini/Claude variants to /responses (they 400) —
     // gate the whole decision on supportsResponsesEndpoint().
     if (
-      (targetFormat === "openai-responses" || /codex/i.test(model)) &&
+      (targetFormat === "openai-responses" || COPILOT_RESPONSES_ONLY_MODEL_ID.test(model)) &&
       this.supportsResponsesEndpoint(model)
     ) {
       return (
@@ -465,12 +467,16 @@ export class GithubExecutor extends BaseExecutor {
 
     let response: Response;
     try {
-      response = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(hasImage ? { prompt, has_image: true } : { prompt }),
-        signal: requestSignal,
-      });
+      response = await this.dispatchRequest(
+        url,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(hasImage ? { prompt, has_image: true } : { prompt }),
+          signal: requestSignal,
+        },
+        credentials
+      );
     } catch (error) {
       const timedOut = timeout.aborted && !signal?.aborted;
       return {

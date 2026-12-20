@@ -1,24 +1,32 @@
-// Reactive 400 field-downgrade (and auto-learn) retry, extracted verbatim in
+// Reactive 400/422 field-downgrade (and auto-learn) retry, extracted verbatim in
 // behavior from BaseExecutor.execute() (base.ts) to keep that file under its
 // frozen size cap. On an upstream 400 that names an offending request field,
 // the field is deleted from the live body and the SAME url is retried once per
 // field (a field named on `messages[*]` is dropped from a rebuilt messages
 // array instead); "Unsupported parameter" errors are optionally persisted to
 // the provider's param blocklist (#6625).
+import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import {
   getParamFilterConfig,
   addParamToBlocklist,
   isAutoLearnGloballyEnabled,
 } from "@/lib/db/paramFilters";
+import { hasOpenRouterRoutingConstraint } from "../../config/openRouterRouting.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { isK31RejectionFinal } from "../../utils/kimiK31.ts";
 import {
   findOffendingField,
   detectRejectedMessageFields,
+  detectRejectedTopLevelFields,
   detectUnsupportedParam,
   isUnsupportedThinkingError,
   REASONING_REQUEST_FIELDS,
 } from "../../config/providerFieldStrips.ts";
+import {
+  applyStrictToolsRecovery,
+  isStrictToolsRemoved,
+  withoutStrictTools,
+} from "./strictToolsRecovery.ts";
 
 type FieldDowngradeLog = {
   debug?: (tag: string, message: string) => void;
@@ -44,6 +52,22 @@ export interface FieldDowngradeParams {
   log?: FieldDowngradeLog;
 }
 
+/** The upstream URL without its query string, which can carry credentials. */
+export function urlForLog(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return "(url)";
+  }
+}
+
+function isProtectedField(params: FieldDowngradeParams, field: string): boolean {
+  if (params.protectedFields?.includes(field)) return true;
+  if (params.provider !== "openrouter" || field !== "provider") return false;
+  return hasOpenRouterRoutingConstraint((params.body as { provider?: unknown }).provider);
+}
+
 /** Auto-learn "Unsupported parameter" errors; null when no retry was issued. */
 async function applyAutoLearnRecovery(
   params: FieldDowngradeParams,
@@ -56,7 +80,7 @@ async function applyAutoLearnRecovery(
   const autoLearned = detectUnsupportedParam(errText);
   if (
     autoLearned &&
-    !params.protectedFields?.includes(autoLearned) &&
+    !isProtectedField(params, autoLearned) &&
     !strippedFields.has(autoLearned) &&
     record[autoLearned] !== undefined
   ) {
@@ -70,7 +94,7 @@ async function applyAutoLearnRecovery(
         const retryBody = await serializeBody(body);
         log?.info?.(
           "AUTO_LEARN",
-          `Auto-learned "${autoLearned}" for provider ${provider} (model: ${model}) from 400 on ${url} — retrying`
+          `Auto-learned "${autoLearned}" for provider ${provider} (model: ${model}) from 400 on ${urlForLog(url)} — retrying`
         );
         response = await fetchFn(url, { ...fetchOptions, body: retryBody });
       }
@@ -107,7 +131,7 @@ async function applyThinkingUnsupportedRecovery(
   const retryBody = await serializeBody(body);
   log?.info?.(
     "THINKING_UNSUPPORTED",
-    `Upstream 400: ${model} has no thinking mode on ${url} — retrying without ${thinkingFields.join(", ")}`
+    `Upstream 400: ${model} has no thinking mode on ${urlForLog(url)} — retrying without ${thinkingFields.join(", ")}`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
@@ -124,11 +148,12 @@ async function applyMessageFieldRecovery(
   errText: string
 ): Promise<Response | null> {
   const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  const structuredOnly = params.response.status === HTTP_STATUS.UNPROCESSABLE_ENTITY;
   const messages = record.messages;
   if (!Array.isArray(messages)) return null;
   const hasField = (field: string) =>
     messages.some((m) => m && typeof m === "object" && Object.hasOwn(m, field));
-  const fields = detectRejectedMessageFields(errText).filter(
+  const fields = detectRejectedMessageFields(errText, { structuredOnly }).filter(
     (field) =>
       !params.protectedFields?.includes(field) &&
       !strippedFields.has(`messages.*.${field}`) &&
@@ -143,44 +168,145 @@ async function applyMessageFieldRecovery(
   });
   for (const field of fields) strippedFields.add(`messages.*.${field}`);
   const retryBody = await serializeBody(body);
-  log?.debug?.(
+  log?.warn?.(
     "FIELD_400",
-    `Upstream 400 rejected messages[*].${fields.join(", messages[*].")} on ${url} — retrying without it`
+    `Upstream 400 rejected messages[*].${fields.join(", messages[*].")} on ${urlForLog(url)} — retrying without it`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
 
+/**
+ * Re-strip every field an earlier 400 in this execute() already rejected from a freshly
+ * built body (re-run of the same URL, fallback URL). Idempotent; messages are rebuilt, not
+ * mutated, because combo fallback reuses the caller's message objects.
+ */
+export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>): void {
+  const strictRemoved = isStrictToolsRemoved(strippedFields);
+  if ((strippedFields.size === 0 && !strictRemoved) || !body || typeof body !== "object") return;
+  const record = body as Record<string, unknown>;
+  const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
+  for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
+  if (strictRemoved) record.tools = withoutStrictTools(record.tools) ?? record.tools;
+  if (msgFields.length > 0 && Array.isArray(record.messages)) {
+    record.messages = record.messages.map((m) => {
+      if (!m || typeof m !== "object") return m;
+      const copy = { ...(m as Record<string, unknown>) };
+      for (const f of msgFields) delete copy[f.slice("messages.*.".length)];
+      return copy;
+    });
+  }
+}
+
+/**
+ * pydantic/FastAPI validation errors (Mistral's 422) name rejected top-level fields in
+ * `detail[].loc = ["body", field]`. Drop them and retry once; null when nothing applies.
+ */
+async function applyTopLevelFieldRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  // Same protection as the offending-field and auto-learn paths: a per-key protected
+  // field or an OpenRouter routing constraint is never stripped.
+  const fields = detectRejectedTopLevelFields(errText).filter(
+    (field) =>
+      !isProtectedField(params, field) && !strippedFields.has(field) && record[field] !== undefined
+  );
+  if (fields.length === 0) return null;
+  for (const field of fields) {
+    strippedFields.add(field);
+    delete record[field];
+  }
+  const retryBody = await serializeBody(body);
+  // Dropping a top-level field changes what the upstream receives, so it is not debug-only.
+  log?.warn?.(
+    "FIELD_400",
+    `Upstream validation error rejected ${fields.join(", ")} on ${urlForLog(url)} — retrying without it`
+  );
+  return fetchFn(url, { ...fetchOptions, body: retryBody });
+}
+
+function isFieldRejectionStatus(status: number): boolean {
+  return status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY;
+}
+
+// A strict upstream reports its violations in stages (one rejected field per response), so a
+// retry's own 400/422 may name the next field. Every field is stripped at most once, which
+// bounds the chain; this cap bounds the added round trips.
+const MAX_FIELD_RECOVERY_ROUNDS = 4;
+
 /** Returns the response to use going forward (the retry's when one was issued). */
 export async function applyFieldDowngradeRecovery(params: FieldDowngradeParams): Promise<Response> {
-  const { url, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  let current = params;
+  for (let round = 0; round < MAX_FIELD_RECOVERY_ROUNDS; round++) {
+    const next = await applyFieldDowngradeRecoveryOnce(current);
+    if (next === current.response || !isFieldRejectionStatus(next.status)) return next;
+    current = { ...current, response: next };
+  }
+  return current.response;
+}
+
+/** A 400 that names one known-offending top-level field: drop it and retry once; null otherwise. */
+async function applyOffendingFieldRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  const offending = findOffendingField(errText);
+  if (
+    !offending ||
+    isProtectedField(params, offending) ||
+    strippedFields.has(offending) ||
+    record[offending] === undefined
+  ) {
+    return null;
+  }
+  strippedFields.add(offending);
+  delete record[offending];
+  const retryBody = await serializeBody(body);
+  // Dropping a field changes what the upstream receives, so it is not debug-only.
+  log?.warn?.(
+    "FIELD_400",
+    `Upstream 400 rejected ${offending} on ${urlForLog(url)} — retrying without it`
+  );
+  return fetchFn(url, { ...fetchOptions, body: retryBody });
+}
+
+async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Promise<Response> {
   const { response } = params;
   const body = params.body;
-  if (response.status !== HTTP_STATUS.BAD_REQUEST || !body || typeof body !== "object") {
+  if (!isFieldRejectionStatus(response.status) || !body || typeof body !== "object") {
     return response;
   }
   const record = body as Record<string, unknown>;
   if (isK31RejectionFinal(params.model, record)) return response;
 
-  const errText = await response
-    .clone()
-    .text()
-    .catch(() => "");
-  const offending = findOffendingField(errText);
-  if (
-    offending &&
-    !params.protectedFields?.includes(offending) &&
-    !strippedFields.has(offending) &&
-    record[offending] !== undefined
-  ) {
-    strippedFields.add(offending);
-    delete record[offending];
-    const retryBody = await serializeBody(body);
-    log?.debug?.("FIELD_400", `Upstream 400 rejected ${offending} on ${url} — retrying without it`);
-    return fetchFn(url, { ...fetchOptions, body: retryBody });
+  const errText = await readResponseTextWithinCap(response.clone()).catch(() => "");
+  // A 422 is a structured schema validation error: only act on the fields its `loc` paths
+  // name. The substring/prose heuristics below can match user content echoed in `input`.
+  if (response.status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
+    return (
+      (await applyMessageFieldRecovery(params, record, errText)) ??
+      (await applyTopLevelFieldRecovery(params, record, errText)) ??
+      response
+    );
   }
+  const offendingRetry = await applyOffendingFieldRecovery(params, record, errText);
+  if (offendingRetry) return offendingRetry;
   const messageFieldRetry = await applyMessageFieldRecovery(params, record, errText);
   if (messageFieldRetry) return messageFieldRetry;
+  const topLevelRetry = await applyTopLevelFieldRecovery(params, record, errText);
+  if (topLevelRetry) return topLevelRetry;
   const thinkingRetry = await applyThinkingUnsupportedRecovery(params, record, errText);
   if (thinkingRetry) return thinkingRetry;
+  const strictToolsRetry = await applyStrictToolsRecovery(
+    params,
+    record,
+    errText,
+    urlForLog(params.url)
+  );
+  if (strictToolsRetry) return strictToolsRetry;
   return (await applyAutoLearnRecovery(params, record, errText)) ?? response;
 }

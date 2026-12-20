@@ -9,6 +9,7 @@ import { parseModelFromRegistry } from "./registryUtils.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuild.ts";
 import { RUNWAYML_SUPPORTED_VIDEO_MODELS } from "./runway.ts";
 import { SEGMIND_VIDEO_MODELS } from "./providers/registry/segmind/videoModels.ts";
+import { RENDERHOUR_VIDEO_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { toRegistryVideoModels } from "../services/adobeFireflyModels.ts";
 import { toRegistryVideoModels as toSyntxVideoModels } from "../services/syntxMediaCatalog.ts";
 
@@ -393,6 +394,51 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     models: SEGMIND_VIDEO_MODELS,
   },
 
+  // deAPI OpenAI-compatible gateway: POST /v1/videos → poll GET /v1/videos/{id};
+  // the finished clip is only served from the auth-gated /v1/videos/{id}/content,
+  // handled by the "deapi-video-job" preset. `seconds`/`size` are validated per model.
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/videos",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "deapi-video-job",
+    models: [
+      { id: "Ltx2_5_22B_Dist_INT8", name: "LTX-2.5 22B (deAPI)" },
+      { id: "MiniMaxH3_33B_Turbo_INT8", name: "MiniMax H3 Turbo (deAPI)" },
+      { id: "Ltx2_3_22B_Dist_INT8", name: "LTX-2.3 22B (deAPI)" },
+      { id: "Ltxv_13B_0_9_8_Distilled_FP8", name: "LTX-Video 13B Distilled (deAPI)" },
+    ],
+  },
+
+  // WaveSpeedAI async prediction API, handled by the "wavespeed-video-job" preset: the model id
+  // is the submit path (POST /api/v3/<model id>) and the request body is the model's own input
+  // (prompt, duration, aspect_ratio, resolution, ...).
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-video-job",
+    models: [
+      { id: "google/veo3.1-fast/text-to-video", name: "Veo 3.1 Fast (WaveSpeedAI)" },
+      { id: "kwaivgi/kling-v4.0/text-to-video", name: "Kling 4.0 (WaveSpeedAI)" },
+      { id: "bytedance/seedance-2.5/text-to-video", name: "Seedance 2.5 (WaveSpeedAI)" },
+      { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
+    ],
+  },
+  // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
+  // handled by the "flexai-video-job" preset.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/videos/generations",
+    statusUrl: "https://api.flex.ai/v1/videos/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "flexai-video-job",
+    models: [{ id: "MiniMax-H3", name: "MiniMax H3" }],
+  },
+
   novita: {
     id: "novita",
     // Novita's async video APIs are per-model: the model id IS the submit path
@@ -538,6 +584,8 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
+  // Last on purpose, as in the image registry: renderhour/<model> addresses these.
+  renderhour: RENDERHOUR_VIDEO_PROVIDER,
 };
 
 /**

@@ -144,7 +144,9 @@ export async function GET() {
     const resilience = resolveResilienceSettings(settings);
 
     return NextResponse.json({
+      antigravityTimingTelemetry: resilience.antigravityTimingTelemetry,
       requestQueue: resilience.requestQueue,
+      preferredAccountFailover: resilience.preferredAccountFailover,
       connectionCooldown: resilience.connectionCooldown,
       providerBreaker: resilience.providerBreaker,
       tokenRefreshBreaker: resilience.tokenRefreshBreaker,
@@ -152,6 +154,7 @@ export async function GET() {
         enabled: resilience.waitForCooldown.enabled,
         maxRetries: resilience.waitForCooldown.maxRetries,
         maxRetryWaitSec: resilience.waitForCooldown.maxRetryWaitSec,
+        budgetMs: resilience.waitForCooldown.budgetMs,
       },
       comboCooldownWait: resilience.comboCooldownWait,
       quotaShareConcurrencyLimit: resilience.quotaShareConcurrencyLimit,
@@ -210,6 +213,18 @@ export async function PATCH(request) {
       resilienceSettings: storedResilience,
     });
     const mergedFull = mergeResilienceSettings(sparseBase, {
+      ...(body.preferredAccountFailover
+        ? {
+            preferredAccountFailover:
+              body.preferredAccountFailover as ResilienceSettingsPatch["preferredAccountFailover"],
+          }
+        : {}),
+      ...(body.antigravityTimingTelemetry
+        ? {
+            antigravityTimingTelemetry:
+              body.antigravityTimingTelemetry as ResilienceSettingsPatch["antigravityTimingTelemetry"],
+          }
+        : {}),
       ...(body.requestQueue
         ? { requestQueue: body.requestQueue as ResilienceSettingsPatch["requestQueue"] }
         : {}),
@@ -311,7 +326,9 @@ export async function PATCH(request) {
 
     return NextResponse.json({
       ok: true,
+      antigravityTimingTelemetry: nextResilience.antigravityTimingTelemetry,
       requestQueue: nextResilience.requestQueue,
+      preferredAccountFailover: nextResilience.preferredAccountFailover,
       connectionCooldown: nextResilience.connectionCooldown,
       providerBreaker: nextResilience.providerBreaker,
       tokenRefreshBreaker: nextResilience.tokenRefreshBreaker,
@@ -319,6 +336,7 @@ export async function PATCH(request) {
         enabled: nextResilience.waitForCooldown.enabled,
         maxRetries: nextResilience.waitForCooldown.maxRetries,
         maxRetryWaitSec: nextResilience.waitForCooldown.maxRetryWaitSec,
+        budgetMs: nextResilience.waitForCooldown.budgetMs,
       },
       comboCooldownWait: nextResilience.comboCooldownWait,
       quotaShareConcurrencyLimit: nextResilience.quotaShareConcurrencyLimit,
