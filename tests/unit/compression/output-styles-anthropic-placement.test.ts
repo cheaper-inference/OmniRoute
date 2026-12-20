@@ -27,7 +27,7 @@ const { FORMATS } = await import("../../../open-sse/translator/formats.ts");
 const { resetAllCircuitBreakers } = await import("../../../src/shared/utils/circuitBreaker.ts");
 const { CAVEMAN_INSTRUCTION_BY_LANGUAGE } =
   await import("../../../open-sse/services/compression/outputMode.ts");
-const { OUTPUT_STYLE_MARKER } =
+const { applyOutputStyles, OUTPUT_STYLE_MARKER } =
   await import("../../../open-sse/services/compression/outputStyles/apply.ts");
 const { waitForCallLogSaves, closeCallLogSaves } =
   await import("../../../src/lib/usage/callLogs.ts");
@@ -372,3 +372,43 @@ test("chatCore gives cacheable OpenAI Chat turns a stable leading style without 
   assert.deepEqual(first.slice(1), firstMessages);
   assert.deepEqual(second.slice(1), secondMessages);
 });
+
+for (const sourceFormat of [FORMATS.OPENAI, FORMATS.CLAUDE]) {
+  test(`cacheable ${sourceFormat} style placement is opt-in when the client has no system prompt`, () => {
+    const body = {
+      messages: [
+        { role: "user", content: "Summarize how this module works." },
+        { role: "assistant", content: "It loads the configuration." },
+        { role: "user", content: "Give another example." },
+      ],
+    };
+    const selection = [{ id: "terse-prose", level: "full" }] as const;
+    const stable = applyOutputStyles(body, [...selection], "en", {
+      sourceFormat,
+      preserveCachePrefix: true,
+      cacheStableDecision: true,
+    });
+    assert.equal(stable.applied, true);
+
+    for (const options of [
+      { preserveCachePrefix: true },
+      { preserveCachePrefix: true, cacheStableDecision: false },
+      { preserveCachePrefix: false, cacheStableDecision: true },
+    ]) {
+      const legacy = applyOutputStyles(body, [...selection], "en", { sourceFormat, ...options });
+      assert.equal(legacy.applied, true);
+      assert.equal(legacy.body.system, undefined);
+      const trailing = legacy.body.messages?.at(-1);
+      assert.equal(trailing?.role, "system");
+      assert.ok(String(trailing?.content).includes(OUTPUT_STYLE_MARKER));
+      assert.deepEqual(legacy.body.messages?.slice(0, -1), body.messages);
+      if (sourceFormat === FORMATS.CLAUDE) {
+        assert.equal(stable.body.system, trailing?.content);
+        assert.deepEqual(stable.body.messages, body.messages);
+      } else {
+        assert.equal(stable.body.system, undefined);
+        assert.deepEqual(stable.body.messages, [trailing, ...body.messages]);
+      }
+    }
+  });
+}

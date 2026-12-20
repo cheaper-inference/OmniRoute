@@ -27,7 +27,8 @@ export interface OutputStyleCacheOptions {
   /**
    * cavemanOutputMode.cacheStableDecision (off by default): on a cacheable request, the first
    * human prompt decides the Auto-Clarity bypass and the style language for the whole
-   * conversation. Off, the latest human prompt decides on every turn.
+   * conversation, and an injected style uses a stable initial placement when no
+   * system prompt exists. Off, use the latest human prompt and legacy placement.
    */
   cacheStableDecision?: boolean;
 }
@@ -247,11 +248,11 @@ interface InjectableMessage {
  * 1. Leading string-content system message: merge in place (legacy behavior).
  * 2. Top-level `system` string/array: merge there (Anthropic contract).
  * 3. Any later string-content system message: merge in place.
- * 4. For cacheable Claude input or an empty message list, use top-level `system`.
- * 5. For cacheable OpenAI Chat input, add a leading system message so it
- *    stays in the same position as the conversation grows.
- * 6. Append a trailing system message on other chat bodies. Claude's
- *    system-role extraction hoists it into the top-level system field.
+ * 4. For an empty message list or opted-in cacheable Claude input, use top-level `system`.
+ * 5. For opted-in cacheable OpenAI Chat input, add a leading system message
+ *    so it stays in the same position as the conversation grows.
+ * 6. Otherwise append a trailing system message; Claude translation handles it
+ *    according to the route's system-turn policy.
  *
  * Returns a partial body patch (`messages` and/or `system`) to spread over
  * the original body.
@@ -260,7 +261,7 @@ export function placeSystemInstruction<M extends InjectableMessage>(
   messages: M[],
   system: unknown,
   instruction: string,
-  { preserveCachePrefix, sourceFormat }: OutputStyleCacheOptions = {}
+  options: OutputStyleCacheOptions = {}
 ): { messages?: Array<M | { role: string; content: string }>; system?: unknown } {
   const first = messages[0];
   if (first?.role === "system" && typeof first.content === "string") {
@@ -287,7 +288,7 @@ export function placeSystemInstruction<M extends InjectableMessage>(
     };
     return { messages: nextMessages };
   }
-  const cachedSourceFormat = preserveCachePrefix ? sourceFormat : undefined;
+  const cachedSourceFormat = usesFirstPromptDecision(options) ? options.sourceFormat : undefined;
   if (messages.length === 0 || cachedSourceFormat === FORMATS.CLAUDE) {
     // #12584: Claude's initial prompt belongs in `system`. A trailing style
     // would move as the conversation grows on routes that preserve system turns.

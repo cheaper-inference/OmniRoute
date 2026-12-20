@@ -135,8 +135,8 @@ test("chatCore: x-omniroute-compression: off suppresses Output Styles injection 
     connectionId: connection.id,
     headers: new Headers(),
   });
-  assert.equal(withoutOptOut.capturedBody?.messages?.[1]?.role, "user");
-  const styleMessage = withoutOptOut.capturedBody?.messages?.[0];
+  assert.equal(withoutOptOut.capturedBody?.messages?.[0]?.role, "user");
+  const styleMessage = withoutOptOut.capturedBody?.messages?.at(-1);
   assert.equal(styleMessage?.role, "system");
   assert.match(styleMessage?.content ?? "", /OmniRoute Output Styles/);
 
@@ -199,9 +199,9 @@ test("chatCore: a per-key opt-out wins over request headers and Output Styles (#
     apiKeyInfo: { compressionEnabled: true },
     messageContent: originalContent,
   });
-  assert.equal(enabled.capturedBody?.messages?.[1]?.role, "user");
-  assert.equal(enabled.capturedBody?.messages?.[0]?.role, "system");
-  assert.match(enabled.capturedBody?.messages?.[0]?.content ?? "", /OmniRoute Output Styles/);
+  assert.equal(enabled.capturedBody?.messages?.[0]?.role, "user");
+  assert.equal(enabled.capturedBody?.messages?.at(-1)?.role, "system");
+  assert.match(enabled.capturedBody?.messages?.at(-1)?.content ?? "", /OmniRoute Output Styles/);
 
   const disabled = await runChatCore({
     provider,

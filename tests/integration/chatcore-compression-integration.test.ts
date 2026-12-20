@@ -105,10 +105,12 @@ async function coreStyleReachesUpstream(options: {
   assert.equal(upstreamBodies.length, 1, "exactly one upstream request");
   const messages = upstreamBodies[0].messages;
   assert.ok(messages, "the upstream request has messages");
-  const first = messages[0];
+  const trailing = messages.at(-1);
   const styleApplied =
-    first?.role === "system" && (first.content ?? "").includes(OUTPUT_STYLE_MARKER);
-  assert.deepEqual(messages.slice(styleApplied ? 1 : 0), [{ role: "user", content: userContent }]);
+    trailing?.role === "system" && (trailing.content ?? "").includes(OUTPUT_STYLE_MARKER);
+  assert.deepEqual(styleApplied ? messages.slice(0, -1) : messages, [
+    { role: "user", content: userContent },
+  ]);
   const response = result.response as Response;
   assert.equal(response.status, 200);
   assert.equal((await response.json()).choices[0].message.content, "ok");
@@ -801,8 +803,8 @@ test("chatCore integration: assigned compression combo applies language packs an
 
     assert.ok(result.success, "Request should succeed");
     assert.ok(capturedBody, "Fetch should receive the request body");
-    assert.equal(capturedBody.messages?.[1]?.role, "user");
-    const styleMessage = capturedBody.messages?.[0];
+    assert.equal(capturedBody.messages?.[0]?.role, "user");
+    const styleMessage = capturedBody.messages?.at(-1);
     assert.equal(styleMessage?.role, "system");
     assert.match(styleMessage?.content ?? "", /OmniRoute Output Styles/);
     assert.match(styleMessage?.content ?? "", /Responda conciso/);
@@ -899,8 +901,8 @@ test("chatCore integration: default stacked compression combo applies for unassi
 
     assert.ok(result.success, "Request should succeed");
     assert.ok(capturedBody, "Fetch should receive the request body");
-    assert.equal(capturedBody.messages?.[1]?.role, "user");
-    const styleMessage = capturedBody.messages?.[0];
+    assert.equal(capturedBody.messages?.[0]?.role, "user");
+    const styleMessage = capturedBody.messages?.at(-1);
     assert.equal(styleMessage?.role, "system");
     assert.match(styleMessage?.content ?? "", /OmniRoute Output Styles/);
     assert.match(styleMessage?.content ?? "", /Responda conciso/);
@@ -1060,9 +1062,10 @@ test("chatCore integration: caveman output mode injected when both compression a
     });
 
     assert.ok(result.success, "Request should succeed");
-    assert.equal(capturedBody.messages[1].role, "user");
-    assert.equal(capturedBody.messages[0].role, "system");
-    assert.match(capturedBody.messages[0].content ?? "", /Output Styles/);
+    assert.equal(capturedBody.messages[0].role, "user");
+    const styleMessage = capturedBody.messages.at(-1);
+    assert.equal(styleMessage?.role, "system");
+    assert.match(styleMessage?.content ?? "", /Output Styles/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1132,9 +1135,11 @@ test("chatCore integration: active profile combo injects its own outputStyles", 
     });
 
     assert.ok(result.success, "Request should succeed");
-    assert.equal(capturedBody?.messages?.[0]?.role, "system");
+    assert.equal(capturedBody?.messages?.[0]?.role, "user");
+    const styleMessage = capturedBody?.messages?.at(-1);
+    assert.equal(styleMessage?.role, "system");
     assert.match(
-      capturedBody?.messages?.[0]?.content ?? "",
+      styleMessage?.content ?? "",
       /Output Styles/,
       "the active profile's output styles must reach the upstream request"
     );

@@ -582,7 +582,7 @@ With `cavemanOutputMode.cacheStableDecision` on (off by default; set it through
 `PUT /api/settings/compression`), a request whose target supports prompt caching or that
 carries a cache marker lets the first human prompt set the choice for the conversation.
 Later text prompts then keep the same system prefix and the style's existing safety
-boundaries. Turning off the toggle skips the keyword check. Requests carrying media still skip style injection to preserve multimodal grounding.
+boundaries. Turning off Auto-Clarity skips the keyword check. Requests carrying media still skip style injection to preserve multimodal grounding.
 
 When the bypass lets a turn with messages through, `placeSystemInstruction()` uses the
 first matching location:
@@ -592,12 +592,12 @@ first matching location:
    added as a new text block to a content-block array.
 3. The first later system message with string content: the block is appended after its
    text.
-4. A cacheable Claude Messages request without a system prompt: the new top-level
-   `system` field keeps the block in the prompt prefix.
-5. A cacheable Chat Completions request without a system prompt: a new leading system
-   message keeps the block at the same position as messages are added.
-6. Other chat requests without a system prompt: append a trailing system message. Anthropic
-   forwarding puts the instruction in the top-level `system` field and keeps the first client turn.
+4. A cacheable Claude Messages request without a system prompt, with
+   `cacheStableDecision` enabled: the new top-level `system` field keeps the block in the prefix.
+5. A cacheable Chat Completions request without a system prompt, with
+   `cacheStableDecision` enabled: a leading system message keeps the block at the same position.
+6. Otherwise append a trailing system message. Claude translation handles it according
+   to the route's system-turn policy.
 
 For a Responses body, Auto-Clarity checks the `input` string or the human user turns in an
 `input` array. The block is appended to the `instructions` string, or becomes `instructions`
