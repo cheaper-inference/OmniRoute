@@ -3149,6 +3149,7 @@ async function handleChatCoreInner({
     model,
     connectionId,
     pendingRequestId,
+    finalizePendingRow,
     clientResponseFormat,
     clientAbortSignal: clientRawRequest?.signal,
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,

@@ -148,3 +148,71 @@ test("a throw after the non-streaming leg already released the row releases it o
     "the failed request gives back its own count once and leaves the other request's count"
   );
 });
+
+// The stream controller has its own release guard (`clearPendingRequest`) and lowers the counter
+// when the client disconnects. A disconnect followed by an error that reaches the handler's catch
+// must still give the count back once, not once per guard.
+test("a client disconnect followed by a throw releases the row once", async (t) => {
+  const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+  const client = new AbortController();
+  let upstreamAnswered = false;
+  t.mock.method(DefaultExecutor.prototype, "execute", async () => {
+    upstreamAnswered = true;
+    return {
+      response: new Response(
+        JSON.stringify({
+          choices: [{ message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      ),
+      url: "https://example.invalid/chat",
+      headers: {},
+      transformedBody: {},
+    };
+  });
+  // Once the upstream answered, the next log call is the moment the client goes away, and then it
+  // fails: the controller releases the row on the disconnect, the error reaches handleChatCore.
+  const disconnectThenFail = () => {
+    if (!upstreamAnswered) return;
+    client.abort("client_gone");
+    throw new Error("log sink failed");
+  };
+  const body = {
+    model: "openai/gpt-4o",
+    stream: false,
+    messages: [{ role: "user", content: "hi" }],
+  };
+  const modelKey = "gpt-4o (openai)";
+  // Another request of the same model is still open and holds one count.
+  trackPendingRequest("gpt-4o", "openai", null, true);
+  assert.equal(getPendingRequests().byModel[modelKey], 1);
+  await assert.rejects(
+    () =>
+      handleChatCore({
+        body: structuredClone(body),
+        modelInfo: { provider: "openai", model: "gpt-4o", extendedContext: false },
+        credentials: { apiKey: "unit-test-key", providerSpecificData: {} },
+        log: {
+          debug: disconnectThenFail,
+          info: disconnectThenFail,
+          warn: disconnectThenFail,
+          error: disconnectThenFail,
+        },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body: structuredClone(body),
+          headers: new Headers({ accept: "application/json" }),
+          signal: client.signal,
+        },
+        userAgent: "unit-test",
+      } as never),
+    /log sink failed/
+  );
+  assert.equal(client.signal.aborted, true, "the client disconnect was delivered");
+  assert.equal(
+    getPendingRequests().byModel[modelKey],
+    1,
+    "the failed request gives back its own count once and leaves the other request's count"
+  );
+});
