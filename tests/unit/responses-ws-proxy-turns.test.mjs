@@ -25,7 +25,8 @@ function readBody(req) {
   });
 }
 
-function waitFor(predicate, timeoutMs = 3000) {
+// Generous: the first turn of a run also loads the PII layer, which is slow on a busy host.
+function waitFor(predicate, timeoutMs = 10000) {
   const startedAt = Date.now();
   return new Promise((resolve, reject) => {
     const timer = setInterval(() => {
@@ -217,30 +218,91 @@ test("prepare keeps a bearer Authorization header over the query key", async () 
 
 test("a confirmed close keeps retrying the release until the lease service answers", async (t) => {
   let releases = 0;
+  let held = null;
   const bridge = await startBridge({
     lease(body, res) {
       if (body.action !== "release") return false;
       releases += 1;
-      // The lease service is unreachable for longer than the old attempt budget.
-      if (releases <= 14) json(res, 503, { error: { code: "unavailable" } });
-      else json(res, 200, { ok: true, released: true });
+      const answer = () =>
+        // The lease service is unreachable for longer than the old attempt budget.
+        releases <= 14
+          ? json(res, 503, { error: { code: "unavailable" } })
+          : json(res, 200, { ok: true, released: true });
+      // Hold the first reply until the retry timer is mocked.
+      if (releases === 1) held = answer;
+      else answer();
       return true;
     },
   });
   bridge.create("hello");
   await waitFor(() => bridge.sent.length === 1);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
   bridge.ws.close();
-  for (let attempt = 1; attempt <= 14; attempt += 1) {
-    await waitFor(() => releases === attempt).catch(() => {
-      throw new Error(`release stopped after ${releases} attempts`);
+  await waitFor(() => held);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  held();
+  // setInterval is not mocked: advance the retry clock until the next attempt lands.
+  const tickUntil = (count) =>
+    new Promise((resolve, reject) => {
+      const startedAt = Date.now();
+      const timer = setInterval(() => {
+        if (releases >= count) {
+          clearInterval(timer);
+          resolve();
+        } else if (Date.now() - startedAt > 3000) {
+          clearInterval(timer);
+          reject(new Error(`release stopped after ${releases} attempts`));
+        } else t.mock.timers.tick(5000);
+      }, 20);
     });
-    // Let the 503 reach the observer before its retry timer is advanced.
-    await new Promise((resolve) => setImmediate(resolve));
-    await new Promise((resolve) => setImmediate(resolve));
-    t.mock.timers.tick(5000);
-  }
-  await waitFor(() => releases === 15);
+  await tickUntil(15);
   const last = bridge.internal.filter((entry) => entry.action === "release").at(-1);
   assert.equal(last.evidence, "closed");
+});
+test("an unscoped upstream error settles the lone turn still waiting for its id", async () => {
+  const bridge = await startBridge();
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "error",
+    error: { code: "server_error", message: "upstream failed" },
+  });
+  const first = await waitFor(() => bridge.internal.find((entry) => entry.action === "log"));
+  assert.equal(first.clientRequest.input[0].content, "first");
+  assert.equal(first.success, false);
+  // The failed turn no longer competes for the next response id.
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_2", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_2", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  const logs = await waitFor(() => {
+    const found = bridge.internal.filter((entry) => entry.action === "log");
+    return found.length === 2 ? found : null;
+  });
+  assert.equal(logs[1].clientRequest.input[0].content, "second");
+  assert.equal(logs[1].success, true);
+});
+
+test("an unscoped upstream error ends the session when several turns could own it", async () => {
+  const bridge = await startBridge();
+  const closed = new Promise((resolve) =>
+    bridge.ws.addEventListener("close", resolve, { once: true })
+  );
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "error",
+    error: { code: "server_error", message: "upstream failed" },
+  });
+  await Promise.race([
+    closed,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("session stayed open")), 3000)),
+  ]);
 });

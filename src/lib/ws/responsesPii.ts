@@ -372,7 +372,9 @@ export class ResponseOwner {
     // its type: forwarding it raw would skip the detokenizer, and nothing more for
     // that response is expected to reach the client.
     if (frame.rid && this.anchors.has(frame.rid)) return DROP_FRAME;
-    const turn = this.attribute(frame, event.type === "response.created", terminal);
+    const turn =
+      this.attribute(frame, event.type === "response.created", terminal) ??
+      this.unscopedTerminal(frame, terminal);
     if (!turn) {
       this.trackUnlabelledOutput(frame, terminal, carriesOutput);
       return null;
@@ -411,6 +413,17 @@ export class ResponseOwner {
     if (!turn) return null;
     if (conflicts(turn, byItem, byStream)) return null;
     return admitsResponse(frame, turn, byResponse, opensTurn) ? turn : null;
+  }
+
+  /**
+   * A terminal naming no response, item or stream (a bare upstream `error`) settles the
+   * only live turn; left live, that turn would keep the next response.created from
+   * binding. With several live turns the owner cannot tell which one failed.
+   */
+  private unscopedTerminal(frame: FrameIds, terminal: boolean): Turn | null {
+    if (!terminal || frame.rid || frame.item || frame.stream || !this.turns.size) return null;
+    if (this.turns.size > 1) throw new PiiWsError();
+    return this.turns.values().next().value ?? null;
   }
 
   /** Identity and per-turn uniqueness the lane transform depends on. */
