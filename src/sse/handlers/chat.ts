@@ -247,6 +247,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
+import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
@@ -2848,9 +2849,15 @@ async function handleSingleModelChat(
         return execution.localResourcePressureResult.response;
       }
       const { result, tlsFingerprintUsed, wasProviderProbe } = execution;
+      // A streamed failure keeps its raw headers apart from `upstreamHeaders` (see ChatCoreErrorResult).
+      const upstreamScopeHeaders =
+        ("rawUpstreamHeaders" in result ? result.rawUpstreamHeaders : undefined) ??
+        ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
       markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
       markAmbiguousCustomNodeFailure(provider, result);
       if (!result.success) releaseOAuthSession();
+      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
+      if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -3472,6 +3479,7 @@ async function handleSingleModelChat(
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,
           failureKind,
+          headers: upstreamScopeHeaders,
         });
       }
 
@@ -3559,6 +3567,7 @@ async function handleSingleModelChat(
                 ),
                 isCombo,
                 headers: result.response.headers,
+                quotaScopeHeaders: upstreamScopeHeaders,
                 isAvalancheRisk: avalancheRisk?.isAvalancheRisk ?? false,
                 avalancheCooldownMs: avalancheRisk?.suggestedCooldownMs,
                 suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,

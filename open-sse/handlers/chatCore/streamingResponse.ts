@@ -1270,15 +1270,20 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       });
       persistFailureUsage(statusCode, errorCode);
       return {
-        response: createErrorResult(
-          statusCode,
-          errMsg,
-          retryAfterMs,
-          upstreamErrorCode,
-          upstreamErrorType,
-          upstreamErrorBody,
-          { passthrough: sourceFormat === FORMATS.CLAUDE }
-        ),
+        response: {
+          ...createErrorResult(
+            statusCode,
+            errMsg,
+            retryAfterMs,
+            upstreamErrorCode,
+            upstreamErrorType,
+            upstreamErrorBody,
+            { passthrough: sourceFormat === FORMATS.CLAUDE }
+          ),
+          // Raw headers for the Claude quota-scope decision only (see claudeScopeHeaders.ts). Not
+          // `upstreamHeaders`: the custom-node replay policy reads that one as an upstream answer.
+          rawUpstreamHeaders: providerResponse.headers,
+        },
         carry: {
           upstreamHttpSelection,
           translatedBody,
