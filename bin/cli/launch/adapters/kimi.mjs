@@ -1,6 +1,7 @@
 // bin/cli/launch/adapters/kimi.mjs: Kimi Code CLI launch adapter.
 // Env-only ephemeral overlay (KIMI_MODEL_*), one model, nothing written to the user's config.
 import {
+  compareStringsByCodeUnit,
   LaunchError,
   createPlan,
   defineAdapter,
@@ -93,10 +94,10 @@ function capabilityList(model) {
 /** ALWAYS_UNSET plus every KIMI_MODEL_* key in baseEnv that we do not set, sorted. */
 function unsetKeys(baseEnv) {
   const unset = new Set(ALWAYS_UNSET);
-  for (const key of Object.keys(baseEnv).sort()) {
+  for (const key of Object.keys(baseEnv).sort(compareStringsByCodeUnit)) {
     if (key.startsWith("KIMI_MODEL_") && !SET_KEYS.has(key)) unset.add(key);
   }
-  return [...unset].sort();
+  return [...unset].sort(compareStringsByCodeUnit);
 }
 
 export default defineAdapter({

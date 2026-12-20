@@ -1,1 +1,0 @@
-- **fix(docker):** the Bun image build retries `bun run build` once when Next stops with "Could not parse output from TypeScript's --showConfig." (the `tsc --showConfig` output arrives cut short under Bun on arm64 now and then, which dropped the `-bun` tags from 2 of 12 publishes); any other build failure still stops the image build at once

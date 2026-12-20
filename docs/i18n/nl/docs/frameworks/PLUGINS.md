@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Anatomie van een plugin
+## Anatomie van plug-ins
 
-Een plugin is een npm-pakket met de naam `omniroute-cmd-<name>` (of `@scope/omniroute-cmd-<name>`).
+Een plug-in is een npm-pakket met de naam `omniroute-cmd-<name>` (of `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # moet "type": "module" en "main": "index.mjs" bevatten
-├── index.mjs        # exporteert register(program, ctx) + optionele meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -55,7 +55,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ Het `ctx`-object dat aan `register(program, ctx)` wordt doorgegeven:
 | `ctx.baseUrl`                | `string`         | Herleide basis-URL                                               |
 | `ctx.apiKey`                 | `string \| null` | API-sleutel, indien opgegeven                                    |
 
-## Detectie
+## Ontdekking
 
-Plugins worden op de volgende locaties gezocht:
+Plug-ins worden ontdekt van:
 
-1. `~/.omniroute/plugins/<name>/` — gebruikerslokale installaties
-2. Omgevingsvariabele `OMNIROUTE_PLUGIN_PATH` — aangepaste map
+1. `~/.omniroute/plugins/node_modules/<name>/` — waar `omniroute plugin install` pakketten plaatst (een npm `--prefix`, niet `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — handgekopieerde plug-inmappen
+3. `OMNIROUTE_PLUGIN_PATH` env var — aangepaste map
 
-Beide zijn **uitsluitend voor de CLI**. De server-side pluginruntime (de marketplace-/`plugin.json`-
-plugins die binnen de proxy worden uitgevoerd) heeft een eigen scanner met een eigen override:
-`OMNIROUTE_PLUGINS_DIR` — zie
-[PLUGIN_MARKETPLACE.md → Pluginmap](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Het instellen van de ene heeft geen invloed op de andere.
+Symlinked directories (wat npm voor `plugin install ./dir` aanmaakt) worden gevolgd.
 
-Laadfouten worden opgevangen en als waarschuwingen weergegeven — een defecte plugin laat de CLI nooit crashen.
+Beide zijn** Alleen CLI** . De runtime van de plug-in aan de serverzijde (de marktplaats/`plugin.json` -plug-ins die binnen de proxy worden uitgevoerd) heeft zijn eigen scanner met zijn eigen override, `OMNIROUTE_PLUGINS_DIR` — zie [PLUGIN_MARKETPLACE.md → Plugin-directory](./PLUGIN_MARKETPLACE.md#plugin-directory). Het instellen van het een heeft geen invloed op het ander.
+
+Laadfouten worden opgevangen en afgedrukt als waarschuwingen. — Een kapotte plug-in crasht de CLI nooit.
 
 ## Beveiliging
 

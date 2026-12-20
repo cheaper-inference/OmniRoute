@@ -1,0 +1,1 @@
+- **feat(providers):** add registry support for Nadir, Vispark, Herogpu (formerly ZeroGPU), Darkbloom, and CLF AI Gateway.

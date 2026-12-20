@@ -65,33 +65,38 @@ Content-Type: application/json
 }
 ```
 
+Όταν η επίλυση μοντέλου αναφέρει ένα άγνωστο μοντέλο, το OmniRoute επιστρέφει HTTP `404`, με το
+`error.code` να έχει οριστεί σε `model_not_found`, πριν επικοινωνήσει με έναν πάροχο upstream.
+Αυτό ισχύει επίσης για τα `/v1/messages` και `/v1/responses`.
+
 ### Προσαρμοσμένες κεφαλίδες
 
-| Header                   | Κατεύθυνση | Περιγραφή                                                                                                                                                                                                                                   |
-| ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Αίτημα     | Ορίστε σε `true` για παράκαμψη της cache                                                                                                                                                                                                    |
-| `x-omniroute-no-memory`  | Αίτημα     | Ορίστε σε `true` για παράλειψη της εισαγωγής μνήμης + δεξιοτήτων για αυτό το αίτημα (αντικατοπτρίζει το no-cache· αποφεύγει την επιβάρυνση σε διακριτικά/κόστος ανά κλήση)                                                                  |
-| `X-OmniRoute-Progress`   | Αίτημα     | Ορίστε σε `true` για συμβάντα προόδου                                                                                                                                                                                                       |
-| `X-Session-Id`           | Αίτημα     | Κλειδί sticky session για συνάφεια εξωτερικής συνεδρίας                                                                                                                                                                                     |
-| `x_session_id`           | Αίτημα     | Η παραλλαγή με κάτω παύλα γίνεται επίσης αποδεκτή (άμεσο HTTP)                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | Αίτημα     | Ετικέτα συνεδρίας/συνομιλίας που παρέχεται από τον καλούντα (τροφοδοτεί επίσης τη μνήμη). Όταν υπάρχει, αποθηκεύεται αυτούσια στο `call_logs.session_tag` για απόδοση κόστους ανά συνεδρία (#8249) — δεν δημιουργείται ποτέ όταν απουσιάζει |
-| `Idempotency-Key`        | Αίτημα     | Κλειδί αποδιπλοποίησης (παράθυρο 5 δευτερολέπτων)                                                                                                                                                                                           |
-| `X-Request-Id`           | Αίτημα     | Εναλλακτικό κλειδί αποδιπλοποίησης                                                                                                                                                                                                          |
-| `x-omniroute-connection` | Αίτημα     | Καρφιτσώνει ένα αίτημα μεμονωμένου μοντέλου σε μία σύνδεση παρόχου (λογαριασμό) βάσει του ID της — δείτε [Καρφίτσωμα λογαριασμού ανά αίτημα](#account-pinning-per-request)                                                                  |
-| `X-OmniRoute-Cache`      | Απόκριση   | `HIT` ή `MISS` (χωρίς ροή)                                                                                                                                                                                                                  |
-| `X-OmniRoute-Idempotent` | Απόκριση   | `true` αν έγινε αποδιπλοποίηση                                                                                                                                                                                                              |
-| `X-OmniRoute-Progress`   | Απόκριση   | `enabled` αν είναι ενεργή η παρακολούθηση προόδου                                                                                                                                                                                           |
-| `X-OmniRoute-Session-Id` | Απόκριση   | Το ενεργό ID συνεδρίας που χρησιμοποιήθηκε από το OmniRoute                                                                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | Απόκριση   | ID συσχέτισης αιτήματος (όταν είναι γνωστό)                                                                                                                                                                                                 |
-| `X-OmniRoute-Version`    | Απόκριση   | Έκδοση build του OmniRoute (πάντα παρούσα)                                                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | Απόκριση   | USD που εξοικονομήθηκαν χάρη στην cache σε ένα HIT (μόνο για cache hits)                                                                                                                                                                    |
-| `X-OmniRoute-Decision`   | Απόκριση   | Ίχνος δρομολόγησης: `strategy=<name>; provider=<alias>; latency_ms=<n>` (το `<name>` είναι η συνδυαστική στρατηγική ή `single` για αίτημα χωρίς συνδυασμό) — είναι πάντα παρόν στις αποκρίσεις ολοκλήρωσης                                  |
+| Κεφαλίδα                 | Κατεύθυνση | Περιγραφή                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Αίτημα     | Ορίστε την τιμή σε `true` για παράκαμψη της προσωρινής μνήμης                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `x-omniroute-no-memory`  | Αίτημα     | Ορίστε την τιμή σε `true` για παράλειψη της εισαγωγής μνήμης + δεξιοτήτων για αυτό το αίτημα (αντικατοπτρίζει το no-cache· αποφεύγει την επιβάρυνση διακριτικών/κόστους ανά κλήση)                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-no-log`     | Αίτημα     | Ορίστε την τιμή σε `true` για παράλειψη των payload αιτήματος/απόκρισης από τα αρχεία καταγραφής κλήσεων για αυτό το αίτημα εξαγωγής συμπερασμάτων (όλες οι διαδρομές της οικογένειας chat: Chat Completions, Responses, Messages, Completions, Gemini). Η χρονική σήμανση, το μοντέλο, η κατάσταση, η διάρκεια και οι καταμετρήσεις διακριτικών εξακολουθούν να καταγράφονται. Συνδυάστε το με `x-omniroute-no-memory` και `x-omniroute-no-cache` για πλήρη εξαίρεση περιεχομένου |
+| `X-OmniRoute-Progress`   | Αίτημα     | Ορίστε την τιμή σε `true` για συμβάντα προόδου                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-Session-Id`           | Αίτημα     | Κλειδί μόνιμης συνεδρίας για συγγένεια εξωτερικής συνεδρίας                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x_session_id`           | Αίτημα     | Η παραλλαγή με κάτω παύλα γίνεται επίσης αποδεκτή (άμεσο HTTP)                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Session-Id` | Αίτημα     | Ετικέτα συνεδρίας/συνομιλίας που παρέχεται από τον καλούντα (τροφοδοτεί επίσης τη μνήμη). Όταν υπάρχει, αποθηκεύεται αυτούσια στο `call_logs.session_tag` για απόδοση κόστους ανά συνεδρία (#8249) — δεν δημιουργείται ποτέ συνθετικά όταν απουσιάζει                                                                                                                                                                                                                              |
+| `Idempotency-Key`        | Αίτημα     | Κλειδί αποδιπλοποίησης (παράθυρο 5 δευτερολέπτων)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-Request-Id`           | Αίτημα     | Εναλλακτικό κλειδί αποδιπλοποίησης                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | Αίτημα     | Καρφιτσώνει ένα αίτημα ενός μοντέλου σε μία σύνδεση παρόχου (λογαριασμό) βάσει του αναγνωριστικού της — δείτε [Καρφίτσωμα λογαριασμού ανά αίτημα](#account-pinning-per-request)                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Cache`      | Απόκριση   | `HIT` ή `MISS` (χωρίς ροή)                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Idempotent` | Απόκριση   | `true` αν έγινε αποδιπλοποίηση                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Progress`   | Απόκριση   | `enabled` αν είναι ενεργοποιημένη η παρακολούθηση προόδου                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | Response   | Αποτελεσματικό ID συνεδρίας που χρησιμοποιείται από το OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Request-Id` | Response   | ID συσχέτισης αιτήματος (όταν είναι γνωστό)                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Version`    | Response   | Έκδοση build του OmniRoute (πάντα παρούσα)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Cost-Saved` | Response   | USD που εξοικονομήθηκαν από την cache σε περίπτωση HIT (μόνο για cache hits)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Response   | Ίχνος δρομολόγησης: `strategy=<name>; provider=<alias>; latency_ms=<n>` (το `<name>` είναι η στρατηγική συνδυασμού ή `single` για αίτημα χωρίς συνδυασμό) — πάντα παρόν στις αποκρίσεις ολοκλήρωσης                                                                                                                                                                                                                                                                                |
 
-> Σημείωση για το Nginx: αν βασίζεστε σε κεφαλίδες με κάτω παύλα (για παράδειγμα `x_session_id`), ενεργοποιήστε το `underscores_in_headers on;`.
+> Σημείωση για το Nginx: αν βασίζεστε σε κεφαλίδες με κάτω παύλες (για παράδειγμα `x_session_id`), ενεργοποιήστε το `underscores_in_headers on;`.
 
 #### Καρφίτσωμα λογαριασμού ανά αίτημα
 
-Όταν ένας πάροχος διαθέτει πολλές συνδέσεις (λογαριασμούς ή κλειδιά), το OmniRoute επιλέγει κανονικά μία
+Όταν ένας πάροχος έχει πολλές συνδέσεις (λογαριασμούς ή κλειδιά), το OmniRoute επιλέγει κανονικά μία
 μέσω της στρατηγικής επιλογής λογαριασμού. Ένα αίτημα μπορεί, αντί γι’ αυτό, να καρφιτσώσει μία συγκεκριμένη σύνδεση
 με την κεφαλίδα `x-omniroute-connection`:
 
@@ -104,23 +109,23 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Πού θα βρείτε το id.** Ανοίξτε τη σελίδα του παρόχου στον πίνακα ελέγχου
-  (**Πίνακας ελέγχου → Πάροχοι → <provider>**) και κάντε κλικ στο chip του id
-  `xxxxxxxx…` σε μια γραμμή σύνδεσης — έτσι αντιγράφεται ολόκληρο το id σύνδεσης.
-- **Ποια αιτήματα το χρησιμοποιούν.** Αιτήματα ενός μοντέλου (`provider/model`) στα
-  `/v1/chat/completions`, `/v1/messages` και `/v1/responses`. Οι συνδυασμοί αγνοούν την κεφαλίδα:
-  καρφιτσώστε έναν λογαριασμό για κάθε βήμα του συνδυασμού μέσω της δικής του σύνδεσης.
-- **Η δέσμευση είναι αυστηρή, όχι προτίμηση.** Η δεσμευμένη σύνδεση χρησιμοποιείται αποκλειστικά. Μια
-  αποτυχία μέσα στο αίτημα καταγράφει το cooldown του λογαριασμού, αλλά **δεν** πραγματοποιεί εναλλαγή
-  σε ομότιμο λογαριασμό του ίδιου παρόχου.
-- **Το cooldown και η ποσόστωση αποδεσμεύουν τη σύνδεση.** Όσο η δεσμευμένη σύνδεση βρίσκεται σε cooldown,
-  έχει εξαντλήσει την ποσόστωση ή έχει αποκλειστεί από μια πολιτική ποσόστωσης, τα επόμενα αιτήματα
-  επιστρέφουν στις άλλες συνδέσεις του παρόχου, ακριβώς όπως η κίνηση χωρίς δέσμευση.
-- **Άγνωστα ή απενεργοποιημένα id αποτυγχάνουν.** Ένα id που δεν βρίσκεται στο ενεργό pool του παρόχου
-  (έχει διαγραφεί, απενεργοποιηθεί ή ανήκει σε άλλον πάροχο) δεν αφήνει κανέναν επιλέξιμο λογαριασμό,
-  επομένως το αίτημα αποτυγχάνει αντί να δρομολογηθεί σιωπηρά αλλού.
+  (**Πίνακας ελέγχου → Πάροχοι → <provider>**) και κάντε κλικ στο chip ID `xxxxxxxx…` σε μια γραμμή σύνδεσης
+  — έτσι αντιγράφεται ολόκληρο το ID σύνδεσης.
+- **Ποια αιτήματα το λαμβάνουν υπόψη.** Αιτήματα ενός μοντέλου (`provider/model`) στα
+  `/v1/chat/completions`, `/v1/messages` και `/v1/responses`. Οι συνδυασμοί αγνοούν την κεφαλίδα: καρφιτσώστε
+  έναν λογαριασμό ανά βήμα συνδυασμού μέσω της δικής του σύνδεσης.
+- **Το καρφίτσωμα είναι αυστηρό και όχι προτίμηση.** Η καρφιτσωμένη σύνδεση χρησιμοποιείται αποκλειστικά. Μια
+  αποτυχία κατά τη διάρκεια του αιτήματος καταγράφει την περίοδο αναμονής του λογαριασμού, αλλά **δεν** γίνεται
+  εναλλαγή σε συγγενή λογαριασμό του ίδιου παρόχου.
+- **Η περίοδος αναμονής και το όριο ποσόστωσης αποδεσμεύουν το καρφίτσωμα.** Όσο η καρφιτσωμένη σύνδεση βρίσκεται σε περίοδο αναμονής,
+  έχει εξαντληθεί η ποσόστωσή της ή έχει αποκλειστεί από πολιτική ποσόστωσης, τα επόμενα αιτήματα επιστρέφουν στις
+  άλλες συνδέσεις του παρόχου, ακριβώς όπως η μη καρφιτσωμένη κίνηση.
+- **Τα άγνωστα ή απενεργοποιημένα id αποτυγχάνουν.** Ένα id που δεν βρίσκεται στην ενεργή ομάδα του παρόχου (έχει διαγραφεί,
+  απενεργοποιηθεί ή ανήκει σε άλλον πάροχο) δεν αφήνει διαθέσιμο λογαριασμό, επομένως το αίτημα αποτυγχάνει αντί να δρομολογηθεί
+  σιωπηρά αλλού.
 
-Το Claude Code στέλνει προσαρμοσμένες κεφαλίδες μέσω του `ANTHROPIC_CUSTOM_HEADERS`. Τοποθετήστε το στο block
-`env` του `~/.claude/settings.json` ή σε ένα `.claude/settings.json` σε επίπεδο έργου, για να καρφιτσώσετε διαφορετικό
+Το Claude Code στέλνει προσαρμοσμένες κεφαλίδες μέσω του `ANTHROPIC_CUSTOM_HEADERS`. Τοποθετήστε το στο μπλοκ `env`
+του `~/.claude/settings.json` ή σε ένα `.claude/settings.json` σε επίπεδο έργου, για να καρφιτσώσετε διαφορετικό
 λογαριασμό ανά έργο:
 
 ```jsonc
@@ -134,12 +139,11 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 Πηγή: `src/sse/handlers/chat.ts` (ανάγνωση κεφαλίδας), `src/sse/services/auth.ts` και
-`src/sse/services/sessionAffinityPin.ts` (αποδέσμευση και έλεγχος απουσίας από το pool).
+`src/sse/services/sessionAffinityPin.ts` (αποδέσμευση καρφιτσώματος και έλεγχος απουσίας από την ομάδα).
 
-> **Κεφαλίδες τηλεμετρίας κόστους:** οι επιτυχείς αποκρίσεις χωρίς streaming περιλαμβάνουν επίσης το σύνολο τηλεμετρίας κόστους
-> `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, σταθερά 10 δεκαδικά ψηφία· `0.0000000000` για δωρεάν/χωρίς τιμολόγηση), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` και `X-OmniRoute-Fallback-Attempts` (μόνο όταν είναι > 0), καθώς και `X-OmniRoute-Request-Id` και `X-OmniRoute-Version`. Αυτά εκπέμπονται από τα chat completions, τα `/v1/responses`, `/v1/messages` **και τα endpoint πολυμέσων** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` και `/v1/moderations` (πάντα με κόστος `0`). Το κόστος πολυμέσων υπολογίζεται ανά τρόπο λειτουργίας (ανά εικόνα, ανά δευτερόλεπτο, ανά χαρακτήρα, ανά μονάδα αναζήτησης) όταν υπάρχει τιμολόγηση· διαφορετικά είναι `0` (fail-open).
+> **Κεφαλίδες τηλεμετρίας κόστους:** οι επιτυχείς αποκρίσεις χωρίς ροή περιλαμβάνουν επίσης το σύνολο τηλεμετρίας κόστους `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, με σταθερά 10 δεκαδικά ψηφία· `0.0000000000` για δωρεάν/χωρίς τιμολόγηση), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` και `X-OmniRoute-Fallback-Attempts` (μόνο όταν είναι > 0), καθώς και `X-OmniRoute-Request-Id` και `X-OmniRoute-Version`. Αυτά εκπέμπονται από τα chat completions, τα `/v1/responses`, `/v1/messages`, **και τα endpoints πολυμέσων** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` και `/v1/moderations` (πάντα με κόστος `0`). Το κόστος πολυμέσων υπολογίζεται ανά τύπο δεδομένων (ανά εικόνα, ανά δευτερόλεπτο, ανά χαρακτήρα, ανά μονάδα αναζήτησης) όταν υπάρχει διαθέσιμη τιμολόγηση, διαφορετικά είναι `0` (fail-open).
 
-> **Σημασιολογία κόστους cache hit:** σε ένα HIT της σημασιολογικής cache (`X-OmniRoute-Cache-Hit: true`) δεν πραγματοποιείται κλήση upstream, επομένως το `X-OmniRoute-Response-Cost` είναι `0.0000000000` (το **πρόσθετο** κόστος εξυπηρέτησης του hit). Το αρχικό/υποθετικό κόστος αναφέρεται ξεχωριστά στο `X-OmniRoute-Cost-Saved`. Οι καταναλωτές χρέωσης θα πρέπει να αθροίζουν το `X-OmniRoute-Response-Cost` (τα hits δεν κοστίζουν τίποτα)· τα αναλυτικά στοιχεία της cache μπορούν να συγκεντρώνουν το `X-OmniRoute-Cost-Saved`.
+> **Σημασιολογία κόστους cache hit:** σε ένα HIT της σημασιολογικής cache (`X-OmniRoute-Cache-Hit: true`) δεν πραγματοποιείται κλήση upstream, επομένως το `X-OmniRoute-Response-Cost` είναι `0.0000000000` (το **πρόσθετο** κόστος εξυπηρέτησης του hit). Το αρχικό/κόστος που θα είχε προκύψει αναφέρεται ξεχωριστά στο `X-OmniRoute-Cost-Saved`. Οι καταναλωτές χρέωσης θα πρέπει να αθροίζουν το `X-OmniRoute-Response-Cost` (τα hits δεν κοστίζουν τίποτα), ενώ τα αναλυτικά στοιχεία της cache μπορούν να συγκεντρώνουν το `X-OmniRoute-Cost-Saved`.
 
 ## Αποκλειστικές μισθώσεις διαχειριζόμενων συνεδριών
 
@@ -364,22 +368,50 @@ Content-Type: application/json
 }
 ```
 
-Οι διαθέσιμοι πάροχοι περιλαμβάνουν OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (τοπικό), ComfyUI (τοπικό).
+Οι διαθέσιμοι πάροχοι περιλαμβάνουν τους OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (τοπικά), ComfyUI (τοπικά).
 
-`n` επιστρέφει εικόνες `n` σε `data[]`. Οι πάροχοι των οποίων το upstream API επιστρέφει μία εικόνα ανά κλήση (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) λαμβάνουν `n` ξεχωριστές ανοδικές κλήσεις, το πολύ 4 κατά την πτήση. Ένα σταθερό `seed` αντισταθμίζεται από τον δείκτη κλήσης (`seed`, `seed + 1`, …), επομένως οι εικόνες διαφέρουν αλλά παραμένουν αναπαραγώγιμες. `n` περιορίζεται στο 10. Το αίτημα αποτυγχάνει στο σύνολό του εάν κάποια κλήση αποτύχει. Η λίστα των μορφών fan-out είναι `SINGLE_IMAGE_FANOUT_FORMATS` σε `open-sse/handlers/imageGeneration/fanOut.ts`.
+Το `n` επιστρέφει `n` εικόνες στο `data[]`. Οι πάροχοι των οποίων το upstream API επιστρέφει μία εικόνα ανά κλήση
+(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
+NVIDIA NIM, Cloudflare Workers AI) εκτελούν `n` ξεχωριστές upstream κλήσεις, με έως 4 ταυτόχρονες. Ένα
+σταθερό `seed` μετατοπίζεται κατά τον δείκτη της κλήσης (`seed`, `seed + 1`, …), ώστε οι εικόνες να διαφέρουν αλλά να παραμένουν αναπαραγώγιμες. Το `n` περιορίζεται σε 10. Το αίτημα αποτυγχάνει συνολικά αν αποτύχει οποιαδήποτε κλήση. Η λίστα των μορφών fan-out είναι η `SINGLE_IMAGE_FANOUT_FORMATS` στο
+`open-sse/handlers/imageGeneration/fanOut.ts`.
 
-ZenMux επαναχρησιμοποιεί την υπάρχουσα σύνδεση κλειδιού API και δέχεται προθέματα `zenmux/` ή `zm/` :
+Τα μοντέλα Codex GPT Image (`codex/gpt-image-*`) επιστρέφουν μόνο PNG: το upstream απαντά με
+PNG bytes και `200`, ακόμη και όταν ζητείται `jpeg` ή `webp`. Ένα αίτημα με οποιοδήποτε άλλο `output_format`
+(`webp`, `jpeg`, ...) απορρίπτεται με HTTP 400 αντί να αγνοηθεί σιωπηρά· παραλείψτε το ή στείλτε
+`png`. Το `output_compression` δεν προωθείται.
 
-- `zenmux/openai/gpt-image-2` χρησιμοποιεί ZenMux Εικόνες OpenAI του API. Οι επιλογές περιλαμβάνουν `size`, `quality`, `n`, `output_format`, `output_compression`, `background` και `response_format`.
-- Άλλοι εκδότες, όπως `zm/meta/muse-image-1.0`, χρησιμοποιούν το τελικό σημείο Vertex AI `:predict` του ZenMux. `n` αντιστοιχίζεται σε `sampleCount`, `aspect_ratio` σε `aspectRatio` και `image_size` (`1K`, `2K`, `4K`) σε `sampleImageSize`. Ένα pixel `size` παρέχει μόνο έναν λόγο διαστάσεων, όχι εγγυημένες διαστάσεις pixel. Οι υποστηριζόμενες αναλογίες, αναλύσεις και μετρήσεις διαφέρουν ανάλογα με το μοντέλο.
-- `zm/inclusionai/ming-image-0.1-design` επιλέγει τις διαστάσεις του. Παραλείψτε `size`, `aspect_ratio` και `image_size`. Οι ρητές τιμές επιστρέφουν HTTP 400. PNG, JPEG και WebP μπορούν να ζητηθούν με `output_format`.
+Το ZenMux επαναχρησιμοποιεί την υπάρχουσα σύνδεση API-key και αποδέχεται προθέματα `zenmux/` ή `zm/`:
 
-Αυτή η ενοποίηση υποστηρίζει τη δημιουργία κειμένου σε εικόνα και όχι επεξεργασία εικόνας αναφοράς. Η έξοδος Vertex κανονικοποιείται σε `data[].b64_json`. `response_format: "url"` επιστρέφει ένα upstream HTTPS URL ή ένα base64 data URL όταν είναι διαθέσιμα μόνο byte εικόνας. Οι έξοδοι Empty/filtered επιστρέφουν ένα σφάλμα αντί για μια κενή επιτυχία. Η πρόσβαση μοντέλου εξαρτάται από τον λογαριασμό ZenMux. Δείτε [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) και [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+- Το `zenmux/openai/gpt-image-2` χρησιμοποιεί το OpenAI Images API του ZenMux. Οι επιλογές περιλαμβάνουν τα `size`,
+  `quality`, `n`, `output_format`, `output_compression`, `background` και `response_format`.
+- Άλλοι publishers, όπως το `zm/meta/muse-image-1.0`, χρησιμοποιούν το endpoint Vertex AI `:predict` του ZenMux. Το `n` αντιστοιχίζεται στο `sampleCount`, το `aspect_ratio` στο `aspectRatio` και το `image_size`
+  (`1K`, `2K`, `4K`) στο `sampleImageSize`. Ένα `size` σε pixel παρέχει μόνο αναλογία διαστάσεων,
+  όχι εγγυημένες διαστάσεις σε pixel. Οι υποστηριζόμενες αναλογίες, αναλύσεις και ποσότητες διαφέρουν ανά μοντέλο.
+- Το `zm/inclusionai/ming-image-0.1-design` επιλέγει τις δικές του διαστάσεις. Παραλείψτε τα `size`,
+  `aspect_ratio` και `image_size`· οι ρητές τιμές επιστρέφουν HTTP 400. Μπορείτε να ζητήσετε PNG, JPEG και WebP
+  με το `output_format`.
 
-Μια σύνδεση εισόδου Microsoft 365 Copilot εξυπηρετεί `copilot-m365-web/m365-copilot-image` μέσω του ενσωματωμένου εργαλείου εικόνας του Copilot: μία στροφή Copilot ανά εικόνα (`n` 1–4), `size` που κατευθύνει μόνο τον προσανατολισμό και εικόνες που επιστρέφονται ενσωματωμένα (`b64_json` ή URL δεδομένων για `response_format: "url"`). Δείτε [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Αυτή η ενσωμάτωση υποστηρίζει δημιουργία εικόνων από κείμενο, όχι επεξεργασία εικόνων αναφοράς. Η έξοδος Vertex
+κανονικοποιείται σε `data[].b64_json`· το `response_format: "url"` επιστρέφει ένα upstream
+HTTPS URL ή ένα URL δεδομένων base64 όταν είναι διαθέσιμα μόνο bytes εικόνας. Οι κενές ή φιλτραρισμένες έξοδοι
+επιστρέφουν σφάλμα αντί για επιτυχή απόκριση χωρίς περιεχόμενο. Η πρόσβαση στα μοντέλα εξαρτάται από τον λογαριασμό ZenMux.
+Δείτε το [Vertex API του ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) και το
+[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+Μια σύνδεση σύνδεσης Microsoft 365 Copilot εξυπηρετεί το `copilot-m365-web/m365-copilot-image`
+μέσω του ενσωματωμένου εργαλείου εικόνων του Copilot: μία στροφή Copilot ανά εικόνα (`n` 1–4), με το `size` να καθοδηγεί
+μόνο τον προσανατολισμό, και με τις εικόνες να επιστρέφονται ενσωματωμένα (`b64_json` ή ένα URL δεδομένων για
+`response_format: "url"`). Δείτε το [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Μια σύνδεση Qoder PAT εξυπηρετεί το `qoder/imagegen` (`if/imagegen`) μέσω ενός cloud agent του Qoder, με
+έως 3 εικόνες αναφοράς των 5 MiB η καθεμία. Το prompt του καλούντος μεταβιβάζεται σε αυτόν τον agent ως οδηγία
+και ο agent εκτελείται με το Qoder PAT του χειριστή. Επομένως, οποιοσδήποτε το API key του οποίου μπορεί να έχει πρόσβαση σε αυτό το
+μοντέλο μπορεί να καθοδηγήσει έναν agent στον λογαριασμό Qoder του χειριστή (prompt injection). Εκθέστε το μόνο
+σε αξιόπιστα keys: περιορίστε τα υπόλοιπα keys με το `allowedConnections`, ώστε να μην μπορούν να έχουν πρόσβαση στη σύνδεση Qoder.
 
 ```bash
-# List all image models
+# Λίστα όλων των μοντέλων εικόνων
 GET /v1/images/generations
 ```
 
@@ -401,16 +433,17 @@ Content-Type: application/json
 }
 ```
 
-Το `model` επιλέγει τον πάροχο OCR μέσω προθέματος `provider/model`· ένα απλό αναγνωριστικό μοντέλου (π.χ.
-`mistral-ocr-latest`) αντιστοιχίζεται στον καταχωρισμένο πάροχό του και αν παραλειφθεί το `model`, η προεπιλογή είναι ο Mistral (`mistral-ocr-latest`). Καταχωρισμένοι πάροχοι (`open-sse/config/ocrRegistry.ts`):
+Το `model` επιλέγει τον πάροχο OCR μέσω ενός προθέματος `provider/model`. Ένα απλό αναγνωριστικό μοντέλου (π.χ.
+`mistral-ocr-latest`) αντιστοιχίζεται στον καταχωρισμένο πάροχό του, ενώ αν παραλειφθεί το `model`, χρησιμοποιείται
+από προεπιλογή το Mistral (`mistral-ocr-latest`). Καταχωρισμένοι πάροχοι (`open-sse/config/ocrRegistry.ts`):
 
-| Αναγνωριστικό παρόχου         | Αναγνωριστικό μοντέλου | Τιμή `model`                                               | Σημειώσεις                                                                                                                      |
-| ----------------------------- | ---------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`   | `mistral/mistral-ocr-latest` (ή απλό `mistral-ocr-latest`) | Σύγχρονο — η απόκριση επιστρέφεται απευθείας από τη μοναδική upstream κλήση.                                                    |
-| `azure-document-intelligence` | `prebuilt-read`        | `azure-document-intelligence/prebuilt-read`                | Ασύγχρονο upstream (`analyze` + poll) — δείτε παρακάτω.                                                                         |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`    | `vertex-deepseek-ocr/deepseek-ocr-maas`                    | Σύγχρονο, μέσω του partner endpoint `openapi/chat/completions` του Vertex AI — δείτε παρακάτω για τον έλεγχο ταυτότητας/το URL. |
+| Αναγνωριστικό παρόχου         | Αναγνωριστικό μοντέλου                        | Τιμή `model`                                               | Σημειώσεις                                                                                                                                                                                                                                                                   |
+| ----------------------------- | --------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                          | `mistral/mistral-ocr-latest` (ή απλό `mistral-ocr-latest`) | Σύγχρονος — η απόκριση επιστρέφεται απευθείας από τη μοναδική κλήση ανάντη.                                                                                                                                                                                                  |
+| `azure-document-intelligence` | `prebuilt-read`                               | `azure-document-intelligence/prebuilt-read`                | Ασύγχρονος ανάντη (`analyze` + polling) — δείτε παρακάτω.                                                                                                                                                                                                                    |
+| `vertex-deepseek-ocr`         | αυτο-αναπτυγμένο (χωρίς ενσωματωμένο μοντέλο) | `vertex-deepseek-ocr/<your-deployed-model-id>`             | Σύγχρονος, μέσω του δικού σας endpoint DeepSeek-OCR του Vertex AI Model Garden (`openapi/chat/completions`), που έχει τη μορφή του endpoint· η Google απέσυρε το διαχειριζόμενο `deepseek-ocr-maas` στις 2026-10-21 (#20423), επομένως αυτό το αναγνωριστικό επιστρέφει 400. |
 
-Και οι τρεις πάροχοι αποκρίνονται με σώμα ίδιας μορφής με του Mistral:
+Και οι τρεις πάροχοι επιστρέφουν σώμα ίδιας μορφής με του Mistral:
 
 ```json
 {
@@ -422,15 +455,24 @@ Content-Type: application/json
 
 ### Ροή polling του Azure Document Intelligence
 
-Το API `analyze` του Azure Document Intelligence είναι ασύγχρονο: το αρχικό αίτημα επιστρέφει
-μια κεφαλίδα `Operation-Location` αντί για σώμα και το αποτέλεσμα πρέπει να αναζητηθεί με polling. Ο handler
-(`open-sse/handlers/ocr.ts`) πραγματοποιεί polling σε αυτό το URL κάθε δευτερόλεπτο για έως 30 προσπάθειες, αποτυγχάνει άμεσα (δεν συνεχίζει το polling) σε απόκριση polling που δεν είναι `ok` ή σε κατάσταση `"failed"` και επιστρέφει `504` αν η λειτουργία εξακολουθεί να εκτελείται μετά την εξάντληση του ορίου προσπαθειών. Η τελική απόκριση του Azure κανονικοποιείται στην ίδια μορφή
-`pages`/`markdown` που χρησιμοποιεί ο Mistral πριν επιστραφεί στον καλούντα, επομένως ο κώδικας του πελάτη δεν χρειάζεται ειδική διαχείριση ανά πάροχο.
+Το API `analyze` του Azure Document Intelligence είναι ασύγχρονο: το αρχικό αίτημα επιστρέφει μια κεφαλίδα
+`Operation-Location` αντί για σώμα και το αποτέλεσμα πρέπει να αναζητηθεί μέσω polling. Ο χειριστής
+(`open-sse/handlers/ocr.ts`) εκτελεί polling σε αυτό το URL κάθε δευτερόλεπτο, για έως και 30 προσπάθειες, αποτυγχάνει
+άμεσα (δεν συνεχίζει το polling) σε απόκριση polling που δεν είναι `ok` ή σε κατάσταση `"failed"` και επιστρέφει
+`504` αν η λειτουργία εξακολουθεί να εκτελείται μετά την εξάντληση του ορίου προσπαθειών. Η τελική απόκριση του Azure
+κανονικοποιείται στην ίδια μορφή `pages`/`markdown` που χρησιμοποιεί το Mistral πριν επιστραφεί στον καλούντα,
+ώστε ο κώδικας του πελάτη να μην χρειάζεται ειδική διαχείριση ανάλογα με τον πάροχο.
 
 ### Έλεγχος ταυτότητας και επίλυση endpoint του Vertex AI DeepSeek OCR
 
-Το `vertex-deepseek-ocr` επαναχρησιμοποιεί τον ίδιο έλεγχο ταυτότητας Vertex AI που υποστηρίζει ήδη το OmniRoute για
-κίνηση συνομιλιών/εικόνων (`open-sse/executors/vertex.ts`): το κλειδί API της σύνδεσης είναι είτε διαπιστευτήριο JSON λογαριασμού υπηρεσίας (το οποίο ανταλλάσσεται με ένα βραχύβιο διακριτικό πρόσβασης OAuth μέσω της ροής JWT-bearer) είτε ένα ήδη εκδοθέν διακριτικό πρόσβασης OAuth που χρησιμοποιείται ως έχει. Το URL του upstream endpoint είναι το γενικό partner endpoint `openapi/chat/completions` του Vertex, το οποίο δημιουργείται από το project και την περιοχή της σύνδεσης — ένα ρητό `providerSpecificData.project`/`providerSpecificData.region` έχει πάντα προτεραιότητα· διαφορετικά, το project προκύπτει από το `project_id` του JSON λογαριασμού υπηρεσίας και η περιοχή προεπιλέγεται σε `us-central1`. Και οι δύο επιλύσεις πραγματοποιούνται στο `open-sse/handlers/ocr.ts`
+Το `vertex-deepseek-ocr` επαναχρησιμοποιεί τον ίδιο έλεγχο ταυτότητας του Vertex AI που υποστηρίζει ήδη το OmniRoute
+για κίνηση συνομιλιών/εικόνων (`open-sse/executors/vertex.ts`): το API key της σύνδεσης είναι είτε διαπιστευτήριο
+JSON λογαριασμού υπηρεσίας (το οποίο ανταλλάσσεται με ένα βραχύβιο διακριτικό πρόσβασης OAuth μέσω της ροής
+JWT-bearer) είτε ένα ήδη εκδοθέν διακριτικό πρόσβασης OAuth που χρησιμοποιείται ως έχει. Το URL του endpoint ανάντη
+είναι το γενικό partner endpoint `openapi/chat/completions` του Vertex, το οποίο δημιουργείται από το project και
+την περιοχή της σύνδεσης — τα ρητά `providerSpecificData.project`/`providerSpecificData.region` υπερισχύουν πάντα·
+διαφορετικά, το project προκύπτει από το `project_id` του JSON λογαριασμού υπηρεσίας και η περιοχή προεπιλέγεται σε
+`us-central1`. Και οι δύο επιλύσεις πραγματοποιούνται στο `open-sse/handlers/ocr.ts`
 (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) και χρησιμοποιούνται από το
 `src/app/api/v1/ocr/route.ts` πριν από την αποστολή στο `handleOcr`.
 
@@ -691,11 +733,14 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 | POST    | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
 | POST    | `/v1/audio/speech`                        | OpenAI TTS (επιστρέφει σώμα ήχου)        |
 | POST    | `/v1/rerank`                              | Επανακατάταξη τύπου Cohere/Voyage        |
-| POST    | `/v1/classify`                            | Ταξινόμηση Jina (`api.jina.ai`)          |
-| POST    | `/v1/segment`                             | Τμηματοποιητής Jina (`segment.jina.ai`)  |
+| POST    | `/v1/classify`                            | Jina classify (`api.jina.ai`)            |
+| POST    | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)       |
 | POST    | `/v1/moderations`                         | OpenAI Moderations                       |
+| POST    | `/v1/systemone`                           | Τυποποιημένες αποφάσεις System One       |
+| POST    | `/v1/decisions`                           | OpenAI Decisions (εγγενές)               |
+| GET     | `/v1/systemone/models`                    | Κατάλογος μοντέλων αποφάσεων             |
 | GET     | `/v1/models`                              | OpenAI                                   |
-| POST    | `/v1/models/query`                        | Φιλτραρισμένη σύντομη λίστα μοντέλων     |
+| POST    | `/v1/models/query`                        | Επιλεγμένη σύντομη λίστα μοντέλων        |
 | POST    | `/v1/messages/count_tokens`               | Anthropic                                |
 | GET     | `/v1beta/models`                          | Gemini                                   |
 | POST    | `/v1beta/models/{...path}`                | Gemini generateContent                   |
@@ -707,31 +752,31 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 | POST    | `/api/v1/vscode/{token}/api/chat`         | Ψευδώνυμο Ollama με διακριτικό           |
 | GET     | `/api/v1/vscode/{token}/api/tags`         | Ψευδώνυμο ετικετών Ollama με διακριτικό  |
 
-Όλες οι διαδρομές POST ακολουθούν την ίδια μορφή: `Bearer your-api-key` + σώμα JSON επικυρωμένο με Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` κ.λπ., δείτε το `src/shared/validation/schemas.ts`). Επιστρέφεται 4xx σε περίπτωση αποτυχίας του σχήματος.
+Όλες οι διαδρομές POST ακολουθούν την ίδια μορφή: `Bearer your-api-key` + σώμα JSON επικυρωμένο από Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` κ.ά., δείτε το `src/shared/validation/schemas.ts`). Επιστρέφεται 4xx σε περίπτωση αποτυχίας του σχήματος.
 
-Για πελάτες που δεν μπορούν να προσθέσουν `Authorization: Bearer ...`, το OmniRoute δέχεται επίσης κλειδιά API στη διεύθυνση URL είτε μέσω συμβατότητας με query string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) είτε μέσω των αποκλειστικών endpoints `/api/v1/vscode/{token}/...` που τεκμηριώνονται παρακάτω.
+Για πελάτες που δεν μπορούν να επισυνάψουν `Authorization: Bearer ...`, το OmniRoute δέχεται επίσης κλειδιά API στη διεύθυνση URL μέσω είτε συμβατότητας με query string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) είτε των αποκλειστικών endpoints `/api/v1/vscode/{token}/...` που τεκμηριώνονται παρακάτω.
 
 ```bash
 # Επανακατάταξη (πάροχος μητρώου cloud ή κόμβος παρόχου συμβατού με OpenAI ως "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Ταξινόμηση Jina (διαπιστευτήρια Foundation API)
+# Jina classify (διαπιστευτήρια Foundation API)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Τμηματοποιητής Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
 # Αναζήτηση Jina (s.jina.ai· ψευδώνυμα παρόχου: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Εποπτείες
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — επιστρέφει σώμα audio/mpeg (ή την αιτούμενη μορφή)
+# TTS — επιστρέφει σώμα audio/mpeg (ή την ζητούμενη μορφή)
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Το Soniox TTS απαιτεί γλώσσα και φωνή: το `language` έχει προεπιλεγμένη τιμή "en"· αν λείπει
-# η φωνή ή χρησιμοποιείται όνομα τυπικής φωνής OpenAI (alloy, nova, …), γίνεται "Adrian"
+# Το Soniox TTS απαιτεί γλώσσα και φωνή: η `language` έχει προεπιλογή "en"· μια φωνή που λείπει
+# ή ένα τυπικό όνομα φωνής OpenAI (alloy, nova, …) μετατρέπεται σε "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Επεξεργασία εικόνας (multipart)
@@ -742,30 +787,66 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Κόμβοι παρόχων για επανακατάταξη:** Το `POST /v1/rerank` δρομολογείται επίσης σε κόμβους παρόχων συμβατούς με OpenAI
+> **Κόμβοι παρόχων rerank:** Το `POST /v1/rerank` δρομολογείται επίσης σε κόμβους παρόχων συμβατούς με το OpenAI
 > (oMLX, vLLM, Infinity, TEI πίσω από gateway, …) που προσδιορίζονται ως `<node-prefix>/<model>`. Οι κόμβοι loopback
 > (`localhost`, `127.0.0.1`, `172.16.0.0/12`) είναι πάντα επιλέξιμοι, όπως και τα ονόματα κεντρικών υπολογιστών που
 > παραθέτει ο διαχειριστής στο `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (π.χ. ένα όνομα υπηρεσίας Docker/Compose όπως
-> `http://reranker:8080/v1`· αυτοί καλούνται απευθείας, ποτέ μέσω του `HTTP(S)_PROXY` ή του σταθερά
-> ορισμένου proxy μιας σύνδεσης). Οι κόμβοι σε οποιονδήποτε άλλο
-> κεντρικό υπολογιστή — ένα μηχάνημα LAN ή ένας ομότιμος κόμβος Tailscale — είναι επιλέξιμοι μόνο όταν ο διαχειριστής
-> ενεργοποιεί το feature flag `RERANK_REMOTE_PROVIDER_NODES` **και** το βασικό URL του κόμβου περνά την πολιτική εξερχόμενων URL παρόχων
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Το βήμα επανακατάταξης της μηχανής μνήμης καλεί αυτή τη διαδρομή μέσω
+> `http://reranker:8080/v1`· αυτοί καλούνται απευθείας, ποτέ μέσω του `HTTP(S)_PROXY` ή του δεσμευμένου proxy μιας
+> σύνδεσης). Οι κόμβοι σε οποιονδήποτε άλλο κεντρικό υπολογιστή — ένα μηχάνημα LAN ή ένας peer Tailscale — είναι
+> επιλέξιμοι μόνο όταν ο διαχειριστής ενεργοποιήσει το feature flag `RERANK_REMOTE_PROVIDER_NODES` **και** το βασικό URL
+> του κόμβου περάσει την πολιτική εξερχόμενων URL παρόχων (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` /
+> `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Το βήμα rerank της μηχανής μνήμης καλεί αυτή τη διαδρομή μέσω
 > loopback, επομένως ο ίδιος κανόνας διέπει το `rerankProviderModel` στις ρυθμίσεις μνήμης.
 >
-> **Σχήματα τοπικού διακομιστή:** Ο κόμβος καλείται στο `<base>/v1/rerank` και, σε περίπτωση 404, στο `<base>/rerank`
-> (Infinity, TEI). Το σώμα της upstream αίτησης περιλαμβάνει και τις δύο ονομασίες Cohere/OpenAI (`documents`,
-> `return_documents`) και την ονομασία TEI (`texts`, `return_text`), ενώ η upstream απόκριση
-> κανονικοποιείται στο envelope του Cohere: η γυμνή απόκριση του TEI `[{index, score, text}]`, η `{results: [{index, score}]}`
-> από λεπτά gateway και η τύπου Voyage `{data: [...]}` επιστρέφουν στον πελάτη ως
-> `{results: [{index, relevance_score, document?}]}`, ταξινομημένες κατά βαθμολογία και περιορισμένες στο `top_n`.
+> **Μορφές τοπικού διακομιστή:** Ο κόμβος καλείται στο `<base>/v1/rerank` και, σε περίπτωση 404, στο `<base>/rerank`
+> (Infinity, TEI). Το σώμα προς το upstream περιέχει και την ορολογία Cohere/OpenAI (`documents`,
+> `return_documents`) και την ορολογία TEI (`texts`, `return_text`), ενώ η απόκριση του upstream
+> κανονικοποιείται στο envelope του Cohere: το γυμνό `[{index, score, text}]` του TEI, το `{results: [{index, score}]}`
+> από thin gateways και το `{data: [...]}` τύπου Voyage επιστρέφουν όλα στον client ως
+> `{results: [{index, relevance_score, document?}]}`, ταξινομημένα κατά score και περιορισμένα στο `top_n`.
 
-> **Εντοπισμός κόμβων παρόχων:** Τα μοντέλα σε έναν κόμβο παρόχου συμβατό με OpenAI εμφανίζονται στο `GET /v1/models`
-> κάτω από το πρόθεμα του κόμβου. Οι εγγραφές που δεν περιέχουν μεταδεδομένα endpoint (κάτι τυπικό για τοπικές καταχωρίσεις `/v1/models`)
-> κληρονομούν το `apiType` του κόμβου, επομένως τα μοντέλα ενός κόμβου `embeddings` έχουν `type: "embedding"` και τα
-> μοντέλα ενός κόμβου `rerank` έχουν `type: "rerank"` αντί να προεπιλέγονται σε chat· ένα ρητό
-> `supportedEndpoints` σε μια συγχρονισμένη ή μη αυτόματα προστιθέμενη εγγραφή εξακολουθεί να έχει προτεραιότητα.
+> **Ανακάλυψη κόμβων παρόχων:** Τα μοντέλα σε έναν κόμβο παρόχου συμβατό με το OpenAI εμφανίζονται στο `GET /v1/models`
+> κάτω από το πρόθεμα του κόμβου. Οι γραμμές που δεν περιέχουν μεταδεδομένα endpoint (συνήθως για τοπικές καταχωρίσεις
+> `/v1/models`) κληρονομούν το `apiType` του κόμβου, επομένως τα μοντέλα ενός κόμβου `embeddings` έχουν
+> `type: "embedding"` και τα μοντέλα ενός κόμβου `rerank` έχουν `type: "rerank"` αντί να προεπιλέγουν το chat· ένα
+> ρητό `supportedEndpoints` σε συγχρονισμένη ή προστεθειμένη χειροκίνητα γραμμή εξακολουθεί να έχει προτεραιότητα.
+
+### Τυποποιημένες αποφάσεις
+
+Τα μοντέλα αποφάσεων απαντούν σε τυποποιημένες ερωτήσεις με βαθμονομημένες πιθανότητες αντί να παράγουν
+κείμενο. Δεν είναι ποτέ μοντέλα chat και οι δύο μορφές wire δεν μεταφράζονται ποτέ η μία στην άλλη:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  αποφάσεις OpenRouter, Cloudflare Workers AI, τοπικό Ollama).
+- `POST /v1/decisions` — εγγενείς αποφάσεις OpenAI `{ model, input, questions: [...] }`, που παρέχονται από
+  μια σύνδεση `openai`. Το μοντέλο είναι `openai/gpt-6-luna` (λειτουργεί επίσης και το γυμνό `gpt-6-luna`).
+  Οι απαντήσεις επιστρέφουν με τη σειρά των ερωτήσεων, χωρίς τροποποίηση.
+- `GET /v1/systemone/models` — ένας κατάλογος και των δύο τύπων· κάθε γραμμή ονομάζει το `api_format`
+  (`systemone` ή `decisions`). Τα `limit` / `after` κάνουν σελιδοποίηση στην τελική λίστα. Η κεφαλίδα
+  `X-OmniRoute-Catalog-Status` έχει την τιμή `complete`, `partial` ή `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "Η παραγγελία μου έφτασε κατεστραμμένη, θέλω τα χρήματά μου πίσω",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Ζητά ο χρήστης επιστροφή χρημάτων;" },
+    { "type": "choice", "name": "team", "instructions": "Ποια ομάδα το χειρίζεται;",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Στο `/v1/decisions` ελέγχονται η λίστα επιτρεπόμενων μοντέλων του κλειδιού API, η κατηγορία endpoint
+`decisions`, ο προϋπολογισμός και το πεδίο εφαρμογής της σύνδεσης πριν από την ανάγνωση οποιουδήποτε
+διαπιστευτηρίου. Το διαπιστευτήριο είναι η αποθηκευμένη σύνδεση `openai` μέσα στο πεδίο εφαρμογής του
+κλειδιού (ποτέ ένα κλειδί περιβάλλοντος)· το βασικό URL μιας σύνδεσης χρησιμοποιείται μόνο όταν είναι URL
+`http(s)` χωρίς διαπιστευτήρια, query ή fragment και δεν παραπέμπει σε αυτό το OmniRoute. Η κλήση εξέρχεται
+μέσω της ίδιας προστατευμένης μεταφοράς με τον αυτόματο δρομολογητή `decision`
+([AUTO-COMBO](../routing/AUTO-COMBO.md)): προστασία εξερχόμενων παρόχων, χωρίς επαναλήψεις, χωρίς ανακατευθύνσεις,
+χρονικό όριο 5 s και όριο απάντησης 64 KB (μεγαλύτερη απάντηση είναι 502). Τα σώματα αιτημάτων περιορίζονται
+στα 4 MiB. Κάθε κλήση στέλνει ένα νέο `Idempotency-Key`. Τα σφάλματα περιέχουν μόνο την κατάσταση του upstream,
+ποτέ το σώμα, το URL, το κλειδί ή το prompt.
 
 ### Αποκλειστικές διαδρομές παρόχων
 
@@ -1284,40 +1365,47 @@ https://api.anthropic.com/api/oauth/usage` για Claude και `GET https://cha
 
 ---
 
-## Ταμπλό & Διαχείριση
+## Πίνακας ελέγχου και διαχείριση
 
-Διαδρομές διαχείρισης (`/api/*` εκτός από το δημόσιο auth/login) είναι** δεν** εξουσιοδοτημένο από συνηθισμένα κλειδιά συμπερασμάτων API. Παραδείγματα οικογενειών διαπιστευτηρίων, εμβέλειας και καμπυλότητας: [Έλεγχος ταυτότητας διαχείρισης](../guides/MANAGEMENT-AUTH.md).
+Οι διαδρομές διαχείρισης (`/api/*` εκτός από τον δημόσιο έλεγχο ταυτότητας/σύνδεση) **δεν** εξουσιοδοτούνται από συνηθισμένα κλειδιά API συμπερασμού. Οικογένειες διαπιστευτηρίων, πεδία εμβέλειας και παραδείγματα curl:
+[Έλεγχος ταυτότητας διαχείρισης](../guides/MANAGEMENT-AUTH.md).
 
-### Πιστοποίηση
+### Έλεγχος ταυτότητας
 
-| Τελικό σημείο                 | Μέθοδος  | Περιγραφή                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/auth/login`             | POST     | Σύνδεση                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/auth/logout`            | POST     | Αποσύνδεση                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/settings/require-login` | GET/POST | Κατάσταση σύνδεσης (GET, δημόσιο). POST ορίζει τον κωδικό πρόσβασης / εναλλάσσει τη σύνδεση: τελεστής μόνο όταν υπάρχει κωδικός πρόσβασης (συνεδρία πίνακα εργαλείων, τοπική CLI ή απενεργοποιημένη σύνδεση κλειδιά — API και κουπόνια `oma_` λαμβάνουν `403`). μια περίοδος λειτουργίας πίνακα εργαλείων στέλνει `currentPassword` για να αντικαταστήσει τον κωδικό πρόσβασης |
+| Endpoint                      | Μέθοδος  | Περιγραφή                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Σύνδεση                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/auth/logout`            | POST     | Αποσύνδεση                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/settings/require-login` | GET/POST | Κατάσταση σύνδεσης (GET, δημόσιο). Το POST ορίζει τον κωδικό πρόσβασης / ενεργοποιεί ή απενεργοποιεί τη σύνδεση: μόνο ο χειριστής αφού υπάρχει κωδικός πρόσβασης (συνεδρία πίνακα ελέγχου, τοπικό CLI ή απενεργοποιημένη σύνδεση — τα κλειδιά API και τα διακριτικά `oma_` λαμβάνουν `403`)· μια συνεδρία πίνακα ελέγχου στέλνει το `currentPassword` για την αντικατάσταση του κωδικού πρόσβασης |
 
-### Διαχείριση Παρόχου
+### Διαχείριση παρόχων
 
-| Τελικό σημείο                           | Μέθοδος                   | Περιγραφή                                                                                                                                                                    |
-| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Λίστα / δημιουργία παρόχων                                                                                                                                                   |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Διαχειριστείτε έναν πάροχο                                                                                                                                                   |
-| `/api/providers/[id]/test`              | POST                      | Δοκιμή σύνδεσης παρόχου                                                                                                                                                      |
-| `/api/providers/[id]/models`            | GET                       | Λίστα μοντέλων παρόχων                                                                                                                                                       |
-| `/api/providers/validate`               | POST                      | Επικύρωση διαμόρφωσης παρόχου                                                                                                                                                |
-| `/api/providers/bulk`                   | POST                      | Μαζική προσθήκη κλειδιών API για τον πάροχο ONE                                                                                                                              |
-| `/api/providers/import`                 | POST                      | Εισαγάγετε έναν ετερογενή πάροχο LIST από ένα αναλυμένο αρχείο CSV/JSON (#6836). αποτελέσματα μερικής αποτυχίας ανά σειρά                                                    |
-| `/api/provider-nodes*`                  | Διάφορος                  | Διαχείριση κόμβου παρόχου                                                                                                                                                    |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Προσαρμοσμένα μοντέλα και παρακάμψεις ανά μοντέλο (προσθήκη, ενημέρωση, hide/show, διαγραφή)                                                                                 |
-| `/api/provider-models/validate-and-add` | POST                      | Έλεγχος ταυτότητας από τη διαχείριση, επικύρωση αυστηρής σύνδεσης και καταχώριση ατομικού προσαρμοσμένου μοντέλου. βλέπε [Επικύρωση μοντέλου](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Μέθοδος                   | Περιγραφή                                                                                                                                                                                    |
+| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Λίστα / δημιουργία παρόχων                                                                                                                                                                   |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Διαχείριση παρόχου                                                                                                                                                                           |
+| `/api/providers/[id]/test`              | POST                      | Έλεγχος σύνδεσης παρόχου                                                                                                                                                                     |
+| `/api/providers/[id]/models`            | GET                       | Λίστα μοντέλων παρόχου                                                                                                                                                                       |
+| `/api/providers/validate`               | POST                      | Επικύρωση ρυθμίσεων παρόχου                                                                                                                                                                  |
+| `/api/providers/bulk`                   | POST                      | Μαζική προσθήκη κλειδιών API για ΕΝΑΝ πάροχο                                                                                                                                                 |
+| `/api/providers/import`                 | POST                      | Εισαγωγή ετερογενούς ΛΙΣΤΑΣ παρόχων από αναλυμένο αρχείο CSV/JSON (#6836)· αποτελέσματα μερικής αποτυχίας ανά γραμμή                                                                         |
+| `/api/provider-nodes*`                  | Διάφορες                  | Διαχείριση κόμβων παρόχων                                                                                                                                                                    |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Προσαρμοσμένα μοντέλα και παρακάμψεις ανά μοντέλο (προσθήκη, ενημέρωση, απόκρυψη/εμφάνιση, διαγραφή)                                                                                         |
+| `/api/provider-models/validate-and-add` | POST                      | Αυστηρή επικύρωση σύνδεσης κατόπιν επιλογής, με έλεγχο ταυτότητας διαχείρισης, και ατομική καταχώριση προσαρμοσμένου μοντέλου· δείτε την [Επικύρωση μοντέλων](../guides/MODEL-VALIDATION.md) |
 
-Για μοντέλα synced/imported, `PUT /api/provider-models` δέχεται `provider`, `modelId` και `maxOutputTokenOverride`: ένας θετικός ακέραιος ορίζει το όριο χειροκίνητου διακριτικού εξόδου και `null` το διαγράφει για να επαναφέρει την προεπιλογή. `GET /api/provider-models?provider=<provider>` επιστρέφει αυτές τις τιμές σε `modelOutputOverrides`, συμπεριλαμβανομένων μοντέλων χωρίς σειρά προσαρμοσμένου μοντέλου. Η παράκαμψη χρησιμοποιεί την ικανότητα `max_output_tokens` χρόνου εκτέλεσης και επιβιώνει από τον επανασυγχρονισμό μοντέλου. Η σελίδα παρόχου συμβατή με OpenAI προσφέρει τα ίδια χειριστήρια edit/clear και τα ίδια μοντέλα με σαφή υποστήριξη όρασης.
+Για το Google AI Studio (`gemini`), ένα μη αυτόματο όνομα προσαρμοσμένου μοντέλου αλλάζει την ετικέτα εμφάνισης στο αντίστοιχο μοντέλο στο
+`GET /v1/models` μόνο όταν ο ενεργός κατάλογος ανακάλυψης το διαφημίζει ήδη.
+Η προσθήκη ετικέτας δεν δημοσιεύει ένα μοντέλο που λείπει ούτε αλλάζει τα διαθέσιμα endpoint ή τα όρια διακριτικών.
 
-Σε έναν συμβατό κόμβο παρόχου, οι διαδρομές εγγραφής (`POST`, `PUT`, `PATCH`, `DELETE` και `/api/provider-models/validate-and-add`) αποθηκεύουν το αναγνωριστικό μοντέλου ως το γυμνό αναγνωριστικό ανάντη: ένα αναγνωριστικό που έχει επικολληθεί από μια καταχώριση με πρόθεμα έχει συμπτύξει οποιαδήποτε κύρια στοίβα του προθέματος του ίδιου του κόμβου και οι απαντήσεις επαναλαμβάνουν το αποθηκευμένο αναγνωριστικό. Τα κομμένα αναγνωριστικά των κανονικών παρόχων (π.χ. `nvidia/nemotron-…`) αποθηκεύονται αυτολεξεί. `/v1/models` δεν εκπέμπει ποτέ ένα στοιβαγμένο αναγνωριστικό `<prefix>/<prefix>/<model>`.
+Για συγχρονισμένα/εισαγόμενα μοντέλα, το `PUT /api/provider-models` δέχεται τα `provider`, `modelId` και `maxOutputTokenOverride`: ένας θετικός ακέραιος ορίζει το μη αυτόματο ανώτατο όριο διακριτικών εξόδου, ενώ το `null` το απαλλάσσει για την επαναφορά της προεπιλεγμένης τιμής. Το `GET /api/provider-models?provider=<provider>` επιστρέφει αυτές τις τιμές στο `modelOutputOverrides`, συμπεριλαμβανομένων μοντέλων χωρίς γραμμή προσαρμοσμένου μοντέλου. Η παράκαμψη χρησιμοποιεί τη δυνατότητα χρόνου εκτέλεσης `max_output_tokens` και διατηρείται μετά από εκ νέου συγχρονισμό μοντέλου. Η σελίδα παρόχων συμβατών με OpenAI προσφέρει τα ίδια στοιχεία ελέγχου επεξεργασίας/εκκαθάρισης και επισημαίνει τα μοντέλα με ρητή υποστήριξη όρασης.
 
-Οι κόμβοι ολοκλήρωσης προσαρμοσμένων συνομιλιών προσαρμόζουν τις εξαιρέσεις ρητού συλλογισμού στο ανοδικό backend. Μια επιτυχημένη δοκιμή σύνδεσης επιλέγει αυτόματα στοιχεία ελέγχου προτύπου συνομιλίας για κάθε ακριβές μοντέλο ID του οποίου η καταχώριση `/models` αποδεικνύει μια αναγνωρισμένη τιμή `owned_by` : `vllm`, `sglang` ή `llamacpp`. Τα διαφανή περιτυλίγματα συμβατά με OpenAI ενδέχεται να διατηρήσουν την αρχική καταχώρηση του μοντέλου μέσα σε ένα ένθετο αντικείμενο `openai`. Η ανίχνευση ακολουθεί έως και τρεις τέτοιους φακέλους. Τα μοντέλα με λείπει, άγνωστη ή αντικρουόμενη ιδιοκτησία διατηρούν συνηθισμένη συμπεριφορά OpenAI. Η ανίχνευση επαναχρησιμοποιεί το υπάρχον αίτημα καταλόγου, δεν δημιουργεί διακριτικά ολοκλήρωσης και ακυρώνεται όταν αλλάξει το τελικό σημείο σύνδεσης.
+Σε έναν συμβατό κόμβο παρόχου, οι διαδρομές εγγραφής (`POST`, `PUT`, `PATCH`, `DELETE` και
+`/api/provider-models/validate-and-add`) αποθηκεύουν το αναγνωριστικό μοντέλου ως το βασικό αναγνωριστικό του upstream: ένα αναγνωριστικό που επικολλήθηκε από μια λίστα με πρόθεμα συμπτύσσει οποιαδήποτε αρχική ακολουθία προθεμάτων του ίδιου του κόμβου και οι αποκρίσεις επιστρέφουν το αποθηκευμένο αναγνωριστικό. Τα id των κανονικών παρόχων που περιέχουν κάθετους (π.χ. `nvidia/nemotron-…`) αποθηκεύονται αυτούσια. Το `/v1/models` δεν εκπέμπει ποτέ αναγνωριστικό σε μορφή `<prefix>/<prefix>/<model>`.
 
-Για να καρφιτσώσετε τη συμπεριφορά για ένα backend που δεν εκθέτει αυτά τα μεταδεδομένα, χρησιμοποιήστε την υπάρχουσα μερική ενημέρωση παρόχου API:
+Οι προσαρμοσμένοι κόμβοι Chat Completions προσαρμόζουν τις ρητές εξαιρέσεις από τη λογική σκέψη στο backend ανώτερου επιπέδου. Μια επιτυχής δοκιμή σύνδεσης επιλέγει αυτόματα τα στοιχεία ελέγχου chat-template για κάθε ακριβές αναγνωριστικό μοντέλου του οποίου η καταχώριση `/models` επιβεβαιώνει μια αναγνωρισμένη τιμή `owned_by`: `vllm`, `sglang` ή `llamacpp`.  
+Οι διαφανείς περιτυλίκτες συμβατοί με το OpenAI ενδέχεται να διατηρούν την αρχική καταχώριση μοντέλου μέσα σε ένα ένθετο αντικείμενο `openai`· η ανίχνευση ακολουθεί έως και τρία τέτοια περιβλήματα. Τα μοντέλα με ελλιπή, άγνωστη ή αντικρουόμενη ιδιοκτησία διατηρούν την κανονική συμπεριφορά του OpenAI. Η ανίχνευση επαναχρησιμοποιεί το υπάρχον αίτημα καταλόγου, δεν δημιουργεί tokens ολοκλήρωσης και ακυρώνεται όταν αλλάζει το endpoint σύνδεσης.
+
+Για να καθηλώσετε τη συμπεριφορά για ένα backend που δεν εκθέτει αυτά τα μεταδεδομένα, χρησιμοποιήστε το υπάρχον API μερικής ενημέρωσης παρόχου:
 
 ```json
 {
@@ -1327,91 +1415,91 @@ https://api.anthropic.com/api/oauth/usage` για Claude και `GET https://cha
 }
 ```
 
-Στείλτε αυτό το σώμα με `PUT /api/providers/<connection-id>`. Σε αυτή τη σύνδεση, μια ρητή συλλογιστική προσπάθεια του `none` αποστέλλεται ως `chat_template_kwargs.thinking=false` και `chat_template_kwargs.enable_thinking=false`. Οι ρητές τιμές εγγενών προτύπων παραμένουν έγκυρες, εκτός εάν ένας κανόνας συλλογιστικής από την πλευρά του διακομιστή επιβάλλει μια προσπάθεια. Η ρύθμιση ισχύει μόνο όταν μια προσαρμοσμένη σύνδεση συμβατή με OpenAI αποστέλλει ένα σώμα Ολοκληρώσεων συνομιλίας. Τα αιτήματα απαντήσεων και οι απλοί πάροχοι διατηρούν το εγγενές σχήμα αιτήματός τους. Ρυθμίστε `reasoningControl` σε `openai` για να εξαναγκάσετε τη συνήθη διέλευση OpenAI `reasoning_effort` ή παραλείψτε το it/set σε `null` για να χρησιμοποιήσετε την αυτόματη ανίχνευση.
+Στείλτε αυτό το σώμα με `PUT /api/providers/<connection-id>`. Σε αυτήν τη σύνδεση, μια ρητή προσπάθεια λογικής σκέψης `none` αποστέλλεται ως `chat_template_kwargs.thinking=false` και `chat_template_kwargs.enable_thinking=false`. Οι ρητές εγγενείς τιμές προτύπου παραμένουν καθοριστικές, εκτός εάν ένας κανόνας λογικής σκέψης στην πλευρά του διακομιστή επιβάλει μια προσπάθεια. Η ρύθμιση εφαρμόζεται μόνο όταν μια προσαρμοσμένη σύνδεση συμβατή με το OpenAI αποστέλλει σώμα Chat Completions· τα αιτήματα Responses και οι κανονικοί πάροχοι διατηρούν τη δική τους εγγενή μορφή αιτήματος. Ορίστε το `reasoningControl` σε `openai` για να επιβάλετε την κανονική προώθηση του OpenAI `reasoning_effort` ή παραλείψτε το/ορίστε το σε `null` για να χρησιμοποιήσετε την αυτόματη ανίχνευση.
 
-Ο ταξινομητής αυτόματης λειτουργίας κώδικα Claude ζητά την προεπιλεγμένη εγγενή σκέψη να απενεργοποιηθεί όταν δεν περιέχουν ρητά στοιχεία ελέγχου συλλογισμού. Η ανίχνευση χρησιμοποιεί τον δείκτη συστήματος του ταξινομητή σε αιτήματα μορφής Claude, όχι ονόματα μοντέλων ή όρια ολοκλήρωσης. Τα ρητά στοιχεία ελέγχου σώματος, οι υποστηριζόμενες κεφαλίδες effort/thinking, οι κανόνες δρομολόγησης και η επιλυμένη προσπάθεια μοντέλου διατηρούν την υπάρχουσα προτεραιότητά τους. Και τα δύο στάδια ταξινομητή διατηρούν τις προτροπές, τα όρια ολοκλήρωσης, τις ακολουθίες διακοπής και τις πραγματικές ετυμηγορίες αδειών ανάντη. το δεύτερο στάδιο μπορεί ακόμα να παράγει το ζητούμενο ορατό σκεπτικό του ως συνηθισμένο κείμενο.
+Τα αιτήματα ταξινόμησης αυτόματης λειτουργίας του Claude Code έχουν ως προεπιλογή απενεργοποιημένη την εγγενή σκέψη όταν δεν περιέχουν ρητούς ελέγχους λογικής σκέψης. Η ανίχνευση χρησιμοποιεί τον δείκτη συστήματος του ταξινομητή σε αιτήματα μορφής Claude και όχι ονόματα μοντέλων ή όρια ολοκλήρωσης. Οι ρητοί έλεγχοι σώματος, οι υποστηριζόμενες κεφαλίδες προσπάθειας/σκέψης, οι κανόνες δρομολόγησης και η επιλυμένη προσπάθεια μοντέλου διατηρούν την υπάρχουσα προτεραιότητά τους. Και τα δύο στάδια ταξινόμησης διατηρούν τα prompt, τα όρια ολοκλήρωσης, τις ακολουθίες διακοπής και τις πραγματικές αποφάσεις δικαιωμάτων του upstream· το δεύτερο στάδιο μπορεί ακόμη να παράγει την ζητούμενη ορατή λογική σκέψη ως κανονικό κείμενο.
 
-### OAuth Ροές
+### Ροές OAuth
 
-| Τελικό σημείο                    | Μέθοδος  | Περιγραφή                     |
-| -------------------------------- | -------- | ----------------------------- |
-| `/api/oauth/[provider]/[action]` | Διάφορος | OAuth για συγκεκριμένο πάροχο |
+| Endpoint                         | Μέθοδος  | Περιγραφή                   |
+| -------------------------------- | -------- | --------------------------- |
+| `/api/oauth/[provider]/[action]` | Διάφορες | OAuth ειδικό για τον πάροχο |
 
-### Δρομολόγηση & διαμόρφωση
+### Δρομολόγηση και ρυθμίσεις
 
-| Τελικό σημείο         | Μέθοδος  | Περιγραφή                             |
+| Endpoint              | Μέθοδος  | Περιγραφή                             |
 | --------------------- | -------- | ------------------------------------- |
 | `/api/models`         | GET/PUT  | Λίστα μοντέλων / ενημέρωση ψευδωνύμου |
-| `/api/models/alias`   | GET/POST | Μοντέλα ψευδώνυμα                     |
-| `/api/models/catalog` | GET      | Όλα τα μοντέλα ανά πάροχο τύπου +     |
-| `/api/combos*`        | Διάφορος | Combo διαχείριση                      |
-| `/api/keys*`          | Διάφορος | διαχείριση κλειδιών API               |
-| `/api/pricing`        | GET      | Τιμολόγηση μοντέλου                   |
+| `/api/models/alias`   | GET/POST | Ψευδώνυμα μοντέλων                    |
+| `/api/models/catalog` | GET      | Όλα τα μοντέλα ανά πάροχο + τύπο      |
+| `/api/combos*`        | Διάφορες | Διαχείριση συνδυασμών                 |
+| `/api/keys*`          | Διάφορες | Διαχείριση κλειδιών API               |
+| `/api/pricing`        | GET      | Τιμολόγηση μοντέλων                   |
 
-#### Προέλευση ορίου μοντέλου
+#### Προέλευση ορίων μοντέλου
 
-`GET /api/models?withLimits=1` (επίσης `true`, `0`/`false` ή παραλείποντας διατηρεί το προεπιλεγμένο ωφέλιμο φορτίο αμετάβλητο) προσθέτει `contextWindow`, `maxInputTokens`, `maxOutputTokens` και ένα αντικείμενο `capsSource` σε κάθε σειρά μοντέλου. `capsSource` ονομάζει τον κανόνα που παρείχε κάθε όριο, επομένως ένα εκπληκτικό όριο (για παράδειγμα 128k σε ένα μοντέλο 1M) μπορεί να εντοπιστεί στην προέλευσή του. Οι επιλυμένες τιμές είναι οι ίδιες με αυτές που χρησιμοποιεί η δρομολόγηση. η σημαία προσθέτει μόνο πεδία και δεν αλλάζει ποτέ μια τιμή. Οποιαδήποτε άλλη τιμή `withLimits` απορρίπτεται με `400`.
+Το `GET /api/models?withLimits=1` (επίσης `true`· τα `0`/`false` ή η παράλειψή του διατηρούν το προεπιλεγμένο payload αμετάβλητο) προσθέτει τα `contextWindow`, `maxInputTokens`, `maxOutputTokens` και ένα αντικείμενο `capsSource` σε κάθε γραμμή μοντέλου. Το `capsSource` ονομάζει τον κανόνα που παρείχε κάθε όριο, ώστε ένα απροσδόκητο όριο (για παράδειγμα 128k σε μοντέλο 1M) να μπορεί να ιχνηλατηθεί μέχρι την προέλευσή του. Οι επιλυμένες τιμές είναι οι ίδιες που χρησιμοποιεί η δρομολόγηση· η σημαία προσθέτει μόνο πεδία και δεν αλλάζει ποτέ κάποια τιμή. Οποιαδήποτε άλλη τιμή `withLimits` απορρίπτεται με `400`.
 
-| τιμή `capsSource`                            | Προέλευση                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------- |
-| `override:context`                           | Συνεχής παράκαμψη παραθύρου περιβάλλοντος (`model_context_overrides`)           |
-| `override:max_input` / `override:max_output` | Συνεχής παράκαμψη ικανότητας `max_input_tokens` / `max_output_tokens`           |
-| `static-authoritative:<provider>/<model>`    | Στατικός έγκυρος πίνακας περιβάλλοντος-παραθύρου                                |
-| `synced:<provider>/<model>`                  | Συγχρονισμένη σειρά δυνατοτήτων models.dev                                      |
-| `registry:<provider>/<model>`                | Καταχώρηση μητρώου παρόχου                                                      |
-| `spec:<model>`                               | Προδιαγραφές στατικού μοντέλου                                                  |
-| Πρόθεμα `effort-base:`                       | Η σειρά δανείστηκε από το βασικό μοντέλο μιας παραλλαγής με επίθημα προσπάθειας |
-| `none`                                       | Καμία πηγή δεν δηλώνει το όριο (η τιμή είναι `null`)                            |
+| Τιμή `capsSource`                            | Προέλευση                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `override:context`                           | Αποθηκευμένη παράκαμψη παραθύρου περιβάλλοντος (`model_context_overrides`)         |
+| `override:max_input` / `override:max_output` | Αποθηκευμένη παράκαμψη δυνατότητας `max_input_tokens` / `max_output_tokens`        |
+| `static-authoritative:<provider>/<model>`    | Στατικός έγκυρος πίνακας παραθύρου περιβάλλοντος                                   |
+| `synced:<provider>/<model>`                  | Συγχρονισμένη γραμμή δυνατοτήτων από το models.dev                                 |
+| `registry:<provider>/<model>`                | Καταχώριση μητρώου παρόχου                                                         |
+| `spec:<model>`                               | Στατική προδιαγραφή μοντέλου                                                       |
+| Πρόθεμα `effort-base:`                       | Γραμμή που δανείστηκε από το βασικό μοντέλο μιας παραλλαγής με επίθημα προσπάθειας |
+| `none`                                       | Καμία πηγή δεν δηλώνει το όριο (η τιμή είναι `null`)                               |
 
-Υλοποίηση: `getResolvedModelCapabilitiesWithLimitSources()` στο `src/lib/modelCapabilities.ts` και αλυσίδες προτεραιότητας στο `src/lib/modelCapabilityLimits.ts`.
+Υλοποίηση: `getResolvedModelCapabilitiesWithLimitSources()` στο `src/lib/modelCapabilities.ts` και οι αλυσίδες προτεραιότητας στο `src/lib/modelCapabilityLimits.ts`.
 
-### Χρήση & Analytics
+### Χρήση και αναλυτικά στοιχεία
 
-| Τελικό σημείο                    | Μέθοδος         | Περιγραφή                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Ιστορικό χρήσης                                                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/logs`                | GET             | Αρχεία καταγραφής χρήσης                                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/request-logs`        | GET             | Αρχεία καταγραφής σε επίπεδο αιτήματος                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/[connectionId]`      | GET             | Χρήση ανά σύνδεση                                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Προϋπολογισμοί ορίου διακριτικού ανά κλειδί API                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/model-latency-stats` | GET             | Κυλιόμενο συγκεντρωτικό λανθάνοντος χρόνου per-provider/model (avg/p50/p95/p99, ποσοστό επιτυχίας). φίλτρα: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                          |
-| `/api/usage/cache-health`        | GET             | Σύνοψη υγείας άμεσης προσωρινής μνήμης για την αναλογία `call_logs` — write/read, κατανομή μεγέθους εγγραφής p50/p90/p99, συγκέντρωση βαριάς εγγραφής, διαχωρισμό ανά μοντέλο και ετυμηγορία `healthy`/`degraded`/`thrash`/`no-data`. παραμέτρους ερωτήματος `range` (`1h`\| `24h`\| `7d`\| `30d`, προεπιλογή `24h`) και προαιρετικό `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Ιστορικό χρήσης                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/usage/logs`                | GET             | Αρχεία καταγραφής χρήσης                                                                                                                                                                                                                                                                                                                                               |
+| `/api/usage/request-logs`        | GET             | Αρχεία καταγραφής σε επίπεδο αιτήματος                                                                                                                                                                                                                                                                                                                                 |
+| `/api/usage/[connectionId]`      | GET             | Χρήση ανά σύνδεση                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Προϋπολογισμοί ορίων token ανά κλειδί API                                                                                                                                                                                                                                                                                                                              |
+| `/api/usage/model-latency-stats` | GET             | Κυλιόμενη συγκεντρωτική μέτρηση καθυστέρησης ανά πάροχο/μοντέλο (μέση τιμή/p50/p95/p99, ποσοστό επιτυχίας)· φίλτρα: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                    |
+| `/api/usage/cache-health`        | GET             | Σύνοψη της κατάστασης της κρυφής μνήμης προτροπών στο `call_logs` — αναλογία εγγραφών/αναγνώσεων, κατανομή μεγέθους εγγραφών p50/p90/p99, συγκέντρωση εκτεταμένων εγγραφών, διαχωρισμός ανά μοντέλο και ετυμηγορία `healthy`/`degraded`/`thrash`/`no-data`· παράμετροι ερωτήματος `range` (`1h`\|`24h`\|`7d`\|`30d`, προεπιλογή `24h`) και προαιρετικό `model` (#8827) |
 
-### Δικαιώματα κλειδιών API
+### Δικαιώματα κλειδιού API
 
-`PATCH /api/keys/{id}` ενημερώνει τα δικαιώματα ενός υπάρχοντος κλειδιού. Όπως κάθε διαδρομή `/api/keys*` χρειάζεται εξουσιοδότηση διαχείρισης (δείτε [Έλεγχος ταυτότητας διαχείρισης](../guides/MANAGEMENT-AUTH.md) ), όχι κλειδί συμπερασμάτων. Στείλτε μόνο τα πεδία που θέλετε να αλλάξετε. ένα αίτημα με κανένα από αυτά απορρίπτεται με `No valid fields to update`. Τα αποδεκτά πεδία ορίζονται από `updateKeyPermissionsSchema` στο `src/shared/validation/schemas/keys.ts`.
+Το `PATCH /api/keys/{id}` ενημερώνει τα δικαιώματα ενός υπάρχοντος κλειδιού. Όπως κάθε διαδρομή `/api/keys*`, απαιτεί εξουσιοδότηση διαχείρισης (βλ. [Έλεγχος ταυτότητας διαχείρισης](../guides/MANAGEMENT-AUTH.md)), όχι κλειδί συμπερασμού. Αποστείλετε μόνο τα πεδία που θέλετε να αλλάξετε· ένα αίτημα χωρίς κανένα από αυτά απορρίπτεται με το μήνυμα `No valid fields to update`. Τα αποδεκτά πεδία ορίζονται από το `updateKeyPermissionsSchema` στο `src/shared/validation/schemas/keys.ts`.
 
-| Πεδίο                                       | Τύπος                                                           | Σημειώσεις                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | χορδή, 1-200 χαρακτήρες                                         |                                                                                                                                                                                                                                                                                                         |
-| `isActive`                                  | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `isBanned`                                  | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `expiresAt`                                 | ISO 8601 datetime ή `null`                                      | `null` διαγράφει τη λήξη                                                                                                                                                                                                                                                                                |
-| `modelAccessMode`                           | `all` \| `restricted`                                           | `allowedModels` πρέπει να είναι κενό όταν η λειτουργία είναι `all`                                                                                                                                                                                                                                      |
-| `allowedModels`, `blockedModels`            | συστοιχία χορδών, έως 1000                                      |                                                                                                                                                                                                                                                                                                         |
-| `allowedCombos`                             | συστοιχία χορδών, έως 500                                       | Πύλες που συνδυάζουν το κλειδί μπορούν να καλέσουν. Τα άμεσα μοντέλα διέπονται από `modelAccessMode` / `allowedModels`                                                                                                                                                                                  |
-| `connectionAccessMode`                      | `all` \| `restricted`                                           | `allowedConnections` δεν πρέπει να είναι κενό όταν `restricted` και κενό όταν `all`                                                                                                                                                                                                                     |
-| `allowedConnections`                        | συστοιχία UUIDs, έως 100                                        |                                                                                                                                                                                                                                                                                                         |
-| `allowAutoCombos`                           | boolean                                                         | `false` απορρίπτει αιτήματα για μοντέλα `auto/*` με αυτό το κλειδί. επιτρέπονται τα κλειδιά που δεν το ρυθμίζουν ποτέ                                                                                                                                                                                   |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                   | Τι παραθέτει `GET /v1/models` για αυτό το κλειδί (μόνο συνδυασμοί, μόνο μοντέλα ή και τα δύο); δεν αλλάζει τι μπορεί να καλεί το πλήκτρο                                                                                                                                                                |
-| `forcedModel`                               | συμβολοσειρά έως 300 χαρακτήρες ή `null`                        | Δρομολογεί αιτήματα συνομιλίας σε αυτό το model/combo, μέσω `X-Route-Model` και `body.model`. εξακολουθούν να ισχύουν τα όρια του κλειδιού                                                                                                                                                              |
-| `noLog`, `autoResolve`                      | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `throttleDelayMs`                           | ακέραιος, 0-300000                                              |                                                                                                                                                                                                                                                                                                         |
-| `maxSessions`                               | ακέραιος, 0-10000                                               |                                                                                                                                                                                                                                                                                                         |
-| `rateLimits`                                | πίνακας `{ limit, window }` (θετικοί ακέραιοι, έως 50) ή `null` | `null` ξεπερνά τα όρια                                                                                                                                                                                                                                                                                  |
-| `accessSchedule`                            | χρονοδιάγραμμα αντικείμενο ή `null`                             | `null` εκκαθαρίζει το πρόγραμμα                                                                                                                                                                                                                                                                         |
-| `scopes`                                    | συστοιχία χορδών, έως 32                                        |                                                                                                                                                                                                                                                                                                         |
-| `allowedEndpoints`                          | συστοιχία χορδών, έως 20                                        |                                                                                                                                                                                                                                                                                                         |
-| `streamDefaultMode`                         | `legacy` \| `json`                                              |                                                                                                                                                                                                                                                                                                         |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                            | Δείτε [Παράκαμψη κρυφής μνήμης ανά κλειδί](#per-key-cache-bypass)                                                                                                                                                                                                                                       |
-| `compressionEnabled`                        | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `codexServiceMode`                          | ένας από τους τρόπους εξυπηρέτησης Codex                        |                                                                                                                                                                                                                                                                                                         |
-| `disableNonPublicModels`                    | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `allowUsageCommand`                         | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `usageLimitEnabled`                         | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | αριθμός >= 0 ή `null`                                           |                                                                                                                                                                                                                                                                                                         |
-| `fiveHourUsageLimitUsd`                     | αριθμός >= 0 ή `null`                                           | Κυλιόμενος προϋπολογισμός USD 5 ωρών, που επιβάλλεται όπως τα ημερήσια και εβδομαδιαία όρια (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` είναι όταν η παλαιότερη δαπάνη στο παράθυρο γερνάει, γεγονός που μπορεί να αφήσει ένα κλειδί πολύ πάνω από το όριο ακόμα αποκλεισμένο. |
-| `chaosModeEnabled`                          | boolean                                                         |                                                                                                                                                                                                                                                                                                         |
+| Πεδίο                                       | Τύπος                                                               | Σημειώσεις                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                      | συμβολοσειρά, 1-200 χαρακτήρες                                      |                                                                                                                                                                                                                                                                                                                                                                    |
+| `isActive`                                  | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `isBanned`                                  | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `expiresAt`                                 | ημερομηνία και ώρα ISO 8601 ή `null`                                | Το `null` διαγράφει τη λήξη                                                                                                                                                                                                                                                                                                                                        |
+| `modelAccessMode`                           | `all` \| `restricted`                                               | Το `allowedModels` πρέπει να είναι κενό όταν η λειτουργία είναι `all`                                                                                                                                                                                                                                                                                              |
+| `allowedModels`, `blockedModels`            | πίνακας συμβολοσειρών, έως 1000                                     |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowedCombos`                             | πίνακας συμβολοσειρών, έως 500                                      | Καθορίζει ποια combos μπορεί να καλεί το κλειδί· τα άμεσα μοντέλα διέπονται από τα `modelAccessMode` / `allowedModels`                                                                                                                                                                                                                                             |
+| `connectionAccessMode`                      | `all` \| `restricted`                                               | Το `allowedConnections` πρέπει να είναι μη κενό όταν είναι `restricted` και κενό όταν είναι `all`                                                                                                                                                                                                                                                                  |
+| `allowedConnections`                        | πίνακας UUID, έως 100                                               |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowAutoCombos`                           | boolean                                                             | Το `false` απορρίπτει αιτήματα για μοντέλα `auto/*` με αυτό το κλειδί· τα κλειδιά στα οποία δεν έχει οριστεί ποτέ επιτρέπονται                                                                                                                                                                                                                                     |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                       | Τι καταχωρίζει το `GET /v1/models` για αυτό το κλειδί (μόνο combos, μόνο μοντέλα ή και τα δύο)· δεν αλλάζει τι μπορεί να καλεί το κλειδί                                                                                                                                                                                                                           |
+| `forcedModel`                               | συμβολοσειρά έως 300 χαρακτήρες ή `null`                            | Δρομολογεί τα αιτήματα συνομιλίας σε αυτό το μοντέλο/combo, παρακάμπτοντας τα `X-Route-Model` και `body.model`· εξακολουθούν να ισχύουν οι περιορισμοί του κλειδιού                                                                                                                                                                                                |
+| `noLog`, `autoResolve`                      | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `throttleDelayMs`                           | ακέραιος, 0-300000                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `maxSessions`                               | ακέραιος, 0-10000                                                   |                                                                                                                                                                                                                                                                                                                                                                    |
+| `rateLimits`                                | πίνακας από `{ limit, window }` (θετικοί ακέραιοι, έως 50) ή `null` | το `null` καταργεί τα όρια                                                                                                                                                                                                                                                                                                                                         |
+| `accessSchedule`                            | αντικείμενο προγράμματος ή `null`                                   | το `null` καταργεί το πρόγραμμα                                                                                                                                                                                                                                                                                                                                    |
+| `scopes`                                    | πίνακας συμβολοσειρών, έως 32                                       |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowedEndpoints`                          | πίνακας συμβολοσειρών, έως 20                                       |                                                                                                                                                                                                                                                                                                                                                                    |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                | Δείτε την ενότητα [Παράκαμψη cache ανά κλειδί](#per-key-cache-bypass)                                                                                                                                                                                                                                                                                              |
+| `compressionEnabled`                        | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `codexServiceMode`                          | μία από τις λειτουργίες υπηρεσίας Codex                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `disableNonPublicModels`                    | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowUsageCommand`                         | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `usageLimitEnabled`                         | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | αριθμός >= 0 ή `null`                                               |                                                                                                                                                                                                                                                                                                                                                                    |
+| `fiveHourUsageLimitUsd`                     | αριθμός >= 0 ή `null`                                               | Κυλιόμενος προϋπολογισμός USD 5 ωρών, που επιβάλλεται όπως τα ημερήσια και εβδομαδιαία όρια (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). Το `retry-after` είναι το χρονικό σημείο κατά το οποίο η παλαιότερη δαπάνη στο παράθυρο παύει να υπολογίζεται, γεγονός που μπορεί να αφήσει ένα κλειδί πολύ πάνω από το όριό του και να παραμένει αποκλεισμένο. |
+| `chaosModeEnabled`                          | boolean                                                             |                                                                                                                                                                                                                                                                                                                                                                    |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1422,163 +1510,201 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Ρυθμίσεις
 
-| Τελικό σημείο                         | Μέθοδος       | Περιγραφή                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Γενικές ρυθμίσεις. Τα κλειδιά πολιτικής ασφαλείας (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) χρειάζονται `currentPassword` και διαπιστευτήρια χειριστή — API κλειδιά και `oma_` tokens λαμβάνουν `403`. κάθε μετάλλαξη χρειάζεται το εύρος του διακριτικού πρόσβασης `admin` |
-| `/api/settings/proxy`                 | GET/PUT       | Διαμόρφωση διακομιστή μεσολάβησης δικτύου                                                                                                                                                                                                                                                                         |
-| `/api/settings/proxy/test`            | POST          | Δοκιμή σύνδεσης διακομιστή μεσολάβησης                                                                                                                                                                                                                                                                            |
-| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                                            |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** αίτηση** λειτουργία επανεγγραφής (διέλευση / αυτόματη ταινία / προσαρμοσμένη / προσαρμοστική). Ανεξάρτητο από συμπίεση. Δείτε [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                            |
-| `/api/settings/system-prompt`         | GET/PUT       | Προτροπή παγκόσμιου συστήματος                                                                                                                                                                                                                                                                                    |
-| `/api/settings/compression`           | GET/PUT       | Καθολική διαμόρφωση συμπίεσης                                                                                                                                                                                                                                                                                     |
-| `/api/settings/purge-request-history` | POST          | Εκκαθάριση σειρών αρχείου καταγραφής αιτημάτων και τεχνουργημάτων τοπικού αρχείου καταγραφής κλήσεων                                                                                                                                                                                                              |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Γενικές ρυθμίσεις. Τα κλειδιά πολιτικής ασφαλείας (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) απαιτούν `currentPassword` και διαπιστευτήριο χειριστή — τα κλειδιά API και τα διακριτικά `oma_` λαμβάνουν `403`· κάθε μετάλλαξη απαιτεί το πεδίο εμβέλειας διακριτικού πρόσβασης `admin` |
+| `/api/settings/proxy`                 | GET/PUT       | Ρύθμιση διακομιστή μεσολάβησης δικτύου                                                                                                                                                                                                                                                                                      |
+| `/api/settings/proxy/test`            | POST          | Έλεγχος σύνδεσης διακομιστή μεσολάβησης                                                                                                                                                                                                                                                                                     |
+| `/api/settings/ip-filter`             | GET/PUT       | Λίστα επιτρεπόμενων/αποκλεισμένων διευθύνσεων IP                                                                                                                                                                                                                                                                            |
+| `/api/settings/thinking-budget`       | GET/PUT       | Λειτουργία επανεγγραφής **αιτήματος** σκέψης/συλλογισμού (passthrough / auto-strip / custom / adaptive). Ανεξάρτητη από τη συμπίεση. Δείτε το [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                           |
+| `/api/settings/system-prompt`         | GET/PUT       | Καθολική προτροπή συστήματος                                                                                                                                                                                                                                                                                                |
+| `/api/settings/compression`           | GET/PUT       | Καθολική ρύθμιση συμπίεσης                                                                                                                                                                                                                                                                                                  |
+| `/api/settings/purge-request-history` | POST          | Εκκαθάριση γραμμών αρχείου καταγραφής αιτημάτων και τοπικών τεχνουργημάτων αρχείου καταγραφής κλήσεων                                                                                                                                                                                                                       |
 
-### Πλαίσιο & Συμπίεση
+### Πλαίσιο και συμπίεση
 
-| Τελικό σημείο                          | Μέθοδος        | Περιγραφή                                                                                               |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Προεπισκόπηση συμπίεσης off/lite/standard/aggressive/ultra/RTK/stacked                                  |
-| `/api/compression/language-packs`      | GET            | Καταχωρίστε τα διαθέσιμα πακέτα γλωσσών Caveman                                                         |
-| `/api/compression/rules`               | GET            | Λίστα μεταδεδομένων κανόνων Caveman                                                                     |
-| `/api/context/caveman/config`          | GET/PUT        | Ψευδώνυμο ρυθμίσεων ειδικά για Caveman                                                                  |
-| `/api/context/rtk/config`              | GET/PUT        | Ρυθμίσεις ειδικά για RTK, συμπεριλαμβανομένων προσαρμοσμένων φίλτρων και διατήρησης ακατέργαστων εξόδων |
-| `/api/context/rtk/filters`             | GET            | Κατάλογος φίλτρων RTK και διαγνωστικά προσαρμοσμένων φίλτρων                                            |
-| `/api/context/rtk/test`                | POST           | Εκτελέστε RTK preview/test σε ένα ωφέλιμο φορτίο κειμένου                                               |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Ανάγνωση ακατέργαστης εξόδου που έχει διατηρηθεί, με βάση το αναγνωριστικό δείκτη                       |
-| `/api/context/combos`                  | GET/POST       | Combo συμπίεσης list/create                                                                             |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Combo συμπίεσης detail/update/delete                                                                    |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Αντιστοιχίστε συνδυασμούς συμπίεσης σε συνδυασμούς δρομολόγησης                                         |
-| `/api/context/analytics`               | GET            | Ψευδώνυμο ανάλυσης συμπίεσης                                                                            |
+| Endpoint                               | Method         | Description                                                                                                      |
+| -------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Προεπισκόπηση συμπίεσης off/lite/standard/aggressive/ultra/RTK/stacked                                           |
+| `/api/compression/language-packs`      | GET            | Λίστα διαθέσιμων πακέτων γλώσσας Caveman                                                                         |
+| `/api/compression/rules`               | GET            | Λίστα μεταδεδομένων κανόνων Caveman                                                                              |
+| `/api/context/caveman/config`          | GET/PUT        | Ψευδώνυμο ρυθμίσεων ειδικών για το Caveman                                                                       |
+| `/api/context/rtk/config`              | GET/PUT        | Ρυθμίσεις ειδικές για το RTK, συμπεριλαμβανομένων προσαρμοσμένων φίλτρων και διατήρησης μη επεξεργασμένης εξόδου |
+| `/api/context/rtk/filters`             | GET            | Κατάλογος φίλτρων RTK και διαγνωστικά προσαρμοσμένων φίλτρων                                                     |
+| `/api/context/rtk/test`                | POST           | Εκτέλεση προεπισκόπησης/δοκιμής RTK σε ένα ωφέλιμο φορτίο κειμένου                                               |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Ανάγνωση διατηρημένης, απο redacted μη επεξεργασμένης εξόδου μέσω αναγνωριστικού δείκτη                          |
+| `/api/context/combos`                  | GET/POST       | Λίστα/δημιουργία συνδυασμών συμπίεσης                                                                            |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Λεπτομέρειες/ενημέρωση/διαγραφή συνδυασμού συμπίεσης                                                             |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Αντιστοίχιση συνδυασμών συμπίεσης σε συνδυασμούς δρομολόγησης                                                    |
+| `/api/context/analytics`               | GET            | Ψευδώνυμο αναλυτικών στοιχείων συμπίεσης                                                                         |
 
 ### Παρακολούθηση
 
-| Τελικό σημείο                        | Μέθοδος    | Περιγραφή                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Ενεργή παρακολούθηση συνεδρίας                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | Όρια επιτοκίων ανά λογαριασμό                                                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/monitoring/health`             | GET        | Σύνοψη παρόχου ελέγχου υγείας + (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Η προβολή διαχείρισης περιλαμβάνει `credentialHealth`: βαθμωτές μέτρησης προσωρινής μνήμης, `failedConnections` όταν `failed>0` και `staleDbNonOkCount` (SQLite sticky `test_status`, όχι μετρητής). Δείτε [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Στατιστικά προσωρινής μνήμης / διαγραφή                                                                                                                                                                                                                                                                                                                                                                                |
-| `/api/modality-bridge/stats`         | GET        | `attempts` στη μνήμη , επιτυχίες/`bridged`, αποτυχίες, επισκέψεις προσωρινής μνήμης, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` εκφρασμένο σε δείγμα και χρόνος τελευταίας χρήσης (επαναφορά κατά την επανεκκίνηση, έλεγχος ταυτότητας διαχείρισης)                                                                                                                                                        |
-| `/api/modality-bridge/video/runtime` | GET        | Αυστηρός έλεγχος αξιόπιστου βρόχου πριν από τη διαχείριση auth/probe; Απολυμασμένη διαθεσιμότητα και εκδόσεις FFmpeg/ffprobe (χωρίς κατάστημα)                                                                                                                                                                                                                                                                         |
-| `/api/modality-bridge/video/extract` | POST       | Εσωτερικός μεσίτης byte με έλεγχο ταυτότητας αξιόπιστου βρόχου. Είσοδος 50 MiB, περιορισμένη έξοδος queue/32 MiB, χωρητικότητα `503`, αποσύνδεση `499`, προθεσμία `504`. δεν είναι δημόσια μεταφόρτωση API                                                                                                                                                                                                             |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Παρακολούθηση ενεργών περιόδων σύνδεσης                                                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/rate-limits`                   | GET        | Όρια ρυθμού ανά λογαριασμό                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/monitoring/health`             | GET        | Έλεγχος υγείας + σύνοψη παρόχων (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Η προβολή διαχείρισης περιλαμβάνει το `credentialHealth`: βαθμωτές τιμές cache διερεύνησης, `failedConnections` όταν `failed>0` και `staleDbNonOkCount` (το sticky `test_status` της SQLite, όχι το gauge). Δείτε το [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Στατιστικά cache / εκκαθάριση                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/modality-bridge/stats`         | GET        | Οι `attempts`, επιτυχίες/`bridged`, αποτυχίες, επιτυχίες cache, `totalLatencyMs`, `latencySamples`, ο μέσος χρόνος καθυστέρησης σε δείγματα `averageLatencyMs` και ο χρόνος τελευταίας χρήσης στη μνήμη (μηδενίζονται κατά την επανεκκίνηση· απαιτείται έλεγχος ταυτότητας διαχείρισης)                                                                                                                                          |
+| `/api/modality-bridge/video/runtime` | GET        | Αυστηρός έλεγχος αξιόπιστου loopback πριν από τον έλεγχο ταυτότητας/τη διερεύνηση διαχείρισης· απολυμασμένες πληροφορίες διαθεσιμότητας και εκδόσεων των FFmpeg/ffprobe (no-store)                                                                                                                                                                                                                                               |
+| `/api/modality-bridge/video/extract` | POST       | Εσωτερικός, ελεγμένος ως προς την ταυτότητα broker byte αξιόπιστου loopback· είσοδος 50 MiB, περιορισμένη ουρά/έξοδος 32 MiB, `503` σε έλλειψη χωρητικότητας, `499` σε αποσύνδεση, `504` σε υπέρβαση προθεσμίας· δεν αποτελεί δημόσιο API μεταφόρτωσης                                                                                                                                                                           |
 
-### Ανασκόπηση καρέ βίντεο
+### Ανάλυση καρέ βίντεο
 
-`GET /api/v1/video-bridge/drilldown` διαβάζει μια αδιαφανή λαβή συνδεδεμένη με τον ενοικιαστή που επιστράφηκε σε `x-omniroute-video-drilldown` μετά από ένα αίτημα με τη ρητή συναίνεση του Video Bridge. Τόσο η ανάγνωση όσο και `DELETE` απαιτούν πάντα ένα έγκυρο κλειδί API και την ανεξάρτητη άδεια `modalityBridgeVideoDrilldownRemoteEnabled` του χειριστή. Η διατήρηση της παραγωγής απαιτεί επιπλέον `modalityBridgeVideoDrilldownEnabled` και αυστηρό `drilldown: true` ανά μέρος. Εάν το κλειδί έχει μια μη κενή λίστα επιτρεπόμενων τελικών σημείων, πρέπει να περιλαμβάνει `video` τόσο για GET όσο και για DELETE, είτε ο καλών χρησιμοποιεί `/v1` είτε `/api/v1`.
+Το `GET /api/v1/video-bridge/drilldown` διαβάζει έναν αδιαφανή χειριστή δεσμευμένο στον tenant, ο οποίος επιστρέφεται στο
+`x-omniroute-video-drilldown` μετά από ένα ρητά συναινεμένο αίτημα Video Bridge.
+Τόσο οι αναγνώσεις όσο και το `DELETE` απαιτούν πάντα έγκυρο κλειδί API και την ανεξάρτητη άδεια
+`modalityBridgeVideoDrilldownRemoteEnabled` του χειριστή. Η διατήρηση σε περιβάλλον παραγωγής
+απαιτεί επιπλέον τα `modalityBridgeVideoDrilldownEnabled` και αυστηρό `drilldown: true` ανά τμήμα.
+Αν το κλειδί έχει μη κενή λίστα επιτρεπόμενων endpoint, πρέπει να περιλαμβάνει το `video` τόσο για
+το GET όσο και για το DELETE, ανεξάρτητα από το αν ο καλών χρησιμοποιεί `/v1` ή `/api/v1`.
 
-ερώτημα GET : απαιτείται `handle`; προαιρετικό `variant` (`preview`, `standard`, `detail`), `limit` (1–8, κληρονομικό `frames` είναι αποδεκτό αλλά δεν μπορεί να συνδυαστεί με `limit`), `page` με βάση το μηδέν και `start`/`end` δευτερόλεπτα. Όταν παρέχονται και τα δύο όρια εστίασης, `end` πρέπει να είναι μεγαλύτερο από `start`. Τα κλειδιά ερωτήματος Duplicate/unknown απορρίπτονται. Οι επιτυχείς απαντήσεις περιέχουν `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` και προαιρετικά `focusWindow`. Το no-store JSON περιορίζεται στα 32 MiB συμπεριλαμβανομένου του Base64. Η υπερμεγέθης παραγωγή επιστρέφει 413; ζητήστε λιγότερα καρέ.
+Ερώτημα GET: απαιτείται `handle`· προαιρετικά `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8· το παλαιό `frames` γίνεται αποδεκτό, αλλά δεν μπορεί να συνδυαστεί με το `limit`),
+μηδενισμένη ως προς τη βάση σελίδα `page` και δευτερόλεπτα `start`/`end`. Όταν παρέχονται και τα δύο όρια εστίασης,
+το `end` πρέπει να είναι μεγαλύτερο από το `start`. Τα διπλότυπα/άγνωστα κλειδιά ερωτήματος
+απορρίπτονται. Οι επιτυχείς αποκρίσεις περιέχουν τα `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant` και προαιρετικά το `focusWindow`· το JSON no-store περιορίζεται στα 32 MiB
+συμπεριλαμβανομένου του Base64. Η υπερβολικά μεγάλη έξοδος επιστρέφει 413· ζητήστε λιγότερα καρέ.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` επιστρέφει `{ "removed": 0|1 }`. Άγνωστες, ληγμένες και διασταυρούμενες GETs δεν διακρίνονται 404 απαντήσεις. Το cross-key DELETE δεν μπορεί να αφαιρέσει την καταχώριση του κατόχου. Η απενεργοποιημένη πρόσβαση επιστρέφει το 403, ο έλεγχος ταυτότητας missing/invalid 401, τα μη έγκυρα ερωτήματα 400, η ακύρωση 499 και τα προσωρινά σφάλματα 503. Οι λαβές είναι τοπικές στη διαδικασία, λήγουν μετά από δέκα λεπτά και δεν επιβιώνουν από επανεκκίνηση. Οι νέες λαβές χρησιμοποιούν `v1.` συν ένα τυχαίο διακριτικό Base64URL 32 byte. διατηρούνται μόνο διακριτικά κατακερματισμένα. Τα παλαιού τύπου διακριτικά 64-hex παραμένουν συντακτικά αναγνώσιμα για συμβατότητα. Δείτε [τα προστατευτικά κιγκλιδώματα Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) για λεπτομέρειες συναίνεσης, ποσοστώσεων και παραλλαγών.
+Το `DELETE /api/v1/video-bridge/drilldown?handle=...` επιστρέφει `{ "removed": 0|1 }`.
+Άγνωστα, ληγμένα και GET μεταξύ διαφορετικών κλειδιών εμφανίζονται ως μη διακριτές αποκρίσεις 404· το DELETE μεταξύ διαφορετικών κλειδιών
+δεν μπορεί να αφαιρέσει την καταχώριση του κατόχου. Η απενεργοποιημένη πρόσβαση επιστρέφει 403, ο ελλιπής/μη έγκυρος
+έλεγχος ταυτότητας 401, τα μη έγκυρα ερωτήματα 400, η ακύρωση 499 και τα προσωρινά σφάλματα 503.
+Οι χειριστές είναι τοπικοί στη διεργασία, λήγουν μετά από δέκα λεπτά και δεν διατηρούνται μετά από επανεκκίνηση.
+Οι νέοι χειριστές χρησιμοποιούν `v1.` συν ένα τυχαίο διακριτικό Base64URL 32 byte· διατηρούνται μόνο κατακερματισμοί διακριτικών.
+Τα παλαιά διακριτικά 64 δεκαεξαδικών χαρακτήρων παραμένουν συντακτικά αναγνώσιμα για λόγους συμβατότητας.
+Δείτε τις [δικλίδες ασφαλείας του Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
+για λεπτομέρειες σχετικά με τη συγκατάθεση, τις ποσοστώσεις και την παράγωγη παραλλαγών.
 
-### Backup & Export/Import
+### Αντίγραφα ασφαλείας & Εξαγωγή/Εισαγωγή
 
-| Τελικό σημείο               | Μέθοδος | Περιγραφή                                                                                            |
-| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET     | Κατάλογος διαθέσιμων αντιγράφων ασφαλείας                                                            |
-| `/api/db-backups`           | PUT     | Δημιουργήστε ένα μη αυτόματο αντίγραφο ασφαλείας                                                     |
-| `/api/db-backups`           | POST    | Επαναφορά από ένα συγκεκριμένο αντίγραφο ασφαλείας                                                   |
-| `/api/db-backups`           | PATCH   | Αποθήκευση ρυθμίσεων διατήρησης αντιγράφων ασφαλείας (μόνο για χειριστή)                             |
-| `/api/db-backups`           | DELETE  | Κλαδέψτε τα αποθηκευμένα αντίγραφα ασφαλείας στις ρυθμίσεις διατήρησης (μόνο για χειριστή)           |
-| `/api/db-backups/export`    | GET     | Λήψη βάσης δεδομένων ως αρχείο .sqlite                                                               |
-| `/api/db-backups/import`    | POST    | Μεταφόρτωση αρχείου .sqlite για αντικατάσταση της βάσης δεδομένων (μόνο επικυρώσεις `?dryRun=true` ) |
-| `/api/db-backups/exportAll` | GET     | Λήψη πλήρους αντιγράφου ασφαλείας ως αρχείο .tar.gz                                                  |
+| Endpoint                    | Μέθοδος | Περιγραφή                                                                                          |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET     | Λίστα διαθέσιμων αντιγράφων ασφαλείας                                                              |
+| `/api/db-backups`           | PUT     | Δημιουργία χειροκίνητου αντιγράφου ασφαλείας                                                       |
+| `/api/db-backups`           | POST    | Επαναφορά από συγκεκριμένο αντίγραφο ασφαλείας                                                     |
+| `/api/db-backups`           | PATCH   | Αποθήκευση ρυθμίσεων διατήρησης αντιγράφων ασφαλείας (μόνο για χειριστή)                           |
+| `/api/db-backups`           | DELETE  | Εκκαθάριση αποθηκευμένων αντιγράφων σύμφωνα με τις ρυθμίσεις διατήρησης (μόνο για χειριστή)        |
+| `/api/db-backups/export`    | GET     | Λήψη της βάσης δεδομένων ως αρχείου .sqlite                                                        |
+| `/api/db-backups/import`    | POST    | Μεταφόρτωση αρχείου .sqlite για αντικατάσταση της βάσης δεδομένων (`?dryRun=true` επικυρώνει μόνο) |
+| `/api/db-backups/exportAll` | GET     | Λήψη πλήρους αντιγράφου ασφαλείας ως αρχείου .tar.gz                                               |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` και `/api/settings/export-json` διανέμουν κάθε αποθηκευμένο διαπιστευτήριο, επομένως απαιτούν τη συνεδρία του πίνακα εργαλείων ή το τοπικό CLI (ή τη σύνδεση απενεργοποιημένη). Τα κλειδιά API οποιασδήποτε εμβέλειας και τα διακριτικά πρόσβασης `oma_` λαμβάνουν `403`. Οι επαναφορές διατηρούν το ίδιο όριο: `POST /api/db-backups/import` (περιλαμβάνεται `dryRun=true` ), `POST /api/db-backups` (επαναφορά με id) και `POST /api/settings/import-json` αντικαθιστούν τη ζωντανή βάση δεδομένων ή τις ρυθμίσεις, έτσι ώστε ένα διαπιστευτήριο μηχανής να λαμβάνει `403` και εκεί. `omniroute sync import` στέλνει τα τοπικά διαπιστευτήρια CLI. Το ίδιο κάνουν `DELETE /api/db-backups` (κλαδέψτε τα αποθηκευμένα αντίγραφα ασφαλείας) και `PATCH /api/db-backups` (ρυθμίσεις διατήρησης: οι διατηρούμενες τιμές οδηγούν το αυτόματο κλάδεμα μετά από κάθε δημιουργία αντιγράφων ασφαλείας). Η καταχώριση (`GET`) και η δημιουργία ενός μη αυτόματου αντιγράφου ασφαλείας (`PUT`) διατηρούν την κανονική ταυτότητα διαχείρισης.
+Τα `/api/db-backups/export`, `/api/db-backups/exportAll` και `/api/settings/export-json` παρέχουν
+κάθε αποθηκευμένο διαπιστευτήριο, επομένως απαιτούν τη συνεδρία του πίνακα ελέγχου ή το τοπικό CLI (ή
+να είναι απενεργοποιημένη η σύνδεση). Τα κλειδιά API οποιουδήποτε εύρους και τα διακριτικά πρόσβασης
+`oma_` λαμβάνουν `403`. Οι επαναφορές υπόκεινται στο ίδιο όριο: τα `POST /api/db-backups/import`
+(`dryRun=true` περιλαμβάνεται), `POST /api/db-backups` (επαναφορά κατά id) και
+`POST /api/settings/import-json` αντικαθιστούν τη ζωντανή βάση δεδομένων ή τις ρυθμίσεις, επομένως
+ένα διαπιστευτήριο μηχανήματος λαμβάνει και εκεί `403`. Το `omniroute sync import` αποστέλλει το
+διαπιστευτήριο του τοπικού CLI. Το ίδιο ισχύει για τα `DELETE /api/db-backups` (εκκαθάριση
+αποθηκευμένων αντιγράφων ασφαλείας) και `PATCH /api/db-backups` (ρυθμίσεις διατήρησης:
+οι αποθηκευμένες τιμές καθορίζουν την αυτόματη εκκαθάριση μετά από κάθε αντίγραφο ασφαλείας).
+Η καταχώριση (`GET`) και η δημιουργία χειροκίνητου αντιγράφου ασφαλείας (`PUT`) εξακολουθούν να
+χρησιμοποιούν τον συνηθισμένο έλεγχο ταυτότητας διαχείρισης.
 
-### Cloud Sync
+Η μοναδική εξαίρεση στο «κάθε αποθηκευμένο διαπιστευτήριο» είναι το μυστικό ενός κλειδιού API που
+ανήκει στο σύστημα (`source = "system"`): οι δύο λήψεις της βάσης δεδομένων το αντικαθιστούν με
+έναν δείκτη που δεν είναι μυστικό, ενώ η εξαγωγή JSON ρυθμίσεων παραλείπει το κλειδί. Επομένως, η
+επαναφορά ενός ληφθέντος αρχείου αφήνει τα κλειδιά συστήματος μη usable· η επαναφορά ενός αντιγράφου
+ασφαλείας διακομιστή κατά id (`POST /api/db-backups`) τα διατηρεί.
 
-| Τελικό σημείο          | Μέθοδος  | Περιγραφή                      |
+### Συγχρονισμός Cloud
+
+| Endpoint               | Μέθοδος  | Περιγραφή                      |
 | ---------------------- | -------- | ------------------------------ |
-| `/api/sync/cloud`      | Διάφορος | Λειτουργίες συγχρονισμού cloud |
-| `/api/sync/initialize` | POST     | Εκκίνηση συγχρονισμού          |
-| `/api/cloud/*`         | Διάφορος | Διαχείριση σύννεφων            |
+| `/api/sync/cloud`      | Διάφορες | Λειτουργίες συγχρονισμού Cloud |
+| `/api/sync/initialize` | POST     | Αρχικοποίηση συγχρονισμού      |
+| `/api/cloud/*`         | Διάφορες | Διαχείριση Cloud               |
 
 ### Σήραγγες
 
-| Τελικό σημείο              | Μέθοδος | Περιγραφή                                                                               |
-| -------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET     | Διαβάστε την κατάσταση install/runtime Cloudflare Quick Tunnel για τον πίνακα εργαλείων |
-| `/api/tunnels/cloudflared` | POST    | Ενεργοποίηση ή απενεργοποίηση του Cloudflare Quick Tunnel (`action=enable/disable`)     |
-| `/api/tunnels/ngrok`       | GET     | Διαβάστε την κατάσταση χρόνου εκτέλεσης ngrok Tunnel για τον πίνακα εργαλείων           |
-| `/api/tunnels/ngrok`       | POST    | Ενεργοποίηση ή απενεργοποίηση του ngrok Tunnel (`action=enable/disable`)                |
+| Endpoint                   | Μέθοδος | Περιγραφή                                                                                         |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET     | Ανάγνωση της κατάστασης εγκατάστασης/εκτέλεσης του Cloudflare Quick Tunnel για τον πίνακα ελέγχου |
+| `/api/tunnels/cloudflared` | POST    | Ενεργοποίηση ή απενεργοποίηση του Cloudflare Quick Tunnel (`action=enable/disable`)               |
+| `/api/tunnels/ngrok`       | GET     | Ανάγνωση της κατάστασης εκτέλεσης του ngrok Tunnel για τον πίνακα ελέγχου                         |
+| `/api/tunnels/ngrok`       | POST    | Ενεργοποίηση ή απενεργοποίηση του ngrok Tunnel (`action=enable/disable`)                          |
 
 ### Εργαλεία CLI
 
-| Τελικό σημείο                      | Μέθοδος | Περιγραφή                    |
+| Endpoint                           | Μέθοδος | Περιγραφή                    |
 | ---------------------------------- | ------- | ---------------------------- |
-| `/api/cli-tools/claude-settings`   | GET     | κατάσταση Claude CLI         |
-| `/api/cli-tools/codex-settings`    | GET     | κατάσταση Codex CLI          |
+| `/api/cli-tools/claude-settings`   | GET     | Κατάσταση Claude CLI         |
+| `/api/cli-tools/codex-settings`    | GET     | Κατάσταση Codex CLI          |
 | `/api/cli-tools/droid-settings`    | GET     | Κατάσταση Droid CLI          |
-| `/api/cli-tools/openclaw-settings` | GET     | κατάσταση OpenClaw CLI       |
+| `/api/cli-tools/openclaw-settings` | GET     | Κατάσταση OpenClaw CLI       |
 | `/api/cli-tools/runtime/[toolId]`  | GET     | Γενικός χρόνος εκτέλεσης CLI |
 
-Οι αποκρίσεις CLI περιλαμβάνουν: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+Οι απαντήσεις του CLI περιλαμβάνουν: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### Πράκτορες ACP
 
-| Τελικό σημείο     | Μέθοδος | Περιγραφή                                                                                   |
-| ----------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET     | Καταχωρίστε όλους τους ανιχνευμένους πράκτορες (ενσωματωμένο προσαρμοσμένο + ) με κατάσταση |
-| `/api/acp/agents` | POST    | Προσθέστε προσαρμοσμένο παράγοντα ή ανανεώστε την προσωρινή μνήμη εντοπισμού                |
-| `/api/acp/agents` | DELETE  | Κατάργηση προσαρμοσμένου πράκτορα με παράμετρο ερωτήματος `id`                              |
+| Endpoint          | Μέθοδος | Περιγραφή                                                                                         |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET     | Καταχώριση όλων των εντοπισμένων πρακτόρων (ενσωματωμένων + προσαρμοσμένων) με την κατάστασή τους |
+| `/api/acp/agents` | POST    | Προσθήκη προσαρμοσμένου πράκτορα ή ανανέωση της κρυφής μνήμης εντοπισμού                          |
+| `/api/acp/agents` | DELETE  | Αφαίρεση προσαρμοσμένου πράκτορα μέσω της παραμέτρου ερωτήματος `id`                              |
 
-Η απάντηση GET περιλαμβάνει `agents[]` (αναγνωριστικό, όνομα, δυαδικό, έκδοση, εγκατεστημένο, πρωτόκολλο, isCustom) και `summary` (σύνολο, εγκατεστημένο, notFound, builtIn, προσαρμοσμένο).
+Η απάντηση GET περιλαμβάνει `agents[]` (id, name, binary, version, installed, protocol, isCustom) και
+`summary` (total, installed, notFound, builtIn, custom).
 
-### Όρια ανθεκτικότητας και ποσοστού
+### Ανθεκτικότητα και όρια ρυθμού
 
-| Τελικό σημείο                     | Μέθοδος   | Περιγραφή                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Ουρά αιτημάτων Get/update, ψύξη σύνδεσης, διακόπτης παρόχου και ρυθμίσεις αναμονής                                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/resilience/reset`           | POST      | Επαναφέρετε τους διακόπτες κυκλώματος παρόχου                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | GET       | Καταχωρίστε τα ενεργά κλειδώματα ανά (πάροχο, σύνδεση, μοντέλο), ταξινομημένα κατά χρόνο που απομένει                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/resilience/model-cooldowns` | DELETE    | Διαγράψτε ένα κλείδωμα μοντέλου — body `{provider, model}` ή `{all: true}` για να σκουπίσετε τα πάντα                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/rate-limits`                | GET/POST  | Κατάσταση ορίου επιτοκίου ανά λογαριασμό (GET) ή εναλλαγή προστασίας ποσοστού ορίου για μια σύνδεση (POST `{connectionId, enabled}`). Υποστηριζόμενη διαδρομή εγγραφής για `rateLimitProtection` (ποτέ δεν τροποποιήθηκε μέσω `PUT /api/providers/[id]`). Σημείωση: `enabled: false` απενεργοποιεί τη ρητή προστασία, αλλά δεν επιλέγει μια ενεργή σύνδεση κλειδιού API από το καθολικό δίχτυ ασφαλείας αυτόματης ενεργοποίησης (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Διαμόρφωση παγκόσμιου ορίου επιτοκίου (καταργήθηκε, ψευδώνυμο `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                              |
+| Endpoint                          | Μέθοδος   | Περιγραφή                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Λήψη/ενημέρωση της ουράς αιτημάτων, της περιόδου cooldown σύνδεσης, του διακόπτη παρόχου και των ρυθμίσεων αναμονής                                                                                                                                                                                                                                                                                                                                           |
+| `/api/resilience/reset`           | POST      | Επαναφορά των διακοπτών κυκλώματος παρόχων                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/resilience/model-cooldowns` | GET       | Εμφάνιση των ενεργών αποκλεισμών ανά (πάροχο, σύνδεση, μοντέλο), ταξινομημένων κατά τον υπολειπόμενο χρόνο                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/resilience/model-cooldowns` | DELETE    | Απαλοιφή αποκλεισμού μοντέλου — σώμα `{provider, model}` ή `{all: true}` για πλήρη διαγραφή                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/rate-limits`                | GET/POST  | Κατάσταση ορίου ρυθμού ανά λογαριασμό (GET) ή εναλλαγή της προστασίας ορίου ρυθμού για μια σύνδεση (POST `{connectionId, enabled}`). Υποστηριζόμενη διαδρομή εγγραφής για το `rateLimitProtection` (δεν τροποποιείται ποτέ μέσω `PUT /api/providers/[id]`). Σημείωση: το `enabled: false` απενεργοποιεί τη ρητή προστασία, αλλά δεν εξαιρεί μια ενεργή σύνδεση API key από το καθολικό δίχτυ ασφαλείας αυτόματης ενεργοποίησης (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Καθολική διαμόρφωση ορίου ρυθμού (παρωχημένη· ψευδώνυμο του `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                               |
 
-> Και οι τέσσερις διαδρομές `/api/resilience/*` απαιτούν** διαχείριση αυθ** (`requireManagementAuth`). Ανατρέξτε στην ενότητα [Ανθεκτικότητα (εκτεταμένη)](#resilience-extended) για μια πλήρη ανάλυση του διακόπτη παροχής έναντι της ψύξης σύνδεσης έναντι του κλειδώματος του μοντέλου.
+> Και οι τέσσερις διαδρομές `/api/resilience/*` απαιτούν **έλεγχο ταυτότητας διαχείρισης** (`requireManagementAuth`). Δείτε την ενότητα [Ανθεκτικότητα (εκτεταμένη)](#resilience-extended) για πλήρη ανάλυση του διακόπτη παρόχου έναντι της περιόδου cooldown σύνδεσης έναντι του αποκλεισμού μοντέλου.
 
-### Evals
+### Αξιολογήσεις
 
-| Τελικό σημείο | Μέθοδος  | Περιγραφή                                        |
-| ------------- | -------- | ------------------------------------------------ |
-| `/api/evals`  | GET/POST | Λίστα αξιολογικών σουιτών / εκτέλεση αξιολόγησης |
+| Endpoint     | Μέθοδος  | Περιγραφή                                        |
+| ------------ | -------- | ------------------------------------------------ |
+| `/api/evals` | GET/POST | Λίστα συνόλων αξιολόγησης / εκτέλεση αξιολόγησης |
 
-### πολιτικών
+### Πολιτικές
 
-| Τελικό σημείο   | Μέθοδος         | Περιγραφή                         |
+| Endpoint        | Μέθοδος         | Περιγραφή                         |
 | --------------- | --------------- | --------------------------------- |
 | `/api/policies` | GET/POST/DELETE | Διαχείριση πολιτικών δρομολόγησης |
 
 ### Συμμόρφωση
 
-| Τελικό σημείο               | Μέθοδος | Περιγραφή                                           |
-| --------------------------- | ------- | --------------------------------------------------- |
-| `/api/compliance/audit-log` | GET     | Αρχείο καταγραφής ελέγχου συμμόρφωσης (τελευταίο N) |
+| Endpoint                    | Μέθοδος | Περιγραφή                                                     |
+| --------------------------- | ------- | ------------------------------------------------------------- |
+| `/api/compliance/audit-log` | GET     | Αρχείο καταγραφής ελέγχου συμμόρφωσης (τελευταίες N εγγραφές) |
 
 ### v1beta (Συμβατό με Gemini)
 
-| Τελικό σημείο              | Μέθοδος | Περιγραφή                              |
-| -------------------------- | ------- | -------------------------------------- |
-| `/v1beta/models`           | GET     | Κατάλογος μοντέλων σε μορφή Gemini     |
-| `/v1beta/models/{...path}` | POST    | Gemini `generateContent` τελικό σημείο |
+| Endpoint                   | Μέθοδος | Περιγραφή                         |
+| -------------------------- | ------- | --------------------------------- |
+| `/v1beta/models`           | GET     | Λίστα μοντέλων σε μορφή Gemini    |
+| `/v1beta/models/{...path}` | POST    | Endpoint Gemini `generateContent` |
 
-Αυτά τα τελικά σημεία αντικατοπτρίζουν τη μορφή API του Gemini για πελάτες που αναμένουν εγγενή συμβατότητα Gemini SDK.
+Αυτά τα endpoints αντικατοπτρίζουν τη μορφή API του Gemini για πελάτες που απαιτούν εγγενή συμβατότητα με το Gemini SDK.
 
-### Εσωτερικό / Σύστημα APIs
+### Εσωτερικά API / API συστήματος
 
-| Τελικό σημείο            | Μέθοδος | Περιγραφή                                                             |
-| ------------------------ | ------- | --------------------------------------------------------------------- |
-| `/api/init`              | GET     | Έναρξη υπηρεσιών συγχρονισμού παρασκηνίου (διαχείριση εξουσιοδότησης) |
-| `/api/tags`              | GET     | Ετικέτες μοντέλου συμβατές με Ollama (για πελάτες Ollama )            |
-| `/api/restart`           | POST    | Ενεργοποίηση χαριτωμένης επανεκκίνησης διακομιστή                     |
-| `/api/shutdown`          | POST    | Ενεργοποιήστε τον χαριτωμένο τερματισμό του διακομιστή                |
-| `/api/system/env/repair` | POST    | Επιδιόρθωση μεταβλητών περιβάλλοντος παρόχου OAuth                    |
-| `/api/system/version`    | GET     | Έκδοση Current/latest, κατάσταση ενημέρωσης, κανάλι κυκλοφορίας       |
-| `/api/system/version`    | POST    | Ξεκινήστε μια ενημέρωση με γνώση ανάπτυξης στην πιο πρόσφατη έκδοση   |
+| Endpoint                 | Μέθοδος | Περιγραφή                                                                       |
+| ------------------------ | ------- | ------------------------------------------------------------------------------- |
+| `/api/init`              | GET     | Εκκίνηση υπηρεσιών συγχρονισμού στο παρασκήνιο (έλεγχος ταυτότητας διαχείρισης) |
+| `/api/tags`              | GET     | Ετικέτες μοντέλων συμβατές με το Ollama (για πελάτες Ollama)                    |
+| `/api/restart`           | POST    | Έναρξη ομαλής επανεκκίνησης διακομιστή                                          |
+| `/api/shutdown`          | POST    | Έναρξη ομαλού τερματισμού διακομιστή                                            |
+| `/api/system/env/repair` | POST    | Επιδιόρθωση μεταβλητών περιβάλλοντος παρόχου OAuth                              |
+| `/api/system/version`    | GET     | Τρέχουσα/τελευταία έκδοση, κατάσταση ενημέρωσης, κανάλι έκδοσης                 |
+| `/api/system/version`    | POST    | Έναρξη ενημέρωσης με επίγνωση ανάπτυξης στην τελευταία έκδοση                   |
 
-> **Σημείωμα:** Αυτά τα τελικά σημεία χρησιμοποιούνται εσωτερικά από το σύστημα ή για συμβατότητα πελάτη Ollama. Συνήθως δεν καλούνται από τους τελικούς χρήστες.
+> **Σημείωση:** Αυτά τα endpoints χρησιμοποιούνται εσωτερικά από το σύστημα ή για συμβατότητα με πελάτες Ollama. Συνήθως δεν καλούνται από τελικούς χρήστες.
 
-### OAuth Environment Repair _(v3.6.1 +)_
+### Επιδιόρθωση περιβάλλοντος OAuth _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1589,7 +1715,7 @@ Content-Type: application/json
 }
 ```
 
-Επιδιορθώνει τις μεταβλητές περιβάλλοντος OAuth που λείπουν ή είναι κατεστραμμένες για έναν συγκεκριμένο πάροχο. Επιστροφές:
+Επιδιορθώνει ελλιπείς ή κατεστραμμένες μεταβλητές περιβάλλοντος OAuth για έναν συγκεκριμένο πάροχο. Επιστρέφει:
 
 ```json
 {
@@ -1599,13 +1725,14 @@ Content-Type: application/json
 }
 ```
 
-### Κανάλι έκδοσης και κυκλοφορίας
+### Έκδοση και κανάλι κυκλοφορίας
 
 ```bash
 GET /api/system/version
 ```
 
-Διαδρομή διαχείρισης μόνο με επαναφορά βρόχου (admin auth). Επιστρέφει την τρέχουσα έκδοση, την πιο πρόσφατη δημοσιευμένη έκδοση και την κατάσταση αυτόματης ενημέρωσης. `releaseChannel` και `channels` είναι προσθετικά πεδία (rail 3.8.54). `channel` διατηρεί το νόημά του — στη λειτουργία ανάπτυξης που χρησιμοποιεί το πρόγραμμα ενημέρωσης του ταμπλό (`npm`, `source` ή `docker-compose`).
+Διαδρομή διαχείρισης αποκλειστικά για loopback (έλεγχος ταυτότητας διαχειριστή). Επιστρέφει την
+τρέχουσα έκδοση, την πιο πρόσφατη δημοσιευμένη έκδοση και την κατάσταση αυτόματης ενημέρωσης. Τα `releaseChannel` και `channels` είναι πρόσθετα πεδία (rail 3.8.54)· το `channel` διατηρεί τη σημασία του — τη λειτουργία ανάπτυξης που χρησιμοποιεί το πρόγραμμα ενημέρωσης του πίνακα ελέγχου (`npm`, `source` ή `docker-compose`).
 
 ```json
 {
@@ -1621,10 +1748,13 @@ GET /api/system/version
 }
 ```
 
-- Κανάλι `releaseChannel` — npm της τρέχουσας έκδοσης: `nightly` για εκδόσεις `-nightly.*`, `next` για άλλες προκυκλοφορίες (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` για σταθερή έκδοση παλαιότερης έκδοσης από `channels.latest`, διαφορετικά `latest`. Ίδιοι κανόνες με `scripts/release/dist-tag.mjs`, το οποίο επιλέγει την ετικέτα απόστασης npm κατά τη δημοσίευση.
-- `channels` — δημοσίευσε την κεφαλίδα κάθε ετικέτας απόστασης, από `npm view omniroute dist-tags` (εναλλακτικό μητρώο HTTP ), αποθηκευμένο στην κρυφή μνήμη με το ίδιο 10λεπτο TTL με `latest`. `latest` είναι πάντα παρόν (πέφτει πίσω στο πεδίο `latest` και μετά `"unavailable"`). `next`, `nightly` και `lts` εμφανίζονται μόνο όταν υπάρχει αυτή η ετικέτα απόστασης. Ένα αίτημα `Cache-Control: no-cache` ανανεώνει και τις δύο αναζητήσεις.
+- `releaseChannel` — κανάλι npm της εκτελούμενης έκδοσης: `nightly` για εκδόσεις `-nightly.*`,
+  `next` για άλλες προεκδόσεις (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` για σταθερή έκδοση παλαιότερου κύριου αριθμού έκδοσης από το `channels.latest`, διαφορετικά `latest`. Οι ίδιοι κανόνες ισχύουν και για το `scripts/release/dist-tag.mjs`, το οποίο επιλέγει το npm dist-tag κατά τη δημοσίευση.
+- `channels` — η δημοσιευμένη κορυφαία έκδοση κάθε dist-tag, από το `npm view omniroute dist-tags` (με εναλλακτική HTTP μέσω του registry), αποθηκευμένη στην cache με το ίδιο TTL των 10 λεπτών όπως το `latest`. Το `latest` υπάρχει πάντα (επιστρέφει ως εναλλακτική την τιμή του πεδίου `latest` και, έπειτα, το `"unavailable"`), ενώ τα `next`, `nightly` και `lts` εμφανίζονται μόνο όταν υπάρχει το αντίστοιχο dist-tag. Ένα αίτημα `Cache-Control: no-cache` ανανεώνει και τις δύο αναζητήσεις.
 
-Το μοντέλο καναλιού (`latest` = v3 έως το 4.0 GA, `next` = rc, `nightly` = `develop` builds, `lts` = v3 patches μετά το 4.0 GA) περιγράφεται στο `docs/ops/RELEASE_STRATEGY.md`.
+Με ενεργοποιημένο το `MANAGED_UPDATE_ROLLBACK_ENABLED`, το `GET /api/system/version?operationId=<uuid>` επιστρέφει αντί γι’ αυτό την οριστική ετυμηγορία μιας διαχειριζόμενης ενημέρωσης (έλεγχος ταυτότητας διαχείρισης, `Cache-Control: no-store`· 400 για κακοσχηματισμένο id, 404 για άγνωστο id). Το `status` είναι `running`, `updated`, `rolled-back`, `manual-recovery` ή `unsupported`, μαζί με τα `phase`, τις δύο εκδόσεις, το `runningVersion` και, για το `manual-recovery`, τα `snapshotPath` και `recovery.steps`. Το αντίστοιχο `POST` απαντά με `202` και το συγκεκριμένο `operationId` όταν ο κεντρικός υπολογιστής εμπίπτει στο πεδίο εφαρμογής (καθολική εγκατάσταση npm σε Linux υπό την υπηρεσία που διαχειρίζεται το CLI)· διαφορετικά λειτουργεί όπως πριν. Ανατρέξτε στο `docs/guides/CLI-INTEGRATIONS.md` για τη ροή και τους περιορισμούς της.
+
+Το μοντέλο καναλιών (`latest` = v3 έως τη γενική διαθεσιμότητα της 4.0, `next` = rc, `nightly` = εκδόσεις `develop`, `lts` = ενημερώσεις κώδικα της v3 μετά τη γενική διαθεσιμότητα της 4.0) περιγράφεται στο `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1636,8 +1766,29 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Μεταγράψτε αρχεία ήχου χρησιμοποιώντας οποιονδήποτε ρυθμισμένο πάροχο STT. Το πρώτο τμήμα της διαδρομής επιλέγει τον εγγενή πάροχο (`openai/…`, `deepgram/…`). Οι πύλες που αναδημοσιεύουν το μοντέλο άλλου προμηθευτή χρησιμοποιούν ένα πλήρως προσδιορισμένο αναγνωριστικό
+Μεταγράψτε αρχεία ήχου χρησιμοποιώντας οποιονδήποτε ρυθμισμένο πάροχο STT. Το πρώτο τμήμα
+της διαδρομής επιλέγει τον εγγενή πάροχο (`openai/…`, `deepgram/…`). Οι πύλες που
+εξάγουν εκ νέου το μοντέλο άλλου προμηθευτή χρησιμοποιούν ένα προσδιορισμένο id
 (`openrouter/deepgram/nova-3`).
+
+Επιλέξτε **Codex Transcribe (OAuth)** στην καρτέλα **Μετατροπή ομιλίας σε κείμενο**, ή στείλτε
+`model=cx/transcribe` (λειτουργεί επίσης και το `codex/transcribe`). Το OmniRoute
+επαναχρησιμοποιεί μια υπάρχουσα σύνδεση Codex OAuth και στέλνει την ηχογράφηση στο εσωτερικό
+endpoint μεταγραφής του ChatGPT.
+
+> **Μη επίσημο endpoint.** Αυτό δεν είναι τεκμηριωμένο OpenAI API. Ο ήχος αποστέλλεται στην
+> OpenAI μέσω του λογαριασμού Codex OAuth (μέσω του διακομιστή μεσολάβησης που έχει ρυθμιστεί
+> για τη σύνδεση) και το endpoint μπορεί να αλλάξει ή να σταματήσει να λειτουργεί χωρίς
+> προειδοποίηση. Είναι προαιρετικό μόνο ανά μοντέλο:
+> το `cx/transcribe` δεν επιλέγεται ποτέ αυτόματα. Χρησιμοποιήστε το μόνο για ήχο που έχετε
+> εξουσιοδότηση να στείλετε στην OpenAI.
+
+Αυτό το μοντέλο δέχεται ένα multipart `file` μεγέθους έως 25 MiB και διάρκειας 120 δευτερολέπτων. Το προαιρετικό
+`response_format` είναι `json` (προεπιλογή, με πεδίο `text`) ή `text`. Η γλώσσα,
+οι προτροπές, οι χρονικές σημάνσεις και οι μορφές υποτίτλων δεν υποστηρίζονται. Το FFmpeg μετατρέπει
+τοπικά τον ήχο σε μονοφωνικό WAV PCM16 στα 16 kHz. Το FFmpeg πρέπει να βρίσκεται στο `PATH`: η προεπιλεγμένη εικόνα Docker
+δεν το περιλαμβάνει, επομένως δημιουργήστε την με `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Χωρίς FFmpeg το αίτημα αποτυγχάνει με 503.
 
 **Αίτημα:**
 
@@ -1659,15 +1810,20 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Παραδείγματα αναγνωριστικών μοντέλων:** `openai/whisper-1` (απαιτεί κλειδί OpenAI),
+**Παραδείγματα id μοντέλων:** `openai/whisper-1` (απαιτεί κλειδί OpenAI),
 `openrouter/deepgram/nova-3` (απαιτεί κλειδί OpenRouter),
-`deepgram/nova-3` (απαιτεί εγγενές κλειδί Deepgram). Ένα αίτημα `deepgram/nova-3` χωρίς πρόθεμα **δεν** χρησιμοποιεί το OpenRouter.
+`deepgram/nova-3` (απαιτεί εγγενές κλειδί Deepgram). Ένα
+απλό αίτημα `deepgram/nova-3` **δεν** χρησιμοποιεί το OpenRouter.
 
 **Υποστηριζόμενες μορφές:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** μεταγραφή αρχείων μέσω του WebSocket του Gemini Live (απαιτεί κλειδί API Gemini). Η μεταφόρτωση μετατρέπεται σε μονοφωνικό PCM 16 kHz με το `ffmpeg`
-(πρέπει να βρίσκεται στο `PATH`, εκτός αν το αρχείο είναι ήδη μονοφωνικό WAV PCM 16 kHz), μεταδίδεται στη συνεδρία και το οριστικοποιημένο κείμενο επιστρέφεται ως `{ "text": "..." }`. Τα προαιρετικά πεδία φόρμας `language` και `prompt` προωθούνται. Όρια: οι μεταφορτώσεις άνω των 25 MiB ή ο αποκωδικοποιημένος ήχος διάρκειας μεγαλύτερης των 10 λεπτών επιστρέφουν
-`413`· μια μετατροπή που διαρκεί περισσότερο από 60 s τερματίζεται και επιστρέφει `504`. Το κλειδί API αποστέλλεται μόνο στην κεφαλίδα `x-goog-api-key`, ποτέ στη διεύθυνση URL του WebSocket.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** μεταγραφή σε λειτουργία αρχείου μέσω του Gemini Live
+WebSocket (απαιτεί κλειδί Gemini API). Το μεταφορτωμένο αρχείο μετατρέπεται σε μονοφωνικό PCM στα 16 kHz με `ffmpeg`
+(πρέπει να βρίσκεται στο `PATH`, εκτός αν το αρχείο είναι ήδη μονοφωνικό PCM WAV στα 16 kHz), μεταδίδεται στη συνεδρία και
+το οριστικοποιημένο κείμενο επιστρέφεται ως `{ "text": "..." }`. Τα προαιρετικά πεδία φόρμας `language` και `prompt`
+προωθούνται. Όρια: οι μεταφορτώσεις άνω των 25 MiB ή ο αποκωδικοποιημένος ήχος διάρκειας άνω των 10 λεπτών επιστρέφουν
+`413`· μια μετατροπή που διαρκεί περισσότερο από 60 δευτερόλεπτα τερματίζεται και επιστρέφει
+`504`. Το κλειδί API αποστέλλεται μόνο στην κεφαλίδα `x-goog-api-key`, ποτέ στο URL του WebSocket.
 
 ---
 

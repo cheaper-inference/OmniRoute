@@ -4,15 +4,13 @@
 
 ---
 
-Oxirgi yangilangan: 2026-08-23
-
 OmniRoute uchta maxsus boshqaruv paneli sahifalarida tarqalgan uchta CLI vositalari bilan birlashtirilgan:
 
-| Sahifa            | Marshrut                | Kontseptsiya                                                                      | Hisoblash        |
-| ----------------- | ----------------------- | --------------------------------------------------------------------------------- | ---------------- |
-| **CLI kodeksi**   | `/dashboard/cli-code`   | Siz ko'rsatgan kodlash vositalari OmniRoute (mijoz → CLI → OmniRoute → Provayder) | 26               |
-| **CLI agentlari** | `/dashboard/cli-agents` | Siz ko'rsatgan avtonom agentlar OmniRoute (bir xil oqim, kengroq qamrov)          | 11               |
-| **ACP agentlari** | `/dashboard/acp-agents` | OmniRoute stdio/ACP orqali backend sifatida paydo bo'ladigan CLIs (teskari oqim)  | registrga qarang |
+| Sahifa            | Marshrut                | Kontseptsiya                                                                      | Hisoblash                       |
+| ----------------- | ----------------------- | --------------------------------------------------------------------------------- | ------------------------------- |
+| **CLI kodeksi**   | `/dashboard/cli-code`   | Siz ko'rsatgan kodlash vositalari OmniRoute (mijoz → CLI → OmniRoute → Provayder) | 26                              |
+| **CLI agentlari** | `/dashboard/cli-agents` | Siz ko'rsatgan avtonom agentlar OmniRoute (bir xil oqim, kengroq qamrov)          | 11                              |
+| **ACP agentlari** | `/dashboard/acp-agents` | OmniRoute stdio/ACP orqali backend sifatida paydo bo'ladigan CLIs (teskari oqim)  | ro'yxatga olish kitobiga qarang |
 
 Eski marshrutlar 308 orqali qayta yo'naltiriladi: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
@@ -228,7 +226,7 @@ Yangi `configType: "custom"` vositalarida API marshrutlarining maxsus sozlamalar
 | `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)                  |
 | `POST /api/cli-tools/qwen-settings`         | Qwen kodi (`~/.qwen/settings.json` + ajratilgan `.env` kaliti)         |
 
-Barcha marshrutlar xato javoblari uchun `sanitizeErrorMessage()` foydalanadi (Qattiq qoida №12).
+Barcha marshrutlar xato javoblari uchun `sanitizeErrorMessage()` foydalanadi (Qattiq qoida #12).
 
 ---
 

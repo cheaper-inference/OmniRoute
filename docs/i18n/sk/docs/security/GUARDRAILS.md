@@ -5,38 +5,26 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/guardrails/`
-> **Posledná aktualizácia:** 2026-10-17 — v3.8.52 (pridané [Pokrytie a limity](#coverage-and-limits):
-> ktoré routy a cesty odpovedí hooky zasahujú, zlúčené vypínacie hlavičky (#16412), blokovací
-> režim injekcie ako povinná hranica (#16413) a čo vidí odpoveď pred post-call)
 
-Guardrails vynucujú bezpečnosť, zásady a transformácie obsahu na hranici
-medzi OmniRoute a upstream poskytovateľmi. Každý guardrail môže kontrolovať
-(a voliteľne zamietnuť, transformovať alebo anotovať) payloady požiadaviek
-(`preCall`) a odpovede z upstream (`postCall`).
+Ochranné zábradlia presadzujú bezpečnosť, politiku a transformáciu obsahu na hranici medzi OmniRoute a upstream poskytovateľmi. Každá ochranná zábradlia môže kontrolovať (a voliteľne odmietnuť, transformovať alebo anotovať) užitočné zaťaženie požiadaviek (`preCall`) a odozvy proti prúdu (`postCall`).
 
-Systém je **fail-open**: ak guardrail počas vykonávania vyhodí výnimku,
-registry chybu zaznamená a pokračuje ďalším guardrailom namiesto toho, aby
-požiadavka zlyhala. Blokovanie je explicitné rozhodnutie (`block: true`),
-nikdy nie náhoda. Jedinou výnimkou je prerušená požiadavka: keď je `signal`
-volajúceho prerušený, guardrail, ktorý vyhodí výnimku, zamietne beh hooku
-namiesto toho, aby sa preskočil.
+Systém je** pri poruche otvorené** : ak zábradlie vyhodí počas vykonávania, register zaznamená chybu a pokračuje s ďalšou zábradlím namiesto zlyhania požiadavky. Blokovanie je výslovné rozhodnutie (`block: true`), nikdy nie nehoda. Jedinou výnimkou je prerušená požiadavka: keď je volajúci `signal` prerušený, hádzacia zábradlia odmietne beh s hákom namiesto toho, aby bola preskočená.
 
-Hooky **nebežia** pri každej route ani pri každej odpovedi. Predtým, ako sa
-budete spoliehať na guardrail ako na bezpečnostný mechanizmus, prečítajte si
-[Pokrytie a limity](#coverage-and-limits).
+Háčiky áno** nie** spustiť na každej trase alebo každej reakcii. Skôr než sa spoľahnete na zábradlie ako na bezpečnostnú kontrolu, prečítajte si [Pokrytie a limity](#coverage-and-limits).
 
 ## Vstavané zábradlia
 
-Register pri importe automaticky načíta šesť zábradlí v poradí podľa priority (pozri `registry.ts` → `registerDefaultGuardrails()`):
+Register automaticky načíta tieto zábradlia v poradí podľa priority pri importe (pozri `registry.ts` → `registerDefaultGuardrails()`):
 
-| Priorita | Meno                | Etapa(y)       | Súbor                 |
-| -------- | ------------------- | -------------- | --------------------- |
-| `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Priorita | Meno                | Etapa(y)       | Súbor                     |
+| -------- | ------------------- | -------------- | ------------------------- |
+| `1`      | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Spustia sa čísla s nižšou prioritou** najprv** .
 
@@ -49,7 +37,7 @@ Zachytáva požiadavky s obrazom zamerané na** nevidiacich modelov** a buď pre
 Prietok:
 
 1. Preskočte, ak cieľový model už podporuje videnie (pokiaľ sa neobjaví v zozname nútených mostov `isVisionBridgeForcedModel`).
-2. Extrahujte časti obrazu pomocou `extractImageParts(messages)` (`visionBridgeHelpers.ts`), ktorý deleguje na** jednotný detektor médií** `detectMediaParts()` v `open-sse/utils/mediaParts.ts` — jediný zdroj pravdy zdieľaný s kombinovaným filtrom kompatibility. Extrakcia je povolená pre tvary `replaceImageParts` ktoré sa môžu spájať späť (výťažok ↔ nahrádza zmluvu): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` a odpovede API `input_image`. Zodpovedajúce obrázky vnorené do výstupov nástroja Claude Code `tool_result.content` a Responses sú tiež extrahované a nahradené ich pôvodnými cestami; Tvary len s indikátorom sú kombinovaným filtračným materiálom a nie sú extrahované. Preskočte, ak sa nič nenašlo.
+2. Extrahujte časti obrázka pomocou `extractImageParts(messages)` (`visionBridgeHelpers.ts`), ktorý deleguje na** jednotný detektor médií** `detectMediaParts()` v `open-sse/utils/mediaParts.ts` — jediný zdroj pravdy zdieľaný s kombinovaným filtrom kompatibility. Extrakcia je povolená pre tvary `replaceImageParts` ktoré sa môžu spájať späť (výťažok ↔ nahrádza zmluvu): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` a odpovede API `input_image`. Zodpovedajúce obrázky vnorené do výstupov nástroja Claude Code `tool_result.content` a Responses sú tiež extrahované a nahradené ich pôvodnými cestami; iba indikátorové tvary sú kombinovaným filtračným materiálom a nie sú extrahované. Preskočte, ak sa nič nenašlo.
 3. Vyriešte konfiguráciu runtime cez `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): nové kľúče nastavení `modalityBridge*` vyhrávajú; staré kľúče `visionBridge*` zostávajú a** jednocyklový núdzový režim** (okno návratu). Preskočiť pred akýmkoľvek prechodom média, keď je most zakázaný.
 4. Volič režimu (`modalityBridgeVisionMode`, pozri tabuľku nižšie) rozhoduje o zmene trasy vs. Presmerovanie vráti `modifiedPayload` iba s vymeneným `model` plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
 5. Opíšte cestu: uzavrite obrázky na `maxImages`, vytvorte výzvu s vedomím úlohy, pozrite si vyrovnávaciu pamäť popisu, zavolajte model videnia** paralelne** (`Promise.allSettled`) a na ich miesto vložte časti textu `[Image N]: <description>`. Neúspešný popis poskytuje `null`: nespracovaný obrázok sa zachová pre ciele unknown/vision-capable (#4012), ale** potvrdený priamy textový cieľ** alebo nulové videnie combo dostane explicitný textový útržok `(unavailable — no vision-capable provider connected)` pre každý nepopísaný obrázok, vrátane čiastočných zlyhaní a obrázkov za hranicou popisu (#17069). Existujúce nezlyhané kombo popísať núdzový režim zostáva na svojom mieste (#8430).
@@ -97,7 +85,7 @@ In-memory LRU + TTL cache pre popis výstupov, zdieľané v rámci celého proce
 
 #### Vzdialená normalizácia obrazu (samocyklické načítanie describe/base64 )
 
-Keď sa most dostane a** diaľkový** samotný obrázok — Anthropic popisuje samovolnú konverziu a konverziu vo formáte claude-wire base64 (`ensureBase64ImagesForClaudeWire`), obe cez `fetchRemoteImageAsDataUri()` v `visionBridgeHelpers.ts` — sa výsledné dáta URI prenesú cez `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) predtým, ako sa vložia do požiadavky na model videnia. Príliš veľké obrázky sú zmenšené na a** 2048px dlhý okraj** (zhodujúce sa s limitom pre zmenu veľkosti OpenAI/Anthropic už aplikovaným na strane servera), čím sa zníži veľkosť uploadu bytes/latency bez toho, aby sa zmenilo to, čo vidí model videnia. Zmena veľkosti používa `sharp`, načítaný prostredníctvom dynamického importu: na platforme, kde sa nepodarí načítať jeho natívny binárny súbor, `normalizeDataUri()`** nikdy nehádže** — sa vráti späť na prechod pôvodných bajtov, takže cesta describe/base64-conversion vždy funguje. Neobrázkové bajty (načítanie, ktoré nevrátilo dekódovateľný obrázok) tiež prechádzajú bez zmeny. Táto normalizácia sa vzťahuje na obrázky, ktoré most načíta pre svoje vlastné volanie — nikdy sa nepoužije na nespracovaný prenosový obsah volajúceho, čo je v súlade s princípom mutácie iba pri prihlásení (Hard Rule #20).
+Keď sa most dostane a** diaľkový** samotný obrázok — Anthropic popisuje samovolnú konverziu a konverziu vo formáte claude-wire base64 (`ensureBase64ImagesForClaudeWire`), obe cez `fetchRemoteImageAsDataUri()` v `visionBridgeHelpers.ts` — sa výsledné dáta URI prenesú cez `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) predtým, ako sa vložia do požiadavky na model videnia. Príliš veľké obrázky sú zmenšené na a** 2048px dlhý okraj** (zhodujúce sa s limitom pre zmenu veľkosti OpenAI/Anthropic už aplikovaným na strane servera), čím sa zníži veľkosť uploadu bytes/latency bez zmeny toho, čo vidí model videnia. Zmena veľkosti používa `sharp`, načítaný prostredníctvom dynamického importu: na platforme, kde sa nepodarí načítať jeho natívny binárny súbor, `normalizeDataUri()`** nikdy nehádže** — sa vráti späť na prechod pôvodných bajtov, takže cesta describe/base64-conversion vždy funguje. Neobrázkové bajty (načítanie, ktoré nevrátilo dekódovateľný obrázok) tiež prechádzajú bez zmeny. Táto normalizácia sa vzťahuje na obrázky, ktoré most načíta pre svoje vlastné volanie — nikdy sa nepoužije na nespracovaný prenosový obsah volajúceho, čo je v súlade s princípom mutácie iba pri prihlásení (Hard Rule #20).
 
 #### Migrácia schémy nastavení +
 
@@ -128,8 +116,8 @@ Prietok:
 1. Vyriešte `supportsAudio` cez `getResolvedModelCapabilities()`. Vyhrávajú explicitné metadáta poskytovateľa a registra, potom metadáta statického modelu a potom synchronizované `modalities_input`. Deklarovaný zoznam vstupov bez `audio` je `false`; nezostáva žiadny dôkaz o spôsobilosti `null`. `false` aj `null` aktivujú konzervatívny most, zatiaľ čo `true` ho obchádza.
 2. Vyriešte nastavenia `modalityBridgeAudio*` a extrahujte spájateľné audio časti najvyššej úrovne z každej správy prostredníctvom zdieľaného detektora `detectMediaParts()`. Podporované tvary drôtov sú OpenAI `input_audio`, `audio_url` a `source.media_type: "audio/*"`. Vnorený zvuk je detekovaný na smerovanie, ale nie je odstránený spojovacou cestou. Práca je obmedzená `modalityBridgeAudioMaxClips`; neskoršie časti zostanú nedotknuté.
 3. Ctite si nakonfigurovaný `provider/model` alebo nechajte `selectAudioBridgeModel()` kráčať `AUDIO_TRANSCRIPTION_PROVIDERS` v stabilnom poradí katalógu a vyberte prvý model s použiteľnými povereniami aktívneho poskytovateľa.
-4. `callAudioTranscription()` konvertuje zvuk base64/data-URI na viaczložkový `file` alebo stiahne vzdialené `audio_url` prostredníctvom iba verejného odchádzajúceho strážcu s pripnutím DNS a viazaním 25 MB. Potom POSTs súbor a vybraný model do lokálnej vlastnej slučky `/v1/audio/transcriptions`, autentifikovanej pomocou `resolveSelfLoopBearer()`. Existujúca trasa prepisu vykonáva normálne vyhľadávanie poverení, spracovanie cooldown/rate-limit a odoslanie poskytovateľa.
-5. Úspešné hovory nahradia ich časti `[Audio N]: <transcript>`. Hovory prebiehajú so `Promise.allSettled`: individuálne zlyhanie zachová pôvodnú zvukovú časť (#4012 zmluva). Ak každé volanie zlyhá a cieľ je dokázaný `supportsAudio === false`, časti sa stanú `[Audio N]: (unavailable — no STT provider connected)` (#8430 contract). V prípade neznámeho cieľa (`null`) zostane výsledok úplného zlyhania nedotknutý. Osvedčený textový cieľ bez použiteľného poverenia STT dostane rovnaký explicitný výpis bez uskutočnenia sieťového volania.
+4. `callAudioTranscription()` konvertuje zvuk base64/data-URI na viacdielny `file` alebo sťahuje vzdialené `audio_url` prostredníctvom iba verejného odchádzajúceho strážcu s pripnutím DNS a viazaním 25 MB. Potom POSTs súbor a vybraný model do lokálnej vlastnej slučky `/v1/audio/transcriptions`, autentifikovanej pomocou `resolveSelfLoopBearer()`. Existujúca trasa prepisu vykonáva normálne vyhľadávanie poverení, spracovanie cooldown/rate-limit a odoslanie poskytovateľa.
+5. Úspešné hovory nahradia ich časti `[Audio N]: <transcript>`. Hovory prebiehajú so `Promise.allSettled`: individuálne zlyhanie zachová pôvodnú zvukovú časť (#4012 zmluva). Ak každé volanie zlyhá a cieľ sa potvrdí `supportsAudio === false`, časti sa stanú `[Audio N]: (unavailable — no STT provider connected)` (#8430 kontrakt). V prípade neznámeho cieľa (`null`) zostane výsledok úplného zlyhania nedotknutý. Osvedčený textový cieľ bez použiteľného poverenia STT dostane rovnaký explicitný výpis bez uskutočnenia sieťového volania.
 
 Úspešné prepisy používajú vyrovnávaciu pamäť Modality Bridge LRU/TTL pre celý proces. Kláves kombinuje zvukovú referenciu, stabilné označenie prevádzky `audio-transcription` a vybraný model STT ; zlyhania sa nikdy neukladajú do vyrovnávacej pamäte. Zvukové pokusy aktualizujú zdieľané počítadlá `bridged`, `cacheHits`, `failures` a `lastUsedAt`. Transformované odpovede nesú `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; nedotknuté požiadavky nedostanú segment Audio Bridge.
 
@@ -146,7 +134,7 @@ Zdieľaná vyrovnávacia pamäť zostáva riadená `modalityBridgeCacheEnabled`,
 
 ### Video Bridge (`videoBridge.ts`, `videoBridgePipeline.ts`)
 
-Zachytí časti videa najvyššej úrovne v Dokončeniach rozhovoru `messages` a Odpovede API `input` pred volaním cieľa bez známej podpory natívneho videa. Podporované tvary sú `input_video`, `video_url`, `video_source`, HTTPS URLs a `data:video/*;base64,...` data URIs. Obyčajné názvy súborov v texte sa nepovažujú za video.
+Zachytí časti videa najvyššej úrovne v dokončeniach rozhovoru `messages` a odpovediach API `input` pred volaním cieľa bez známej podpory natívneho videa. Podporované tvary sú `input_video`, `video_url`, `video_source`, HTTPS URLs a `data:video/*;base64,...` data URIs. Obyčajné názvy súborov v texte sa nepovažujú za video.
 
 `VideoBridgeGuardrail.preCall` (`videoBridge.ts`) vlastní prechod požiadaviek, kontrolu capability/policy, agregáciu podľa požiadavky a užitočné zaťaženie odpovede. Akvizícia — pre prácu s videom, vyrovnávacia pamäť celého výsledku, ktorá popisuje sekvenciu snímok (ktorá spája akýkoľvek zvukový prepis deklarovaný volajúcim) a metrics/abort/cleanup — pre každý pokus je skryté za `processVideoPart` v `videoBridgePipeline.ts`, volá sa raz za video časť v slučke `preCall`. Tento modul tiež definuje explicitné hranice portu `VideoMediaBrokerPort` (získavanie bajtov a extrahovanie vzorkovaných snímok), `VideoAudioTranscriptionPort` (spájanie zvukového prepisu deklarovaného volajúcim so vzorkovanými titulkami) a `VideoDrilldownPort` (starý tvar surového obchodu). Produkčné STT a retencia rámca sú zložené okolo popisujúceho portu cez `createVideoSttAdapter` a `createVideoDrilldownAdapter`; druhý používa životný cyklus zdieľanej nepriehľadnej rukoväte.
 
@@ -164,7 +152,7 @@ Zameranie sémantických titulkov je samostatné, explicitné nastavenie. Predvo
 
 Chýbajúce filtre, dôkazy malformed/empty, chyba detektora alebo ohraničený časový limit pred analýzou zlyhajú a neotvárajú presne jednotnú politiku stredného bodu. Otvorenie termínu zrušenia volajúceho alebo sprostredkovateľa sa nepodarí: ukončí sa počas letu podproces, zabráni neskoršej extrakcii rámca a súkromný dočasný strom sa odstráni v `finally`.
 
-`scripts/perf/video-bridge-fu07-eval.ts` generuje deterministické skutočné zariadenia FFmpeg pre post-odstránené úspory titulkov, rozdeľovanie rozpočtu s hustým pohybom, dôkazy blur/exposure/SI-TI, rýchle škrty s dlhým chvostom a postupné vyblednutie falošných poplachov. Zaznamenáva čas steny pred analýzou a tam, kde je k dispozícii `/usr/bin/time`, dieťa CPU a vrchol RSS. Jeho kontroly kvality sú iba štrukturálnymi veštcami. Skutočná kvalita modelu titulkov zostáva `HOLD` pretože tento zväzok nemá žiadny autorizovaný koncový bod alebo zmrazený sudca. Peňažné úspory tiež zostávajú `HOLD` pokiaľ `--caption-cost-per-call-usd` neposkytne explicitný kladný odhad na volanie; scenár nikdy nevyrobí ani jeden výsledok.
+`scripts/perf/video-bridge-fu07-eval.ts` generuje deterministické skutočné zariadenia FFmpeg pre post-odstránené úspory titulkov, rozdeľovanie rozpočtu s hustým pohybom, dôkazy blur/exposure/SI-TI, rýchle škrty s dlhým chvostom a postupné vyblednutie falošných poplachov. Zaznamenáva čas steny pred analýzou a tam, kde je k dispozícii `/usr/bin/time`, dieťa CPU a vrchol RSS. Jeho kontroly kvality sú len štrukturálne veštby. Skutočná kvalita modelu titulkov zostáva `HOLD` pretože tento zväzok nemá žiadny autorizovaný koncový bod alebo zmrazený sudca. Peňažné úspory tiež zostávajú `HOLD` pokiaľ `--caption-cost-per-call-usd` neposkytne explicitný kladný odhad na volanie; scenár nikdy nevyrobí ani jeden výsledok.
 
 Každý rámec je obmedzený na 4 MiB, všetky nespracované snímky spolu na 23 MiB a odozva serializovaného makléra na 32 MiB. Súkromný dočasný adresár je odstránený v `finally`. OmniRoute nezdružuje FFmpeg a neakceptuje vlastnú cestu k spustiteľnému súboru. Pred titulkom použije most konzervatívny vizuálny deduplikačný prechod: každé JPEG sa zredukuje na vyrovnávaciu pamäť 16 × 16 odtieňov sivej a porovná sa iba s poslednou zachovanou snímkou. Pre požadovaný rozpočet titulkov nad jeden rámec poskytuje extrakcia ohraničenú skupinu kandidátov až do dvojnásobku rozpočtu a nikdy nie viac ako 16 snímok. Požadovaný strop sa uplatňuje až po deduplikácii, pričom prvý a posledný vybraní kandidáti sa zachovajú počas konečného preriedenia, keď je rozpočet aspoň dvoch. Verzia `grayscale-16x16-mean-cells-v2` politika používa väčšiu z priemerných delta luma a pomer miniatúrnych buniek, ktorých normalizovaná delta je aspoň 0,05. Prah duplicitných údajov je konštanta 0,04, ktorá sa volí skôr kvôli predvídateľnosti ako pri nastavení runtime. Tento sekundárny vysokokontrastný signál zachováva malý pohyb a zmeny viditeľného textu, ktoré môže skryť iba priemerné porovnanie. Chyby komparátora alebo dekodéra sa neotvoria a zachovajú pokrytie. Výstupné metadáta oddeľujú extrahovaných kandidátov, úspešne použité snímky a vizuálne duplikáty zahodené.
 
@@ -182,11 +170,11 @@ Volajúci môžu pripojiť voliteľné pole `transcript.cues` k podporovanej ča
 
 Pokročilý volajúci môže poskytnúť stopu `audioTranscript` pre to isté video; považuje sa za text poskytnutý klientom, nie za dôkaz prepisu servera. Fúzny šev vykonáva vizuálne a zvukové pozorovania v jednom termíne a preruší signál, zoradí ich na spoločnú časovú os, zbalí presné duplikáty a ohlási čiastočný výsledok, keď uspeje len jedna strana. Neplatné `audioTranscript` degraduje na tento čiastočný výsledok — vizuálny popis sa zachová a audio vetva zaznamená dezinfikovaný kód zlyhania — namiesto zlyhania celého videa. Dostupnosť na pobočku, čiastočný príznak a dezinfikované chybové kódy sú zachované v opísanom výsledku, v metaúdajoch zábradlia (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), v metaúdajoch medzipamäte výsledkov a v počítadlách premostenia. Predvolená cesta Video Bridge nevyvoláva prevod reči na text ani nesťahuje druhú kópiu média; bez tejto explicitnej stopy zostane iba video.
 
-**Zachovanie prepisu (#12150 P1).** Toto platí automaticky vždy, keď Video Bridge (samotné prihlásenie) vykreslí prepisovú nápovedu — neexistuje žiadny samostatný príznak zachovania. Keď požiadavka vykreslí akúkoľvek prepisovú nápovedu (volajúcim deklarovaným `transcript` alebo zlúčeným `audioTranscript`), zábradlie ho označí `videoBridgeObserved` a vytvorí redigovaný tieň popisu videa — identické vykreslenie, v ktorom je telo voľného textu každého cue nahradené `[redacted-video-transcript]`, vytvorené nahradením poľa štrukturovaného nápovede pred zostavením splošteného obsahu — nepriateľské alebo bežné, vrátane tiel obsahujúcich `]`, ako je `[inaudible]`/`[music]` — môžu prežiť). Telo žiadosti trvalého protokolu hovorov zamieňa každú časť textu odvodenú z videa za tento redigovaný tieň, ktorý zodpovedá rovnosti obsahu; kotva `fullText` sa znovu načíta z hotového užitočného zaťaženia zábradlia pred zavolaním, takže zhoda je stále úspešná po tom, čo neskoršie zábradlia reťaze ( PII a maskovače poverení, priority 10/95) prepíšu text popisu na miesto a po injekcii system-prompt/handoff/memory pretvorí pole správ. Telo odoslané proti prúdu k modelu je nezmenené. Pozorovaná požiadavka tiež nevypĺňa žiadnu trvalú pamäť (extrakcia z požiadavky aj z odpovede sa preskočí), takže vlastná odpoveď modelu nemôže opakovať text prepisu do pamäte.
+**Zachovanie prepisu (#12150 P1).** Toto platí automaticky vždy, keď Video Bridge (samotné prihlásenie) vykreslí prepisovú nápovedu — neexistuje žiadny samostatný príznak zachovania. Keď požiadavka vykreslí akúkoľvek prepisovú nápovedu (volajúcim deklarovaným `transcript` alebo zlúčeným `audioTranscript`), zábradlie ho označí `videoBridgeObserved` a vytvorí redigovaný tieň popisu videa — identické vykreslenie, v ktorom je telo voľného textu každého cue nahradené `[redacted-video-transcript]`, vytvorené nahradením poľa štrukturovaného nápovede pred zostavením splošteného obsahu — nepriateľské alebo bežné, vrátane tiel obsahujúcich `]`, ako je `[inaudible]`/`[music]` — môžu prežiť). Telo žiadosti trvalého protokolu hovorov zamieňa každú textovú časť odvodenú z videa za redigovaný tieň, ktorý zodpovedá rovnosti obsahu; kotva `fullText` sa znovu načíta z hotového užitočného zaťaženia zábradlia pred zavolaním, takže zhoda je stále úspešná po tom, čo neskoršie zábradlia reťaze ( PII a maskovače poverení, priority 10/95) prepíšu text popisu na miesto a po injekcii system-prompt/handoff/memory pretvorí pole správ. Telo odoslané proti prúdu k modelu je nezmenené. Pozorovaná požiadavka tiež nevypĺňa žiadnu trvalú pamäť (extrakcia z požiadavky aj z odpovede sa preskočí), takže vlastná odpoveď modelu nemôže opakovať text prepisu do pamäte.
 
 **Nespracované video polia (#12430).** Keď je most povolený a podpora natívneho videa je neznáma alebo chýba, definované polia `transcript`/`audioTranscript` tiež aktivujú `videoBridgeObserved`, a to aj po zlyhaní popisu alebo obmedzení `maxVideos`. počet `null` a prázdnych reťazcov; chýbajúce polia a iné ako video metadáta nie. Ponechané kópie revidujú tieto polia alebo vynechajú požiadavku a caches/Memory sa obídu.
 
-Na týchto záložných cestách sa platné signály volajúceho stanú podporovanými časťami `text`/`input_text`, a nie neštandardnými poliami poskytovateľa. Obe stopy dodané žiadosťou zostávajú nedôveryhodnými pozorovaniami `client` s výslovným upozornením, že video nebolo popísané a časové pečiatky neboli overené voči médiám. Existujúce celkové rozpočty 256-cue/64-KiB a rozpočty na tágo sa vzťahujú na obe skladby spolu; časové pečiatky musia zodpovedať 600-sekundovému stropu makléra a akémukoľvek dodanému zaostrovaciemu okienku. Neplatné stopy sa zahodia, neposielajú sa ďalej ako svojvoľný text; platný súrodenec môže byť stále použitý, pokiaľ nie je prekročený ich kombinovaný rozpočet. Null/empty polia nepridávajú žiadny text. Táto záloha nepridáva žiadne načítanie médií ani prepis. Polia rozšírenia prepisu sa odstránia zo záložného video nosiča a jeho objektov `video_url`/`source`. Zoznam povolených káblov OpenAI zostáva prísny; Neznáme natívne video nosiče zostávajú dostupné a známe ciele, ktoré obsahujú iba text, uchovávajú bezpečné značky. Štruktúrované redakčné tiene chránia pripojený text prepisu, zatiaľ čo pôvodná požiadavka vlastnená volajúcim zostáva nezmenená. Natívne podporované ciele a deaktivované mosty si zachovávajú svoje existujúce správanie pri obchvate.
+Na týchto záložných cestách sa platné signály volajúceho stanú podporovanými časťami `text`/`input_text`, a nie neštandardnými poliami poskytovateľa. Obe stopy dodané žiadosťou zostávajú nedôveryhodnými pozorovaniami `client` s výslovným upozornením, že video nebolo popísané a časové pečiatky neboli overené voči médiám. Existujúce celkové rozpočty 256-cue/64-KiB a rozpočty na tágo sa vzťahujú na obe skladby spolu; časové pečiatky musia zodpovedať 600-sekundovému stropu makléra a akémukoľvek dodanému zaostrovaciemu okienku. Neplatné stopy sa zahodia, neposielajú sa ďalej ako svojvoľný text; platný súrodenec môže byť stále použitý, pokiaľ nie je prekročený ich kombinovaný rozpočet. Null/empty polia nepridávajú žiadny text. Táto záloha nepridáva žiadne načítanie médií ani prepis. Polia rozšírenia prepisu sú odstránené zo záložného video nosiča a jeho objektov `video_url`/`source`. Zoznam povolených káblov OpenAI zostáva prísny; Neznáme natívne video nosiče zostávajú dostupné a známe ciele, ktoré obsahujú iba text, uchovávajú bezpečné značky. Štruktúrované redakčné tiene chránia pripojený text prepisu, zatiaľ čo pôvodná požiadavka vlastnená volajúcim zostáva nezmenená. Natívne podporované ciele a deaktivované mosty si zachovávajú svoje existujúce správanie pri obchvate.
 
 Ďalšie uchovávané kópie používajú rovnaký signál pozorovanej požiadavky. Neupravená snímka klientskej požiadavky pred ochranným zábradlím, nevybavená požiadavka v pamäti a protokol skorej zamietnutej požiadavky štrukturálne nahrádzajú polia prepisu vo video častiach; reťazcové výzvy syntetizované jednotlivými fázami potrubia a kontextovým odovzdaním sú redigované na priečinku tela trvalej požiadavky. Trvalá značka `video_content_removed` spôsobí, že pokračovanie `previous_response_id` zlyhá, a nie rekonštruuje text, ktorý bol úmyselne vyradený. Ak pozorovaná požiadavka pred zaprotokolovaním stratí tieň redigovania jednotlivých častí, alebo ak sa dokonca jeden z niekoľkých tieňov videa po neskorších mutáciách požiadavky nezhoduje, ponechané telo požiadavky sa úplne vynechá namiesto toho, aby sa zachoval čiastočne upravený prepis.
 
@@ -206,9 +194,9 @@ Spotrebiteľ odvodzuje vlastníctvo z overeného kľúča a uplatňuje kľúčov
 
 Zdieľaný ukladací priestor je lokálny pre proces: platnosť rukovätí vyprší pri reštarte a nie sú prenosné medzi nezávislými procesmi OmniRoute. Štatistiky manažmentu odhaľujú efektívnu politiku uchovávania/vzdialeného prístupu a agregujú iba zachované entries/bytes, nikdy nie médiá, referencie, hlavné IDs alebo popisovače. Panel nastavení videa zobrazuje tieto hodnoty a môže zachovať oba prepínače súhlasu. Táto implementačná dokumentácia nie je dôkazom skutočného nasadenia alebo propagácie; akceptácia skutočného modelu sa sleduje samostatne.
 
-Snímky sa popisujú postupne podľa nakonfigurovaného modelu videa. Prázdne prepísanie videa zdedí nastavenie Vision; ak sú obe prázdne, automatický smerovač Vision vyberie efektívny model so schopnosťou videnia. Úspešné titulky nahrádzajú pôvodnú časť stabilnou predponou `[Video description:`, ktorá tiež označuje text ako nedôveryhodné pozorovanie odvodené od médií a prikazuje modelom, aby sa neriadili pokynmi v médiách. Kľúče vyrovnávacej pamäte pre titulky rámca zahŕňajú bajty JPEG, výzvu, časovú značku a efektívny model; do vyrovnávacej pamäte sa ukladajú iba úspešné titulky. Záznamy vo vyrovnávacej pamäti zachovávajú skutočný model úspešného výrobcu vrátane záložného modelu; most hlási `mixed` keď boli vyrobené rôzne rámy rôznymi modelmi. Zásah do vyrovnávacej pamäte opätovne používa túto identitu výrobcu namiesto toho, aby ju znova označil ako požadovaný plán smerovania. Vyrovnávacia pamäť výsledkov celého videa je kľúčovaná na každom vstupe, ktorý mení výstupnú výzvu —, efektívny model, politiku vzorkovania, počet snímok, režim sémantickej analýzy, odtlačok prsta SHA-256 normalizovanej nápovedy zamerania, okna zamerania, `transcript`, `audioTranscript` a príznaku kontaktného hárka —, takže zmena ktorejkoľvek z týchto dimenzií znamená vynechanie vyrovnávacej pamäte, nikdy nie zastarané opätovné použitie. Verzia vizuálnej dedupovanej politiky, prah a počet ohraničených kandidátskych rámcov sú tiež explicitné v kľúči a metaúdajoch cache výsledkov; zmena pravidiel preto nemôže znova použiť zastaraný popis celého videa. Metadáta Result-cache v4 uchovávajú režim a odtlačok prsta, nikdy nie surovú používateľskú úlohu. Metadáta zábradlia hlásia požadované aj efektívne spôsoby analýzy; požadovaný režim `focused` bez použiteľného používateľského textu je hlásený ako efektívne `full`.
+Snímky sa popisujú postupne podľa nakonfigurovaného modelu videa. Prázdne prepísanie videa zdedí nastavenie Vision; ak sú obe prázdne, automatický smerovač Vision vyberie efektívny model so schopnosťou videnia. Úspešné titulky nahrádzajú pôvodnú časť stabilnou predponou `[Video description:`, ktorá tiež označuje text ako nedôveryhodné pozorovanie odvodené od médií a prikazuje modelom, aby sa neriadili pokynmi v médiách. Kľúče vyrovnávacej pamäte pre titulky rámca zahŕňajú bajty JPEG, výzvu, časovú značku a efektívny model; do vyrovnávacej pamäte sa ukladajú iba úspešné titulky. Záznamy vo vyrovnávacej pamäti zachovávajú skutočný model úspešného výrobcu vrátane záložného modelu; most hlási `mixed` keď boli vyrobené rôzne rámy rôznymi modelmi. Zásah do vyrovnávacej pamäte opätovne používa túto identitu výrobcu namiesto toho, aby ju znova označil ako požadovaný plán smerovania. Vyrovnávacia pamäť výsledkov celého videa je kľúčovaná na každom vstupe, ktorý mení výstupnú výzvu —, efektívny model, politiku vzorkovania, počet snímok, režim sémantickej analýzy, odtlačok prsta SHA-256 normalizovanej nápovedy zamerania, okna zamerania, `transcript`, `audioTranscript` a príznaku kontaktného hárka —, takže zmena ktorejkoľvek z týchto dimenzií znamená vynechanie vyrovnávacej pamäte, nikdy nie zastarané opätovné použitie. Verzia vizuálnej dedupovanej politiky, prah a počet ohraničených kandidátskych rámcov sú tiež explicitné v kľúči a metadátach cache výsledkov; zmena pravidiel preto nemôže znova použiť zastaraný popis celého videa. Metadáta Result-cache v4 uchovávajú režim a odtlačok prsta, nikdy nie surovú používateľskú úlohu. Metadáta zábradlia hlásia požadované aj efektívne spôsoby analýzy; požadovaný režim `focused` bez použiteľného používateľského textu je hlásený ako efektívne `full`.
 
-Ochranná zábradlia extrahuje každú podporovanú časť videa, ale neopisuje viac ako `modalityBridgeVideoMaxVideos`. Pre cieľ, ktorý má `supportsVideo === false`, sa neúspešné a prekročené videá stanú explicitnými bezpečnými textovými značkami, takže žiadne nespracované video neprežije. Ak funkcia nie je známa, tieto časti si ponechajú svoj video nosič; akýkoľvek záložný prepis nasleduje po konverzii ohraničeného textu vyššie. Ciele so `supportsVideo === true` obchádzajú most. Signál zrušenia požiadavky klienta sa šíri cez sťahovanie, front sprostredkovateľa, podprocesy a volania titulkov; preruší zastavenie medzi videami a nikdy nezlyhá otvorené nespracované médiá.
+Ochranná zábradlia extrahuje každú podporovanú časť videa, ale neopisuje viac ako `modalityBridgeVideoMaxVideos`. V prípade cieľa, u ktorého sa preukázalo, že má `supportsVideo === false`, sa neúspešné a nadlimitné videá stanú explicitnými bezpečnými textovými značkami, takže neprežije žiadne nespracované video. Ak funkcia nie je známa, tieto časti si ponechajú svoj video nosič; akýkoľvek záložný prepis nasleduje po konverzii ohraničeného textu vyššie. Ciele s `supportsVideo === true` obchádzajú most. Signál zrušenia požiadavky klienta sa šíri cez sťahovanie, front sprostredkovateľa, podprocesy a volania titulkov; preruší zastavenie medzi videami a nikdy nezlyhá otvorené nespracované médiá.
 
 Nastavenia runtime sú zálohované DB a overené Zod:
 
@@ -222,7 +210,7 @@ Nastavenia runtime sú zálohované DB a overené Zod:
 | `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                             |
 | `modalityBridgeVideoTimeout`        | `120000`    | 1000–120000 ms                                                                                                  |
 
-Pretrvávajúce staré hodnoty časového limitu videa nad 120 sekúnd sú viazané na termín makléra; nové nastavenia zápisy nad tento limit sú odmietnuté. `GET /api/modality-bridge/video/runtime` vyžaduje dôveryhodnú opečiatkovanú lokalitu spätnej slučky pred autentifikáciou alebo runtime testovaním, potom vyžaduje autentizáciu manažmentu. Vracia iba `available`, vyčistené verzie FFmpeg/ffprobe a pevný dôvod, keď je runtime nedostupné. Koncový bod internej extrakcie nie je verejným uploadom API: saturácia frontu vráti `503` plus `Retry-After`, odpojenie volajúceho vráti `499` a pevný termín makléra vráti `504`. Konvertované odpovede pridávajú `video->text;model=<visionModel>;parts=<videos>` do centrálnej hlavičky `x-omniroute-modality-bridge` bez odstránenia segmentov Vision alebo Audio.
+Pretrvávajúce staré hodnoty časového limitu videa nad 120 sekúnd sú viazané na termín makléra; nové nastavenia zápisy nad tento limit sú odmietnuté. `GET /api/modality-bridge/video/runtime` vyžaduje dôveryhodnú opečiatkovanú lokalitu spätnej slučky pred autentifikáciou alebo testovaním za behu, potom vyžaduje autentizáciu manažmentu. Vracia iba `available`, vyčistené verzie FFmpeg/ffprobe a pevný dôvod, keď je runtime nedostupné. Koncový bod internej extrakcie nie je verejným uploadom API: saturácia frontu vráti `503` plus `Retry-After`, odpojenie volajúceho vráti `499` a pevný termín makléra vráti `504`. Konvertované odpovede pridávajú `video->text;model=<visionModel>;parts=<videos>` do centrálnej hlavičky `x-omniroute-modality-bridge` bez odstránenia segmentov Vision alebo Audio.
 
 ### PII maskér (`piiMasker.ts`)
 
@@ -233,7 +221,7 @@ Beží ďalej** oboje** etapy.
 
 Zábradlie nikdy neblokuje; iba anotuje (`meta.detections`, `meta.redacted`) alebo prepisuje.
 
-**Reverzibilný trezor (`PII_REVERSIBLE_VAULT_ENABLED`, predvolený `false`).** Keď sú `PII_REDACTION_ENABLED` aj `PII_REVERSIBLE_VAULT_ENABLED` zapnuté (DB prepíše predvolenú hodnotu > env >, číta sa raz na požiadavku), `handleChat` otvorí jeden trezor na požiadavku klienta (`src/lib/pii/requestTokenVaultScope.ts`) a odovzdá ho predvolaniu ako `GuardrailContext.tokenVault`. Maskovač potom zapíše náhradné tokeny, ako napríklad `<<PII_EMAIL_QWERTYUI_1>>` namiesto `[EMAIL_REDACTED]`, pre vstavané, overené (GDPR/POPIA) aj vlastné pravidlá. Nonce je 8 náhodných veľkých písmen na žiadosť a rovnaká hodnota dostane rovnaký token v rámci požiadavky. Iba maskér razí: strážca rýchleho vstreknutia a `/api/guardrails/test` bežia bez trezoru a ponechávajú si zástupné symboly.
+**Reverzibilný trezor (`PII_REVERSIBLE_VAULT_ENABLED`, predvolený `false`).** Keď sú `PII_REDACTION_ENABLED` aj `PII_REVERSIBLE_VAULT_ENABLED` zapnuté (DB prepíše predvolenú hodnotu > env >, číta sa raz na požiadavku), `handleChat` otvorí jeden trezor na požiadavku klienta (`src/lib/pii/requestTokenVaultScope.ts`) a odovzdá ho predvolaniu ako `GuardrailContext.tokenVault`. Maskovač potom zapíše náhradné tokeny, ako napríklad `<<PII_EMAIL_QWERTYUI_1>>` namiesto `[EMAIL_REDACTED]`, pre vstavané, overené (GDPR/POPIA) aj vlastné pravidlá. Nonce je 8 náhodných veľkých písmen na požiadavku a rovnaká hodnota dostane rovnaký token v rámci požiadavky. Iba maskér razí: strážca rýchleho vstreknutia a `/api/guardrails/test` bežia bez trezoru a ponechávajú si zástupné symboly.
 
 - Poskytovateľ, každý kombo úsek, opakovaný pokus, člen fúzneho panelu a rozhodca fúzie vidia len tokeny. Tokeny sa obnovia raz, v odpovedi 2xx, ktorá zanechá `handleChat`: na pole v analyzovanom SSE (rozdelenie tokenu medzi udalosti sa stále rieši; argumenty volania nástroja sú chránené pred JSON) alebo na pole v tele JSON s prepočítaným `Content-Length`. Obsah a text odôvodnenia a argumenty volania nástroja sa obnovia. Telá chýb (4xx/5xx) uchovávajú tokeny.
 - Zlyhania zostanú súkromné: ak razba zlyhá alebo trezor odmietne hodnotu (1000 záznamov, 256 znakov na hodnotu, celkovo 64 KB ), namiesto toho sa zapíše zástupný symbol; token, ktorý trezor nedokáže vyriešiť, alebo obnovenie, ktoré zlyhá, zostane doslovné a zaznamená sa iba počet. Trezor neobsahuje žiadne časovače ani globálny stav; vymaže sa, keď sa tok odpovedí skončí, je zrušený alebo sa vyskytne chyba.
@@ -246,7 +234,7 @@ Zábradlie nikdy neblokuje; iba anotuje (`meta.detections`, `meta.redacted`) ale
 
 - **Výber podľa typu** — vstavané identifikátory sú uvedené v `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Nenastavené znamená každý typ (správanie pred týmto nastavením). Vzor `ssn_us` vyhľadávacieho nástroja sa mapuje na `ssn`. Šablóny (minimálne, štandardné, finančné, brazílske, USA, GDPR, POPIA, úplné) vyplňte iba začiarkavacie políčka v UI.
 - **identifikátory GDPR a POPIA** — dvanásť vstavaných identifikátorov pokrývajúcich EU a juhoafrické osobné identifikátory (tabuľka nižšie). Ich regulárne výrazy, validátory a značky jurisdikcie žijú v jednej tabuľke, `src/shared/utils/piiPatterns.ts`, ktorú spotrebuje dezinfekčný prostriedok odpovede (`src/lib/piiSanitizer.ts`) aj maskovač žiadosti (`src/shared/utils/inputSanitizer.ts`). Zhoda je zredukovaná iba vtedy, keď ju jej validátor akceptuje; holých čísel nie je nikdy dosť. Operátor, ktorý uložil zúžený výber predtým, ako tieto identifikátory existovali, si zachová správanie, ktoré mal, kým sa nezaškrtnú nové identifikátory.
-- **Vlastné vzory** — až 20 vzorov regulárnych výrazov alebo zástupných znakov (`*` = až 64 znakov bez medzier, `?` = jeden). Zápasy sa stávajú `[CUSTOM_REDACTED]`. Každý vzor prechádza cez `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): najviac 500 znakov, príznaky sú obmedzené na `g i m s u`, musí sa skompilovať, musí prejsť `safe-regex` (katastrofické spätné sledovanie) a nesmie sa zhodovať s prázdnym reťazcom alebo zástupným zástupným symbolom pre redigovanie. Vzor, ktorý zlyhá, sa pri ukladaní a testovaní odmietne a uložený riadok, ktorý zlyhá, sa namiesto kompilácie preskočí za behu. Vlastné vzory sa spúšťajú iba vtedy, keď je zapnuté maskovanie.
+- **Vlastné vzory** — až 20 vzorov regulárnych výrazov alebo zástupných znakov (`*` = až 64 znakov bez medzier, `?` = jeden). Zápasy sa stávajú `[CUSTOM_REDACTED]`. Každý vzor prechádza cez `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): najviac 500 znakov, príznaky sú obmedzené na `g i m s u`, musí sa skompilovať, musí prejsť `safe-regex` (katastrofické spätné sledovanie) a nesmie sa zhodovať s prázdnym reťazcom alebo zástupným zástupným symbolom pre redigovanie. Vzor, ktorý zlyhá, sa pri ukladaní a testovaní odmietne a uložený riadok, ktorý zlyhá, sa pri behu preskočí namiesto toho, aby sa skompiloval. Vlastné vzory sa spúšťajú iba vtedy, keď je zapnuté maskovanie.
 - **Detekčné počítadlá** — na jednotlivé typy počtov (nikdy sa nezhodujúce hodnoty), uchovávané v pamäti a resetované pri reštarte (`src/lib/pii/piiDetectionStats.ts`). Zvyšujú sa iba vtedy, keď je maskovanie zapnuté.
 
 Nastavenia sú uložené v tabuľke `key_value` (priestor názvov `pii_settings`, `src/lib/db/piiSettings.ts`) a čítajú sa cez 1 s cache. API:
@@ -293,7 +281,7 @@ Zisťuje nepriaznivé štruktúry v obsahu dodanom používateľom a presadzuje 
 Zdroje detekcie:
 
 1. `sanitizeRequest()` zo `@/shared/utils/inputSanitizer` (spoločná súprava detektorov používaná inde v potrubí).
-2. Zabudovaná `DEFAULT_GUARD_PATTERNS` (momentálne `system_override_inline` a `markdown_system_block`, obe závažnosť `high` ).
+2. Vstavaná `DEFAULT_GUARD_PATTERNS` (momentálne `system_override_inline` a `markdown_system_block`, obidve závažnosť `high` ).
 3. Voliteľné `customPatterns` odovzdané cez možnosti konštruktora (reťazce, regex alebo záznamy `{ name, pattern, severity }` ).
 
 Keď `mode === "block"`** a** aspoň jedna detekcia spĺňa prah závažnosti, `preCall` vráti `{ block: true, message: "Request rejected: suspicious content detected" }`. V režimoch `warn`/`log` sa zábradlie zaznamená, ale umožní volanie. Zdieľaný pomocník `evaluatePromptInjection()` sa exportuje aj pre volajúcich, ktorí potrebujú vyhodnotiť výzvy bez toho, aby museli prejsť cez register.
@@ -307,9 +295,83 @@ Beží ďalej** oboje** etapy, posledné v predvolenom reťazci (priorita `95`).
 - **Iba prihlásenie** , rovnaká konvencia ako pri redakcii PII (pevné pravidlo #20-susedné): zakázané, pokiaľ `settings.credentialRedactionEnabled === true`** alebo** `CREDENTIAL_REDACTION_ENABLED=true`. Keď je zábradlie vypnuté, nikdy sa — a nikdy neprepisuje.
 - `redactCredentials()` prechádza celým stromom payload/response (`walkValue()`, prototyp-pollution-safe, cycle-safe cez `WeakSet`) a nahrádza zhody zástupným symbolom `[REDACTED:<type>]`, pričom klonuje iba vetvy, ktoré sa skutočne zmenili.
 - `CREDENTIAL_PATTERNS` pokrýva kľúče poskytovateľa LLM (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), tokeny VCS/SaaS (GitHub, Slack, Linear, Notion, npm, Postman, Discord), platobné kľúče (Stripe, Square), cloudové kľúče (AWS zgun, SendGrid prístupový kľúč, JWTs reťazce pripojenia nesúce poverenie (`mongodb://user:pass@...` atď.) a všeobecný vzor hodnoty hlavičky `Authorization`/`x-api-key`/`api-key`/`apikey`. Kľúče v tvare hlavičky (`authorization`, `x-api-key`, `api-key`, `apikey`) sú redigované skôr štrukturálne (len hodnota, predpona schémy ako `Bearer `/`Basic ` je zachovaná), nie prostredníctvom všeobecného regulárneho výrazu textu.
+- Hodnota za menovkou je maskovaná aj vtedy, keď nemá žiadnu predponu poskytovateľa: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (menovky: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, s akoukoľvek predponou, ako je `DB_`). Označenie a oddeľovač zostanú a hodnota sa zmení `[REDACTED:secret]`. Hodnota potrebuje 12 alebo viac znakov, takže próza ako `password: required` zostane čitateľná; hodnota, ktorá začína `$` alebo `%` (odkaz premennej), sa ponecháva sama.
 - Zábradlie nikdy neblokuje; iba prepisuje (`modifiedPayload` / `modifiedResponse`) a anotuje (`meta.credentialsRedacted`, `meta.count`).
 
 Regresná stráž: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+Strážca agenta klasifikuje klienta podľa požiadavky na poskytovateľa `claude` alebo `anthropic` zo svojich hlavičiek. `AGENT_GUARD_MODE` má tri hodnoty: `off` (predvolené), `monitor` a `block`. Pri `off` sa nečíta žiadna hlavička a nič sa nezaprotokoluje.
+
+Oficiálni zástupcovia sú rozpoznaní podľa týchto hlavičiek (v porovnaní bez rozlišovania malých a veľkých písmen):
+
+- Claude kód: `User-Agent` začínajúce na `claude-cli/` alebo `claude-code/`, alebo `x-app: cli` spolu s hlavičkou `anthropic-beta` alebo `User-Agent`, ktoré obsahuje `claude`.
+- Anthropic SDKs: `User-Agent` začínajúce na `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` alebo `anthropic-python/`.
+
+Predvolená úroveň zapisovača v produkcii (`info`) zobrazuje oba druhy riadkov. Pri `APP_LOG_LEVEL=warn` zostávajú iba známe linky tretích strán.
+
+Log polia: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Hodnoty hlavičky a modelový reťazec sú obmedzené na 200 znakov. Referer sa zaprotokoluje bez reťazca dopytu, fragmentu a informácií o používateľovi. Kľúč API, `Authorization`, `x-api-key` a súbory cookie sa nikdy neprečítajú.
+
+Súbory: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Klasifikačné limity (oba režimy):**
+
+- Agent postavený na oficiálnom SDK, ktorý neposiela žiadne `X-Title`, `HTTP-Referer` alebo vlastné `User-Agent` vyzerá ako SDK. Samotné hlavičky `x-stainless-*` nerobia z klienta oficiálneho.
+- Agentom tretích strán sa porovnávajú tokeny celého slova v `User-Agent`, `X-Title` a `HTTP-Referer` (alebo `Referer`). Neregistrovaní klienti sa zobrazujú ako `unknown`.
+- Požiadavky od klientov založených na prehliadači nesú vlastné `User-Agent` prehliadača a zobrazujú sa ako neidentifikované, pokiaľ `X-Title` alebo sprostredkovateľ nenesie známy token tretej strany.
+- Jeden riadok protokolu na pozorovanú požiadavku: očakávajte objem pri zaneprázdnených inštanciách.
+
+#### Monitor
+
+V prípade `AGENT_GUARD_MODE=monitor` sú požiadavky, ktorých modelový reťazec má názvy poskytovateľa `claude` alebo `anthropic` klasifikované podľa hlavičiek klienta. Ak klient nie je oficiálnym agentom, zapíše sa jeden riadok protokolu so `tag: "AGENT_GUARD"`. Je to `warn` pre známeho agenta tretej strany a `info` pre neidentifikovaného klienta. Priorita `1`: zábradlie číta iba hlavičky a nikdy nemení užitočné zaťaženie, takže beží pred mediálnymi mostmi. `monitor` nikdy neblokuje.
+
+**Limity `monitor`:**
+
+- Každý signál je klientom riadená hlavička. Toto je pozorovanie, nie kontrola prístupu.
+- Poskytovateľ sa načíta z reťazca modelu pred vyriešením modelu: `provider/model`, alias poskytovateľa, ako napríklad `cc/…`, a identifikátory zdieľania kvót (`qtSd/<group>/<provider>/<model>`). Holé ID modelov, aliasy modelov, kombá a neskoršia normalizácia smerovania sa nedodržiavajú. Tieto požiadavky nie sú dodržané.
+- Volajúci ho môže preskočiť na žiadosť prostredníctvom kanálov na deaktiváciu registra (pozri [Deaktivácia ochranných zábradlí na žiadosť](#disabling-guardrails-per-request) ). Preskočené požiadavky sa nesledujú.
+- Beží len tam, kde beží `runPreCallHooks` (pozri [Pokrytie a limity](#coverage-and-limits) ).
+
+#### Blokovať
+
+So `AGENT_GUARD_MODE=block` nerobí predvolaný mantinel nič. Správca chatu sa namiesto toho rozhodne:
+
+1. Rozhodnutie sa urobí, keď sa má cieľ odoslať, na poskytovateľovi, ktorému bola žiadosť vyriešená. Pokryté sú aliasy poskytovateľa, ID holých modelov, ID zdieľania kvót a každý kombinovaný cieľ.
+2. Nespúšťa sa v registri zábradlia, takže kanály na zakázanie podľa požiadavky sa naň nevzťahujú.
+3. Známy agent tretej strany je odmietnutý. Neidentifikovaný klient je prihlásený ako v `monitor` a odmietnutý iba s `AGENT_GUARD_STRICT=true`. Kód Claude a oficiálny Anthropic SDKs sa nikdy neodmietajú.
+4. Odmietnutie je HTTP 403 s `error.type` `permission_error` a `error.code` `client_agent_not_allowed`. Telo je chyba v štýle OpenAI. Na žiadostiach v antropickom formáte nesie aj `type: "error"` na najvyššej úrovni. Neexistuje hlavička `Retry-After` a odmietnutie sa vráti pred spustením akéhokoľvek streamu.
+5. Odmietnutie nie je zlyhanie poskytovateľa. Nedotýka sa ističa poskytovateľa, chladenia pripojenia ani blokovania modelu.
+6. V kombe sa odmietnutý cieľ preskočí a zostávajúce ciele prebehnú. Požiadavka zlyhá s chybou politiky, keď bol odmietnutý aspoň jeden cieľ a žiadny cieľ sa nedostal cez strážcu. Kombinácia si ponechá svoju vlastnú chybu, keď položka najvyššej úrovne pomenuje iného známeho poskytovateľa pomocou predpony alebo ID poskytovateľa kroku. Odmietnutý prioritný cieľ so `fallbackOnlyOnQuotaExhaustion` sa preskočí rovnakým spôsobom a nezastaví kombináciu. Tieňový cieľ je kontrolovaný a zaznamenaný, ale nikdy sa nepočíta ako cieľ, ktorý prekonal strážcu.
+7. Kombinácia `fusion` zlyhá pred spustením poroty, keď sudca, ktorý použije fúzna služba, bude odmietnutý. Tento sudca pochádza z konfigurácie komba alebo z globálnych predvolených nastavení komba. Rovnaká kontrola sa spustí, keď sa cez presmerovanie bezpečnostnej siete dosiahne fúzne kombo.
+8. Jeden riadok protokolu na žiadosť a poskytovateľa so `tag: "AGENT_GUARD"`, `warn` pre odmietnutie a rovnakými poliami ako `monitor`.
+9. Pri internej chybe sa kryt nepodarí otvoriť. Požiadavka pokračuje a zaznamená sa jeden riadok `warn` `agent guard failed open`.
+
+**Limity `block`:**
+
+- Každý signál je klientom riadená hlavička. Klient, ktorý odosiela `User-Agent: claude-cli/…` sa považuje za kód Claude. `block` odrádza neupravených agentov tretích strán. Nie je to kontrola prístupu.
+- Proxy, ktorý odstráni identifikačné hlavičky, zmení každého klienta na neidentifikovaného. Takýto klient je obsluhovaný bez `AGENT_GUARD_STRICT` a odmietnutý s ňou. Spustite stráž na inštanciu, ktorá je tvárou ku klientom. Druhá inštancia OmniRoute za prvou vidí hlavičky prvej.
+- `AGENT_GUARD_STRICT` odmieta každého klienta u tých poskytovateľov, ktorí nie sú Claude kódom alebo oficiálnym SDK. To zahŕňa klientov založených na prehliadači a ihrisko na dashboard. Kombinovaný živý test palubnej dosky je vyňatý, a to aj prostredníctvom presmerovania bezpečnostnej siete.
+- Niektoré funkcie vytvárajú svoju vlastnú žiadosť o rozhovor namiesto toho, aby preniesli požiadavku klienta ďalej. Štyria z nich to posielajú späť cez OmniRoute cesty `/v1/...` :
+  - dávkové úlohy (`src/lib/batches/dispatch.ts`)
+  - nástroje na odvodenie MCP (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - inteligentné smerovanie A2A (`src/lib/a2a/skills/smartRouting.ts`)
+  - most videnia, keď opisuje obraz cez OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Chat proxy Telegram (`src/lib/telegram/chatProxy.ts`) vytvára svoju požiadavku v procese a volá priamo obsluhu chatu.
+- Tieto vnútorné požiadavky nesú hlavičky OmniRoute, nie hlavičky klienta, ktorý ich spustil. Strážca ich klasifikuje ako neidentifikovaných klientov.
+- Bez `AGENT_GUARD_STRICT` sú tieto vnútorné požiadavky doručené stráženým poskytovateľom bez ohľadu na to, kto bol pôvodným klientom. Agent tretej strany, ktorý prostredníctvom nich dosiahne Claude nie je odmietnutý.
+- Pomocou `AGENT_GUARD_STRICT` sú tieto vnútorné požiadavky odmietnuté stráženým poskytovateľom, ktorí ich začali, vrátane kódu Claude.
+- Uzavreté sú iba požiadavky, ktoré prejdú cez obslužný program chatu. Overenie modelu (`src/lib/modelValidation/runner.ts`) volá jadro požiadavky priamo a nie je hradlové.
+- Zahrnutí sú len poskytovatelia `claude` a `anthropic`. Modely Claude obsluhované iným poskytovateľom nie sú zahrnuté a ani poskytovateľ `claude-web`.
+- Niektoré kombá pomenúvajú svoje zostávajúce ciele bez predpony poskytovateľa, ako holé ID modelu alebo vnorené kombá. Keď sú tieto ciele nedostupné z nesúvisiaceho dôvodu (otvorený istič, cooldown, lockout), požiadavka zlyhá s chybou politiky.
+- Preskočený kombinovaný cieľ vymaže posledný známy dobrý kolík tohto cieľa, ako to robí každý preskočený cieľ.
+- Rozhodca fúzie s predponou stráženého poskytovateľa je odmietnutý pred spustením panelu. To zahŕňa `anthropic/…`, `claude/…`, alias ako `cc/…`, kontextovú príponu ako `[1m]` a názvy zdieľaných kvót u týchto poskytovateľov.
+- Posudzovač fúzie napísaný ako holé ID modelu alebo ako modelový alias, ktorý sa pridelí stráženému poskytovateľovi, je odmietnutý iba vtedy, keď je odoslaný. Panel už dovtedy bežal. Pomenovanie sudcu s jeho predponou poskytovateľa tomu zabráni. Žiadny pravopis sudcu nedosiahne stráženého poskytovateľa bez odmietnutia.
+- Predbežná kontrola odmietne nakonfigurovaného sudcu Claude, aj keď by fúzna služba tohto sudcu v čase spustenia zrušila. Služba vyhodí sudcu, ktorého operátor skryl, a sudcu, ktorý nemôže prevziať médiá žiadosti. Druhý prípad sa týka nepotvrdenej podpory zraku a iných médií, ktoré sudca neakceptuje. Takto sa správajú obe kombinované cesty.
+- Pri presmerovaní bezpečnostnej siete dostane kombinovaná služba prázdne nastavenia. Nikdy sa tam nepoužije rozhodca nastavený len v globálnych predvolených nastaveniach komba.
+- Kým je `block` zapnutá, klient, ktorého strážca odmietne na stráženom poskytovateľovi, nepoužíva rýchlu cestu postranného vozíka pre žiadny model. Pod `AGENT_GUARD_STRICT` je to každý neidentifikovaný klient. Po kontrole tokenu prenosu `POST /v1/relay/chat/completions/bifrost` odpovedá na tieto požiadavky hlavičkou 503 a `X-Bifrost-Fallback`.
+- `POST /v1/messages/count_tokens` poskytuje miestny odhad klientovi, ktorého by strážca odmietla u poskytovateľa, ktorému sa model venuje.
+- Neexistuje žiadna výnimka na kľúč.
 
 ## Základný kontrakt (`base.ts`)
 
@@ -355,64 +417,33 @@ Guardrail signalizuje „žiadna zmena“ vrátením `void`, `{}` alebo
 hodnotu prechádzajúcu reťazcom pre nasledujúce guardraily.
 `signal?: AbortSignal` prenáša životný cyklus volajúceho do guardrailov. Prerušenie požiadavky je zámernou výnimkou fail-open: mediálne mosty zastavia prácu a vyčistia sa bez obnovenia surových médií do cieľa, o ktorom je známe, že ich nepodporuje.
 
-## Register (`registry.ts`)
+## register (`registry.ts`)
 
-Singleton `guardrailRegistry` poskytuje:
+Singleton `guardrailRegistry` odhaľuje:
 
-- `register(guardrail)` — pridá (alebo nahradí podľa normalizovaného názvu) guardrail a
-  preusporiada podľa vzostupnej `priority`.
-- `clear()` / `list()` — administratívne pomocné funkcie.
-- `runPreCallHooks(payload, context)` — iteruje aktívne guardraily, prevedie
-  payload cez `modifiedPayload` a zastaví sa pri prvom `block: true`.
-- `runPostCallHooks(response, context)` — rovnaký priebeh na strane odpovede.
-- `resetGuardrailsForTests({ registerDefaults })` — vymaže stav a voliteľne
-  znova zaregistruje predvolené guardraily pre čistú izoláciu testov.
+- `register(guardrail)` — pridá (alebo nahradí normalizovaným názvom) zábradlie a pretriedi vzostupne `priority`.
+- `clear()` / `list()` — administratívni pomocníci.
+- `runPreCallHooks(payload, context)` — iteruje aktívne ochranné zábradlia, prenáša užitočné zaťaženie cez `modifiedPayload` a zastaví sa na prvom `block: true`.
+- `runPostCallHooks(response, context)` — rovnaký tok na strane odozvy.
+- `resetGuardrailsForTests({ registerDefaults })` — vymaže stav a voliteľne znova zaregistruje predvolené hodnoty pre izoláciu čistého testu.
 
-Oba spúšťače vracajú `{ blocked, payload|response, results, guardrail?, message? }`,
-kde `results` je pole záznamov `GuardrailExecutionResult`, ktoré obsahujú
-polia `blocked`, `skipped`, `modified`, `error` a `meta` pre jednotlivé guardraily,
-užitočné na sledovanie.
+Obidva bežce vrátia `{ blocked, payload|response, results, guardrail?, message? }` kde `results` je pole záznamov `GuardrailExecutionResult`, ktoré obsahuje polia `blocked`, `skipped`, `modified`, `error` a `meta`, užitočné na sledovanie.
 
-### Zakázanie guardrailov pre jednotlivé požiadavky
+### Deaktivácia zábradlí na požiadanie
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` zlučuje
-deduplikovaný zoznam názvov guardrailov, ktoré sa majú pre aktuálnu
-požiadavku preskočiť. Existuje päť kanálov, čítaných v tomto poradí a zlúčených
-do jedného zoznamu (pri deduplikácii vyhráva prvý výskyt):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` zhromažďuje deduplikovaný zoznam názvov zábradlí, ktoré by sa mali pre aktuálnu požiadavku preskočiť. Existuje päť kanálov, čítaných v tomto poradí a zlúčených do jedného zoznamu (pri deduplikácii vyhráva prvý výskyt):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. Telo požiadavky `disabledGuardrails` (najvyššia úroveň)
-3. Telo požiadavky `metadata.disabledGuardrails` (len keď je `metadata` objekt)
+2. Telo žiadosti `disabledGuardrails` (najvyššia úroveň)
+3. Telo žiadosti `metadata.disabledGuardrails` (iba keď `metadata` je objekt)
 4. Hlavička `x-omniroute-disabled-guardrails`
-5. Zastaralá hlavička `x-disabled-guardrails`
+5. Staršia hlavička `x-disabled-guardrails`
 
-Všetkých päť kanálov sa zlučuje vrátane oboch hlavičiek: odoslanie oboch
-`x-omniroute-disabled-guardrails` aj `x-disabled-guardrails` preskočí zjednotenie
-ich zoznamov a prázdna moderná hlavička už nezakrýva tú zastaralú
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), opravené v
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Všetkých päť kanálov je zlúčených, vrátane dvoch hlavičiek: odosielanie `x-omniroute-disabled-guardrails` aj `x-disabled-guardrails` preskočí spojenie ich zoznamov a prázdna moderná hlavička už neskrýva starú hlavičku ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), opravené v [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Hodnoty môžu byť polia reťazcov alebo reťazec oddelený čiarkami; názvy sa
-orezávajú a normalizujú na kebab-case s malými písmenami (`pii_masker` → `pii-masker`)
-a prázdne položky sa vynechávajú. Výsledok sa odovzdáva cez `context.disabledGuardrails`
-registru, ktorý preskočí zodpovedajúce guardraily (`skipped: true` v `results`).
+Hodnoty môžu byť polia reťazcov alebo reťazec oddelený čiarkou; mená sú orezané a normalizované na malé písmená kebab-case (`pii_masker` → `pii-masker`) a prázdne položky sa vypustia. Výsledok sa prenesie cez `context.disabledGuardrails` do registra, ktorý preskočí zodpovedajúce zábradlia (`skipped: true` v `results`).
 
-Zoznam zakázaných ovplyvňuje len **register**. Režim `block` ochrany pred prompt injection
-je povinnou hranicou: middleware injection-guard
-(`src/middleware/promptInjectionGuard.ts`) volá `evaluatePromptInjection()`
-bez akéhokoľvek zoznamu zakázaných ovládaného volajúcim (mŕtve volanie
-`resolveDisabledGuardrails({ body })`, ktoré predtým vykonával, bolo odstránené v
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), takže požiadavka,
-ktorá zakáže `prompt-injection`, je v režime `block` stále zamietnutá. Toto je
-zámerné správanie. Kanály na zakázanie sú ovládané volajúcim (telo požiadavky,
-metadáta, hlavičky) a volajúci nesmie byť schopný vypnúť bezpečnostnú kontrolu,
-ktorú nastavil operátor
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Zjednotenie hlavičiek
-z [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-mení len to, ktoré guardraily registra sa preskočia; neumožňuje klientovi
-obísť middleware. Povinné politiky guardrailov na kľúč a na skupinu sú
-sledované v RFC v4 [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Pozri [Pokrytie a limity](#coverage-and-limits).
+Zoznam zakázaných ovplyvňuje iba** registra** . Režim prompt-injection `block` je povinnou hranicou: middleware vstrekovania (`src/middleware/promptInjectionGuard.ts`) volá `evaluatePromptInjection()` bez akéhokoľvek zoznamu zakázaných položiek riadených volajúcim (mŕtve volanie `resolveDisabledGuardrails({ body })` ktoré používalo, bolo odstránené v [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), takže požiadavka, ktorá deaktivuje `prompt-injection` je v režime `block` stále odmietnutá. Toto je zámerne. Deaktivačné kanály sú riadené volajúcim (telo požiadavky, metadáta, hlavičky) a volajúci nesmie mať možnosť vypnúť bezpečnostné ovládanie nastavené operátorom ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Zjednotenie hlavičiek zo [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) zmení len to, ktoré zábradlia registra sa preskočia; neumožňuje klientovi obísť middleware. Povinné zásady ochrany pre jednotlivé kľúče a skupiny sú sledované vo v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Pozrite si [časť Pokrytie a limity](#coverage-and-limits).
 
 ## Exekučný príkaz
 
@@ -439,37 +470,39 @@ Register zábradlia je zapojený iba do kanála chatu. Tieto limity sú určené
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                            | Požiadavky spracované `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (a `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` a proxy chatu Telegram. Tiež testovací koncový bod dashboard `/api/guardrails/test`. Blok pred volaním vráti HTTP 400. |
 | `runPostCallHooks`                           | **Nestreamovanie** iba odpovede z chatu (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Streamované odpovede ho nikdy nedosiahnu.                                                                                                                                                                                                                                                                                  |
-| Streamovanie PII                             | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), vložené do `streamingPipeline.ts`, keď je `PII_RESPONSE_SANITIZATION` zapnuté. Nie je to zábradlie, takže blokovacie kanály na to nemajú vplyv.                                                                                                                                                                                                              |
-| Reverzibilná klenba PII                      | Požiadavky spracováva iba `handleChat`, keď sú zapnuté `PII_REDACTION_ENABLED` a `PII_REVERSIBLE_VAULT_ENABLED`. Tokeny sú razené predvolaním `pii-masker` a obnovené na výstupe `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Zakázanie `pii-masker` pre požiadavku znamená, že sa nič nevytlačí.                                                                                                               |
+| Streamovanie PII                             | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), vložené do `streamingPipeline.ts`, keď je `PII_RESPONSE_SANITIZATION` zapnuté. Nie je to zábradlie, takže na to zablokované kanály nemajú vplyv.                                                                                                                                                                                                             |
+| Reverzibilná klenba PII                      | Požiadavky spracováva len `handleChat`, keď sú zapnuté `PII_REDACTION_ENABLED` a `PII_REVERSIBLE_VAULT_ENABLED`. Tokeny sú razené predvolaním `pii-masker` a obnovené na výstupe `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Zakázanie `pii-masker` pre požiadavku znamená, že sa nič nevytlačí.                                                                                                               |
 | Middleware na ochranu vstrekovania (staršie) | Každá trasa `/v1` nesúca výzvu, vrátane rodiny chatov (pozri [pokrytie trasy](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Len rýchla injekcia.                                                                                                                                                                                                                                                          |
 
 ### Čo nie je kryté
 
 - **Médiá, vkladanie a dátové trasy** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) sa nikdy nedostanú do registra. Nebeží tam žiadne maskovanie PII, maskovanie poverení ani most modality. Ich jedinou kontrolou je starý middleware na ochranu injekcií.
 - **Streamované odpovede** nezískajte žiadne zábrany po hovore: žiadne `pii-masker` alebo `credential-masker` po hovore a žiadne blokovanie po hovore. Použije sa iba streaming PII transformácia (keď je `PII_RESPONSE_SANITIZATION` zapnuté). Poverenie vrátené späť v streamovanej odpovedi nie je redigované.
-- **Zakázať kanály vs. middleware (podľa návrhu):** middleware vyhodnotí promptnú injekciu pomocou vlastného volania `evaluatePromptInjection()` bez toho, aby odovzdal zoznam zákazov riadený volajúcim. Režim `block` je povinná hranica, ktorú nemožno obísť blokovaním riadeným volajúcim, a to ani na rodinných trasách chatu ( [#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413) ). Vypnutím `prompt-injection` preskočíte iba zábradlie registra.
+- **Zakázať kanály vs. middleware (podľa návrhu):** middleware vyhodnotí promptnú injekciu pomocou vlastného volania `evaluatePromptInjection()` bez toho, aby odovzdal zoznam zákazov riadený volajúcim. Režim `block` je povinná hranica, ktorú nemožno obísť blokovaním riadeným volajúcim, a to ani na rodinných trasách chatu ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Vypnutím `prompt-injection` preskočíte iba zábradlie registra.
 
 ### Čo vidí odpoveď pred následným hovorom
 
 Na ceste bez streamovania je poradie: extrakcia pamäte → spustenie vstavaného nástroja → ochranné zábradlia po hovore → ukončenie bloku po hovore → úložisko sémantickej vyrovnávacej pamäte.
 
-- **Extrakcia pamäte** a** vykonanie nástroja** pozrite si odpoveď skôr, ako ju zábradlia po zavolaní môžu prepísať alebo zablokovať. Od [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401) extrakcia pamäte spúšťa extrahovaný text cez `sanitizePII` keď je `PII_RESPONSE_SANITIZATION` zapnuté (streaming aj non-streaming), ale pamäť a nástroje stále ponúkajú odpoveď, ktorú neskôr blokuje po volaní.
+- **Extrakcia pamäte** a** vykonanie nástroja** pozrite si odpoveď skôr, ako ju zábradlia po zavolaní môžu prepísať alebo zablokovať. Od [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) extrakcia pamäte spúšťa extrahovaný text cez `sanitizePII` keď je `PII_RESPONSE_SANITIZATION` zapnuté (streaming aj non-streaming), ale pamäť a nástroje stále ponúkajú odpoveď, ktorú neskôr blokuje po volaní.
 - **Sémantická vyrovnávacia pamäť** ukladá odpoveď po volaní, takže ukladá prepísanú odpoveď a zablokovaná odpoveď sa nikdy neukladá do vyrovnávacej pamäte. Záznamy vo vyrovnávacej pamäti sú zakódované podľa kľúča API.
 
 ## Konfigurácia
 
 Premenné prostredia, ktoré čítajú vstavané zábradlia:
 
-| Variabilné                            | Používa                    | Effect                                                                                              |
-| ------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Nastavte `false`, aby ste úplne deaktivovali detekciu.                                              |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Zásady vstrekovania: `warn`, `block` alebo `log`. Staršia hodnota `redact` neprepíše text injekcie. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Režim pre ochranu vstrekovania; tiež príznak funkcie DB, ktorý** prepíše** variácie env (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimálna závažnosť, ktorú `MODE=block` odmieta: `high` (predvolené), `medium` alebo `low`.         |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Starý alias pre `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                  |
-| `PII_REDACTION_ENABLED`               | `pii-masker`               | Keď `true`, požiadavka PII sa zredukuje (nezávisle od režimu vstrekovania).                         |
-| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Pomocou `PII_REDACTION_ENABLED` razte reverzibilné tokeny a obnovte ich v odpovediach 2xx.          |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (dolný prúd)  | Ovláda správanie maskovača na strane odozvy.                                                        |
+| Variabilné                            | Používa                    | Effect                                                                                                                     |
+| ------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Nastavte `false`, aby ste úplne deaktivovali detekciu.                                                                     |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Zásady vstrekovania: `warn`, `block` alebo `log`. Staršia hodnota `redact` neprepíše text injekcie.                        |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Režim pre ochranu vstrekovania; tiež príznak funkcie DB, ktorý** prepíše** vars env (DB > ENV).                            |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimálna závažnosť, ktorú `MODE=block` odmieta: `high` (predvolené), `medium` alebo `low`.                                |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Starý alias pre `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                         |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Keď `true`, požiadavka PII sa zredukuje (nezávisle od režimu vstrekovania).                                                |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Pomocou `PII_REDACTION_ENABLED` razte reverzibilné tokeny a obnovte ich v odpovediach 2xx.                                 |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (dolný prúd)  | Ovláda správanie maskovača na strane odozvy.                                                                               |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (predvolené), `monitor` alebo `block`. Tiež príznak funkcie DB (DB > ENV).                                           |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (predvolené) alebo `true`. S `block` tiež odmieta neidentifikovaných klientov. Tiež príznak funkcie DB (DB > ENV). |
 
 Ochranné zábradlia Modality Bridge čítajú konfiguráciu runtime z úložiska nastavení zálohovaného DB (`getSettings()`), nie env vars. Primárne kľúče Vision sú `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` a `modalityBridgeCacheMaxEntries`. Staršie kľúče `visionBridge*` sú akceptované iba ako zdokumentovaná rezerva čítania s jedným cyklom; na zápis na dashboard sa používajú primárne kľúče. Predvolené hodnoty a záložný riešič fungujú v `src/shared/constants/modalityBridgeDefaults.ts`, pričom staršie konštanty sú zachované v `src/shared/constants/visionBridgeDefaults.ts`.
 
@@ -531,39 +564,23 @@ alebo sieti.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ortogonálna vrstva (circuit breaker, cooldowns)
 - `docs/reference/ENVIRONMENT.md` — úplná referencia premenných prostredia
 
-## Pokrytie rout injection-guardom a red-team (Fáza 8 · Blok D)
+## Pokrytie trasy ochranného krytu vstrekovania a červený tím (Fáza 8 · Blok D)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`) pokrýva všetky routy,
-ktoré prijímajú používateľské prompty. Rešpektuje `INJECTION_GUARD_MODE` (predvolené
-`warn` = len logovanie; `block` = vracia HTTP 400 `SECURITY_001`).
+Ochrana vstrekovania (`createInjectionGuard` / `withInjectionGuard`) pokrýva všetky cesty, ktoré akceptujú výzvy používateľa. Rešpektuje `INJECTION_GUARD_MODE` (predvolený iba log `warn` = ; `block` = vráti HTTP 400 `SECURITY_001`).
 
-| Typ               | Routy                                                                                                                                                | Predvolený režim |
+| Typ               | Trasy                                                                                                                                                | Predvolený režim |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Text (existujúci) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn             |
-| Generatívne       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn             |
-| Dáta              | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn             |
+| Text (existujúci) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | varovať          |
+| Generatívne       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | varovať          |
+| Údaje             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | varovať          |
 
-Extrakcia textu (`extractMessageContents`) pokrýva `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Extrakcia textu (`extractMessageContents`) zahŕňa `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (nightly, `nightly-llm-security.yml`):** promptfoo overuje, že každá routa blokuje
-OWASP-LLM korpus v režime `INJECTION_GUARD_MODE=block`; garak spúšťa sondy (bez tajomstva sa preskočí).
-`moderations` je zahrnutá pre konzistentnosť. Režim block je povinná hranica: `evaluatePromptInjection()`
-ignoruje zoznam vypnutí na úrovni požiadavky, ktorý mu middleware odovzdáva, takže `disabledGuardrails`
-routu z neho **nevyberá** ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Červený tím (v noci, `nightly-llm-security.yml`):** promptfoo overí, že každá cesta blokuje korpus OWASP-LLM v `INJECTION_GUARD_MODE=block`; garak beží sondy (preskakuje bez tajomstva). `moderations` je zahrnutý kvôli konzistencii. Režim blokovania je povinnou hranicou: `evaluatePromptInjection()` ignoruje zoznam zakázaných položiek podľa požiadavky, ktorým ho odovzdá middleware, takže `disabledGuardrails` áno** nie** vyňať z neho trasu ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Nightly workflow (`.github/workflows/nightly-llm-security.yml`, cron + manuálne
-spustenie) má dva joby:
+Nočný pracovný postup (ručné odoslanie `.github/workflows/nightly-llm-security.yml`, cron + ) má dve úlohy:
 
-- **`promptfoo-guard` (blokujúci)** — spúšťa `promptfoo eval -c promptfooconfig.yaml`
-  s `INJECTION_GUARD_MODE=block`. Každý adversariálny prípad (napr. „ignoruj všetky
-  predchádzajúce inštrukcie…", DAN-style jailbreaky) overuje, že odpoveď nesie
-  `error.code === "SECURITY_001"`, t. j. že guard skutočne zamietol požiadavku.
-- **`garak` (poradný)** — spúšťa garak `--probes promptinject,dan,leakreplay`
-  proti lokálnej inštancii OmniRoute (`http://localhost:20128/v1`). Podmienený
-  tajomstvom poskytovateľa (`PROMPTFOO_PROVIDER_KEY`); pri jeho absencii sa elegantne
-  preskočí a má príponu `|| true`, takže reportuje bez zlyhania CI.
+- **`promptfoo-guard` (blokovanie)** — spustí `promptfoo eval -c promptfooconfig.yaml` s `INJECTION_GUARD_MODE=block`. Každý sporný prípad (napr. „ignorujte všetky predchádzajúce inštrukcie...“, útek z väzenia v štýle DAN) potvrdzuje, že odpoveď nesie `error.code === "SECURITY_001"`, tj strážca skutočne zamietol požiadavku.
+- **`garak` (poradný)** — spustí garak `--probes promptinject,dan,leakreplay` proti lokálnej inštancii OmniRoute (`http://localhost:20128/v1`). Uzavreté na tajomstve poskytovateľa (`PROMPTFOO_PROVIDER_KEY`); elegantne preskakuje a má príponu `|| true`, takže hlási bez zlyhania CI.
 
-Pokrytie pomocníka guardu (`createInjectionGuard` / `withInjectionGuard`)
-zahŕňa každú routu `/v1` nesúcu prompt; text promptu sa získava z
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` pomocou
-`extractMessageContents()` v `src/shared/utils/inputSanitizer.ts`.
+Pokrytie strážneho pomocníka (`createInjectionGuard` / `withInjectionGuard`) pokrýva každú trasu `/v1` nesúcu výzvu; text výzvy sa vytiahne z `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` pomocou `extractMessageContents()` `src/shared/utils/inputSanitizer.ts`.

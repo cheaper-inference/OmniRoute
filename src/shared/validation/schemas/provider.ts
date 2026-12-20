@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
+import { jamaiBaseProjectIdSchema } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import {
   MODEL_SUPPORTED_ENDPOINT_VALUES,
   normalizeModelSupportedEndpoints,
@@ -96,8 +97,22 @@ export const MAX_PROVIDER_CREDENTIAL_LENGTH = 100_000;
 // schema is imported by client-side dashboard code and must stay free of node:crypto.
 const ENCRYPTED_ENVELOPE_PREFIX = "enc:v1:";
 
+const accountConcurrencyCap = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .trim()
+      .regex(/^(?:-1|\d+)$/)
+      .transform(Number),
+  ])
+  .pipe(z.number().int().min(-1))
+  .nullable()
+  .optional();
+
 export const createProviderSchema = z
   .object({
+    maxConcurrent: accountConcurrencyCap,
     provider: z.string().min(1).max(100),
     proxyEnabled: z.boolean().optional(),
     apiKey: z.string().max(MAX_PROVIDER_CREDENTIAL_LENGTH).optional(),
@@ -107,6 +122,8 @@ export const createProviderSchema = z
     defaultModel: z.string().max(200).nullable().optional(),
     testStatus: z.string().max(50).optional(),
     allowNoCredential: z.literal(true).optional(),
+    // Opt-in: only an explicit `false` turns a name or key match into a 409 instead of an upsert.
+    allowOverwrite: z.boolean().optional(),
     providerSpecificData: z
       .record(z.string(), z.unknown())
       .optional()
@@ -721,7 +738,7 @@ export const updateProviderConnectionSchema = z
     lastTested: z.union([z.string(), z.null()]).optional(),
     healthCheckInterval: z.union([z.null(), z.coerce.number().int().min(0).max(1440)]).optional(),
     group: z.union([z.string().max(100), z.null()]).optional(),
-    maxConcurrent: z.union([z.null(), z.coerce.number().int().min(-1)]).optional(),
+    maxConcurrent: accountConcurrencyCap,
     // Per-window quota cutoffs. Map keys are window names (e.g. "window5h",
     // "window7d"); values are 0-100 integers, or null to clear that window's
     // override (the API route merges this into the existing map and prunes
@@ -757,6 +774,7 @@ export const updateProviderConnectionSchema = z
         tpd: rateLimitOverrideNumber(10_000_000_000).optional(),
         minTime: rateLimitOverrideNumber(60_000).optional(),
         maxConcurrent: rateLimitOverrideNumber(10_000).optional(),
+        newSessionMaxConcurrent: rateLimitOverrideNumber(10_000).optional(),
         maxWaitMs: rateLimitOverrideNumber(120_000).optional(),
         executionMaxWaitMs: rateLimitOverrideNumber(600_000).optional(),
         modelConcurrency: modelConcurrencyMap(),
@@ -895,6 +913,10 @@ export const updateCcAliasSettingSchema = z.discriminatedUnion("scope", [
   }),
 ]);
 
+const googleCloudProjectIdSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{0,62}$/i, "Invalid Google Cloud project ID");
+
 export const validateProviderApiKeySchema = z
   .object({
     provider: z.string().trim().min(1, "Provider and API key required"),
@@ -904,11 +926,7 @@ export const validateProviderApiKeySchema = z
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
     region: z.string().trim().max(64).optional(),
-    projectId: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9][a-z0-9-]{0,62}$/i, "Invalid Google Cloud project ID")
-      .optional(),
+    projectId: z.string().trim().optional(),
     accessKeyId: z.string().trim().max(500).optional(),
     sessionToken: z.string().trim().max(5000).optional(),
     cx: z.string().trim().max(500).optional(),
@@ -920,6 +938,19 @@ export const validateProviderApiKeySchema = z
     accountId: z.string().trim().max(200).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.projectId !== undefined) {
+      const schema =
+        data.provider === "jamaibase" ? jamaiBaseProjectIdSchema : googleCloudProjectIdSchema;
+      const projectId = schema.safeParse(data.projectId);
+      if (!projectId.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: projectId.error.issues[0].message,
+          path: ["projectId"],
+        });
+      }
+    }
+
     if (data.provider === "google-pse-search" && !data.cx) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

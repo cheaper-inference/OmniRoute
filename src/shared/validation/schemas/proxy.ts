@@ -78,6 +78,7 @@ export const updateProxyConfigSchema = z
   });
 
 export const testProxySchema = z.object({
+  proxyId: z.string().trim().optional(),
   proxy: z.object({
     type: z.string().optional(),
     host: z.string().trim().min(1, "proxy.host is required"),

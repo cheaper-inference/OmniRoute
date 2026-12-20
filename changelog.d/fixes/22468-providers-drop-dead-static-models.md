@@ -1,0 +1,1 @@
+- **fix(providers):** Drop model IDs the upstream no longer serves from the xKiro, BazaarLink, Aion Labs, AINative, Cerebras and Vertex static model lists, including the four Vertex open-model MaaS endpoints deactivated on 2026-10-21. No Free badge, catalog row or count changes.

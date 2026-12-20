@@ -4,9 +4,9 @@
 
 ---
 
-> **ಎಲ್ಲಿ ವಾಸಿಸುತ್ತದೆ: ಪ್ರತಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲಾದ ಉನ್ನತ ಮಟ್ಟದ ಡೈರೆಕ್ಟರಿ ಮತ್ತು ರೂಟ್ ಫೈಲ್, ಒಂದು ಸಾಲಿನ ಉದ್ದೇಶದೊಂದಿಗೆ.** ಕೊನೆಯದಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ: 2026-11-13 (OmniRoute v3.8.54)
+> **ಎಲ್ಲಿ ವಾಸಿಸುತ್ತದೆ: ಪ್ರತಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲಾದ ಉನ್ನತ ಮಟ್ಟದ ಡೈರೆಕ್ಟರಿ ಮತ್ತು ರೂಟ್ ಫೈಲ್, ಒಂದು ಸಾಲಿನ ಉದ್ದೇಶದೊಂದಿಗೆ.**
 >
-> ಕೋಡ್ಬೇಸ್ನಲ್ಲಿ ನಿಮ್ಮ ಮಾರ್ಗವನ್ನು ಕಂಡುಹಿಡಿಯಲು ಈ ನಕ್ಷೆಯನ್ನು ಬಳಸಿ, ನಂತರ ಮೀಸಲಾದ ಡಾಕ್ಸ್ಗೆ ಲಿಂಕ್ಗಳನ್ನು ಅನುಸರಿಸಿ. ಮೇಲಿನ ದಿನಾಂಕದಂದು ಫೈಲ್ ಎಣಿಕೆಗಳನ್ನು `git ls-files` ನೊಂದಿಗೆ ಅಳೆಯಲಾಗುತ್ತದೆ. ಅವು ಪ್ರತಿಯೊಂದು ಬಿಡುಗಡೆಯೊಂದಿಗೆ ಬದಲಾಗುತ್ತವೆ, ಆದ್ದರಿಂದ ಅವುಗಳನ್ನು ಪರಿಮಾಣದ ಆದೇಶಗಳಾಗಿ ಪರಿಗಣಿಸಿ.
+> ಕೋಡ್ಬೇಸ್ನಲ್ಲಿ ನಿಮ್ಮ ಮಾರ್ಗವನ್ನು ಕಂಡುಹಿಡಿಯಲು ಈ ನಕ್ಷೆಯನ್ನು ಬಳಸಿ, ನಂತರ ಮೀಸಲಾದ ಡಾಕ್ಸ್ಗೆ ಲಿಂಕ್ಗಳನ್ನು ಅನುಸರಿಸಿ. ಫೈಲ್ ಎಣಿಕೆಗಳು `git ls-files` ನಿಂದ ಬರುತ್ತವೆ ಮತ್ತು ಪ್ರತಿಯೊಂದು ಬಿಡುಗಡೆಯೊಂದಿಗೆ ಬದಲಾಗುತ್ತವೆ. ಅವುಗಳನ್ನು ಪರಿಮಾಣದ ಆದೇಶಗಳಾಗಿ ಪರಿಗಣಿಸಿ.
 
 ## ಉನ್ನತ ಮಟ್ಟದ ಮರ
 
@@ -225,6 +225,8 @@ src/
 
 API ಮಾರ್ಗಗಳು `Route → CORS → Zod validation → optional auth → policy → handler` ಅನುಸರಿಸುತ್ತವೆ; [ARCHITECTURE.md](ARCHITECTURE.md) ಮತ್ತು [API_REFERENCE ನೋಡಿ .md](../reference/API_REFERENCE.md).
 
+ರಾಡಾರ್ ಪರದೆಗಳು ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಗೋಚರಿಸುತ್ತವೆ. ರೇಡಾರ್ ಅಥವಾ ಉಚಿತ ಶ್ರೇಣಿಗಳ ಪರದೆಯಿಂದ ಸಮ್ಮತಿಯ ನಂತರ ಫೀಡ್ ಸಿಂಕ್ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ. [ರಾಡಾರ್ ಸಕ್ರಿಯಗೊಳಿಸುವಿಕೆಯನ್ನು](../frameworks/RADAR.md#flag-radar_enabled-default-off) ನೋಡಿ.
+
 ### `src/lib/` — ಸರ್ವರ್ ಲೈಬ್ರರಿಗಳು
 
 ಸರಿಸುಮಾರು 90 ಉಪ ಫೋಲ್ಡರ್ಗಳು ಮತ್ತು ಸುಮಾರು 90 ಉನ್ನತ ಮಟ್ಟದ ಮಾಡ್ಯೂಲ್ಗಳು. ಮುಖ್ಯ ಗುಂಪುಗಳು:
@@ -284,7 +286,7 @@ API ಮಾರ್ಗಗಳು `Route → CORS → Zod validation → optional aut
 | `shared/constants/`                                            | ಪೂರೈಕೆದಾರರ ಕ್ಯಾಟಲಾಗ್ (`providers.ts`), ರೂಟಿಂಗ್ ತಂತ್ರಗಳು, CLI ಪರಿಕರಗಳು, ಐಕಾನ್ ನಕ್ಷೆ, ಅಪ್ಸ್ಟ್ರೀಮ್ ಹೆಡರ್ ಡೆನಿಲಿಸ್ಟ್, ...                                    |
 | `shared/validation/`                                           | Zod ಸ್ಕೀಮಾಗಳು ಮತ್ತು ಮೌಲ್ಯೀಕರಣ ಸಹಾಯಕರು                                                                                                                    |
 | `shared/utils/`                                                | ಸರ್ಕ್ಯೂಟ್ ಬ್ರೇಕರ್, API-ಕೀ ದೃಢೀಕರಣ, ಸಮಯ ಮೀರುವಿಕೆಗಳನ್ನು ಪಡೆದುಕೊಳ್ಳಿ, ವೈಶಿಷ್ಟ್ಯದ ಫ್ಲ್ಯಾಗ್ಗಳು, ...                                                           |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ಚಾಟ್ ಪ್ರವೇಶ ಮಿಡಲ್ವೇರ್, ನೆಟ್ವರ್ಕ್ ಸಹಾಯಕರು, ಕ್ಲೈಂಟ್ ಸೇವೆಗಳು, React ಕೊಕ್ಕೆಗಳು                                                                               |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ಚಾಟ್ ಪ್ರವೇಶ ಮಿಡಲ್ವೇರ್, ನೆಟ್ವರ್ಕ್ ಸಹಾಯಕರು, ಕ್ಲೈಂಟ್ ಸೇವೆಗಳು, React ಹುಕ್ಸ್                                                                                  |
 
 ---
 
@@ -454,12 +456,13 @@ scripts/
 | ಸ್ಕ್ರಿಪ್ಟ್                                                          | ಉದ್ದೇಶ                                                                                                        |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ಓಟಗಾರ                                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ಸ್ವತಂತ್ರ ನಿರ್ಮಾಣ)                                                                    |
+| `build/build-next-isolated.mjs`                                     | `npm run build` ಮತ್ತು `npm run build:fast` ನಲ್ಲಿ ಸ್ಥಳೀಯ ಅವಲಂಬನೆ ಪರಿಶೀಲನೆಯ ನಂತರ Next.js ನಿರ್ಮಿಸುತ್ತದೆ          |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` ನಲ್ಲಿ ಯಶಸ್ವಿಯಾದ ನಂತರ ಸ್ವತಂತ್ರ ಕೆಲಸಗಾರರನ್ನು ಬಂಡಲ್ ಮಾಡುತ್ತದೆ                            |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ಅನ್ನು ಜೋಡಿಸುತ್ತದೆ                                                            |
 | `build/postinstall.mjs`                                             | npm `postinstall` ಹುಕ್                                                                                        |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                  |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ಅನ್ನು ಪುನರುತ್ಪಾದಿಸುತ್ತದೆ)                            |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ಉತ್ಪಾದಿಸುತ್ತದೆ)                                     |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ಉತ್ಪಾದಿಸುತ್ತದೆ)                                |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ಡಾಕ್ಸ್ ಕನ್ನಡಿಗಳು)                                                                         |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                     |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` ತುಣುಕುಗಳನ್ನು `CHANGELOG.md` ಗೆ ಮಡಿಸುತ್ತದೆ                                                      |

@@ -1,1 +1,0 @@
-- Speed up usage analytics in non-UTC time zones under Bun by indexing event-date lookups.

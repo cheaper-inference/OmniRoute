@@ -20,4 +20,6 @@
   - 固定到連線 (`x-omniroute-connection`) 的請求將保留在該連線上。
   - 帶有前綴的 id (`provider/model`) 永遠不會重新路由到另一個提供者。
 
-電路狀態為`closed`、 `open`和`half_open`。冷卻時間安排有界探針；成功的探頭會關閉電路，失敗的探頭會重新開啟電路。
+电路状态为`closed`、 `open`和`half_open`。冷卻時間安排有界探針；成功的探頭會關閉電路，失敗的探頭會重新開啟電路。
+
+提供程序故障转移在网关内部运行。請參閱網關中斷期間客戶端行為[無法存取OmniRoute本身時](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable)。

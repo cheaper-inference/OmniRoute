@@ -5,20 +5,19 @@
 ---
 
 > **Tiesos šaltinis:** `src/lib/agentSkills/` (katalogas, generatorius, analizatoriai) + `skills/` katalogas (SKILL.md failai)
-> **Paskutinį kartą atnaujinta:** 2026-08-02 — v3.8.50
 
-Agentų įgūdžiai yra struktūrizuoti SKILL.md failai, mokantys išorinius agentus, MCP klientus ir A2A orkestratorius naudotis OmniRoute REST API ir CLI. Skirtingai nei [Omni įgūdžiai](./SKILLS.md) (tai yra LLM įrankių apibrėžimai, vykdomi OmniRoute viduje), agentų įgūdžiai yra _dokumentacijos katalogas_ — statinis markdown turinys, kurį galima tiesiogiai pateikti agento kontekste.
+Agento įgūdžiai yra struktūriniai SKILL.md failai, kuriuose išoriniai agentai, MCP klientai ir A2A orkestrantai mokomi naudoti OmniRouteREST API ir CLI. Skirtingai nuo [Omni Skills](./SKILLS.md) (kurie yra LLM įrankių apibrėžimai, vykdomi OmniRoute viduje), agento įgūdžiai yra _dokumentacijos katalogas_ — statinis žymėjimas, kurį galima tiesiogiai įtraukti į agento kontekstą.
 
 ---
 
 ## Apžvalga
 
-Kataloge yra **45 agentų įgūdžiai** (23 REST API + 21 CLI + 1 konfigūravimo darbo eiga). Kiekvienas įgūdis turi:
+Kataloge yra** 45 Agento įgūdžiai** (23 REST API + 21 CLI + 1 konfigūravimo darbo eiga). Kiekvienas įgūdis turi:
 
-- **Kanoninį ID** (`omni-auth`, `cli-serve` ir t. t.)
-- **SKILL.md** failą, esantį `skills/{id}/SKILL.md`, su YAML metaduomenimis (`name`, `description`) ir išsamiu markdown turiniu
-- **REST galinius taškus** (API įgūdžiai) arba **CLI subkomandas** (CLI įgūdžiai), gautus iš OpenAPI specifikacijos ir CLI registro
-- **GitHub neapdoroto turinio URL**, skirtą tiesioginiam gavimui: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanoninis ID** (`omni-auth`, `cli-serve` ir kt.)
+- A**SKILL.md** failas `skills/{id}/SKILL.md` su YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST galiniai taškai** (API įgūdžiai) arba**CLI subkomandos** (CLI įgūdžius), gautus iš OpenAPI spec ir CLI registro
+- A**GitHub raw URL** tiesioginiam atsisiuntimui: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -209,27 +208,25 @@ Išsamią protokolo informaciją žr. [A2A-SERVER.md](./A2A-SERVER.md).
 
 ## Kaip išoriniai agentai naudoja įgūdžius
 
-### 1. Aptikimas per REST
+### 1. Atradimas per REST
 
 ```bash
-# Gauti visą katalogą
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Gauti SKILL.md kontekstui įterpti
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Aptikimas per MCP
+### 2. Atradimas per MCP
 
 ```typescript
-// Claude Desktop / Cursor MCP kliente:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill masyvas, kuriame kiekvienas elementas turi rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Aptikimas per A2A
+### 3. Atradimas per A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table yra markdown lentelė su visų 45 įgūdžių ID ir rawUrl stulpeliais
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Tiesioginis neapdoroto failo gavimas iš GitHub (serveris nereikalingas)
+### 4. Tiesioginis GitHub neapdorotas gavimas (nereikia serverio)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generatoriaus atsakymas yra `GeneratorReport`:
 
 ---
 
-## Aprėpties API
+## Aprėptis API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

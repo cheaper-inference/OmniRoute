@@ -1,0 +1,1 @@
+- **fix(ci):** The coverage preparation stops its verification workers by request and lets the input in flight finish, instead of `terminate()` in the middle of a gunzip, which could abort the whole process on Node 24 (`close before init`); a worker still running after 30 s is still terminated ([#23278](https://github.com/cheaper-inference/OmniRoute/pull/23278))

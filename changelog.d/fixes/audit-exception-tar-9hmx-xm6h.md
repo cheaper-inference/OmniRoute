@@ -1,1 +1,0 @@
-- **fix(quality):** add GHSA-9hmx-4f52-v64x and GHSA-xm6h-2993-3ch9 (tar < 8.0.0, memory exhaustion while extracting a hostile archive) to the reviewed dev-only `tar` exception (#21921), so `audit:deps` stops failing outside pull requests on the same dev-tooling paths

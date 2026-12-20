@@ -134,6 +134,41 @@ describe("resolvePlaywrightProxy", () => {
     );
   });
 
+  it("rejects a record without a usable host instead of serving a direct context", async () => {
+    await assert.rejects(
+      resolvePlaywrightProxy("gemini-web", {
+        resolveProxy: async () => ({ type: "http", host: "", port: 8080 }),
+      }),
+      (err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        assert.match(message, /refusing direct connection \(fail-closed\)/);
+        return true;
+      }
+    );
+  });
+
+  it("lowercases an uppercase SOCKS5 type instead of treating it as http", async () => {
+    const proxy = await resolvePlaywrightProxy("gemini-web", {
+      resolveProxy: async () => ({ type: "SOCKS5", host: "socks.example.com", port: 1080 }),
+    });
+    assert.deepStrictEqual(proxy, { server: "socks5://socks.example.com:1080" });
+  });
+
+  it("names an edge relay in the refusal", async () => {
+    await assert.rejects(
+      resolvePlaywrightProxy("gemini-web", {
+        resolveProxy: async () => ({ type: "vercel", host: "relay.example.test", port: 443 }),
+      }),
+      (err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        assert.match(message, /edge relay/);
+        // One prefix, not two: the reason stays a plain fragment.
+        assert.equal(message.match(/\[BrowserPool]/g)?.length, 1);
+        return true;
+      }
+    );
+  });
+
   it("passes the actual provider key to the resolver", async () => {
     let capturedKey = "";
     await resolvePlaywrightProxy("gemini-web", {
@@ -171,6 +206,7 @@ describe("acquireBrowserContext proxy lookup failure", () => {
     const originalPoolFlag = process.env.OMNIROUTE_BROWSER_POOL;
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-browser-pool-proxy-"));
     let newContextCalls = 0;
+    let launchCalls = 0;
     // A regular file used as a directory: the DB layer's module-level DATA_DIR calls
     // mkdirSync on first proxy lookup and fails with ENOTDIR, which resolveWritableDataDir
     // propagates. That failed module evaluation stays cached for the whole process, so no
@@ -178,14 +214,17 @@ describe("acquireBrowserContext proxy lookup failure", () => {
     fs.writeFileSync(path.join(root, "not-a-directory"), "");
     process.env.DATA_DIR = path.join(root, "not-a-directory", "data");
     process.env.OMNIROUTE_BROWSER_POOL = "on";
-    playwright.chromium.launch = (async () => ({
-      isConnected: () => true,
-      newContext: async () => {
-        newContextCalls++;
-        return { close: async () => undefined };
-      },
-      close: async () => undefined,
-    })) as never;
+    playwright.chromium.launch = (async () => {
+      launchCalls++;
+      return {
+        isConnected: () => true,
+        newContext: async () => {
+          newContextCalls++;
+          return { close: async () => undefined };
+        },
+        close: async () => undefined,
+      };
+    }) as never;
     __resetBrowserPoolMetricsForTest();
     try {
       await assert.rejects(
@@ -197,6 +236,9 @@ describe("acquireBrowserContext proxy lookup failure", () => {
         /fail-closed/
       );
       assert.equal(newContextCalls, 0);
+      // A browser launched before the proxy lookup failed would stay open with
+      // no idle timer scheduled for it.
+      assert.equal(launchCalls, 0);
       assert.equal(getBrowserPoolStatus().contexts, 0);
       assert.equal(getBrowserPoolMetrics().metrics.contextCreateFailures, 2);
     } finally {
@@ -576,25 +618,25 @@ describe("call-site contract", () => {
   // The helpers are unit tested, but nothing would catch the executor passing the
   // wrong field (or none) into them. mock.module() is unusable under this runner, so
   // pin the call site by reading the source.
+  // gemini-web opens its context through proxyContext (connection proxy first, provider
+  // fallback, authenticated SOCKS5 bridged), so the account id has to reach that call.
   it("gemini-web passes credentials.connectionId to the connection-scoped resolver", () => {
     const src = fs.readFileSync(
       path.join(process.cwd(), "open-sse/executors/gemini-web.ts"),
       "utf8"
     );
-    const call = src.match(
-      /resolvePlaywrightProxyForConnection\(\s*"gemini-web",\s*([\s\S]*?)\)\s*;/
-    );
-    assert.ok(call, "gemini-web no longer calls resolvePlaywrightProxyForConnection");
+    const call = src.match(/openGeminiContext\(\s*browser,([\s\S]*?)\)\s*;/);
+    assert.ok(call, "gemini-web no longer opens its context through openGeminiContext");
     assert.match(call[1], /credentials\.connectionId/);
   });
 
   it("resolves the account proxy before creating the browser context", () => {
     const src = fs.readFileSync(
-      path.join(process.cwd(), "open-sse/executors/gemini-web.ts"),
+      path.join(process.cwd(), "open-sse/executors/gemini-web/proxyContext.ts"),
       "utf8"
     );
-    const resolverAt = src.indexOf("resolvePlaywrightProxyForConnection(");
-    const contextAt = src.indexOf("browser.newContext({", resolverAt);
+    const resolverAt = src.indexOf("await resolveGeminiWebProxy(connectionId");
+    const contextAt = src.indexOf("browser.newContext(", resolverAt);
     assert.ok(resolverAt > 0, "resolver call missing");
     assert.ok(contextAt > resolverAt, "newContext must come after the proxy lookup");
   });

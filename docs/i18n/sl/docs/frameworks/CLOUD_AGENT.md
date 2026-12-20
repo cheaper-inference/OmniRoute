@@ -5,18 +5,12 @@
 ---
 
 > **Vir resnice:** `src/lib/cloudAgent/` in `src/app/api/v1/agents/tasks/`
-> **Nazadnje posodobljeno:** 2026-06-28 — v3.8.40 (osvežitev frontmatterja; 4 agenti, vključno s cursor-cloud)
 
-OmniRoute usklajuje kodirne agente tretjih ponudnikov, ki gostujejo v oblaku (Codex Cloud, Cursor,
-Devin, Jules), kot dolgotrajna opravila. Vsak agent je ovit v enoten vmesnik, tako da
-lahko odjemalci pošljejo poziv + URL repozitorija in prejmejo rezultate, ne da bi se morali ukvarjati
-z API-ji posameznih ponudnikov.
+OmniRoute upravlja agente za kodiranje, ki gostujejo v oblaku, tretjih oseb (Codex Cloud, Cursor, Devin, Jules) kot dolgotrajne naloge. Vsak posrednik je ovit za enoten vmesnik, tako da lahko odjemalci predložijo takojšen + repo URL in prejmejo rezultate, ne da bi imeli opravka z APIs, specifičnim za ponudnika.
 
-Opravilo agenta v oblaku **ni** običajna dokončitev klepeta. Je trajna, večstopenjska
-enota dela, ki lahko traja od nekaj minut do več ur, kot svoj artefakt lahko ustvari zahtevo za združitev (Pull Request)
-ter podpira nadaljnja sporočila in (pri nekaterih ponudnikih) kontrolne točke za odobritev načrta.
+Naloga Cloud Agent je** ne** redni zaključek klepeta. Je trajna večstopenjska delovna enota, ki lahko traja nekaj minut do ur, lahko ustvari zahtevo za vlečenje kot svoj artefakt ter podpira nadaljnja sporočila in (pri nekaterih ponudnikih) prehode za odobritev načrta.
 
-![Življenjski cikel opravila agenta v oblaku](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Vir: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -329,19 +323,16 @@ zamaskiran predogled (`maskedApiKey`: do 4 znake na vsakem koncu, manj pri kratk
 nič pri 8 znakih ali manj) in `projectId` povezave. Za vse druge ključe sta obe polji
 izpuščeni iz odziva.
 
-## Razreševanje poverilnic
+## Resolucija poverilnic
 
-`getCloudAgentCredentials(providerId)` v `src/lib/cloudAgent/api.ts`:
+`getCloudAgentCredentials(providerId)` in `src/lib/cloudAgent/api.ts`:
 
-1. Naloži aktivne povezave s ponudniki prek `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Za vsako povezavo prednostno uporabi `apiKey` (brez začetnih in končnih presledkov). Če ta ni na voljo, uporabi `accessToken`.
-3. Vrne prvi neprazen žeton, ovit kot `{ apiKey: token }`.
-4. Vrne `null`, če ne najde nobenega uporabnega žetona — API odgovori s `400` in
-   `"Za ponudnika agenta v oblaku ni konfiguriranih aktivnih poverilnic: <id>"`.
+1. Naloži aktivne povezave ponudnika prek `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Za vsako povezavo daje prednost `apiKey` (prirezan). Pade nazaj na `accessToken`.
+3. Vrne prvi neprazen žeton, zavit kot `{ apiKey: token }`.
+4. Vrne `null`, če ni najden uporaben žeton — API odgovori `400` z `"No active credentials configured for cloud agent provider: <id>"`.
 
-To pomeni, da agenti v oblaku znova uporabljajo isto tabelo povezav s ponudniki kot običajni
-ponudniki LLM. Če želite omogočiti Jules, ustvarite aktivno povezavo z `provider: "jules"`
-in izpolnjenim poljem `apiKey`.
+To pomeni, da agenti v oblaku ponovno uporabijo isto tabelo povezav ponudnika kot običajni ponudniki LLM. Če želite omogočiti Jules, ustvarite aktivno povezavo z `provider: "jules"` in napolnjenim `apiKey`.
 
 ## Nadzorna plošča
 

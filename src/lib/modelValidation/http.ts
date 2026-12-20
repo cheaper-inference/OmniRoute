@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import { buildErrorBody } from "../../../open-sse/utils/error.ts";
 import { normalizeNodeModelId } from "@/lib/providerModels/modelIdNormalization";
 import { abortable, deadline } from "./limits";
@@ -110,6 +111,10 @@ export function createValidateAndAddHandler(dependencies: {
       const result = await dependencies.validateAndAdd(input, request.signal);
       return Response.json(result, { status: 201, headers });
     } catch (error) {
+      if (error instanceof Response && isMarkedLocalProcessPressureResponse(error)) {
+        error.headers.set("Cache-Control", "no-store");
+        return error;
+      }
       const known = error instanceof ModelValidationError;
       const status = known ? error.status : 500;
       return Response.json(

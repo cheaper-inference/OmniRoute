@@ -1,1 +1,0 @@
-- **fix(deps):** bump dompurify to 3.5.0 and the dev-only mongoose (via natural) to 9.13.2 for GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q, GHSA-xfcm-rmv3-crmq and GHSA-25v4-hrwm-qj9f, so `audit:deps` passes again on the release branch

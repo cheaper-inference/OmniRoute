@@ -12,6 +12,7 @@ import {
   getPromptCacheReadTokensOrNull,
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
+import { positiveReportedTotal } from "./reportedCounter.ts";
 import { pickCacheCreationTokens } from "./pickCacheCreationTokens.ts";
 import { sharedSymbol } from "@/shared/utils/processSingleton";
 
@@ -493,13 +494,30 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   return false;
 }
 
+// #20086: bodyBytes() serializes the whole request body; cache per body object so
+// repeated basis creation (sanitizeProviderUsageForRequest default param, etc.)
+// does not re-JSON.stringify on every chunk that carries usage.
+const serializedBodyBytesCache = new WeakMap<object, number | null>();
+
 function getSerializedBodyBytes(body: unknown): number | null {
-  if (!body || typeof body !== "object" || hasRemoteContextReference(body)) return null;
+  if (!body || typeof body !== "object") return null;
+  const cached = serializedBodyBytesCache.get(body);
+  if (cached !== undefined) return cached;
+  if (hasRemoteContextReference(body)) {
+    serializedBodyBytesCache.set(body, null);
+    return null;
+  }
   try {
     const serialized = JSON.stringify(body);
-    if (!serialized) return null;
-    return Buffer.byteLength(serialized, "utf8");
+    if (!serialized) {
+      serializedBodyBytesCache.set(body, null);
+      return null;
+    }
+    const bytes = Buffer.byteLength(serialized, "utf8");
+    serializedBodyBytesCache.set(body, bytes);
+    return bytes;
   } catch {
+    serializedBodyBytesCache.set(body, null);
     return null;
   }
 }
@@ -981,6 +999,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
         ...cacheCreationFields(usage),
         provider_credits: usage.provider_credits,
         cost_in_usd_ticks: usage.cost_in_usd_ticks,
+        total_tokens: positiveReportedTotal(usage.total_tokens),
         prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
         completion_tokens: usage.output_tokens || usage.completion_tokens || 0,
         cached_tokens:

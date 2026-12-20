@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## പ്ലഗിന്റെ ഘടന
+## പ്ലഗിൻ അനാട്ടമി
 
-പ്ലഗിൻ എന്നത് `omniroute-cmd-<name>` (അല്ലെങ്കിൽ `@scope/omniroute-cmd-<name>`) എന്ന് പേരുള്ള ഒരു npm പാക്കേജാണ്.
+`omniroute-cmd-<name>` (അല്ലെങ്കിൽ `@scope/omniroute-cmd-<name>`) എന്ന് പേരുള്ള ഒരു npm പാക്കേജാണ് പ്ലഗിൻ.
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # "type": "module", "main": "index.mjs" എന്നിവ ഉണ്ടായിരിക്കണം
-├── index.mjs        # register(program, ctx), കൂടാതെ ഐച്ഛികമായ meta എന്നിവ എക്സ്പോർട്ട് ചെയ്യുന്നു
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "OmniRoute-നുള്ള എന്റെ പ്ലഗിൻ",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,18 +90,17 @@ export function register(program, ctx) {
 
 ## കണ്ടെത്തൽ
 
-പ്ലഗിനുകൾ ഇനിപ്പറയുന്ന ഇടങ്ങളിൽ നിന്ന് കണ്ടെത്തുന്നു:
+പ്ലഗിനുകൾ ഇതിൽ നിന്ന് കണ്ടെത്തി:
 
-1. `~/.omniroute/plugins/<name>/` — ഉപയോക്താവിന്റെ ലോക്കൽ ഇൻസ്റ്റാളുകൾ
-2. `OMNIROUTE_PLUGIN_PATH` env var — ഇഷ്ടാനുസൃത ഡയറക്ടറി
+1. `~/.omniroute/plugins/node_modules/<name>/` — അവിടെ `omniroute plugin install` പാക്കേജുകൾ ഇടുന്നു (ഒരു npm `--prefix`, `npm -g` അല്ല)
+2. `~/.omniroute/plugins/<name>/` — കൈകൊണ്ട് പകർത്തിയ പ്ലഗിൻ ഡയറക്ടറികൾ
+3. `OMNIROUTE_PLUGIN_PATH` env var — ഇഷ്ടാനുസൃത ഡയറക്ടറി
 
-ഇവ രണ്ടും **CLI-ക്കായി മാത്രം** ഉള്ളവയാണ്. സെർവർ-സൈഡ് പ്ലഗിൻ റൺടൈമിന് (പ്രോക്സിക്കുള്ളിൽ പ്രവർത്തിക്കുന്ന marketplace/`plugin.json`
-പ്ലഗിനുകൾ) അതിന്റേതായ സ്കാനറും അതിന്റേതായ ഓവർറൈഡായ
-`OMNIROUTE_PLUGINS_DIR`-ഉം ഉണ്ട് — കാണുക:
-[PLUGIN_MARKETPLACE.md → പ്ലഗിൻ ഡയറക്ടറി](./PLUGIN_MARKETPLACE.md#plugin-directory).
-ഒന്ന് സജ്ജീകരിക്കുന്നത് മറ്റൊന്നിനെ ബാധിക്കില്ല.
+സിംലിങ്ക്ഡ് ഡയറക്ടറികൾ ( `plugin install ./dir` യ്ക്കായി npm സൃഷ്ടിക്കുന്നത്) പിന്തുടരുന്നു.
 
-ലോഡിങ് പിശകുകൾ പിടിച്ചെടുത്ത് മുന്നറിയിപ്പുകളായി പ്രിന്റ് ചെയ്യുന്നു — തകരാറുള്ള ഒരു പ്ലഗിൻ ഒരിക്കലും CLI ക്രാഷ് ചെയ്യിക്കില്ല.
+രണ്ടും** CLI-മാത്രം** . സെർവർ-സൈഡ് പ്ലഗിൻ റൺടൈമിന് (പ്രോക്സിക്കുള്ളിൽ പ്രവർത്തിക്കുന്ന മാർക്കറ്റ്പ്ലേസ്/`plugin.json` പ്ലഗിനുകൾ) അതിൻ്റേതായ അസാധുവാക്കലോടുകൂടിയ സ്വന്തം സ്കാനർ ഉണ്ട്, `OMNIROUTE_PLUGINS_DIR` — [PLUGIN_MARKETPLACE.md → പ്ലഗിൻ ഡയറക്ടറി](./PLUGIN_MARKETPLACE.md#plugin-directory) കാണുക. ഒന്ന് സജ്ജീകരിക്കുന്നത് മറ്റൊന്നിനെ ബാധിക്കില്ല.
+
+ലോഡിംഗ് പിശകുകൾ പിടികൂടി മുന്നറിയിപ്പുകളായി പ്രിൻ്റ് ചെയ്യുന്നു — തകർന്ന പ്ലഗിൻ ഒരിക്കലും CLI ക്രാഷ് ചെയ്യില്ല.
 
 ## സുരക്ഷ
 

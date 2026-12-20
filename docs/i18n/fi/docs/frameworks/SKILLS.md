@@ -5,33 +5,32 @@
 ---
 
 > **Totuuden lähde:** `src/lib/skills/` ja `src/app/api/skills/`
-> **Viimeksi päivitetty:** 2026-06-28 — v3.8.40
 
-OmniRoute tarjoaa laajennettavan Skills-kehyksen, jonka avulla kielimallit (ja operaattorit) voivat koostaa uudelleenkäytettäviä toiminnallisuuksia — tiedostojärjestelmän lukuoperaatioista ja HTTP-pyynnöistä hiekkalaatikossa suoritettavaan koodiin ja kuratoituihin markkinapaikan taitoihin.
+OmniRoute paljastaa laajennettavan Skills-kehyksen, jonka avulla kielimallit (ja operaattorit) muodostavat uudelleenkäytettäviä ominaisuuksia — tiedostojärjestelmän lukumääristä ja HTTP -pyynnöistä hiekkalaatikkokoodin suorittamiseen ja kuratoituihin markkinapaikan taitoihin.
 
-Taito on versioitu ja skeemalla määritelty työyksikkö. OmniRoute voi lisätä taitoja työkalumääritelminä lähteviin pyyntöihin, siepata mallilta palaavat työkalukutsut, suorittaa niitä vastaavan käsittelijän ja syöttää tuloksen takaisin mallille, jotta keskustelu voi jatkua. Malli ei koskaan näe toteutusta — ainoastaan työkalurajapinnan.
+Taito on versioitu, kaavamääritelty työyksikkö. OmniRoute voi lisätä taitoja työkalumäärityksinä lähteviin pyyntöihin, siepata mallista tulevat työkalukutsut, suorittaa täsmäytyskäsittelijän ja syöttää tuloksen takaisin malliin, jotta keskustelu voi jatkua. Malli ei koskaan näe toteutusta — vain työkalun käyttöliittymän.
 
 ---
 
-## Agent Skills vs. Omni Skills
+## Agent Skills vs Omni Skills
 
-OmniRoutessa on kaksi erillistä mutta toisiaan täydentävää taitojärjestelmää:
+OmniRoute on kaksi erillistä mutta toisiaan täydentävää taitojärjestelmää:
 
-| Ulottuvuus     | **Omni Skills** (tämä dokumentti)                                               | **Agent Skills**                                                                               |
-| :------------- | :------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------- |
-| Tarkoitus      | LLM-työkalujen lisäys + suoritus hiekkalaatikossa                               | SKILL.md-luettelo ulkoisten agenttien löydettäväksi ja käytettäväksi                           |
-| Totuuden lähde | `src/lib/skills/` + markkinapaikka                                              | `src/lib/agentSkills/` + `skills/`-hakemisto                                                   |
-| Suoritustila   | Lisätään lähteviin pyyntöihin ja suoritetaan työkalukutsutapahtumien yhteydessä | Staattinen markdown-luettelo + REST/MCP/A2A-löytämisen päätepisteet                            |
-| Käyttäjä       | OmniRoute itse (yhdistelmäreititys, saapuvat LLM-kutsut)                        | Ulkoiset agentit, MCP-asiakkaat, A2A-orkestraattorit                                           |
-| Määrä          | Vaihteleva (markkinapaikan ohjaama)                                             | 45 luettelomerkintää (23 API + 21 CLI + 1 määritys)                                            |
-| Muoto          | `SkillDefinition`, joka sisältää työkaluskeeman ja käsittelijän                 | `SKILL.md`-frontmatter + markdown-sisältö                                                      |
-| Löytäminen     | `/api/skills/*` REST + `omniroute_skills_*` MCP-työkalut                        | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP-työkalut + A2A `list-capabilities` |
+| Ulottuvuus        | **Omni taidot** (tämä dokumentti)                                   | **Agenttitaidot**                                                                              |
+| :---------------- | :------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------- |
+| Tarkoitus         | LLM työkalu injektio + hiekkalaatikko toteutus                      | SKILL.md -luettelo ulkopuolisille toimijoille löydettäväksi ja käytettäväksi                   |
+| Totuuden lähde    | `src/lib/skills/` + markkinapaikka                                  | `src/lib/agentSkills/` + `skills/` hakemisto                                                   |
+| Suoritusaikatila  | Lisätään lähteviin pyyntöihin, suoritetaan työkalukutsutapahtumissa | Staattinen merkintäluettelo + REST/MCP/A2A -etsinnän päätepisteet                              |
+| Kuka sitä käyttää | OmniRoute itse (yhdistelmäreititys, saapuvat LLM -puhelut)          | Ulkopuoliset edustajat, MCP asiakkaat, A2A -orkesterit                                         |
+| Laskea            | Muuttuja (markkinapaikkalähtöinen)                                  | 45 luettelomerkintää (23 API + 21 CLI + 1 config)                                              |
+| Muoto             | `SkillDefinition` työkalukaaviolla + käsittelijä                    | `SKILL.md` frontmatter + markdown runko                                                        |
+| Löytö             | `/api/skills/*` REST + `omniroute_skills_*` MCP työkalut            | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP työkalut + A2A `list-capabilities` |
 
-**Omni Skills** on suoritusmoottori — se määrittää, mitä OmniRoute _voi tehdä_, kun LLM kutsuu työkalua.
+**Omni taidot** ovat suoritusmoottori — ne määrittelevät mitä OmniRoute _voi tehdä_, kun LLM kutsuu työkalun.
 
-**Agent Skills** on dokumentaatioluettelo — se selittää ulkoisille agenteille, _kuinka OmniRouten REST APIa ja CLI:tä käytetään_, käyttäen rakenteisia SKILL.md-tiedostoja, jotka voidaan syöttää suoraan agenttien kehotteisiin.
+**Agenttitaidot** ovat dokumentaatioluettelo — jonka he selittävät ulkoisille agenteille _kuinka käytetään_ OmniRoute:n REST API ja CLI, strukturoiduilla SKILL.md tiedostoilla, jotka voidaan syöttää suoraan agenttikehotteisiin.
 
-Lisätietoja Agent Skills -luettelosta, generaattorista, MCP-työkaluista ja A2A-taidosta on tiedostossa [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Katso Agent Skills -luettelo, generaattori, MCP työkalut ja A2A -taito [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,26 +200,26 @@ Tietokanta rajoittaa `skill_executions.status`-arvoa: `CHECK(status IN ('pending
 
 ---
 
-## REST-rajapinta
+## REST API
 
-Kaikki päätepisteet sijaitsevat hakemiston `src/app/api/skills/` alla. Hallintapäätepisteet (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) edellyttävät **hallintatodennusta** funktion `requireManagementAuth()` kautta. Markkinapaikka- ja asennusprosessit käyttävät kevyempää `isAuthenticated()`-tarkistusta (istunto tai API-avain).
+Kaikki päätepisteet ovat `src/app/api/skills/` alla. Hallintapäätepisteet (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) vaativat** johdon todennus** `requireManagementAuth()` kautta. marketplace/install -virrat käyttävät kevyempää `isAuthenticated()` (istunto tai API -näppäin).
 
 | Päätepiste | Menetelmä | Tarkoitus |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Luettele rekisteröidyt taidot. Tukee parametreja `?q=`, `?mode=on        | off | auto`, `?source=skillsmp | skillssh | local`, sivutus |
+| `/api/skills` | GET | Listaa rekisteröidyt taidot. Tukee `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, sivutusta |
 | `/api/skills/[id]` | PUT | Päivitä `enabled` tai `mode` |
-| `/api/skills/[id]` | DELETE | Poista rekisteröinti tunnuksen perusteella |
-| `/api/skills/install` | POST | Asenna mukautettu taito (käsittelijäkoodi + skeema) |
-| `/api/skills/marketplace` | GET | Hae SkillsMP-luettelosta (palauttaa suositut oletusarvot, kun `q` on tyhjä) |
-| `/api/skills/marketplace/install` | POST | Asenna SkillsMP-taito (edellyttää aktiivista palveluntarjoajaa `skillsmp`) |
-| `/api/skills/skillssh` | GET | Hae skills.sh-luettelosta (`?q=&limit=`, enintään 100) |
-| `/api/skills/skillssh/install` | POST | Asenna skills.sh-taito (edellyttää aktiivista palveluntarjoajaa `skillssh`) |
-| `/api/skills/executions` | GET | Sivutettu suoritushistoria (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Suorita rekisteröity taito erilliskutsuna |
+| `/api/skills/[id]` | DELETE | Peruuta rekisteröinti tunnuksella |
+| `/api/skills/install` | POST | Asenna mukautettu taito (käsittelijäkoodin + -skeema) |
+| `/api/skills/marketplace` | GET | Hae SkillsMP -luettelosta (palauttaa suositut oletusasetukset, kun `q` on tyhjä) |
+| `/api/skills/marketplace/install` | POST | Asenna SkillsMP -taito (vaatii aktiivisen palveluntarjoajan = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Hae skills.sh -luettelosta (`?q=&limit=`, rajattu 100) |
+| `/api/skills/skillssh/install` | POST | Asenna skills.sh -taito (vaatii aktiivisen palveluntarjoajan = `skillssh`) |
+| `/api/skills/executions` | GET | Sivutettu teloitushistoria (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Suorita rekisteröity taito ad-hoc |
 
-Päätepiste `POST /api/skills/executions` palauttaa HTTP-tilakoodin `503` ja vastauksen `{ error: "Skills execution is disabled..." }`, kun `settings.skillsEnabled === false` (`executor.ts:42-45`). Operaattorit voivat vaihtaa pääkytkimen tilaa kohdassa **Asetukset → Tekoäly**.
+`POST /api/skills/executions` -päätepiste palauttaa HTTP `503` ja `{ error: "Skills execution is disabled..." }`, kun `settings.skillsEnabled === false` (`executor.ts:42-45`). Käyttäjät voivat kääntää pääkytkimen pois päältä** Asetukset → AI** .
 
-### Esimerkki: mukautetun taidon asentaminen
+### Esimerkki: asenna mukautettu taito
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Merkkijono `handlerCode` on **käsittelijän nimen hakuavain** — ei suoritettavaa koodia. Suorittaja yhdistää sen funktion `skillExecutor.registerHandler(name, fn)` avulla (`executor.ts:25`). Markkinapaikka-asennukset tallentavat SKILL.md-tekstin tähän kenttään dokumentaationa ja reitittävät suorituksen mallin luomien työkalukutsujen kautta. Käyttäjän antamaa mielivaltaista lähdekoodia ei suoriteta `eval`-toiminnolla.
+`handlerCode` -merkkijono on a** Käsittelijän nimen haku** — ei ole suoritettava koodi. Suoritin kartoittaa sen `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) kautta. Marketplace-asennukset tallentavat SKILL.md tekstin tähän kenttään dokumentaatioksi ja reitittävät suorituksen mallin luomien työkalukutsujen kautta. Mielivaltaista käyttäjän toimittamaa lähdettä ei arvioida.
 
 ---
 

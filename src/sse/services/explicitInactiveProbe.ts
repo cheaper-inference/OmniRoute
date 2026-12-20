@@ -1,5 +1,6 @@
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
 import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/connectionRecovery";
+import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
 
 export const EXPLICIT_PROBE_BLOCKLIST = EXPIRED_REPROBE_BLOCKLIST;
 
@@ -18,10 +19,14 @@ export function isRecoverableInactiveConnection(
     testStatus?: string | null;
     lastErrorType?: string | null;
     rateLimitedUntil?: string | null;
+    providerSpecificData?: unknown;
   },
   nowMs: number = Date.now()
 ): boolean {
   if (conn.isActive !== false) return false;
+  // An operator switched this connection off on purpose: a pinned request must neither
+  // probe it nor turn it back on. Only gateway-made disables are recoverable here.
+  if (isOperatorDisabled(conn)) return false;
   const status = (conn.testStatus || "").trim().toLowerCase();
   if (status === "banned") return false;
   const err = (conn.lastErrorType || "").trim().toLowerCase();
@@ -47,6 +52,7 @@ export function selectExplicitInactiveProbe(params: {
     testStatus?: string | null;
     lastErrorType?: string | null;
     rateLimitedUntil?: string | null;
+    providerSpecificData?: unknown;
   } | null;
   providersToSearch: string[];
   allowedConnectionIds: string[] | null;
@@ -96,6 +102,10 @@ export function resetExplicitProbeMapForTests(): void {
 }
 
 export async function reactivateRecoveredConnection(connectionId: string): Promise<void> {
+  // The probe decided on an earlier read: an operator may have switched the connection
+  // off while the request was in flight, and that switch-off wins.
+  const current = await getProviderConnectionById(connectionId);
+  if (!current || isOperatorDisabled(current)) return;
   await updateProviderConnection(connectionId, { isActive: true });
 }
 

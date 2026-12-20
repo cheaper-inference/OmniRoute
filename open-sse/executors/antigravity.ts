@@ -41,8 +41,10 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "../services/antigravityProjectBootstrap.ts";
-import { persistDiscoveredAntigravityProjectId } from "../services/antigravityProjectPersist.ts";
-import { markAntigravityMissingCloudCodeProject } from "../services/antigravityProjectPersistence.ts";
+import {
+  markAntigravityMissingCloudCodeProject,
+  persistDiscoveredAntigravityProjectId,
+} from "../services/antigravityProjectPersist.ts";
 import {
   getAntigravityModelFallbacks,
   selectAntigravityEffortTier,
@@ -87,6 +89,7 @@ import {
   getAntigravityClientProfile,
   resolveAntigravityClientVersion,
 } from "../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 import {
   buildAntigravityEnvelopeIdentity,
   getAntigravityEnvelopeUserAgent,
@@ -95,6 +98,7 @@ import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
+import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
 
 const MAX_RETRY_AFTER_MS = 60_000;
 const LONG_RETRY_THRESHOLD_MS = 60_000;
@@ -273,6 +277,17 @@ export function markConnectionQuotaExhausted(
  * tests (the markdown / candidate-parts extraction branches). @internal
  */
 
+/** Gemini 4 rejects the MINIMAL thinking level ("Invalid Argument"); use low. */
+function downgradeGemini4MinimalThinking(
+  thinkingConfig: Record<string, unknown> | null,
+  modelId?: string | null
+): void {
+  if (!thinkingConfig) return;
+  if (typeof thinkingConfig.thinkingLevel !== "string") return;
+  if (thinkingConfig.thinkingLevel.trim().toUpperCase() !== "MINIMAL") return;
+  if (!/gemini-4/i.test(String(modelId || ""))) return;
+  thinkingConfig.thinkingLevel = "low";
+}
 function applyAntigravityGenerationDefaults(
   request: Record<string, unknown>,
   modelId?: string | null
@@ -295,6 +310,7 @@ function applyAntigravityGenerationDefaults(
       : null;
   const thinkingBudget = Number(thinkingConfig?.thinkingBudget);
   const maxOutputTokens = Number(generationConfig.maxOutputTokens);
+  downgradeGemini4MinimalThinking(thinkingConfig, modelId);
   if (
     Number.isFinite(thinkingBudget) &&
     thinkingBudget > 0 &&
@@ -776,14 +792,11 @@ export class AntigravityExecutor extends BaseExecutor {
 
   buildHeaders(credentials: AntigravityCredentials, _stream = true): Record<string, string> {
     const clientProfile = getAntigravityClientProfile(credentials);
+    // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
+    // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
       ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
     };
-    // The native Go CLI requests SSE through `?alt=sse` alone and sends no Accept header;
-    // only the IDE/Electron profile advertises `text/event-stream`.
-    if (clientProfile !== "cli") {
-      raw.Accept = "text/event-stream";
-    }
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
   }
@@ -831,10 +844,11 @@ export class AntigravityExecutor extends BaseExecutor {
     // here — the helper memoizes per access-token, so this is a one-time round-trip.
     let requiresManualProject = false;
     if (!projectId && credentials?.accessToken) {
+      const clientProfile = getAntigravityClientProfile(credentials);
       const discovered = await ensureAntigravityProjectAssigned(
         credentials.accessToken,
-        fetch,
-        getAntigravityClientProfile(credentials),
+        createAntigravityCliFetch(clientProfile, { provider: this.provider }),
+        clientProfile,
         signal
       );
       if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
@@ -1088,12 +1102,14 @@ export class AntigravityExecutor extends BaseExecutor {
       if (this.config.clientId) bodyParams.client_id = this.config.clientId;
       if (this.config.clientSecret) bodyParams.client_secret = this.config.clientSecret;
 
-      const response = await fetch(OAUTH_ENDPOINTS.google.token, {
+      const clientProfile = getAntigravityClientProfile(credentials);
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: this.provider });
+      const response = await cliFetch(OAUTH_ENDPOINTS.google.token, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Accept: "application/json",
-          "User-Agent": getAntigravityOAuthUserAgent(getAntigravityClientProfile(credentials)),
+          "User-Agent": getAntigravityOAuthUserAgent(clientProfile),
         },
         body: new URLSearchParams(bodyParams),
       });
@@ -1129,8 +1145,8 @@ export class AntigravityExecutor extends BaseExecutor {
         try {
           const discovered = await ensureAntigravityProjectAssigned(
             newAccessToken,
-            fetch,
-            getAntigravityClientProfile(credentials),
+            cliFetch,
+            clientProfile,
             AbortSignal.timeout(8_000)
           );
           if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
@@ -1277,7 +1293,8 @@ export class AntigravityExecutor extends BaseExecutor {
     headers: Record<string, string>,
     transformedBody: Record<string, unknown>,
     log?: ExecutorLog | null,
-    signal?: AbortSignal | null
+    signal?: AbortSignal | null,
+    accountId?: string | null
   ) {
     if (!response.body) {
       return Promise.resolve({ response, url, headers, transformedBody });
@@ -1294,12 +1311,17 @@ export class AntigravityExecutor extends BaseExecutor {
     const SSE_COLLECT_TIMEOUT_MS = FETCH_TIMEOUT_MS;
 
     const collect = async () => {
+      const rawNamespace = accountId && accountId !== "unknown" ? accountId : null;
       const collected: AntigravityCollectedStream = {
         textContent: "",
         finishReason: "stop",
         toolCalls: [],
         usage: null,
         remainingCredits: null,
+        pendingThoughtSignature: null,
+        signatureNamespace: rawNamespace
+          ? scopeGeminiThoughtSignatureNamespace(rawNamespace, model)
+          : null,
       };
       const partialLine = { value: "" };
       let timedOut = false;
@@ -1404,6 +1426,23 @@ export class AntigravityExecutor extends BaseExecutor {
    * exactly the same single call as before (zero extra upstream requests).
    */
   async execute(input: AntigravityExecuteInput) {
+    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
+    // account offers them in the native app/CLI. Select the CLI transport for
+    // Hydrogen only, without mutating the stored account or probing another ID.
+    if (
+      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
+    ) {
+      input = {
+        ...input,
+        credentials: {
+          ...input.credentials,
+          providerSpecificData: {
+            ...input.credentials.providerSpecificData,
+            clientProfile: "cli",
+          },
+        },
+      };
+    }
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 
@@ -1784,7 +1823,8 @@ export class AntigravityExecutor extends BaseExecutor {
         finalHeaders,
         transformedBody,
         log,
-        signal
+        signal,
+        accountId
       );
     }
 

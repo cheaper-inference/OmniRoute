@@ -5,6 +5,7 @@ import {
   type HttpAttemptSelection,
 } from "../utils/providerHttpAttempts.ts";
 import { HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { resolveProviderUserAgentOverride } from "./providerUserAgentOverride.ts";
 import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
@@ -22,6 +23,9 @@ import {
   normalizeAnthropicHeaderVariants,
   stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
+  maybeAppendInlineToolDefinitionBeta,
+  appendOfficialEndpointClientBetas,
+  isOfficialAnthropicMessagesUrl,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { applyContextEditingToBody } from "../config/contextEditing.ts";
@@ -44,7 +48,14 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
+import {
+  createClientAbortError,
+  isClientAbortError,
+  raceClientAbort,
+} from "../utils/clientAbort.ts";
 import { ClaudeUsageLimitGuard } from "./claudeUsageLimit.ts";
+import { applyCodexCacheSessionHeader } from "./codex/promptCacheKey.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
@@ -75,6 +86,7 @@ import {
 } from "../services/tokenRefresh.ts";
 import type { ProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { signRequestBody } from "../services/claudeCodeCCH.ts";
+import { repairUnpairedSurrogates } from "../utils/repairUnpairedSurrogates.ts";
 import { normalizeCacheControlTtl } from "../services/claudeCodeConstraints.ts";
 import {
   appendAnthropicBetaHeader,
@@ -111,6 +123,7 @@ import {
   getClaudeCodeVersion,
   CLAUDE_CODE_STAINLESS_VERSION,
   buildUserIdJson,
+  claudeIdentitySeed,
   getSessionId,
   parseUpstreamMetadataUserId,
   passthroughUpstreamSessionId,
@@ -163,6 +176,10 @@ import type { ProviderCredentials, StrictValidationDispatch } from "./base/valid
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import {
+  applyBetaRejectionRecovery,
+  stripLearnedRejectedBetas,
+} from "./base/betaRejectionRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
@@ -172,7 +189,12 @@ import {
   applyFieldDowngradeRecovery,
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
+import { applyHistoryRecovery, reapplyDroppedHistory } from "./base/historyRecovery.ts";
 import { applyAdvisorUndecryptableRecovery } from "./base/advisorRecovery.ts";
+import {
+  applyClaudeFeatureRecovery,
+  reapplyDroppedClaudeFeatures,
+} from "./base/claudeFeatureRecovery.ts";
 import { stripRedactThinkingBetaForVisibleThinking } from "./base/redactThinkingBeta.ts";
 
 function parseSerializedBody(bodyString: string): unknown {
@@ -227,6 +249,13 @@ export type ExecutorLog = {
 };
 
 export type ExecuteInput = {
+  /** Set when the provider declares an account queue: the queued send rechecks its account. */
+  accountQueue?: {
+    deadline: number;
+    maxQueueSize: number;
+    canDispatch: () => Promise<boolean>;
+    onDispatch: () => void;
+  };
   model: string;
   body: unknown;
   stream: boolean;
@@ -263,6 +292,8 @@ export type ExecuteInput = {
    * `context_management.clear_tool_uses` strategy so the provider clears stale
    * tool-use blocks server-side. Honored only on the genuine `claude` path. */
   contextEditing?: { enabled: boolean } | null;
+  /** Request-scoped owner & privacy context for Persistent background lifecycle. */
+  persistentContext?: { ownerKeyId?: string | null; noLog?: boolean } | null;
 };
 
 export type CountTokensInput = {
@@ -609,9 +640,18 @@ export class BaseExecutor {
       if (Array.isArray(cloned.input)) {
         // #17834: native openai-compatible Responses passthrough keeps assistant commentary
         // history, like the native Codex path (#3107). Other bodies keep the default drop.
+        const nativePassthrough = cloned._nativeOpenAICompatibleResponsesPassthrough === true;
+        // Keeping Codex `agent_message` items (whose text lives in an `encrypted_content` part
+        // only the issuing backend can decrypt) is opt-in per connection: other Responses
+        // upstreams reject the item type. chatCore stamps
+        // `_nativeOpenAICompatiblePreserveAgentMessageItems` from the connection's
+        // `providerSpecificData.preserveAgentMessageItems`; otherwise the item is converted to a
+        // user message so every upstream accepts it.
+        const preserveAgentMessages =
+          nativePassthrough && cloned._nativeOpenAICompatiblePreserveAgentMessageItems === true;
         cloned.input = sanitizeResponsesInputItems(cloned.input, false, {
-          dropInternalAssistantMessages:
-            cloned._nativeOpenAICompatibleResponsesPassthrough !== true,
+          dropInternalAssistantMessages: !nativePassthrough,
+          preserveAgentMessages,
         });
       }
 
@@ -797,7 +837,9 @@ export class BaseExecutor {
       onCredentialsRefreshed,
       contextEditing,
     } = input;
-    signal?.throwIfAborted();
+    if (signal?.aborted) {
+      throw createClientAbortError(signal);
+    }
     assertValidationCredentials(input.validationDispatch, credentials);
     const fallbackCount = this.getFallbackCount();
     let lastError: unknown = null;
@@ -832,66 +874,77 @@ export class BaseExecutor {
             }
           : null;
 
-        const refreshed = await runWithOnPersist(proactiveOnPersist, () =>
-          this.refreshCredentials(credentials, log || null)
-        );
-
-        // API-key connections (no refresh token) answer with the shared
-        // NO_REFRESH_NEEDED sentinel: nothing was attempted, so there is
-        // nothing to classify, spread or warn about — keep the credentials.
-        if (refreshed && refreshed !== NO_REFRESH_NEEDED && !proactivePersistRan) {
-          // ─────────────────────────────────────────────────────────────────────
-          // ⚠️ SOURCE OF TRUTH — do not flip the proactive path back to
-          //    "persist expired+inactive". Ask the operator first.
-          //
-          // History (do not repeat past regressions):
-          //   - ad3d4b696 (#2718, 2026-05-25): per-connection mutex + onPersist
-          //     wiring so multi-account Codex (rotating refresh tokens) stops
-          //     hitting refresh_token_reused under concurrent load.
-          //   - 0c94c397d (#2743, 2026-05-26): a multi-agent review added a
-          //     `await onCredentialsRefreshed({ testStatus: "expired",
-          //     isActive: false })` here. That BROKE multi-account Codex —
-          //     transient sentinels (refresh_token_reused recoverable via
-          //     rotation map; generic invalid_request blips) were treated as
-          //     terminal, so the proactive path sequentially disabled
-          //     working accounts in the DB before any upstream call confirmed
-          //     the failure. Reverted intentionally.
-          //
-          // Contract for the PROACTIVE refresh path:
-          //   - Classify the sentinel ONLY to avoid spreading it into
-          //     activeCredentials (which would send a non-token upstream).
-          //   - DO NOT persist `{ testStatus: "expired", isActive: false }`
-          //     from here. That decision belongs to the REACTIVE path in
-          //     open-sse/handlers/chatCore.ts:~3912, which runs AFTER the
-          //     upstream confirmed the auth failure. By then the rotation
-          //     map (tokenRefresh.ts:~1541) and the DB-staleness check have
-          //     already had their chance to recover the request.
-          //
-          // If a future review/agent thinks the expired-flip is "missing"
-          // here, STOP — flipping it here re-introduces the multi-account
-          // Codex regression. Discuss with the operator before touching.
-          // ─────────────────────────────────────────────────────────────────────
-          if (isUnrecoverableRefreshError(refreshed)) {
-            const refreshCode = (refreshed as Record<string, unknown>).code;
-            log?.warn?.(
-              "TOKEN",
-              `${this.provider.toUpperCase()} | proactive refresh returned unrecoverable sentinel (code=${String(refreshCode ?? "unknown")}); keeping stale credentials, deferring to reactive path.`
+        await raceClientAbort(
+          (async () => {
+            const refreshed = await runWithOnPersist(proactiveOnPersist, () =>
+              this.refreshCredentials(credentials, log || null)
             );
-            // Intentionally NOT spreading the sentinel and NOT persisting
-            // expired status. The next upstream call either succeeds (rotation
-            // map / DB-staleness saved us) or fails — chatCore.ts then marks
-            // the account expired with confidence.
-          } else {
-            activeCredentials = {
-              ...credentials,
-              ...refreshed,
-            };
-            if (onCredentialsRefreshed) {
-              await onCredentialsRefreshed(refreshed);
+
+            // API-key connections (no refresh token) answer with the shared
+            // NO_REFRESH_NEEDED sentinel: nothing was attempted, so there is
+            // nothing to classify, spread or warn about — keep the credentials.
+            if (refreshed && refreshed !== NO_REFRESH_NEEDED && !proactivePersistRan) {
+              // ─────────────────────────────────────────────────────────────────────
+              // ⚠️ SOURCE OF TRUTH — do not flip the proactive path back to
+              //    "persist expired+inactive". Ask the operator first.
+              //
+              // History (do not repeat past regressions):
+              //   - ad3d4b696 (#2718, 2026-05-25): per-connection mutex + onPersist
+              //     wiring so multi-account Codex (rotating refresh tokens) stops
+              //     hitting refresh_token_reused under concurrent load.
+              //   - 0c94c397d (#2743, 2026-05-26): a multi-agent review added a
+              //     `await onCredentialsRefreshed({ testStatus: "expired",
+              //     isActive: false })` here. That BROKE multi-account Codex —
+              //     transient sentinels (refresh_token_reused recoverable via
+              //     rotation map; generic invalid_request blips) were treated as
+              //     terminal, so the proactive path sequentially disabled
+              //     working accounts in the DB before any upstream call confirmed
+              //     the failure. Reverted intentionally.
+              //
+              // Contract for the PROACTIVE refresh path:
+              //   - Classify the sentinel ONLY to avoid spreading it into
+              //     activeCredentials (which would send a non-token upstream).
+              //   - DO NOT persist `{ testStatus: "expired", isActive: false }`
+              //     from here. That decision belongs to the REACTIVE path in
+              //     open-sse/handlers/chatCore.ts:~3912, which runs AFTER the
+              //     upstream confirmed the auth failure. By then the rotation
+              //     map (tokenRefresh.ts:~1541) and the DB-staleness check have
+              //     already had their chance to recover the request.
+              //
+              // If a future review/agent thinks the expired-flip is "missing"
+              // here, STOP — flipping it here re-introduces the multi-account
+              // Codex regression. Discuss with the operator before touching.
+              // ─────────────────────────────────────────────────────────────────────
+              if (isUnrecoverableRefreshError(refreshed)) {
+                const refreshCode = (refreshed as Record<string, unknown>).code;
+                log?.warn?.(
+                  "TOKEN",
+                  `${this.provider.toUpperCase()} | proactive refresh returned unrecoverable sentinel (code=${String(refreshCode ?? "unknown")}); keeping stale credentials, deferring to reactive path.`
+                );
+                // Intentionally NOT spreading the sentinel and NOT persisting
+                // expired status. The next upstream call either succeeds (rotation
+                // map / DB-staleness saved us) or fails — chatCore.ts then marks
+                // the account expired with confidence.
+              } else {
+                activeCredentials = {
+                  ...credentials,
+                  ...refreshed,
+                };
+                if (onCredentialsRefreshed) {
+                  await onCredentialsRefreshed(refreshed);
+                }
+              }
             }
-          }
+          })(),
+          signal
+        );
+        if (signal?.aborted) {
+          throw createClientAbortError(signal);
         }
       } catch (error) {
+        if (signal?.aborted || isClientAbortError(error)) {
+          throw isClientAbortError(error) ? error : createClientAbortError(signal);
+        }
         // tokenRefresh.ts:1352 documents that onPersist throws are re-thrown so
         // the caller is aware of the persistence failure. Honor that contract:
         // log at error level (not warn), with sanitized message — and let the
@@ -919,15 +972,23 @@ export class BaseExecutor {
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
+    const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
+      if (signal?.aborted) {
+        throw createClientAbortError(signal);
+      }
       const requestCredentials = withForcedResponsesUpstream(
         this.provider,
         body,
         activeCredentials
       );
       const url = this.buildUrlForBody(model, body, stream, urlIndex, requestCredentials);
+      // Log lines and diagnostics print this one: a credential in the query (a Vertex Express
+      // ?key=, a signed URL) is redacted, while the request itself still goes to `url`.
+      const logUrl = redactUrlQuerySecrets(url);
       const headers = this.buildHeaders(
         requestCredentials,
         stream,
@@ -989,7 +1050,11 @@ export class BaseExecutor {
       // one): pre-clamp with zero extra round-trips. No-op when nothing was
       // learned for this provider/model.
       {
-        const learnedMaxTokensCap = getLearnedMaxTokensCap(this.provider, model);
+        const learnedMaxTokensCap = getLearnedMaxTokensCap(
+          this.provider,
+          model,
+          requestCredentials?.connectionId
+        );
         if (learnedMaxTokensCap !== null) {
           clampTopLevelMaxTokens(transformedBody, learnedMaxTokensCap);
         }
@@ -1011,13 +1076,24 @@ export class BaseExecutor {
       if (advisorResultsReplaced) {
         transformedBody = replaceRedactedAdvisorResults(transformedBody).body;
       }
+      transformedBody = reapplyDroppedClaudeFeatures(
+        transformedBody,
+        droppedClaudeFeatures
+      ) as typeof transformedBody;
       // Fields an upstream already rejected with a 400 in this execute() stay stripped
       // on a re-run or fallback URL; strippedFields blocks a second strip-and-retry.
       // Applied again after the Claude block below, which can re-add a stripped field.
       reapplyStrippedFields(transformedBody, strippedFields);
+      transformedBody = reapplyDroppedHistory(
+        transformedBody,
+        droppedHistory
+      ) as typeof transformedBody;
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
+      if (this.provider === "codex") {
+        applyCodexCacheSessionHeader(headers, transformedBody, requestCredentials);
+      }
 
       // Timeout only covers response start; stream stalls are handled downstream.
       // #11526: streaming requests cap the headers-wait phase to a client-realistic
@@ -1042,6 +1118,9 @@ export class BaseExecutor {
 
       try {
         /** Bound connection startup while using the provider-specific wire transport. */
+        // The last body string handed to fetch. A recovery retry sends a new one, and the result
+        // reports what was sent last: chatCore logs and attributes the request from it.
+        let lastSentBody: string | null = null;
         const fetchWithStartTimeout = async (requestUrl: string, requestOptions: RequestInit) => {
           signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
@@ -1052,7 +1131,7 @@ export class BaseExecutor {
           if (timeoutController) {
             timeoutId = setTimeout(() => {
               const timeoutError = new Error(
-                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${requestUrl}`
+                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${redactUrlQuerySecrets(requestUrl)}`
               );
               timeoutError.name = "TimeoutError";
               timeoutController.abort(timeoutError);
@@ -1067,6 +1146,7 @@ export class BaseExecutor {
           const optionsWithSignal = combinedSignal
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
+          if (typeof requestOptions.body === "string") lastSentBody = requestOptions.body;
 
           try {
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
@@ -1281,7 +1361,8 @@ export class BaseExecutor {
               .summarizeThinking === true
           );
 
-          const seed = activeCredentials?.accessToken || activeCredentials?.apiKey || "anon";
+          // The connection plus its stored account survives a token refresh; see claudeIdentitySeed.
+          const seed = claudeIdentitySeed(activeCredentials);
           const psd = activeCredentials?.providerSpecificData as
             Record<string, unknown> | undefined;
 
@@ -1498,7 +1579,7 @@ export class BaseExecutor {
             // Some providers (Mistral #3396, official Claude OAuth) reject a
             // trailing text-only assistant turn with 400. Strip here so combo
             // failover does not burn the next account on the same body.
-            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider);
+            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider, model);
             // Anthropic reads an assistant-last turn as a prefill and 400s on trailing whitespace.
             // Select by the outbound format: generic anthropic-compatible-* relays send it too.
             if (
@@ -1567,10 +1648,24 @@ export class BaseExecutor {
           connectionOptedIn: ccRequestDefaults.redactThinking === true,
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
+        // A schema removal names the tool as it was sent; the tool-name normalisation above has
+        // just renamed the fresh body's tools, so the removals are replayed once more.
+        transformedBody = reapplyDroppedClaudeFeatures(
+          transformedBody,
+          droppedClaudeFeatures
+        ) as typeof transformedBody;
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
         const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
+
+        // JSON.stringify writes a lone surrogate as `\ud800`. Anthropic serde_json
+        // answers 400 "unexpected end of hex escape" and the turn stops. Repair in
+        // place so the fingerprint path, the plain stringify, and a retry of this
+        // same object all send U+FFFD. A paired emoji stays.
+        if (this.provider === "claude" || usesClaudeCodeProtocol) {
+          repairUnpairedSurrogates(transformedBody);
+        }
 
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
@@ -1610,6 +1705,16 @@ export class BaseExecutor {
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
         let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        // The actual wire body and endpoint determine the required beta, not
+        // the provider label. Do this after merging operator-configured headers.
+        // The client's official-only betas (#22116) follow the same endpoint test.
+        if (isOfficialAnthropicMessagesUrl(url)) {
+          maybeAppendInlineToolDefinitionBeta(finalHeaders, serializedBody);
+          appendOfficialEndpointClientBetas(
+            finalHeaders,
+            clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"]
+          );
+        }
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON
@@ -1639,12 +1744,16 @@ export class BaseExecutor {
             });
           }
         }
+        // A beta this connection's upstream already refused is left out from the start.
+        stripLearnedRejectedBetas(finalHeaders, this.provider, requestCredentials?.connectionId);
         copilotIdentity.pin(finalHeaders);
         const fetchOptions: FetchWithDispatcherOptions = {
           method: "POST",
           headers: finalHeaders,
           body: bodyString,
           ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          // A followed 307/308 would re-send the chat body, even to an http:// target.
+          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -1662,7 +1771,7 @@ export class BaseExecutor {
 
         // WAF burst guard for agentrouter.org's content filter — see wafRateLimit.ts.
         if (this.provider === "agentrouter") {
-          await gateOutboundRequest(`agentrouter:${url}`);
+          await gateOutboundRequest(`agentrouter:${logUrl}`);
         }
 
         let response = await fetchWithStartTimeout(url, fetchOptions);
@@ -1679,6 +1788,19 @@ export class BaseExecutor {
           fetchWithStartTimeout,
         }));
         fetchOptions.headers = finalHeaders; // later recoveries reuse fetchOptions
+
+        // 400 "Unexpected value(s) `X` for the `anthropic-beta` header": resend once without that beta.
+        response = await applyBetaRejectionRecovery({
+          response,
+          url,
+          provider: this.provider,
+          connectionId: requestCredentials?.connectionId,
+          headers: finalHeaders,
+          clientBeta: clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"],
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          log,
+        });
 
         // Context Editing 400-fallback for Claude-compatible relays.
         if (
@@ -1699,7 +1821,7 @@ export class BaseExecutor {
             }
             log?.debug?.(
               "CONTEXT_EDITING",
-              `Upstream 400 rejected context_management on ${url} — retrying without it`
+              `Upstream 400 rejected context_management on ${logUrl} — retrying without it`
             );
             response = await fetchWithStartTimeout(url, { ...fetchOptions, body: retryBody });
           }
@@ -1735,7 +1857,7 @@ export class BaseExecutor {
               }
               log?.info?.(
                 "THINKING_BUDGET",
-                `Upstream 400 rejected thinking_budget on ${url} — clamped to ${upstreamMax} and retrying (learned for ${this.provider}/${model})`
+                `Upstream 400 rejected thinking_budget on ${logUrl} — clamped to ${upstreamMax} and retrying (learned for ${this.provider}/${model})`
               );
               response = await fetchWithStartTimeout(url, { ...fetchOptions, body: retryBody });
             }
@@ -1802,6 +1924,7 @@ export class BaseExecutor {
             url,
             provider: this.provider,
             model,
+            connectionId: requestCredentials?.connectionId,
             body: transformedBody,
             fetchOptions,
             fetchFn: fetchWithStartTimeout,
@@ -1843,6 +1966,20 @@ export class BaseExecutor {
           log,
         });
 
+        const historyRetry = await applyHistoryRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedHistory,
+          log,
+        });
+        response = historyRetry.response;
+        transformedBody = historyRetry.body as typeof transformedBody;
+
         if (!advisorResultsReplaced) {
           const advisorRecovery = await applyAdvisorUndecryptableRecovery({
             response,
@@ -1859,6 +1996,21 @@ export class BaseExecutor {
             response = advisorRecovery.response;
           }
         }
+
+        const claudeFeatureRetry = await applyClaudeFeatureRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedClaudeFeatures,
+          skipUpstreamRetry,
+          log,
+        });
+        response = claudeFeatureRetry.response;
+        transformedBody = claudeFeatureRetry.body as typeof transformedBody;
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly
         // session-limit reset and retry the SAME account instead of surfacing the 429
@@ -1895,8 +2047,10 @@ export class BaseExecutor {
             );
             log?.debug?.(
               "WAF_RETRY",
-              `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
+              `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${wafBackoff}ms`
             );
+            // Release the discarded body in parallel with the backoff, as the 429 retry does.
+            void response.body?.cancel().catch(() => undefined);
             await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;
@@ -1926,8 +2080,10 @@ export class BaseExecutor {
               : BaseExecutor.jitterRetryDelayMs(BaseExecutor.RETRY_CONFIG.delayMs);
           log?.debug?.(
             "RETRY",
-            `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
+            `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
+          // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
+          void response.body?.cancel().catch(() => undefined);
           await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;
@@ -1935,15 +2091,40 @@ export class BaseExecutor {
 
         // T07: Handle 401 authentication errors — log and continue to fallback
         if (response.status === 401 && credentials.connectionId && credentials.apiKey) {
-          log?.warn?.("AUTH", `401 on ${url} - API key may be invalid`);
+          log?.warn?.("AUTH", `401 on ${logUrl} - API key may be invalid`);
         }
 
         if (!skipUpstreamRetry && this.shouldRetry(response.status, urlIndex)) {
-          log?.debug?.("RETRY", `${response.status} on ${url}, trying fallback ${urlIndex + 1}`);
+          log?.debug?.("RETRY", `${response.status} on ${logUrl}, trying fallback ${urlIndex + 1}`);
           lastStatus = response.status;
           continue;
         }
 
+        // A recovery retry sent a newer body than the first one reported here.
+        if (lastSentBody !== null && lastSentBody !== bodyString) {
+          // The advisor recovery replaces transformedBody with a spread copy that lacks the map.
+          const dispatchedToolNameMap = (serializedBody as Record<string, unknown> | null)
+            ?._toolNameMap;
+          serializedBody = parseSerializedBody(lastSentBody);
+          // The reverse tool-name map is non-enumerable, so the re-parse drops it (#4307).
+          const liveToolNameMap =
+            (transformedBody as Record<string, unknown> | null)?._toolNameMap ??
+            dispatchedToolNameMap;
+          if (
+            liveToolNameMap instanceof Map &&
+            liveToolNameMap.size > 0 &&
+            serializedBody &&
+            typeof serializedBody === "object"
+          ) {
+            Object.defineProperty(serializedBody, "_toolNameMap", {
+              value: liveToolNameMap,
+              enumerable: false,
+              configurable: true,
+              writable: true,
+            });
+          }
+        }
+        recordDroppedRequestFields(response, strippedFields);
         return {
           response,
           upstreamHttpSelection: selectHttpResponse(response),
@@ -1954,14 +2135,16 @@ export class BaseExecutor {
         };
       } catch (error) {
         // The request signal ends this execution. The per-attempt timeout can still fail over.
-        signal?.throwIfAborted();
+        if (signal?.aborted || isClientAbortError(error)) {
+          throw isClientAbortError(error) ? error : createClientAbortError(signal);
+        }
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
-          log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);
+          log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${logUrl}`);
         }
         lastError = err;
         if (!skipUpstreamRetry && urlIndex + 1 < fallbackCount) {
-          log?.debug?.("RETRY", `Error on ${url}, trying fallback ${urlIndex + 1}`);
+          log?.debug?.("RETRY", `Error on ${logUrl}, trying fallback ${urlIndex + 1}`);
           continue;
         }
         throw err;

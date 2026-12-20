@@ -12,6 +12,7 @@ import {
   resolveCursorImages,
   extractImageUrls,
   assertResolvedAddressesPublic,
+  setCursorImagePinnedFetchFactoryForTest,
   prepareCursorImageForWire,
   sniffCursorImageDimensions,
   sniffCursorImageFormat,
@@ -340,40 +341,38 @@ test("assertResolvedAddressesPublic blocks private/metadata IPs, allows public",
 
 test("resolveCursorImages blocks DNS rebinding (public host resolving to a private IP)", async (t) => {
   t.mock.method(dns.promises, "lookup", async () => [{ address: "127.0.0.1", family: 4 }]);
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async () => {
-    throw new Error("fetch must not run for a rebinding host");
-  };
+  setCursorImagePinnedFetchFactoryForTest(() => {
+    throw new Error("no connection may open for a rebinding host");
+  });
   try {
     await assert.rejects(
       () => resolveCursorImages(["https://rebind.attacker.example/a.png"]),
       (e) => e instanceof CursorImageError && /blocked address/i.test((e as Error).message)
     );
   } finally {
-    globalThis.fetch = realFetch;
+    setCursorImagePinnedFetchFactoryForTest();
   }
 });
 
 test("resolveCursorImages re-validates redirects: a 30x to a private host is blocked (SSRF)", async (t) => {
   t.mock.method(dns.promises, "lookup", async () => PUBLIC_IP);
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async () =>
+  const hop: typeof fetch = async () =>
     new Response(null, { status: 302, headers: { location: "http://127.0.0.1/secret.png" } });
+  setCursorImagePinnedFetchFactoryForTest(() => hop);
   try {
     await assert.rejects(
       () => resolveCursorImages(["https://public.example/a.png"]),
       (e) => e instanceof CursorImageError && /blocked address/i.test((e as Error).message)
     );
   } finally {
-    globalThis.fetch = realFetch;
+    setCursorImagePinnedFetchFactoryForTest();
   }
 });
 
 test("resolveCursorImages follows a redirect to another public host and reads the image", async (t) => {
   t.mock.method(dns.promises, "lookup", async () => PUBLIC_IP);
-  const realFetch = globalThis.fetch;
   let call = 0;
-  globalThis.fetch = async () => {
+  const hop: typeof fetch = async () => {
     call++;
     if (call === 1) {
       return new Response(null, {
@@ -386,6 +385,7 @@ test("resolveCursorImages follows a redirect to another public host and reads th
       headers: { "content-type": "image/png" },
     });
   };
+  setCursorImagePinnedFetchFactoryForTest(() => hop);
   try {
     const out = await resolveCursorImages(["https://public.example/a.png"]);
     assert.equal(out.length, 1);
@@ -393,25 +393,25 @@ test("resolveCursorImages follows a redirect to another public host and reads th
     assert.ok(out[0].data.length > 0);
     assert.ok(out[0].data.length <= MAX_CURSOR_IMAGE_BYTES);
   } finally {
-    globalThis.fetch = realFetch;
+    setCursorImagePinnedFetchFactoryForTest();
   }
 });
 
 test("resolveCursorImages rejects an over-long redirect chain", async (t) => {
   t.mock.method(dns.promises, "lookup", async () => PUBLIC_IP);
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async () =>
+  const hop: typeof fetch = async () =>
     new Response(null, {
       status: 302,
       headers: { location: "https://public.example/loop.png" },
     });
+  setCursorImagePinnedFetchFactoryForTest(() => hop);
   try {
     await assert.rejects(
       () => resolveCursorImages(["https://public.example/start.png"]),
       (e) => e instanceof CursorImageError && /too many redirects/i.test((e as Error).message)
     );
   } finally {
-    globalThis.fetch = realFetch;
+    setCursorImagePinnedFetchFactoryForTest();
   }
 });
 

@@ -21,3 +21,5 @@ Privzeti pravilnik med ponudniki omogoča do tri poskuse ponudnika, omejitve št
   - ID s predpono (`provider/model`) ni nikoli preusmerjen k drugemu ponudniku.
 
 Stanja vezja so `closed`, `open` in `half_open`. Ohladitev načrtuje omejeno sondo; uspešna sonda zapre tokokrog in neuspešna sonda ga ponovno odpre.
+
+Provider failover teče znotraj prehoda. Za vedenje odjemalca med izpadom prehoda glejte [Kdaj je OmniRoute sam nedosegljiv](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

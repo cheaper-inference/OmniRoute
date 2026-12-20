@@ -1,0 +1,1 @@
+- **fix(providers):** Arena requests for a model missing from the bundled Arena catalog now fail locally with a clear 404 `model_not_found` error instead of sending the plain name upstream as the model id ([#23646](https://github.com/diegosouzapw/OmniRoute/pull/23646)) — thanks @gaurav0107

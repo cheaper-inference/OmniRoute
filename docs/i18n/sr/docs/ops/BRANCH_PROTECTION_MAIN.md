@@ -4,10 +4,10 @@
 
 ---
 
-Радња власника. Примените преко Подешавања → Гране → Додај правило, или:
+Акција власника. Примените преко подешавања → Филијале → Додајте правило или:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Подиже Scorecard оцену за заштиту гране са 0. `enforce_admins:false` омогућава да постојећи
-ток прослеђивања спајањем остане употребљив; пооштрите на `true` када се стабилизује.
+Подиже Сцорецард Бранцх-Протецтион са 0. `enforce_admins:false` одржава постојећи ток спајања унапред радним; затегните на `true` једном стабилно.

@@ -306,3 +306,35 @@ JWKS, but re-resolving groups and reconciling `key_group_members` per request
 would mean a SQLite write per prompt per user. The cache in
 `src/server/authz/entra/evaluate.ts` collapses that to roughly once per user per
 helper refresh, and never outlives the token's own `exp`.
+
+## OIDC inference access tokens
+
+Configure OIDC authentication for the inference API through `PATCH /api/settings`.
+
+| Setting                          | Meaning                                                     |
+| -------------------------------- | ----------------------------------------------------------- |
+| `oidcInferenceEnabled`           | Enables OIDC access-token authentication for inference.     |
+| `oidcInferenceIssuer`            | HTTPS issuer URL.                                           |
+| `oidcInferenceAudience`          | Expected token audience (`aud`).                            |
+| `oidcInferenceAllowedAzp`        | List of permitted authorized-party client IDs (`azp`).      |
+| `oidcInferenceRoleMappings`      | Array of entries with a token `role` and a `keyGroupId`.    |
+| `oidcInferenceDefaultKeyGroupId` | Optional key group for users with no matching role mapping. |
+
+Set `oidcInferenceAllowedAzp` in production. An empty list leaves `azp`
+unrestricted. Keycloak can issue an access token to another client in the same
+realm with the OmniRoute client ID in its `aud` claim.
+[Keycloak audience support](https://www.keycloak.org/docs/latest/server_admin/index.html#_audience)
+
+OmniRoute accepts only access tokens. It requires a `typ` header of `at+jwt`
+or `application/at+jwt`, or Keycloak's `typ` claim with the value `Bearer`.
+A `typ` claim of `ID` is rejected. If Auth0, Okta, or Authentik issues an access
+token with a `typ` header of `JWT` and no `typ` claim, OmniRoute returns `401`.
+[RFC 9068, Section 4](https://www.rfc-editor.org/rfc/rfc9068#section-4)
+
+Role mapping reads `realm_access.roles` and `resource_access[<audience>].roles`.
+To use Keycloak client roles, set the audience to the Keycloak client ID. With a
+URL audience distinct from that ID, only realm roles contribute. Users without a
+mapped realm role or a configured default key group receive `403` in that setup.
+
+An OIDC user's shadow key must retain an active key-group binding. Requests
+receive `403` if that binding is unavailable, including individual batch items.

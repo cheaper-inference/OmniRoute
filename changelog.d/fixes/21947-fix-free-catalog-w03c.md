@@ -1,1 +1,0 @@
-- **fix(free-tier):** remove api-airforce from the free offers after both advertised models returned HTTP 402 `paid_model_required` with a Free key on 2026-12-03, drop retired cloudflare-ai models, and restore navy's 150K-tokens/day pool behind Discord sign-in (#21947).

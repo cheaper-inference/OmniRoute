@@ -1,1 +1,0 @@
-- **feat(radar):** The dashboard reads the signed Radar promotions feed, keeps it in a local cache synced every six hours, sums the promotions that are live now and clears the cache when sync is turned off ([#21937](https://github.com/cheaper-inference/OmniRoute/pull/21937))

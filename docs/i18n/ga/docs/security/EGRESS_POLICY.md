@@ -53,17 +53,17 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Cén Fáth a Bhfuil Sí Ann
+## Cén Fáth A Bhfuil Sé ann
 
-Tugadh isteach í in PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Seo iad na fadhbanna ba chúis léi:
+Tugadh isteach i PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Na fadhbanna spreagtha:
 
-| Fadhb                                                            | Cad a réitíonn an treoir                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bealach amach IPv6-amháin ag sceitheadh go IPv4**              | Nuair atá taifid A agus AAAA araon ag óstach seachfhreastalaí (nó nuair is fearr leis an gcóras oibriúcháin IPv4), is féidir le Happy Eyeballs ceangal amach thar IPv4 fiú nuair atá bealach IPv6-amháin beartaithe agat. Má cheanglaítear `ipv6`, cuirtear deireadh leis an sceitheadh sin.                                                                                                        |
-| **Cúlghairm de bharr aimhrialtacht bealaigh amach chomhroinnte** | Cúlghairíonn soláthraithe rothlacha (codex/openai) comharthaí nuair a théann go leor cuntas amach tríd an IP **céanna** ar ardtoirt. Is cuid de na cuntais a choinneáil ar bhealaí amach ar leith intuartha é teaghlach an bhealaigh amach a rialú (féach [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) le haghaidh dhiagnóisic IP an bhealaigh amach a úsáidtear in éineacht leis seo). |
-| **Bealach amach cinntitheach le haghaidh comhlíonta/tástála**    | Nuair is gá duit a ráthú go bhfágann trácht thar theaghlach sonrach, ní leor `auto`.                                                                                                                                                                                                                                                                                                                |
+| Fadhb                                          | Cad a shocraíonn an treoir                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **dul amach IPv6-only ag sceitheadh go IPv4**  | Nuair a bhíonn taifid A agus AAAA araon ag óstach seachfhreastalaí (nó is fearr leis an OS IPv4), is féidir le Happy Eyeballs dhiailiú amach thar IPv4 fiú nuair atá conair IPv6-only ar intinn agat. Nuair a phionnaítear `ipv6`, baintear an sceitheadh sin.                                                                                                                     |
+| **Aimhrialtacht imeacht roinnte a chúlghairm** | Déanann soláthraithe rothlacha (codex/openai) comharthaí a chúlghairm nuair a théann go leor cuntas tríd an** céanna** IP ag líon ard. Is cuid de chuntais a choinneáil ar chosáin éalaithe intuartha ar leith é an teaghlach bealach amach a rialú (féach [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) le haghaidh na diagnóisic egress-IP atá in éineacht leis seo). |
+| **Bealach cinntitheach do compliance/testing** | Nuair a chaithfidh tú duilleoga tráchta thar theaghlach ar leith a ráthú, ní leor `auto`.                                                                                                                                                                                                                                                                                          |
 
-Tá an treoir **in aghaidh an tseachfhreastalaí** d’aon ghnó, seachas a bheith domhanda — is féidir beartais éagsúla a bheith ag seachfhreastalaithe éagsúla i do linn.
+Tá an treoir d'aon ghnó** per-seachfhreastalaí** , ní domhanda — féidir le seachvótálaithe éagsúla i do linn a bheith polasaithe éagsúla.
 
 ---
 

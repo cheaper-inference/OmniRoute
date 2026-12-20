@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import {
   ensureGitTagExists,
   getAutoUpdateConfig,
@@ -67,13 +68,25 @@ async function sendRestartStep(send: (data: Record<string, unknown>) => void): P
 
 async function getNews() {
   try {
-    const res = await fetch(NEWS_JSON_URL, { next: { revalidate: 3600 } });
+    const options: RequestInit & { next: { revalidate: number } } = { next: { revalidate: 3600 } };
+    const res = await fetch(NEWS_JSON_URL, options);
     if (!res.ok) return null;
     const data = await res.json();
     return parseActiveNewsPayload(data);
   } catch {
     return null;
   }
+}
+
+/** The Microsoft Store delivers updates, so the Store edition never looks releases up. */
+function isReleaseLookupDisabled(): boolean {
+  return isUpdateCheckDisabled() || isStoreEdition();
+}
+
+/** The Store edition never offers the dashboard update, whatever the install layout is. */
+async function resolveAutoUpdateValidation(config: ReturnType<typeof getAutoUpdateConfig>) {
+  if (isStoreEdition()) return { supported: false, reason: null, composeCommand: null };
+  return validateAutoUpdateRuntime(config);
 }
 
 export async function GET(req: NextRequest) {
@@ -97,12 +110,13 @@ export async function GET(req: NextRequest) {
   };
   // OMNIROUTE_NO_UPDATE_NOTIFIER: no update-check or news egress and no "update available" banner
   // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
-  const updateCheckDisabled = isUpdateCheckDisabled();
+  const notifierDisabled = isUpdateCheckDisabled();
+  const updateCheckDisabled = isReleaseLookupDisabled();
   const [latest, distTags, news, validation, installedVersion] = await Promise.all([
     updateCheckDisabled ? null : resolveLatestVersionCached(cacheOptions),
     updateCheckDisabled ? null : resolveDistTagsCached(cacheOptions),
-    updateCheckDisabled ? null : getNews(),
-    validateAutoUpdateRuntime(config),
+    notifierDisabled ? null : getNews(),
+    resolveAutoUpdateValidation(config),
     config.mode === "npm" ? readInstalledOmnirouteVersion() : null,
   ]);
   // Additive (rail 3.8.54): `channel` keeps meaning the deployment mode

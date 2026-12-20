@@ -1,1 +1,0 @@
-- **feat(qoder):** Qoder can generate and edit images. (thanks @ayenz)

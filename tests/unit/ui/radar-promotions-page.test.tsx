@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -33,13 +33,17 @@ const basePromotion: RadarPromotion = {
   discovery: "manual",
 };
 
-function mount(promotions: readonly unknown[], optIn = false) {
+function mount(promotions: readonly unknown[], optIn = false, gate?: "locked" | "announced") {
   const fetch = vi.fn(async (url: string) => {
     switch (url) {
       case "/api/radar/settings":
         return Response.json({ optIn });
+      case "/api/radar/status":
+        return Response.json({
+          star: gate ? { state: gate, enforceAfter: "2099-12-01T00:00:00Z" } : undefined,
+        });
       case "/api/radar/promotions/sync":
-        return Response.json({ status: "updated" });
+        return Response.json({ status: gate === "locked" ? "star_required" : "updated" });
       case "/api/radar/promotions":
         return Response.json({ promotions, meta: null });
       default:
@@ -51,7 +55,11 @@ function mount(promotions: readonly unknown[], optIn = false) {
     <NextIntlClientProvider
       locale="en-US"
       timeZone="UTC"
-      messages={{ radarOffersPage: en.radarOffersPage, referralDisclosure: en.referralDisclosure }}
+      messages={{
+        radarOffersPage: en.radarOffersPage,
+        referralDisclosure: en.referralDisclosure,
+        starUnlock: en.starUnlock,
+      }}
     >
       <RadarOffersPage />
     </NextIntlClientProvider>
@@ -62,6 +70,19 @@ function mount(promotions: readonly unknown[], optIn = false) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it.each(["locked", "announced"] as const)("shows the star gate when %s", async (gate) => {
+  await act(async () => {
+    mount([basePromotion], true, gate);
+  });
+  expect(screen.getByRole("button", { name: "Unlock with GitHub" })).toBeTruthy();
+  expect(screen.queryByText(en.radarOffersPage.loadFailed)).toBeNull();
+  if (gate === "locked") {
+    expect(screen.queryByRole("article", { name: "API trial" })).toBeNull();
+  } else {
+    expect(screen.getByRole("article", { name: "API trial" })).toBeTruthy();
+  }
 });
 
 it("loads the promotions cache and shows verification, gates, dates and tokens", async () => {

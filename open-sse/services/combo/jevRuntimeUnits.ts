@@ -27,6 +27,7 @@ export type JevRuntimeUnitResult = {
 };
 
 type JevRuntimeUnitArgs = {
+  occupancySessionKey?: string | null;
   units: ResolvedComboUnit[];
   body: Record<string, unknown>;
   comboName: string;
@@ -100,7 +101,8 @@ function unitAffinityIdentity(unit: ResolvedComboUnit): string {
 /** Moves the unit with the best prompt-cache affinity (ties: lowest identity) to the front. */
 function promoteCacheAffinityWinner(
   units: ResolvedComboUnit[],
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  occupancySessionKey?: string | null
 ): ResolvedComboUnit[] {
   const affinityScores = calculatePromptCacheAffinityScores(
     units.map((unit) => ({
@@ -108,7 +110,8 @@ function promoteCacheAffinityWinner(
       connectionId: unit.kind === "model" ? unit.connectionId : null,
       authType: unit.kind === "model" ? unit.authType : null,
     })),
-    body
+    body,
+    occupancySessionKey
   );
   const winner = units.reduce((best, unit) => {
     const identity = unitAffinityIdentity(unit);
@@ -198,7 +201,8 @@ export async function orderJevRuntimeUnits(
   const pin = peekSessionStickinessBinding(normalizeStickinessMessages(args.body), args.comboName);
   const hasPromptCachePin =
     pin.modelStr === null && resolvePromptCacheAffinityKey(args.body) !== null;
-  if (hasPromptCachePin) eligibleUnits = promoteCacheAffinityWinner(eligibleUnits, args.body);
+  if (hasPromptCachePin)
+    eligibleUnits = promoteCacheAffinityWinner(eligibleUnits, args.body, args.occupancySessionKey);
   const pinnedIndex = findPinnedUnitIndex(eligibleUnits, pin);
   const sessionPinned = pinnedIndex >= 0 || hasPromptCachePin;
   const choiceTargets = eligibleUnits.map((unit) => ({

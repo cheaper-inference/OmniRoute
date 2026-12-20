@@ -25,6 +25,7 @@ import {
   generateAntigravityRequestId,
   getAntigravitySessionId,
 } from "@omniroute/open-sse/services/antigravityIdentity.ts";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 
 /**
  * Get usage data for a provider connection
@@ -174,15 +175,15 @@ async function probeAntigravityCreditBalance(
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
-      Accept: "text/event-stream",
     };
-    applyAntigravityClientProfileHeaders(
-      headers,
-      { connectionId: accountId, projectId, providerSpecificData },
-      body
-    );
+    const clientProfile = applyAntigravityClientProfileHeaders(headers, {
+      connectionId: accountId,
+      projectId,
+      providerSpecificData,
+    });
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
 
-    const res = await fetch(url, {
+    const res = await cliFetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -265,9 +266,10 @@ async function getAntigravityUsage(
     let res: Response | null = null;
     let lastError: Error | null = null;
 
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
     for (const endpoint of getAntigravityFetchAvailableModelsUrls()) {
       try {
-        res = await fetch(endpoint, {
+        res = await cliFetch(endpoint, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify({}),

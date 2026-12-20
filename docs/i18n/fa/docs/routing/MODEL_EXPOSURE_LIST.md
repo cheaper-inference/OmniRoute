@@ -26,9 +26,9 @@
 
 ## دو نقطه خفه کردن، نه یک
 
-درس شماره #6512 (فیلتر کاتالوگ `hidePaidModels` -only همچنان به `auto/*` اجازه می دهد تا به یک مدل پولی راه پیدا کند، زیرا مخزن نامزد ترکیبی مستقل ساخته شده است) در اینجا به طور یکسان اعمال می شود. محمول منطبق `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) از BOTH نامیده می شود:
+درس #6512 (فیلتر کاتالوگ `hidePaidModels` -only همچنان به `auto/*` اجازه میدهد به یک مدل پولی برسد، زیرا مخزن نامزد ترکیبی مستقل ساخته شده است) در اینجا به طور یکسان اعمال میشود. محمول منطبق `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) از BOTH نامیده می شود:
 
-- `src/app/api/v1/models/catalog.ts` — خود فهرست `/v1/models` ، در همان 5 نقطه chokepoint در هر منبع `shouldHidePaid()` در حال حاضر دروازهها ( `PROVIDER_MODELS` ثابت، ردیفهای ارائهدهنده همگامسازیشده، ردیفهای سفارشی، ردیفهای پشتیبان نام مستعار، ردیفهای بازگشتی مدیریتشده).
+- `src/app/api/v1/models/catalog.ts` — خود فهرست `/v1/models` ، در همان 5 نقطه chokepoint در هر منبع `shouldHidePaid()` از قبل دروازهها ( `PROVIDER_MODELS` ثابت، ردیفهای ارائهدهنده همگامسازی شده، ردیفهای سفارشی، ردیفهای دارای پشتوانه نام مستعار، ردیفهای بازگشتی مدیریتشده)، بهعلاوه حلقه بومی Codex-bare-id (`CODEX_NATIVE_UNPREFIXED_MODELS`) و OpenRouter #20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — از `virtualFactory.ts::buildPreparedPool`، بلافاصله پس از فراخوانی معادل `filterPaidOnlyCandidates()` فراخوانی میشود، بنابراین یک مدل رد شده نیز هرگز نمیتواند در یک مجموعه کاندید `auto/*` انتخاب شود.
 
 ## چه چیزی NOT فیلتر شده است
@@ -48,3 +48,16 @@
 - یک `provider/model` id صریح همچنان ارسال میکند، و `GET /v1/models/{id}` همچنان آن را حل میکند.
 - کاتالوگ داشبورد (`GET /api/models/catalog` که توسط انتخاب کنندگان مدل استفاده می شود) باریک نشده است.
 - در استخرهای کاندید `auto/*` انعکاس داده نمی شود، بنابراین ترکیبات `auto/*` مجموعه کامل خود را حفظ می کنند.
+
+## کاتالوگ ناب (`leanCatalog`)
+
+انتخاب سوم بولی، `false` به طور پیشفرض، برای مشتریانی که در فهرست طولانی `/v1/models` پر از انواع مصنوعی (#9418، #13562) خفه میشوند. یک سوئیچ فقط برای فهرست عمومی اعمال میشود:
+
+- `hideAutoCombos` — ترکیب های داخلی `auto/*` تبلیغ نمی شوند.
+- `hideNoThinkVariants` — آینه `no-think/*` تبلیغ نمی شود.
+- بدون انواع پسوند تلاش (`-low` / `-medium` / `-high`)، همان اثر `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`.
+- پیشوندهای متعارف فقط — هر مدل به جای دو بار (مستعار + canonical) یک بار تحت شناسه ارائه دهنده واقعی خود فهرست می شود. یک جستار صریح `?prefix=alias|canonical|dual` همچنان برنده است.
+
+ترکیبات خود شما در لیست باقی می مانند. آن را تغییر دهید** تنظیمات → مسیریابی → مدل های لیست API** یا با `PATCH /api/settings {"leanCatalog": true}`.
+
+مانند سایر لیستهای این صفحه، فقط تبلیغات را تغییر میدهد: هر شناسه پنهان با ارسال صریح همچنان مسیر را طی میکند، و کاتالوگ داشبورد (`GET /api/models/catalog`) محدود نمیشود.

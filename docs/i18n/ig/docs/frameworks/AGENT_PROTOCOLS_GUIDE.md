@@ -5,9 +5,8 @@
 ---
 
 > **Isi mmalite:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
 
-OmniRoute na-enye ụzọ atọ dị iche iche metụtara ndị nnọchi anya. Ha yiri ibe ha na nlele mbụ, mana ha na-edozi nsogbu dị iche iche. Jiri ibe a họrọ nke kwesịrị ekwesị.
+OmniRoute na-ekpughe elu atọ dị iche iche metụtara ndị ọrụ. Ha na-ele anya na mbụ mana ha na-edozi nsogbu dị iche iche. Jiri ibe a họrọ nke ziri ezi.
 
 ## Nchịkọta nkenke
 

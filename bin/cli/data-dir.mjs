@@ -66,6 +66,34 @@ export function resolveDataDir() {
   return getDefaultDataDir();
 }
 
+/** The path as given, resolved, and its real path when it exists (symbolic links followed). */
+function pathForms(value) {
+  const resolved = path.resolve(value);
+  try {
+    return [resolved, fs.realpathSync(resolved)];
+  } catch {
+    return [resolved];
+  }
+}
+
+/**
+ * Why `omniroute uninstall --full` must not erase `dir`, or null when it may. The data
+ * directory is erased recursively, so a DATA_DIR set to the root of a filesystem, the home
+ * directory or a directory that contains it would take everything under it.
+ */
+export function eraseRefusalReason(dir, homeDir = safeHomeDir()) {
+  if (typeof dir !== "string" || dir.trim() === "") return "the path is empty";
+  const targets = pathForms(dir);
+  if (targets.some((target) => target === path.parse(target).root)) {
+    return "it is the root of a filesystem";
+  }
+  const homes = typeof homeDir === "string" && homeDir.trim() ? pathForms(homeDir) : [];
+  if (targets.some((target) => homes.includes(target))) return "it is the home directory";
+  const containsHome = (target) => homes.some((home) => home.startsWith(target + path.sep));
+  if (targets.some(containsHome)) return "it contains the home directory";
+  return null;
+}
+
 export function resolveStoragePath(dataDir = resolveDataDir()) {
   return path.join(dataDir, "storage.sqlite");
 }

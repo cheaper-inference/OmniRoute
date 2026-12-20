@@ -4,19 +4,15 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-Maaaring ilantad ng OmniRoute ang lokal nitong server (`http://localhost:20128`) sa pampublikong
-internet sa pamamagitan ng tatlong tunnel backend. Kapaki-pakinabang ito para sa:
+Maaaring ilantad OmniRoute ang lokal na server nito (`http://localhost:20128`) sa pampublikong internet sa pamamagitan ng tatlong tunnel backend. Ito ay kapaki-pakinabang para sa:
 
-- Mga OAuth callback mula sa mga cloud provider (Antigravity, Gemini, Cursor) na nangangailangan ng
-  redirect URL na maaabot ng publiko.
-- Pagbabahagi ng iyong lokal na instance sa mga kasamahan nang hindi nagde-deploy ng VM.
-- Pagsubok gamit ang mobile, remote, o magkaibang network.
+- OAuth callback mula sa mga cloud provider (Antigravity, Gemini, Cursor) na nangangailangan ng pampublikong pag-redirect URL.
+- Ibinabahagi ang iyong lokal na instance sa mga kasamahan sa koponan nang hindi nagde-deploy ng VM.
+- Pagsubok sa mobile, remote, o cross-network.
 
-Ang lahat ng tatlong backend ay pinamamahalaan sa loob ng proseso — sinisimulan/ihihinto ng OmniRoute ang kaugnay na
-binary o SDK mula sa dashboard o REST API. Walang kinakailangang pag-setup ng reverse-proxy o systemd.
+Ang lahat ng tatlong backend ay pinamamahalaan sa prosesong — OmniRoute starts/stops ang pinagbabatayan na binary o SDK mula sa dashboard o REST API. Walang kinakailangang reverse-proxy o systemd setup.
 
 ## Mabilisang paghahambing ng mga backend
 

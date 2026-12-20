@@ -1,0 +1,1 @@
+- **fix(sse):** the prompt-cache breakpoint on the last assistant turn (and on the second-to-last user turn) now lands on the last block Anthropic accepts, not on a trailing `thinking` or `redacted_thinking` block, so a replayed history that ends in thinking no longer makes the upstream reject the request ([#22131](https://github.com/cheaper-inference/OmniRoute/pull/22131))

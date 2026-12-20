@@ -181,7 +181,21 @@ export const ccrConfigSchema = z
   })
   .strict();
 
-const noConfigSchema = z.object({}).strict();
+// Bounds of the lite engine's maxToolLength (validateLiteConfig in
+// open-sse/services/compression/engines/cavemanAdapter.ts).
+const liteMaxToolLengthSchema = z.number().int().min(256).max(1_000_000);
+
+// A lite pipeline step carries the same knobs the lite engine exposes in its config schema
+// (compressToolResults, maxToolLength). Two keys stay out on purpose: preserveToolWhitespace
+// exists only in the per-request safe plan (lossyRequestPolicy) and is never saved, and
+// preserveSystemPrompt is a global setting, not a per-step one. Unlike settings.lite, a step
+// has no stored cap to clear, so maxToolLength does not take null.
+const liteStepConfigSchema = z
+  .object({
+    compressToolResults: z.boolean().optional(),
+    maxToolLength: liteMaxToolLengthSchema.optional(),
+  })
+  .strict();
 
 // Structural engines (session-dedup / ccr / headroom / relevance / llmlingua) do not
 // expose a fixed intensity enum in ENGINE_CATALOG — accept optional free-form intensity
@@ -201,7 +215,7 @@ export const stackedPipelineStepSchema = z.discriminatedUnion("engine", [
     .object({
       engine: z.literal("lite"),
       intensity: z.literal("lite").optional(),
-      config: noConfigSchema.optional(),
+      config: liteStepConfigSchema.optional(),
     })
     .strict(),
   z
@@ -323,7 +337,7 @@ export const liteConfigSchema = z
   .object({
     compressToolResults: z.boolean().optional(),
     // null clears a stored cap so env/default can apply; omitting the key keeps it.
-    maxToolLength: z.union([z.number().int().min(256).max(1_000_000), z.null()]).optional(),
+    maxToolLength: z.union([liteMaxToolLengthSchema, z.null()]).optional(),
   })
   .strict();
 
@@ -359,11 +373,11 @@ export const contextBudgetConfigSchema = z
   .strict();
 
 /**
- * Perfil semântico do OmniGlyph. O perfil é um TETO: o pacote não deixa um
- * override reabrir uma lane que o perfil fechou. `aggressive` é o default e a
- * política que os recibos publicados mediram; `coding-safe`/`balanced` mantêm
- * system, schemas de tools e tool results nativos, e não comprimem nada até a
- * sessão acumular histórico.
+ * OmniGlyph semantic profile. The profile is a CEILING: the pack does not let an
+ * override reopen a lane the profile closed. `aggressive` is the default and the
+ * policy the published receipts measured; `coding-safe`/`balanced` keep the
+ * system, tool schemas and native tool results, and compress nothing until the
+ * session accumulates history.
  */
 export const omniglyphConfigSchema = z
   .object({

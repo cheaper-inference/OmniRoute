@@ -29,6 +29,7 @@ import { Buffer } from "node:buffer";
 import { resolveChromiumOverride } from "../utils/playwrightChromium.ts";
 import { connectObscuraBrowser } from "./obscura.ts";
 import { ensureVirtualDisplay, stopVirtualDisplay } from "./virtualDisplay.ts";
+import { toPlaywrightProxy, isRelayProxyRecord } from "../utils/playwrightProxy.ts";
 
 type Browser = import("playwright").Browser;
 type BrowserContext = import("playwright").BrowserContext;
@@ -245,23 +246,6 @@ interface ResolvePlaywrightProxyDeps {
   resolveConnectionProxy?: (connectionId: string) => Promise<ProxyRecord | null | undefined>;
 }
 
-function toPlaywrightProxy(
-  p: ProxyRecord
-): NonNullable<import("playwright").LaunchOptions["proxy"]> {
-  const scheme = p.type === "socks5" ? "socks5" : "http";
-  // Build explicitly instead of a conditional object spread: the spread form
-  // widens username/password to `{}` under the LaunchOptions["proxy"] type,
-  // tripping typecheck once browserPool.ts is pulled into typecheck-core scope.
-  const proxy: NonNullable<import("playwright").LaunchOptions["proxy"]> = {
-    server: `${scheme}://${p.host}:${p.port}`,
-  };
-  if (p.username) {
-    proxy.username = String(p.username);
-    proxy.password = p.password == null ? "" : String(p.password);
-  }
-  return proxy;
-}
-
 export type ConnectionProxyLookup = (
   connectionId: string
 ) => Promise<{ proxy?: unknown } | null | undefined>;
@@ -339,6 +323,26 @@ export async function resolveConnectionScopedProxy(
   return null;
 }
 
+/**
+ * Whether the account has a proxy assignment whose members are all dead, for callers that
+ * resolve their own context proxy (gemini-web) and must fail closed like this module does.
+ * This module already owns the open-sse -> src/lib/db/proxies import, so callers here add no
+ * new boundary edge.
+ */
+export async function hasBlockingConnectionProxy(connectionId: string): Promise<boolean> {
+  const { hasBlockingProxyAssignment } = await import("../../src/lib/db/proxies");
+  return hasBlockingProxyAssignment(connectionId);
+}
+
+/**
+ * The raw provider-scoped proxy record, for callers that build their own Playwright proxy
+ * (gemini-web bridges authenticated SOCKS5). Same import rule as hasBlockingConnectionProxy.
+ */
+export async function loadProviderProxyRecord(providerId: string): Promise<unknown> {
+  const { resolveProxyForProvider } = await import("../../src/lib/db/proxies");
+  return resolveProxyForProvider(providerId);
+}
+
 // Exported for tests (deps injection avoids mock.module()).
 export async function resolvePlaywrightProxy(
   providerKey: string,
@@ -352,8 +356,17 @@ export async function resolvePlaywrightProxy(
         return (await resolveProxyForProvider(id)) as ProxyRecord | null;
       });
     const p = await resolver(providerKey);
-    if (!p?.host) return undefined;
-    return toPlaywrightProxy(p);
+    // No record at all means no proxy; a record that carries one but cannot be
+    // used throws below instead of falling through to a direct connection.
+    if (!p) return undefined;
+    if (isRelayProxyRecord(p)) {
+      throw new Error("proxy is an edge relay and cannot carry a browser connection");
+    }
+    const proxy = toPlaywrightProxy(p);
+    if (!proxy) {
+      throw new Error("proxy has no usable host and port");
+    }
+    return proxy;
   } catch (err) {
     throw new Error(
       `[BrowserPool] Proxy resolution failed for ${providerKey}; refusing direct connection (fail-closed): ${
@@ -385,7 +398,13 @@ export async function resolvePlaywrightProxyForConnection(
   try {
     const resolver = deps?.resolveConnectionProxy ?? resolveConnectionScopedProxy;
     const p = await resolver(accountId);
-    if (p?.host) return toPlaywrightProxy(p);
+    if (p?.host) {
+      // The shared conversion (playwrightProxy.ts) refuses relays and records without a
+      // usable host and port; refusing here keeps the account path fail-closed too.
+      const proxy = toPlaywrightProxy(p);
+      if (!proxy) throw new Error("proxy is an edge relay or has no usable host and port");
+      return proxy;
+    }
   } catch (err) {
     throw new Error(
       `[BrowserPool] Proxy resolution failed for connection ${connectionId} (provider ${providerKey}); refusing direct connection (fail-closed): ${
@@ -651,10 +670,11 @@ export async function acquireBrowserContext(
   if (pending) return pending.promise;
 
   const createPromise = (async (): Promise<PooledContext> => {
-    const [browser, proxy] = await Promise.all([
-      launchBrowser(options),
-      resolveBrowserContextProxy(key, options, options.proxyDeps),
-    ]);
+    // Resolve the proxy first: a record that cannot be used must fail before a
+    // browser is launched, or the launch would finish ownerless with no idle
+    // timer scheduled for it.
+    const proxy = await resolveBrowserContextProxy(key, options, options.proxyDeps);
+    const browser = await launchBrowser(options);
     const isStealth = headless && (state.engine === "obscura" || state.cloakLaunch !== null);
     const context = await browser.newContext({
       userAgent: options.userAgent || DEFAULT_USER_AGENT,
@@ -765,6 +785,9 @@ export async function shutdownPool(reason: string): Promise<void> {
   state.launching = null;
   state.headedLaunching = null;
   stopVirtualDisplay();
+  // A SOCKS bridge belongs to the executor that acquired it, not to this pool:
+  // gemini-web keeps its own browser lease, so a pool shutdown triggered by an
+  // unrelated context must not tear its loopback listener down.
   // #12274: the shared Obscura server is owned by ./obscura.ts and reused by
   // executors (cloudflare-playground), so closing the pool's CDP connection is
   // enough — never kill the server here.

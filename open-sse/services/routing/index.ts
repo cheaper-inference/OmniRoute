@@ -32,7 +32,7 @@ import {
   setSemanticQuality,
   type ProviderQuality,
 } from "./quality.ts";
-import { isRoutingOtelEnabled, OtlpHttpsEventSink } from "./otel.ts";
+import { isRoutingOtelEnabled, OtlpHttpsEventSink, resolveRoutingOtelHeaders } from "./otel.ts";
 
 const memoryStore = new MemoryRoutingEventStore(500);
 
@@ -67,6 +67,7 @@ export function initRoutingObservability(env: NodeJS.ProcessEnv = process.env): 
     otelSink = new OtlpHttpsEventSink({
       endpoint,
       serviceName: env.OTEL_SERVICE_NAME ?? "omniroute",
+      headers: resolveRoutingOtelHeaders(env),
       maxBatchSize: 64,
       flushIntervalMs: 10_000,
     });

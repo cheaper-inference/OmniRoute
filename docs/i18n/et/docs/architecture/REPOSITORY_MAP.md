@@ -4,9 +4,9 @@
 
 ---
 
-> **Mis kus elab: iga jälgitav tippkataloog ja juurfail üherealise eesmärgiga.** Viimati värskendatud: 2026-11-13 (OmniRoute v3.8.54)
+> **Mis kus elab: iga jälgitav tippkataloog ja juurfail üherealise eesmärgiga.**
 >
-> Kasutage seda kaarti koodibaasis orienteerumiseks, seejärel järgige spetsiaalsete dokumentide linke. Failide arvu mõõdeti ülaltoodud kuupäeval `git ls-files`. Need muutuvad peaaegu iga väljalaskega, seega käsitlege neid suurusjärkudena.
+> Kasutage seda kaarti koodibaasis orienteerumiseks, seejärel järgige spetsiaalsete dokumentide linke. Failide arv pärineb `git ls-files` ja muutub peaaegu iga väljalasega. Käsitle neid suurusjärkudena.
 
 ## Tipptasemel puu
 
@@ -225,6 +225,8 @@ src/
 
 API marsruudid järgivad `Route → CORS → Zod validation → optional auth → policy → handler`; vt [ARCHITECTURE.md](ARCHITECTURE.md) ja [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Radari ekraanid on vaikimisi nähtavad. Voo sünkroonimine algab pärast nõusoleku saamist ekraanilt Radar või Free Tiers. Vt [Radari aktiveerimine](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — serveri raamatukogud
 
 Umbes 90 alamkausta pluss umbes 90 tipptaseme moodulit. Peamised rühmad:
@@ -266,14 +268,14 @@ Tipptasemel moodulid, mida tasub teada:
 | `db/migrations/`      | Nummerdatud idempotentsed `.sql` migratsioonid (kirjutamise ajal 236 faili; `check-migration-numbering.mjs` valvab nummerdamist) |
 | `db/migrationRunner/` | Rändejooksja                                                                                                                     |
 | `db/adapters/`        | SQLite draiveri adapterid (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                      |
-| `db/repositories/`    | SQLite hoidla rakendused (kombod, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                         |
+| `db/repositories/`    | SQLite hoidla rakendused (kombinatsioonid, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                |
 | `db/<domain>.ts`      | Umbes 175 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
 | Tee                                                            | Eesmärk                                                                                                                                                  |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | Poliitikamootor                                                                                                                                          |
+| `domain/policyEngine.ts`                                       | Poliitika mootor                                                                                                                                         |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Varuotsused, sulgemispoliitika, kulureeglid                                                                                                              |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvoodi vahemälu ja hetktõmmiste püsivus                                                                                                                  |
 | `domain/assessment/`                                           | Mudeli hindamine (hindaja, kategoriseerija, enesetervendaja)                                                                                             |
@@ -413,7 +415,7 @@ Vt [CLI-TOOLS.md](../reference/CLI-TOOLS.md) ja [CLI-COMPANION.md](../guides/CLI
 
 ## `scripts/` — ehitus, väravad ja tööriistad
 
-Umbes 435 jälgitud faili. Uued skriptid lähevad ühte `AGENTS.md` poolt lubatud alamkaustadest; ühekordne kood läheb `scripts/ad-hoc/` sse.
+Umbes 435 jälgitud faili. Uued skriptid lähevad ühte `AGENTS.md` lubatud alamkaustadest; ühekordne kood läheb `scripts/ad-hoc/` sse.
 
 ```
 scripts/
@@ -454,12 +456,13 @@ Sageli kasutatavad sisenemispunktid:
 | Skript                                                              | Eesmärk                                                                                   |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` jooksja                                                       |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js eraldiseisev konstruktsioon)                                     |
+| `build/build-next-isolated.mjs`                                     | Ehitab Next.js pärast algse sõltuvuse kontrolli `npm run build` ja `npm run build:fast`   |
+| `build/colocate-standalone.mjs`                                     | Pakub eraldiseisvad töötajad pärast seda, kui Next.js õnnestub `npm run build`            |
 | `build/prepublish.ts`                                               | `npm run build:cli`: paneb kokku npm `dist/`                                              |
 | `build/postinstall.mjs`                                             | npm `postinstall` konks                                                                   |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                              |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenereerib PROVIDER_REFERENCE.md)                     |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (genereerib `src/app/docs/lib/openapi.generated.ts`)                      |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genereerib `src/app/docs/lib/openapi.generated.ts`)                 |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (dokumendi peeglid)                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                 |
 | `release/aggregate-changelog.mjs`                                   | Voldib `changelog.d/` killud `CHANGELOG.md`                                               |

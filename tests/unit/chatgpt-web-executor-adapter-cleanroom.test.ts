@@ -120,6 +120,7 @@ describe("ChatGPT Web clean-room executor request adapter", () => {
     assert.match(prepared.prompt, /<tool>/);
     assert.match(prepared.prompt, /create index\.html/);
     assert.equal(prepared.tools.length, 9);
+    assert.equal(prepared.compacted, true);
   });
 
   test("keeps only the recent turns when the transcript exceeds its budget", () => {

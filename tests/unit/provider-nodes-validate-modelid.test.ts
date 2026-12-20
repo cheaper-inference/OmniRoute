@@ -34,7 +34,7 @@ test.after(() => {
 
 type FetchCall = { url: string; init: any };
 
-function installFetchSequence(responses: Array<() => Response>) {
+function installFetchSequence(responses: Array<() => Response | Promise<Response>>) {
   const calls: FetchCall[] = [];
   let i = 0;
   globalThis.fetch = async (url: any, init: any = {}) => {
@@ -143,9 +143,17 @@ test("openai-compatible: without modelId, 404 from /models returns helpful hint"
 
 type ValidateResult = { valid: boolean; error?: string | null; method?: string | null };
 
-test("audio-transcriptions: probes /audio/transcriptions, never /chat/completions", async () => {
+test("audio-transcriptions: posts a nonempty WAV to the transcription endpoint", async () => {
   const calls = installFetchSequence([
-    () => new Response(JSON.stringify({ text: "" }), { status: 200 }),
+    async () => {
+      const file = (calls.at(-1)?.init.body as FormData).get("file");
+      assert.ok(file instanceof File);
+      const wav = Buffer.from(await file.arrayBuffer());
+      const seconds = wav.readUInt32LE(40) / wav.readUInt32LE(28);
+      return seconds < 0.01
+        ? Response.json({ error: { message: "Audio file is too short" } }, { status: 400 })
+        : Response.json({ text: "" });
+    },
   ]);
 
   const res = await validate({
@@ -158,7 +166,7 @@ test("audio-transcriptions: probes /audio/transcriptions, never /chat/completion
 
   assert.equal(res.status, 200);
   const data = (await res.json()) as ValidateResult;
-  assert.equal(data.valid, true);
+  assert.equal(data.valid, true, JSON.stringify(data));
   assert.equal(data.method, "audio-transcriptions");
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://proxy.example.com/v1/audio/transcriptions");
@@ -168,7 +176,25 @@ test("audio-transcriptions: probes /audio/transcriptions, never /chat/completion
   // The probe uploads a real multipart body carrying the model + an audio file.
   const body = calls[0].init.body as FormData;
   assert.equal(body.get("model"), "whisper-1");
-  assert.ok(body.get("file"), "expected an audio file part");
+  const file = body.get("file");
+  assert.ok(file instanceof File, "expected an audio file part");
+  assert.equal(file.name, "omniroute-validation.wav");
+  assert.equal(file.type, "audio/wav");
+  const wav = Buffer.from(await file.arrayBuffer());
+  assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+  assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+  assert.equal(wav.readUInt32LE(4), wav.length - 8);
+  assert.equal(wav.readUInt16LE(20), 1, "PCM format");
+  assert.equal(wav.readUInt16LE(22), 1, "mono");
+  assert.equal(wav.readUInt16LE(32), wav.readUInt16LE(34) / 8, "one sample per frame");
+  assert.equal(wav.readUInt32LE(28), wav.readUInt32LE(24) * wav.readUInt16LE(32));
+  assert.equal(wav.toString("ascii", 36, 40), "data");
+  assert.equal(wav.readUInt32LE(40), wav.length - 44);
+  assert.equal(wav.readUInt32LE(40) / wav.readUInt32LE(28), 0.2);
+  assert.ok(
+    wav.subarray(44).every((value) => value === 0),
+    "only silence is uploaded"
+  );
 });
 
 test("audio-transcriptions: without modelId, fails fast without any upstream call", async () => {

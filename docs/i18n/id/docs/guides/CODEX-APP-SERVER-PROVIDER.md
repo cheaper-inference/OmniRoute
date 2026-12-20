@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute menyediakan **dua** cara untuk menggunakan OpenAI Codex:
+OmniRoute mengekspos** dua** cara menggunakan OpenAI Codex:
 
-| Penyedia               | Cara berkomunikasi dengan OpenAI                                                                                                                                                              | Catatan penggunaan                                                           |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| **`codex`**            | Mengirim ulang token OAuth ChatGPT/OpenAI Anda secara langsung ke Responses API                                                                                                               | **Ya** — sesi resmi tidak diotorisasi untuk penggunaan melalui proksi/router |
-| **`codex-app-server`** | Mengendalikan **`codex app-server` milik Codex CLI** melalui JSON-RPC/WebSocket; CLI memiliki dan memperbarui sendiri OAuth-nya (`~/.codex/auth.json`) persis seperti sesi `codex` interaktif | **Tidak** — OmniRoute tidak pernah mengirim ulang token ke API               |
+| Penyedia               | Bagaimana cara berbicara dengan OpenAI                                                                                                                                                            | Peringatan penggunaan                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`codex`**            | Memutar ulang token ChatGPT/OpenAI OAuth Anda langsung ke Responses API                                                                                                                           | **Ya** — sesi resmi tidak diizinkan untuk penggunaan proxy/router |
+| **`codex-app-server`** | Mengendarai**Codex CLI milik `codex app-server` sendiri** lebih dari JSON-RPC/WebSocket; CLI memiliki dan menyegarkan sendiri OAuth (`~/.codex/auth.json`) persis seperti sesi `codex` interaktif | **TIDAK** — OmniRoute tidak pernah memutar ulang token ke API     |
 
-Karena `codex-app-server` tidak pernah mengirim ulang token, penyedia ini tidak
-memiliki catatan penggunaan terkait pengiriman ulang sesi. Namun, penyedia ini
-memerlukan **Codex CLI yang dapat dijangkau melalui URL app-server yang
-dikonfigurasi**, dan CLI tersebut harus sudah **masuk**.
+Because `codex-app-server` never replays a token, it does not carry the session-replay usage caveat. It does require a **Codex CLI reachable at the configured app-server URL**, and that CLI must be **signed in**.
 
 ---
 
 ## 1. Arsitektur
 
 ```
-┌─ Aplikasi OmniRoute ─────────────┐        ┌─ sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token kapabilitas)           │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  mengelola sendiri OAuth OpenAI     │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, pembaruan     │
-        │ berbagi (volume compose)           │   otomatis)                         │
-        ▼                                   └─────────────────────────────────────┘
-  codex-appserver-token   → token kapabilitas WS (dipasang oleh keduanya)
-  codex-appserver-home    → ~/.codex (auth.json ditulis oleh dasbor,
-                             dibaca oleh codex app-server milik sidecar)
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
+        ▼
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar hanya mendengarkan di jaringan compose internal
-  (`ws://codex-app-server:1456`) di balik token kapabilitas. Sidecar ini **tidak
-  pernah** dipublikasikan ke host atau internet.
-- Codex CLI sudah disertakan di dalam `omniroute:base`, sehingga Codex tidak
-  perlu diinstal pada host atau mesin pengguna saat Anda menjalankan sidecar.
+- Sespan mendengarkan** hanya** pada jaringan penulisan internal (`ws://codex-app-server:1456`) di belakang token kemampuan. Dia** tidak pernah** dipublikasikan ke host atau internet.
+- Sidecar menggunakan `omniroute:cli-no-docker`, dibuat dari target `runner-cli-no-docker`, yang mencakup Codex CLI.
 
 ## 2. Menjalankannya
 
@@ -55,22 +49,11 @@ secara manual.
 
 ## 3. Hubungkan + masuk
 
-1. Di dasbor, tambahkan koneksi untuk **OpenAI Codex (App-Server)**. Tidak
-   diperlukan kunci API atau token (ini adalah penyedia tanpa autentikasi —
-   sidecar yang menangani autentikasi).
-2. Jika Codex CLI milik sidecar **belum masuk**, pemeriksaan kesehatan koneksi
-   akan melaporkan _"berjalan tetapi belum masuk"_ (bukan galat autentikasi
-   berwarna merah). Gunakan **Masuk dengan ChatGPT**: tindakan ini menjalankan
-   OAuth perangkat Codex standar di browser Anda, lalu menulis
-   `~/.codex/auth.json` ke dalam volume bersama melalui **Terapkan autentikasi**
-   (satu login yang sama melayani penyedia `codex` dan `codex-app-server`).
-3. Setelah masuk, pemeriksaan kesehatan berubah menjadi hijau (pemeriksaan ini
-   memverifikasi `/readyz` **dan** `account/read` — yaitu aktif _dan_
-   terautentikasi) dan mulai berfungsi.
+1. Di dasbor, tambahkan koneksi untuk**OpenAI Codex (Server Aplikasi)** . Tidak diperlukan kunci atau token API (ini adalah penyedia tanpa autentikasi — yang dimiliki oleh sespan).
+2. Jika Codex CLI sespan adalah** belum masuk** , pemeriksaan kesehatan koneksi melaporkan _"berjalan tetapi tidak masuk"_ (bukan kesalahan autentikasi berwarna merah). Menggunakan** Masuk dengan ChatGPT** : ini menjalankan perangkat Codex -OAuth standar di browser Anda dan kemudian menulis `~/.codex/auth.json` ke volume bersama melalui** Terapkan autentikasi** (login yang sama melayani penyedia `codex` dan `codex-app-server` ).
+3. Setelah masuk, pemeriksaan kesehatan menjadi hijau (ini memverifikasi kedua `/readyz`** Dan** `account/read` — yaitu up _and_ diautentikasi) dan ternyata berfungsi.
 
-Dasbor tidak pernah menimpa `~/.codex/auth.json` yang sudah ada dan masih valid
-— dasbor hanya menulis ketika berkas tersebut tidak ada atau tokennya sudah
-usang (cadangan selalu dibuat).
+Dasbor tidak pernah merusak `~/.codex/auth.json` — yang sudah ada dan sehat, ia menulis hanya ketika file tidak ada atau tokennya sudah basi (cadangan selalu diambil).
 
 ## 4. Skenario deployment
 

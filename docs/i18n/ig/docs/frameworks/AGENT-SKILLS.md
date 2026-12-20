@@ -4,21 +4,20 @@
 
 ---
 
-> **Ebe eziokwu sitere:** `src/lib/agentSkills/` (katalọgụ, jenereịta, ndị nyocha) + ndekọ `skills/` (faịlụ SKILL.md)
-> **Emelitere ikpeazụ:** 2026-08-02 — v3.8.50
+> **Isi mmalite nke eziokwu:** `src/lib/agentSkills/` (katalọgụ, generator, parsers) + `skills/` ndekọ (faịlụ SKILL.md )
 
-Agent Skills bụ faịlụ SKILL.md ahaziri nke na-akụziri ndị nnọchiteanya mpụga, ndị ahịa MCP, na ndị nhazi A2A otu esi eji REST API na CLI nke OmniRoute. N'adịghị ka [Omni Skills](./SKILLS.md) (nke bụ nkọwa ngwá ọrụ LLM a na-eme n'ime OmniRoute), Agent Skills bụ _katalọgụ akwụkwọ nkọwa_ — markdown anaghị agbanwe agbanwe nke enwere ike itinye ozugbo n'ime ọnọdụ onye nnọchiteanya.
+Agent Skills bụ faịlụ SKILL.md ahaziri nke na-akụziri ndị nnọchi anya mpụga, ndị ahịa MCP, na ndị na-agụ egwú A2A ka esi eji OmniRoute's REST API na CLI. N'adịghị ka [Omni Skills](./SKILLS.md) (nke bụ nkọwa ngwá ọrụ LLM emechara n'ime OmniRoute), nka onye nnọchi anya bụ _documentation catalog_ — static markdown nke enwere ike inye nri ozugbo n'ime ndị nnọchite anya.
 
 ---
 
 ## Nchịkọta
 
-Katalọgụ ahụ nwere **Agent Skills 45** (REST API 23 + CLI 21 + usoro nhazi 1). Nkà ọ bụla nwere:
+Katalọgụ ahụ nwere** 45 Agent Nkà** (23 REST API + 21 CLI + 1 nhazi ọrụ nhazi). Nkà ọ bụla nwere:
 
-- **ID iwu kwadoro** (`omni-auth`, `cli-serve`, wdg.)
-- Faịlụ **SKILL.md** dị na `skills/{id}/SKILL.md` nwere YAML frontmatter (`name`, `description`) + ọdịnaya markdown zuru ezu
-- **REST endpoints** (nkà API) ma ọ bụ **CLI subcommands** (nkà CLI) ndị sitere na nkọwa OpenAPI na ndekọ CLI
-- **URL raw GitHub** maka iweta ya ozugbo: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** canonical ID** (`omni-auth`, `cli-serve`, wdg)
+- A**SKILL.md** faịlụ na `skills/{id}/SKILL.md` na YAML frontmatter (`name`, `description`) + ọgaranya markdown ahu
+- **REST njedebe** (API nkà) ma ọ bụ**CLI subiwu** (CLI ) sitere na OpenAPI spec na ndekọ CLI
+- A**GitHub raw URL** maka mbubata ndụ: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Lee [A2A-SERVER.md](./A2A-SERVER.md) maka nkọwa protocol.
 
 ---
 
-## Otu Ndị Nnọchi Anya Mpụga Si Eji Nkà
+## Ka Ndị nnọchi anya Mpụga na-eri nka
 
 ### 1. Nchọpụta site na REST
 
 ```bash
-# Nweta katalọgụ zuru ezu
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Nweta SKILL.md maka itinye ọnọdụ gbara ya gburugburu
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Nchọpụta site na MCP
+### 2. Nchọpụta site MCP
 
 ```typescript
-// N'ime klayenti MCP nke Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → usoro AgentSkill nwere rawUrl maka nke ọ bụla
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Nchọpụta site na A2A
+### 3. Nchọpụta site A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table bụ tebụl markdown nwere ID nkà 45 niile + kọlụm rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Nweta raw ozugbo na GitHub (achọghị sava)
+### 4. Direct GitHub raw fetch (enweghị ihe nkesa achọrọ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Nzaghachi ihe nrụpụta ahụ bụ `GeneratorReport`:
 
 ---
 
-## API Mkpuchi
+## Mkpuchi API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

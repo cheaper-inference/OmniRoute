@@ -55,26 +55,43 @@ function block(
   }));
 }
 
-// W05 removed free-access claims that carried no published monthly quota.
+// W05 and later waves record retired offers that carried no published monthly quota.
 function retireUnmetered(
   provider: string,
   poolKey: string | null,
   modelIds: readonly string[],
   reason: RetiredFreeRow["reason"],
-  evidence: string
+  evidence: string,
+  retiredAt = "2026-12-02"
 ): RetiredFreeRow[] {
   return modelIds.map((modelId) => ({
     provider,
     modelId,
     poolKey,
     lastListedMonthlyTokens: 0,
-    retiredAt: "2026-12-02",
+    retiredAt,
     reason,
     evidence,
   }));
 }
 
 export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
+  ...retireUnmetered(
+    "baichuan",
+    "baichuan",
+    ["Baichuan4"],
+    "paid-only",
+    "public-page https://platform.baichuan-ai.com/prices (2026-12-07) — Baichuan4: 0.1元/千tokens",
+    "2026-12-07"
+  ),
+  ...retireUnmetered(
+    "glm",
+    "zhipu-flash-free",
+    ["glm-4.7-flash", "glm-4.5-flash"],
+    "unverifiable",
+    "public-page https://docs.z.ai/devpack/overview (2026-12-07) — the Coding Plan is a subscription separate from the standard API prices at https://docs.z.ai/guides/overview/pricing.md",
+    "2026-12-07"
+  ),
   ...block(
     "mistral",
     "mistral",
@@ -397,6 +414,14 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "public-page https://antigravity.google/docs/models?app=antigravity (2026-12-02) — Gemini 3.8 Flash ❌ ❌ ❌ ✅; Claude 4.6 and GPT-OSS 120B are absent from the current reasoning table"
   ),
   ...retireUnmetered(
+    "agy",
+    "agy",
+    ["gemini-pro-agent", "gemini-3.1-pro-low", "gemini-3.1-flash-lite"],
+    "id-retired",
+    'public-page https://antigravity.google/docs/models?app=antigravity (2026-12-05) — the "Free & Plus" selector lists Gemini 4 Hydrogen only; Gemini 3.1 Pro and Gemini 3.1 Flash Lite are absent from it and from the live agy model list',
+    "2026-12-05"
+  ),
+  ...retireUnmetered(
     "baidu",
     "baidu",
     ["ernie-4.0-8k"],
@@ -538,5 +563,59 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ],
     "id-retired",
     "api-public https://oai.aihorde.net/v1/models (2026-12-02) — The public worker feed no longer lists the three previous model IDs"
+  ),
+  ...retireUnmetered(
+    "cerebras",
+    "cerebras",
+    ["zai-glm-4.7"],
+    "id-retired",
+    "public-page https://inference-docs.cerebras.ai/support/deprecation (2026-12-04) — Deprecated zai-glm-4.7",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "iflytek",
+    "iflytek",
+    ["generalv3.5"],
+    "id-retired",
+    "public-page https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html (2026-12-04) — Max was retired and upgraded to Ultra; lite is the free model ID",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "nvidia",
+    "nvidia",
+    ["google/gemma-4-31b-it", "openai/gpt-oss-20b"],
+    "id-retired",
+    "api-public https://integrate.api.nvidia.com/v1/models (2026-12-04) — Neither model ID appears in the public hosted-model feed",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "publicai",
+    "publicai",
+    ["allenai/Olmo-3-32B-Think"],
+    "id-retired",
+    "public-page https://platform.publicai.co/models (2026-12-04) — The model ID is absent from the gateway catalog",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "ovhcloud",
+    "ovhcloud-anon",
+    [
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "Qwen3.6-27B",
+      "Mistral-Small-3.2-24B-Instruct-2506",
+      "Qwen2.5-VL-72B-Instruct",
+    ],
+    "ended",
+    "api-public https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions (2026-12-10) — Anonymous POST returned x-ratelimit-limit-year: 1 for Qwen3.6-27B and 429 with retry-after: 1819893 for the exhausted gpt-oss-20b. Anonymous access is capped at one request per model, IP and year.",
+    "2026-12-10"
+  ),
+  ...retireUnmetered(
+    "aihorde",
+    "aihorde-anon",
+    ["Qwen/Qwen3.8-Flash-Next"],
+    "no-models",
+    "api-public https://aihorde.net/api/v2/status/models?type=text (2026-12-10) — The worker feed does not list this model.",
+    "2026-12-10"
   ),
 ];

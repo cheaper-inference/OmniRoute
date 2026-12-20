@@ -4,12 +4,9 @@
 
 ---
 
-> **آخر تحديث:** 2026-08-28 — v3.8.51
-> مسار إصدار مبسّط يستفيد من مهارات Claude Code للأتمتة.
+> تدفق إصدار مبسط يعزز مهارات Claude Code للأتمتة.
 >
-> **حافظ على سلامة قائمة الانتظار/الفرع بين الإصدارات:** راجع [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (عائلة `/green-prs` +‏ `npm run check:release-green` +‏ `/babysit` + التشغيل الليلي). يساعد تشغيل
-> هذا دوريًا — وخصوصًا **قبل** قائمة التحقق هذه — على بدء طلب سحب الإصدار بحالة سليمة.
+> **حافظ على queue/branch الأخضر بين الإصدارات:** انظر [RELEASE_GREEN.md](./RELEASE_GREEN.md) (عائلة `/green-prs` + `npm run check:release-green` + `/babysit` + ليلاً). تشغيل هذا — بشكل دوري وخاصة** قبل** قائمة التحقق هذه — تجعل إصدار PR يبدأ باللون الأخضر.
 
 ## الخلاصة
 
@@ -41,6 +38,8 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **الإعداد لمرة واحدة (المالك):** npmjs.com → package `omniroute` → الإعدادات → _الناشر الموثوق_ → GitHub: المالك `diegosouzapw`, repo `OmniRoute`, سير العمل `npm-publish.yml` (البيئة: لا شيء). وإلى أن يحدث ذلك، تفشل الخطوة التلقائية مع `ENEEDAUTH`: أعد الإرسال باستخدام `publish_mode=staged` (أدناه) أو `direct`.
 
+أرسل `npm-publish.yml` على المرجع المرشح مع `dry_run=true` للتحقق من صحة tarball وتثبيت المصفوفة دون النشر. يسجل ملخص التشغيل ملف SHA-256.
+
 ### النشر المرحلي (حسب الطلب — `publish_mode=staged`)
 
 لم يعد سير عمل npm-publish ينشر مباشرة: فهو يقوم بتشغيل tarball المعبأ (`check:pack-boot`) ثم يقوم بتشغيل `npm stage publish` — حيث يتم ركن البايتات الدقيقة في السجل،** غير قابل للتثبيت** حتى موافقة المالك. انتقلت بوابة 2FA البشرية إلى AFTER الإثبات، وليس قبلها.
@@ -60,7 +59,9 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z` ، وعندما يوافق `should-promote-latest.sh` يكون هذا هو أعلى مستوى مستقر SemVer، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
 
-**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، دون إعادة البناء.
+**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، دون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة.
+
+ينسخ سير العمل نفسه أيضًا كل إصدار لحزمة GHCR القديمة `ghcr.io/diegosouzapw/omniroute` حتى 30/06/2027، لذلك تستمر عمليات التثبيت المثبتة به في التحديث؛ يحمل فهرسه وصفًا "تم النقل إلى `ghcr.io/cheaper-inference/omniroute`". إنه يحتاج إلى سر `GHCR_LEGACY_TOKEN` (رمز وصول شخصي كلاسيكي لـ `diegosouzapw` مع `write:packages`) ؛ بدونها، يتم تخطي هذه المهمة مع ظهور تحذير "تم تخطي مرآة GHCR القديمة".
 
 ## المسار السريع للإصلاحات العاجلة (التسمية `hotfix`)
 
@@ -146,12 +147,12 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **النطاقات الصالحة:** `db`، `sse`، `oauth`، `dashboard`، `api`، `cli`، `docker`، `ci`، `mcp`، `a2a`، `memory`، `skills`، `cloud-agent`، `guardrails`، `compression`، `auto-combo`، `resilience`، `providers`، `executors`، `translator`، `domain`، `authz`
 
-التغييرات العاجلة: قم بإضافة تذييل `BREAKING CHANGE:` أو `!` بعد النطاق (على سبيل المثال `feat(api)!: drop /v0`).
+التغييرات العاجلة: أضف تذييل `BREAKING CHANGE:` أو `!` بعد النطاق (على سبيل المثال `feat(api)!: drop /v0`).
 
 ### التوثيق
 
 - [ ] تمريرات `npm run check:docs-sync` (التشغيل التلقائي عن طريق الالتزام المسبق)
-- [ ] تمريرات `npm run check:docs-all` (المظلة: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] يمر `npm run check:docs-all`. تُنسب إصدارات إشارات `check:deprecated-versions` الاستشارية صراحةً إلى OmniRoute (3.6.x والإصدارات الأقدم) وتتجاهل التواريخ.
 - [ ] مخارج `npm run check:env-doc-sync` 0 رمز — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env العقد سليم
 - [ ] `npm run check:doc-links` يخرج 0 — لا توجد مراجع تخفيض أسعار داخلية مكسورة بعد إعادة الهيكلة
 - [ ] تمت مراجعة `docs/architecture/ARCHITECTURE.md` لـ storage/runtime Drift
@@ -178,7 +179,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
   - [ ] مرقمة بشكل صحيح (بدون فجوات في التسلسل)
 - [ ] اختبار التثبيت الجديد: احذف `~/.omniroute/omniroute.db` وقم بتشغيل `npm run dev`
 - [ ] اختبار التثبيت الحالي: النسخ الاحتياطي DB، تشغيل الترحيل، التحقق من المخطط
-- [ ] يتم التعامل مع ملفات WAL (`-wal`، `-shm`) بشكل صحيح إذا كان الترحيل يعيد كتابة الجداول
+- [ ] يتم التعامل مع ملفات WAL (`-wal`، `-shm`) بشكل صحيح إذا أعاد الترحيل كتابة الجداول
 
 ### كتالوج الموفر (تم التحقق من صحته بواسطة Zod)
 
@@ -189,7 +190,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 - [ ] إذا تمت إضافة موفر جديد: المنفذ المقابل في `open-sse/executors/`
 - [ ] إذا كان التنسيق غير OpenAI: مترجم بتنسيق `open-sse/translator/`
 - [ ] الموديلات المسجلة في `open-sse/config/providerRegistry.ts`
-- [ ] اختبارات الوحدة في تصنيف مزود تغطية `tests/unit/` والتوجيه
+- [ ] اختبارات الوحدة في `tests/unit/` تغطي تصنيف مقدم الخدمة والتوجيه
 
 ### سطح المكتب (Electron)
 
@@ -276,7 +277,7 @@ npm run build:release
 إعلان الرادار ملتزم عمدا `active: false`. التنشيط هو تغيير منفصل بعد إثبات كل عنصر أدناه:
 
 - [ ] يتم دمج جميع الرادارات PRs المكدسة ويكون طرف التحرير CI باللون الأخضر
-- [ ] قم بنشر وتدخين مسارات OSS Radar مع بقاء `RADAR_ENABLED` في وضع إيقاف التشغيل بشكل افتراضي
+- [ ] قم بالنشر والتأكد من أن شاشات الرادار مرئية بشكل افتراضي وأن مزامنة الخلاصة تظل في وضع الخمول حتى يتم الاشتراك
 - [ ] قم بتدخين `GET /planos` و `/termos` و `/privacidade` و `/reembolso` على مضيف الرادار المسمى
 - [ ] سجل المشغل identity/contact/address والمراجعة القانونية المعتمدة من المالك في الخدمة الخاصة
 - [ ] قم بتمرين Stripe Checkout وخطاف الويب الموقع في وضع الاختبار فقط
@@ -357,7 +358,7 @@ npm run build:release
 
 ## 3.9.0 قطع LTS (تم التدرب عليه في 3.8.58)
 
-بعد v3.8.59، الإصدار التالي هو 3.9.0، ويصبح طرفه فرعين طويلي العمر: `stable/v3` (خط v3 LTS ، npm `latest`) و `develop` (v4، تم رفعه إلى 4.0.0، npm `nightly`). نموذج branch/channel والمنفذ الأمامي والتسميات موجودة بصيغة [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ؛ الخطة في [ROADMAP](../../ROADMAP.md) (المرحلة 3). يتم القطع مرة واحدة؛ 3.8.58 يتدرب على ذلك من طرف إلى طرف على شوكة، ويغلق 3.8.59 [بقائمة التحقق GO/NO-GO](./LTS_GO_NO_GO.md).
+بعد v3.8.59، الإصدار التالي هو 3.9.0، ويصبح طرفه فرعين طويلي العمر: `stable/v3` (خط v3 LTS ، npm `latest`) و `develop` (v4، تم رفعه إلى 4.0.0، npm `nightly`). نموذج branch/channel والمنفذ الأمامي والتسميات موجودة بصيغة [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ؛ الخطة في [ROADMAP](../../ROADMAP.md) (المرحلة 3). يتم القطع مرة واحدة؛ 3.8.58 يتدرب على ذلك من طرف إلى طرف على شوكة، ويغلق 3.8.59 بقائمة [مراجعة GO/NO-GO](./LTS_GO_NO_GO.md).
 
 ### التشغيل الجاف (للقراءة فقط، آمن في أي وقت)
 
@@ -366,7 +367,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` لا ينفذ شيئًا: فهو يقرأ git و `gh` ويطبع الشروط المسبقة — للتسلسل بالكامل (تم حل المصدر، ويحتوي مستودع المصدر على سجل كامل — ولا يمكن لاستنساخ سطحي دفع `stable/v3`، ويرفض الجانب المتلقي الحزمة عند الأصل المطعم الأول، لذلك يتم القطع من استنساخ كامل أو `git fetch --unshallow origin` أول علامة — السابقة موجودة، `package.json` هو الإصدار المستهدف، ومشكلة `release-freeze` مفتوحة، ولا توجد مشكلة `Release branch not green` مفتوحة في فرع إصدار موجود — فرع غير موجود، تقارير `?` غير معروفة، قائمة انتظار — متعددة الاستخدامات لا تصل إلى الإصدار PRs (G11: `config/merge-queue/config.json` صالح، `bases` الخاص به يدير فرع الإصدار، `mode` `live`، التسمية الخاصة به موجودة)، لا تزال مجموعة قواعد `release/*` تحظر الحذف والدفع القسري، و `stable/v3` و `develop` غير موجودين بعد)، خطوتان فرعيتان، التي يطلقها سير العمل الخامل وتتحول شروط `if:` إلى حقيقة (والتي تبقى مُحاطًا بمتغير مستودع أو مُثبت في المستودع الأساسي)، وعلامات التوزيع المتوقعة (`latest` → 3.9.0 و `next` و `nightly` فارغة) والتراجع. الخروج `0` = `RESULT: READY`، `1` = فشل شرط مسبق للحظر (`✗`)، خطأ في استخدام `2` =. يقوم `--advisory <id,...>` بخفض مستوى الشيك إلى تحذير (`!`) دون إخفاءه.
+`scripts/release/dry-run-lts-cut.mjs` لا ينفذ شيئًا: فهو يقرأ git و `gh` ويطبع الشروط المسبقة — للتسلسل بالكامل (تم حل المصدر، ويحتوي مستودع المصدر على سجل كامل — ولا يمكن لاستنساخ سطحي دفع `stable/v3`، ويرفض الجانب المتلقي الحزمة عند الأصل المطعم الأول، لذلك يتم القطع من استنساخ كامل أو `git fetch --unshallow origin` أول علامة — السابقة موجودة، `package.json` هو الإصدار المستهدف، ومشكلة `release-freeze` مفتوحة، ولا توجد مشكلة `Release branch not green` مفتوحة في فرع إصدار موجود — فرع غير موجود تقارير `?` غير معروفة، قائمة انتظار — متعددة الاستخدامات لا تصل إلى الإصدار PRs (G11: `config/merge-queue/config.json` صالح، `bases` الخاص به يدير فرع الإصدار، `mode` `live`، التسمية الخاصة به موجودة)، لا تزال مجموعة قواعد `release/*` تحظر الحذف والدفع القسري، و `stable/v3` و `develop` غير موجودين بعد)، خطوتان فرعيتان، اللتان تؤديان إلى تشغيل سير العمل الخامل وتتحول شروط `if:` إلى حقيقة (والتي تبقى مُحاطًا بمتغير مستودع أو مُثبت في المستودع الأساسي)، وعلامات التوزيع المتوقعة (`latest` → 3.9.0 و `next` و `nightly` فارغة) والتراجع. الخروج `0` = `RESULT: READY`، `1` = فشل شرط مسبق للحظر (`✗`)، خطأ في استخدام `2` =. يقوم `--advisory <id,...>` بخفض مستوى الشيك إلى تحذير (`!`) دون إخفاءه.
 
 قم بتشغيل التشغيل الجاف للقطع الحقيقي بينما لا يزال تجميد الإصدار 3.9.0 مفتوحًا — يتم إنشاء الفروع بعد العلامة وقبل أن ترفع المرحلة 12ج التجميد.
 
@@ -399,7 +400,7 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 

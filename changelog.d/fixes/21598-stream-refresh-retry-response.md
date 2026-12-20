@@ -1,1 +1,0 @@
-- **fix(sse):** Errors after a credential refresh now report the retried request instead of the expired one. (thanks @nplong90)
