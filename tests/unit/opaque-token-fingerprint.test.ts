@@ -111,6 +111,8 @@ const MIGRATED_FILES = [
   "open-sse/services/sessionManager.ts",
   // Reasoning replay: the conversation cache key fingerprints the API key scope and transcript.
   "open-sse/services/reasoningCache.ts",
+  // Astra catalog snapshot: the request-local revision of a Codex connection offer.
+  "src/sse/services/astraInventory.ts",
   // The apply plan fingerprint covers the generated config and the current config file, which can
   // hold an API key.
   "src/app/api/cli-tools/apply/route.ts",
@@ -205,4 +207,24 @@ test("the Gemini Web replay key is derived through the helper with the same dige
   assert.ok(source.includes("opaqueTokenFingerprint(JSON.stringify(context) + serialized)"));
   assert.equal((source.match(/createHash\(/g) ?? []).length, 1);
   assert.ok(!/\.update\(JSON\.stringify\(context\)\)/.test(source));
+});
+
+// The Astra catalog snapshot revision was sha256 hex over JSON.stringify of the snapshot fields.
+const SHA256_ASTRA_SNAPSHOT = "ea03d10f67568e2f67092938bdf905bee1d7299e5657c922a1e6f10e78af27be";
+
+test("the Astra catalog snapshot revision keeps its sha256 hex through the helper", () => {
+  const snapshot = JSON.stringify([
+    3,
+    7,
+    "codex-conn-1",
+    null,
+    "2026-12-20T00:00:00.000Z",
+    "ws-1",
+    "auto",
+    "plus",
+    { reasoningEffort: "high" },
+    false,
+    { id: "gpt-6.3-astra" },
+  ]);
+  assert.equal(opaqueTokenFingerprint(snapshot), SHA256_ASTRA_SNAPSHOT);
 });
