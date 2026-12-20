@@ -463,6 +463,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // made while the probe was in flight wins. The caller already names the connection:
     // state read guarding a state write; no selection or dispatch (class C).
     "src/sse/services/explicitInactiveProbe.ts": 1,
+    // After quota preflight, Astra rechecks the catalog for the already selected
+    // connection. This state read (class C) cannot select or dispatch to a new account.
+    "src/sse/services/astraInventory.ts": 1,
     "src/sse/services/auth.ts": 4,
     // #20525: Codex OAuth refresh reads the *already-selected* connection's row
     // before persisting a rotated token, solely to reject an owner mismatch.

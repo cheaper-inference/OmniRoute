@@ -12,7 +12,8 @@ export const CREDITS_EXHAUSTED_SIGNALS = [
   "your credit balance is too low",
   "credits exhausted",
   "out of credits",
-  "payment required",
+  // No "payment required": as free text it is easy to echo. It still counts on a
+  // 402, whose own wording it is (PAYMENT_REQUIRED_402_SIGNAL in creditsExhaustedForStatus.ts).
   "free tier of the model has been exhausted",
   // #8631: narrower than a bare "has been exhausted" — that generic phrase also
   // appears in Gemini's transient RPM/TPM 429 body ("Resource has been exhausted

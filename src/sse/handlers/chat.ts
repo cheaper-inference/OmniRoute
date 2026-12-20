@@ -2,6 +2,8 @@ import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
+import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
+import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
@@ -186,6 +188,7 @@ import {
 import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
 import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
+import { normalizePromptCacheKeyAlias } from "./chat/promptCacheKeyAlias.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -247,6 +250,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
+import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
@@ -567,6 +571,8 @@ async function handleAdmittedChat(
       `phase=received request=${reqId} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} session=${codexRequestTrace.sessionTag ?? "none"} tools=${codexRequestTrace.toolCount} strict_json=${codexRequestTrace.strictJson}`
     );
   }
+  // Kilo's AI SDK sends `promptCacheKey`; every reader below looks for `prompt_cache_key`.
+  body = normalizePromptCacheKeyAlias(body);
 
   const url = new URL(request.url);
   if (isOllamaChatEndpoint(url.pathname)) {
@@ -1833,6 +1839,16 @@ function settleLockoutsAfterSuccess(
   markQuotaHealthy(connectionId);
 }
 
+function astraCallerOptions(
+  provider: string,
+  model: string,
+  request: { headers?: Record<string, string> | null } | null
+) {
+  return provider === "codex" && isAstraSlug(model)
+    ? { codexClientVersion: resolveCodexAdvertisedVersion(request?.headers) }
+    : {};
+}
+
 /** Handle one resolved model through gates, credentials, and retry/fallback. */
 async function handleSingleModelChat(
   body: any,
@@ -2348,6 +2364,7 @@ async function handleSingleModelChat(
           ownerConnectionId: museOwner?.connectionId,
           options: {
             ...availabilityOptions,
+            ...astraCallerOptions(provider, model, clientRawRequest),
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
             sessionKey: museOwner ? null : occupancySessionKey,
@@ -2848,9 +2865,15 @@ async function handleSingleModelChat(
         return execution.localResourcePressureResult.response;
       }
       const { result, tlsFingerprintUsed, wasProviderProbe } = execution;
+      // A streamed failure keeps its raw headers apart from `upstreamHeaders` (see ChatCoreErrorResult).
+      const upstreamScopeHeaders =
+        ("rawUpstreamHeaders" in result ? result.rawUpstreamHeaders : undefined) ??
+        ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
       markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
       markAmbiguousCustomNodeFailure(provider, result);
       if (!result.success) releaseOAuthSession();
+      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
+      if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -3472,6 +3495,7 @@ async function handleSingleModelChat(
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,
           failureKind,
+          headers: upstreamScopeHeaders,
         });
       }
 
@@ -3559,6 +3583,7 @@ async function handleSingleModelChat(
                 ),
                 isCombo,
                 headers: result.response.headers,
+                quotaScopeHeaders: upstreamScopeHeaders,
                 isAvalancheRisk: avalancheRisk?.isAvalancheRisk ?? false,
                 avalancheCooldownMs: avalancheRisk?.suggestedCooldownMs,
                 suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,

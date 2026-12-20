@@ -61,6 +61,14 @@ function normalizeAgentMessageForChat(item: JsonRecord): JsonRecord | null {
   };
 }
 
+/**
+ * An agent_message that normalizeResponsesInputForChat leaves with no Chat form (encrypted or
+ * malformed, so it becomes an empty reasoning item). A readable one becomes a user message.
+ */
+export function isAgentMessageDroppedForChat(item: JsonRecord): boolean {
+  return isAgentMessageItem(item) && normalizeAgentMessageForChat(item) === null;
+}
+
 function textPartTypeForRole(role: string): "input_text" | "output_text" {
   return role === "assistant" ? "output_text" : "input_text";
 }

@@ -37,6 +37,9 @@ import {
   getProviderLimitsSyncSpacingMs,
 } from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
+import { skipsIdleSweep } from "./providerLimits/idleAntigravitySweep";
+import type { LimitsReadOptions } from "./providerLimits/readOptions";
+import { isNetworkFailureMessage, isUsageAuthError } from "./providerLimits/usageErrorMessages";
 import {
   registerCodexQuotaRecoveryRefresh,
   runCodexQuotaRefresh,
@@ -327,30 +330,6 @@ export async function refreshAndUpdateCredentials(
   opts: CredentialRefreshOptions = {}
 ) {
   return refreshAndUpdateCredentialsWithResolver(connection, getCredentialRefreshExecutor, opts);
-}
-
-function isUsageAuthError(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  const m = message.toLowerCase();
-  return (
-    m.includes("token expired") ||
-    m.includes("unauthorized") ||
-    m.includes("re-authenticate") ||
-    m.includes("access denied") ||
-    m.includes("invalidated") ||
-    m.includes("401")
-  );
-}
-
-function isNetworkFailureMessage(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  return (
-    message.includes("fetch failed") ||
-    message.includes("ECONNREFUSED") ||
-    message.includes("ETIMEDOUT") ||
-    message.includes("Proxy unreachable") ||
-    message.includes("UND_ERR_CONNECT_TIMEOUT")
-  );
 }
 
 function isAccountScopedProxyResolution(proxyInfo: unknown): boolean {
@@ -1190,6 +1169,7 @@ async function fetchLiveProviderLimitsWithOptions(
     bypassQuotaCache?: boolean;
     allowRotatingRefresh?: boolean;
     includeResetCredits?: boolean;
+    includeWeeklySummary?: boolean;
     readStartedAt?: string;
   } = {}
 ): Promise<{
@@ -1458,7 +1438,7 @@ async function fetchLiveProviderLimitsWithOptions(
 export function fetchAndPersistProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
+  opts: LimitsReadOptions = {}
 ) {
   return runCodexQuotaRefresh(connectionId, () =>
     persistLiveProviderLimits(connectionId, source, opts)
@@ -1468,7 +1448,7 @@ export function fetchAndPersistProviderLimits(
 async function persistLiveProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
+  opts: LimitsReadOptions = {}
 ): Promise<{
   connection: ProviderConnectionLike;
   usage: JsonRecord;
@@ -1482,6 +1462,7 @@ async function persistLiveProviderLimits(
       forceRefresh: source === "manual",
       allowRotatingRefresh: opts.allowRotatingRefresh,
       includeResetCredits: opts.includeResetCredits,
+      includeWeeklySummary: opts.includeWeeklySummary,
       readStartedAt,
     });
   return runWithCodexConnectionFence(codexFence ?? null, () => {
@@ -1517,6 +1498,7 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   const { usage, codexFence, appServerBinding, appServerAccountKey } =
     await fetchLiveProviderLimitsWithOptions(connection.id, {
       forceRefresh,
+      includeWeeklySummary: source === "manual",
     });
   const nextCache = toProviderLimitsCacheEntry(
     usage,
@@ -1579,7 +1561,7 @@ export async function syncAllProviderLimits(
   const connections = filterConnectionsById(
     await getActiveSupportedUsageConnections(),
     connectionIds
-  ).filter((c) => !(skipBanned && c.testStatus === "banned"));
+  ).filter((c) => !(skipBanned && c.testStatus === "banned") && !skipsIdleSweep(c, source));
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
