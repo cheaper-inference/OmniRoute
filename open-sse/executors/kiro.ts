@@ -1200,8 +1200,8 @@ export class KiroExecutor extends BaseExecutor {
                 const cacheCreationTokens = readNumber(
                   (metrics as JsonRecord).cacheWriteInputTokens,
                   (metrics as JsonRecord).cacheCreationTokens,
-                  (metrics as JsonRecord).cacheCreationInputTokens,
-                  (metrics as JsonRecord).cache_creation_input_tokens
+                  (metrics as JsonRecord).cache_creation_input_tokens,
+                  (metrics as JsonRecord).cacheCreationInputTokens
                 );
 
                 if (inputTokens > 0 || outputTokens > 0) {

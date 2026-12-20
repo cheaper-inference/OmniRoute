@@ -84,6 +84,16 @@ test("the spellings read before it still win", async () => {
   assert.equal(usage.cache_creation_input_tokens, 512);
 });
 
+test("the older snake_case spelling wins over cacheCreationInputTokens", async () => {
+  const usage = await usageOf({
+    inputTokens: 12,
+    outputTokens: 3,
+    cacheCreationInputTokens: 500,
+    cache_creation_input_tokens: 700,
+  });
+  assert.equal(usage.cache_creation_input_tokens, 700);
+});
+
 test("a frame without any cache-write field reports none", async () => {
   const usage = await usageOf({ inputTokens: 12, outputTokens: 3 });
   assert.equal(usage.cache_creation_input_tokens, undefined);
