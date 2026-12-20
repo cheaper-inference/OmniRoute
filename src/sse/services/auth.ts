@@ -194,6 +194,7 @@ import * as oauthAuthBackoff from "./oauthAuthFailureBackoff.ts";
 import { notifyRequestAuthFailure } from "@/lib/webhooks/connectionAuthFailed";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import {
+  getProviderErrorRuleMatch,
   honorsRuleLockScope,
   isEgressBucketedLockScope,
   egressBucketedLockProviders,
@@ -242,6 +243,7 @@ import {
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import {
   filterCodexPlanEligible,
+  getCodexPlanType,
   isCodexPaidOnlyModel,
   isConnectionPlanEligible,
 } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
@@ -1166,7 +1168,11 @@ function skipFullAccounts(
   const open = connections.filter((connection) => {
     const fields = buildConnectionConcurrencyFields(connection);
     if (hasAccountQueue(provider)) {
-      fields.maxConcurrent = configuredQueuedAccountCap(provider, fields.maxConcurrent, providerDefault);
+      fields.maxConcurrent = configuredQueuedAccountCap(
+        provider,
+        fields.maxConcurrent,
+        providerDefault
+      );
     }
     const cap = resolveConnectionConcurrencyCap(
       resolveAccountSemaphoreMaxConcurrency(fields, isRateLimitEnabled(connection.id), provider),
@@ -1810,6 +1816,7 @@ export async function getProviderCredentials(
       const modelLocked = status === "modelLocked";
       const modelExcluded = status === "modelExcluded";
       const modelNotAdvertised = status === "modelNotAdvertised";
+      const planIneligible = status === "codexPlanIneligible" || status === "freePlan";
       if (excluded || rateLimited) {
         log.debug(
           "AUTH",
@@ -1826,6 +1833,11 @@ export async function getProviderCredentials(
         log.debug(
           "AUTH",
           `  → ${c.id?.slice(0, 8)} | connection inventory does not advertise ${requestedModel}`
+        );
+      } else if (planIneligible) {
+        log.debug(
+          "AUTH",
+          `  → ${c.id?.slice(0, 8)} | recorded plan ${getCodexPlanType(c.providerSpecificData) ?? "none"} cannot serve ${requestedModel}`
         );
       } else if (terminalStatus) {
         log.debug(
@@ -4005,6 +4017,36 @@ export async function markAccountUnavailable(
       log.info(
         "AUTH",
         `Mode-only lockout for ${provider}:${model} — 403 forbidden ${Math.ceil(lockout.cooldownMs / 1000)}s (connection stays active)`
+      );
+      return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
+    }
+
+    // Cloudflare Workers AI 403 code 5035: model gated to Workers Paid. Lock only
+    // the model — the connection keeps serving the free models of the account.
+    const cloudflarePaidModelMatch =
+      provider && resolveProviderId(provider) === "cloudflare-ai" && status === 403 && model
+        ? getProviderErrorRuleMatch(provider, status, {}, options.upstreamErrorBody ?? errorText)
+        : null;
+    if (cloudflarePaidModelMatch?.scope === "model") {
+      const lockout = recordModelLockoutFailure(
+        provider!,
+        connectionId,
+        model!,
+        "forbidden",
+        status,
+        cloudflarePaidModelMatch.cooldownMs ?? COOLDOWN_MS.serviceUnavailable,
+        effectiveProviderProfile,
+        { maxCooldownMs: mlSettings.maxCooldownMs }
+      );
+      updateProviderConnection(connectionId, {
+        lastErrorType: "forbidden",
+        lastError: `Model ${model} requires the Workers Paid plan`,
+        lastErrorAt: new Date().toISOString(),
+        errorCode: status,
+      }).catch(() => {});
+      log.info(
+        "AUTH",
+        `Model-only lockout for ${provider}:${model} — 403 paid-plan model ${Math.ceil(lockout.cooldownMs / 1000)}s (connection stays active)`
       );
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }

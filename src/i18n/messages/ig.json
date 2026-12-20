@@ -16079,6 +16079,10 @@
         "label": "Nchicha Akpaaka maka Batch & Faịlụ",
         "description": "Kwe ka usoro nchicha akpaaka hichapụ ọrụ Batch API ndị nọ n'ọkwa ikpeazụ (mechara/dara ada/kagburu/oge kubiri) nke kachasị OMNIROUTE_BATCH_RETENTION_DAYS ochie, tinyere ebe nlele nke ahịrị n'ahịrị ha, ma kpochapụ ọdịnaya BLOB nke faịlụ ndị e bulitere gafere expires_at nke ha. Agbanyụrụ ya na ndabara: nrụnye ọ bụla dị adị na-echekwa data a kpọmkwem dịka ọ dị na mbụ ruo mgbe onye na-ahụ maka ya họọrọ ime otú ahụ. Ụzọ DELETE /api/v1/batches/delete-completed nke onye na-ahụ maka ya na-amalite adịghị emetụta n'ụzọ ọ bụla -- ọ bụ nkwekọrịta API ọha pụrụ iche, nke na-enweghị ọnọdụ."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Zipu ihe ịma aka koodu PKCE (S256) na ntinye ihe nchọgharị Antigravity na agy, yana nkwenye koodu dakọtara na arịrịọ akara. Gbanyụọ na ndabara: nbanye anaghị eziga enweghị ihe ịma aka yana enweghị nkwenye, dịka ọ dị na mbụ, n'ihi na nbanye mbụ jikọtara PKCE na oghere mepere emepe kwụsịrị ihuenyo nkwenye Google maka onye ahịa desktọpụ. Gbanwee ya ka ị nwaa PKCE jiri oghere dị ugbu a; Ọ bụrụ na ihuenyo nkwenye kwụsịrị, gbanyụọ ya ọzọ."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Mgbazinye Akaụntụ Antigravity",
         "description": "Debere akaụntụ Antigravity ahọpụtara maka oge ndụ mgbasa (streaming lifecycle) nke arịrịọ họọrọ ya, ka nwara ọzọ n'otu oge ma ọ bụ nnyefe nzere ghara ịhọrọgharị akaụntụ etinyewororị na mgbasa ozi na-aga n'ihu. Ndebere ahụ dị n'okpuru (connection, callable upstream model), yabụ otu akaụntụ ka nwere ike ijere ụdịdị abụọ dị iche iche ozi n'otu oge. Mgbe agbazinyere akaụntụ ọ bụla ruru eru maka ụdịdị ahụ, arịrịọ ahụ na-eweghachi 503 POOL_BUSY ahaziri ahazi nwere Retry-After nwere oke kama ịkpakọba n'akaụntụ na-arụ ọrụ. Agbanyụrụ ya na ndabara: nhọrọ akaụntụ na-adịgide kpọmkwem dịka ọ dị na mbụ, ọ dịghịkwa ndokwa a na-eme."

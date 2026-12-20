@@ -16079,6 +16079,10 @@
         "label": "Batch va Fayl Avto-Tozalash",
         "description": "Avtomatik tozalash tosiqi OMNIROUTE_BATCH_RETENTION_DAYS dan qadimiy yakunlangan (bajarildi/muvaffaqiyatsiz/bekor qilildi/muddati o'tgan) Batch API vazifalari, ularning qator-ma-qator tekshiruv nuqtalari hamda yuklangan fayllar uchun o'z tashqi muddati o'tgan BLOB kontentini olib tashlashini ta'minlaydi. Standart holatda o'chiq: har bir mavjud o'rnatish operator tasdiqlaguncha bu ma'lumotlarni aniq avvalgi kabi saqlab qoladi. Operator tomonidan ishga tushirilgan DELETE /api/v1/batches/delete-completed yo'nalishi ikkala holatda ham ta'sirga uchramaydi — bu alohida, shartlanmagan umumiy API shartnomasi."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Gravitatsiyaga qarshi OAuth PKCE",
+        "description": "Antigravity va agy brauzeriga kirishda PKCE (S256) kod sinovini va token soʻrovida mos kod tekshirgichni yuboring. Sukut boʻyicha oʻchirilgan: tizimga kirish avvalgidek hech qanday muammo va tekshiruvchi yubormaydi, chunki PKCE bilan openid doirasini birlashtirgan oldingi tizimga kirish ish stoli mijozi uchun Google rozilik ekranini toʻxtatib qoʻydi. Joriy qamrovlar bilan PKCE sinab ko'rish uchun uni yoqing; rozilik ekrani to'xtab qolsa, uni yana o'chiring."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Hisob Kirish Ombori",
         "description": "Tanlangan Antigravity hisobini tanlagan so'rov oqimi davomiylik saraasini xavfsiz saqlab turish uchun zaxira olish, shunda parallel takrorlash yoki ishonchli ma'lumotlarni topshirish to'liq ishga tushirilgan oqimga qayta hisob tanlash imkoniga egirlmaydi. Rezervatsiya (ulanish, chaqiriluvchi yuqori darajadagi model) doirasida amal qiladi, shuning uchun bitta hisob hali ham ikki xil modelni bir vaqtda ta'minlab bera oladi. Agar model uchun hamma munosib hisoblar allaqachon omborda bo'lsa, so'rov band hisobga yuklama solib ulanish o'rniga cheklangan Retry-After bilan strukturallangan 503 POOL_BUSY qaytaradi. Standart holatda o'chiq: hisob tanlash aniq avvalgi kabi qoladi va ombor olinmaydi."
