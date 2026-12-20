@@ -79,6 +79,7 @@ import { gonkaBrokerProvider } from "./registry/gonka-broker/index.ts";
 import { moarkProvider } from "./registry/moark/index.ts";
 import { munitoProvider } from "./registry/munito/index.ts";
 import { experientialLabsProvider } from "./registry/experiential-labs/index.ts";
+import { openKodoProvider } from "./registry/openkodo/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -749,6 +750,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   moark: moarkProvider,
   munito: munitoProvider,
   "experiential-labs": experientialLabsProvider,
+  openkodo: openKodoProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
