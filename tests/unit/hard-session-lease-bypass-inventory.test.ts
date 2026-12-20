@@ -419,6 +419,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // dispatch, so class C (same shape as resetCreditCooldownRelease.ts).
     "src/lib/usage/glmResetCardRecovery.ts": 1,
     "src/lib/usage/glmResetCards.ts": 1,
+    // Google AI Ultra quota fetcher re-reads the named connection row before persisting
+    // a rotated DPoP token; it never picks a connection for dispatch (class C).
+    "src/lib/usage/googleAiUltraQuotaFetcher.ts": 1,
     // v3.8.51 #12805 (c042a5188): grok-cli sibling of codexResetCredits.ts, same
     // shape — isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an
     // ACTIVE exclusive lease defers redemption (409 exclusive_lease_active).

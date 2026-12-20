@@ -4278,6 +4278,29 @@
       "stream": "https://api.gonkarouter.io/v1/chat/completions"
     }
   },
+  "google-ai-ultra-hermes": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://generativelanguage.googleapis.com/v1beta/interactions:createPerUserQuota",
+      "stream": "https://generativelanguage.googleapis.com/v1beta/interactions:createPerUserQuota"
+    }
+  },
   "greenpt": {
     "format": "openai",
     "headers": {

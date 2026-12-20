@@ -410,6 +410,24 @@ export const AGY_CONFIG = {
   fetchAvailableModelsEndpoint: ANTIGRAVITY_CONFIG.fetchAvailableModelsEndpoint,
 };
 
+// Google AI Ultra (Hermes desktop client). The client id is Hermes' pinned
+// default. The secret is resolved at exchange and refresh time by
+// `resolveGoogleAiUltraClient` (`googleAiUltraAuth.ts`), never kept here.
+// Scopes mirror Hermes' sign-in, including the per-user quota scope its client
+// is consented for.
+export const GOOGLE_AI_ULTRA_CONFIG = {
+  clientId: resolvePublicCred("google_ai_ultra_id", "GOOGLE_AI_ULTRA_CLIENT_ID"),
+  clientSecret: "",
+  authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl: "https://oauth2.googleapis.com/token",
+  scopes: [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/generative-language.peruserquota",
+  ],
+};
+
 // OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
 // Re-uses CODEX_CONFIG.clientId to avoid duplication — same provider, different originator.
 // IMPORTANT: same Auth0 backend as Codex → same multi-account session-takeover
@@ -693,4 +711,5 @@ export const PROVIDERS = {
   MINIMAX_CODE: "minimax-code",
   MISTRAL_VIBE: "mistral-vibe",
   COPILOT_M365_WEB: "copilot-m365-web",
+  GOOGLE_AI_ULTRA_HERMES: "google-ai-ultra-hermes",
 };
