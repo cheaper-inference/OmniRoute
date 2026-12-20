@@ -413,7 +413,11 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       }
 
       // #23658: textual tool-call markup becomes function_call items at finish, not text.
-      if (content) content = extractTextualToolCalls(state, content);
+      // Without declared tools nothing can be promoted, so the text passes through unchanged
+      // and an inline example keeps its place and its original markup.
+      if (content && getDeclaredToolNames(state)) {
+        content = extractTextualToolCalls(state, content);
+      }
       if (content) {
         const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
         emitTextContent(state, emit, msgIdx, content);

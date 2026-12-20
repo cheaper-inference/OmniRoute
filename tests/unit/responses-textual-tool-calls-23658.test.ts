@@ -173,10 +173,12 @@ test("a call to a tool the request did not declare stays text (#23658)", () => {
   assert.equal(state.finishReason, "stop");
 });
 
-test("without declared tools no textual call is promoted (#23658)", () => {
-  const { events } = run([ATEM_CALL], { tools: null });
+test("without declared tools the text passes through unchanged and in place (#23658)", () => {
+  const contents = ["Example:\n", ATEM_CALL, "\nThat is how a call looks."];
+  const { events, state } = run(contents, { tools: null });
   assert.equal(terminalFunctionCalls(events).length, 0);
-  assert.match(visibleText(events), /<invoke name="exec_command">/);
+  assert.equal(visibleText(events), contents.join(""));
+  assert.equal(state.finishReason, "stop");
 });
 
 test("a truncated turn delivers the textual call as text, not as a call (#23658)", () => {
@@ -212,6 +214,7 @@ test("held tool-call markup is charged to the retained-state budget (#23658)", (
   process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES = "16";
   try {
     const state = initState("openai-responses") as Record<string, unknown>;
+    state.declaredToolNames = new Set(["exec_command"]);
     openaiToOpenAIResponsesResponse(
       chunk({ content: `<invoke name="exec_command">\n<parameter name="cmd">${"x".repeat(64)}` }),
       state
