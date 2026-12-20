@@ -362,6 +362,10 @@ import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurr
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
 import {
+  isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
+} from "../services/accountFallback/anthropicAccountCredit.ts";
+import {
   getCanonicalLockProvider,
   hasPerModelQuota,
   lockModel,
@@ -3871,6 +3875,23 @@ async function handleChatCoreInner({
                 : `model locked for ${Math.ceil(quotaCooldownMs / 1000)}s`;
               console.warn(
                 `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
+              );
+            } else if (
+              statusCode === 400 &&
+              isAnthropicCreditProvider(provider) &&
+              isAnthropicUsageLimitWithReset(message)
+            ) {
+              // #21440: an Anthropic 400 usage limit with a "regain access on" date is a timed
+              // pause, not exhausted credit. Leave the connection out of credits_exhausted so
+              // markAccountUnavailable cools it until that date (shouldParkCreditsExhausted
+              // applies the same rule to the terminal status).
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} usage limit reached (${statusCode}) -- waiting for the regain-access date, connection not parked`
               );
             } else {
               await writeTerminalStatus(
