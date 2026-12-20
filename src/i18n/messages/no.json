@@ -16079,6 +16079,10 @@
         "label": "Automatisk batch- og filopprydding",
         "description": "La den automatiske oppryddingsrutinen slette terminale (completed/failed/cancelled/expired) Batch API-jobber eldre enn OMNIROUTE_BATCH_RETENTION_DAYS, sammen med deres sjekkpunkter per linje, og tømme BLOB-innholdet for opplastede filer som har passert sin egen expires_at. Deaktivert som standard: alle eksisterende installasjoner beholder disse dataene nøyaktig som før inntil en operatør velger dette. Ruten DELETE /api/v1/batches/delete-completed, utløst av operatør, påvirkes ikke uansett – den er en separat, ubetinget offentlig API-kontrakt."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitasjon OAuth PKCE",
+        "description": "Send en PKCE (S256) kodeutfordring i Antigravity and Agy-nettleserens pålogging, og den samsvarende kodebekreftelsen i tokenforespørselen. Av som standard: påloggingen sender ingen utfordring og ingen verifikator, akkurat som før, fordi en tidligere pålogging som kombinerte PKCE med openid-omfanget stoppet Google samtykkeskjermen for skrivebordsklienten. Slå den på for å prøve PKCE med gjeldende scopes; Hvis samtykkeskjermen stopper, slå den av igjen."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Leie av Antigravity-konto",
         "description": "Reserver den valgte Antigravity-kontoen i strømmelivssyklusen til forespørselen som valgte den, slik at et samtidig nytt forsøk eller overlevering av påloggingsinformasjon ikke kan velge en konto på nytt som allerede er bundet til en pågående strøm. Reservasjonen er avgrenset til (connection, callable upstream model), så én konto kan fortsatt betjene to ulike modeller samtidig. Når alle kvalifiserte kontoer allerede er utleid for denne modellen, returnerer forespørselen en strukturert 503 POOL_BUSY med en begrenset Retry-After i stedet for å hope seg opp på en travel konto. Deaktivert som standard: kontovalg forblir nøyaktig som før, og ingen reservasjon foretas."

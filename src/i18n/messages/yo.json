@@ -16078,6 +16078,10 @@
         "label": "Ìṣakojọpọmọ ọna asoju ati Idinku Atilobooṣe",
         "description": "Ìdinku asoju yóò gba ẹ́ káa ṣe ìṣíṣẹ́ Batch API tí ó gbíyẹ́ (parẹ́/didùn/ṣíṣi/fagile) tí ó tógbò níwọ̀n OMNIROUTE_BATCH_RETENTION_DAYS, pẹ̀lu checkpoint kọ́ọ̀kọ́ ìṣẹ̀ náà, àti mú BLOB content awọn faịlì tí a gbọ́ ìparẹ́ wọn. Ó wà ní pípa ní àkọ́kọ́: gbogbo ìṣirò àtijọ́ ní àṣàtún títí oṣiṣẹ́ ṣe afihán. Ikilú tí oṣiṣẹ́ ṣe DELETE /api/v1/batches/delete-completed kò ni ipa, ìjọṣe kán ni ìṣẹ́ asoju tí ó ní àgbèkú."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Fi ipe PKCE (S256) koodu kan ranṣẹ ni Antigravity ati ibuwọlu ẹrọ aṣawakiri agy, ati ijẹrisi koodu ti o baamu ni ibeere ami. Paa nipasẹ aiyipada: ibuwolu wọle ko firanṣẹ ipenija ati pe ko si oludaniloju, ni deede bi iṣaaju, nitori iwọle iṣaaju ti o ṣajọpọ PKCE pẹlu aaye ṣiṣi silẹ duro iboju ifọwọsi Google fun alabara tabili tabili. Tan-an lati gbiyanju PKCE pẹlu awọn aaye lọwọlọwọ; ti iboju ifohunsi ba duro, pa a lẹẹkansi."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Ìrèéde Àkọṣu Antigravity",
         "description": "Gba àkọṣu Antigravity tí a ṣe àyàn náà sí ìṣẹ́lẹ̀ streaming ẹ̀dùn, kí ojutu àyàdí àti ìbárú idanimọ kò tún àkọṣu tí a ti mú sọ asiko. Ìṣe ìgbẹ́ ní àgbèkú (connection, awoṣe upstream tí o lè kọ), nítorí náà àkọṣu káà lè gba awoṣe meji tí ó dúró ṣiṣẹ́. Nígbà tí gbogbo àkọṣu tí ó ní àṣàtún ti gba ìṣẹ́ awoṣe náà, àyè yóò padá 503 POOL_BUSY ìpilẹ̀ṣẹ́ tí a kọ, tó lè ṣe ìdúró, dípò kí ó mú àkọṣu tí ó ní iṣẹ́. Ó wà ní pípa ní àkọ́kọ́: àyàn àkọṣu wà ní àṣàtún, kò sí àyè tí a mú."

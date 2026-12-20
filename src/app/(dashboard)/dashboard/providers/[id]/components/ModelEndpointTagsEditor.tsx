@@ -18,6 +18,7 @@ const OPTIONS: ModelSupportedEndpoint[] = [
   "audio-transcriptions",
   "music",
   "ocr",
+  "decisions",
 ];
 
 export interface ModelEndpointEditorInfo {

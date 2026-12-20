@@ -32,6 +32,7 @@ const DAY_MS = 86_400_000;
 const DAYS = 3;
 const SHAPES_PER_DAY = 25;
 const GROUP_QUERY = "GROUP BY LOWER(provider), LOWER(model), DATE(timestamp)";
+const GROUP_PAGE = "FROM temp.usage_rollup_groups_";
 
 test("usage archival reads one day of token-shape groups per pass and loses no totals", async () => {
   const db = getDbInstance();
@@ -56,7 +57,7 @@ test("usage archival reads one day of token-shape groups per pass and loses no t
   const groupsPerPass: number[] = [];
   db.prepare = ((sql: string) => {
     const stmt = original(sql);
-    if (!sql.includes(GROUP_QUERY)) return stmt;
+    if (!sql.includes(GROUP_QUERY) && !sql.includes(GROUP_PAGE)) return stmt;
     return {
       ...stmt,
       all: (...params: unknown[]) => {

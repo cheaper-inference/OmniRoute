@@ -49,6 +49,11 @@ export interface ChatCoreErrorResult {
   originalError?: unknown;
   rawMessage?: string;
   upstreamHeaders?: Headers;
+  /**
+   * Raw headers of a streamed failure, for the Claude quota-scope decision only. A separate field:
+   * `upstreamHeaders` is read as proof that an upstream answered (customNodeReplayPolicy.ts).
+   */
+  rawUpstreamHeaders?: Headers;
   upstreamErrorBody?: unknown;
 }
 

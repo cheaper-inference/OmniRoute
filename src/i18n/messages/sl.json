@@ -16079,6 +16079,10 @@
         "label": "Samodejno čiščenje skupin in datotek",
         "description": "Samodejno čiščenje počisti končne (zaključene/obdelane/preklicane/izčrpane) posle Batch API, starejše od OMNIROUTE_BATCH_RETENTION_DAYS, skupaj z njihovimi kontrolnimi točkami po vrsticah, ter počisti vsebino BLOB naloženih datotek, čigar rok veljavnosti (expires_at) je potekel. Privzeto izklopljeno: obstoječa namestitev ta ohranja podatke natančno takšne, kot so bile, dokoper operator ne izbere aktivacije. Root DELETE /api/v1/batches/delete-completed, sprožen od operatorja, v obeh primerih ni prizadet – je ločen, nogozdni javni API pogoj."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Pošljite izziv kode PKCE (S256) pri prijavi v brskalnik Antigravity in agy ter preverjanje ujemajoče se kode v zahtevi za žeton. Privzeto izklopljeno: prijava ne pošlje nobenega izziva in nobenega preverjanja, natanko tako kot prej, ker je prejšnja prijava, ki je združila PKCE z obsegom openid, ustavila zaslon za soglasje Google za namiznega odjemalca. Vklopite ga, da poskusite PKCE s trenutnimi obsegi; če se zaslon za soglasje ustavi, ga znova izklopite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Najem Antigravity računa",
         "description": "Zadrži izbrani Antigravity račun za pretokni življenjski cikel zahtevka, ki ga je izbral, da sovprijeten ponovni poskus ali prenos verodajnik ni lahko ponovno izbere računa, ki je že zavezan za voden pretok. Zadrževanje je omejeno na (povezava, klicni zgorajmodel), zato en račun še vedno lahko obenemo streže dva različna modela. Ko so vsi primerli računi že najeti za tisti model, zahtevek vrne strukturirano 503 POOL_BUSY s omejenim Retry-After namesto nalaganja na zaposlen račun. Privzeto izklopljeno: izbira računa ostane natančno takšna kot prej in nobeno zadrževanje se ne vzame."

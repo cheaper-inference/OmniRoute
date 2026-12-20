@@ -1,4 +1,5 @@
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
+import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -1062,6 +1063,11 @@ async function materializeConnection(
   } = {}
 ) {
   const providerSpecificData = await hydrateConnectionProviderSpecificData(connection);
+  const astra = await selectedAstraCatalog(
+    connection,
+    extra.requestedModel,
+    options.codexClientVersion
+  );
   const apiKeyHealth = providerSpecificData.apiKeyHealth as Record<string, KeyHealth> | undefined;
   if (apiKeyHealth) syncHealthFromDB(connection.id, apiKeyHealth);
   const releaseOAuthSession =
@@ -1096,6 +1102,7 @@ async function materializeConnection(
     quotaWindowThresholds: connection.quotaWindowThresholds ?? null,
     ...(releaseOAuthSession ? { releaseOAuthSession } : {}),
     ...buildAntigravityRoutingFields(extra.routingLease, connection.id, extra.requestedModel),
+    ...astra,
     ...extra,
   };
 }
@@ -1699,7 +1706,8 @@ export async function getProviderCredentials(
     const advertisedModelsByConnection = await loadAdvertisedModelsForConnections(
       connections,
       requestedModel,
-      inventoryPoolConnections
+      inventoryPoolConnections,
+      options.codexClientVersion
     );
     // An account the operator pinned for this request (dashboard test) is their call: the inferred
     // per-account inventory must not veto it, or an entitlement Google under-reports is untestable.
@@ -2654,6 +2662,7 @@ export async function getProviderCredentials(
         });
       if (options.deferLeaseClaim) {
         return materializeConnection(connection, options, {
+          requestedModel,
           commitSelectionSideEffects,
           selectNextLeaseCandidate,
           selectedByApiKeyPreference,
@@ -2886,6 +2895,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
             isConfiguredCutoff(provider, credentials, resilience.quotaPreflight, windowName),
         }
       );
+      if (preflight.proceed) await refreshAstraCatalog(credentials, connectionId);
     } catch (error) {
       selectedCredentials.releaseOAuthSession?.();
       releaseRoutingLeaseFromCredentials(credentials);
@@ -3131,6 +3141,8 @@ export async function markAccountUnavailable(
     /** Caller is the combo engine — it records its own model-level lockouts. */
     isCombo?: boolean;
     headers?: Headers | Record<string, string> | null;
+    /** Raw upstream headers. Read by the Claude quota-scope decision only, never by retry hints. */
+    quotaScopeHeaders?: Headers | Record<string, string> | null;
     correlationId?: string | null;
     streamOutputEmitted?: boolean;
     isAvalancheRisk?: boolean;
@@ -3372,7 +3384,14 @@ export async function markAccountUnavailable(
       // A model-scoped Claude quota 429 must not stretch the connection cooldown over sibling
       // models; a cached connection-wide Claude reset outranks the retry hint, as on the main path.
       const claudeScope = longer
-        ? readClaudeScope({ connectionId, provider, status, errorText, model })
+        ? readClaudeScope({
+            connectionId,
+            provider,
+            status,
+            errorText,
+            model,
+            headers: options.quotaScopeHeaders ?? options.headers,
+          })
         : null;
       const extendedMs = claudeScope?.cooldownMs ?? longer?.cooldownMs ?? 0;
       if (
@@ -3666,7 +3685,14 @@ export async function markAccountUnavailable(
     // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
     // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
-    const claudeQuotaScope = readClaudeScope({ connectionId, provider, status, errorText, model });
+    const claudeQuotaScope = readClaudeScope({
+      connectionId,
+      provider,
+      status,
+      errorText,
+      model,
+      headers: options.quotaScopeHeaders ?? options.headers,
+    });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
     // #18296: headroom-scoped decisions carry no cached reset, so they use the 429's own hint
     // under the operator's maxCooldownMs instead of an uncapped "upstream reset".
@@ -3989,7 +4015,10 @@ export async function markAccountUnavailable(
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
     }
-    const providerErrorType = classifyProviderError(status, errorText, provider);
+    const providerErrorType = classifyProviderError(status, errorText, provider, undefined, {
+      ...options.structuredError,
+      upstreamBody: options.upstreamErrorBody,
+    });
 
     if (
       isAlibabaModelStudioProvider(provider) &&
