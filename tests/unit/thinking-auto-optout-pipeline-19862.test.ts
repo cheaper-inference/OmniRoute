@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { translateRequest } from "../../open-sse/translator/index.ts";
+import { FORMATS } from "../../open-sse/translator/formats.ts";
+import { openaiToClaudeRequest } from "../../open-sse/translator/request/openai-to-claude.ts";
+import { applyNoThinkingAlias } from "../../open-sse/utils/noThinkingAlias.ts";
+import {
+  DEFAULT_THINKING_CONFIG,
+  setThinkingBudgetConfig,
+  ThinkingMode,
+} from "../../open-sse/services/thinkingBudget.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+const CLAUDE_MODEL = "claude-haiku-4-5-20251001";
+
+test.after(() => {
+  setThinkingBudgetConfig(DEFAULT_THINKING_CONFIG);
+  resetDbInstance();
+});
+
+function withAutoMode(run: () => void) {
+  setThinkingBudgetConfig({ mode: ThinkingMode.AUTO });
+  try {
+    run();
+  } finally {
+    setThinkingBudgetConfig(DEFAULT_THINKING_CONFIG);
+  }
+}
+
+test("AUTO: a no-think/ Chat Completions request reaches Claude with thinking disabled", () => {
+  withAutoMode(() => {
+    const body: Record<string, unknown> = {
+      model: `no-think/claude/${CLAUDE_MODEL}`,
+      messages: [{ role: "user", content: "Hello" }],
+      reasoning_effort: "high",
+      thinking: { type: "enabled", budget_tokens: 2048 },
+    };
+    applyNoThinkingAlias(body, { claudeFormat: false });
+
+    const result = translateRequest(
+      FORMATS.OPENAI,
+      FORMATS.CLAUDE,
+      CLAUDE_MODEL,
+      body,
+      false,
+      null,
+      "claude"
+    );
+    assert.deepEqual(result.thinking, { type: "disabled" });
+  });
+});
+
+test("AUTO: a no-think/ Messages request keeps thinking disabled", () => {
+  withAutoMode(() => {
+    const body: Record<string, unknown> = {
+      model: `no-think/claude/${CLAUDE_MODEL}`,
+      max_tokens: 1024,
+      messages: [{ role: "user", content: "Hello" }],
+      thinking: { type: "enabled", budget_tokens: 2048 },
+    };
+    applyNoThinkingAlias(body, { claudeFormat: true });
+
+    const result = translateRequest(
+      FORMATS.CLAUDE,
+      FORMATS.CLAUDE,
+      CLAUDE_MODEL,
+      body,
+      false,
+      null,
+      "claude"
+    );
+    assert.deepEqual(result.thinking, { type: "disabled" });
+  });
+});
+
+test("AUTO: reasoning_effort none or off reaches an OpenAI-compatible target", () => {
+  withAutoMode(() => {
+    for (const effort of ["none", " OFF "]) {
+      const result = translateRequest(
+        FORMATS.OPENAI,
+        FORMATS.OPENAI,
+        "qwen3-32b",
+        {
+          model: "qwen3-32b",
+          messages: [{ role: "user", content: "Hello" }],
+          reasoning_effort: effort,
+        },
+        false,
+        null,
+        "openai-compatible-local"
+      );
+      assert.equal(result.reasoning_effort, effort.trim().toLowerCase(), effort);
+    }
+  });
+});
+
+test("AUTO: other reasoning levels are still stripped on an OpenAI-compatible target", () => {
+  withAutoMode(() => {
+    const result = translateRequest(
+      FORMATS.OPENAI,
+      FORMATS.OPENAI,
+      "qwen3-32b",
+      {
+        model: "qwen3-32b",
+        messages: [{ role: "user", content: "Hello" }],
+        reasoning_effort: "high",
+      },
+      false,
+      null,
+      "openai-compatible-local"
+    );
+    assert.equal(result.reasoning_effort, undefined);
+  });
+});
+
+function forcedToolRequest(fields: Record<string, unknown>) {
+  return {
+    model: CLAUDE_MODEL,
+    messages: [{ role: "user", content: "Hello" }],
+    tools: [
+      {
+        type: "function",
+        function: { name: "lookup", parameters: { type: "object", properties: {} } },
+      },
+    ],
+    tool_choice: { type: "function", function: { name: "lookup" } },
+    ...fields,
+  };
+}
+
+test("a forced tool_choice keeps an explicit thinking opt-out", () => {
+  for (const fields of [{ reasoning_effort: "none" }, { thinking: { type: "disabled" } }]) {
+    const result = openaiToClaudeRequest(CLAUDE_MODEL, forcedToolRequest(fields), false);
+    assert.deepEqual(result.thinking, { type: "disabled" }, JSON.stringify(fields));
+  }
+});
+
+test("a forced tool_choice still removes extended thinking", () => {
+  const result = openaiToClaudeRequest(
+    CLAUDE_MODEL,
+    forcedToolRequest({ reasoning_effort: "high" }),
+    false
+  );
+  assert.equal(result.thinking, undefined);
+});
+
+test("Chat Completions to Claude reads a padded, upper-case opt-out", () => {
+  for (const effort of [" Off ", "NONE"]) {
+    const result = openaiToClaudeRequest(
+      CLAUDE_MODEL,
+      {
+        model: CLAUDE_MODEL,
+        messages: [{ role: "user", content: "Hello" }],
+        reasoning_effort: effort,
+      },
+      false
+    );
+    assert.deepEqual(result.thinking, { type: "disabled" }, effort);
+  }
+});

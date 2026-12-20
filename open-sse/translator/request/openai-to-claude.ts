@@ -274,7 +274,16 @@ export function openaiToClaudeRequest(
     ? convertAllowedToolsChoice(requestedToolChoice)
     : convertOpenAIToolChoice(body.tool_choice);
   const forcedType = thinkingToolChoice?.type;
-  if (!isKimiCoding && forcedType && !["auto", "none"].includes(forcedType)) delete result.thinking;
+  // An explicit opt-out (`thinking: disabled`) is not extended thinking and stays: dropping it
+  // would leave a thinks-by-default model on its provider default.
+  if (
+    !isKimiCoding &&
+    forcedType &&
+    !["auto", "none"].includes(forcedType) &&
+    result.thinking?.type !== "disabled"
+  ) {
+    delete result.thinking;
+  }
 
   // Fit thinking budget within the model's output cap and ensure
   // max_tokens > budget_tokens for all thinking configurations (#627).
