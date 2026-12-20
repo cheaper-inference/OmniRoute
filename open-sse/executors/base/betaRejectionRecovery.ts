@@ -15,8 +15,11 @@ import { HTTP_STATUS } from "../../config/constants.ts";
 import { FORWARDABLE_CLIENT_BETAS } from "../../config/anthropicHeaders.ts";
 
 const CONTEXT_1M = "context-1m-2025-08-07";
-const NAMED_RE =
-  /Unexpected value\(s\)\s+([^]*?)\s+for the\s+[`'"]?anthropic[-_]beta[`'"]?\s+header/i;
+// Only the start of a 400 body is read for the refused betas.
+const INSPECTED_PREFIX = 4096;
+const OPENER = "unexpected value(s)";
+const CLOSER = "for the";
+const QUOTES = "`'\"";
 
 // Keyed by provider and connection: one plan or relay rejecting a beta says nothing about another.
 // shortcut: no TTL (like the learned max_tokens caps), a restart forgets it; add one if a plan
@@ -28,17 +31,70 @@ export function __test_resetLearnedRejectedBetas(): void {
   learned.clear();
 }
 
+const isSpace = (ch: string | undefined) => ch !== undefined && /\s/.test(ch);
+
+function skipSpaces(text: string, from: number): number {
+  let at = from;
+  while (isSpace(text[at])) at++;
+  return at;
+}
+
+function skipQuote(text: string, at: number): number {
+  return at < text.length && QUOTES.includes(text[at]) ? at + 1 : at;
+}
+
+/** Whether `text` (lower-cased) has `for the [quote]anthropic-beta[quote] header` at `at`. */
+function isHeaderClause(text: string, at: number): boolean {
+  const afterCloser = at + CLOSER.length;
+  let cursor = skipSpaces(text, afterCloser);
+  if (cursor === afterCloser) return false;
+  cursor = skipQuote(text, cursor);
+  const separator = text[cursor + "anthropic".length];
+  if (
+    !text.startsWith("anthropic", cursor) ||
+    (separator !== "-" && separator !== "_") ||
+    !text.startsWith("beta", cursor + "anthropic-".length)
+  ) {
+    return false;
+  }
+  cursor = skipQuote(text, cursor + "anthropic-beta".length);
+  const afterName = cursor;
+  cursor = skipSpaces(text, afterName);
+  return cursor > afterName && text.startsWith("header", cursor);
+}
+
+/**
+ * The values between "Unexpected value(s)" and "for the `anthropic-beta` header" (the same
+ * wordings as before, case-insensitive), or null when the message does not name any.
+ */
+function namedRejection(text: string): string | null {
+  const lower = text.replace(/[A-Z]/g, (ch) => ch.toLowerCase());
+  let open = lower.indexOf(OPENER);
+  while (open >= 0 && !isSpace(lower[open + OPENER.length])) {
+    open = lower.indexOf(OPENER, open + 1);
+  }
+  if (open < 0) return null;
+  const valuesStart = open + OPENER.length;
+  for (let at = lower.indexOf(CLOSER, valuesStart); at >= 0; at = lower.indexOf(CLOSER, at + 1)) {
+    if (at - 1 > valuesStart && isSpace(lower[at - 1]) && isHeaderClause(lower, at)) {
+      return text.slice(valuesStart, at).trim();
+    }
+  }
+  return null;
+}
+
 /** Betas the error names; the long-context beta when the wording does not name one; else none. */
 export function parseRejectedBetas(errText: string): string[] {
-  const named = NAMED_RE.exec(errText);
-  if (named) {
-    return named[1]
+  const text = errText.slice(0, INSPECTED_PREFIX);
+  const named = namedRejection(text);
+  if (named !== null) {
+    return named
       .split(/[\s,]+/)
       .map((token) => token.replace(/^[`'"]+|[`'"]+$/g, "").toLowerCase())
       .filter(Boolean);
   }
   // Nameless wordings: Claude Code reads them as the long-context beta.
-  return /invalid beta flag|long context beta/i.test(errText) ? [CONTEXT_1M] : [];
+  return /invalid beta flag|long context beta/i.test(text) ? [CONTEXT_1M] : [];
 }
 
 function betaKey(headers: Record<string, string>): string | undefined {
