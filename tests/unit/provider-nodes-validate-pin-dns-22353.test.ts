@@ -16,6 +16,7 @@ const compliance = await import("../../src/lib/compliance/index.ts");
 const { setSafeOutboundPinnedFetchTestOverride } =
   await import("../../src/shared/network/safeOutboundFetch.ts");
 const { POST } = await import("../../src/app/api/provider-nodes/validate/route.ts");
+const { createSilentAudioProbeWav } = await import("../../src/shared/utils/silentAudioProbe.ts");
 
 const PROXY_ENV_KEYS = [
   "HTTP_PROXY",
@@ -388,7 +389,7 @@ test("real createPinnedFetch connects to the checked address without a second DN
       assert.equal(uploadedFile.name, "omniroute-validation.wav");
       assert.equal(uploadedFile.type, "audio/wav");
       const wavBytes = Buffer.from(await uploadedFile.arrayBuffer());
-      assert.equal(wavBytes.length, 44);
+      assert.deepEqual(wavBytes, Buffer.from(createSilentAudioProbeWav()));
       assert.equal(wavBytes.subarray(0, 4).toString("ascii"), "RIFF");
       assert.equal(wavBytes.subarray(8, 12).toString("ascii"), "WAVE");
     }
