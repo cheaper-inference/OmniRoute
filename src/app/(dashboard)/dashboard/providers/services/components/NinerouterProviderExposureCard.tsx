@@ -96,6 +96,7 @@ export function NinerouterProviderExposureCard() {
           <p className="text-xs text-text-muted mt-0.5">{t("providerExposureHint")}</p>
         </div>
         <Toggle
+          ariaLabel={t("providerExposure")}
           checked={data?.providerExpose ?? false}
           onChange={handleToggle}
           disabled={pending || !data}

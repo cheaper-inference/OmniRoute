@@ -105,8 +105,11 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#0866FF",
     textIcon: "MS",
     website: "https://www.meta.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
-    freeNote: "Free with login — Meta AI platform with Llama models.",
+    freeNote:
+      "Meta AI uses Muse Spark. A signed-in web session is required. Usage limits are unpublished.",
     authHint:
       "Paste your ecto_1_sess cookie AND the ecto1:... WS auth token from meta.ai. " +
       "Capture the ecto1: token in DevTools → Network → WS → the clippy request's Authorization query param. " +
@@ -182,6 +185,8 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#7C3AED",
     textIcon: "T3",
     website: "https://t3.chat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote: "Free tier gives limited model access. Pro ($8/month) unlocks 50+ models.",
     authHint:
@@ -202,7 +207,7 @@ export const WEB_COOKIE_PROVIDERS = {
     subscriptionRisk: true,
     riskNoticeVariant: "webCookie",
     authHint:
-      "Paste your token cookie and email separated by a space: open DevTools → Application → Cookies → .innerai.com, copy the token value, then append a space and your Inner.ai login email. Example: eyJhbG... user@example.com",
+      "Paste your Inner.ai session token (JWT from DevTools → Network tab request header 'Authorization: Bearer eyJ...' or 'USER-TOKEN', or Cookies) and optional login email. Example: eyJhbG... user@example.com",
     toolCalling: "emulated",
   },
   "adapta-web": {
@@ -254,22 +259,6 @@ export const WEB_COOKIE_PROVIDERS = {
       "Log in to yuanbao.tencent.com, then paste the full Cookie header (DevTools → Network → any /api request → Request Headers → Cookie). It must contain hy_user and hy_token.",
     riskNoticeVariant: "webCookie",
   },
-  "tencent-aistudio-web": {
-    id: "tencent-aistudio-web",
-    serviceKinds: ["llm"],
-    alias: "tasw",
-    name: "Tencent AI Studio (Free)",
-    icon: "auto_awesome",
-    color: "#0052D9",
-    textIcon: "TAS",
-    website: "https://aistudio.tencent.ai",
-    hasFree: true,
-    freeNote:
-      "Free web session on Tencent AI Studio (aistudio.tencent.ai) — Direct chat with Hunyuan models (hy3-g, HunyuanDefault, Hunyuan3D). Cookie authentication.",
-    authHint:
-      "Log in to aistudio.tencent.ai, open DevTools -> Network, copy any request Cookie header containing session tokens.",
-    riskNoticeVariant: "webCookie",
-  },
   huggingchat: {
     id: "huggingchat",
     serviceKinds: ["llm"],
@@ -291,7 +280,7 @@ export const WEB_COOKIE_PROVIDERS = {
   "poe-web": {
     id: "poe-web",
     serviceKinds: ["llm"],
-    alias: "poe",
+    alias: "poe-web",
     name: "Poe Web (Subscription)",
     icon: "auto_awesome",
     color: "#6C3AED",
@@ -370,9 +359,9 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#667eea",
     textIcon: "ZF",
     website: "https://zenmux.ai",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free tier (5 Flows/5h, 38.64 Flows/week) — DeepSeek V3.2, GLM 4.7 Flash Free and more. No subscription required.",
+      "The ZenMux Free plan does not support API calls; it only works in Studio Chat on the web, about 5 conversations per 5 hours (https://zenmux.ai/docs/guide/subscription.html, checked 2026-12-07).",
     authHint:
       "Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days.",
   },

@@ -41,7 +41,8 @@ export function analyzePrefix(messages: Message[]): PrefixAnalysis {
     const msg = messages[i];
     const role = msg.role || "user";
 
-    if (role === "system") {
+    // OpenAI and Azure keep the `developer` role (AI SDK reasoning models send the system prompt as one).
+    if (role === "system" || role === "developer") {
       prefixEndIdx = i;
       prefixType = "system_only";
       confidence = 0.9;

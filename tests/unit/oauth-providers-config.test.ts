@@ -48,15 +48,20 @@ const {
   OAUTH_TIMEOUT,
   PROVIDERS: OAUTH_PROVIDER_IDS,
   QODER_CONFIG,
+  QWENWORK_CONFIG,
+  QWENWORK_ENTERPRISE_CONFIG,
   TRAE_CONFIG,
   XAI_OAUTH_CONFIG,
   OPENFERENCE_CONFIG,
+  INF_CODE_CONFIG,
   RENDERHOUR_CONFIG,
   ZED_HOSTED_CONFIG,
   MUSE_CODE_CONFIG,
   MINIMAX_CODE_CONFIG,
+  MISTRAL_VIBE_CONFIG,
 } = oauthModule;
-const { getAntigravityLoadCodeAssistMetadata } = antigravityHeadersModule;
+const { ANTIGRAVITY_IDE_APP_VERSION, getAntigravityLoadCodeAssistMetadata } =
+  antigravityHeadersModule;
 const {
   ANTIGRAVITY_IDE_FALLBACK_VERSION,
   clearAntigravityVersionCaches,
@@ -71,6 +76,8 @@ const EXPECTED_PROVIDER_KEYS = [
   "antigravity",
   "agy",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "github",
   "ghe-copilot",
@@ -88,6 +95,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "grok-cli",
   "xai-oauth",
   "openference",
+  "inf-code",
   "renderhour",
   "codebuddy-cn",
   "freebuff",
@@ -97,6 +105,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "zed-hosted",
   "muse-code",
   "minimax-code",
+  "mistral-vibe",
   "copilot-m365-web",
 ];
 
@@ -113,6 +122,8 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   antigravity: ANTIGRAVITY_CONFIG,
   agy: AGY_CONFIG,
   qoder: QODER_CONFIG,
+  qwenwork: QWENWORK_CONFIG,
+  "qwenwork-enterprise": QWENWORK_ENTERPRISE_CONFIG,
   "kimi-coding": KIMI_CODING_CONFIG,
   github: GITHUB_CONFIG,
   "ghe-copilot": GHE_COPILOT_CONFIG,
@@ -130,6 +141,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "grok-cli": GROK_BUILD_OAUTH_CONFIG,
   "xai-oauth": XAI_OAUTH_CONFIG,
   openference: OPENFERENCE_CONFIG,
+  "inf-code": INF_CODE_CONFIG,
   renderhour: RENDERHOUR_CONFIG,
   "codebuddy-cn": CODEBUDDY_CN_CONFIG,
   freebuff: FREEBUFF_CONFIG,
@@ -139,6 +151,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "zed-hosted": ZED_HOSTED_CONFIG,
   "muse-code": MUSE_CODE_CONFIG,
   "minimax-code": MINIMAX_CODE_CONFIG,
+  "mistral-vibe": MISTRAL_VIBE_CONFIG,
   "copilot-m365-web": M365_NATIVE_OAUTH_CONFIG,
 };
 
@@ -193,6 +206,7 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   "zed-hosted": ["webBaseUrl", "cloudBaseUrl", "llmBaseUrl", "userInfoUrl", "llmTokenUrl", "modelsUrl"],
   "muse-code": ["deviceCodeUrl", "tokenUrl", "clientId", "mintUrl"],
   "minimax-code": ["deviceCodeUrl", "tokenUrl", "clientId", "scope", "audience"],
+  "mistral-vibe": ["signInUrl", "whoamiUrl", "budgetUrl", "codeChallengeMethod"],
 };
 
 function getByPath(object, path) {
@@ -288,7 +302,7 @@ test("OAuth constants include all provider ids and use a sane timeout", () => {
 });
 
 /** Providers whose token mapper validates the token response and fails closed on bad input. */
-const FAIL_CLOSED_TOKEN_MAPPERS = new Set(["copilot-m365-web"]);
+const FAIL_CLOSED_TOKEN_MAPPERS = new Set(["copilot-m365-web", "qwenwork", "qwenwork-enterprise"]);
 
 test("every registered OAuth provider has a valid config object, flow type and token mapper", () => {
   const allowedFlowTypes = new Set([
@@ -555,6 +569,10 @@ test("Qoder remains a safe special case when browser OAuth is disabled", () => {
   );
   assert.equal(typeof authUrl, "string");
   assert.ok(authUrl.startsWith("https://"));
+  // The call must reach Qoder's (config, redirectUri, state) in that order.
+  const params = new URL(authUrl).searchParams;
+  assert.equal(params.get("redirect"), "http://localhost/callback");
+  assert.equal(params.get("state"), "state-123");
 });
 
 test("Codex parses id_token metadata and prefers a team workspace when the JWT only marks the personal plan", async () => {
@@ -614,10 +632,11 @@ test("Cline decodes embedded callback payloads without using the network", async
 });
 
 test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async () => {
-  // Pin the IDE version the User-Agent carries: it reads a module-level cache that other files
-  // seed or clear under --test-isolation=none, and the fallback moved to 2.5.5 in #16512.
+  // The onboarding User-Agent reports the IDE application version. Seed the hub version cache
+  // with its own value to show the two do not mix: other files seed or clear that module-level
+  // cache under --test-isolation=none.
   seedAntigravityIdeVersionCache(ANTIGRAVITY_IDE_FALLBACK_VERSION);
-  const ideVersion = ANTIGRAVITY_IDE_FALLBACK_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ideVersion = ANTIGRAVITY_IDE_APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const ideNodeUa = new RegExp(
     `^antigravity/${ideVersion} [^ ]+/[^ ]+ google-api-nodejs-client/10\\.3\\.0$`
   );

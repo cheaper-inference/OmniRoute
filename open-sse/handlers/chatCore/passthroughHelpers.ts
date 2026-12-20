@@ -89,11 +89,35 @@ export function shouldUseNativeXaiResponsesPassthrough({
 
 export function stampNativeResponsesPassthroughBody(
   body: Record<string, unknown>,
-  mode: "codex" | "xai" | "openai-compatible"
+  mode: "codex" | "xai" | "openai-compatible",
+  options: { preserveAgentMessageItems?: boolean } = {}
 ): Record<string, unknown> {
   if (mode === "codex") return { ...body, _nativeCodexPassthrough: true };
   if (mode === "xai") return { ...body, _nativeXaiResponsesPassthrough: true };
-  return { ...body, _nativeOpenAICompatibleResponsesPassthrough: true };
+  const stamped: Record<string, unknown> = {
+    ...body,
+    _nativeOpenAICompatibleResponsesPassthrough: true,
+  };
+  // `agent_message` passthrough is opt-in per connection: every other Responses upstream
+  // (Muse Spark, opencode-go) rejects the item type, so keep it only when the connection
+  // explicitly marks its upstream as agent_message-capable (default off).
+  if (options.preserveAgentMessageItems === true) {
+    stamped._nativeOpenAICompatiblePreserveAgentMessageItems = true;
+  }
+  return stamped;
+}
+
+/**
+ * An `openai-compatible-*` Responses connection opts into forwarding Codex `agent_message`
+ * items verbatim by setting `providerSpecificData.preserveAgentMessageItems = true`. It is off
+ * by default: the real Codex/ChatGPT backend understands the item, but other Responses upstreams
+ * reject it, so without the opt-in the item is converted to a user message (see #13698).
+ */
+export function connectionPreservesAgentMessageItems(providerSpecificData?: unknown): boolean {
+  if (providerSpecificData && typeof providerSpecificData === "object") {
+    return (providerSpecificData as Record<string, unknown>).preserveAgentMessageItems === true;
+  }
+  return false;
 }
 
 // A body only qualifies for the native-Responses passthrough fast path when it is
@@ -254,6 +278,12 @@ function hasBlock(message: MessageLike | null | undefined, type: string): boolea
   );
 }
 
+// The wordings Anthropic uses for a replayed thinking block it cannot accept: a bad signature, a
+// bad `redacted_thinking` payload, and a `thinking` block that lost its signature. The fourth
+// wording ("cannot be modified") has its own recovery below. Same set as Claude Code resends on.
+const THINKING_REPLAY_REJECTED_RE =
+  /invalid\s+[`'"]?signature[`'"]?\s+in\s+[`'"]?thinking[`'"]?\s+block|invalid\s+[`'"]?data[`'"]?\s+in\s+[`'"]?redacted_thinking[`'"]?\s+block|thinking\.signature:\s+field required/i;
+
 /**
  * Match only the Anthropic validation failure this recovery path understands.
  * Generic 400s and the separate "latest assistant message cannot be modified"
@@ -270,13 +300,14 @@ export function isAnthropicThinkingSignatureError({
   // Copilot claude-*, opencode-go claude-target models, ...).
   const isAnthropicTarget =
     provider === "claude" ||
+    provider === "anthropic" ||
     provider === "vertex" ||
     provider === "vertex-partner" ||
     (typeof provider === "string" && provider.startsWith("anthropic-compatible-")) ||
     (!!provider && !!model && getModelTargetFormat(provider, model) === "claude");
   if (!isAnthropicTarget || status !== 400 || typeof message !== "string") return false;
 
-  return /invalid\s+[`'\"]?signature[`'\"]?\s+in\s+[`'\"]?thinking[`'\"]?\s+block/i.test(message);
+  return THINKING_REPLAY_REJECTED_RE.test(message);
 }
 
 /**
@@ -480,13 +511,66 @@ export function stripHistoricalThinkingForSignatureRecovery<T>(body: T): T {
   return recovered as T;
 }
 
+/**
+ * Last-resort recovery body: drop EVERY thinking block, including the active
+ * tool-use cycle, and disable extended thinking for this one request (the API
+ * rejects a tool_use turn without a leading thinking block while thinking is on).
+ * Used only after the conservative strip failed or changed nothing, i.e. the
+ * foreign-signed block sits inside the protected active cycle (a cross-provider
+ * fallback mid tool-loop). Returns the original reference when nothing changes.
+ */
+export function stripAllThinkingForSignatureRecovery<T>(body: T): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const record = body as Record<string, unknown>;
+  if (!Array.isArray(record.messages)) return body;
+
+  let changed = false;
+  const messages = (record.messages as MessageLike[]).map((message) => {
+    if (!message || message.role !== "assistant" || !Array.isArray(message.content)) {
+      return message;
+    }
+    const content = message.content.filter((block) => !isThinkingBlock(block));
+    if (content.length === message.content.length) return message;
+    changed = true;
+    return { ...message, content };
+  });
+
+  if (!changed) return body;
+  const { thinking: _thinking, context_management: contextManagement, ...rest } = record;
+  const keptContextManagement = withoutClearThinkingEdits(contextManagement);
+  return {
+    ...rest,
+    ...(keptContextManagement === undefined ? {} : { context_management: keptContextManagement }),
+    messages,
+  } as T;
+}
+
+/**
+ * `clear_thinking_*` context edits require thinking to be on, so they go with it; every other
+ * edit stays. An edits list left empty drops `context_management` entirely.
+ */
+function withoutClearThinkingEdits(contextManagement: unknown): unknown {
+  if (!contextManagement || typeof contextManagement !== "object") return contextManagement;
+  const cm = contextManagement as { edits?: unknown };
+  if (!Array.isArray(cm.edits)) return contextManagement;
+  const edits = cm.edits.filter(
+    (edit) => !String((edit as { type?: unknown } | null)?.type ?? "").startsWith("clear_thinking")
+  );
+  if (edits.length === cm.edits.length) return contextManagement;
+  return edits.length > 0 ? { ...cm, edits } : undefined;
+}
+
 type SignatureRecoveryExecution<T> = {
   result: T;
   retried: boolean;
   recoveryBody: unknown | null;
 };
 
-/** Execute the normal body once, then perform at most one exact-error recovery. */
+/**
+ * Execute the normal body once, then perform at most one exact-error recovery. A thinking-signature
+ * error that survives the conservative strip escalates exactly once more (see
+ * stripAllThinkingForSignatureRecovery); the "modified" recovery stays a single retry.
+ */
 export async function executeWithAnthropicThinkingSignatureRecovery<T>(args: {
   provider?: string | null;
   model?: string | null;
@@ -511,22 +595,59 @@ export async function executeWithAnthropicThinkingSignatureRecovery<T>(args: {
     status: failure.status,
     message: failure.message,
   };
-  let recoveryBody: unknown;
-  if (isAnthropicThinkingSignatureError(errorArgs)) {
-    recoveryBody = stripHistoricalThinkingForSignatureRecovery(args.body);
-  } else if (isAnthropicThinkingModifiedError(errorArgs)) {
-    recoveryBody = stripLatestAssistantThinkingForModifiedRecovery(args.body);
-  } else {
-    return { result: first, retried: false, recoveryBody: null };
-  }
-  if (recoveryBody === args.body) {
-    return { result: first, retried: false, recoveryBody: null };
+  if (!isAnthropicThinkingSignatureError(errorArgs)) {
+    if (!isAnthropicThinkingModifiedError(errorArgs)) {
+      return { result: first, retried: false, recoveryBody: null };
+    }
+    const modifiedBody = stripLatestAssistantThinkingForModifiedRecovery(args.body);
+    if (modifiedBody === args.body) {
+      return { result: first, retried: false, recoveryBody: null };
+    }
+    return {
+      result: await args.execute(modifiedBody),
+      retried: true,
+      recoveryBody: modifiedBody,
+    };
   }
 
+  const isSigError = async (result: T) => {
+    const failure = await args.getError(result);
+    return (
+      !!failure &&
+      isAnthropicThinkingSignatureError({
+        provider: args.provider,
+        model: args.model,
+        status: failure.status,
+        message: failure.message,
+      })
+    );
+  };
+
+  const recoveryBody = stripHistoricalThinkingForSignatureRecovery(args.body);
+  let lastBody: unknown = args.body;
+  let lastResult: T = first;
+  let retried = false;
+
+  if (recoveryBody !== args.body) {
+    lastResult = await args.execute(recoveryBody);
+    lastBody = recoveryBody;
+    retried = true;
+    if (!(await isSigError(lastResult))) {
+      return { result: lastResult, retried, recoveryBody };
+    }
+  }
+
+  // Foreign-signed block inside the protected active cycle: strip everything.
+  const fullBody = stripAllThinkingForSignatureRecovery(args.body);
+  if (fullBody === args.body || fullBody === lastBody) {
+    return retried
+      ? { result: lastResult, retried, recoveryBody: lastBody }
+      : { result: first, retried: false, recoveryBody: null };
+  }
   return {
-    result: await args.execute(recoveryBody),
+    result: await args.execute(fullBody),
     retried: true,
-    recoveryBody,
+    recoveryBody: fullBody,
   };
 }
 

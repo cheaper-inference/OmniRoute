@@ -22,7 +22,7 @@ When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call,
 
 This means you can:
 
-- **Reroute any agent to any provider**: Copilot talking to OpenAI? Redirect it to Anthropic Claude, Gemini, or any of OmniRoute's 394 providers.
+- **Reroute any agent to any provider**: Copilot talking to OpenAI? Redirect it to Anthropic Claude, Gemini, or any of OmniRoute's 541 providers.
 - **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7` transparently at the handler level.
 - **Observe all agent traffic**: every intercepted request is published to the [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
 - **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for IDE agent traffic too.
@@ -230,7 +230,9 @@ Or use the "Trust Cert" button in the dashboard (runs the appropriate command fo
 Some IDEs — notably **Antigravity IDE**, and other Electron / VS Code-derived apps — bundle
 their own Node.js runtime that **does not consult the OS trust store** for outbound
 `fetch`/HTTPS. Trusting the CA at the OS/NSS level is enough for the IDE's native **backend**
-(e.g. a Go language server, which uses the OS CA bundle), but the **Electron frontend** will
+(e.g. a Go language server that uses the OS CA bundle. The one in Antigravity 2.25.0 on macOS
+was reported to reject an OS-trusted CA, see Known limitations in §5), but the
+**Electron frontend** will
 still fail TLS — it surfaces as the app being _logged out_ or showing a _"connection error"_
 even though the MITM log shows the backend's bootstrap calls returning `200`. Two steps are
 required, and both matter:
@@ -426,6 +428,7 @@ When `AGENTBRIDGE_UPSTREAM_CA_CERT` is set, the file is read at startup. If the 
 - **IDE restart required**: After DNS redirect, the IDE must be restarted for the new host resolution to take effect.
 - **Hardcoded OAuth tokens**: Some agents (Kiro, Antigravity) store OAuth refresh tokens locally. These are transparent to AgentBridge — it sees the Bearer token in each request, which is masked before logging.
 - **Electron frontends need `NODE_EXTRA_CA_CERTS`**: IDEs whose frontend runs on a bundled Node/Electron runtime ignore the OS/NSS trust store and must be launched from a shell with `NODE_EXTRA_CA_CERTS` set (see §3.2). Symptom when missing: the IDE backend authenticates (MITM shows `200`s) but the UI stays logged out.
+- **Antigravity 2.25.0 on macOS: the language server does not accept the bridge CA**: in a report on Antigravity 2.25.0 (#18016), the Go `language_server` fails with `x509: certificate signed by unknown authority` while `security verify-cert` and `curl` accept the bridge certificate on the same machine. The binary carries an embedded Google root list and has no flag for custom roots. Its strings name a `ca_cert_path` field, but nothing was found that sets it. No supported way to make that build accept the bridge CA is known, so AgentBridge cannot intercept it. Other Antigravity versions and other platforms were not checked.
 - **Multiple installs of the same IDE are independent**: a system install (e.g. `/usr/share/antigravity/antigravity`) and a user-local "Full" install (e.g. `~/AntigravityIDE_Full/antigravity-ide`) are separate processes with their own runtimes — each must be relaunched with the CA injected. Identify which one is running by its binary path before relaunching.
 - **Identity is set by the agent's system prompt, not the routed model**: when you remap an agent's model to a different provider, the reply still claims the agent's native identity (e.g. Antigravity answers "I am powered by Gemini") because the IDE injects that into the system prompt. Confirm the real backend in `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), not by asking the model who it is.
 
@@ -461,6 +464,10 @@ bootstrap calls (`loadCodeAssist`, `fetchAvailableModels`, …) returning `200`.
 Cause: the IDE's **bundled Node/Electron runtime ignores the OS trust store**. The native
 backend (a Go language server) trusts the OS CA and authenticates, but the Electron frontend
 does not — so the UI believes it is offline.
+
+If the language server log (`~/Library/Logs/Antigravity/language_server.log` on macOS) shows
+`x509: certificate signed by unknown authority`, the backend itself rejects the CA and the fix
+below does not apply. See Known limitations in §5.
 
 Fix (both steps): export `NODE_EXTRA_CA_CERTS=<ca.crt>` **and relaunch the IDE from that
 shell**, not from the desktop icon. Fully quit the IDE first — Electron's singleton lock means

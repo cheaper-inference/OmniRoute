@@ -26,6 +26,7 @@ import {
   type WebFetchProviderId,
 } from "@omniroute/open-sse/handlers/webFetch.ts";
 import * as log from "@/sse/utils/logger";
+import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
@@ -42,6 +43,8 @@ import {
 } from "@/app/api/v1/_shared/rateLimit";
 
 import { runWebEndpointCombo } from "@/lib/combos/webEndpointCombo";
+import { recordUnpricedSpecialtyRequest } from "@/lib/usage/specialtyRequestAccounting";
+import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { getSettings } from "@/lib/db/settings";
 import type { z } from "zod";
 
@@ -70,7 +73,8 @@ const QUOTA_STATUS_PROVIDERS = new Set<WebFetchProviderId>([
   "tinyfish",
 ]);
 
-type CredentialsLookup = WebFetchCredentials | RateLimitedCredentials | null;
+type RouteCredentials = WebFetchCredentials & { connectionId?: string };
+type CredentialsLookup = RouteCredentials | RateLimitedCredentials | null;
 
 export async function OPTIONS() {
   return new Response(null, { headers: CORS_HEADERS });
@@ -87,10 +91,21 @@ async function resolveCredentials(
   allowedConnections: string[] | null
 ): Promise<CredentialsLookup> {
   try {
-    const creds = withoutKeyScopeBlocked(
-      await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections)
-    );
-    return (creds as CredentialsLookup) ?? null;
+    const providerIds =
+      providerId === "deepseek-search"
+        ? [providerId, ...getSearchCredentialFallbacks(providerId)]
+        : [providerId];
+    let limited: RateLimitedCredentials | null = null;
+    for (const id of providerIds) {
+      const creds = withoutKeyScopeBlocked(
+        await getProviderCredentialsWithQuotaPreflight(id, null, allowedConnections, null, {
+          serviceKind: "webFetch",
+        })
+      );
+      if (creds && !isAllRateLimitedCredentials(creds)) return creds as WebFetchCredentials;
+      if (isAllRateLimitedCredentials(creds)) limited = creds;
+    }
+    return limited;
   } catch {
     return null;
   }
@@ -99,6 +114,7 @@ async function resolveCredentials(
 /** A request-time upstream status that means "try the next provider" instead of giving up. */
 function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: number): boolean {
   if (status === HTTP_STATUS.RATE_LIMITED) return true;
+  if (providerId === "deepseek-search" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (providerId === "jina-reader" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (status === HTTP_STATUS.PAYMENT_REQUIRED || status === HTTP_STATUS.FORBIDDEN) {
     return QUOTA_STATUS_PROVIDERS.has(providerId);
@@ -106,13 +122,19 @@ function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: numb
   return false;
 }
 
+/** DeepSeek Fetch only returns markdown, so the pool never sends it another format. */
+function supportsWebFetchFormat(providerId: WebFetchProviderId, format: WebFetchFormat): boolean {
+  return providerId !== "deepseek-search" || format === "markdown";
+}
+
 /** Find the next untried, non-rate-limited, credentialed provider in pool order. */
 async function findNextFallbackProvider(
   tried: Set<WebFetchProviderId>,
-  allowedConnections: string[] | null
-): Promise<{ providerId: WebFetchProviderId; credentials: WebFetchCredentials } | null> {
+  allowedConnections: string[] | null,
+  format: WebFetchFormat
+): Promise<{ providerId: WebFetchProviderId; credentials: RouteCredentials } | null> {
   for (const pid of WEB_FETCH_PROVIDERS) {
-    if (EXPLICIT_ONLY_PROVIDERS.has(pid)) continue;
+    if (EXPLICIT_ONLY_PROVIDERS.has(pid) || !supportsWebFetchFormat(pid, format)) continue;
     if (tried.has(pid)) continue;
     const creds = await resolveCredentials(pid, allowedConnections);
     tried.add(pid);
@@ -123,9 +145,11 @@ async function findNextFallbackProvider(
   return null;
 }
 
+type WebFetchFormat = "markdown" | "html" | "links" | "screenshot";
+
 interface WebFetchExecutionInput {
   url: string;
-  format: "markdown" | "html" | "links" | "screenshot";
+  format: WebFetchFormat;
   depth: 0 | 1 | 2;
   wait_for_selector?: string;
   include_metadata?: boolean;
@@ -135,6 +159,7 @@ interface WebFetchExecutionResult {
   result: WebFetchResult;
   provider: WebFetchProviderId;
   poolExhausted: boolean;
+  connectionId?: string;
 }
 
 /**
@@ -145,7 +170,7 @@ interface WebFetchExecutionResult {
 async function executeWithFallback(
   reqBody: WebFetchExecutionInput,
   startProvider: WebFetchProviderId,
-  startCredentials: WebFetchCredentials,
+  startCredentials: RouteCredentials,
   allowFallback: boolean,
   triedProviders: Set<WebFetchProviderId>,
   allowedConnections: string[] | null
@@ -155,27 +180,27 @@ async function executeWithFallback(
   let result = await handleWebFetch(reqBody, credentials, provider);
 
   if (!allowFallback) {
-    return { result, provider, poolExhausted: false };
+    return { result, provider, poolExhausted: false, connectionId: credentials.connectionId };
   }
 
-  while (!result.success && isRetryableWebFetchStatus(provider, result.status)) {
-    const next = await findNextFallbackProvider(triedProviders, allowedConnections);
+  while (result.success === false && isRetryableWebFetchStatus(provider, result.status)) {
+    const next = await findNextFallbackProvider(triedProviders, allowedConnections, reqBody.format);
     if (!next) {
-      return { result, provider, poolExhausted: true };
+      return { result, provider, poolExhausted: true, connectionId: credentials.connectionId };
     }
     provider = next.providerId;
     credentials = next.credentials;
     result = await handleWebFetch(reqBody, credentials, provider);
   }
 
-  return { result, provider, poolExhausted: false };
+  return { result, provider, poolExhausted: false, connectionId: credentials.connectionId };
 }
 
 type ResolvedWebFetchTarget =
   | {
       ok: true;
       provider: WebFetchProviderId;
-      credentials: WebFetchCredentials;
+      credentials: RouteCredentials;
       tried: Set<WebFetchProviderId>;
       isExplicit: boolean;
     }
@@ -233,7 +258,8 @@ async function resolveExplicitTarget(
  * rate-limited stubs instead of letting them short-circuit the loop (#8297).
  */
 async function resolveAutoSelectTarget(
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  format: WebFetchFormat
 ): Promise<ResolvedWebFetchTarget> {
   let firstRateLimited: {
     providerId: WebFetchProviderId;
@@ -241,7 +267,7 @@ async function resolveAutoSelectTarget(
   } | null = null;
 
   for (const pid of WEB_FETCH_PROVIDERS) {
-    if (EXPLICIT_ONLY_PROVIDERS.has(pid)) continue;
+    if (EXPLICIT_ONLY_PROVIDERS.has(pid) || !supportsWebFetchFormat(pid, format)) continue;
     const creds = await resolveCredentials(pid, allowedConnections);
     if (isAllRateLimitedCredentials(creds)) {
       firstRateLimited ??= { providerId: pid, credentials: creds };
@@ -280,12 +306,13 @@ async function resolveAutoSelectTarget(
 /** Resolve the provider + credentials to use for this request (explicit or auto-select). */
 async function resolveWebFetchTarget(
   requestedProvider: string | undefined,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  format: WebFetchFormat
 ): Promise<ResolvedWebFetchTarget> {
   if (requestedProvider) {
     return resolveExplicitTarget(requestedProvider as WebFetchProviderId, allowedConnections);
   }
-  return resolveAutoSelectTarget(allowedConnections);
+  return resolveAutoSelectTarget(allowedConnections, format);
 }
 
 export async function POST(request: Request) {
@@ -327,21 +354,24 @@ export async function POST(request: Request) {
       dispatch: (provider, allowedConnections) =>
         executeWebFetchBody(
           { ...body, model: undefined, provider: provider as WebFetchProviderId },
-          allowedConnections
+          allowedConnections,
+          scope.policy.apiKeyInfo
         ),
     });
   }
-  return executeWebFetchBody(body, scope.allowedConnections);
+  return executeWebFetchBody(body, scope.allowedConnections, scope.policy.apiKeyInfo);
 }
 
 /** Execute a validated page-fetch body through a direct provider or named combo. */
 async function executeWebFetchBody(
   body: z.infer<typeof v1WebFetchSchema>,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  apiKeyInfo: ApiKeyPolicyResult["apiKeyInfo"]
 ): Promise<Response> {
+  const startTime = Date.now();
   // Resolve provider + credentials (explicit provider never falls back; #8297)
-  const target = await resolveWebFetchTarget(body.provider, allowedConnections);
-  if (!target.ok) return target.response;
+  const target = await resolveWebFetchTarget(body.provider, allowedConnections, body.format);
+  if (target.ok === false) return target.response;
 
   log.info("WEB_FETCH", `${target.provider} | ${body.url} | format=${body.format}`);
 
@@ -349,6 +379,7 @@ async function executeWebFetchBody(
     result,
     provider: finalProvider,
     poolExhausted,
+    connectionId,
   } = await executeWithFallback(
     {
       url: body.url,
@@ -371,7 +402,7 @@ async function executeWebFetchBody(
     );
   }
 
-  if (!result.success) {
+  if (result.success === false) {
     return new Response(
       JSON.stringify({
         error: { message: result.error ?? "Web fetch failed", type: "web_fetch_error" },
@@ -387,6 +418,15 @@ async function executeWebFetchBody(
     log.info("WEB_FETCH", `Fell back from ${target.provider} to ${finalProvider}`);
   }
 
+  await recordUnpricedSpecialtyRequest({
+    endpoint: "/v1/web/fetch",
+    provider: finalProvider,
+    model: finalProvider,
+    startTime,
+    apiKeyId: apiKeyInfo?.id,
+    apiKeyName: apiKeyInfo?.name,
+    connectionId,
+  });
   return new Response(JSON.stringify(result.data), {
     status: 200,
     headers: { "Content-Type": "application/json", ...CORS_HEADERS },

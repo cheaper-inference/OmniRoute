@@ -22,7 +22,7 @@ type Check = {
   scope: "derived" | "invariant" | "release-only";
   files: string[];
   requireClaim?: boolean;
-  validate?: (content: string) => Verdict;
+  validate?: (content: string, file?: string) => Verdict;
   extract?: (content: string) => Claim[];
 };
 type Violation = { file: string; label: string; kind: string; detail: string };
@@ -158,6 +158,30 @@ const mirrorRow = (count: string) =>
 test("every check declares its scope, and every derived check has a locator", () => {
   const expected: Record<string, Check["scope"]> = {
     "DB migrations count (README mirrors)": "derived",
+    // Reach figures (docs/reference/reach-facts.json). These fixture facts carry no snapshot, so
+    // the checks judge the shape of the two README blocks only, in both modes.
+    "README reach Collected on (distributionCollectedOn)": "invariant",
+    "README reach npmDownloads30d": "invariant",
+    "README reach dockerPulls": "invariant",
+    "README reach releaseDownloads": "invariant",
+    "README reach discordMembers": "invariant",
+    "README reach telegramMembers": "invariant",
+    "README reach whatsappFollowers": "invariant",
+    "README reach youtubeVideos": "invariant",
+    "README reach youtubeViews": "invariant",
+    "README reach instagramVideos": "invariant",
+    "README reach instagramViews": "invariant",
+    "README reach tiktokVideos": "invariant",
+    "README reach tiktokViews": "invariant",
+    "README reach videos": "invariant",
+    "README reach videoViews": "invariant",
+    "README reach snapshotCollectedOn": "invariant",
+    "README reach snapshotVideos": "invariant",
+    "README reach snapshotYouTube": "invariant",
+    "README reach snapshotTikTok": "invariant",
+    "README reach snapshotInstagram": "invariant",
+    "README reach snapshotViews": "invariant",
+    "README reach snapshotCreators": "invariant",
     "Provider count": "derived",
     "Provider count (secondary docs and skills)": "derived",
     "No exact provider count (package.json description)": "invariant",
@@ -178,6 +202,10 @@ test("every check declares its scope, and every derived check has a locator", ()
     "Manifest free-tier capability count (live code)": "release-only",
     "SVG canonical numbers (live code)": "derived",
     "Free-tier headline (live catalog)": "derived",
+    "Free-tier catalog audit date (README)": "derived",
+    "Free-tier catalog audit date (README budget image alt text)": "derived",
+    "Free-tier catalog audit date (reference heading)": "derived",
+    "Per-provider free-tier table (live catalog)": "derived",
     "compression engines (live code)": "derived",
     "MCP tools (live code)": "derived",
     "MCP scopes (live code)": "derived",
@@ -304,6 +332,12 @@ test("pr: removing a required claim fails (the refresh would lose its marker)", 
       "<p>no table any more</p>\n",
       "DB migrations count (README mirrors)",
     ],
+    [
+      "README.md",
+      "> <sub>Catalog last audited on 2026-11-23.</sub>\n",
+      "> <sub>Catalog last audited recently.</sub>\n",
+      "Free-tier catalog audit date (README)",
+    ],
   ];
   for (const [file, base, head, label] of cases) {
     const { violations } = gate.evaluatePrDiff({
@@ -315,6 +349,19 @@ test("pr: removing a required claim fails (the refresh would lose its marker)", 
     assert.equal(removed.length, 1, `${file}: ${JSON.stringify(violations)}`);
     assert.equal(removed[0].label, label);
   }
+});
+
+test("pr: the README can omit the gated figure and keep the audit date after a break", () => {
+  const headline = "~116M free tokens a month";
+  const note = "<sub>Catalog last audited on 2026-11-23.</sub>";
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({
+      "README.md": `${headline}, +~6M behind regional identity verification.\n> ${note}\n`,
+    }),
+    readHead: mem({ "README.md": `${headline}.\n> <br/> ${note}\n` }),
+  });
+  assert.deepEqual(violations, []);
 });
 
 test("pr: a deleted file and an unchanged file are not judged", () => {
@@ -352,6 +399,53 @@ test("pr: writer branches may write managed numbers", () => {
   assert.equal(feature.violations.length, 1);
   assert.match(feature.footer.map((f) => f.text).join("\n"), /managed-value edit/);
 });
+
+test("pr mode accepts moving the same figures to a starred heading and note", () => {
+  const [big, real] = PAIR.match(/~[\d.]+[BM]/g) ?? [];
+  assert.ok(big && real);
+  const heading = `## ${big}\\* Free Tokens / Month`;
+  const label = "* Sum of every row in the catalog, ended offers included.";
+  const steady = `Counting each shared quota once, one account per provider reaches about ${real} a month today.`;
+  const link = "[How we count →](docs/reference/FREE_TIERS.md#how-we-count)";
+  const run = (content: string) =>
+    gate.runCountsGate({
+      mode: "pr",
+      branch: "docs/free-token-footnote",
+      readBase: mem({ "README.md": PAIR }),
+      readHead: mem({ "README.md": content }),
+      changedFiles: ["README.md"],
+    });
+  const result = run(`${heading}\n\n<sub>${label} ${steady} ${link}</sub>`);
+  assert.equal(result.exitCode, 0, result.lines.join("\n"));
+  assert.deepEqual(result.violations, []);
+});
+
+for (const [name, note] of [
+  ["the footnote", ""],
+  ["the ended offers", "* Sum of every row in the catalog. REAL LINK"],
+  ["the real figure", "* Sum of every row in the catalog, ended offers included. LINK"],
+  ["the method link", "* Sum of every row in the catalog, ended offers included. REAL"],
+] as const) {
+  test(`pr mode rejects a starred figure missing ${name}`, () => {
+    const [big, real] = PAIR.match(/~[\d.]+[BM]/g) ?? [];
+    assert.ok(big && real);
+    const footnote = note
+      .replace("REAL", `${real} counting each shared quota once.`)
+      .replace("LINK", "[How we count →](docs/reference/FREE_TIERS.md#how-we-count)");
+    const result = gate.runCountsGate({
+      mode: "pr",
+      branch: "docs/free-token-footnote",
+      readBase: mem({ "README.md": PAIR }),
+      readHead: mem({ "README.md": `${PAIR}\n## Another claim: ${big}*\n\n${footnote}` }),
+      changedFiles: ["README.md"],
+    });
+    assert.equal(result.exitCode, 1, result.lines.join("\n"));
+    assert.ok(
+      result.lines.some((l) => /README.md.*footnote/.test(l)),
+      result.lines.join("\n")
+    );
+  });
+}
 
 test("an invariant that breaks fails in both modes", () => {
   const broken = mem({
@@ -502,7 +596,7 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
       const content = overlay(file);
       if (content == null && c.validate) continue;
       const ok = c.validate
-        ? c.validate(content as string).ok
+        ? c.validate(content as string, file).ok
         : (content ?? "").includes(String(c.actual));
       if (ok) continue;
       strictLeft++;
@@ -519,7 +613,7 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
   assert.deepEqual(gate.planDerivedRewrites({ facts: shifted, readFile: overlay }).files, []);
 });
 
-test("planDerivedRewrites keeps a mirror's own digits, refreshes the headline and reports gated drift", () => {
+test("planDerivedRewrites keeps a mirror's own digits and refreshes the headline and the gated figure", () => {
   const persian = mirrorRow("۲۳۹");
   const plan = gate.planDerivedRewrites({
     facts: { ...FACTS, migrations: 240 },
@@ -544,17 +638,18 @@ test("planDerivedRewrites keeps a mirror's own digits, refreshes the headline an
       ?.validate?.(fa.after).ok,
     true
   );
-  assert.ok(
-    plan.manual.some(
+  // The gated figure is printed the way the formatter prints it, so the plan refreshes it with
+  // the headline instead of leaving a manual item. FACTS carries 6M behind the regional check.
+  assert.deepEqual(
+    plan.manual.filter(
       (m) =>
-        m.path === "docs/reference/FREE_TIERS.md" &&
-        m.label === "Free-tier headline (live catalog)" &&
-        /stale gated figure/.test(m.detail)
-    )
+        m.path === "docs/reference/FREE_TIERS.md" && m.label === "Free-tier headline (live catalog)"
+    ),
+    []
   );
   assert.equal(
     plan.files.find((f) => f.path === "docs/reference/FREE_TIERS.md")?.after,
-    "About ~1.4B free tokens a month, +~7M behind regional identity verification.\n"
+    "About ~1.4B free tokens a month, +~6M behind regional identity verification.\n"
   );
 });
 

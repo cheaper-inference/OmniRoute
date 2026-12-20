@@ -4,39 +4,27 @@
 
 ---
 
-Oʻzida joylashtirilgan pool **.113** mashinasida (`tomni-proxmox-113`) ishlaydi. 2026-10-18 sanasidan beri har bir
-OmniRoute runneri **bitta rol**, bitta label hamda uning ish yuklamasi bo‘yicha o‘lchangan natijalarga
-mos xotira/CPU budjetiga ega. Turbopack slotiga build uchun zarur resurslar ajratiladi; qolgan slotlar
-ularning o‘lchangan eng yuqori ko‘rsatkichlariga moslab sozlangan. Mashinada resurslar faqat Turbopack
-buildi Release-Green webpack buildi va lint job bilan bir vaqtda ishlaganda ortiqcha taqsimlanadi;
-host swap (16 GB) buni qoplaydi, pull-request Buildlari esa hostingdagi runnerlarda ishlagani uchun
-Turbopack sloti ko‘pincha bo‘sh turadi:
+O'z-o'zidan joylashgan basseyn ustida ishlaydi** .113** quti (`tomni-proxmox-113`). 2026-10-18 dan boshlab har bir OmniRoute yuguruvchisi bor** bitta rol** , bitta yorliq va memory/CPU byudjeti uning ish yukini o'lchaganiga mos keladi. Turbopack uyasi qurilishga kerak bo'lgan narsani oladi; boshqa uyalar ularning o'lchangan cho'qqilariga o'lchamda. Quti faqat Turbopack konstruktsiyasi Release-Green veb-paketini qurish va lint ishiga to'g'ri kelganda bajariladi; xost almashinuvi (16 GB) buni o'zlashtiradi va pull-so'rov Builds hostingda ishlayotganligi sababli, Turbopack uyasi ko'pincha bo'sh qoladi:
 
-| runner               | label               | rol                                                                                                                                                 | `MemoryHigh` / `MemoryMax` | `CPUQuota`           |
-| -------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------- |
-| `omniroute-113-5`    | `omni-build`        | Turbopack buildlari: `ci.yml` `Build` (faqat push/dispatch), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, tungi a11y buildi | 56 GB / 60 GB (swap 0)     | 1600 %               |
-| `omniroute-113-6`    | `omni-release`      | Release-Green (`release-green` + `main-green`), webpack buildi                                                                                      | 20 GB / 24 GB (swap 4 GB)  | 800 %                |
-| `omniroute-113-2`    | `omni-light`        | tungi ishlar (Schemathesis, promptfoo, garak, k6) va `quality.yml` faylidagi `lint-guard`                                                           | 12 GB / 16 GB (swap 4 GB)  | 600 %                |
-| `omniroute-113`      | `omni-light`        | yuqoridagi bilan bir xil pool                                                                                                                       | 8 GB / 12 GB               | 400 %                |
-| OmniHeuris, OmniMind | (ularning repolari) | faqat Dependabot (har biri uchun eng yuqori ko‘rsatkich 155 MB, 2026-10-18)                                                                         | 4 GB / 6 GB                | har biri uchun 200 % |
+| yuguruvchi           | teg                 | roli                                                                                                                                                   | `MemoryHigh` / `MemoryMax`        | `CPUQuota`    |
+| -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ------------- |
+| `omniroute-113-5`    | `omni-build`        | Turbopack tuzilmalari: `ci.yml` `Build` (faqat push/dispatch ), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, tungi a11y qurish | 56 GB / 60 GB (almashtirish 0)    | 1600 %        |
+| `omniroute-113-6`    | `omni-release`      | Release-Green (`release-green` + `main-green`), veb-paketni yaratish                                                                                   | 20 GB / 24 GB (almashtirish 4 GB) | 800 %         |
+| `omniroute-113-2`    | `omni-light`        | tungi kechalar (Schemathesis, promptfoo, garak, k6)                                                                                                    | 12 GB / 16 GB (almashtirish 4 GB) | 600 %         |
+| `omniroute-113`      | `omni-light`        | yuqoridagi kabi bir xil hovuz                                                                                                                          | 8 GB / 12 GB                      | 400 %         |
+| OmniHeuris, OmniMind | (ularning repolari) | Faqat Dependabot (har biri 155 MB tepalik, 2026-10-18)                                                                                                 | 4 GB / 6 GB                       | Har biri 200% |
 
-2026-10-18 sanasida o‘lchangan:
+O'lchov sanasi: 2026-10-18:
 
-| resurs    | qiymat                         | rejalashtirish uchun nimani anglatadi                                                                                                                                                                                                                                                                                                                                                                               |
-| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU | **78 GB / 32 yadro**           | Turbopack production buildi cheklovsiz holatda 49 GB gacha yetdi (`tests/unit/ci-build-bundler-webpack.test.ts`); Next 16.3.8 da faqat compile bosqichining o‘zi ~40 GB egallaydi (`next-build` ichida 36 GB RSS va har biri 3 GB bo‘lgan 17 ta loader workeri, 2026-10-18 sanasida o‘lchangan); webpack buildi ~14–16 GB. Bitta Turbopack va bitta webpack buildi birga sig‘adi; ikkita Turbopack buildi sig‘maydi |
-| swap      | 16 GB                          | `omniroute-113-5` swap o‘chirilgan holda (`MemorySwapMax=0`) ishlaydi, shuning uchun nazoratdan chiqqan build mashinani swap ishlatishga majbur qilish o‘rniga o‘z limitida to‘xtatiladi                                                                                                                                                                                                                            |
-| `/tmp`    | **12 GB tmpfs = RAM**          | bu yerda saqlangan har qanday narsa xotirani egallaydi; qoldiqlar 3 soatdan keyin tozalanadi                                                                                                                                                                                                                                                                                                                        |
-| CPU       | 32 yadroda 60 load kuzatildi   | kvotalardan oldin bitta Turbopack buildi (~1166 % CPU) va shu mashinadagi coverage to‘plami boshqa listenerlarning heartbeatlarini resursdan mahrum qilgan (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                                    |
-| runnerlar | **7 ta listener** (2026-10-28) | 5 ta OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` `omni-build` labelini ham olib yuradi; `omniroute-113-3/-4/-8` repozitoriydan o‘chirib tashlandi (2026-10-28)                                                                                                                                                                                                                                             |
+| resurs        | qiymat                        | rejalashtirish uchun nimani anglatadi                                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU     | **78 GB / 32 yadro**          | a Turbopack ishlab chiqarish qurish cho'qqisiga 49 GB uncapped (`tests/unit/ci-build-bundler-webpack.test.ts`); Keyingi 16.3.8 da kompilyatsiya bosqichining o'zi ~ 40 GB ( `next-build` 36 GB RSS plus 3 GB da 17 yuklovchi ishchi, o'lchangan 2026-10-18); ~ 14–16 GB da tuzilgan veb-paket. Bitta Turbopack + bitta veb-paketi bir-biriga mos keladi; ikkita Turbopack konstruktsiyasi yo'q |
+| almashtirish  | 16 GB                         | `omniroute-113-5` swap off (`MemorySwapMax=0`) bilan ishlaydi, shuning uchun qutini almashtirish o'rniga uning qopqog'ida qochib ketgan qurilish kesiladi                                                                                                                                                                                                                                      |
+| `/tmp`        | **12 GB tmpfs = RAM**         | u erda to'xtatilgan har qanday narsa xotira; qoldiqlari 3 soatdan keyin supurib tashlanadi                                                                                                                                                                                                                                                                                                     |
+| CPU           | kuzatilgan 32 yadroga 60 yuk  | kvotalar oldidan bitta Turbopack qurilishi (~ 1166 % CPU) va shu qutidagi qamrov to'plami boshqa tinglovchilarning yurak urishini (`The self-hosted runner lost communication`, #16853) ochdi.                                                                                                                                                                                                 |
+| yuguruvchilar | **7 tinglovchi** (2026-10-28) | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` `omni-build` ham olib yuradi; `omniroute-113-3/-4/-8` repodan o'chirildi (2026-10-28)                                                                                                                                                                                                                                                   |
 
-Limitlar har bir unitning `/etc/systemd/system/actions.runner.<…>.service.d/override.conf`
-faylida joylashgan (avvalgi qiymatlar `override.conf.bak-20261018` sifatida saqlangan) va
-`systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` orqali ishlayotgan
-tizimga qo‘llangan — restart qilinmagan, shuning uchun hech bir ishlayotgan jobga ta’sir qilinmagan.
-Labellar runnerlar API orqali (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` /
-`gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`) o‘zgartiriladi va
-bu ham ishlayotgan tizimda amalga oshiriladi.
+Cheklovlar har bir birlikning `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` da (oldingi qiymatlar `override.conf.bak-20261018` sifatida saqlanadi) yashaydi va `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — qayta ishga tushirilmagan holda jonli ravishda qo'llanilgan, shuning uchun hech qanday ishlaydigan ishga tegilmagan. Yorliqlar yuguruvchilar orqali o'zgartiriladi API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), shuningdek, jonli.
 
 ## Tozalagichni o‘rnatish (bir marta, serverda)
 
@@ -85,72 +73,20 @@ Bu sozlama unit keyingi safar qayta ishga tushirilganda kuchga kiradi — **bir 
 runner’ni, faqat u bo‘sh turganda** qayta ishga tushiring; bo‘sh turganini tekshirish va qayta
 ishga tushirish bitta buyruq ichida bajarilsin.
 
-## Ishlatish qoidalari
+## Ishlash qoidalari
 
-- **Bir vaqtda faqat bitta Turbopack build — label orqali majburiy cheklangan.** To‘liq Turbopack
-  `next build` ishga tushiradigan har bir job `[self-hosted, omni-build]`ni nishonga oladi va bu
-  label faqat **`omniroute-113-5`**da mavjud: `ci.yml`dagi `Build`, `npm-publish.yml`dagi `publish`,
-  `nightly-v4-build`, `preview-artifact`, tungi a11y build (#16853) va `docker-publish.yml`dagi
-  **amd64** (BuildKit ichidagi webpack — u yerda Turbopack vahimali xato bilan to‘xtagan,
-  run 33253576569). Docker’ning arm64 qismi `ubuntu-24.04-arm`da qoladi. `docker-publish`ning
-  amd64 qismi `ci.yml`dagi `Build` bilan bir xil `heavy-build-main` concurrency guruhidan
-  foydalanadi (`cancel-in-progress: false`). Docker Engine `omniroute-113-5`da bo‘lishi shart.
-  Ikkinchi Turbopack sloti 78 GB ichiga sig‘maydi (2 × 33–37 GB va tizimning qolgan qismi);
-  ikkinchi slot faqat webpack buildlari uchun xavfsiz.
-- **Pull-request Buildlari hosted runnerlarda ishlaydi (2026-10-18).** `ci.yml`dagi `Build`
-  `omni-build`ga faqat `push` va `workflow_dispatch` uchun boradi; har bir `pull_request`
-  (o‘z repozitoriysidan yoki forkdan) hamda `merge_group` Buildi `ubuntu-latest`da webpack bilan
-  ishlaydi. O‘z repozitoriysidan kelgan har bir PR slotga yo‘naltirilganda, bitta Turbopack Build
-  uni 29–58 daqiqa band qilgan, 18 ta Build 18 soatgacha navbatda qolgan va reliz tarmog‘ining
-  o‘z push Buildi 40 ta job ichida slotni faqat bir marta olgan. Hosted runnerda ayni PR Build
-  PRning boshqa joblari bilan yonma-yon 8–12 daqiqada bajariladi. `npm-publish` tarqatadigan
-  bundler — Turbopack — reliz tarmog‘ida default branchning tungi a11y buildi (04:41 UTC), slotga
-  yetib boradigan har bir push yoki dispatch Build hamda `npm-publish`ning o‘zi orqali sinab
-  turiladi. `tests/unit/build/heavy-build-queue.test.ts` to‘rt shartli gateni qat’iy belgilaydi.
-- **Turbopack slotini hech qachon o‘lchangan ehtiyojidan kichik qilmang.** 2026-10-18 kuni 18:06da
-  `omni-release` uchun joy bo‘shatish maqsadida slot 56G/60Gdan 40G/44Gga tushirildi. Kompilyatsiya
-  bosqichi butun ish davomida `MemoryHigh` chegarasida turdi (xotira PSI `full` 30–43 %) va shu
-  cgroupni bo‘lishadigan `Runner.Listener` o‘z jobini yangilay olmadi. Ega tomonidan 2026-10-17da
-  o‘rnatilgan 56G/60G qiymati o‘sha kunning o‘zida tiklandi. Bu qiymatdan pastda build xato bilan
-  tugamaydi; u resurslar uchun tinimsiz talashadi va job yo‘qotiladi.
-- **Release-Green o‘z slotiga ega (2026-10-18).** Ungacha ikkala Release-Green validatsiyasi ham
-  `omni-build`da ishlagan: har bir pushda (~10/soat, bir kunda 100 ta push rundan 97 tasi ish
-  o‘rtasida bekor qilingan) va kuniga uchta ~2 soatlik to‘liq tekshiruvda (05:29dagi tekshiruv
-  slotni 6 soat kutgan) — yagona build slotining sig‘imi bir necha baravar ortiqcha band qilingan
-  va o‘z repozitoriysidan kelgan PR Buildlari soatlab kutgan. Endi `release-green` va `main-green`
-  `OMNIROUTE_USE_TURBOPACK=0` bilan `omni-release`ni (faqat `omniroute-113-6`) nishonga oladi va
-  boshlangan run endi yangiroq push sababli bekor qilinmaydi (kutilayotgan slot hali ham pushlar
-  oqimini birlashtiradi). `tests/unit/build/runner-capacity-routing.test.ts` routingni, webpack
-  switchini va `omni-release`dagi hech bir narsa Turbopack bilan build qilinmasligini qat’iy
-  belgilaydi.
-- **Yengil pool: `omni-light`.** `omniroute-113` va `omniroute-113-2` faqat backend uchun
-  `next build` talab qiladigan tungi ishlarni (~5–6 GB; webpack) hamda `quality.yml`dagi
-  `lint-guard`ni bajaradi. `omniroute-113`da 2026-10-18gacha `MemoryHigh=4G` bo‘lgan — promptfoo
-  build u yerda 54 daqiqa davomida xotirani qayta bo‘shatib ishlagan; 8 GB throttlingni bartaraf
-  etadi.
-- **Listenerlar ataylab kamaytirilgan.** To‘rtta OmniRoute unit 2026-08-29da o‘chirildi — har bir
-  qo‘shimcha listener yuqoridagi xotira budjetining yana bir iste’molchisidir. Janitor limiti 8 ta
-  (`MAX_ACTIVE_RUNNERS=8` cron ichida): u mashinadagi har bir `Runner.Listener`ni hisoblaydi,
-  OmniHeuris va OmniMind esa bizning beshtamizga yana ikkitasini qo‘shadi.
-- **Unit va Vitest vazifalari host qilingan runnerlarda qoladi.** `ci.yml` o‘zining unit shard’lari va Vitest vazifasini
-  `[self-hosted, omni-ci]` ga faqat repozitoriy o‘zgaruvchisi `vars.USE_VPS_TEST_RUNNER`
-  `true` bo‘lganda yuboradi, shunda ham faqat o‘sha repozitoriydan kelgan `pull_request` ishga tushirishlari uchun; fork’lar, `merge_group` va push’lar
-  `ubuntu-latest` da qoladi (`tests/unit/vps-runner-variable-scope.test.ts`). O‘zgaruvchi qiymati
-  `false`. 2026-10-28 kuni uchta 4 yadroli `omni-ci` listener `npm ci` uchun 250–270 s sarfladi va har bir
-  unit shard 30 daqiqalik vazifa limitiga yetdi, host qilingan shard esa ~634 s oladi; o‘sha paytda mashina yuklamasi
-  17–24 edi. Listenerlar o‘chirib tashlandi. Unit shard uchun mos o‘lchamdagi listenerlarsiz
-  o‘zgaruvchini qayta yoqmang.
-- **Biror runner band paytda `/tmp` yoki `_work`ni hech qachon qo‘lda tozalamang.**
-  Tekshirish va o‘chirish orasida tanaffus bo‘lgan tekshir-keyin-o‘chir amali sababli
-  2026-08-27da faol Build job o‘zining `_work` katalogini yo‘qotgan. Janitor tekshirish va
-  o‘chirishni bitta bosqichda bajaradi; bu ishni unga qoldiring.
-- Runnerni job o‘rtasida to‘xtatish jobni bekor qiladi (amaldagi kuzatuv): `systemctl stop`ni
-  faqat listenerda `Runner.Worker` child bo‘lmaganda bajaring — va buni bitta buyruqda qiling.
-- Workflowlar artefaktlarni `/tmp`da saqlab turmasligi kerak (u RAMda joylashgan). Ularni
-  `$RUNNER_TEMP`ga (diskda, har bir runner uchun alohida) yuklab oling — 1.3 GB hajmdagi
-  `next-build` artefaktining tmpfsga tushishi 27–32 daqiqa, diskdan yuklanishi esa 2 daqiqa
-  davom etgan.
-- `.15` VPS faqat homologatsiya uchun — unda CI runnerlari hech qachon ishlamaydi.
+- **Bir vaqtning o'zida bitta Turbopack quriladi — yorliq bilan kuchga kiradi.** To'liq Turbopack `next build` ishlaydigan har bir ish `[self-hosted, omni-build]` maqsad qiladi va faqat**`omniroute-113-5`** bu yorliqni olib yuradi: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, tungi a11y build (#16853) va `docker-publish.yml`** amd64** ( BuildKit — Turbopack ichidagi veb-paket u erda vahima tushdi, 33253576569 raqamini ishga tushiring). Arm64 Docker oyog'i `ubuntu-24.04-arm` ustida qoladi. `docker-publish` amd64 `heavy-build-main` parallellik guruhini `ci.yml` `Build` (`cancel-in-progress: false`) bilan baham ko'radi. Docker Dvigatel `omniroute-113-5` da bo'lishi kerak. Ikkinchi Turbopack uyasi 78 GB (2 × 33–37 GB va qutining qolgan qismi) sig‘maydi; ikkinchi uyasi faqat veb-paketni yaratish uchun xavfsizdir.
+- **Pull-request Builds ishga tushirildi (2026-10-18).** `ci.yml` `Build` faqat `push` va `workflow_dispatch` uchun `omni-build` ga etadi; har bir `pull_request` (o'z-o'zidan yoki vilkalar) va `merge_group` Build veb-paket bilan `ubuntu-latest` da ishlaydi. Har bir oʻziga xos PR slotga yoʻnaltirilganda, Turbopack Build uni 29–58 daqiqa ushlab turdi, 18 Build 18 soatgacha navbatda turdi va chiqarish liniyasining oʻz surish Buildi 40 ishda bir marta slotga ega boʻldi. Xostlangan, xuddi shu PR Build PR ning boshqa vazifalari yonida 8–12 daqiqa vaqt oladi. Turbopack, bundler `npm-publish` ships, standart filialning tungi a11y qurilishi (04:41 UTC), slotga yetib boradigan har bir surish yoki jo‘natish Build tomonidan va `npm-publish` o‘zi tomonidan chiqarish liniyasida bajariladi. `tests/unit/build/heavy-build-queue.test.ts` to'rt bandli darvozani mahkamlaydi.
+- **Hech qachon Turbopack uyasi o'lchamini uning o'lchangan ehtiyojidan pastroq qilib qo'ymang.** 2026-10-18 da 18:06 da `omni-release` uchun joy ochish uchun slot 56G/60G dan 40G/44G ga tushirildi. Kompilyatsiya bosqichi butun ish davomida `MemoryHigh` da o'tirdi (xotira PSI `full` 30–43%) va guruhni baham ko'radigan `Runner.Listener` o'z ishini yangilay olmadi. Egasining 2026-10-17 56G/60G oʻsha kuni tiklandi. Ushbu qiymatdan pastroq qurilish muvaffaqiyatsiz bo'lmaydi; u urilib ketadi va ish yo'qoladi.
+- **Release-Green o'z uyasiga ega (2026-10-18).** Shu vaqtgacha ikkala Release-Green tekshiruvi `omni-build` da bajarildi: har bir surishda (~10/hour, 100 ta surishdan 97 tasi bir kunda ish oʻrtasida bekor qilindi) va kuniga uchta ~ 2 soatlik toʻliq tozalash (05:29 supurish slot — 6 soat kutildi) bir necha marta oʻz oʻrniga ega boʻldi. PR Builds soatlab kutilgan. `release-green` va `main-green` endi `OMNIROUTE_USE_TURBOPACK=0` bilan `omni-release` (faqat `omniroute-113-6` ) ni nishonga oladi va boshlangan yugurish endi yangiroq surish bilan bekor qilinmaydi (kutishdagi slot hali ham bo'ronni yiqitadi). `tests/unit/build/runner-capacity-routing.test.ts` marshrutlashni, veb-paketni o'zgartirishni belgilaydi va `omni-release` -da hech narsa Turbopack bilan yaratilmaydi.
+- **Engil basseyn: `omni-light`.** `omniroute-113` va `omniroute-113-2` faqat backend uchun `next build` (~ 5–6 GB; webpack) kerak boʻlgan tungi dasturlarni ishga tushiradi. `omniroute-113` 2026-10-18 — `MemoryHigh=4G` bor edi promptfoo qurilishi u erda 54 daqiqa davomida o'z yo'lini tikladi; 8 GB tejamkorlikni olib tashlaydi.
+- **Qasddan kamroq tinglovchilar.** To'rt OmniRoute birligi 2026-08-29 da o'chirilgan — har bir qo'shimcha tinglovchi yuqoridagi xotira byudjeti uchun boshqa ijarachi hisoblanadi. Darvoza shifti 8 ( cronda `MAX_ACTIVE_RUNNERS=8` ): u qutidagi har bir `Runner.Listener` hisoblaydi va OmniHeuris + OmniMind beshga ikkita qo‘shiladi.
+- **Birlik va Vitest vazifalari hostda qoladi.** `ci.yml` o'zining birlik qismlarini va Vitest ishni `[self-hosted, omni-ci]` ga faqat `vars.USE_VPS_TEST_RUNNER` ombor o'zgaruvchisi `true` bo'lganda yuboradi va keyin faqat bir xil ombor `pull_request` uchun ishlaydi; vilkalar, `merge_group` va surishlar `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`) da qoladi. O'zgaruvchi `false`. 2026-10-28 da uchta 4 yadroli `omni-ci` tinglovchisi `npm ci` uchun 250–270 s vaqtni oldi va har bir birlik parchasi 30 daqiqalik ish chegarasiga yetdi, mezbon parcha uchun ~ 634 s, yuklangan quti 17–24. Tinglovchilar o'chirildi. Birlik parchasi uchun o'lchamdagi tinglovchilarsiz o'zgaruvchini qayta yoqmang.
+- **Birlik qamroviga bitta to'lov yo'lidagi har bir parcha kerak.** Har bir birlik parchasi o'zining V8 qamrovini qisman birlashtiradi va `Coverage` vazifasi 16 qismni katlaydi (`docs/architecture/QUALITY_GATES.md`, "Birlik qamrovi: har bir qismga birlashtirilgan"). Qisman hech qanday transformatsiyani tasdiqlamaydi, shuning uchun `prepare-v8-coverage.mjs combine` turli xil tekshirish ildizlari (`partial-checkout-roots-differ`) ostida birlashtirilgan qismlarni rad etadi. O'zgaruvchi yoqilgan bo'lsa, bir xil omborni tortib olish so'rovining parchalari o'z `_work` yo'llari ostidagi o'z-o'zidan joylashtirilgan slotlarda ishlaydi va har bir bunday tortish so'rovining `Coverage` tekshiruvi rad etish bilan muvaffaqiyatsiz tugadi. O'zgaruvchini yoqishdan oldin `ci.yml` o'zgartiring, shunda birlik bo'laklari joylashgan bo'lib qoladi (o'zgaruvchi Vitest vazifasini ham ko'chiradi) yoki `combine` bir maketni boshqasiga loyihalash uchun kerak bo'lgan o'zgartirish dalillarini qisman olib yuring.
+- **Hech qachon yuguruvchi band bo'lganda `/tmp` yoki `_work` qo'lda tozalamang.** Ikkisi orasidagi boʻshliq boʻlgan tekshirish-keyin-oʻchirish 2026-08-27 da jonli Build ishi qanday qilib oʻz `_work` yoʻqotganidir. Farrosh bir qadamda tekshirish va olib tashlashni amalga oshiradi; ruxsat bering.
+- Yuguruvchining ish o‘rtasida to‘xtatilishi ishni bekor qiladi (jonli kuzatuv): `systemctl stop` faqat uning tinglovchisida `Runner.Worker` bola — bo‘lmasa va buni bitta buyruqda bajaring.
+- Ish oqimlari artefaktlarni `/tmp` ga joylashtirmasligi kerak (bu RAM). `$RUNNER_TEMP` ga yuklab oling (diskda, har bir yuguruvchi uchun) — 1,3 GB `next-build` artefakt tmpf-ga tushishi uchun 27–32 daqiqa va diskdan yuklash uchun 2 daqiqa vaqt ketadi.
+- `.15` VPS faqat homologatsiya uchun mo'ljallangan — hech qachon CI yuguruvchilarni ishlatmaydi.
 
 ## Xost yo'lak (GitHub tomonidan joylashtirilgan yuguruvchilar)
 

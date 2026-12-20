@@ -4,21 +4,20 @@
 
 ---
 
-> **信頼できる情報源:** `src/lib/agentSkills/`（カタログ、ジェネレーター、パーサー）+ `skills/` ディレクトリ（SKILL.md ファイル）
-> **最終更新:** 2026-08-02 — v3.8.50
+> **真実の情報源:** `src/lib/agentSkills/` (カタログ、ジェネレーター、パーサー) + `skills/`ディレクトリ (SKILL.mdファイル)
 
-Agent Skills は、外部エージェント、MCP クライアント、A2A オーケストレーターに OmniRoute の REST API と CLI の使用方法を教える、構造化された SKILL.md ファイルです。[Omni Skills](./SKILLS.md)（OmniRoute 内部で実行される LLM ツール定義）とは異なり、Agent Skills は_ドキュメントカタログ_であり、エージェントのコンテキストに静的な Markdown として直接提供できます。
+エージェント スキルは、外部エージェント、 MCPクライアント、 A2AオーケストレーターにOmniRouteのREST APIおよびCLIの使用方法を教える構造化されたSKILL.mdファイルです。[オムニ スキル](./SKILLS.md)( OmniRoute内で実行されるLLMツール定義) とは異なり、エージェント スキルは、エージェント コンテキストに直接入力できる _ドキュメント カタログ_ —静的マークダウンです。
 
 ---
 
 ## 概要
 
-このカタログには **45 個の Agent Skills**（REST API 23 個 + CLI 21 個 + 設定ワークフロー 1 個）が含まれています。各スキルには以下があります。
+カタログには以下の内容が含まれています**45 エージェントスキル**(23 REST API + 21 CLI + 1 構成ワークフロー)。各スキルには次のような特徴があります。
 
-- **正規 ID**（`omni-auth`、`cli-serve` など）
-- YAML フロントマター（`name`、`description`）と内容豊富な Markdown 本文を含む、`skills/{id}/SKILL.md` の **SKILL.md** ファイル
-- OpenAPI 仕様と CLI レジストリから派生した **REST エンドポイント**（API スキル）または **CLI サブコマンド**（CLI スキル）
-- ライブ取得用の **GitHub raw URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- あ**正規ID** (`omni-auth`、 `cli-serve`など)
+- あ**SKILL.md** YAMLフロントマッター (`name`、 `description`) +リッチ マークダウン ボディを使用した`skills/{id}/SKILL.md`内のファイル
+- **RESTエンドポイント**(APIスキル) または**CLIサブコマンド**(CLIスキル) OpenAPI仕様およびCLIレジストリから派生
+- あ**GitHub生URL**ライブフェッチの場合: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A スキル `list-capabilities` は、全 45 スキルのカタログを Markd
 
 ---
 
-## 外部エージェントがスキルを利用する方法
+## 外部エージェントがスキルを消費する方法
 
-### 1. REST 経由での検出
+### 1. RESTによる検出
 
 ```bash
-# カタログ全体を取得
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# コンテキスト注入用の SKILL.md を取得
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP 経由での検出
+### 2. MCPによる検出
 
 ```typescript
-// Claude Desktop / Cursor MCP クライアント内:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → 各項目に rawUrl を含む AgentSkill の配列
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A 経由での検出
+### 3. A2Aによる検出
 
 ```python
 import requests
@@ -240,43 +237,43 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table は、45 個すべてのスキル ID と rawUrl 列を含む Markdown テーブル
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. GitHub raw からの直接取得（サーバー不要）
+### 4. GitHubの直接フェッチ (サーバーは必要ありません)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
 ---
 
-## ジェネレーター
+## ジェネレータ
 
-ジェネレーターは、キュレーションされたカタログ、OpenAPI 仕様、CLI レジストリを読み込み、各エントリの `skills/{id}/SKILL.md` を生成します。
+ジェネレーターは、厳選されたカタログ+ OpenAPI spec + CLIレジストリを読み取り、各エントリの`skills/{id}/SKILL.md`を書き込みます。
 
 ```bash
-# プレビュー（ドライラン、書き込みなし）
+# Preview (dry run, no writes)
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":true}'
 
-# 完全な再生成
+# Full regeneration
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"prune":false}'
 
-# 指定した ID を再生成
+# Regenerate specific IDs
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"onlyIds":["omni-providers","cli-serve"]}'
 ```
 
-ジェネレーターのレスポンスは `GeneratorReport` です。
+ジェネレーターの応答は`GeneratorReport`です。
 
 ```json
 {
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## カバレッジ API
+## 適用範囲API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -26,7 +26,7 @@ test("codebuddy-intl is registered as an OAuth provider in the UI catalog", () =
   assert.equal(p.name, "CodeBuddy Intl");
   assert.equal(p.website, "https://www.codebuddy.ai");
   assert.equal(p.subscriptionRisk, true);
-  assert.equal(p.riskNoticeVariant, "oauth");
+  assert.equal(p.riskNoticeVariant, "unofficial-service");
   assert.deepEqual(p.serviceKinds, ["llm"]);
 });
 

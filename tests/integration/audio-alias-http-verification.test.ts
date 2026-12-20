@@ -72,9 +72,9 @@ test("real HTTP multipart: exact whisper-1 UI alias, Groq bytes/fields, key poli
       prompt: "retain prompt",
       response_format: "json",
       temperature: "0.2",
-      "timestamp_granularities[]": "word",
     }))
       assert.equal(calls[0].data.get(k), v);
+    assert.deepEqual(calls[0].data.getAll("timestamp_granularities[]"), []);
     const key = await createApiKey("isolated-policy", "test-machine");
     await updateApiKeyPermissions(key.id, { blockedModels: ["groq/whisper-large-v3-turbo"] });
     response = await send(key.key);
@@ -87,6 +87,7 @@ test("real HTTP multipart: exact whisper-1 UI alias, Groq bytes/fields, key poli
     response = await send(key.key);
     assert.notEqual(response.status, 200);
     assert.equal(calls.length, 1);
+    assert.ok(typeof conn.id === "string");
     await updateApiKeyPermissions(key.id, { allowedConnections: [conn.id] });
     response = await send(key.key);
     assert.equal(response.status, 200, await response.clone().text());

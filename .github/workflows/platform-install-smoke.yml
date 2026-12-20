@@ -1,0 +1,49 @@
+name: Platform Install Smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ["release/**", main]
+    paths:
+      - package-lock.json
+      - .npmrc
+      - config/quality/npm-install-scripts.json
+      - scripts/ci/prepare-install-scripts.mjs
+      - scripts/ci/verify-ci-install.mjs
+      - scripts/ci/platform-install-smoke.mjs
+      - scripts/dev/with-env.mjs
+      - ".github/actions/npm-ci-retry/**"
+      - .github/workflows/platform-install-smoke.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI_NODE_VERSION: "24"
+
+jobs:
+  smoke:
+    name: Platform install smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
+      - name: Run native installation smoke
+        run: node scripts/ci/platform-install-smoke.mjs

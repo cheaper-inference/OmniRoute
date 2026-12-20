@@ -8,6 +8,8 @@ const { DeepSeekWebWithAutoRefreshExecutor } =
   await import("../../open-sse/executors/deepseek-web-with-auto-refresh.ts");
 const { getExecutor, hasSpecializedExecutor } = await import("../../open-sse/executors/index.ts");
 const { serializeToolsToPrompt } = await import("../../open-sse/translator/webTools.ts");
+const { DEEPSEEK_WEB_CLIENT_VERSION } =
+  await import("../../open-sse/executors/deepseek-web/clientVersion.ts");
 
 const COMPLETION_URL = `${DEEPSEEK_WEB_BASE}/api/v0/chat/completion`;
 
@@ -24,11 +26,25 @@ test("getExecutor returns DeepSeekWebWithAutoRefreshExecutor", async () => {
 });
 
 test("alias ds-web resolves same executor", async () => {
-  assert.ok(await getExecutor("ds-web") instanceof DeepSeekWebWithAutoRefreshExecutor);
+  assert.ok((await getExecutor("ds-web")) instanceof DeepSeekWebWithAutoRefreshExecutor);
 });
 
 test("provider name is deepseek-web", () => {
   assert.equal(new DeepSeekWebExecutor().getProvider(), "deepseek-web");
+});
+
+test("deepseek-web exposes only the enabled Instant modes", async () => {
+  const { deepseek_webProvider } =
+    await import("../../open-sse/config/providers/registry/deepseek/web/index.ts");
+  assert.deepEqual(
+    deepseek_webProvider.models.map((model) => model.id),
+    [
+      "deepseek-v4-flash",
+      "deepseek-v4-flash-think",
+      "deepseek-v4-flash-search",
+      "deepseek-v4-flash-think-search",
+    ]
+  );
 });
 
 // ─── Credential validation ───────────────────────────────────────────────
@@ -322,8 +338,19 @@ test("execute: sends PoW response header", async () => {
       "com.deepseek.chat",
       "Sends X-Client-Bundle-Id"
     );
-    assert.equal(compCall.headers["X-Client-Version"], "2.0.0", "Sends current X-Client-Version");
+    assert.equal(
+      compCall.headers["X-Client-Version"],
+      DEEPSEEK_WEB_CLIENT_VERSION,
+      "Sends current X-Client-Version"
+    );
+    assert.equal(DEEPSEEK_WEB_CLIENT_VERSION, "2.10.2");
     assert.equal(compCall.headers["X-Client-Platform"], "web", "Has X-Client-Platform");
+    assert.ok(
+      mock.calls.every((call) => !("Cookie" in (call.headers || {}))),
+      "Does not send a fabricated Cookie header"
+    );
+    const body = JSON.parse(compCall.body);
+    assert.equal(body.action, null, "Sends the web client's action field");
   } finally {
     mock.restore();
   }
@@ -1137,4 +1164,18 @@ test("execute: search model converts citation tags and appends search results", 
     globalThis.fetch = original;
     if (dsMod.tokenCache) dsMod.tokenCache.clear();
   }
+});
+
+test("the DeepSeek web connection test sends the same client version as inference", async (t) => {
+  const { validateDeepSeekWebProvider } =
+    await import("../../src/lib/providers/validation/webProvidersA.ts");
+  let sent: Record<string, string> = {};
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
+    sent = (init?.headers ?? {}) as Record<string, string>;
+    return Response.json({ code: 0, data: { biz_data: { token: "access-token" } } });
+  });
+
+  await validateDeepSeekWebProvider({ apiKey: "user-token" });
+
+  assert.equal(sent["X-Client-Version"], DEEPSEEK_WEB_CLIENT_VERSION);
 });
