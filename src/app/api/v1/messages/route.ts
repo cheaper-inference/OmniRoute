@@ -16,7 +16,7 @@ import {
   resolveJsonKeepaliveThresholdMs,
 } from "@omniroute/open-sse/utils/earlyJsonKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
-import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
+import { resolveMessagesKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
 import { resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
 import {
   getBifrostRoutingConfig,
@@ -209,7 +209,7 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
         handleChat(request, null, body, correlationId, streamSignal).then(withAnthropicErrorType),
         {
           signal: streamSignal,
-          thresholdMs: resolveKeepaliveThreshold(body?.model),
+          thresholdMs: resolveMessagesKeepaliveThreshold(body?.model, request.headers),
           keepaliveFrame: ANTHROPIC_PING_FRAME,
           correlationId,
           extraHeaders: { "X-Correlation-Id": correlationId },
