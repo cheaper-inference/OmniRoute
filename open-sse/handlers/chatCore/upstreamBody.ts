@@ -502,6 +502,34 @@ function canApplyCheaperInferenceVariantThinking(
   );
 }
 
+// #19862: a Chat Completions opt-out (reasoning_effort "none" or "off") reaches Claude-format
+// targets as `thinking: {type: "disabled"}`. Only the providers below have a verified contract
+// that accepts that field: anthropic and claude (services/claudeAdaptiveThinking.ts), deepseek
+// (services/deepseekThinking.ts), kimi-coding (translator/helpers/claudeHelper.ts) and
+// xiaomi-mimo (services/mimoThinking.ts). Every other provider keeps receiving no thinking field
+// for that opt-out, as before. A thinking object the client sent itself is not touched.
+const THINKING_DISABLED_VERIFIED_PROVIDERS = new Set([
+  "anthropic",
+  "claude",
+  "deepseek",
+  "kimi-coding",
+  "xiaomi-mimo",
+]);
+const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
+function dropUnverifiedEffortOptOut(body: Body, opts: PrepareUpstreamBodyOptions): Body {
+  if (!opts.provider || THINKING_DISABLED_VERIFIED_PROVIDERS.has(opts.provider)) return body;
+  const thinking = body?.thinking as Record<string, unknown> | undefined;
+  if (!thinking || typeof thinking !== "object" || thinking.type !== "disabled") return body;
+  const source = (opts.clientRawRequest?.body as Body | undefined) ?? opts.rawBody;
+  if (!source || typeof source !== "object" || source.thinking !== undefined) return body;
+  const effort =
+    typeof source.reasoning_effort === "string" ? source.reasoning_effort.trim().toLowerCase() : "";
+  if (!THINKING_OPT_OUT_EFFORTS.has(effort)) return body;
+  const { thinking: _optOut, ...rest } = body;
+  return rest as Body;
+}
+
 function maybeApplyCheaperInferenceVariantThinking(
   body: Body,
   opts: PrepareUpstreamBodyOptions,
@@ -569,6 +597,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
+  bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
