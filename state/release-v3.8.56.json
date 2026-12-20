@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-20T06:33:59Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-20T06:38:56.858Z",
     "attempts": 0,
     "bisect": null,
@@ -87,7 +87,8 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-20T06:09:03Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -174,36 +175,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T16:59:07.523Z",
-      "type": "batch-started",
-      "batchId": "b513",
-      "prs": [
-        23275,
-        23293,
-        23304,
-        23307,
-        22829,
-        23272,
-        23283,
-        23299
-      ],
-      "sha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
-      "detail": "8 PR(s) on d32b3bcd3032; window 8",
-      "labeledAt": {
-        "22829": "2026-12-18T16:58:00Z",
-        "23272": "2026-12-18T16:58:00Z",
-        "23275": "2026-12-18T16:57:55Z",
-        "23283": "2026-12-18T16:58:00Z",
-        "23293": "2026-12-18T16:57:55Z",
-        "23299": "2026-12-18T16:58:00Z",
-        "23304": "2026-12-18T16:57:55Z",
-        "23307": "2026-12-18T16:57:55Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50343921190"
-    },
     {
       "at": "2026-12-18T16:59:12.112Z",
       "type": "batch-started",
@@ -3095,9 +3066,20 @@
       ],
       "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50593547946"
+    },
+    {
+      "at": "2026-12-20T07:04:48.086Z",
+      "type": "checks-green",
+      "batchId": "b563",
+      "prs": [
+        23652,
+        23653
+      ],
+      "sha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50594415997"
     }
   ],
-  "updatedAt": "2026-12-20T06:55:28.158Z",
+  "updatedAt": "2026-12-20T07:05:09.796Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3108,5 +3090,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T06:55:24.198Z"
+  "lastFullReadAt": "2026-12-20T06:55:24.198Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-20T07:05:09.795Z"
+  }
 }
