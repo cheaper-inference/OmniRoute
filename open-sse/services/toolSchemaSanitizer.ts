@@ -615,6 +615,13 @@ function normalizeKimiNode(node: JsonRecord): JsonRecord {
  * Kimi / Moonshot reject mixed-type enums, nullable type arrays, tuples and recursive `$ref`s
  * (Kimi Code 2.9.0 rewrites the same shapes). A union beside a parent `type` is left as it is:
  * executor-kimi.test.ts pins that shape. Only the Kimi and Moonshot executors call this.
+ *
+ * The `allOf` written here (a `$ref` with siblings, a type array beside an `anyOf`) was not checked
+ * against the live Kimi or Moonshot API. Kimi Code's own normalizer, which it applies to the tool schemas
+ * it sends to its Kimi provider, also writes an `allOf` for a `$ref` with assertion siblings
+ * (`combineRefWithSiblings`) and for a parent constraint beside an `anyOf`/`oneOf`
+ * (`wrapParentConstraintsAroundUnions`): `packages/core/src/llm/builtin/provider/kimi/schema.ts` in
+ * github.com/MoonshotAI/kimi-code, version 2.9.0.
  */
 export function normalizeKimiToolSchemas(
   tools: unknown,
