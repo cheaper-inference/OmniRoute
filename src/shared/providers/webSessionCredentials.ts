@@ -58,13 +58,6 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie"],
   },
-  "tencent-aistudio-web": {
-    kind: "cookie",
-    credentialName: "Cookie header (full)",
-    placeholder: "paste the full Cookie header from aistudio.tencent.ai",
-    acceptsFullCookieHeader: true,
-    storageKeys: ["cookie"],
-  },
   "tinycms-web": {
     kind: "token",
     credentialName: "app-config-uuid",
@@ -161,9 +154,18 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   "deepseek-web": {
     kind: "token",
     credentialName: "userToken",
-    placeholder: "userToken=... or paste raw userToken",
+    placeholder: 'Paste userToken from Local Storage (raw value or {"value":"…"} JSON)',
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "userToken"],
+    hintKey: "deepseekWebCredentialHint",
+    hintFallback:
+      'Copy the "userToken" value from chat.deepseek.com Local Storage (raw value or the {"value":"…"} JSON). Do not copy a Cookie header.',
+    guideSteps: [
+      "Open chat.deepseek.com and sign in.",
+      "Open DevTools → Application → Local Storage → https://chat.deepseek.com.",
+      'Find the row named "userToken" and copy its value (either the whole {"value":"…"} JSON or only the inner value). Do not copy a Cookie header.',
+      "Paste it below and check the connection. If it stops working, sign in again and paste a fresh userToken.",
+    ],
   },
   "copilot-web": {
     kind: "token",

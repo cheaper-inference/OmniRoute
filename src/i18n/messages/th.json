@@ -2435,6 +2435,8 @@
     "inputTokens": "โทเค็นขาเข้า",
     "outputTokens": "โทเค็นขาออก",
     "estCost": "ค่าใช้จ่ายโดยประมาณ",
+    "costSplit": "รายงาน {reported} · {estimated} โดยประมาณ",
+    "costSplitUnverified": "รายงาน {reported} · {estimated} โดยประมาณ · {unknown} ที่ยังไม่ได้รับการยืนยัน",
     "infraTitle": "โครงสร้างพื้นฐาน",
     "usedInPeriodTitle": "ใช้ในช่วงนี้",
     "usedInPeriodHint": "บัญชี ผู้ให้บริการ คีย์ API และโมเดลที่จัดการคำขออย่างน้อยหนึ่งรายการในช่วงเวลาที่เลือก การเชื่อมต่อและคีย์ที่ไม่มีการรับส่งข้อมูลจะไม่นับรวม",
@@ -3686,6 +3688,7 @@
       "hermes": "ใช้เมื่อคุณต้องการผู้ช่วย AI แบบเนทิฟเทอร์มินัลน้ำหนักเบาสำหรับงานที่รวดเร็ว",
       "hermes-agent": "ใช้เมื่อคุณต้องการ Hermes Agent (โดย Nousresearch) ที่มีโมเดลเริ่มต้น, โมเดลการมอบหมายงาน, โมเดลการมองเห็น และโมเดลเสริมที่กำหนดเส้นทางผ่าน OmniRoute",
       "whycodes": "ใช้เมื่อคุณต้องการ WhyCodes เป็นเอเจนต์ CLI อัตโนมัติอเนกประสงค์ (TUI, เอเจนต์แบบตั้งชื่อ, หน่วยความจำ, swarm) ที่ชี้ไปยัง OmniRoute",
+      "mistral-vibe": "ใช้เมื่อคุณต้องการให้ Mistral Vibe CLI (`vibe` / `vibe-acp`) ส่งผ่านจุดปลายในเครื่องของ OmniRoute",
       "custom": "ใช้สำหรับการใช้เครื่องมือแบบกำหนดเองหรือการกำหนดค่าทั่วไปที่เข้ากันได้กับ OpenAI"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "ตัวประสานงานหลายเอเจนต์ Agent Deck",
       "5dive": "5dive — ฟลีตเอเจนต์เขียนโค้ดที่โฮสต์เอง; โปรไฟล์ auth เดียวชี้ทั้งหมดไปที่ OmniRoute",
       "whycodes": "เอเจนต์ CLI อัตโนมัติ WhyCodes พร้อม base URL ที่เข้ากันได้กับ OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & ตัวแทนการเข้ารหัส vibe-acp ผู้ให้บริการที่กำหนดเอง — ผ่าน ~/vibe/config.toml",
       "zed": "โปรแกรมแก้ไขโค้ด Zed — เอเจนต์ในตัวผ่านผู้ให้บริการที่เข้ากันได้กับ OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ตั้งค่าผู้ให้บริการด้วยคำสั่งของตัวเอง",
+            "desc": "Cline CLI 3.x เก็บผู้ให้บริการไว้ใน data/settings/providers.json (ภายใต้ ~/.cline ตามค่าเริ่มต้น) เมื่อเริ่มต้นระบบ จะนำเข้า globalState.json และ secrets.json เก่าสำหรับผู้ให้บริการที่ providers.json ยังไม่มีเท่านั้น ดังนั้นการตั้งค่าข้างต้นอาจไม่เปลี่ยนผู้ให้บริการที่ใช้ หากต้องการตั้งค่าผู้ให้บริการในไฟล์ของ Cline ให้รันคำสั่งนี้หนึ่งครั้ง ตั้งค่า OMNIROUTE_API_KEY เป็นคีย์ OmniRoute API ของคุณและแทนที่ MODEL_ID ด้วยรหัสโมเดลจาก OmniRoute"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ต้องใช้บัญชี Cursor Pro เพื่อใช้คุณสมบัตินี้",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro ต้องการบัญชี Amazon"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "ติดตั้งครัช",
+            "desc": "ชงติดตั้ง charmbracelet/tap/crush หรือ npm ติดตั้ง -g @charmland/crush"
+          },
+          "2": {
+            "title": "คีย์API",
+            "desc": "ส่งออกคีย์เป็น OMNIROUTE_API_KEY บล็อกของผู้ให้บริการอ้างถึงว่าเป็น $OMNIROUTE_API_KEY ดังนั้นคีย์จะอยู่นอก crush.json"
+          },
+          "3": {
+            "title": "ฐาน URL",
+            "desc": "ผู้ให้บริการที่รองรับ openai ใช้ URL นี้กับ /v1"
+          },
+          "4": {
+            "title": "เขียนผู้ให้บริการ",
+            "desc": "เรียกใช้การตั้งค่า omniroute-crush เพิ่มผู้ให้บริการที่รองรับ openai ชื่อ omniroute ให้กับ ~/config/crush/crush.json และเก็บไฟล์ที่เหลือไว้ จากนั้นเริ่มสนใจและเลือกโมเดล OmniRoute"
+          }
+        },
+        "notes": {
+          "0": "ผู้ให้บริการ Crush ประเภท anthropic (หรือข้อความ) จะต่อท้าย /v1/messages ต่อท้าย base_url ดังนั้นให้ระบุ OmniRoute root URL โดยไม่มี /v1 base_url ที่ลงท้ายด้วย /v1 ทำให้เกิดคำขอ Crush /v1/v1/messages ซึ่ง OmniRoute ก็ให้บริการเช่นกัน ผู้ให้บริการ openai-compat ที่ setup-crush เขียนจะเก็บ /v1"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "ใช้คีย์เริ่มต้นของ OmniRoute",
     "mainModelAria": "โมเดลหลัก",
     "manualConfigTitle": "การกำหนดค่าเริ่มต้นใช้งาน Grok Build",
+    "mistralVibeInstallHint": "Direct Apply ต้องการ Mistral Vibe CLI (`vibe` / `vibe-acp`) บนคอมพิวเตอร์เครื่องนี้ การกำหนดค่าด้วยตนเองยังคงใช้งานได้",
+    "mistralVibeManualConfigTitle": "การกำหนดค่าด้วยตนเองของ Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ชี้ไปที่ OmniRoute แต่ {envPath} ไม่มี OMNIROUTE_API_KEY ดังนั้น CLI จึงไม่สามารถตรวจสอบสิทธิ์ได้ ข้อมูลสำรองจะเก็บ config.toml เท่านั้น ไม่มีคีย์ คลิกนำไปใช้เพื่อเขียนคีย์อีกครั้ง",
     "removeMapping": "นำการแมปออก"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "มานุษยวิทยา / Claude-3-opus",
     "customModels": "โมเดลที่กำหนดเอง",
     "customModelsHint": "เพิ่มรหัสรุ่นที่ไม่ได้อยู่ในรายการเริ่มต้น สิ่งเหล่านี้จะพร้อมใช้งานสำหรับการกำหนดเส้นทาง",
+    "discoveredModel": "ค้นพบ",
+    "discoveredModelHint": "นำเข้าจากรายการรุ่นของผู้ให้บริการ ไม่ใช่คุณพิมพ์",
     "normalizeToolCallIdLabel": "ปรับ ID การเรียกใช้เครื่องมือให้เป็น 9 อักขระ (เช่น Mistral)",
     "preserveDeveloperRoleLabel": "คงบทบาท developer ของ OpenAI Responses ไว้ (ไม่แมปเป็น system)",
     "compatAdjustmentsTitle": "ความเข้ากันได้",
@@ -6998,6 +7038,7 @@
     "check": "ตรวจสอบ",
     "valid": "ถูกต้อง",
     "invalid": "ไม่ถูกต้อง",
+    "localOnly": "เฉพาะท้องถิ่นเท่านั้น",
     "creating": "กำลังสร้าง...",
     "validationChecksAnthropicCompatible": "การตรวจสอบความถูกต้องจะตรวจสอบ {provider} โดยการตรวจสอบคีย์ API",
     "validationChecksOpenAiCompatible": "การตรวจสอบความถูกต้องจะตรวจสอบ {provider} ผ่าน /models บน URL ฐานของคุณ",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "รับรองการส่งออก",
     "importClaudeAuth": "นำเข้าการรับรองความถูกต้อง",
     "importAgyAuth": "นำเข้าการรับรองความถูกต้อง",
+    "importMistralVibeAuth": "นำเข้าการรับรองความถูกต้อง",
+    "mistralVibeSectionTitle": "Mistral Vibe การขนส่งและรันไทม์",
+    "mistralVibePlanBadge": "แผน: {planType}",
+    "mistralVibeTransportLabel": "โหมดการขนส่ง",
+    "mistralVibeTransportAcp": "สายรัด ACP (แนะนำให้ใช้ vibe-acp — )",
+    "mistralVibeTransportHttp": "HTTP โดยตรง (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "ใช้งานชุดควบคุม vibe-acp stdio อย่างเป็นทางการของ Mistral ดังนั้นคำขอจะนับรวมกับงบประมาณการสมัคร Vibe ของคุณ",
+    "mistralVibeTransportHintHttp": "ส่งคำขอ /v1/chat/completions โดยตรงไปยัง api.mistral.ai (เรียกเก็บเงินกับ api_budget เว้นแต่จะเปิดใช้งานการระบุแหล่งที่มาของ Vibe)",
+    "mistralVibeAcpTextOnlyNotice": "อินพุตรูปภาพและการเรียกใช้เครื่องมือใช้งานได้กับ Direct HTTP เท่านั้น ชุดควบคุม ACP ได้รับข้อความแจ้งเดียว ดังนั้น OmniRoute จะปล่อยรูปภาพและเครื่องมือออกจากคำขอ บันทึกการทำงาน และไม่แสดงรายการความสามารถอย่างใดอย่างหนึ่งสำหรับผู้ให้บริการรายนี้ในขณะที่การเชื่อมต่อใช้ ACP",
+    "mistralVibeRuntimeReady": "กลิ่นอาย-acp พร้อม ({command})",
+    "mistralVibeRuntimeMissing": "ตรวจไม่พบไบนารีของ vibe-acp บน PATH หรือเส้นทางการติดตั้งเริ่มต้น ติดตั้ง Mistral-vibe หรือตั้งค่า VIBE_ACP_BIN บนเซิร์ฟเวอร์สำหรับตำแหน่งอื่น",
+    "mistralVibeAcpBinaryLabel": "ACP แทนที่ไบนารี",
+    "mistralVibeAcpBinaryPlaceholder": "Vibe-ACP (ตรวจพบอัตโนมัติ)",
+    "mistralVibeHomeLabel": "VIBE_HOME แทนที่",
+    "mistralVibeHomePlaceholder": "~/.บรรยากาศ",
+    "mistralVibeCallSourceLabel": "ประทับตรา metadata.call_source = vibe_code (เลือกใช้)",
+    "mistralVibeCallSourceHint": "ใช้เฉพาะในโหมด HTTP เมื่อทั้งสอง MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED เปิดอยู่และ whoami รายงาน plan_type = chat",
+    "mistralVibeCallSourceFlagOffNotice": "ขณะนี้แฟล็กคุณลักษณะส่วนกลาง MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ถูกปิดใช้งานบนอินสแตนซ์ OmniRoute นี้ ดังนั้นการแท็ก HTTP call_source จะยังคงปิดอยู่",
+    "mistralVibeImportTitle": "นำเข้า Mistral Vibe Auth",
+    "mistralVibeImportDescription": "นำเข้าคีย์ Mistral Vibe CLI จาก <envPath>$VIBE_HOME/.env</envPath> หรือวางคีย์ Vibe API จาก console.mistral.ai",
+    "mistralVibeTabAutoDetect": "1 คลิก CLI ในเครื่อง",
+    "mistralVibeTabUpload": "อัพโหลด .env",
+    "mistralVibeTabPaste": "วางคีย์ / .env",
+    "mistralVibeLocalEnvFound": "พบ MISTRAL_API_KEY ใน {envPath}",
+    "mistralVibeLocalEnvMissing": "ไม่พบ MISTRAL_API_KEY ที่ {envPath}",
+    "mistralVibeAutoImportButton": "นำเข้าจาก CLI ท้องถิ่น",
+    "mistralVibeAutoImportFailed": "นำเข้าข้อมูลรับรอง Mistral Vibe อัตโนมัติไม่สำเร็จ",
+    "mistralVibeAutoImportSuccess": "ข้อมูลประจำตัว Mistral Vibe นำเข้าจาก CLI ในเครื่อง",
+    "mistralVibeUploadLabel": "อัปโหลดไฟล์ .env",
+    "mistralVibePasteLabel": "วางเนื้อหา MISTRAL_API_KEY หรือ .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... หรือคีย์ดิบ",
+    "mistralVibeInvalidInput": "ไม่พบค่า MISTRAL_API_KEY ที่ถูกต้อง",
+    "mistralVibeValidKeyDetected": "ตรวจพบคีย์ Mistral Vibe ที่ถูกต้อง",
+    "mistralVibeImportFailed": "ไม่สามารถนำเข้าคีย์ Mistral Vibe",
+    "mistralVibeImportSuccess": "นำเข้าการเชื่อมต่อ Mistral Vibe สำเร็จแล้ว",
+    "mistralVibeSaving": "ประหยัด…",
+    "mistralVibeSaveConnection": "บันทึกการเชื่อมต่อ",
     "agyImportTitle": "เชื่อมต่อ Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1 คลิก CLI ในเครื่อง",
     "agyImportTabSingle": "ไฟล์ / วางโทเค็น",
@@ -7881,6 +7959,7 @@
       "codex": "เชื่อมต่อ OpenAI Codex ด้วยโฟลว์ OAuth ที่มีอยู่",
       "qwen": "เชื่อมต่อ Qwen Code ด้วยโฟลว์ OAuth ที่มีอยู่",
       "github-models": "สร้าง GitHub PAT ที่มีขอบเขต 'models: read' ที่ github.com/settings/tokens",
+      "mistral-vibe": "เชื่อมต่อ Mistral Vibe CLI ผ่านการลงชื่อเข้าใช้เบราว์เซอร์ PKCE นำเข้า ~/. คีย์vibe/.env หรือวางคีย์ Vibe API",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ยอมรับ ID โมเดลดั้งเดิมของผู้ให้บริการ นำเข้าจาก /models หรือเพิ่ม ID ที่กำหนดเองสำหรับการกำหนดเส้นทาง",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "ไม่สามารถล้างพร็อกซีที่บันทึกไว้",
     "errorSaveProxy": "ไม่สามารถบันทึกการกำหนดค่าพร็อกซี",
     "errorClearProxy": "ล้างการกำหนดค่าพร็อกซีไม่สำเร็จ",
+    "errorRedactedCredentials": "ชื่อผู้ใช้และรหัสผ่านที่บันทึกไว้จะถูกซ่อนไว้ ป้อนอีกครั้งเพื่อทดสอบหรือบันทึกพร็อกซีนี้ที่นี่",
     "errorSocks5Hidden": "SOCKS5 ได้รับการกำหนดค่าแต่ถูกซ่อนไว้ เนื่องจาก NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false"
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "รีเฟรชโทเค็น",
     "antigravityRefreshTokenDescription": "วางโทเค็นการรีเฟรช OAuth Google ของคุณสำหรับ AntigravityOmniRoute ตรวจสอบและแลกเปลี่ยนก่อนบันทึก",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "วางคีย์ Mistral Vibe API ของคุณ (จาก console.mistral.ai → Code → Vibe CLI หรือ MISTRAL_API_KEY ใน ~/.vibe/.env) OmniRoute ตรวจสอบกับจุดสิ้นสุด whoami ของ Mistral ก่อนที่จะบันทึก",
+    "mistralVibeTokenPlaceholder": "วาง MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "เชื่อมต่อเคอร์เซอร์ IDE",
@@ -15997,6 +16079,10 @@
         "label": "การล้างข้อมูลอัตโนมัติแบบ Batch & File",
         "description": "อนุญาตให้กระบวนการล้างข้อมูลอัตโนมัติลบงาน Batch API ที่สำเร็จ/ล้มเหลว/ถูกยกเลิก/หมดอายุซึ่งมีอายุมากกว่า OMNIROUTE_BATCH_RETENTION_DAYS พร้อมจุดตรวจสอบต่อแถว และล้างเนื้อหา BLOB ของไฟล์ที่อัปโหลดที่ผ่านกำหนดเวลา expires_at ของไฟล์นั้นไปเรียบร้อยแล้ว ปิดไว้โดยค่าเริ่มต้น: การติดตั้งที่มีอยู่ทุกตัวจะรักษาข้อมูลเหล่านี้ไว้ตามเดิมจนกว่าผู้ดูแลระบบจะเลือกใช้งาน เส้นทาง DELETE /api/v1/batches/delete-completed ที่ผู้ใช้กำหนดไม่ได้รับผลกระทบไม่ว่าจะเปิดหรือปิด -- เนื่องจากเป็นสัญญา API สาธารณะที่แยกต่างหากและไม่ขึ้นกับเงื่อนไข"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ต้านแรงโน้มถ่วง OAuth PKCE",
+        "description": "ส่งการท้าทายโค้ด PKCE (S256) ในการลงชื่อเข้าใช้เบราว์เซอร์ Antigravity และ Agy และส่งตัวตรวจสอบโค้ดที่ตรงกันในคำขอโทเค็น ปิดโดยค่าเริ่มต้น: การลงชื่อเข้าใช้จะไม่ส่งคำถามและไม่มีผู้ยืนยันเหมือนเมื่อก่อน เนื่องจากการลงชื่อเข้าใช้ก่อนหน้านี้ที่รวม PKCE เข้ากับขอบเขต openid จะทำให้หน้าจอยินยอม Google สำหรับไคลเอ็นต์เดสก์ท็อปหยุดชะงัก เปิดใช้งานเพื่อลองใช้ PKCE กับขอบเขตปัจจุบัน หากหน้าจอยินยอมหยุดทำงาน ให้ปิดอีกครั้ง"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "การจำแนกบัญชี Antigravity",
         "description": "สงวนบัญชี Antigravity ที่เลือกไว้สำหรับการสตรีมมิ่งของคำขอนั้น เพื่อให้การลองใหม่พร้อมกันหรือการส่งต่อข้อมูลประจำตัวไม่สามารถเลือกบัญชีที่ผูกกับสตรีมที่ดำเนินการอยู่แล้วได้ การสงวนนี้มีขอบเขตเป็น (การเชื่อมต่อ, โมเดลต้นทางที่เรียกได้) ทำให้บัญชีเดียวสามารถรองรับโมเดลที่แตกต่างกันสองตัวพร้อมกันได้ เมื่อทุกบัญชีที่มีคุณสมบัติถูกสงวนไว้สำหรับโมเดลนั้น คำขอจะคืนค่า 503 POOL_BUSY เป็นโครงสร้างพร้อม Retry-After ที่จำกัด แทนที่จะแย่งใช้บัญชีที่ไม่ว่างปิดไว้โดยค่าเริ่มต้น: การเลือกบัญชีจะเหมือนเดิม และไม่มีการสงวนสิทธิใด ๆ"
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: การแสดงเหตุผลแบบอินไลน์ซ้ำ",
         "description": "สำหรับโมเดลการคิดของ codebuddy-cn (ตระกูล DeepSeek-V4 / Kimi-K2 ซึ่งต้องการการแสดงผลเหตุผลซ้ำ) ให้แสดง reasoning_content ของผู้ช่วยที่ส่งซ้ำของแต่ละครั้งเป็นบล็อก '<thought>' ที่มองเห็นได้ในส่วนต้นของเนื้อหาข้อความ เพื่อให้การตั้งค่านี้รอดพ้นจากการดำเนินการของ gateway ที่ตัดช่อง reasoning_content ออกไป (#13632) ปิดไว้เป็นค่าเริ่มต้น: การทำงานของ codebuddy-cn จะถูกส่งโดยไม่มีการเปลี่ยนแปลง และจะเก็บรักษาช่อง reasoning_content เอาไว้เสมอ"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: เครื่องหมายแคชพร้อมท์",
+        "description": "เพิ่มเครื่องหมายแคชพร้อมท์ (cache_control ชั่วคราว 5 นาที ไม่มีช่อง ttl) ไปยังคำขอที่ส่งไปยังจุดสิ้นสุด Z.ai Anthropic ของผู้ให้บริการ glm: บล็อกระบบสุดท้าย เครื่องมือสุดท้าย การเทิร์นของผู้ใช้คนที่สองถึงคนสุดท้าย และเทิร์นผู้ช่วยคนสุดท้าย สูงสุดสี่ครั้ง ZCode ส่งเครื่องหมายประเภทเดียวกันไปยังจุดสิ้นสุดนั้น ปิดโดยค่าเริ่มต้น: เครื่องหมายทุกอันจะถูกลบออกจากคำขอ glm Anthropic เหมือนเมื่อก่อน อัตราการเข้าถึงแคชที่ Z.ai ยังไม่ได้รับการยืนยัน"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "การหยุดเพื่อความปลอดภัยของผู้ให้บริการ: จุดสิ้นสุด",

@@ -10,6 +10,7 @@ import {
   readTestImpactMap,
   resolveImport,
 } from "../quality/build-test-impact-map.mjs";
+import { realpathSync } from "node:fs";
 import { resolvePullRequestComparison } from "./pullRequestComparison.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -359,7 +360,7 @@ function main() {
   }
 }
 
-if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || "")) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     main();
   } catch (error) {

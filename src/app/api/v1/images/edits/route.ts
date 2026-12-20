@@ -888,7 +888,9 @@ async function postHandler(request: Request, _context?: unknown) {
       combo = null;
     }
     if (combo) {
-      const comboPolicy = await enforceApiKeyPolicy(request, fullModel);
+      const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
+        comboRouting: "exact-bare",
+      });
       if (comboPolicy.rejection) return comboPolicy.rejection;
       const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
       if (scope.rejection) return scope.rejection;
@@ -1347,24 +1349,29 @@ async function postHandler(request: Request, _context?: unknown) {
       credentials,
       // GHSA-3w2r: account fallback stays inside the key's connection scope.
       allowedConnections,
+      // Each credential attempt is billed on its own result; a failed attempt records nothing.
       execute: (creds) =>
-        handleImageGeneration({
-          prepareFalInput,
-          body: {
-            model: resolvedModel,
-            prompt,
-            size: size ?? undefined,
-            response_format: responseFormat ?? undefined,
-            ...(isGeminiImageEdit ? geminiEditBodyOptions(input.options) : {}),
-            n: 1,
-            imageBytes,
-            imageMime,
-            referenceImages: images,
-          },
-          credentials: creds,
-          log,
-          signal: request.signal,
-        }),
+        runImageRequestWithAccounting(
+          editAccounting(accounting, parsed.provider, resolvedModel, creds),
+          () =>
+            handleImageGeneration({
+              prepareFalInput,
+              body: {
+                model: resolvedModel,
+                prompt,
+                size: size ?? undefined,
+                response_format: responseFormat ?? undefined,
+                ...(isGeminiImageEdit ? geminiEditBodyOptions(input.options) : {}),
+                n: 1,
+                imageBytes,
+                imageMime,
+                referenceImages: images,
+              },
+              credentials: creds,
+              log,
+              signal: request.signal,
+            })
+        ),
     });
 
     if (result.success) {

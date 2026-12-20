@@ -2435,6 +2435,8 @@
     "inputTokens": "Comharthaí Ionchuir",
     "outputTokens": "Comharthaí Aschurtha",
     "estCost": "Costas Measta",
+    "costSplit": "Tuairiscíodh {reported} · measta {estimated}",
+    "costSplitUnverified": "Tuairiscíodh {reported} · measta {estimated} · {unknown} neamhfhíoraithe",
     "infraTitle": "Bonneagar",
     "usedInPeriodTitle": "Úsáidte sa tréimhse seo",
     "usedInPeriodHint": "Cuntais, soláthraithe, eochracha API agus samhlacha a láimhseáil iarratas amháin ar a laghad sa tréimhse roghnaithe. Ní chomhaireamh naisc agus eochracha gan trácht.",
@@ -3685,6 +3687,7 @@
       "hermes": "Úsáid nuair a theastaíonn cúntóir AI éadrom atá dúchasach don teirminéal uait le haghaidh tascanna tapa.",
       "hermes-agent": "Úsáid nuair a theastaíonn Hermes Agent (ó Nousresearch) uait, agus na samhlacha réamhshocraithe, tarmligin, físe agus cúnta á ródú trí OmniRoute.",
       "whycodes": "Úsáid nuair is mian leat WhyCodes mar ghníomhaire CLI uathrialach ilchuspóireach (TUI, gníomhairí ainmnithe, cuimhne, swarm) dírithe ar OmniRoute.",
+      "mistral-vibe": "Bain úsáid as nuair is mian leat Mistral Vibe CLI (`vibe` / `vibe-acp`) a chur trí chríochphointe áitiúil OmniRoute.",
       "custom": "Úsáid le haghaidh feidhmiúcháin saincheaptha uirlisí nó cumraíochtaí ginearálta atá comhoiriúnach le OpenAI."
     },
     "toolDescriptions": {
@@ -3727,9 +3730,18 @@
       "agent-deck": "comhordaitheoir ilghníomhairí Agent Deck",
       "5dive": "5dive — cabhlach féinóstáilte de ghníomhairí códaithe; díríonn próifíl fíordheimhnithe amháin iad go léir ar OmniRoute",
       "whycodes": "Gníomhaire CLI uathrialach WhyCodes le bun-URL atá comhoiriúnach le OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & gníomhaire códaithe vibe-acp soláthraí saincheaptha — via ~/.vibe/config.toml",
       "zed": "Eagarthóir cóid Zed — gníomhaire ionsuite trí sholáthraí atá comhoiriúnach le OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: socraigh an soláthraí lena ordú féin",
+            "desc": "Coinníonn Cline CLI 3.x a soláthraí i data/settings/providers.json (faoi ~/.cline de réir réamhshocraithe). Ag an ngnó nuathionscanta ní allmhairíonn sé an globalState.json agus secrets.json níos sine ach amháin do sholáthróirí nach bhfuil providers.json acu go fóill, mar sin ní fhéadfaidh na socruithe thuas an soláthraí a úsáideann sé a athrú. Chun an soláthraí a shocrú i gcomhad Cline féin, rith an t-ordú seo uair amháin. Socraigh OMNIROUTE_API_KEY ar d'eochair OmniRoute API agus cuir id samhail ó OmniRoute in ionad MODEL_ID."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Teastaíonn cuntas Cursor Pro chun an ghné seo a úsáid.",
@@ -3855,6 +3867,29 @@
         },
         "notes": {
           "0": "Éilíonn Kiro cuntas Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Suiteáil Crush",
+            "desc": "brew install charmbracelet/tap/crush, nó npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API eochair",
+            "desc": "Easpórtáil an eochair mar OMNIROUTE_API_KEY. Tagraíonn an bloc soláthraí dó mar $OMNIROUTE_API_KEY, mar sin fanann an eochair as crush.json."
+          },
+          "3": {
+            "title": "Bonn URL",
+            "desc": "Úsáideann an soláthraí openai-compat an URL seo le /v1."
+          },
+          "4": {
+            "title": "Scríobh an soláthraí",
+            "desc": "Rith omniroute thus-crush. Cuireann sé soláthraí openai-compat ainmnithe omniroute go ~/.config/crush/crush.json agus coinníonn sé an chuid eile den chomhad. Ansin tosú crush agus roghnaigh samhail OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Cuireann soláthraí Crush de chineál antraipeach (nó teachtaireachtaí) /v1/messages i gceangal lena base_url, mar sin tabhair an fhréamh OmniRoute URL gan /v1 dó. Déanann base_url a chríochnaíonn i /v1 iarratas Crush /v1/v1/messages, a fhreastalaíonn OmniRoute freisin. Coinníonn an soláthraí openai-compat a scríobhann brúitear cumraíochta /v1."
         }
       },
       "windsurf": {
@@ -4035,6 +4070,9 @@
     "useDefaultKey": "Úsáid an eochair réamhshocraithe OmniRoute",
     "mainModelAria": "Príomh-mhúnla",
     "manualConfigTitle": "Socraíocht láimhe Grok Build",
+    "mistralVibeInstallHint": "Tá an Mistral Vibe CLI (`vibe` / `vibe-acp`) de dhíth ar Direct Apply ar an ríomhaire seo. Fanann Cumraíocht Lámhleabhar ar fáil.",
+    "mistralVibeManualConfigTitle": "Mistral vibe lámhleabhar config",
+    "mistralVibeApiKeyMissing": "pointí config.toml ag OmniRoute, ach níl aon OMNIROUTE_API_KEY{envPath}, mar sin ní féidir leis an CLI a fhíordheimhniú. Coinníonn cúltaca config.toml amháin, ní an eochair. Cliceáil Iarratas chun an eochair a scríobh arís.",
     "removeMapping": "Bain an mhapáil"
   },
   "modelCatalog": {
@@ -6848,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Samhlacha Saincheaptha",
     "customModelsHint": "Cuir IDanna samhla nach bhfuil sa liosta réamhshocraithe leis. Beidh siad ar fáil le haghaidh ródaithe.",
+    "discoveredModel": "Thángthas air",
+    "discoveredModelHint": "Iompórtáilte ó liosta samhlacha an tsoláthraí, gan a bheith clóscríofa agat",
     "normalizeToolCallIdLabel": "Déan IDanna glaonna uirlisí a normalú go 9 gcarachtar (m.sh. Mistral)",
     "preserveDeveloperRoleLabel": "Coinnigh ról forbróra OpenAI Responses (ná mapáil go system)",
     "compatAdjustmentsTitle": "Comhoiriúnacht",
@@ -6997,6 +7037,7 @@
     "check": "Seiceáil",
     "valid": "Bailí",
     "invalid": "Neamhbhailí",
+    "localOnly": "Áitiúil amháin",
     "creating": "Ag cruthú...",
     "validationChecksAnthropicCompatible": "Déanann an bailíochtú seiceáil ar {provider} tríd an eochair API a fhíorú.",
     "validationChecksOpenAiCompatible": "Déanann an bailíochtú seiceáil ar {provider} trí /models ar do bhun-URL.",
@@ -7032,6 +7073,43 @@
     "exportClaudeAuthFile": "Easpórtáil údarú",
     "importClaudeAuth": "Iompórtáil údarú",
     "importAgyAuth": "Iompórtáil údarú",
+    "importMistralVibeAuth": "Údar allmhairithe",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plean: {planType}",
+    "mistralVibeTransportLabel": "Mód Iompair",
+    "mistralVibeTransportAcp": "úim ACP (moltar vibe-acp — )",
+    "mistralVibeTransportHttp": "HTTP díreach (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Ritheann sé úim oifigiúil vibe-acp stdio Mistral ionas go n-áireofar iarratais i gcoinne do bhuiséad síntiús Vibe.",
+    "mistralVibeTransportHintHttp": "Seoltar iarratais dhíreacha /v1/chat/completions chuig api.mistral.ai (billí in aghaidh api_budget mura bhfuil sannadh Vibe cumasaithe).",
+    "mistralVibeAcpTextOnlyNotice": "Ní oibríonn ionchur íomhá agus glaonna uirlisí ach amháin thar Direct HTTP. Faigheann an úim ACP leid téacs amháin, mar sin fágann OmniRoute íomhánna agus uirlisí as an iarratas, logálann sé go ndearna sé, agus ní liostaíonn sé ceachtar cumas don soláthraí seo fad a úsáideann nasc ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp réidh ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp dénártha gan braitheadh ar PATH nó cosáin suiteála réamhshocraithe. Suiteáil mistral-vibe, nó socraigh VIBE_ACP_BIN ar an bhfreastalaí le haghaidh suíomh eile.",
+    "mistralVibeAcpBinaryLabel": "ACP Sárú Dénártha",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (uathbhraite)",
+    "mistralVibeHomeLabel": "VIBE_HOME Sárú",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stampa meiteashonraí.call_source = vibe_code (rogha an diúltaithe)",
+    "mistralVibeCallSourceHint": "Ní bhaineann sé le modh HTTP ach amháin nuair a bhíonn an dá MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ar siúl agus tuairiscíonn whoami plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Tá bratach gné domhanda MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED díchumasaithe faoi láthair ar an ásc seo OmniRoute, mar sin fanfaidh clibeáil call_source HTTP as.",
+    "mistralVibeImportTitle": "Iompórtáil Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Iompórtáil d'eochair Mistral Vibe CLI ó <envPath>$VIBE_HOME/.env</envPath> nó greamaigh eochair Vibe API ó console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1- CLI Áitiúil",
+    "mistralVibeTabUpload": "Uaslódáil .env",
+    "mistralVibeTabPaste": "Greamaigh Eochair / .env",
+    "mistralVibeLocalEnvFound": "Aimsíodh MISTRAL_API_KEY i {envPath}.",
+    "mistralVibeLocalEnvMissing": "Níor aimsíodh MISTRAL_API_KEY ag {envPath}.",
+    "mistralVibeAutoImportButton": "Iompórtáil ó CLI áitiúil",
+    "mistralVibeAutoImportFailed": "Theip ar uathoibríoch-iompórtáil dintiúir Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe dintiúir allmhairithe ó CLI áitiúil",
+    "mistralVibeUploadLabel": "Uaslódáil comhad env",
+    "mistralVibePasteLabel": "Greamaigh inneachar MISTRAL_API_KEY nó .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... nó eochair amh",
+    "mistralVibeInvalidInput": "Níorbh fhéidir luach MISTRAL_API_KEY bailí a aimsiú.",
+    "mistralVibeValidKeyDetected": "Braitheadh eochair Mistral Vibe bailí.",
+    "mistralVibeImportFailed": "Theip ar iompórtáil Mistral Vibe key",
+    "mistralVibeImportSuccess": "Mistral nasc Vibe iompórtáilte go rathúil",
+    "mistralVibeSaving": "Ag sábháil…",
+    "mistralVibeSaveConnection": "Sábháil Ceangal",
     "agyImportTitle": "Ceangail Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1- CLI Áitiúil",
     "agyImportTabSingle": "Comhad / Greamaigh Chomhartha",
@@ -7880,6 +7958,7 @@
       "codex": "Ceangail OpenAI Codex leis an sreabhadh OAuth atá ann cheana.",
       "qwen": "Ceangail Qwen Code leis an sreabhadh OAuth atá ann cheana.",
       "github-models": "Cruthaigh PAT GitHub le scóip 'models: read' ag github.com/settings/tokens",
+      "mistral-vibe": "Ceangail Mistral Vibe CLI trí logáil isteach brabhsálaí PKCE, allmhairiú do ~/ áitiúil.vibe/.env eochair, nó greamaigh eochair Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Glacann {provider} le haitheantais samhlacha atá dúchasach don soláthraí. Iompórtáil ó /models nó cuir aitheantais shaincheaptha leis le haghaidh ródaithe.",
@@ -12981,6 +13060,7 @@
     "errorClearSavedProxy": "Theip ar an seachfhreastalaí sábháilte a ghlanadh",
     "errorSaveProxy": "Theip ar chumraíocht an tseachfhreastalaí a shábháil",
     "errorClearProxy": "Theip ar chumraíocht an tseachfhreastalaí a ghlanadh",
+    "errorRedactedCredentials": "Tá an t-ainm úsáideora agus an pasfhocal atá sábháilte i bhfolach. Cuir isteach arís iad chun an seachfhreastalaí seo a thástáil nó a shábháil anseo.",
     "errorSocks5Hidden": "Tá SOCKS5 cumraithe ach i bhfolach mar gheall ar NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13091,7 +13171,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Comhartha Athnuaigh",
     "antigravityRefreshTokenDescription": "Greamaigh do chomhartha athnuachana Google OAuth le haghaidh Antigravity. Déanann OmniRoute é a bhailíochtú agus a mhalartú roimh shábháil.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Greamaigh d'eochair Mistral Vibe API (ó console.mistral.ai → Code → Vibe CLI, nó MISTRAL_API_KEY i ~/.vibe/.env). fíoraíonn OmniRoute é i gcoinne chríochphointe whoami Mistral roimh shábháil.",
+    "mistralVibeTokenPlaceholder": "Greamaigh MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Ceangail Cursor",
@@ -15996,6 +16078,10 @@
         "label": "Uathghlanadh Baisceanna & Comhad",
         "description": "Lig don scanadh glanta uathoibríoch poist theirminéil (críochnaithe/teipthe/cealaithe/imithe in éag) de chuid Batch API atá níos sine ná OMNIROUTE_BATCH_RETENTION_DAYS a scriosadh, mar aon lena seicphointí in aghaidh na líne, agus ábhar BLOB na gcomhad uaslódáilte atá thar a expires_at féin a ghlanadh. Díchumasaithe de réir réamhshocraithe: coinníonn gach suiteáil atá ann cheana na sonraí seo díreach mar a bhí roimhe seo go dtí go roghnaíonn oibreoir é. Ní dhéantar difear don bhealach DELETE /api/v1/batches/delete-completed a thionscnaíonn an t-oibreoir ar cheachtar bealach -- is conradh API poiblí ar leith, neamhchoinníollach é."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Seol dúshlán cód PKCE (S256) i síniú isteach an bhrabhsálaí Antigravity agus agy, agus an fíoraitheoir cód meaitseála san iarratas ar chomharthaí. As de réir réamhshocraithe: ní chuireann an síniú isteach aon dúshlán agus ní fíoraitheoir ar bith, díreach mar a bhí roimhe seo, toisc gur chuir síniú isteach níos luaithe a chomhcheangail PKCE le scóip openid stop leis an scáileán toilithe Google don chliant deisce. Cas air chun PKCE a thriail leis na scóip reatha; má stopann an scáileán toilithe, cas as arís é."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Léas Cuntais Antigravity",
         "description": "Cuir an cuntas Antigravity roghnaithe in áirithe le haghaidh shaolré sruthaithe an iarratais a roghnaigh é, ionas nach mbeidh athiarracht chomhreatha ná aistriú dintiúr in ann cuntas atá ceangailte cheana féin le sruth gníomhach a athroghnú. Tá scóip na háirithinte teoranta do (connection, callable upstream model), ionas gur féidir le cuntas amháin freastal fós ar dhá mhúnla dhifriúla ag an am céanna. Nuair a bhíonn gach cuntas incháilithe ar léas cheana féin don mhúnla sin, seolann an t-iarratas 503 POOL_BUSY struchtúrtha ar ais le Retry-After teorantach in ionad carnadh ar chuntas gnóthach. Díchumasaithe de réir réamhshocraithe: fanann roghnú na gcuntas díreach mar a bhí roimhe seo, agus ní chuirtear aon cheann in áirithe."
@@ -16111,6 +16197,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Athsheinmínithe Cúisithe",
         "description": "Do mhaideálacha smaointe codebuddy-cn (teaghlaigh DeepSeek-V4 / Kimi-K2 a theastaíonn athsheinmínithe cúisithe), líon isteach gach cuid de reasoning_content an aschurthaí atá á athsheinmíniú mar bhloc feictheach '<thought>' ag túsábairt an ábhair theachta, ionas go mairfidh sé trí gheata a bhaintear an réimse reasoning_content uaidh (#13632). Múchta de réir réamhshocraithe: seoltar iarratais codebuddy-cn gan athrú; coimeádtear an réimse reasoning_content féin i gcónaí."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Iompar Antraipeach: Marcóirí Pras-Taisce",
+        "description": "Cuir marcóirí pras-taisce (cache_control gearrshaolach, 5m, gan aon réimse ttl) le hiarratais a sheoltar chuig críochphointe Z.ai Anthropic an tsoláthraí glm: an bloc córais deiridh, an uirlis dheireanach, an dara cas úsáideora go deireanach agus an cas cúnta deireanach, ceithre ar a mhéad. cuireann ZCode an cineál céanna marcóirí chuig an gcríochphointe sin. As de réir réamhshocraithe: baintear gach marcóir ó iarratais Antraipeacha glm, mar a rinneadh cheana. Níl an ráta buailte taisce ag Z.ai deimhnithe fós."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Críochfortach",

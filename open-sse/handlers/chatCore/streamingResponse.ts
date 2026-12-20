@@ -81,11 +81,15 @@ import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota
 import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
-import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSerializer.ts";
+import {
+  rotationGroupFor,
+  wasRefreshTokenRotated,
+} from "@omniroute/open-sse/services/refreshSerializer.ts";
 
 import {
   createSafeAbortError,
   createStreamingErrorResult,
+  getRetryAfterMs,
   isSemaphoreCapacityError,
   getSafeErrorMetadata,
   getUpstreamErrorIdentifier,
@@ -236,6 +240,18 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     upstreamStream,
     reportSignatureFailure,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      ));
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
     hasApiKeyMetadata: Boolean(apiKeyInfo),
@@ -291,6 +307,10 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
   // #3229: diagnostic of the response `providerResponse` holds; replacing it must replace this.
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   let upstreamDiagnostic: Record<string, unknown> | undefined;
+  // The pipeline already refreshed a rotating (single-use) refresh token and re-sent once. A second
+  // refresh + resend below would burn another rotation for the same 401 (3 upstream sends for one
+  // request). Providers with a non-rotating refresh keep the direct retry below.
+  let pipelineRefreshedAuth = false;
   const rejection: HttpAttemptRejectionSlot = { selection: null };
   try {
     const pipelineOutcome = await runProviderExecutionPipeline({
@@ -322,7 +342,10 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         replaceCredentials: (next) => {
           Object.assign(credentials, next);
         },
-        onCredentialsRefreshed: handleCredentialsRefreshed,
+        onCredentialsRefreshed: async (refreshed) => {
+          if (rotationGroupFor(provider) !== null) pipelineRefreshedAuth = true;
+          return handleCredentialsRefreshed(refreshed);
+        },
         refreshCredentials: executeRefreshCredentials,
         assertManagedLeaseFence: (id) => assertManagedLeaseFence(id),
         getProviderCredentials,
@@ -470,14 +493,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       // fail-open: saturation signal is best-effort
     }
   } catch (error) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
     if (managedLeaseFenceCode)
@@ -681,7 +697,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         failureStatus,
         failureMessage,
         upstreamErrorCode,
-        upstreamErrorType
+        upstreamErrorType,
+        getRetryAfterMs(error)
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
       return {
@@ -754,6 +771,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     !hadStreamOptions && // Skip refresh if failure may be from stream_options removal, not auth
     // The primary pipeline already refreshed through the applicable ownership and admission checks.
     !(pipelineRecovered && (provider === "codex" || isKimiCoding(provider))) &&
+    !pipelineRefreshedAuth &&
     !(await shouldIsolateProbeFailures()) &&
     !(await shouldSkipCredentialRefresh(provider, providerResponse))
   ) {
@@ -820,14 +838,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           carry,
         };
       }
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       if (
         isDeadlineAbortReason(refreshSignal.reason) ||
         isComboPerModelTimeoutAbort(refreshSignal)
@@ -1027,14 +1038,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
 
   // Check provider response - return error info for fallback handling
   providerFailure: if (!providerResponse.ok) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
 
     let statusCode = providerResponse.status;
     let message = "";

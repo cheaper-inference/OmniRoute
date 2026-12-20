@@ -5723,29 +5723,6 @@
       "stream": "https://arena.ai/nextjs-api/stream/create-evaluation"
     }
   },
-  "logfare": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://logfare.ai/v1/chat/completions",
-      "stream": "https://logfare.ai/v1/chat/completions"
-    }
-  },
   "longcat": {
     "format": "openai",
     "headers": {
@@ -8986,29 +8963,6 @@
     "url": {
       "nonStream": "https://api.hunyuan.cloud.tencent.com/v1/chat/completions",
       "stream": "https://api.hunyuan.cloud.tencent.com/v1/chat/completions"
-    }
-  },
-  "tencent-aistudio-web": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://aistudio.tencent.ai/api/chat",
-      "stream": "https://aistudio.tencent.ai/api/chat"
     }
   },
   "tensormesh": {

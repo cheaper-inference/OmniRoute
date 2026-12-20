@@ -2435,6 +2435,8 @@
     "inputTokens": "Įvesties žetonai",
     "outputTokens": "Išvesties žetonai",
     "estCost": "Apytikslė kaina",
+    "costSplit": "Pranešta {reported} · apskaičiuota {estimated}",
+    "costSplitUnverified": "Pranešta {reported} · apskaičiuota {estimated} · nepatikrinta {unknown}",
     "infraTitle": "Infrastruktūra",
     "usedInPeriodTitle": "Naudotas šiuo laikotarpiu",
     "usedInPeriodHint": "Paskyros, teikėjai, API raktai ir modeliai, kurie per pasirinktą laikotarpį apdorojo bent vieną užklausą. Ryšiai ir raktai be eismo neskaičiuojami.",
@@ -3686,6 +3688,7 @@
       "hermes": "Naudokite, kai jums reikia lengvo, terminalui pritaikyto AI asistento greitoms užduotims.",
       "hermes-agent": "Naudokite, kai jums reikia Hermes Agent (sukūrė Nousresearch) su numatytuoju, delegavimo, vaizdo apdorojimo ir pagalbiniais modeliais, nukreiptais per OmniRoute.",
       "whycodes": "Naudokite, kai norite WhyCodes kaip bendrosios paskirties autonominio CLI agento (TUI, pavadinti agentai, atmintis, swarm), nukreipto į OmniRoute.",
+      "mistral-vibe": "Naudokite, kai norite, kad Mistral Vibe CLI (`vibe` / `vibe-acp`) būtų nukreiptas per vietinį OmniRoute galinį tašką.",
       "custom": "Naudokite pasirinktinėms įrankių realizacijoms arba bendroms su OpenAI suderinamoms konfigūracijoms."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck kelių agentų orkestratorius",
       "5dive": "5dive — savarankiškai talpinamas kodavimo agentų parkas; vienas autentifikavimo profilis nukreipia juos visus į OmniRoute",
       "whycodes": "WhyCodes autonominis CLI agentas su OpenAI suderinamu baziniu URL",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kodavimo agentas — pasirinktinis teikėjas per ~/.vibe/config.toml",
       "zed": "Zed kodo redaktorius — integruotas agentas per su OpenAI suderinamą teikėją"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: nustatykite teikėją savo komanda",
+            "desc": "Cline CLI 3.x išlaiko savo teikėją data/settings/providers.json (pagal numatytuosius nustatymus ~/.cline). Paleidžiant jis importuoja senesnius globalState.json ir secrets.json tik tiems tiekėjams, kurių providers.json dar neturi, todėl pirmiau nurodyti nustatymai gali nepakeisti jo naudojamo teikėjo. Norėdami nustatyti teikėją Cline faile, vieną kartą paleiskite šią komandą. Nustatykite OMNIROUTE_API_KEY į savo OmniRoute API raktą ir pakeiskite MODEL_ID modelio ID iš OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Norint naudoti šią funkciją, reikalinga Cursor Pro paskyra.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro reikalinga Amazon paskyra."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Įdiekite Crush",
+            "desc": "brew install charmbracelet/tap/crush arba npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API raktas",
+            "desc": "Eksportuokite raktą kaip OMNIROUTE_API_KEY. Teikėjo blokas jį vadina $OMNIROUTE_API_KEY, todėl raktas nepatenka į crush.json."
+          },
+          "3": {
+            "title": "Pagrindas URL",
+            "desc": "Openai-compat teikėjas naudoja šį URL su /v1."
+          },
+          "4": {
+            "title": "Parašykite teikėją",
+            "desc": "Paleiskite omniroute setup-crush. Prie ~/ pridedamas „Openai-Compat“ teikėjas, pavadintas „omniroute“.config/crush/crush.json ir saugo likusią failo dalį. Tada pradėkite traiškyti ir pasirinkite OmniRoute modelį."
+          }
+        },
+        "notes": {
+          "0": "Antropinio tipo (arba pranešimų) Crush teikėjas prideda /v1/messages prie savo base_url, todėl suteikite jam šaknį OmniRoute URL be /v1. Base_url, kuris baigiasi /v1, pateikia Crush užklausą /v1/v1/messages, kurią OmniRoute taip pat aptarnauja. Openai-compat teikėjas, kuris rašo setup-crush, saugo /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Naudokite numatytąjį OmniRoute raktą",
     "mainModelAria": "Pagrindinė modelis",
     "manualConfigTitle": "Grok rankinis sukūrimo konfigūracija",
+    "mistralVibeInstallHint": "Tiesioginei taikymui šiame kompiuteryje reikia Mistral Vibe CLI (`vibe` / `vibe-acp`). Rankinis konfigūravimas išlieka prieinamas.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe rankinis konfigūravimas",
+    "mistralVibeApiKeyMissing": "config.toml nurodo OmniRoute, bet {envPath} neturi OMNIROUTE_API_KEY, todėl CLI negali autentifikuoti. Atsarginėje kopijoje yra tik config.toml, rakto niekada. Norėdami dar kartą parašyti raktą, spustelėkite Taikyti.",
     "removeMapping": "Pašalinti susiejimą"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Pasirinktiniai modeliai",
     "customModelsHint": "Pridėkite modelių ID, kurių nėra numatytajame sąraše. Juos bus galima naudoti maršrutams parinkti.",
+    "discoveredModel": "Atrastas",
+    "discoveredModelHint": "Importuota iš teikėjo modelių sąrašo, neįvedėte jūs",
     "normalizeToolCallIdLabel": "Normalizuoti įrankių iškvietimų ID iki 9 simbolių (pvz., Mistral)",
     "preserveDeveloperRoleLabel": "Išlaikyti OpenAI Responses kūrėjo vaidmenį (nekeisti į sistemos vaidmenį)",
     "compatAdjustmentsTitle": "Suderinamumas",
@@ -6998,6 +7038,7 @@
     "check": "Tikrinti",
     "valid": "Galioja",
     "invalid": "Negalioja",
+    "localOnly": "Tik vietinis",
     "creating": "Kuriama...",
     "validationChecksAnthropicCompatible": "{provider} tikrinamas patvirtinant API raktą.",
     "validationChecksOpenAiCompatible": "{provider} tikrinamas per jūsų pagrindinio URL adreso /models galinį tašką.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Eksportuoti autentifikavimo duomenis",
     "importClaudeAuth": "Importuoti autentifikavimo duomenis",
     "importAgyAuth": "Importuoti autentifikavimo duomenis",
+    "importMistralVibeAuth": "Importuoti autentifikavimą",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Planas: {planType}",
+    "mistralVibeTransportLabel": "Transporto režimas",
+    "mistralVibeTransportAcp": "ACP diržai (rekomenduojama „vibe-acp — )",
+    "mistralVibeTransportHttp": "Tiesioginis HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Paleidžia oficialų Mistral vibe-acp stdio laidą, todėl užklausos įskaičiuojamos į jūsų Vibe prenumeratos biudžetą.",
+    "mistralVibeTransportHintHttp": "Siunčia tiesiogines /v1/chat/completions užklausas adresu api.mistral.ai (sąskaitos iš api_budget, nebent įjungtas Vibe priskyrimas).",
+    "mistralVibeAcpTextOnlyNotice": "Vaizdo įvestis ir įrankių iškvietimas veikia tik naudojant „Direct HTTP. ACP laidai gauna vieną teksto raginimą, todėl OmniRoute nepalieka vaizdų ir įrankių užklausoje, registruoja tai, ką padarė, ir nenurodo jokių šio teikėjo galimybių, kai ryšys naudoja ACP.",
+    "mistralVibeRuntimeReady": "Vibe-acp paruoštas ({command})",
+    "mistralVibeRuntimeMissing": "Vibe-acp dvejetainis failas neaptiktas PATH arba numatytuosiuose diegimo keliuose. Įdiekite mistral-vibe arba nustatykite VIBE_ACP_BIN serveryje kitoje vietoje.",
+    "mistralVibeAcpBinaryLabel": "ACP dvejetainis nepaisymas",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automatiškai aptikta)",
+    "mistralVibeHomeLabel": "VIBE_HOME nepaisyti",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Antspaudas metadata.call_source = vibe_code (pasirinkimas)",
+    "mistralVibeCallSourceHint": "Taikoma tik HTTP režimu, kai įjungtas ir MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED, ir whoami praneša plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Visuotinės funkcijos žyma MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED šiuo metu išjungta šiame OmniRoute egzemplioriuje, todėl HTTP call_source žymėjimas liks išjungtas.",
+    "mistralVibeImportTitle": "Importuoti Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importuokite Mistral Vibe CLI raktą iš <envPath>$VIBE_HOME/.env</envPath> arba įklijuokite Vibe API raktą iš console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1 – Spustelėkite Vietinis CLI",
+    "mistralVibeTabUpload": "Įkelti .env",
+    "mistralVibeTabPaste": "Įklijuoti raktą / .env",
+    "mistralVibeLocalEnvFound": "Rasta MISTRAL_API_KEY {envPath}.",
+    "mistralVibeLocalEnvMissing": "MISTRAL_API_KEY nerasta {envPath}.",
+    "mistralVibeAutoImportButton": "Importas iš vietinės CLI",
+    "mistralVibeAutoImportFailed": "Nepavyko automatiškai importuoti Mistral Vibe“ kredencialų",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe kredencialai, importuoti iš vietinio CLI",
+    "mistralVibeUploadLabel": "Įkelkite .env failą",
+    "mistralVibePasteLabel": "Įklijuokite MISTRAL_API_KEY arba .env turinį",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... arba neapdorotas raktas",
+    "mistralVibeInvalidInput": "Nepavyko rasti galiojančios MISTRAL_API_KEY vertės.",
+    "mistralVibeValidKeyDetected": "Aptiktas tinkamas Mistral Vibe raktas.",
+    "mistralVibeImportFailed": "Nepavyko importuoti Mistral Vibe rakto",
+    "mistralVibeImportSuccess": "Mistral Vibe ryšys sėkmingai importuotas",
+    "mistralVibeSaving": "Išsaugoma…",
+    "mistralVibeSaveConnection": "Išsaugoti ryšį",
     "agyImportTitle": "Prijunkite Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1 – Spustelėkite Vietinis CLI",
     "agyImportTabSingle": "Failas / Įklijuoti prieigos raktą",
@@ -7881,6 +7959,7 @@
       "codex": "Prijunkite OpenAI Codex naudodami esamą OAuth procesą.",
       "qwen": "Prijunkite Qwen Code naudodami esamą OAuth procesą.",
       "github-models": "Sukurkite GitHub PAT su „models: read“ aprėptimi adresu github.com/settings/tokens",
+      "mistral-vibe": "Prijunkite Mistral Vibe CLI naudodami naršyklės PKCE prisijungimą, importuokite vietinį ~/.vibe/.env klavišą arba įklijuokite Vibe API klavišą.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} priima teikėjui būdingus modelių ID. Importuokite juos iš /models arba pridėkite pasirinktinius ID maršrutizavimui.",
@@ -9943,6 +10022,7 @@
         "PUBLIC": "Vieša"
       },
       "tierDescription": {
+        "LOCAL_ONLY": "Tik atgaliniai maršrutai. Neršto vaiko procesai; CVE klasė (GHSA-fhh6-4qxv-rpqj) yra žinoma, kad jas skleidžia ne vietinis eismas. Kai kuriuos įrašus galima apeiti per valdymo sritį (nužudymo jungikliu).",
         "ALWAYS_PROTECTED": "Autentifikavimas reikalingas besąlygiškai, net kai requireLogin= false. Apima destruktyvias / negrįžtamas operacijas (išjungimą, duomenų bazės nustatymus).",
         "MANAGEMENT": "Numatytoji /api/* administratoriaus galinių taškų pakopa. Reikalingas autentifikavimas, nebent requireLogin= false. PATCHes paliečiant saugumui įtakos turinčius raktus reikia currentPassword iš naujo autentifikuoti.",
         "CLIENT_API": "Į klientą nukreipta išvada APIs. Priimti Bearer API raktus; neapriboja prietaisų skydelio seansais.",
@@ -12981,6 +13061,7 @@
     "errorClearSavedProxy": "Nepavyko išvalyti išsaugoto tarpinio serverio",
     "errorSaveProxy": "Nepavyko išsaugoti tarpinio serverio konfigūracijos",
     "errorClearProxy": "Nepavyko išvalyti tarpinio serverio konfigūracijos",
+    "errorRedactedCredentials": "Išsaugotas vartotojo vardas ir slaptažodis yra paslėpti. Įveskite juos dar kartą, kad išbandytumėte arba išsaugotumėte šį tarpinį serverį čia.",
     "errorSocks5Hidden": "SOCKS5 sukonfigūruotas, bet paslėptas, nes NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13091,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Atnaujinti žetoną",
     "antigravityRefreshTokenDescription": "Įklijuokite Google OAuth atnaujinimo prieigos raktą, skirtą Antigravity. OmniRoute patvirtina ir pakeičia jį prieš išsaugant.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Įklijuokite Mistral Vibe API raktą (iš console.mistral.ai → Code → Vibe CLI arba MISTRAL_API_KEY į ~/.vibe/.env). OmniRoute patikrina jį pagal Mistral whoami galutinį tašką prieš išsaugant.",
+    "mistralVibeTokenPlaceholder": "Įklijuoti MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Prijungti Cursor",
@@ -15996,6 +16079,10 @@
         "label": "Paketų & Failų Automatinis Valymas",
         "description": "Leisti automatiniam valymo procesui ištrinti galutines (completed/failed/cancelled/expired) Batch API užduotis, senesnes nei OMNIROUTE_BATCH_RETENTION_DAYS, kartu su jų kiekvienos eilutės kontroliniais taškais, ir išvalyti įkeltų failų, kurių pačių expires_at jau praėjo, BLOB turinį. Pagal numatytuosius nustatymus išjungta: kiekvienas esamas diegimas saugo šiuos duomenis tiksliai taip, kaip ir anksčiau, kol operatorius to nepasirenka. Operatoriaus inicijuojamas DELETE /api/v1/batches/delete-completed maršrutas bet kuriuo atveju lieka nepaveiktas -- tai yra atskira, besąlyginė viešosios API sutartis."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Išsiųskite PKCE (S256) kodo iššūkį „Antigravity“ ir „Agy“ naršyklės prisijungime ir atitinkamo kodo tikrintuvą prieigos rakto užklausoje. Išjungta pagal numatytuosius nustatymus: prisijungimas nesiunčia jokių iššūkių ir nesiunčia patvirtinimo, kaip ir anksčiau, nes ankstesnis prisijungimas, kuris sujungė PKCE su atvira apimtimi, sustabdė stalinio kompiuterio kliento Google sutikimo ekraną. Įjunkite jį, kad išbandytumėte PKCE su dabartinėmis apimtimis; jei sutikimo ekranas užstringa, vėl jį išjunkite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Paskyros Nuoma",
         "description": "Rezervuoti pasirinktą Antigravity paskyrą ją pasirinkusios užklausos srautinio perdavimo gyvavimo ciklui, kad lygiagretus pakartotinis bandymas arba kredencialų perdavimas negalėtų iš naujo pasirinkti paskyros, kuri jau priskirta vykdomam srautui. Rezervacijos taikymo sritis yra (connection, callable upstream model), todėl viena paskyra vis tiek gali vienu metu aptarnauti du skirtingus modelius. Kai visos tinkamos paskyros tam modeliui jau yra išnuomotos, užklausa grąžina struktūrizuotą 503 POOL_BUSY su apribotu Retry-After, užuot apkrovusi užimtą paskyrą. Pagal numatytuosius nustatymus išjungta: paskyros pasirinkimas lieka toks pat kaip anksčiau ir jokia rezervacija neatliekama."
@@ -16111,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Vidinis loginčių pakartojimas",
         "description": "KodBuddy CN loginčių modelių (DeepSeek-V4 / Kimi-K2 šeimos, kuriems reikia loginčių pakartojimo) atvejais kiekvieną pakartotą asistento reasoning_content lauką vidinį '<thought>' bloką pridedame prie žinutės turinio pradžioje, kad jis išliktų net jei vartinys (gateway) atmetžia reasoning_content lauką (#13632). Numatytai išjungta: CodeBuddy CN užklausos siunčomos nepakitusios; pats reasoning_content laukas visada išlieka."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropinis transportas: greitosios talpyklos žymekliai",
+        "description": "Pridėkite greitosios talpyklos žymeklius (cache_control efemeralus, 5 m, be ttl lauko) prie užklausų, siunčiamų į GLM teikėjo Z.ai Antropinį galinį tašką: paskutinis sistemos blokas, paskutinis įrankis, nuo antro iki paskutinio vartotojo posūkis ir paskutinis asistento posūkis, daugiausia keturi. ZCode į tą galinį tašką siunčia tokius pat žymenis. Išjungta pagal numatytuosius nustatymus: kiekvienas žymeklis pašalinamas iš glm antropinių užklausų, kaip ir anksčiau. Talpyklos pataikymo rodiklis Z.ai dar nepatvirtintas."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Teikėjo saugos sustabdymai: galutiniai",

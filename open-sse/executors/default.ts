@@ -191,6 +191,9 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
   fireworks: ["reasoning"],
+  // #23258: Meldport answers 400 "Unsupported Chat Completions parameter" to replayed assistant
+  // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
+  meldport: ["reasoning_details"],
 };
 
 export class DefaultExecutor extends BaseExecutor {

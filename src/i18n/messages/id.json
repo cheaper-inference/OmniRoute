@@ -2435,6 +2435,8 @@
     "inputTokens": "Token Input",
     "outputTokens": "Token Output",
     "estCost": "Est. Biaya",
+    "costSplit": "Dilaporkan {reported} · perkiraan {estimated}",
+    "costSplitUnverified": "{reported} yang dilaporkan · perkiraan {estimated} · {unknown} tidak terverifikasi",
     "infraTitle": "Infrastruktur",
     "usedInPeriodTitle": "Digunakan pada periode ini",
     "usedInPeriodHint": "Akun, penyedia, kunci API, dan model yang menangani setidaknya satu permintaan dalam periode yang dipilih. Koneksi dan kunci tanpa lalu lintas tidak dihitung.",
@@ -3686,6 +3688,7 @@
       "hermes": "Gunakan saat Anda memerlukan asisten AI asli terminal yang ringan untuk tugas cepat.",
       "hermes-agent": "Gunakan saat Anda memerlukan Hermes Agent (oleh Nousresearch) dengan model bawaan, delegasi, visi, dan tambahan yang diarahkan melalui OmniRoute.",
       "whycodes": "Gunakan saat Anda menginginkan WhyCodes sebagai agen CLI otonom serbaguna (TUI, agen bernama, memori, swarm) yang diarahkan ke OmniRoute.",
+      "mistral-vibe": "Gunakan saat Anda ingin Mistral Vibe CLI (`vibe` / `vibe-acp`) dirutekan melalui titik akhir lokal OmniRoute.",
       "custom": "Gunakan untuk implementasi alat khusus atau konfigurasi umum yang kompatibel dengan OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Orkestrator multi-agen Agent Deck",
       "5dive": "5dive — armada agen coding yang di-host sendiri; satu profil auth mengarahkan semuanya ke OmniRoute",
       "whycodes": "Agen CLI otonom WhyCodes dengan base URL yang kompatibel dengan OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & agen pengkodean getaran-acp penyedia kustom — melalui ~/.vibe/config.toml",
       "zed": "Editor kode Zed — agen bawaan melalui penyedia yang kompatibel dengan OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: mengatur penyedia dengan perintahnya sendiri",
+            "desc": "Cline CLI 3.x mempertahankan penyedianya di data/settings/providers.json (di bawah ~/.cline secara default). Saat start-up ia mengimpor globalState.json dan secrets.json lama hanya untuk penyedia yang belum dimiliki providers.json, jadi pengaturan di atas mungkin tidak mengubah penyedia yang digunakannya. Untuk mengatur penyedia di file Cline sendiri, jalankan perintah ini satu kali. Setel OMNIROUTE_API_KEY ke kunci OmniRoute API Anda dan ganti MODEL_ID dengan id model dari OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Membutuhkan akun Cursor Pro untuk menggunakan fitur ini.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro memerlukan akun Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Instal Hancurkan",
+            "desc": "brew install charmbracelet/tap/crush, atau npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "Kunci API",
+            "desc": "Ekspor kunci sebagai OMNIROUTE_API_KEY. Blok penyedia menyebutnya sebagai $OMNIROUTE_API_KEY, jadi kuncinya tetap berada di luar crush.json."
+          },
+          "3": {
+            "title": "Basis URL",
+            "desc": "Penyedia openai-compat menggunakan URL ini dengan /v1."
+          },
+          "4": {
+            "title": "Tulis penyedianya",
+            "desc": "Jalankan pengaturan omniroute-crush. Ia menambahkan penyedia openai-compat bernama omniroute ke ~/.config/crush/crush.json dan menyimpan sisa file. Kemudian mulai naksir dan pilih model OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Penyedia Crush bertipe antropik (atau pesan) menambahkan /v1/messages ke base_urlnya, jadi berikan OmniRoute root URL tanpa /v1. Base_url yang diakhiri dengan /v1 membuat permintaan Crush /v1/v1/messages, yang juga dilayani oleh OmniRoute. Penyedia openai-compat yang ditulis oleh setup-crush tetap menggunakan /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Gunakan kunci default OmniRoute",
     "mainModelAria": "Model utama",
     "manualConfigTitle": "Konfigurasi manual Grok Build",
+    "mistralVibeInstallHint": "Penerapan Langsung memerlukan Mistral Vibe CLI (`vibe` / `vibe-acp`) di komputer ini. Konfigurasi Manual tetap tersedia.",
+    "mistralVibeManualConfigTitle": "konfigurasi manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml menunjuk pada OmniRoute, tetapi {envPath} tidak memiliki OMNIROUTE_API_KEY, sehingga CLI tidak dapat mengautentikasi. Cadangan hanya menampung config.toml, tidak pernah menyimpan kuncinya. Klik Terapkan untuk menulis kunci lagi.",
     "removeMapping": "Hapus pemetaan"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "antropik/claude-3-opus",
     "customModels": "Model Khusus",
     "customModelsHint": "Tambahkan ID model yang tidak ada dalam daftar default. Ini akan tersedia untuk perutean.",
+    "discoveredModel": "Telah menemukan",
+    "discoveredModelHint": "Diimpor dari daftar model penyedia, tidak Anda ketikkan",
     "normalizeToolCallIdLabel": "Normalkan ID panggilan alat menjadi 9 karakter (misalnya Mistral)",
     "preserveDeveloperRoleLabel": "Pertahankan peran developer OpenAI Responses (jangan petakan ke system)",
     "compatAdjustmentsTitle": "Kompatibilitas",
@@ -6998,6 +7038,7 @@
     "check": "Periksa",
     "valid": "Sah",
     "invalid": "Tidak valid",
+    "localOnly": "Hanya lokal",
     "creating": "Membuat...",
     "validationChecksAnthropicCompatible": "Validasi memeriksa {provider} dengan memverifikasi kunci API.",
     "validationChecksOpenAiCompatible": "Pemeriksaan validasi {provider} melalui /models pada URL dasar Anda.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Ekspor autentikasi",
     "importClaudeAuth": "Impor autentikasi",
     "importAgyAuth": "Impor autentikasi",
+    "importMistralVibeAuth": "Impor autentikasi",
+    "mistralVibeSectionTitle": "Mistral Vibe Transportasi & Waktu Proses",
+    "mistralVibePlanBadge": "Rencana: {planType}",
+    "mistralVibeTransportLabel": "Moda Transportasi",
+    "mistralVibeTransportAcp": "ACP harness (disarankan vibe-acp — )",
+    "mistralVibeTransportHttp": "HTTP langsung (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Menjalankan harness stdio vibe-acp resmi Mistral sehingga permintaan dihitung berdasarkan anggaran berlangganan Vibe Anda.",
+    "mistralVibeTransportHintHttp": "Mengirimkan permintaan /v1/chat/completions langsung ke api.mistral.ai (tagihan terhadap api_budget kecuali atribusi Vibe diaktifkan).",
+    "mistralVibeAcpTextOnlyNotice": "Input gambar dan pemanggilan alat hanya berfungsi melalui Direct HTTP. Harness ACP menerima satu perintah teks, sehingga OmniRoute tidak memasukkan gambar dan alat dari permintaan, mencatat permintaan tersebut, dan tidak mencantumkan kemampuan mana pun untuk penyedia ini saat koneksi menggunakan ACP.",
+    "mistralVibeRuntimeReady": "getaran-acp siap ({command})",
+    "mistralVibeRuntimeMissing": "Biner getaran-acp tidak terdeteksi di PATH atau jalur pemasangan default. Instal mistral-vibe, atau atur VIBE_ACP_BIN di server untuk lokasi lain.",
+    "mistralVibeAcpBinaryLabel": "ACP Penggantian Biner",
+    "mistralVibeAcpBinaryPlaceholder": "getaran-acp (terdeteksi otomatis)",
+    "mistralVibeHomeLabel": "VIBE_HOME Ganti",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Cap metadata.call_source = getaran_code (ikut serta)",
+    "mistralVibeCallSourceHint": "Hanya berlaku dalam mode HTTP ketika kedua MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED aktif dan whoami melaporkan plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Bendera fitur global MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED saat ini dinonaktifkan pada instance OmniRoute ini, sehingga penandaan HTTP call_source akan tetap nonaktif.",
+    "mistralVibeImportTitle": "Impor Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Impor kunci Mistral Vibe CLI Anda dari <envPath>$VIBE_HOME/.env</envPath> atau tempel kunci Vibe API dari console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Klik CLI Lokal",
+    "mistralVibeTabUpload": "Unggah .env",
+    "mistralVibeTabPaste": "Tempel Kunci / .env",
+    "mistralVibeLocalEnvFound": "Ditemukan MISTRAL_API_KEY di {envPath}.",
+    "mistralVibeLocalEnvMissing": "Tidak ada MISTRAL_API_KEY yang ditemukan di {envPath}.",
+    "mistralVibeAutoImportButton": "Impor dari CLI lokal",
+    "mistralVibeAutoImportFailed": "Gagal mengimpor kredensial Mistral Vibe secara otomatis",
+    "mistralVibeAutoImportSuccess": "kredensial Mistral Vibe diimpor dari CLI lokal",
+    "mistralVibeUploadLabel": "Unggah file .env",
+    "mistralVibePasteLabel": "Tempel konten MISTRAL_API_KEY atau .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... atau kunci mentah",
+    "mistralVibeInvalidInput": "Tidak dapat menemukan nilai MISTRAL_API_KEY yang valid.",
+    "mistralVibeValidKeyDetected": "Kunci Mistral Vibe yang valid terdeteksi.",
+    "mistralVibeImportFailed": "Gagal mengimpor kunci Mistral Vibe",
+    "mistralVibeImportSuccess": "Koneksi Mistral Vibe berhasil diimpor",
+    "mistralVibeSaving": "Penghematan…",
+    "mistralVibeSaveConnection": "Simpan Koneksi",
     "agyImportTitle": "Hubungkan Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Klik CLI Lokal",
     "agyImportTabSingle": "File / Tempel Token",
@@ -7881,6 +7959,7 @@
       "codex": "Hubungkan OpenAI Codex dengan alur OAuth yang ada.",
       "qwen": "Hubungkan Qwen Code dengan alur OAuth yang ada.",
       "github-models": "Buat GitHub PAT dengan cakupan 'models: read' di github.com/settings/tokens",
+      "mistral-vibe": "Hubungkan Mistral Vibe CLI melalui browser PKCE sign-in, impor ~/. kunci vibe/.env, atau tempel kunci Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} menerima ID model asli penyedia. Impor dari /models atau tambahkan ID khusus untuk perutean.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Gagal menghapus proksi yang disimpan",
     "errorSaveProxy": "Gagal menyimpan konfigurasi proksi",
     "errorClearProxy": "Gagal menghapus konfigurasi proksi",
+    "errorRedactedCredentials": "Nama pengguna dan kata sandi yang disimpan disembunyikan. Masukkan lagi untuk menguji atau menyimpan proxy ini di sini.",
     "errorSocks5Hidden": "SOCKS5 dikonfigurasi tetapi disembunyikan karena NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Segarkan Token",
     "antigravityRefreshTokenDescription": "Tempelkan token penyegaran Google OAuth untuk Antigravity. OmniRoute memvalidasi dan menukarnya sebelum disimpan.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Tempelkan kunci Mistral Vibe API Anda (dari console.mistral.ai → Code → Vibe CLI, atau MISTRAL_API_KEY di ~/.vibe/.env). OmniRoute memverifikasinya terhadap titik akhir whoami Mistral sebelum menyimpannya.",
+    "mistralVibeTokenPlaceholder": "Tempel MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Hubungkan IDE Kursor",
@@ -15997,6 +16079,10 @@
         "label": "Pembersihan Otomatis Batch & File",
         "description": "Izinkan proses pembersihan otomatis menghapus tugas Batch API berstatus terminal (completed/failed/cancelled/expired) yang lebih lama dari OMNIROUTE_BATCH_RETENTION_DAYS, beserta checkpoint per barisnya, dan membersihkan konten BLOB dari file terunggah yang telah melewati expires_at masing-masing. Nonaktif secara default: setiap instalasi yang ada mempertahankan data ini persis seperti sebelumnya hingga operator memilih untuk mengaktifkannya. Rute DELETE /api/v1/batches/delete-completed yang dipicu operator tidak terpengaruh dalam hal apa pun -- ini merupakan kontrak API publik terpisah yang bersifat tanpa syarat."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitasi OAuth PKCE",
+        "description": "Kirim tantangan kode PKCE (S256) di login browser Antigravity dan agy, dan pemverifikasi kode yang cocok dalam permintaan token. Dinonaktifkan secara default: proses masuk tidak mengirimkan tantangan dan verifikasi, persis seperti sebelumnya, karena proses masuk sebelumnya yang menggabungkan PKCE dengan cakupan openid menghentikan layar persetujuan Google untuk klien desktop. Aktifkan untuk mencoba PKCE dengan cakupan saat ini; jika layar persetujuan terhenti, matikan lagi."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease Akun Antigravity",
         "description": "Reservasikan akun Antigravity yang dipilih selama siklus hidup streaming dari permintaan yang memilihnya, sehingga percobaan ulang bersamaan (concurrent retry) atau serah terima kredensial tidak dapat memilih ulang akun yang sudah terikat pada stream yang sedang berjalan. Cakupan reservasi dibatasi pada (connection, callable upstream model), sehingga satu akun tetap dapat melayani dua model berbeda sekaligus. Ketika setiap akun yang memenuhi syarat sudah di-lease untuk model tersebut, permintaan akan mengembalikan 503 POOL_BUSY terstruktur dengan Retry-After terbatas alih-alih menumpuk pada akun yang sedang sibuk. Nonaktif secara default: pemilihan akun tetap persis seperti sebelumnya, dan tidak ada reservasi yang dilakukan."
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ulangi Penalaran Inline",
         "description": "Untuk model berpikir codebuddy-cn (keluarga DeepSeek-V4 / Kimi-K2 yang membutuhkan pengulangan penalaran), sisipkan setiap reasoning_content asisten yang diulang sebagai blok '<thought>' yang terlihat di depan konten pesan, sehingga bertahan melintasi gateway yang membuang field reasoning_content (#13632). Nonaktif secara default: permintaan codebuddy-cn dikirim tanpa perubahan; field reasoning_content itu sendiri selalu dipertahankan."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Transportasi Antropik: Penanda Prompt-Cache",
+        "description": "Tambahkan penanda prompt-cache (cache_control ephemeral, 5m, tanpa bidang ttl) ke permintaan yang dikirim ke titik akhir Z.ai Anthropic penyedia glm: blok sistem terakhir, alat terakhir, giliran pengguna kedua hingga terakhir, dan giliran asisten terakhir, paling banyak empat. ZCode mengirimkan penanda yang sama ke titik akhir tersebut. Nonaktif secara default: setiap penanda dihapus dari permintaan glm Anthropic, seperti sebelumnya. Tingkat cache hit di Z.ai belum dikonfirmasi."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Penghentian Keamanan Penyedia: Terminal",

@@ -2435,6 +2435,8 @@
     "inputTokens": "ආදාන ටෝකන",
     "outputTokens": "ප්රතිදාන ටෝකන",
     "estCost": "ඇස්තමේන්තුගත පිරිවැය",
+    "costSplit": "වාර්තා කළ {reported} · ඇස්තමේන්තුගත {estimated}",
+    "costSplitUnverified": "වාර්තා කළ {reported} · ඇස්තමේන්තුගත {estimated} · තහවුරු නොකළ {unknown}",
     "infraTitle": "යටිතල පහසුකම්",
     "usedInPeriodTitle": "මෙම කාලය තුළ භාවිතා වේ",
     "usedInPeriodHint": "තෝරාගත් කාල සීමාව තුළ අවම වශයෙන් එක් ඉල්ලීමක්වත් හසුරුවන ගිණුම්, සපයන්නන්, API යතුරු සහ ආකෘති. ගමනාගමනය නොමැති සම්බන්ධතා සහ යතුරු ගණන් නොකෙරේ.",
@@ -3686,6 +3688,7 @@
       "hermes": "ඉක්මන් කාර්යයන් සඳහා සැහැල්ලු, ටර්මිනල්-මූලික AI සහායකයකු අවශ්ය විට භාවිත කරන්න.",
       "hermes-agent": "පෙරනිමි, පැවරීම්, දෘශ්ය සහ සහායක ආකෘති OmniRoute හරහා මාර්ගගත කෙරෙන Hermes Agent (by Nousresearch) අවශ්ය විට භාවිත කරන්න.",
       "whycodes": "WhyCodes, OmniRoute වෙත යොමු කළ බහුකාර්ය ස්වාධීන CLI නියෝජිතයෙකු (TUI, නම් කළ නියෝජිතයින්, මතකය, swarm) ලෙස අවශ්‍ය වූ විට භාවිත කරන්න.",
+      "mistral-vibe": "ඔබට Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute හි දේශීය අන්ත ලක්ෂ්‍යය හරහා ගමන් කිරීමට අවශ්‍ය විට භාවිත කරන්න.",
       "custom": "අභිරුචි මෙවලම් ක්රියාත්මක කිරීම් හෝ සාමාන්ය OpenAI-අනුකූල වින්යාස සඳහා භාවිත කරන්න."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck බහු-නියෝජිත සම්බන්ධීකාරකය",
       "5dive": "5dive — ස්වයං-සත්කාරක කේතකරණ නියෝජිත සමූහයක්; එක් සත්යාපන පැතිකඩක් ඒ සියල්ල OmniRoute වෙත යොමු කරයි",
       "whycodes": "OpenAI-අනුකූල base URL සහිත WhyCodes ස්වාධීන CLI නියෝජිතයා",
+      "mistral-vibe": "Mistral Vibe CLI සහ vibe-acp කේතීකරණ නියෝජිත — අභිරුචි සපයන්නා ~/ හරහා.vibe/config.toml",
       "zed": "Zed කේත සංස්කාරකය — OpenAI-අනුකූල සැපයුම්කරුවෙකු හරහා ගොඩනඟන ලද නියෝජිතයා"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: සපයන්නා එහිම විධානය සමඟ සකසන්න",
+            "desc": "Cline CLI 3.x එහි සැපයුම්කරු data/settings/providers.json හි තබා ගනී (පෙරනිමියෙන් ~/.cline යටතේ). ආරම්භයේදී එය පැරණි globalState.json සහ secrets.json ආයාත කරන්නේ තවමත් providers.json සතුව නොමැති සපයන්නන් සඳහා පමණි, එබැවින් ඉහත සැකසීම් එය භාවිතා කරන සැපයුම්කරු වෙනස් නොකළ හැකිය. සපයන්නා Cline ගේම ගොනුවකට සැකසීමට, මෙම විධානය වරක් ක්‍රියාත්මක කරන්න. ඔබේ OmniRoute API යතුරට OMNIROUTE_API_KEY සකසන්න සහ OmniRoute වෙතින් ආදර්ශ හැඳුනුම්පතක් සමඟ MODEL_ID ප්‍රතිස්ථාපනය කරන්න."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "මෙම විශේෂාංගය භාවිත කිරීමට Cursor Pro ගිණුමක් අවශ්ය වේ.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro සඳහා Amazon ගිණුමක් අවශ්ය වේ."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush ස්ථාපනය කරන්න",
+            "desc": "brew ස්ථාපනය charmbracelet/tap/crush, හෝ npm ස්ථාපනය -g @charmland/crush"
+          },
+          "2": {
+            "title": "API යතුර",
+            "desc": "යතුර OMNIROUTE_API_KEY ලෙස අපනයනය කරන්න. සපයන්නාගේ කොටස එය $OMNIROUTE_API_KEY ලෙස සඳහන් කරයි, එබැවින් යතුර crush.json වලින් පිටත පවතී."
+          },
+          "3": {
+            "title": "පදනම URL",
+            "desc": "openai-compat සපයන්නා /v1 සමඟ මෙම URL භාවිතා කරයි."
+          },
+          "4": {
+            "title": "සපයන්නා ලියන්න",
+            "desc": "omniroute setup-crush ධාවනය කරන්න. එය ~/ වෙත omniroute නම් openai-compat සැපයුම්කරුවෙකු එක් කරයි.config/crush/crush.json සහ ගොනුවේ ඉතිරි කොටස තබා ගනී. ඉන්පසු කුඩු කිරීම ආරම්භ කර OmniRoute ආකෘතියක් තෝරන්න."
+          }
+        },
+        "notes": {
+          "0": "මානව වර්ගයාගේ (හෝ පණිවිඩ) Crush සපයන්නා විසින් /v1/messages එහි base_url වෙත එකතු කරයි, එබැවින් එයට /v1 නොමැතිව OmniRoute root URL ලබා දෙන්න. /v1 වලින් අවසන් වන base_url එකක් Crush ඉල්ලීම /v1/v1/messages කරයි, එය OmniRoute ද සේවය කරයි. setup-crush ලියන openai-compat සපයන්නා /v1 තබා ගනී."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "OmniRoute ඉලක්කයේ මූලික key භාවිතා කරන්න",
     "mainModelAria": "ප්‍රධාන ආකෘතිය",
     "manualConfigTitle": "Grok Build කාර්මිකිතා සැකසුම්",
+    "mistralVibeInstallHint": "සෘජු අයදුම් කිරීමට මෙම පරිගණකයේ Mistral Vibe CLI (`vibe` / `vibe-acp`) අවශ්‍ය වේ. අතින් වින්‍යාසය පවතී.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe අත්පොත වින්‍යාසය",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute හි ලකුණු කරයි, නමුත් {envPath} OMNIROUTE_API_KEY නොමැත, එබැවින් CLI හට සත්‍යාපනය කළ නොහැක. උපස්ථයක් සතුව ඇත්තේ config.toml පමණි, කිසිවිටෙක යතුර නොවේ. යතුර නැවත ලිවීමට අයදුම් කරන්න ක්ලික් කරන්න.",
     "removeMapping": "සිතියම්ගත කිරීම ඉවත් කරන්න"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "අභිරුචි මාදිලි",
     "customModelsHint": "පෙරනිමි ලැයිස්තුවේ නොමැති මාදිලි ID එක් කරන්න. ඒවා රවුටින් කිරීම සඳහා ලබා ගත හැකි වනු ඇත.",
+    "discoveredModel": "සොයා ගන්නා ලදී",
+    "discoveredModelHint": "සැපයුම්කරුගේ ආකෘති ලැයිස්තුවෙන් ආයාත කර ඇත, ඔබ විසින් ටයිප් කර නැත",
     "normalizeToolCallIdLabel": "මෙවලම් ඇමතුම් ID අක්ෂර 9කට සාමාන්යකරණය කරන්න (උදා. Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses සංවර්ධක භූමිකාව තබා ගන්න (පද්ධති භූමිකාවට සිතියම්ගත නොකරන්න)",
     "compatAdjustmentsTitle": "ගැළපුම",
@@ -6998,6 +7038,7 @@
     "check": "පරීක්ෂා කරන්න",
     "valid": "වලංගුයි",
     "invalid": "වලංගු නොවේ",
+    "localOnly": "දේශීය පමණි",
     "creating": "සාදමින්...",
     "validationChecksAnthropicCompatible": "API යතුර සත්යාපනය කිරීමෙන් {provider} වලංගුදැයි පරීක්ෂා කරයි.",
     "validationChecksOpenAiCompatible": "ඔබගේ මූලික URL හි /models හරහා {provider} වලංගුදැයි පරීක්ෂා කරයි.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "සත්යාපන තොරතුරු නිර්යාත කරන්න",
     "importClaudeAuth": "සත්යාපන තොරතුරු ආයාත කරන්න",
     "importAgyAuth": "සත්යාපන තොරතුරු ආයාත කරන්න",
+    "importMistralVibeAuth": "ආයාත සහතිකය",
+    "mistralVibeSectionTitle": "Mistral Vibe ප්‍රවාහනය සහ ධාවන කාලය",
+    "mistralVibePlanBadge": "සැලැස්ම: {planType}",
+    "mistralVibeTransportLabel": "ප්රවාහන මාදිලිය",
+    "mistralVibeTransportAcp": "ACP පටි (vibe-acp — නිර්දේශිත)",
+    "mistralVibeTransportHttp": "සෘජු HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral හි නිල vibe-acp stdio පටි ධාවනය කරයි, එබැවින් ඉල්ලීම් ඔබගේ Vibe දායක අයවැයට සාපේක්ෂව ගණන් ගනී.",
+    "mistralVibeTransportHintHttp": "සෘජු /v1/chat/සම්පූර්ණ ඉල්ලීම් api.mistral.ai වෙත යවයි (Vibe ආරෝපණය සක්‍රීය කර නොමැති නම් api_budget වලට එරෙහි බිල්පත්).",
+    "mistralVibeAcpTextOnlyNotice": "රූප ආදානය සහ මෙවලම් ඇමතීම ක්‍රියා කරන්නේ Direct HTTP හරහා පමණි. ACP පටි පෙළට එක් පෙළ විමසුමක් ලැබේ, එබැවින් OmniRoute ඉල්ලීම් වලින් රූප සහ මෙවලම් ඉවත් කරයි, එය කළ බව ලොග් කරයි, සහ සම්බන්ධතාවයක් ACP භාවිතා කරන අතරතුර මෙම සැපයුම්කරු සඳහා ඇති හැකියාව ලැයිස්තුගත නොකරයි.",
+    "mistralVibeRuntimeReady": "vibe-acp සූදානම් ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ද්විමය PATH හෝ පෙරනිමි ස්ථාපන මාර්ගවල අනාවරණය කර නොමැත. mistral-vibe ස්ථාපනය කරන්න, නැතහොත් වෙනත් ස්ථානයක් සඳහා සේවාදායකයේ VIBE_ACP_BIN සකසන්න.",
+    "mistralVibeAcpBinaryLabel": "ACP ද්විමය අභිබවා යාම",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ස්වයං-අනාවරණය)",
+    "mistralVibeHomeLabel": "VIBE_HOME අභිබවා යන්න",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "මුද්දර metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED දෙකම ක්‍රියාත්මක වන විට සහ whoami plan_type = කතාබස් වාර්තා කරන විට පමණක් HTTP ආකාරයෙන් අදාළ වේ.",
+    "mistralVibeCallSourceFlagOffNotice": "ගෝලීය විශේෂාංග ධජය MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED දැනට මෙම OmniRoute අවස්ථාවෙහි අබල කර ඇත, එබැවින් HTTP call_source ටැග් කිරීම අක්‍රියව පවතිනු ඇත.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ආයාත කරන්න",
+    "mistralVibeImportDescription": "ඔබේ Mistral Vibe CLI යතුර <envPath>$VIBE_HOME/.env</envPath> වෙතින් ආයාත කරන්න හෝ console.mistral.ai වෙතින් Vibe API යතුරක් අලවන්න.",
+    "mistralVibeTabAutoDetect": "1-Local CLI ක්ලික් කරන්න",
+    "mistralVibeTabUpload": "උඩුගත කරන්න .env",
+    "mistralVibeTabPaste": "පේස්ට් යතුර / .env",
+    "mistralVibeLocalEnvFound": "{envPath} හි MISTRAL_API_KEY සොයා ගන්නා ලදී.",
+    "mistralVibeLocalEnvMissing": "{envPath} හි MISTRAL_API_KEY හමු නොවීය.",
+    "mistralVibeAutoImportButton": "දේශීය CLI වෙතින් ආනයනය කරන්න",
+    "mistralVibeAutoImportFailed": "Mistral Vibe අක්තපත්‍ර ස්වයංක්‍රීයව ආනයනය කිරීමට අසමත් විය",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe අක්තපත්‍ර දේශීය CLI වෙතින් ආනයනය කරන ලදී",
+    "mistralVibeUploadLabel": ".env ගොනුව උඩුගත කරන්න",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY හෝ .env අන්තර්ගතය අලවන්න",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... හෝ අමු යතුර",
+    "mistralVibeInvalidInput": "වලංගු MISTRAL_API_KEY අගයක් සොයා ගැනීමට නොහැකි විය.",
+    "mistralVibeValidKeyDetected": "වලංගු Mistral Vibe යතුර අනාවරණය විය.",
+    "mistralVibeImportFailed": "Mistral Vibe යතුර ආයාත කිරීමට අසමත් විය",
+    "mistralVibeImportSuccess": "Mistral Vibe සම්බන්ධතාවය සාර්ථකව ආනයනය කරන ලදී",
+    "mistralVibeSaving": "සුරකිමින්...",
+    "mistralVibeSaveConnection": "සම්බන්ධතාවය සුරකින්න",
     "agyImportTitle": "Antigravity (Google Cloud Code) සම්බන්ධ කරන්න",
     "agyImportTabLocal": "1-Local CLI ක්ලික් කරන්න",
     "agyImportTabSingle": "ගොනුව / අලවන්න ටෝකනය",
@@ -7881,6 +7959,7 @@
       "codex": "පවතින OAuth ප්රවාහය සමඟ OpenAI Codex සම්බන්ධ කරන්න.",
       "qwen": "පවතින OAuth ප්රවාහය සමඟ Qwen Code සම්බන්ධ කරන්න.",
       "github-models": "github.com/settings/tokens හි 'models: read' scope එක සහිත GitHub PAT එකක් සාදන්න",
+      "mistral-vibe": "බ්‍රවුසරය PKCE පුරනය වීම හරහා Mistral Vibe CLI සම්බන්ධ කරන්න, ඔබේ දේශීය ~/ ආයාත කරන්න.vibe/.env යතුර, නැතහොත් Vibe API යතුරක් අලවන්න.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} සපයන්නා provider-native model IDs පිළිගනී. /models වෙතින් ආයාත කරන්න හෝ මාර්ගගත කිරීම සඳහා අභිරුචි IDs එක් කරන්න.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "සුරැකි ප්රොක්සිය හිස් කිරීමට අසමත් විය",
     "errorSaveProxy": "ප්රොක්සි වින්යාසය සුරැකීමට අසමත් විය",
     "errorClearProxy": "ප්රොක්සි වින්යාසය හිස් කිරීමට අසමත් විය",
+    "errorRedactedCredentials": "සුරකින ලද පරිශීලක නාමය සහ මුරපදය සඟවා ඇත. මෙම ප්‍රොක්සි පරීක්ෂා කිරීමට හෝ මෙහි සුරැකීමට ඒවා නැවත ඇතුල් කරන්න.",
     "errorSocks5Hidden": "SOCKS5 වින්යාස කර ඇති නමුත් NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false නිසා සඟවා ඇත."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "ටෝකනය නැවුම් කරන්න",
     "antigravityRefreshTokenDescription": "Antigravity සඳහා ඔබේ Google OAuth නැවුම් ටෝකනය අලවන්න. OmniRoute සුරැකීමට පෙර එය වලංගු කර හුවමාරු කරයි.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "ඔබගේ Mistral Vibe API යතුර අලවන්න (console.mistral.ai → කේතය → Vibe CLI, හෝ MISTRAL_API_KEY ~/.vibe/.env). OmniRoute එය සුරැකීමට පෙර Mistral's whoami අන්ත ලක්ෂ්‍යයට එරෙහිව සත්‍යාපනය කරයි.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY අලවන්න..."
   },
   "cursorAuthModal": {
     "title": "Cursor සම්බන්ධ කරන්න",
@@ -15997,6 +16079,10 @@
         "label": "බැටච් & පූර්ව විෂයක්ත ස්වයංක්‍රීය පිරිපාදනය",
         "description": "OMNIROUTE_BATCH_RETENTION_DAYS ක්‍රියාකාරිණී බාධ්‍යම් වූ Batch API කාර්යයන් (සම්පූර්ණ/අපරාද/අවලංගු/කාලය තුඩු වූ) සහ ඒවායේ රෙකෝඩ වැදගුරු පරීක්ෂා කරන ලද පූර්ව වර්ගික දත්ත ඉවත් කිරීමට ස්වයංක්‍රීය පිරිපාදනයට ඉඩ දෙන්න, ඒවායේ BLOB අන්තය කාලය තුඩු වූ පසු මකා දැමීමට ද ඉඩ දෙන්න. පෙරනිමියෙන් අක්‍රියයි: සෑම පවතින ස්ථාපනයක්ම මෙම දත්ත පෙරපරිදිවම තබා ගනී, ක්‍රියාකාරීන්වරයා කැපී පෙනෙන තුරු. ක්‍රියාකාරීන්වරයා මගින් ආරම්භ කරන DELETE /api/v1/batches/delete-completed මාර්ගය බලපෑමක් නොවීය — එය වෙනම, අවිනිශ්චිත පොදු API ගිවිසුම් එකකි."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity සහ agy බ්‍රවුසරයේ පුරනය වීමේදී PKCE (S256) කේත අභියෝගයක් යවන්න, සහ ටෝකන් ඉල්ලීමේ ගැලපෙන කේත සත්‍යාපනය කරන්න. පෙරනිමියෙන් ක්‍රියාවිරහිතයි: PKCE openid විෂය පථය සමඟ ඒකාබද්ධ කළ පෙර පුරනය වීම ඩෙස්ක්ටොප් සේවාලාභියා සඳහා Google කැමැත්ත තිරය ඇණහිට ඇති නිසා, පුරනය වීම පෙර පරිදිම කිසිදු අභියෝගයක් සහ සත්‍යාපකයක් නොයවයි. වත්මන් විෂය පථයන් සමඟ PKCE උත්සාහ කිරීමට එය ක්‍රියාත්මක කරන්න; කැමැත්ත තිරය ඇනහිටියේ නම්, එය නැවත ක්‍රියා විරහිත කරන්න."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ගිණුම් උරුවාතය",
         "description": "මැදිසර තෝරාගත් Antigravity ගිණුම, එය තෝරාගත් ඉල්ලීමේ මාර්ගගත ජීවත් සඳහා අවසන් කරයි, එබැවින් සමාන්තර පෙරහැරුමක් හෝ සාක්ෂි හත්වරහනක් දැනටමත් ඇදුම්වූ මාර්ගගත ප්‍රවාහයකට ගැනුම් වූ ගිණුමක් නැවත තෝරා ගැනීමට නොහැකිවේ. උරුවාතය (සම්බන්ධතාවය, න්‍යායාත්මක උපරිම මොඩෙලය) ඉඩතුවයට සීමා වී ඇත, එබැවින් එක් ගිණුමක්ම ඒකවිධ මොඩෙල් දෙකකට එකවර සේවය කළ හැකියි. එම මොඩෙලය සඳහා පොළඟන ඕනෑම ගිණුමක් දැනටමත් උරුවාතය වී ඇත්නම්, ඉල්ලීම ඉතා මාර්ගදක 503 POOL_BUSY ආරූච්චික 503 සහ සීමා වූ Retry-After සමඟ ආරූච්චික 503 ලෙස ආරූච්චික 503 ගනී, දුර්වල ගිණුමක් මත ගොඩවී නොයයි. පෙරනිමියෙන් අක්‍රියයි: ගිණුම් තෝරාගැනීම පෙරපරිදිවම පවතී, උරුවාතයක් ගනු නොගනී."
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "codebuddy-cn නිරීක්ෂක ආදර්ශ සඳහා (reasoning replay අවශ්‍ය වන DeepSeek-V4 / Kimi-K2 කුලවල), නැවත යන සහයාතික reasoning_content එක් එක් පණිවිඩ අන්තර්ගතයේ මුල් තනිකර නරකුම් '<thought>' ඝූතුවක් ලෙස තනිකරම ඇතුළත් කරන්න, ඉන්වෝඩ් එකක් reasoning_content ක්ෂේත්‍රය දැමෙන අවස්ථාවලට මෙය ආරක්ෂිත කරන සේවය ලැබේ (#13632). පෙරනිමියෙන් අක්‍රියයි: codebuddy-cn ඉල්ලීම් පෙර දායකයකින් බවට යන අතර, reasoning_content ක්ෂේත්‍රයම හැමවිටම තබා ගනු ලැබේ."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM මානව ප්‍රවාහනය: ක්ෂණික-හැඹිලි සලකුණු",
+        "description": "glm සපයන්නාගේ Z.ai Anthropic endpoint වෙත යවන ලද ඉල්ලීම් සඳහා ක්ෂණික-හැඹිලි සලකුණු (cache_control ephemeral, 5m, ttl ක්ෂේත්‍ර නැත) එක් කරන්න: අවසාන පද්ධති වාරණ, අවසාන මෙවලම, දෙවන සිට අවසාන පරිශීලක හැරීම සහ අවසාන සහායක හැරීම, උපරිම වශයෙන් හතර. ZCode එම අන්ත ලක්ෂ්‍යයට එකම ආකාරයේ සලකුණු යවයි. පෙරනිමියෙන් ක්‍රියාවිරහිතයි: සෑම සලකුණක්ම පෙර පරිදිම glm Anthropic ඉල්ලීම් වලින් ඉවත් කෙරේ. Z.ai හි හැඹිලි පහර අනුපාතය තවමත් තහවුරු කර නොමැත."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",

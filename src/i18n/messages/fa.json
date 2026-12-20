@@ -2435,6 +2435,8 @@
     "inputTokens": "توکن‌های ورودی",
     "outputTokens": "توکن‌های خروجی",
     "estCost": "هزینه تخمینی",
+    "costSplit": "{reported} گزارش شده · {estimated} تخمینی",
+    "costSplitUnverified": "{reported} گزارش شده · {estimated} تخمینی · {unknown} تایید نشده",
     "infraTitle": "زیرساخت",
     "usedInPeriodTitle": "در این دوره استفاده می شود",
     "usedInPeriodHint": "حسابها، ارائهدهندگان، کلیدهای API و مدلهایی که حداقل یک درخواست را در دوره انتخابی انجام دادهاند. اتصالات و کلیدهای بدون ترافیک به حساب نمی آیند.",
@@ -3686,6 +3688,7 @@
       "hermes": "زمانی استفاده کنید که برای کارهای سریع به یک دستیار هوش مصنوعی سبکوزن و بومی ترمینال نیاز دارید.",
       "hermes-agent": "زمانی استفاده کنید که به Hermes Agent (از Nousresearch) با مدل‌های پیش‌فرض، تفویض، بینایی و کمکی مسیریابی‌شده از طریق OmniRoute نیاز دارید.",
       "whycodes": "زمانی استفاده کنید که WhyCodes را به‌عنوان یک عامل CLI خودکار همه‌منظوره (TUI، عامل‌های نام‌دار، حافظه، swarm) متصل به OmniRoute می‌خواهید.",
+      "mistral-vibe": "زمانی که میخواهید Mistral Vibe CLI (`vibe` / `vibe-acp`) از طریق نقطه پایانی محلی OmniRoute هدایت شود، استفاده کنید.",
       "custom": "برای پیادهسازی ابزارهای سفارشی یا پیکربندیهای عمومی سازگار با OpenAI استفاده کنید."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "ارکستراتور چندعاملی Agent Deck",
       "5dive": "5dive — ناوگان خودمیزبان از عامل‌های کدنویسی؛ یک پروفایل احراز هویت همه را به OmniRoute هدایت می‌کند",
       "whycodes": "عامل خودکار CLI ‏WhyCodes با URL پایه سازگار با OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI و نماینده کدنویسی vibe-acp ارائه دهنده سفارشی — از طریق ~/.vibe/config.toml",
       "zed": "ویرایشگر کد Zed — عامل داخلی از طریق ارائه‌دهنده سازگار با OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ارائه دهنده را با دستور خودش تنظیم کنید",
+            "desc": "Cline CLI 3.x ارائه دهنده خود را در data/settings/providers.json نگه می دارد (به طور پیش فرض تحت ~/.cline). در هنگام راهاندازی، globalState.json و secrets.json قدیمیتر را فقط برای ارائهدهندگانی وارد میکند که providers.json هنوز ندارد، بنابراین تنظیمات بالا ممکن است ارائهدهندهای را که استفاده میکند تغییر ندهد. برای تنظیم ارائه دهنده در فایل خود Cline، این دستور را یک بار اجرا کنید. OMNIROUTE_API_KEY روی کلید OmniRoute API خود تنظیم کنید و MODEL_ID با یک شناسه مدل از OmniRoute جایگزین کنید."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "برای استفاده از این قابلیت، حساب Cursor Pro لازم است.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro به حساب Amazon نیاز دارد."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush را نصب کنید",
+            "desc": "brew install charmbracelet/tap/crush یا npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "کلید API",
+            "desc": "کلید را به عنوان OMNIROUTE_API_KEY صادر کنید. بلوک ارائه دهنده به آن به عنوان $OMNIROUTE_API_KEY اشاره می کند، بنابراین کلید خارج از crush.json باقی می ماند."
+          },
+          "3": {
+            "title": "پایه URL",
+            "desc": "ارائه دهنده openai-compat از این URL با /v1 استفاده می کند."
+          },
+          "4": {
+            "title": "ارائه دهنده را بنویسید",
+            "desc": "omniroute setup-crush را اجرا کنید. این یک ارائه دهنده openai-compat به نام omniroute را به ~/ اضافه می کند.config/crush/crush.json و بقیه فایل را نگه می دارد. سپس شروع به خرد کردن کنید و یک مدل OmniRoute انتخاب کنید."
+          }
+        },
+        "notes": {
+          "0": "یک ارائهدهنده Crush از نوع anthropic (یا پیامها) /v1/messages را به base_url خود اضافه میکند، بنابراین ریشه OmniRoute URL بدون /v1 به آن بدهید. یک base_url که به /v1 ختم میشود، درخواست Crush /v1/v1/messages را میدهد، که OmniRoute نیز سرویس میدهد. ارائه دهنده openai-compat که setup-crush می نویسد، /v1 را نگه می دارد."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "از کلید پیش‌فرض OmniRoute استفاده کنید",
     "mainModelAria": "مدل اصلی",
     "manualConfigTitle": "پیکربندی دستی Grok Build",
+    "mistralVibeInstallHint": "Direct Apply به Mistral Vibe CLI (`vibe` / `vibe-acp`) در این رایانه نیاز دارد. پیکربندی دستی در دسترس باقی می ماند.",
+    "mistralVibeManualConfigTitle": "پیکربندی دستی Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml به OmniRoute اشاره می کند، اما {envPath} OMNIROUTE_API_KEY ندارد، بنابراین CLI نمی تواند احراز هویت کند. یک نسخه پشتیبان فقط config.toml را نگه میدارد، نه کلید. برای نوشتن دوباره کلید روی Apply کلیک کنید.",
     "removeMapping": "حذف نگاشت"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "مدلهای سفارشی",
     "customModelsHint": "شناسه مدلهایی را که در فهرست پیشفرض نیستند اضافه کنید. این مدلها برای مسیریابی در دسترس خواهند بود.",
+    "discoveredModel": "کشف شد",
+    "discoveredModelHint": "از لیست مدل ارائه دهنده وارد شده است، توسط شما تایپ نشده است",
     "normalizeToolCallIdLabel": "شناسههای فراخوانی ابزار را به 9 نویسه نرمالسازی کنید (برای مثال، Mistral)",
     "preserveDeveloperRoleLabel": "نقش توسعهدهنده OpenAI Responses را حفظ کنید (آن را به system نگاشت نکنید)",
     "compatAdjustmentsTitle": "سازگاری",
@@ -6998,6 +7038,7 @@
     "check": "بررسی",
     "valid": "معتبر",
     "invalid": "نامعتبر",
+    "localOnly": "فقط محلی",
     "creating": "در حال ایجاد...",
     "validationChecksAnthropicCompatible": "اعتبارسنجی {provider} با بررسی کلید API انجام میشود.",
     "validationChecksOpenAiCompatible": "اعتبارسنجی {provider} از طریق /models در URL پایهٔ شما انجام میشود.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "صدور مجوز",
     "importClaudeAuth": "واردات مجوز",
     "importAgyAuth": "واردات مجوز",
+    "importMistralVibeAuth": "واردات مجوز",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "پلان: {planType}",
+    "mistralVibeTransportLabel": "حالت حمل و نقل",
+    "mistralVibeTransportAcp": "مهار ACP (توصیه می شود vibe-acp — )",
+    "mistralVibeTransportHttp": "مستقیم HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "مهار رسمی vibe-acp stdio Mistral را اجرا می کند، بنابراین درخواست ها در بودجه اشتراک Vibe شما حساب می شود.",
+    "mistralVibeTransportHintHttp": "درخواستهای /v1/chat/completions را مستقیم به api.mistral.ai میفرستد (صورتحسابها علیه api_budget مگر اینکه Attribution Vibe فعال باشد).",
+    "mistralVibeAcpTextOnlyNotice": "ورودی تصویر و فراخوانی ابزار فقط از طریق Direct HTTP کار می کند. مهار ACP یک پیام متنی دریافت میکند، بنابراین OmniRoute تصاویر و ابزارها را از درخواست خارج میکند، گزارشهایی را که انجام میداد، ثبت میکند و هیچ یک از قابلیتها را برای این ارائهدهنده فهرست نمیکند در حالی که یک اتصال ACP استفاده میکند.",
+    "mistralVibeRuntimeReady": "آماده vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "باینری vibe-acp در PATH یا مسیرهای نصب پیشفرض شناسایی نشد. mistral-vibe را نصب کنید یا VIBE_ACP_BIN روی سرور برای مکان دیگری تنظیم کنید.",
+    "mistralVibeAcpBinaryLabel": "لغو باینری ACP",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (تشخیص خودکار)",
+    "mistralVibeHomeLabel": "VIBE_HOME لغو",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (انتخاب کنید)",
+    "mistralVibeCallSourceHint": "فقط در حالت HTTP اعمال می شود که هم MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED روشن است و هم whoami چت plan_type = را گزارش می دهد.",
+    "mistralVibeCallSourceFlagOffNotice": "پرچم ویژگی جهانی MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED در حال حاضر در این نمونه OmniRoute غیرفعال است، بنابراین نشانگذاری call_source HTTP خاموش باقی میماند.",
+    "mistralVibeImportTitle": "واردات Mistral Vibe Auth",
+    "mistralVibeImportDescription": "کلید Mistral Vibe CLI خود را از <envPath>$VIBE_HOME/.env</envPath> وارد کنید یا یک کلید API Vibe را از console.mistral.ai بچسبانید.",
+    "mistralVibeTabAutoDetect": "1- روی Local CLI کلیک کنید",
+    "mistralVibeTabUpload": "آپلود .env",
+    "mistralVibeTabPaste": "چسباندن کلید / env",
+    "mistralVibeLocalEnvFound": "MISTRAL_API_KEY در {envPath} یافت شد .",
+    "mistralVibeLocalEnvMissing": "هیچ MISTRAL_API_KEY در {envPath} یافت نشد.",
+    "mistralVibeAutoImportButton": "واردات از CLI محلی",
+    "mistralVibeAutoImportFailed": "وارد کردن خودکار اطلاعات کاربری Mistral Vibe انجام نشد",
+    "mistralVibeAutoImportSuccess": "اعتبار Mistral Vibe از CLI محلی وارد شده است",
+    "mistralVibeUploadLabel": "فایل env را آپلود کنید",
+    "mistralVibePasteLabel": "محتویات MISTRAL_API_KEY یا .env را بچسبانید",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... یا کلید خام",
+    "mistralVibeInvalidInput": "مقدار MISTRAL_API_KEY معتبر پیدا نشد.",
+    "mistralVibeValidKeyDetected": "کلید Mistral Vibe معتبر شناسایی شد.",
+    "mistralVibeImportFailed": "کلید Mistral Vibe وارد نشد",
+    "mistralVibeImportSuccess": "اتصال Mistral Vibe با موفقیت وارد شد",
+    "mistralVibeSaving": "در حال ذخیره…",
+    "mistralVibeSaveConnection": "ذخیره اتصال",
     "agyImportTitle": "اتصال Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1- روی Local CLI کلیک کنید",
     "agyImportTabSingle": "رمز فایل / چسباندن",
@@ -7881,6 +7959,7 @@
       "codex": "اتصال OpenAI Codex با جریان OAuth موجود.",
       "qwen": "اتصال Qwen Code با جریان OAuth موجود.",
       "github-models": "یک GitHub PAT با محدوده (scope) 'models: read' در github.com/settings/tokens ایجاد کنید",
+      "mistral-vibe": "Mistral Vibe CLI را از طریق ورود به سیستم PKCE مرورگر متصل کنید، ~/ محلی خود را وارد کنید. کلید vibe/.env ، یا یک کلید Vibe API را بچسبانید.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} شناسه های مدل بومی ارائه دهنده را می پذیرد. از /models وارد کنید یا شناسه های سفارشی را برای مسیریابی اضافه کنید.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "پاک کردن پروکسی ذخیرهشده ناموفق بود",
     "errorSaveProxy": "ذخیره پیکربندی پروکسی ناموفق بود",
     "errorClearProxy": "پاک کردن پیکربندی پروکسی ناموفق بود",
+    "errorRedactedCredentials": "نام کاربری و رمز عبور ذخیره شده پنهان هستند. برای آزمایش یا ذخیره این پراکسی در اینجا دوباره آنها را وارد کنید.",
     "errorSocks5Hidden": "SOCKS5 پیکربندی شده است، اما چون NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false است، پنهان شده است."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Refresh Token",
     "antigravityRefreshTokenDescription": "رمز نوسازی OAuth Google خود را برای Antigravity بچسبانید. OmniRoute قبل از ذخیره آن را اعتبارسنجی و مبادله می کند.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "کلید Mistral Vibe API خود را (از console.mistral.ai → Code → Vibe CLI یا MISTRAL_API_KEY در ~/.vibe/.env) جایگذاری کنید. OmniRoute قبل از ذخیره آن را در برابر نقطه پایانی whoami Mistral تأیید می کند.",
+    "mistralVibeTokenPlaceholder": "چسباندن MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -15997,6 +16079,10 @@
         "label": "پاک‌سازی خودکار Batch و فایل",
         "description": "به فرایند پاک‌سازی خودکار اجازه می‌دهد کارهای نهایی‌شده‌ی Batch API (تکمیل‌شده/ناموفق/لغوشده/منقضی‌شده) که قدیمی‌تر از OMNIROUTE_BATCH_RETENTION_DAYS هستند را به همراه چک‌پوینت‌های خط‌به‌خط آن‌ها حذف کرده و محتوای BLOB فایل‌های آپلودشده‌ای که از تاریخ expires_at آن‌ها گذشته است را پاک کند. به‌طور پیش‌فرض غیرفعال است: تمام نصب‌های موجود این داده‌ها را دقیقاً مانند گذشته حفظ می‌کنند مگر اینکه اپراتور آن را فعال کند. مسیر DELETE /api/v1/batches/delete-completed که توسط اپراتور فراخوانی می‌شود در هر دو حالت بدون تغییر باقی می‌ماند — این یک قرارداد API عمومی، مستقل و بدون قیدوشرط است."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ضدجاذبه OAuth PKCE",
+        "description": "یک چالش کد PKCE (S256) در ورود به سیستم مرورگر Antigravity و agy و تأییدکننده کد مطابق در درخواست رمز ارسال کنید. بهطور پیشفرض خاموش: ورود به سیستم دقیقاً مانند قبل هیچ چالش و تأییدکنندهای ارسال نمیکند، زیرا ورود قبلی که PKCE با محدوده openid ترکیب میکرد، صفحه رضایت Google را برای مشتری دسکتاپ متوقف کرد. آن را روشن کنید تا PKCE با دامنه های فعلی امتحان کنید. اگر صفحه رضایت متوقف شد، دوباره آن را خاموش کنید."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "اجاره حساب Antigravity",
         "description": "حساب انتخابی Antigravity را برای چرخه حیات استریم درخواستی که آن را انتخاب کرده رزرو می‌کند تا تلاش مجدد هم‌زمان یا انتقال اعتبار نتواند حسابی را که قبلاً به یک استریم در حال اجرا متعهد شده است مجدداً انتخاب کند. دامنه این رزرو محدود به (connection, callable upstream model) است، بنابراین یک حساب همچنان می‌تواند هم‌زمان به دو مدل مختلف سرویس دهد. زمانی که همه حساب‌های واجد شرایط قبلاً برای آن مدل اجاره شده باشند، درخواست به‌جای ازدحام روی یک حساب شلوغ، یک خطای ساختاریافته 503 POOL_BUSY با Retry-After محدود بازمی‌گرداند. به‌طور پیش‌فرض غیرفعال است: انتخاب حساب دقیقاً مثل قبل باقی می‌ماند و هیچ رزروی انجام نمی‌شود."
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: پخش تکراری استدلال درون‌خطی",
         "description": "برای مدل‌های تفکر codebuddy-cn (خانواده‌های DeepSeek-V4 / Kimi-K2 که به پخش مجدد استدلال نیاز دارند)، هر reasoning_content دستیار پخش‌شده را به‌صورت درون‌خطی به‌عنوان یک بلوک '<thought>' قابل‌مشاهده در ابتدای محتوای پیام قرار می‌دهد، تا از دروازه‌ای که فیلد reasoning_content را حذف می‌کند عبور کند (#13632). غیرفعال به‌طور پیش‌فرض: درخواست‌های codebuddy-cn بدون تغییر ارسال می‌شوند؛ خود فیلد reasoning_content همیشه حفظ می‌شود."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: نشانگرهای حافظه پنهان",
+        "description": "به درخواستهای ارسالشده به نقطه پایانی Z.ai Anthropic ارائهدهنده glm نشانگرهای حافظه پنهان (cache_control موقت، 5 متر، بدون فیلد ttl) اضافه کنید: آخرین بلوک سیستم، آخرین ابزار، چرخش کاربر دوم به آخرین و آخرین نوبت دستیار، حداکثر چهار. ZCode همان نوع نشانگرها را به آن نقطه پایانی ارسال می کند. خاموش به طور پیش فرض: هر نشانگر مانند قبل از درخواست های glm Anthropic حذف می شود. نرخ ضربه کش در Z.ai هنوز تایید نشده است."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "توقف‌های ایمنی ارائه‌دهنده: نهایی",

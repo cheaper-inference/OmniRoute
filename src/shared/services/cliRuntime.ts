@@ -1208,6 +1208,18 @@ export const getCliConfigPaths = (toolId: string) => {
     };
   }
 
+  // qwen: Qwen Code reads its global dir from QWEN_HOME (absolute, or ~-prefixed), else ~/.qwen.
+  // A relative value resolves against the client's cwd, which is unknown here: use the default.
+  if (toolId === "qwen") {
+    const override = String(process.env.QWEN_HOME || "").trim();
+    const qwenDir = /^~([\\/]|$)/.test(override)
+      ? path.join(os.homedir(), override.slice(2))
+      : override;
+    if (path.isAbsolute(qwenDir)) {
+      return { settings: path.join(qwenDir, "settings.json"), env: path.join(qwenDir, ".env") };
+    }
+  }
+
   // mistral-vibe: honours VIBE_HOME (default ~/.vibe) instead of CLI_CONFIG_HOME.
   if (toolId === "mistral-vibe") {
     return {

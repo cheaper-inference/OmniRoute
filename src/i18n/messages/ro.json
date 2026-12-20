@@ -2435,6 +2435,8 @@
     "inputTokens": "Tokeni de intrare",
     "outputTokens": "Tokeni de ieșire",
     "estCost": "Cost est.",
+    "costSplit": "{reported} raportat · {estimated} estimat",
+    "costSplitUnverified": "{reported} raportat · {estimated} estimat · {unknown} neverificat",
     "infraTitle": "Infrastructură",
     "usedInPeriodTitle": "Folosit în această perioadă",
     "usedInPeriodHint": "Conturi, furnizori, chei API și modele care au gestionat cel puțin o solicitare în perioada selectată. Conexiunile și cheile fără trafic nu sunt luate în considerare.",
@@ -3686,6 +3688,7 @@
       "hermes": "Utilizați atunci când aveți nevoie de un asistent AI nativ pentru terminale ușor pentru sarcini rapide.",
       "hermes-agent": "Utilizați când aveți nevoie de Hermes Agent (de la Nousresearch) cu modele implicite, de delegare, de viziune și auxiliare redirecționate prin OmniRoute.",
       "whycodes": "Utilizați când doriți WhyCodes ca agent CLI autonom de uz general (TUI, agenți denumiți, memorie, swarm) îndreptat către OmniRoute.",
+      "mistral-vibe": "Utilizați când doriți ca Mistral Vibe CLI (`vibe` / `vibe-acp`) să fie direcționat prin punctul final local al OmniRoute.",
       "custom": "Utilizați pentru implementări de instrumente personalizate sau configurații generice compatibile cu OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Orchestrator multi-agent Agent Deck",
       "5dive": "5dive — flotă auto-găzduită de agenți de codare; un profil de autentificare îi îndreaptă pe toți către OmniRoute",
       "whycodes": "Agent CLI autonom WhyCodes cu URL de bază compatibil OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI și agent de codare vibe-acp — furnizor personalizat prin ~/.vibe/config.toml",
       "zed": "Editorul de cod Zed — agent integrat printr-un furnizor compatibil cu OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: setați furnizorul cu propria sa comandă",
+            "desc": "Cline CLI 3.x își păstrează furnizorul în data/settings/providers.json (sub ~/.cline în mod implicit). La pornire, importă globalState.json și secrets.json mai vechi doar pentru furnizorii pe care providers.json nu îi are încă, așa că setările de mai sus pot să nu schimbe furnizorul pe care îl folosește. Pentru a seta furnizorul în propriul fișier al lui Cline, executați această comandă o dată. Setați OMNIROUTE_API_KEY la cheia dvs. OmniRoute API și înlocuiți MODEL_ID cu un id de model de la OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Este necesar un cont Cursor Pro pentru a utiliza această funcție.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro necesită un cont Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Instalați Crush",
+            "desc": "brew install charmbracelet/tap/crush sau npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Cheie",
+            "desc": "Exportați cheia ca OMNIROUTE_API_KEY. Blocul furnizorului se referă la el ca $OMNIROUTE_API_KEY, deci cheia rămâne în afara crush.json."
+          },
+          "3": {
+            "title": "Baza URL",
+            "desc": "Furnizorul openai-compat folosește acest URL cu /v1."
+          },
+          "4": {
+            "title": "Scrieți furnizorul",
+            "desc": "Rulați setup-crush omniroute. Adaugă un furnizor openai-compat numit omniroute la ~/.config/crush/crush.json și păstrează restul fișierului. Apoi începeți cush și alegeți un model OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Un furnizor Crush de tip antropic (sau mesaje) adaugă /v1/messages la baza_url-ului său, așa că dați-i rădăcina OmniRoute URL fără /v1. O bază_url care se termină în /v1 face cererea Crush /v1/v1/messages, pe care OmniRoute o servește. Furnizorul openai-compat pe care setup-crush îl scrie păstrează /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Utilizați cheia implicită OmniRoute",
     "mainModelAria": "Modelul principal",
     "manualConfigTitle": "Configurație manuală pentru Grok Build",
+    "mistralVibeInstallHint": "Direct Apply are nevoie de Mistral Vibe CLI (`vibe` / `vibe-acp`) pe acest computer. Configurarea manuală rămâne disponibilă.",
+    "mistralVibeManualConfigTitle": "Configurare manuală Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml indică OmniRoute, dar {envPath} nu are OMNIROUTE_API_KEY, deci CLI nu se poate autentifica. O copie de rezervă deține numai config.toml, niciodată cheia. Faceți clic pe Aplicare pentru a scrie din nou cheia.",
     "removeMapping": "Elimină maparea"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "antropic/claude-3-opus",
     "customModels": "Modele personalizate",
     "customModelsHint": "Adăugați ID-uri de model care nu sunt în lista implicită. Acestea vor fi disponibile pentru rutare.",
+    "discoveredModel": "Descoperit",
+    "discoveredModelHint": "Importat din lista de modele a furnizorului, nu introdus de dvs",
     "normalizeToolCallIdLabel": "Normalizează ID-urile apelurilor de instrumente la 9 caractere (de ex., Mistral)",
     "preserveDeveloperRoleLabel": "Păstrează rolul developer din OpenAI Responses (nu îl converti în system)",
     "compatAdjustmentsTitle": "Compatibilitate",
@@ -6998,6 +7038,7 @@
     "check": "Verificați",
     "valid": "Valabil",
     "invalid": "Nevalid",
+    "localOnly": "Numai local",
     "creating": "Se creează...",
     "validationChecksAnthropicCompatible": "Validarea verifică {provider} prin verificarea cheii API.",
     "validationChecksOpenAiCompatible": "Verificări de validare {provider} prin /models pe adresa URL de bază.",
@@ -7033,6 +7074,42 @@
     "exportClaudeAuthFile": "Export aut",
     "importClaudeAuth": "Autentificare import",
     "importAgyAuth": "Autentificare import",
+    "importMistralVibeAuth": "Autentificare import",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plan: {planType}",
+    "mistralVibeTransportLabel": "Mod de transport",
+    "mistralVibeTransportAcp": "Ham ACP (vibe-acp — recomandat)",
+    "mistralVibeTransportHttp": "HTTP direct (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Rulează hamul oficial vibe-acp stdio al lui Mistral, astfel încât solicitările să fie luate în considerare pentru bugetul dvs. de abonament Vibe.",
+    "mistralVibeTransportHintHttp": "Trimite solicitări directe /v1/chat/completions către api.mistral.ai (facturi împotriva api_budget, cu excepția cazului în care atribuirea Vibe este activată).",
+    "mistralVibeAcpTextOnlyNotice": "Introducerea imaginii și apelarea instrumentului funcționează numai prin Direct HTTP. Hamul ACP primește o solicitare text, așa că OmniRoute lasă imagini și instrumente în afara solicitării, înregistrează ceea ce a făcut-o și nu listează nicio capacitate pentru acest furnizor în timp ce o conexiune folosește ACP.",
+    "mistralVibeRuntimeReady": "Vibe-acp ready ({command})",
+    "mistralVibeRuntimeMissing": "Binarul vibe-acp nu a fost detectat pe căile de instalare PATH sau implicite. Instalați mistral-vibe sau setați VIBE_ACP_BIN pe server pentru o altă locație.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (detectat automat)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (înscriere)",
+    "mistralVibeCallSourceHint": "Se aplică numai în modul HTTP când ambele MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED sunt activate și whoami raportează plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Indicatorul de caracteristică globală MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED este în prezent dezactivat pe această instanță OmniRoute, așa că etichetarea HTTP call_source va rămâne dezactivată.",
+    "mistralVibeImportTitle": "Import Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importați-vă cheia Mistral Vibe CLI din <envPath>$VIBE_HOME/.env</envPath> sau inserați o cheie Vibe API din console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Faceți clic pe Local CLI",
+    "mistralVibeTabUpload": "Încărcați .env",
+    "mistralVibeTabPaste": "Paste Key / .env",
+    "mistralVibeLocalEnvFound": "S-a găsit MISTRAL_API_KEY în {envPath}.",
+    "mistralVibeAutoImportButton": "Import din CLI local",
+    "mistralVibeAutoImportFailed": "Nu s-au putut importa automat acreditările Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Acreditările Mistral Vibe importate din CLI local",
+    "mistralVibeUploadLabel": "Încărcați fișierul .env",
+    "mistralVibePasteLabel": "Lipiți conținutul MISTRAL_API_KEY sau .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... sau cheie brută",
+    "mistralVibeInvalidInput": "Nu s-a putut găsi o valoare MISTRAL_API_KEY validă.",
+    "mistralVibeValidKeyDetected": "Cheie Mistral Vibe validă detectată.",
+    "mistralVibeImportFailed": "Nu s-a putut importa cheia Mistral Vibe",
+    "mistralVibeImportSuccess": "Conexiunea Mistral Vibe a fost importată cu succes",
+    "mistralVibeSaving": "Economisire…",
+    "mistralVibeSaveConnection": "Salvați conexiunea",
     "agyImportTitle": "Conectați Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Faceți clic pe Local CLI",
     "agyImportTabSingle": "Fișier / Lipire Token",
@@ -7881,6 +7958,7 @@
       "codex": "Conectați OpenAI Codex cu fluxul OAuth existent.",
       "qwen": "Conectați Qwen Code cu fluxul OAuth existent.",
       "github-models": "Creați un GitHub PAT cu scope-ul 'models: read' la github.com/settings/tokens",
+      "mistral-vibe": "Conectați Mistral Vibe CLI prin conectarea la browser PKCE, importați ~/ local. cheie vibe/.env sau inserați o cheie Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} acceptă ID-uri de model native ale furnizorului. Importați din /modele sau adăugați ID-uri personalizate pentru rutare.",
@@ -12982,6 +13060,7 @@
     "errorClearSavedProxy": "Nu s-a putut șterge proxy-ul salvat",
     "errorSaveProxy": "Nu s-a putut salva configurația proxy",
     "errorClearProxy": "Nu s-a putut șterge configurația proxy",
+    "errorRedactedCredentials": "Numele de utilizator și parola salvate sunt ascunse. Introduceți-le din nou pentru a testa sau salva acest proxy aici.",
     "errorSocks5Hidden": "SOCKS5 este configurat, dar ascuns deoarece NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13171,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Jeton de reîmprospătare",
     "antigravityRefreshTokenDescription": "Lipiți indicativul de reîmprospătare OAuth Google pentru Antigravity. OmniRoute îl validează și îl schimbă înainte de a salva.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Lipiți cheia Mistral Vibe API (din console.mistral.ai → Code → Vibe CLI, sau MISTRAL_API_KEY în ~/.vibe/.env). OmniRoute îl verifică față de punctul final whoami al lui Mistral înainte de a salva.",
+    "mistralVibeTokenPlaceholder": "Lipiți MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Conectați Cursor IDE",
@@ -15997,6 +16078,10 @@
         "label": "Curățare automată loturi și fișiere",
         "description": "Permite procesului de curățare automată să șteargă joburile Batch API terminale (completed/failed/cancelled/expired) mai vechi decât OMNIROUTE_BATCH_RETENTION_DAYS, împreună cu punctele de verificare per linie, și să golească conținutul BLOB al fișierelor încărcate care au depășit propriul expires_at. Dezactivat în mod prestabilit: fiecare instalare existentă păstrează aceste date exact ca înainte, până când un operator activează opțiunea. Ruta DELETE /api/v1/batches/delete-completed declanșată de operator nu este afectată în niciun fel – este un contract API public separat și necondiționat."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitațional OAuth PKCE",
+        "description": "Trimiteți o provocare de cod PKCE (S256) în autentificarea browserului Antigravity și agy și verificatorul de cod de potrivire în cererea de simbol. Dezactivat implicit: conectarea nu trimite nicio provocare și nici un verificator, exact ca înainte, deoarece o conectare anterioară care combina PKCE cu domeniul openid a blocat ecranul de consimțământ Google pentru clientul desktop. Porniți-l pentru a încerca PKCE cu domeniile curente; dacă ecranul de consimțământ se blochează, opriți-l din nou."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease cont Antigravity",
         "description": "Rezervă contul Antigravity selectat pe durata ciclului de viață de streaming al cererii care l-a preluat, astfel încât o reîncercare concurentă sau transferul de credențiale să nu poată selecta din nou un cont deja alocat unui stream în desfășurare. Rezervarea este limitată la domeniul (connection, callable upstream model), astfel încât un cont poate deservi în continuare două modele diferite simultan. Când toate conturile eligibile sunt deja alocate pentru acel model, cererea returnează un răspuns structurat 503 POOL_BUSY cu un Retry-After delimitat, în loc să supraaglomereze un cont ocupat. Dezactivat în mod prestabilit: selecția contului rămâne exact ca înainte și nu se efectuează nicio rezervare."
@@ -16112,6 +16197,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Redarea raționării inline",
         "description": "Pentru modelele de gândire codebuddy-cn (familiile DeepSeek-V4 / Kimi-K2 care necesită redarea raționării), fiecare conținut de raționare asistent redat este inserat inline ca un bloc '<thought>' vizibil la începutul conținutului mesajului, astfel încât acest lucru să supraviețuiască unui gateway care elimină câmpul reasoning_content (#13632). Dezactivat în mod implicit: cererile codebuddy-cn sunt trimise neschimbate; însăși câmpul reasoning_content este păstrat întotdeauna."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropic Transport: Prompt-Cache Markers",
+        "description": "Adăugați markeri prompt-cache (cache_control ephemeral, 5m, no ttl field) la solicitările trimise către punctul final Z.ai Anthropic al furnizorului glm: ultimul bloc de sistem, ultimul instrument, penulul utilizator și ultimul asistent, cel mult patru. ZCode trimite același tip de markeri la acel punct final. Dezactivat în mod implicit: fiecare marcator este eliminat din solicitările glm Anthropic, ca înainte. Rata de accesare a memoriei cache la Z.ai nu este încă confirmată."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Opriri de siguranță ale furnizorului: Terminale",

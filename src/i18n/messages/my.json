@@ -2435,6 +2435,8 @@
     "inputTokens": "အဝင်တိုကင်များ",
     "outputTokens": "အထွက်တိုကင်များ",
     "estCost": "ခန့်မှန်းကုန်ကျစရိတ်",
+    "costSplit": "{reported} · ခန့်မှန်း {estimated} အစီရင်ခံခဲ့သည်။",
+    "costSplitUnverified": "{reported} · ခန့်မှန်းခြေ {estimated} · အတည်မပြုရသေးသော {unknown} ကို အစီရင်ခံခဲ့သည်။",
     "infraTitle": "အခြေခံအဆောက်အအုံ",
     "usedInPeriodTitle": "အဲဒီခေတ်က သုံးတယ်။",
     "usedInPeriodHint": "ရွေးချယ်ထားသောကာလတွင် အနည်းဆုံး တောင်းဆိုချက်တစ်ခုအား ဆောင်ရွက်ပေးသော အကောင့်များ၊ ဝန်ဆောင်မှုပေးသူများ၊ API သော့များနှင့် မော်ဒယ်များ။ အသွားအလာမရှိသော ချိတ်ဆက်မှုများနှင့် သော့များကို ထည့်သွင်းရေတွက်မည်မဟုတ်ပါ။",
@@ -3686,6 +3688,7 @@
       "hermes": "အမြန်လုပ်ဆောင်ရမည့် အလုပ်များအတွက် ပေါ့ပါးသော terminal-native AI assistant လိုအပ်သည့်အခါ အသုံးပြုပါ။",
       "hermes-agent": "OmniRoute မှတစ်ဆင့် လမ်းကြောင်းသတ်မှတ်ထားသော default၊ delegation၊ vision နှင့် auxiliary model များပါဝင်သည့် Hermes Agent (by Nousresearch) ကို လိုအပ်သည့်အခါ အသုံးပြုပါ။",
       "whycodes": "WhyCodes ကို OmniRoute သို့ ညွှန်ပြထားသော ရည်ရွယ်ချက်စုံ အလိုအလျောက် CLI အေးဂျင့် (TUI၊ အမည်ပေးထားသော အေးဂျင့်များ၊ မှတ်ဉာဏ်၊ swarm) အဖြစ် လိုချင်သည့်အခါ အသုံးပြုပါ။",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) ကို OmniRoute၏ ဒေသဆိုင်ရာ အဆုံးမှတ်မှတဆင့် ဖြတ်သန်းလိုပါက အသုံးပြုပါ။",
       "custom": "စိတ်ကြိုက် tool အကောင်အထည်ဖော်မှုများ သို့မဟုတ် ယေဘုယျ OpenAI-compatible ဖွဲ့စည်းပုံများအတွက် အသုံးပြုပါ။"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck အေးဂျင့်မျိုးစုံ စီမံညှိနှိုင်းရေးကိရိယာ",
       "5dive": "5dive — ကိုယ်တိုင် host လုပ်ထားသော ကုဒ်ရေးအေးဂျင့်အုပ်စု၊ auth profile တစ်ခုတည်းဖြင့် ၎င်းတို့အားလုံးကို OmniRoute သို့ ချိတ်ဆက်ပေးသည်",
       "whycodes": "OpenAI နှင့် ကိုက်ညီသော base URL ပါသည့် WhyCodes အလိုအလျောက် လုပ်ဆောင်နိုင်သော CLI အေးဂျင့်",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding အေးဂျင့ — စိတ်ကြိုက်ဝန်ဆောင်မှုပေးသူ ~/ မှတဆင့်။vibe/config.toml",
       "zed": "Zed ကုဒ်တည်းဖြတ်ကိရိယာ — OpenAI နှင့် ကိုက်ညီသော ပံ့ပိုးသူမှတစ်ဆင့် ပါဝင်ပြီးသား အေးဂျင့်"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x- ဝန်ဆောင်မှုပေးသူကို ၎င်း၏ကိုယ်ပိုင်အမိန့်ဖြင့် သတ်မှတ်ပါ။",
+            "desc": "Cline CLI 3.x သည် ၎င်း၏ဝန်ဆောင်မှုပေးသူကို data/settings/providers.json (မူရင်းအားဖြင့် ~/.cline အောက်တွင်) ထားရှိထားသည်။ စတင်ချိန်တွင် ၎င်းသည် providers.json မရှိသေးသော ဝန်ဆောင်မှုပေးသူများအတွက်သာ globalState.json နှင့် secrets.json အဟောင်းများကို တင်သွင်းသည်၊ ထို့ကြောင့် အထက်ဖော်ပြပါဆက်တင်များသည် ၎င်းအသုံးပြုသည့်ဝန်ဆောင်မှုပေးသူကို ပြောင်းလဲမည်မဟုတ်ပါ။ ဝန်ဆောင်မှုပေးသူကို Cline၏ကိုယ်ပိုင်ဖိုင်တွင် သတ်မှတ်ရန်၊ ဤအမိန့်ကို တစ်ကြိမ်လုပ်ဆောင်ပါ။ OMNIROUTE_API_KEY ကို သင်၏ OmniRoute API သော့အဖြစ် သတ်မှတ်ပြီး MODEL_ID OmniRoute မှ မော်ဒယ် ID တစ်ခုဖြင့် အစားထိုးပါ။"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ဤအင်္ဂါရပ်ကို အသုံးပြုရန် Cursor Pro အကောင့် လိုအပ်သည်။",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro ကို အသုံးပြုရန် Amazon အကောင့် လိုအပ်သည်။"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush ကို install လုပ်ပါ။",
+            "desc": "ချက်ထည့်ပါ charmbracelet/tap/crush၊ သို့မဟုတ် npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API သော့",
+            "desc": "သော့ကို OMNIROUTE_API_KEY အဖြစ် ထုတ်ယူပါ။ ဝန်ဆောင်မှုပေးသူပိတ်ဆို့သည် ၎င်းကို $OMNIROUTE_API_KEY ဟုရည်ညွှန်းသည်၊ ထို့ကြောင့် သော့သည် crush.json အပြင်တွင်ရှိနေပါသည်။"
+          },
+          "3": {
+            "title": "အခြေခံ URL",
+            "desc": "openai-compat ဝန်ဆောင်မှုပေးသူက ဤ URL /v1 ဖြင့် အသုံးပြုသည်။"
+          },
+          "4": {
+            "title": "ပံ့ပိုးပေးသူကိုရေးပါ။",
+            "desc": "omniroute setup-crush ကိုဖွင့်ပါ။ ၎င်းသည် ~/ သို့ omniroute ဟုအမည်ပေးထားသော openai-compat ဝန်ဆောင်မှုပေးသူကို ပေါင်းထည့်သည်။config/crush/crush.json နှင့် ကျန်ဖိုင်ကို သိမ်းထားသည်။ ထို့နောက် crush စတင်ပြီး OmniRoute မော်ဒယ်ကို ရွေးပါ။"
+          }
+        },
+        "notes": {
+          "0": "Crush ဝန်ဆောင်မှုပေးသူသည် /v1/messages များကို ၎င်း၏ base_url တွင် ထည့်သွင်းထားသောကြောင့် OmniRoute root URL /v1 မပါဘဲ ပေးလိုက်ပါ။ /v1 တွင်အဆုံးသတ်သော base_url သည် OmniRoute လည်းလုပ်ဆောင်ပေးသည့် Crush တောင်းဆိုမှု /v1/v1/messages ကိုပြုလုပ်သည်။ setup-crush ရေးသော openai-compat ဝန်ဆောင်မှုပေးသူသည် /v1 ကိုသိမ်းဆည်းထားသည်။"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "OmniRoute ကိုယ်ပိုင် default key ကို အသုံးပြုပါ",
     "mainModelAria": "လက်မောင်းမုခ်ခံစက်",
     "manualConfigTitle": "Grok Build manual ကွန်ဖစ်ဂျူးရင်",
+    "mistralVibeInstallHint": "Direct Apply သည် ဤကွန်ပျူတာပေါ်တွင် Mistral Vibe CLI (`vibe` / `vibe-acp`) လိုအပ်သည်။ Manual Config သည် ဆက်လက်တည်ရှိနေပါသည်။",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "OmniRoute တွင်config.toml အမှတ် ၊ သို့သော် {envPath} OMNIROUTE_API_KEY မရှိသောကြောင့် CLI စစ်မှန်ကြောင်း သက်သေမပြနိုင်ပါ။ မိတ္တူတစ်ခုသည် config.toml တစ်ခုတည်းသာ ကိုင်ဆောင်ထားပြီး သော့ဘယ်တော့မှ မရှိပါ။ သော့ကို ထပ်မံရေးသားရန် Apply ကိုနှိပ်ပါ။",
     "removeMapping": "ချိတ်ဆက်သတ်မှတ်မှုကို ဖယ်ရှားရန်"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "စိတ်ကြိုက်မော်ဒယ်များ",
     "customModelsHint": "မူလစာရင်းတွင် မပါဝင်သော မော်ဒယ် ID များကို ထည့်ပါ။ ၎င်းတို့ကို လမ်းကြောင်းရွေးချယ်မှုအတွက် အသုံးပြုနိုင်ပါမည်။",
+    "discoveredModel": "ရှာဖွေတွေ့ရှိခဲ့သည်။",
+    "discoveredModelHint": "သင်ရိုက်မထည့်ဘဲ ဝန်ဆောင်မှုပေးသူ၏ မော်ဒယ်စာရင်းမှ တင်သွင်းသည်။",
     "normalizeToolCallIdLabel": "ကိရိယာခေါ်ဆိုမှု ID များကို အက္ခရာ ၉ လုံးအဖြစ် စံညှိပါ (ဥပမာ Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses ၏ developer role ကို ဆက်လက်ထားရှိပါ (system သို့ မပြောင်းပါနှင့်)",
     "compatAdjustmentsTitle": "ကိုက်ညီအသုံးပြုနိုင်မှု",
@@ -6998,6 +7038,7 @@
     "check": "စစ်ဆေးရန်",
     "valid": "မှန်ကန်သည်",
     "invalid": "မမှန်ကန်ပါ",
+    "localOnly": "ဒေသန္တရသာ",
     "creating": "ဖန်တီးနေသည်...",
     "validationChecksAnthropicCompatible": "API ကီးကို အတည်ပြုခြင်းဖြင့် {provider} ကို စစ်ဆေးပါသည်။",
     "validationChecksOpenAiCompatible": "သင်၏ အခြေခံ URL ရှိ /models မှတစ်ဆင့် {provider} ကို စစ်ဆေးပါသည်။",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "အထောက်အထားကို ထုတ်ယူရန်",
     "importClaudeAuth": "အထောက်အထားကို တင်သွင်းရန်",
     "importAgyAuth": "အထောက်အထားကို တင်သွင်းရန်",
+    "importMistralVibeAuth": "အထောက်အထားကို တင်သွင်းပါ။",
+    "mistralVibeSectionTitle": "Mistral Vibe သယ်ယူပို့ဆောင်ရေး & Runtime",
+    "mistralVibePlanBadge": "အစီအစဉ်: {planType}",
+    "mistralVibeTransportLabel": "သယ်ယူပို့ဆောင်ရေးမုဒ်",
+    "mistralVibeTransportAcp": "ACP ကြိုးကြိုး (vibe-acp — အကြံပြုထားသည်)",
+    "mistralVibeTransportHttp": "တိုက်ရိုက် HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral၏တရားဝင် vibe-acp stdio harness ကို run ထားသောကြောင့် တောင်းဆိုချက်များသည် သင်၏ Vibe စာရင်းသွင်းမှုဘတ်ဂျက်ကို တွက်ချက်ပါသည်။",
+    "mistralVibeTransportHintHttp": "api.mistral.ai သို့ တိုက်ရိုက် /v1/chat/completions တောင်းဆိုမှုများကို ပေးပို့သည် (Vibe ရည်ညွှန်းချက်ကို မဖွင့်ထားပါက api_budget နှင့် ငွေတောင်းခံလွှာများ)။",
+    "mistralVibeAcpTextOnlyNotice": "Direct HTTP တွင်သာ ရုပ်ပုံထည့်သွင်းခြင်းနှင့် ကိရိယာခေါ်ဆိုခြင်း လုပ်ဆောင်သည်။ ACP ကြိုးကြိုးသည် စာသားအမှာစာတစ်ခုအား လက်ခံရရှိသောကြောင့် OmniRoute ပုံများနှင့် တူးလ်များကို တောင်းဆိုမှုမှ ထွက်သွားကာ၊ ၎င်းတွင် ပြုလုပ်ခဲ့သည့် မှတ်တမ်းများအပြင် ချိတ်ဆက်မှုတစ်ခု ACP အသုံးပြုနေချိန်တွင် ဤဝန်ဆောင်မှုပေးသူအတွက် စွမ်းဆောင်ရည်ကိုလည်း စာရင်းမပြုစုပါ။",
+    "mistralVibeRuntimeReady": "vibe-acp အဆင်သင့် ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binary ကို PATH သို့မဟုတ် မူရင်းထည့်သွင်းမှုလမ်းကြောင်းများတွင် ရှာမတွေ့ပါ။ Mistral-vibe ကို ထည့်သွင်းပါ သို့မဟုတ် VIBE_ACP_BIN အခြားတည်နေရာအတွက် ဆာဗာတွင် သတ်မှတ်ပါ။",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (အလိုအလျောက်တွေ့ရှိသည်)",
+    "mistralVibeHomeLabel": "VIBE_HOME ထပ်ရေးပါ။",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "တံဆိပ်တုံး metadata.call_source = vibe_code (ရွေးချယ်မှု)",
+    "mistralVibeCallSourceHint": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED နှစ်ခုလုံးကိုဖွင့်ထားပြီး whoami က plan_type = ချတ်လုပ်သည့်အခါတွင်သာ HTTP မုဒ်တွင်သာ သက်ရောက်သည်။",
+    "mistralVibeCallSourceFlagOffNotice": "ကမ္ဘာလုံးဆိုင်ရာ အင်္ဂါရပ်အလံ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ဤ OmniRoute ဥပမာတွင် လောလောဆယ် ပိတ်ထားပြီး၊ ထို့ကြောင့် HTTP call_source tagging ကို ဆက်လက်ပိတ်ထားပါမည်။",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ကို ထည့်သွင်းပါ။",
+    "mistralVibeImportDescription": "သင်၏ Mistral Vibe CLI ကီးကို <envPath>$VIBE_HOME/.env</envPath> မှ တင်သွင်းပါ သို့မဟုတ် console.mistral.ai မှ Vibe API ကီးကို ကူးထည့်ပါ။",
+    "mistralVibeTabAutoDetect": "1- Local CLI နှိပ်ပါ။",
+    "mistralVibeTabUpload": ".env ကို တင်ပါ။",
+    "mistralVibeTabPaste": "ကီး / .env ကိုကူးထည့်ပါ။",
+    "mistralVibeLocalEnvFound": "{envPath} တွင် MISTRAL_API_KEY တွေ့သည်။",
+    "mistralVibeLocalEnvMissing": "{envPath} တွင် MISTRAL_API_KEY မတွေ့ပါ။",
+    "mistralVibeAutoImportButton": "ပြည်တွင်း CLI မှတင်သွင်းသည်။",
+    "mistralVibeAutoImportFailed": "Mistral Vibe အထောက်အထားများကို အလိုအလျောက်တင်သွင်းရန် မအောင်မြင်ပါ။",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe အထောက်အထားများကို ပြည်တွင်း CLI မှ တင်သွင်းသည်။",
+    "mistralVibeUploadLabel": ".env ဖိုင်ကို အပ်လုဒ်လုပ်ပါ။",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY သို့မဟုတ် .env အကြောင်းအရာများကို ကူးထည့်ပါ။",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... သို့မဟုတ် အကြမ်းကီး",
+    "mistralVibeInvalidInput": "မှန်ကန်သော MISTRAL_API_KEY တန်ဖိုးကို ရှာမတွေ့ပါ။",
+    "mistralVibeValidKeyDetected": "မှန်ကန်သော Mistral Vibe သော့ကို ရှာတွေ့ခဲ့သည်။",
+    "mistralVibeImportFailed": "Mistral Vibe သော့ကို တင်သွင်းရန် မအောင်မြင်ပါ။",
+    "mistralVibeImportSuccess": "Mistral Vibe ချိတ်ဆက်မှုကို အောင်မြင်စွာ တင်သွင်းခဲ့သည်။",
+    "mistralVibeSaving": "သိမ်းဆည်းနေသည်...",
+    "mistralVibeSaveConnection": "ချိတ်ဆက်မှုကို သိမ်းဆည်းပါ။",
     "agyImportTitle": "Antigravity (Google Cloud Code) ချိတ်ဆက်ပါ",
     "agyImportTabLocal": "1- Local CLI နှိပ်ပါ။",
     "agyImportTabSingle": "ဖိုင်/တိုကင်ကို ကူးထည့်ပါ။",
@@ -7881,6 +7959,7 @@
       "codex": "လက်ရှိ OAuth လုပ်ငန်းစဉ်ဖြင့် OpenAI Codex ကို ချိတ်ဆက်ပါ။",
       "qwen": "လက်ရှိ OAuth လုပ်ငန်းစဉ်ဖြင့် Qwen Code ကို ချိတ်ဆက်ပါ။",
       "github-models": "github.com/settings/tokens တွင် 'models: read' scope ပါဝင်သည့် GitHub PAT တစ်ခု ဖန်တီးပါ",
+      "mistral-vibe": "Mistral Vibe CLI ဘရောက်ဆာ PKCE ဖြင့် ချိတ်ဆက်ပါ၊ သင်၏ ပြည်တွင်း ~/ ကို ထည့်သွင်းပါ။vibe/.env ကီး သို့မဟုတ် Vibe API ကီးကို ကူးထည့်ပါ။",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} သည် provider-native model IDs များကို လက်ခံသည်။ /models မှ ထည့်သွင်းပါ သို့မဟုတ် routing အတွက် စိတ်ကြိုက် IDs များ ထည့်ပါ။",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "သိမ်းဆည်းထားသော ပရောက်စီကို ရှင်းလင်း၍မရပါ",
     "errorSaveProxy": "ပရောက်စီဖွဲ့စည်းမှုကို သိမ်းဆည်း၍မရပါ",
     "errorClearProxy": "ပရောက်စီဖွဲ့စည်းမှုကို ရှင်းလင်း၍မရပါ",
+    "errorRedactedCredentials": "သိမ်းဆည်းထားသော အသုံးပြုသူအမည်နှင့် စကားဝှက်ကို ဝှက်ထားသည်။ ဤပရောက်စီကို ဤနေရာတွင် စမ်းသပ်ရန် သို့မဟုတ် သိမ်းဆည်းရန် ၎င်းတို့ကို ထပ်မံထည့်သွင်းပါ။",
     "errorSocks5Hidden": "SOCKS5 ကို ဖွဲ့စည်းသတ်မှတ်ထားသော်လည်း NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false ဖြစ်သောကြောင့် ဖျောက်ထားပါသည်။"
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "တိုကင်ကို ပြန်လည်စတင်ပါ။",
     "antigravityRefreshTokenDescription": "Antigravity အတွက် သင်၏ Google OAuth refresh တိုကင်ကို ကူးထည့်ပါ။ OmniRoute သိမ်းဆည်းခြင်းမပြုမီ အတည်ပြုပြီး လဲလှယ်ပေးသည်။",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "သင်၏ Mistral Vibe API သော့ကို (console.mistral.ai → Code → Vibe CLI သို့မဟုတ် MISTRAL_API_KEY ~/.vibe/.env မှ ကူးထည့်ပါ။ OmniRoute ၎င်းကို မသိမ်းမီ Mistral၏ whoami endpoint နှင့် စိစစ်သည်။",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ကပ်ပါ..."
   },
   "cursorAuthModal": {
     "title": "Cursor ကို ချိတ်ဆက်ရန်",
@@ -15997,6 +16079,10 @@
         "label": "Batch နှင့် ဖိုင် အလိုအလျောက် ရှင်းလင်းခြင်း",
         "description": "အလိုအလျောက် ရှင်းလင်းရေးစနစ်အား OMNIROUTE_BATCH_RETENTION_DAYS ထက် ပိုမိုကြာမြင့်နေသော အဆုံးသတ်အဆင့် (ပြီးစီး/မအောင်မြင်/ပယ်ဖျက်/သက်တမ်းကုန်) Batch API လုပ်ငန်းများကို ၎င်းတို့၏ တစ်ကြောင်းချင်းအလိုက် checkpoints များနှင့်အတူ ဖျက်ပစ်စေပြီး၊ သတ်မှတ်ထားသော expires_at ကျော်လွန်သွားသည့် တင်ထားသောဖိုင်များ၏ BLOB အကြောင်းအရာများကို ရှင်းလင်းစေပါသည်။ မူရင်းအတိုင်း ပိတ်ထားသည် - စနစ်ကိုင်တွယ်သူ (operator) ဘက်မှ ရွေးချယ်အသုံးမပြုမချင်း လက်ရှိစနစ်ထည့်သွင်းမှုတိုင်းတွင် ဤဒေတာများကို ယခင်အတိုင်း ဆက်လက်ထားရှိမည်ဖြစ်သည်။ မည်သို့ပင်ဖြစ်စေ စနစ်ကိုင်တွယ်သူက စတင်လုပ်ဆောင်သော DELETE /api/v1/batches/delete-completed route ကို ထိခိုက်မှုမရှိပါ -- ၎င်းသည် သီးခြားဖြစ်ပြီး မည်သည့်အခြေအနေတွင်မဆို အလုပ်လုပ်သော အများသုံး API သဘောတူညီချက်တစ်ခု ဖြစ်သည်။"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity and Agy ဘရောက်ဆာတွင် ဆိုင်းအင်ဝင်ခြင်းတွင် PKCE (S256) ကုဒ်စိန်ခေါ်မှုတစ်ခုနှင့် တိုကင်တောင်းဆိုမှုတွင် ကိုက်ညီသောကုဒ်ကို အတည်ပြုပေးသည်။ ပုံသေအားဖြင့် ပိတ်သည်- အကောင့်ဝင်ခြင်းသည် ယခင်ကကဲ့သို့ စိန်ခေါ်မှုမရှိသော်လည်း၊ အတိအကျမသိရသေးပါ၊ အဘယ်ကြောင့်ဆိုသော် အစောပိုင်းဝင်ရောက်မှုတွင် PKCE openid နယ်ပယ်နှင့် ပေါင်းစပ်ထားသည့် desktop ကလိုင်းယင့်အတွက် Google သဘောတူညီချက်ကို ရပ်တန့်သွားစေသောကြောင့်ဖြစ်သည်။ လက်ရှိနယ်ပယ်များနှင့် PKCE စမ်းကြည့်ရန် ၎င်းကိုဖွင့်ပါ။ ခွင့်ပြုချက်စခရင်က ရပ်နေပါက၊ ၎င်းကို ပြန်ပိတ်ပါ။"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity အကောင့် ငှားရမ်းမှု",
         "description": "ရွေးချယ်ထားသော Antigravity အကောင့်ကို ၎င်းအား ရွေးယူခဲ့သည့် တောင်းဆိုချက်၏ streaming သက်တမ်းတစ်ခုလုံးအတွက် သီးသန့်ဖယ်ထားပေးပါသည်၊ သို့မှသာ ပြိုင်တူ ထပ်ကြိုးစားမှု သို့မဟုတ် credential လွှဲပြောင်းပေးမှုများသည် လုပ်ဆောင်ဆဲ stream တစ်ခုသို့ ချိတ်ဆက်ထားပြီးဖြစ်သော အကောင့်တစ်ခုကို ထပ်မံရွေးယူနိုင်မည် မဟုတ်ပါ။ ဤသီးသန့်ဖယ်ထားမှုသည် (connection, callable upstream model) အတိုင်းအတာအတွင်းသာ သက်ရောက်သဖြင့် အကောင့်တစ်ခုတည်းက မတူညီသော မော်ဒယ်နှစ်ခုကို တစ်ပြိုင်နက်တည်း ဝန်ဆောင်မှုပေးနိုင်ဆဲ ဖြစ်သည်။ အဆိုပါ မော်ဒယ်အတွက် သတ်မှတ်ချက်ပြည့်မီသော အကောင့်အားလုံးကို ငှားရမ်းထားပြီးဖြစ်ပါက၊ အလုပ်များနေသော အကောင့်ပေါ်သို့ ထပ်မံစုပြုံမည့်အစား တောင်းဆိုချက်သည် အချိန်အတိုင်းအတာ သတ်မှတ်ထားသော Retry-After ပါဝင်သည့် ဖွဲ့စည်းတည်ဆောက်ထားသော 503 POOL_BUSY ကို ပြန်လည်ပေးပို့မည်ဖြစ်သည်။ မူရင်းအတိုင်း ပိတ်ထားသည် - အကောင့်ရွေးချယ်မှုသည် ယခင်အတိုင်း အတိအကျရှိနေမည်ဖြစ်ပြီး မည်သည့်သီးသန့်ဖယ်ထားမှုကိုမျှ ပြုလုပ်မည်မဟုတ်ပါ။"
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "codebuddy-cn စဉ်းစားသော မော်ဒယ်များ (reasoning replay လိုအပ်သော DeepSeek-V4 / Kimi-K2 မိသားစုများ) အတွက်၊ ပြန်လည်ပို့သော assistant reasoning_content တစ်ခုစီကို message content ၏ ရှေ့ဆုံးတွင် မြင်သာသော '<thought>' block အဖြစ် ထည့်သွင်းပါ၊ သို့မှသာ reasoning_content field ကို ဖယ်ရှားသည့် gateway ကို ဖြတ်သွားသော်လည်း ကျန်ရှိနေမည် (#13632)။ မူရင်းအားဖြင့် ပိတ်ထားသည်- codebuddy-cn request များကို မပြောင်းလဲဘဲ ပို့သည်၊ reasoning_content field ကိုယ်တိုင်ကို အမြဲ ထိန်းသိမ်းထားသည်။"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport- Prompt-Cache အမှတ်အသားများ",
+        "description": "glm ဝန်ဆောင်မှုပေးသူ၏ Z.ai Anthropic အဆုံးမှတ်သို့ ပေးပို့သည့် တောင်းဆိုချက်များအတွက် prompt-cache အမှတ်အသားများ (cache_control ပေါ်ပင်၊ 5m၊ ttl အကွက်) ကို ပေါင်းထည့်ပါ- နောက်ဆုံးစနစ်ပိတ်ဆို့ခြင်း၊ နောက်ဆုံးတူးလ်၊ ဒုတိယမှ နောက်ဆုံးအသုံးပြုသူအလှည့်နှင့် နောက်ဆုံးလက်ထောက်အလှည့် လေးခုတွင် အများဆုံး။ ZCode သည် တူညီသော အမှတ်အသားများကို ထိုနေရာသို့ ပို့ပေးသည်။ ပုံမှန်အားဖြင့် ပိတ်သည်- ယခင်ကကဲ့သို့ အမှတ်အသားအားလုံးကို glm မနုဿတောင်းဆိုမှုများမှ ဖယ်ရှားသည်။ Z.ai ၏ cache hit rate ကို အတည်မပြုနိုင်သေးပါ။"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider ဘေးကင်းလုံခြုံရေး ရပ်တန့်မှုများ- အပြီးသတ်",

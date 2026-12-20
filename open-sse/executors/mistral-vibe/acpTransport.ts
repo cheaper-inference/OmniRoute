@@ -51,6 +51,8 @@ import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { MISTRAL_VIBE_ACP_PROTOCOL_VERSION } from "../../config/mistralVibe.ts";
 import {
   buildVibePromptText,
+  countVibeAcpDroppedInput,
+  describeVibeAcpDroppedInput,
   resolveVibeAcpBinary,
   resolveVibeApiKey,
   type VibeAcpTurnOptions,
@@ -522,6 +524,16 @@ async function runAcpProtocolSequence(
   }
 }
 
+/** The prompt is text alone. Say what stayed behind, as counts and nothing else. */
+function logDroppedInput(log: ExecuteInput["log"], body: unknown): void {
+  const dropped = describeVibeAcpDroppedInput(countVibeAcpDroppedInput(body));
+  if (!dropped) return;
+  log?.warn?.(
+    "MISTRAL_VIBE",
+    `acp relays text only; dropped from the request: ${dropped} (the http transport relays them)`
+  );
+}
+
 /**
  * Run one prompt through `vibe-acp`, streaming the deltas into `sink`.
  * Resolves with the turn's stop reason (`end_turn`, `max_tokens`, `cancelled`…).
@@ -550,6 +562,7 @@ export function runVibeAcpTurn(
   const binary = options.binary || resolveVibeAcpBinary(credentials);
   const args = Array.isArray(options.args) ? options.args : [];
   log?.info?.("MISTRAL_VIBE", `acp turn start model=${model} bin=${binary} vibeHome=${vibeHome}`);
+  logDroppedInput(log, body);
 
   const timeoutMs =
     typeof options.timeoutMs === "number" && options.timeoutMs > 0

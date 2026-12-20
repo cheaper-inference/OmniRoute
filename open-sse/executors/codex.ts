@@ -1551,8 +1551,9 @@ export class CodexExecutor extends BaseExecutor {
 
     // Store: regular Codex Responses rejects store=true with
     // "Store must be set to false", while /responses/compact rejects the
-    // store field entirely. Default regular requests to false unless the
-    // provider explicitly opts in (e.g. API-key accounts that support persistence).
+    // store field entirely. Native Codex OAuth accounts always get
+    // store=false; the opt-in is only meaningful for API-key Codex accounts
+    // that support persistence.
     // Ref: sub2api openai_codex_transform.go line 75-80
     const explicitStoreSetting =
       credentials?.providerSpecificData &&
@@ -1560,12 +1561,16 @@ export class CodexExecutor extends BaseExecutor {
       !Array.isArray(credentials.providerSpecificData)
         ? credentials.providerSpecificData.openaiStoreEnabled
         : undefined;
+    const oauthCodexCredentials = Boolean(credentials?.accessToken);
+    const canUseStoreOptIn = Boolean(credentials?.apiKey) && !oauthCodexCredentials;
     if (isCompactRequest) {
       delete body.store;
-    } else if (explicitStoreSetting === true) {
+    } else if (explicitStoreSetting === true && canUseStoreOptIn) {
       body.store = true;
     } else {
-      // backend rejects store=true ("Store must be set to false"), so default to false.
+      // The native Codex backend rejects store=true ("Store must be set to
+      // false"); an OAuth connection can carry a persisted opt-in from an
+      // imported or previously-edited profile, so ignore it here.
       body.store = false;
     }
 

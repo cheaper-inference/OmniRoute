@@ -2435,6 +2435,8 @@
     "inputTokens": "Ievades tokeni",
     "outputTokens": "Izvades tokeni",
     "estCost": "Aprēķinātās izmaksas",
+    "costSplit": "Ziņots {reported} · aprēķinātais {estimated}",
+    "costSplitUnverified": "Ziņots {reported} · aprēķinātais {estimated} · nepārbaudīts {unknown}",
     "infraTitle": "Infrastruktūra",
     "usedInPeriodTitle": "Lieto šajā periodā",
     "usedInPeriodHint": "Konti, pakalpojumu sniedzēji, API atslēgas un modeļi, kas apstrādāja vismaz vienu pieprasījumu atlasītajā periodā. Savienojumi un atslēgas bez satiksmes netiek ieskaitītas.",
@@ -3686,6 +3688,7 @@
       "hermes": "Izmantojiet, ja ātriem uzdevumiem nepieciešams viegls, terminālī darbināms AI asistents.",
       "hermes-agent": "Izmantojiet, ja jums nepieciešams Hermes Agent (izstrādājis Nousresearch), kura noklusējuma, deleģēšanas, attēlu apstrādes un palīgmodeļi tiek maršrutēti caur OmniRoute.",
       "whycodes": "Izmantojiet, ja vēlaties WhyCodes kā vispārēja lietojuma autonomu CLI aģentu (TUI, nosaukti aģenti, atmiņa, swarm), kas vērsts uz OmniRoute.",
+      "mistral-vibe": "Izmantojiet, ja vēlaties, Mistral Vibe CLI (`vibe` / `vibe-acp`) tiktu maršrutēts caur OmniRoute vietējo galapunktu.",
       "custom": "Izmantojiet pielāgotām rīku implementācijām vai vispārīgām, ar OpenAI saderīgām konfigurācijām."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck vairāku aģentu orķestrētājs",
       "5dive": "5dive — pašmitināta kodēšanas aģentu flote; viens autentifikācijas profils tos visus novirza uz OmniRoute",
       "whycodes": "WhyCodes autonoms CLI aģents ar OpenAI saderīgu bāzes URL",
+      "mistral-vibe": "Mistral Vibe CLI un vibe-acp kodēšanas aģents — pielāgots pakalpojumu sniedzējs, izmantojot ~/.vibe/config.toml",
       "zed": "Zed koda redaktors — iebūvēts aģents, izmantojot ar OpenAI saderīgu nodrošinātāju"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: iestatiet pakalpojumu sniedzēju ar savu komandu",
+            "desc": "Cline CLI 3.x saglabā savu nodrošinātāju data/settings/providers.json (pēc noklusējuma zem ~/.cline). Startēšanas laikā tas importē vecākus globalState.json un secrets.json tikai tiem pakalpojumu sniedzējiem, kuru providers.json vēl nav, tāpēc iepriekš minētie iestatījumi var nemainīt izmantoto nodrošinātāju. Lai iestatītu nodrošinātāju paša Cline failā, palaidiet šo komandu vienreiz. Iestatiet OMNIROUTE_API_KEY savā OmniRoute API atslēgā un aizstājiet MODEL_ID ar modeļa ID no OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Šai funkcijai nepieciešams Cursor Pro konts.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro ir nepieciešams Amazon konts."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Instalējiet Crush",
+            "desc": "brew install charmbracelet/tap/crush vai npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API atslēga",
+            "desc": "Eksportējiet atslēgu kā OMNIROUTE_API_KEY. Pakalpojumu sniedzēja bloks to apzīmē kā $OMNIROUTE_API_KEY, tāpēc atslēga paliek ārpus crush.json."
+          },
+          "3": {
+            "title": "Bāzes URL",
+            "desc": "Openai-compat nodrošinātājs izmanto šo URL ar /v1."
+          },
+          "4": {
+            "title": "Uzrakstiet pakalpojumu sniedzēju",
+            "desc": "Palaidiet omniroute setup-crush. Tas failam ~/ pievieno openai-compat nodrošinātāju ar nosaukumu omniroute.config/crush/crush.json un saglabā pārējo failu. Pēc tam sāciet simpātiju un izvēlieties OmniRoute modeli."
+          }
+        },
+        "notes": {
+          "0": "Antropiskā (vai ziņojumu) tipa Crush nodrošinātājs savam base_url pievieno /v1/messages, tāpēc piešķiriet tam OmniRoute sakni URL bez /v1. Base_url, kas beidzas ar /v1, veic Crush pieprasījumu /v1/v1/messages, ko arī apkalpo OmniRoute. Openai-compat nodrošinātājs, kas ieraksta setup-crush, saglabā /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Izmantot OmniRoute noklusējuma atslēgu",
     "mainModelAria": "Galvenā modela",
     "manualConfigTitle": "Grok Build rokas konfigurācija",
+    "mistralVibeInstallHint": "Lai izmantotu tiešo lietojumprogrammu, šajā datorā ir nepieciešams Mistral Vibe CLI (`vibe` / `vibe-acp`). Manuālā konfigurācija paliek pieejama.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manuālā konfigurācija",
+    "mistralVibeApiKeyMissing": "config.toml norāda uz OmniRoute, bet {envPath} nav OMNIROUTE_API_KEY, tāpēc CLI nevar autentificēties. Dublējumkopijā ir tikai config.toml, nevis atslēga. Noklikšķiniet uz Lietot, lai vēlreiz rakstītu atslēgu.",
     "removeMapping": "Noņemt kartējumu"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Pielāgoti modeļi",
     "customModelsHint": "Pievienojiet modeļu ID, kas nav noklusējuma sarakstā. Tie būs pieejami maršrutēšanai.",
+    "discoveredModel": "Atklāts",
+    "discoveredModelHint": "Importēts no pakalpojumu sniedzēja modeļu saraksta, jūs neesat ievadījis",
     "normalizeToolCallIdLabel": "Normalizēt rīku izsaukumu ID līdz 9 rakstzīmēm (piem., Mistral)",
     "preserveDeveloperRoleLabel": "Saglabāt OpenAI Responses \"developer\" lomu (nekartēt uz \"system\")",
     "compatAdjustmentsTitle": "Savietojamība",
@@ -6998,6 +7038,7 @@
     "check": "Pārbaudīt",
     "valid": "Derīga",
     "invalid": "Nederīga",
+    "localOnly": "Tikai vietējā",
     "creating": "Notiek izveide...",
     "validationChecksAnthropicCompatible": "Validācijas laikā {provider} tiek pārbaudīts, verificējot API atslēgu.",
     "validationChecksOpenAiCompatible": "Validācijas laikā {provider} tiek pārbaudīts, izmantojot /models jūsu pamata URL adresē.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Eksportēt autentifikāciju",
     "importClaudeAuth": "Importēt autentifikāciju",
     "importAgyAuth": "Importēt autentifikāciju",
+    "importMistralVibeAuth": "Importēt autentifikāciju",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plāns: {planType}",
+    "mistralVibeTransportLabel": "Transporta režīms",
+    "mistralVibeTransportAcp": "ACP uzkabe (ieteicams vibe-acp — )",
+    "mistralVibeTransportHttp": "Tiešā HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Darbojas Mistral oficiālā vibe-acp stdio instalācija, tāpēc pieprasījumi tiek ieskaitīti jūsu Vibe abonēšanas budžetā.",
+    "mistralVibeTransportHintHttp": "Nosūta tiešus /v1/chat/completions pieprasījumus uz api.mistral.ai (rēķini api_budget, ja vien nav iespējots Vibe attiecinājums).",
+    "mistralVibeAcpTextOnlyNotice": "Attēla ievade un rīku izsaukšana darbojas tikai izmantojot Direct HTTP. ACP instalācija saņem vienu teksta uzvedni, tāpēc OmniRoute nepieprasa attēlus un rīkus, reģistrē to, ko tas izdarīja, un neuzskaita nevienu šī nodrošinātāja iespēju, kamēr savienojums izmanto ACP.",
+    "mistralVibeRuntimeReady": "gatavs vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "PATH vai noklusējuma instalēšanas ceļos nav atrasts vibe-acp binārs. Instalējiet mistral-vibe vai iestatiet VIBE_ACP_BIN serverī citai vietai.",
+    "mistralVibeAcpBinaryLabel": "ACP binārā ignorēšana",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (noteikts automātiski)",
+    "mistralVibeHomeLabel": "VIBE_HOME ignorēšana",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Apzīmogot metadata.call_source = vibe_code (izvēlēties)",
+    "mistralVibeCallSourceHint": "Attiecas tikai uz HTTP režīmu, kad ir ieslēgts MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED un whoami ziņo plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Globālais līdzekļa karodziņš MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED pašlaik šajā OmniRoute instancē ir atspējots, tāpēc HTTP call_source marķēšana paliks izslēgta.",
+    "mistralVibeImportTitle": "Importēt Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importējiet savu Mistral Vibe CLI atslēgu no <envPath>$VIBE_HOME/.env</envPath> vai ielīmējiet Vibe API atslēgu no vietnes console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1 Noklikšķiniet uz Local CLI",
+    "mistralVibeTabUpload": "Augšupielādēt .env",
+    "mistralVibeTabPaste": "Ielīmēt atslēgu / .env",
+    "mistralVibeLocalEnvFound": "Atrasts MISTRAL_API_KEY {envPath}.",
+    "mistralVibeLocalEnvMissing": "Vietnē {envPath}MISTRAL_API_KEY netika atrasts.",
+    "mistralVibeAutoImportButton": "Imports no vietējā CLI",
+    "mistralVibeAutoImportFailed": "Neizdevās automātiski importēt Mistral Vibe akreditācijas datus",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe akreditācijas dati, kas importēti no vietējā CLI",
+    "mistralVibeUploadLabel": "Augšupielādējiet .env failu",
+    "mistralVibePasteLabel": "Ielīmējiet MISTRAL_API_KEY vai .env saturu",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... vai neapstrādāta atslēga",
+    "mistralVibeInvalidInput": "Nevarēja atrast derīgu MISTRAL_API_KEY vērtību.",
+    "mistralVibeValidKeyDetected": "Atklāta derīga Mistral Vibe atslēga.",
+    "mistralVibeImportFailed": "Neizdevās importēt Mistral Vibe atslēgu",
+    "mistralVibeImportSuccess": "Mistral Vibe savienojums ir veiksmīgi importēts",
+    "mistralVibeSaving": "Notiek saglabāšana…",
+    "mistralVibeSaveConnection": "Saglabāt savienojumu",
     "agyImportTitle": "Savienot Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1 Noklikšķiniet uz Local CLI",
     "agyImportTabSingle": "Fails/ielīmēt marķieri",
@@ -7881,6 +7959,7 @@
       "codex": "Savienojiet OpenAI Codex, izmantojot esošo OAuth plūsmu.",
       "qwen": "Savienojiet Qwen Code, izmantojot esošo OAuth plūsmu.",
       "github-models": "Izveidojiet GitHub PAT ar 'models: read' tvērumu vietnē github.com/settings/tokens",
+      "mistral-vibe": "Savienojiet Mistral Vibe CLI, izmantojot pārlūkprogrammas PKCE pierakstīšanos, importējiet vietējo ~/.vibe/.env taustiņu vai ielīmējiet Vibe API taustiņu.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} pieņem sniedzēja formāta modeļu ID. Importējiet tos no /models vai pievienojiet pielāgotus ID maršrutēšanai.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Neizdevās notīrīt saglabāto proxy",
     "errorSaveProxy": "Neizdevās saglabāt proxy konfigurāciju",
     "errorClearProxy": "Neizdevās notīrīt starpniekservera konfigurāciju",
+    "errorRedactedCredentials": "Saglabātais lietotājvārds un parole ir paslēpti. Ievadiet tos vēlreiz, lai pārbaudītu vai saglabātu šo starpniekserveri šeit.",
     "errorSocks5Hidden": "SOCKS5 ir konfigurēts, bet slēpts, jo NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Atsvaidzināt marķieri",
     "antigravityRefreshTokenDescription": "Ielīmējiet savu Google OAuth atsvaidzināšanas pilnvaru Antigravity. OmniRoute pirms saglabāšanas to apstiprina un apmaina.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Ielīmējiet Mistral Vibe API atslēgu (no console.mistral.ai → Code → Vibe CLI vai MISTRAL_API_KEY ~/.vibe/.env). Pirms saglabāšanas OmniRoute to pārbauda, salīdzinot ar Mistral whoami galapunktu.",
+    "mistralVibeTokenPlaceholder": "Ielīmēt MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Savienot Cursor",
@@ -15997,6 +16079,10 @@
         "label": "Pakešu un failu automātiskā tīrīšana",
         "description": "Ļauj automātiskās tīrīšanas procesam dzēst gala statusa (completed/failed/cancelled/expired) Batch API uzdevumus, kas ir vecāki par OMNIROUTE_BATCH_RETENTION_DAYS, kopā ar to katras rindiņas kontrolpunktiem, kā arī notīrīt augšupielādēto failu BLOB saturu pēc to expires_at termiņa beigām. Pēc noklusējuma izslēgts: visas esošās instalācijas saglabā šos datus tieši tāpat kā iepriekš, līdz operators to iespējo. Operatora izsaukto DELETE /api/v1/batches/delete-completed maršrutu tas nekādi neietekmē — tas ir atsevišķs, beznosacījumu publiskā API līgums."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitācija OAuth PKCE",
+        "description": "Nosūtiet PKCE (S256) koda izaicinājumu pārlūkprogrammas Antigravity un agy pierakstīšanās laikā un atbilstošā koda verificētāju pilnvaras pieprasījumā. Izslēgts pēc noklusējuma: pierakstīšanās nenosūta nekādu izaicinājumu un verificētāju, tieši tāpat kā iepriekš, jo iepriekšējā pierakstīšanās, kas apvienoja PKCE ar atvērto tvērumu, apturēja Google piekrišanas ekrānu darbvirsmas klientam. Ieslēdziet to, lai izmēģinātu PKCE ar pašreizējiem tvērumiem; ja piekrišanas ekrāns apstājas, izslēdziet to vēlreiz."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity konta noma",
         "description": "Rezervē izvēlēto Antigravity kontu tā pieprasījuma straumēšanas dzīves ciklam, kurš to atlasīja, lai vienlaicīgs atkārtots mēģinājums vai akreditācijas datu nodošana nevarētu atkārtoti atlasīt kontu, kas jau ir aizņemts ar aktīvu straumi. Rezervācijas tvērums ir (connection, callable upstream model), tāpēc viens konts joprojām var vienlaikus apkalpot divus dažādus modeļus. Kad visi atbilstošie konti šim modelim jau ir iznomāti, pieprasījums atgriež strukturētu 503 POOL_BUSY ar ierobežotu Retry-After, nevis pārslogo aizņemtu kontu. Pēc noklusējuma izslēgts: kontu atlase paliek tieši tāda pati kā iepriekš, un rezervācija netiek veikta."
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Iegultā spriešanas atskaņošana",
         "description": "codebuddy-cn domāšanas modeļiem (DeepSeek-V4 / Kimi-K2 saimēm, kurām nepieciešama spriešanas atskaņošana), iegult katru atskaņoto asistenta reasoning_content kā redzamu '<thought>' bloku ziņojuma satura sākumā, lai tas saglabātos caur vārteju, kas atmet lauku reasoning_content (#13632). Pēc noklusējuma izslēgts: codebuddy-cn pieprasījumi tiek nosūtīti nemainīti; pats lauks reasoning_content vienmēr tiek saglabāts."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropiskais transports: uzvednes kešatmiņas marķieri",
+        "description": "Pievienojiet uzvednes kešatmiņas marķierus (cache_control ephemeral, 5 m, bez ttl lauka) pieprasījumiem, kas nosūtīti uz GLM nodrošinātāja Z.ai Anthropic galapunktu: pēdējais sistēmas bloks, pēdējais rīks, lietotāja gājiens no otrā līdz pēdējam un pēdējais palīga pagrieziens, ne vairāk kā četri. ZCode nosūta tāda paša veida marķierus uz šo galapunktu. Izslēgts pēc noklusējuma: visi marķieri tiek noņemti no glm antropiskajiem pieprasījumiem, tāpat kā iepriekš. Kešatmiņas trāpījumu līmenis vietnē Z.ai vēl nav apstiprināts."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Pakalpojumu sniedzēja drošības apturēšanas: terminālas",

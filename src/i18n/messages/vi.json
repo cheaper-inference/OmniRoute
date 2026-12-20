@@ -2435,6 +2435,8 @@
     "inputTokens": "Token đầu vào",
     "outputTokens": "Token đầu ra",
     "estCost": "Chi phí ước tính",
+    "costSplit": "{reported} đã báo cáo · {estimated} ước tính",
+    "costSplitUnverified": "{reported} đã báo cáo · {estimated} ước tính · {unknown} chưa được xác minh",
     "infraTitle": "Cơ sở hạ tầng",
     "usedInPeriodTitle": "Được sử dụng trong thời kỳ này",
     "usedInPeriodHint": "Tài khoản, nhà cung cấp, khóa API và mô hình đã xử lý ít nhất một yêu cầu trong khoảng thời gian đã chọn. Các kết nối và khóa không có lưu lượng truy cập sẽ không được tính.",
@@ -3686,6 +3688,7 @@
       "hermes": "Sử dụng khi bạn cần một trợ lý AI gọn nhẹ hoạt động trực tiếp trong terminal cho các tác vụ nhanh.",
       "hermes-agent": "Sử dụng khi bạn cần Hermes Agent (do Nousresearch phát triển) với các mô hình mặc định, ủy quyền, xử lý hình ảnh và phụ trợ được định tuyến qua OmniRoute.",
       "whycodes": "Sử dụng khi bạn muốn dùng WhyCodes làm tác nhân CLI tự trị đa năng (TUI, tác nhân có tên, bộ nhớ, swarm) trỏ tới OmniRoute.",
+      "mistral-vibe": "Sử dụng khi bạn muốn Mistral Vibe CLI (`vibe` / `vibe-acp`) được định tuyến qua điểm cuối cục bộ của OmniRoute.",
       "custom": "Sử dụng để triển khai công cụ tùy chỉnh hoặc cấu hình chung tương thích với OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Trình điều phối đa tác nhân Agent Deck",
       "5dive": "5dive — hạm đội tác nhân lập trình tự lưu trữ; một hồ sơ xác thực trỏ tất cả về OmniRoute",
       "whycodes": "Tác nhân CLI tự trị WhyCodes với base URL tương thích OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & đại lý mã hóa Vibe-acp nhà cung cấp tùy chỉnh — thông qua ~/.vibe/config.toml",
       "zed": "Trình soạn thảo mã Zed — tác nhân tích hợp sẵn qua nhà cung cấp tương thích OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: thiết lập nhà cung cấp bằng lệnh riêng",
+            "desc": "Cline CLI 3.x giữ nhà cung cấp của nó ở data/settings/providers.json (theo ~/.cline theo mặc định). Khi khởi động, nó chỉ nhập globalState.json và secrets.json cũ hơn cho các nhà cung cấp mà providers.json chưa có, vì vậy các cài đặt ở trên có thể không thay đổi nhà cung cấp mà nó sử dụng. Để đặt nhà cung cấp trong tệp riêng của Cline, hãy chạy lệnh này một lần. Đặt OMNIROUTE_API_KEY thành khóa OmniRoute API của bạn và thay thế MODEL_ID bằng id mẫu từ OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Yêu cầu tài khoản Cursor Pro để sử dụng tính năng này.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro yêu cầu tài khoản Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Cài đặt Crush",
+            "desc": "brew install charmbracelet/tap/crush hoặc npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API",
+            "desc": "Xuất khóa dưới dạng OMNIROUTE_API_KEY. Khối nhà cung cấp gọi nó là $OMNIROUTE_API_KEY, vì vậy khóa nằm ngoài crush.json."
+          },
+          "3": {
+            "title": "cơ sở URL",
+            "desc": "Nhà cung cấp openai-compat sử dụng URL này với /v1."
+          },
+          "4": {
+            "title": "Viết nhà cung cấp",
+            "desc": "Chạy thiết lập-crush omniroute. Nó bổ sung một nhà cung cấp tương thích openai có tên omniroute vào ~/.config/crush/crush.json và giữ phần còn lại của tệp. Sau đó bắt đầu nghiền nát và chọn một mô hình OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Nhà cung cấp Crush thuộc loại anthropic (hoặc tin nhắn) sẽ thêm /v1/messages vào base_url của nó, vì vậy hãy cung cấp cho nó gốc OmniRoute URL không có /v1. Base_url kết thúc bằng /v1 tạo ra yêu cầu Crush /v1/v1/messages, OmniRoute cũng phân phối. Nhà cung cấp openai-compat mà setup-crush ghi giữ /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Sử dụng khóa mặc định của OmniRoute",
     "mainModelAria": "Mô hình chính",
     "manualConfigTitle": "Cấu hình thủ công cho Grok Build",
+    "mistralVibeInstallHint": "Đăng ký Trực tiếp cần có Mistral Vibe CLI (`vibe` / `vibe-acp`) trên máy tính này. Cấu hình thủ công vẫn có sẵn.",
+    "mistralVibeManualConfigTitle": "cấu hình thủ công Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml trỏ vào OmniRoute, nhưng {envPath} không có OMNIROUTE_API_KEY, vì vậy CLI không thể xác thực. Bản sao lưu chỉ chứa config.toml, không bao giờ chứa khóa. Nhấn Apply để viết lại key.",
     "removeMapping": "Xóa ánh xạ"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Mô hình tùy chỉnh",
     "customModelsHint": "Thêm các ID mô hình không có trong danh sách mặc định. Chúng sẽ sẵn sàng để định tuyến.",
+    "discoveredModel": "Đã phát hiện",
+    "discoveredModelHint": "Nhập từ danh sách model của nhà cung cấp, không phải do bạn gõ",
     "normalizeToolCallIdLabel": "Chuẩn hóa ID lệnh gọi công cụ thành 9 ký tự (ví dụ: Mistral)",
     "preserveDeveloperRoleLabel": "Giữ vai trò nhà phát triển trong OpenAI Responses (không ánh xạ sang hệ thống)",
     "compatAdjustmentsTitle": "Tính tương thích",
@@ -6998,6 +7038,7 @@
     "check": "Kiểm tra",
     "valid": "Hợp lệ",
     "invalid": "Không hợp lệ",
+    "localOnly": "Chỉ địa phương",
     "creating": "Đang tạo...",
     "validationChecksAnthropicCompatible": "Xác thực {provider} bằng cách kiểm tra khóa API.",
     "validationChecksOpenAiCompatible": "Xác thực {provider} qua /models trên URL cơ sở của bạn.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Xuất thông tin xác thực",
     "importClaudeAuth": "Nhập thông tin xác thực",
     "importAgyAuth": "Nhập thông tin xác thực",
+    "importMistralVibeAuth": "Nhập xác thực",
+    "mistralVibeSectionTitle": "Mistral Vibe Vận chuyển & Thời gian chạy",
+    "mistralVibePlanBadge": "Kế hoạch: {planType}",
+    "mistralVibeTransportLabel": "Chế độ vận chuyển",
+    "mistralVibeTransportAcp": "khai thác ACP (khuyên dùng vibe-acp — )",
+    "mistralVibeTransportHttp": "HTTP trực tiếp (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Chạy khai thác stdio rung cảm-acp chính thức của Mistral để các yêu cầu được tính vào ngân sách đăng ký Vibe của bạn.",
+    "mistralVibeTransportHintHttp": "Gửi các yêu cầu /v1/chat/completions trực tiếp tới api.mistral.ai (hóa đơn theo api_budget trừ khi tính năng phân bổ Vibe được bật).",
+    "mistralVibeAcpTextOnlyNotice": "Tính năng nhập hình ảnh và gọi công cụ chỉ hoạt động trên Direct HTTP. Bộ khai thác ACP nhận được một lời nhắc văn bản, vì vậy OmniRoute loại bỏ các hình ảnh và công cụ ra khỏi yêu cầu, ghi lại những gì nó đã thực hiện và không liệt kê cả hai khả năng cho nhà cung cấp này trong khi kết nối sử dụng ACP.",
+    "mistralVibeRuntimeReady": "Vibe-acp đã sẵn sàng ({command})",
+    "mistralVibeRuntimeMissing": "không phát hiện được nhị phân rung cảm-acp trên PATH hoặc đường dẫn cài đặt mặc định. Cài đặt mistral-vibe hoặc đặt VIBE_ACP_BIN trên máy chủ cho một vị trí khác.",
+    "mistralVibeAcpBinaryLabel": "Ghi đè nhị phân ACP",
+    "mistralVibeAcpBinaryPlaceholder": "Vibe-acp (tự động phát hiện)",
+    "mistralVibeHomeLabel": "ghi đè VIBE_HOME",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Đóng dấu siêu dữ liệu.call_source = Vibe_code (chọn tham gia)",
+    "mistralVibeCallSourceHint": "Chỉ áp dụng ở chế độ HTTP khi cả MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED đều bật và whoami báo cáo trò chuyện plan_type =.",
+    "mistralVibeCallSourceFlagOffNotice": "Cờ tính năng toàn cầu MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED hiện bị tắt trên phiên bản OmniRoute này, vì vậy việc gắn thẻ HTTP call_source sẽ vẫn tắt.",
+    "mistralVibeImportTitle": "Nhập Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Nhập khóa Mistral Vibe CLI của bạn từ <envPath>$VIBE_HOME/.env</envPath> hoặc dán khóa API Vibe từ console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "CLI địa phương 1 lần nhấp",
+    "mistralVibeTabUpload": "Tải lên .env",
+    "mistralVibeTabPaste": "Dán khóa / .env",
+    "mistralVibeLocalEnvFound": "Tìm thấy MISTRAL_API_KEY trong {envPath}.",
+    "mistralVibeLocalEnvMissing": "Không tìm thấy MISTRAL_API_KEY tại {envPath}.",
+    "mistralVibeAutoImportButton": "Nhập từ CLI địa phương",
+    "mistralVibeAutoImportFailed": "Không thể tự động nhập thông tin đăng nhập Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "thông tin đăng nhập Mistral Vibe được nhập từ CLI địa phương",
+    "mistralVibeUploadLabel": "Tải lên tệp .env",
+    "mistralVibePasteLabel": "Dán nội dung MISTRAL_API_KEY hoặc .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... hoặc khóa thô",
+    "mistralVibeInvalidInput": "Không thể tìm thấy giá trị MISTRAL_API_KEY hợp lệ.",
+    "mistralVibeValidKeyDetected": "Đã phát hiện thấy khóa Mistral Vibe hợp lệ.",
+    "mistralVibeImportFailed": "Không thể nhập khóa Mistral Vibe",
+    "mistralVibeImportSuccess": "Kết nối Mistral Vibe được nhập thành công",
+    "mistralVibeSaving": "Đang lưu…",
+    "mistralVibeSaveConnection": "Lưu kết nối",
     "agyImportTitle": "Kết nối Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "CLI địa phương 1 lần nhấp",
     "agyImportTabSingle": "Tệp/Dán mã thông báo",
@@ -7881,6 +7959,7 @@
       "codex": "Kết nối OpenAI Codex bằng luồng OAuth hiện có.",
       "qwen": "Kết nối Qwen Code bằng luồng OAuth hiện có.",
       "github-models": "Tạo GitHub PAT với phạm vi 'models: read' tại github.com/settings/tokens",
+      "mistral-vibe": "Kết nối Mistral Vibe CLI thông qua đăng nhập PKCE trên trình duyệt, nhập ~/. phím vibe/.env hoặc dán phím API Vibe.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} chấp nhận ID mô hình gốc của nhà cung cấp. Nhập từ /models hoặc thêm ID tùy chỉnh để định tuyến.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Không thể xóa proxy đã lưu",
     "errorSaveProxy": "Không thể lưu cấu hình proxy",
     "errorClearProxy": "Không thể xóa cấu hình proxy",
+    "errorRedactedCredentials": "Tên người dùng và mật khẩu đã lưu bị ẩn. Nhập lại chúng để kiểm tra hoặc lưu proxy này tại đây.",
     "errorSocks5Hidden": "SOCKS5 đã được cấu hình nhưng bị ẩn vì NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Làm mới mã thông báo",
     "antigravityRefreshTokenDescription": "Dán mã thông báo làm mới Google OAuth của bạn cho Antigravity. OmniRoute xác nhận và trao đổi nó trước khi lưu.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Dán khóa Mistral Vibe API của bạn (từ console.mistral.ai → Code → Vibe CLI hoặc MISTRAL_API_KEY trong ~/.vibe/.env). OmniRoute xác minh nó dựa trên điểm cuối whoami của Mistral trước khi lưu.",
+    "mistralVibeTokenPlaceholder": "Dán MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Kết nối Cursor IDE",
@@ -15997,6 +16079,10 @@
         "label": "Dọn Dự Batch & File Tự Động",
         "description": "Cho phép vòng dọn dẹp tự động xóa các công việc Batch API đã kết thúc (hoàn tất/lỗi/hủy/hết hạn) cũ hơn OMNIROUTE_BATCH_RETENTION_DAYS, cùng với các checkpoint từng dòng của chúng, và xóa nội dung BLOB của các tệp đã tải lên sau khi hết hạn expires_at của riêng chúng. Mặc định tắt: mọi cài đặt hiện có sẽ giữ nguyên dữ liệu này như trước đó cho đến khi người vận hành bật tính năng này. Route DELETE /api/v1/batches/delete-completed được kích hoạt bởi người vận hành không bị ảnh hưởng dưới bất kỳ trường hợp nào -- đó là một hợp đồng API công khai riêng biệt, không điều kiện."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Phản lực hấp dẫn OAuth PKCE",
+        "description": "Gửi thử thách mã PKCE (S256) khi đăng nhập vào trình duyệt AntiGravity và agy cũng như trình xác minh mã phù hợp trong yêu cầu mã thông báo. Tắt theo mặc định: quá trình đăng nhập không gửi thử thách và không có trình xác minh, giống hệt như trước đây, vì lần đăng nhập trước đó kết hợp PKCE với phạm vi openid đã làm đình trệ màn hình đồng ý Google cho máy khách để bàn. Bật nó lên để thử PKCE với phạm vi hiện tại; nếu màn hình đồng ý dừng lại, hãy tắt nó đi."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease Tài khoản Antigravity",
         "description": "Đặt trước tài khoản Antigravity được chọn cho vòng đời streaming của yêu cầu đã chọn nó, để một lần thử lại đồng thời hoặc việc chuyển giao chứng từ xác thực không thể chọn lại một tài khoản đã cam kết cho một luồng đang diễn ra. Sự đặt trước này được giới hạn phạm vi (kết nối, model upstream khả thi), do đó một tài khoản vẫn có thể cung cấp dịch vụ cho hai model khác nhau cùng một lúc. Khi mọi tài khoản đủ điều kiện đã được lease cho model đó, yêu cầu sẽ trả về 503 POOL_BUSY có cấu trúc với Retry-After có giới hạn thay vì chất xếp lên một tài khoản đang bận. Mặc định tắt: lựa chọn tài khoản vẫn giữ nguyên như trước đó, và không có sự đặt trước nào được thực hiện."
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "Với các mô hình tư duy của codebuddy-cn (các dòng DeepSeek-V4 / Kimi-K2 cần tái dựng lập luận), hãy chèn trực tiếp nội dung suy luận reasoning_content của trợ lý đã được tái dựng dưới dạng một khối '<thought>' hiển thị ở đầu nội dung tin nhắn, để nội dung này được giữ nguyên khi đi qua cổng trung gian (gateway) có thể bỏ qua trường reasoning_content (#13632). Tắt theo mặc định: các yêu cầu codebuddy-cn được gửi đi nguyên vẹn; trường reasoning_content luôn được giữ nguyên."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Vận chuyển nhân loại: Dấu nhắc bộ nhớ đệm",
+        "description": "Thêm các điểm đánh dấu bộ đệm nhắc nhở (cache_control phù du, 5m, không có trường ttl) vào các yêu cầu được gửi đến điểm cuối Z.ai Anthropic của nhà cung cấp glm: khối hệ thống cuối cùng, công cụ cuối cùng, lượt người dùng thứ hai đến lượt cuối cùng và lượt trợ lý cuối cùng, tối đa là bốn. ZCode gửi cùng loại điểm đánh dấu đến điểm cuối đó. Tắt theo mặc định: mọi điểm đánh dấu sẽ bị xóa khỏi các yêu cầu glm Anthropic, như trước đây. Tỷ lệ nhấn bộ đệm tại Z.ai vẫn chưa được xác nhận."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Lệnh Dừng An Toàn của Nhà Cung Cấp: Kết Thúc",

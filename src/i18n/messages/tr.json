@@ -2435,6 +2435,8 @@
     "inputTokens": "Girdi Tokenları",
     "outputTokens": "Çıktı Tokenları",
     "estCost": "Tahm. Maliyet",
+    "costSplit": "Rapor edilen {reported} · tahmini {estimated}",
+    "costSplitUnverified": "Bildirilen {reported} · tahmini {estimated} · doğrulanmamış {unknown}",
     "infraTitle": "Altyapı",
     "usedInPeriodTitle": "Bu dönemde kullanılan",
     "usedInPeriodHint": "Seçilen dönemde en az bir isteği işleyen hesaplar, sağlayıcılar, API anahtarları ve modeller. Trafiği olmayan bağlantılar ve anahtarlar sayılmaz.",
@@ -3686,6 +3688,7 @@
       "hermes": "Hızlı görevler için hafif, terminalde yerleşik bir yapay zeka asistanına ihtiyaç duyduğunuzda kullanın.",
       "hermes-agent": "Varsayılan, delegasyon, görme ve yardımcı modelleri OmniRoute üzerinden yönlendirilen Hermes Agent (Nousresearch tarafından) gerektiğinde kullanın.",
       "whycodes": "WhyCodes'u OmniRoute'a yönlendirilmiş çok amaçlı otonom bir CLI aracısı (TUI, adlandırılmış aracılar, bellek, swarm) olarak kullanmak istediğinizde tercih edin.",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute yerel uç noktası üzerinden yönlendirilmesini istediğinizde kullanın.",
       "custom": "Özel araç uygulamaları veya genel OpenAI uyumlu yapılandırmalar için kullanın."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck çoklu aracı orkestratörü",
       "5dive": "5dive — kendi sunucunuzda çalışan kodlama aracıları filosu; tek bir auth profili hepsini OmniRoute'a yönlendirir",
       "whycodes": "OpenAI uyumlu temel URL'ye sahip WhyCodes otonom CLI aracısı",
+      "mistral-vibe": "Mistral Vibe CLI ve via-acp kodlama aracısı — özel sağlayıcısı, ~/ aracılığıyla.vibe/config.toml",
       "zed": "Zed kod düzenleyicisi — OpenAI uyumlu bir sağlayıcı üzerinden yerleşik ajan"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: sağlayıcıyı kendi komutuyla ayarlayın",
+            "desc": "Cline CLI 3.x, sağlayıcısını data/settings/providers.json tutar (varsayılan olarak ~/.cline altındadır). Başlangıçta yalnızca providers.json henüz sahip olmadığı sağlayıcılar için eski globalState.json ve secrets.json içe aktarır; dolayısıyla yukarıdaki ayarlar kullandığı sağlayıcıyı değiştirmeyebilir. Sağlayıcıyı Cline kendi dosyasına ayarlamak için bu komutu bir kez çalıştırın. OMNIROUTE_API_KEY OmniRoute API anahtarınıza ayarlayın ve MODEL_ID OmniRoute bir model kimliğiyle değiştirin."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Bu özelliği kullanmak için Cursor Pro hesabı gerekir.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro, Amazon hesabı gerektirir."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush'u yükle",
+            "desc": "Brew install charmbracelet/tap/crush veya npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Anahtarı",
+            "desc": "Anahtarı OMNIROUTE_API_KEY olarak dışa aktarın. Sağlayıcı bloğu buna $OMNIROUTE_API_KEY adını verir, dolayısıyla anahtar crush.json dışında kalır."
+          },
+          "3": {
+            "title": "Temel URL",
+            "desc": "Openai-uyumluluk sağlayıcısı bu URL /v1 ile kullanır."
+          },
+          "4": {
+            "title": "Sağlayıcıyı yazın",
+            "desc": "Omniroute setup-crush'u çalıştırın. ~/'e omniroute adında bir openai uyumlu sağlayıcı ekler.config/crush/crush.json ve dosyanın geri kalanını saklar. Daha sonra ezilmeye başlayın ve bir OmniRoute modeli seçin."
+          }
+        },
+        "notes": {
+          "0": "Antropik (veya mesajlar) türündeki bir Crush sağlayıcısı, /v1/messages'ı base_url'sine ekler, bu nedenle ona /v1 olmadan OmniRoute kökü URL verin. /v1 ile biten bir base_url, OmniRoute de hizmet verdiği Crush isteğini /v1/v1/messages yapar. setup-crush'un yazdığı openai-uyumlu sağlayıcı /v1'i tutar."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "OmniRoute varsayılan anahtarını kullanın",
     "mainModelAria": "Ana model",
     "manualConfigTitle": "Grok Build manuel yapılandırma",
+    "mistralVibeInstallHint": "Direct Apply'ın bu bilgisayarda Mistral Vibe CLI (`vibe` / `vibe-acp`) ihtiyacı var. Manuel Yapılandırma kullanılabilir durumda kalır.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manuel yapılandırması",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute işaret eder, ancak {envPath} OMNIROUTE_API_KEY yoktur, dolayısıyla CLI kimlik doğrulaması yapamaz. Bir yedekleme yalnızca config.toml tutar, anahtarı asla içermez. Anahtarı tekrar yazmak için Uygula'yı tıklayın.",
     "removeMapping": "Eşlemeyi kaldır"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Özel Modeller",
     "customModelsHint": "Varsayılan listede olmayan model kimliklerini ekleyin. Bunlar yönlendirmede kullanılabilir olur.",
+    "discoveredModel": "Keşfedildi",
+    "discoveredModelHint": "Sağlayıcının model listesinden içe aktarıldı, sizin tarafınızdan yazılmadı",
     "normalizeToolCallIdLabel": "Araç çağrı kimliklerini 9 karaktere normalleştirin (örn. Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses geliştirici rolünü koruyun (sistemle eşlemeyin)",
     "compatAdjustmentsTitle": "Uyumluluk",
@@ -6998,6 +7038,7 @@
     "check": "Kontrol et",
     "valid": "Geçerli",
     "invalid": "Geçersiz",
+    "localOnly": "Yalnızca yerel",
     "creating": "Oluşturuluyor...",
     "validationChecksAnthropicCompatible": "Doğrulama, API anahtarını test ederek {provider} bağlantısını kontrol eder.",
     "validationChecksOpenAiCompatible": "Doğrulama, temel URL'nizdeki /models uç noktası üzerinden {provider} bağlantısını kontrol eder.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Dışa aktarma kimlik doğrulaması",
     "importClaudeAuth": "İçe aktarma kimlik doğrulaması",
     "importAgyAuth": "İçe aktarma kimlik doğrulaması",
+    "importMistralVibeAuth": "İçe aktarma kimlik doğrulaması",
+    "mistralVibeSectionTitle": "Mistral Vibe Taşıma ve Çalışma Zamanı",
+    "mistralVibePlanBadge": "Planı: {planType}",
+    "mistralVibeTransportLabel": "Taşıma Modu",
+    "mistralVibeTransportAcp": "ACP koşum takımı (vibe-acp — önerilir)",
+    "mistralVibeTransportHttp": "Doğrudan HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral resmi Vibe-acp stdio donanımını çalıştırır, böylece istekler Vibe abonelik bütçenize dahil edilir.",
+    "mistralVibeTransportHintHttp": "api.mistral.ai'ye doğrudan /v1/chat/completion istekleri gönderir (Vibe ilişkilendirmesi etkinleştirilmediği sürece faturalar api_budget'a karşıdır).",
+    "mistralVibeAcpTextOnlyNotice": "Görüntü girişi ve araç çağırma yalnızca Direct HTTP üzerinden çalışır. ACP donanımı bir metin istemi alır, bu nedenle OmniRoute görüntüleri ve araçları isteğin dışında bırakır, yaptığını günlüğe kaydeder ve bir bağlantı ACP kullandığında bu sağlayıcının yeteneklerini listelemez.",
+    "mistralVibeRuntimeReady": "Vibe-acp hazır ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ikili dosyası PATH veya varsayılan yükleme yollarında algılanmadı. Mistral-vibe'ı yükleyin veya sunucuda VIBE_ACP_BIN başka bir konum için ayarlayın.",
+    "mistralVibeAcpBinaryLabel": "ACP İkili Geçersiz Kılma",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (otomatik olarak algılandı)",
+    "mistralVibeHomeLabel": "VIBE_HOME Geçersiz Kılma",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Damga metadata.call_source = vibe_code (katılma)",
+    "mistralVibeCallSourceHint": "Yalnızca HTTP modunda hem MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED açık olduğunda hem de whoami plan_type = sohbetini bildirdiğinde geçerlidir.",
+    "mistralVibeCallSourceFlagOffNotice": "Genel özellik bayrağı MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED şu anda bu OmniRoute örneğinde devre dışı olduğundan HTTP call_source etiketlemesi kapalı kalacaktır.",
+    "mistralVibeImportTitle": "Mistral Vibe Kimlik Doğrulamasını İçe Aktar",
+    "mistralVibeImportDescription": "Mistral Vibe CLI anahtarınızı <envPath>$VIBE_HOME/.env</envPath> içe aktarın veya console.mistral.ai adresinden bir Vibe API anahtarı yapıştırın.",
+    "mistralVibeTabAutoDetect": "1-Yerel CLI tıklayın",
+    "mistralVibeTabUpload": ".env dosyasını yükle",
+    "mistralVibeTabPaste": "Anahtarı Yapıştır / .env",
+    "mistralVibeLocalEnvFound": "{envPath}MISTRAL_API_KEY bulundu.",
+    "mistralVibeLocalEnvMissing": "{envPath}MISTRAL_API_KEY bulunamadı.",
+    "mistralVibeAutoImportButton": "Yerel CLI içe aktar",
+    "mistralVibeAutoImportFailed": "Mistral Vibe kimlik bilgileri otomatik olarak içe aktarılamadı",
+    "mistralVibeAutoImportSuccess": "Yerel CLI içe aktarılan Mistral Vibe kimlik bilgileri",
+    "mistralVibeUploadLabel": ".env dosyasını yükleyin",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY veya .env içeriğini yapıştırın",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... veya ham anahtar",
+    "mistralVibeInvalidInput": "Geçerli bir MISTRAL_API_KEY değeri bulunamadı.",
+    "mistralVibeValidKeyDetected": "Geçerli Mistral Vibe anahtarı algılandı.",
+    "mistralVibeImportFailed": "Mistral Vibe anahtarı içe aktarılamadı",
+    "mistralVibeImportSuccess": "Mistral Vibe bağlantısı başarıyla içe aktarıldı",
+    "mistralVibeSaving": "Kaydediliyor…",
+    "mistralVibeSaveConnection": "Bağlantıyı Kaydet",
     "agyImportTitle": "Antigravity (Google Cloud Code) bağlayın",
     "agyImportTabLocal": "1-Yerel CLI tıklayın",
     "agyImportTabSingle": "Tokenı Dosyala / Yapıştır",
@@ -12982,6 +13060,7 @@
     "errorClearSavedProxy": "Kaydedilen proxy temizlenemedi",
     "errorSaveProxy": "Proxy yapılandırması kaydedilemedi",
     "errorClearProxy": "Proxy yapılandırması temizlenemedi",
+    "errorRedactedCredentials": "Kaydedilen kullanıcı adı ve şifre gizlenir. Bu proxy'yi test etmek veya buraya kaydetmek için bunları tekrar girin.",
     "errorSocks5Hidden": "SOCKS5 yapılandırılmış ancak NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false olduğundan gizlenmiştir."
   },
   "oauthModal": {
@@ -13092,7 +13171,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Jetonu Yenile",
     "antigravityRefreshTokenDescription": "Antigravity için Google OAuth yenileme belirtecinizi yapıştırın. OmniRoute kaydetmeden önce doğrular ve değiştirir.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Mistral Vibe API anahtarınızı yapıştırın (consol.mistral.ai → Code → Vibe CLI veya MISTRAL_API_KEY ~vibe/.env yapıştırın). OmniRoute kaydetmeden önce bunu Mistral whoami uç noktasına göre doğrular.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY yapıştırın ..."
   },
   "cursorAuthModal": {
     "title": "İmleç IDE'sini bağlayın",
@@ -15997,6 +16078,10 @@
         "label": "Toplu İş ve Dosya Otomatik Temizlemesi",
         "description": "Otomatik temizlik taramasının, OMNIROUTE_BATCH_RETENTION_DAYS gününden eski uç durumlu (tamamlanmış/hata/iptal/sona ermiş) Toplu API işlerini, satır bazlı denetim noktalarını ve yüklü dosyaların BLOB içeriğinin kendi expires_at sürelerini aşanlarını silmesine izin verir. Varsayılan olarak kapalıdır: her mevcut kurulum, bir operatör dahil olmadıkça bu veriyi öncekiyle birebir aynı şekilde korur. Operatör tetikli DELETE /api/v1/batches/delete-completed rotası etkilenmez; bu ayrı, koşulsuz bir genel API sözleşmesidir."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Yerçekimine karşı OAuth PKCE",
+        "description": "Antigravity ve agy tarayıcısında oturum açma işleminde bir PKCE (S256) kod sorgulaması ve belirteç isteğinde eşleşen kod doğrulayıcıyı gönderin. Varsayılan olarak kapalı: PKCE openid kapsamıyla birleştiren daha önceki bir oturum açma işlemi, masaüstü istemcisi için Google izin ekranını durdurduğundan, oturum açma işlemi tam olarak daha önce olduğu gibi hiçbir sorgulama veya doğrulayıcı göndermez. Mevcut kapsamlarla PKCE denemek için açın; izin ekranı durursa tekrar kapatın."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Hesap Kiralama",
         "description": "Hesabını seçen isteğin akış yaşam döngüsü için seçilen Antigravity hesabını ayırmak, böylece eş zamanlı bir yeniden deneme veya kimlik bilgisi devri, yerinde bir akışa atanmış bir hesabı yeniden seçemez. Rezervasyon (bağlantı, çağrılabilir üst akış modeli) kapsamına sahiptir, böylece bir hesap hâlâ aynı anda iki farklı modele hizmet verebilir. Uygulanan tüm hesaplar o model için kiralıksa, istek meşgul hesaba yığın bindirmek yerine sınırlı bir Retry-After ile yapılandırılmış bir 503 POOL_BUSY döndürür. Varsayılan olarak kapalıdır: hesap seçimi öncekiyle aynıdır ve rezervasyon yapılmaz."
@@ -16112,6 +16197,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Satır İçi Çıkarım Yeniden Oynatma",
         "description": "CodeBuddy-CN düşünme modelleri için (çıkarım yeniden oynatması gereken DeepSeek-V4 / Kimi-K2 aileleri), her yeniden oynatılan asistan reasoning_content değerini, reasoning_content alanını düşüren bir geçide hayatta kalabilmesi için (#13632), mesaj içeriğinin başında görünür bir '<thought>' bloğu olarak satır içi gösterir. Varsayılan olarak kapalıdır: codebuddy-cn istekleri değiştirilmeden gönderilir; reasoning_content alanının kendisi her zaman korunur."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropik Taşıma: İstem-Önbellek İşaretleyicileri",
+        "description": "glm sağlayıcısının Z.ai Antropik uç noktasına gönderilen isteklere istem önbellek işaretleyicileri (cache_control geçici, 5 m, ttl alanı yok) ekleyin: son sistem bloğu, son araç, ikinciden son kullanıcı sırası ve son asistan dönüşü, en fazla dört. ZCode bu uç noktaya aynı tür işaretçileri gönderir. Varsayılan olarak kapalı: daha önce olduğu gibi glm Anthropic isteklerinden her işaret kaldırılır. Z.ai'deki önbellek isabet oranı henüz doğrulanmadı."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Sağlayıcı Güvenlik Durdurmacaları: Sonlandırma",

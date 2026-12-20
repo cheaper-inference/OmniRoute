@@ -2435,6 +2435,8 @@
     "inputTokens": "טוקני קלט",
     "outputTokens": "טוקני פלט",
     "estCost": "עלות משוערת",
+    "costSplit": "דווח {reported} · אומדן {estimated}",
+    "costSplitUnverified": "דווח {reported} · אומדן {estimated} · {unknown} לא מאומת",
     "infraTitle": "תשתית",
     "usedInPeriodTitle": "בשימוש בתקופה זו",
     "usedInPeriodHint": "חשבונות, ספקים, מפתחות API ודגמים שטיפלו בבקשה אחת לפחות בתקופה שנבחרה. חיבורים ומפתחות ללא תנועה אינם נספרים.",
@@ -3686,6 +3688,7 @@
       "hermes": "השתמש כאשר אתה צריך עוזר AI קל משקל יליד מסוף למשימות מהירות.",
       "hermes-agent": "השתמש כאשר יש צורך ב-Hermes Agent (מבית Nousresearch) עם מודלי ברירת מחדל, האצלה, ראייה ועזר המנותבים דרך OmniRoute.",
       "whycodes": "השתמש כאשר אתה רוצה את WhyCodes כסוכן CLI אוטונומי רב-תכליתי (TUI, סוכנים בעלי שם, זיכרון, swarm) המכוון ל-OmniRoute.",
+      "mistral-vibe": "השתמש כאשר אתה רוצה Mistral Vibe CLI (`vibe` / `vibe-acp`) מנותב דרך נקודת הקצה המקומית של OmniRoute.",
       "custom": "השתמש עבור הטמעת כלים מותאמים אישית או תצורות כלליות תואמות OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "מתזמר מרובה סוכנים Agent Deck",
       "5dive": "5dive — צי מתארח עצמאית של סוכני קוד; פרופיל אימות אחד מכוון את כולם ל-OmniRoute",
       "whycodes": "סוכן CLI אוטונומי WhyCodes עם כתובת URL בסיסית תואמת OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp סוכן קידוד — ספק מותאם אישית דרך ~/.vibe/config.toml",
       "zed": "עורך הקוד Zed — סוכן מובנה דרך ספק תואם OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: הגדר את הספק עם פקודה משלו",
+            "desc": "Cline CLI 3.x שומר את הספק שלו ב- data/settings/providers.json (תחת ~/.cline כברירת מחדל). בהפעלה היא מייבאת את globalState.json וה- secrets.json הישנים יותר רק עבור ספקים שעדיין אין ל- providers.json, כך שההגדרות שלמעלה עשויות שלא לשנות את הספק שבו הוא משתמש. כדי להגדיר את הספק בקובץ של Cline עצמו, הפעל את הפקודה הזו פעם אחת. הגדר OMNIROUTE_API_KEY למפתח OmniRoute API שלך והחלף MODEL_ID במזהה דגם מ- OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "דורש חשבון Cursor Pro כדי להשתמש בתכונה זו.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro דורש חשבון אמזון."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "התקן Crush",
+            "desc": "brew install charmbracelet/tap/crush, או npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "מפתח API",
+            "desc": "ייצא את המפתח בתור OMNIROUTE_API_KEY. בלוק הספק מתייחס אליו כ- $OMNIROUTE_API_KEY, כך שהמפתח נשאר מחוץ ל- crush.json."
+          },
+          "3": {
+            "title": "בסיס URL",
+            "desc": "ספק ה-openai-compat משתמש ב- URL הזה עם /v1."
+          },
+          "4": {
+            "title": "כתוב את הספק",
+            "desc": "הפעל את omniroute setup-crush. זה מוסיף ספק openai-compat בשם omniroute ל- ~/.config/crush/crush.json ושומר את שאר הקובץ. לאחר מכן התחל לרסק ובחר דגם OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "ספק Crush מסוג anthropic (או הודעות) מוסיף /v1/messages ל-base_url שלו, אז תן לו את השורש OmniRoute URL ללא /v1. base_url שמסתיים ב-/v1 גורם ל-Crush request /v1/v1/messages, ש- OmniRoute משרת גם. ספק ה-openai-compat ש-setup-crush כותב שומר על /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "השתמש במפתח ברירת המעלד של OmniRoute",
     "mainModelAria": "מודל ראשי",
     "manualConfigTitle": "הגדרה ידנית של Grok Build",
+    "mistralVibeInstallHint": "Direct Apply צריך את Mistral Vibe CLI (`vibe` / `vibe-acp`) במחשב זה. תצורה ידנית נשארת זמינה.",
+    "mistralVibeManualConfigTitle": "תצורה ידנית Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml מצביע על OmniRoute, אבל {envPath} אין OMNIROUTE_API_KEY, כך שה- CLI לא יכול לאמת. גיבוי מחזיק רק config.toml, אף פעם לא את המפתח. לחץ על החל כדי לכתוב את המפתח שוב.",
     "removeMapping": "הסרת מיפוי"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "אנתרופי/קלאוד-3-אופוס",
     "customModels": "דגמים מותאמים אישית",
     "customModelsHint": "הוסף מזהי דגמים שאינם ברשימת ברירת המחדל. אלה יהיו זמינים לניתוב.",
+    "discoveredModel": "התגלה",
+    "discoveredModelHint": "מיובא מרשימת הדגמים של הספק, לא הוקלדת על ידך",
     "normalizeToolCallIdLabel": "נרמול מזהי קריאות לכלים ל-9 תווים (למשל Mistral)",
     "preserveDeveloperRoleLabel": "שמירת תפקיד המפתח של OpenAI Responses (לא למפות למערכת)",
     "compatAdjustmentsTitle": "תאימות",
@@ -6998,6 +7038,7 @@
     "check": "בדוק",
     "valid": "תקף",
     "invalid": "לא חוקי",
+    "localOnly": "מקומי בלבד",
     "creating": "יוצר...",
     "validationChecksAnthropicCompatible": "אימות בודק {provider} על ידי אימות מפתח ה-API.",
     "validationChecksOpenAiCompatible": "בדיקת אימות {provider} באמצעות /models בכתובת האתר הבסיסית שלך.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "ייצוא אישור",
     "importClaudeAuth": "ייבוא אישור",
     "importAgyAuth": "ייבוא אישור",
+    "importMistralVibeAuth": "ייבוא אישור",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "תוכנית: {planType}",
+    "mistralVibeTransportLabel": "מצב תחבורה",
+    "mistralVibeTransportAcp": "רתמת ACP (מומלץ vibe-acp — )",
+    "mistralVibeTransportHttp": "ישיר HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "מפעיל את הרתמה הרשמית של vibe-acp stdio של Mistral, כך שבקשות נחשבות כנגד תקציב המנוי שלך ל-Vibe.",
+    "mistralVibeTransportHintHttp": "שולח בקשות /v1/chat/completions ישירות אל api.mistral.ai (חשבונות כנגד api_budget אלא אם ייחוס Vibe מופעל).",
+    "mistralVibeAcpTextOnlyNotice": "קלט תמונה וקריאה לכלי פועלים רק על Direct HTTP. רתמת ה- ACP מקבלת הנחית טקסט אחת, כך ש- OmniRoute משאיר תמונות וכלים מחוץ לבקשה, מתעד את זה, ואינו מפרט אף אחת מהיכולות עבור ספק זה בזמן שחיבור משתמש ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp מוכן ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp בינארי לא זוהה ב- PATH או בנתיבי התקנת ברירת מחדל. התקן mistral-vibe, או הגדר VIBE_ACP_BIN בשרת עבור מיקום אחר.",
+    "mistralVibeAcpBinaryLabel": "ACP ביטול בינארי",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (זוהה אוטומטית)",
+    "mistralVibeHomeLabel": "ביטול VIBE_HOME",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (הצטרפות)",
+    "mistralVibeCallSourceHint": "חל רק במצב HTTP כאשר גם MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED מופעל וגם whoami מדווח plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "דגל תכונה גלובלי MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED מושבת כעת במופע של OmniRoute זה, ולכן תיוג HTTP call_source יישאר כבוי.",
+    "mistralVibeImportTitle": "ייבוא Mistral Vibe Auth",
+    "mistralVibeImportDescription": "ייבא את מפתח Mistral Vibe CLI שלך מ- <envPath>$VIBE_HOME/.env</envPath> או הדבק מפתח Vibe API מ-console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-לחץ על Local CLI",
+    "mistralVibeTabUpload": "העלה .env",
+    "mistralVibeTabPaste": "הדבק מפתח / .env",
+    "mistralVibeLocalEnvFound": "נמצא MISTRAL_API_KEY ב- {envPath}.",
+    "mistralVibeLocalEnvMissing": "לא נמצא MISTRAL_API_KEY ב- {envPath}.",
+    "mistralVibeAutoImportButton": "ייבוא מ- CLI מקומי",
+    "mistralVibeAutoImportFailed": "ייבוא אוטומטי של אישורי Mistral Vibe נכשל",
+    "mistralVibeAutoImportSuccess": "אישורי Mistral Vibe מיובאים מ- CLI מקומי",
+    "mistralVibeUploadLabel": "העלה קובץ .env",
+    "mistralVibePasteLabel": "הדבק תוכן MISTRAL_API_KEY או .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... או מפתח גולמי",
+    "mistralVibeInvalidInput": "לא ניתן היה למצוא ערך MISTRAL_API_KEY חוקי.",
+    "mistralVibeValidKeyDetected": "זוהה מפתח Mistral Vibe חוקי.",
+    "mistralVibeImportFailed": "ייבוא מפתח Mistral Vibe נכשל",
+    "mistralVibeImportSuccess": "חיבור Mistral Vibe יובא בהצלחה",
+    "mistralVibeSaving": "חִסָכוֹן…",
+    "mistralVibeSaveConnection": "שמור חיבור",
     "agyImportTitle": "חבר Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-לחץ על Local CLI",
     "agyImportTabSingle": "קובץ / הדבק אסימון",
@@ -7881,6 +7959,7 @@
       "codex": "חבר את OpenAI Codex באמצעות תהליך ה-OAuth הקיים.",
       "qwen": "חבר את Qwen Code באמצעות תהליך ה-OAuth הקיים.",
       "github-models": "צור GitHub PAT עם הרשאת 'models: read' ב-github.com/settings/tokens",
+      "mistral-vibe": "חבר Mistral Vibe CLI דרך הכניסה לדפדפן PKCE, ייבא ~/ המקומי שלך. מקש vibe/.env, או הדבק מקש Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} מקבל מזהי מודל מקוריים של ספק. ייבא מ /models או הוסף מזהים מותאמים אישית לניתוב.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "נכשל ניקוי ה-proxy השמור",
     "errorSaveProxy": "שמירת תצורת ה-proxy נכשלה",
     "errorClearProxy": "נכשל ניקוי תצורת ה-proxy",
+    "errorRedactedCredentials": "שם המשתמש והסיסמה השמורים מוסתרים. הזן אותם שוב כדי לבדוק או לשמור את ה-proxy הזה כאן.",
     "errorSocks5Hidden": "SOCKS5 מוגדר אך מוסתר בגלל NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "רענן אסימון",
     "antigravityRefreshTokenDescription": "הדבק את אסימון הרענון של Google OAuth עבור Antigravity. OmniRoute מאמת ומחליף אותו לפני השמירה.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "הדבק את מפתח Mistral Vibe API (מ-console.mistral.ai → Code → Vibe CLI, או MISTRAL_API_KEY ב- ~/.vibe/.env). OmniRoute מאמת את זה מול נקודת הקצה whoami של Mistral לפני השמירה.",
+    "mistralVibeTokenPlaceholder": "הדבק MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "חבר את הסמן IDE",
@@ -15997,6 +16079,10 @@
         "label": "ניקוי אוטומטי של מקבצים וקבצים",
         "description": "מאפשר לסריקת הניקוי האוטומטית למחוק משימות Batch API במצב סופי (completed/failed/cancelled/expired) שישנות יותר מ-OMNIROUTE_BATCH_RETENTION_DAYS, יחד עם נקודות הביקורת (checkpoints) לכל שורה שלהן, ולרוקן את תוכן ה-BLOB של קבצים שהועלו שעברו את ה-expires_at שלהם. מושבת כברירת מחדל: כל התקנה קיימת שומרת נתונים אלה בדיוק כפי שהיה קודם עד שמפעיל יבחר להפעיל זאת. נתיב ה-DELETE /api/v1/batches/delete-completed שמופעל על ידי מפעיל אינו מושפע בכל מקרה -- מדובר בחוזה API ציבורי נפרד וללא תנאים."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "אנטי כבידה OAuth PKCE",
+        "description": "שלח אתגר קוד PKCE (S256) בכניסה לדפדפן Antigravity ו-agy, ואת מאמת הקוד התואם בבקשת האסימון. כבוי כברירת מחדל: הכניסה לא שולחת אתגר ולא מאמת, בדיוק כמו קודם, מכיוון שכניסה מוקדמת יותר ששילבה PKCE עם היקף ה-openid עיכבה את מסך ההסכמה של Google עבור לקוח שולחן העבודה. הפעל אותו כדי לנסות PKCE עם ההיקפים הנוכחיים; אם מסך ההסכמה נתקע, כבה אותו שוב."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "חכירת חשבון Antigravity",
         "description": "שומר את חשבון ה-Antigravity שנבחר למשך מחזור חיי ההזרמה של הבקשה שבחרה בו, כך שניסיון חוזר מקבילי או העברת אישורים לא יוכלו לבחור שוב חשבון שכבר מחויב להזרמה פעילה (in-flight stream). השמירה מוגבלת ל-(connection, callable upstream model), כך שחשבון יחיד עדיין יכול לשרת שני מודלים שונים בו-זמנית. כאשר כל חשבון מתאים כבר חכור עבור אותו מודל, הבקשה מחזירה שגיאת 503 POOL_BUSY מובנית עם Retry-After תָּחום במקום להעמיס על חשבון עמוס. מושבת כברירת מחדל: בחירת החשבונות נשארת בדיוק כפי שהייתה קודם, ולא מתבצעת שמירה."
@@ -16112,6 +16198,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ניסוי חזרה של התחביר המקומי",
         "description": "עבור דגמי חשיבה של codebuddy-cn (משפחות ה- DeepSeek-V4 / Kimi-K2 המצריכות ניסוי חזרה), מציג כל content של reasoning_content מולא של עוזר כבלוק '<thought>' גלוי בחלקה הראשון של תוכן ההודעה, כך שהוא שורד שער שמפיל את שדה ה- reasoning_content (#13632). כבה כברירת מחדל: בקשות codebuddy-cn נשלחות ללא שינוי; שדה ה- reasoning_content עצמו תמיד נשמר."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "הוסף סמני prompt-cache (cache_control ephemeral, 5m, no ttl field) לבקשות שנשלחות לנקודת הקצה Z.ai Anthropic של ספק glm: בלוק המערכת האחרון, הכלי האחרון, פניית המשתמש השניה-לאחרונה ופניית העוזר האחרונה, לכל היותר ארבע. ZCode שולח את אותו סוג של סמנים לאותה נקודת קצה. כבוי כברירת מחדל: כל סמן מוסר מבקשות אנתרופיות של glm, כמו קודם. קצב הפגיעה במטמון ב-Z.ai עדיין לא אושר."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "עצירות בטיחות של ספק: טרמינליות",
