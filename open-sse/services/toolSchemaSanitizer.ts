@@ -499,9 +499,9 @@ function splitTypeArray(out: JsonRecord): void {
 }
 
 /**
- * Mixed-type enums: one enum branch per value type. Beside a type array, a branch takes the type the
- * array lists for its values (an integer fits "number") and a value no listed type admits is dropped,
- * since it could never validate.
+ * Mixed-type enums: one enum branch per value type. Beside a `type`, scalar or array, a branch takes
+ * the type it lists for its values (an integer fits "number") and a value no listed type admits is
+ * dropped, since it could never validate.
  */
 function splitMixedEnum(out: JsonRecord, listedTypes: string[] | null): void {
   const values = Array.isArray(out.enum) ? out.enum : [];
@@ -536,7 +536,9 @@ function normalizeKimiNode(node: JsonRecord): JsonRecord {
   delete out.additionalItems;
   const listedTypes = Array.isArray(out.type)
     ? out.type.filter((t): t is string => typeof t === "string" && t !== "null")
-    : null;
+    : typeof out.type === "string"
+      ? [out.type]
+      : null;
   splitMixedEnum(out, listedTypes);
   splitTypeArray(out);
   return out;

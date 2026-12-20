@@ -689,3 +689,27 @@ for (const [label, run] of [
     assert.equal(v.description, "d");
   });
 }
+
+// ── A scalar type filters the values of a mixed enum ────────────────────────────
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: a scalar type filters the values of a mixed enum`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: {
+        s: { type: "string", enum: ["auto", 1] },
+        n: { type: "number", enum: [1, 2.5, "x"] },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assertKimiSafe(params);
+    const props = params.properties as Record<string, Rec>;
+    assert.equal(props.s.type, "string");
+    assert.deepEqual(props.s.enum, ["auto"]);
+    assert.equal("anyOf" in props.s, false);
+    assert.equal(props.n.type, "number");
+    assert.deepEqual(props.n.enum, [1, 2.5]);
+  });
+}
