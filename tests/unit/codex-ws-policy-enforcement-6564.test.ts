@@ -202,6 +202,40 @@ test("WS prepare() rejects a combo not in the key's allowedCombos policy (403)",
   assert.notEqual(body.error?.code, "codex_credentials_unavailable");
 });
 
+// The bridge never serves quota-share combos, combos with a ChatGPT Web (Codex) target or
+// quota models: it answers 426 so the client retries over HTTP/SSE. That refusal dispatches
+// nothing and runs before the key policy, so a restricted key gets the transport hint, not a
+// model-list 403.
+test("WS prepare() answers 426 for HTTP-only combos and quota models before the key's model list", async () => {
+  await combosDb.createCombo({
+    name: "ws-quota-share",
+    strategy: "quota-share",
+    models: ["codex/gpt-5.5"],
+  });
+  await combosDb.createCombo({
+    name: "ws-chatgpt-web",
+    strategy: "priority",
+    models: ["chatgpt-web-codex/gpt-5.5"],
+  });
+  const restrictedKey = await apiKeysDb.createApiKey("WS HTTP-only Key", "machine-ws-426");
+  await apiKeysDb.updateApiKeyPermissions(restrictedKey.id, {
+    modelAccessMode: "restricted",
+    allowedModels: ["gpt-5.5"],
+  });
+
+  for (const model of ["ws-quota-share", "ws-chatgpt-web", "qtSd/codex/team/gpt-5.5"]) {
+    const response = await route.POST(buildPrepareRequest(restrictedKey.key, model));
+    const body = (await response.json()) as ErrorBody;
+    assert.equal(response.status, 426, `${model}: ${JSON.stringify(body)}`);
+    assert.equal(body.error.code, "responses_websocket_http_fallback", model);
+  }
+
+  const direct = await route.POST(buildPrepareRequest(restrictedKey.key, "gpt-5.4-mini"));
+  const directBody = (await direct.json()) as ErrorBody;
+  assert.equal(direct.status, 403, JSON.stringify(directBody));
+  assert.match(directBody.error.message ?? "", /not allowed|not enabled/i);
+});
+
 test("WS reasoning rules apply Codex-to-Codex effort and reject non-Codex targets", async () => {
   const key = await apiKeysDb.createApiKey("Reasoning WS Key", "machine-reasoning-ws");
   await apiKeysDb.updateApiKeyPermissions(key.id, {

@@ -8,6 +8,7 @@ import { DATA_DIR, SQLITE_FILE, applyDatabaseOptimizationSettings, getDbInstance
 import { invalidateDbCache } from "./readCache";
 import { getCallLogRetentionDays } from "../logEnv";
 import { registerDbStateResetter } from "./stateReset";
+import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import {
   CACHE_SECRET_MASK,
   decryptCacheSecrets,
@@ -478,11 +479,78 @@ const SEMANTIC_CACHE_FLAG_TTL_MS = 5_000;
 
 let semanticCacheFlagCache: { value: boolean; expiresAt: number } | null = null;
 
-function clearSemanticCacheFlagCache(): void {
+export function clearSemanticCacheFlagCache(): void {
   semanticCacheFlagCache = null;
 }
 
 registerDbStateResetter(clearSemanticCacheFlagCache);
+
+/**
+ * Reads a cache setting only from what was persisted, with no defaults merged in.
+ * `getUserDatabaseSettings()` deliberately fills every missing key from
+ * `DEFAULT_DATABASE_SETTINGS`, so the merged value alone cannot tell a saved 1024 from the
+ * model's 1024 fallback — the difference the settings UI needs to say "default" vs "stored".
+ *
+ * Precedence mirrors `getUserDatabaseSettings()`: the `databaseSettings` namespace (nested
+ * `cache.<key>` and legacy flat aliases) wins over the flat `cache` section, which wins over
+ * the nested object inside the `settings` namespace.
+ */
+export function getPersistedCacheSetting<K extends keyof UserDatabaseSettings["cache"]>(
+  key: K
+): UserDatabaseSettings["cache"][K] | undefined {
+  const mainSettings = readNamespace("settings");
+  const nestedSettings = isRecord(mainSettings[DATABASE_SETTINGS_NAMESPACE])
+    ? mainSettings[DATABASE_SETTINGS_NAMESPACE]
+    : undefined;
+  const rows = readNamespace(DATABASE_SETTINGS_NAMESPACE);
+  const aliases = (LEGACY_FLAT_KEYS.cache as Partial<Record<string, string[]>>)[String(key)] ?? [];
+
+  for (const name of [`cache.${String(key)}`, ...aliases]) {
+    if (rows[name] !== undefined && rows[name] !== null) {
+      return rows[name] as UserDatabaseSettings["cache"][K];
+    }
+  }
+
+  const flatCache = mainSettings.cache;
+  if (
+    isRecord(flatCache) &&
+    flatCache[String(key)] !== undefined &&
+    flatCache[String(key)] !== null
+  ) {
+    return flatCache[String(key)] as UserDatabaseSettings["cache"][K];
+  }
+
+  const nestedCache = nestedSettings?.cache;
+  if (
+    isRecord(nestedCache) &&
+    nestedCache[String(key)] !== undefined &&
+    nestedCache[String(key)] !== null
+  ) {
+    return nestedCache[String(key)] as UserDatabaseSettings["cache"][K];
+  }
+
+  return undefined;
+}
+
+/**
+ * Deletes a persisted cache setting (and any legacy flat aliases) so the runtime falls back to
+ * defaults instead of retaining a previously saved number.
+ */
+export function clearPersistedCacheSetting<K extends keyof UserDatabaseSettings["cache"]>(
+  key: K
+): void {
+  const db = getDbInstance();
+  const aliases = (LEGACY_FLAT_KEYS.cache as Partial<Record<string, string[]>>)[String(key)] ?? [];
+  const del = db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?");
+  const tx = db.transaction(() => {
+    for (const name of [`cache.${String(key)}`, ...aliases]) {
+      del.run(DATABASE_SETTINGS_NAMESPACE, name);
+    }
+  });
+  tx();
+  clearSemanticCacheFlagCache();
+  invalidateDbCache("settings");
+}
 
 export function isSemanticCacheDbEnabled(): boolean {
   const cached = semanticCacheFlagCache;
@@ -524,9 +592,24 @@ export function getDatabaseSettings(): DatabaseSettings {
   };
 }
 
-export function updateDatabaseSettings(
-  updates: Partial<UserDatabaseSettings>
-): UserDatabaseSettings {
+// Mirrors the master flag into the flat settings the runtime reads (#20399). A Storage tab save
+// resends the unchanged flag, so the flat copy and the settings revision change only when the
+// flat value actually differs.
+function mirrorSemanticCacheEnabled(
+  db: ReturnType<typeof getDbInstance>,
+  settingsInsert: { run: (key: string, value: string) => unknown },
+  requested: boolean | undefined
+): void {
+  if (requested === undefined) return;
+  const nextEnabled = Boolean(requested);
+  if ((readNamespace("settings").semanticCacheEnabled !== false) === nextEnabled) return;
+  settingsInsert.run("semanticCacheEnabled", JSON.stringify(nextEnabled));
+  settingsInsert.run(SETTINGS_REVISION_KEY, JSON.stringify(readSettingsRevision(db) + 1));
+}
+
+export function updateDatabaseSettings(updates: {
+  [K in keyof UserDatabaseSettings]?: Partial<UserDatabaseSettings[K]>;
+}): UserDatabaseSettings {
   const nextSettings = getUserDatabaseSettings();
   assertCacheCredentialEndpoint(nextSettings.cache, updates.cache);
   const optimizationUpdated = updates.optimization !== undefined;
@@ -556,6 +639,8 @@ export function updateDatabaseSettings(
   const requestedLogs = updates.logs as Partial<UserDatabaseSettings["logs"]> | undefined;
   const pipelineEnabled = requestedLogs?.callLogPipelineEnabled;
   const detailedEnabled = requestedLogs?.detailedLogsEnabled;
+  const requestedCache = updates.cache as Partial<UserDatabaseSettings["cache"]> | undefined;
+  const semanticCacheEnabled = requestedCache?.semanticCacheEnabled;
 
   const requestedBackup = updates.backup as Partial<UserDatabaseSettings["backup"]> | undefined;
   if (requestedBackup?.keepLastNBackups !== undefined) {
@@ -592,6 +677,7 @@ export function updateDatabaseSettings(
     if (pipelineEnabled !== undefined) {
       settingsInsert.run("call_log_pipeline_enabled", JSON.stringify(Boolean(pipelineEnabled)));
     }
+    mirrorSemanticCacheEnabled(db, settingsInsert, semanticCacheEnabled);
     encryptLegacyCacheSecretCopies(db);
   });
   tx();

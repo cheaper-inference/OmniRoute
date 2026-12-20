@@ -445,6 +445,11 @@ async function prepareReasoningRoute(
   return { decision, intent: reasoningIntent, sourceModels, routingTags };
 }
 
+function getCredentialMaxConcurrent(credentials: object): number | null {
+  const value: unknown = Reflect.get(credentials, "maxConcurrent");
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 async function resolveCodexCredentials(
   provider: string,
   model: string,
@@ -466,7 +471,10 @@ async function resolveCodexCredentials(
     );
     if (!credentials || "allRateLimited" in credentials || !credentials.connectionId) break;
 
-    const leaseId = await acquireCodexWsLease(credentials.connectionId, credentials.maxConcurrent);
+    const leaseId = await acquireCodexWsLease(
+      credentials.connectionId,
+      getCredentialMaxConcurrent(credentials)
+    );
     if (!leaseId) {
       excludedConnectionIds.push(credentials.connectionId);
       continue;
@@ -506,20 +514,44 @@ async function resolveCodexCredentials(
   };
 }
 
-async function resolveCodexRequestContext(
-  body: JsonRecord
-): Promise<CodexWsFailure | CodexWsRequestContext> {
-  if (!isFeatureFlagEnabled("OMNIROUTE_CODEX_WS_ENABLED")) {
-    return {
-      error: jsonError(503, "codex_ws_disabled", "Codex Responses WebSocket transport is disabled"),
-    };
+/**
+ * Models this bridge never serves: the client must retry over HTTP/SSE Responses (426).
+ * Runs before the key policy: the refusal dispatches nothing, and a combo or quota model
+ * must keep getting the transport hint rather than a model-list 403.
+ */
+async function httpOnlyTransportRefusal(
+  requestedModel: string
+): Promise<ReturnType<typeof jsonError> | null> {
+  const combo = await getComboByName(requestedModel).catch(() => null);
+  if (combo) {
+    if (combo.strategy === "quota-share") {
+      return jsonError(
+        426,
+        "responses_websocket_http_fallback",
+        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+      );
+    }
+    const models = Array.isArray(combo.models) ? combo.models : [];
+    if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
+      return jsonError(
+        426,
+        "responses_websocket_http_fallback",
+        "This Combo contains ChatGPT Web (Codex) and must use the HTTP/SSE Responses transport"
+      );
+    }
   }
-  const authResponse = await authenticate(body);
-  if (!authResponse.ok) return { error: authResponse };
+  if (isQuotaModelName(requestedModel)) {
+    return jsonError(
+      426,
+      "responses_websocket_http_fallback",
+      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+    );
+  }
+  return null;
+}
 
-  const authRequest = getAuthRequest(body);
-  const apiKey = extractWsTokenFromRequest(authRequest);
-  const responseBody = isRecord(body.response) ? body.response : {};
+/** The client-requested model (default `gpt-5.5`), with a cc discovery alias resolved. */
+async function resolveWsRequestedModel(responseBody: JsonRecord): Promise<string> {
   const rawRequestedModel =
     typeof responseBody.model === "string" && responseBody.model.trim()
       ? responseBody.model.trim()
@@ -530,7 +562,26 @@ async function resolveCodexRequestContext(
   // handleChat, so without this a Claude Code client selecting a mirrored model
   // over the Codex Responses WS transport would fail as an unknown model.
   const ccAliasStrip = await resolveCcDiscoveryAliasStrip(rawRequestedModel);
-  const requestedModel = ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+  return ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+}
+
+async function resolveCodexRequestContext(
+  body: JsonRecord
+): Promise<CodexWsFailure | CodexWsRequestContext> {
+  if (!isFeatureFlagEnabled("OMNIROUTE_CODEX_WS_ENABLED")) {
+    return {
+      error: jsonError(503, "codex_ws_disabled", "Codex Responses WebSocket transport is disabled"),
+    };
+  }
+  const authResponse = await authenticate(body);
+  if (authResponse.ok === false) return { error: authResponse };
+
+  const authRequest = getAuthRequest(body);
+  const apiKey = extractWsTokenFromRequest(authRequest);
+  const responseBody = isRecord(body.response) ? body.response : {};
+  const requestedModel = await resolveWsRequestedModel(responseBody);
+  const transportRefusal = await httpOnlyTransportRefusal(requestedModel);
+  if (transportRefusal) return { error: transportRefusal };
   const policyResult = await enforceCodexWsApiKeyPolicy(authRequest, apiKey, requestedModel);
   if (policyResult.rejection) return { error: policyResult.rejection };
   const metadata =
@@ -669,31 +720,6 @@ async function prepare(body: JsonRecord) {
   const browser = newestChromeProfile();
   const context = await resolveCodexRequestContext(body);
   if ("error" in context) return context.error;
-  const combo = await getComboByName(context.requestedModel).catch(() => null);
-  if (combo) {
-    if (combo.strategy === "quota-share") {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-      );
-    }
-    const models = Array.isArray(combo.models) ? combo.models : [];
-    if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "This Combo contains ChatGPT Web (Codex) and must use the HTTP/SSE Responses transport"
-      );
-    }
-  }
-  if (isQuotaModelName(context.requestedModel)) {
-    return jsonError(
-      426,
-      "responses_websocket_http_fallback",
-      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-    );
-  }
   const upstream = await resolveCodexUpstreamContext(context);
   if ("error" in upstream) return upstream.error;
   const {
@@ -829,7 +855,7 @@ export async function POST(request: Request) {
   let body: JsonRecord;
   try {
     const parsed = bridgePayloadSchema.safeParse(await request.json());
-    if (!parsed.success) {
+    if (parsed.success === false) {
       return jsonError(400, "invalid_json", "Request body must be a JSON object");
     }
     body = parsed.data as JsonRecord;

@@ -10,7 +10,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCachedSettings } from "@/lib/db/settings";
 import { handleMcpStreamableHTTP } from "../../../../../open-sse/mcp-server/httpTransport";
+import {
+  markMcpPeerLocality,
+  setMcpDashboardSessionVerifier,
+} from "../../../../../open-sse/mcp-server/httpAuthContext";
+import { getRequestPeerLocality, isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+
+// The engine labels a verified cookie-only call `dashboard-session` on the audit path; it
+// gets the verifier from here so open-sse never imports src/.
+setMcpDashboardSessionVerifier(isDashboardSessionAuthenticated);
 
 async function guardEnabled(): Promise<NextResponse | null> {
   const settings = await getCachedSettings();
@@ -37,6 +46,7 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
+  markMcpPeerLocality(request, getRequestPeerLocality(request));
   return handleMcpStreamableHTTP(request);
 }
 
@@ -45,6 +55,7 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
+  markMcpPeerLocality(request, getRequestPeerLocality(request));
   return handleMcpStreamableHTTP(request);
 }
 
@@ -53,5 +64,6 @@ export async function DELETE(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
+  markMcpPeerLocality(request, getRequestPeerLocality(request));
   return handleMcpStreamableHTTP(request);
 }

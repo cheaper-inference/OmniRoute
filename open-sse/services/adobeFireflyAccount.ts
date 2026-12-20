@@ -131,10 +131,12 @@ export function parseAdobeModelsDiscovery(body: unknown): AdobeFireflyDiscovered
 
 export async function discoverAdobeFireflyModels(
   accessToken: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  transport?: Pick<RequestInit, "signal" | "redirect">
 ): Promise<AdobeFireflyDiscoveredModel[]> {
   const resp = await fetchImpl(ADOBE_FIREFLY_MODELS_DISCOVERY_URL, {
     method: "POST",
+    ...transport,
     headers: buildAdobeDiscoveryHeaders(accessToken),
     body: JSON.stringify({ filters: { resolveSchema: true } }),
   });

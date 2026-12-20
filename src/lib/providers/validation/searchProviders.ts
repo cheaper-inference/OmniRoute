@@ -2,9 +2,11 @@
 // …). Extracted from validation.ts (god-file decomposition) — top-level functions/data with no
 // dispatcher-state captures; behavior is byte-identical to the original inline defs.
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
+import { DEEPSEEK_SEARCH_URL } from "@omniroute/open-sse/config/deepseekSearch.ts";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { withCustomUserAgent } from "./headers";
 import { toValidationErrorResult, validationWrite } from "./transport";
+import { recordValidationResponse } from "./upstreamRejection";
 import {
   NIMBLE_CLIENT_SOURCE,
   NIMBLE_CLIENT_SOURCE_HEADER,
@@ -14,6 +16,11 @@ import {
   KEENABLE_APP_TITLE,
   KEENABLE_TITLE_HEADER,
 } from "@omniroute/open-sse/config/keenable.ts";
+import {
+  DESEARCH_API_BASE,
+  DESEARCH_AUTH_HEADER,
+  DESEARCH_SEARCH_PROVIDER_ID,
+} from "@omniroute/open-sse/config/desearch.ts";
 
 // Providers whose HTTP 400 means "bad credentials", not a request-shape quirk. Google Custom
 // Search answers 400 for an invalid API key (API_KEY_INVALID) and for an unknown Search Engine ID
@@ -59,6 +66,9 @@ export async function validateSearchProvider(
       guard: isLocal ? "none" : getProviderOutboundGuard(),
       ...withCustomUserAgent(init, providerSpecificData),
     });
+    // Uses its own outbound guard, so it bypasses fetchWithProxyFallback —
+    // record the response explicitly for verdict refinement + the log line.
+    await recordValidationResponse(url, response);
     if (response.ok) return { valid: true, error: null, unsupported: false };
     if (response.status === 401 || response.status === 403) {
       return { valid: false, error: "Invalid API key", unsupported: false };
@@ -81,6 +91,15 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
   string,
   (apiKey: string, providerSpecificData?: any) => { url: string; init: RequestInit }
 > = {
+  "deepseek-search": (apiKey) => ({
+    url: DEEPSEEK_SEARCH_URL,
+    init: {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ query: "DeepSeek", count: 1 }),
+    },
+  }),
   // This endpoint checks the connection's key without running a billable tool.
   aimlapi: (apiKey) => ({
     url: "https://api.aimlapi.com/v1/key",
@@ -201,6 +220,13 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
         [KEENABLE_TITLE_HEADER]: KEENABLE_APP_TITLE,
       },
       body: JSON.stringify({ query: "test", max_results: 1 }),
+    },
+  }),
+  [DESEARCH_SEARCH_PROVIDER_ID]: (apiKey) => ({
+    url: `${DESEARCH_API_BASE}/desearch/balance`,
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", [DESEARCH_AUTH_HEADER]: apiKey },
     },
   }),
   "linkup-search": (apiKey) => ({

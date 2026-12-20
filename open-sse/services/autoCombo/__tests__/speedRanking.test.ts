@@ -32,6 +32,21 @@ function candidate(overrides: Partial<SpeedCandidate> = {}): SpeedCandidate {
 }
 
 describe("rankBySpeed — selection", () => {
+  it("preserves measured zero latency deviation and distinguishes it from missing data", () => {
+    const ranked = rankBySpeed([
+      candidate({ model: "missing", latencyStdDev: NaN }),
+      candidate({ model: "invalid", latencyStdDev: -1 }),
+      candidate({ model: "stable", latencyStdDev: 0 }),
+      candidate({ model: "variable", latencyStdDev: 50 }),
+    ]);
+    expect(ranked[0].model).toBe("stable");
+    expect(ranked[0].metrics.latencyStdDev).toBe(0);
+    expect(ranked[0].factors.stability).toBe(1);
+    expect(ranked.find(({ model }) => model === "missing")?.metrics.latencyStdDev).toBeNull();
+    expect(ranked.find(({ model }) => model === "invalid")?.metrics.latencyStdDev).toBeNull();
+    expect(ranked.find(({ model }) => model === "missing")?.factors.stability).toBe(0.5);
+  });
+
   it("returns an empty list when the pool is empty", () => {
     expect(rankBySpeed([])).toEqual([]);
   });

@@ -322,6 +322,31 @@ function readProc(path) {
   }
 }
 
+/**
+ * What a stuck process still lets an unprivileged reader see. For a live process: the name
+ * and the kernel wait channel of each of its threads. For a zombie: its stat line, whose
+ * command name survives after cmdline is emptied. `root` is "/proc" outside tests.
+ */
+export function procEvidence(pid, { zombie = false, root = "/proc" } = {}) {
+  const show = (path) => {
+    const { text, error } = readProc(path);
+    return text === undefined ? `unreadable: ${error}` : JSON.stringify(text.trim());
+  };
+  if (zombie) return [`${root}/${pid}/stat: ${show(`${root}/${pid}/stat`)}`];
+  let threads;
+  try {
+    threads = readdirSync(`${root}/${pid}/task`);
+  } catch (error) {
+    return [`${root}/${pid}/task: unreadable: ${error.code}`];
+  }
+  return threads
+    .sort((a, b) => Number(a) - Number(b))
+    .map((tid) => {
+      const path = `${root}/${pid}/task/${tid}`;
+      return `thread tid=${tid} comm=${show(`${path}/comm`)} wchan=${show(`${path}/wchan`)}`;
+    });
+}
+
 function processStat(pid) {
   const { text } = readProc(`/proc/${pid}/stat`);
   if (!text) return undefined;
@@ -379,12 +404,16 @@ function logProcessTree(tree, uptime, ticksPerSecond) {
     console.error(
       `${TAG} pid=${entry.pid} ppid=${entry.ppid} state=${entry.state} age=${age} cmdline=${cmdline}`
     );
+    if (entry.state === "Z") {
+      for (const line of procEvidence(entry.pid, { zombie: true })) console.error(`${TAG} ${line}`);
+    }
     if (!entry.testFile) continue;
     for (const name of ["status", "wchan", "stack"]) {
       const path = `/proc/${entry.pid}/${name}`;
       const { text, error } = readProc(path);
       console.error(`${TAG} ${path}:\n${text?.trimEnd() ?? `unreadable: ${error}`}`);
     }
+    for (const line of procEvidence(entry.pid)) console.error(`${TAG} ${line}`);
   }
 }
 
