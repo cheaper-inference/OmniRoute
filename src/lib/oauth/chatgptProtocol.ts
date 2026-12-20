@@ -98,6 +98,20 @@ export async function verifyChatGptIdentity(
   };
 }
 
+const SAFE_OAUTH_ERROR_CODE = /^[a-z0-9_.-]{1,64}$/i;
+
+export class ChatGptTokenExchangeError extends Error {
+  readonly httpStatus: number | null;
+  readonly oauthError: string | null;
+
+  constructor(message: string, httpStatus: number | null, oauthError: string | null = null) {
+    super(message);
+    this.name = "ChatGptTokenExchangeError";
+    this.httpStatus = httpStatus;
+    this.oauthError = oauthError;
+  }
+}
+
 export async function exchangeChatGptCode(attempt: ChatGptAttempt, code: string, clientId: string) {
   const response = await fetch(CHATGPT_TOKEN_URL, {
     method: "POST",
@@ -114,9 +128,23 @@ export async function exchangeChatGptCode(attempt: ChatGptAttempt, code: string,
     }),
   });
   // Never expose token endpoint bodies: they can contain credentials.
-  if (!response.ok)
-    throw new Error(
-      `ChatGPT token exchange failed (HTTP ${response.status}). Start sign-in again.`
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    const rawError = typeof body?.error === "string" ? body.error.trim() : "";
+    const oauthError = SAFE_OAUTH_ERROR_CODE.test(rawError) ? rawError.toLowerCase() : null;
+    throw new ChatGptTokenExchangeError(
+      `ChatGPT token exchange failed (HTTP ${response.status}). Start sign-in again.`,
+      response.status,
+      oauthError
     );
-  return chatGptTokensSchema.parse(await response.json());
+  }
+  try {
+    return chatGptTokensSchema.parse(await response.json());
+  } catch {
+    throw new ChatGptTokenExchangeError(
+      "ChatGPT returned an invalid token response. Start sign-in again.",
+      response.status,
+      null
+    );
+  }
 }

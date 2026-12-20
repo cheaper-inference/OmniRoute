@@ -9,6 +9,7 @@ import {
   updateProviderConnection,
 } from "@/lib/db/providers";
 import {
+  ChatGptTokenExchangeError,
   createChatGptAttempt,
   exchangeChatGptCode,
   resolveChatGptClientId,
@@ -206,15 +207,97 @@ async function persistConnection(
   });
 }
 
+type CompletionStage =
+  | "client_id"
+  | "token_exchange"
+  | "identity_verification"
+  | "account_match"
+  | "persist_connection";
+
+function classifyCompletionFailure(stage: CompletionStage, err: unknown) {
+  const httpStatus = err instanceof ChatGptTokenExchangeError ? err.httpStatus : null;
+  const oauthError = err instanceof ChatGptTokenExchangeError ? err.oauthError : null;
+  switch (stage) {
+    case "client_id":
+      return {
+        status: 400,
+        code: "client_id_mismatch",
+        message: "ChatGPT returned an unexpected or missing registration. Start sign-in again.",
+        httpStatus,
+        oauthError,
+      };
+    case "token_exchange":
+      if (oauthError === "invalid_grant") {
+        return {
+          status: 400,
+          code: "token_exchange_rejected",
+          message:
+            "ChatGPT rejected the sign-in token exchange. Check server logs for details or start sign-in again.",
+          httpStatus,
+          oauthError,
+        };
+      }
+      if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) {
+        return {
+          status: 502,
+          code: "token_exchange_failed",
+          message: "ChatGPT returned an invalid token response. Start sign-in again.",
+          httpStatus,
+          oauthError,
+        };
+      }
+      return {
+        status: httpStatus !== null && httpStatus >= 400 && httpStatus < 500 ? 400 : 502,
+        code: "token_exchange_failed",
+        message:
+          httpStatus !== null
+            ? `ChatGPT token exchange failed (HTTP ${httpStatus}). Start sign-in again.`
+            : "Could not reach ChatGPT to complete sign-in. Check network connectivity and start sign-in again.",
+        httpStatus,
+        oauthError,
+      };
+    case "identity_verification":
+      return {
+        status: 400,
+        code: "identity_verification_failed",
+        message: "ChatGPT identity verification failed. Start sign-in again.",
+        httpStatus,
+        oauthError,
+      };
+    case "account_match":
+      return {
+        status: 409,
+        code: "account_mismatch",
+        message:
+          "Signed in with a different ChatGPT account than the existing connection. Start again and sign in with the original account.",
+        httpStatus,
+        oauthError,
+      };
+    case "persist_connection":
+      return {
+        status: 500,
+        code: "connection_persistence_failed",
+        message: "ChatGPT sign-in succeeded, but saving the connection failed. Start sign-in again.",
+        httpStatus,
+        oauthError,
+      };
+  }
+}
+
 async function completeAttempt(entry: AttemptEntry, callback: ChatGptCallback): Promise<Response> {
+  let stage: CompletionStage = "client_id";
   try {
     const clientId = resolveChatGptClientId(entry.attempt, callback.clientId);
+    stage = "token_exchange";
     const tokens = await exchangeChatGptCode(entry.attempt, callback.code, clientId);
+    stage = "identity_verification";
     const verified = await verifyChatGptIdentity(tokens.id_token, clientId, entry.attempt.nonce);
+    stage = "account_match";
     if (entry.attempt.subject && verified.subject !== entry.attempt.subject)
       throw new Error("Different account");
     const tokenData = buildTokenData(tokens, verified, clientId);
     const permitted = tokenData.isActive;
+    stage = "persist_connection";
     const connection = await persistConnection(entry, tokenData, verified);
     if (permitted) {
       try {
@@ -228,13 +311,17 @@ async function completeAttempt(entry: AttemptEntry, callback: ChatGptCallback): 
         "Signed in without plan usage. Sign in again and allow ChatGPT plan usage to enable models.";
     entry.phase = "done";
     return json({ success: true, planAuthorized: permitted, warning: entry.warning });
-  } catch {
+  } catch (err) {
     entry.phase = "failed";
     // Neither provider token bodies nor JWT validation errors belong in responses/logs.
-    return errorResponse(
-      400,
-      "ChatGPT sign-in could not be completed or verified. Start again with the same account."
-    );
+    const failure = classifyCompletionFailure(stage, err);
+    console.error("[chatgpt-oauth] completion failed", {
+      stage,
+      code: failure.code,
+      httpStatus: failure.httpStatus,
+      oauthError: failure.oauthError,
+    });
+    return errorResponse(failure.status, failure.message, { code: failure.code });
   }
 }
 
