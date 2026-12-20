@@ -2,71 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b548",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b548-bbc9b000d601",
-    "candidateSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-    "baseSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
-    "treeSha": "67a757e942be2a80a3209a0bb1aa7baac2baec0c",
-    "prs": [
-      {
-        "n": 23614,
-        "head": "a38153bfb82588c7a65df4b4c66de16a245d4fb4",
-        "title": "fix(sse): re-send a chat turn cut after reasoning-only output",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T00:58:47Z"
-      },
-      {
-        "n": 19826,
-        "head": "7fa2e44ba3522081f4ac6c40c90ec9a253891e1f",
-        "title": "fix(authz): match IPv6 in the IP allow/deny list",
-        "author": "AndreAlmeidaDC",
-        "labeledAt": "2026-12-20T00:58:56Z"
-      },
-      {
-        "n": 21037,
-        "head": "f4637bcd874b7a51ff5217d5a8e8ac1fee19b01b",
-        "title": "fix(security,config): warn on DB REQUIRE_API_KEY override and remove literal .env.example secrets (#21014)",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-20T00:59:04Z"
-      },
-      {
-        "n": 23605,
-        "head": "84bd4d15c08cee143b975cd917b004ef24053a2b",
-        "title": "fix(providers): keep image and video output from implying vision input",
-        "author": "JennyMa11",
-        "labeledAt": "2026-12-20T00:59:13Z"
-      },
-      {
-        "n": 22772,
-        "head": "d3311d6fbcb408697417c6fdd9378823c74633ac",
-        "title": "fix(usage): handle expiring-credit bypass and natural-reset guard in banked reset (#22706)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-20T00:59:21Z"
-      },
-      {
-        "n": 20343,
-        "head": "92344cfe4e50470018dbb31ecd15a58da2f13612",
-        "title": "fix(sse): lock only the model on Cloudflare Workers AI paid-plan 403 (5035)",
-        "author": "beliciobcardoso",
-        "labeledAt": "2026-12-20T00:59:29Z"
-      },
-      {
-        "n": 23633,
-        "head": "8278e8f53036dc0b9504e664b1399036bee58465",
-        "title": "docs(skills): document that skill injection and the tool loop are non-streaming only",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T01:00:30Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T01:05:51.791Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+      "ref": "omni-queue/release-v3.8.56/b548-bbc9b000d601",
+      "status": "green",
+      "startedAt": "2026-12-20T01:05:51.791Z",
+      "signatures": []
+    },
     {
       "baseSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
       "ref": "omni-queue/release-v3.8.56/b547-71d2f23b2cc9",
@@ -129,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-19T20:59:05.967Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
-      "ref": "omni-queue/release-v3.8.56/b536-f286c47f468c",
-      "status": "green",
-      "startedAt": "2026-12-19T20:44:45.004Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -144,44 +81,13 @@
   "counters": {
     "batchSeq": 548,
     "ciRuns": 428,
-    "landedPrs": 995,
-    "landedBatches": 380,
+    "landedPrs": 1002,
+    "landedBatches": 381,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T04:02:08.288Z",
-      "type": "land-blessed",
-      "batchId": "b498",
-      "prs": [
-        20562,
-        22044,
-        23233,
-        20479,
-        23231,
-        23259
-      ],
-      "sha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221481106"
-    },
-    {
-      "at": "2026-12-18T04:02:11.647Z",
-      "type": "landed",
-      "batchId": "b498",
-      "prs": [
-        20562,
-        22044,
-        23233,
-        20479,
-        23231,
-        23259
-      ],
-      "sha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221481106"
-    },
     {
       "at": "2026-12-18T04:03:11.494Z",
       "type": "batch-started",
@@ -3092,9 +2998,42 @@
       ],
       "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565289117"
+    },
+    {
+      "at": "2026-12-20T01:31:48.468Z",
+      "type": "land-blessed",
+      "batchId": "b548",
+      "prs": [
+        23614,
+        19826,
+        21037,
+        23605,
+        22772,
+        20343,
+        23633
+      ],
+      "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565289117"
+    },
+    {
+      "at": "2026-12-20T01:31:51.514Z",
+      "type": "landed",
+      "batchId": "b548",
+      "prs": [
+        23614,
+        19826,
+        21037,
+        23605,
+        22772,
+        20343,
+        23633
+      ],
+      "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565289117"
     }
   ],
-  "updatedAt": "2026-12-20T01:31:46.571Z",
+  "updatedAt": "2026-12-20T01:32:11.473Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3104,10 +3043,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T01:23:24.946Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T01:31:46.571Z"
   }
 }
