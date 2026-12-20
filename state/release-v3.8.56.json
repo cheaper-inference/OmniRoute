@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b567",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b567-0ebd8ac198a1",
+    "candidateSha": "0ebd8ac198a160c65139044198523484bb731101",
+    "baseSha": "b583fc0af8fcb3b641700c446460591bd0533d19",
+    "treeSha": "6ecd62afef6264311879abec6895244379c09003",
+    "prs": [
+      {
+        "n": 23646,
+        "head": "f1338bccf872f107a96ba5d2c987e2b64d894355",
+        "title": "fix(providers): reject arena model names missing from the catalog",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-20T12:47:16Z"
+      },
+      {
+        "n": 22690,
+        "head": "230ec1da67c19ff7c705796450837453a5e73aa9",
+        "title": "fix(dashboard): run first-run wizard when INITIAL_PASSWORD is the CHANGEME placeholder",
+        "author": "Shri2007",
+        "labeledAt": "2026-12-20T12:47:25Z"
+      },
+      {
+        "n": 23353,
+        "head": "bb770478412b842dc4c7c6fd0e658fdf8dd1f939",
+        "title": "fix(cli-tools): refuse an apply whose preview has gone stale",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T12:47:33Z"
+      },
+      {
+        "n": 23357,
+        "head": "3d2ca5b959ba1787a8490d19d5a499a379a410b4",
+        "title": "fix(traffic-inspector): poll the request list when the WebSocket cannot connect",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T12:47:42Z"
+      },
+      {
+        "n": 23313,
+        "head": "ef0b08510e5e13b7e8e5514d3e1b9711642f86cc",
+        "title": "fix(responses): drop context_management, refuse a stored prompt, allow custom tools and shorten file parts in Chat requests",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T12:47:50Z"
+      },
+      {
+        "n": 23253,
+        "head": "c4b91037020f124e37776c5018b0f9bd5740b33f",
+        "title": "fix(translator): keep Gemini toolConfig and http(s) file parts in OpenAI requests",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T12:47:59Z"
+      },
+      {
+        "n": 23337,
+        "head": "a5a8223b7bf2faadd00526ab0c976a538abdafd9",
+        "title": "fix(cli): make doctor checks depend on each other and flag empty providers",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T12:48:07Z"
+      },
+      {
+        "n": 23644,
+        "head": "cf78d16b85e05f08d55c3c2af3cf3ef84f03541c",
+        "title": "fix(anthropic): accept deferred web tool results",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-20T12:48:15Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T12:48:55.590Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b583fc0af8fcb3b641700c446460591bd0533d19",
@@ -79,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 566,
-    "ciRuns": 446,
+    "batchSeq": 567,
+    "ciRuns": 447,
     "landedPrs": 1036,
     "landedBatches": 399,
     "redBatches": 49,
@@ -88,18 +157,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T19:13:25.519Z",
-      "type": "checks-green",
-      "batchId": "b516",
-      "prs": [
-        23338,
-        23339,
-        23343
-      ],
-      "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50368842855"
-    },
     {
       "at": "2026-12-18T19:13:49.777Z",
       "type": "land-blessed",
@@ -2887,9 +2944,39 @@
       ],
       "sha": "b583fc0af8fcb3b641700c446460591bd0533d19",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50607368738"
+    },
+    {
+      "at": "2026-12-20T12:49:00.143Z",
+      "type": "batch-started",
+      "batchId": "b567",
+      "prs": [
+        23646,
+        22690,
+        23353,
+        23357,
+        23313,
+        23253,
+        23337,
+        23644
+      ],
+      "sha": "0ebd8ac198a160c65139044198523484bb731101",
+      "detail": "8 PR(s) on b583fc0af8fc; window 8",
+      "labeledAt": {
+        "22690": "2026-12-20T12:47:25Z",
+        "23253": "2026-12-20T12:47:59Z",
+        "23313": "2026-12-20T12:47:50Z",
+        "23337": "2026-12-20T12:48:07Z",
+        "23353": "2026-12-20T12:47:33Z",
+        "23357": "2026-12-20T12:47:42Z",
+        "23644": "2026-12-20T12:48:15Z",
+        "23646": "2026-12-20T12:47:16Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50627149491"
     }
   ],
-  "updatedAt": "2026-12-20T12:48:05.205Z",
+  "updatedAt": "2026-12-20T12:49:01.618Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
