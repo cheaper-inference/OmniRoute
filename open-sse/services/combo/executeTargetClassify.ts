@@ -41,6 +41,12 @@ export function buildComboDiag(
   terminalReason: string,
   retryAfterSeconds?: number
 ): ComboDiagnostics {
+  // #12659, #22694: a target skipped before dispatch never reaches attemptOrder, so the
+  // skip reasons are the only trace of it, whatever the terminal reason is.
+  const skippedTargets = summarizeSkippedTargets(getComboTrace(traceInvocationId)).map((g) => ({
+    reason: g.reason,
+    targets: g.targets,
+  }));
   return {
     poolSize: state.orderedTargets.length,
     attempted: state.recordedAttempts,
@@ -54,16 +60,7 @@ export function buildComboDiag(
     attemptOrder: state.comboAttemptOrder,
     terminalReason,
     recovery: buildRecoveryHint(terminalReason, retryAfterSeconds),
-    // #12659: surface per-target skip reasons (e.g. persisted_cooldown) that
-    // `excluded` never captures — only worth the trace lookup on the
-    // diagnostic-heavy terminal reason.
-    skippedTargets:
-      terminalReason === "all_targets_skipped"
-        ? summarizeSkippedTargets(getComboTrace(traceInvocationId)).map((g) => ({
-            reason: g.reason,
-            targets: g.targets,
-          }))
-        : undefined,
+    skippedTargets: skippedTargets.length > 0 ? skippedTargets : undefined,
   };
 }
 
