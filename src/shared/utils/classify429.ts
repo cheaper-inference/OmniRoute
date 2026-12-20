@@ -48,6 +48,10 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   /limited\s+to\s+[\d,]+.*(?:calls?|requests?).*per\s+month/i,
   /quota.*exceed/i,
   /exceed.*quota/i,
+  // Z.ai / Zhipu plan problems that arrive as 429: an expired package and a plan that lacks
+  // the model. Neither clears on a timer; both need the owner to act.
+  /package has expired/i,
+  /plan does not yet include/i,
   /insufficient.*quota/i,
   /billing.*cap/i,
   /credit.*exhaust/i,
@@ -213,6 +217,18 @@ function bodyToText(body: unknown): string {
   }
 }
 
+// Cerebras names its per-minute token throttle `token_quota_exceeded`. The code reads like a
+// quota but is a rate limit; a longer window or a spent balance in the same body still wins.
+const TOKEN_QUOTA_THROTTLE_CODE = /token_quota_exceeded/i;
+
+function isTokenQuotaThrottle(text: string): boolean {
+  return (
+    TOKEN_QUOTA_THROTTLE_CODE.test(text) &&
+    !LONGER_WINDOW_WORDS.test(text) &&
+    !SPENT_BALANCE_WORDS.test(text)
+  );
+}
+
 /**
  * Returns true if the body looks like an explicit quota-exhausted
  * error — i.e. the upstream is telling us a long-period cap was hit.
@@ -220,6 +236,7 @@ function bodyToText(body: unknown): string {
 export function looksLikeQuotaExhausted(body: unknown): boolean {
   const text = bodyToText(body);
   if (!text) return false;
+  if (isTokenQuotaThrottle(text)) return false;
   return QUOTA_PATTERNS.some((pat) => pat.test(text));
 }
 

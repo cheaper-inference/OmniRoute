@@ -6,6 +6,7 @@ import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { withChatAdmission } from "@/shared/middleware/withChatAdmission";
 import { requireJsonContentType } from "@/shared/middleware/requireJsonContentType";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { withAnthropicErrorType } from "@/shared/utils/anthropicErrorEnvelope";
 import {
   withEarlyStreamKeepalive,
   ANTHROPIC_PING_FRAME,
@@ -204,14 +205,17 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
       resolveIncomingCorrelationId(request.headers.get("x-correlation-id")) ?? generateRequestId();
     const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(request.signal);
     return applyBifrostHeaders(
-      await withEarlyStreamKeepalive(handleChat(request, null, body, correlationId, streamSignal), {
-        signal: streamSignal,
-        thresholdMs: resolveKeepaliveThreshold(body?.model),
-        keepaliveFrame: ANTHROPIC_PING_FRAME,
-        correlationId,
-        extraHeaders: { "X-Correlation-Id": correlationId },
-        deadlineController,
-      }),
+      await withEarlyStreamKeepalive(
+        handleChat(request, null, body, correlationId, streamSignal).then(withAnthropicErrorType),
+        {
+          signal: streamSignal,
+          thresholdMs: resolveKeepaliveThreshold(body?.model),
+          keepaliveFrame: ANTHROPIC_PING_FRAME,
+          correlationId,
+          extraHeaders: { "X-Correlation-Id": correlationId },
+          deadlineController,
+        }
+      ),
       bifrostConfig,
       relayBackend,
       fastPathResult.fallbackHeader
@@ -240,7 +244,9 @@ async function respondNonStreaming(
     const fastPath = await tryBifrostFastPath(request, body, bifrostConfig, relayBackend);
     if (fastPath.response) return fastPath.response;
     state.nativeFallback = { header: fastPath.fallbackHeader };
-    const native = await handleChat(request, null, body, correlationId);
+    const native = await withAnthropicErrorType(
+      await handleChat(request, null, body, correlationId)
+    );
     return applyBifrostHeaders(native, bifrostConfig, relayBackend, fastPath.fallbackHeader);
   };
   const response = await withEarlyJsonKeepalive(

@@ -44,7 +44,10 @@ import {
   type RateLimitedCredentials,
 } from "@/app/api/v1/_shared/rateLimit";
 import { getSettings } from "@/lib/db/settings";
-import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import {
+  isProviderBlockedByIdOrAlias,
+  normalizeBlockedProviderSet,
+} from "@/shared/utils/noAuthProviders";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { saveCallLog } from "@/lib/usageDb";
 import { runWithCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
@@ -192,7 +195,10 @@ async function postHandler(request: Request, context: unknown) {
   if (body.provider === "x-search") body.search_type = "x";
 
   // Native requests keep the "search" policy; named combos use their own grant.
-  const policy = await enforceApiKeyPolicy(request, body.model || "search");
+  // A model is always run as a stored combo (runWebEndpointCombo looks it up by name).
+  const policy = await enforceApiKeyPolicy(request, body.model || "search", {
+    comboRouting: body.model ? "exact" : "none",
+  });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: provider credentials stay inside the key's connection scope.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
@@ -228,7 +234,11 @@ async function executeSearchBody(
 
   // Resolve provider and credentials
   if (body.provider) {
-    if (isProviderBlockedByIdOrAlias(body.provider, blockedProviders)) {
+    if (
+      body.provider === "moonshot"
+        ? normalizeBlockedProviderSet(blockedProviders).has("moonshot")
+        : isProviderBlockedByIdOrAlias(body.provider, blockedProviders)
+    ) {
       return errorResponse(
         HTTP_STATUS.FORBIDDEN,
         `Search provider ${body.provider} is blocked by security policy`

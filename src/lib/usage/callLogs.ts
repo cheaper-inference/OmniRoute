@@ -60,9 +60,9 @@ import {
 import { isNoLog } from "../compliance/noLog";
 import {
   parseStoredPayload,
-  protectErrorPayloadForLog,
-  protectPayloadForLog,
-  protectRequestBodyForLog,
+  protectErrorPayloadForLogAsync,
+  protectPayloadForLogAsync,
+  protectRequestBodyForLogAsync,
 } from "../logPayloads";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import {
@@ -614,19 +614,17 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // nor block the request-scoped context.
   const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   const apiKeyName = entry.apiKeyName || apiKeyContext?.apiKeyName || null;
+  const contextConnectionId =
+    metadataOnly && entry.requestType === UPSTREAM_HTTP_ATTEMPT
+      ? null
+      : apiKeyContext?.connectionId;
   const connectionId = metadataOnly
-    ? (entry.connectionId ?? null)
-    : entry.connectionId || apiKeyContext?.connectionId || null;
+    ? (entry.connectionId ?? contextConnectionId ?? null)
+    : entry.connectionId || contextConnectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
-  const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;
-  const protectedResponseBody = noLogEnabled
-    ? null
-    : failedResponse
-      ? protectErrorPayloadForLog(entry.responseBody)
-      : protectPayloadForLog(entry.responseBody);
   const protectedPipelinePayloads = noLogEnabled
     ? null
     : protectPipelinePayloads(
@@ -670,6 +668,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     hasCallLogsColumn("quota_window") &&
     hasCallLogsColumn("retry_delay_ms") &&
     hasCallLogsColumn("reset_at");
+
+  const protectedRequestBody = noLogEnabled
+    ? null
+    : await protectRequestBodyForLogAsync(entry.requestBody);
+  const protectedResponseBody = noLogEnabled
+    ? null
+    : failedResponse
+      ? await protectErrorPayloadForLogAsync(entry.responseBody)
+      : await protectPayloadForLogAsync(entry.responseBody);
 
   const account = await resolveAccountName(connectionId);
   const rawProvider: string = entry.provider || "-";
@@ -877,7 +884,11 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       !metadataOnly && isSuccess && entry.contextTokenCounts
         ? JSON.stringify(entry.contextTokenCounts)
         : null,
-    errorSummary: toStoredErrorSummary(protectedError),
+    // #23272: a caller may store a narrower summary than the detail error (see
+    // appendUpstreamProviderName); it goes through the same sanitizer.
+    errorSummary: toStoredErrorSummary(
+      entry.errorSummary === undefined ? protectedError : entry.errorSummary
+    ),
     detailState,
     detailPendingUntil,
     artifactRelPath: null,
@@ -1009,11 +1020,12 @@ async function publishCallLogDetail(prepared: PreparedCallLogRow): Promise<void>
   scheduleCallLogRotation();
 }
 
-function observeMediaCallLog(entry: { path?: string; status: number }, metadataOnly: boolean) {
+function observeMediaCallLog(entry: { path?: string; status: number; requestType?: string }) {
   const mediaWrites = getCallLogApiKeyContext()?.mediaWrites;
+  // A primary media row can be metadata-only. Upstream HTTP traces are separate.
   if (
     mediaWrites &&
-    !metadataOnly &&
+    entry.requestType !== UPSTREAM_HTTP_ATTEMPT &&
     entry.path === mediaWrites.endpoint &&
     entry.status >= 200 &&
     entry.status < 300
@@ -1037,7 +1049,7 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   }
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
-  observeMediaCallLog(entry, metadataOnly);
+  observeMediaCallLog(entry);
   const operation = saveCallLogOperation(entry, metadataOnly);
   pendingCallLogSaves.add(operation);
   void operation.then(

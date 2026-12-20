@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handleChat } from "@/sse/handlers/chat";
+import { dispatchWithPersistentLifecycle } from "@/lib/responses/persistentLifecycle";
 import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
@@ -141,7 +142,9 @@ async function respondWithoutTransportStream(ctx: {
   finishAdmission: (response: Response) => Response | Promise<Response>;
 }): Promise<Response> {
   const { request, resolved, body, correlationId, accept } = ctx;
-  const answer = handleChat(resolved, null, body, correlationId).then((handlerResponse) =>
+  const answer = dispatchWithPersistentLifecycle(resolved, body, () =>
+    handleChat(resolved, null, body, correlationId)
+  ).then((handlerResponse) =>
     maybeQueueQuotaSessionRecovery({
       request: resolved,
       body,

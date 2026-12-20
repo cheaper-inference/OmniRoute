@@ -2,6 +2,10 @@ import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
+import {
+  formatDroppedRequestFields,
+  getDroppedRequestFields,
+} from "../../utils/droppedRequestFields.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
@@ -118,6 +122,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,
@@ -179,6 +184,18 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingRequestOwner ?? pendingRequestId
+      ));
   let providerResponse, finalBody, effectiveServiceTier;
   providerResponse = deps.providerResponse;
   finalBody = deps.finalBody;
@@ -275,14 +292,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
     );
     if (pendingConnId) {
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingRequestOwner ?? pendingRequestId
-      );
+      releasePendingRow();
     } else {
       streamController.clearPendingRequest();
     }
@@ -430,6 +440,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
+    effectiveEffortMeta,
+    droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
     comboStrategy,
     fallbackAttempts,
     isCombo, // #14116: foreign-account quota-header strip (only meaningful when true)

@@ -220,6 +220,14 @@ export interface RegistryEntry {
    */
   quotaThresholdParent?: string;
   /**
+   * Per-account FIFO queue for a provider whose accounts serve a fixed number of
+   * requests at a time. A request that finds every eligible account busy waits up to
+   * maxWaitMs (when the operator left the request-queue wait at 0), behind at most
+   * maxDepth waiters per account (when the operator left the queue depth at 0). An
+   * occupied account of a provider without this declaration is skipped, not queued.
+   */
+  accountQueue?: { maxWaitMs: number; maxDepth: number };
+  /**
    * Whether a non-empty synchronized live model list is exhaustive enough
    * to reject static registry IDs that it omits.
    *

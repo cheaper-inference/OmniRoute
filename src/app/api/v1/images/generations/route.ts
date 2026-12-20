@@ -12,6 +12,7 @@ import { getFalCompatibilityPreparer } from "@/lib/fal/compatibility";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
@@ -148,13 +149,12 @@ function publicBaseUrlHeaders(headers: Headers): Record<string, string> {
 }
 
 async function postHandler(request, _context) {
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
+  const rawBody = await readRouteJsonBody(request, (tooLarge) => {
+    if (tooLarge) return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
     log.warn("IMAGE", "Invalid JSON body");
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  });
+  if (rawBody instanceof Response) return rawBody;
 
   const validation = validateBody(v1ImageGenerationSchema, rawBody);
   if (isValidationFailure(validation)) {
@@ -182,7 +182,7 @@ async function postHandler(request, _context) {
   }
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct, account fallback and per combo
   // target) stays inside the key's connection scope, the same scope chat applies.

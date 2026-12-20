@@ -150,6 +150,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
   const [importAgyModalOpen, setImportAgyModalOpen] = useState(false);
   const [importGeminiModalOpen, setImportGeminiModalOpen] = useState(false);
   const [importGrokCliModalOpen, setImportGrokCliModalOpen] = useState(false);
+  const [importMistralVibeModalOpen, setImportMistralVibeModalOpen] = useState(false);
   const [connectingVolcengineAccount, setConnectingVolcengineAccount] = useState(false);
   const isOpenAICompatible = isOpenAICompatibleProvider(providerId);
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
@@ -254,6 +255,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     modelMeta,
     syncedAvailableModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     modelAliases,
     fetchProviderModelMeta,
     fetchAliases,
@@ -367,6 +369,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       registryModels,
       syncedModels: syncedAvailableModels,
       syncedCatalogAuthoritative,
+      liveCatalog,
       customModels: (modelMeta.customModels || []).map((cm) => ({
         ...cm,
         id: cm.id,
@@ -381,6 +384,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     syncedAvailableModels,
     modelMeta.customModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     usesCuratedModelsOnly,
   ]);
   const isUpstreamProxyProvider = providerInfo?.category === "upstream-proxy";
@@ -772,6 +776,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
             onOpenImportAgy={() => setImportAgyModalOpen(true)}
             onOpenImportGemini={() => setImportGeminiModalOpen(true)}
             onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+            onOpenImportMistralVibe={() => setImportMistralVibeModalOpen(true)}
             t={t}
           />
 
@@ -794,6 +799,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
               onOpenImportAgy={() => setImportAgyModalOpen(true)}
               onOpenImportGemini={() => setImportGeminiModalOpen(true)}
               onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+              onOpenImportMistralVibe={() => setImportMistralVibeModalOpen(true)}
               t={t}
             />
           ) : (
@@ -1050,6 +1056,8 @@ function ProviderDetail({ providerId }: { providerId: string }) {
         setImportAgyModalOpen={setImportAgyModalOpen}
         importGrokCliModalOpen={importGrokCliModalOpen}
         setImportGrokCliModalOpen={setImportGrokCliModalOpen}
+        importMistralVibeModalOpen={importMistralVibeModalOpen}
+        setImportMistralVibeModalOpen={setImportMistralVibeModalOpen}
         batchTestResults={batchTestResults}
         setBatchTestResults={setBatchTestResults}
         emailsVisible={emailsVisible}

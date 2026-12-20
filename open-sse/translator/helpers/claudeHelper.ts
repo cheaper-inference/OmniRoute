@@ -524,9 +524,16 @@ export function createDefaultClaudeCacheControl(provider?: string | null): {
   type: string;
   ttl?: string;
 } {
-  return provider === "vertex" || provider === "vertex-partner"
+  return provider === "vertex" || provider === "vertex-partner" || glmCacheMarkersEnabled(provider)
     ? { type: "ephemeral" }
     : { type: "ephemeral", ttl: "1h" };
+}
+
+export const ZCODE_PROMPT_CACHE_MARKERS_FLAG = "ZCODE_PROMPT_CACHE_MARKERS";
+
+/** Opt-in: the `glm` Anthropic transport takes OmniRoute-managed markers, 5m like ZCode's own. */
+function glmCacheMarkersEnabled(provider?: string | null): boolean {
+  return provider === "glm" && isRegisteredFeatureFlagEnabled(ZCODE_PROMPT_CACHE_MARKERS_FLAG);
 }
 
 export const CLAUDE_CACHE_TAIL_TTL_1H_FLAG = "CLAUDE_CACHE_TAIL_TTL_1H";
@@ -660,7 +667,11 @@ export function prepareClaudeRequest(
   provider: string | null = null,
   preserveCacheControl = false,
   model: string | null = null,
-  opts: { fallbackToHeuristicWhenNoMarkers?: boolean; reasoningCacheScope?: string | null } = {}
+  opts: {
+    fallbackToHeuristicWhenNoMarkers?: boolean;
+    reasoningCacheScope?: string | null;
+    preserveThinkingSignatures?: boolean;
+  } = {}
 ): ClaudeRequestBody {
   // 0. Strip Anthropic `output_config` for providers that reject it on their
   // Claude-compatible endpoints (MiniMax). Must run before any downstream
@@ -687,6 +698,9 @@ export function prepareClaudeRequest(
   // 1. System: remove all cache_control, add only to the last block with the provider TTL
   // In passthrough mode, preserve existing cache_control markers
   const supportsPromptCaching = acceptsClaudeCacheBreakpoints(provider);
+  // Marker placement only. glm stays out of supportsPromptCaching: that also picks the
+  // redacted_thinking replay, which Z.ai cannot validate.
+  const addsCacheMarkers = supportsPromptCaching || glmCacheMarkersEnabled(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -704,7 +718,9 @@ export function prepareClaudeRequest(
   // endpoint that validates signatures — so it needs redacted_thinking too.
   const modelTargetsClaude =
     !!provider && !!model && getModelTargetFormat(provider, model) === "claude";
-  const supportsRedactedThinking = !isKimiCoding && (supportsPromptCaching || modelTargetsClaude);
+  const supportsRedactedThinking =
+    !isKimiCoding &&
+    (supportsPromptCaching || modelTargetsClaude || opts.preserveThinkingSignatures === true);
 
   // Per-node thinking-replay declaration (modelCompatOverrides entry field
   // `thinkingReplay`) overrides the provider-prefix assumption:
@@ -720,7 +736,7 @@ export function prepareClaudeRequest(
   if (systemBlocks && Array.isArray(systemBlocks) && !preserveCacheControl) {
     body.system = systemBlocks.map((block, i) => {
       const { cache_control, ...rest } = block;
-      if (i === systemBlocks.length - 1 && supportsPromptCaching) {
+      if (i === systemBlocks.length - 1 && addsCacheMarkers) {
         return { ...rest, cache_control: createDefaultClaudeCacheControl(provider) };
       }
       return rest;
@@ -846,7 +862,7 @@ export function prepareClaudeRequest(
     // - cache the last assistant turn so the next user turn can reuse it
     // Skip in passthrough mode to preserve client's cache_control markers
     const tailCacheTtl = createClaudeTailCacheControl(provider).ttl;
-    if (!preserveCacheControl && supportsPromptCaching) {
+    if (!preserveCacheControl && addsCacheMarkers) {
       const userMessageIndexes = filtered.reduce<number[]>((indexes, msg, index) => {
         if (msg?.role === "user") indexes.push(index);
         return indexes;
@@ -897,7 +913,7 @@ export function prepareClaudeRequest(
         // Skip in passthrough mode to preserve client's cache_control markers
         if (
           !preserveCacheControl &&
-          supportsPromptCaching &&
+          addsCacheMarkers &&
           !lastAssistantProcessed &&
           markMessageCacheControl(msg, tailCacheTtl)
         ) {
@@ -1032,9 +1048,21 @@ export function prepareClaudeRequest(
                 if (!text) {
                   const pairedToolUseId = toolUseIds[thinkingBlockIdx];
                   if (pairedToolUseId) {
-                    const cached = lookupReasoning(
-                      buildToolCallCacheKey(opts.reasoningCacheScope, pairedToolUseId)
+                    const toolCacheKey = buildToolCallCacheKey(
+                      opts.reasoningCacheScope,
+                      pairedToolUseId,
+                      provider,
+                      model
                     );
+                    const legacyToolCacheKey = buildToolCallCacheKey(
+                      opts.reasoningCacheScope,
+                      pairedToolUseId
+                    );
+                    const cached =
+                      lookupReasoning(toolCacheKey, provider, model) ??
+                      (legacyToolCacheKey !== toolCacheKey
+                        ? lookupReasoning(legacyToolCacheKey, provider, model)
+                        : null);
                     if (cached) {
                       text = cached;
                       recordReplay();
@@ -1075,9 +1103,21 @@ export function prepareClaudeRequest(
             let text = "";
             const firstToolUseId = toolUseIds[0];
             if (firstToolUseId) {
-              const cached = lookupReasoning(
-                buildToolCallCacheKey(opts.reasoningCacheScope, firstToolUseId)
+              const toolCacheKey = buildToolCallCacheKey(
+                opts.reasoningCacheScope,
+                firstToolUseId,
+                provider,
+                model
               );
+              const legacyToolCacheKey = buildToolCallCacheKey(
+                opts.reasoningCacheScope,
+                firstToolUseId
+              );
+              const cached =
+                lookupReasoning(toolCacheKey, provider, model) ??
+                (legacyToolCacheKey !== toolCacheKey
+                  ? lookupReasoning(legacyToolCacheKey, provider, model)
+                  : null);
               if (cached) {
                 text = cached;
                 recordReplay();
@@ -1103,7 +1143,7 @@ export function prepareClaudeRequest(
       const { cache_control, ...rest } = tool;
       return rest;
     });
-    if (supportsPromptCaching) {
+    if (addsCacheMarkers) {
       for (let i = body.tools.length - 1; i >= 0; i--) {
         if (!body.tools[i].defer_loading) {
           body.tools[i].cache_control = createDefaultClaudeCacheControl(provider);
@@ -1119,10 +1159,10 @@ export function prepareClaudeRequest(
   // the upstream API, not caching policy, so preserveCacheControl does not
   // exempt them (they were the 400 sources on claude 5.x since 2026-09-29).
   hoistToolResultCacheControl(body);
-  if (!preserveCacheControl && supportsPromptCaching) {
+  if (!preserveCacheControl && addsCacheMarkers) {
     markFinalToolResults(body, createClaudeTailCacheControl(provider).ttl);
   }
-  if (supportsPromptCaching) {
+  if (addsCacheMarkers) {
     enforceCacheControlBlockLimit(body);
   }
 

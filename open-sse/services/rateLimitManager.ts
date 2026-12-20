@@ -53,6 +53,7 @@ import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
 import { errorRateLimit, logRateLimit, warnRateLimit } from "./rateLimitManager/log";
 import { toNumber } from "../utils/numeric.ts";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
+import { isConnectionCoolingDisabled, onCoolingOptOutEnabled } from "./coolingOptOut.ts";
 import {
   getExecutorTimeoutMs,
   resolveConnectionTimeoutMs,
@@ -291,7 +292,7 @@ function reconcileLimitersWithOverrides(): void {
     const updates = buildOverrideUpdates(overrides);
     if (Object.keys(updates).length === 0) continue;
     for (const [key, limiter] of limiters)
-      if (key.includes(connectionId)) updateLimiterSettings(limiter, updates);
+      if (key.split(":", 2)[1] === connectionId) updateLimiterSettings(limiter, updates);
   }
 }
 
@@ -470,8 +471,10 @@ export async function applyRequestQueueSettings(nextSettings: RequestQueueSettin
   const connections = await getCachedProviderConnections();
   // Also discard any snapshot created while the asynchronous DB read yielded.
   preservedReplacementSettings.clear();
+  loadOverrideMap(connectionRateLimitOverrides, connections as Array<Record<string, unknown>>);
   reconcileEnabledConnections(connections as unknown[], currentRequestQueueSettings);
   updateAllLimiterSettings();
+  reconcileLimitersWithOverrides();
 }
 
 /**
@@ -518,6 +521,15 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
   }
+  resetConnectionLimiterState(connectionId);
+}
+
+/**
+ * Forget learned caps and live limiters (with their remembered upstream pause and
+ * drained reservoir) for one connection; the next request builds a fresh limiter.
+ * Also run when the connection opts out of cooling (#2997).
+ */
+function resetConnectionLimiterState(connectionId: string): void {
   clearPreservedReplacementSettings(connectionId);
   // The operator just restated this connection's limits: forget any cap
   // learned from a 429 body so a bad or stale one cannot outlive the change.
@@ -536,6 +548,26 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
       evictLimiter(key, limiter);
     }
   }
+}
+
+onCoolingOptOutEnabled(resetConnectionLimiterState);
+
+/**
+ * Upstream rate-limit hints pause only protected connections that did not opt out
+ * of cooling (#2997): an opted-out connection is never paused by them.
+ */
+function acceptsUpstreamPause(connectionId): boolean {
+  return enabledConnections.has(connectionId) && !isConnectionCoolingDisabled(connectionId);
+}
+
+/**
+ * Rate-limit headers are learned for every protected connection, opted-out ones included
+ * (#2997): 2xx x-ratelimit-* headers pace requests before a 429. Only a 429, which resets
+ * the limiter and drops its queue, is ignored for an opted-out connection.
+ */
+function acceptsHeaderSignal(connectionId, status): boolean {
+  if (!enabledConnections.has(connectionId)) return false;
+  return status !== 429 || !isConnectionCoolingDisabled(connectionId);
 }
 
 // Drop a limiter from the cache so the next request builds a fresh one. Do NOT
@@ -768,7 +800,9 @@ export async function withRateLimit(
   const pauseErr = queueWaitDisabled
     ? null
     : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
-  if (pauseErr) throw pauseErr;
+  // A remembered upstream pause never holds back an opted-out connection (#2997). The
+  // opt-out is read only when a pause exists, which keeps SQLite off the request path.
+  if (pauseErr && !isConnectionCoolingDisabled(connectionId)) throw pauseErr;
   const timeoutPromise = new Promise<never>((_, reject) => {
     if (queueWaitDisabled) return; // sentinel: never fires
     delayId = setTimeout(() => {
@@ -917,7 +951,7 @@ export async function withRateLimit(
  * @param {string} model - Model name
  */
 export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsHeaderSignal(connectionId, status)) return;
   if (!headers) return;
 
   const plainHeaders = toPlainHeaders(headers);
@@ -1270,7 +1304,7 @@ export function updateFromResponseBody(
   model = null,
   requestedModel = null
 ) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsUpstreamPause(connectionId)) return;
 
   const { retryAfterMs, reason } = parseRetryAfterFromBody(responseBody);
 

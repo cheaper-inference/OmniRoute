@@ -6,6 +6,19 @@ import { resolveEmbeddingCredentials } from "@omniroute/open-sse/services/cache/
 
 let registered = false;
 
+function parseConnectionBaseUrl(rawSpecificData: unknown): string | undefined {
+  if (!rawSpecificData) return undefined;
+  try {
+    const parsed =
+      typeof rawSpecificData === "string" ? JSON.parse(rawSpecificData) : rawSpecificData;
+    return typeof parsed?.baseUrl === "string" && parsed.baseUrl.trim()
+      ? parsed.baseUrl.trim()
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function resolveProviderConnectionDetails(provider: string): {
   baseUrl?: string;
   apiKey?: string;
@@ -19,24 +32,27 @@ export function resolveProviderConnectionDetails(provider: string): {
       )
       .get(provider) as Record<string, unknown> | undefined;
 
-    if (!row) return {};
-    const decrypted = decryptConnectionFields(row);
     let baseUrl: string | undefined;
-    if (decrypted.provider_specific_data) {
-      try {
-        const parsed =
-          typeof decrypted.provider_specific_data === "string"
-            ? JSON.parse(decrypted.provider_specific_data)
-            : decrypted.provider_specific_data;
-        if (typeof parsed?.baseUrl === "string" && parsed.baseUrl.trim()) {
-          baseUrl = parsed.baseUrl.trim();
-        }
-      } catch {
-        // Ignore parse error
+    let apiKey: string | undefined;
+
+    if (row) {
+      const decrypted = decryptConnectionFields(row);
+      baseUrl = parseConnectionBaseUrl(decrypted.provider_specific_data);
+      const rawKey = decrypted.api_key || decrypted.apiKey;
+      apiKey = typeof rawKey === "string" && rawKey.trim() ? rawKey.trim() : undefined;
+    }
+
+    if (!baseUrl) {
+      const nodeRow = db
+        .prepare(
+          "SELECT base_url FROM provider_nodes WHERE id = ? OR prefix = ? ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END LIMIT 1"
+        )
+        .get(provider, provider, provider) as { base_url?: unknown } | undefined;
+      if (typeof nodeRow?.base_url === "string" && nodeRow.base_url.trim()) {
+        baseUrl = nodeRow.base_url.trim();
       }
     }
-    const rawKey = decrypted.api_key || decrypted.apiKey;
-    const apiKey = typeof rawKey === "string" && rawKey.trim() ? rawKey.trim() : undefined;
+
     return { baseUrl, apiKey };
   } catch {
     return {};

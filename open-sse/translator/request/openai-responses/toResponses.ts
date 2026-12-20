@@ -61,7 +61,7 @@ function isCodexModel(model: unknown): boolean {
 // Chat Completions JSON `response_format` → Responses API `text.format`.
 // Merges into any existing `result.text` (e.g. verbosity) so structured-output schemas from
 // Chat clients survive the translation to the Responses/Codex upstream (#5933).
-function mapChatResponseFormatToResponsesText(body: JsonRecord, result: JsonRecord): void {
+export function mapChatResponseFormatToResponsesText(body: JsonRecord, result: JsonRecord): void {
   const responseFormat = toRecord(body.response_format);
   if (responseFormat.type === "json_object") {
     result.text = { ...toRecord(result.text), format: { type: "json_object" } };
@@ -165,25 +165,28 @@ type ToolHistoryEncoding = {
  * reject with 400 "No tool output found for function call <id>" (#15216). The call stays, so
  * the model still sees that it happened.
  */
+// function_call pairs with function_call_output, custom_tool_call (freeform tools such as
+// apply_patch) with custom_tool_call_output.
+const OUTPUT_TYPE_FOR_CALL: Record<string, string> = {
+  function_call: "function_call_output",
+  custom_tool_call: "custom_tool_call_output",
+};
+const OUTPUT_TYPES = new Set(Object.values(OUTPUT_TYPE_FOR_CALL));
+const isToolCall = (item: JsonRecord) =>
+  Boolean(item.call_id) && Object.hasOwn(OUTPUT_TYPE_FOR_CALL, item.type as string);
+const isToolOutput = (item: JsonRecord) => OUTPUT_TYPES.has(item.type as string);
+
 function repairToolHistory(input: JsonRecord[]): JsonRecord[] {
-  const knownCallIds = new Set(
-    input.filter((item) => item.type === "function_call" && item.call_id).map((i) => i.call_id)
-  );
+  const knownCallIds = new Set(input.filter(isToolCall).map((i) => i.call_id));
   // A blank call_id matches no call, so it is an orphan like any other unmatched id.
-  const kept = input.filter(
-    (item) => item.type !== "function_call_output" || knownCallIds.has(item.call_id)
-  );
-  const pairedCallIds = new Set(
-    kept
-      .filter((item) => item.type === "function_call_output" && item.call_id)
-      .map((i) => i.call_id)
-  );
+  const kept = input.filter((item) => !isToolOutput(item) || knownCallIds.has(item.call_id));
+  const pairedCallIds = new Set(kept.filter(isToolOutput).map((i) => i.call_id));
   const paired: JsonRecord[] = [];
   for (const item of kept) {
     paired.push(item);
-    if (item.type === "function_call" && item.call_id && !pairedCallIds.has(item.call_id)) {
+    if (isToolCall(item) && !pairedCallIds.has(item.call_id)) {
       paired.push({
-        type: "function_call_output",
+        type: OUTPUT_TYPE_FOR_CALL[item.type as string],
         call_id: item.call_id,
         output: "",
         status: "completed",
@@ -238,6 +241,98 @@ const STRICT_TOOL_HISTORY: ToolHistoryEncoding = {
   finishInput: rejectOrphanToolOutputs,
 };
 
+/**
+ * A Chat Completions freeform tool call `{ type: "custom", custom: { name, input } }` becomes a
+ * Responses `custom_tool_call` item. It is not a function call, so reading only `.function` dropped
+ * it (and its result) from the history.
+ */
+function chatCustomToolCallToResponses(
+  toolCall: JsonRecord,
+  toolHistory: ToolHistoryEncoding
+): JsonRecord | null {
+  if (toolCall.type !== "custom") return null;
+  const custom = toRecord(toolCall.custom);
+  const name = toString(custom.name).trim();
+  if (!name) return null;
+  return {
+    type: "custom_tool_call",
+    call_id: toolHistory.toolCallId(toolCall.id),
+    name,
+    input: toString(custom.input),
+    status: "completed",
+  };
+}
+
+/** Chat nests a freeform tool under `custom`; Responses declares `{ type: "custom", name, ... }`. */
+function flattenChatCustomTool(tool: JsonRecord): JsonRecord | null {
+  const custom = toRecord(tool.custom);
+  if (tool.type !== "custom" || !toString(custom.name).trim()) return null;
+  const { custom: _nested, ...rest } = tool;
+  return { ...rest, ...custom };
+}
+
+/**
+ * Normalize a Chat Completions tool result into the Responses API
+ * `function_call_output.output` shape. Responses accepts a string or an array of
+ * input content parts; arbitrary Chat parts (bare strings, `image_url`, unknown
+ * objects) are rejected with a 400 when replayed verbatim.
+ */
+function toResponsesToolOutput(content: unknown): string | unknown[] {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) {
+    if (content === null || content === undefined) return "";
+    if (typeof content === "object") {
+      return JSON.stringify(content) ?? String(content);
+    }
+    return String(content);
+  }
+  return content.map(toResponsesToolOutputPart);
+}
+
+const TOOL_OUTPUT_TEXT_PART_TYPES = new Set(["text", "input_text", "output_text"]);
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
+}
+
+/** One Chat tool-result part as a Responses input content part. */
+function toResponsesToolOutputPart(partValue: unknown): unknown {
+  if (typeof partValue === "string") return { type: "input_text", text: partValue };
+  const part = toRecord(partValue);
+  if (TOOL_OUTPUT_TEXT_PART_TYPES.has(String(part.type))) {
+    return { type: "input_text", text: toString(part.text) };
+  }
+  let converted: JsonRecord | null = null;
+  if (part.type === "image_url") {
+    converted = toResponsesImagePart(part);
+  } else if (part.type === "input_image" || part.type === "input_file") {
+    converted = toResponsesPassthroughPart(part);
+  }
+  // A part Responses would reject keeps its content as text instead.
+  if (converted) return converted;
+  const text = typeof part.text === "string" ? part.text : JSON.stringify(partValue);
+  return { type: "input_text", text: text ?? String(partValue) };
+}
+
+/** A Chat `image_url` part as an `input_image`, or null when it carries no URL. */
+function toResponsesImagePart(part: JsonRecord): JsonRecord | null {
+  const imageRecord = toRecord(part.image_url);
+  const url = typeof part.image_url === "string" ? part.image_url : imageRecord.url;
+  if (!isNonEmptyString(url)) return null;
+  const image: JsonRecord = { type: "input_image", image_url: url };
+  if (imageRecord.detail !== undefined) image.detail = imageRecord.detail;
+  return image;
+}
+
+/** An `input_image` or `input_file` part, unchanged, or null when it names no source. */
+function toResponsesPassthroughPart(part: JsonRecord): JsonRecord | null {
+  const sources =
+    part.type === "input_image"
+      ? [part.image_url, part.file_id]
+      : [part.file_id, part.file_url, part.file_data];
+  return sources.some(isNonEmptyString) ? part : null;
+}
+
 /** Encode Chat history as Responses input, repairing or rejecting inconsistent tool history. */
 export function openaiToOpenAIResponsesRequest(
   model: unknown,
@@ -260,6 +355,7 @@ export function openaiToOpenAIResponsesRequest(
   }
 
   const input = result.input as JsonRecord[];
+  const customCallIds = new Set<string>();
   const toolHistory = isStrictResponsesToolHistoryEnabled()
     ? STRICT_TOOL_HISTORY
     : REPAIRING_TOOL_HISTORY;
@@ -346,8 +442,11 @@ export function openaiToOpenAIResponsesRequest(
                   if (file.file_id !== undefined) fileResult.file_id = file.file_id;
                   if (file.file_url !== undefined) fileResult.file_url = file.file_url;
                   else if (file.url !== undefined) fileResult.file_url = file.url;
-                  if (file.filename !== undefined) fileResult.filename = file.filename;
-                  else if (file.name !== undefined) fileResult.filename = file.name;
+                  // OpenAI Responses rejects `filename` next to `file_url`: send the URL alone.
+                  if (fileResult.file_url === undefined) {
+                    if (file.filename !== undefined) fileResult.filename = file.filename;
+                    else if (file.name !== undefined) fileResult.filename = file.name;
+                  }
                   return fileResult;
                 }
                 return contentValue;
@@ -438,6 +537,12 @@ export function openaiToOpenAIResponsesRequest(
       if (Array.isArray(msg.tool_calls)) {
         for (const toolCallValue of msg.tool_calls) {
           const toolCall = toRecord(toolCallValue);
+          const customCall = chatCustomToolCallToResponses(toolCall, toolHistory);
+          if (customCall) {
+            customCallIds.add(customCall.call_id as string);
+            input.push(customCall);
+            continue;
+          }
           const fn = toRecord(toolCall.function);
           // Skip tool calls with empty names to avoid infinite placeholder_tool loops
           const fnName = toString(fn.name).trim();
@@ -472,20 +577,11 @@ export function openaiToOpenAIResponsesRequest(
 
     // Convert tool results
     if (role === "tool") {
+      const outputCallId = toolHistory.outputCallId(msg.tool_call_id);
       input.push({
-        type: "function_call_output",
-        call_id: toolHistory.outputCallId(msg.tool_call_id),
-        output:
-          typeof msg.content === "string"
-            ? msg.content
-            : Array.isArray(msg.content)
-              ? msg.content.map((c) => {
-                  const part = toRecord(c);
-                  if (part.type === "text")
-                    return { type: "input_text", text: toString(part.text) };
-                  return c;
-                })
-              : String(msg.content ?? ""),
+        type: customCallIds.has(outputCallId) ? "custom_tool_call_output" : "function_call_output",
+        call_id: outputCallId,
+        output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
     }
@@ -495,7 +591,7 @@ export function openaiToOpenAIResponsesRequest(
       input.push({
         type: "function_call_output",
         call_id: toolHistory.namedCallId(`call_${toString(msg.name).trim()}`),
-        output: typeof msg.content === "string" ? msg.content : String(msg.content ?? ""),
+        output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
     }
@@ -528,7 +624,7 @@ export function openaiToOpenAIResponsesRequest(
             : {}),
         };
       }
-      return toolValue;
+      return flattenChatCustomTool(tool) ?? toolValue;
     });
   }
 

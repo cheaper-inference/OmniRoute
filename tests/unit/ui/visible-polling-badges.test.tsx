@@ -58,4 +58,28 @@ describe.each(cases)("%s", (_name, element, url) => {
     });
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([url]);
   });
+
+  it("cancels a pending read on unmount", async () => {
+    const signals: AbortSignal[] = [];
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.signal) signals.push(init.signal);
+      return new Promise<Response>(() => {});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { unmount } = render(
+      <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+        {element}
+      </NextIntlClientProvider>
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([url]);
+    expect(signals).toHaveLength(1);
+    expect(signals[0].aborted).toBe(false);
+
+    unmount();
+    expect(signals[0].aborted).toBe(true);
+  });
 });

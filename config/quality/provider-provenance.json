@@ -1647,6 +1647,19 @@
       }
     },
     {
+      "providerId": "bf16",
+      "addedOn": "2026-12-08",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://bf16.ai/docs",
+      "checkedAt": "2026-12-08",
+      "checkedExcerpt": "Point any OpenAI SDK, Anthropic SDK, or coding agent at https://api.bf16.ai using a sk-bf16-v1-... Bearer key.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://bf16.ai/terms",
+        "checkedAt": "2026-12-08"
+      }
+    },
+    {
       "providerId": "getnadir",
       "addedOn": "2026-12-13",
       "discoveredVia": "provider-page",
@@ -1853,6 +1866,40 @@
         "url": "https://www.experientiallabs.ai/terms",
         "checkedAt": "2026-12-13"
       }
+    },
+    {
+      "providerId": "bharatcode",
+      "addedOn": "2026-12-09",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://bharatcode.ai/terms",
+      "checkedAt": "2026-12-09",
+      "checkedExcerpt": "you must not share your credentials or pool, resell, sublicense, rent or otherwise transfer your access or capacity to anyone else. You must not run a proxy, gateway or other hosted service that processes third parties' inference requests through your account",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://bharatcode.ai/terms",
+        "checkedAt": "2026-12-09"
+      }
+    },
+    {
+      "providerId": "iteracompute",
+      "addedOn": "2026-12-08",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://iteracompute.com/docs.html",
+      "checkedAt": "2026-12-08",
+      "checkedExcerpt": "IteraCompute exposes OpenAI-compatible Chat Completions, Responses, and Anthropic Messages APIs at https://api.iteracompute.com/v1.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://iteracompute.com/terms.html",
+        "checkedAt": "2026-12-08"
+      }
+    },
+    {
+      "providerId": "flexai",
+      "addedOn": "2026-12-09",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
+      "checkedAt": "2026-12-09",
+      "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
     }
   ],
   "contributorPending": [
@@ -1866,7 +1913,29 @@
     "dothoosh",
     "llmtr",
     "martllm",
-    "rosebud"
+    "rosebud",
+    "ashna",
+    "gapgpt",
+    "hooshyar",
+    "azure-speech",
+    "evren",
+    "cheapaimodel",
+    "fal-openrouter",
+    "assetfeed",
+    "obscurify",
+    "infomaniak",
+    "lunomi",
+    "nodecode",
+    "pareto",
+    "desearch-search",
+    "modapi",
+    "trustedrouter",
+    "inf-code",
+    "aigrow",
+    "dagon",
+    "wavespeed",
+    "mistral-vibe",
+    "deepseek-search"
   ],
   "factsByProvider": {
     "nutrient": {
@@ -9389,6 +9458,447 @@
       ],
       "historicalGaps": []
     },
+    "bf16": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bf16.ai/terms",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bf16.ai/docs",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bf16.ai/docs",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-17"
+        }
+      ],
+      "historicalGaps": []
+    },
     "getnadir": {
       "evidence": [
         {
@@ -10228,6 +10738,1320 @@
           "checkedAt": "2026-12-13"
         }
       ]
+    },
+    "bharatcode": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/build",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/build",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/build",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/terms",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "iteracompute": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://iteracompute.com/terms.html",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://iteracompute.com/docs.html",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://iteracompute.com/docs.html",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Auto",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Auto",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-1",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-1",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-argon",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-argon",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-hydrogen",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-hydrogen",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-3.8-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-3.8-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4-pro-0813",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-max",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-max",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.7-plus",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.7-plus",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m4",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m4",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m3.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m3.1-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "flexai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flex.ai/inference-api/guides/model-discovery",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4.1-Flash-1017",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4.1-Flash-1017",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4.1-Flash-1017",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4-Flash-0731",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4-Flash-0731",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4-Flash-0731",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Ergo",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Ergo",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Ergo",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-26B-A4B-it",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-26B-A4B-it",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-26B-A4B-it",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.2",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.2",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.3-Flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.3-Flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.3-Flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-120b",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-120b",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-120b",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Meta-Llama-3.1-8B-Instruct-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Meta-Llama-3.1-8B-Instruct-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Meta-Llama-3.1-8B-Instruct-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Llama-3.3-70B-Instruct-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Llama-3.3-70B-Instruct-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Llama-3.3-70B-Instruct-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiMo-V2.6-Flash-RL",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiMo-V2.6-Flash-RL",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiMo-V2.6-Flash-RL",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMax-M3.1-Flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMax-M3.1-Flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMax-M3.1-Flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Mistral-Nemo-Instruct-2407-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Mistral-Nemo-Instruct-2407-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Mistral-Nemo-Instruct-2407-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Muse-Glimmer-30B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Muse-Glimmer-30B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Muse-Glimmer-30B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.5-9B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.5-9B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.5-9B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-27B-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-27B-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-27B-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.8-27B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.8-27B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.8-27B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen4-35B-A3B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen4-35B-A3B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen4-35B-A3B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-31b-it",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-31b-it",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-35B-A3B-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-35B-A3B-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-35B-A3B-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }
