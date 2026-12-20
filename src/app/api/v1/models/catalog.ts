@@ -1,4 +1,5 @@
 import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { GPT_6_3_ASTRA } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
@@ -9,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
+import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -1385,6 +1387,7 @@ async function prepareCatalogBuild(
       // An authoritative active synced catalog replaces the static registry.
       // Partial discovery providers still use exact-id coverage suppression so
       // their intentionally omitted static routes remain available.
+      if (canonicalProviderId === "codex" && model.id === GPT_6_3_ASTRA) continue;
       const syncedForProvider = syncedModelIdsByCanonicalProvider.get(canonicalProviderId);
       const exclusiveListing =
         providerUsesExclusiveSyncedListing(canonicalProviderId) ||
@@ -1477,7 +1480,9 @@ async function prepareCatalogBuild(
     }
   }
 
+  const hideAstra = shouldHideCodexAstra(syncedModelsByProvider.codex);
   for (const modelId of CODEX_NATIVE_UNPREFIXED_MODELS) {
+    if (hideAstra && modelId === GPT_6_3_ASTRA) continue;
     if (isCodexDiscoveryModelExcluded({ id: modelId })) continue;
     const syncedCodexIds = syncedModelIdsByCanonicalProvider.get("codex");
     if (syncedCodexIds?.size && !syncedCodexIds.has(modelId)) continue;
@@ -1567,6 +1572,7 @@ async function prepareCatalogBuild(
         if (canonicalProviderId === "codex" && isCodexDiscoveryModelExcluded(sm)) {
           continue;
         }
+        if (canonicalProviderId === "codex" && hideAstra && sm.id === GPT_6_3_ASTRA) continue;
         const registryEntry = REGISTRY[providerId];
         const displayModelId =
           registryEntry?.modelIdPrefix && sm.id.startsWith(registryEntry.modelIdPrefix)
@@ -1632,6 +1638,7 @@ async function prepareCatalogBuild(
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);
         const syncedFields = {
+          ...codexAstraSyncedFields(canonicalProviderId, sm),
           ...(sm.visibility ? { visibility: sm.visibility } : {}),
           ...(typeof sm.supportedInApi === "boolean"
             ? { supported_in_api: sm.supportedInApi }
