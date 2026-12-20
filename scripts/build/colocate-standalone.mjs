@@ -25,7 +25,9 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { buildSync } from "esbuild";
+import { isBuiltin } from "node:module";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runBuildTool } from "./buildToolRunner.mjs";
 import { computeDependencyClosure } from "./colocateOptionals.mjs";
@@ -44,11 +46,13 @@ export function resolveStandaloneDir(env = process.env, root = ROOT) {
 }
 const STANDALONE = resolveStandaloneDir();
 
+const CALL_LOG_ARTIFACT_WORKER = "src/lib/usage/callLogArtifactWorker.js";
+
 export const REQUIRED_STANDALONE_WORKERS = [
   "src/lib/db/healthCheckWorker.js",
   "src/lib/db/conversationCountWorker.js",
   "src/lib/db/cleanup/vacuumSnapshotWorker.js",
-  "src/lib/usage/callLogArtifactWorker.js",
+  CALL_LOG_ARTIFACT_WORKER,
   "src/lib/logExport/exportChild.js",
   "open-sse/services/compression/compressionWorker.js",
 ];
@@ -131,6 +135,54 @@ export function writeEsmWorkerScopes(workerDirs) {
   return written;
 }
 
+function isInsideDirectory(directory, file) {
+  const path = relative(directory, file);
+  return path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
+
+/**
+ * Bundle the required artifact writer for both standalone and npm layouts.
+ * @param {string} dest
+ */
+export function bundleCallLogArtifactWorker(dest) {
+  const source = join(ROOT, CALL_LOG_ARTIFACT_WORKER.replace(/\.js$/, ".ts"));
+  if (!existsSync(source)) throw new Error("Required call-log artifact worker source is missing");
+
+  // This worker starts without Next's package trace. Keep it autonomous and
+  // preserve the full license of its sole bundled package.
+  const zodDir = realpathSync(join(ROOT, "node_modules", "zod"));
+  const packageJson = JSON.parse(readFileSync(join(zodDir, "package.json"), "utf8"));
+  const notice = readFileSync(join(zodDir, "LICENSE"), "utf8").trim();
+  if (packageJson.license !== "MIT" || !notice.startsWith("MIT License") || notice.includes("*/")) {
+    throw new Error("Expected a complete MIT notice for the bundled call-log worker dependency");
+  }
+  const result = buildSync({
+    absWorkingDir: ROOT,
+    entryPoints: [source],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    banner: { js: `/*! Bundled Zod\n${notice}\n*/` },
+    outfile: dest,
+    write: false,
+    metafile: true,
+  });
+  const sourceDir = realpathSync(join(ROOT, "src"));
+  for (const input of Object.keys(result.metafile.inputs)) {
+    const file = realpathSync(resolve(ROOT, input));
+    if (!isInsideDirectory(sourceDir, file) && !isInsideDirectory(zodDir, file)) {
+      throw new Error(`Unexpected call-log worker bundle input: ${input}`);
+    }
+  }
+  for (const { imports } of Object.values(result.metafile.outputs)) {
+    if (imports.some((entry) => entry.external && !isBuiltin(entry.path))) {
+      throw new Error("Call-log worker must not require external packages");
+    }
+  }
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, result.outputFiles[0].contents);
+}
+
 function main() {
   const hasOptionals = existsSync(
     join(ROOT, "node_modules", "@atjsh", "llmlingua-2", "package.json")
@@ -145,6 +197,10 @@ function main() {
   const workerDirs = REQUIRED_STANDALONE_WORKERS.map((relativePath) => {
     const dest = join(STANDALONE, relativePath);
     mkdirSync(dirname(dest), { recursive: true });
+    if (relativePath === CALL_LOG_ARTIFACT_WORKER) {
+      bundleCallLogArtifactWorker(dest);
+      return dirname(dest);
+    }
     runBuildTool(
       "esbuild",
       "esbuild",

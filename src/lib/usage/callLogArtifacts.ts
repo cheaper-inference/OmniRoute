@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { boolean, number, strictObject, type infer as Infer } from "zod";
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { resolveWritableDataDir } from "../dataPaths.ts";
 import {
@@ -94,6 +95,25 @@ function preserveErrorForSizeLimit(error: unknown): unknown {
 export type CallLogDetailState =
   "none" | "pending" | "ready" | "missing" | "corrupt" | "legacy-inline";
 
+const arrayCount = number().int().min(0).max(0xffffffff).optional();
+const outboundRequestShapeSchema = strictObject({
+  messages: arrayCount,
+  inputItems: arrayCount,
+  contents: arrayCount,
+  tools: arrayCount,
+  outputLimit: boolean(),
+  streamOptions: boolean(),
+  reasoningOptions: boolean(),
+});
+
+export type OutboundRequestShape = Infer<typeof outboundRequestShapeSchema>;
+
+/** Validate the optional diagnostic at both artifact boundaries. */
+export function parseOutboundRequestShape(value: unknown): OutboundRequestShape | null {
+  const parsed = outboundRequestShapeSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 export type CallLogArtifact = {
   schemaVersion: 5;
   summary: {
@@ -128,6 +148,7 @@ export type CallLogArtifact = {
   requestBody: unknown;
   responseBody: unknown;
   error: unknown;
+  outboundRequestShape?: OutboundRequestShape;
   pipeline?: RequestPipelinePayloads;
 };
 
@@ -313,6 +334,24 @@ function buildSizeLimitStages(artifact: CallLogArtifact): Array<() => unknown> {
 }
 
 function serializeArtifactForStorage(artifact: CallLogArtifact): string {
+  if (artifact.outboundRequestShape === undefined) return serializeBaseArtifact(artifact);
+  const { outboundRequestShape, ...base } = artifact;
+  const serialized = serializeBaseArtifact(base);
+  const shape = parseOutboundRequestShape(outboundRequestShape);
+  if (!shape) return serialized;
+  const suffix = `,"outboundRequestShape":${JSON.stringify(shape)}}`;
+  // Pick the same size-limit stage as before. The optional diagnostic must never
+  // evict retained request/response data or a pipeline that otherwise fits.
+  if (
+    !isChatDebugFileEnabled() &&
+    Buffer.byteLength(serialized) + Buffer.byteLength(suffix) - 1 > getArtifactMaxBytes(base)
+  ) {
+    return serialized;
+  }
+  return serialized.slice(0, -1) + suffix;
+}
+
+function serializeBaseArtifact(artifact: CallLogArtifact): string {
   // Debug mode: write full untruncated payload
   if (isChatDebugFileEnabled()) {
     return JSON.stringify(artifact, null, 2);

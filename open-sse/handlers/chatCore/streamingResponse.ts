@@ -1259,11 +1259,13 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
 
     const finishHttpFailure = async (errorCode: string) => {
       await captureQuotaFailureForCallLog(provider, statusCode, upstreamErrorBody);
+      const captured = providerRequestCapture.latest();
       persistAttemptLogs({
         upstreamHttpSelection,
         status: statusCode,
         error: safeErrMsg,
-        providerRequest: providerRequestCapture.latest()?.body,
+        providerRequest: captured?.body,
+        providerRequestCaptured: captured != null,
         providerResponse: persistedProviderErrorBody,
         clientResponse: buildErrorBody(statusCode, errMsg),
         cacheSource: "upstream",
