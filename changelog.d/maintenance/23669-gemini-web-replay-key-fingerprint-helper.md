@@ -1,0 +1,1 @@
+- **refactor(sse):** the Gemini Web replay key digest goes through the shared `opaqueTokenFingerprint()` helper, with the same key values ([#23669](https://github.com/cheaper-inference/OmniRoute/pull/23669))
