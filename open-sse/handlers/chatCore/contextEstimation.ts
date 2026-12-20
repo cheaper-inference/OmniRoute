@@ -4,6 +4,8 @@ import {
   applyEstimatorCalibration,
   recordEstimatorCalibrationFromUsage,
 } from "../../services/estimatorCalibration.ts";
+import { extractReplayableResponsesReasoningText } from "../../services/reasoningInputPolicy.ts";
+import { FORMATS } from "../../translator/formats.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -19,22 +21,49 @@ export type FinalInputTokenBreakdown = {
   total: number;
 };
 
+/**
+ * Responses `input` items as the target receives them. Only a Responses target gets a
+ * reasoning item as is: every other target goes through the Responses to Chat translation,
+ * which replays a reasoning item's plaintext only and drops its encrypted state and summary
+ * (translator/request/openai-responses.ts). An unknown target keeps every item.
+ */
+function countedResponsesInput(input: unknown[], targetFormat?: string | null): unknown[] {
+  if (!targetFormat || targetFormat === FORMATS.OPENAI_RESPONSES) return input;
+  return input.map((item) =>
+    asJsonRecord(item)?.type === "reasoning" ? extractReplayableResponsesReasoningText(item) : item
+  );
+}
+
+function responsesInputOf(
+  requestBody: JsonRecord | null | undefined,
+  targetFormat?: string | null
+): unknown[] | null {
+  if (!Array.isArray(requestBody?.input) || Array.isArray(requestBody?.messages)) return null;
+  return countedResponsesInput(requestBody.input, targetFormat);
+}
+
+/**
+ * A Responses `input` counts every item, not only the ones adaptBodyForCompression() maps to
+ * messages: function_call, custom_tool_call and reasoning items reach the upstream too.
+ * `targetFormat` leaves out what the translation to that target drops.
+ */
 export function estimateFinalInputTokenBreakdown(
-  requestBody: JsonRecord | null | undefined
+  requestBody: JsonRecord | null | undefined,
+  targetFormat?: string | null
 ): FinalInputTokenBreakdown {
-  const isResponsesInput =
-    Array.isArray(requestBody?.input) ||
-    (requestBody?.input !== null && typeof requestBody?.input === "object");
-  const adapted =
-    !isResponsesInput && requestBody ? adaptBodyForCompression(requestBody).body : null;
+  const responsesInput = responsesInputOf(requestBody, targetFormat);
+  const adapted = !responsesInput && requestBody ? adaptBodyForCompression(requestBody).body : null;
   const nestedRequest = asJsonRecord(requestBody?.request);
-  const messages = isResponsesInput
-    ? requestBody!.input
-    : adapted?.messages ||
-      requestBody?.messages ||
-      requestBody?.contents ||
-      nestedRequest?.contents ||
-      [];
+  const messages =
+    responsesInput ||
+    adapted?.messages ||
+    requestBody?.contents ||
+    nestedRequest?.contents ||
+    (Array.isArray(requestBody?.input)
+      ? requestBody.input
+      : requestBody?.input && typeof requestBody.input === "object"
+        ? requestBody.input
+        : []);
   const tools = requestBody?.tools ?? nestedRequest?.tools;
   const breakdown = {
     messages: estimateTokens(messages),
@@ -114,28 +143,16 @@ export function recordFinalInputCalibration(
 }
 
 /**
- * Tokens in a Responses `input` that adaptBodyForCompression() leaves out of the adapted
- * `messages`: function_call and custom_tool_call items, reasoning items. Compaction only
- * shrinks the adapted messages, so its target must leave room for these items.
+ * Gate-counted tokens of the Responses `input` items that adaptBodyForCompression() leaves
+ * out of the adapted `messages`. compressContext never sees them, so a last-resort message
+ * budget must leave room for them.
  */
 export function estimateUnmappedResponsesInputTokens(
   requestBody: JsonRecord | null | undefined,
-  adapter: Pick<ReturnType<typeof adaptBodyForCompression>, "adapted" | "body">
+  adapter: Pick<ReturnType<typeof adaptBodyForCompression>, "adapted" | "body">,
+  targetFormat?: string | null
 ): number {
-  const input = requestBody?.input;
-  if (!adapter.adapted || !Array.isArray(input)) return 0;
+  const input = responsesInputOf(requestBody, targetFormat);
+  if (!adapter.adapted || !input) return 0;
   return Math.max(0, estimateTokens(input) - estimateTokens(adapter.body.messages));
-}
-
-/**
- * Input estimate after a prompt-compression pass. The engine stats measure the adapted body,
- * which leaves out the Responses input items the adapter cannot map, so a Responses body is
- * recounted from its restored `input`, the way the first estimate measured it.
- */
-export function estimateCompressedInputTokens(
-  requestBody: JsonRecord | null | undefined,
-  compressedMessageTokens: number
-): number {
-  const input = requestBody?.input;
-  return Array.isArray(input) ? estimateTokens(input) : compressedMessageTokens;
 }

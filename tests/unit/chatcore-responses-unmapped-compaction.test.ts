@@ -28,6 +28,9 @@ const PROACTIVE_THRESHOLD = 7_000;
 const ENV_CONTEXT_LIMIT = "CONTEXT_LENGTH_RESP_UNMAPPED_PROV";
 const originalEnvContext = process.env[ENV_CONTEXT_LIMIT];
 process.env[ENV_CONTEXT_LIMIT] = String(CONTEXT_LIMIT);
+const CODEX_ENV_CONTEXT_LIMIT = "CONTEXT_LENGTH_CODEX";
+const originalCodexEnvContext = process.env[CODEX_ENV_CONTEXT_LIMIT];
+process.env[CODEX_ENV_CONTEXT_LIMIT] = String(CONTEXT_LIMIT);
 
 const TEST_DATA_DIR = fs.mkdtempSync(
   path.join(os.tmpdir(), "omniroute-responses-unmapped-compaction-")
@@ -76,6 +79,11 @@ test.after(async () => {
   } else {
     process.env[ENV_CONTEXT_LIMIT] = originalEnvContext;
   }
+  if (originalCodexEnvContext === undefined) {
+    delete process.env[CODEX_ENV_CONTEXT_LIMIT];
+  } else {
+    process.env[CODEX_ENV_CONTEXT_LIMIT] = originalCodexEnvContext;
+  }
   await new Promise((resolve) => setTimeout(resolve, 200));
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -118,14 +126,18 @@ function responsesBody(
  */
 async function dispatch(
   body: Record<string, unknown>,
-  endpoint = "/v1/responses"
+  endpoint = "/v1/responses",
+  providerSpecificData: Record<string, unknown> = {}
 ): Promise<number> {
   const result = await handleChatCore({
     body: structuredClone(body),
     modelInfo: { provider: PROVIDER, model: MODEL, extendedContext: false },
     credentials: {
       apiKey: "sk-test",
-      providerSpecificData: { baseUrl: "https://resp-unmapped.example.test" },
+      providerSpecificData: {
+        baseUrl: "https://resp-unmapped.example.test",
+        ...providerSpecificData,
+      },
     },
     clientRawRequest: {
       endpoint,
@@ -149,6 +161,24 @@ async function dispatch(
   );
 }
 
+/**
+ * The Chat upstream body carries the function_call arguments and the tool output of
+ * responsesBody() unchanged.
+ */
+function assertToolTurnIntact(
+  sent: Record<string, unknown>,
+  argChars: number,
+  outputChars: number
+) {
+  const messages = sent.messages as Array<Record<string, unknown>>;
+  const call = messages.find((m) => Array.isArray(m.tool_calls))?.tool_calls as Array<{
+    function: { arguments: string };
+  }>;
+  assert.equal(call?.[0]?.function.arguments, JSON.stringify({ code: "a".repeat(argChars) }));
+  const output = messages.find((m) => m.role === "tool")?.content;
+  assert.equal(output, "b".repeat(outputChars));
+}
+
 test("a Responses body with unmapped function_call items is compacted to fit before dispatch", async () => {
   // ~6k tokens of unmapped arguments and ~6k tokens of compressible output: over the window.
   const body = responsesBody(24_000, 24_000);
@@ -161,9 +191,10 @@ test("a Responses body with unmapped function_call items is compacted to fit bef
   );
 });
 
-test("unmapped Responses items count toward the proactive compaction threshold", async () => {
-  // ~5k tokens of unmapped arguments and ~3k tokens of output: under the window, and over the
-  // proactive threshold only when the unmapped arguments are counted.
+test("a Responses body between the proactive threshold and the window reaches the upstream whole", async () => {
+  // ~5k tokens of unmapped arguments and ~3k tokens of output: over the proactive threshold
+  // once the unmapped arguments are counted, and under the window. Compaction fits the body
+  // to the window, so this one goes out untouched.
   const body = responsesBody(20_000, 12_000);
   const total = estimateTokens(body.input);
   assert.ok(
@@ -171,11 +202,8 @@ test("unmapped Responses items count toward the proactive compaction threshold",
     `the fixture must sit between the proactive threshold and the window, got ${total}`
   );
 
-  const sentTokens = await dispatch(body);
-  assert.ok(
-    sentTokens <= PROACTIVE_THRESHOLD,
-    `the upstream received ~${sentTokens} input tokens; proactive compaction should bring a ${total}-token body under ${PROACTIVE_THRESHOLD}`
-  );
+  await dispatch(body);
+  assertToolTurnIntact(upstreamBodies[0], 20_000, 12_000);
 });
 
 test("last-resort compaction leaves room for the instructions the final gate counts", async () => {
@@ -233,7 +261,7 @@ test("last-resort compaction leaves room for a Claude system prompt the final ga
   );
 });
 
-test("the estimate after a prompt-compression pass still counts unmapped Responses items", async () => {
+test("a lite prompt-compression pass keeps the unmapped items of a body that fits", async () => {
   await updateCompressionSettings({ enabled: true, defaultMode: "lite" });
   try {
     // ~5k tokens of unmapped arguments and ~3k tokens of tool output that ends the input: the
@@ -247,12 +275,72 @@ test("the estimate after a prompt-compression pass still counts unmapped Respons
       `the fixture must sit between the proactive threshold and the window, got ${total}`
     );
 
-    const sentTokens = await dispatch(body);
-    assert.ok(
-      sentTokens <= PROACTIVE_THRESHOLD,
-      `the upstream received ~${sentTokens} input tokens; proactive compaction after the lite pass should bring a ${total}-token body under ${PROACTIVE_THRESHOLD}`
-    );
+    await dispatch(body);
+    assertToolTurnIntact(upstreamBodies[0], 20_000, 12_000);
   } finally {
     await updateCompressionSettings({ enabled: true, defaultMode: "off" });
   }
+});
+
+/**
+ * A short Responses turn that replays one opaque reasoning item: ~12k tokens of
+ * encrypted_content and a summary, over the window on their own.
+ */
+function encryptedReasoningBody() {
+  return {
+    model: MODEL,
+    stream: false,
+    input: [
+      { type: "message", role: "user", content: "run the script" },
+      {
+        type: "reasoning",
+        id: "rs_1",
+        summary: [{ type: "summary_text", text: "Planning the run." }],
+        encrypted_content: "gAAAAAB" + "Q".repeat(48_000),
+      },
+      { type: "message", role: "assistant", content: "done" },
+      { type: "message", role: "user", content: "now summarize" },
+    ],
+  };
+}
+
+test("encrypted reasoning that the Chat translation drops does not trip the gate", async () => {
+  const body = encryptedReasoningBody();
+  assert.ok(estimateTokens(body.input) > CONTEXT_LIMIT, "the fixture must start over the window");
+
+  // The connection keeps encrypted reasoning, so the input policy leaves it in the body the
+  // gate measures; the Responses to Chat translation then drops it.
+  await dispatch(body, "/v1/responses", { preserveEncryptedReasoning: true });
+  const sent = upstreamBodies[0];
+  assert.ok(Array.isArray(sent.messages), "the Chat target must receive messages");
+  assert.deepEqual(
+    (sent.messages as Array<{ role: string; content: unknown }>).map((m) => [m.role, m.content]),
+    [
+      ["user", "run the script"],
+      ["assistant", "done"],
+      ["user", "now summarize"],
+    ],
+    "the short conversation must reach the Chat model whole"
+  );
+});
+
+test("a native Codex Responses request still counts its encrypted reasoning", async () => {
+  const body = { ...encryptedReasoningBody(), model: "gpt-5.6-terra" };
+  const result = await handleChatCore({
+    body: structuredClone(body),
+    modelInfo: { provider: "codex", model: "gpt-5.6-terra", extendedContext: false },
+    credentials: { apiKey: "sk-test", providerSpecificData: { baseUrl: "https://api.openai.com" } },
+    clientRawRequest: {
+      endpoint: "/v1/responses",
+      body: structuredClone(body),
+      headers: new Headers({ accept: "application/json", "content-type": "application/json" }),
+    },
+    userAgent: "codex_cli/1.0.0",
+    isCombo: false,
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+  });
+
+  assert.equal(upstreamBodies.length, 0, "the oversized native body must not be dispatched");
+  assert.equal((result as { status?: number }).status, 400);
+  assert.match(String((result as { error?: unknown }).error), /exceeds context window/);
 });
