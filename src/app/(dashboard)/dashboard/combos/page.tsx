@@ -1243,6 +1243,7 @@ function CombosPageContent() {
       const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
       if (res.ok) {
         setCombos(combos.filter((c) => c.id !== id));
+        void fetchData(); // a deletion changes the order revision; the next drag must send the new one
         notify.success(t("comboDeleted"));
       } else {
         const err = await res.json().catch(() => null);
