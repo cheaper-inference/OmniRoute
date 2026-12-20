@@ -31,7 +31,7 @@ import { shouldUseLiveAlibabaFreeModelDiscovery } from "@omniroute/open-sse/serv
 import { isDashscopeTextModelId } from "@omniroute/open-sse/services/dashscopeTextModels.ts";
 
 import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/opencodeHeaders.ts";
-import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
+import { getCodeBuddyCnUserAgent } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
 import { asRecord, toNonEmptyString } from "./helpers";
@@ -1334,14 +1334,17 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   "codebuddy-cn": {
     url: "https://copilot.tencent.com/v3/config",
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CODEBUDDY_CN_USER_AGENT,
-      "X-Product": "SaaS",
-      "X-IDE-Type": "CLI",
-      "X-IDE-Name": "CLI",
-      "x-requested-with": "XMLHttpRequest",
-      "x-codebuddy-request": "1",
+    // A getter: the User-Agent follows the shared CodeBuddy CN version on every sync.
+    get headers() {
+      return {
+        "Content-Type": "application/json",
+        "User-Agent": getCodeBuddyCnUserAgent(),
+        "X-Product": "SaaS",
+        "X-IDE-Type": "CLI",
+        "X-IDE-Name": "CLI",
+        "x-requested-with": "XMLHttpRequest",
+        "x-codebuddy-request": "1",
+      };
     },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
