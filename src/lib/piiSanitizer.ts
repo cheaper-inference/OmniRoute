@@ -137,6 +137,107 @@ export interface SanitizeResult {
 
 const EMAIL_ADJACENT_SEPARATORS = new Set([".", "_", "%", "+", "-"]);
 
+const IGNORED_PII_CHARS = new Set([
+  "\u200B", // Zero Width Space
+  "\u200C", // Zero Width Non-Joiner
+  "\u200D", // Zero Width Joiner
+  "\u200E", // Left-to-Right Mark
+  "\u200F", // Right-to-Left Mark
+  "\uFEFF", // Byte Order Mark
+  "\u2060", // Word Joiner
+  "\u00AD", // Soft Hyphen
+  // Bidirectional formatting controls
+  "\u202A",
+  "\u202B",
+  "\u202C",
+  "\u202D",
+  "\u202E",
+  "\u2066",
+  "\u2067",
+  "\u2068",
+  "\u2069",
+]);
+
+const PII_ASYNC_CHUNK_SIZE = 16384;
+
+interface RedactRange {
+  start: number;
+  end: number;
+  replacement: string;
+  pattern: string;
+}
+
+interface PatternScanContext {
+  text: string;
+  cleanText: string;
+  cleanToOrig: number[];
+  isStreaming: boolean;
+}
+
+function yieldPiiEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+function extractCleanSlice(
+  text: string,
+  start: number,
+  end: number,
+  cleanToOrig: number[]
+): string {
+  let cleanSlice = "";
+  for (let i = start; i < end; i++) {
+    const char = text[i];
+    if (!IGNORED_PII_CHARS.has(char)) {
+      cleanToOrig.push(i);
+      cleanSlice += char;
+    }
+  }
+  return cleanSlice;
+}
+
+function buildCleanTextMap(text: string): { cleanText: string; cleanToOrig: number[] } {
+  const cleanToOrig: number[] = [];
+  const cleanText = extractCleanSlice(text, 0, text.length, cleanToOrig);
+  cleanToOrig.push(text.length);
+  return { cleanText, cleanToOrig };
+}
+
+async function buildCleanTextMapAsync(
+  text: string
+): Promise<{ cleanText: string; cleanToOrig: number[] }> {
+  const cleanToOrig: number[] = [];
+  const cleanParts: string[] = [];
+  for (let start = 0; start < text.length; start += PII_ASYNC_CHUNK_SIZE) {
+    if (start > 0) await yieldPiiEventLoop();
+    const end = Math.min(text.length, start + PII_ASYNC_CHUNK_SIZE);
+    cleanParts.push(extractCleanSlice(text, start, end, cleanToOrig));
+  }
+  cleanToOrig.push(text.length);
+  return { cleanText: cleanParts.join(""), cleanToOrig };
+}
+
+function isValidPatternMatch(
+  pattern: PIIPattern,
+  matchText: string,
+  cleanText: string,
+  cleanStart: number
+): boolean {
+  if (pattern.validate && !pattern.validate(matchText, precedingContext(cleanText, cleanStart))) {
+    return false;
+  }
+  // Perform checksum validation to minimize false positives
+  if (pattern.name === "credit_card" && !isValidLuhn(matchText.replace(/[-\s]/g, ""))) {
+    return false;
+  }
+  if (pattern.name === "cpf" && !isValidCPF(matchText)) {
+    return false;
+  }
+  if (pattern.name === "cnpj" && !isValidCNPJ(matchText)) {
+    return false;
+  }
+  return true;
+}
+
 function scanEmailMatches(
   cleanText: string,
   regex: RegExp
@@ -194,6 +295,136 @@ function collectPatternMatches(
   return matches;
 }
 
+function scanPatternMatches(
+  pattern: PIIPattern,
+  ctx: PatternScanContext,
+  ranges: RedactRange[],
+  endMatchIndex: number | undefined
+): number | undefined {
+  if (pattern.name === "email" && !ctx.text.includes("@")) {
+    return endMatchIndex;
+  }
+  let nextEndMatchIndex = endMatchIndex;
+  for (const match of collectPatternMatches(pattern, ctx.cleanText)) {
+    const cleanStart = match.index;
+    const cleanEnd = cleanStart + match.text.length;
+    const start = ctx.cleanToOrig[cleanStart];
+    const end = ctx.cleanToOrig[cleanEnd];
+
+    if (!isValidPatternMatch(pattern, match.text, ctx.cleanText, cleanStart)) {
+      continue;
+    }
+
+    if (ctx.isStreaming && cleanEnd === ctx.cleanText.length) {
+      // Prevent premature redaction of variable-length PII touching the end of the streaming buffer.
+      // Clamp maximum match length to 100 to prevent infinite buffer accumulation (OOM).
+      const matchLength = cleanEnd - cleanStart;
+      if (matchLength < 100 && (nextEndMatchIndex === undefined || start < nextEndMatchIndex)) {
+        nextEndMatchIndex = start;
+      }
+    } else {
+      ranges.push({
+        start,
+        end,
+        replacement: pattern.replacement,
+        pattern: pattern.name,
+      });
+    }
+  }
+  return nextEndMatchIndex;
+}
+
+function buildPiiDetections(
+  ranges: RedactRange[],
+  activePatterns: PIIPattern[]
+): SanitizeResult["detections"] {
+  const detections: SanitizeResult["detections"] = [];
+  const patternCounts = new Map<string, number>();
+  for (const range of ranges) {
+    patternCounts.set(range.pattern, (patternCounts.get(range.pattern) || 0) + 1);
+  }
+  for (const [name, count] of patternCounts.entries()) {
+    const patternDef = activePatterns.find((p) => p.name === name);
+    detections.push({
+      pattern: name,
+      count,
+      severity: patternDef?.severity || "medium",
+    });
+  }
+  return detections;
+}
+
+function handlePiiModeSideEffects(
+  detections: SanitizeResult["detections"],
+  mode: PiiMode,
+  options: SanitizePiiOptions
+): void {
+  if (options.recordStats) recordPiiDetections("response", detections);
+
+  if (detections.length === 0) return;
+
+  if (mode === "warn") {
+    console.warn(
+      `[PII] Detected PII in response: ${detections.map((d) => `${d.pattern}(${d.count})`).join(", ")}`
+    );
+  } else if (mode === "block") {
+    // Log the matched pattern types server-side, but never put them in the
+    // thrown message — it can surface to the client via controller.error
+    // (Hard Rule #12: no internal detail in response/stream errors).
+    console.warn(
+      `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
+    );
+    throw new Error("[PII] Blocked response due to PII detection");
+  }
+}
+
+function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
+  if (ranges.length === 0) return text;
+  // Sort ranges from right to left to avoid shifting offsets
+  ranges.sort((a, b) => b.start - a.start);
+
+  // Merge overlapping or adjacent ranges
+  const mergedRanges: RedactRange[] = [];
+  for (const r of ranges) {
+    if (mergedRanges.length === 0) {
+      mergedRanges.push(r);
+    } else {
+      const last = mergedRanges[mergedRanges.length - 1];
+      if (r.end >= last.start) {
+        last.start = Math.min(r.start, last.start);
+        last.end = Math.max(r.end, last.end);
+      } else {
+        mergedRanges.push(r);
+      }
+    }
+  }
+
+  let sanitized = text;
+  for (const range of mergedRanges) {
+    sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
+  }
+  return sanitized;
+}
+
+function finalizeSanitizedResult(
+  text: string,
+  ranges: RedactRange[],
+  activePatterns: PIIPattern[],
+  mode: PiiMode,
+  options: SanitizePiiOptions,
+  endMatchIndex: number | undefined
+): SanitizeResult {
+  const detections = buildPiiDetections(ranges, activePatterns);
+  handlePiiModeSideEffects(detections, mode, options);
+  const sanitized = mode === "redact" ? applyRedactionRanges(text, ranges) : text;
+  return {
+    text: mode === "redact" ? sanitized : text,
+    detections,
+    redacted: mode === "redact" && detections.length > 0,
+    endMatchIndex,
+  };
+}
+
 /**
  * Scan and optionally redact PII from LLM response text.
  */
@@ -208,163 +439,48 @@ export function sanitizePII(
 
   const mode = getMode();
   const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
-  const detections: SanitizeResult["detections"] = [];
-
-  // Build a map of clean character index to original character index.
-  // Ignore zero-width and invisible formatting characters to prevent obfuscation bypasses.
-  const IGNORED_CHARS = new Set([
-    "\u200B", // Zero Width Space
-    "\u200C", // Zero Width Non-Joiner
-    "\u200D", // Zero Width Joiner
-    "\u200E", // Left-to-Right Mark
-    "\u200F", // Right-to-Left Mark
-    "\uFEFF", // Byte Order Mark
-    "\u2060", // Word Joiner
-    "\u00AD", // Soft Hyphen
-    // Bidirectional formatting controls
-    "\u202A",
-    "\u202B",
-    "\u202C",
-    "\u202D",
-    "\u202E",
-    "\u2066",
-    "\u2067",
-    "\u2068",
-    "\u2069",
-  ]);
-  const cleanToOrig: number[] = [];
-  let cleanText = "";
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (IGNORED_CHARS.has(char)) {
-      // Obfuscator / joiner, ignore in clean text
-    } else {
-      cleanToOrig.push(i);
-      cleanText += char;
-    }
-  }
-  cleanToOrig.push(text.length);
-
-  interface RedactRange {
-    start: number;
-    end: number;
-    replacement: string;
-    pattern: string;
-  }
+  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
+  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
   const ranges: RedactRange[] = [];
   let endMatchIndex: number | undefined = undefined;
 
   for (const pattern of activePatterns) {
-    if (pattern.name === "email" && !text.includes("@")) {
-      continue;
-    }
-    for (const match of collectPatternMatches(pattern, cleanText)) {
-      const cleanStart = match.index;
-      const cleanEnd = cleanStart + match.text.length;
-      const start = cleanToOrig[cleanStart];
-      const end = cleanToOrig[cleanEnd];
-
-      if (
-        pattern.validate &&
-        !pattern.validate(match.text, precedingContext(cleanText, cleanStart))
-      ) {
-        continue;
-      }
-
-      // Perform checksum validation to minimize false positives
-      if (pattern.name === "credit_card" && !isValidLuhn(match.text.replace(/[-\s]/g, ""))) {
-        continue;
-      }
-      if (pattern.name === "cpf" && !isValidCPF(match.text)) {
-        continue;
-      }
-      if (pattern.name === "cnpj" && !isValidCNPJ(match.text)) {
-        continue;
-      }
-
-      if (isStreaming && cleanEnd === cleanText.length) {
-        // Prevent premature redaction of variable-length PII touching the end of the streaming buffer.
-        // Clamp maximum match length to 100 to prevent infinite buffer accumulation (OOM).
-        const matchLength = cleanEnd - cleanStart;
-        if (matchLength < 100) {
-          if (endMatchIndex === undefined || start < endMatchIndex) {
-            endMatchIndex = start;
-          }
-        }
-      } else {
-        ranges.push({
-          start,
-          end,
-          replacement: pattern.replacement,
-          pattern: pattern.name,
-        });
-      }
-    }
+    endMatchIndex = scanPatternMatches(pattern, ctx, ranges, endMatchIndex);
   }
 
-  const patternCounts = new Map<string, number>();
-  for (const range of ranges) {
-    patternCounts.set(range.pattern, (patternCounts.get(range.pattern) || 0) + 1);
-  }
-  for (const [name, count] of patternCounts.entries()) {
-    const patternDef = activePatterns.find((p) => p.name === name);
-    detections.push({
-      pattern: name,
-      count,
-      severity: patternDef?.severity || "medium",
-    });
-  }
+  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
+}
 
-  if (options.recordStats) recordPiiDetections("response", detections);
-
-  if (detections.length > 0) {
-    if (mode === "warn") {
-      console.warn(
-        `[PII] Detected PII in response: ${detections.map((d) => `${d.pattern}(${d.count})`).join(", ")}`
-      );
-    } else if (mode === "block") {
-      // Log the matched pattern types server-side, but never put them in the
-      // thrown message — it can surface to the client via controller.error
-      // (Hard Rule #12: no internal detail in response/stream errors).
-      console.warn(
-        `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
-      );
-      throw new Error("[PII] Blocked response due to PII detection");
-    }
+/**
+ * Cooperative async variant of `sanitizePII` that yields to the event loop
+ * during clean-text construction and between pattern passes on large strings,
+ * sharing the exact same matching, validation, and redaction pipeline.
+ */
+export async function sanitizePIIAsync(
+  text: string,
+  isStreaming = false,
+  options: SanitizePiiOptions = {}
+): Promise<SanitizeResult> {
+  if (!isEnabled() || !text || typeof text !== "string") {
+    return { text, detections: [], redacted: false };
+  }
+  if (text.length <= PII_ASYNC_CHUNK_SIZE) {
+    return sanitizePII(text, isStreaming, options);
   }
 
-  let sanitized = text;
-  if (mode === "redact" && ranges.length > 0) {
-    // Sort ranges from right to left to avoid shifting offsets
-    ranges.sort((a, b) => b.start - a.start);
+  const mode = getMode();
+  const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
+  const { cleanText, cleanToOrig } = await buildCleanTextMapAsync(text);
+  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
+  const ranges: RedactRange[] = [];
+  let endMatchIndex: number | undefined = undefined;
 
-    // Merge overlapping or adjacent ranges
-    const mergedRanges: typeof ranges = [];
-    for (const r of ranges) {
-      if (mergedRanges.length === 0) {
-        mergedRanges.push(r);
-      } else {
-        const last = mergedRanges[mergedRanges.length - 1];
-        if (r.end >= last.start) {
-          last.start = Math.min(r.start, last.start);
-          last.end = Math.max(r.end, last.end);
-        } else {
-          mergedRanges.push(r);
-        }
-      }
-    }
-
-    for (const range of mergedRanges) {
-      sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
-    }
+  for (let i = 0; i < activePatterns.length; i++) {
+    if (i > 0) await yieldPiiEventLoop();
+    endMatchIndex = scanPatternMatches(activePatterns[i], ctx, ranges, endMatchIndex);
   }
 
-  return {
-    text: mode === "redact" ? sanitized : text,
-    detections,
-    redacted: mode === "redact" && detections.length > 0,
-    endMatchIndex,
-  };
+  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
 }
 
 /**
