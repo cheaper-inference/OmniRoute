@@ -116,6 +116,21 @@ async function sendThroughTranslator(
 
 const CHAT_MESSAGES = [{ role: "user", content: "Hello" }];
 
+async function assertOptOutGate(
+  sourceFormat: string,
+  build: (provider: string) => Record<string, unknown>,
+  label: string
+) {
+  for (const provider of ["cheaperinference", "agentrouter"]) {
+    const prepared = await sendThroughTranslator(provider, sourceFormat, build(provider));
+    assert.equal(Object.hasOwn(prepared, "thinking"), false, label + " " + provider);
+  }
+  for (const provider of ["anthropic", "kimi-coding-apikey"]) {
+    const prepared = await sendThroughTranslator(provider, sourceFormat, build(provider));
+    assert.deepEqual(prepared.thinking, { type: "disabled" }, label + " " + provider);
+  }
+}
+
 test("both Kimi Coding providers keep the reasoning_effort opt-out as thinking disabled", async () => {
   for (const provider of ["kimi-coding", "kimi-coding-apikey"]) {
     for (const effort of ["none", "off"]) {
@@ -127,5 +142,74 @@ test("both Kimi Coding providers keep the reasoning_effort opt-out as thinking d
       });
       assert.deepEqual(prepared.thinking, { type: "disabled" }, provider + " " + effort);
     }
+  }
+});
+
+test("the gate covers a raw Responses body with reasoning.effort none", async () => {
+  await assertOptOutGate(
+    FORMATS.OPENAI_RESPONSES,
+    () => ({
+      model: MODEL,
+      input: "Hello",
+      max_output_tokens: 2000,
+      reasoning: { effort: "none" },
+    }),
+    "responses reasoning.effort"
+  );
+});
+
+test("the gate covers the canonical effort none", async () => {
+  await assertOptOutGate(
+    FORMATS.OPENAI,
+    () => ({ model: MODEL, messages: CHAT_MESSAGES, max_tokens: 2000, effort: "none" }),
+    "canonical effort"
+  );
+});
+
+test("the gate covers reasoning.enabled false", async () => {
+  await assertOptOutGate(
+    FORMATS.OPENAI,
+    () => ({
+      model: MODEL,
+      messages: CHAT_MESSAGES,
+      max_tokens: 2000,
+      reasoning: { enabled: false },
+    }),
+    "reasoning.enabled false"
+  );
+});
+
+test("the gate covers the no-think/ alias on the Chat route", async () => {
+  await assertOptOutGate(
+    FORMATS.OPENAI,
+    (provider) => ({
+      model: "no-think/" + provider + "/" + MODEL,
+      messages: CHAT_MESSAGES,
+      max_tokens: 2000,
+    }),
+    "no-think alias"
+  );
+});
+
+test("the no-think/ alias on /v1/messages keeps its thinking disabled", async () => {
+  for (const provider of ["cheaperinference", "agentrouter"]) {
+    const clientBody = {
+      model: "no-think/" + provider + "/" + MODEL,
+      messages: CHAT_MESSAGES,
+      max_tokens: 2000,
+    };
+    const routed = structuredClone(clientBody);
+    applyNoThinkingAlias(routed, { claudeFormat: true });
+    const prepared = await prepareUpstreamBody({
+      translatedBody: { max_tokens: 2000, messages: CHAT_MESSAGES, thinking: { type: "disabled" } },
+      modelToCall: MODEL,
+      provider,
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      originModel: MODEL,
+      rawBody: routed,
+      clientRawRequest: { body: clientBody, headers: new Headers() },
+    });
+    assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
   }
 });

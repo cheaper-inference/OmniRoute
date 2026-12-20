@@ -34,6 +34,8 @@ import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSa
 import { getForcedReasoningEffort } from "../../utils/reasoningRuleContext.ts";
 import { resolveReasoningControl } from "../../utils/reasoningControl.ts";
 import { getModelSpec, normalizeThinkingForModel } from "@/shared/constants/modelSpecs.ts";
+import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization.ts";
+import { isNoThinkingAlias } from "../../utils/noThinkingAlias.ts";
 import {
   normalizeClaudeAdaptiveThinking,
   normalizeClaudeDisabledThinkingEffort,
@@ -502,12 +504,17 @@ function canApplyCheaperInferenceVariantThinking(
   );
 }
 
-// #19862: a Chat Completions opt-out (reasoning_effort "none" or "off") reaches Claude-format
-// targets as `thinking: {type: "disabled"}`. Only the providers below have a verified contract
-// that accepts that field: anthropic and claude (services/claudeAdaptiveThinking.ts), deepseek
-// (services/deepseekThinking.ts), kimi-coding and kimi-coding-apikey
-// (translator/helpers/claudeHelper.ts) and xiaomi-mimo (services/mimoThinking.ts). Every other provider keeps receiving no thinking field
-// for that opt-out, as before. A thinking object the client sent itself is not touched.
+// #19862: an effort opt-out (none or off) reaches Claude-format targets as
+// `thinking: {type: "disabled"}`, in every form the translator reads: `reasoning_effort`, the
+// Responses `reasoning.effort`, the canonical `effort` and `reasoning.enabled: false` (both
+// folded by normalizeReasoningRequest), and the Chat route's `no-think/` alias. Only the
+// providers below have a verified contract that accepts that field: anthropic and claude
+// (services/claudeAdaptiveThinking.ts), deepseek (services/deepseekThinking.ts), kimi-coding and
+// kimi-coding-apikey (translator/helpers/claudeHelper.ts) and xiaomi-mimo
+// (services/mimoThinking.ts). Every other provider receives no thinking field for that opt-out,
+// as before. A thinking object in the client body is not touched, and neither is a disabled that
+// comes with no effort opt-out (a saved model default, the classifier shim, the /v1/messages
+// alias).
 const THINKING_DISABLED_VERIFIED_PROVIDERS = new Set([
   "anthropic",
   "claude",
@@ -518,15 +525,34 @@ const THINKING_DISABLED_VERIFIED_PROVIDERS = new Set([
 ]);
 const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
 
+function expressesEffortOptOut(source: Body, provider: string): boolean {
+  const normalized = normalizeReasoningRequest(source, provider) as Body;
+  const reasoning = normalized.reasoning;
+  const nestedEffort =
+    reasoning && typeof reasoning === "object" && !Array.isArray(reasoning)
+      ? (reasoning as Body).effort
+      : undefined;
+  // The translator reads reasoning_effort first and the Responses reasoning.effort after it.
+  const effort = normalized.reasoning_effort ?? nestedEffort;
+  return typeof effort === "string" && THINKING_OPT_OUT_EFFORTS.has(effort.trim().toLowerCase());
+}
+
 function dropUnverifiedEffortOptOut(body: Body, opts: PrepareUpstreamBodyOptions): Body {
-  if (!opts.provider || THINKING_DISABLED_VERIFIED_PROVIDERS.has(opts.provider)) return body;
+  const { provider, rawBody } = opts;
+  if (!provider || THINKING_DISABLED_VERIFIED_PROVIDERS.has(provider)) return body;
   const thinking = body?.thinking as Record<string, unknown> | undefined;
   if (!thinking || typeof thinking !== "object" || thinking.type !== "disabled") return body;
-  const source = (opts.clientRawRequest?.body as Body | undefined) ?? opts.rawBody;
+  const source = (opts.clientRawRequest?.body as Body | undefined) ?? rawBody;
   if (!source || typeof source !== "object" || source.thinking !== undefined) return body;
-  const effort =
-    typeof source.reasoning_effort === "string" ? source.reasoning_effort.trim().toLowerCase() : "";
-  if (!THINKING_OPT_OUT_EFFORTS.has(effort)) return body;
+  // The Chat route rewrites a no-think/ model to reasoning_effort "none" in the routed body
+  // (rawBody) after the client body was captured. On /v1/messages the alias sets a thinking object
+  // there and drops reasoning_effort, so that disabled keeps reaching the provider.
+  const aliasOptOut =
+    isNoThinkingAlias(source.model) &&
+    !!rawBody &&
+    typeof rawBody === "object" &&
+    expressesEffortOptOut(rawBody, provider);
+  if (!aliasOptOut && !expressesEffortOptOut(source, provider)) return body;
   const { thinking: _optOut, ...rest } = body;
   return rest as Body;
 }
