@@ -170,6 +170,24 @@ test("the Codex trace tags are derived through the helper", () => {
   );
 });
 
+// The Gemini Web replay key hashed JSON.stringify(context) and then the serialized body in two
+// update() calls. One digest over the joined string is the same bytes, so keys keep matching.
+const SHA256_REPLAY_CONTEXT_THEN_BODY =
+  "96ee8578c839c15008b71b897ce23a00fd944a95d772a177ba8ee9631ff87d77";
+
+test("the Gemini Web replay key is derived through the helper with the same digest", () => {
+  const context = JSON.stringify(["idem-1", "key-row-1", "sess-1", "gemini-web", "gemini-2.5-pro"]);
+  const serialized = JSON.stringify({ messages: [{ role: "user", content: "olá" }] });
+  assert.equal(opaqueTokenFingerprint(context + serialized), SHA256_REPLAY_CONTEXT_THEN_BODY);
+
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/handlers/chatCore/idempotency.ts"), "utf8");
+  // The file keeps createHash for the request-body digest of composeIdempotencyKey only.
+  assert.ok(source.includes("opaqueTokenFingerprint(JSON.stringify(context) + serialized)"));
+  assert.equal((source.match(/createHash\(/g) ?? []).length, 1);
+  assert.ok(!/\.update\(JSON\.stringify\(context\)\)/.test(source));
+});
+
 // The Astra catalog snapshot revision was sha256 hex over JSON.stringify of the snapshot fields.
 const SHA256_ASTRA_SNAPSHOT = "ea03d10f67568e2f67092938bdf905bee1d7299e5657c922a1e6f10e78af27be";
 

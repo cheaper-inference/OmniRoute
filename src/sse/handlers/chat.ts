@@ -188,6 +188,7 @@ import {
 import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
 import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
+import { normalizePromptCacheKeyAlias } from "./chat/promptCacheKeyAlias.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -570,6 +571,8 @@ async function handleAdmittedChat(
       `phase=received request=${reqId} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} session=${codexRequestTrace.sessionTag ?? "none"} tools=${codexRequestTrace.toolCount} strict_json=${codexRequestTrace.strictJson}`
     );
   }
+  // Kilo's AI SDK sends `promptCacheKey`; every reader below looks for `prompt_cache_key`.
+  body = normalizePromptCacheKeyAlias(body);
 
   const url = new URL(request.url);
   if (isOllamaChatEndpoint(url.pathname)) {

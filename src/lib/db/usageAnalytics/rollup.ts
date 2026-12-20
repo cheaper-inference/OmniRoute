@@ -119,6 +119,28 @@ function groupRows(
 }
 
 /**
+ * The window's rows as the rollup would give them, read straight from the sources: for
+ * sql.js (#23647), where every save runs `Database.export()`, which closes and reopens
+ * the database and so drops temp tables. A save is scheduled by any write, building the
+ * rollup included. The queries give the same answer on event rows as on grouped rows.
+ */
+function directSources(options: BuildUnifiedSourceOptions): AnalyticsRollup {
+  const unified = buildUnifiedSource(options);
+  const older = buildRawRowsBeforeCutoff(options);
+  const unifiedRaw = `SELECT * FROM ${unified.unifiedSource} WHERE is_aggregated = 0`;
+  return {
+    unifiedSource: unified.unifiedSource,
+    // One params object serves both sources: the callers pass `unifiedParams` to each.
+    unifiedParams: { ...unified.unifiedParams, ...older?.unifiedParams },
+    rawSource: older
+      ? `(${unifiedRaw} UNION ALL SELECT * FROM ${older.unifiedSource})`
+      : `(${unifiedRaw})`,
+    rowCount: 0,
+    dispose: () => {},
+  };
+}
+
+/**
  * Groups the window described by `options` once into a temporary table. Use
  * `unifiedSource` where a query took the unified source, and `rawSource` where it
  * read usage_history directly. Display dates are taken in `timeZone`, so pass the
@@ -129,12 +151,13 @@ export function materializeAnalyticsRollup(
   timeZone?: string
 ): AnalyticsRollup {
   const db = getDbInstance();
+  if (db.driver === "sql.js") return directSources(options);
   const unified = groupRows(buildUnifiedSource(options), timeZone);
   const beforeCutoff = buildRawRowsBeforeCutoff(options);
   const older = beforeCutoff ? groupRows(beforeCutoff, timeZone) : [];
 
-  // Unique per compute: the route awaits between queries, so two computes can overlap
-  // on the shared connection.
+  // Unique per compute, so a table left by a compute that never reached dispose cannot
+  // collide with the next one.
   const name = `usage_analytics_rollup_${++nextRollupId}`;
   const table = `temp.${name}`;
   const dispose = () => db.exec(`DROP TABLE IF EXISTS ${table}`);
