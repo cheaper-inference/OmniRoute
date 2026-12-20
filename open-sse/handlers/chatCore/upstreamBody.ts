@@ -537,6 +537,25 @@ function expressesEffortOptOut(source: Body, provider: string): boolean {
   return typeof effort === "string" && THINKING_OPT_OUT_EFFORTS.has(effort.trim().toLowerCase());
 }
 
+function clientRequestedEffortOptOut(
+  source: Body,
+  rawBody: Body | undefined,
+  provider: string
+): boolean {
+  // The Chat route rewrites a no-think/ model to reasoning_effort "none" in the routed body
+  // (rawBody) after the client body was captured. On /v1/messages the alias sets a thinking object
+  // there and drops reasoning_effort, so that disabled keeps reaching the provider.
+  if (
+    isNoThinkingAlias(source.model) &&
+    rawBody &&
+    typeof rawBody === "object" &&
+    expressesEffortOptOut(rawBody, provider)
+  ) {
+    return true;
+  }
+  return expressesEffortOptOut(source, provider);
+}
+
 function dropUnverifiedEffortOptOut(body: Body, opts: PrepareUpstreamBodyOptions): Body {
   const { provider, rawBody } = opts;
   if (!provider || THINKING_DISABLED_VERIFIED_PROVIDERS.has(provider)) return body;
@@ -544,15 +563,7 @@ function dropUnverifiedEffortOptOut(body: Body, opts: PrepareUpstreamBodyOptions
   if (!thinking || typeof thinking !== "object" || thinking.type !== "disabled") return body;
   const source = (opts.clientRawRequest?.body as Body | undefined) ?? rawBody;
   if (!source || typeof source !== "object" || source.thinking !== undefined) return body;
-  // The Chat route rewrites a no-think/ model to reasoning_effort "none" in the routed body
-  // (rawBody) after the client body was captured. On /v1/messages the alias sets a thinking object
-  // there and drops reasoning_effort, so that disabled keeps reaching the provider.
-  const aliasOptOut =
-    isNoThinkingAlias(source.model) &&
-    !!rawBody &&
-    typeof rawBody === "object" &&
-    expressesEffortOptOut(rawBody, provider);
-  if (!aliasOptOut && !expressesEffortOptOut(source, provider)) return body;
+  if (!clientRequestedEffortOptOut(source, rawBody, provider)) return body;
   const { thinking: _optOut, ...rest } = body;
   return rest as Body;
 }
