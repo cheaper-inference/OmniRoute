@@ -7,7 +7,10 @@ import { KimiExecutor } from "../../open-sse/executors/kimi.ts";
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 import { normalizeMoonshotRequest } from "../../open-sse/executors/moonshot.ts";
 import { normalizeCodexTools } from "../../open-sse/executors/codex/tools.ts";
-import { sanitizeOpenAITool } from "../../open-sse/services/toolSchemaSanitizer.ts";
+import {
+  normalizeKimiToolSchemas,
+  sanitizeOpenAITool,
+} from "../../open-sse/services/toolSchemaSanitizer.ts";
 import { openaiToClaudeRequest } from "../../open-sse/translator/request/openai-to-claude.ts";
 
 type Rec = Record<string, unknown>;
@@ -625,6 +628,88 @@ test("Moonshot: the visited-node budget is shared by all the tools of a request"
   const outTools = out.tools as unknown[];
   assert.equal(hasRef(paramsOf(outTools[0])), false, "the first tool is expanded");
   assert.equal(hasRef(paramsOf(outTools[11])), true, "a tool after the budget ran out is not");
+});
+
+// ── The work of `$ref` inlining is counted and bounded ─────────────────────────────
+// `normalizeKimiToolSchemas` fills a counter the test reads: `visited` nodes and `measured` bytes of
+// the targets it sized (the size count stops once it passes what is left of the 100,000-byte
+// expansion cap, and the bytes of every measured target, refused or not, count against 200,000 per schema).
+const newWork = () => ({ visited: 0, measured: 0 });
+
+test("Kimi Coding: a large definition with a reference to each of many nested levels is measured a bounded number of times", () => {
+  const levels = 40;
+  const level = (i: number): Rec => ({
+    type: "object",
+    description: "x".repeat(10_000),
+    properties: i + 1 < levels ? { next: level(i + 1) } : {},
+  });
+  const properties: Record<string, Rec> = {};
+  let pointer = "#/$defs/big";
+  for (let i = 0; i < levels; i++) {
+    properties[`r${i}`] = { $ref: pointer };
+    pointer += "/properties/next";
+  }
+  const schema: Rec = { type: "object", properties, $defs: { big: level(0) } };
+  const work = newWork();
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)], work) as unknown[];
+  // Each level is 10 kB deeper than the next: sizing every one in full would count about 8 MB.
+  assert.ok(work.measured > 0, "the counter saw the sizing");
+  assert.ok(work.measured <= 210_000, `${work.measured} bytes measured`);
+  assert.ok(work.visited < 1_000, `${work.visited} nodes visited`);
+  const params = paramsOf(out[0]);
+  assert.equal(hasRef(params), false, "every reference is expanded or cut to a bare type");
+  assert.deepEqual((params.properties as Rec).r39, { type: "object" }, "refused after the cap");
+});
+
+test("Kimi Coding: many names for one target are measured once", () => {
+  const shared: Rec = { type: "object", description: "x".repeat(90_000) };
+  const defs: Record<string, Rec> = {};
+  const properties: Record<string, Rec> = {};
+  for (let i = 0; i < 500; i++) {
+    defs[`d${i}`] = shared;
+    properties[`r${i}`] = { $ref: `#/$defs/d${i}` };
+  }
+  const work = newWork();
+  const out = normalizeKimiToolSchemas(
+    [chatTool("t", { type: "object", properties, $defs: defs })],
+    work
+  ) as unknown[];
+  assert.ok(work.measured > 80_000, "the target was sized");
+  assert.ok(work.measured <= 100_001, `${work.measured} bytes measured`);
+  const props = paramsOf(out[0]).properties as Record<string, Rec>;
+  assert.equal(
+    props.r0.description,
+    "x".repeat(90_000),
+    "the first reference fits and is expanded"
+  );
+  assert.deepEqual(props.r499, { type: "object" }, "the others do not fit in what is left");
+});
+
+test("Kimi Coding: a reference spells an array index only as 0 or a number without leading zeros", () => {
+  const list = [{ type: "string" }, { type: "number", description: "x".repeat(60_000) }];
+  const spellings = ["+1", "01", "001", "1.0", "1e0", "1.", "0x1", "0b1", "0o1", " 1", "1 ", "+01"];
+  for (let k = 2; k < 600; k++) spellings.push("0".repeat(k) + "1");
+  const properties: Record<string, Rec> = {
+    zero: { $ref: "#/$defs/list/0" },
+    one: { $ref: "#/$defs/list/1" },
+  };
+  spellings.forEach((spelling, i) => {
+    properties[`s${i}`] = { $ref: `#/$defs/list/${spelling}` };
+  });
+  const work = newWork();
+  const out = normalizeKimiToolSchemas(
+    [chatTool("t", { type: "object", properties, $defs: { list } })],
+    work
+  ) as unknown[];
+  const props = paramsOf(out[0]).properties as Record<string, Rec>;
+  assert.deepEqual(props.zero, { type: "string" });
+  assert.equal(props.one.type, "number", "the canonical spelling resolves");
+  spellings.forEach((spelling, i) => {
+    assert.deepEqual(props[`s${i}`], { $ref: `#/$defs/list/${spelling}` }, `spelling ${i} stays`);
+  });
+  // Only the two canonical references are sized (one of them is 60 kB); a spelling that Number() reads
+  // as 1 used to be sized again in full, once per spelling.
+  assert.ok(work.measured <= 100_001, `${work.measured} bytes measured`);
 });
 
 // ── A `$ref` with siblings keeps the constraints of both ──────────────────────────

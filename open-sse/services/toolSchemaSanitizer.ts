@@ -344,8 +344,13 @@ const MAX_REF_EXPANSION_BYTES = 100_000;
 // A schema that runs out is returned unexpanded.
 const MAX_SCHEMA_NODES = 50_000;
 const MAX_REQUEST_NODES = 100_000;
+// Size bound: the bytes of the targets one schema may measure, refused ones included.
+const MAX_SCHEMA_MEASURED_BYTES = 200_000;
 const OUT_OF_NODES = Symbol("schema node budget");
 const DEFINITION_POINTER = /^#\/(\$defs|definitions)\/([^/]+)/;
+
+// An array index in a pointer: `0`, or digits without a leading zero. `Number()` also reads "+1", "01" or "1e0".
+const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
 
 const decodePointerToken = (token: string) => token.replace(/~1/g, "/").replace(/~0/g, "~");
 
@@ -354,7 +359,7 @@ function resolveLocalPointer(root: JsonRecord, ref: string): unknown {
   if (ref !== "#" && !ref.startsWith("#/")) return undefined;
   let node: unknown = root;
   for (const token of ref.split("/").slice(1).map(decodePointerToken)) {
-    if (Array.isArray(node)) node = node[Number(token)];
+    if (Array.isArray(node)) node = ARRAY_INDEX.test(token) ? node[Number(token)] : undefined;
     else if (isPlainObject(node) && hasOwn(node, token)) node = node[token];
     else return undefined;
   }
@@ -421,26 +426,68 @@ function withRefSiblings(target: JsonRecord, siblings: JsonRecord): JsonRecord {
   return out;
 }
 
+/** What `$ref` inlining did: nodes visited and bytes measured. A caller may pass one to read them. */
+export interface RefWork {
+  visited: number;
+  measured: number;
+}
+
 interface RefSpend {
+  /** Bytes of the expansions taken. */
   bytes: number;
-  costs: Map<string, number>;
+  /** Bytes counted while sizing targets, the refused ones too. */
+  measured: number;
+  /** Size of each target, by the object: any text that points at it costs one measurement. */
+  costs: WeakMap<object, number>;
 }
 
 /**
- * Whether the reference may be expanded under the depth and byte caps; when it may, its size is
- * counted. The cheap checks come first and a target is serialized once per schema, so a schema full
- * of refused references does no serializing at all.
+ * About the bytes of the JSON text of `value`. Counting stops once the size passes `limit`; the
+ * result is then `limit + 1`, so the work is bounded by `limit`, not by the size of `value`.
  */
-function takeRefBudget(
-  spent: RefSpend,
-  ref: string,
-  target: JsonRecord,
-  active: string[]
-): boolean {
-  if (active.includes(ref) || active.length >= MAX_REF_DEPTH) return false;
+function sizeUpTo(value: unknown, limit: number): number {
+  let size = 0;
+  const pending: unknown[] = [value];
+  while (pending.length > 0 && size <= limit) {
+    const node = pending.pop();
+    if (Array.isArray(node)) {
+      size += 2;
+      for (let i = 0; i < node.length && size <= limit; i++, size++) pending.push(node[i]);
+    } else if (isPlainObject(node)) {
+      size += 2;
+      for (const key of Object.keys(node)) {
+        if (size > limit) break;
+        size += key.length + 4;
+        pending.push(node[key]);
+      }
+    } else {
+      size += typeof node === "string" ? node.length + 2 : String(node).length;
+    }
+  }
+  return Math.min(size, limit + 1);
+}
+
+/**
+ * Whether the target may be expanded under the depth and byte caps; when it may, its size is
+ * counted. The cheap checks come first. A target is measured once per schema, by the object, and
+ * the measuring stops at what is left of the expansion cap; every byte counted, also for a target
+ * that is then refused, comes off a per-schema total, so refused references do bounded work.
+ */
+function takeRefBudget(spent: RefSpend, target: JsonRecord, active: JsonRecord[]): boolean {
+  if (active.includes(target) || active.length >= MAX_REF_DEPTH) return false;
   if (spent.bytes >= MAX_REF_EXPANSION_BYTES) return false;
-  let cost = spent.costs.get(ref);
-  if (cost === undefined) spent.costs.set(ref, (cost = JSON.stringify(target).length));
+  let cost = spent.costs.get(target);
+  if (cost === undefined) {
+    const room = Math.min(
+      MAX_REF_EXPANSION_BYTES - spent.bytes,
+      MAX_SCHEMA_MEASURED_BYTES - spent.measured
+    );
+    if (room <= 0) return false;
+    const size = sizeUpTo(target, room);
+    spent.measured += size;
+    // Over the room: the room only shrinks, so this target is refused from now on.
+    spent.costs.set(target, (cost = size > room ? Infinity : size));
+  }
   if (spent.bytes + cost > MAX_REF_EXPANSION_BYTES) return false;
   spent.bytes += cost;
   return true;
@@ -453,13 +500,13 @@ function takeRefBudget(
  * an object schema) stays, together with the definition it points at. A schema that needs more
  * than the node budget is returned as it came.
  */
-function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecord {
+function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }, work: RefWork): JsonRecord {
   const limit = Math.min(MAX_SCHEMA_NODES, budget.nodes);
   if (limit <= 0 || !JSON.stringify(root).includes('"$ref"')) return root;
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
-  const spent: RefSpend = { bytes: 0, costs: new Map() };
+  const spent: RefSpend = { bytes: 0, measured: 0, costs: new WeakMap() };
   let visited = 0;
-  const resolve = (node: unknown, active: string[]): unknown => {
+  const resolve = (node: unknown, active: JsonRecord[]): unknown => {
     if (++visited > limit) throw OUT_OF_NODES;
     if (Array.isArray(node)) return node.map((n) => resolve(n, active));
     if (!isPlainObject(node)) return node;
@@ -469,8 +516,8 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecor
       if (!isPlainObject(target)) return node;
       const bare = { type: typeof target.type === "string" ? target.type : "object", ...siblings };
       if (ref === "#" || !DEFINITION_POINTER.test(ref)) return bare;
-      if (!takeRefBudget(spent, ref, target, active)) return bare;
-      return withRefSiblings(resolve(target, [...active, ref]) as JsonRecord, siblings);
+      if (!takeRefBudget(spent, target, active)) return bare;
+      return withRefSiblings(resolve(target, [...active, target]) as JsonRecord, siblings);
     }
     return Object.fromEntries(
       Object.entries(node).map(([k, v]) => [k, DATA_KEYS.has(k) ? v : resolve(v, active)])
@@ -483,6 +530,8 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecor
     return root;
   } finally {
     budget.nodes -= Math.min(visited, limit);
+    work.visited += Math.min(visited, limit);
+    work.measured += spent.measured;
   }
 }
 
@@ -562,11 +611,14 @@ function normalizeKimiNode(node: JsonRecord): JsonRecord {
  * (Kimi Code 2.9.0 rewrites the same shapes). A union beside a parent `type` is left as it is:
  * executor-kimi.test.ts pins that shape. Only the Kimi and Moonshot executors call this.
  */
-export function normalizeKimiToolSchemas(tools: unknown): unknown {
+export function normalizeKimiToolSchemas(
+  tools: unknown,
+  work: RefWork = { visited: 0, measured: 0 }
+): unknown {
   const budget = { nodes: MAX_REQUEST_NODES };
   return mapToolSchemas(
     tools,
-    (schema) => walkSchema(inlineLocalRefs(schema, budget), normalizeKimiNode) as JsonRecord
+    (schema) => walkSchema(inlineLocalRefs(schema, budget, work), normalizeKimiNode) as JsonRecord
   );
 }
 
