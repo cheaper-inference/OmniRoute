@@ -3,96 +3,39 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b545",
+    "batchId": "b547",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b545-b4d6f57b9e73",
-    "candidateSha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
+    "candidateRef": "omni-queue/release-v3.8.56/b547-71d2f23b2cc9",
+    "candidateSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
     "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-    "treeSha": "1ef9d21b18581f7857ced2411d12b48d63c43334",
+    "treeSha": "bc818c0f717f9e9517518a28138ac3061364eb06",
     "prs": [
       {
-        "n": 23594,
-        "head": "b04fb576fd08fcfa2825d7e0a62e399ab77190bc",
-        "title": "fix(gemini): preserve Helium reasoning levels in translation",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-19T23:53:55Z"
+        "n": 23621,
+        "head": "3c1bd9869fc978f6c4cb2b2f90ff59630faa9a2d",
+        "title": "fix(dashboard): refresh the quota countdown clock on manual refresh",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T00:05:09Z"
+      },
+      {
+        "n": 22496,
+        "head": "1e77ba4294187a4ea3600e48da9b7faa8b5eee01",
+        "title": "perf(usage): yield event loop during large PII log sanitization",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-20T00:05:16Z"
+      },
+      {
+        "n": 23616,
+        "head": "b6e1e9673f2aebd91f6c518352d9bd79be278a85",
+        "title": "fix(ci): pin the Release-Green sweep to the Node patch of the unit shards",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T00:05:23Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-20T00:00:10.457Z",
+    "startedAt": "2026-12-20T00:32:21.352Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-    "chainPrs": [
-      {
-        "n": 20308,
-        "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
-        "title": "fix(routing): retain discovered Claude versions across refresh failures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-19T21:45:25Z"
-      },
-      {
-        "n": 22484,
-        "head": "593a29f36ff86a4953527df546376971d531916a",
-        "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-19T22:19:31Z"
-      },
-      {
-        "n": 23184,
-        "head": "29769b8d686d4494c36d749f507bdec1a009e912",
-        "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
-        "author": "ywt-helloworld",
-        "labeledAt": "2026-12-19T22:51:24Z"
-      },
-      {
-        "n": 21304,
-        "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
-        "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
-        "author": "zerafachris",
-        "labeledAt": "2026-12-19T22:55:52Z"
-      },
-      {
-        "n": 23619,
-        "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
-        "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T23:09:04Z"
-      },
-      {
-        "n": 23622,
-        "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
-        "title": "docs(providers): allow pointing to a removed service's own official client",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T23:09:12Z"
-      },
-      {
-        "n": 23618,
-        "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
-        "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T23:09:21Z"
-      },
-      {
-        "n": 22050,
-        "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
-        "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
-        "author": "wray-lee",
-        "labeledAt": "2026-12-19T23:26:05Z"
-      }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b545-b4d6f57b9e73",
-      "requestedAt": "2026-12-20T00:24:18.810Z",
-      "afterMs": 1797726235000,
-      "runIds": [
-        50556799747
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Integration Tests (1/2)"
-      ]
-    }
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -170,69 +113,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 546,
-    "ciRuns": 426,
+    "batchSeq": 547,
+    "ciRuns": 427,
     "landedPrs": 992,
     "landedBatches": 379,
     "redBatches": 49,
     "bisections": 11,
-    "culprits": 8
+    "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T03:10:56.554Z",
-      "type": "pr-dequeued",
-      "batchId": "b492",
-      "prs": [
-        22500
-      ],
-      "detail": "withdrawn: queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50214940379"
-    },
-    {
-      "at": "2026-12-18T03:11:26.167Z",
-      "type": "batch-started",
-      "batchId": "b497",
-      "prs": [
-        22594,
-        23240,
-        23241,
-        23242,
-        23250,
-        22916
-      ],
-      "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "detail": "bisect of b492: 6 PR(s) on 0e65fbe29df2; merged leftover: #22500 withdrawn",
-      "labeledAt": {
-        "22594": "2026-12-18T02:40:48Z",
-        "22916": "2026-12-18T02:41:27Z",
-        "23240": "2026-12-18T02:40:49Z",
-        "23241": "2026-12-18T02:40:49Z",
-        "23242": "2026-12-18T02:40:49Z",
-        "23250": "2026-12-18T02:40:49Z"
-      },
-      "kind": "segment",
-      "root": "b492",
-      "mergedAfter": [
-        22500
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50214940379"
-    },
-    {
-      "at": "2026-12-18T03:36:07.740Z",
-      "type": "checks-green",
-      "batchId": "b497",
-      "prs": [
-        22594,
-        23240,
-        23241,
-        23242,
-        23250,
-        22916
-      ],
-      "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
-    },
     {
       "at": "2026-12-18T03:36:43.861Z",
       "type": "land-blessed",
@@ -3127,10 +3016,68 @@
       "sha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
       "detail": "re-running the failed jobs of b545 once (Gate / CI, Integration Tests (1/2)) before dequeuing #23594",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50559035704"
+    },
+    {
+      "at": "2026-12-20T00:31:57.160Z",
+      "type": "checks-red",
+      "batchId": "b545",
+      "prs": [
+        23594
+      ],
+      "sha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
+      "detail": "Gate / CI, Integration Tests (1/2)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Integration Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Integration Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50559741291"
+    },
+    {
+      "at": "2026-12-20T00:32:00.092Z",
+      "type": "culprit-found",
+      "batchId": "b545",
+      "prs": [
+        23594
+      ],
+      "sha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
+      "detail": "Gate / CI, Integration Tests (1/2)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50559741291"
+    },
+    {
+      "at": "2026-12-20T00:32:25.450Z",
+      "type": "batch-started",
+      "batchId": "b547",
+      "prs": [
+        23621,
+        22496,
+        23616
+      ],
+      "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
+      "detail": "3 PR(s) on 616d75e7beb5; window 8",
+      "labeledAt": {
+        "22496": "2026-12-20T00:05:16Z",
+        "23616": "2026-12-20T00:05:23Z",
+        "23621": "2026-12-20T00:05:09Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50559741291"
     }
   ],
-  "updatedAt": "2026-12-20T00:24:29.294Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-20T00:32:26.877Z",
+  "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3140,105 +3087,13 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T00:09:27.884Z",
-  "stack": [
+  "abandoned": [
     {
       "batchId": "b546",
       "candidateRef": "omni-queue/release-v3.8.56/b546-a87f079e6cae",
       "candidateSha": "a87f079e6caead5587c708b077a67fa34317ff5d",
-      "baseSha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
-      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-      "treeSha": "9f604c2b94c6537683dc164d1012602b0bdd61a0",
-      "prs": [
-        {
-          "n": 23621,
-          "head": "3c1bd9869fc978f6c4cb2b2f90ff59630faa9a2d",
-          "title": "fix(dashboard): refresh the quota countdown clock on manual refresh",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T00:05:09Z"
-        },
-        {
-          "n": 22496,
-          "head": "1e77ba4294187a4ea3600e48da9b7faa8b5eee01",
-          "title": "perf(usage): yield event loop during large PII log sanitization",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-20T00:05:16Z"
-        },
-        {
-          "n": 23616,
-          "head": "b6e1e9673f2aebd91f6c518352d9bd79be278a85",
-          "title": "fix(ci): pin the Release-Green sweep to the Node patch of the unit shards",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T00:05:23Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20308,
-          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
-          "title": "fix(routing): retain discovered Claude versions across refresh failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-19T21:45:25Z"
-        },
-        {
-          "n": 22484,
-          "head": "593a29f36ff86a4953527df546376971d531916a",
-          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-19T22:19:31Z"
-        },
-        {
-          "n": 23184,
-          "head": "29769b8d686d4494c36d749f507bdec1a009e912",
-          "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-19T22:51:24Z"
-        },
-        {
-          "n": 21304,
-          "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
-          "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-19T22:55:52Z"
-        },
-        {
-          "n": 23619,
-          "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
-          "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:04Z"
-        },
-        {
-          "n": 23622,
-          "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
-          "title": "docs(providers): allow pointing to a removed service's own official client",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:12Z"
-        },
-        {
-          "n": 23618,
-          "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
-          "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:21Z"
-        },
-        {
-          "n": 22050,
-          "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
-          "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
-          "author": "wray-lee",
-          "labeledAt": "2026-12-19T23:26:05Z"
-        },
-        {
-          "n": 23594,
-          "head": "b04fb576fd08fcfa2825d7e0a62e399ab77190bc",
-          "title": "fix(gemini): preserve Helium reasoning levels in translation",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-19T23:53:55Z"
-        }
-      ],
-      "startedAt": "2026-12-20T00:10:05.128Z",
-      "status": "red"
+      "at": "2026-12-20T00:32:00.092Z",
+      "why": "the link below left without landing"
     }
   ]
 }
