@@ -285,6 +285,59 @@ function stringList(value: unknown): string[] {
     : [];
 }
 
+function trimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** The original string when it has non-whitespace content (untrimmed), else null. */
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function v2ModelFromRaw(id: string, providerID: string, raw: V2CatalogModel): OpencodeServerModel {
+  const capabilities =
+    raw.capabilities && typeof raw.capabilities === "object" ? raw.capabilities : {};
+  const inputs = stringList(capabilities.input);
+  const outputs = stringList(capabilities.output);
+  const limit = raw.limit && typeof raw.limit === "object" ? raw.limit : {};
+  return {
+    providerID,
+    modelID: id,
+    name: nonEmptyString(raw.name) ?? id,
+    isFree: v2CostIsFree(raw.cost),
+    contextLength: Number(limit.context ?? 0),
+    outputLimit: Number(limit.output ?? 0),
+    toolCalling: Boolean(capabilities.tools),
+    reasoning: outputs.includes("reasoning") || outputs.includes("thinking"),
+    image: inputs.includes("image"),
+  };
+}
+
+type V2CatalogEntry = {
+  id: string;
+  providerID: string;
+  upstreamID: string;
+  model: OpencodeServerModel;
+};
+
+/** One enabled chat entry of the v2 catalog, or null for anything not exposed. */
+function v2CatalogEntry(entry: unknown): V2CatalogEntry | null {
+  if (!entry || typeof entry !== "object") return null;
+  const raw = entry as V2CatalogModel;
+  if (raw.enabled === false) return null;
+  const type = typeof raw.type === "string" ? raw.type : "chat";
+  if (type !== "chat") return null;
+  const id = trimmedString(raw.id);
+  const providerID = trimmedString(raw.providerID);
+  if (!id || !providerID) return null;
+  return {
+    id,
+    providerID,
+    upstreamID: trimmedString(raw.modelID),
+    model: v2ModelFromRaw(id, providerID, raw),
+  };
+}
+
 /**
  * Indexes the v2 catalog (`{ data: Model.Info[] }`). Only enabled chat models
  * are exposed; each is keyed by its reference id (`Model.Ref.id`) and by its
@@ -300,37 +353,15 @@ export function parseV2Catalog(payload: V2CatalogPayload | null | undefined): {
   let hasProvider = false;
   const list = Array.isArray(payload?.data) ? payload.data : [];
   for (const entry of list) {
-    if (!entry || typeof entry !== "object") continue;
-    const raw = entry as V2CatalogModel;
-    if (raw.enabled === false) continue;
-    const type = typeof raw.type === "string" ? raw.type : "chat";
-    if (type !== "chat") continue;
-    const id = typeof raw.id === "string" ? raw.id.trim() : "";
-    const providerID = typeof raw.providerID === "string" ? raw.providerID.trim() : "";
-    if (!id || !providerID) continue;
+    const parsed = v2CatalogEntry(entry);
+    if (!parsed) continue;
     if (!hasProvider) {
-      defaultProvider = providerID;
+      defaultProvider = parsed.providerID;
       hasProvider = true;
     }
-    const upstreamID = typeof raw.modelID === "string" ? raw.modelID.trim() : "";
-    const capabilities =
-      raw.capabilities && typeof raw.capabilities === "object" ? raw.capabilities : {};
-    const inputs = stringList(capabilities.input);
-    const outputs = stringList(capabilities.output);
-    const limit = raw.limit && typeof raw.limit === "object" ? raw.limit : {};
-    const model: OpencodeServerModel = {
-      providerID,
-      modelID: id,
-      name: typeof raw.name === "string" && raw.name.trim() ? raw.name : id,
-      isFree: v2CostIsFree(raw.cost),
-      contextLength: Number(limit.context ?? 0),
-      outputLimit: Number(limit.output ?? 0),
-      toolCalling: Boolean(capabilities.tools),
-      reasoning: outputs.includes("reasoning") || outputs.includes("thinking"),
-      image: inputs.includes("image"),
-    };
-    if (!byModel.has(id)) byModel.set(id, model);
-    if (upstreamID && upstreamID !== id && !byModel.has(upstreamID)) byModel.set(upstreamID, model);
+    if (!byModel.has(parsed.id)) byModel.set(parsed.id, parsed.model);
+    const alias = parsed.upstreamID;
+    if (alias && alias !== parsed.id && !byModel.has(alias)) byModel.set(alias, parsed.model);
   }
   return { byModel, defaultProvider };
 }
@@ -768,56 +799,87 @@ function addTokenUsage(
   return true;
 }
 
+type V2TurnState = {
+  sawAssistant: boolean;
+  sawTokens: boolean;
+  id?: string;
+  finish?: string;
+  error: unknown;
+};
+
+/** `{ data: [...] }` or a bare list; anything else is an empty turn. */
+function v2MessageList(messages: unknown): unknown[] {
+  if (Array.isArray(messages)) return messages;
+  const data = (messages as { data?: unknown } | null)?.data;
+  return Array.isArray(data) ? data : [];
+}
+
+function appendV2Content(content: unknown, texts: string[], reasonings: string[]): void {
+  if (!Array.isArray(content)) return;
+  for (const part of content) {
+    if (!part || typeof part !== "object") continue;
+    const contentPart = part as { type?: unknown; text?: unknown };
+    if (typeof contentPart.text !== "string") continue;
+    if (contentPart.type === "text") texts.push(contentPart.text);
+    else if (isReasoningType(contentPart.type)) reasonings.push(contentPart.text);
+  }
+}
+
+/** The assistant record of one message list entry, or null for anything else. */
+function v2AssistantMessage(entry: unknown): V2Message | null {
+  if (!entry || typeof entry !== "object") return null;
+  const record = entry as V2Message;
+  return record.type === "assistant" ? record : null;
+}
+
+/** Folds one assistant message into the turn state (id, finish, error, tokens). */
+function foldV2Assistant(
+  record: V2Message,
+  state: V2TurnState,
+  texts: string[],
+  reasonings: string[],
+  tokens: NonNullable<OpencodeMessageInfo["tokens"]>
+): void {
+  state.sawAssistant = true;
+  if (typeof record.id === "string") state.id = record.id;
+  if (typeof record.finish === "string") state.finish = record.finish;
+  if (record.error) state.error = record.error;
+  appendV2Content(record.content, texts, reasonings);
+  if (addTokenUsage(tokens, record.tokens)) state.sawTokens = true;
+}
+
+function v2TurnInfo(
+  state: V2TurnState,
+  tokens: NonNullable<OpencodeMessageInfo["tokens"]>
+): OpencodeMessageInfo {
+  if (!state.sawAssistant) return {};
+  return {
+    role: "assistant",
+    ...(state.id ? { id: state.id } : {}),
+    ...(state.finish ? { finish: state.finish } : {}),
+    ...(state.sawTokens ? { tokens } : {}),
+    ...(state.error ? { error: state.error } : {}),
+  };
+}
+
 /**
  * Result of a v2 `GET /api/session/:id/message` response (`{ data: Session.Message.Info[] }`).
  * A fresh session holds only this turn's messages; assistant content parts are
  * joined per type (like v1 parts) and tokens are summed across assistant steps.
  */
 export function turnResultFromV2Messages(messages: unknown): TurnResult {
-  const list = Array.isArray(messages)
-    ? messages
-    : Array.isArray((messages as { data?: unknown } | null)?.data)
-      ? ((messages as { data: unknown[] }).data ?? [])
-      : [];
   const texts: string[] = [];
   const reasonings: string[] = [];
   const tokens = emptyTokenUsage();
-  let sawAssistant = false;
-  let sawTokens = false;
-  let id: string | undefined;
-  let finish: string | undefined;
-  let error: unknown = null;
-  for (const entry of list) {
-    if (!entry || typeof entry !== "object") continue;
-    const record = entry as V2Message;
-    if (record.type !== "assistant") continue;
-    sawAssistant = true;
-    if (typeof record.id === "string") id = record.id;
-    if (typeof record.finish === "string") finish = record.finish;
-    if (record.error) error = record.error;
-    if (Array.isArray(record.content)) {
-      for (const part of record.content) {
-        if (!part || typeof part !== "object") continue;
-        const contentPart = part as { type?: unknown; text?: unknown };
-        if (typeof contentPart.text !== "string") continue;
-        if (contentPart.type === "text") texts.push(contentPart.text);
-        else if (isReasoningType(contentPart.type)) reasonings.push(contentPart.text);
-      }
-    }
-    if (addTokenUsage(tokens, record.tokens)) sawTokens = true;
+  const state: V2TurnState = { sawAssistant: false, sawTokens: false, error: null };
+  for (const entry of v2MessageList(messages)) {
+    const record = v2AssistantMessage(entry);
+    if (!record) continue;
+    foldV2Assistant(record, state, texts, reasonings, tokens);
   }
-  const turnError = turnErrorOf(error);
-  const info: OpencodeMessageInfo = sawAssistant
-    ? {
-        role: "assistant",
-        ...(id ? { id } : {}),
-        ...(finish ? { finish } : {}),
-        ...(sawTokens ? { tokens } : {}),
-        ...(error ? { error } : {}),
-      }
-    : {};
+  const turnError = turnErrorOf(state.error);
   return {
-    info,
+    info: v2TurnInfo(state, tokens),
     text: texts.join(""),
     reasoning: reasonings.join(""),
     ...(turnError ? { error: turnError } : {}),
