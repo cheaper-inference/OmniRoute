@@ -6,8 +6,9 @@
 export const LITELLM_PROVIDER_MAP: Record<string, string[]> = {
   openai: ["openai", "cx"],
   anthropic: ["anthropic", "cc"],
-  vertex_ai: ["gemini"],
-  "vertex_ai-anthropic_models": ["anthropic"],
+  vertex_ai: ["gemini", "vertex"],
+  "vertex_ai-anthropic_models": ["anthropic", "vertex"],
+  "vertex_ai-anthropic-models": ["anthropic", "vertex"],
   google: ["gemini"],
   // Registry ALIAS, not registry id — pricingSync writes/reads are keyed by
   // alias everywhere else (see getPricingForModel(provider, model) callers).
@@ -29,11 +30,21 @@ export const LITELLM_PROVIDER_MAP: Record<string, string[]> = {
   cerebras: ["cerebras"],
   nvidia_nim: ["nvidia"],
   siliconflow: ["siliconflow"],
-  "vertex_ai-language_models": ["gemini"],
-  "vertex_ai-mistral_models": ["mistral"],
+  "vertex_ai-language_models": ["gemini", "vertex"],
+  "vertex_ai-language-models": ["gemini", "vertex"],
+  "vertex_ai-mistral_models": ["mistral", "vertex"],
+  "vertex_ai-mistral-models": ["mistral", "vertex"],
+  "vertex_ai-deepseek_models": ["vertex"],
+  "vertex_ai-deepseek-models": ["vertex"],
+  "vertex_ai-qwen_models": ["vertex"],
+  "vertex_ai-qwen-models": ["vertex"],
+  "vertex_ai-zai_models": ["vertex"],
+  "vertex_ai-zai-models": ["vertex"],
   gemini: ["gemini"],
   bedrock_converse: ["kr"],
   cloudflare: ["cf"],
+  // LiteLLM uses an underscore; OmniRoute's Copilot provider is github (alias gh).
+  github_copilot: ["github", "gh"],
   // #18598: LiteLLM's bucket uses an underscore; the registry alias is `opencode-go`.
   opencode_go: ["opencode-go"],
   // stability-ai has no chat-completions registry entry (image-only:

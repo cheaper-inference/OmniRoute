@@ -8,8 +8,13 @@ import { fileURLToPath } from "node:url";
 
 import type { RequestFailedPayload } from "../../src/lib/events/types.ts";
 import { DEFAULT_CODEX_CLIENT_VERSION } from "../../src/shared/constants/codexClient.ts";
+import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
 
 const RESULT_PREFIX = "DASHBOARD_FAILURE_PROBE_RESULT=";
+// The probe imports the chat pipeline under tsx. With a cold transform cache it took about 25 s
+// on an idle 32-core machine, and a CI unit shard with V8 coverage went past the old 30 s limit.
+// This only stops a hung child: a broken probe still fails on its own 10 s waits and asserts.
+const PROBE_TIMEOUT_MS = 120_000;
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const probePath = fileURLToPath(
   new URL("../fixtures/dashboard-request-failed-redaction-probe.ts", import.meta.url)
@@ -26,11 +31,11 @@ function runProbe(env: NodeJS.ProcessEnv): Promise<{ stdout: string; stderr: str
   return new Promise((resolve, reject) => {
     execFile(
       process.execPath,
-      ["--import", "tsx/esm", probePath],
+      [...nativeCoverageArgs(), "--import", "tsx/esm", probePath],
       {
         cwd: repoRoot,
         env,
-        timeout: 30_000,
+        timeout: PROBE_TIMEOUT_MS,
         maxBuffer: 8 * 1024 * 1024,
       },
       (error, stdout, stderr) => {
@@ -74,7 +79,7 @@ test("persistAttemptLogs redacts request.failed delivery/replay but keeps its in
       API_KEY_SECRET: "test-dashboard-failure-redaction-secret",
       // The subprocess is not a node:test worker. Pin this unrelated identity
       // so importing the real pipeline cannot start an npm registry refresh.
-      GITHUB_COPILOT_CLI_VERSION: "1.0.91",
+      GITHUB_COPILOT_CLI_VERSION: "1.0.126",
       CODEX_CLIENT_VERSION: DEFAULT_CODEX_CLIENT_VERSION,
       PII_RESPONSE_SANITIZATION: "false",
       OMNIROUTE_ENABLE_LIVE_WS: "0",

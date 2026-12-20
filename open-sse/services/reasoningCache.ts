@@ -13,7 +13,6 @@
  * @see Issue #1628
  */
 
-import { createHash } from "node:crypto";
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import {
   clearAllReasoningCache,
@@ -82,6 +81,16 @@ export function isDeepSeekReasoningModel(params: {
   return DEEPSEEK_V4_MODEL_PATTERN.test(params.model);
 }
 
+function normalizeProviderForCache(provider: string | null | undefined): string {
+  return String(provider ?? "")
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeModelForCache(model: string | null | undefined): string {
+  return String(model ?? "").trim();
+}
+
 /**
  * Check if a provider/model combination requires reasoning replay.
  */
@@ -93,8 +102,8 @@ export function requiresReasoningReplay(params: {
   interleavedField?: string | null;
   allowLegacyFallback?: boolean;
 }): boolean {
-  const normalizedProvider = params.provider.trim().toLowerCase();
-  const normalizedModel = params.model.trim();
+  const normalizedProvider = normalizeProviderForCache(params.provider);
+  const normalizedModel = normalizeModelForCache(params.model);
   const normalizedInterleavedField =
     typeof params.interleavedField === "string" ? params.interleavedField.trim().toLowerCase() : "";
 
@@ -153,6 +162,7 @@ type ToolCallLike = {
 };
 
 const memoryCache = new Map<string, MemoryCacheEntry>();
+const legacyConversationKeyAliases = new Map<string, string>();
 const MAX_MEMORY_ENTRIES = 200;
 const MAX_ENTRY_BYTES = 10000;
 const TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
@@ -311,22 +321,34 @@ export function buildReasoningCacheScope(
 }
 
 /**
- * Cache key for reasoning tied to one tool call. Clients can reuse ids such as `call_0`, so the
- * id only selects an entry inside its scope. Callers with no request context keep the plain id.
+ * Cache key for reasoning tied to one tool call. Clients can reuse ids such as `call_0` and route
+ * the same conversation through several providers/models, so the id only selects an entry inside
+ * its scope and provider/model owner. Callers with no request context keep the plain id.
  */
 export function buildToolCallCacheKey(
   scope: string | null | undefined,
-  toolCallId: string
+  toolCallId: string,
+  provider?: string | null,
+  model?: string | null
 ): string {
   const normalizedScope = scope?.trim();
   if (!normalizedScope || !toolCallId) return toolCallId;
-  return `tool-call:${opaqueTokenFingerprint(`${normalizedScope}\x1f${toolCallId}`)}`;
+  if (provider === undefined && model === undefined) {
+    return `tool-call:${opaqueTokenFingerprint(`${normalizedScope}\x1f${toolCallId}`)}`;
+  }
+  const normalizedProvider = normalizeProviderForCache(provider);
+  const normalizedModel = normalizeModelForCache(model);
+  return `tool-call:${opaqueTokenFingerprint(
+    `${normalizedScope}\x1f${normalizedProvider}\x1f${normalizedModel}\x1f${toolCallId}`
+  )}`;
 }
 
 export function buildAssistantMessageCacheKey(
   scope: string | null | undefined,
   messages: AssistantMessageLike[],
-  messageIndex: number
+  messageIndex: number,
+  provider?: string | null,
+  model?: string | null
 ): string {
   const normalizedScope = scope?.trim();
   if (!normalizedScope || !Number.isInteger(messageIndex) || messageIndex < 0) return "";
@@ -334,12 +356,13 @@ export function buildAssistantMessageCacheKey(
   if (!message || message.role !== "assistant") return "";
 
   const transcript = messages.slice(0, messageIndex + 1).map(canonicalizeHistoryMessage);
-  const digest = createHash("sha256")
-    .update(normalizedScope)
-    .update("\x1f")
-    .update(JSON.stringify(transcript))
-    .digest("hex");
-  return `conversation:${digest}`;
+  // One string, then the shared fingerprint helper: same SHA-256 hex as the former incremental
+  // hash over the same parts, so existing cache keys still match.
+  let material = normalizedScope;
+  if (provider !== undefined || model !== undefined) {
+    material += `\x1f${normalizeProviderForCache(provider)}\x1f${normalizeModelForCache(model)}`;
+  }
+  return `conversation:${opaqueTokenFingerprint(`${material}\x1f${JSON.stringify(transcript)}`)}`;
 }
 
 /**
@@ -356,6 +379,56 @@ export function cacheReasoningBatch(
   }
 }
 
+function assistantReasoningText(message: AssistantMessageLike): string {
+  if (typeof message.reasoning_content === "string" && message.reasoning_content.length > 0) {
+    return message.reasoning_content;
+  }
+  if (typeof message.reasoning === "string" && message.reasoning.length > 0) {
+    return message.reasoning;
+  }
+  return "";
+}
+
+function rememberLegacyConversationKeyAlias(legacyKey: string, cacheKey: string): void {
+  if (!legacyKey || legacyKey === cacheKey) return;
+  if (legacyConversationKeyAliases.size >= MAX_MEMORY_ENTRIES) {
+    const oldestAlias = legacyConversationKeyAliases.keys().next().value;
+    if (oldestAlias !== undefined) legacyConversationKeyAliases.delete(oldestAlias);
+  }
+  legacyConversationKeyAliases.set(legacyKey, cacheKey);
+}
+
+function cacheConversationReasoning(
+  message: AssistantMessageLike,
+  reasoning: string,
+  provider: string,
+  model: string,
+  context?: AssistantMessageCacheContext
+): number {
+  const scope = context?.scope?.trim();
+  const historyMessages = context?.historyMessages;
+  // A real request always has at least one prior message (the user turn), so an
+  // empty history means the caller could not recover the transcript the read
+  // side keys on (e.g. a Responses-shaped body with `input` and no reported
+  // pivot). Writing a one-message digest then can never match — skip it.
+  if (!scope || !Array.isArray(historyMessages) || historyMessages.length === 0) return 0;
+
+  const messages = [...historyMessages, message];
+  const cacheKey = buildAssistantMessageCacheKey(
+    scope,
+    messages,
+    messages.length - 1,
+    provider,
+    model
+  );
+  if (!cacheKey) return 0;
+
+  const legacyKey = buildAssistantMessageCacheKey(scope, messages, messages.length - 1);
+  rememberLegacyConversationKeyAlias(legacyKey, cacheKey);
+  cacheReasoningByKey(cacheKey, provider, model, reasoning);
+  return 1;
+}
+
 /**
  * Capture reasoning_content from an assistant message.
  * Returns the number of cache keys written.
@@ -367,16 +440,9 @@ export function cacheReasoningFromAssistantMessage(
   context?: AssistantMessageCacheContext
 ): number {
   if (context?.videoTranscriptSensitive) return 0;
-  if (!message || message.role !== "assistant") {
-    return 0;
-  }
+  if (!message || message.role !== "assistant") return 0;
 
-  const reasoning =
-    typeof message.reasoning_content === "string" && message.reasoning_content.length > 0
-      ? message.reasoning_content
-      : typeof message.reasoning === "string" && message.reasoning.length > 0
-        ? message.reasoning
-        : "";
+  const reasoning = assistantReasoningText(message);
   if (!reasoning) return 0;
   // ponytail: don't capture the echoed placeholder into the cache.
   if (isInternalReasoningPlaceholder(reasoning)) return 0;
@@ -387,24 +453,11 @@ export function cacheReasoningFromAssistantMessage(
         .filter((id) => id.length > 0)
     : [];
   if (toolCallIds.length === 0) {
-    const scope = context?.scope?.trim();
-    const historyMessages = context?.historyMessages;
-    // A real request always has at least one prior message (the user turn), so an
-    // empty history means the caller could not recover the transcript the read
-    // side keys on (e.g. a Responses-shaped body with `input` and no reported
-    // pivot). Writing a one-message digest then can never match — skip it.
-    if (!scope || !Array.isArray(historyMessages) || historyMessages.length === 0) return 0;
-
-    const messages = [...historyMessages, message];
-    const cacheKey = buildAssistantMessageCacheKey(scope, messages, messages.length - 1);
-    if (!cacheKey) return 0;
-
-    cacheReasoningByKey(cacheKey, provider, model, reasoning);
-    return 1;
+    return cacheConversationReasoning(message, reasoning, provider, model, context);
   }
 
   cacheReasoningBatch(
-    toolCallIds.map((id) => buildToolCallCacheKey(context?.scope, id)),
+    toolCallIds.map((id) => buildToolCallCacheKey(context?.scope, id, provider, model)),
     provider,
     model,
     reasoning
@@ -413,36 +466,88 @@ export function cacheReasoningFromAssistantMessage(
 }
 
 /**
- * Look up cached reasoning_content by tool_call_id.
- * Memory first → DB fallback → null (miss).
+ * Check that a stored reasoning entry belongs to the requesting provider/model. The cache key is
+ * already namespaced by provider/model, so this is defense in depth for raw/unscoped entries and
+ * direct callers. An empty expected value leaves that dimension unguarded for callers without
+ * provider context.
  */
-export function lookupReasoning(toolCallId: string): string | null {
-  if (!isReasoningReplayEnabled()) return null;
-  return lookupStoredReasoning(toolCallId);
+function reasoningEntryMatchesRequest(
+  entryProvider: string,
+  entryModel: string,
+  expectedProvider?: string | null,
+  expectedModel?: string | null
+): boolean {
+  const wantedProvider = normalizeProviderForCache(expectedProvider);
+  if (wantedProvider && normalizeProviderForCache(entryProvider) !== wantedProvider) {
+    return false;
+  }
+  const wantedModel = normalizeModelForCache(expectedModel);
+  if (wantedModel && normalizeModelForCache(entryModel) !== wantedModel) {
+    return false;
+  }
+  return true;
 }
 
-function lookupStoredReasoning(toolCallId: string): string | null {
+/**
+ * Look up cached reasoning_content by tool_call_id.
+ * Memory first → DB lookup → null (miss). A stored entry is served only to the provider/model
+ * that wrote it when the caller supplies those values.
+ */
+export function lookupReasoning(
+  toolCallId: string,
+  expectedProvider?: string | null,
+  expectedModel?: string | null
+): string | null {
+  if (!isReasoningReplayEnabled()) return null;
+  return lookupStoredReasoning(toolCallId, expectedProvider, expectedModel);
+}
+
+/**
+ * Serve a live memory entry to its owner. undefined means memory has no live entry for the id, so
+ * the caller falls back to the database; a divergent entry stays cached but is never replayed.
+ */
+function lookupMemoryReasoning(
+  toolCallId: string,
+  expectedProvider?: string | null,
+  expectedModel?: string | null
+): string | null | undefined {
+  const mem = memoryCache.get(toolCallId);
+  if (!mem) return undefined;
+  if (Date.now() >= mem.expiresAt) {
+    memoryCache.delete(toolCallId);
+    return undefined;
+  }
+  // ponytail: never replay the internal placeholder from memory.
+  if (isInternalReasoningPlaceholder(mem.reasoning)) {
+    memoryCache.delete(toolCallId);
+    misses++;
+    return null;
+  }
+  if (!reasoningEntryMatchesRequest(mem.provider, mem.model, expectedProvider, expectedModel)) {
+    misses++;
+    return null;
+  }
+  hits++;
+  return mem.reasoning;
+}
+
+function lookupStoredReasoning(
+  toolCallId: string,
+  expectedProvider?: string | null,
+  expectedModel?: string | null
+): string | null {
   if (!toolCallId) {
     misses++;
     return null;
   }
+  const aliasKey = legacyConversationKeyAliases.get(toolCallId);
+  if (aliasKey && aliasKey !== toolCallId) {
+    return lookupStoredReasoning(aliasKey, expectedProvider, expectedModel);
+  }
 
   // 1. Check memory
-  const mem = memoryCache.get(toolCallId);
-  if (mem) {
-    if (Date.now() < mem.expiresAt) {
-      // ponytail: never replay the internal placeholder from memory.
-      if (isInternalReasoningPlaceholder(mem.reasoning)) {
-        memoryCache.delete(toolCallId);
-        misses++;
-        return null;
-      }
-      hits++;
-      return mem.reasoning;
-    }
-    // Expired in memory — remove
-    memoryCache.delete(toolCallId);
-  }
+  const fromMemory = lookupMemoryReasoning(toolCallId, expectedProvider, expectedModel);
+  if (fromMemory !== undefined) return fromMemory;
 
   // 2. Fallback to DB
   let dbResult: { reasoning: string; provider: string; model: string; expiresAt: string } | null =
@@ -460,6 +565,18 @@ function lookupStoredReasoning(toolCallId: string): string | null {
     }
     const persistedExpiresAt = Date.parse(dbResult.expiresAt);
     if (!Number.isFinite(persistedExpiresAt) || persistedExpiresAt <= Date.now()) {
+      misses++;
+      return null;
+    }
+    // Check the stored owner before promoting: a foreign entry must not warm the memory cache.
+    if (
+      !reasoningEntryMatchesRequest(
+        dbResult.provider,
+        dbResult.model,
+        expectedProvider,
+        expectedModel
+      )
+    ) {
       misses++;
       return null;
     }
@@ -576,6 +693,7 @@ export function clearReasoningCacheAll(provider?: string): number {
     }
   } else {
     memoryCache.clear();
+    legacyConversationKeyAliases.clear();
   }
 
   // Reset counters
@@ -628,8 +746,6 @@ export function cleanupReasoningCache(): number {
 // Fix: start the periodic cleanup directly from this module so it runs
 // regardless of how the server boots.  On first import we run one
 // immediate sweep, then schedule a 30-minute interval.
-//
-// See: src/lib/jobs/reasoningCacheCleanupJob.ts (the original job module).
 
 const DEFAULT_CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 min
 

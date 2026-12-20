@@ -4,9 +4,9 @@
 
 ---
 
-> **የእውነት ምንጭ፡-** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** መጨረሻ የዘመነው፡-** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute በአስተሳሰብ ሞድ ሞዴሎች የተሰራውን ረዳት `reasoning_content` ይይዛል እና የላይ ዥረት አቅራቢው ሲፈልግ በግልፅነት በበርካታ ዙር ጥያቄዎች ይደግመዋል። ይህ የደንበኛ የውይይት ታሪክ የቀደመው ተራ ምክንያት ሲጎድል ጥብቅ አቅራቢዎች የሚያነሷቸውን HTTP 400 ስህተቶች ያስወግዳል።
+OmniRoute በአስተሳሰብ ሞድ ሞዴሎች የተሰራውን ረዳት `reasoning_content` ይይዛል እና የላይኛው ዥረት አቅራቢው በሚፈልገው ጊዜ በብዝሃ-ዙር ጥያቄዎች ላይ በግልፅ ይደግመዋል። ይህ የደንበኛ የውይይት ታሪክ የቀደመው ተራ ምክንያት ሲጎድል ጥብቅ አቅራቢዎች የሚያነሷቸውን HTTP 400 ስህተቶች ያስወግዳል።
 
 ## ይህ ለምን አለ?
 
@@ -24,19 +24,21 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 ቀረጻ የሚከናወነው በ `open-sse/handlers/chatCore.ts` (ሁለት ጣቢያዎች፣ በሁለቱ `cacheReasoningFromAssistantMessage` የጥሪ ጣቢያዎች) ነው። ድጋሚ ማጫወት የሚከናወነው ከመርሃግብር ማስገደድ በኋላ ግን ከመላክ በፊት በ `open-sse/translator/index.ts` ነው።
+
+የመሳሪያ ጥሪ ምዝግቦች በ `buildToolCallCacheKey()` ስር ይቀመጣሉ፣ የጥያቄው ወሰን እና የመሳሪያ ጥሪ መታወቂያ፣ ስለዚህ በሌላ API ቁልፍ ወይም ክፍለ ጊዜ ጥቅም ላይ የዋለው ተመሳሳይ መታወቂያ መግቢያውን አይመርጥም። ስፋቱ የሚመጣው ከ `buildReasoningCacheScope()`: የ API ቁልፍ መታወቂያ እና ጥያቄው አንድ ሲኖረው የክፍለ-ጊዜው ቁልፍ ነው። ስለዚህ የ `tool_call_id` አምድ እና ዳሽቦርዱ ለእነዚያ ግቤቶች ይህን መፈጨት ያሳያሉ።
 
 ግልጽ (የመሳሪያ-ጥሪ ያልሆኑ) ረዳት መታጠፊያዎች በተለያየ መንገድ ተቆልፈዋል `buildAssistantMessageCacheKey()` የክፍለ ጊዜውን ወሰን እና መደበኛውን የ OpenAI-ቅርጸት ግልባጭ እስከዚያው ድረስ ያዋህዳል፣ ምክንያቱም DeepSeek አንድ ጊዜ `tools` ከተገኘ _እያንዳንዱ_ የቀደመ ተራ ምክንያትን ይፈልጋል። ለምላሾች-ኤፒአይ ኢላማዎች (ለምሳሌ `opencode-go/deepseek-v4-flash`፣ ወደ `/responses` ተዘዋውሯል) ወደ ላይ ያለው አካል `input` እንጂ `messages` አይደለም፣ስለዚህ `translateRequest()` (`open-sse/translator/index.ts`) የምሰሶውን ግልባጭ በመልሶ መደወያ አማራጭ በኩል ሪፖርት ያደርጋል እና የተያዙ ቦታዎች ያንኑ ግልባጭ ያዋህዳሉ። የምላሾች ድጋሚ ማጫወት ይለፍ በ OpenAI ምሰሶ ላይ ለእያንዳንዱ የምንጭ ቅርጸት ይሰራል፣ስለዚህ Anthropic መልእክቶች ደንበኞች (Claude → OpenAI → ምላሾች) እንደገና ይጫወታሉ።
 
@@ -175,6 +177,22 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 - ሁሉም `muse-code` ጥያቄዎች የትርጉም-መሸጎጫ ያነባል እና ይጽፋል፣ የዥረት ፅሁፎችን ጨምሮ፣ ስለዚህ የተሸጎጠ ግልጽ ያልሆነ ውፅዓት የተለየ የክፍለ-ጊዜ ባለቤት ማግኘት አይችልም።
 
 የተሃድሶ ጠባቂዎች `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` እና `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## በሚቀጥለው ኢላማ ላይ የተቆረጠ ዥረት ከቆመበት መቀጠል (መርጦ መግባት)
+
+ጥምር ውጤትን እንደፈጠረ የዥረት ዒላማውን ይፈጽማል፣ ስለዚህ በኋላ የሚመጣው መቁረጥ እንደ አለመሳካት ደንበኛውን ለመድረስ ይጠቅማል። መርጠው ለሚገቡ ጥንብሮች፣ ጥምርው ራሱ መልሱን በሚቀጥለው ኢላማው መቀጠል ይችላል። ይህ ከላይ ካለው የማመዛዘን መሸጎጫ (በፍፁም አይጽፍለትም) እና በ `open-sse/services/streamRecovery.ts` ውስጥ ካለው ተመሳሳይ ዒላማ መልሶ ማግኛ የተለየ ነው።
+
+- **አንቃ፡** የባህሪ ባንዲራ `COMBO_STREAM_CHECKPOINT_ENABLED` (ነባሪ** ጠፍቷል** ) እና በኮምቦው ውስጥ** የራሱ** config፣ `resumeStreamFromCheckpoint: true` plus ባዶ ያልሆነ `reasoningCheckpointProviders`። ቅንብሮች → ጥምር ነባሪዎች ሁለቱንም አንድም አይሰጡም።
+- **ወሰን፡** የዥረት፣ የነጠላ ምርጫ የውይይት ማጠናቀቂያ ጥያቄ ከግልጽ ጽሑፍ ታሪክ (ምንም መሳሪያ፣ መሳሪያ ውጤቶች ወይም ሚዲያዎች የሉም)፣ ምንም ያልተገደበ ክፍለ ጊዜ ወይም የተሰካ ሞዴል፣ ተከታታይ መላኪያ (ያለምለም፣ ምንም ጥበቃ የሚደረግለት የቅድሚያ ዒላማ የለም) እና በኋላ ላይ አቅራቢው የተዘረዘረ። ሌላ ማንኛውም ነገር የዛሬን ባህሪ ይጠብቃል። ምላሾች፣ መልእክቶች እና Gemini ቤተኛ ዥረቶች ከቆመበት ቀጥለዋል።
+- **የፍተሻ ነጥብ፡** ዥረቱ በሚፈስበት ጊዜ እያንዳንዱ የተሟላ ክስተት ሳይለወጥ ይተላለፋል እና ጽሑፉ እና ግልጽ ምክኒያቱ በማስታወስ ውስጥ ይቀመጣሉ (ቢበዛ** 64 KiB** ፣ በጭራሽ አልገባም)። የተፈረመ፣ የተመሰጠረ ወይም የተደበቀ ምክንያት የፍተሻ ነጥቡ እንዳልተጠናቀቀ እና ያልተሟላ የፍተሻ ነጥብ በጭራሽ እንደማይተላለፍ ያሳያል።
+- **መቁረጥ:** የመተላለፊያ መንገዱ `stream_error` ፍሬም፣ የትራንስፖርት ስህተት ወይም ያለ ተርሚናል የሚያልቅ አካል። ጥምርው ዳግም ማስጀመር መስራቱን እስኪያውቅ ድረስ ያ ውድቀት ወደ ኋላ ይቆማል። የመሳሪያ ጥሪ፣ እምቢተኝነት፣ ብዙ ምርጫዎች፣ ህጋዊ ተርሚናል፣ የደንበኛ ግንኙነት ማቋረጥ ወይም ኮምቦው የማያውቀው ማንኛውም ፍሬም የይገባኛል ጥያቄውን ያበቃል፡ ዥረቱ ሳይነካ ይቀጥላል።
+- **ምትክ፡-** አንድ መላኪያ፣ የኮምቦው መደበኛ በሮች ወደ ሚቀበሉት ወደሚቀጥለው የተዘረዘረው ኢላማ፣ አንድ የጋራ ሙከራ በጀት አንድ ማስገቢያ በመጠቀም እና ምንም ጥምር ፣ ቤተሰብ ወይም የትራንስፖርት ድጋሚ አይሞክሩም። የተላከውን ጽሑፍ እና ምክኒያቱን እንደ ያልተጠበቀ መረጃ በመሪ የስርዓት መልእክት (በምስክርነት ቅርጽ የተሰሩ ሕብረቁምፊዎች ተቀይረዋል) እና ትክክለኛ ይቀበላል.** መልህቅ** የተላከው ጽሑፍ የመጨረሻዎቹ 64 ኮድ ነጥቦች። ምንም ጽሑፍ ካልደረሰ, ምትክው በቀላሉ ከምክንያት መልስ ይሰጣል.
+- **ስፌት:** ሙሉው ምትክ መጀመሪያ ይነበባል (ቢበዛ** 64 KiB** እና** 30 ሴ** ከተቆረጠው) እና የታወቀ ተርሚናል (`stop` ወይም `length`) ሊኖረው ይገባል፣ ምንም የመሳሪያ ጥሪ እና ነጠላ ምርጫ። ጽሑፍ ሲደርስ፣ የመጀመሪያዎቹ ቁምፊዎች መልህቁን በትክክል ማመሳሰል አለባቸው (ዩኒኮድ ወይም የነጭ ቦታ መደበኛነት የለም)። አስተጋባው አንዴ ይወገዳል. ከዚያም ደንበኛው ከመልህቁ በኋላ ቃላቶቹን ብቻ ይቀበላል, አስቀድሞ እያነበበ በነበረው ዥረቱ ማንነት (`id`, `model`, `created`), አንድ ተርሚናል ቁራጭ, ተተኪው የአጠቃቀም ተጎታች አንድ ከላከ እና አንድ ነጠላ `[DONE]`. ተተኪው የራሱ ምክንያት አልተላለፈም።
+- **በማይሰራበት ጊዜ፡-** ምንም የተዘረዘረ ኢላማ፣ የጎደለ መልህቅ፣ ያልተሳካ ወይም ከመጠን በላይ የሆነ ምትክ ወይም ያልተሟላ የፍተሻ ነጥብ። ደንበኛው አስቀድሞ የነበረውን ቅድመ ቅጥያ ያስቀምጣል እና ዋናውን፣ ቀድሞውንም የጸዳ ውድቀትን ይቀበላል።
+- **ቅድሚያ:** ተመሳሳዩ ዒላማ መልሶ ማግኘቱ ቁርጥኑን ከፈታ ፣ ጥምርው ምንም መቆረጥ አይታይም እና ምንም አያደርግም። ለማቋረጥ ጥምርው ከቆመበት ሊቀጥል ይችላል፣የኮምቦው ዳግም መጀመር ከተመሳሳይ ኢላማ መሀከለኛ ዥረት ቀጣይነት ይቀድማል (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): ጥምርው መላኩን ከላይ ካለው ጥያቄ በፊት በተነጠቀ የውስጣዊ አካል መስክ ላይ ምልክት ያደርጋል፣ እና የላይ ተፋሰስ ተቆጣጣሪው ያንን ይቀጥላል (ምንም ውፅዓት ሳይነካ እንደገና ይሞክሩ)።
+- **የሂሳብ አያያዝ፡** እያንዳንዱ እውነተኛ ሙከራ፣ ለደንበኛው ምንም የማይሰጥ ምትክን ጨምሮ፣ በተለመደው ነጠላ ሞዴል መንገድ ይላካል እና እንደ ጥምር ጥያቄ ይመዘገባል።
+
+የድጋፍ ጠባቂ `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## በተጨማሪም ተመልከት
 

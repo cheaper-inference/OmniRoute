@@ -1,0 +1,1 @@
+- **fix(dashboard):** on a remote session the embedded-services logs panel shows the local-only notice instead of opening the blocked log stream and failing with "Unable to stream … logs" (KEA-9385) ([#22316](https://github.com/cheaper-inference/OmniRoute/pull/22316))

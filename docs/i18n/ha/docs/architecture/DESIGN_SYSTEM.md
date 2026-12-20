@@ -18,155 +18,213 @@
 
 ## 1. Inda abubuwa suke
 
-- **Kit.** `packages/ui-kit/src` kwafi ne iri ɗaya byte-da-byte na upstream `src/` a commit ɗin da aka ƙayyade a
-  `packages/ui-kit/UPSTREAM.md` (wanda kuma yake rubuta izinin lasisi); `PATCHES.md` yana jera gyare-gyaren
-  cikin gida (babu). Ana amfani da shi kai tsaye a matsayin source, ba tare da build ba: `next.config.mjs`
-  yana transpile ɗinsa, sannan `tsconfig.json` yana map `@omniroute/ui-kit` → `packages/ui-kit/src` da
-  `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` da `vitest.mcp.config.ts` suna ɗauke
-  da alias iri ɗaya). Shigo da wani component na kit ta subpath ɗinsa (`@omniroute/ui-kit/table`,
-  `@omniroute/ui-kit/page-header`…), kada a taɓa yin hakan ta barrel na `@omniroute/ui-kit`: barrel ɗin yana
-  jawo kowane component (har da date picker) cikin kowane importer. Stylesheet na kit yana shiga ta
-  `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, cikakken sheet ɗin: ainihin
-  `ci-ui.css` tare da kowane rukunin pattern).
-- **Tokens.** `packages/ui-kit/src/ci-tokens.css` yana ayyana tokens na `--ci-*`; `src/app/globals.css`
-  yana haɗa su da tsoffin sunayen OmniRoute (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
-  `--table-*`, `--orch-status-*`, `--color-fd-*`), domin karatun `var(--color-*)` da ake da shi da utilities
-  na Tailwind su ci gaba da aiki. Sabon code yana amfani da utilities na Tailwind (`bg-surface`,
-  `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) ko classes na kit —
-  ba a taɓa amfani da ƙimar hex (`tests/unit/design-kit-bridge.test.ts` yana tabbatar da wannan haɗin).
-  `text-primary` yana resolve zuwa `--color-primary-ink` ta `--text-color-primary`, don haka rubutun primary
-  yana ci gaba da kasancewa mai sauƙin karantawa yayin da `bg-primary`/`border-primary` suke riƙe accent
-  surface: a ƙarƙashin Editions shi ne `--ci-color-accent-active` na kit (deep copper `#99562f` a light,
-  copper accent a dark); a ƙarƙashin Classic kuwa, lime-800 a light da lime accent a dark. Jerin chart
-  suna amfani da `--color-chart-1` … `--color-chart-8`, kowannensu tare da `--color-chart-N-ink` mai aminci
-  ga rubutu da opaque `--color-chart-N-subtle` chip tint, waɗanda aka sanya bisa tsarin jerin kit
-  (`ciChartSeriesOrder`).
-- **Themes.** `<html className="ci-theme">` (`src/app/layout.tsx`) yana shigar da document cikin theme na
-  kit. Zaɓin da ake so shi ne `light`, `dark` ko `system` (`THEME_CONFIG.defaultTheme = "system"` a
-  `src/shared/constants/appConfig.ts`; `system` yana bin `prefers-color-scheme`). `applyTheme()` a
-  `src/store/themeStore.ts` (wanda `THEME_BOOT_SCRIPT` ya kwaikwaya, aka inline shi a
-  `src/app/layout.tsx`, kuma yake gudana kafin hydration) yana saita `data-theme="dark"|"light"` tare da
-  kunna ko kashe class ɗin `.dark` a kan `<html>` lokaci guda. Dark token set na kit yana dogara da
-  `data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`); dark overrides na OmniRoute kansa (block na
-  `.dark` a `globals.css`) da tsoffin utilities na Tailwind `dark:` suna dogara da class ɗin `.dark`.
-  Babu accent color presets: accent kullum yana fitowa daga kit, kuma persisted preset daga tsohon build
-  ana cire shi lokacin da store ya loda.
-- **Palettes.** Guda biyu ne, dukansu daga kit (`src/shared/constants/appearancePalette.ts`): `editions`,
-  wanda shi ne default, da `classic`. Editions shi ne attribute na kit
-  `data-ci-appearance="editions"` a kan `<html>`, wanda `ci-editions.css` (wanda `ci-ui.css` yake import)
-  yake haɗawa da `data-theme`; Classic kuwa shi ne rashin wannan attribute. Root layout yana server-render
-  attribute ɗin, saboda haka baƙon da ba shi da wani abu da aka adana (ko ba shi da JS) yana samun
-  Editions a kowane surface — dashboard, login, `/status`, shafukan error, `/docs` da PWA. Ana persist
-  zaɓin kusa da theme a cikin store na `theme` ɗaya (`palette`, `setPalette()`, `applyPalette()` a
-  `src/store/themeStore.ts`) kuma `THEME_BOOT_SCRIPT` yana apply shi kafin paint
-  (`src/shared/utils/themeBootScript.ts`, wanda aka inline a `<head>` na layout), wanda yake cire
-  attribute ɗin ne kawai idan palette da aka adana shi ne `"classic"`; `src/app/global-error.tsx`, wanda
-  yake wajen root layout, yana apply shi daga store ɗin ɗaya. Kada a sa `data-ci-appearance` a kan wani
-  element dabam: kit yana match ɗinsa da `html:root:has([data-ci-appearance="editions"])`, saboda haka
-  descendant guda ɗaya zai sauya duk document ɗin. Variant na Editions
-  `data-ci-editions-variant="landing"` na shafukan tallace-tallace ne, ba na dashboard ba. Browser chrome:
-  server yana render default ɗin, wato Editions, a `viewport.themeColor` (tag guda ɗaya ga kowane
-  `prefers-color-scheme`) da web manifest — `PWA_THEME_COLORS` a
-  `src/shared/constants/pwaThemeColors.ts`, madubi guda ɗaya na Editions `--ci-color-background`
-  (`#f3f1e9` / `#11120f`), wanda `tests/unit/pwa-theme-colors.test.ts` ya ɗaure da `ci-editions.css`.
-  Sannan `<meta name="theme-color">` na live yana bin palette da mode da aka adana: `THEME_BOOT_SCRIPT`
-  yana sake rubuta tags kafin paint, kuma actions na theme store suna yin hakan a kowane canji
+- **Kit.** `packages/ui-kit/src` kwafi ne byte-da-byte da `src/` na upstream a commit ɗin da aka kulle a
+  `packages/ui-kit/UPSTREAM.md` (wanda kuma ke rubuta izinin lasisi); `PATCHES.md` yana jera faci na gida (babu).
+  Ana amfani da shi kai tsaye a matsayin source, ba tare da build ba: `next.config.mjs` yana transpile ɗinsa,
+  sannan `tsconfig.json` yana taswirar `@omniroute/ui-kit` → `packages/ui-kit/src` da `@omniroute/ui-kit/*` →
+  `packages/ui-kit/src/*` (`vitest.config.ts` da `vitest.mcp.config.ts` ma suna ɗauke da alias iri ɗaya). Ana shigo
+  da component na kit ta subpath ɗinsa (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), kada a taɓa
+  shigo da shi ta cikin barrel na `@omniroute/ui-kit`: barrel ɗin yana shigar da kowane component (har da date picker)
+  cikin kowane mai shigowa. Stylesheet na kit yana shigowa ta `src/app/globals.css`
+  (`@import "../../packages/ui-kit/src/ci-styles.css"`, cikakken sheet: `ci-ui.css` na core da kuma kowane rukunin pattern).
+- **Alamomi.** `packages/ui-kit/src/ci-tokens.css` yana bayyana alamomin `--ci-*`; `src/app/globals.css` yana haɗa
+  su da tsoffin sunayen OmniRoute (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`,
+  `--orch-status-*`, `--color-fd-*`), domin karatun `var(--color-*)` da kayan aikin Tailwind su ci gaba da aiki.
+  Sabon code yana amfani da kayan aikin Tailwind (`bg-surface`, `text-text-muted`, `border-border`, `text-success`,
+  `bg-success-bg`, `bg-chart-1`…) ko classes na kit — kada a taɓa amfani da ƙimar hex
+  (`tests/unit/design-kit-bridge.test.ts` yana tabbatar da haɗin). `text-primary` yana warwarewa zuwa
+  `--color-primary-ink` ta `--text-color-primary`, don haka rubutun primary ya kasance mai sauƙin karantawa yayin da
+  `bg-primary`/`border-primary` suke riƙe da surface na accent: a ƙarƙashin Editions shi ne
+  `--ci-color-accent-active` na kit (copper mai zurfi `#99562f` a haske, copper accent a duhu); a ƙarƙashin Classic,
+  lime-800 a haske da lime accent a duhu. Jerin chart yana amfani da
+  `--color-chart-1` … `--color-chart-8`, kowannensu da `--color-chart-N-ink` mai aminci ga rubutu da
+  `--color-chart-N-subtle` mai launin chip mara bayyana, waɗanda aka ware bisa tsarin jerin kit (`ciChartSeriesOrder`).
+- **Jigogi.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) yana zaɓar takardar zuwa jigon kit
+  da kuma sandunan gungurawa na kit (`--ci-scrollbar-*` tokens; `globals.css` ba shi da nasa ƙa’idar scrollbar,
+  kuma element bai kamata ya sa `scrollbar-width` ko `scrollbar-color` ba, domin hakan zai cire salo na kit a Chromium da Safari;
+  `tests/unit/design-kit-bridge.test.ts` yana kare waɗannan duka). Zaɓin shi ne `light`, `dark` ko `system`
+  (`THEME_CONFIG.defaultTheme = "system"` a `src/shared/constants/appConfig.ts`; `system` yana bin
+  `prefers-color-scheme`). `applyTheme()` a `src/store/themeStore.ts` (wanda `THEME_BOOT_SCRIPT` ke madadinsa,
+  an saka shi kai tsaye a `src/app/layout.tsx`, kuma yana gudana kafin hydration) yana sa `data-theme="dark"|"light"`
+  kuma yana kunna ko kashe class ɗin `.dark` a `<html>` tare. Tsarin alamomin duhu na kit yana dogara da
+  `data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`); override ɗin duhu na OmniRoute (block ɗin `.dark` a `globals.css`)
+  da tsoffin kayan aikin Tailwind na `dark:` suna dogara da class ɗin `.dark`. Babu preset na launin accent: accent ɗin
+  koyaushe daga kit yake, kuma preset da aka adana daga tsohon build ana watsar da shi lokacin da store ya loda.
+- **Palet.** Biyu ne, dukkansu daga kit (`src/shared/constants/appearancePalette.ts`): `editions`, wanda shi ne
+  na asali, da `classic`. Editions shi ne attribute na kit `data-ci-appearance="editions"` a kan `<html>`, wanda
+  `ci-editions.css` (wanda `ci-ui.css` ke shigowa da shi) yake haɗawa da `data-theme`; Classic kuwa shi ne rashin wannan attribute.
+  Root layout yana yin server-render na attribute ɗin, don haka baƙo da ba shi da wani abu da aka adana (ko ba shi da JS) yana samun
+  Editions a kowane surface — dashboard, login, `/status`, shafukan kuskure, `/docs` da PWA. Ana adana zaɓin kusa da
+  `theme` a cikin store ɗin `theme` ɗaya (`palette`, `setPalette()`, `applyPalette()` a `src/store/themeStore.ts`) kuma
+  ana aiwatar da shi kafin paint ta `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, an saka shi kai tsaye a cikin
+  `<head>` na layout), wanda yake cire attribute ɗin ne kawai idan palette ɗin da aka adana shi ne `"classic"`;
+  `src/app/global-error.tsx`, wanda yake wajen root layout, yana aiwatar da shi daga store ɗin nan ɗaya. Kada a saka
+  `data-ci-appearance` a wani element: kit yana daidaita shi da `html:root:has([data-ci-appearance="editions"])`, don haka
+  descendant guda ɗaya zai sauya duk takardar. Editions `data-ci-editions-variant="landing"` variant na shafukan talla ne,
+  ba na dashboard ba. Chrome na browser: server yana yin render na tsoho, wato Editions, a `viewport.themeColor` (tag ɗaya ga kowane
+  `prefers-color-scheme`) da web manifest — `PWA_THEME_COLORS` a `src/shared/constants/pwaThemeColors.ts`, madubi guda na
+  Editions `--ci-color-background` (`#f3f1e9` / `#11120f`), wanda `tests/unit/pwa-theme-colors.test.ts` ya kulle zuwa
+  `ci-editions.css`. Live `<meta name="theme-color">` daga baya yana bin palette da mode da aka adana:
+  `THEME_BOOT_SCRIPT` yana sake rubuta tags kafin paint, kuma ayyukan theme store suna yin hakan a kowane canji
   (`resolveThemeColor()` / `applyThemeColor()` a `src/shared/utils/themeColorMeta.ts`, tare da
-  `CLASSIC_PAGE_BACKGROUND` da aka karanta daga `ciTokens` na kit). Theme na light/dark da aka fayyace
-  yana saita kowane tag zuwa wannan mode; `system` yana barin colour guda ɗaya ga kowane scheme.
-  Manifest yana ci gaba da kasancewa Editions: ana fetch ɗinsa sau ɗaya ga kowane install, ba tare da
-  preference ba. Monaco yana karanta colours ɗinsa daga probe (`monacoKitTheme.ts`); a ƙarƙashin Editions,
-  karatun probe yana juya root `data-theme` na synchronous pass guda ɗaya, saboda kit yana resolve
-  Editions light/dark daga root.
-- **Components (adapters).** `src/shared/components/index.tsx` yana riƙe API na component na OmniRoute
-  (sunaye iri ɗaya, default exports da props), kuma primitives da ke bayansa adapters ne a kan kit: forms
+  `CLASSIC_PAGE_BACKGROUND` da aka karanta daga `ciTokens` na kit). Theme na light/dark da aka ayyana a sarari yana sa
+  kowane tag ya koma wannan mode; `system` yana riƙe launi ɗaya ga kowane scheme. Manifest ɗin yana nan a Editions:
+  ana fetch ɗinsa sau ɗaya a kowane install, ba tare da zaɓin mai amfani ba. Monaco yana karanta launukansa daga probe
+  (`monacoKitTheme.ts`); a ƙarƙashin Editions karatun probe yana jujjuya `data-theme` na root na synchronous pass guda,
+  saboda kit yana warware Editions light/dark daga root.
+- **Components (adapters).** `src/shared/components/index.tsx` yana riƙe API na component na OmniRoute (sunaye iri ɗaya,
+  default exports da props), kuma primitives ɗin da ke bayansa adapters ne bisa kit: forms
   (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays da feedback
-  (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
-  tsari (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) da tables
-  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter yana import component
-  na kit ta subpath sannan ya map tsoffin props zuwa gare shi — misali `Button variant="primary"` shi ne
-  button na kit `default` (`--ci-button-primary-*`: inverse surface a light, accent tare da ink ɗinsa na
-  `--ci-color-accent-foreground` a dark), `danger` shi ne `destructive`, sannan `warning` shi ne button
-  na kit `warning`. Variants na status na `Badge` tones ne na kit, kuma `Select` mai children na
-  `<option>` yana render `NativeSelect` na kit.
-  `tests/unit/ui/adapters/*.test.tsx` suna ɗaure kowane adapter.
-- **Shell.** `src/app/(dashboard)/layout.tsx` yana render ɗin `DashboardLayout`, wanda shi kuma yake render ɗin
-  `src/shared/components/layouts/DashboardShell.tsx`: `SidebarProvider` / `Sidebar` /
-  `SidebarInset` na kit (`packages/ui-kit/src/sidebar.tsx`), tare da dabarun kewayawa na OmniRoute a cikin
-  `src/shared/components/Sidebar.tsx`. Mahaɗin "tsallaka zuwa abun ciki" mai kaiwa zuwa `#main-content` shi ne
-  abu na farko da za a iya mayar da hankali a kansa. `src/shared/components/Header.tsx` yana ɗauke da `SidebarTrigger`
-  na kit (maɓallin kunna ko kashe sidebar guda ɗaya tilo na shell), `ProductSwitcher` na Keak da maɓallin buɗe
-  command palette; yana nuna taken route ne kawai yayin da babu `PageHeader` na kit (`.ci-page-header`) da aka
-  ɗora a cikin `#main-content`, don haka shafin da ke da nasa `PageHeader` yana da `h1` guda ɗaya.
-  `src/shared/components/CommandPalette.tsx` wani `Dialog` ne na kit.
-- **Gumaka.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) yana warware sunan (kalmomin
-  Material Symbols da allon suke amfani da su) ta hanyar `ICON_MAP` (`src/shared/constants/iconMap.ts`) zuwa
-  glyph na Lucide. An cire font da package na Material Symbols: sunan da ba ya cikin taswirar yana render ɗin
-  glyph na tsaka-tsaki (`data-icon-missing="true"`) kuma yana rubuta gargaɗi a console a wajen production.
-  `npm run gen:icon-map` yana fitar da sunayen da ake amfani da su amma babu su a cikin taswirar
-  (`tests/unit/icon-map-coverage.test.ts` yana gaza kan duk sunan da ba shi da gunkin Lucide;
-  `tests/unit/icon-map-object-values.test.ts` yana rufe sunayen da aka adana a cikin lookup objects);
-  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` yana sake rubuta span na zahiri na
-  `<span className="material-symbols-outlined">` zuwa `<Icon>`.
-- **Alama.** `src/shared/components/OmniRouteLogo.tsx` yana naɗe kit ɗin: default export `OmniRouteLogo`
-  yana render ɗin `ProductIcon product="omniroute" variant="glyph"` (inline SVG, mai aminci da `basePath`) sannan
-  `OmniRouteLockup` yana render ɗin `ProductLockup product="omniroute"` (sunan da ke samuwa ga fasahar taimako
-  "Keak OmniRoute") ko kuma, ga masu gudanarwa na white-label, nasu `name`/`logoSrc`. Wuraren da product switcher
-  ke kaiwa suna cikin `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`).
-  Shafukan standalone — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), tsari
+  (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) da tables
+  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter yana shigo da component na kit ta subpath
+  kuma yana mayar da legacy props zuwa gare shi — misali, `Button variant="primary"` shi ne button na kit na
+  `default` (`--ci-button-primary-*`: surface ɗin da aka juya a haske, accent tare da ink na
+  `--ci-color-accent-foreground` a duhu), `danger` shi ne `destructive`, kuma `warning` shi ne button na kit na `warning`.
+  `Badge` status variants su ne sautunan kit, sannan `Select` mai ɗauke da `<option>` children yana render da kit
+  `NativeSelect`. Adapter guda ɗaya ana shigo da shi ta path, ba daga index ba: `CodePreview`
+  (`src/shared/components/CodePreview.tsx`), code block na kit mai labels na copy da aka fassara.
+  Row na table da za a iya dannawa ba shi da adapter: shi ne kit `TableRow` mai `onActivate` da `selected`.
+  `tests/unit/ui/adapters/*.test.tsx` suna kulle kowane adapter.
+- **Shell ɗin manhaja.** `src/app/(dashboard)/layout.tsx` yana fitar da `DashboardLayout`, wanda ke nade shell ɗin a cikin
+  `KitLabelsProvider` (ana saita rubutun kit sau ɗaya ga kowane allo: jimlar da aka fassara wadda ke
+  bayyana sandar gungurawa mai ɗorewa ta tebur) kuma yana fitar da
+  `src/shared/components/layouts/DashboardShell.tsx`: kit ɗin `SidebarProvider` / `Sidebar` /
+  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), tare da dabarun kewayawa na OmniRoute a cikin
+  `src/shared/components/Sidebar.tsx`. Mahadar "tsallaka zuwa abin da ke ciki" zuwa `#main-content` ita ce
+  abu na farko da za a iya mayar da hankali a kansa. `src/shared/components/Header.tsx` yana ƙunshe da kit ɗin
+  `SidebarTrigger` (kawai abin da ke sauya sidebar na shell ɗin), `ProductSwitcher` na Keak da mai buɗe
+  command-palette; yana nuna taken hanya ne kawai yayin da babu kit ɗin `PageHeader` (`.ci-page-header`) da aka
+  ɗora a cikin `#main-content`, don haka shafi mai nasa `PageHeader` yana da `h1` guda ɗaya. `src/shared/components/CommandPalette.tsx` kit ne na `Dialog`.
+- **Gumaka.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) yana warware sunan (ƙamus ɗin Material Symbols da allo suke amfani da shi) ta
+  `ICON_MAP` (`src/shared/constants/iconMap.ts`) zuwa glyph na Lucide. An cire font da package na Material Symbols: sunan da
+  ba ya cikin taswirar yana fitar da glyph na madadin tsaka-tsaki (`data-icon-missing="true"`) kuma yana rubuta gargaɗin
+  console a wajen yanayin production.
+  `npm run gen:icon-map` yana buga sunayen da ake amfani da su waɗanda ba sa cikin taswirar
+  (`tests/unit/icon-map-coverage.test.ts` yana kasa idan kowane suna ba shi da gunkin Lucide;
+  `tests/unit/icon-map-object-values.test.ts` yana rufe sunayen da aka adana a cikin objects na bincike);
+  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` yana sake rubuta
+  spans na zahiri na `<span className="material-symbols-outlined">` zuwa `<Icon>`.
+- **Alama.** `src/shared/components/OmniRouteLogo.tsx` yana naɗe kit ɗin: tsohon export ɗin `OmniRouteLogo`
+  yana fitar da `ProductIcon product="omniroute" variant="glyph"` (SVG na cikin layi, mai aminci ga `basePath`)
+  kuma `OmniRouteLockup` yana fitar da `ProductLockup product="omniroute"` (sunan samun dama "Keak OmniRoute") ko, ga
+  masu gudanar da white-label, `name`/`logoSrc` nasu. Wuraren zuwa na mai sauya samfur suna cikin
+  `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Allon da ke zaman kansa — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
   `src/app/offline/page.tsx`, `src/app/not-found.tsx` da `src/shared/components/ErrorPageScaffold.tsx`
   — suna nuna lockup ɗin; `tests/unit/brand-pages-static.test.ts` yana tabbatar da hakan.
 
 ## 2. Dokoki
 
-1. Tokens, ba ƙimomin kai-tsaye ba. Keɓantattun abubuwan da aka bar da gangan: terminal ɗin console mai duhu koyaushe da
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), madubin resolved-hex na palette ɗin matsayin kit
-   ga masu kira waɗanda ke buƙatar ƙimar hex kai-tsaye. Palettes na rukunai ma ba keɓantattu ba ne yanzu:
-   suna amfani da tokens takwas na chart na kit (`--color-chart-1..8`, tare da `-ink`/`-subtle`), bisa
-   jerin kit series, ta hanyar
-   `src/shared/utils/categoricalPalette.ts` kuma, don dabarun routing,
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; ReactFlow edges da orchestration
-   canvas suna karanta variables masu bin theme na `--orch-status-*` (`src/shared/components/flow/edgeStyles.ts`).
-2. Kada a taɓa gyara `packages/ui-kit/src` da hannu: yi sync da `scripts/dev/sync-ui-kit.sh <commit>`; ƙofar
-   pre-commit ta `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) tana fāɗuwa idan akwai ko byte ɗaya
-   da ya bambanta da pinned upstream commit (tana tsallakewa tare da gargaɗi idan upstream clone,
-   `UI_KIT_CLONE` ko `_references/cheaper-inference-ui-kit`, ba ya nan). Idan kit ba shi da wani abu,
-   nemo mafita a adapter ko screen sannan a nemi upstream ya samar da shi.
-3. Tsoffin rubutun kit Turanci ne (`label = "Loading"`, `loadingLabel = "Loading table"`…) — tura rubutun da aka
-   fassara daga `useTranslations(...)` duk lokacin da wani kit component ke nuna rubutu.
-4. Tailwind utilities suna rinjayar classes na kit component (kit yana ayyana
-   `@layer theme, base, components, utilities` kuma dokokinsa suna cikin `components`) — yi amfani da utilities don
-   spacing da layout, ba don sake canza launin kit components ba.
-5. Headings: `.ci-heading` don taken shafi da sashe; `.ci-dashboard-display` kawai don babban rubutun display
-   mai sarari, kamar status code na shafin kuskure. Dukansu suna amfani da Switzer.
-6. `tests/unit/dashboard-kit-sweep.test.ts` yana tsare karɓar kit: babu Material ligature span a ƙarƙashin
-   `src/app` ko `src/shared/components`; a cikin bishiyar dashboard (`src/app/(dashboard)` da
-   `src/shared/components`) babu ɗanyen `<select>`, `<textarea>` ko `<table>`, kuma babu
-   `role="dialog"` da aka gina da hannu a wajen keɓantattun wuraren da aka lissafa (native branch na
-   `Select` adapter, `RequestLoggerDetail`); kowane ɗanyen `<button>` ko `<input>` a wurin yana buƙatar comment mai ɗauke da
-   `kit-exception:` (tare da dalili) wanda zai ƙare a mafi yawan layuka 3 a samansa; palette hues da `dark:` variants
-   kawai a cikin files da test ya lissafa.
-7. Tabbatar da themes ɗin biyu da viewport na 390 px kafin PR (screenshots); `tests/e2e/a11y.spec.ts` yana gudanar da
-   axe.
+1. Tokens, ba ƙimomin rubutu kai tsaye ba. Abubuwan da aka keɓe da gangan su ne: tashar console mai duhu koyaushe da
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), madubin hex da aka warware na palette ɗin
+   matsayin kit don masu kira da ke buƙatar hex na zahiri. Palettes na rukuni ba su ƙara zama
+   keɓantattu ba: suna amfani da tokens takwas na jadawalin kit (`--color-chart-1..8`, tare da
+   `-ink`/`-subtle`), bisa tsarin jerin kit, ta hanyar
+   `src/shared/utils/categoricalPalette.ts` da, don dabarun routing,
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; gefunan ReactFlow da canvas na
+   orchestration suna karanta masu canjin `--orch-status-*` masu sanin theme
+   (`src/shared/components/flow/edgeStyles.ts`).
+2. Kada a taɓa gyara `packages/ui-kit/src` da hannu: a daidaita shi da
+   `scripts/dev/sync-ui-kit.sh <commit>`; ƙofar pre-commit `npm run check:ui-kit-snapshot`
+   (`.husky/pre-commit`) tana kasa idan ko byte ɗaya ya bambanta da pinned upstream commit
+   (tana tsallakewa da gargaɗi idan clone na upstream,
+   `UI_KIT_CLONE` ko `_references/cheaper-inference-ui-kit`, ba ya nan). Idan kit bai da wani abu,
+   a yi workaround a cikin adapter ko screen, sannan a nemi upstream ya samar da shi.
+3. Tsoffin rubutun kit na Turanci ne (`label = "Loading"`, `loadingLabel = "Loading table"`…) — a
+   tura rubutun da aka fassara daga `useTranslations(...)` duk lokacin da wani bangaren kit ke
+   nuna rubutu.
+4. Abubuwan amfani na Tailwind suna rinjayar classes na bangarorin kit (kit ɗin yana ayyana
+   `@layer theme, base, components, utilities`, kuma dokokinsa suna cikin `components`) — a yi
+   amfani da utilities don tazarar abubuwa da shimfiɗa, ba don sake ba wa bangarorin kit launi ba.
+   Typography ita ce keɓantacciyar hanya:
+   `packages/ui-kit/src/ci-typography.css` ana shigar da ita a wajen kowane layer, saboda haka
+   tsoffin tag ɗinta suna rinjayar utilities. Classes na nauyi, `tracking-*` da `leading-*` ba su
+   da wani tasiri a kan `h1`–`h6`, na nauyi da `tracking-*` ba su da tasiri a kan ƙwayoyin tebur,
+   kuma nauyi ba shi da tasiri a kan maballai
+   (`tests/unit/dead-typography-classes.test.ts` yana ƙin su a waɗannan wurare);
+   `font-mono` ba shi da tasiri a kan `th`, `td`, `button`, `input` da `textarea`. Utilities na
+   girma, launi da `uppercase` har yanzu suna aiki. Tsoffin tag suna da hanyoyin fita guda biyu,
+   kuma babu ɗayansu da ke sa utility ta zama hanyar saita nauyi ko tracking:
+   - Ana tsallake wani element da ke ɗauke da class irin na kit daga tsoffin tag, don haka class ɗin
+     yana karantawa iri ɗaya a kan kowace tag. Role classes (`type-heading`, `type-body`,
+     `type-reading`, `type-control`, `type-data`, `type-caption`) su ma ba su cikin layer, saboda
+     haka utilities har yanzu suna rasa fifiko a gabansu.
+     `ci-eyebrow` ƙa’idar `components` ce: `<h3 className="ci-eyebrow">` yanzu yana samun nau’in
+     eyebrow, kuma utility a kansa tana aiki (guard ba ya nuna kuskure), amma a fi son
+     `data-size` da `data-weight` na eyebrow ɗin. `ci-heading` ba hanyar fita ba ce: tsoffin
+     heading har yanzu suna aiki.
+   - `data-ci-type-roles="layered"` a kan container yana matsar da tsoffin tag na duk abin da ke
+     ƙarƙashinsa zuwa `@layer utilities.ci-type-roles`, ƙasa da utilities na host. Dashboard ba ya
+     saita shi: saita shi yana sa kowane utility na nauyi, tracking da leading a ƙarƙashinsa ya
+     fara aiki nan take, saboda haka wannan ƙa’ida da guard suna buƙatar a duba su a cikin canji
+     ɗaya (guard yana kasa idan attribute ɗin ya bayyana ƙarƙashin `src/`).
+5. Headings: `.ci-heading` don taken shafi da sashe; `.ci-dashboard-display` kawai don manyan
+   rubutun nuni marasa yawa, kamar lambar matsayin shafin kuskure. Dukansu suna amfani da Switzer.
+6. `tests/unit/dashboard-kit-sweep.test.ts` yana kula da amfani da kit: babu Material ligature span
+   a ƙarƙashin `src/app` ko `src/shared/components`; a cikin bishiyar dashboard
+   (`src/app/(dashboard)` da `src/shared/components`) babu raw `<select>`, `<textarea>` ko
+   `<table>`, kuma babu `role="dialog"` da aka yi da hannu a wajen keɓantattun wuraren da aka
+   lissafa (reshe na native na `Select` adapter, `RequestLoggerDetail`); kowane raw `<button>` ko
+   `<input>` a can yana buƙatar comment mai ɗauke da `kit-exception:` (tare da dalili) wanda ya ƙare
+   a mafi yawan layuka 3 kafin shi; launukan palette da variants na `dark:` suna cikin fayilolin
+   da test ɗin ya lissafa kawai.
+7. A tabbatar da themes biyu da viewport mai faɗin 390 px kafin PR (screenshots);
+   `tests/e2e/a11y.spec.ts` yana gudanar da axe.
+8. Utility na launi dole ne ya sanya sunan token daga cikin `@theme` block a
+   `src/app/globals.css`: sunan da ba ya nan (`text-text`, `bg-bg-muted`, `text-danger`…) ba ya
+   samar da CSS, kuma element ɗin yana riƙe da launin da ya gada
+   (`tests/unit/theme-color-classes.test.ts`). Babu class na `card`: a yi amfani da
+   `Card` adapter (`tests/unit/no-bare-card-class.test.ts`). Rubutu a cikin launin chart yana
+   amfani da `text-chart-N-ink`; `text-chart-N` na icons da strokes ne
+   (`tests/unit/chart-ink-for-text.test.ts`). Ana gina launi mai ɗan bayyana ta amfani da
+   `color-mix`, ba ta hanyar ƙara hex alpha a ƙarshen ƙimar da za ta iya zama `var()` ba
+   (`tests/unit/color-alpha-concatenation.test.ts`).
+9. Tables: kowane kit `Table` yana tura `scrollLabel`, sunan yankin scroll ɗinsa, da
+   `scrollbarLabel` lokacin da yake zana scrollbar mai dorewa
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Row da za a iya dannawa shi ne kit
+   `<TableRow onActivate>` (tab stop, click, Enter da Space; control da ke cikin row, portal da aka
+   buɗe daga gare ta, da click da ya ƙare zaɓin rubutu ba sa kunna shi), tare da `selected` don
+   row da aka zaɓa, ba `<TableRow onClick>` wanda ya dogara da pointer kaɗai ba
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Tebur da ke cikin card, ko cikin kowane
+   akwati mai border, yana cire frame ɗinsa: `variant="plain"` a kan kit `Table` ko
+   `DataTableShell`, `framed={false}` a kan `DataTable` adapter
+   (`containerClassName="rounded-none border-0"` shi ne tsohuwar rubutawa, kuma har yanzu ana
+   karɓarsa) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Bar da ke nuna adadi shi ne kit `Progress`, ko kuma yana ɗauke da `role="progressbar"` tare
+    da suna da ƙima idan bar ɗin kit ba zai iya zana su ba
+    (`tests/unit/progress-bars-have-semantics.test.ts`). Menus, popovers da tooltips su fito daga
+    kit (`Popover`, `SearchableSelect`, `Tooltip` adapter), ba daga panel da aka saita da
+    absolutely positioning wanda aka buɗe da local state ba
+    (`tests/unit/hand-positioned-overlays.test.ts`).
+11. A kan adaftar `Input`, salo na `className` yana tsara kunshin filin; class ɗin da aka nufa don control yana cikin
+    `inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. Ƙara allo
 
-1. Fara shafin da `PageHeader` na kit (`@omniroute/ui-kit/page-header`, `compact` a cikin
-   dashboard) — take, bayani da `actions`. Sannan header ɗin shell yana bar taken kansa.
-2. Gina controls daga `@/shared/components` (adapters ɗin) kuma yi amfani da kit components ta subpath inda babu
-   adapter (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`,
+1. Buɗe shafin da kit ɗin `PageHeader` (`@omniroute/ui-kit/page-header`, `compact` a cikin
+   dashboard) — take, bayanin, da `actions`. Daga nan taken shell header yana cire nasa taken, kuma
+   ana ɓoye shi ƙasa da 1024 px, don haka route da ba shi da `PageHeader` ba shi da take a waya
+   (`tests/unit/dashboard-page-header-coverage.test.ts`). Sashen hanya da ba shi da nasa shafi
+   yana shiga cikin `ROUTE_PREFIXES_WITHOUT_PAGE` a `src/shared/utils/breadcrumbTrail.ts`, don haka
+   crumb ɗinsa rubutu ne ba hanyar haɗi mara aiki ba (`tests/unit/breadcrumb-trail-routes.test.ts`).
+2. Gina controls daga `@/shared/components` (adapters) kuma yi amfani da abubuwan kit ta subpath inda
+   babu adapter (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`,
    `Slider`…).
-3. Icons: `<Icon name="…" />`. Sabon suna yana shiga `ICON_MAP` tare da Lucide component ɗin da ke dace da shi a ma'ana;
-   `npm run gen:icon-map` yana jera sunayen da har yanzu ba a ƙara ba.
-4. Launuka: semantic utilities (`text-success`, `bg-warning-bg`, `border-border`…) da
-   `var(--color-chart-N)` don jerin chart; babu ƙimar hex kuma babu `dark:` variants da ke maimaita launi kawai.
-5. Rubutu: kowanne string, gami da labels ɗin da kake wucewa zuwa kit components, yana fita daga `useTranslations`. Sababbin
-   keys suna shiga `src/i18n/messages/en.json`, `pt-BR.json` da `vi.json` (gwajin daidaito na Vietnamese yana kafa
-   kowanne key na Turanci); sauran locales ana cika su ta sync ɗin i18n.
-6. Gudanar da guards ɗin kafin PR: `tests/unit/dashboard-kit-sweep.test.ts`,
+3. Gumaka: `<Icon name="…" />`. Sabon suna yana shiga cikin `ICON_MAP` tare da component na Lucide
+   da ya dace da ma'anarsa; `npm run gen:icon-map` yana jera sunayen da har yanzu suka ɓace.
+4. Launuka: yi amfani da semantic utilities (`text-success`, `bg-warning-bg`, `border-border`…)
+   da `var(--color-chart-N)` don jerin bayanan zane; kada a yi amfani da ƙimar hex kuma kada a yi
+   amfani da bambance-bambancen `dark:` waɗanda ke maimaita launi kawai.
+5. Rubutu: kowane string, har da labels da kake ba wa abubuwan kit, ya fito daga `useTranslations`.
+   Sabbin keys a saka su cikin `src/i18n/messages/en.json` kawai; sabuntawar release za ta cike sauran
+   locales (`tests/_helpers/localeParityMode.ts` yana bayyana hanyoyin biyu). Gwajin da ke mount
+   catalog na ainihin harshen da ba Turanci ba yana gina saƙonninsa kamar yadda runtime ke yi, tare da
+   `deepMergeFallback` daga `src/i18n/request.ts`, don haka key da har yanzu yake Turanci kaɗai zai
+   koma fallback maimakon ya jefa kuskure.
+6. Gudanar da guards kafin PR: `tests/unit/dashboard-kit-sweep.test.ts`,
    `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
-   `npm run check:dashboard-typecheck` (kawai gwajin da ke kama import da aka maimaita a cikin `iconMap.ts`),
-   `npm run check:ui-icu`, da gwaje-gwajen allon kanta.
+   `npm run check:dashboard-typecheck` (shi kaɗai ne check ɗin da ke gano maimaita import a `iconMap.ts`),
+   `npm run check:ui-icu`, guards ɗin da aka ambata a ƙa'idodi 4 da 8–11, da gwaje-gwajen allon kansa.
 
 ## 4. Ƙara ko canza adapter
 
@@ -193,42 +251,53 @@ Tsarin aiki yana amfani da sirri guda biyu:
 
 ## 6. Zane-zanen README
 
-Zane-zane goma sha biyu da tushen `README.md` yake haɗawa (`docs/diagrams/*.svg`) su ne kit ɗin da aka yi amfani da shi a kan hoto marar motsi, kuma ana samar da su ne, ba a zana su da hannu ba: fayilolin samarwa 13 a `scripts/docs/gen-readme-*.mjs` (zane-zane goma sha biyu tare da direban `gen-readme-diagrams.mjs`) da gwaje-gwajen tsufa 12 a `tests/unit/docs/readme-*-svg.test.ts`, ɗaya ga kowane zane, inda kowannensu yake kwatanta fayil ɗin da aka commit baiti-da-baiti da abin da na'urar samar da shi ta fitar (aikin `test-unit`).
+Zane-zane goma sha biyu da tushen `README.md` ke sakawa (`docs/diagrams/*.svg`) su ne kit ɗin da aka
+amfani da shi a kan hoto tsayayye, kuma ana samar da su ne, ba a zana su da hannu ba: fayilolin samarwa 13 a
+`scripts/docs/gen-readme-*.mjs`
+(zane-zane goma sha biyu da direban `gen-readme-diagrams.mjs`) da gwaje-gwajen tsufa 12 a
+`tests/unit/docs/readme-*-svg.test.ts`, ɗaya ga kowane zane, kowannensu yana kwatanta fayil ɗin da aka
+ajiye byte-da-byte da abin da mai samarwarsa ya fitar (aikin `test-unit`).
 
-- **Tokens.** `scripts/docs/readme-diagram-theme.mjs` yana kwafe palet ɗin Editions (siffar tsoho) daga
-  `packages/ui-kit/src/ci-editions.css` (wanda aka ɗaure da wannan fayil ta hanyar
-  `tests/unit/docs/readme-diagram-theme.test.ts`, wanda kuma yake duba WCAG AA ga kowane launin rubutu a kan kowace
-  fuska a cikin tsare-tsaren biyu; banda guda ɗaya, `warn` na haske, shi ne gargaɗin kit da aka ƙara masa duhu da 10 % saboda ƙimar kit
-  ita ce 4.46:1 a kan canvas) kuma yana ayyana rawar rubutu bisa ma'aunin nau'in kit (`ci-tokens.css`): Switzer bisa nauyin kit (400/500/600, nunawa a 500) da tazara tsakanin haruffa ga
-  komai, ban da rawar lamba (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), waɗanda
-  suke amfani da IBM Plex Mono kuma ana amfani da su ne kawai ga umarni, URLs, masu ganowa da allon terminal.
-  Ƙimomin haske suna kan `:root`, ƙimomin duhu kuma suna bayan `prefers-color-scheme: dark`, a cikin fayil ɗin, don haka kowane
-  hoto yana bin tsarin mai kallo a GitHub.
-- **Fonts.** GitHub Markdown ba ya ɗauke da CSS, kuma camo proxy yana toshe duk wani ɗauko na waje, saboda haka nau'in kit
-  dole ne ya kasance a cikin fayil ɗin. `scripts/docs/readme-outline.mjs`, mataki na ƙarshe na kowace na'urar samarwa, yana fasalta
-  rawar Switzer da HarfBuzz kuma yana zana su a matsayin siffofin vector (`<defs>` paths da `<use>`), tare da kibiyoyi
-  da alamomin lissafin siffa da Switzer ba shi da su waɗanda aka zana bisa ma'aunansa. Siffofin vector ne, ba font da aka saka a ciki ba: lasisin Switzer
-  (`packages/ui-kit/src/fonts/FFL.txt`) yana hana rage font da sauya tsari ba tare da rubutacciyar
-  izini ba kuma yana ba da damar zane-zanen vector, don haka kada a sake shigar da Switzer `@font-face` ko `data:` URI. Font guda ɗaya
-  da ya rage a cikin fayil shi ne ƙaramin ɓangaren IBM Plex Mono na OFL don abin da ya ci gaba da kasancewa rubutun lamba na gaske
-  (`scripts/docs/readme-fonts.mjs`), wanda aka gina daga waɗannan haruffa; duk wani glyph da ba zai iya sakawa ba yana jefa kuskure.
-- **Sake samarwa.** `npm run docs:readme-diagrams` yana sake rubuta duk goma sha biyun bisa jerin README kuma yana buga layi ɗaya ga kowane
-  fayil tare da girmansa. Haka kuma ana iya gudanar da na'urar samarwa guda ɗaya da kanta (`node scripts/docs/gen-readme-<name>.mjs`;
-  `free-tier-budget` yana buƙatar `node --import tsx/esm` saboda alkalumansa sun fito daga mai loda katalog mai aiki a
-  `open-sse/config/freeModelCatalog.ts`; sakamakon CI na sauyin katalog yana cikin
-  `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict`). Yi commit na na'urar samarwa da SVG tare.
-- **Tabbaci.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` yana render fayil kamar yadda GitHub yake
-  gabatar da shi (tag na `<img>`, `Content-Security-Policy` na camo, `image/svg+xml`), yana ɗaukar firam na haske da na duhu
-  sannan yana bayar da rahoton buƙatun font na waje da shafin ya yi (dole su zama 0).
-- **Kasafin girma.** Kasa da 200 KB ga kowane fayil (kowane gwajin tsufa yana tabbatar da hakan); 500 KB ita ce iyakar ƙarshe ga kowane hoton README
-  (dokar mai tantance SVG studio).
-- **Kwafi bai sauya ba, ƙididdiga daga ƙofar dubawa.** Sake fasalin alama ya sauya nau'in rubutu da palet, ba kalmomi ba: kowace na'urar samarwa
-  tana ɗauke da rubutun zanenta a cikin constant na `*_COPY` (ko kuma tana gina shi daga katalog mai aiki) wanda yake zama duka
-  rubutun da aka zana da kuma shigarwar matakin samar da siffofin vector. Alkaluma na asali suna kasancewa a cikin nodes na `<text>` (ba a gani bayan
-  an mai da su siffofin vector, `fill-opacity:0`), waɗanda `check:docs-counts`
-  (`scripts/check/check-docs-counts-sync.mjs`) yake karantawa; gwaje-gwajen tsufa na zane-zanen da wannan ƙofar dubawa take karantawa su ma suna gudanar da
-  masu tantancewarta a kan fayil ɗin da aka samar, don haka idan wani adadi ya kauce daga lambar tushe gwajin zai gaza — gyara
-  tushen da ƙofar dubawa take karantawa, kada a taɓa gyara lambar da ke cikin na'urar samarwa.
+- **Alamu.** `scripts/docs/readme-diagram-theme.mjs` yana kwafe palet ɗin Editions (yanayin kamanni na asali) daga
+  `packages/ui-kit/src/ci-editions.css` (wanda aka kulle shi da wannan fayil ta
+  `tests/unit/docs/readme-diagram-theme.test.ts`, wanda kuma ke duba WCAG AA ga kowane launin rubutu a kan kowane
+  fili a cikin tsare-tsaren biyu; banda guda ɗaya, `warn` na haske, shi ne gargaɗin kit da aka duƙufa da kashi 10%
+  saboda ƙimar kit ɗin ita ce 4.46:1 a kan canvas) kuma yana bayyana matsayin rubutu bisa ma'aunin nau'in kit
+  (`ci-tokens.css`): Switzer a nauyin kit ɗin (400/500/600, nuni a 500) da tazarar haruffa ga
+  komai, sai matsayin lambar (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), waɗanda
+  suke IBM Plex Mono kuma ana amfani da su ne kawai don umarni, URLs, masu gano abubuwa da allunan tashar.
+  Ƙimomin haske suna kan `:root`, na duhu kuma suna bayan `prefers-color-scheme: dark`, a cikin fayil ɗin, don kowane
+  hoto ya bi tsarin launi na mai kallo a GitHub.
+- **Fututoci.** GitHub Markdown ba ya ɗauke da CSS, kuma wakilin camo yana toshe duk wata buƙatar waje, saboda haka nau'in kit
+  dole ne ya kasance a cikin fayil ɗin. `scripts/docs/readme-outline.mjs`, mataki na ƙarshe na kowane mai samarwa, yana
+  tsara matsayin Switzer ta amfani da HarfBuzz kuma yana zana su a matsayin siffofin vector (`<defs>` paths da `<use>`),
+  tare da kibiyoyi da alamomin lissafi da Switzer ba shi da su waɗanda aka zana bisa ma'auninsa. Siffofi, ba font da aka
+  saka ba: lasisin Switzer (`packages/ui-kit/src/fonts/FFL.txt`) ya hana rage ƙananan haruffa da sauya tsari ba tare da
+  izini a rubuce ba, kuma yana ba da damar zane-zanen vector, don haka kada a sake gabatar da Switzer `@font-face` ko
+  `data:` URI. Font guda ɗaya da ya rage a cikin fayil shi ne ƙaramin sashin IBM Plex Mono mai lasisin OFL don abin da
+  ya kasance ainihin rubutun lamba (`scripts/docs/readme-fonts.mjs`), wanda aka gina daga waɗannan haruffa; duk glyph
+  ɗin da ba zai iya sakawa ba yana jefa kuskure.
+- **Sake samarwa.** `npm run docs:readme-diagrams` yana sake rubuta dukkan goma sha biyu cikin tsarin README kuma yana
+  buga layi guda ga kowane fayil tare da girmansa. Mai samarwa guda ɗaya ma yana aiki shi kaɗai
+  (`node scripts/docs/gen-readme-<name>.mjs`;
+  `free-tier-budget` yana buƙatar `node --import tsx/esm` saboda alkaluman sa suna fitowa daga mai ɗaukar kundin
+  aiki kai tsaye a `open-sse/config/freeModelCatalog.ts`; sakamakon canjin kundi a CI yana cikin
+  `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict`). Ajiye mai samarwa da SVG tare.
+  SVG da ya tsufa yana faduwa a yanayin sakin; a PR na fasali, `npm run check:generated-artifacts` yana tantance
+  SVG ɗin da PR ɗin ya gyara kawai (`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines").
+- **Tabbaci.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` yana nuna fayil ɗin yadda GitHub ke gabatar da
+  shi (tag ɗin `<img>`, `Content-Security-Policy` na camo, `image/svg+xml`), yana ɗaukar hoton haske da na duhu,
+  kuma yana bayar da rahoton buƙatun font na waje da shafin ya yi (dole su zama 0).
+- **Kasafin kuɗi.** Ƙasa da 200 KB ga kowane fayil (kowane gwajin tsufa yana tabbatar da hakan); 500 KB shi ne iyakar
+  ƙarfi ga kowane hoton README (ƙa’idar mai tantancewar SVG studio).
+- **Kwafi ba tare da canji ba, ƙididdiga daga ƙofar.** Sake fasalin ya canza nau’i da palet ne, ba kalmomi ba: kowane
+  mai samarwa yana ɗauke da kwafin zanensa a cikin madaidaicin `*_COPY` (ko kuma yana gina shi daga kundin aiki kai
+  tsaye), wanda shi ne rubutun da aka zana kuma shigarwar matakin tsara siffofi. Ƙididdigar canonical suna nan a cikin
+  nodes na `<text>` (ba a ganuwa bayan tsara siffofi, `fill-opacity:0`), kuma
+  `check:docs-counts` ne ke karanta su
+  (`scripts/check/check-docs-counts-sync.mjs`); gwaje-gwajen tsufa na zane-zanen da ke sa ƙofar karantawa suna kuma
+  gudanar da masu tantancewar sa a kan fayil ɗin da aka samar, don haka idan wani adadi ya kauce daga lambar gwajin
+  zai fadi — gyara tushen da ƙofar ke karantawa, kada a taɓa gyara lambar da ke cikin mai samarwa.
 
 ## 7. Fihirisar manazarta
 

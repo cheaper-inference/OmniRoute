@@ -38,6 +38,14 @@ type QoderCliRunOptions = {
   timeoutMs?: number;
 };
 
+/** Token counts from the `usage` block of a print result (Claude Code result-envelope names). */
+export type QoderCliUsage = {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheCreation: number;
+};
+
 type QoderCliFailure = {
   status: number;
   message: string;
@@ -294,6 +302,7 @@ export function parseQoderCliResult(stdout: string): {
   text: string;
   isError: boolean;
   errorMessage: string;
+  usage?: QoderCliUsage;
 } {
   const trimmed = String(stdout || "").trim();
   if (!trimmed) {
@@ -331,6 +340,50 @@ export function parseQoderCliResult(stdout: string): {
     text: result,
     isError,
     errorMessage: isError ? result || "qodercli returned an error" : "",
+    ...readQoderCliUsage(parsed.usage),
+  };
+}
+
+/** Only whole non-negative numbers count; with none of the four present there is no `usage` key. */
+function readQoderCliUsage(value: unknown): { usage?: QoderCliUsage } {
+  const record = asRecord(value);
+  const count = (key: string) => {
+    const n = record[key];
+    return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : null;
+  };
+  const input = count("input_tokens");
+  const output = count("output_tokens");
+  const cacheRead = count("cache_read_input_tokens");
+  const cacheCreation = count("cache_creation_input_tokens");
+  if (input === null && output === null && cacheRead === null && cacheCreation === null) return {};
+  return {
+    usage: {
+      input: input ?? 0,
+      output: output ?? 0,
+      cacheRead: cacheRead ?? 0,
+      cacheCreation: cacheCreation ?? 0,
+    },
+  };
+}
+
+/**
+ * OpenAI usage for a print result, like the Claude translator reports it (#1426/#2215): the
+ * cache read is part of prompt_tokens, a cache write is not. Zeros when the CLI sent no usage.
+ */
+export function buildQoderUsage(usage?: QoderCliUsage) {
+  const promptTokens = (usage?.input ?? 0) + (usage?.cacheRead ?? 0);
+  const completionTokens = usage?.output ?? 0;
+  const details = {
+    ...(usage?.cacheRead ? { cached_tokens: usage.cacheRead } : {}),
+    ...(usage?.cacheCreation
+      ? { cache_creation_tokens: usage.cacheCreation, cache_creation_in_prompt: false }
+      : {}),
+  };
+  return {
+    prompt_tokens: promptTokens,
+    completion_tokens: completionTokens,
+    total_tokens: promptTokens + completionTokens,
+    ...(Object.keys(details).length > 0 ? { prompt_tokens_details: details } : {}),
   };
 }
 
@@ -525,9 +578,11 @@ export function extractTextFromQoderEnvelope(parsed: unknown): string {
 export function buildQoderCompletionPayload({
   model,
   text,
+  usage,
 }: {
   model?: string | null;
   text: string;
+  usage?: QoderCliUsage;
 }) {
   const created = Math.floor(Date.now() / 1000);
   return {
@@ -545,11 +600,7 @@ export function buildQoderCompletionPayload({
         finish_reason: "stop",
       },
     ],
-    usage: {
-      prompt_tokens: 0,
-      completion_tokens: 0,
-      total_tokens: 0,
-    },
+    usage: buildQoderUsage(usage),
   };
 }
 
@@ -606,6 +657,12 @@ export function parseQoderCliFailure(stderrText: string, stdoutText = ""): Qoder
     return { status: 504, message: combined, code: "timeout" };
   }
 
+  // Exact billing codes 110/112 first: their inner payload can carry `isQueued`,
+  // which the broad busy heuristic below would read as the 10605 throttle.
+  if (isQoderBillingBlock(combined)) {
+    return { status: 429, message: combined, code: "qoder_billing_block" };
+  }
+
   // Qoder answers a temporarily throttled account with a queued/busy envelope
   // (upstream code 10605) instead of an HTTP error. Classifying it as a generic
   // 502 upstream_error parked the connection on the long failure cooldown, so a
@@ -631,6 +688,17 @@ export function isQoderUpstreamBusy(text: string): boolean {
     normalized.includes("is busy") ||
     normalized.includes("server busy")
   );
+}
+
+// Qoder reports an account that spent its daily credit allowance with the
+// nested envelope codes 110 and 112 (same triple-nested shape as the 10605
+// queue throttle, so the inner quotes arrive escaped: \"code\":\"110\").
+// 429 lets routing fail over to another account instead of parking the
+// healthy PAT on a failure cooldown.
+const QODER_BILLING_BLOCK_CODE = /\\?"?code\\?"?\s*:\s*\\?"?(110|112)\\?"?(?![0-9])/i;
+
+export function isQoderBillingBlock(text: string): boolean {
+  return QODER_BILLING_BLOCK_CODE.test(String(text || ""));
 }
 
 /**
@@ -698,7 +766,7 @@ export function buildCosyHeadersForValidation(bodyStr: string, token: string) {
     version: "v1",
     requestId: crypto.randomUUID(),
     info: ciphertext,
-    cosyVersion: "0.12.3",
+    cosyVersion: "1.1.112",
     ideVersion: "",
   });
   const payloadB64 = Buffer.from(payloadStr).toString("base64");

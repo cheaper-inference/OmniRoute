@@ -246,7 +246,10 @@ test("ChatPlayground — payload construction & CHAT_ID stripping", () => {
   // CITATIONS stripping (perplexity endpoint appends metadata — on its own line or inline)
   assert.equal(stripCitationsLine('Answer text\nCITATIONS:[{"url":"https://a"}]'), "Answer text");
   assert.equal(stripCitationsLine("no citations here"), "no citations here");
-  assert.equal(stripCitationsLine("The capital is **Canberra**.[1]CITATIONS:[\"https://a\",\"https://b\"]"), "The capital is **Canberra**.[1]");
+  assert.equal(
+    stripCitationsLine('The capital is **Canberra**.[1]CITATIONS:["https://a","https://b"]'),
+    "The capital is **Canberra**.[1]"
+  );
 
   // Azure payload mirrors the web client: vendor-prefixed model, botId, noSave
   const modelAzure = resolveChatPlaygroundModel("gpt-6.1-sol")!;
@@ -516,9 +519,20 @@ test("ChatPlayground — StackSocial Lifetime Basic & Pro quota parsing", async 
   }
 });
 
-test("ChatPlaygroundExecutor — 15,000 character limit per message validation", async () => {
+test("ChatPlaygroundExecutor — 15,000 character limit per message validation", async (t) => {
   const executor = new ChatPlaygroundExecutor();
   const mockJwt = createMockJwt({ exp: Math.floor(Date.now() / 1000) + 3600 });
+
+  // The model lookup asks the live /api/models catalog first; without network access it
+  // waits out a 15 s abort on every call. Fail that lookup at once so the bundled fallback
+  // catalog answers, as it does on an offline CI runner.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new TypeError("network disabled in this test");
+  }) as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   // 1. Single string message exceeding limit
   const oversizedMessage = "A".repeat(15_001);
@@ -560,9 +574,20 @@ test("ChatPlaygroundExecutor — 15,000 character limit per message validation",
   assert.ok(dataMulti.error.message.includes("15001 characters"));
 });
 
-test("ChatPlaygroundExecutor — null or empty model handling", async () => {
+test("ChatPlaygroundExecutor — null or empty model handling", async (t) => {
   const executor = new ChatPlaygroundExecutor();
   const mockJwt = createMockJwt({ exp: Math.floor(Date.now() / 1000) + 3600 });
+
+  // The model lookup asks the live /api/models catalog first; without network access it
+  // waits out a 15 s abort on every call. Fail that lookup at once so the bundled fallback
+  // catalog answers, as it does on an offline CI runner.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new TypeError("network disabled in this test");
+  }) as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
 
   const errResult = await executor.execute({
     model: "",

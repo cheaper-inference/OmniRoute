@@ -1,3 +1,4 @@
+import { migrateCanonicalKimi } from "./migrationRunner/kimiCanonical";
 /**
  * Migration Runner — Versioned SQL Migrations for SQLite
  *
@@ -46,6 +47,7 @@ import {
   isTimestampVersion,
 } from "./migrationRunner/ordering";
 import { migrationConsole as console } from "./migrationRunner/logger";
+import { acquireSnapshotLease } from "./backupRetention";
 import {
   createPreMigrationBackup,
   hashFileSync,
@@ -372,8 +374,8 @@ function getAppliedRecords(db: SqliteAdapter): Array<{ version: string; name: st
 /**
  * Reopen a narrowly selected migration when the table it creates is physically absent.
  *
- * Historical databases can carry `074_discovery_results` or the rehomed
- * `081_inspector_custom_hosts` in the ledger without the table itself (for example after a
+ * Historical databases can carry `073_per_model_token_limits`, `074_discovery_results` or the
+ * rehomed `081_inspector_custom_hosts` in the ledger without the table itself (for example after a
  * version-slot collision or an incomplete manual recovery). Treating either marker as
  * authoritative leaves an incomplete schema. A same-named view does not count as the table;
  * replaying the owning migration fails closed instead of silently advancing.
@@ -382,6 +384,8 @@ function getAppliedRecords(db: SqliteAdapter): Array<{ version: string; name: st
  * column/rebuild migrations continue to use targeted idempotency checks elsewhere.
  */
 const REQUIRED_PHYSICAL_MIGRATIONS = [
+  // The old 073 guard recorded 073 without its tables; 196 then failed on every start.
+  { version: "073", name: "per_model_token_limits", tableName: "api_key_token_limits" },
   { version: "074", name: "discovery_results", tableName: "discovery_results" },
   { version: "081", name: "inspector_custom_hosts", tableName: "inspector_custom_hosts" },
 ] as const;
@@ -471,6 +475,37 @@ function triggerHasWhenClause(db: SqliteAdapter, triggerName: string): boolean {
   return trigger !== undefined && /\bWHEN\b/i.test(trigger.sql);
 }
 
+function hasIndex(db: SqliteAdapter, indexName: string): boolean {
+  return Boolean(
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?").get(indexName)
+  );
+}
+
+/**
+ * Duplicate-column recovery may record a migration only if every column its SQL adds exists.
+ * Throws inside the caller's transaction, so the ledger row is rolled back with it.
+ */
+function assertAddedColumnsPresent(
+  db: SqliteAdapter,
+  migration: { version: string; name: string },
+  sql: string | null
+): void {
+  if (sql === null) return;
+  const code = sql.replace(/\/\*[\s\S]*?\*\//g, "").replace(/--[^\n]*/g, "");
+  const missing: string[] = [];
+  for (const m of code.matchAll(
+    /ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+ADD\s+COLUMN\s+["`]?(\w+)["`]?/gi
+  )) {
+    if (!hasColumn(db, m[1], m[2])) missing.push(`${m[1]}.${m[2]}`);
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `${migration.version}_${migration.name} cannot be recorded: column(s) still missing after ` +
+        `duplicate-column recovery: ${missing.join(", ")}`
+    );
+  }
+}
+
 function isSchemaAlreadyApplied(
   db: SqliteAdapter,
   migration: { version: string; name: string }
@@ -481,11 +516,26 @@ function isSchemaAlreadyApplied(
     case "095":
       return hasColumn(db, "provider_nodes", "custom_headers_json");
     case "005":
-      return hasColumn(db, "combos", "system_message");
+      return (
+        hasColumn(db, "combos", "system_message") &&
+        hasColumn(db, "combos", "tool_filter_regex") &&
+        hasColumn(db, "combos", "context_cache_protection") &&
+        hasIndex(db, "idx_combos_cache_protection")
+      );
     case "007":
       return hasColumn(db, "call_logs", "request_type");
     case "009":
       return hasColumn(db, "call_logs", "requested_model");
+    case "012":
+      // Data-only: 012 adds the cache tokens to tokens_input once. Later rows already store the
+      // total, so a ledger-gap replay after any later migration ran would add them a second time.
+      return Boolean(
+        db
+          .prepare(
+            "SELECT 1 FROM _omniroute_migrations WHERE CAST(version AS INTEGER) > 12 LIMIT 1"
+          )
+          .get()
+      );
     case "018":
       return (
         hasColumn(db, "call_logs", "tokens_cache_read") &&
@@ -508,7 +558,14 @@ function isSchemaAlreadyApplied(
     case "026":
       return hasColumn(db, "call_logs", "cache_source");
     case "027":
-      return hasColumn(db, "skills", "mode");
+      return (
+        hasColumn(db, "skills", "mode") &&
+        hasColumn(db, "skills", "source_provider") &&
+        hasColumn(db, "skills", "tags") &&
+        hasColumn(db, "skills", "install_count") &&
+        hasIndex(db, "idx_skills_mode") &&
+        hasIndex(db, "idx_skills_source_provider")
+      );
     case "028":
       return hasTable(db, "batches") && hasTable(db, "files");
     case "029":
@@ -556,12 +613,6 @@ function isSchemaAlreadyApplied(
         hasColumn(db, "version_manager", "provider_expose") &&
         hasColumn(db, "version_manager", "last_sync_at")
       );
-    case "073":
-      // Plan 21 D27 fix: guard memory_vec migration. Without this case, an
-      // unmarked re-run of 073_memory_vec.sql would have its ALTER TABLE fail
-      // mid-file and skip the CREATE INDEX that follows, leaving the index
-      // missing on DBs that re-execute the script after a partial first run.
-      return hasColumn(db, "memories", "needs_reindex");
     case "085":
       // Retroactive guard for quota_pools migration renumbered from 077 → 085
       // (077 collided with 077_api_key_stream_default_mode). DBs that already
@@ -708,6 +759,14 @@ function isSchemaAlreadyApplied(
         hasColumn(db, "usage_history", "billing_unit") &&
         hasColumn(db, "usage_history", "billing_quantity") &&
         hasColumn(db, "usage_history", "billing_unit_price_usd")
+      );
+    case "20261130222148":
+      // The call-log column healer may have installed these ahead of the migration ledger.
+      return (
+        migration.name === "call_logs_quota_metadata" &&
+        ["quota_id", "quota_window", "retry_delay_ms", "reset_at"].every((column) =>
+          hasColumn(db, "call_logs", column)
+        )
       );
     default:
       return false;
@@ -904,6 +963,36 @@ export function runMigrations(
   db: SqliteAdapter,
   options?: { isNewDb?: boolean; databaseExistedBeforeInitialization?: boolean }
 ): number {
+  // Pin the restore point for the whole run so pruning in any process keeps it until the
+  // upgrade ends, whether it succeeds or throws.
+  const lease = { release: () => {} };
+  try {
+    return runMigrationsLeased(db, options, lease);
+  } finally {
+    lease.release();
+  }
+}
+
+function leasePreMigrationBackup(
+  db: SqliteAdapter,
+  lease: { release: () => void },
+  receipt: PreMigrationBackupReceipt | null
+): PreMigrationBackupReceipt | null {
+  if (receipt) {
+    lease.release();
+    lease.release = acquireSnapshotLease(
+      path.join(path.dirname(db.name), "db_backups"),
+      receipt.path
+    );
+  }
+  return receipt;
+}
+
+function runMigrationsLeased(
+  db: SqliteAdapter,
+  options: { isNewDb?: boolean; databaseExistedBeforeInitialization?: boolean } | undefined,
+  lease: { release: () => void }
+): number {
   const isNewDb = options?.isNewDb === true;
   // `isNewDb` also covers a setup-created skeleton so it can bypass the mass-migration
   // false positive. Snapshot eligibility must use the independent physical-file fact:
@@ -968,7 +1057,7 @@ export function runMigrations(
       databaseExistedBeforeInitialization;
 
     if (needsSnapshot) {
-      preMigrationBackup = createPreMigrationBackup(db);
+      preMigrationBackup = leasePreMigrationBackup(db, lease, createPreMigrationBackup(db));
       if (!preMigrationBackup) {
         throw new Error(
           "[Migration] Refusing to migrate an existing database without a durable snapshot. " +
@@ -1007,7 +1096,7 @@ export function runMigrations(
               "refusing to export from inside the rollback savepoint."
           );
         }
-        preMigrationBackup = createPreMigrationBackup(db);
+        preMigrationBackup = leasePreMigrationBackup(db, lease, createPreMigrationBackup(db));
         if (!preMigrationBackup) {
           throw new Error(
             "[Migration] Refusing to migrate an existing database without a durable snapshot. " +
@@ -1217,6 +1306,11 @@ export function runMigrations(
         console.warn(
           `[Migration] Skipped executing ${migration.version}_${migration.name} as schema changes are already present (Idempotency check).`
         );
+      } else if (
+        migration.version === "20261115232030" &&
+        migration.name === "canonical_kimi_provider"
+      ) {
+        migrateCanonicalKimi(db);
       } else if (migration.version === "032") {
         applyApiKeyLifecycleMigration(db);
       } else if (migration.version === "041" && migration.name === "compression_receipts") {
@@ -1247,7 +1341,11 @@ export function runMigrations(
         message.includes("duplicate column name") &&
         !atomicPhysicalReplays.has(migration.version)
       ) {
-        const skipped = applyMigrationSkippingExistingColumns(db, migration, genericSql);
+        const skipped = db.transaction(() => {
+          const skippedColumns = applyMigrationSkippingExistingColumns(db, migration, genericSql);
+          assertAddedColumnsPresent(db, migration, genericSql);
+          return skippedColumns;
+        })() as string[];
         count += 1;
         console.log(
           `[Migration] Applied (column pre-exists): ${migration.version}_${migration.name}` +

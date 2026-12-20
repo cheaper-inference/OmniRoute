@@ -22,6 +22,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import process from "process";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 
 /** Tool id used for backups + last-configured bookkeeping. */
 export const PI_TOOL_ID = "pi";
@@ -265,6 +266,12 @@ interface ApplyOptions {
   model: string;
   /** Human label for the model, optional — Pi shows `name` in its picker. */
   modelName?: string;
+  /**
+   * Catalog facts for the model (`contextWindow`, `maxTokens`, `input`, `reasoning`). Pi
+   * assumes 128000 / 16384 / text-only / no reasoning for a key that is absent. A key already
+   * on the entry wins, so a hand-set value survives an Apply.
+   */
+  modelFields?: Record<string, unknown>;
 }
 
 /** The provider's models list after an Apply, per the merge rules below. */
@@ -285,6 +292,7 @@ function mergePiModels(
   const { baseUrl: _baseUrl, api: _api, ...prevKept } = prev;
   return [
     {
+      ...options.modelFields,
       // Keep hand-set contextWindow/maxTokens and any other key on the entry.
       ...prevKept,
       id: options.model,
@@ -342,10 +350,7 @@ export async function applyOmniRoutePiProvider(
   };
 
   await fs.mkdir(path.dirname(modelsPath), { recursive: true });
-  await fs.writeFile(modelsPath, JSON.stringify(nextConfig, null, 2), {
-    encoding: "utf-8",
-    mode: 0o600,
-  });
+  await writeOwnerOnlyFile(modelsPath, JSON.stringify(nextConfig, null, 2));
   return modelsPath;
 }
 
@@ -381,10 +386,7 @@ export async function removeOmniRoutePiProvider(
   if (Object.keys(remainder).length === 0) {
     await fs.rm(modelsPath, { force: true });
   } else {
-    await fs.writeFile(modelsPath, JSON.stringify(remainder, null, 2), {
-      encoding: "utf-8",
-      mode: 0o600,
-    });
+    await writeOwnerOnlyFile(modelsPath, JSON.stringify(remainder, null, 2));
   }
 
   return { removed: true, modelsPath };

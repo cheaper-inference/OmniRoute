@@ -7,7 +7,6 @@ lastUpdated: 2026-09-02
 # Stealth Guide
 
 > **Source of truth:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Last updated:** 2026-09-02 — v3.8.51
 > **Audience:** Engineers maintaining provider-specific stealth integrations.
 
 OmniRoute integrates with providers whose edges actively fingerprint non-official clients (TLS JA3/JA4, header ordering, JSON body shape, integrity tokens). This page documents the stealth surfaces OmniRoute exposes and where they are implemented.
@@ -100,13 +99,16 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 Server-side integrity check the official Claude Code CLI computes via Bun/Zig. OmniRoute reimplements with `xxhash-wasm`:
 
 1. Serialize body with `cch=00000;` placeholder
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Zero-padded 5-char lowercase hex
-4. Replace `cch=00000;` with the computed token
+2. Build the hash view with two plain-text replacements, in this order (`hashView()`):
+   - every match of `/"model":"[^"]*"/g` becomes `"model":""` — the match stops at the first `"`, so a value with an escaped quote (`"model":"a\"b"`) is emptied only up to that quote, as the client does
+   - every match of `/"max_tokens":\d+,|,?"max_tokens":\d+/g` is removed — only numeric values, at any depth
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Zero-padded 5-char lowercase hex
+5. Replace `cch=00000;` with the computed token
 
 Constants:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (matches loopback captures of Claude Code 2.1.252 and 2.1.322)
 - Pattern: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
@@ -124,9 +126,9 @@ Applied to: `system` blocks, all `messages[].content`, and `tools[].description`
 
 For third-party Anthropic relays that only accept "real Claude Code" traffic:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` by default
 - The per-connection "Enable redact-thinking beta" toggle adds `redact-thinking-2026-02-12` when a CC Compatible upstream specifically requires redacted thinking streams
 - The per-connection "Enable summarized thinking display" toggle stores `providerSpecificData.requestDefaults.summarizeThinking` and adds `display: "summarized"` to CC Compatible thinking requests that did not already set a display mode
@@ -214,7 +216,53 @@ Touch points:
 
 - `open-sse/executors/antigravity.ts` — reads `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — credential plumbing
-- Original incident report: Discussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Original incident report: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Optional Go TLS sidecar for the `cli` profile
+
+The `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` feature flag (default `false`) sends the outbound
+HTTP requests of the `cli` client profile of the `antigravity` and `agy` providers through a
+small Go helper, so the TLS handshake and the HTTP/1.1 framing come from Go's standard library,
+as they do for the Antigravity CLI itself. Other client profiles and other providers never use
+it. It shipped in #21477 as an opt-in transport (support review: #22565), and it does not change
+the account-risk notes above.
+
+**Supported environments**
+
+- The helper is a separate binary built from `open-sse/native/antigravity-go-tls/` with Go 1.22
+  or newer, for the build host's platform when that is Linux, macOS or Windows on x64 or arm64.
+  `npm run build` builds it when `go` is on the PATH and copies it into the standalone bundle;
+  without Go, the build logs `Antigravity Go TLS sidecar skipped` and goes on. In a source
+  checkout, `npm run build:native:antigravity-go-tls` builds it in place.
+- At startup, OmniRoute looks for `open-sse/native/antigravity-go-tls/build/antigravity-go-tls`
+  (`antigravity-go-tls.exe` on Windows) under the app root: the project root set in
+  `next.config.mjs`, or the directory of `server.js` in the standalone build.
+- Images built from the repository `Dockerfile` do not contain the helper, because the build
+  stage has no Go toolchain. There the flag has no effect.
+
+**Known limitations**
+
+- The helper starts only when the server boots, so turning the flag on needs a restart.
+- If the binary is missing, does not report ready within 5 seconds, or exits later, requests use
+  the standard `fetch` path. OmniRoute does not restart the helper until the server restarts.
+- A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy
+  whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or
+  `FormData`, or when it needs a custom dispatcher or DNS pinning.
+- A request falls back to the standard `fetch` path when it never reached the helper, or when the
+  helper reports an error that shows nothing was sent upstream: connection refused, host not
+  found, a rejected TLS certificate, an unusable proxy setting, or request metadata it cannot
+  read. A request the caller cancelled, a destination blocked by the outbound guard, and a
+  redirect the request does not allow fail instead. After any other error, timeouts included,
+  only `GET`, `HEAD` and `OPTIONS` requests are retried; any other request, such as a chat
+  `POST`, fails instead of being sent twice.
+- The helper listens only on `127.0.0.1`, on a port the OS assigns, and accepts only requests
+  that carry the token OmniRoute passes to it at startup.
+
+Touch points:
+
+- `open-sse/utils/antigravityGoFetch.ts` — which requests use the helper, and the fallback rules
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binary lookup and startup
+- `scripts/build/build-antigravity-go-tls.mjs` — the optional build
 
 ---
 
@@ -287,14 +335,16 @@ All MITM endpoints require management auth (`requireCliToolsAuth`). The sudo pas
 
 | Variable            | Default                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; see note below)_                     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumed by `open-sse/executors/base.ts::buildHeaders()` via dynamic lookup. **Bump these when providers release new CLI versions** — stale UA strings start getting rejected as outdated clients.
+
+Kiro builds its identity in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, the machineId a hash of the account identifier) and applies `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` only when it names a Kiro IDE version newer than the pin. To follow a Kiro version-floor bump, set `KIRO_IDE_VERSION` instead.
 
 ## CLI Compatibility Mode Toggles (`.env.example` section 13)
 

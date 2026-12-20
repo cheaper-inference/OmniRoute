@@ -198,8 +198,47 @@ describe("PwaRegister", () => {
     expect(register).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    {
+      scenario: "responds with 404",
+      fetchMock: vi.fn().mockResolvedValue(new Response(null, { status: 404 })),
+    },
+    {
+      scenario: "rejects",
+      fetchMock: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+    },
+  ])(
+    "skips registration in production when the worker HEAD request $scenario",
+    async ({ fetchMock }) => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("NEXT_PUBLIC_SW_BUILD_ID", "test-build");
+      vi.stubGlobal("fetch", fetchMock);
+
+      const register = vi.fn().mockResolvedValue({});
+      Object.defineProperty(navigator, "serviceWorker", {
+        value: { getRegistrations: vi.fn().mockResolvedValue([]), register },
+        configurable: true,
+      });
+
+      mount();
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(register).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/sw.js?v=test-build", {
+        method: "HEAD",
+        cache: "no-store",
+      });
+    }
+  );
+
   it("registers the service worker in production without unregistering anything", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SW_BUILD_ID", "test-build");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
 
     const getRegistrations = vi.fn().mockResolvedValue([]);
     const register = vi.fn().mockResolvedValue({});
@@ -221,6 +260,11 @@ describe("PwaRegister", () => {
     // worker generation (byte-level stamping lands in sw.js via the build
     // pipeline; the register call must match that scheme).
     expect(register).toHaveBeenCalledWith(expect.stringMatching(/^\/sw\.js\?v=.+$/));
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/sw.js?v=test-build", {
+      method: "HEAD",
+      cache: "no-store",
+    });
+    expect(register).toHaveBeenCalledWith("/sw.js?v=test-build");
     // Production now inspects existing registrations to detect a worker left
     // over from a previous deploy, but with none present it still registers.
     expect(getRegistrations).toHaveBeenCalledTimes(1);

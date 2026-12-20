@@ -4,19 +4,17 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **최종 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute는 라우팅 구성, 단일 제공업체/모델 또는 번들로 제공되는 "골든 세트" 스위트를 벤치마킹하는 데 사용할 수 있는 범용 평가 프레임워크를 제공합니다.
-프로덕션 트래픽에 적용하기 전에 이 프레임워크를 사용하여 라우팅 변경 사항을 검증하고, 새로운 제공업체를 검증하며, 릴리스 승인 여부를 결정할 수 있습니다.
+OmniRoute 라우팅 구성, 단일 providers/models 또는 번들 "골든 세트" 제품군을 벤치마킹하는 데 사용할 수 있는 일반 평가 프레임워크를 제공합니다. 이를 사용하여 라우팅 변경 사항을 확인하고, 새로운 제공업체를 검증하고, 프로덕션 트래픽으로 승격하기 전에 게이트 릴리스를 확인하세요.
 
 프레임워크는 다음과 같이 구현됩니다.
 
-- 인메모리 기본 제공 스위트를 등록하고, 예상 기준에 따라 출력을 평가하며, 스코어카드를 집계하는 순수 실행기(`src/lib/evals/evalRunner.ts`).
-- 사용자 지정(사용자 정의) 스위트 및 과거 실행 기록을 SQLite에 저장하는 지속성 계층(`src/lib/db/evals.ts`).
-- 각 케이스를 실행하기 위해 `POST /v1/chat/completions`로 실제 요청을 전송하고, 지연 시간과 출력을 캡처하며, 실행 결과를 저장하는 오케스트레이션 계층(`src/lib/evals/runtime.ts`).
-- `/api/evals/*` 아래의 REST 엔드포인트(관리 인증 전용).
-- `Dashboard → Usage → Evals`의 대시보드 화면(`EvalsTab.tsx`).
+- 메모리 내 내장 제품군을 등록하고, 예상 기준에 따라 출력을 평가하고, 스코어카드를 집계하는 순수 실행기(`src/lib/evals/evalRunner.ts`)입니다.
+- SQLite 의 사용자 정의(사용자 정의) 제품군 및 기록 실행을 위한 지속성 계층(`src/lib/db/evals.ts`).
+- `POST /v1/chat/completions` 에 대한 실제 호출을 디스패치하여 각 사례를 실행하고 대기 시간과 출력을 캡처하고 실행을 유지하는 오케스트레이션 계층(`src/lib/evals/runtime.ts`).
+- `/api/evals/*` 아래의 REST 엔드포인트(관리 인증에만 해당)
+- `Dashboard → Usage → Evals` (`EvalsTab.tsx`)의 대시보드 표면.
 
 ## 개념
 
