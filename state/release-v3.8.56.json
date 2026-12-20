@@ -2,67 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b577",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b577-e780c98b9024",
-    "candidateSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
-    "baseSha": "cab6f8ce55661a4ae826fcedc097747cfadfc6d7",
-    "treeSha": "8c72163081daca8bb5afdc54f18bdfefdb7bf72f",
-    "prs": [
-      {
-        "n": 23331,
-        "head": "6aaa6018dec123509f9c11ed0311baa57dd9369a",
-        "title": "fix(sse): preserve native Responses tools and reasoning across combo retries",
-        "author": "fidelix",
-        "labeledAt": "2026-12-20T22:36:33Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T22:44:58.950Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "92a6642947797c1c447dc4299b9cfe297d33463b",
-    "chainPrs": [
-      {
-        "n": 23263,
-        "head": "0de58a36ab29a5a9c5e4f2258ff12cafdca0a75f",
-        "title": "fix(combo): enforce parent comboTimeoutMs in executeRuntimeUnitCombo",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-20T22:18:49Z"
-      },
-      {
-        "n": 21893,
-        "head": "f897b79a3d6da7445e732ed9de466fd2bac72b0b",
-        "title": "fix(auth): require management auth and binary allowlist for ACP custom agents in open mode",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-20T22:19:01Z"
-      },
-      {
-        "n": 22360,
-        "head": "cf8e3fb9c47ce14aa75c9bbb090b78cf0ef51fce",
-        "title": "fix(security): enable pinDns on provider-nodes/validate fetches (#22353)",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-20T22:19:13Z"
-      },
-      {
-        "n": 22091,
-        "head": "41cbca2ff8b567d3150d04b41421711935d50a3f",
-        "title": "fix(cli): quote Windows .cmd shim paths in the CLI healthcheck (#20514)",
-        "author": "alltomatos",
-        "labeledAt": "2026-12-20T22:19:23Z"
-      },
-      {
-        "n": 23685,
-        "head": "08d0c3c95c6f9475bf5c65e00d454e47825a3ccb",
-        "title": "fix(providers): fetch document URLs sent in file_data on ChatGPT Web and Gemini Web",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T22:19:32Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
+      "ref": "omni-queue/release-v3.8.56/b577-e780c98b9024",
+      "status": "green",
+      "startedAt": "2026-12-20T22:44:58.950Z",
+      "signatures": []
+    },
     {
       "baseSha": "cab6f8ce55661a4ae826fcedc097747cfadfc6d7",
       "ref": "omni-queue/release-v3.8.56/b576-cab6f8ce5566",
@@ -125,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T12:58:13.415Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0ebd8ac198a160c65139044198523484bb731101",
-      "ref": "omni-queue/release-v3.8.56/b567-0ebd8ac198a1",
-      "status": "green",
-      "startedAt": "2026-12-20T12:48:55.590Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -140,38 +81,13 @@
   "counters": {
     "batchSeq": 577,
     "ciRuns": 457,
-    "landedPrs": 1089,
-    "landedBatches": 409,
+    "landedPrs": 1090,
+    "landedBatches": 410,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T16:46:58.853Z",
-      "type": "landed",
-      "batchId": "b527",
-      "prs": [
-        23029,
-        23368,
-        22820,
-        22514,
-        23371,
-        23375
-      ],
-      "sha": "b41512b1896cc0206004f58d871fc2d595ec9504",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50512960640"
-    },
-    {
-      "at": "2026-12-19T16:52:54.363Z",
-      "type": "checks-green",
-      "batchId": "b528",
-      "prs": [
-        20877
-      ],
-      "sha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50513634289"
-    },
     {
       "at": "2026-12-19T16:53:13.587Z",
       "type": "land-blessed",
@@ -2990,9 +2906,30 @@
       ],
       "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50692980688"
+    },
+    {
+      "at": "2026-12-20T23:11:29.203Z",
+      "type": "land-blessed",
+      "batchId": "b577",
+      "prs": [
+        23331
+      ],
+      "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50692980688"
+    },
+    {
+      "at": "2026-12-20T23:11:32.952Z",
+      "type": "landed",
+      "batchId": "b577",
+      "prs": [
+        23331
+      ],
+      "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50692980688"
     }
   ],
-  "updatedAt": "2026-12-20T23:11:26.825Z",
+  "updatedAt": "2026-12-20T23:11:40.799Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3002,10 +2939,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T23:00:51.996Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T23:11:26.825Z"
   }
 }
