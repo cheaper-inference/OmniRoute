@@ -666,8 +666,8 @@ export class ZcodeExecutor extends BaseExecutor {
   ): Promise<ExecutorExecuteResult> {
     const client = this.createClient();
     let nativeQuotaScope = false;
-    // True from the moment the turn is handed to the app-server, which may then have accepted it.
-    let turnSent = false;
+    // Cleared when the turn is handed to the app-server, which may then have accepted it.
+    let mayRetry = retryOnDeadClient;
     try {
       const cwd = resolve(this.workingDirectory());
       const workspace = { workspacePath: cwd, workspaceIdentity: cwd };
@@ -687,7 +687,7 @@ export class ZcodeExecutor extends BaseExecutor {
       nativeQuotaScope =
         [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID].includes(selection.providerId) &&
         /^glm-/i.test(model);
-      turnSent = true;
+      mayRetry = false;
       const result = asRecord(
         await withAbort(
           client.call("zcode-agent", "generateWorkspaceText", [
@@ -714,7 +714,7 @@ export class ZcodeExecutor extends BaseExecutor {
         transport: "local-zcode-model",
       };
     } catch (error) {
-      if (retryOnDeadClient && !turnSent && canRetryOnFreshClient(client, error, input.signal)) {
+      if (mayRetry && canRetryOnFreshClient(client, error, input.signal)) {
         await client.close().catch(() => undefined);
         input.log?.warn?.("ZCODE", "pooled app-server client died; retrying on a fresh client");
         return await this.executeAppServer(input, model, request, false);
