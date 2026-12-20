@@ -159,7 +159,9 @@ type ValidateResult = { valid: boolean; error?: string | null; method?: string |
 test("audio-transcriptions: posts a nonempty WAV to the transcription endpoint", async () => {
   const calls = installFetchSequence([
     async () => {
-      const file = (calls.at(-1)?.init.body as FormData).get("file");
+      const last = calls.at(-1);
+      const sent = await new Response(last?.init.body, { headers: last?.init.headers }).formData();
+      const file = sent.get("file");
       assert.ok(file instanceof File);
       const wav = Buffer.from(await file.arrayBuffer());
       const seconds = wav.readUInt32LE(40) / wav.readUInt32LE(28);
