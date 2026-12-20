@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b557",
+    "batchId": "b558",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b557-85778f6afd12",
-    "candidateSha": "85778f6afd12acfc776a7769704a86675fc50f54",
-    "baseSha": "75af49477759cca705cfbcb27378f8339f0286a9",
-    "treeSha": "2ba93727a097c7f68969b515c2d248cf24a961cb",
+    "candidateRef": "omni-queue/release-v3.8.56/b558-f37300fd75d6",
+    "candidateSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+    "baseSha": "85778f6afd12acfc776a7769704a86675fc50f54",
+    "treeSha": "780014f0483dba21aba2605257a9f2d379af0224",
     "prs": [
+      {
+        "n": 22719,
+        "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
+        "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
+        "author": "Stazyu",
+        "labeledAt": "2026-12-20T04:54:02Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T04:56:51.294Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "75af49477759cca705cfbcb27378f8339f0286a9",
+    "chainPrs": [
       {
         "n": 23598,
         "head": "7e7866391a5d42c09266e2122864c142448c9065",
@@ -24,14 +38,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-20T04:41:20Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T04:49:46.363Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "85778f6afd12acfc776a7769704a86675fc50f54",
+      "ref": "omni-queue/release-v3.8.56/b557-85778f6afd12",
+      "status": "green",
+      "startedAt": "2026-12-20T04:49:46.363Z",
+      "signatures": []
+    },
     {
       "baseSha": "75af49477759cca705cfbcb27378f8339f0286a9",
       "ref": "omni-queue/release-v3.8.56/b556-75af49477759",
@@ -94,73 +110,21 @@
       "status": "green",
       "startedAt": "2026-12-20T01:05:51.791Z",
       "signatures": []
-    },
-    {
-      "baseSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
-      "ref": "omni-queue/release-v3.8.56/b547-71d2f23b2cc9",
-      "status": "green",
-      "startedAt": "2026-12-20T00:32:21.352Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 558,
-    "ciRuns": 438,
-    "landedPrs": 1019,
-    "landedBatches": 389,
+    "batchSeq": 559,
+    "ciRuns": 439,
+    "landedPrs": 1021,
+    "landedBatches": 390,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T06:23:18.064Z",
-      "type": "batch-started",
-      "batchId": "b508",
-      "prs": [
-        23291,
-        23288,
-        23289
-      ],
-      "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
-      "detail": "3 PR(s) on b2e4e68ecf56; window 8",
-      "labeledAt": {
-        "23288": "2026-12-18T06:13:53Z",
-        "23289": "2026-12-18T06:13:54Z",
-        "23291": "2026-12-18T06:13:51Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50239470476"
-    },
-    {
-      "at": "2026-12-18T06:48:37.880Z",
-      "type": "checks-green",
-      "batchId": "b508",
-      "prs": [
-        23291,
-        23288,
-        23289
-      ],
-      "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50242915914"
-    },
-    {
-      "at": "2026-12-18T06:49:04.852Z",
-      "type": "land-blessed",
-      "batchId": "b508",
-      "prs": [
-        23291,
-        23288,
-        23289
-      ],
-      "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50242915914"
-    },
     {
       "at": "2026-12-18T06:49:08.936Z",
       "type": "landed",
@@ -3037,9 +3001,48 @@
       ],
       "sha": "85778f6afd12acfc776a7769704a86675fc50f54",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
+    },
+    {
+      "at": "2026-12-20T05:14:23.075Z",
+      "type": "land-blessed",
+      "batchId": "b557",
+      "prs": [
+        23598,
+        23325
+      ],
+      "sha": "85778f6afd12acfc776a7769704a86675fc50f54",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
+    },
+    {
+      "at": "2026-12-20T05:14:25.305Z",
+      "type": "landed",
+      "batchId": "b557",
+      "prs": [
+        23598,
+        23325
+      ],
+      "sha": "85778f6afd12acfc776a7769704a86675fc50f54",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
+    },
+    {
+      "at": "2026-12-20T05:15:17.603Z",
+      "type": "batch-started",
+      "batchId": "b559",
+      "prs": [
+        23594
+      ],
+      "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+      "detail": "1 PR(s) on f37300fd75d6; window 8; stacked on b558, compared with 75af49477759",
+      "labeledAt": {
+        "23594": "2026-12-20T05:12:36Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
     }
   ],
-  "updatedAt": "2026-12-20T05:14:20.943Z",
+  "updatedAt": "2026-12-20T05:15:18.905Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3050,22 +3053,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T04:56:16.204Z",
+  "lastFullReadAt": "2026-12-20T05:14:33.807Z",
   "stack": [
     {
-      "batchId": "b558",
-      "candidateRef": "omni-queue/release-v3.8.56/b558-f37300fd75d6",
-      "candidateSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
-      "baseSha": "85778f6afd12acfc776a7769704a86675fc50f54",
+      "batchId": "b559",
+      "candidateRef": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
+      "candidateSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+      "baseSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
       "compareSha": "75af49477759cca705cfbcb27378f8339f0286a9",
-      "treeSha": "780014f0483dba21aba2605257a9f2d379af0224",
+      "treeSha": "f2ce006b026d71c168d88a7c719ba6c47ef05730",
       "prs": [
         {
-          "n": 22719,
-          "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
-          "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
-          "author": "Stazyu",
-          "labeledAt": "2026-12-20T04:54:02Z"
+          "n": 23594,
+          "head": "ae53280d528de3630448d58b16db70e746df4207",
+          "title": "fix(gemini): preserve Helium reasoning levels in translation",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-20T05:12:36Z"
         }
       ],
       "chainPrs": [
@@ -3082,14 +3085,17 @@
           "title": "fix(bedrock): fold the system prompt into the first user turn for models that reject it",
           "author": "serenity-X",
           "labeledAt": "2026-12-20T04:41:20Z"
+        },
+        {
+          "n": 22719,
+          "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
+          "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
+          "author": "Stazyu",
+          "labeledAt": "2026-12-20T04:54:02Z"
         }
       ],
-      "startedAt": "2026-12-20T04:56:51.294Z",
+      "startedAt": "2026-12-20T05:15:13.403Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T05:14:20.943Z"
-  }
+  ]
 }
