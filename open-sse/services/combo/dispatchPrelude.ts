@@ -12,6 +12,7 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { isModelLocked } from "../accountFallback.ts";
@@ -141,8 +142,6 @@ function buildBaseOptions(a: PreludeBaseOptionArgs): HandleComboChatOptions {
     requestHeaders: a.requestHeaders,
   };
 }
-
-const TERMINAL_PIN_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * Pure decision: should a context-cache pin be DROPPED because its provider has

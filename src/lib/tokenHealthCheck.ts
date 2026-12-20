@@ -10,6 +10,7 @@
  * updates the DB, and logs the result.
  */
 
+import { BANNED_OR_EXPIRED_STATUSES as terminalStatuses } from "@/shared/utils/parkedStatus";
 import {
   getProviderConnections,
   getProviderConnectionById,
@@ -677,7 +678,7 @@ export async function checkConnection(conn: any) {
     conn.lastErrorType !== "account_deactivated" &&
     getExpiredRetryCount(conn) < EXPIRED_RETRY_MAX;
   // Skip only banned/expired. Combo pre-skip still hides exhausted rows.
-  const terminalStatuses = new Set(["banned", "expired"]);
+
   if (
     typeof conn.testStatus === "string" &&
     terminalStatuses.has(conn.testStatus.toLowerCase()) &&
