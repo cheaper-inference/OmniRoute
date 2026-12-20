@@ -1232,7 +1232,12 @@ function storedRefreshTokenDiffers(
     decryptConnectionFields({
       refreshToken: existingCamel.refreshToken as string | null | undefined,
     }).refreshToken ?? null;
-  return wanted.some((token) => token !== current);
+  if (wanted.every((token) => token === current)) return false;
+  console.warn(
+    "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
+    { connectionId: id }
+  );
+  return true;
 }
 
 /** True when providerSpecificData no longer holds the exact value the write expects. */

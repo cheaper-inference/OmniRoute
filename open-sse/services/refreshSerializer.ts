@@ -115,7 +115,8 @@ export async function serializeRefresh<T>(
   provider: string,
   fn: () => Promise<T>,
   log?: { warn?: (...args: unknown[]) => void; error?: (...args: unknown[]) => void } | null,
-  onLateResult?: (result: T) => Promise<unknown> | unknown
+  onLateResult?: (result: T) => Promise<unknown> | unknown,
+  connectionId?: string
 ): Promise<T> {
   const group = rotationGroupFor(provider);
   if (!group) return fn();
@@ -145,7 +146,21 @@ export async function serializeRefresh<T>(
   try {
     const work = heldGroups.run(new Set([...(held ?? []), group]), fn);
     if (onLateResult) {
-      void work.then((result) => (timedOut ? onLateResult(result) : undefined)).catch(() => {});
+      void work
+        .then(
+          (result) => (timedOut ? onLateResult(result) : undefined),
+          (error) => {
+            // Before the timeout the race hands this rejection to the caller.
+            if (!timedOut) return;
+            log?.warn?.(
+              "TOKEN_REFRESH",
+              "Late refresh failed after the rotation-lane timeout; nothing was saved",
+              { provider, connectionId, reason: error instanceof Error ? error.name : typeof error }
+            );
+          }
+        )
+        // A failed late write is logged by the onLateResult caller before it rethrows.
+        .catch(() => {});
     }
     return (await Promise.race([
       work,

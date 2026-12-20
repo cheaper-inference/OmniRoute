@@ -815,7 +815,8 @@ async function _getAccessTokenWithStalenessCheck(
     provider,
     () => _refreshWithFreshCredentials(provider, credentials, log, proxyConfig),
     log,
-    onLateResult
+    onLateResult,
+    typeof credentials?.connectionId === "string" ? credentials.connectionId : undefined
   );
 }
 
