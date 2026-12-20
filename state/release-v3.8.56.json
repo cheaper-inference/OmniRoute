@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b560",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b560-aeefcbad2875",
+    "candidateSha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+    "baseSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+    "treeSha": "8238b3f589369bc64bac83cde0e2ff94427596f1",
+    "prs": [
+      {
+        "n": 23251,
+        "head": "0a886db839e9b7e4de34fbefb64bd9d17bf14547",
+        "title": "fix(gemini): keep tuple element types and nullable enum members in tool schemas",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T05:50:43Z"
+      },
+      {
+        "n": 23602,
+        "head": "836c0391e107d70726cce3747324a0bd5aa7e7d3",
+        "title": "fix(kiro): keep each account's synced catalog in step with its plan",
+        "author": "mrcsmcl",
+        "labeledAt": "2026-12-20T05:50:56Z"
+      },
+      {
+        "n": 23617,
+        "head": "b2c73284e73632d2629751ebee7923dda4915e2e",
+        "title": "fix(combo): list skipped targets in combo failure diagnostics",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T05:51:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T06:03:40.834Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 559,
-    "ciRuns": 439,
+    "batchSeq": 560,
+    "ciRuns": 440,
     "landedPrs": 1023,
     "landedBatches": 392,
     "redBatches": 49,
@@ -88,16 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T08:17:45.977Z",
-      "type": "checks-green",
-      "batchId": "b510",
-      "prs": [
-        23306
-      ],
-      "sha": "949d497f33a7186f4b93e7044f41fbee0e037ac9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50255405886"
-    },
     {
       "at": "2026-12-18T08:18:04.545Z",
       "type": "land-blessed",
@@ -2990,9 +3014,29 @@
       ],
       "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50587111148"
+    },
+    {
+      "at": "2026-12-20T06:03:44.546Z",
+      "type": "batch-started",
+      "batchId": "b560",
+      "prs": [
+        23251,
+        23602,
+        23617
+      ],
+      "sha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+      "detail": "3 PR(s) on 57e6b3d9c73b; window 8",
+      "labeledAt": {
+        "23251": "2026-12-20T05:50:43Z",
+        "23602": "2026-12-20T05:50:56Z",
+        "23617": "2026-12-20T05:51:05Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50589015217"
     }
   ],
-  "updatedAt": "2026-12-20T05:41:13.877Z",
+  "updatedAt": "2026-12-20T06:03:46.096Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
