@@ -139,6 +139,16 @@ function maskRequestFields(
     record.refusal = mask(record.refusal);
   }
   maskReasoningFields(record, mask, visit);
+  maskResponsesToolFields(record, mask, visit);
+  maskChatToolCalls(record, mask);
+}
+
+/** Responses and Anthropic tool items: call arguments, tool input and tool output. */
+function maskResponsesToolFields(
+  record: JsonRecord,
+  mask: (text: string) => string,
+  visit: (record: JsonRecord, key: string) => void
+): void {
   if (record.type === "function_call") {
     record.arguments = maskToolArguments(record.arguments, mask);
   } else if (record.type === "custom_tool_call" || record.type === "tool_use") {
@@ -157,6 +167,10 @@ function maskRequestFields(
       visit(record, "output");
     }
   }
+}
+
+/** Chat Completions tool calls, and the legacy single function_call. */
+function maskChatToolCalls(record: JsonRecord, mask: (text: string) => string): void {
   if (Array.isArray(record.tool_calls)) {
     record.tool_calls = record.tool_calls.map((entry) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
