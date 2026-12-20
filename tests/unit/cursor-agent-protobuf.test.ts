@@ -513,7 +513,7 @@ test("Cursor encodes model-specific speed and effort options", () => {
     ["composer-2.5-fast", undefined, "fast", "true"],
     ["claude-sonnet-5-5", "medium", "reasoning_effort", "medium"],
     ["claude-haiku-5-5", "medium", "reasoning_effort", "medium"],
-    ["claude-haiku-5-5-medium", "high", "effort", "medium"],
+    ["claude-haiku-5-5-medium", "high", "reasoning_effort", "medium"],
     ["deepseek-v41-flash-1017-medium", "high", "reasoning_effort", "medium"],
     ["deepseek-v41-flash-1017-max", "medium", "reasoning_effort", "max"],
   ] as const) {
