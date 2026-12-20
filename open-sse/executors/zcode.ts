@@ -587,7 +587,8 @@ function resolveZcodeTransport(): "gateway" | "app-server" | null {
 }
 
 // A pooled client that served before may have died while idle: the request runs once more on a
-// fresh one. A client that never served, an abort and a shutdown do not retry.
+// fresh one. A client that never served, an abort and a shutdown do not retry. Neither does a
+// failure after the turn was sent (see executeAppServer): the app-server may already have run it.
 function canRetryOnFreshClient(
   client: ZcodeClientLike,
   error: unknown,
@@ -660,6 +661,8 @@ export class ZcodeExecutor extends BaseExecutor {
   ): Promise<ExecutorExecuteResult> {
     const client = this.createClient();
     let nativeQuotaScope = false;
+    // True from the moment the turn is handed to the app-server, which may then have accepted it.
+    let turnSent = false;
     try {
       const cwd = resolve(this.workingDirectory());
       const workspace = { workspacePath: cwd, workspaceIdentity: cwd };
@@ -679,6 +682,7 @@ export class ZcodeExecutor extends BaseExecutor {
       nativeQuotaScope =
         [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID].includes(selection.providerId) &&
         /^glm-/i.test(model);
+      turnSent = true;
       const result = asRecord(
         await withAbort(
           client.call("zcode-agent", "generateWorkspaceText", [
@@ -705,7 +709,7 @@ export class ZcodeExecutor extends BaseExecutor {
         transport: "local-zcode-model",
       };
     } catch (error) {
-      if (retryOnDeadClient && canRetryOnFreshClient(client, error, input.signal)) {
+      if (retryOnDeadClient && !turnSent && canRetryOnFreshClient(client, error, input.signal)) {
         await client.close().catch(() => undefined);
         input.log?.warn?.("ZCODE", "pooled app-server client died; retrying on a fresh client");
         return await this.executeAppServer(input, model, request, false);

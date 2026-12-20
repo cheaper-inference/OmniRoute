@@ -127,9 +127,10 @@ test("a crash on a reused client: the dead client is closed and the request is r
         stats.closed += 1;
       },
       async call(_channel: string, method: string) {
+        // The process is gone: the first call of the next request fails, before any turn is sent.
+        if (id === 1 && armed) throw new Error("ZCode app-server exited: 1");
         if (method === "initialize") return { available: true };
         if (method === "getView") return VIEW;
-        if (id === 1 && armed) throw new Error("ZCode app-server exited: 1");
         stats.generate += 1;
         return { text: `from client ${id}`, finishReason: "stop" };
       },
@@ -145,6 +146,38 @@ test("a crash on a reused client: the dead client is closed and the request is r
     /from client 2/
   );
   assert.deepEqual({ clients: stats.clients, closed: stats.closed }, { clients: 2, closed: 1 });
+});
+
+test("a crash after the turn was sent is not retried: the same turn is not sent twice", async () => {
+  let armed = false;
+  const stats = { clients: 0, closed: 0, turns: 0 };
+  const clientFactory = () => {
+    stats.clients += 1;
+    const id = stats.clients;
+    return {
+      async start() {},
+      async close() {
+        stats.closed += 1;
+      },
+      async call(_channel: string, method: string) {
+        if (method === "initialize") return { available: true };
+        if (method === "getView") return VIEW;
+        stats.turns += 1; // the app-server received this turn
+        if (id === 1 && armed) throw new Error("ZCode app-server exited: 1");
+        return { text: `from client ${id}`, finishReason: "stop" };
+      },
+    };
+  };
+  const executor = new ZcodeExecutor({ clientFactory });
+  assert.equal(statusOf(await run(executor)), 200); // client 1 warms up
+  armed = true; // client 1 dies while the next turn is running
+  assert.equal(statusOf(await run(executor)), 502);
+  assert.deepEqual(
+    { clients: stats.clients, turns: stats.turns, closed: stats.closed },
+    { clients: 1, turns: 2, closed: 1 },
+    "one warm-up turn and one failed turn: no second client, no repeated turn"
+  );
+  assert.equal(zcodePooledClientCount(), 0);
 });
 
 test("a crash on a client that never served is not retried (one failure, no loop)", async () => {
