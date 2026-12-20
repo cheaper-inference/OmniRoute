@@ -33,7 +33,10 @@ import {
 } from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
-import { lateRefreshTokenExpectedFor } from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
+import {
+  lateRefreshTokenExpectedFor,
+  noteLateRefreshTokenWritten,
+} from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
@@ -1294,6 +1297,7 @@ export async function updateProviderConnection(
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
   })();
   if (!applied) return null;
+  noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;
   syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);

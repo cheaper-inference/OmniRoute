@@ -61,7 +61,8 @@ async function createClaudeConnection(name: string, refreshToken: string) {
 async function runLateRefresh(
   connectionId: string,
   refreshToken: string,
-  between: () => Promise<void>
+  between: () => Promise<void>,
+  afterTokens: () => Promise<unknown> = async () => {}
 ) {
   setRefreshLaneMaxMsForTest(LANE_MS);
   const previousSpacing = process.env.CODEX_REFRESH_SPACING_MS;
@@ -86,6 +87,7 @@ async function runLateRefresh(
             accessToken: tokens.accessToken,
             refreshToken: tokens.refreshToken,
           });
+          await afterTokens();
         } finally {
           writeSettled = true;
         }
@@ -129,4 +131,24 @@ test("a late refresh with no newer tokens saved in between is still saved", asyn
   const stored = await providersDb.getProviderConnectionById(connectionId);
   assert.equal(stored?.accessToken, "access-late");
   assert.equal(stored?.refreshToken, "refresh-late");
+});
+
+test("a late refresh keeps every write of its own result after it saves the new tokens", async () => {
+  const connectionId = await createClaudeConnection(
+    "Late refresh with a second write",
+    "refresh-c"
+  );
+
+  // The same callback saves the rotated tokens, then one more field, as the
+  // manual refresh route does for the ChatGPT id token.
+  await runLateRefresh(
+    connectionId,
+    "refresh-c",
+    async () => {},
+    () => providersDb.updateProviderConnection(connectionId, { idToken: "id-after-rotation" })
+  );
+
+  const stored = await providersDb.getProviderConnectionById(connectionId);
+  assert.equal(stored?.refreshToken, "refresh-late");
+  assert.equal(stored?.idToken, "id-after-rotation");
 });
