@@ -92,7 +92,9 @@ function LogsPageContent() {
         setExportStatus(logsText(t, "exportTruncated", fallback, { exported, total }));
       }
     } catch (err) {
-      console.error(t("exportFailed"), err);
+      const message = t("exportFailed");
+      console.error(message, err);
+      setExportStatus(message);
     } finally {
       setExporting(false);
     }

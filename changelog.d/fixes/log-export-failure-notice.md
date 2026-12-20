@@ -1,0 +1,1 @@
+- **fix(logs):** Show an error on the request logs page when a download fails, instead of logging the failure only to the browser console.
