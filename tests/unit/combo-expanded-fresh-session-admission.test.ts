@@ -743,6 +743,76 @@ test("review 3: a stored auto fallback respects its configured admission pin", a
   }
 });
 
+test("review follow-up: a marked business failure never reaches global fallback", async () => {
+  const a = await seedAccount("busy-pin", 2, 1);
+  const b = await seedAccount("business-pin", 3, null);
+  const c = await seedAccount("outside-pool", 1, null);
+  await providersDb.updateProviderConnection(b.id, {
+    providerSpecificData: { apiType: "custom-json" },
+  });
+  const combo = await createPinnedCombo("business-no-replay", [a, b]);
+  await settingsDb.updateSettings({
+    globalFallbackModel: "openai/gpt-4o-mini",
+    sessionAffinityTtlMs: 0,
+  });
+  const release = await occupy(a, 1);
+  const seen: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    seen.push(token);
+    return token === c.token
+      ? buildOpenAIResponse("unsafe replay", "gpt-4o-mini")
+      : Response.json({ error: { message: "business endpoint failure" } }, { status: 503 });
+  };
+  try {
+    const response = await chat(combo, "no-replay");
+    assert.equal(response.status, 503, await response.text());
+    assert.deepEqual(seen, [b.token]);
+  } finally {
+    release();
+  }
+});
+
+test("review follow-up: redirected pin reuses recorded affinity with combo stickiness disabled", async () => {
+  const a = await seedAccount("redirect-affinity-a", 1, 1);
+  const b = await seedAccount("redirect-affinity-b", 2, null);
+  const primary = await harness.seedConnection("claude");
+  await combosDb.createCombo({
+    name: "affinity-primary",
+    strategy: "priority",
+    models: [{ model: "claude/claude-sonnet-4.6", connectionId: primary.id }],
+    config: { maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  const fallback = await createPinnedCombo("auto/affinity-redirect", [a, b]);
+  await settingsDb.updateSettings({
+    globalFallbackModel: fallback,
+    disableSessionStickiness: true,
+    sessionAffinityTtlMs: 60000,
+  });
+  const seen: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const model = JSON.parse(String(init?.body)).model;
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    if (model === "claude-sonnet-4.6")
+      return Response.json({ error: { message: "primary failure" } }, { status: 503 });
+    seen.push(token);
+    return buildOpenAIResponse("ok", model);
+  };
+  const initial = await chat("openai/gpt-4.1", "same-redirect-session", {
+    "x-omniroute-connection": a.id,
+  });
+  assert.equal(initial.status, 200, await initial.text());
+  assert.deepEqual(seen, [a.token]);
+  const release = await occupy(a, 2);
+  try {
+    const response = await chat("affinity-primary", "same-redirect-session");
+    assert.equal(response.status, 200, await response.text());
+    assert.deepEqual(seen, [a.token, a.token]);
+  } finally {
+    release();
+  }
+});
+
 test("review 4: a Muse API-key pin needs no OAuth session id but still respects admission", async () => {
   const provider = "muse-code";
   const a = await harness.seedConnection(provider);

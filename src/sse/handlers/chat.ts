@@ -1621,6 +1621,7 @@ async function handleAdmittedChat(
       (!pinnedSessionAdmissionBlocked ||
         foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
       !isMarkedLocalProcessPressureResponse(response) &&
+      !isNoReplayResponse(response) &&
       typeof (settings as any)?.globalFallbackModel === "string" &&
       (settings as any).globalFallbackModel.trim()
     ) {
@@ -2047,7 +2048,10 @@ async function handleSingleModelChat(
           apiKeyInfo,
           telemetry,
           {
-            sessionId: "", // safety-net redirect doesn't have session context
+            sessionId: resolvedTarget?.pinnedSessionAdmission ? runtimeOptions.sessionId : "",
+            sessionAffinityKey: resolvedTarget?.pinnedSessionAdmission
+              ? runtimeOptions.sessionAffinityKey
+              : undefined,
             forceLiveComboTest: false,
             agentGuardTrustedLiveTest: sNetTrustedLiveTest,
             // A probe stays a probe through the redirect, so each target is gated as one.
