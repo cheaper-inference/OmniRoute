@@ -9,8 +9,8 @@
  * and two accounts never share a session. Nothing to go on -> null, and the caller keeps its
  * random id.
  */
-import { createHash } from "node:crypto";
 import { generateSessionId } from "../services/sessionManager.ts";
+import { opaqueTokenFingerprint } from "./opaqueTokenFingerprint.ts";
 import { resolveOpencodeSessionIdentity } from "./opencodeSessionIdentity.ts";
 
 export function stableSessionUuid(
@@ -29,7 +29,7 @@ export function stableSessionUuid(
       ? `fingerprint:${fingerprint}`
       : "";
   if (!identity) return null;
-  const h = createHash("sha256").update(`${scope}:${identity}`).digest("hex");
+  const h = opaqueTokenFingerprint(`${scope}:${identity}`);
   // RFC 4122 layout with version 4 / variant bits so the upstream sees a normal UUID.
   const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;

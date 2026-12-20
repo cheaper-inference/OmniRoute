@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerprint.ts";
 import { hashClaudeCredential } from "../../open-sse/services/claudeUsageCooldown.ts";
 import { scopeHandoffSessionId } from "../../open-sse/services/combo/handoffSessionScope.ts";
+import { stableSessionUuid } from "../../open-sse/utils/stableSessionUuid.ts";
 
 // Vectors computed once with node:crypto so the test never has to hash a
 // secret-looking value itself (which would re-create the CodeQL sink in tests/).
@@ -110,6 +111,9 @@ const MIGRATED_FILES = [
   // The apply plan fingerprint covers the generated config and the current config file, which can
   // hold an API key.
   "src/app/api/cli-tools/apply/route.ts",
+  // GLM and ZCode upstream session id: a UUID laid out from the fingerprint of the account scope
+  // and the conversation identity.
+  "open-sse/utils/stableSessionUuid.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -165,5 +169,22 @@ test("the Codex trace tags are derived through the helper", () => {
   assert.ok(source.includes("opaqueTokenFingerprint(value, { length: 12 })"));
   assert.ok(
     !/createHash\("sha256"\)\.update\(value\)\.digest\("hex"\)\.slice\(0, 12\)/.test(source)
+  );
+});
+
+test("the GLM and ZCode session UUID keeps the value it had before the helper", () => {
+  // Computed with the inline sha256 the file used before; the same scope and conversation must
+  // keep mapping to the same upstream session after the move.
+  assert.equal(
+    stableSessionUuid("glm:conn-1:abc123", { messages: [] }, { "x-session-id": "sess-fixture-1" }),
+    "ea826b32-bf2b-4940-a246-fecf84e0c7da"
+  );
+  assert.equal(
+    stableSessionUuid(
+      "zcode:def456",
+      { system: "Be brief.", messages: [{ role: "user", content: "hello" }] },
+      {}
+    ),
+    "338e6e54-f488-48c6-a0bc-09998e1c2f7f"
   );
 });
