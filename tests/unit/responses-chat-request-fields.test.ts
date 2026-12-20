@@ -27,6 +27,26 @@ test("a stored prompt is rejected as unsupported, not dropped: it carries instru
   );
 });
 
+// Some clients send a `prompt` that is not a stored prompt reference (a string, a list, an empty
+// string or object); the Codex executor deletes it for that reason. Only an object with an `id`
+// is a stored prompt: refusing the rest would turn a harmless field into a 400.
+for (const [name, prompt] of [
+  ["a string", "be brief"],
+  ["a list", ["be brief"]],
+  ["an empty string", ""],
+  ["an empty object", {}],
+  ["an object without an id", { variables: { tone: "brief" } }],
+] as const) {
+  test(`a prompt that is ${name} is deleted, not refused`, () => {
+    const result = translate({ input: "hi", prompt });
+    assert.equal("prompt" in result, false);
+    assert.deepEqual(
+      (result.messages as Array<{ role: string }>).map((m) => m.role),
+      ["user"]
+    );
+  });
+}
+
 test("an empty prompt field is ignored and does not reach the upstream", () => {
   const result = translate({ input: "hi", prompt: null });
   assert.equal("prompt" in result, false);

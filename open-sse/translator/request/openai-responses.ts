@@ -305,12 +305,14 @@ export function openaiResponsesToOpenAIRequest(
     }
   }
 
-  // A stored prompt template carries instructions, so dropping it would change the answer with no
-  // error. Chat Completions has no equivalent: refuse it.
-  if (root.prompt != null) {
-    throw unsupportedFeature(
-      "Unsupported Responses API feature: prompt (a stored prompt template cannot be represented in Chat Completions)"
-    );
+  // A stored prompt template (an object with an `id`) carries instructions, so dropping it would
+  // change the answer with no error. Chat Completions has no equivalent: refuse it. Any other
+  // `prompt` is not a stored prompt reference (clients send a string or a list): it is deleted below.
+  if (root.prompt != null && typeof root.prompt === "object" && !Array.isArray(root.prompt)) {
+    if ((root.prompt as JsonRecord).id != null)
+      throw unsupportedFeature(
+        "Unsupported Responses API feature: prompt (a stored prompt template cannot be represented in Chat Completions)"
+      );
   }
 
   const result: JsonRecord = { ...root };
@@ -1158,7 +1160,7 @@ export function openaiResponsesToOpenAIRequest(
   delete result.conversation;
   delete result.prompt_cache_retention;
   // Codex compaction config: Responses-only, with no Chat equivalent and no effect on the answer.
-  // `prompt` is only left here when it is null: a stored prompt was refused above.
+  // A stored prompt (an object with an `id`) was refused above; any other value is not one.
   delete result.context_management;
   delete result.prompt;
 
