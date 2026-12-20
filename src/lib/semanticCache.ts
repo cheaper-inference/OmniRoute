@@ -746,6 +746,36 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
+function isBlankValue(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return value.trim() === "";
+  if (Array.isArray(value)) return value.length === 0;
+  return typeof value === "object" && Object.keys(value).length === 0;
+}
+
+/** A choice whose `text` and every message field but `role` carry nothing. */
+function isBlankChoice(choice: unknown): boolean {
+  const c = asJsonObject(choice);
+  if (!c || !isBlankValue(c.text)) return false;
+  if (c.message === null || c.message === undefined) return true;
+  const message = asJsonObject(c.message);
+  if (!message) return false;
+  return Object.entries(message).every(([key, value]) => key === "role" || isBlankValue(value));
+}
+
+/**
+ * A chat completion with nothing to give back: every choice has no text, no reasoning and no
+ * tool call (any message field besides `role` with a value counts as content). A stream summary
+ * is recorded even when the stream ended empty, because the empty-content verdict comes after
+ * it, and a CLOVA tool-call stream summarised `finish_reason: "tool_calls"` without the call.
+ * Bodies without `choices` (Claude `content`, Responses `output`) are never empty here.
+ */
+export function isEmptyChatCompletion(response: unknown): boolean {
+  const r = asJsonObject(response);
+  if (!r || !Array.isArray(r.choices) || r.choices.length === 0) return false;
+  return r.choices.every(isBlankChoice);
+}
+
 /** Push the non-empty `text` of every object part in a content array. */
 function collectPartTexts(content: unknown, parts: string[]): void {
   if (!Array.isArray(content)) return;

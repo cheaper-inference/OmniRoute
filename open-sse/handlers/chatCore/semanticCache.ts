@@ -2,6 +2,7 @@ import {
   generateSignature,
   getCachedResponseEntry,
   isCacheableForRead,
+  isEmptyChatCompletion,
   recordSemanticCacheHit,
   outputContractOf,
 } from "@/lib/semanticCache";
@@ -21,13 +22,15 @@ import { resolveChatCoreRequestFormat } from "./requestFormat.ts";
 /**
  * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
  * when that is the wire format this client expects; otherwise treat it as a miss. A miss
- * costs one upstream call; a wrong replay breaks the client.
+ * costs one upstream call; a wrong replay breaks the client. An empty completion (BL-011) is
+ * never replayed, whichever path stored it.
  */
 function canReplayCachedResponse(
   cached: Record<string, unknown>,
   clientFormat: string,
   stream: boolean
 ): boolean {
+  if (isEmptyChatCompletion(cached)) return false;
   if (clientFormat === FORMATS.OPENAI) return Array.isArray(cached.choices);
   if (stream) return false;
   if (clientFormat === FORMATS.CLAUDE) return cached.type === "message";

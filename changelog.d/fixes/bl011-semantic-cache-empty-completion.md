@@ -1,0 +1,1 @@
+- **fix(cache):** the semantic cache no longer stores a streamed completion with no text, reasoning or tool call (an empty stream, or a CLOVA tool-call stream summarised without its call), and no longer serves an empty completion that is already stored, whichever path wrote it.
