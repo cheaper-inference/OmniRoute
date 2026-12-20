@@ -79,6 +79,12 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     fetchFormats: ["markdown"],
   },
   {
+    id: "contextdev-search",
+    name: "Context.dev Scrape",
+    costPerQuery: 0,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
+  },
+  {
     id: "keenable-search",
     name: "Keenable Fetch",
     costPerQuery: 0,

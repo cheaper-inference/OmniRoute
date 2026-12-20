@@ -29,6 +29,7 @@ const knownAliasGaps = {
   "google-pse": "google-pse-search", // Resolved by the search registry.
   nimble: "nimble-search", // Search is registered under its canonical id.
   parallel: "parallel-search", // Resolved by the search registry.
+  contextdev: "contextdev-search", // Resolved by the search registry.
   keenable: "keenable-search", // Resolved by the search registry.
   linkup: "linkup-search", // Resolved by the search registry.
   searchapi: "searchapi-search", // Resolved by the search registry.
