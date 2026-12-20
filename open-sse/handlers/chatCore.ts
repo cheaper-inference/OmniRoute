@@ -175,6 +175,7 @@ import {
   supportsMaxTokens,
   getResolvedModelCapabilities,
   getExplicitModelOutputCap,
+  getModelContextLimit,
   resolveInputTokenCapForGate,
 } from "@/lib/modelCapabilities.ts";
 import {
@@ -1612,9 +1613,11 @@ async function handleChatCoreInner({
   // further down — see #8378 (context limit resolved by the combo was silently
   // discarded because it only existed inside this `if` block).
   // DotHoosh reports each model's own window in its catalog: a sourced number, so it is enforced.
+  const dotHooshContextWindow =
+    typeof dotHooshModel?.contextWindow === "number" ? dotHooshModel.contextWindow : null;
   const ownTokenLimit: TokenLimitResolution =
-    typeof dotHooshModel?.contextWindow === "number"
-      ? { limit: dotHooshModel.contextWindow, specific: true }
+    dotHooshContextWindow !== null
+      ? { limit: dotHooshContextWindow, specific: true }
       : resolveTokenLimit(provider, effectiveModel);
   let contextLimit = ownTokenLimit.limit;
   // False for an unsourced contextLimit: a passthrough placeholder for a model without data
@@ -2312,6 +2315,10 @@ async function handleChatCoreInner({
           model: effectiveModel,
           comboTargetLimits,
           comboContextLength,
+          // The model's own window: the DotHoosh catalog (as ownTokenLimit above), else its
+          // catalog or model_context_overrides entry. Provider defaults never cap the combo value.
+          targetContextWindow:
+            dotHooshContextWindow ?? getModelContextLimit({ provider, model: effectiveModel }),
         });
         contextLimit = resolved.limit;
         // "fallback" is the generic default when the target and siblings lack a sourced window.
