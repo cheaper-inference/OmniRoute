@@ -271,3 +271,74 @@ test("Responses API with unmapped function_call factors in unmapped tokens so co
 
   assert.equal(budget.ok, true, "restored body must fit within context limit after compaction");
 });
+
+test("#20431: a Chat target leaves out the input items the Responses translation drops", () => {
+  const big = "A".repeat(40_000);
+  const ask = { type: "message", role: "user", content: "make it blue" };
+  const tools = [{ type: "function", name: "lookup", parameters: { type: "object" } }];
+  const body = {
+    input: [
+      ask,
+      { type: "image_generation_call", id: "ig_1", status: "completed", result: big },
+      { type: "web_search_call", id: "ws_1", action: { type: "search", query: big } },
+      { type: "tool_search_call", id: "tsc_1", call_id: "ts_1", arguments: { query: big } },
+      {
+        type: "tool_search_result",
+        id: "tsr_1",
+        call_id: "ts_1",
+        tools: [{ type: "function", name: "found", description: big }],
+      },
+      { type: "configuration_update", reasoning: { effort: "high" }, note: big },
+      {
+        type: "agent_message",
+        author: "worker",
+        content: [{ type: "encrypted_content", encrypted_content: big }],
+      },
+      { type: "additional_tools", tools },
+    ],
+  };
+
+  // The additional_tools item adds its tools to the Chat tool list; the rest sends nothing.
+  assert.equal(
+    estimateFinalInputTokenBreakdown(body, "openai").messages,
+    estimateTokens([ask, tools])
+  );
+  // A Responses target receives every item as is.
+  assert.equal(
+    estimateFinalInputTokenBreakdown(body, "openai-responses").messages,
+    estimateTokens(body.input)
+  );
+});
+
+test("#20431: a readable agent_message still counts for a Chat target", () => {
+  // Normalization turns it into a user message, so it reaches the target.
+  const handOff = {
+    type: "agent_message",
+    author: "planner",
+    recipient: "worker",
+    content: "x".repeat(4_000),
+  };
+  assert.equal(
+    estimateFinalInputTokenBreakdown({ input: [handOff] }, "openai").messages,
+    estimateTokens([handOff])
+  );
+});
+
+test("#20431: every item type the count leaves out is one the Chat translation drops", async () => {
+  const { RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT } =
+    await import("../../open-sse/translator/request/openai-responses/chatDroppedItems.ts");
+  const { translateRequest } = await import("../../open-sse/translator/index.ts");
+  const ask = { type: "message", role: "user", content: [{ type: "input_text", text: "go on" }] };
+  assert.ok(RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT.size > 0);
+  for (const type of RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT) {
+    const result = translateRequest(
+      "openai-responses",
+      "openai",
+      "test-model",
+      { input: [ask, { type, id: "x_1", payload: "UNIQUE_DROPPED_PAYLOAD" }], stream: false },
+      false
+    ) as { messages?: unknown[] };
+    assert.equal(result.messages?.length, 1, `${type} must send no Chat message`);
+    assert.equal(JSON.stringify(result.messages).includes("UNIQUE_DROPPED_PAYLOAD"), false, type);
+  }
+});

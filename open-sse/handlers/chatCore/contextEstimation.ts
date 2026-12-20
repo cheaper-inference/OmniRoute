@@ -6,6 +6,11 @@ import {
 } from "../../services/estimatorCalibration.ts";
 import { extractReplayableResponsesReasoningText } from "../../services/reasoningInputPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import {
+  RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT,
+  responsesInputItemType,
+} from "../../translator/request/openai-responses/chatDroppedItems.ts";
+import { isAgentMessageDroppedForChat } from "../../utils/responsesInputNormalization.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -22,16 +27,30 @@ export type FinalInputTokenBreakdown = {
 };
 
 /**
- * Responses `input` items as the target receives them. Only a Responses target gets a
- * reasoning item as is: every other target goes through the Responses to Chat translation,
- * which replays a reasoning item's plaintext only and drops its encrypted state and summary
- * (translator/request/openai-responses.ts). An unknown target keeps every item.
+ * One Responses `input` item as a Chat-family target receives it, after the Responses to Chat
+ * translation (translator/request/openai-responses.ts). A reasoning item replays its plaintext
+ * only and drops its encrypted state and summary. An item type in
+ * RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT sends nothing, except an additional_tools item, whose
+ * tools join the Chat tool list. An encrypted or malformed agent_message sends nothing.
+ */
+function countedChatInputItem(item: unknown): unknown[] {
+  const record = asJsonRecord(item);
+  if (!record) return [item];
+  if (isAgentMessageDroppedForChat(record)) return [];
+  const itemType = responsesInputItemType(record);
+  if (itemType === "reasoning") return [extractReplayableResponsesReasoningText(item)];
+  if (!RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT.has(itemType)) return [item];
+  return itemType === "additional_tools" && Array.isArray(record.tools) ? [record.tools] : [];
+}
+
+/**
+ * Responses `input` items as the target receives them. Only a Responses target gets every
+ * item as is; every other target goes through the Responses to Chat translation. An unknown
+ * target keeps every item.
  */
 function countedResponsesInput(input: unknown[], targetFormat?: string | null): unknown[] {
   if (!targetFormat || targetFormat === FORMATS.OPENAI_RESPONSES) return input;
-  return input.map((item) =>
-    asJsonRecord(item)?.type === "reasoning" ? extractReplayableResponsesReasoningText(item) : item
-  );
+  return input.flatMap(countedChatInputItem);
 }
 
 function responsesInputOf(

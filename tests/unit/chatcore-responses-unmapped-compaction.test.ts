@@ -344,3 +344,34 @@ test("a native Codex Responses request still counts its encrypted reasoning", as
   assert.equal((result as { status?: number }).status, 400);
   assert.match(String((result as { error?: unknown }).error), /exceeds context window/);
 });
+
+test("a replayed image_generation_call that the Chat translation drops does not trip the gate", async () => {
+  // #20431: the base64 result of an image made on an earlier turn is over the window on its
+  // own, and the Responses to Chat translation drops the whole item.
+  const body = {
+    model: MODEL,
+    stream: false,
+    input: [
+      { type: "message", role: "user", content: "draw a cat" },
+      {
+        type: "image_generation_call",
+        id: "ig_1",
+        status: "completed",
+        result: "iVBORw0KGgo" + "A".repeat(48_000),
+      },
+      { type: "message", role: "user", content: "now make it blue" },
+    ],
+  };
+  assert.ok(estimateTokens(body.input) > CONTEXT_LIMIT, "the fixture must start over the window");
+
+  await dispatch(body);
+  const sent = upstreamBodies[0];
+  assert.deepEqual(
+    (sent.messages as Array<{ role: string; content: unknown }>).map((m) => [m.role, m.content]),
+    [
+      ["user", "draw a cat"],
+      ["user", "now make it blue"],
+    ],
+    "the short conversation must reach the Chat model whole"
+  );
+});
