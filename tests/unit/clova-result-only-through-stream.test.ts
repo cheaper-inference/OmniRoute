@@ -1,5 +1,5 @@
-// In translation mode `createSSEStream` hands the translator only the JSON of each `data:` line;
-// the `event:` line is not forwarded. A CLOVA stream that sends only `event: result` (no
+// In translation mode `createSSEStream` hands the translator the JSON of each `data:` line, tagged
+// with the name of its `event:` line. A CLOVA stream that sends only `event: result` (no
 // `event: token` frames) must still deliver its answer through that path, and a stream with tokens
 // must still yield the answer once.
 import test from "node:test";
