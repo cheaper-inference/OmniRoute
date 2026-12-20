@@ -5,6 +5,7 @@
  */
 
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
+import { isForcedToolChoice } from "@omniroute/open-sse/utils/toolChoice.ts";
 
 export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh";
 
@@ -13,9 +14,9 @@ export interface ModelSpec {
   contextWindow?: number;
   defaultThinkingBudget?: number;
   thinkingBudgetCap?: number;
-  thinkingOverhead?: number; // buffer de tokens para thinking
-  adaptiveMaxTokens?: number; // tokens disponíveis para output quando thinking ativo
-  aliases?: string[]; // IDs alternativos para este modelo
+  thinkingOverhead?: number; // token buffer for thinking
+  adaptiveMaxTokens?: number; // tokens available for output when thinking is active
+  aliases?: string[]; // alternate IDs for this model
   supportsThinking?: boolean;
   supportsTools?: boolean;
   supportsVision?: boolean;
@@ -169,6 +170,19 @@ const GEMINI_36_FLASH_MODEL_SPEC = {
   supportsThinking: false,
   supportsTools: true,
   supportsVision: true,
+} satisfies ModelSpec;
+
+// Gemini Helium exposes five thinking levels and rejects the legacy numeric
+// `thinking_budget` with HTTP 400. HIGH is the documented default.
+// https://docs.cloud.google.com/gemini/platform/models/gemini/helium
+const GEMINI_HELIUM_MODEL_SPEC = {
+  maxOutputTokens: 65536,
+  contextWindow: 1048576,
+  supportsThinking: true,
+  supportsTools: true,
+  supportsVision: true,
+  geminiThinkingLevels: ["minimal", "low", "medium", "high", "xhigh"],
+  defaultGeminiThinkingLevel: "high",
 } satisfies ModelSpec;
 
 export const MODEL_SPECS: Record<string, ModelSpec> = {
@@ -425,6 +439,13 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
     defaultGeminiThinkingLevel: "high",
   },
+
+  // ── Gemini Helium ───────────────────────────────────────────────
+  // Both the documented `gemini-helium` id and the `gemini-4-helium` alias
+  // expose the same five thinking levels. Numeric thinking budgets are rejected
+  // upstream, so translators must send only `thinkingLevel`.
+  "gemini-helium": GEMINI_HELIUM_MODEL_SPEC,
+  "gemini-4-helium": GEMINI_HELIUM_MODEL_SPEC,
 
   // Provider-neutral compatibility for providers that still serve Gemini 3.6.
   // Antigravity/AGY availability is governed by their own provider catalogs and
@@ -1240,6 +1261,20 @@ export function normalizeThinkingForModel<T extends Record<string, unknown>>(
   return normalizeForcedToolChoiceForModel(body, modelId);
 }
 
+// Opus/Sonnet 5.5, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The spec
+// table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated or
+// `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
+// accepts forced choices. Match the id itself so every host that serves the model is covered.
+const FORCED_TOOL_CHOICE_REJECTING_ID =
+  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.]5|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
+
+function modelRejectsForcedToolChoice(modelId: string): boolean {
+  return (
+    getModelSpec(modelId)?.rejectsForcedToolChoice === true ||
+    FORCED_TOOL_CHOICE_REJECTING_ID.test(modelId)
+  );
+}
+
 /**
  * Normalize tool-choice constraints that a resolved model cannot accept.
  *
@@ -1252,19 +1287,8 @@ export function normalizeForcedToolChoiceForModel<T extends Record<string, unkno
   body: T,
   modelId: string
 ): T {
-  if (!getModelSpec(modelId)?.rejectsForcedToolChoice) return body;
-
-  const toolChoice = body.tool_choice;
-  const forced =
-    toolChoice === "required" ||
-    toolChoice === "any" ||
-    (toolChoice !== null &&
-      typeof toolChoice === "object" &&
-      !Array.isArray(toolChoice) &&
-      ["any", "tool", "function"].includes(
-        String((toolChoice as Record<string, unknown>).type || "").toLowerCase()
-      ));
-  if (!forced) return body;
+  if (!modelRejectsForcedToolChoice(modelId)) return body;
+  if (!isForcedToolChoice(body.tool_choice)) return body;
 
   const { tool_choice: _omitted, ...rest } = body;
   return rest as T;

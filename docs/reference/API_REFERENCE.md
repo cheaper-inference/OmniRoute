@@ -95,6 +95,8 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `X-OmniRoute-Cost-Saved` | Response  | USD the cache avoided on a HIT (cache hits only)                                                                                                                                                                                                                                                                                                   |
 | `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request) — always present on completion responses                                                                                                                                                                  |
 
+> **Effort remap:** when OmniRoute lowers a `reasoning_effort` for a Claude target (`max` or `xhigh` to `high` on a model without it, `minimal` to `none`, meaning no thinking), the response carries `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. The header is absent when the effort is kept as asked.
+
 > Nginx note: if you rely on underscore headers (for example `x_session_id`), enable `underscores_in_headers on;`.
 
 Under high resource pressure, the gateway sheds background requests and interactive
@@ -149,6 +151,8 @@ account per project:
 
 Source: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` and
 `src/sse/services/sessionAffinityPin.ts` (pin release and the missing-from-pool check).
+
+> **Dropped request fields:** when an upstream 400/422 rejects request fields and OmniRoute retries without them, the response carries `X-OmniRoute-Dropped-Fields` with the dropped field names, comma-separated and sorted (for example `seed, service_tier`; per-message fields read `messages.*.<name>`). It lists names only, never values, and is absent when nothing was dropped. Streaming and non-streaming responses both carry it.
 
 > **Cost telemetry headers:** non-streaming success responses also carry the `X-OmniRoute-*` cost-telemetry set — `X-OmniRoute-Response-Cost` (USD, fixed 10 decimals; `0.0000000000` for free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, and `X-OmniRoute-Fallback-Attempts` (only when > 0), plus `X-OmniRoute-Request-Id` and `X-OmniRoute-Version`. These are emitted by chat completions, `/v1/responses`, `/v1/messages`, **and the media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, and `/v1/moderations` (always cost `0`). Media cost is computed per modality (per-image, per-second, per-character, per search-unit) when pricing is available, otherwise `0` (fail-open).
 
@@ -1058,6 +1062,8 @@ when any other field is set. For lite, `additionalQueries`, `systemPrompt` and e
 `subpages`, `subpageTarget`, `highlights.numSentences` and `highlights.highlightsPerUrl` are no
 longer forwarded.
 
+Keenable reads one optional field, `objective`, from `provider_options.keenable` or `provider_options["keenable-search"]`. It is trimmed, and dropped when empty or longer than 1,000 characters; when the field is absent the request body is unchanged. See the [Keenable Search API docs](https://docs.keenable.ai/api-reference/search) for how to write it.
+
 Cost accounting is the flat registry `costPerQuery`, except for Exa, which follows Exa's
 own pricing: $0.007 per call for `auto` (and the legacy `fast`) or $0.004 for `lite` (and the
 legacy `instant`), covering 10 results; $0.001 for each further result; and $0.001 per
@@ -1566,7 +1572,7 @@ and the precedence chains in `src/lib/modelCapabilityLimits.ts`.
 | `expiresAt`                                 | ISO 8601 datetime or `null`                                          | `null` clears the expiry                                                                                                                                                                                                                           |
 | `modelAccessMode`                           | `all` \| `restricted`                                                | `allowedModels` must be empty when the mode is `all`                                                                                                                                                                                               |
 | `allowedModels`, `blockedModels`            | array of strings, up to 1000                                         |                                                                                                                                                                                                                                                    |
-| `allowedCombos`                             | array of strings, up to 500                                          | Gates which combos the key may call; direct models are governed by `modelAccessMode` / `allowedModels`                                                                                                                                             |
+| `allowedCombos`                             | array of strings, up to 500                                          | Gates which combos the key may call; direct models are governed by `modelAccessMode` / `allowedModels`. Outside chat endpoints, a model-to-combo mapping does not exempt a model from `allowedModels`                                              |
 | `connectionAccessMode`                      | `all` \| `restricted`                                                | `allowedConnections` must be non-empty when `restricted` and empty when `all`                                                                                                                                                                      |
 | `allowedConnections`                        | array of UUIDs, up to 100                                            |                                                                                                                                                                                                                                                    |
 | `allowAutoCombos`                           | boolean                                                              | `false` rejects requests for `auto/*` models with this key; keys that never set it are allowed                                                                                                                                                     |
@@ -1782,7 +1788,7 @@ These endpoints mirror Gemini's API format for clients that expect native Gemini
 | Endpoint                 | Method | Description                                            |
 | ------------------------ | ------ | ------------------------------------------------------ |
 | `/api/init`              | GET    | Start background sync services (management auth)       |
-| `/api/tags`              | GET    | Ollama-compatible model tags (for Ollama clients)      |
+| `/api/tags`              | GET    | Legacy fixed Ollama tags list; use `/v1/api/tags`      |
 | `/api/restart`           | POST   | Trigger graceful server restart                        |
 | `/api/shutdown`          | POST   | Trigger graceful server shutdown                       |
 | `/api/system/env/repair` | POST   | Repair OAuth provider environment variables            |
@@ -1938,9 +1944,11 @@ POST /v1/api/chat
 # Model listing for Ollama clients using an API key, including OmniRoute Cloud
 GET /v1/api/tags
 
-# Legacy model listing (Ollama format)
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
+
+`GET /api/tags` at the root is legacy. It returns a fixed sample list (`open-sse/config/ollamaModels.ts`), not the model catalog, and it sits in the management route tier, so an inference API key does not authorize it. Ollama clients should use `/v1/api/tags`.
 
 Set the Ollama base URL to `https://your-host.example/v1` and send
 `Authorization: Bearer YOUR_API_KEY` to list models from the same catalog as `/v1/models`.

@@ -2435,6 +2435,8 @@
     "inputTokens": "Մուտքային թոքեններ",
     "outputTokens": "Ելքային թոքեններ",
     "estCost": "Մոտավոր արժեք",
+    "costSplit": "Հաղորդվել է {reported} · գնահատված {estimated}",
+    "costSplitUnverified": "Հաղորդվել է {reported} · գնահատված {estimated} · չստուգված {unknown}",
     "infraTitle": "Ենթակառուցվածք",
     "usedInPeriodTitle": "Օգտագործվել է այս ժամանակահատվածում",
     "usedInPeriodHint": "Հաշիվներ, մատակարարներ, API ստեղներ և մոդելներ, որոնք ընտրված ժամանակահատվածում կատարել են առնվազն մեկ հարցում: Առանց երթևեկության միացումներն ու բանալիները չեն հաշվվում:",
@@ -3185,6 +3187,7 @@
     "videoDescription": "Ստեղծեք տեսանյութեր AnimateDiff-ի կամ Stable Video Diffusion-ի միջոցով՝ օգտագործելով ComfyUI կամ SD WebUI։",
     "musicDescription": "Ստեղծեք երաժշտություն Stable Audio Open-ի կամ MusicGen-ի միջոցով՝ օգտագործելով ComfyUI։",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Էմբեդինգ",
       "image": "Պատկեր",
       "imageToText": "Պատկերից տեքստ",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "Արդյունքները կցուցադրվեն կողք կողքի՝ ուշացման, արժեքի և URL-ների համընկնման տվյալներով"
   },
   "cliTools": {
+    "ompRoleDefault": "Կանխադրված",
+    "ompRoleDefaultDesc": "Հիմնական մոդելը յուրաքանչյուր omp զրույցի և գործակալի հերթի համար",
+    "ompRoleSmol": "Արագ (smol)",
+    "ompRoleSmolDesc": "Արագ աշխատանք. ձայնային ենթագենտ, նախավերթ, հմտությունների նկարագրություններ; կատարել հետադարձ",
+    "ompRoleSlow": "Մտածում (դանդաղ)",
+    "ompRoleSlowDesc": "Խորը հիմնավորման մոդել (omp --slow / --model դանդաղ)",
+    "ompRolePlan": "Ճարտարապետ (պլան)",
+    "ompRolePlanDesc": "Պլանավորում և ճարտարապետություն (omp --plan / պլանի ռեժիմ)",
+    "ompRoleVision": "Տեսիլք",
+    "ompRoleVisionDesc": "Նկարագրում է կցված պատկերները, երբ ակտիվ մոդելը միայն տեքստային է",
+    "ompRoleTask": "Ենթաառաջադրանք (առաջադրանք)",
+    "ompRoleTaskDesc": "Ընդհանուր նշանակության ենթագենտներ, որոնք առաջացել են առաջադրանքի գործիքի կողմից",
+    "ompRoleAdvisor": "խորհրդական",
+    "ompRoleAdvisorDesc": "Advisor runtime, որը վերանայում է յուրաքանչյուր շրջադարձ և նշումներ է ներարկում",
+    "ompRoleCommit": "Պարտավորվել",
+    "ompRoleCommitDesc": "omp commit հաղորդագրությունների ստեղծում (վերադառնում է smol-ին)",
+    "ompRoleTiny": "Փոքրիկ",
+    "ompRoleTinyDesc": "Նիստի վերնագրերը և ֆոնային դասակարգումը (վերադառնալ է commit, հետո smol)",
+    "ompRoleMemory": "Հիշողություն",
+    "ompRoleMemoryDesc": "Ֆոնային հիշողության առաջադրանքներ (օմփ հիշողության դեր)",
+    "ompUnset": "Սահմանված չէ (օմպ հետադարձ)",
+    "ompOnDisk": "Սկավառակի վրա",
+    "ompPending": "Սպասվում է",
+    "ompVerified": "Ստուգված է սկավառակի վրա",
+    "ompApply": "Դիմեք Oh My Pi-ին",
+    "ompConfirmApply": "Գրե՞լ {count} դերի փոփոխություն(ներ)ը {path} ով: Պահվում է ժամանակի դրոշմված կրկնօրինակում:",
+    "ompSavedVerified": "Պահված է {path} ում և հաստատված սկավառակի վրա ({count} դեր(ներ) փոխվել է): Նոր omp նիստերը օգտագործում են նոր մոդելներ:",
+    "ompSavedUnverified": "Պահված է {path} ում, բայց հետադարձ ընթերցումը չի համապատասխանում — ստուգեք ֆայլը:",
+    "ompRolesWillUpdate": "{count} դեր(ներ)ը կթարմացվի",
+    "ompNoModels": "Ընտրելու համար ակտիվ OmniRoute մոդելներ չկան: Նախ միացրեք մատակարարին:",
+    "ompNotInstalled": "Oh My Pi-ի կազմաձևը չի գտնվել {path} ում:",
+    "ompSaveDescription": "Գրում է omniroute մատակարարին ~/:omp/agent/models.yml և միայն OmniRoute-ին պատկանող modelRoles արժեքները ~/-ում:omp/agent/config.yml (ժամանակի դրոշմված կրկնօրինակները պահվում են, անվերլուծելի ֆայլը երբեք չի վերագրվում): Դերերը, որոնք ուղղված են այլ մատակարարների, մնում են անձեռնմխելի: Նախագծի սեփական .omp/config.yml դեռ գերակայում է այդ նախագծի ներսում:",
     "title": "CLI գործիքներ",
     "classifierCompatTitle": "Ավտոմատ թույլտվության դասակարգչի համատեղելիություն",
     "classifierCompatDescription": "Շրջանցեք Claude Code-ի <code>--permission-mode auto</code> անվտանգության դասակարգիչը՝ օգտագործելով թույլտվությունը հաստատող արհեստական պատասխան, որպեսզի պահուստային երթուղիները չարգելափակվեն։ Լռելյայն անջատված է։",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "Պատճենված է",
     "ccOnboardingKeyPlaceholder": "'<ձեր OmniRoute API բանալին>'",
     "ccOnboardingWindowNote": "Claude Code-ը 200K համատեքստային պատուհան է ենթադրում իր կողմից չճանաչված ցանկացած մոդելի նույնացուցիչի համար։ Իրականում այլ չափի պատուհան ունեցող մոդելի դեպքում անմիջապես դրա տակ ավելացրեք CLAUDE_CODE_AUTO_COMPACT_WINDOW, որպեսզի ավտոմատ սեղմումը չափազանց շուտ չգործարկվի։",
+    "ccOnboardingWindowLabel": "Ավտոմատ կոմպակտ պատուհան (նշաններ, ընտրովի)",
+    "ccOnboardingWindowInvalid": "Մուտքագրեք 0-ից բարձր ամբողջ թիվ կամ դաշտը թողեք դատարկ:",
     "failedSave": "Չհաջողվեց պահպանել",
     "profileSyncTitle": "CLI պրոֆիլների ավտոմատ համաժամացում",
     "profileSyncDescription": "Մատակարարների մոդելների համաժամացումից հետո ավտոմատ կերպով վերաստեղծել CLI գործիքների պրոֆիլները՝ գործող կատալոգի հիման վրա։ Լռելյայն անջատված է․ գրվում են միայն պրոֆիլների ֆայլերը, իսկ ակտիվ կամ լռելյայն կազմաձևը երբեք չի փոխվում։",
@@ -3651,6 +3688,7 @@
       "hermes": "Օգտագործեք, երբ արագ առաջադրանքների համար անհրաժեշտ է թեթև, տերմինալում աշխատող AI օգնական։",
       "hermes-agent": "Օգտագործեք, երբ անհրաժեշտ է Hermes Agent-ը (Nousresearch-ի կողմից)՝ OmniRoute-ի միջոցով ուղղորդվող լռելյայն, պատվիրակման, տեսողական և օժանդակ մոդելներով։",
       "whycodes": "Օգտագործեք, երբ ցանկանում եք WhyCodes-ը որպես բազմանպատակ ինքնավար CLI գործակալ (TUI, անվանված գործակալներ, հիշողություն, swarm)՝ ուղղված OmniRoute-ին։",
+      "mistral-vibe": "Օգտագործեք, երբ ցանկանում եք, Mistral Vibe CLI (`vibe` / `vibe-acp`) անցվի OmniRoute ի տեղական վերջնակետով:",
       "custom": "Օգտագործեք գործիքների հատուկ իրականացումների կամ ընդհանուր OpenAI-ի հետ համատեղելի կազմաձևումների համար։"
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck բազմագործակալային համակարգող",
       "5dive": "5dive — ինքնուրույն հոսթավորվող կոդավորման գործակալների խումբ․ նույնականացման մեկ պրոֆիլը բոլորին ուղղորդում է դեպի OmniRoute",
       "whycodes": "WhyCodes ինքնավար CLI գործակալ՝ OpenAI-համատեղելի հիմնական URL-ով",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp կոդավորման գործակալ — մաքսային մատակարար ~/-ի միջոցով:vibe/config.toml",
       "zed": "Zed կոդի խմբագիր — ներկառուցված գործակալ OpenAI-համատեղելի մատակարարի միջոցով"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x. դրեք մատակարարին իր հրամանով",
+            "desc": "Cline CLI 3.x-ը պահում է իր մատակարարին data/settings/providers.json ում (լռելյայնորեն ~/.cline-ի տակ): Գործարկման ժամանակ այն ներմուծում է ավելի հին globalState.json և secrets.json միայն այն մատակարարների համար, որոնք providers.json դեռ չունի, ուստի վերը նշված կարգավորումները կարող են չփոխել իր օգտագործած մատակարարին: Պրովայդերը Cline ի սեփական ֆայլում տեղադրելու համար գործարկեք այս հրամանը մեկ անգամ: Սահմանեք OMNIROUTE_API_KEY ձեր OmniRoute API ստեղնին և փոխարինեք MODEL_ID OmniRoute ի մոդելի ID-ով:"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Այս գործառույթն օգտագործելու համար անհրաժեշտ է Cursor Pro հաշիվ։",
@@ -3772,6 +3819,36 @@
           "1": "Որպես բազային URL սահմանեք ձեր OmniRoute վերջնակետը։"
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Տեղադրեք Oh My Pi-ը",
+            "desc": "Տեղադրեք curl-ի միջոցով՝ curl -fsSL https://omp.sh/install | sh (կամ bun-ի միջոցով՝ bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API բանալի"
+          },
+          "3": {
+            "title": "Կարգավորել OmniRoute",
+            "desc": "Գործարկել. omniroute setup-omp — գրում է omniroute մատակարարին ~/:omp/agent/models.yml և մոդելի դերերը ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Ընտրեք մոդել"
+          },
+          "5": {
+            "title": "Ստուգեք կարգավորումը",
+            "desc": "Թվարկե՛ք OmniRoute ից հայտնաբերված Oh My Pi մոդելները՝ omp models omniroute"
+          },
+          "6": {
+            "title": "Վազիր"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi-ն կարդում է սովորական OpenAI-ի հետ համատեղելի մատակարարներ ~/-ից:omp/agent/models.yml. OmniRoute ինքն իրեն ավելացնում է որպես ավտոմատ հայտնաբերման մատակարար — մոդելները ինքնաբերաբար հայտնվում են omp-ի /model ընտրացանկում:",
+          "1": "Կազմաձևման ուղիներ՝ ~/:omp/agent/models.yml (մատակարարներ) և ~/:omp/agent/config.yml (մոդելի դերեր):",
+          "2": "omp's /model picker-ը արտացոլում է OmniRoute ի /v1/մոդելները մեկ առ մեկ (ներառված են կոմբոները և image/free-tier կատալոգները): Նեղացրեք այն `omp models find PATTERN` ով կամ ամրացրեք դերերը `omniroute setup-omp --role ROLE=MODEL_ID` ով:"
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro-ն պահանջում է Amazon հաշիվ։"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Տեղադրեք Crush",
+            "desc": "brew install charmbracelet/tap/crush, կամ npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API բանալի",
+            "desc": "Արտահանել բանալին որպես OMNIROUTE_API_KEY: Պրովայդերի բլոկը նրան անվանում է $OMNIROUTE_API_KEY, ուստի բանալին մնում է crush.json ից դուրս:"
+          },
+          "3": {
+            "title": "Հիմք URL",
+            "desc": "Openai-compat մատակարարն օգտագործում է այս URL /v1-ով:"
+          },
+          "4": {
+            "title": "Գրեք մատակարարին",
+            "desc": "Գործարկել omniroute setup-crush-ը: Այն ~/-ին ավելացնում է omniroute անունով openai-compat մատակարար:config/crush/crush.json և պահպանում է ֆայլի մնացած մասը: Այնուհետև սկսեք ջախջախել և ընտրել OmniRoute մոդելը:"
+          }
+        },
+        "notes": {
+          "0": "Anthropic (կամ հաղորդագրությունների) տիպի Crush մատակարարը կցում է /v1/messages-ը իր base_url-ին, այնպես որ նրան տվեք OmniRoute արմատը URL առանց /v1-ի: Base_url-ը, որն ավարտվում է /v1-ով, կատարում է Crush հարցումը /v1/v1/messages, որը նաև OmniRoute է ծառայում: Openai-compat մատակարարը, որը գրում է setup-crush-ը, պահպանում է /v1-ը:"
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "Օգտագործեք OmniRoute-ի անկանխորոշ բանալին",
     "mainModelAria": "Հիմնական մոդել",
     "manualConfigTitle": "Grok Build-ի ձեռքով կազմաձևում",
+    "mistralVibeInstallHint": "Direct Apply-ին անհրաժեշտ է Mistral Vibe CLI (`vibe` / `vibe-acp`) այս համակարգչում: Manual Config-ը մնում է հասանելի:",
+    "mistralVibeManualConfigTitle": "Mistral Vibe ձեռնարկի կազմաձևում",
+    "mistralVibeApiKeyMissing": "config.toml մատնանշում է OmniRoute, բայց {envPath} չունի OMNIROUTE_API_KEY, ուստի CLI չի կարող նույնականացնել: Կրկնօրինակը պահում է միայն config.toml, երբեք բանալին: Բանալին կրկին գրելու համար սեղմեք Դիմել:",
     "removeMapping": "Հեռացնել համապատասխանեցումը"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "Հեռացվել է {count} կետ",
       "cleanupFailed": "Մաքրումը ձախողվեց",
       "hostLabel": "Հոսթ",
-      "collectionLabel": "Հավաքածու"
+      "collectionLabel": "Հավաքածու",
+      "searchTestRequired": "Միացնելուց առաջ կատարեք հաջող որոնման թեստ: Այն հաստատում է ներդրման մոդելը և հավաքածուի չափը:",
+      "collectionCompatible": "Հավաքածուն համատեղելի է <strong>{vectorSize}</strong>-dimension վեկտորների հետ: Կազմաձևված մոդելը պետք է արտադրի նույն չափը:",
+      "collectionVectorName": "Վեկտորի անունը՝ {vectorName}.",
+      "collectionMissing": "Հավաքածուն դեռ գոյություն չունի։ Այն կստեղծվի առաջին գրման վրա՝ օգտագործելով վավերացված մոդելը:"
     },
     "rerank": {
       "enableLabel": "Միացնել վերադասակարգումը",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# մոդելն} other {# մոդելները}} այլևս նշված չեն մատակարարի կողմից",
     "noNewModelsToImport": "Ներմուծման համար նոր մոդելներ չկան. բոլոր մոդելներն արդեն գրանցամատյանում կամ հատուկ մոդելների ցանկում են",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Ոչ կենդանի կատալոգում",
+    "liveCatalogMissingHint": "Մատակարարի կենդանի մոդելների ցանկն այլևս չի ներառում այս մոդելը, ուստի նրան ուղղված հարցումները մերժվում են:",
     "discoveryDegradedStatus": "Մոդելի հայտնաբերումը ձախողվեց {time}",
     "skippingExistingModels": "Բաց է թողնվում առկա {count} մոդել",
     "autoSync": "Ավտոմատ համաժամացում",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Հատուկ մոդելներ",
     "customModelsHint": "Ավելացրեք մոդելների ID-ներ, որոնք չկան լռելյայն ցանկում։ Դրանք հասանելի կլինեն երթուղավորման համար։",
+    "discoveredModel": "Հայտնաբերվել է",
+    "discoveredModelHint": "Ներմուծված է մատակարարի մոդելների ցանկից, ձեր կողմից մուտքագրված չէ",
     "normalizeToolCallIdLabel": "Գործիքի կանչերի ID-ները նորմալացնել՝ դարձնելով 9 նիշ (օրինակ՝ Mistral)",
     "preserveDeveloperRoleLabel": "Պահպանել OpenAI Responses-ի մշակողի դերը (չփոխակերպել համակարգայինի)",
     "compatAdjustmentsTitle": "Համատեղելիություն",
@@ -6927,6 +7038,7 @@
     "check": "Ստուգել",
     "valid": "Վավեր",
     "invalid": "Անվավեր",
+    "localOnly": "Միայն տեղական",
     "creating": "Ստեղծվում է...",
     "validationChecksAnthropicCompatible": "Վավերացման ընթացքում {provider}-ը ստուգվում է՝ վավերացնելով API բանալին։",
     "validationChecksOpenAiCompatible": "Վավերացման ընթացքում {provider}-ը ստուգվում է ձեր հիմնական URL-ի /models վերջնակետի միջոցով։",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "Արտահանել նույնականացումը",
     "importClaudeAuth": "Ներմուծել նույնականացումը",
     "importAgyAuth": "Ներմուծել նույնականացումը",
+    "importMistralVibeAuth": "Ներմուծման հեղինակ",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Պլան՝ {planType}",
+    "mistralVibeTransportLabel": "Տրանսպորտի ռեժիմ",
+    "mistralVibeTransportAcp": "ACP զրահ (խորհուրդ է տրվում vibe-acp — )",
+    "mistralVibeTransportHttp": "Ուղիղ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Աշխատում է Mistral ի պաշտոնական vibe-acp stdio զրահը, այնպես որ հարցումները հաշվի են առնվում ձեր Vibe բաժանորդագրության բյուջեում:",
+    "mistralVibeTransportHintHttp": "Ուղարկում է ուղղակի /v1/chat/completions հարցումներ api.mistral.ai հասցեին (api_budget-ի դեմ հաշիվներ, եթե Vibe-ի վերագրումը միացված չէ):",
+    "mistralVibeAcpTextOnlyNotice": "Պատկերի մուտքագրումը և գործիքների կանչն աշխատում են միայն Direct HTTP միջոցով: ACP զրահը ստանում է մեկ տեքստային հուշում, ուստի OmniRoute թողնում է պատկերներն ու գործիքները հարցումից դուրս, գրանցում է այն, ինչ արել է և չի նշում այս մատակարարի համար որևէ հնարավորություն, մինչ կապն օգտագործում է ACP:",
+    "mistralVibeRuntimeReady": "vibe-acp պատրաստ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp երկուականը չի հայտնաբերվել PATH կամ լռելյայն տեղադրման ուղիներում: Տեղադրեք mistral-vibe կամ տեղադրեք VIBE_ACP_BIN սերվերի վրա մեկ այլ վայրում:",
+    "mistralVibeAcpBinaryLabel": "ACP Երկուական շրջանցում",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ավտոհայտնաբերված)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Նամականիշ metadata.call_source = vibe_code (ընտրել)",
+    "mistralVibeCallSourceHint": "Կիրառվում է միայն HTTP ռեժիմում, երբ և՛ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED միացված է, և՛ whoami-ն հաղորդում է plan_type = chat-ը:",
+    "mistralVibeCallSourceFlagOffNotice": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED գլոբալ հատկանիշի դրոշը ներկայումս անջատված է OmniRoute այս օրինակում, ուստի HTTP call_source հատկորոշումն անջատված կմնա:",
+    "mistralVibeImportTitle": "Ներմուծեք Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Ներմուծեք ձեր Mistral Vibe CLI ստեղնը <envPath>$VIBE_HOME/.env</envPath> ից կամ տեղադրեք Vibe API ստեղնը console.mistral.ai-ից:",
+    "mistralVibeTabAutoDetect": "1-Սեղմեք Local CLI",
+    "mistralVibeTabUpload": "Վերբեռնել .env",
+    "mistralVibeTabPaste": "Տեղադրել բանալի / .env",
+    "mistralVibeLocalEnvFound": "Գտնվել է MISTRAL_API_KEY {envPath}.",
+    "mistralVibeLocalEnvMissing": "{envPath} ում MISTRAL_API_KEY չի գտնվել:",
+    "mistralVibeAutoImportButton": "Ներմուծում տեղական CLI ից",
+    "mistralVibeAutoImportFailed": "Չհաջողվեց ավտոմատ ներմուծել Mistral Vibe հավատարմագրերը",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe հավատարմագրերը ներմուծվել են տեղական CLI ից",
+    "mistralVibeUploadLabel": "Վերբեռնեք .env ֆայլը",
+    "mistralVibePasteLabel": "Տեղադրեք MISTRAL_API_KEY կամ .env բովանդակությունը",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... կամ հում բանալի",
+    "mistralVibeInvalidInput": "Չհաջողվեց գտնել վավեր MISTRAL_API_KEY արժեք:",
+    "mistralVibeValidKeyDetected": "Հայտնաբերվել է վավեր Mistral Vibe բանալին:",
+    "mistralVibeImportFailed": "Չհաջողվեց ներմուծել Mistral Vibe բանալին",
+    "mistralVibeImportSuccess": "Mistral Vibe կապը հաջողությամբ ներմուծվեց",
+    "mistralVibeSaving": "Պահվում է…",
+    "mistralVibeSaveConnection": "Պահպանել կապը",
     "agyImportTitle": "Միացնել Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Սեղմեք Local CLI",
     "agyImportTabSingle": "Ֆայլ / տեղադրեք նշան",
@@ -7620,6 +7769,9 @@
       "ant-ling": "Գրանցվեք և ստեղծեք API բանալի Ant Ling API վահանակում (https://chat.ant-ling.com/open), ապա տեղադրեք այն այստեղ։ OmniRoute-ը զրույցի թրաֆիկն ուղղորդում է դեպի https://api.ant-ling.com/v1/chat/completions․ մատակարարը համատեղելի է OpenAI-ի հետ և նաև տրամադրում է Anthropic-ի հետ համատեղելի միջերես։",
       "api-airforce": "Ստացեք ձեր API բանալին https://panel.api.airforce հասցեից․ OpenAI-ի հետ համատեղելի վերջնակետը՝ https://api.airforce/v1",
       "arcee-ai": "Ստացեք API բանալի arcee.ai կայքում",
+      "ashna": "Ստեղծեք API բանալի https://app.ashna.ai ում (Հաշիվ → API), ապա տեղադրեք այն այստեղ: OmniRoute ուղղորդում է զրույցի երթևեկությունը https://api.ashna.ai/v1/api/chat/completions; տանտերը նաև խոսում է Anthropic Messages և OpenAI Responses, իսկ կենդանի /մոդելների կատալոգը (~ 88 ids) հայտնաբերվում է վերևից:",
+      "gapgpt": "Գնեք API բանալի https://gapgpt.app ից (պարսկերեն խանութի ցուցափեղկ. բանալիները րոպեներով), ապա տեղադրեք այն այստեղ: OmniRoute երթուղիների զրույցի երթևեկությունը դեպի https://api.gapgpt.app/v1/chat/completions; ~ 129-id կենդանի կատալոգը հայտնաբերվում է վերևից: Իրանական ռելե — կարող է օգտագործվել Իրանից, որտեղ ուղղակի OpenAI/Anthropic մուտքն արգելափակված է:",
+      "hooshyar": "Իրանի կողմից հյուրընկալված OpenAI-ի հետ համատեղելի դարպաս: Բանալիները թողարկվում են ծառայության օպերատորի https://wqai.morvism.ir/v1/chat/completions; (գրելու պահին փաստաթղթավորված հանրային ինքնասպասարկման գրանցում չկա) և OmniRoute նշանների ժամկետը սպառվում է, ուստի նորացրեք, երբ զանգերը վերադարձվեն 402:",
       "azure-ai": "Foundry-ն օգտագործում է OpenAI v1 միջերեսը՝ տեղակայման անունները որպես մոդելներ։ OmniRoute-ը արմատային ռեսուրսների URL-ները նորմալացնում է դեպի v1 զրույցի և /models վերջնակետերը։",
       "azure-openai": "Օգտագործեք ձեր Azure OpenAI API բանալին։ Հիմնական URL-ը պետք է լինի ձեր ռեսուրսի վերջնակետը, օրինակ՝ https://my-resource.openai.azure.com։",
       "bai": "Bearer API բանալի՝ b.ai-ի OpenAI-ի հետ համատեղելի LLM դարպասի համար (տարբերվում է TheB.AI-ից)։ Ստեղծեք բանալի https://docs.b.ai հասցեում, ապա օգտագործեք https://api.b.ai/v1-ը որպես OpenAI-ի հետ համատեղելի հիմնական URL։",
@@ -7807,6 +7959,7 @@
       "codex": "Միացրեք OpenAI Codex-ը առկա OAuth հոսքով։",
       "qwen": "Միացրեք Qwen Code-ը առկա OAuth հոսքով։",
       "github-models": "Ստեղծեք GitHub PAT՝ 'models: read' տիրույթով, github.com/settings/tokens հասցեում",
+      "mistral-vibe": "Միացրեք Mistral Vibe CLI զննարկիչի PKCE մուտքի միջոցով, ներմուծեք ձեր տեղական ~/-ը:vibe/.env ստեղնը կամ տեղադրեք Vibe API ստեղնը:",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider}-ն ընդունում է մատակարարին բնորոշ մոդելների ID-ներ։ Ներմուծեք /models-ից կամ երթուղավորման համար ավելացրեք հատուկ ID-ներ։",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "{name} դաշտը պետք է պարունակի վավեր JSON։",
     "customJsonTemplateInvalidJson": "Հարցման ձևանմուշը պետք է լինի վավեր JSON։",
     "customJsonConfigInvalid": "Հարմարեցված JSON-ի անվավեր կարգավորում՝ {detail}",
-    "customJsonFieldsModeUnavailable": "Այս ձևանմուշը չի ուղարկում լռելյայն model և messages դաշտերը. շարունակեք այն խմբագրել որպես ամբողջական JSON։"
+    "customJsonFieldsModeUnavailable": "Այս ձևանմուշը չի ուղարկում լռելյայն model և messages դաշտերը. շարունակեք այն խմբագրել որպես ամբողջական JSON։",
+    "rosebudPanel": {
+      "title": "Rosebud բաժանորդագրություն",
+      "description": "Լիազորեք յուրաքանչյուր հաշիվ մեկ անգամ: Պատկերների, ձայնի կամ տեսանյութերի ստեղծումը ծախսում է այդ հաշվի առկա Rosebud վարկերը:",
+      "connect": "Միացրեք Rosebud հաշիվը",
+      "approve": "Հաստատել Rosebud-ում",
+      "checkAccount": "Ստուգեք թույլտվությունը և վարկերը",
+      "reauthorize": "Վերահաստատել",
+      "refreshModels": "Թարմացրեք մոդելները",
+      "defaultAccountName": "Rosebud հաշիվ",
+      "balanceUnavailable": "անհասանելի",
+      "accountStatus": "{status}: {account} — {balance} վարկեր",
+      "modelsDiscovered": "Հայտնաբերվել են {count} մոդելներ. Գները Rosebud վարկերով են:",
+      "requestFailed": "Չհաջողվեց կատարել այս հարցումը: Rosebud-ի թույլտվությունն աշխատում է OmniRoute սերվերի վրա և պահանջում է տեղական կամ LAN մուտք:"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "Թոքենն օգտագործվում է միայն տեղակայման ընթացքում և երբեք չի պահպանվում։",
     "denoRelayTokenRequired": "Deno Deploy-ի թոքենը պարտադիր է",
     "denoRelayOrgDomainRequired": "Կազմակերպության դոմենը պարտադիր է",
+    "denoRelaySuccess": "Գործարկվել է դենո ռելե",
     "denoRelayDeployFailed": "Deno Deploy-ը ձախողվեց",
     "denoRelayTokenHint": "Կազմակերպության թոքենը (ddo_ նախածանցով)՝ console.deno.com → Organization → Settings → Organization Tokens բաժնից։ Օգտագործվում է մեկ անգամ՝ տեղակայման համար, և երբեք չի պահպանվում։",
     "denoRelayOrgDomainHint": "Ձեր Deno Deploy կազմակերպության լռելյայն դոմենը (օրինակ՝ acme.deno.net)։ Ռելեն հասանելի կլինի https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net հասցեով։",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "Հաճախորդի API",
         "PUBLIC": "Հանրային"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Միայն «Loopback» երթուղիներ: Ձվադրման մանկական գործընթացներ; նրանց ոչ տեղական երթևեկության ենթարկելը հայտնի CVE դաս է (GHSA-fhh6-4qxv-rpqj): Որոշ գրառումներ կարող են շրջանցվել կառավարման շրջանակի միջոցով (kill-switch gated):",
+        "ALWAYS_PROTECTED": "Auth-ը պահանջվում է անվերապահորեն, նույնիսկ երբ requireLogin= կեղծ է: Ծածկում է կործանարար / անշրջելի գործողություններ (անջատում, տվյալների բազայի կարգավորումներ):",
+        "MANAGEMENT": "Նախադրված մակարդակ /api/* ադմինիստրատորի վերջնակետերի համար: Հավաստագրումը պահանջվում է, եթե requireLogin= false-ը չէ: PATCHes հպվող անվտանգության վրա ազդող ստեղները պահանջում են currentPassword վերահաստատում:",
+        "CLIENT_API": "Հաճախորդին ուղղված եզրակացություն APIs. Ընդունել կրող API ստեղները; փակված չէ վահանակի նիստերով:",
+        "PUBLIC": "Չհավաստագրված երթուղիներ. առողջապահական զոնդեր, հանրային ակտիվներ, ներբեռնման բեռնախցիկ:"
+      },
       "bypass": {
         "section": "Կառավարման շրջանակի շրջանցում",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "Լռելյայն URL",
     "semanticCacheModelDimensions": "{name} ({count, number} չափում)",
     "semanticCacheDimensions": "Չափումներ՝ {count, number}",
+    "semanticCacheEmbeddingDimension": "Ներդրման չափը",
+    "semanticCacheEmbeddingDimensionHint": "Վեկտորի չափը վերադարձվել է ձեր ներկառուցված մոդելի կողմից: Այն պետք է ճշգրիտ համապատասխանի; կապի թեստը հաղորդում է իրական չափը:",
+    "semanticCacheDimensionEnvHint": "Վերագրված է OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION. գործարկման ժամանակն օգտագործում է {count, number} չափսերը: Փոխեք միջավայրի փոփոխականը՝ այն խմբագրելու համար:",
+    "semanticCacheDimensionDetected": "Օգտագործելով միացման թեստով հայտնաբերված {count, number} չափերը:",
+    "semanticCacheDimensionMismatch": "Վերջնական կետը վերադարձրեց {detected, number} չափերը, բայց {configured, number} կազմաձևված է: Կազմաձևված արժեքը պահպանվել է. դրեք այն {detected, number} ՝ դատարկ վեկտորի համընկնումներից խուսափելու համար:",
     "semanticCacheMaxTokens": "Թոքենների առավելագույն քանակ՝ {count, number}",
     "semanticCacheInputTypes": "Մուտք՝ {types}",
     "semanticCacheHideAdvanced": "Թաքցնել վերջնակետի առաջադեմ վերագրումները",
@@ -10855,6 +11035,8 @@
     "installing": "Տեղադրվում է…",
     "autoStart": "Ինքնամեկնարկ",
     "autoStartDescription": "Ավտոմատ գործարկել {name}-ը, երբ մեկնարկում է OmniRoute-ը",
+    "autoRestartAdopted": "Ավտոմատ վերագործարկման ընդունված գործընթացը",
+    "autoRestartAdoptedDescription": "Եթե հայտնաբերվում է, որ այս ծառայությունն արդեն աշխատում է (ընդունվել է նոր գործարկվածի փոխարեն), սպանեք և վերագործարկեք այն ավտոմատ կերպով, որպեսզի տեղեկամատյանները կարողանան գրավել: Լռելյայն անջատված է:",
     "apiKey": "API բանալի",
     "apiKeyDescription": "Բանալի, որն OmniRoute-ն օգտագործում է {name}-ում նույնականացման համար",
     "keyRotated": "Բանալին փոխարինվեց. {name}-ը վերագործարկվեց՝ նոր բանալին կիրառելու համար",
@@ -12879,6 +13061,7 @@
     "errorClearSavedProxy": "Չհաջողվեց մաքրել պահված պրոքսին",
     "errorSaveProxy": "Չհաջողվեց պահել պրոքսիի կազմաձևումը",
     "errorClearProxy": "Չհաջողվեց մաքրել պրոքսիի կազմաձևումը",
+    "errorRedactedCredentials": "Պահված օգտվողի անունը և գաղտնաբառը թաքնված են: Կրկին մուտքագրեք դրանք՝ այս վստահված անձը այստեղ փորձարկելու կամ պահպանելու համար:",
     "errorSocks5Hidden": "SOCKS5-ը կազմաձևված է, սակայն թաքցված է, քանի որ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false։"
   },
   "oauthModal": {
@@ -12989,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Թարմացնել նշանը",
     "antigravityRefreshTokenDescription": "Տեղադրեք ձեր Google OAuth թարմացման նշանը Antigravity համար: OmniRoute վավերացնում և փոխանակում է այն նախքան պահպանելը:",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Տեղադրեք ձեր Mistral Vibe API ստեղնը (consol.mistral.ai → Code → Vibe CLI, կամ MISTRAL_API_KEY ~/.vibe/.env): OmniRoute ստուգում է այն Mistral ի whoami-ի վերջնակետի հետ նախքան պահպանումը:",
+    "mistralVibeTokenPlaceholder": "Paste MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Միացնել Cursor-ը",
@@ -13296,6 +13481,10 @@
     "thinking": "Մտածում",
     "effort": "Ջանք",
     "effortDefault": "Լռելյայն",
+    "persistentMode": "Մշտական ռեժիմ (24 ժամ)",
+    "persistentModeHint": "Ընդլայնված ինքնավար հիմնավորում մինչև 24 ժամ; անջատում է ֆիքսված ջանքերը և ավելացնում օգտագործումը:",
+    "persistentModeStatus": "Համառ՝ {status}",
+    "persistentModeCancel": "Չեղարկել առաջադրանքը",
     "seedPlaceholder": "Պատահական (թողնել դատարկ)",
     "presetsLabel": "Նախադրվածքներ",
     "loadPreset": "Բեռնել նախադրվածքը",
@@ -15890,9 +16079,17 @@
         "label": "Փաթեթների և ֆայլերի ավտոմատ մաքրում",
         "description": "Թույլ տվեք ավտոմատ մաքրմանը ջնջել OMNIROUTE_BATCH_RETENTION_DAYS-ից ավելի հին վերջնական (completed/failed/cancelled/expired) Batch API առաջադրանքները՝ իրենց տող առ տող checkpoint-ների հետ միասին, և մաքրել վերբեռնված ֆայլերի BLOB բովանդակությունը, որոնց expires_at-ն անցել է: Լռելյայն անջատված է. գոյություն ունեցող յուրաքանչյուր տեղադրում պահպանում է այս տվյալները ճիշտ այնպես, ինչպես նախկինում, քանի դեռ օպերատորը չի ակտիվացրել այն: Օպերատորի կողմից գործարկվող DELETE /api/v1/batches/delete-completed երթուղին որևէ կերպ չի ազդվում. դա առանձին, անվերապահ հանրային API պայմանագիր է:"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Հակագրավիտացիա OAuth PKCE",
+        "description": "Ուղարկեք PKCE (S256) կոդի մարտահրավեր Antigravity և agy բրաուզերի մուտքի մեջ, և համապատասխան կոդի ստուգիչը նշանի հարցումում: Լռելյայն անջատված է. մուտքը չի ուղարկում ոչ մի մարտահրավեր և ոչ մի ստուգիչ, ճիշտ այնպես, ինչպես նախկինում, քանի որ ավելի վաղ մուտքը, որը համատեղում էր PKCE բացված շրջանակի հետ, կանգնեցրեց Google համաձայնության էկրանը աշխատասեղանի հաճախորդի համար: Միացրեք այն՝ ընթացիկ շրջանակներով PKCE փորձելու համար. եթե համաձայնության էկրանը կանգ է առնում, նորից անջատեք այն:"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity հաշվի վարձակալություն",
         "description": "Ամրագրել ընտրված Antigravity հաշիվը այն ընտրած հարցման սթրիմինգի կյանքի ցիկլի համար, որպեսզի զուգահեռ կրկնափորձը կամ մուտքային տվյալների փոխանցումը չկարողանան կրկին ընտրել ընթացիկ սթրիմին արդեն հատկացված հաշիվը: Ամրագրման տիրույթը սահմանափակված է (connection, callable upstream model)-ով, ուստի մեկ հաշիվը դեռ կարող է միաժամանակ սպասարկել երկու տարբեր մոդելներ: Երբ այդ մոդելի համար բոլոր համապատասխան հաշիվներն արդեն վարձակալված են, հարցումը վերադարձնում է կառուցվածքային 503 POOL_BUSY սահմանափակված Retry-After-ով՝ զբաղված հաշվի վրա կուտակվելու փոխարեն: Լռելյայն անջատված է. հաշվի ընտրությունը մնում է ճիշտ այնպես, ինչպես նախկինում, և որևէ ամրագրում չի կատարվում:"
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Ընտանեկան քվոտայի մասին խորհրդատվական հակագրավիտացիա",
+        "description": "Սահմանափակեք ավտոմատ Antigravity հաշվի բացառումը պահանջվող մոդելի քվոտայով: Ընտանեկան նիստերը և շաբաթական ընդհանուր գումարները դառնում են խորհրդատվական, և 429 պատասխանները դեռևս առաջացնում են սառեցում: Լռելյայն անջատված է: Երբ անջատված է, սպառված ընտանեկան պատուհանը կարող է բացառել հաշիվը:"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Հնացած Combo քայլերի ավտոմատ մաքրում",
@@ -15966,6 +16163,10 @@
         "label": "Auto-Combo: Կարգադրիչների տեղափոխման դարպաս առանց բանալու",
         "description": "Ապահովեք կարգադրիչներին առանց վավերացման (no-auth), որոնց տեղափոխման համար պետք է տեղական բրաուզեր (browserBacked) կամ տեղային տեղադրված CLI (isLocalCli), auto/* թեկնածուների թողովից, որպեսզի կախված անդամը չարգելի auto հարցումը մինչև յուրաքանչյուր նպատակի սպասման ժամկետը (#17036)։ Լռելյայն անջատված է. բոլոր առանց վավերացման կարգադրիչները, որոնք ունեն ենթադրվող գործիքների կանչ, պահպանվում են թողում նախկին պես։ Հանգույցային '<alias>'/'<model>' կանչերը գործում են ոչ առանց, ոչ առանց ըստ պարագայի։"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Պահպանեք Upstream-Reset Lockouts-ը հաջողության հասնելուց հետո",
+        "description": "Զրույցի հաջող պատասխանի դեպքում պահեք մոդելի արգելափակումները, որոնց սառեցումը հաստատված վերակայումն էր (Retry-After, X-RateLimit-Reset կամ RetryInfo) մինչև հայտարարված ակնթարթը, և թույլ տվեք, որ ներքին կենդանի փորձարկման զոնդերը չփակեն կողպեքը կամ նշեն քվոտան առողջ: Լռելյայն անջատված է. յուրաքանչյուր հաջողություն մաքրում է մոդելի արգելափակումը և նշում է քվոտան առողջ, ինչպես նախկինում:"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Պատասխաններ. ձախողումը դառնում է ավարտը ընդհատման ավարտի պատճառով",
         "description": "Պատասխանների հոսքն ավարտեք answer.failed (502 upstream_aborted), երբ վերընթաց շրջադարձն ավարտվում է ընդհատման ավարտի պատճառներով, ինչպիսիք են Gemini FINISH_REASON_UNSPECIFIED կամ OTHER, պատասխանի փոխարեն: լրացված է մասնակի տեքստով (#22154): Հաճախորդը կարող է նորից փորձել այդ շրջադարձերը: Լռելյայն անջատված է. նման շրջադարձերը դեռ ավարտված են, ինչպես նախկինում:"
@@ -15986,9 +16187,21 @@
         "label": "Տերմինալի պատճառաբանության ամփոփման վերականգնում",
         "description": "Հեռարձակեք հիմնավորման ամփոփագրերը, որոնք առաջին անգամ հայտնվում են տերմինալային պատասխանում: OpenAI Responses հոսքի ավարտված նկարը, իսկ Claude-ի ձևաչափով հաճախորդները պահում են պատճառաբանությունը, որը հասնում է, երբ գործիքների կանչերը բաց են, մինչև այդ գործիքների բլոկները փակվեն: Լռելյայն անջատված է. պատճառաբանությունը, որը երևում է միայն answer.completed-ում, չի հեռարձակվում, և Claude-ի հաճախորդները ստանում են մտածողության դելտաներ՝ ժամանելուն պես:"
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Անթրոպիկ հաշվի վերնագրեր ոչ հոսքային հաղորդագրությունների վրա",
+        "description": "Նաև փոխանցեք վերին հոսանքով anthropic-ratelimit-* և anthropic-organization-id վերնագրերը չհոսող /v1/messages պատասխանների վրա, ըստ նույն քաղաքականության, ինչ հոսքը (առաջ, ավտոմատ կամ ժապավեն): Լռելյայն անջատված է. չհոսքային պատասխանները չունեն վերին հոսանքով Anthropic հաշվի վերնագրեր, ինչպես նախկինում:"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Բանալի քվոտայի թարմացում և Kimi շեմի ժառանգում",
+        "description": "Թարմացրեք քվոտան ֆոնային ռեժիմում API բանալի կապերի համար, որոնց մատակարարը հաղորդում է քվոտա, օրինակ՝ kimi-coding-apikey, դրանք քվոտայի քեշից հանելու փոխարեն, և թույլ տվեք kimi-coding-apikey-ին ժառանգել kimi-coding յուրաքանչյուր պատուհանի քվոտայի շեմերը (իր սեփական շեմերը հաղթում են): Լռելյայն անջատված է. միայն OAuth կապերն են թարմացվում, իսկ kimi-coding-apikey-ն օգտագործում է միայն իր սեփական շեմերը:"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ներկապուրված տրամաբանական հերթափոխություն",
         "description": "codebuddy-cn մտածողության մոդելների համար (DeepSeek-V4 / Kimi-K2 ընտանիքները, որոնք պահանջում են տրամաբանական հերթափոխություն), ներկապուրեք յուրաքանչյուր կրկնվող օգնողի reasoning_content թելը որպես ներկայացված '<thought>' բալոկախառնում, բաղայական ծավալի առջևի մասում, որպեսզի ինը հարթակ, որը մեկուսացնում է reasoning_content դաշախտ, կոտրվի (#13632)։ Լռելյայն անջատված է. codebuddy-cn հարցումները ուղարկվում են փոփոխված ոչ ըստ պարագայի. reasoning_content դաշախտը միշտ պահպանվում է։"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport. Prompt-Cache Մարկերներ",
+        "description": "Glm մատակարարի Z.ai Anthropic վերջնակետին ուղարկված հարցումներին ավելացրեք հուշման քեշի նշիչներ (cache_control ժամանակավոր, 5 մ, առանց ttl դաշտի)՝ համակարգի վերջին բլոկը, վերջին գործիքը, երկրորդից վերջին շրջադարձը և վերջին օգնականի շրջադարձը, առավելագույնը չորս: ZCode ուղարկում է նույն տեսակի մարկերներ այդ վերջնակետին: Լռելյայն անջատված է. յուրաքանչյուր նշիչ հանվում է glm Anthropic հարցումներից, ինչպես նախկինում: Z.ai-ում քեշի հարվածների մակարդակը դեռ հաստատված չէ:"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Մատակարարի անվտանգության կանգառներ. Վերջնական",
@@ -16021,8 +16234,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "Թվարկե՛ք AI Horde-ի պատկերների մոդելները վերջին հաջողված լուսանկարից, մինչ կատալոգը թարմացվում է հետին պլանում: AI Horde պատկերի մոդելները բացակայում են ցանկից մինչև առաջին թարմացումը չհաջողվի: Լռելյայն անջատված է:"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Հակագրավիտացիա CLI. Go crypto/tls HTTP/1.1 Տրանսպորտ",
+        "description": "Երթուղի Antigravity CLI ելքային հարցումները կամընտիր Go HTTP/1.1 կողային սայլի միջոցով: Կողքը պետք է հասանելի լինի գործարկման պահին: Ստանդարտ առբերումն օգտագործվում է, երբ կողային սայլն անհասանելի է կամ նորից փորձն անվտանգ է: Լռելյայն անջատված է:"
       }
-    }
+    },
+    "envOnlyHint": "Կարդացեք տեղակայման միջավայրից: Վահանակը չի կարող փոխել այն:"
   },
   "combo": {
     "sort": {
@@ -17253,7 +17471,9 @@
     "headersAfter": "Վերնագրերը հետո",
     "firstChunkAfter": "Առաջին հատվածը հետո",
     "servedBy": "Մատակարարող",
-    "correlationId": "Համապատասխանության ID"
+    "correlationId": "Համապատասխանության ID",
+    "attemptNumber": "Փորձ",
+    "attemptIssue": "{issue, select, served {մատուցվել է} abandoned {լքված} other {—}}"
   },
   "requestTimeline": {
     "title": "Հարցումների ժամանակագիծ",

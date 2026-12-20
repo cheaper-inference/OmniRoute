@@ -81,6 +81,8 @@ const KIRO_GPT_5_6_MODEL_PATTERN =
   /^(?:kiro|kr)\/gpt-5\.6-(?:sol|terra|luna)(?:-(?:none|low|medium|high|xhigh|max))?$/;
 const KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN =
   /^(?:kiro|kr)\/claude-(?:opus|sonnet)-5(?:\.|-)5(?:-thinking)?$/;
+// Muse Code's Responses API accepts a literal `max` effort for Ember.
+const MUSE_EMBER_MAX_EFFORT_MODEL_PATTERN = /^(?:(?:muse-code|mc)\/)?muse-ember-/;
 
 function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown): boolean {
   const originalModel = toString(model).trim().toLowerCase();
@@ -95,7 +97,8 @@ function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown
   return (
     CODEX_MAX_EFFORT_MODEL_PATTERN.test(normalizedModel) ||
     KIRO_GPT_5_6_MODEL_PATTERN.test(kiroModel) ||
-    KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN.test(kiroModel)
+    KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN.test(kiroModel) ||
+    MUSE_EMBER_MAX_EFFORT_MODEL_PATTERN.test(normalizedModel)
   );
 }
 

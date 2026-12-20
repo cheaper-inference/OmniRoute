@@ -8,6 +8,7 @@
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isNextBuildPhase } from "@/lib/buildPhase";
 import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
@@ -545,6 +546,15 @@ export async function startOptionalBootSubsystems(
     .map((subsystem) => subsystem.name);
 }
 
+async function startAntigravityGoTls(): Promise<void> {
+  if (isNextBuildPhase()) return;
+  // Install the DB-backed resolver before startup reads the flag.
+  await import("@/shared/utils/featureFlags");
+  const { startAntigravityGoTlsAtBoot } =
+    await import("@omniroute/open-sse/utils/antigravityGoTlsStartup.ts");
+  await startAntigravityGoTlsAtBoot();
+}
+
 export async function registerNodejs(): Promise<void> {
   markServerStarting();
 
@@ -563,8 +573,9 @@ export async function registerNodejs(): Promise<void> {
   // in the boot graph (requestDedup never imports healthzLag — 0d proof).
   try {
     const { startEventLoopStallRecorder } = await import("@/lib/healthzLag");
-    const { getInflightCount } = await import("@omniroute/open-sse/services/requestDedup.ts");
-    startEventLoopStallRecorder({ sampler: () => getInflightCount() });
+    // Sample real in-flight requests (pendingById), not the dedup map.
+    const { getInflightRequestCount } = await import("@/lib/usage/usageHistory");
+    startEventLoopStallRecorder({ sampler: () => getInflightRequestCount() });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Event loop stall recorder failed to start (non-fatal):", msg);
@@ -632,6 +643,7 @@ export async function registerNodejs(): Promise<void> {
   }
 
   await ensureSecrets();
+  await startAntigravityGoTls();
   await Promise.all([
     import("@/lib/env/runtimeEnv").then(({ enforceWebRuntimeEnv }) => enforceWebRuntimeEnv()),
     // Warn loudly at boot if STORAGE_ENCRYPTION_KEY is missing in production.
@@ -657,11 +669,18 @@ export async function registerNodejs(): Promise<void> {
   // Terminal states (banned / expired / credits_exhausted) are intentionally kept.
   // See: https://github.com/cheaper-inference/OmniRoute/issues/3625 (Part A)
   try {
-    const { clearStaleCrashCooldowns } = await import("@/lib/db/providers");
+    const { clearStaleCrashCooldowns, clearCoolingForOptedOutConnections } =
+      await import("@/lib/db/providers");
     const { cleared } = clearStaleCrashCooldowns();
     if (cleared > 0) {
       console.log(
         `[STARTUP] Cleared ${cleared} stale transient connection cooldown(s) from prior crash (#3625)`
+      );
+    }
+    const optedOut = clearCoolingForOptedOutConnections().cleared;
+    if (optedOut > 0) {
+      console.log(
+        `[STARTUP] Cleared transient cooling on ${optedOut} disableCooling connection(s)`
       );
     }
   } catch (err: unknown) {
@@ -721,6 +740,7 @@ export async function registerNodejs(): Promise<void> {
     { ensurePersistentManagementPasswordHash },
     { skillExecutor },
     { registerBuiltinSkills },
+    { initPreRequestRegistry },
   ] = await Promise.all([
     import("@/lib/gracefulShutdown"),
     import("@/lib/apiBridgeServer"),
@@ -736,6 +756,7 @@ export async function registerNodejs(): Promise<void> {
     import("@/lib/auth/managementPassword"),
     import("@/lib/skills/executor"),
     import("@/lib/skills/builtins"),
+    import("@/lib/middleware/registry"),
   ]);
 
   // Proxy health scheduler (auto-removes dead proxies on interval)
@@ -752,9 +773,11 @@ export async function registerNodejs(): Promise<void> {
   startSpendBatchWriter();
   registerDefaultGuardrails();
   registerBuiltinSkills(skillExecutor);
+  initPreRequestRegistry();
   console.log("[STARTUP] Spend batch writer started");
   console.log("[STARTUP] Guardrail registry initialized");
   console.log("[STARTUP] Builtin skill handlers registered");
+  console.log("[STARTUP] Pre-request middleware registry initialized");
   // Request-path gate (not a background service): with "auto-apply banked resets" off it
   // defers to the per-account autoLimitReset toggle, so behavior is unchanged.
   const { registerClaudeSessionResetPolicy } = await import("@/lib/usage/claudeSessionResetPolicy");

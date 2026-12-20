@@ -5,6 +5,10 @@ import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
  * deps, and the values the barrel reads afterwards leave through carry.
  */
 
+import {
+  formatDroppedRequestFields,
+  getDroppedRequestFields,
+} from "../../utils/droppedRequestFields.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
@@ -59,7 +63,9 @@ import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
+import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
+import { PIPELINE_ACCOUNT_BLOCK_MS } from "../../services/accountSemaphore.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
 import {
   createRequestFamilyFallback,
@@ -218,6 +224,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     clientRequestedResponsesStream,
     clientResponseFormat,
     compressionResponseMeta,
+    effectiveEffortMeta,
     contextEditingEnabled,
     customToolNames,
     fallbackAttempts,
@@ -235,6 +242,18 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      ));
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
@@ -306,6 +325,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               connectionId: nextConnectionId,
               provider,
               model,
+              signal: clientRawRequest?.signal,
             }),
         },
         wire: {
@@ -334,7 +354,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           lockModel,
           recordAntigravityQuotaState: recordCoreOwnedAntigravityQuotaState,
           markAccountSemaphoreBlocked: (key) => {
-            markAccountSemaphoreBlocked(key, Date.now() + 60_000);
+            markAccountSemaphoreBlocked(key, PIPELINE_ACCOUNT_BLOCK_MS);
           },
           isolateProbeFailures: () => shouldIsolateProbeFailures(),
           onCodexScopeRateLimited: async (params) => {
@@ -415,6 +435,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       customToolNames,
       requestToolIdentityMap,
       reasoningCacheScope,
+      reasoningCacheModel: model,
       reasoningReplayHistory,
       videoTranscriptSensitive: videoBridgeObserved,
       clientHeaders: clientRawRequest?.headers ?? null,
@@ -560,14 +581,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId: getCurrentConnectionId(),
         apiKeyId: apiKeyInfo?.id,
       });
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       return {
         response: err,
         carry: {
@@ -624,6 +638,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillsModelId: getSkillsModelIdForFormat(sourceFormat),
       executionContext: {
         apiKeyId: memoryOwnerId || "local",
+        requestApiKeyId: apiKeyInfo?.id ?? null,
         sessionId: pipelineSessionId,
         requestId: skillRequestId,
         requestIdentity: postInjectionRequestIdentity,
@@ -701,6 +716,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               customToolNames,
               requestToolIdentityMap: followUpFinalized.requestToolIdentityMap,
               reasoningCacheScope,
+              reasoningCacheModel: model,
               reasoningReplayHistory,
               videoTranscriptSensitive: videoBridgeObserved,
               clientHeaders: clientRawRequest?.headers ?? null,
@@ -729,7 +745,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           ),
           persistFailureUsage,
           persistAttemptLogs,
-          trackPendingRequest,
+          trackPendingRequest: releasePendingRow,
           pendingRequestId: pendingScope.owner ?? pendingRequestId,
         }),
         carry: {
@@ -920,6 +936,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         getSkillsModelIdForFormat(sourceFormat),
         {
           apiKeyId: memoryOwnerId || "local",
+          requestApiKeyId: apiKeyInfo?.id ?? null,
           sessionId: skillSessionId,
           requestId: skillRequestId,
           builtinToolNames,
@@ -1140,14 +1157,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         );
         void scheduleQuotaShareConsumption(quotaShareConsumption);
       }
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       // Routing event (feedback foundation) — record the malformed outcome so
       // the quality tracker de-prioritizes this model over time.
       void emitRoutingEvent(
@@ -1292,6 +1302,8 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       estimatedCost,
       requestId: skillRequestId,
       compressionResponseMeta,
+      effectiveEffortMeta,
+      droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
       comboStrategy,
       fallbackAttempts,
       sourceFormat,
@@ -1371,6 +1383,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               clientRequestedResponsesStream,
               body: translatedResponse,
               headers: responseHeaders,
+              toolSchemas: extractToolSchemaMap(body),
             })
           )
         ),
@@ -1388,14 +1401,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       },
     };
   } catch (error) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
     if (managedLeaseFenceCode)

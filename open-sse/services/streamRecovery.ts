@@ -221,7 +221,35 @@ const RESPONSES_INCOMPLETE_MARKER = "response.incomplete";
 // and never emits `data: [DONE]`. Without this, any short or buffered Gemini turn that
 // finishes within the 750ms/64KB holdback window (such as thinking + tool-call turns) is
 // misclassified as `TruncatedStreamError` and replayed `EARLY_RETRY_MAX` (4) extra times.
-const GEMINI_FINISH_REASON_PATTERN = /"finishReason"\s*:\s*"[^"]+"/;
+// Gemini terminal events are JSON, including the Cloud Code response wrapper.
+function hasGeminiTerminalEvent(text: string): boolean {
+  // Inspect complete SSE events only; quoted JSON inside model text is not metadata.
+  const events = text.split(/\r?\n\r?\n/);
+  events.pop();
+  return events.some((event) => {
+    const data = event
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).replace(/^ /, ""))
+      .join("\n");
+    try {
+      const parsed = JSON.parse(data);
+      const candidates = (parsed?.response ?? parsed)?.candidates;
+      return (
+        Array.isArray(candidates) &&
+        candidates.length > 0 &&
+        candidates.every(
+          (candidate) =>
+            typeof candidate?.finishReason === "string" &&
+            candidate.finishReason.length > 0 &&
+            candidate.finishReason !== "FINISH_REASON_UNSPECIFIED"
+        )
+      );
+    } catch {
+      return false;
+    }
+  });
+}
 
 /**
  * Heuristic check for a terminal SSE marker in the buffered opening window. Used to
@@ -231,14 +259,31 @@ const GEMINI_FINISH_REASON_PATTERN = /"finishReason"\s*:\s*"[^"]+"/;
  */
 export function hasTerminalMarker(bytes: Uint8Array): boolean {
   if (!bytes || bytes.byteLength === 0) return false;
-  const text = new TextDecoder().decode(bytes);
+  return textCarriesTerminal(new TextDecoder().decode(bytes));
+}
+
+// OpenAI chat marks the end of a turn with a literal `finish_reason`, then a `[DONE]` line.
+// Providers that reset right after the finish chunk never send the `[DONE]`, so the per-chunk
+// probe has to recognize the finish reason itself (#21283). Kept out of `hasTerminalMarker`:
+// that one also drives the holdback's short-stream/early-retry decision, which this fix does
+// not change.
+const OPENAI_FINISH_REASON_PATTERN =
+  /"finish_reason"\s*:\s*"(?:stop|length|tool_calls|content_filter|function_call)"/;
+
+/** True when decoded text carries any turn-end marker, including an OpenAI `finish_reason`. */
+export function textCarriesTurnEnd(text: string): boolean {
+  return textCarriesTerminal(text) || OPENAI_FINISH_REASON_PATTERN.test(text);
+}
+
+/** Same check on already-decoded text (the per-chunk terminal probe). */
+export function textCarriesTerminal(text: string): boolean {
   return (
     text.includes(OPENAI_DONE_MARKER) ||
     text.includes(ANTHROPIC_STOP_MARKER) ||
     text.includes(RESPONSES_COMPLETED_MARKER) ||
     text.includes(RESPONSES_FAILED_MARKER) ||
     text.includes(RESPONSES_INCOMPLETE_MARKER) ||
-    GEMINI_FINISH_REASON_PATTERN.test(text)
+    hasGeminiTerminalEvent(text)
   );
 }
 
@@ -726,6 +771,9 @@ export function createRecoverableStream(
   const trackDecoder = new TextDecoder();
   let continuations = 0;
   let emittedTail = ""; // raw SSE not yet scanned (awaiting an event boundary)
+  // Set at a graceful end when that tail was not blank: those bytes already reached the
+  // client, and the tail itself is cleared there before the continuation decision.
+  let endedMidFrame = false;
   let emittedText = ""; // assistant text already delivered to the client
   let emittedReasoningText = ""; // reasoning trace already delivered (never shown to the client,
   // tracked only to distinguish "a real empty turn" from "the whole
@@ -745,11 +793,36 @@ export function createRecoverableStream(
 
   // Enqueue to the client and, when continuation is enabled, fold the chunk into the
   // running scan so a later continuation can be prefilled with exactly what was sent.
+  // Terminal tracking must not depend on continuation: a reset after the turn's own terminal
+  // marker has to close cleanly even when the feature is off (the default), which is the path
+  // #21283 hit. This is a SEPARATE flag on purpose — `emittedTerminal` also drives the
+  // continuation state machine (canContinue/hallucinatedEmptyStop), and letting this probe set
+  // it would change when a turn is considered continuable.
+  const TERMINAL_CARRY_BYTES = 64;
+  let terminalCarry: Uint8Array | null = null;
+  let sawTurnEndMarker = false;
+  const trackTerminalInChunk = (chunk: Uint8Array): void => {
+    if (sawTurnEndMarker || chunk.byteLength === 0) return;
+    let probe = chunk;
+    if (terminalCarry && terminalCarry.byteLength > 0) {
+      probe = new Uint8Array(terminalCarry.byteLength + chunk.byteLength);
+      probe.set(terminalCarry, 0);
+      probe.set(chunk, terminalCarry.byteLength);
+    }
+    if (textCarriesTurnEnd(new TextDecoder().decode(probe))) {
+      sawTurnEndMarker = true;
+      terminalCarry = null;
+      return;
+    }
+    terminalCarry = chunk.slice(-TERMINAL_CARRY_BYTES);
+  };
+
   const emit = (
     controller: ReadableStreamDefaultController<Uint8Array>,
     chunk: Uint8Array
   ): void => {
     controller.enqueue(chunk);
+    trackTerminalInChunk(chunk);
     if (!continueEnabled) return;
     emittedTail += trackDecoder.decode(chunk, { stream: true });
     const boundary = emittedTail.lastIndexOf("\n\n");
@@ -842,19 +915,31 @@ export function createRecoverableStream(
     );
   };
 
+  // #21283: on the chat format, reasoning alone does not block the re-send. It is not a
+  // side effect, and finishContinuation() stitches only the answer text of the re-send.
+  // Only when the cut fell on a frame boundary: a partial frame already on the client
+  // would glue to the re-sent answer. The Responses format keeps counting rendered
+  // reasoning as content (#16377).
+  const reasoningBlocksResend = (): boolean =>
+    emittedReasoningText.length > 0 &&
+    (!(emittedParsedOpenAi && !emittedParsedResponses) ||
+      emittedTail.trim().length > 0 ||
+      endedMidFrame);
+
   // A cut after engagement that rendered nothing usable is safe to re-send: no side
-  // effect was shown (no text, no reasoning, no tool call) and the continuation body
-  // on an empty prefill replays the turns unchanged (see makeContinuationBody). Kept
-  // disjoint from canContinue(): this covers exactly the empty-prefix case it refuses.
-  // Never on a nominal end (cut=false would replay a finished turn), and only once
-  // (continuations===0) so a silent resend cannot burn the whole budget on repeats.
+  // effect was shown (no text, no tool call, and no reasoning outside the chat format)
+  // and the continuation body on an empty prefill replays the turns unchanged (see
+  // makeContinuationBody). Kept disjoint from canContinue(): this covers exactly the
+  // empty-prefix case it refuses. Never on a nominal end (cut=false would replay a
+  // finished turn), and only once (continuations===0) so a silent resend cannot burn
+  // the whole budget on repeats.
   const canResendUnrendered = (cut: boolean): boolean =>
     cut &&
     continuations === 0 &&
     continueEnabled &&
     (emittedParsedOpenAi || emittedParsedResponses) &&
     emittedText.length === 0 &&
-    emittedReasoningText.length === 0 &&
+    !reasoningBlocksResend() &&
     !emittedSawToolCall &&
     !emittedToolCallFinish &&
     !emittedTerminal &&
@@ -984,8 +1069,25 @@ export function createRecoverableStream(
       report({ attempt: continuations, outcome: "no-stream" });
       return false;
     }
+    // #21283: after rendered reasoning, take the re-send only as one whole, plain answer.
+    // The stitch keeps only its answer text and closes with "stop", so a tool call, a
+    // "length" or "content_filter" finish, or a second cut after partial text would reach
+    // the client changed. Those keep the original cut, as before the re-send was allowed.
+    if (emittedReasoningText.length > 0 && !resendIsPlainAnswer(scan)) {
+      report({
+        attempt: continuations,
+        outcome: "refused",
+        reason: scan.sawToolCall ? "tool-call" : "not-continuable",
+      });
+      return false;
+    }
     return finishContinuation(controller, scan, report);
   };
+
+  const resendIsPlainAnswer = (scan: OpenAiSseScan): boolean =>
+    scan.terminal &&
+    !scan.sawToolCall &&
+    (scan.finishReason === null || scan.finishReason === "stop");
 
   // Stitch a drained continuation into the client stream. Shared by the resend success
   // path and the normal continuation path.
@@ -1071,7 +1173,11 @@ export function createRecoverableStream(
             const resumed = isRetryableStreamError(error) && (await tryContinue(controller));
             if (cancelled) return;
             runFinalize();
-            if (resumed) controller.close();
+            // #21283: a cut after the turn's own terminal marker (finish_reason / [DONE] already
+            // forwarded) delivered a complete turn — only the socket close was lost. Closing
+            // cleanly here mirrors the graceful-end path below instead of turning an upstream
+            // reset into a terminal 502 the client reads as a failed generation.
+            if (resumed || emittedTerminal || sawTurnEndMarker) controller.close();
             else controller.error(error);
             return;
           }
@@ -1093,6 +1199,7 @@ export function createRecoverableStream(
             // never scanned, so fold it through the shared parser before judging —
             // the end of the stream is the last implicit emit.
             const tail = emittedTail + trackDecoder.decode();
+            endedMidFrame = tail.trim().length > 0;
             emittedTail = "";
             const tailScan = scanOpenAiSseText(tail);
             emittedText += tailScan.text;

@@ -292,24 +292,54 @@ test("openai-compatible validation keeps a 200 valid when its detection body rea
   assert.equal(calls, 1, "a successful /models response must not trigger a completion probe");
 });
 
-test("openai-compatible detection bounds a 200 response body that never closes", async () => {
+test("openai-compatible detection bounds a 200 response body that never closes", async (t) => {
+  // Simulated clock: only the body-read deadline is measured, not how long the runner
+  // takes to reach it. The body is read only once validation starts reading it.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   let calls = 0;
+  let markReadStarted: () => void = () => {};
+  const readStarted = new Promise<void>((resolve) => {
+    markReadStarted = resolve;
+  });
   globalThis.fetch = async () => {
     calls += 1;
-    return new Response(new ReadableStream({ start() {} }), { status: 200 });
+    return new Response(
+      new ReadableStream(
+        {
+          pull() {
+            markReadStarted();
+            return new Promise<void>(() => {});
+          },
+        },
+        { highWaterMark: 0 }
+      ),
+      { status: 200 }
+    );
   };
 
-  const startedAt = Date.now();
-  const result = await validateOpenAICompatibleProvider({
+  let settled = false;
+  const pending = validateOpenAICompatibleProvider({
     apiKey: "sk-test",
     providerSpecificData: { baseUrl: "https://api.example.com/v1" },
     reasoningControlDetectionTimeoutMs: 20,
+  }).finally(() => {
+    settled = true;
   });
+  const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
+  await readStarted;
+  t.mock.timers.tick(19);
+  await flush();
+  assert.equal(settled, false, "the body read must still be waiting before its deadline");
+
+  t.mock.timers.tick(1);
+  await flush();
+  assert.equal(settled, true, "body-read deadline should end the read at its 20 ms mark");
+
+  const result = await pending;
   assert.equal(result.valid, true);
   assert.equal(result.detectedReasoningControl, null);
   assert.equal(calls, 1);
-  assert.ok(Date.now() - startedAt < 500, "body-read deadline should finish promptly");
 });
 
 test("openai-compatible validation keeps credentials valid when /models exceeds the detection cap", async () => {
@@ -445,7 +475,7 @@ test("anthropic-compatible validation rejects invalid keys (auth-fail on both /m
   });
 
   assert.equal(result.valid, false);
-  assert.equal(result.error, "Invalid API key");
+  assert.match(String(result.error), /^Invalid API key \(HTTP 403/);
   assert.deepEqual(calls, [
     "https://api.example.com/v1/models",
     "https://api.example.com/v1/messages",

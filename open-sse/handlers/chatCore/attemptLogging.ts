@@ -43,6 +43,10 @@ import {
 import { discardSessionTurnAttempt } from "./sessionTurnAttempts.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
 import {
+  appendUpstreamErrorMetadata,
+  appendUpstreamProviderName,
+} from "./upstreamErrorCallLogDetail.ts";
+import {
   measureContextTokenCounts,
   type ContextTokenProvenance,
 } from "./contextTokenMeasurement.ts";
@@ -568,6 +572,17 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     ? { _omniroute_omitted: "video-transcript" }
     : (responseBody ?? (status >= 400 ? providerResponse : undefined));
   const retainedError = videoContentRemoved && error ? "[omitted: video transcript]" : error;
+  // #20520: only the persisted call log gets the upstream provider detail. The client body,
+  // the lifecycle event and no-log rows keep the plain error. The local detail keeps the
+  // excerpt of the upstream error; the summary column, which every log export carries even
+  // without bodies, gets only the provider name (#23272).
+  const keepPlainError = videoContentRemoved || noLogEnabled || status < 400;
+  const callLogError = keepPlainError
+    ? retainedError
+    : appendUpstreamErrorMetadata(retainedError, providerResponse);
+  const callLogErrorSummary = keepPlainError
+    ? retainedError
+    : appendUpstreamProviderName(retainedError, providerResponse);
   // Keep reasoning observability even though no-log policy discards all
   // request/response payloads. Only source and character-count scalars survive.
   const noLogReasoningSnapshot = noLogEnabled
@@ -637,12 +652,12 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     if (clientResponse !== undefined) {
       pipelinePayloads.clientResponse = clientResponse as Record<string, unknown>;
     }
-    if (retainedError) {
+    if (callLogError) {
       pipelinePayloads.error = {
         ...(typeof pipelinePayloads.error === "object" && pipelinePayloads.error
           ? (pipelinePayloads.error as Record<string, unknown>)
           : {}),
-        message: retainedError,
+        message: callLogError,
       };
     }
     // withEarlyStreamKeepalive writes keepalive/startup/error frames directly
@@ -731,7 +746,8 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
             usageEstimated: isEstimatedUsage(tokens) ? true : null,
           })
         ),
-    error: retainedError || null,
+    error: callLogError || null,
+    errorSummary: callLogErrorSummary || null,
     sourceFormat,
     targetFormat,
     comboName,

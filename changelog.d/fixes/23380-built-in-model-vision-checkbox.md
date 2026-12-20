@@ -1,0 +1,1 @@
+- **fix(dashboard):** Built-in provider model rows (for example TokenRouter) now show the same "Vision capable" checkbox as compatible-provider rows, saved under the canonical provider id, so a model whose synced catalog omits image input can be marked vision-capable from its row ([#23380](https://github.com/cheaper-inference/OmniRoute/pull/23380)) — thanks @gaurav0107

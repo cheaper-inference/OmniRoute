@@ -1,7 +1,18 @@
+import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { rosebudModelConnections } from "@/lib/rosebud/provider";
+import { handleRosebudImageGeneration } from "@/lib/rosebud/imageGeneration";
+import {
+  rosebudImageBinding,
+  scopedRosebudKey,
+  matchesRosebudPin,
+  selectRosebudImageCredentials,
+} from "@omniroute/open-sse/services/rosebud/imageBinding.ts";
+import { RosebudError } from "@omniroute/open-sse/services/rosebud/cli.ts";
 import { getFalCompatibilityPreparer } from "@/lib/fal/compatibility";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
@@ -137,14 +148,13 @@ function publicBaseUrlHeaders(headers: Headers): Record<string, string> {
   return out;
 }
 
-async function postHandler(request, context) {
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
+async function postHandler(request, _context) {
+  const rawBody = await readRouteJsonBody(request, (tooLarge) => {
+    if (tooLarge) return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
     log.warn("IMAGE", "Invalid JSON body");
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  });
+  if (rawBody instanceof Response) return rawBody;
 
   const validation = validateBody(v1ImageGenerationSchema, rawBody);
   if (isValidationFailure(validation)) {
@@ -172,7 +182,7 @@ async function postHandler(request, context) {
   }
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct, account fallback and per combo
   // target) stays inside the key's connection scope, the same scope chat applies.
@@ -318,8 +328,94 @@ async function postHandler(request, context) {
   }
 
   // Get credentials — skip for local providers (authType: "none")
+  if (
+    provider === "rosebud" &&
+    !policy.apiKeyInfo?.id &&
+    !(await isDashboardSessionAuthenticated(request))
+  )
+    return errorResponse(401, "Rosebud image generation requires authentication");
+  if (
+    provider === "rosebud" &&
+    !["loopback", "lan"].includes(request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) || "")
+  )
+    return errorResponse(403, "Rosebud CLI requires a trusted local or LAN caller");
+  if (provider === "rosebud" && request.headers.has("idempotency-key"))
+    body.idempotency_key = request.headers.get("idempotency-key");
+  let rosebudPinned: string | undefined;
+  const bindRosebud = (candidate?: string) =>
+    rosebudImageBinding(
+      policy.apiKeyInfo?.id || "dashboard",
+      body.idempotency_key,
+      body,
+      allowedConnections,
+      candidate
+    );
+  if (provider === "rosebud") {
+    try {
+      rosebudPinned = await bindRosebud();
+    } catch (error) {
+      return errorResponse(
+        error instanceof RosebudError ? error.status : 503,
+        error instanceof RosebudError ? error.code : "Rosebud retry binding unavailable"
+      );
+    }
+  }
+  let rosebudEligible: string[] | null = null;
+  if (provider === "rosebud") {
+    try {
+      rosebudEligible = await rosebudModelConnections(body.model, allowedConnections);
+    } catch {
+      return errorResponse(503, "Rosebud model discovery unavailable");
+    }
+    if (!rosebudEligible.length)
+      return errorResponse(404, "No connected Rosebud account supports this model");
+    if (rosebudPinned && !rosebudEligible.includes(rosebudPinned))
+      return errorResponse(409, "Original Rosebud account is unavailable for this model");
+  }
   let credentials = null;
-  if (providerConfig && providerConfig.authType !== "none") {
+  if (provider === "rosebud") {
+    try {
+      const selected = await selectRosebudImageCredentials({
+        pinned: rosebudPinned,
+        eligible: rosebudEligible || [],
+        lookup: (ids, forced) =>
+          getProviderCredentialsWithQuotaPreflight(
+            provider,
+            null,
+            narrowConnectionScope(allowedConnections, ids),
+            requestedModel,
+            forced ? { forcedConnectionId: forced } : {}
+          ),
+        bind: (id) => bindRosebud(id),
+        usable: (value) =>
+          !isKeyScopeBlockedCredentials(value) && !isAllRateLimitedCredentials(value),
+      });
+      credentials = selected.credentials;
+      rosebudPinned = selected.pinned;
+    } catch (error) {
+      return errorResponse(
+        error instanceof RosebudError ? error.status : 503,
+        error instanceof RosebudError ? error.code : "Rosebud account selection unavailable"
+      );
+    }
+    if (!credentials) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No credentials for image provider: ${provider}`
+      );
+    }
+    if (isKeyScopeBlockedCredentials(credentials)) {
+      return keyScopeBlockedResponse(provider, credentials);
+    }
+    if (isAllRateLimitedCredentials(credentials)) {
+      return unavailableResponse(
+        HTTP_STATUS.RATE_LIMITED,
+        `[${provider}] All accounts rate limited`,
+        credentials.retryAfter,
+        credentials.retryAfterHuman
+      );
+    }
+  } else if (providerConfig && providerConfig.authType !== "none") {
     credentials = await getProviderCredentialsWithQuotaPreflight(
       provider,
       null,
@@ -397,6 +493,11 @@ async function postHandler(request, context) {
     }
   }
 
+  if (provider === "rosebud" && typeof body.idempotency_key === "string")
+    body.idempotency_key = scopedRosebudKey(
+      policy.apiKeyInfo?.id || "dashboard",
+      body.idempotency_key
+    );
   const transportRejection = await authorizeRequiredApiKeyStream(request.signal);
   if (transportRejection) return transportRejection;
   const execution = await executeImageWithCredentialFallback({
@@ -405,6 +506,11 @@ async function postHandler(request, context) {
     credentials,
     allowedConnections,
     execute: async (attemptCredentials) => {
+      if (
+        provider === "rosebud" &&
+        !matchesRosebudPin(rosebudPinned, attemptCredentials?.connectionId)
+      )
+        return { success: false, status: 409, error: "Original Rosebud account is unavailable" };
       let proxyInfo = null;
       if (attemptCredentials?.connectionId) {
         try {
@@ -449,10 +555,11 @@ async function postHandler(request, context) {
               clientHeaders: publicBaseUrlHeaders(request.headers),
               // Trusted "loopback"|"lan"|"remote" verdict stamped by the authz
               // pipeline from the real TCP peer (never the spoofable Host
-              // header). Only the spawn-capable cursor-agent-image provider
-              // consumes this (Hard Rules #15 + #17) — every other image
+              // header). Only the spawn-capable cursor-agent-image and Rosebud
+              // providers consume this (Hard Rules #15 + #17) — every other image
               // provider ignores it.
               peerLocality: request.headers.get(AUTHZ_HEADER_PEER_LOCALITY),
+              rosebudImageHandler: handleRosebudImageGeneration,
             })
         );
 
@@ -503,7 +610,16 @@ async function postHandler(request, context) {
     typeof errorPayload?.error?.message === "string"
       ? errorPayload.error.message
       : "Image generation provider error";
-  return errorResponse((result as any).status, message);
+  const response = errorResponse((result as any).status, message);
+  if (provider === "rosebud") {
+    const usage = (result as { rosebudUsage?: unknown }).rosebudUsage;
+    if (usage)
+      return Response.json(
+        { ...(await response.json()), rosebud_usage: usage },
+        { status: response.status, headers: { "x-should-retry": "false" } }
+      );
+  }
+  return response;
 }
 
 const guardedPost = withInjectionGuard(postHandler);

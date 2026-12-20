@@ -1,0 +1,1 @@
+- **fix(mcp):** MCP HTTP calls made with a verified `auth_token` dashboard session cookie now record `dashboard-session` on the audit path only, while unverified cookies and API-key headers never fall back to that label ([#20562](https://github.com/cheaper-inference/OmniRoute/pull/20562)) — thanks @maxmad64bis
