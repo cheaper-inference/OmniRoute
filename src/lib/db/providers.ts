@@ -33,6 +33,7 @@ import {
 } from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
+import { lateRefreshTokenExpectedFor } from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
@@ -1210,6 +1211,24 @@ function applyApiKeyMerge(
   return { ...data, apiKey: mergeApiKey(currentApiKey, incomingApiKey) };
 }
 
+/**
+ * True when the stored refresh token is not one this write expects. Each
+ * expected value is a refresh token the write was computed from (undefined
+ * means no expectation), so a mismatch means a newer write already landed.
+ */
+function storedRefreshTokenDiffers(
+  existingCamel: JsonRecord,
+  expected: Array<string | null | undefined>
+): boolean {
+  const wanted = expected.filter((token) => token !== undefined);
+  if (wanted.length === 0) return false;
+  const current =
+    decryptConnectionFields({
+      refreshToken: existingCamel.refreshToken as string | null | undefined,
+    }).refreshToken ?? null;
+  return wanted.some((token) => token !== current);
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1236,12 +1255,13 @@ export async function updateProviderConnection(
 
     const existingCamel = toRecord(rowToCamel(existing));
     opts?.validateProbeState?.(existingCamel);
-    if (opts?.expectedRefreshToken !== undefined) {
-      const currentRefreshToken =
-        decryptConnectionFields({
-          refreshToken: existingCamel.refreshToken as string | null | undefined,
-        }).refreshToken ?? null;
-      if (currentRefreshToken !== opts.expectedRefreshToken) return null;
+    if (
+      storedRefreshTokenDiffers(existingCamel, [
+        opts?.expectedRefreshToken,
+        lateRefreshTokenExpectedFor(id),
+      ])
+    ) {
+      return null;
     }
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);

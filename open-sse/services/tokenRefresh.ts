@@ -41,6 +41,7 @@ import {
   _resetCasGuardStats,
   casGuardShouldSkipPersist,
 } from "./tokenRefresh/casGuard.ts";
+import { runAsLateRefreshWrite } from "./tokenRefresh/lateWrite.ts";
 import {
   isProviderBlocked,
   getCircuitBreakerStatus,
@@ -636,10 +637,20 @@ export async function getAccessToken(
     ? async (result) => {
         const token = result as { accessToken?: string } | null;
         if (!token?.accessToken) return;
+        // The token the late refresh sent: a stale in-memory token is swapped for
+        // the stored one before the request, so read it once the result is in.
+        const presentedRefreshToken = credentials.refreshToken;
+        if (typeof presentedRefreshToken !== "string" || !presentedRefreshToken) return;
         await runWithCasGuard(activeCasGuard, async () => {
           if (await casGuardShouldSkipPersist(log)) return;
           try {
-            await effectiveOnPersist(result);
+            await runAsLateRefreshWrite(
+              {
+                presentedRefreshToken,
+                ...(typeof connectionId === "string" && connectionId ? { connectionId } : {}),
+              },
+              () => effectiveOnPersist(result)
+            );
           } catch (persistErr) {
             const { sanitizeErrorMessage } = await import("../utils/error.ts");
             const context = connectionId ? provider + "/" + connectionId : provider;
