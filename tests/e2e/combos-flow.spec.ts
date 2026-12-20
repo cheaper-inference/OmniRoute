@@ -511,6 +511,9 @@ test.describe("Combos flow", () => {
     const state: {
       combos: ComboStub[];
       reorderRequests: number;
+      reorderRevisions: Array<string | undefined>;
+      revisionReads: number;
+      revision: string;
     } = {
       combos: Array.from({ length: 30 }, (_, index) => ({
         id: `combo-${index + 1}`,
@@ -522,6 +525,9 @@ test.describe("Combos flow", () => {
         sortOrder: index + 1,
       })),
       reorderRequests: 0,
+      reorderRevisions: [],
+      revisionReads: 0,
+      revision: "rev-initial",
     };
 
     await page.route("**/api/combos/metrics", async (route) => {
@@ -565,8 +571,19 @@ test.describe("Combos flow", () => {
     });
 
     await page.route("**/api/combos/reorder", async (route) => {
+      // The page reads the order revision with a GET on load. Only the POST is a reorder.
+      if (route.request().method() === "GET") {
+        state.revisionReads += 1;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ revision: state.revision }),
+        });
+        return;
+      }
       state.reorderRequests += 1;
-      const payload = route.request().postDataJSON() as { comboIds?: string[] };
+      const payload = route.request().postDataJSON() as { comboIds?: string[]; revision?: string };
+      state.reorderRevisions.push(payload?.revision);
       const nextIds = Array.isArray(payload?.comboIds) ? payload.comboIds : [];
       const comboById = new Map(state.combos.map((combo) => [combo.id, combo]));
       state.combos = nextIds
@@ -576,10 +593,11 @@ test.describe("Combos flow", () => {
         })
         .filter((combo): combo is ComboStub => combo !== null);
 
+      state.revision = `rev-after-reorder-${state.reorderRequests}`;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ combos: state.combos }),
+        body: JSON.stringify({ combos: state.combos, revision: state.revision }),
       });
     });
 
@@ -621,6 +639,9 @@ test.describe("Combos flow", () => {
     );
 
     await expect.poll(() => state.reorderRequests).toBe(1);
+    // The page read a revision on load and sends it back with the reorder.
+    expect(state.revisionReads).toBeGreaterThanOrEqual(1);
+    expect(state.reorderRevisions).toEqual(["rev-initial"]);
     await expect(comboCards.first()).toHaveAttribute("data-testid", "combo-card-combo-30");
     expect(state.combos.map((combo) => combo.id)).toEqual([
       "combo-30",
