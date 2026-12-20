@@ -21,7 +21,11 @@ import { getSyncedCapability } from "@/lib/modelsDevSync";
 import { ciTransportSupportsInput } from "@omniroute/open-sse/utils/ciTransportInput.ts";
 import { knownReasoningEffortTiers, MODELS_DEV_PROVIDER_MAP } from "@/lib/modelsDevSync/transform";
 import { isModelsDevEffortTiersEnabled } from "@/shared/utils/featureFlags";
-import { getModelContextOverride } from "@/lib/db/modelContextOverrides";
+import {
+  getModelContextOverride,
+  getModelContextOverrideRecord,
+  type ModelContextOverrideSource,
+} from "@/lib/db/modelContextOverrides";
 import {
   getModelCapabilityOverride,
   getReasoningEffortsOverride,
@@ -45,6 +49,7 @@ import {
   type ModelLimitSources,
 } from "@/lib/modelCapabilityLimits";
 import { getNoAuthHydrationProviderIds } from "@/sse/services/noAuthProviderSiblings";
+import { getObservedOutputCeiling } from "@omniroute/open-sse/config/observedOutputCeilings.ts";
 
 export type { GeminiThinkingLevel } from "@/shared/constants/modelSpecs";
 
@@ -93,7 +98,7 @@ import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/vis
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getInputModalities } from "@/lib/db/models/inputModalities";
 
-export { getInputModalities, isTextOnlyChatTransport };
+export { getInputModalities, isTextOnlyChatTransport, isVisionModelId };
 import { getUnsupportedParams } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
   getLearnedThinkingCap,
@@ -247,6 +252,15 @@ function parseModalities(value: string | null | undefined): string[] {
   }
 }
 
+type RegistryModelEntry = (typeof PROVIDER_MODELS)[string][number];
+
+function findRegistryModelEntry(
+  models: readonly RegistryModelEntry[],
+  targetId: string
+): RegistryModelEntry | undefined {
+  return models.find((model) => model?.id === targetId || model?.aliases?.includes(targetId));
+}
+
 function getRegistryModel(providerIdOrAlias: string | null, modelId: string | null) {
   if (!providerIdOrAlias || !modelId) return null;
   const providerAlias = PROVIDER_ID_TO_ALIAS[providerIdOrAlias] || providerIdOrAlias;
@@ -254,10 +268,14 @@ function getRegistryModel(providerIdOrAlias: string | null, modelId: string | nu
   if (!Array.isArray(models)) return null;
   const normalizedModelId =
     providerAlias === "cnl" ? modelId.replace(/-(?:xhigh|high|medium|low)$/i, "") : modelId;
-  const exact = models.find(
-    (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
-  );
+  const exact = findRegistryModelEntry(models, normalizedModelId);
   if (exact) return exact;
+  // Command Code's live catalog publishes `:free` variants (e.g.
+  // `subquadratic/subq-savant-1.4:free`) for models registered without the
+  // tier suffix; fall back to the base Command Code registry row (#22620).
+  if (providerAlias === "cmd" && /:free$/i.test(normalizedModelId)) {
+    return findRegistryModelEntry(models, normalizedModelId.slice(0, -5)) ?? null;
+  }
   const selector = splitGpt62ReasoningSelector(normalizedModelId);
   return selector ? (models.find((model) => model.id === selector.baseModel) ?? null) : null;
 }
@@ -276,18 +294,32 @@ function isCustomNodePrefix(provider: string, prefix: string): boolean {
 }
 
 function stripOwnProviderPrefix(provider: string, model: string | null): string | null {
-  const slash = model ? model.indexOf("/") : -1;
-  if (!model || slash <= 0) return model;
-  const scopedModel = model.slice(slash + 1).trim();
-  // `oc` stops at the registered `opencode` id (#2901) while `opencode` itself
-  // resolves further, so compare against both forms of the step provider.
-  const prefixProvider = resolveProviderAlias(model.slice(0, slash).trim());
-  const ownPrefix =
-    prefixProvider === provider ||
-    prefixProvider === resolveProviderAlias(provider) ||
-    isCustomNodePrefix(provider, model.slice(0, slash));
-  if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, model)) return model;
-  return scopedModel;
+  let current = model;
+  while (current) {
+    const slash = current.indexOf("/");
+    if (slash <= 0) break;
+    const prefix = current.slice(0, slash).trim();
+    const scopedModel = current.slice(slash + 1).trim();
+    // `oc` stops at the registered `opencode` id (#2901) while `opencode` itself
+    // resolves further, so compare against both forms of the step provider.
+    const prefixProvider = resolveProviderAlias(prefix);
+    const ownPrefix =
+      prefixProvider === provider ||
+      prefixProvider === resolveProviderAlias(provider) ||
+      isCustomNodePrefix(provider, prefix);
+    if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, current)) break;
+    current = scopedModel;
+  }
+  return current;
+}
+
+/** Output ceiling measured on the live upstream for the resolved model (variant id first). */
+function observedOutputCeilingFor(resolved: {
+  provider: string | null;
+  model: string | null;
+  rawModel: string | null;
+}): number | null {
+  return getObservedOutputCeiling(resolved.provider, resolved.model ?? resolved.rawModel);
 }
 
 function resolveCapabilityInput(input: CapabilityInput) {
@@ -296,7 +328,15 @@ function resolveCapabilityInput(input: CapabilityInput) {
     const rawModel = toNonEmptyString(parsed.model);
     const rawProvider = toNonEmptyString(parsed.providerAlias || parsed.provider);
     if (parsed.provider) {
-      const canonical = resolveCanonicalProviderModel(parsed.provider, rawModel);
+      // Command Code receives repeated `cmd/`/`command-code/` prefixes on its
+      // wire ids (#22620); other providers' string ids already had their own
+      // prefix stripped by parseModel and must keep their remaining path.
+      const canonical = resolveCanonicalProviderModel(
+        parsed.provider,
+        resolveProviderAlias(parsed.provider) === "command-code"
+          ? stripOwnProviderPrefix(parsed.provider, rawModel)
+          : rawModel
+      );
       return {
         provider: canonical.provider,
         model: toNonEmptyString(canonical.model),
@@ -619,7 +659,7 @@ function isKnownTextOnlyDespiteSync(modelId: string | null | undefined): boolean
   return KNOWN_TEXT_ONLY_DESPITE_SYNC.some((pattern) => pattern.test(id));
 }
 
-/** True when a modality list declares image and/or video input/output. */
+/** Output formats describe what the model generates, not what it accepts. */
 function modalitiesDeclareVision(modalities: readonly string[]): boolean {
   return modalities.some((entry) => {
     const lower = String(entry).toLowerCase();
@@ -639,10 +679,6 @@ function resolveVisionCapability(
   syncedAvailableModelVision?: boolean | null,
   capabilityVisionOverride?: boolean | null
 ): boolean | null {
-  const allModalities = [...modalitiesInput, ...modalitiesOutput].map((entry) =>
-    String(entry).toLowerCase()
-  );
-
   // #9195: explicit custom model supportsVision override (from the dashboard
   // "Vision capable" toggle) is the operator's authoritative choice for a
   // self-hosted model. Check before the synced/registry/heuristic cascade so
@@ -676,7 +712,7 @@ function resolveVisionCapability(
     // modalities (observed for Kimi K3). Prefer the richer modality signal over
     // the contradictory false flag so supportsVision / attachment / modalities
     // can be reconciled to a single vision-capable verdict.
-    if (synced.attachment === false && modalitiesDeclareVision(allModalities)) {
+    if (synced.attachment === false && modalitiesDeclareVision(modalitiesInput)) {
       return true;
     }
     // #8032: attachment=false without modalities must not beat authoritative
@@ -690,12 +726,10 @@ function resolveVisionCapability(
     return synced.attachment;
   }
 
-  if (allModalities.some((entry) => entry.includes("image"))) {
-    return true;
-  }
-
-  if (allModalities.length > 0) {
-    return false;
+  // Combo can retry unknown targets with the original image. A declared
+  // output keeps the row out of that fallback, but only input can opt it in.
+  if (modalitiesInput.length > 0 || modalitiesOutput.length > 0) {
+    return modalitiesInput.some((entry) => entry.toLowerCase().includes("image"));
   }
 
   if (typeof registryModel?.supportsVision === "boolean") return registryModel.supportsVision;
@@ -788,6 +822,23 @@ export function getResolvedModelContextOverride(
   snapshot?: ModelCapabilityResolutionSnapshot | null
 ): number | null {
   return getContextOverride(resolveCapabilityInput(input), snapshot);
+}
+
+/**
+ * Where the override `getResolvedModelContextOverride` resolves for `input` came from:
+ * `manual` (operator-declared) or `auto:discovery` (written by the context-window
+ * reconciler), or null when none is set. Same lookup order: canonical id, then the exact
+ * raw alias.
+ */
+export function getResolvedModelContextOverrideSource(
+  input: CapabilityInput
+): ModelContextOverrideSource | null {
+  const resolved = resolveCapabilityInput(input);
+  const canonical = getModelContextOverrideRecord(resolved.provider, resolved.model);
+  if (canonical) return canonical.source;
+  return resolved.rawModel && resolved.rawModel !== resolved.model
+    ? (getModelContextOverrideRecord(resolved.provider, resolved.rawModel)?.source ?? null)
+    : null;
 }
 
 function getInputTokenCapabilityOverride(resolved: {
@@ -936,6 +987,12 @@ export function getExplicitModelOutputCap(
     : getOutputTokenCapabilityOverride(resolved);
   if (maxTokenOverride !== null) return maxTokenOverride;
 
+  // The measured upstream ceiling comes right after the operator override, as in
+  // pickMaxOutputTokens, so the dispatch cap and the combo's automatic Anthropic
+  // max_tokens fallback use the limit that made the compatibility filter reject.
+  const observed = observedOutputCeilingFor(resolved);
+  if (observed !== null) return observed;
+
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
     resolved.model,
@@ -1081,6 +1138,7 @@ export function getResolvedModelCapabilities(
     registryModel,
     spec,
     authoritativeContextWindow,
+    observedMaxOutputTokens: observedOutputCeilingFor(resolved),
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;

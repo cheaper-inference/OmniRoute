@@ -12,7 +12,7 @@ import vm from "node:vm";
 // API and enable the workers.dev subdomain.
 //
 // Coverage:
-//  1. buildCloudflareWorkerScript(relayAuth) returns an Edge-runtime worker
+//  1. buildCloudflareWorkerScript() returns an Edge-runtime worker
 //     module whose source enforces the same x-relay-auth check as the
 //     Vercel relay (so a leaked workers.dev URL cannot be used as an
 //     open SSRF proxy by a third party).
@@ -54,19 +54,19 @@ test.beforeEach(() => {
 // 1. buildCloudflareWorkerScript — emitted worker source contract
 // --------------------------------------------------------------------------
 
-test("buildCloudflareWorkerScript embeds the supplied relayAuth literal", () => {
-  const src = buildCloudflareWorkerScript("a-very-specific-secret-token");
+test("buildCloudflareWorkerScript uses a Worker secret binding", () => {
+  const src = buildCloudflareWorkerScript();
   assert.ok(
-    src.includes('"a-very-specific-secret-token"'),
-    "worker source must embed the relayAuth secret as a string literal"
+    src.includes("OMNIROUTE_RELAY_AUTH"),
+    "worker source must require the relay auth binding"
   );
 });
 
 test("buildCloudflareWorkerScript rejects requests without a valid x-relay-auth header", () => {
   // The worker source must enforce the same auth check as the Vercel relay:
-  // a 401 short-circuit when x-relay-auth does not match the embedded token.
+  // a 401 short-circuit when x-relay-auth does not match the Worker secret binding.
   // We don't run the worker here — we check the source contains the guard.
-  const src = buildCloudflareWorkerScript("the-secret");
+  const src = buildCloudflareWorkerScript();
   assert.ok(/x-relay-auth/.test(src), "worker source must reference the x-relay-auth header");
   assert.ok(
     /401|Unauthorized/.test(src),
@@ -83,7 +83,7 @@ test("buildCloudflareWorkerScript blocks loopback / RFC1918 / link-local hosts (
   // transpiler, so comments are stripped and `169.254` is expressed as an
   // octet comparison — a substring grep stopped tracking what is actually
   // blocked, while the classes below are the property that matters.
-  const src = buildCloudflareWorkerScript("tok");
+  const src = buildCloudflareWorkerScript();
   const binding = src.match(/const isPrivateHostname = [\s\S]*?;\s/);
   assert.ok(binding, "worker must embed the private-host guard");
 
@@ -114,7 +114,7 @@ test("buildCloudflareWorkerScript uses Service Worker syntax, not an ES module (
   // (top-level `export`), which rejects the upload with "Unexpected token
   // 'export'" (#6496). The handler must instead register a `fetch` event
   // listener (`addEventListener("fetch", ...)`), with no top-level `export`.
-  const src = buildCloudflareWorkerScript("tok");
+  const src = buildCloudflareWorkerScript();
   assert.ok(
     !/^\s*export\s+default/m.test(src),
     "must not be an ES module (no top-level `export default`)"

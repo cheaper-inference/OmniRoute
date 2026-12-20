@@ -184,7 +184,9 @@
     "quota": {
       "description": "Pokaż wykorzystanie limitu dostawcy",
       "provider": "Filtruj według identyfikatora dostawcy",
-      "check": "Pokaż, czy limit pozwala na nowe żądanie"
+      "check": "Pokaż, czy limit pozwala na nowe żądanie",
+      "subscriptionWindows": "Subskrypcja buforowana Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (resetuj {resetAt})"
     },
     "agy": {
       "description": "Pokaż limit dla lokalnie zalogowanego konta Antigravity CLI",
@@ -1394,5 +1396,14 @@
     "verifyOk": "zweryfikowano wszystkie zainstalowane pakiety",
     "verifyFailed": "weryfikacja nie powiodła się dla {count} pakietów",
     "noneInstalled": "nie zainstalowano żadnych opcjonalnych pakietów"
+  },
+  "uninstall": {
+    "description": "Odinstaluj OmniRoute: zatrzymaj proces PM2 i usuń globalny pakiet npm",
+    "full": "Usuń także katalog danych po skopiowaniu z niego kopii zapasowych konfiguracji klienta",
+    "yes": "Usuń katalog danych za pomocą --full bez pytania",
+    "needsYes": "--full usuwa {dataDir}. Uruchom polecenie ponownie, używając --yes, aby potwierdzić.",
+    "confirmFull": "Usunąć katalog danych {dataDir}? Kopie zapasowe konfiguracji klienta są kopiowane w pierwszej kolejności.",
+    "cancelled": "Odinstalowanie anulowane. Nic nie zostało zmienione.",
+    "failed": "Nie można uruchomić deinstalatora: {reason}"
   }
 }

@@ -15,6 +15,8 @@ import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycl
 import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
 import { fallbackToolCallId } from "../helpers/toolCallHelper.ts";
 import { finalizeResponsesTerminalStatus } from "../helpers/responsesTerminalStatus.ts";
+import { isAbortFinishReason } from "../../utils/finishReason.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { shouldParseTextualReasoningTags } from "../../handlers/responseSanitizer.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 import { resolveResponsesCacheUsageDetails } from "../../utils/resolveResponsesCacheUsageDetails.ts";
@@ -58,12 +60,13 @@ import {
 } from "./openai-responses/synthesizeCompletedToolCalls.ts";
 import {
   bindResponsesTextItem,
-  buildTextSnapshotChunk,
   closeResponsesTextSnapshots,
   recordResponsesTextDelta,
   reconcileResponsesTextDone,
   synthesizeTextItemSnapshot,
   recoverTextSnapshotsByOutputIndex,
+  takeReleasedText,
+  textChunkResult,
 } from "./openai-responses/synthesizeTextSnapshots.ts";
 // normalizeUpstreamFailure is re-exported for external importers (tests).
 export { normalizeUpstreamFailure } from "./openai-responses/pureHelpers.ts";
@@ -209,6 +212,10 @@ function fixDoubleEscapedTabs(json: string, tabState: DoubleEscapedTabState): st
   return result;
 }
 
+// The model a Responses event names: the upstream's, else the request's. Clients validate that
+// response.created/in_progress carry a string `model`. state.model itself stays upstream-only.
+const responseModel = (state): string | undefined => state.model || state.requestModel || undefined;
+
 /**
  * Translate OpenAI chunk to Responses API events
  * @returns {Array} Array of events with { event, data } structure
@@ -331,7 +338,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       error: null,
       output: [],
     };
-    if (state.model) createdResponse.model = state.model;
+    if (responseModel(state)) createdResponse.model = responseModel(state);
     emit("response.created", {
       type: "response.created",
       response: createdResponse,
@@ -346,7 +353,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       error: null,
       output: [],
     };
-    if (state.model) inProgressResponse.model = state.model;
+    if (responseModel(state)) inProgressResponse.model = responseModel(state);
     emit("response.in_progress", {
       type: "response.in_progress",
       response: inProgressResponse,
@@ -407,6 +414,10 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
     }
   }
 
+  if (typeof delta.refusal === "string" && delta.refusal) {
+    emitRefusalDelta(state, emit, idx, delta.refusal);
+  }
+
   // Handle tool_calls
   if (delta.tool_calls?.length) {
     // Close reasoning first so tool calls do not collide with an open
@@ -426,6 +437,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
   // Handle finish_reason
   if (choice.finish_reason) {
     state.finishReason = choice.finish_reason; // read by sendCompleted() → finalizeResponsesTerminalStatus
+    failAbortedTurn(state, choice.finish_reason);
     for (const i in state.msgItemAdded) closeMessage(state, emit, i);
     closeReasoning(state, emit);
     for (const i in state.funcNames) closeToolCall(state, emit, i);
@@ -595,7 +607,35 @@ function aliasedMessageIndex(state, requestedIdx) {
   return state.msgIndexAlias?.[requestedIdx] ?? requestedIdx;
 }
 
-function emitTextContent(state, emit, idx, content) {
+// A message part holds the model's text or its refusal (Responses spec: output_text | refusal).
+// shortcut: one message item holds text or a refusal, not both; Chat upstreams never send both.
+function messagePart(refusal: boolean, text: string) {
+  return refusal
+    ? { type: "refusal", refusal: text }
+    : { type: "output_text", annotations: [], logprobs: [], text };
+}
+
+// Chat `delta.refusal` is the answer (a safety or structured-output refusal): send it as a refusal part.
+function emitRefusalDelta(state, emit, idx, refusal: string) {
+  if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
+  emitTextContent(state, emit, state.reasoningId ? state.reasoningIndex + 1 : idx, refusal, true);
+}
+
+// An aborted turn (Gemini FINISH_REASON_UNSPECIFIED, OTHER, ...) is not a completed one (9router#2462):
+// fail the response, the way an early EOF does, instead of ending it as `response.completed`.
+// Off by default (#22154): RESPONSES_FAIL_ON_ABORT_FINISH turns it on.
+function failAbortedTurn(state, finishReason: unknown) {
+  if (state.upstreamError || !isAbortFinishReason(finishReason)) return;
+  if (!isRegisteredFeatureFlagEnabled("RESPONSES_FAIL_ON_ABORT_FINISH")) return;
+  state.upstreamError = {
+    status: 502,
+    type: "server_error",
+    code: "upstream_aborted",
+    message: `Upstream ended the turn early (finish_reason: ${finishReason})`,
+  };
+}
+
+function emitTextContent(state, emit, idx, content, refusal = false) {
   idx = resolveMessageIndex(state, idx);
   if (!state.msgItemAdded[idx]) {
     state.msgItemAdded[idx] = true;
@@ -610,23 +650,25 @@ function emitTextContent(state, emit, idx, content) {
 
   if (!state.msgContentAdded[idx]) {
     state.msgContentAdded[idx] = true;
+    if (refusal) (state.msgRefusal ??= {})[idx] = true;
 
     emit("response.content_part.added", {
       type: "response.content_part.added",
       item_id: `msg_${state.responseId}_${idx}`,
       output_index: idx,
       content_index: 0,
-      part: { type: "output_text", annotations: [], logprobs: [], text: "" },
+      part: messagePart(refusal, ""),
     });
   }
 
-  emit("response.output_text.delta", {
-    type: "response.output_text.delta",
+  const deltaType = refusal ? "response.refusal.delta" : "response.output_text.delta";
+  emit(deltaType, {
+    type: deltaType,
     item_id: `msg_${state.responseId}_${idx}`,
     output_index: idx,
     content_index: 0,
     delta: content,
-    logprobs: [],
+    ...(refusal ? {} : { logprobs: [] }),
   });
 
   if (!state.msgTextBuf[idx]) state.msgTextBuf[idx] = "";
@@ -640,13 +682,14 @@ function closeMessage(state, emit, idx) {
     const normalizedIndex = normalizeOutputIndex(idx);
     const msgId = `msg_${state.responseId}_${normalizedIndex}`;
 
-    emit("response.output_text.done", {
-      type: "response.output_text.done",
+    const refusal = state.msgRefusal?.[idx] === true;
+    const doneType = refusal ? "response.refusal.done" : "response.output_text.done";
+    emit(doneType, {
+      type: doneType,
       item_id: msgId,
       output_index: normalizedIndex,
       content_index: 0,
-      text: fullText,
-      logprobs: [],
+      ...(refusal ? { refusal: fullText } : { text: fullText, logprobs: [] }),
     });
 
     emit("response.content_part.done", {
@@ -654,13 +697,13 @@ function closeMessage(state, emit, idx) {
       item_id: msgId,
       output_index: normalizedIndex,
       content_index: 0,
-      part: { type: "output_text", annotations: [], logprobs: [], text: fullText },
+      part: messagePart(refusal, fullText),
     });
 
     const msgItem = {
       id: msgId,
       type: "message",
-      content: [{ type: "output_text", annotations: [], logprobs: [], text: fullText }],
+      content: [messagePart(refusal, fullText)],
       role: "assistant",
       status: "completed",
     };
@@ -1013,8 +1056,8 @@ function sendCompleted(state, emit) {
     };
 
     // #3697: same model echo as response.created/in_progress above.
-    if (state.model) {
-      response.model = state.model;
+    if (responseModel(state)) {
+      response.model = responseModel(state);
     }
 
     if (state.responsesUsage) {
@@ -1201,6 +1244,15 @@ function buildResponsesReasoningDeltaChunk(state, text) {
   };
 }
 
+// A Responses custom tool call (Codex apply_patch) holds raw text in `input`. Chat has no such call, so
+// it goes out as a function call with the arguments {"input": <raw text>}, the shape the request side
+// already uses to replay it. Any other item stays as it is.
+function asFunctionCallItem(item) {
+  if (item?.type !== "custom_tool_call") return item;
+  const input = typeof item.input === "string" ? item.input : "";
+  return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
+}
+
 function consumeAnonymousReasoningSnapshot(state, text: string): boolean {
   const snapshots: Map<string, number> | undefined = state.anonymousReasoningSnapshots;
   const count = snapshots?.get(text) ?? 0;
@@ -1299,7 +1351,13 @@ function recoverUnseenReasoningSnapshot(
  * This is for when Codex returns data and we need to send it to an OpenAI-compatible client
  */
 export function openaiResponsesToOpenAIResponse(chunk, state) {
-  return withAssistantRoleOnFirstDelta(state, openaiResponsesToOpenAIResponseStream(chunk, state));
+  const result = openaiResponsesToOpenAIResponseStream(chunk, state);
+  // Text held behind an earlier open item comes out first when the stream ends or fails.
+  const released = takeReleasedText(state);
+  const merged = released.length
+    ? [...released, ...(Array.isArray(result) ? result : result ? [result] : [])]
+    : result;
+  return withAssistantRoleOnFirstDelta(state, merged);
 }
 
 function openaiResponsesToOpenAIResponseStream(chunk, state) {
@@ -1408,30 +1466,40 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   if (eventType === "response.output_text.delta" || eventType === "response.refusal.delta") {
     const delta = data.delta;
     if (typeof delta !== "string" || !delta) return null;
-    recordResponsesTextDelta(state, data, delta);
-    return buildTextSnapshotChunk(
-      state,
-      delta,
-      eventType === "response.refusal.delta" ? "refusal" : "content"
+    return textChunkResult(
+      recordResponsesTextDelta(
+        state,
+        data,
+        delta,
+        eventType === "response.refusal.delta" ? "refusal" : "content"
+      )
     );
   }
 
   if (eventType === "response.output_text.done" || eventType === "response.refusal.done") {
     const refusal = eventType === "response.refusal.done";
-    const suffix = reconcileResponsesTextDone(state, data, refusal ? data.refusal : data.text);
-    return suffix ? buildTextSnapshotChunk(state, suffix, refusal ? "refusal" : "content") : null;
+    return textChunkResult(
+      reconcileResponsesTextDone(
+        state,
+        data,
+        refusal ? data.refusal : data.text,
+        refusal ? "refusal" : "content"
+      )
+    );
   }
   if (eventType === "response.output_item.added" && data.item?.type === "message") {
     bindResponsesTextItem(state, data.item, data.output_index);
     return null;
   }
   if (eventType === "response.output_item.done" && data.item?.type === "message") {
-    const recovered = synthesizeTextItemSnapshot(state, data.item, data.output_index);
-    return recovered.length ? recovered : null;
+    return textChunkResult(synthesizeTextItemSnapshot(state, data.item, data.output_index));
   }
 
   // Function call started
-  if (eventType === "response.output_item.added" && data.item?.type === "function_call") {
+  if (
+    eventType === "response.output_item.added" &&
+    (data.item?.type === "function_call" || data.item?.type === "custom_tool_call")
+  ) {
     const item = data.item;
     const callId = item.call_id || fallbackToolCallId();
     // Kept for computeFinishReason (synthesizeCompletedToolCalls.ts) compatibility.
@@ -1556,11 +1624,16 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   // Function call done — emit args chunk from item.arguments when no deltas were received,
   // then advance the tool-call index. This handles Codex Responses API payloads that
   // carry the complete arguments only in output_item.done (no preceding delta events).
-  if (eventType === "response.output_item.done" && data.item?.type === "function_call") {
-    const item = data.item;
+  if (
+    eventType === "response.output_item.done" &&
+    (data.item?.type === "function_call" || data.item?.type === "custom_tool_call")
+  ) {
+    const item = asFunctionCallItem(data.item);
     const map = state.toolCallByCallId instanceof Map ? state.toolCallByCallId : null;
     let callId = item.call_id;
     if (!callId && item.id) callId = state.toolCallItemToCallId?.get(item.id);
+    // A repeated done for a call that already closed is a replay, not a second call.
+    if (callId && !map?.has(callId) && state.toolCallIdsSeen?.has(callId)) return null;
     if (!callId) callId = state.currentToolCallId || fallbackToolCallId();
     const trackedEntry = callId ? map?.get(callId) : undefined;
     // Some upstreams (e.g. Codex) send the complete payload only in output_item.done,
@@ -1818,7 +1891,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
 
     // Bind text identities across the whole snapshot, then emit unseen content in
     // output order. Tools do not finalize individually: one terminal follows all items.
-    const output: unknown[] = Array.isArray(data.response?.output) ? data.response.output : [];
+    const output: unknown[] = (
+      Array.isArray(data.response?.output) ? data.response.output : []
+    ).map(asFunctionCallItem);
     const textByIndex = recoverTextSnapshotsByOutputIndex(state, output);
     closeResponsesTextSnapshots(state);
     if (state.finishReasonSent) return null;

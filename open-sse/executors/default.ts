@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
-import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { PROVIDERS } from "../config/constants.ts";
 import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
@@ -20,8 +20,13 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import {
+  anthropicMessagesOverride,
+  resolveAnthropicMessagesUrl,
+} from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
+import { preparePublicPersistentExecution } from "./codex/persistentMode.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -67,10 +72,18 @@ import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgent
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
+import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
-import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import {
+  AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  normalizeOpenAIToolCallIds,
+} from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -172,6 +185,16 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
     }
   }
 }
+
+/** Per-message reasoning fields a provider's endpoint rejects with a 4xx (see transformRequest). */
+const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  mistral: ["reasoning_content"],
+  cerebras: ["reasoning_content"],
+  fireworks: ["reasoning"],
+  // #23258: Meldport answers 400 "Unsupported Chat Completions parameter" to replayed assistant
+  // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
+  meldport: ["reasoning_details"],
+};
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
@@ -349,8 +372,13 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
-      case "siliconflow": {
+      case "siliconflow":
+      case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);
+        // The Bearer key goes to this URL, so Infomaniak never runs over plain http.
+        if (this.provider === "infomaniak" && !/^https:\/\//i.test(baseUrl.trim())) {
+          throw new Error("Infomaniak requires an https:// Base URL");
+        }
         return normalizeOpenAIChatUrl(baseUrl);
       }
       case "ollama-local":
@@ -413,6 +441,11 @@ export class DefaultExecutor extends BaseExecutor {
           messagesUrl: this.config.messagesUrl,
           defaultChatUrl: this.config.baseUrl,
         });
+      }
+      case "anthropic": {
+        const entry = getRegistryEntry("anthropic");
+        const stockUrl = `${this.config.baseUrl ?? ""}${entry?.urlSuffix ?? ""}`;
+        return resolveAnthropicMessagesUrl(anthropicMessagesOverride(credentials), stockUrl);
       }
       case "claude":
       case "glm":
@@ -834,10 +867,23 @@ export class DefaultExecutor extends BaseExecutor {
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults);
+
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
-      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      // The cap follows the endpoint buildUrl resolves: Responses allows 64 characters, Chat Completions 40.
+      const onResponses = /\/responses\/?(?:[?#]|$)/.test(
+        this.buildUrl(model, stream, 0, credentials)
+      );
+      withDefaults = normalizeOpenAIToolCallIds(
+        withDefaults,
+        onResponses ? OPENAI_TOOL_CALL_ID_MAX_LENGTH : OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH
+      );
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
+    }
+    if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
+    if (this.provider === "azure-openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults, AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH);
     }
 
     // Port of decolua/9router commit d652300e:
@@ -892,15 +938,11 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
-    // 9router#1649: Mistral's API returns 422 (extra_forbidden) when an
-    // assistant message carries a `reasoning_content` field (replayed thinking
-    // from a prior turn, e.g. via the Codex /responses path). The field is
-    // nested per-message, so the generic top-level 400/field-downgrade retry
-    // doesn't cover it. Strip it from every message before sending — scoped to
-    // Mistral so DeepSeek (which *requires* replayed reasoning_content) is
-    // unaffected.
+    // The generic top-level 400/field-downgrade retry does not reach per-message fields.
+    // 9router#1649: Mistral answers 422 extra_forbidden to `reasoning_content`.
+    const rejectedMessageFields = REJECTED_MESSAGE_REASONING_FIELDS[this.provider];
     if (
-      this.provider === "mistral" &&
+      Array.isArray(rejectedMessageFields) &&
       withDefaults &&
       typeof withDefaults === "object" &&
       !Array.isArray(withDefaults) &&
@@ -910,17 +952,12 @@ export class DefaultExecutor extends BaseExecutor {
       const messages = record.messages as unknown[];
       let mutated = false;
       const cleaned = messages.map((msg) => {
-        if (
-          msg &&
-          typeof msg === "object" &&
-          !Array.isArray(msg) &&
-          Object.prototype.hasOwnProperty.call(msg, "reasoning_content")
-        ) {
-          mutated = true;
-          const { reasoning_content: _dropped, ...rest } = msg as Record<string, unknown>;
-          return rest;
-        }
-        return msg;
+        if (!msg || typeof msg !== "object" || Array.isArray(msg)) return msg;
+        if (!rejectedMessageFields.some((field) => Object.hasOwn(msg, field))) return msg;
+        mutated = true;
+        const rest = { ...(msg as Record<string, unknown>) };
+        for (const field of rejectedMessageFields) delete rest[field];
+        return rest;
       });
       if (mutated) {
         withDefaults = { ...record, messages: cleaned };
@@ -949,24 +986,13 @@ export class DefaultExecutor extends BaseExecutor {
           defaultsRecord.stream !== undefined &&
           defaultsRecord.stream !== true;
         if (bodyDisablesStreamOptions) {
-          if (Object.prototype.hasOwnProperty.call(defaultsRecord, "stream_options")) {
-            const withoutStreamOptions = { ...defaultsRecord };
-            delete withoutStreamOptions.stream_options;
-            withDefaults = withoutStreamOptions;
+          withDefaults = applyStreamUsageOptions(defaultsRecord, false);
+        } else {
+          const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;
+          withDefaults = applyStreamUsageOptions(defaultsRecord, true, disableStreamOptions);
+          if (!disableStreamOptions) {
+            withDefaults = { ...(withDefaults as Record<string, unknown>), stream: true };
           }
-        } else if (!credentials?.providerSpecificData?.disableStreamOptions) {
-          withDefaults = {
-            ...withDefaults,
-            stream: true,
-            stream_options: {
-              ...((defaultsRecord.stream_options as object) || {}),
-              include_usage: true,
-            },
-          };
-        } else if (Object.prototype.hasOwnProperty.call(withDefaults, "stream_options")) {
-          const withoutStreamOptions = { ...withDefaults } as Record<string, unknown>;
-          delete withoutStreamOptions.stream_options;
-          withDefaults = withoutStreamOptions;
         }
         // #18007: stream_options opt-out must not leave a client stream:false on the wire.
         if (!bodyDisablesStreamOptions && isForceStreamProvider(this.provider)) {
@@ -1193,22 +1219,35 @@ export class DefaultExecutor extends BaseExecutor {
     );
   }
 
+  private async resolveOpenRouterExecuteInput(
+    input: ExecuteInput
+  ): Promise<{ input: ExecuteInput } | { errorResponse: Response }> {
+    const body = input.body as Record<string, unknown>;
+    const preset =
+      body.preset === undefined
+        ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+        : body.preset;
+    const routing = await applyOpenRouterRouting(
+      { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+      "completion"
+    );
+    if ("error" in routing) {
+      return { errorResponse: errorResponse(routing.status, routing.error) };
+    }
+    return { input: { ...input, body: routing.body } };
+  }
+
   async execute(input: ExecuteInput) {
+    const persistent = preparePublicPersistentExecution(input, this.provider);
+    if (persistent.errorResponse) return { response: persistent.errorResponse };
+    input = persistent.input;
     if (!this.hasUpstreamUrl(input)) {
       return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
     }
     if (this.provider === "openrouter") {
-      const body = input.body as Record<string, unknown>;
-      const preset =
-        body.preset === undefined
-          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
-          : body.preset;
-      const routing = await applyOpenRouterRouting(
-        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
-        "completion"
-      );
-      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
-      input = { ...input, body: routing.body };
+      const resolved = await this.resolveOpenRouterExecuteInput(input);
+      if ("errorResponse" in resolved) return { response: resolved.errorResponse };
+      input = resolved.input;
     }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.

@@ -58,6 +58,22 @@ test("the hosted suite matrix has exactly ci.yml's unit and integration shards p
   }
 });
 
+test("the sweep runs the exact Node patch of the PR and queue unit shards", () => {
+  // Release-Green followed the floating "24" to 24.24.0 on 2026-12-18 while ci.yml's unit
+  // shards stayed on CI_V8_NODE_VERSION; a test file then hung at exit in 2 of 4 sweeps
+  // (#23606) and never in the queue. Every sweep leg inherits resolve-target's runtime.
+  const pinned = (parseYaml(ci) as { env: Record<string, string> }).env.CI_V8_NODE_VERSION;
+  assert.match(pinned, /^\d+\.\d+\.\d+$/);
+  const runtime = workflow.jobs["resolve-target"].steps?.find((s) =>
+    s.uses?.startsWith("actions/setup-node@")
+  );
+  assert.equal(runtime?.with?.["node-version"], pinned);
+  assert.equal(
+    workflow.jobs["resolve-target"].outputs?.["node-version"],
+    "${{ steps.runtime.outputs.node-version }}"
+  );
+});
+
 test("hosted suites run in pr gate mode, like every HARD item of the observer", () => {
   // Plan "derived numbers and texts resolved only at release" (2026-11-13): a HARD red answers
   // "did the base break?", never "is a derived value behind?". validate-release-green gives its

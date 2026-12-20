@@ -1,0 +1,1 @@
+- **fix(providers):** saving a Qoder Personal Access Token from a remote dashboard now says the save is accepted only from a local connection and shows a "Local only" badge instead of "Invalid", since the token was never checked. Remote callers are still refused and never start `qodercli` ([#23276](https://github.com/cheaper-inference/OmniRoute/pull/23276))
