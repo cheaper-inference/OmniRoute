@@ -4,10 +4,10 @@ import { Agent, type Dispatcher } from "undici";
 import * as undici from "undici";
 import {
   isCloudMetadataHost,
+  isLoopbackHost,
   isPrivateHost,
   type OutboundUrlGuardMode,
 } from "@/shared/network/outboundUrlGuard";
-import { isLoopbackHost } from "@/shared/network/privateHost";
 import { getDispatcherOptions, isUpstreamHttp1Only } from "./proxyDispatcher.ts";
 import { stampOwnListenerSelfHop } from "./selfHop.ts";
 

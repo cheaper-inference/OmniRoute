@@ -250,6 +250,34 @@ test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root with local
   }
 });
 
+for (const envBaseUrl of ["http://127.0.0.1:3002", "http://192.168.1.50:3002"]) {
+  test(`handleSearch firecrawl honors FIRECRAWL_BASE_URL ${envBaseUrl} without an opt-in`, async (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: envBaseUrl,
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "",
+      OUTBOUND_SSRF_GUARD_ENABLED: "",
+    });
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({
+        data: { web: [{ url: "https://local.test", title: "Local", description: "ok" }] },
+      })
+    );
+
+    const result = await handleSearch({
+      query: "selfhost without opt-in " + envBaseUrl,
+      provider: "firecrawl",
+      searchType: "web",
+      credentials: { apiKey: "optional-selfhost" },
+      log: null,
+    });
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(String(fetch.mock.calls[0].arguments[0]), envBaseUrl + "/v2/search");
+  });
+}
+
 const blockedFirecrawlRedirects = [
   {
     name: "blocks a redirect from the default public endpoint to loopback with the private opt-in",

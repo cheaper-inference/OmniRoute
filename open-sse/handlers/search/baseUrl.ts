@@ -25,12 +25,12 @@
  */
 
 import {
+  isLoopbackHost,
   parseAndValidateNonMetadataUrl,
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
-import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
-import { isLoopbackHost } from "@/shared/network/privateHost";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
+import { getProviderOutboundGuard } from "../../executors/dispatchPin.ts";
 
 interface BaseUrlParams {
   providerOptions?: Record<string, unknown>;
@@ -51,15 +51,17 @@ function readSetting(source: Record<string, unknown> | undefined, key: string): 
 /** Select the Firecrawl override in request order and record who controls it. */
 export function resolveFirecrawlBaseUrl(
   params: FirecrawlBaseUrlParams
-): { url: string; operatorConfigured: boolean } | undefined {
+): { url: string; operatorConfigured: boolean; fromEnv: boolean } | undefined {
   const envBaseUrl = nonBlankString(process.env.FIRECRAWL_BASE_URL);
-  if (envBaseUrl) return { url: envBaseUrl, operatorConfigured: true };
+  if (envBaseUrl) return { url: envBaseUrl, operatorConfigured: true, fromEnv: true };
 
   const callerBaseUrl = nonBlankString(params.baseUrl);
-  if (callerBaseUrl) return { url: callerBaseUrl, operatorConfigured: false };
+  if (callerBaseUrl) return { url: callerBaseUrl, operatorConfigured: false, fromEnv: false };
 
   const storedBaseUrl = readSetting(params.providerSpecificData, "baseUrl");
-  return storedBaseUrl ? { url: storedBaseUrl, operatorConfigured: true } : undefined;
+  return storedBaseUrl
+    ? { url: storedBaseUrl, operatorConfigured: true, fromEnv: false }
+    : undefined;
 }
 
 /** Refusal for a caller-supplied `provider_options.baseUrl` (GHSA-3f8g-pfh9-j687). */
@@ -113,17 +115,29 @@ export function firecrawlSearchUrlGuard(): SearchUrlGuard {
 }
 
 /**
+ * FIRECRAWL_BASE_URL is set by whoever runs the server, so it follows the provider
+ * outbound policy like any provider endpoint: its local-first default keeps a
+ * self-hosted Firecrawl on loopback or LAN working without an opt-in, an explicit
+ * OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false makes it public-only, and cloud metadata
+ * stays blocked either way.
+ */
+function firecrawlEnvUrlGuard(): SearchUrlGuard {
+  return getProviderOutboundGuard() === "public-only" ? "public-only" : "block-metadata";
+}
+
+/**
  * Guard for every hop of a request. Firecrawl uses public-only for the default
- * endpoint and caller URLs. Operator overrides can opt into loopback or private hosts.
+ * endpoint and caller URLs, and firecrawlEnvUrlGuard() for FIRECRAWL_BASE_URL. A URL
+ * stored on the connection can opt into loopback or private hosts.
  */
 export function searchBaseUrlGuard(
   config: SearchProviderConfig,
   params: BaseUrlParams & FirecrawlBaseUrlParams
 ): SearchUrlGuard {
   if (config.id === "firecrawl") {
-    return resolveFirecrawlBaseUrl(params)?.operatorConfigured
-      ? firecrawlSearchUrlGuard()
-      : "public-only";
+    const selected = resolveFirecrawlBaseUrl(params);
+    if (!selected?.operatorConfigured) return "public-only";
+    return selected.fromEnv ? firecrawlEnvUrlGuard() : firecrawlSearchUrlGuard();
   }
   if (config.fixedBaseUrl) return "block-metadata";
   if (readSetting(params.providerSpecificData, "baseUrl")) return "block-metadata";

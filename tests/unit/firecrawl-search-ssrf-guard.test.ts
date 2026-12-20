@@ -153,6 +153,39 @@ describe("buildFirecrawlSearchRequest — SSRF guard on configured and direct UR
     );
   });
 
+  it("keeps FIRECRAWL_BASE_URL on loopback or LAN working without an opt-in", (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: "",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "",
+      OUTBOUND_SSRF_GUARD_ENABLED: "",
+    });
+    for (const baseUrl of [
+      "http://127.0.0.1:3002",
+      "http://localhost:3002",
+      "http://10.0.0.5:3002",
+      "http://192.168.1.50:3002",
+    ]) {
+      process.env.FIRECRAWL_BASE_URL = baseUrl;
+      assert.equal(searchBaseUrlGuard(config, {}), "block-metadata", baseUrl);
+      assert.equal(buildFirecrawlSearchRequest(config, requestParams).url, baseUrl + "/v2/search");
+    }
+
+    process.env.FIRECRAWL_BASE_URL = "http://169.254.169.254";
+    assert.throws(() => buildFirecrawlSearchRequest(config, requestParams), {
+      code: "OUTBOUND_URL_GUARD_BLOCKED",
+    });
+
+    // An explicit local opt-out still makes the env URL public-only.
+    process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = "false";
+    process.env.FIRECRAWL_BASE_URL = "http://192.168.1.50:3002";
+    assert.equal(searchBaseUrlGuard(config, {}), "public-only");
+    assert.throws(() => buildFirecrawlSearchRequest(config, requestParams), {
+      code: "OUTBOUND_URL_GUARD_BLOCKED",
+    });
+  });
+
   it("keeps the redirect validator export and its metadata-blocking default", () => {
     const loopback = new URL("http://localhost:3002");
     assert.equal(validateSearchRedirectUrl(loopback), loopback);
