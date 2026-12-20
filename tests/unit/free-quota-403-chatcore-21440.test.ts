@@ -33,28 +33,43 @@ test.beforeEach(() => {
   fallback.clearAllModelLockouts();
 });
 
-async function seed(provider: string) {
+async function seed(provider: string, providerSpecificData: Record<string, unknown> = {}) {
   const conn = (await providers.createProviderConnection({
     provider,
     authType: "apikey",
     apiKey: `sk-${provider}-${Math.random()}`,
     isActive: true,
     testStatus: "active",
-    providerSpecificData: { quotaPreflightEnabled: false },
+    providerSpecificData: { quotaPreflightEnabled: false, ...providerSpecificData },
   })) as { id: string };
+  providers.invalidateCoolingOptOutCache?.();
   return conn;
 }
 
-async function sendFreeQuota403(provider: string, model: string, connectionId: string) {
+async function sendFreeQuota403(
+  provider: string,
+  model: string,
+  connectionId: string,
+  credentialsData: Record<string, unknown> = {},
+  warnings: string[] = []
+) {
   const originalFetch = globalThis.fetch;
+  const originalWarn = console.warn;
   globalThis.fetch = (async () =>
     Response.json({ error: { message: FREE_QUOTA_MESSAGE } }, { status: 403 })) as typeof fetch;
+  console.warn = (...args: unknown[]) => {
+    warnings.push(args.map(String).join(" "));
+  };
   const body = { model, max_tokens: 20, messages: [{ role: "user", content: "hi" }] };
   try {
     await handleChatCore({
       body: structuredClone(body),
       modelInfo: { provider, model, extendedContext: false },
-      credentials: { apiKey: "sk-free-quota", connectionId, providerSpecificData: {} },
+      credentials: {
+        apiKey: "sk-free-quota",
+        connectionId,
+        providerSpecificData: { ...credentialsData },
+      },
       connectionId,
       log: { debug() {}, info() {}, warn() {}, error() {} },
       clientRawRequest: {
@@ -66,11 +81,12 @@ async function sendFreeQuota403(provider: string, model: string, connectionId: s
     } as never);
   } finally {
     globalThis.fetch = originalFetch;
+    console.warn = originalWarn;
   }
   return (await providers.getProviderConnectionById(connectionId)) as Record<string, unknown>;
 }
 
-test("#21440 chatCore: a siliconflow free-quota 403 locks only the model, never credits_exhausted", async () => {
+test("#21440 chatCore (ii): with no extra key, a siliconflow free-quota 403 locks only the model, never credits_exhausted", async () => {
   assert.equal(
     classifyProviderError(403, FREE_QUOTA_MESSAGE, "siliconflow"),
     PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED,
@@ -122,4 +138,56 @@ test("#21440 chatCore control: alibaba (per-model quota) keeps its model lock", 
   const info = fallback.getModelLockoutInfo("alibaba", conn.id, model) as Record<string, unknown>;
   assert.equal(info.reason, "quota_exhausted");
   assert.equal(info.errorCode, 403);
+});
+
+test("#21440 chatCore (i): a siliconflow connection with an eligible extra key keeps the base path", async () => {
+  // The extra-keys branch runs first: the connection stays active, records the error and
+  // locks no model, exactly as before the free-quota branch existed.
+  const model = "Qwen/Qwen3-8B";
+  const extraApiKeys = ["sk-siliconflow-extra-1"];
+  const conn = await seed("siliconflow", { extraApiKeys });
+  const after = await sendFreeQuota403("siliconflow", model, conn.id, { extraApiKeys });
+
+  assert.notEqual(after.testStatus, "credits_exhausted");
+  assert.equal(after.isActive, true);
+  assert.equal(
+    fallback.isModelLocked("siliconflow", conn.id, model),
+    false,
+    "an eligible extra key keeps the model available on the connection"
+  );
+  assert.match(String(after.lastError), /free quota has been exhausted/i);
+});
+
+test("#21440 chatCore (iii): a targetModel different from the request model locks both", async () => {
+  // The Claude effort suffix is stripped before dispatch, so the request model
+  // (claude-sonnet-4-5-high) and the dispatched targetModel (claude-sonnet-4-5) differ.
+  const model = "claude-sonnet-4-5-high";
+  const targetModel = "claude-sonnet-4-5";
+  const conn = await seed("siliconflow");
+  const after = await sendFreeQuota403("siliconflow", model, conn.id);
+
+  assert.notEqual(after.testStatus, "credits_exhausted");
+  assert.equal(after.isActive, true);
+  assert.equal(fallback.isModelLocked("siliconflow", conn.id, model), true, "request model");
+  assert.equal(
+    fallback.isModelLocked("siliconflow", conn.id, targetModel),
+    true,
+    "dispatched targetModel"
+  );
+  assert.equal(fallback.isModelLocked("siliconflow", conn.id, "Qwen/Qwen3-8B"), false);
+});
+
+test("#21440 chatCore (v): an opted-out connection gets no lock and the log does not claim one", async () => {
+  const model = "Qwen/Qwen3-8B";
+  const conn = await seed("siliconflow", { disableCooling: true });
+  const warnings: string[] = [];
+  const after = await sendFreeQuota403("siliconflow", model, conn.id, {}, warnings);
+
+  assert.notEqual(after.testStatus, "credits_exhausted");
+  assert.equal(after.isActive, true);
+  assert.equal(fallback.isModelLocked("siliconflow", conn.id, model), false);
+  const line = warnings.find((w) => w.includes(conn.id) && /free quota exhausted/i.test(w));
+  assert.ok(line, "the free-quota branch logs one line for the connection");
+  assert.match(line, /cooling opted out, no model lock/);
+  assert.doesNotMatch(line, /\d+s\b/, "no lock duration is reported");
 });

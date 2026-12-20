@@ -3758,18 +3758,6 @@ async function handleChatCoreInner({
               console.warn(
                 `[provider] Node ${errorConnectionId} model-scoped quota exhausted (${statusCode}) for ${targetModel} -- cooling opted out, connection stays active`
               );
-            } else if (isFreeQuotaExhausted403(statusCode, provider, message)) {
-              // #21440: a free-quota 403 locks only the model on every listed provider, including
-              // one without per-model quota (siliconflow): nothing in it shows the quota is the
-              // account's, so it never parks the connection as credits_exhausted.
-              const lockMetadata = { lastError: persistentMessage, errorCode: statusCode };
-              lockModel(provider, errorConnectionId, model, "quota_exhausted", quotaCooldownMs, lockMetadata);
-              if (targetModel && targetModel !== model) {
-                lockModel(provider, errorConnectionId, targetModel, "quota_exhausted", quotaCooldownMs, lockMetadata);
-              }
-              console.warn(
-                `[provider] Node ${errorConnectionId} model-only free quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (connection stays active)`
-              );
             } else if (shouldKeepConnectionActiveOnRateLimit(credentials, errorConnectionId)) {
               // A 429 on one key must not disable a connection whose extra keys
               // are still eligible. The hot key is already cooling via the
@@ -3781,6 +3769,22 @@ async function handleChatCoreInner({
               });
               console.warn(
                 `[provider] Node ${errorConnectionId} rate limited on one key (${statusCode}) -- extra keys eligible, keeping connection active`
+              );
+            } else if (isFreeQuotaExhausted403(statusCode, provider, message)) {
+              // #21440: with no eligible extra key, a free-quota 403 locks only the model on every
+              // listed provider, including one without per-model quota (siliconflow): nothing in
+              // it shows the quota is the account's, so it never parks the connection as
+              // credits_exhausted. An opted-out connection gets no lock (#2997).
+              const lockMetadata = { lastError: persistentMessage, errorCode: statusCode };
+              lockModel(provider, errorConnectionId, model, "quota_exhausted", quotaCooldownMs, lockMetadata);
+              if (targetModel && targetModel !== model) {
+                lockModel(provider, errorConnectionId, targetModel, "quota_exhausted", quotaCooldownMs, lockMetadata);
+              }
+              const lockNote = isConnectionCoolingDisabled(errorConnectionId)
+                ? "cooling opted out, no model lock"
+                : `model locked for ${Math.ceil(quotaCooldownMs / 1000)}s`;
+              console.warn(
+                `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
               );
             } else {
               await writeTerminalStatus(
