@@ -196,14 +196,10 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
-      return await getAntigravityUsage(
-        provider,
-        accessToken,
-        providerSpecificData,
-        projectId,
-        id,
-        options
-      );
+      return await getAntigravityUsage(provider, accessToken, providerSpecificData, projectId, id, {
+        ...options,
+        accountEmail: email,
+      });
     case "claude":
       return await getClaudeUsage(accessToken, id || "", {
         forceRefresh: options.forceRefresh === true,

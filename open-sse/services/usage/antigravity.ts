@@ -115,6 +115,18 @@ interface AntigravityUsageOptions {
   /** retrieveUserQuotaSummary (weekly widget): sent only for a dashboard view, never in the background. */
   includeWeeklySummary?: boolean;
   bypassQuotaCache?: boolean;
+  /** The connection's account e-mail, for the in-memory 24 h cache keys only. */
+  accountEmail?: string;
+}
+
+/**
+ * In-memory cache identity of a connection: its id, plus the account e-mail when known, so a
+ * re-authentication to another Google account on the same connection reads its own caches.
+ * The key never goes to a log, the database or an error message. Without an e-mail it is the id.
+ */
+function connectionCacheId(connectionId?: string, accountEmail?: unknown): string | undefined {
+  const email = typeof accountEmail === "string" ? accountEmail.trim().toLowerCase() : "";
+  return connectionId && email ? `${connectionId}:${email}` : connectionId;
 }
 
 const ANTIGRAVITY_LOCAL_USAGE_WINDOW_MS = 5 * 60 * 60 * 1000;
@@ -679,6 +691,8 @@ export async function getAntigravityUsage(
   connectionId?: string,
   options: AntigravityUsageOptions = {}
 ) {
+  const { accountEmail, ...readOptions } = options; // the e-mail leaves before any spread
+  const cacheId = connectionCacheId(connectionId, accountEmail);
   if (!accessToken) {
     return { plan: "Free", message: "Antigravity access token not available." };
   }
@@ -698,7 +712,7 @@ export async function getAntigravityUsage(
     subscriptionInfo = await getAntigravitySubscriptionInfoCached(
       accessToken,
       providerSpecificData,
-      connectionId,
+      cacheId,
       connectionProjectId
     );
     const savedProjectId =
@@ -726,12 +740,12 @@ export async function getAntigravityUsage(
     // the balance. Automatic/scheduled refreshes must use the cached balance (if any)
     // rather than adding credit-bearing inference calls after normal user requests.
     const creditsMode = getCreditsMode();
-    if (options.forceRefresh === true && creditsMode === "always") {
+    if (readOptions.forceRefresh === true && creditsMode === "always") {
       creditBalance = await probeAntigravityCreditBalance(
         accessToken,
         accountId,
         projectId,
-        options,
+        readOptions,
         providerSpecificData || {}
       );
     }
@@ -742,25 +756,25 @@ export async function getAntigravityUsage(
         accessToken,
         projectId,
         clientProfile,
-        options,
+        readOptions,
         providerSpecificData?.authMethod
       ),
       fetchAntigravityUserQuotaCached(
         accessToken,
         projectId,
         clientProfile,
-        options,
+        readOptions,
         providerSpecificData?.authMethod
       ),
-      options.includeWeeklySummary === true
+      readOptions.includeWeeklySummary === true
         ? fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", {
-            ...options,
+            ...readOptions,
             plan,
             authMethod: providerSpecificData?.authMethod,
-            connectionId,
+            connectionId: cacheId,
           })
         : parseAntigravityQuotaSummary(
-            getLastKnownAntigravityQuotaSummary(accessToken, projectId, "cli", connectionId),
+            getLastKnownAntigravityQuotaSummary(accessToken, projectId, "cli", cacheId),
             plan
           ),
     ]);
