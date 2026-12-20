@@ -177,3 +177,19 @@ test("a tool call with a JSON object string, an object or no input still works",
   const json = JSON.parse(await run(call(), false));
   assert.equal(json.choices[0].message.tool_calls[0].function.arguments, "{}");
 });
+
+test("a tool call with an empty, blank or null input still gives {}", async () => {
+  for (const input of ["", "  ", null]) {
+    const call = [
+      { type: "tool-call", toolCallId: "c1", toolName: "get_weather", input },
+      { type: "finish", finishReason: "tool-calls" },
+    ];
+    assert.deepEqual(toolArguments(await run(call, true)), ["{}"], JSON.stringify(input));
+    const json = JSON.parse(await run(call, false));
+    assert.equal(
+      json.choices[0].message.tool_calls[0].function.arguments,
+      "{}",
+      JSON.stringify(input)
+    );
+  }
+});
