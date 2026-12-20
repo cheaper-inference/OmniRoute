@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import type { KeyHealth } from "../services/apiKeyRotator.ts";
 
 import { DefaultExecutor } from "./default.ts";
@@ -326,23 +328,33 @@ export class GlmExecutor extends DefaultExecutor {
   buildHeaders(
     credentials: ProviderCredentials,
     stream = true,
-    _clientHeaders?: Record<string, string> | null,
+    clientHeaders?: Record<string, string> | null,
     _model?: string,
     _health?: unknown,
-    _body?: unknown
+    body?: unknown
   ): Record<string, string> {
     const transport: GlmTransport = getGlmTransport(credentials.providerSpecificData);
+    // Resolved once: a rotating connection advances to its next key on every call, and the key
+    // that signs the request must be the key that scopes its session.
+    const effectiveKey = getEffectiveKey(credentials);
     if (transport === "openai") {
-      return buildGlmCodingHeaders(getEffectiveKey(credentials), stream);
+      return buildGlmCodingHeaders(effectiveKey, stream);
     }
 
     return {
-      ...buildGlmBaseHeaders(getEffectiveKey(credentials), stream),
+      ...buildGlmBaseHeaders(effectiveKey, stream),
       "X-Stainless-Arch": normalizeStainlessArch(),
       "X-Stainless-OS": normalizeStainlessPlatform(),
       "X-Stainless-Runtime-Version": getRuntimeVersion(),
       "X-Stainless-Package-Version": CLAUDE_CLI_STAINLESS_PACKAGE_VERSION,
-      "X-Claude-Code-Session-Id": randomUUID(),
+      // One session per conversation and upstream account (the key that signs this request, as
+      // ZCode scopes it); a request with no conversation identity stays random.
+      "X-Claude-Code-Session-Id":
+        stableSessionUuid(
+          `glm:${credentials.connectionId ?? ""}:${opaqueTokenFingerprint(effectiveKey)}`,
+          body,
+          clientHeaders
+        ) ?? randomUUID(),
       "x-client-request-id": randomUUID(),
     };
   }
@@ -492,9 +504,18 @@ export class GlmExecutor extends DefaultExecutor {
             },
             input.stream,
             input.clientHeaders,
-            input.model
+            input.model,
+            undefined,
+            input.body
           )
-        : this.buildHeaders(credentials, input.stream, input.clientHeaders, input.model);
+        : this.buildHeaders(
+            credentials,
+            input.stream,
+            input.clientHeaders,
+            input.model,
+            undefined,
+            input.body
+          );
     applyConfiguredUserAgent(headers, credentials.providerSpecificData);
     mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);
 
