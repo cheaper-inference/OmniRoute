@@ -89,23 +89,10 @@ memoria; los carriles adaptativos limitan el coste de despacho por inquilino. El
 #9654 («la ráfaga de una sesión no provoca un 503 en otra») se aplica de forma incondicional
 mediante el sistema 1 y mediante el sistema 2 una vez habilitada la activación voluntaria.
 
-## 4. `/v1/responses` prolongadas en un solo proceso (margen saludable)
+## 4. `/v1/responses` largo de un proceso (espacio libre saludable)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) añadió
-`tryAcquireHealthyHeadroom` para que se admita una segunda solicitud estructuralmente pesada
-cuando el heap está por debajo de `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. La ruta BYTE
-utilizada por `admitChatRequest` (cuerpos ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-valor predeterminado: 256 KiB, incluido `POST /v1/responses`) utiliza la **misma**
-vía de escape.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) agregó `tryAcquireHealthyHeadroom` para que se admita una segunda solicitud estructuralmente pesada cuando el montón está por debajo de `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. La ruta BYTE utilizada por `admitChatRequest` (cuerpos ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, predeterminado 256 KiB, incluido `POST /v1/responses`) usa el** mismo** escapar.
 
-Esta es la configuración compatible de **un solo proceso** para más de dos conexiones SSE
-`/v1/responses` prolongadas simultáneas: aumente la capacidad principal y el margen saludable
-solo hasta donde lo permitan el heap y el presupuesto de bytes en curso para todo el proceso
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Tener decenas de clientes SSE prolongados
-(40–50) es una cuestión de ese presupuesto de memoria, no un límite rígido del producto de
-«máximo 2». Un heap sometido a presión sigue descartando solicitudes con un `503` reintentable,
-de modo que #7849 no vuelva a producirse.
+este es el apoyado** un proceso** Receta para más de dos SSE `/v1/responses` largos simultáneos: aumentar el espacio de cabeza saludable + primario solo hasta donde lo permitan el montón y el presupuesto de bytes en vuelo de todo el proceso (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Decenas de clientes SSE largos (40–50) es esa cuestión del presupuesto de memoria, no un límite estricto de producto “máximo 2”. Un montón presionado todavía se desprende con `503` reintentable, por lo que #7849 no regresa.
 
-Para **multiplicar los heaps**, ejecute N `DATA_DIR` independientes (#11024). Nunca use
-`replicas > 1` con un mismo archivo SQLite (#10350). Esta sección no reabre la
-configuración de escalado horizontal mediante DATA_DIR.
+A** multiplicar montones** , ejecute N `DATA_DIR` s independientes (#11024). Nunca `replicas > 1` en un archivo SQLite (#10350). Esta sección no es una reapertura de la receta de ampliación horizontal DATA_DIR.

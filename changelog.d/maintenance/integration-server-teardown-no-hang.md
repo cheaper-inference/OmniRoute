@@ -1,0 +1,1 @@
+- **test(infra):** the teardown of `fingerprint-expansion` and `resilience-http-e2e` no longer waits forever for a dev server that had already exited, and both tests print why the server failed to start at the moment it fails, so a start-up failure shows as a red test with its cause instead of a 30-minute job timeout

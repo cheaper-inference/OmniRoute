@@ -1,0 +1,1 @@
+- **feat(providers):** register eight OpenAI-compatible chat providers with API-key authentication and record their terms and risk notices.

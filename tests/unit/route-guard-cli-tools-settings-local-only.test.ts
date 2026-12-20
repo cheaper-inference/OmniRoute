@@ -86,6 +86,18 @@ test("GHSA-35fw: the already-gated cli-tools siblings stay LOCAL_ONLY", () => {
   assert.equal(isLocalOnlyPath("/api/cli-tools/runtime/claude"), true);
 });
 
+test("only Codex profile activation requires a local request", () => {
+  const route = "/api/cli-tools/codex-profiles";
+  assert.equal(isLocalOnlyPath(route, "PUT"), true);
+  assert.equal(isLocalOnlyPath(`${route}/`, "PUT"), true);
+  for (const method of ["GET", "POST", "PATCH", "DELETE"]) {
+    assert.equal(isLocalOnlyPath(route, method), false);
+  }
+  assert.ok(SPAWN_CAPABLE_PREFIXES.includes(route));
+  assert.equal(isLocalOnlyBypassableByManageScope(route), false);
+  assert.ok(SPAWN_CAPABLE_ROUTE_ROOTS.includes(`src/app${route}`));
+});
+
 test("GHSA-35fw: non-spawning cli-tools routes are NOT over-gated (no blanket prefix)", () => {
   // These are legitimate remote-dashboard routes: file/config reads and writes
   // with no child-process reach. A blanket "/api/cli-tools/" prefix would break

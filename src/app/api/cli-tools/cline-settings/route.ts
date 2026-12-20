@@ -12,6 +12,7 @@ import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import {
   configClobberRefusalResponse,
   parseJsoncObject,
@@ -26,8 +27,7 @@ const SECRETS_PATH = path.join(CLINE_DATA_DIR, "secrets.json");
 // Ported from upstream decolua/9router@6c10edf8: tolerate JSONC (trailing
 // commas) and return null on any parse error so the dashboard renders
 // "installed but not configured" instead of a 500 misread as "not installed".
-const readGlobalState = async () =>
-  readJsoncConfig<Record<string, unknown>>(GLOBAL_STATE_PATH);
+const readGlobalState = async () => readJsoncConfig<Record<string, unknown>>(GLOBAL_STATE_PATH);
 
 // Read secrets.json (same JSONC-tolerant behaviour; defaults to {} for compat).
 const readSecrets = async () => readJsoncConfig<Record<string, unknown>>(SECRETS_PATH, {});
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
     // Write API key to secrets
     secrets.openAiApiKey = apiKey || "sk_omniroute";
 
-    await fs.writeFile(SECRETS_PATH, JSON.stringify(secrets, null, 2));
+    await writeOwnerOnlyFile(SECRETS_PATH, JSON.stringify(secrets, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -231,7 +231,7 @@ export async function DELETE(request: Request) {
 
     // Remove API key from secrets
     delete secrets.openAiApiKey;
-    await fs.writeFile(SECRETS_PATH, JSON.stringify(secrets, null, 2));
+    await writeOwnerOnlyFile(SECRETS_PATH, JSON.stringify(secrets, null, 2));
 
     // Clear last-configured timestamp
     try {

@@ -17,6 +17,7 @@ import {
   getUtcIsoWeekWindow,
   type KeyQuotaStatusLike,
   type SelfServiceLimitDeps,
+  type SelfServiceLimitEntry,
   type SelfServiceLimitMetadata,
   type TokenLimitLike,
   type UsageLimitStatusLike,
@@ -106,6 +107,8 @@ export interface ApiKeySelfServiceDeps {
     now: number
   ) => { periodStartAt: number; nextResetAt: number };
   getKeyQuotaStatus?: (apiKeyId: string, deps: { now: () => number }) => KeyQuotaStatusLike;
+  /** Budget rule allowances and pools of the key (`budget_rule` entries of limits[]). */
+  listBudgetRuleLimits?: (apiKeyId: string, now: number) => SelfServiceLimitEntry[];
   listApiKeyUsageSlices?: (
     db: DbLike,
     apiKeyId: string,
@@ -278,6 +281,16 @@ const DEFAULT_DEPS_LOADERS: DefaultDepsLoader[] = [
     }),
   },
   {
+    keys: ["listBudgetRuleLimits"],
+    load: async () => {
+      const { listBudgetRuleLimitEntries } = await import("@/lib/budget/selfService");
+      return {
+        listBudgetRuleLimits: (apiKeyId: string, now: number) =>
+          listBudgetRuleLimitEntries(apiKeyId, now),
+      };
+    },
+  },
+  {
     keys: ["listApiKeyUsageSlices"],
     load: async () => ({
       listApiKeyUsageSlices: (await import("@/lib/db/apiKeyUsageSlices")).listApiKeyUsageSlices,
@@ -334,6 +347,7 @@ function limitDeps(deps: RequiredDeps): SelfServiceLimitDeps {
     getWindowUsage: deps.getWindowUsage,
     resetWindowIfElapsed: deps.resetWindowIfElapsed,
     getKeyQuotaStatus: deps.getKeyQuotaStatus,
+    listBudgetRuleLimits: deps.listBudgetRuleLimits,
   };
 }
 

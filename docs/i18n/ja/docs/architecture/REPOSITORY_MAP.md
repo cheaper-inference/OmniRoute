@@ -4,9 +4,9 @@
 
 ---
 
-> **何がどこに存在するか: 追跡されたすべての最上位ディレクトリとルート ファイル。目的は 1 行です。**最終更新日: 2026-11-13 (OmniRoute v3.8.54)
+> **何がどこに存在するか: 追跡されたすべての最上位ディレクトリとルート ファイル。目的は 1 行です。**
 >
-> このマップを使用してコードベースを参照し、専用ドキュメントへのリンクをたどります。ファイル数は、上記の日付に`git ls-files`を使用して測定されました。これらはほぼリリースごとに変更されるため、桁違いとして扱います。
+> このマップを使用してコードベースを参照し、専用ドキュメントへのリンクをたどります。ファイル数は`git ls-files`から取得され、ほぼすべてのリリースで変更されます。それらを桁違いのものとして扱います。
 
 ## 最上位ツリー
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | エラー境界とフォールバック                                                                                                                                                  |
 
 APIルートは`Route → CORS → Zod validation → optional auth → policy → handler`に続きます。 [ARCHITECTURE.md](ARCHITECTURE.md)および[API_REFERENCE.md](../reference/API_REFERENCE.md)を参照してください。
+
+レーダー画面はデフォルトで表示されます。フィードの同期は、レーダーまたは無料利用枠画面からの同意後に開始されます。 [「レーダーの起動」を](../frameworks/RADAR.md#flag-radar_enabled-default-off)参照してください。
 
 ### `src/lib/` —サーバー ライブラリ
 
@@ -454,12 +456,13 @@ scripts/
 | スクリプト                                                          | 目的                                                                                                             |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`ランナー                                                                              |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.jsスタンドアロン ビルド)                                                                   |
+| `build/build-next-isolated.mjs`                                     | `npm run build`および`npm run build:fast`でのネイティブ依存関係チェックの後にNext.jsビルドします。               |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build`で成功した後、スタンドアロン ワーカーをバンドルします                                     |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/`をアセンブルします                                                               |
 | `build/postinstall.mjs`                                             | npm `postinstall`フック                                                                                          |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                     |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md を再生成)                                               |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts`を生成)                                                 |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts`を生成)                                            |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ドキュメントミラー)                                                                          |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                        |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/`フラグメントを`CHANGELOG.md`に折りたたむ                                                           |

@@ -1,3 +1,4 @@
+import { validateBuyerCostMicro } from "./buyerCostMicro.ts";
 import {
   finalizeMostRecentPendingRequest,
   finalizePendingRequestById,
@@ -31,6 +32,7 @@ function toPartialFailureAggregate(usage: PartialStreamUsage): PartialFailureUsa
 export type { StreamFailurePayload } from "./streamErrorFormat.ts";
 
 export type StreamCompletionPayload = {
+  buyerCostMicro?: number | null;
   status: number;
   usage: unknown;
   responseBody?: unknown;
@@ -100,6 +102,17 @@ function notifyStreamFailure(
   }
 }
 
+/** Set by the stream handler on a failure it only detects once the upstream has ended. */
+export const LATE_STREAM_VERDICT = "lateStreamVerdict";
+
+function isLateStreamVerdict(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as Record<string, unknown>)[LATE_STREAM_VERDICT] === true
+  );
+}
+
 function resolvePipelineStreamStatus(
   message: string,
   statusCode: number,
@@ -117,6 +130,25 @@ function resolvePipelineStreamStatus(
 }
 
 export type ClientDisconnectEvent = { reason: string; duration: number };
+
+/**
+ * Transport-level cut of an already-committed upstream stream. undici surfaces it as
+ * `TypeError: terminated` (cause UND_ERR_SOCKET / ECONNRESET), or as a bare socket error.
+ *
+ * Used only by the account-cooldown guard in src/sse/handlers/chatHelpers.ts; the public
+ * error code keeps the upstream classification below (#14582).
+ *
+ * The anchoring is deliberate: a bare "terminated" substring also matches provider prose
+ * such as antigravity's "Agent execution terminated due to error"
+ * (open-sse/executors/antigravity.ts) — that IS a genuine provider fault and must keep
+ * cooling the connection.
+ */
+const UPSTREAM_TRANSPORT_CUT_RE =
+  /(?:^|[\s:\]])terminated(?:\s*$|\s*\(cause:)|\bsocket hang up\b|\bECONNRESET\b|\bETIMEDOUT\b|\bEPIPE\b|\bUND_ERR_SOCKET\b/i;
+
+export function isUpstreamTransportCutMessage(text: unknown): boolean {
+  return typeof text === "string" && UPSTREAM_TRANSPORT_CUT_RE.test(text);
+}
 
 function classifyPipelineStreamCode(text: string): string {
   const lower = text.toLowerCase();
@@ -280,6 +312,7 @@ export function createStreamFailureFinalizers({
   onStreamFailure,
   hasEmittedOutput = () => false,
   readPartialUsage = () => null,
+  readBuyerCostMicro = () => null,
 }: {
   isFailureCompletionRecorded: () => boolean;
   isStreamCompletionRecorded?: () => boolean;
@@ -293,6 +326,7 @@ export function createStreamFailureFinalizers({
   hasEmittedOutput?: () => boolean;
   /** Usage the stream accumulated before it ended early (see streamPartialUsage.ts). */
   readPartialUsage?: () => PartialStreamUsage | null;
+  readBuyerCostMicro?: () => number | null;
 }) {
   const readPartialUsageSafely = (): PartialStreamUsage | null => {
     try {
@@ -302,6 +336,13 @@ export function createStreamFailureFinalizers({
     }
   };
 
+  const readBuyerCostSafely = (): number | null => {
+    try {
+      return validateBuyerCostMicro(readBuyerCostMicro());
+    } catch {
+      return null;
+    }
+  };
   const completeFailure = (failure: StreamFailurePayload) => {
     // The client hung up / the upstream died mid-answer: the provider already generated (and
     // billed) these tokens. Status and success semantics stay as they are — only the token
@@ -318,6 +359,7 @@ export function createStreamFailureFinalizers({
       onStreamComplete({
         status,
         usage: null,
+        buyerCostMicro: readBuyerCostSafely(),
         responseBody: errorBody,
         providerPayload: buildFailureProviderPayload(errorBody, failure),
         clientPayload: errorBody,
@@ -368,12 +410,21 @@ export function createStreamFailureFinalizers({
       isClientClosedPipelineError
     );
 
-    handleStreamFailure({
+    const failure: StreamFailurePayload = {
       status,
       message: normalizedMessage + (status >= 500 ? transportDiagnosticSuffix(error) : ""),
       code,
       type,
-    });
+    };
+    // #22014: the missing-terminal verdict is reached only after the transform's flush
+    // already recorded a 200 completion, so handleStreamFailure would drop it and the
+    // caller's failure hook never ran. The call log keeps the recorded completion; only
+    // the caller is told, flagged so it can tell this apart from a live failure.
+    if (isStreamCompletionRecorded() && isLateStreamVerdict(error)) {
+      notifyStreamFailure(onStreamFailure, hasEmittedOutput, { ...failure, afterCompletion: true });
+      return true;
+    }
+    handleStreamFailure(failure);
     return true;
   };
 

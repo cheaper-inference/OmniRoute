@@ -5,19 +5,14 @@
 ---
 
 > **מקור האמת:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **עדכון אחרון:** 2026-06-28 — v3.8.40
 
-OmniRoute יכול לחשוף את השרת המקומי שלו (`http://localhost:20128`) לאינטרנט
-הציבורי באמצעות שלושה מנגנוני מנהור. הדבר שימושי עבור:
+OmniRoute יכולה לחשוף את השרת המקומי שלה (`http://localhost:20128`) לאינטרנט הציבורי באמצעות שלושה קצה אחורי של מנהרות. זה שימושי עבור:
 
-- קריאות חוזרות של OAuth מספקי ענן (Antigravity, Gemini, Cursor), שזקוקות
-  לכתובת URL להפניה מחדש הנגישה לציבור.
-- שיתוף המופע המקומי שלכם עם חברי הצוות ללא פריסת VM.
-- בדיקות בנייד, מרחוק או בין רשתות.
+- OAuth callbacks מספקי ענן (Antigravity, Gemini, Cursor) שזקוקים להפניה מחדש URL הנגישה לציבור.
+- שיתוף המופע המקומי שלך עם חברי צוות מבלי לפרוס VM.
+- בדיקות ניידות, מרחוק או חוצות רשתות.
 
-כל שלושת המנגנונים מנוהלים בתוך התהליך — OmniRoute מפעיל/עוצר את הקובץ הבינארי
-או ה-SDK הבסיסי מלוח הבקרה או דרך REST API. אין צורך בהגדרת reverse-proxy או
-systemd.
+כל שלושת הקצה האחורי מנוהלים בתהליך — OmniRoute starts/stops הבינארי הבסיסי או SDK מלוח המחוונים או REST API. אין צורך בהגדרה של פרוקסי הפוך או מערכתית.
 
 ## סקירה מהירה של מנגנוני המנהור
 
@@ -221,23 +216,23 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------------- |
 | `TAILSCALE_BIN` | דריסת הנתיב לקובץ הבינארי `tailscale` |
 
-## סיכום נקודות קצה
+## סיכום נקודת קצה
 
-| נקודת קצה                             | שיטה   | גוף הבקשה                           | אימות      |
-| ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management |
+| נקודת קצה                             | שִׁיטָה | גוּף                                | Auth     |
+| ------------------------------------- | ------- | ----------------------------------- | -------- |
+| `/api/tunnels/cloudflared`            | `GET`   | —                                   | הַנהָלָה |
+| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | הַנהָלָה |
+| `/api/tunnels/ngrok`                  | `GET`   | —                                   | הַנהָלָה |
+| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | הַנהָלָה |
+| `/api/tunnels/tailscale`              | `GET`   | —                                   | הַנהָלָה |
+| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | הַנהָלָה |
+| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | הַנהָלָה |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | הַנהָלָה |
+| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | הַנהָלָה |
+| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | הַנהָלָה |
+| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | הַנהָלָה |
 
-אין נקודת קצה מרכזית `/api/settings/tunnels` — כל מנגנון עצמאי.
+אין נקודת קצה `/api/settings/tunnels` מרכזית — כל קצה אחורי הוא עצמאי.
 
 ## שיקולים לגבי קריאות חוזרות של OAuth
 

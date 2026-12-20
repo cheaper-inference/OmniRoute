@@ -4,20 +4,15 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute jista’ jesponi s-server lokali tiegħu (`http://localhost:20128`) għall-internet
-pubbliku permezz ta’ tliet backends ta’ tunnel. Dan huwa utli għal:
+OmniRoute jista' jesponi s-server lokali tiegħu (`http://localhost:20128`) għall-internet pubbliku permezz ta' tliet backends tal-mini. Dan huwa utli għal:
 
-- Callbacks ta’ OAuth minn fornituri tal-cloud (Antigravity, Gemini, Cursor) li jeħtieġu
-  URL ta’ ridirezzjoni aċċessibbli pubblikament.
-- Il-kondiviżjoni tal-istanza lokali tiegħek ma’ membri tat-tim mingħajr ma tiskjera VM.
-- Ittestjar minn apparat mobbli, mill-bogħod, jew bejn networks differenti.
+- OAuth callbacks minn fornituri tas-sħab (Antigravity, Gemini, Cursor) li jeħtieġu URL redirect aċċessibbli pubblikament .
+- Taqsam l-istanza lokali tiegħek ma' sħabhom mingħajr ma tuża VM.
+- Ittestjar mobbli, remot, jew trans-netwerk.
 
-It-tliet backends kollha huma ġestiti fl-istess proċess — OmniRoute jibda/jwaqqaf il-binary
-jew l-SDK sottostanti mid-dashboard jew mir-REST API. Mhu meħtieġ l-ebda setup
-ta’ reverse proxy jew systemd.
+It-tliet backends huma ġestiti waqt il-proċess — OmniRoute starts/stops il-binarju sottostanti jew SDK mid-dashboard jew REST API. L-ebda reverse-proxy jew setup systemd mhija meħtieġa.
 
 ## Ħarsa ġenerali lejn il-backends
 

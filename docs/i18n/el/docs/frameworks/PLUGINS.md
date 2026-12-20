@@ -26,12 +26,12 @@ omniroute plugin install .
 
 ## Ανατομία πρόσθετου
 
-Ένα πρόσθετο είναι ένα πακέτο npm με όνομα `omniroute-cmd-<name>` (ή `@scope/omniroute-cmd-<name>`).
+Ένα πρόσθετο είναι ένα πακέτο npm που ονομάζεται `omniroute-cmd-<name>` (ή `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # πρέπει να περιέχει "type": "module" και "main": "index.mjs"
-├── index.mjs        # εξάγει register(program, ctx) + προαιρετικά meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -55,7 +55,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Η επιλυμένη βασική διεύθυνση URL                               |
 | `ctx.apiKey`                 | `string \| null` | Κλειδί API, εφόσον παρέχεται                                   |
 
-## Εντοπισμός
+## Ανακάλυψη
 
-Τα πρόσθετα εντοπίζονται από:
+Τα πρόσθετα ανακαλύπτονται από:
 
-1. `~/.omniroute/plugins/<name>/` — τοπικές εγκαταστάσεις χρήστη
-2. Τη μεταβλητή περιβάλλοντος `OMNIROUTE_PLUGIN_PATH` — προσαρμοσμένος κατάλογος
+1. `~/.omniroute/plugins/node_modules/<name>/` — όπου `omniroute plugin install` βάζει πακέτα (ένα npm `--prefix`, όχι `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — χειρόγραφοι κατάλογοι προσθηκών
+3. προσαρμοσμένος κατάλογος `OMNIROUTE_PLUGIN_PATH` env var —
 
-Και τα δύο αφορούν **μόνο το CLI**. Το περιβάλλον εκτέλεσης πρόσθετων στην πλευρά του διακομιστή (τα πρόσθετα marketplace/`plugin.json`
-που εκτελούνται μέσα στον διακομιστή μεσολάβησης) διαθέτει τον δικό του σαρωτή με τη δική του παράκαμψη,
-`OMNIROUTE_PLUGINS_DIR` — δείτε
-[PLUGIN_MARKETPLACE.md → Κατάλογος πρόσθετων](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Η ρύθμιση του ενός δεν επηρεάζει το άλλο.
+Ακολουθούνται οι κατάλογοι με συμβολικό σύνδεσμο (τι δημιουργεί το npm για `plugin install ./dir`).
 
-Τα σφάλματα φόρτωσης εντοπίζονται και εμφανίζονται ως προειδοποιήσεις — ένα προβληματικό πρόσθετο δεν προκαλεί ποτέ διακοπή λειτουργίας του CLI.
+Και τα δύο είναι** Μόνο CLI** . Ο χρόνος εκτέλεσης της προσθήκης από την πλευρά του διακομιστή (οι προσθήκες marketplace/`plugin.json` που εκτελούνται εντός του διακομιστή μεσολάβησης) έχει τον δικό του σαρωτή με τη δική του παράκαμψη, `OMNIROUTE_PLUGINS_DIR` — δείτε [τον κατάλογο προσθηκών PLUGIN_MARKETPLACE.md →](./PLUGIN_MARKETPLACE.md#plugin-directory). Η ρύθμιση του ενός δεν επηρεάζει το άλλο.
+
+Τα σφάλματα φόρτωσης εντοπίζονται και εκτυπώνονται ως προειδοποιήσεις — ένα σπασμένο πρόσθετο δεν διακόπτει ποτέ το CLI.
 
 ## Ασφάλεια
 

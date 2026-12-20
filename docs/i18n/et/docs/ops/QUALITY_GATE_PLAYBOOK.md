@@ -18,148 +18,111 @@
 
 ---
 
-## 1. osa — Hinnang ja küpsusklassifikatsioon
+## 1. osa — kohtuotsus ja tähtaegade klassifikatsioon
 
-**Üldhinne: A− / „edasijõudnud”. Projektide parima ~5–10% seas.** Süsteem rakendab iseseisvalt
-mitut mustrit, millele valdkonnas on selgesõnalised nimetused — see on tugevaim
-kooskõla märk (me ei kopeerinud kontrollnimekirja, vaid jõudsime iseseisvalt õigete tavadeni).
+**Üldine hinne: A − / "Advanced". Top ~ 5–10% projektidest.** Süsteem rakendab iseseisvalt mitmeid mustreid, mida tööstus selgelt nimetab —, mis on tugevaim joondussignaal (me ei kopeerinud kontrollnimekirja; lähenesime õigetele tavadele).
 
-| Võrdlusraamistik                     | Meie olukord                                                                                                                                                                                                                                                                                   | Hinne                     |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **OWASP DSOMM** (5 taset, 5 mõõdet)  | Kindlalt 3. tasemel, lähenedes 4. tasemele mõõtmetes _testimise intensiivsus_ ja _staatilise analüüsi sügavus_. Enamik organisatsioone asub 1.–2. tasemel.                                                                                                                                     | **L3→L4**                 |
-| **OpenSSF Scorecard** (18 kontrolli) | Läbime kontrollid CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (päritolutõend), Token-Permissions, Vulnerabilities ja Dangerous-Workflow. **Puudujäägid:** Branch-Protection on harus `main` VÄLJAS; osa toiminguid pole konkreetsele versioonile kinnitatud. | **~7–8/10**               |
-| **SLSA** (4 taset)                   | `npm publish --provenance` + `id-token: write` + GitHubi majutatud koostamiskeskkond = **L2**, lähenedes tasemele L3. Taseme L3+ jaoks puudub tugevdatud/hermeetiline koostamiskeskkond.                                                                                                       | **L2→L3**                 |
-| **SonarQube „Clean as You Code”**    | Identne filosoofia: põrkmehhanism tagab _mitteregresseerumise_ (uus kood ei halvenda mõõdikut). **Erinevus:** Sonar soovitab **vähe** tingimusi; meil on ~46 väravat (väsimuse oht).                                                                                                           | **Kooskõlas, mööndusega** |
-| **Quality-Ratchet’i muster**         | Etalonjuurutus: põrkmehhanism + `dedicatedGate` + `tightenSlack` + `--require-tighten` + sujuv vahelejätmine. Keerukam kui enamik avalikke näiteid.                                                                                                                                            | **Eeskujulik**            |
-| **DORA 2024**                        | Väga tugev _stabiilsuse_ teljel. Oht: mahukad väravad võivad pikendada _läbimisaega_ — seda leevendab kiirete väravate eraldamine, kuid testikattes on lünk (vt 2. osa).                                                                                                                       | **Tugev (stabiilsus)**    |
-| **OWASP LLM Top 10 (2025)**          | Katame riski nr 1 (promptide sisestusrünne) käitusaegse kaitse + promptfoo (hindamine) + garak (rünnet simuleeriv testimine) abil. Valdkonna standardsed tööriistad.                                                                                                                           | **Kaetud**                |
-| **Mutatsioonitestimine**             | Stryker töötab igal ööl, lävendid 70/50, 8 kriitilist moodulit. Valdkonna konsensus (60% olemasoleva / 80% uue koodi puhul, käitamine igal ööl) — **me ületame seda**. **Puudujääk:** tulemus pole veel põrkmehhanismiga kaitstud.                                                             | **Peaaegu valmis**        |
+| Võrdlusraamistik                         | Kus me seisame                                                                                                                                                                                                                            | Hinne                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **OWASP DSOMM** (5 taset, 5 dimensiooni) | Püsiv tase 3, jõudes _Testi intensiivsuse_ ja _staatilise sügavusega_ 4-ni. Enamik organeid istuvad 1.–2.                                                                                                                                 | **L3 → L4**               |
+| **OpenSSF tulemuskaart** (18 tšekki)     | Läbime CI-testid, koodi ülevaatuse, sõltuvuse värskendamise tööriista, fuzzingi, SAST, allkirjastatud väljaanded (päritolu), lubade load, haavatavuse, ohtliku töövoo.** Lüngad:** Oksakaitse `main` OFF; mõned toimingud on kinnitamata. | **~7–8/10**               |
+| **SLSA** (4 taset)                       | `npm publish --provenance` + `id-token: write` + GitHubi hostitud ehitamine =** L2** , läheneb L3-le. L3 + jaoks puudub hardened/hermetic builder.                                                                                        | **L2 → L3**               |
+| **SonarQube "Clean as You Code"**        | Identne filosoofia: põrkvärav piirab _mitteregressiooni_ (uus kood ei halvenda mõõdikut).** Erinevus:** Sonar soovitab** vähe** tingimused; meil on ~ 46 väravad (väsimusrisk).                                                           | **Joondatud, hoiatusega** |
+| **Kvaliteet-põrkega muster**             | Viideteostus: põrkratas + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graatsiline vahelejätmine. Keerulisem kui enamik avalikke näiteid.                                                                                     | **Eeskujulik**            |
+| **DORA 2024**                            | Väga tugev _stabiilsuse_ teljel. Risk: rasked väravad võivad maksta _esitusaega_ — mida leevendab kiirvärava jagamine, kuid katvuse vahega (vt osa 2).                                                                                    | **Tugev (stabiilsus)**    |
+| **OWASP LLM Top 10 (2025)**              | Katame riski #1 (prompt-injection) Runtime Guardiga + promptfoo (eval) + garak (punane meeskond). Standardsed tööstustööriistad.                                                                                                          | **Kaetud**                |
+| **Mutatsiooni testimine**                | Stryker igaõhtune, künnised 70/50, 8 kriitilist moodulit. Tööstuse konsensus (60% olemasolev / 80% uus, öine) —** me võitsime selle** .** Vahe:** skoor ei ole veel põrkega.                                                              | **Peaaegu kohal**         |
 
 ---
 
-## Osa 2 — Kriitiline hinnang (tugevused + ausalt välja toodud nõrkused)
+## 2. osa — kriitiline hindamine (tugevused + ausad nõrkused)
 
-### Tugevused (mis on keskmisest parem)
+### Tugevused (mis on üle keskmise)
 
-1. **Mitme mõõdikuga põrkmehhanism.** Süsteemi tuum. 24 mõõdikut failis `quality-baseline.json`
-   - 4 eraldi lähtetaset, igaühel suund (`up`/`down`), tolerants (`eps`), lõtk
-     (`tightenSlack`) ja lipp `dedicatedGate`. Parandatud asjad **jäävad** parandatuks — see on
-     vastumürk koodibaasi entroopiale.
-2. **Tarneahela mitmekihiline kaitse.** SAST (CodeQL/Sonar) + saladused (gitleaks koos valikuga
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + litsentsid + lukufail + SBOM + SLSA
-   päritolutõend + Scorecard + töövoogude turvamine (zizmor). Vähestes koodibaasides on nii täielik komplekt.
-3. **Vastumeetmed Goodharti seadusele.** Testikattuvus eesmärgina on klassikaline antimuster
-   („kui mõõdikust saab eesmärk, lakkab see olemast hea mõõdik“). Meil on tasakaalustavad meetmed:
-   **mutatsioonitestimine** (mõõdab, kas test tabab vea, mitte ainult seda, kas see käivitab vastava rea),
-   **`check-test-masking`** (takistab kontrolllausete nõrgendamist läbimise saavutamiseks),
-   **moodulipõhised kattuvuse alampiirid** (sunnivad testima KÕRGE riskiga koodi, mitte ainult lihtsaid osi) ja
-   **`check-pr-evidence`** (range reegel nr 18).
-4. **Hallutsinatsioonivastased / järjepidevuse kontrollväravad.** Haruldane ja väärtuslik kategooria:
-   `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols`
-   tagavad, et dokumentatsioon, spetsifikatsioonid ja sõnepõhised väljakutsed osutaksid olemasolevatele sümbolitele.
-   Tuvastab „kõdunemise“, mida lintimine ja testid ei leia.
-5. **Soovituslikust→blokeerivaks elutsükkel.** Uued kontrollväravad lisatakse esmalt soovituslikena
-   (need ei blokeeri liitmisi küpsemise ajal) ning muudetakse tsükli lõpus blokeerivaks. Vähendab hõõrdumist,
-   alandamata kvaliteedilage.
-6. **Sujuv vahelejätmine puuduva taristu korral.** Skannerid (`--ratchet`) lõpetavad koodiga `exit 0`,
-   kui binaarfail või võrk ei tööta — puuduv taristu ei blokeeri kunagi õiguspärast PR-i. Küps inseneripraktika.
-7. **Kodifitseeritud kultuur.** Ranged reeglid + `trust-but-verify` + aegunud lubatute loendi kontroll +
-   tõendite kontrollvärav muudavad distsipliini automaatseks verifitseerimiseks.
+1. **Multimeetriline põrkmootor.** Süsteemi süda. 24 mõõdikut `quality-baseline.json` s
+   - 4 spetsiaalset lähtejoont, millest igaühel on suund (`up`/`down`), tolerants (`eps`), lõtk (`tightenSlack`) ja `dedicatedGate` lipp. Asjad, mis saavad korda** jääma** fikseeritud — see on koodibaasi entroopia vastumürk.
+2. **Põhjalik kaitse tarneahela jaoks.** SAST (CodeQL/Sonar) + saladused ( `useDefault`-ga gitleaks ) + SCA (osv/npm-audit/Trivy/Dependabot) + litsentsid + lukufail + SBOM + SLSA päritolu + Scorecard + töövoo kõvenemine (zizmor). Vähestel koodibaasidel on see täielik virn.
+3. **Goodharti seaduse vastumürgid.** Katvus sihtmärgina on klassikaline antimuster ("kui meedest saab sihtmärk, lakkab see olemast hea meede"). Meil on vastukaalud:** mutatsiooni testimine** (mõõdab, kas test tabab vea, mitte ainult seda, kas see täidab rea),**`check-test-masking`** (blokeerib nõrgenevate väidete läbimise),** mooduli katte põrandad** (sunnib testima KÕRGE riskiga koodi, mitte ainult lihtsaid osi) ja**`check-pr-evidence`** (Kõva reegel #18).
+4. **Hallutsinatsioonivastased / konsistentsi väravad.** Haruldane ja väärtuslik kategooria: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` tagavad, et dokumendid, spetsifikatsioonid ja stringide saadetised osutavad elavatele sümbolitele. Saab "mäda", mida lint/test ei tee.
+5. **Nõuandva → blokeerimise elutsükkel.** Uued väravad sisenevad nõuandena (ärge blokeerige liitumisi küpsemise ajal), seejärel muutuvad blokeerivateks tsükli lõpus. Vähendab hõõrdumist lagi kaotamata.
+6. **Graatsiline vahelejätmine, kui infra puudub.** Skannerid (`--ratchet`) väljuvad `exit 0`, kui binary/network ebaõnnestub — puuduv infra ei blokeeri kunagi seaduslikku PR. Küps inseneritöö.
+7. **Kodifitseeritud kultuur.** Karmid reeglid + `trust-but-verify` + aegunud lubade loend + tõendite värav muudavad distsipliini automaatseks kontrollimiseks.
 
-### Ausalt välja toodud nõrkused (tegelikud lüngad)
+### Ausad nõrkused (tõelised lüngad)
 
-1. **🔴 Kiirete kontrollväravate eraldamine jätab endiselt struktuurse lünga.** `quality.yml` (PR→`release/**`)
-   käitab nüüd koodiga PR-ide jaoks tüübikontrolli, kiireid deterministlikke teste ja soovituslikku tootmiskoostet,
-   kuid ei käita endiselt kogu faili `ci.yml` väljalaske-PR-ide kontrollipinda (kattuvuse põrkmehhanismid,
-   paketi artefakt, integratsioon, E2E, SonarQube). Motivatsioon (kiirus) on põhjendatud, kuid kontrollvärav
-   peaks asuma seal, kus liitmine toimub (kontrollide varasemaks toomine). **Suurim ootel olev struktuurne parandus.**
-2. **🟠 Kontrollväravate vohamise ja väsimuse risk.** ~46 kontrollväravat + 25 tööd on VÄGA PALJU. Sonar ise hoiatab:
-   liiga palju tingimusi põhjustab „kontrollväravate väsimust“ ja prioriteedivaidlusi ning tekitab ohu, et mõnda
-   kontrollväravat eiratakse. DORA hoiatab, et koormavad kontrollväravad pikendavad tarneaega. Leevendame seda
-   soovituslike tasemete ja mitteabsoluutsete põrkmehhanismidega, kuid puudub **iga kontrollvärava investeeringutasuvuse
-   perioodiline ülevaatus** (mõned dokumentatsiooni sünkroonimise mikroväravad saab konsolideerida).
-3. **🟠 Mutatsiooniskoor ei ole veel põrkmehhanism.** Tugevaim vastumürk kattuvusmõõdiku manipuleerimisele on
-   **soovituslik**. See on suurima väärtusega ootel olev üksus (ja juba 90% valmis).
-4. **🟡 Soovituslikud kontrollid, mis peaksid blokeerima (õige ulatusega).** `osv` (vulnCount) ja `oasdiff` on
-   soovituslikud, kuigi lähtetasemed on fikseeritud. osv-i soovituslikkus on mõistlik (vana sõltuvuse uus CVE blokeeriks
-   seosetu PR-i), kuid leidub kesktee (blokeerida ainult CRITICAL+parandatavad juhtumid, nagu tegime
-   Trivyga). oasdiff-i soovituslikkus tähendab, et lepingut murdev muudatus võib läbi pääseda.
-5. **🟡 Käitusaegset turvet kontrollitakse ainult öösiti.** schemathesis/garak/promptfoo/chaos/k6 käitatakse öösel.
-   Õige otsus (aeglased, vajavad töötavat serverit), kuid PR võib lisada sisestusrünnete vastase kaitse regressiooni,
-   mis avastatakse alles järgmisel ööl.
-6. **🟡 Haru `main` kaitse on VÄLJAS.** `BRANCH_LOCK_TOKEN` lukustab _väljalaskeharud_, kuid
-   `main` ise on kaitsmata. Scorecard/DSOMM vähendavad selle eest hinnangut. Vajalik on omaniku sekkumine.
-7. **🟡 CodeQL-i vaikeseadistus; semgrep pole kodifitseeritud.** Vaikeseadistus töötab (0 hoiatust), kuid
-   repositooriumisse talletatud `codeql.yml` annab rohkem kontrolli; semgrep töötab välise pilveplatvormi kaudu
-   ega ole repositooriumis versioonitud.
+1. **🔴 Kiirväravate split jätab siiski konstruktsioonilise augu.** `quality.yml` (PR→ `release/**`) käitab nüüd tüübikontrolli, kiireid deterministlikke teste ja nõustavat tootmisjärgu koodi PRs jaoks, kuid see ei käita ikkagi `ci.yml` täielikku väljalaske-PR pinda (katte põrkmehhanismid, paketi artefakt, integratsioon, E2E, SonarQube). Motivatsioon (kiirus) on kehtiv, kuid värav peaks olema seal, kus toimub ühinemine (nihe-vasak).** Suurim ootel konstruktsiooniparandus.**
+2. **🟠 Gate sprawl/fatigue risk.** ~ 46 väravad + 25 töökohta on A LOT. Sonar ise hoiatab: liiga paljud tingimused põhjustavad "värava väsimust" ja prioriteetseid debatte, millega kaasneb oht, et väravat eiratakse. DORA hoiatab, et rasked väravad maksavad tööaega. Leevendame nõuandetasemete ja mitteabsoluutsete põrkmehhanismidega, kuid a** perioodiline ROI ülevaade värava kohta** puudub (mõned doc-sünkroonimise mikroväravad on konsolideeritavad).
+3. **🟠 Mutatsiooniskoor ei ole veel põrkega.** Tugevaim vastumürk katvusmängude vastu on** nõuandev** . See on kõrgeima väärtusega ootel üksus (ja juba 90% valmis).
+4. **🟡 Nõuanded, mis peaksid blokeerima (õige ulatusega).** `osv` (vulnCount) ja `oasdiff` on soovituslikud, vaatamata külmutatud lähtejoontele. osv-advisory on mõttekas (uus CVE vanal dep-l blokeeriks seosetu PR) —, kuid seal on kesktee (blokeerige ainult CRITICAL+, mida saab parandada, nagu me tegime Trivy puhul). oasdiffi nõuanne tähendab, et lepingut rikkuv muudatus võib läbi minna.
+5. **🟡 Runtime turvalisus on saadaval ainult öösel.** schemathesis/garak/promptfoo/chaos/k6 joosta öösel. Õige otsus (aeglane, vajab reaalajas serverit), kuid PR võib sisse viia süstimiskaitse regressiooni, mis jääb vahele alles järgmisel õhtul.
+6. **🟡 Branch-protection on `main` is OFF.** `BRANCH_LOCK_TOKEN` locks _release_ branches, but `main` itself is unprotected. Scorecard/DSOMM ding. Owner action required.
+7. **🟡 CodeQL vaikeseade; semgrep kodifitseerimata.** vaikeseade töötab (0 hoiatust), kuid pühendunud `codeql.yml` annab rohkem kontrolli; semgrep töötab välise pilveplatvormi kaudu, ilma repos versioonita.
 
 ---
 
-## 3. osa — kvaliteedikontrollipunktide täielik kataloog (portatiivne)
+## Osa 3 — täielik kvaliteedikontrollpunktide kataloog (kaasaskantav)
 
-Alltoodud 12 kategooriat moodustavad korduvkasutataval kujul „kvaliteedisüsteemi“. Igas kategoorias on loetletud
-**eesmärk** (mida kaitsta), **meie kasutatavad tööriistad** ja **tööriistast sõltumatu vaste**,
-mille abil saab sama lahenduse rakendada mis tahes tehnoloogiapinus.
+Allpool toodud 12 kategooriat on korduvkasutatavas vormis "kvaliteedisüsteem". Igas neist on loetletud** objektiivne** (mida kaitsta),** tööriistad, mida kasutame** ja** tööriista-agnostiline ekvivalent** mis tahes virna paljundamiseks.
 
 ### 1. Stiil ja vormindus (deterministlik, kiire)
 
-- **OmniRoute:** Prettier + ESLint lint-stagedi kaudu (pre-commit), 2 tühikut / topeltjutumärgid / 100 veergu.
-- **Üldine:** üks automaatselt parandav vormindaja + üks linter, mis töötavad pre-commit-etapis staged-failidel.
+- **OmniRoute:** Prettier + ESLint lint-stage kaudu (eelkinnitus), 2-spaces/double-quotes/100col.
+- **Üldine:** üks automaatselt parandatav vormindaja + üks linter, mis töötab lavastatud failide eelkinnitusrežiimis.
 
 ### 2. Tüübid
 
-- **OmniRoute:** `typecheck:core` (blokeeriv) + `typecheck:noimplicit:core` (soovituslik) + `type-coverage` lävend 92.17% + failipõhine any-piirmäär.
-- **Üldine:** range tüübikontroll CI-s + järk-järgult tõstetav tüübikaetuse mõõdik + failipõhine `any`/möödapääsu piirmäär.
+- **OmniRoute:** `typecheck:core` (blokeerimine) + `typecheck:noimplicit:core` (soovitav) + `type-coverage` põrkmehhanism 92,17% + faili kohta mis tahes eelarvega.
+- **Üldine:** range tüübikontroll CI + põrkitud tüübikatvuse mõõdik + faili kohta `any`/escape-hatch eelarve.
 
 ### 3. Testid (intensiivsus)
 
-- **OmniRoute:** 2 mittekattuvat testikäitajat (Node native + vitest), 8 jaotist, üldine kaetus 60/60/60/60 + lävend ~76% + **8 moodulipõhist alampiiri kriitilistele moodulitele** + igaöised omaduspõhised testid + igaöine **mutatsioonitestimine**.
-- **Üldine:** testikäitaja(d) + kaetuse **absoluutne** alampiir (nulltaseme vältimiseks) + kaetuse **järk-järgult tõstetav lävend** (regressiooni vältimiseks) + **moodulipõhised alampiirid suure riskiga koodile** (Goodharti efekti vältimiseks) + omaduspõhine testimine puhta loogika jaoks + igaöine **mutatsioonitestimine** kui testide kvaliteedi tegelik mõõdik.
+- **OmniRoute:** 2 mittekattuvat jooksjat (Node native + vitest), 16 ühikut killud, globaalne katvus 60/60/60/60 + põrkega ~ 76% +** 8 korrust mooduli kohta kriitiliste moodulite jaoks** + igaõhtused kinnisvaratestid +** mutatsiooni testimine** öösiti.
+- **Üldine:** proovijooksja(d) +** absoluutne** katvus põrand (anti-null) + katvus** põrkmehhanism** (regressioonivastane) +** moodulipõhised põrandad kõrge riskiga koodi jaoks** (anti-Goodhart) + omaduspõhine puhta loogika + jaoks** mutatsiooni testimine** iga öö kui testi kvaliteedi tegelik mõõt.
 
-### 4. Testimispoliitika (manipuleerimisvastane)
+### 4. Testimispoliitika (mänguvastane)
 
-- **OmniRoute:** `pr-test-policy` (tootmiskood nõuab testi), `check-test-masking` (blokeerib nõrgestatud väited), `pr-evidence` (edu väitmine nõuab tõendiplokki), `test-discovery` (iga testi kogub mõni testikäitaja).
-- **Üldine:** „uus kood ⇒ uus test“ kontrollvärav + eemaldatud väidete / tautoloogiate tuvastaja + tõendinõue (TDD või toimiv test) + garantii, et ükski test ei jää glob-mustritest väljapoole ega muutu orvuks.
+- **OmniRoute:** `pr-test-policy` (tootekood nõuab testi), `check-test-masking` (blokeerib nõrgenenud väited), `pr-evidence` (edusaamise väide nõuab tõendite blokeerimist), `test-discovery` (iga jooksja kogutud test).
+- **Üldine:** "uus kood ⇒ uus test" värav + assert-removed/tautology detektor + tõendusnõue (TDD või elav test) + garantii, et ükski test pole väljaspool maakera orvuks.
 
-### 5. Keerukus ja koodi tervis (järk-järgult karmistuvad lävendid)
+### 5. Keerukus ja koodide tervis (põrkmehhanismid)
 
-- **OmniRoute:** ESLint-hoiatused (3769↓), jscpd dubleerimine (5.72%↓), tsüklomaatiline keerukus + maksimaalne ridade arv (1800↓), kognitiivne keerukus sonarjs-i järgi (753↓), surnud kood / kasutamata ekspordid knipi järgi (339↓), failipõhine failisuurus (külmutatud, ainult kahanev), ringsõltuvused (kohandatud Tarjani algoritm, blokeeriv).
-- **Üldine:** karmista järk-järgult iga koodi tervise mõõdikut (hoiatused, dubleerimine, tsüklomaatiline **ja** kognitiivne keerukus, surnud kood, failisuurus, imporditsüklid). Suund on alati „ära lase halveneda“.
+- **OmniRoute:** ESLint-hoiatused (3769 ↓), jscpd dubleerimine (5,72%↓), tsüklomaatiline + max-ridade keerukus (1800 ↓), kognitiivse keerukuse sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓, shrinkize-frozen,-), perforeeritud ring-deps (kohandatud Tarjan, blokeerimine).
+- **Üldine:** kontrollige kõiki tervisenäitajaid (hoiatused, dubleerimine, tsüklomaatiline** ja** kognitiivne keerukus, surnud kood, faili suurus, imporditsüklid). Suund alati "ära taandu".
 
-### 6. Staatiline turve (SAST + saladused)
+### 6. Staatiline turvalisus (SAST + secrets)
 
-- **OmniRoute:** CodeQL (hoiatuste lävend = 0), gitleaks (`[extend] useDefault=true` — kriitilise tähtsusega!), SonarQube, kohandatud turbereeglid (public-creds, error-helper, route-guard-membership, route-validation).
-- **Üldine:** SAST (CodeQL/Sonar/semgrep) koos hoiatuste järk-järgult karmistuva lävendiga + saladuste skanner **päritud vaikereeglistikuga** (vaikereegleid alistav kohandatud konfiguratsioon = pimeala) + projektipõhised rangete reeglite turvakontrollid.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kriitiline!), SonarQube, kohandatud turvareeglid (avalikud krediit, veaabi, marsruudi valvuri liikmesus, marsruudi valideerimine).
+- **Üldine:** SAST (CodeQL/Sonar/semgrep) häirega põrkmehhanismiga + saladuste skanner koos** päritud vaikereeglid** (kohandatud konfiguratsioon, mis alistab vaikimisi = blindi) + projektipõhised kõvareegli turvaväravad.
 
 ### 7. Tarneahel (sõltuvused)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX-i lubatute loend), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (lubatute loend + vanus ≥72h).
-- **Üldine:** mitme allikaga SCA + litsentside lubatute loend + lukufaili tervikluskontroll + sõltuvuste lubatute loend koos vanuse- ja kirjaveopõhise domeenikaaperduse kontrolliga + uuendusi rühmitav robot.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), litsentsikontrollija (SPDX lubatud loend), lockfile-lint (HTTPS+ sha512 + register), `check-deps` anti-slopsquatting ( + 2 hz ≥ qk).
+- **Üldine:** mitme allikaga SCA + litsentside lubade loend + lukufaili terviklikkuse kontroll + sõltuvuse lubamisloend koos age/typosquatting check + grupeeritud värskendusbotiga.
 
-### 8. Tarneahel (koostamine ja väljalase)
+### 8. Tarneahel (ehitamine ja vabastamine)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA päritolutõend (`--provenance`), OpenSSF Scorecard (iganädalane), töövoogude tugevdamine (zizmor: artipacked→`persist-credentials:false`, vahemälu mürgitamine, lubade jagamine tokenite kaupa).
-- **Üldine:** genereeri avaldamisel SBOM + allkirjastatud päritolutõend (SLSA L2+) + ajastatud Scorecard + tugevda kõiki töövooge (minimaalsete õigustega tokenid, mittekirjutava checkout'i puhul talletatud mandaatide puudumine, SHA järgi kinnitatud tegevused).
+- **OmniRoute:** SBOM (CycloneDX + syft ), SLSA päritolu (`--provenance`), OpenSSF Scorecard ( iganädalane ), töövoo tugevdamine ( zizmor : artipacked → `persist-credentials:false`, vahemälu mürgistus , lubade load ).
+- **Üldine:** genereeri SBOM avaldamisel + allkirjastatud päritolu (SLSA L2 +) + ajastatud tulemuskaart + tugevdab kõiki töövooge (minimaalse õiguse märgid, tõukeseadmeta kassasse ei säilitatud mandaate, SHA poolt kinnitatud toimingud).
 
 ### 9. Lepingud ja API
 
-- **OmniRoute:** oasdiff (OpenAPI murdvate muudatuste tuvastamiseks), schemathesis (igaöine lepingute hägustestimine), openapi-coverage (dokumenteeritud marsruutide %, lävend 38.3%), openapi-security-tiers (spetsifikatsioon vs route-guard).
-- **Üldine:** murdvate muudatuste lepingudiff (oasdiff/buf) + spetsifikatsiooni vastu tehtav omaduspõhine hägustestimine (schemathesis) + järk-järgult tõstetav dokumentatsioonikaetus + spetsifikatsiooni ja koodi kooskõla.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), skeem (lepingu fuzz igaõhtune), openapi-katvus (% dokumenteeritud marsruudid, põrkmehhanism 38,3%), openapi-turvatasemed (spetsifikatsioon vs marsruudi valvur).
+- **Üldine:** lepingu erinevus (oasdiff/buf) + omaduspõhine fuzz spetsifikatsiooni vastu (skeem) + põrkitud dokumentatsiooni katvus + spetsifikatsioon ↔ koodi järjepidevus.
 
-### 10. Dokumentatsioon ja i18n (iganemisvastane)
+### 10. Docs & i18n (mädanikuvastane)
 
-- **OmniRoute:** docs-sync (peegeldatud versioonid), docs-counts-sync (arvud dokumentatsioonis vs koodis), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + lävend 80.1%).
-- **Üldine:** sünkrooni versioonid, arvud ja keskkonnamuutujad dokumentatsiooni ning koodi vahel (kontrollvärav, mitte usaldus) + valideeri siselingid + järk-järgult tõstetav i18n-kaetus.
+- **OmniRoute:** docs-sync (peegelversioonid), docs-counts-sync (arvud dokumentides vs kood), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Üldine:** versions/counts/env-vars sünkroonimine dokumentide ja koodi vahel (värav, mitte usaldus) + valideerida sisemised lingid + põrkunud i18n leviala.
 
-### 11. Hallutsinatsioonivastasus / kooskõla (haruldane kategooria)
+### 11. Hallutsinatsioonivastane / järjepidevus (haruldane kategooria)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ olemasolev sümbol), provider-consistency, fetch-targets (kliendi fetch ⇒ tegelik marsruut), docs-symbols, db-rules (ranged reeglid #2/#5), migration-numbering.
-- **Üldine:** iga „dubleeritud tõeallika“ (register, string dispatch, kihtidevahelised viited) jaoks kontrollvärav, mis tõendab mõlema poole vastavust. Tuvastab iganemise, mida tüübikontroll ja testid ei tuvasta.
+- **OmniRoute:** teadaolevad sümbolid (stringi väljasaatmise ⇒ elav sümbol), pakkuja järjepidevus, toomise sihtmärgid (kliendi toomine ⇒ tegelik marsruut), dokumentide sümbolid, db-reeglid (Hard Rules #2/#5), migratsiooni nummerdamine.
+- **Üldine:** iga "tõe dubleeritud allika" jaoks (register, stringide saatmine, kihtidevahelised viited) värav, mis tõestab mõlema poole vastavust. Saab kinni mäda, mida typecheck/test ei taba.
 
-### 12. Vastupidavus ja valdkond (tootespetsiifiline)
+### 12. Vastupidavus ja domeen (tootespetsiifiline)
 
-- **OmniRoute:** chaos (tõrgete sisestamine), heap-growth (leke), k6 (kestvustest), promptfoo+garak (LLM-i red-team-testimine OWASP LLM Top 10 alusel), 3 vastupidavusseadust (circuit-breaker/cooldown/lockout).
-- **Üldine:** tuvasta **oma** valdkonna tõrkerežiimid ja loo igaühe jaoks kontrollvärav (isegi kui seda käitatakse ainult öösiti). AI-rakenduste puhul: sisestusrünnete red-team-testimine. Hajussüsteemide puhul: kaose-, lekke- ja kestvustestimine.
+- **OmniRoute:** kaos (tõrke süstimine), kuhjakasv (leke), k6 (leotamine), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 vastupidavuse seadust (circuit-breaker/cooldown/lockout).
+- **Üldine:** tuvastada rikkerežiimid** sinu** domeen ja igaühe jaoks värav (isegi kui igaõhtune). AI rakenduste jaoks: süstimise punane meeskond. Hajutatud süsteemide jaoks: kaos + leke + leotamine.
 
 ---
 

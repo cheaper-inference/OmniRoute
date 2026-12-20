@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute avaldab npm + Docker artefakte. Need väravad pakuvad päritolu, varude (SBOM) ja CVE skaneerimist, kõik OSS, integreeritud väljalaskevoo protsessidesse. **Nõuandepõhine** lähenemine — nad annavad aru kohe, kuid muudavad blokeerivaks pärast esimest edukat väljalaset.
+OmniRoute avaldab npm + Docker artefakte. Need väravad pakuvad päritolu, inventari (SBOM) ja CVE -skannimist, kõik OSS, ühendatuna väljalaske töövoogudega.** Nõuandev - kõigepealt** poos — nad teatavad nüüd, edendada blokeerimist pärast esimest rohelist vabastamist.
 
-| Värav                 | Tööriist                                       | Kus                           | Blokeerib?                           | Väljund                                   |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------------ | ----------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ainult avaldamise ebaõnnestumisel    | badge npmjs / `npm audit signatures`      |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | ainult genereerimise ebaõnnestumisel | Release asset + artifact                  |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | nõuandev                             | CycloneDX artifact                        |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | nõuandev                             | SARIF (HIGH+CRITICAL) → Security tab      |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokeeriv**                        | `exit-code: '1'` on fixable CRITICAL      |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokeeriv**                        | kohandab `metrics.vulnCount` (suund:alla) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | nõuandev                             | SARIF → Security + badge                  |
+| Värav                     | Tööriist                                                                                 | Kus                                               | Plokid?                                    | Väljund                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------- |
+| SLSA päritolu (npm)       | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                 | ainult siis, kui avaldamine ebaõnnestub    | märk npmjs / `npm audit signatures`                   |
+| SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                 | ainult siis, kui genereerimine ebaõnnestub | Vabasta vara + artefakt                               |
+| SBOM pilt                 | `anchore/sbom-action` (süft)                                                             | `docker-publish.yml` (ühenda)                     | nõuandev                                   | CycloneDX artefakt                                    |
+| SBOM pildi kinnitus       | BuildKit `docker/build-push-action` kaudu (`sbom: generator=…`, kinnitatud syft-skanner) | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SPDX SBOM mis on lisatud registri pildiindeksile      |
+| Päritolukujutise kinnitus | BuildKit `docker/build-push-action` (`provenance: mode=max`) kaudu                       | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SLSA päritolu, mis on lisatud registri pildiindeksile |
+| Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (ühenda)                     | nõuandev                                   | SARIF (HIGH+CRITICAL) → Vahekaart Turvalisus          |
+| Trivy CRITICAL värav      | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (ühenda)                     | **blokeerimine**                           | `exit-code: '1'` parandataval CRITICAL                |
+| osv vulnCount             | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)                     | **blokeerimine**                           | põrkmehhanismid `metrics.vulnCount` (suund: alla)     |
+| OpenSSF tulemuskaart      | `ossf/scorecard-action`                                                                  | `scorecard.yml` (kroon)                           | nõuandev                                   | SARIF → Turvalisuse + märk                            |
 
-Kujutise CVE kohandamine kasutab `docker-publish.yml` failis **kahte sammu**: SARIF-samm (`HIGH,CRITICAL`, `exit-code: 0`) hoiab HIGH+CRITICAL nähtavana turvalisuse vahekaardil blokeerimata; _KRIITILISE värava_ samm (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) nurjab väljalaske KRIITILISE CVE korral, **millele on parandus saadaval**. `ignore-unfixed` takistab väljalaske blokeerimist baaskujutise CVE tõttu, millel puudub ülesvoolu parandus.
+Nii `audit:deps` kui ka `check:vuln-ratchet` jätavad vahele `config/quality/dependency-audit-exceptions.json` üle vaadatud aeguva kirjega hõlmatud nõuanded (ainult arendajatele mõeldud teed, loetletud ja mittekriitilised nõuanded). Vt `docs/architecture/QUALITY_GATES.md` → "Sõltuvusjuhiste erandid".
+
+Pilt CVE ratchet kasutab** kaks sammu** `docker-publish.yml`: SARIF samm (`HIGH,CRITICAL`, `exit-code: 0`) hoiab HIGH+CRITICAL vahekaardil Turvalisus ilma blokeerimata nähtavana; _KRIITILINE värav_ samm (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ebaõnnestub CRITICAL CVE i vabastamisel** saadaval oleva parandusega** . `ignore-unfixed` takistab vabastamise blokeerimist põhipildi CVE jaoks ilma ülesvoolu paigata.
+
+## Piltide kinnituste kontrollimine
+
+Tõendatud SPDX SBOM katab pildi viimase etapi, mis on BuildKit vaikeseade. Töö `merge` kasutab endiselt `anchore/sbom-action`, et avaldada täiendav CycloneDX SBOM töövoo käitamisartefaktina muudele versioonidele peale `main`.
+
+Asendage `<version>` avaldatud versiooniga, mis sisaldab kinnitusi, ja käivitage need käsud.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Samad käsud töötavad `-web`, `-bun` ja `-web-bun` sildi järelliidete ning `diegosouzapw/omniroute` kujutisega Docker Hubis.
 
 ## ⚠️ CVE varieeruvus (blokeerivad osv/Trivy väravad)
 

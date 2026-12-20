@@ -4,17 +4,13 @@
 
 ---
 
-> **Əsas istinad mənbəyi:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` və
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Son yenilənmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, və `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute WordPress üslublu plagin sistemi ilə təchiz olunur. Plaginlər sorğu emalı ardıcıllığına (`onRequest` / `onResponse` / `onError`) və həyat dövrü hadisələrinə (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) qoşulan, hər birində `plugin.json` manifesti və giriş faylı olan müstəqil qovluqlardır.
+OmniRoute WordPress tipli plagin sistemini göndərir. Pluginlər sorğu kəmərinə (`onRequest` / `onResponse` / `onError`) və həyat dövrü hadisələrinə (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) qoşulan hər biri `plugin.json` manifestinə və — giriş faylına malik — müstəqil kataloqlardır.
 
-**Plagin Marketpleysi** həmin sistemin üzərindəki aşkarlama qatıdır. O, quraşdırıla bilən plaginlərin nəzərdən keçirilə bilən kataloqunu təqdim edir. Standart olaraq kataloq kiçik, daxili ilkin reyestrdən ibarətdir; operator onu fərdi uzaq reyestr URL-inə yönəldə bilər. Bu halda sorğu DNS həllindən istifadə edən SSRF qoruyucusu ilə mühafizə olunur (bax: [Təhlükəsizlik](#security)).
+The** Plugin Marketplace** həmin sistemin üstündəki kəşf təbəqəsidir. Quraşdırıla bilən plaginlərin gözdən keçirilə bilən kataloqunu ifşa edir. Varsayılan olaraq, kataloq kiçik daxili toxum reyestridir; operator onu xüsusi uzaq reyestrdə göstərə bilər URL, bu halda gətirmə DNS həll edən SSRF qoruyucusu tərəfindən sərtləşdirilir (bax [Təhlükəsizlik](#security) ).
 
-Bütün plagin marşrutları **yalnız loopback üçün əlçatandır** (Səviyyə 1 — `LOCAL_ONLY`): plaginlər alt proseslərdə kod yükləyib icra etdiyinə görə, autentifikasiyadan asılı olmayaraq, marşrutlar loopback olmayan mənbələrdən əlçatmazdır. Bax:
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Hər bir plugin marşrutu** yalnız geri dönmə** (Tier 1 — `LOCAL_ONLY`): plaginlər uşaq proseslərdə kodu yükləyir və icra edir, ona görə də auth-dan asılı olmayaraq marşrutlar geri dönməyən mənbədən əlçatmazdır. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) baxın.
 
 ## Necə Uyğundur Together
 
@@ -64,20 +60,21 @@ Fərdi reyestr URL-i konfiqurasiya edilmədikdə kataloq daxili `SEED_REGISTRY`-
 
 Bütün son nöqtələr idarəetmə auth (`requireManagementAuth`) tələb edir** və** yalnız loopback-dir — `/api/plugins` və `/api/plugins/` `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) siyahısında verilmişdir.
 
-| Son nöqtə                        | Metod  | Təsvir                                                                |
-| -------------------------------- | ------ | --------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Quraşdırılmış plaginlərin siyahısı (isteğe bağlı `?status=` filtri)   |
-| `/api/plugins`                   | POST   | Plugin mənbələri kataloqundan plagin quraşdırın                       |
-| `/api/plugins/scan`              | POST   | Plugin kataloqunu skan edin və yeni plaginləri qeyd edin              |
-| `/api/plugins/marketplace`       | GET    | Bazar kataloqu girişlərini siyahıya alın                              |
-| `/api/plugins/[name]`            | GET    | Quraşdırılmış plagin təfərrüatlarını əldə edin                        |
-| `/api/plugins/[name]`            | DELETE | Plugini silin                                                         |
-| `/api/plugins/[name]/activate`   | POST   | Aktivləşdirin ( + qeydiyyat qarmaqlarını yükləyin)                    |
-| `/api/plugins/[name]/deactivate` | POST   | Deaktiv edin (yanğın `onDeactivate`, qarmaqları qeydiyyatdan çıxarın) |
-| `/api/plugins/[name]/config`     | GET    | Plugin konfiqurasiya + konfiqurasiya sxemini əldə edin                |
-| `/api/plugins/[name]/config`     | PUT    | Plugin konfiqurasiyasını güncəlləyin (sxemlə təsdiqlənib)             |
+| Son nöqtə                          | Metod  | Təsvir                                                                |
+| ---------------------------------- | ------ | --------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Quraşdırılmış plaginlərin siyahısı (isteğe bağlı `?status=` filtri)   |
+| `/api/plugins`                     | POST   | Plugin mənbələri kataloqundan plagin quraşdırın                       |
+| `/api/plugins/scan`                | POST   | Plugin kataloqunu skan edin və yeni plaginləri qeyd edin              |
+| `/api/plugins/marketplace`         | GET    | Bazar kataloqu girişlərini siyahıya alın                              |
+| `/api/plugins/marketplace/install` | POST   | Marketplace plaginini adı ilə quraşdırın (+ versiyası)                |
+| `/api/plugins/[name]`              | GET    | Quraşdırılmış plagin təfərrüatlarını əldə edin                        |
+| `/api/plugins/[name]`              | DELETE | Plugini silin                                                         |
+| `/api/plugins/[name]/activate`     | POST   | Aktivləşdirin ( + qeydiyyat qarmaqlarını yükləyin)                    |
+| `/api/plugins/[name]/deactivate`   | POST   | Deaktiv edin (yanğın `onDeactivate`, qarmaqları qeydiyyatdan çıxarın) |
+| `/api/plugins/[name]/config`       | GET    | Plugin konfiqurasiya + konfiqurasiya sxemini əldə edin                |
+| `/api/plugins/[name]/config`       | PUT    | Plugin konfiqurasiyasını güncəlləyin (sxemlə təsdiqlənib)             |
 
-`GET /api/plugins` `status` filtri `installed` / `active` / `inactive` / `error`-dan birini qəbul edir. Yanlış dəyər `400` qaytarır.
+`GET /api/plugins` `status` filtri `installed` / `active` / `inactive` / `error`-dən birini qəbul edir. Yanlış dəyər `400` qaytarır.
 
 ### Quraşdırılmış plaginləri sadalayın
 
@@ -95,9 +92,9 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` bir olmalıdır** mütləq** qovluğa gedən yol** plugin mənbələri qovluğunda** : `plugin-sources` plugin kökünün yanındadır, buna görə defolt olaraq `~/.omniroute/plugin-sources/` və ya dəyişən təyin edildikdə `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Əvvəlcə plaqini kopyalayın və ya klonlayın. Yolda `..` və ya null bayt olduqda, həmin kataloqdan kənarda olduqda, simvolik keçid vasitəsilə onun xaricində həll edildikdə, hədəfi ondan kənarda olan simvolik əlaqə olduqda və ya kataloq mövcud olmadıqda quraşdırma `400` ilə rədd edilir. Mənbə kataloqunda etibarlı `plugin.json` olmalıdır (yaxud birinin valideyni olmalıdır). Uğurla cavab quraşdırılmış plagin sırası ilə `201` dir.
+`path` bir olmalıdır** mütləq** qovluğa gedən yol** plugin mənbələri qovluğunda** : `plugin-sources` plugin kökünün yanındadır, buna görə defolt olaraq `~/.omniroute/plugin-sources/` və ya bu dəyişən təyin edildikdə `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Əvvəlcə plaqini kopyalayın və ya klonlayın. Yolda `..` və ya null bayt olduqda, həmin kataloqdan kənarda olduqda, simvolik keçid vasitəsilə onun xaricində həll edildikdə, hədəfi ondan kənarda olan simvolik əlaqə olduqda və ya kataloq mövcud olmadıqda quraşdırma `400` ilə rədd edilir. Mənbə kataloqunda etibarlı `plugin.json` olmalıdır (yaxud birinin valideyni olmalıdır). Uğurla cavab quraşdırılmış plagin sırası ilə `201` dir.
 
-Digər plagin marşrutlarından fərqli olaraq, bu, giriş deaktiv olduqda belə idarəetmə etimadnaməsini (baxış paneli seansı və ya idarə olunan API açarı) tələb edir (`requireLogin=false`): kodu quraşdırmaq heç vaxt anonim əməliyyat deyil.
+Digər plagin marşrutlarından fərqli olaraq, bu, giriş deaktiv olduqda belə idarəetmə etimadnaməsini (baxış paneli seansı və ya idarə olunan API açarı) tələb edir (`requireLogin=false`): kodu quraşdırmaq heç vaxt anonim əməliyyat deyil. Eyni şey `POST /api/plugins/marketplace/install` (bədən `{ "name": "<plugin>" }`) üçün də keçərlidir.
 
 ### Bazara göz atın
 
@@ -105,6 +102,41 @@ Digər plagin marşrutlarından fərqli olaraq, bu, giriş deaktiv olduqda belə
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### İmzalanmış quraşdırma (daxil olun)
+
+`PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` funksiyası bayrağının arxasında (standart olaraq sönülü), `POST /api/plugins/marketplace/install` yalnız proqramdan quraşdırır** rəsmi imzalanmış indeks** . Bayraq söndürüldükdə aşağıda heç nə tətbiq edilmir və orijinal müqavilə (xüsusi reyestr URL daxil olmaqla) dəyişməz qalır.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Bu rejimdə `version` tələb olunur. Addımlar, hamısı `src/lib/plugins/` də:
+
+1. İndeksi və onun ayrılmış imzasını əldə edin (`marketplace.ts`, `safeOutboundFetch` vasitəsilə `public-only` qoruyucusu, fasilələr və ölçü hədləri).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) üzərində Ed25519 imzasını yoxlayır** dəqiq baytlar** hər hansı hazırda etibarlı açarla qəbul edilir və yalnız bundan sonra onları qapalı Zod sxemi ilə təhlil edir: HTTPS yükləmə URL, paket üçün məcburi SHA-256, unikal ad + versiyası və cari vaxtı ehtiva etməli olan `issuedAt` / `expiresAt` pəncərəsi.
+3. Doğrulanmış indeksdə dəqiq `name` + `version` ə baxın.
+4. Paketi yükləyin və `verifyMarketplaceArchive()` onun SHA-256 imzalanmış indeks siyahılarının həzm edilməsi ilə müqayisə edir.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) eyni baytları özəl quruluş kataloquna açır. O, yalnız adi faylları və qovluqları yazır və keçidlərdən, mütləq və ya `..` yollarından, əks kəsiklərdən, NUL baytlardan, dublikat yollardan, 2000-dən çox girişdən və 50-dən çox MiB paketdən çıxmadan imtina edir. Arxiv kökdə və ya `name` və `version` imzalanmış girişə bərabər olan bir qovluqda tam olaraq bir `plugin.json` tutmalıdır.
+6. Yalnız bundan sonra çıxarılan kataloqla birlikdə `pluginManager.install()` çağırılır. Bura artıq quraşdırılmış plaqinin təkmilləşdirmə yolu daxildir.
+
+Doğrulama addımındakı uğursuzluq menecerə çatmazdan əvvəl `MarketplaceIntegrityError` artırır, beləliklə quraşdırılmış plagin və onun qeydiyyatdan keçmiş versiyası olduğu kimi qalır. `pluginManager.install()` tərəfindən qaldırılan xəta menecerin mövcud davranışını izləyir və plaqini qeydiyyatdan keçirə bilər. Doğrulama uğursuzluğuna cavab sabit mesajdır (`400` doğrulama uğursuzluğu, `404` naməlum ad + versiyası, `502` indeksi və ya paketə əlçatmaz, `503` konfiqurasiya olunmayıb) `error.reason`-də uğursuz addımdır; yuxarıdakı hostlar, yollar və yığın izləri heç vaxt geri qaytarılmır.** İmzalanmış rejimin uğursuzluğu heç vaxt imzasız quraşdırmaya imkan vermir** : bu rejim `pluginMarketplaceUrl` parametrini heç oxumur.
+
+#### Bayrağı yandırmazdan əvvəl sahibi nə təmin edir
+
+Güvən lövbəri `src/lib/plugins/marketplaceIntegrity.ts`-də `OFFICIAL_MARKETPLACE_TRUST` dır. Gəmi edir** boş** :
+
+- `keys`: rəsmi Ed25519 açıq açar(lar), base64 SPKI-DER və ya PEM. Fırlanma üçün yeni açarı əlavə edin və üst-üstə düşən pəncərə üçün köhnəyə `notAfter` verin; təqaüdə çıxmış və qüsurlu düymələr atlanır. Anbara yalnız açıq açarlar aiddir.
+- `indexUrl` və `signatureUrl`: JSON indeksinin və onun ayrılmış imzasının HTTPS URLs (dəqiq indeks baytları üzərində baza64 Ed25519).
+
+Bunlardan hər hansı biri boş olsa da, bayrağın aktivləşdirilməsi `503` ("konfiqurasiya olunmayıb") ilə hər quraşdırmanı uğursuz edir: bayraq heç nəyi keçmək üçün istifadə edilə bilməz.
+
+#### Fərdi qeydlər (gələcək addım)
+
+İmzalanmış yoxlama yalnız rəsmi indeksi əhatə edir. Operator tərəfindən seçilmiş açarla imzalanmış fərdi reyestr ayrıca, sonrakı addımdır: o, quraşdırma sorğusunun açıq sahəsi ilə seçilmiş ikinci `MarketplaceTrustSource` (indeks URL, imza URL, açarlar) əlavə edəcək. Uzatma nöqtəsi `marketplaceIntegrity.ts` ilə sənədləşdirilir; həyata keçirilmir və `pluginMarketplaceUrl` parametrinə heç vaxt etibar mənbəyi kimi baxılmır.
 
 ### Plugin konfiqurasiyasını yeniləyin
 
@@ -115,7 +147,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` hər bir təqdim edilmiş dəyəri plaqinin `configSchema` (manifestdə elan edilmiş) ilə təsdiqləyir: `number` sahələri honor `min`/`max`, `select` sahələri elan edilmiş `enum` ilə uyğun olmalıdır. Sxemdə olmayan açarlara icazə verilir.
+`PUT .../config` gövdəni `src/lib/plugins/manifest.ts`-dən `validatePluginConfig()` ilə plaqinin `configSchema` (manifestdə elan edilmiş) ilə təsdiqləyir: hər bir açar sxemdə elan edilməlidir, dəyərlər elan edilmiş tipə uyğun olmalıdır, `number` sahələri `min`/`max` şərəfinə, `select` sahələri elan `enum` uyğun olmalıdır. Hər hansı bir pozuntu `400` qaytarır və heç bir şey saxlanılmır. `configSchema` olmadığını elan edən plaqinin konfiqurasiya edilə bilən açarları yoxdur, ona görə də sorğu `400` ilə rədd edilir (“Plugin heç bir konfiqurasiya edilə bilən açarı elan etmir”).
 
 ## Konfiqurasiya
 
@@ -179,12 +211,12 @@ Hər iki təbəqəni uğursuz edən URL sorğunu dayandırmır — bazar yeri s�
 
 ### Plugin icra izolyasiyası
 
-> **Pluginlər qum qutusuna daxil edilməyib.** Uşaq OmniRoute istifadəçisi kimi işləyən, VM konteksti və Node.js icazə bayraqları olmayan adi Node.js prosesidir, ona görə də plagin kodu istifadəçinin bacardığı istənilən faylı oxuya və yaza, proqramları işlədə və şəbəkəyə daxil ola bilər. `requires.permissions` yalnız uşağın hansı mühit dəyişənlərini alacağına qərar verir; digər icazələr tətbiq edilmir. Yalnız etibar etdiyiniz plaginləri quraşdırın. Aşağıdakı proses sərhədində qəzalar və asılmalar var; təhlükəsizlik sərhədi deyil.
+> **Plaginlər defolt olaraq sandboxa daxil edilmir.** Uşaq OmniRoute istifadəçisi kimi işləyən, VM konteksti və Node.js icazə bayraqları olmayan adi Node.js prosesidir, ona görə də plagin kodu istifadəçinin bacardığı istənilən faylı oxuya və yaza, proqramları işlədə və şəbəkəyə daxil ola bilər. `requires.permissions` yalnız uşağın hansı mühit dəyişənlərini alacağına qərar verir; digər icazələr tətbiq edilmir. Daxil olan `PLUGIN_PERMISSION_MODEL_ENABLED` funksiyasının bayrağı (defolt olaraq söndürülür) Node.js məhdudlaşdıra bilməyəcəyi `network` istisna olmaqla, həmin icazələrdən qurulmuş Node.js icazə modeli altında hər bir plaqini işə salır (bax: [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Yalnız etibar etdiyiniz plaginləri quraşdırın. Aşağıdakı proses sərhədində qəzalar və asılmalar var; təhlükəsizlik sərhədi deyil.
 
 - **Prosesin izolyasiyası** — `loadPlugin()` (`src/lib/plugins/loader.ts`) hər bir plaqini ayrıca Node.js uşaq prosesində yaradır və IPC üzərindən əlaqə qurur. Hook zənglərində `SIGTERM` → `SIGKILL` eskalasiyası ilə vaxt aşımı var.
 - **Env icazə siyahısı** — uşaq yalnız icazə verilmiş ətraf mühit dəyişənləri dəstini alır; daha geniş dəst yalnız manifest `env` icazəsi tələb etdikdə verilir.
 - **Mənbə mühafizəsini quraşdırın** — `POST /api/plugins` yalnız plagin mənbələri kataloqundan oxuyur (bax: "Yerli yoldan quraşdırma"): yol `realpath` ilə kanonikləşdirilib, ciddi şəkildə həmin kataloqun daxilində qalmalıdır və ondan qaçan simvolik keçidi daşıyan mənbə ağacı hər hansı bir şey kopyalanmazdan əvvəl rədd edilir.
-- **Yolun tutulması** — install/upgrade/uninstall təsdiq edir ki, plagin kataloqu və `manifest.main` həll edir** daxilində** hər hansı nüsxə və ya rekursiv silinmədən əvvəl idarə olunan plagin kökü ( `manifest.main` DB yollarının dəyişdirilməsi və `../` keçidindən qoruyur). Aktivləşdirmə `realpath` vasitəsilə simvolik əlaqələri həll edir və plagin kataloqundan qaçan giriş nöqtəsini yükləməkdən imtina edir.
+- **Yolun tutulması** — install/upgrade/uninstall təsdiq edir ki, plagin kataloqu və `manifest.main` həll edir** daxilində** hər hansı surətdən və ya rekursiv silmədən əvvəl idarə olunan plagin kökü ( `manifest.main` DB yollarının dəyişdirilməsi və `../` keçidindən qoruyur). Aktivləşdirmə `realpath` vasitəsilə simvolik əlaqələri həll edir və plagin kataloqundan qaçan giriş nöqtəsini yükləməkdən imtina edir.
 - **İsteğe bağlı bütövlük pin** — manifest `integrity` (`sha256-<base64>`, SRI formatı) sahəsini elan edə bilər. Mövcud olduqda, yükləyici yükləmə zamanı giriş faylının hashini yoxlayır və uyğunsuzluq zamanı aktivləşdirməkdən imtina edir. Bu, müdaxilənin aşkarlanmasıdır,** yox** təhlükəsizlik sərhədi: yüklənmiş plaqinin edə biləcəyini məhdudlaşdırmır.
 - **Qarmaqlarda müştəri etimadnaməsi yoxdur** — `onRequest`, `onResponse` və `onError` -ə ötürülən kontekstdə `authorization`, `x-api-key`, `proxy-authorization` və `cookie` başlıqları silinib və API açar qeydi heç bir açar dəyəri daşımır ( `src/lib/plugins/hooks.ts`-da `redactPluginContext()` ).
 

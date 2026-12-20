@@ -1,14 +1,18 @@
 name: npm ci with retry
 description: >-
   Install dependencies. Restores node_modules from the Actions cache when the exact
-  lockfile / runner / Node version / postinstall inputs match; otherwise runs npm ci
-  with retries for transient registry/network failures and saves the tree for the
-  next run.
+  lockfile, toolchain and install policy match. On a miss, installs without
+  lifecycle scripts with retries for registry/network failures, then prepares the
+  requested profile. Verifies the installed binaries on every run.
 inputs:
   cache:
     description: Set to "false" to skip the node_modules cache and always run npm ci.
     required: false
     default: "true"
+  install-scripts-profile:
+    description: Optional profile from config/quality/npm-install-scripts.json.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -22,8 +26,43 @@ runs:
           echo "Invalid pinned npm version" >&2
           exit 1
         fi
-        if [ "$(npm --version)" != "$expected" ]; then
-          npm install --global "npm@$expected" --no-audit --no-fund
+
+        # The self-install reaches the registry like npm ci below: same retries
+        # for registry/network failures (EIDLETIMEOUT, ECONNRESET, ...).
+        npm_global_install() {
+          local max_attempts=3
+          local delay_seconds=20
+          local attempt exit_code
+          for attempt in $(seq 1 "$max_attempts"); do
+            if [ "$attempt" -gt 1 ]; then
+              echo "npm self-install of $1: attempt $attempt/$max_attempts after transient failure"
+            fi
+            if npm install --global "$@" --ignore-scripts --no-audit --no-fund; then
+              return 0
+            else
+              exit_code=$?
+            fi
+            if [ "$attempt" -eq "$max_attempts" ]; then
+              return "$exit_code"
+            fi
+            sleep "$delay_seconds"
+            delay_seconds=$((delay_seconds * 2))
+          done
+        }
+
+        current=$(npm --version)
+        if [ "$current" != "$expected" ]; then
+          # npm 10.9.7 lazily requires promise-retry after a self-upgrade has
+          # removed it. Bootstrap through the fixed patch before npm 11.12+.
+          # https://github.com/npm/cli/pull/9152
+          if [ "$current" = "10.9.7" ]; then
+            npm_global_install npm@10.9.8
+            if [ "$(npm --version)" != "10.9.8" ]; then
+              echo "npm bootstrap version differs from the required patch" >&2
+              exit 1
+            fi
+          fi
+          npm_global_install "npm@$expected"
         fi
         actual=$(npm --version)
         if [ "$actual" != "$expected" ]; then
@@ -37,25 +76,14 @@ runs:
       shell: bash
       run: echo "version=$(node --version)" >> "$GITHUB_OUTPUT"
 
-    # #8084 D3 (plan 3.8.51 task 5): every job used to pay ~80-90 s of `npm ci` even
-    # with setup-node's npm tarball cache warm — 36 jobs per ci.yml run, ~55 min of
-    # runner time per run just installing. A node_modules cache keyed on EVERYTHING
-    # that shapes the tree lets a hit skip the install entirely.
-    #
-    # No restore-keys on purpose (same rule as the ESLint cache, #11600): a partial
-    # tree from another lockfile / Node / postinstall script is exactly the kind of
-    # silent drift a lockfile-pinned CI must never inherit. Exact key or a full npm ci.
-    #
-    # postinstall (scripts/build/postinstall.mjs + helpers) only mutates node_modules
-    # on a plain install — its dist/ branch is gated on dist/ existing, which never
-    # holds at install time in CI — so the cached tree already carries its effects.
+    # Exact keys exclude trees prepared under a different policy or profile.
     - name: Restore node_modules
       id: node-modules
       if: inputs.cache == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules
-        key: node-modules-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ steps.npm.outputs.version }}-${{ hashFiles('package-lock.json', '.npmrc', 'scripts/build/postinstall.mjs', 'scripts/build/postinstallSupport.mjs', 'scripts/build/colocateOptionals.mjs', 'scripts/build/wreqJsNative.mjs', 'scripts/build/fixPlaywrightAndroid.mjs', 'scripts/build/native-binary-compat.mjs', 'scripts/build/betterSqlitePrebuildTarget.mjs', 'scripts/ci/verify-ci-install.mjs', '.github/actions/npm-ci-retry/action.yml') }}
+        key: node-modules-ignore-scripts-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ steps.npm.outputs.version }}-${{ inputs.install-scripts-profile }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', 'config/ci/toolchain.json', 'config/quality/npm-install-scripts.json', 'scripts/ci/prepare-install-scripts.mjs', 'scripts/check/check-install-scripts.mjs', 'scripts/lib/is-main-module.mjs', 'scripts/build/buildToolRunner.mjs', 'scripts/ci/npm-cli-entry.mjs', 'scripts/ci/verify-ci-install.mjs', '.github/actions/npm-ci-retry/action.yml') }}
 
     - name: npm ci (with retry)
       if: steps.node-modules.outputs.cache-hit != 'true'
@@ -74,7 +102,7 @@ runs:
           fi
 
           # --no-audit: `audit:deps` is its own gate; the inline audit only adds latency.
-          if npm ci --no-audit --no-fund; then
+          if npm ci --ignore-scripts --no-audit --no-fund; then
             exit 0
           else
             exit_code=$?
@@ -87,6 +115,25 @@ runs:
           sleep "$delay_seconds"
           delay_seconds=$((delay_seconds * 2))
         done
+
+    - name: Prepare approved install scripts
+      if: steps.node-modules.outputs.cache-hit != 'true' && inputs.install-scripts-profile != ''
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.install-scripts-profile }}
+      run: node scripts/ci/prepare-install-scripts.mjs --profile "$PROFILE"
+
+    - name: Verify restored profile binaries
+      if: steps.node-modules.outputs.cache-hit == 'true' && inputs.install-scripts-profile != ''
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.install-scripts-profile }}
+      run: node scripts/ci/prepare-install-scripts.mjs --profile "$PROFILE" --verify
+
+    # npm's install lifecycle did this in the checkout, outside the cached tree.
+    - name: Sync checkout environment
+      shell: bash
+      run: node scripts/dev/sync-env.mjs
 
     # Both cache hits and successful installs must execute the native runtimes.
     # A package directory alone cannot prove ABI compatibility or a usable binary.

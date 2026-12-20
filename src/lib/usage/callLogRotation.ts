@@ -15,7 +15,12 @@ import {
   selectCallLogIdsBefore,
   selectOverflowArtifactPaths,
 } from "./callLogsBoundedQueries";
-import { getCallLogsDir, deleteCallArtifact, type CallLogDetailState } from "./callLogArtifacts";
+import {
+  getCallLogsDir,
+  deleteCallArtifact,
+  resolveInsideBase,
+  type CallLogDetailState,
+} from "./callLogArtifacts";
 import { getCallLogMaxEntries, getCallLogsTableMaxRows } from "../logEnv";
 import { resolveCallLogRetentionDays } from "./callLogRetention";
 import { isSqlitePagerCorruptError, notePagerCorruption } from "../db/healthCheck";
@@ -57,7 +62,8 @@ function takeOverflowArtifactSlot(relativePath: string, baseDir: string): boolea
     clearArtifactReference(relativePath, "missing");
     return true;
   }
-  if (relativePath && fs.existsSync(path.join(baseDir, relativePath))) return false;
+  const absPath = relativePath ? resolveInsideBase(baseDir, relativePath) : null;
+  if (absPath && fs.existsSync(absPath)) return false;
   // Reference without a file: free it like a detail read does,
   // so later passes select new rows instead of stalling.
   clearArtifactReference(relativePath, "missing");

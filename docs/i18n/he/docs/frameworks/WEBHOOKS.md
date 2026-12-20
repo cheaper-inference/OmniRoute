@@ -5,18 +5,14 @@
 ---
 
 > **מקור האמת:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **עדכון אחרון:** 2026-06-28 — v3.8.40
 
-OmniRoute יכול לשלוח webhooks מסוג HTTP בתגובה לאירועי פלטפורמה. השתמשו בהם כדי להשתלב עם
-Slack, PagerDuty, Datadog, שירותי התראות פנימיים או כל מקלט HTTP.
+OmniRoute יכול לפטר HTTP webhooks באירועי פלטפורמה. השתמש בהם כדי להשתלב עם Slack, PagerDuty, Datadog, שירותי התראה פנימיים או כל מקלט HTTP.
 
-הרכיב המשגר חותם על כל מסירה באמצעות HMAC-SHA256, מנסה שוב במקרה של
-כשלים זמניים, עוקב אחר תקינות המסירות של כל webhook ומשבית אוטומטית נקודות קצה
-שממשיכות להיכשל.
+השולח חותם על כל מסירה ב- HMAC-SHA256, מנסה שוב על כשלים חולפים, עוקב אחר תקינות המסירה לפי webhook, ומשבית אוטומטית נקודות קצה שממשיכות להיכשל.
 
 ## אירועים נתמכים
 
-סוג `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, נצרך על ידי `src/lib/webhookDispatcher.ts`) מדגמן כיום שמונה אירועים:
+סוג `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) מגדיר את האירועים הנתמכים:
 
 | מִקרֶה                    | יורה מתי                                                                           |
 | ------------------------- | ---------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ Slack, PagerDuty, Datadog, שירותי התראות פנימיים או כל מ
 | `proxy.pool.exhausted`    | כל חבר בהיקף מאגר פרוקסי מופרש בצד                                                 |
 | `provider.reset_redeemed` | החלה אוטומטית של איפוסים בנקאיים מימשה זיכוי לאיפוס או איפוס ההפעלה השבועית Claude |
 | `provider.exhausted`      | כל חשבון של ספק מתקרר (לכל היותר פעם אחת לכל ספק כל 10 דקות)                       |
+| `token.refresh_failed`    | רענון אסימון OAuth נכשל עבור חיבור לספק (נדרש מנוי מפורש)                          |
 | `test.ping`               | אירוע סינתטי המשמש את נקודת הסיום של הבדיקה                                        |
 
-מנויים מקבלים את `"*"` המילולי כדי לקבל כל אירוע. מתעלמים משמות אירועים לא ידועים ב- `events` בזמן המשלוח.
+מנויים מקבלים `"*"` לאירועים סטנדרטיים. הוסף `"token.refresh_failed"` במפורש כדי לקבל התראות רענון OAuth, כולל בעת הרשמה עם `"*"`. התראות רענון נושאות את הספק, החיבור ID וסיווג `refresh_failed` קבוע. אישורים ופרטי שגיאה במעלה הזרם אינם נכללים.
 
 > הערה: ה- API השולח מחובר באמצעות קווים, אך אתרי שיחות הפקה עבור חלק מהאירועים שאינם `test.ping` עדיין נוחתים. בדוק את `grep dispatchEvent` כדי לראות אילו נתיבים מפעילים כעת את השולח במהדורה שלך.
 
-## ארכיטקטורה
+## אַדְרִיכָלוּת
 
 ```
-גורם קורא (מטפל, שירות, מנטר)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> סינון לפי webhook.events
-    -> עבור כל התאמה (במקביל):
-       deliverWebhook(url, payload, secret)
-         בניית מטען { event, timestamp, data }
-         חתימה על הגוף באמצעות HMAC-SHA256 (אם קיים secret)
-         POST עם פסק זמן של 10 שניות
-         עד 3 ניסיונות חוזרים במקרה של 5xx / שגיאת רשת
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-השיגור מתבצע בשיטת שגר ושכח מבחינת הגורם הקורא: `Promise.allSettled` בולע
-שגיאות של webhooks בודדים, כך שמקלט תקול אחד אינו יכול לחסום את האחרים.
+העובד מתחיל עם שרת Node.js וממשיך משלוחים ממתינים לאחר הפעלה מחדש. כל משלוח בתור נושא את אותו `X-Webhook-Id` בכל הניסיונות. הפעלה מחדש לאחר שהמקלט מקבל את הבקשה ולפני רשומות SQLite התוצאה עלולה לגרום לשכפול. מקלטים יכולים להשתמש ב- ID כדי לבטל כפילות.
 
 ## חתימת HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 יש לבצע תמיד את האימות מול גוף הבקשה **הגולמי**, לפני ניתוח JSON כלשהו.
 
-## מדיניות ניסיונות חוזרים וכשלים
+## מדיניות ניסיון חוזר וכישלון
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+משלוחים בתורים משתמשים במדיניות הבאה:
 
-- זמן קצוב של 10 שניות לכל ניסיון (`AbortController`).
-- HTTP 2xx נחשב להצלחה.
-- HTTP 3xx/4xx נחשב לסטטוס סופי ללא ניסיון חוזר — נרשם כנמסר
-  עם `success = res.ok`.
-- עבור HTTP 5xx ושגיאות רשת מתבצעים ניסיונות חוזרים עם השהיה מעריכית:
-  `2^attempt * 1000 ms` (שנייה אחת, 2 שניות, 4 שניות).
-- לאחר `maxRetries`, המסירה נרשמת ככישלון.
-- כל מסירה מעדכנת את `last_triggered_at`, את `last_status`, ומאפסת
-  או מגדילה את `failure_count`.
-- לאחר כל הפצה, המפיץ קורא ל-`disableWebhooksWithHighFailures(10)`,
-  כך שכל webhook עם `failure_count >= 10` מושבת אוטומטית.
+- פסק זמן של 10 שניות לכל ניסיון (`AbortController`).
+- HTTP 2xx נחשב כהצלחה.
+- HTTP 4xx ויעדים חסומים נכשלים ללא ניסיון חוזר. הפניות נבדקות על ידי ה- URL guard היוצא בכל קפיצה.
+- HTTP 5xx ושגיאות רשת נוסות שוב עם השבתה אקספוננציאלית: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- לאחר ארבעה ניסיונות, המסירה מתועדת ככשלה.
+- כל משלוח מעדכן `last_triggered_at`, `last_status`, ומאפס או מגדיל את `failure_count`.
+- Webhook עם `failure_count >= 10` מושבת אוטומטית.
 
 ## מסד נתונים
 
-הטבלה `webhooks` (מיגרציה `011_webhooks.sql`):
+טבלה `webhooks` (הגירה `011_webhooks.sql`):
 
-| עמודה               | סוג     | הערות                                  |
+| עַמוּדָה            | סוּג    | הערות                                  |
 | ------------------- | ------- | -------------------------------------- |
 | `id`                | TEXT PK | UUID                                   |
-| `url`               | TEXT    | כתובת URL של היעד                      |
-| `events`            | TEXT    | מערך JSON; ברירת המחדל היא `["*"]`     |
-| `secret`            | TEXT    | סוד HMAC (נוצר אוטומטית אם לא סופק)    |
+| `url`               | TEXT    | יעד URL                                |
+| `events`            | TEXT    | מערך JSON ; ברירת המחדל `["*"]`        |
+| `secret`            | TEXT    | סוד HMAC (נוצר אוטומטית אם לא ניתן)    |
 | `enabled`           | INT     | 0/1; ברירת המחדל היא 1                 |
 | `description`       | TEXT    | תווית אנושית אופציונלית                |
 | `created_at`        | TEXT    | `datetime('now')`                      |
-| `last_triggered_at` | TEXT    | מתעדכן בכל ניסיון מסירה                |
+| `last_triggered_at` | TEXT    | מעודכן בכל ניסיון משלוח                |
 | `last_status`       | INT     | סטטוס HTTP של הניסיון האחרון (0 = רשת) |
-| `failure_count`     | INT     | מתאפס ל-0 בהצלחה, גדל ב-1 בכישלון      |
+| `failure_count`     | INT     | מתאפס ל-0 על הצלחה, + 1 על כישלון      |
 
-היסטוריית המסירות נשמרת בטבלה הייעודית `webhook_deliveries`
-(מיגרציה `069_webhook_deliveries.sql`, נכתבת באמצעות
-`src/lib/db/webhookDeliveries.ts::insertDelivery` בכל ניסיון), בנוסף
-למונים המצטברים בשורה של `webhooks`. מטא-נתונים של סוג (Slack / Discord /
-Telegram / ממירי מטען מותאמים אישית) נוספו על ידי `070_webhooks_kind_metadata.sql`.
+היסטוריית המסירה נמשכת בטבלת `webhook_deliveries` הייעודית ( `069_webhook_deliveries.sql` הגירה) כאשר מסירה מגיעה לתוצאה סופית, בנוסף למונים המצטברים בשורת `webhooks`. טבלת `webhook_delivery_queue` מאחסנת מטענים ממתינים, ספירות ניסיונות ולוחות זמנים של ניסיון חוזר עד להשלמתו. מטא נתונים חביבים (Slack / Discord / Telegram / שנאי מטען מותאמים אישית) נוספו על ידי `070_webhooks_kind_metadata.sql`.
 
 ## API מסוג REST
 
@@ -215,7 +197,7 @@ curl -X POST http://localhost:20128/api/webhooks/<id>/test \
 }
 ```
 
-צורות שדה עבור אירועים שאינם `test.ping` מוגדרות על ידי אתרי השיחות שפולטים אותם; התייחס לאובייקט `data` כתואם קדימה (הוסף שדות, אל תסתמך על היעדרות).
+צורות שדה עבור אירועים שאינם `test.ping` מוגדרות על ידי אתרי השיחות שפולטים אותם; התייחס לאובייקט `data` כתואם קדימה (הוסף שדות, אל תסתמך בהיעדר).
 
 ## שיטות עבודה מומלצות
 

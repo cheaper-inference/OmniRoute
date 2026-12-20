@@ -146,7 +146,7 @@ test("custom creation still accepts max_output_tokens independently of the overr
   );
 });
 
-test("provider union catalog exposes positive synced vision without promoting false or unknown", async () => {
+test("provider union catalog exposes both synced vision verdicts and omits unknown vision", async () => {
   const connection = await providers.createProviderConnection({
     provider: "openai",
     authType: "apikey",
@@ -155,6 +155,7 @@ test("provider union catalog exposes positive synced vision without promoting fa
     isActive: true,
     providerSpecificData: { autoFetchModels: false },
   });
+  assert.ok(typeof connection.id === "string");
   await models.replaceSyncedAvailableModelsForConnection("openai", "other-synthetic-connection", [
     { id: "vision-14337", name: "Vision", supportsVision: true },
     { id: "text-14337", name: "Text", supportsVision: false },
@@ -172,7 +173,7 @@ test("provider union catalog exposes positive synced vision without promoting fa
   );
   assert.equal(
     body.models.find((row: { id: string }) => row.id === "text-14337")?.supportsVision,
-    undefined
+    false
   );
   assert.equal(
     Object.hasOwn(

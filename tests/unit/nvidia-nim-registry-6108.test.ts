@@ -13,6 +13,8 @@ const EXPECTED_MODEL_IDS = [
   "nvidia/nemotron-3.5-lightning-30b-a3b",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
   "openai/gpt-oss-20b",
+  "moonshotai/kimi-k3.1-pro",
+  "stepfun-ai/step-5-preview",
 ] as const;
 
 test("NVIDIA NIM registry exactly matches the current hosted-model catalog", () => {

@@ -105,71 +105,69 @@ na palatandaan ng pagkakatugma (hindi kami kumopya ng checklist; nagkatugma kami
 
 ---
 
-## Bahagi 3 — Kumpletong Katalogo ng mga Checkpoint sa Kalidad (portable)
+## Bahagi 3 — Kumpletong Catalog ng Quality Checkpoints (portable)
 
-Ang 12 kategorya sa ibaba ang bumubuo sa "sistema ng kalidad" sa anyong magagamit muli. Inililista ng bawat isa ang
-**layunin** (kung ano ang poprotektahan), ang **mga tool na ginagamit namin**, at ang **katumbas na hindi nakadepende sa tool**
-upang maipatupad ito sa anumang stack.
+Ang 12 kategorya sa ibaba ay ang "system ng kalidad" sa reusable form. Ang bawat isa ay naglilista ng** layunin** (kung ano ang protektahan), ang** mga gamit na ginagamit namin** at ang** katumbas ng tool-agnostic** upang kopyahin sa anumang stack.
 
-### 1. Estilo at pag-format (deterministiko, mabilis)
+### 1. Estilo at pag-format (deterministic, mabilis)
 
 - **OmniRoute:** Prettier + ESLint sa pamamagitan ng lint-staged (pre-commit), 2-spaces/double-quotes/100col.
-- **Pangkalahatan:** isang formatter na kayang awtomatikong mag-ayos + isang linter, na tumatakbo sa pre-commit para sa mga staged file.
+- **Generic:** isang auto-fixable formatter + isang linter, tumatakbo sa pre-commit sa mga naka-stage na file.
 
-### 2. Mga type
+### 2. Mga uri
 
-- **OmniRoute:** `typecheck:core` (humaharang) + `typecheck:noimplicit:core` (nagbibigay-payo) + `type-coverage` ratchet 92.17% + badyet ng any sa bawat file.
-- **Pangkalahatan:** mahigpit na typecheck sa CI + ratcheted na sukatan ng type-coverage + badyet ng `any`/escape-hatch sa bawat file.
+- **OmniRoute:** `typecheck:core` (blocking) + `typecheck:noimplicit:core` (advisory) + `type-coverage` ratchet 92.17% + per-file kahit anong budget.
+- **Generic:** mahigpit na typecheck sa CI + ratcheted type-coverage metric + per-file `any`/escape-hatch budget.
 
-### 3. Mga test (intensidad)
+### 3. Mga pagsubok (intensity)
 
-- **OmniRoute:** 2 hindi nagsasapawang runner (Node native + vitest), 8 shard, pandaigdigang coverage na 60/60/60/60 + ratchet na ~76% + **8 minimum na threshold sa bawat module para sa mga kritikal na module** + gabi-gabing property test + gabi-gabing **mutation testing**.
-- **Pangkalahatan:** (mga) test runner + **absolutong** minimum na coverage (panlaban sa sero) + coverage **ratchet** (panlaban sa regression) + **mga minimum na threshold sa bawat module para sa code na mataas ang panganib** (panlaban sa Goodhart) + property-based testing para sa purong logic + gabi-gabing **mutation testing** bilang tunay na panukat ng kalidad ng test.
+- **OmniRoute:** 2 hindi magkakapatong na runner (Node native + vitest), 16 unit shards, global coverage 60/60/60/60 + ratchet ~ 76% +** 8 per-module floor para sa mga kritikal na module** + gabi-gabi na pagsusuri ng ari-arian +** pagsusuri ng mutation** gabi-gabi.
+- **Generic:** (mga) test runner +** ganap** coverage floor (anti-zero) + coverage** kalansing** (anti-regression) +** per-module floor para sa high-risk code** (anti-Goodhart) + property-based para sa purong logic +** pagsusuri ng mutation** gabi-gabi bilang tunay na sukatan ng kalidad ng pagsubok.
 
-### 4. Patakaran sa test (panlaban sa pagmamanipula)
+### 4. Patakaran sa pagsubok (anti-gaming)
 
-- **OmniRoute:** `pr-test-policy` (nangangailangan ng test ang production code), `check-test-masking` (hinaharang ang mga pinahinang assert), `pr-evidence` (nangangailangan ng evidence block ang pahayag ng tagumpay), `test-discovery` (kinokolekta ng isang runner ang bawat test).
-- **Pangkalahatan:** gate na "bagong code ⇒ bagong test" + detector ng inalis na assert/tautology + pangangailangan sa ebidensya (TDD o buhay na test) + garantiya na walang test na naulila sa labas ng mga glob.
+- **OmniRoute:** `pr-test-policy` (nangangailangan ng pagsubok ang prod code), `check-test-masking` (pinangharang ang mahinang paggigiit), `pr-evidence` (nangangailangan ng bloke ng ebidensya ang claim sa tagumpay), `test-discovery` (bawat pagsubok na nakolekta ng isang runner).
+- **Generic:** "bagong code ⇒ bagong pagsubok" gate + assert-removed/tautology detector + ebidensiya kinakailangan (TDD o buhay na pagsubok) + garantiya na walang pagsubok ay naulila sa labas ng glob.
 
 ### 5. Pagiging kumplikado at kalusugan ng code (mga ratchet)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), laki ng file sa bawat file (nakapirmi, maaari lamang lumiit), circular-deps (custom Tarjan, humaharang).
-- **Pangkalahatan:** lagyan ng ratchet ang bawat sukatan ng kalusugan (mga babala, duplikasyon, cyclomatic **at** cognitive complexity, dead code, laki ng file, mga import cycle). Laging "huwag lumala" ang direksyon.
+- **OmniRoute:** ESLint-warnings (3769 ↓), jscpd duplication (5.72%↓), cyclomatic + max-lines complexity (1800 ↓), cognitive complexity sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), per-file circon-size (fro-file-size) (pasadyang Tarjan, pagharang).
+- **Generic:** ratchet ang bawat sukatan ng kalusugan (mga babala, pagdoble, cyclomatic** at** cognitive complexity, dead code, laki ng file, import cycles). Ang direksyon ay palaging "huwag umuurong".
 
-### 6. Statikong seguridad (SAST + mga secret)
+### 6. Static na seguridad (SAST + secrets)
 
-- **OmniRoute:** CodeQL (ratchet ng mga alerto = 0), gitleaks (`[extend] useDefault=true` — kritikal!), SonarQube, mga custom na panuntunan sa seguridad (public-creds, error-helper, route-guard-membership, route-validation).
-- **Pangkalahatan:** SAST (CodeQL/Sonar/semgrep) na may ratchet ng mga alerto + scanner ng mga secret na may **minanang default na ruleset** (ang custom na config na pumapalit sa default = bulag) + mga gate sa seguridad para sa Hard Rule na partikular sa proyekto.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — critical!), SonarQube, custom na mga panuntunan sa seguridad (public-creds, error-helper, route-guard-membership, route-validation).
+- **Generic:** SAST (CodeQL/Sonar/semgrep) na may alertong ratchet + secrets scanner na may** minana ang default na ruleset** (custom na config na nag-o-override sa default = blind) + ang mga gate ng seguridad ng Hard Rule na partikular sa proyekto.
 
-### 7. Supply chain (mga dependency)
+### 7. Supply-chain (dependencies)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` na panlaban sa slopsquatting (allowlist + edad na ≥72h).
-- **Pangkalahatan:** SCA mula sa maraming source + allowlist ng lisensya + pagsusuri sa integridad ng lockfile + allowlist ng dependency na may pagsusuri sa edad/typosquatting + bot para sa pinagsama-samang mga update.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (allowlist + age ≥ 72h).
+- **Generic:** multi-source SCA + license allowlist + lockfile integrity check + dependency allowlist with age/typosquatting check + grouped update bot.
 
-### 8. Supply chain (build at release)
+### 8. Supply-chain (build at release)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (lingguhan), pagpapatibay ng workflow (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Pangkalahatan:** bumuo ng SBOM kapag nag-publish + nilagdaang provenance (SLSA L2+) + nakaiskedyul na Scorecard + patibayin ang lahat ng workflow (mga token na may minimum na pribilehiyo, walang naka-persist na credential sa checkout na hindi para sa pusher, mga action na naka-pin ayon sa SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (weekly), workflow hardening (zizmor: artipacked → `persist-credentials:false`, cache-poisoning, token-permissions).
+- **Generic:** bumuo ng SBOM sa pag-publish + signed provenance (SLSA L2 +) + scheduled Scorecard + harden all workflows (minimum-privilege token, walang persisted credentials on non-pusher checkout, mga aksyon na naka-pin ng SHA).
 
 ### 9. Mga kontrata at API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (gabi-gabing contract fuzz), openapi-coverage (% ng mga dokumentadong route, ratchet 38.3%), openapi-security-tiers (spec laban sa route-guard).
-- **Pangkalahatan:** contract diff para sa breaking change (oasdiff/buf) + property-based fuzz laban sa spec (schemathesis) + ratcheted na coverage ng dokumentasyon + pagkakapare-pareho ng spec↔code.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (contract fuzz nightly), openapi-coverage (% documented route, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
+- **Generic:** breaking-change contract diff (oasdiff/buf) + property-based fuzz laban sa spec (schemathesis) + ratcheted documentation coverage + spec ↔ code consistency.
 
-### 10. Mga dokumento at i18n (panlaban sa pagkabulok)
+### 10. Docs at i18n (anti-rot)
 
-- **OmniRoute:** docs-sync (mga naka-mirror na bersyon), docs-counts-sync (mga numero sa dokumento laban sa code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Pangkalahatan:** i-sync ang mga bersyon/bilang/env-var sa pagitan ng mga dokumento at code (gate, hindi tiwala) + i-validate ang mga panloob na link + ratcheted na i18n coverage.
+- **OmniRoute:** docs-sync (mirrored na bersyon), docs-counts-sync (mga numero sa docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **Generic:** i-sync versions/counts/env-vars sa pagitan ng docs at code (gate, hindi trust) + validate internal links + ratcheted i18n coverage.
 
-### 11. Panlaban sa hallucination / pagkakapare-pareho (ang bihirang kategorya)
+### 11. Anti-hallucination / consistency (ang bihirang kategorya)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ buhay na symbol), provider-consistency, fetch-targets (client fetch ⇒ totoong route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Pangkalahatan:** para sa bawat "nadobleng source of truth" (registry, string dispatch, mga sangguniang tumatawid sa mga layer), isang gate na nagpapatunay na magkatugma ang magkabilang panig. Nahuhuli nito ang pagkabulok na hindi nahuhuli ng typecheck/test.
+- **OmniRoute:** kilalang-simbolo (string dispatch ⇒ living symbol), provider-consistency, fetch-target (client fetch ⇒ real route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
+- **Generic:** para sa bawat "dobleng pinagmulan ng katotohanan" (registry, string dispatch, cross-layer reference), isang gate na nagpapatunay na magkatugma ang magkabilang panig. Nahuhuli ang bulok na hindi ginagawa typecheck/test.
 
-### 12. Resilience at domain (partikular sa produkto)
+### 12. Katatagan at domain (partikular sa produkto)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), ang 3 batas ng resilience (circuit-breaker/cooldown/lockout).
-- **Pangkalahatan:** tukuyin ang mga failure mode ng **inyong** domain at magkaroon ng gate (kahit gabi-gabi lamang) para sa bawat isa. Para sa mga AI app: injection red-team. Para sa mga distributed system: chaos + leak + soak.
+- **OmniRoute:** kaguluhan (fault-injection), heap-growth (leak), k6 (soak), promptfoo + garak (LLM red-team OWASP LLM Top 10), ang 3 resilience laws (circuit-breaker/cooldown/lockout).
+- **Generic:** tukuyin ang mga mode ng pagkabigo ng** iyong** domain at magkaroon ng gate (kahit gabi-gabi) para sa bawat isa. Para sa mga AI app: iniksyon na red-team. Para sa mga distributed system: chaos + leak + soak.
 
 ---
 

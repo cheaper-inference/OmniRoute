@@ -1,0 +1,1 @@
+- **fix(db):** key budgets are read again from the database after a backup restore, a `.sqlite` import or a JSON import; the in-memory budget cache kept the previous limits until a restart and wrote them back into the restored database when the budget period rolled over

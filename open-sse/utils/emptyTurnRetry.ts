@@ -13,6 +13,11 @@ import { isEmptyTurnCore } from "./streamEmptyChoices.ts";
 import { sanitizeStreamingChunk } from "../handlers/responseSanitizer.ts";
 import { getAnyReasoningValue, getReadableReasoningValue } from "./reasoningFields.ts";
 import { SYSTEM_ECHO_THRESHOLD } from "./directivePreambleStripper.ts";
+import {
+  TRANSIENT_FINISH_RETRY_REASON,
+  textHasGeminiTransientFinish,
+  wantsGeminiTransientFinishRetry,
+} from "./geminiTransientFinish.ts";
 
 /** Max upstream bytes buffered for flush-empty-retry classification (flag-gated). */
 export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
@@ -50,6 +55,33 @@ export type EmptyTurnSummary = {
  * quantifiers, so it cannot backtrack on untrusted content.
  */
 const DRAFT_BLOCK_PATTERN = /<(summary|analysis|system-reminder)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+const DRAFT_TAG_NAMES = ["summary", "analysis", "system-reminder"] as const;
+const DRAFT_OPEN_TAG_PATTERN = /^<(summary|analysis|system-reminder)\b[^>]*>([\s\S]*)$/i;
+const DRAFT_OPEN_PREFIX_PATTERN = /^<(summary|analysis|system-reminder)\b[^>]*$/i;
+
+function stripCompleteDraftBlocks(text: string): {
+  stripped: string;
+  hasSubstantialBlock: boolean;
+} {
+  let hasSubstantialBlock = false;
+  // `String.prototype.replace` with a global regex always starts at index 0 and
+  // leaves `lastIndex` reset, so no manual state handling is needed.
+  const stripped = text.replace(DRAFT_BLOCK_PATTERN, (_match, _tag, inner: string) => {
+    if (inner.length >= SYSTEM_ECHO_THRESHOLD) hasSubstantialBlock = true;
+    return "";
+  });
+  return { stripped, hasSubstantialBlock };
+}
+
+function hasUndecidedDraftPrefix(stripped: string): boolean {
+  const rem = stripped.trimStart();
+  if (!rem.startsWith("<")) return false;
+  const openMatch = DRAFT_OPEN_TAG_PATTERN.exec(rem);
+  if (openMatch) return openMatch[2].length < SYSTEM_ECHO_THRESHOLD;
+  if (DRAFT_OPEN_PREFIX_PATTERN.test(rem)) return true;
+  const lower = rem.toLowerCase();
+  return DRAFT_TAG_NAMES.some((tag) => `<${tag}`.startsWith(lower));
+}
 
 /**
  * True when the text carries something a client can use as an answer.
@@ -62,13 +94,7 @@ const DRAFT_BLOCK_PATTERN = /<(summary|analysis|system-reminder)\b[^>]*>([\s\S]*
 export function hasUsableContentText(contentText: string | null | undefined): boolean {
   const text = typeof contentText === "string" ? contentText : "";
   if (!text.trim()) return false;
-  let hasSubstantialBlock = false;
-  // `String.prototype.replace` with a global regex always starts at index 0 and
-  // leaves `lastIndex` reset, so no manual state handling is needed.
-  const stripped = text.replace(DRAFT_BLOCK_PATTERN, (_match, _tag, inner: string) => {
-    if (inner.length >= SYSTEM_ECHO_THRESHOLD) hasSubstantialBlock = true;
-    return "";
-  });
+  const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
   return hasSubstantialBlock || stripped.trim().length > 0;
 }
 
@@ -133,6 +159,84 @@ export function isMuteDirectTurn(summary: EmptyTurnSummary): boolean {
   if (LEGIT_EMPTY_TURN_FINISH.has(summary.finishReason)) return false;
   if (summary.toolCallsPresent) return false;
   return !hasUsableContentText(summary.contentText);
+}
+
+/**
+ * True when the request's latest turn carries submitted tool results — i.e.
+ * this turn is a post-tool continuation, the case where a degenerate empty
+ * upstream turn silently breaks an agentic loop (#13600). Only tool results
+ * AFTER the most recent assistant turn count: an earlier, already-answered tool
+ * exchange in the history must not arm the retry (and its buffering) on every
+ * later follow-up. Messages appended after the tool results (a user or system
+ * note) keep the turn a continuation. The client body is the reliable signal:
+ * it holds the results the client submitted even when a translation step
+ * mangled them upstream. Format-agnostic markers: OpenAI `role:"tool"`/
+ * `"function"` messages, Claude `tool_result` content blocks, Responses
+ * `function_call_output` input items, Gemini `functionResponse` parts.
+ */
+export function requestFollowsToolCalls(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const messages = (body as { messages?: unknown }).messages;
+  if (Array.isArray(messages)) {
+    return hasToolResultAfterLatestAssistant(messages, isChatAssistantTurn, isChatToolResult);
+  }
+  const input = (body as { input?: unknown }).input;
+  if (Array.isArray(input)) {
+    return hasToolResultAfterLatestAssistant(
+      input,
+      isResponsesAssistantItem,
+      (item) => readField(item, "type") === "function_call_output"
+    );
+  }
+  const contents = (body as { contents?: unknown }).contents;
+  if (Array.isArray(contents)) {
+    return hasToolResultAfterLatestAssistant(
+      contents,
+      (entry) => readField(entry, "role") === "model",
+      isGeminiFunctionResponse
+    );
+  }
+  return false;
+}
+
+function readField(value: unknown, key: string): unknown {
+  return value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
+}
+
+/** Walk back from the newest entry: a tool result before any assistant turn wins. */
+function hasToolResultAfterLatestAssistant(
+  entries: unknown[],
+  isAssistantTurn: (entry: unknown) => boolean,
+  isToolResult: (entry: unknown) => boolean
+): boolean {
+  for (let index = entries.length - 1; index >= 0; index--) {
+    const entry = entries[index];
+    if (isToolResult(entry)) return true;
+    if (isAssistantTurn(entry)) return false;
+  }
+  return false;
+}
+
+function isChatAssistantTurn(message: unknown): boolean {
+  return readField(message, "role") === "assistant";
+}
+
+function isChatToolResult(message: unknown): boolean {
+  const role = readField(message, "role");
+  if (role === "tool" || role === "function") return true;
+  const content = readField(message, "content");
+  return (
+    Array.isArray(content) && content.some((part) => readField(part, "type") === "tool_result")
+  );
+}
+
+function isResponsesAssistantItem(item: unknown): boolean {
+  return readField(item, "role") === "assistant" || readField(item, "type") === "function_call";
+}
+
+function isGeminiFunctionResponse(entry: unknown): boolean {
+  const parts = readField(entry, "parts");
+  return Array.isArray(parts) && parts.some((part) => readField(part, "functionResponse") != null);
 }
 
 /** A read that outlived the idle budget, kept distinct from a real chunk. */
@@ -457,6 +561,13 @@ export function judgeBufferedTurn(
       ? { kind: "pass", why: "stream dropped after the client went away" }
       : { kind: "retry", reason: "stream dropped before any output" };
   }
+  // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
+    textHasGeminiTransientFinish(read.text)
+  ) {
+    return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
+  }
   const summary = summarizeReplayedUpstreamTurn(read.text, targetFormat, clientFormat);
   if (!summary) return { kind: "pass", why: "turn could not be summarized" };
   // The replay path picks the rule: the direct path judges the usable output,
@@ -741,7 +852,12 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
  */
 export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!summary) return false;
-  return hasUsableContentText(summary.contentText) || summary.toolCallsPresent;
+  if (summary.toolCallsPresent) return true;
+  const text = typeof summary.contentText === "string" ? summary.contentText : "";
+  if (!text.trim()) return false;
+  const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
+  if (hasSubstantialBlock) return true;
+  return stripped.trim().length > 0 && !hasUndecidedDraftPrefix(stripped);
 }
 
 /**

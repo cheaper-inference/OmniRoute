@@ -1,0 +1,1 @@
+- **fix(search)** Correct free search allowances, record fetch quotas in their native units, and use the search registry to show the monthly total in analytics.

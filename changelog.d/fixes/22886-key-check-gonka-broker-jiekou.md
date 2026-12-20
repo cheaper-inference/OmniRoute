@@ -1,0 +1,1 @@
+- **Providers:** Gonka Broker and JieKou keys are now checked against their documented authenticated endpoints (`/test-auth` and the JieKou billing query) instead of their public model lists, which accepted any key, so «Test connection» reports a bad key as invalid.

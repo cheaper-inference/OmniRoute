@@ -4,16 +4,15 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — v3.8.40
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute හට වේදිකා සිදුවීම් මත HTTP webhooks ක්රියාත්මක කළ හැක. Slack, PagerDuty, Datadog, අභ්යන්තර අනතුරු ඇඟවීමේ සේවා, හෝ ඕනෑම HTTP ප්රතිග්රාහකයක් සමඟ ඒකාබද්ධ වීමට ඒවා භාවිත කරන්න.
+OmniRoute වේදිකා සිදුවීම් මත HTTP webhooks වෙඩි තැබිය හැක. Slack, PagerDuty, Datadog, අභ්‍යන්තර අනතුරු ඇඟවීමේ සේවා, හෝ ඕනෑම HTTP ග්‍රාහකයක් සමඟ ඒකාබද්ධ වීමට ඒවා භාවිතා කරන්න.
 
-dispatcher එක සෑම බෙදාහැරීමක්ම HMAC-SHA256 සමඟ අත්සන් කරයි, තාවකාලික අසාර්ථකවීම්වලදී නැවත උත්සාහ කරයි, එක් එක් webhook එක අනුව බෙදාහැරීමේ සෞඛ්ය තත්ත්වය නිරීක්ෂණය කරයි, සහ දිගින් දිගටම අසාර්ථක වන endpoints ස්වයංක්රීයව අක්රිය කරයි.
+පිටත් කරන්නා සෑම බෙදාහැරීමක්ම HMAC-SHA256 සමඟ අත්සන් කරයි, තාවකාලික අසාර්ථකවීම් නැවත උත්සාහ කරයි, webhook එකකට බෙදා හැරීමේ සෞඛ්‍යය නිරීක්ෂණය කරයි, සහ අසාර්ථක වන අන්ත ලක්ෂ්‍ය ස්වයංක්‍රීයව අක්‍රීය කරයි.
 
 ## සහාය දක්වන සිදුවීම්
 
-`WebhookEvent` වර්ගය (`src/lib/webhooks/eventDescriptions.ts`, `src/lib/webhookDispatcher.ts` විසින් පරිභෝජනය කරයි) දැනට සිදුවීම් අටක් ආදර්ශන කරයි:
+`WebhookEvent` වර්ගය (`src/lib/webhooks/eventDescriptions.ts`) සහාය දක්වන සිදුවීම් නිර්වචනය කරයි:
 
 | සිදුවීම                   | විට ගිනි                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -24,30 +23,25 @@ dispatcher එක සෑම බෙදාහැරීමක්ම HMAC-SHA256 ස
 | `proxy.pool.exhausted`    | ප්‍රොක්සි සංචිත විෂය පථයක සෑම සාමාජිකයෙකුම වෙන් කර ඇත                                                        |
 | `provider.reset_redeemed` | ස්වයංක්‍රීයව යොදන බැංකු යළි පිහිටුවීම් යළි පිහිටුවීමේ ණයක් හෝ Claude සතිපතා සැසි යළි පිහිටුවීම මුදා හරින ලදී |
 | `provider.exhausted`      | සපයන්නෙකුගේ සෑම ගිණුමක්ම සිසිලනය වෙමින් පවතී (උපරිම වශයෙන් සෑම විනාඩි 10 කට වරක් සපයන්නාට වරක්)              |
+| `token.refresh_failed`    | සැපයුම්කරු සම්බන්ධතාවයක් සඳහා OAuth ටෝකන් නැවුම් කිරීමක් අසාර්ථක වේ (පැහැදිලි දායකත්වයක් අවශ්‍ය වේ)          |
 | `test.ping`               | පරීක්ෂණ අන්ත ලක්ෂ්‍යයෙන් භාවිතා කරන කෘතිම සිදුවීම                                                            |
 
-දායකත්වයන් සෑම සිදුවීමක්ම ලබා ගැනීමට වචනාර්ථයෙන් `"*"` පිළිගනී. `events` හි නොදන්නා සිදුවීම් නම් යැවීමේ වේලාවේදී නොසලකා හරිනු ලැබේ.
+දායකත්වයන් සම්මත සිදුවීම් සඳහා `"*"` පිළිගනී. `"*"` සමඟ දායක වන විට ඇතුළුව, OAuth නැවුම් කිරීමේ ඇඟවීම් ලබා ගැනීමට පැහැදිලිවම `"token.refresh_failed"` එක් කරන්න. නැවුම් ඇඟවීම් සපයන්නා, සම්බන්ධතා ID සහ ස්ථාවර `refresh_failed` වර්ගීකරණය දරයි. අක්තපත්‍ර සහ ඉහළ ප්‍රවාහ දෝෂ විස්තර බැහැර කර ඇත.
 
 > සටහන: ඩිස්පචර් API රැහැන්ගත කර ඇත, නමුත් සමහර `test.ping` නොවන සිදුවීම් සඳහා නිෂ්පාදන ඇමතුම් අඩවි තවමත් ගොඩබසිමින් පවතී. ඔබගේ නිකුතුවේ දැනට ඩිස්පෑචර් ඉල්ලා සිටින්නේ කුමන මාර්ගදැයි බැලීමට `grep dispatchEvent` පරීක්ෂා කරන්න.
 
-## ගෘහනිර්මාණය
+## ගෘහ නිර්මාණ ශිල්පය
 
 ```
-කැඳවුම්කරු (handler, service, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> webhook.events අනුව පෙරහන් කරන්න
-    -> ගැළපෙන සෑම එකක් සඳහාම (සමාන්තරව):
-       deliverWebhook(url, payload, secret)
-         payload එක සාදන්න { event, timestamp, data }
-         HMAC-SHA256 සමඟ body එක අත්සන් කරන්න (secret තිබේ නම්)
-         තත්පර 10ක කාල සීමාවක් සහිතව POST කරන්න
-         5xx / ජාල දෝෂයකදී උපරිම වාර 3ක් නැවත උත්සාහ කරන්න
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dispatch කිරීම කැඳවුම්කරු සඳහා ප්රතිඵලය බලා නොසිට ඉදිරියට යන ආකාරයෙන් සිදු වේ: එක් දෝෂ සහිත ප්රතිග්රාහකයකට අනෙක් ඒවා අවහිර කළ නොහැකි වන පරිදි `Promise.allSettled` විසින් එක් එක් webhook එකේ දෝෂ යටපත් කරයි.
+සේවකයා Node.js සේවාදායකයෙන් ආරම්භ වන අතර නැවත ආරම්භ කිරීමෙන් පසු අපේක්ෂිත බෙදාහැරීම් නැවත ආරම්භ කරයි. සෑම පෝලිම්ගත බෙදාහැරීමක්ම සියලු උත්සාහයන්හිදී එකම `X-Webhook-Id` රැගෙන යයි. ග්‍රාහකයා ඉල්ලීම පිළිගත් පසු නැවත ආරම්භ කිරීම සහ SQLite වාර්තා කිරීමට පෙර ප්‍රතිඵලය අනුපිටපතක් ඇති කළ හැක. අනුපිටපත් කිරීමට ග්‍රාහකයින්ට ID භාවිතා කළ හැක.
 
 ## HMAC අත්සන් කිරීම
 
@@ -81,41 +75,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 කිසියම් JSON parsing කිරීමකට පෙර, සෑම විටම **අමු** request body එකට එරෙහිව සත්යාපනය කරන්න.
 
-## නැවත උත්සාහ කිරීමේ සහ අසාර්ථක වීමේ ප්රතිපත්තිය
+## නැවත උත්සාහ කිරීම සහ අසාර්ථක වීමේ ප්‍රතිපත්තිය
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+පෝලිම්ගත බෙදාහැරීම් පහත ප්‍රතිපත්තිය භාවිතා කරයි:
 
-- සෑම උත්සාහයකටම තත්පර 10ක කාල සීමාවක් ඇත (`AbortController`).
-- HTTP 2xx සාර්ථක ලෙස සැලකේ.
-- HTTP 3xx/4xx නැවත උත්සාහ නොකරන අවසාන තත්ත්වයක් ලෙස සැලකේ — `success = res.ok` සමඟ බෙදාහැර ඇති බවට සටහන් කෙරේ.
-- HTTP 5xx සහ ජාල දෝෂ සඳහා ඝාතීය ප්රමාදයක් සමඟ නැවත උත්සාහ කෙරේ:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- `maxRetries` පසු, බෙදාහැරීම අසාර්ථක වූ බවට සටහන් කෙරේ.
-- සෑම බෙදාහැරීමකදීම `last_triggered_at`, `last_status` යාවත්කාලීන කෙරෙන අතර `failure_count` යළි සකසනු හෝ වැඩි කරනු ලැබේ.
-- සෑම fan-out එකකටම පසු dispatcher එක `disableWebhooksWithHighFailures(10)` අමතන බැවින්, `failure_count >= 10` වන ඕනෑම webhook එකක් ස්වයංක්රීයව අක්රිය කෙරේ.
+- උත්සාහයකට තත්පර 10ක් කල් ඉකුත්වීම (`AbortController`).
+- HTTP 2xx සාර්ථකත්වය ලෙස ගණන් ගනී.
+- HTTP 4xx සහ අවහිර කළ ගමනාන්ත නැවත උත්සාහයකින් තොරව අසාර්ථක වේ. එක් එක් හොප් එකකදී පිටතට යන URL ආරක්ෂකයා විසින් යළි-යොමුවීම් පරීක්ෂා කරනු ලැබේ.
+- HTTP 5xx සහ ජාල දෝෂ ඝාතීය පසුබෑම සමඟ නැවත උත්සාහ කරනු ලැබේ: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- උත්සාහයන් හතරකට පසු, භාරදීම අසාර්ථක වූ බව සටහන් වේ.
+- සෑම බෙදාහැරීමක්ම `last_triggered_at`, `last_status` යාවත්කාලීන කරයි, සහ `failure_count` යළි පිහිටුවීම හෝ වැඩි කිරීම.
+- `failure_count >= 10` සහිත webhook ස්වයංක්‍රීයව අක්‍රිය වේ.
 
 ## දත්ත සමුදාය
 
-`webhooks` වගුව (migration `011_webhooks.sql`):
+වගුව `webhooks` (සංක්‍රමණ `011_webhooks.sql`):
 
-| තීරුව               | වර්ගය   | සටහන්                                             |
-| ------------------- | ------- | ------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                              |
-| `url`               | TEXT    | ගමනාන්ත URL එක                                    |
-| `events`            | TEXT    | JSON අරාව; පෙරනිමිය `["*"]`                       |
-| `secret`            | TEXT    | HMAC රහස (ලබා නොදුන්නේ නම් ස්වයංක්රීයව ජනනය කෙරේ) |
-| `enabled`           | INT     | 0/1; පෙරනිමිය 1 වේ                                |
-| `description`       | TEXT    | විකල්ප, මිනිසුන්ට කියවිය හැකි ලේබලය               |
-| `created_at`        | TEXT    | `datetime('now')`                                 |
-| `last_triggered_at` | TEXT    | සෑම බෙදාහැරීමේ උත්සාහයකදීම යාවත්කාලීන කෙරේ        |
-| `last_status`       | INT     | අවසන් උත්සාහයේ HTTP තත්ත්වය (0 = ජාලය)            |
-| `failure_count`     | INT     | සාර්ථක වූ විට 0 වෙත යළි සකසයි, අසාර්ථක වූ විට +1  |
+| තීරුව               | ටයිප් කරන්න | සටහන්                                               |
+| ------------------- | ----------- | --------------------------------------------------- |
+| `id`                | TEXT PK     | UUID                                                |
+| `url`               | TEXT        | ගමනාන්තය URL                                        |
+| `events`            | TEXT        | JSON අරාව; පෙරනිමි `["*"]`                          |
+| `secret`            | TEXT        | HMAC රහස (නොදුන්නේ නම් ස්වයංක්‍රීයව ජනනය වේ)        |
+| `enabled`           | INT         | 0/1; පෙරනිමි 1 වෙත                                  |
+| `description`       | TEXT        | විකල්ප මානව ලේබලය                                   |
+| `created_at`        | TEXT        | `datetime('now')`                                   |
+| `last_triggered_at` | TEXT        | සෑම බෙදා හැරීමේ උත්සාහයකම යාවත්කාලීන වේ             |
+| `last_status`       | INT         | අවසාන උත්සාහයේHTTP තත්ත්වය (0 = ජාලය)               |
+| `failure_count`     | INT         | සාර්ථක වූ විට 0 ට, අසාර්ථක වූ විට + 1 වෙත යළි සකසයි |
 
-සමස්ත කවුන්ටර `webhooks` පේළියේ තබාගැනීමට අමතරව, බෙදාහැරීම් ඉතිහාසය වෙන් කළ `webhook_deliveries` වගුවෙහි ස්ථිරව ගබඩා කෙරේ
-(migration `069_webhook_deliveries.sql`, සෑම උත්සාහයකදීම
-`src/lib/db/webhookDeliveries.ts::insertDelivery` හරහා ලියනු ලැබේ).
-වර්ගයට අදාළ metadata (Slack / Discord / Telegram / අභිරුචි payload පරිවර්තක)
-`070_webhooks_kind_metadata.sql` මඟින් එක් කරන ලදී.
+`webhooks` පේළියේ ඇති සමස්ථ කවුන්ටරවලට අමතරව, බෙදාහැරීමක් අවසාන ප්‍රතිඵලයකට ළඟා වූ විට, බෙදාහැරීමේ ඉතිහාසය කැප වූ `webhook_deliveries` වගුවේ (සංක්‍රමණය `069_webhook_deliveries.sql`) පවතී. `webhook_delivery_queue` වගුව අවසන් වන තෙක් අපේක්ෂිත ගෙවීම්, උත්සාහ ගණන් සහ නැවත උත්සාහ කාලසටහන් ගබඩා කරයි. කාරුණික පාරදත්ත (Slack / Discord / Telegram / අභිරුචි ගෙවීමේ ට්‍රාන්ස්ෆෝමර්) `070_webhooks_kind_metadata.sql` විසින් එකතු කරන ලදී.
 
 ## REST API
 

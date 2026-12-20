@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute npm + Docker artifacts ያትማል። እነዚህ መግቢያዎች (gates) ምንጩን (provenance)፣ ክምችትን (inventory (SBOM)) እና CVE ቅኝትን (scanning) ይሰጣሉ፤ ሁሉም ክፍት ምንጭ (OSS) ሲሆኑ፣ ወደ መልቀቂያ የስራ ፍሰቶች (release workflows) የተዋሃዱ ናቸው። **መጀመሪያ የማስጠንቀቂያ** አቀራረብ — አሁን ሪፖርት ያደርጋሉ፣ ከመጀመሪያው ስኬታማ (green) መልቀቂያ በኋላ ወደ ማገድ (blocking) ይሸጋገራሉ።
+OmniRoute npm + Docker ቅርሶችን ያትማል። እነዚህ በሮች ፕሮቨንሽን፣ ክምችት (SBOM) እና CVE ቅኝት፣ ሁሉም OSS፣ በመልቀቂያ የስራ ፍሰቶች ላይ ተሰክተዋል።** ምክር - የመጀመሪያ** አኳኋን — አሁን ሪፖርት ያደርጋሉ፣ ከ1ኛው አረንጓዴ መለቀቅ በኋላ ወደ እገዳ ያስተዋውቁ።
 
-| መግቢያ (Gate)           | መሳሪያ                                           | የት                            | ያግዳል?         | ውጤት                                           |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------ | :-------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ማተም ካልተሳካ ብቻ  | badge npmjs / `npm audit signatures`          |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | መፍጠር ካልተሳካ ብቻ | Release asset + artifact                      |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | የማስጠንቀቂያ      | CycloneDX artifact                            |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | የማስጠንቀቂያ      | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **አግድ**       | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **አግድ**       | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | የማስጠንቀቂያ      | SARIF → Security + badge                      |
+| በር                    | መሳሪያ                                                                            | የት                                       | ያግዳል?             | ውፅዓት                                                 |
+| --------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- | ----------------- | ---------------------------------------------------- |
+| SLSA provenance (npm) | `npm --provenance` (OIDC)                                                       | `npm-publish.yml`                        | ማተም ካልተሳካ ብቻ      | ባጅ npmjs / `npm audit signatures`                    |
+| SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                      | `npm-publish.yml`                        | ትውልድ ካልተሳካ ብቻ ነው። | + አርቲፊክትን ይልቀቁ                                       |
+| SBOM ምስል              | `anchore/sbom-action` (ሲፍት)                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | CycloneDX artifact                                   |
+| SBOM ምስል ማረጋገጫ        | BuildKit በ `docker/build-push-action` በኩል (`sbom: generator=…`፣ የተሰካ syft ስካነር) | `docker-publish.yml` (ግንባታ፣ ሁሉም 4 ተለዋጮች) | ግንባታ ካልተሳካ ብቻ     | SPDX SBOM በመዝገቡ ውስጥ ካለው የምስል መረጃ ጠቋሚ ጋር ተያይዟል።       |
+| የፕሮቬንሽን ምስል ማረጋገጫ     | BuildKit በ `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (ግንባታ፣ ሁሉም 4 ተለዋጮች) | ግንባታ ካልተሳካ ብቻ     | SLSA provenance በመዝገቡ ውስጥ ካለው የምስል መረጃ ጠቋሚ ጋር ተያይዟል። |
+| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | SARIF (HIGH+CRITICAL) → የደህንነት ትር                    |
+| Trivy CRITICAL በር     | `aquasecurity/trivy-action`                                                     | `docker-publish.yml` (አዋህድ)              | **ማገድ**           | `exit-code: '1'` በሚስተካከል CRITICAL ላይ                 |
+| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                  | `ci.yml` (`quality-extended`)            | **ማገድ**           | ራትቼስ `metrics.vulnCount` (አቅጣጫ:ታች)                   |
+| OpenSSF የውጤት ካርድ      | `ossf/scorecard-action`                                                         | `scorecard.yml` (ክሮን)                    | ምክር               | SARIF → የደህንነት + ባጅ                                  |
 
-የምስሉ CVE ratchet በ`docker-publish.yml` ውስጥ **ሁለት ደረጃዎችን** ይጠቀማል፦ የSARIF ደረጃ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICALን በደህንነት ትር (Security tab) ውስጥ ሳያግድ እንዲታይ ያደርጋል፤ የ_CRITICAL gate_ ደረጃ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) **መፍትሄ ያለው** CRITICAL CVE ሲገኝ መልቀቂያውን ያቋርጣል። `ignore-unfixed` ከላይኛው ምንጭ (upstream) ጥገና የሌለውን የመሠረት ምስል (base-image) CVE መልቀቂያውን እንዳያግድ ይከላከላል።
+ሁለቱም `audit:deps` እና `check:vuln-ratchet` በተገመገመ፣ ጊዜው ያለፈበት በ `config/quality/dependency-audit-exceptions.json` (የDEv-ብቻ መንገዶች፣ የተዘረዘሩ እና ወሳኝ ያልሆኑ ምክሮች ብቻ) የተሸፈኑትን ምክሮች ይዘላሉ። `docs/architecture/QUALITY_GATES.md` → "የጥገኛ ምክር የማይካተቱ" ይመልከቱ።
+
+ምስሉ CVE ratchet ይጠቀማል** ሁለት ደረጃዎች** `docker-publish.yml` ውስጥ: SARIF ደረጃ (`HIGH,CRITICAL`, `exit-code: 0`) ሳይታገድ HIGH+CRITICAL በሴኪዩሪቲ ትር ውስጥ እንዲታይ ያደርጋል; _ወሳኙ በር_ ደረጃ (`severity: CRITICAL`፣ `ignore-unfixed: true`፣ `exit-code: 1`) በ CRITICAL CVE ላይ መልቀቅን አይሳካም** ከሚገኝ ጥገና ጋር** . `ignore-unfixed` ያለ የላይኛው ተፋሰስ መጣፊያ ለ ቤዝ-ምስል CVE ልቀቱን ማገድ ይከለክላል።
+
+## የምስል ማረጋገጫዎችን በማረጋገጥ ላይ
+
+የተረጋገጠው SPDX SBOM የመጨረሻውን የምስል ደረጃ ይሸፍናል, እሱም የ BuildKit ነባሪ ነው. የ `merge` ስራ አሁንም `anchore/sbom-action` ይጠቀማል `main` ሌላ ላሉ ስሪቶች እንደ የስራ ሂደት አሂድ ቅርስ ተጨማሪ ለማተም CycloneDX SBOM ።
+
+ምስክርነቶችን ባካተተ እና በታተመ እትም ዝቃን `<version>` እና እነዚህን ትዕዛዞች ያሂዱ።
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+ተመሳሳይ ትዕዛዞች ከ `-web`፣ `-bun` እና `-web-bun` መለያ ቅጥያ ጋር እና `diegosouzapw/omniroute` ምስል በ Docker Hub ላይ ይሰራሉ።
 
 ## ⚠️ የCVE ልዩነት (osv/Trivy መግቢያዎችን ማገድ)
 

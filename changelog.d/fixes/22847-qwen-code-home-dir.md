@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The Qwen Code card writes `settings.json` and `.env` under `QWEN_HOME` (absolute, or starting with `~`) when it is set, the directory Qwen Code reads; without `QWEN_HOME` it still writes `~/.qwen`. ([#22847](https://github.com/cheaper-inference/OmniRoute/pull/22847))

@@ -16,42 +16,42 @@ OmniRoute, yapılandırılmış bağlantıları tek bir uç noktada **birleştir
 
 ---
 
-## Temsili Ücretsiz Erişim Sağlayıcıları
+## Temsilci Ücretsiz Erişim Sağlayıcıları
 
 ### Yinelenen, Anahtarsız veya Sınırsız Erişim
 
-Bu sağlayıcılar, denetlenen katalogda yinelenen, anahtarsız veya sınırsız bir ücretsiz erişim yoluna sahiptir. “Sınırsız”, yayımlanmış bir token üst sınırı olmadığı anlamına gelir; hız, eşzamanlılık, hesap, bölge ve politika sınırları yine de geçerli olabilir:
+Bu sağlayıcıların denetlenen katalogda yinelenen, anahtarsız veya sınırı olmayan bir serbest erişim yolu vardır. "Sınırsız", yayınlanmış token sınırının olmadığı anlamına gelir; oran, eş zamanlılık, hesap, bölgesel ve politika sınırları hâlâ geçerli olabilir:
 
-| Sağlayıcı         | Modeller                                                                                             | Kota                                                                                                                                                                          | Nasıl Bağlanılır                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ve diğerleri                                             | Denetlenen katalog, aylık 25K tokenlık paylaşımlı bir havuz öngörüyor                                                                                                         | OAuth/hesap akışı; ToS katalogda `avoid` olarak işaretlenmiştir                                   |
-| **Pollinations**  | Mevcut anahtarsız model kümesi; bazı eski modeller kullanımdan kaldırılmış veya anahtar gerektiriyor | Anahtarsız; yayımlanmış token üst sınırı yok                                                                                                                                  | Anahtarsız modeller için sağlayıcı kimlik bilgisi gerekmez                                        |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ve daha fazlası                          | Ücretsiz API anahtarı (hız sınırı ve kart gereksinimi yok); araştırma amacıyla **her istek kaydedilir** (logfare.ai/consent adresinden kapsam dışında kalmayı seçebilirsiniz) | logfare.ai/register adresinden anında anahtar; ToS/gizlilik: logfare.ai/tos ve logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI kataloğu                                                                                  | Denetlenen havuz, yayımlanmış kullanım birimlerine göre aylık ~30M token öngörüyor                                                                                            | Cloudflare hesabı ve API kimlik bilgileri                                                         |
-| **Gemini**        | Gemini Flash ailesi                                                                                  | Projeye/modele göre değişken hız sınırları; öne çıkan bilgide sabit bir aylık token tahsisi yer almıyor                                                                       | Google AI Studio API anahtarı; projenin etkin sınırlarını kontrol edin                            |
-| **Groq**          | Llama, GPT-OSS ve Qwen modelleri                                                                     | Denetlenen havuz aylık ~15M token öngörüyor                                                                                                                                   | Groq API anahtarı; hız sınırları geçerlidir                                                       |
+| sağlayıcı         | Modeller                                                                            | Kota                                                                                                                              | Nasıl Bağlanılır                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ve diğerleri                            | Denetlenen katalog, 25.000 jetonluk paylaşılan aylık havuzu tahmin ediyor                                                         | OAuth/account akışı; ToS katalogda `avoid` işaretledi                                   |
+| **Tozlaşma**      | Güncel anahtarsız model seti; bazı eski modeller üretilmiyor veya anahtar gerekiyor | Anahtarsız; yayınlanmış jeton sınırı yok                                                                                          | Anahtarsız modeller için sağlayıcı kimlik bilgisi yok                                   |
+| **Günlük ücreti** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ve daha fazlası         | Ücretsiz API anahtarı (oran sınırı yok, kart yok);** her istek günlüğe kaydedilir** araştırma için ( logfare.ai/consent vazgeçin) | logfare.ai/register anında anahtar; ToS/privacy ve logfare.ai/tos ve logfare.ai/privacy |
+| **Cloudflare AI** | İşçi AI kataloğu                                                                    | Denetlenen havuz, yayınlanan kullanım birimlerinden ~ 23 milyon tokens/month tahmin ediyor (katalog 2026/11/2026 denetlendi)      | Cloudflare hesabı ve API kimlik bilgileri                                               |
+| **Gemini**        | Gemini Flash ailesi                                                                 | Değişken project/model oranı limitleri; başlığa hiçbir sabit aylık jeton hibesi dahil edilmiyor                                   | Google AI Studio API anahtarı; projenin aktif limitlerini kontrol edin                  |
+| **Groq**          | Llama, GPT-OSS ve Qwen modelleri                                                    | Denetlenen havuz tahminleri ~ 24 milyon tokens/month (model başına 4 sınır, katalog denetlendi 2026/11/23)                        | Groq API anahtarı; oran sınırları geçerlidir                                            |
 
 ### Kayıt Hibeleri ve Sağlayıcıya Özel Krediler
 
-Bu sağlayıcılar, uygunluk kurallarına tabi olarak kayıt hibeleri veya promosyon kredileri sunar. 2026-10-08 tarihinde doğrulandığı üzere, [Cerebras fiyatlandırması](https://www.cerebras.ai/pricing), 30 gün sonra sona eren tek seferlik $5 kredi için bir ödeme yöntemi gerektirir; bu, yinelenen bir token kotası değildir. [Gemini hız sınırları](https://ai.google.dev/gemini-api/docs/rate-limits) projeye, modele ve katmana göre değiştiğinden, garantili aylık token hibesine dönüştürülmez.
+Bu sağlayıcılar, uygunluk kurallarına tabi olarak kayıt hibeleri veya promosyon kredileri sunar. 08.10.2026 tarihinde doğrulandığı üzere [Cerebras fiyatlandırması](https://www.cerebras.ai/pricing), süresi 30 gün sonra dolacak tek seferlik 5 ABD doları tutarında kredi için bir ödeme yöntemi gerektirir; yinelenen bir jeton kotası değildir. [Gemini oran limitleri](https://ai.google.dev/gemini-api/docs/rate-limits) projeye, modele ve seviyeye göre değişiklik gösterdiğinden garantili aylık jeton hibesine dönüştürülmez.
 
-| Sağlayıcı     | Ücretsiz Krediler                                                | Modeller                      | Nasıl Alınır                                                         |
-| ------------- | ---------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------- |
-| **Cerebras**  | Tek seferlik $5 promosyon kredisi; 30 gün sonra sona erer        | Mevcut çıkarım kataloğu       | Hesap ve geçerli ödeme yöntemi                                       |
-| **DeepSeek**  | 5M ücretsiz token                                                | DeepSeek V4                   | platform.deepseek.com adresinden kaydolun                            |
-| **LongCat**   | Tek seferlik 10M token hibesi                                    | LongCat 2.0                   | API anahtarı + KYC; hibe sonrasında kullandıkça öde                  |
-| **Vertex AI** | Bütçe modelinde ~300M token olarak gösterilen $300 kayıt kredisi | Gemini ve iş ortağı modelleri | Google Cloud hesabı; faturalandırma ve uygunluk kuralları geçerlidir |
+| sağlayıcı           | Ücretsiz Krediler                                                                                | Modeller                      | Nasıl Gidilir?                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------- | -------------------------------------------------------------------- |
+| **Cerebras**        | Tek seferlik 5 ABD Doları tutarında promosyon kredisi; 30 gün sonra sona erer                    | Güncel çıkarım kataloğu       | Hesap ve geçerli ödeme yöntemi                                       |
+| **DeepSeek**        | 5 milyon ücretsiz jeton                                                                          | DeepSeek V4                   | platform.deepseek.com adresinden kaydolun                            |
+| **LongCat**         | 10 milyon jetonluk tek seferlik hibe                                                             | LongCat 2.0                   | API anahtarı + KYC; hibe sonrasında kullandıkça öde                  |
+| **Tepe noktası AI** | Bütçe modelinde ~ 300 milyon token olarak temsil edilen 300 ABD doları tutarındaki kayıt kredisi | Gemini ve iş ortağı modelleri | Google Bulut hesabı; faturalandırma ve uygunluk kuralları geçerlidir |
 
-### Diğer Sınırlı Erişim Seçenekleri
+### Diğer Sınırlı Erişim
 
-Bu sağlayıcılar, belirli sınırlara sahip **ücretsiz katmanlar** sunar:
+Bu sağlayıcılar var** ücretsiz katmanlar** belirli sınırlamalarla:
 
-| Sağlayıcı                         | Ücretsiz Sınır                                                                                          | Modeller                             | En Uygun Kullanım |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------- |
-| **GitHub Models**                 | Denetlenen paylaşımlı havuz aylık ~18M token öngörüyor                                                  | Geniş kapsamlı model değerlendirmesi |
-| **Hugging Face**                  | Küçük, yinelenen aylık havuz                                                                            | Deneyler ve model çeşitliliği        |
-| **OpenRouter ücretsiz modelleri** | Paylaşımlı, istek sınırlı havuz; isteğe bağlı tek seferlik bakiye yüklemesi yinelenen tahsisatı artırır | Geniş kapsamlı yedek katalog         |
-| **AI Horde**                      | Anahtarsız topluluk kapasitesi; kullanılabilirlik değişiklik gösterir                                   | Fırsata dayalı dağıtılmış çıkarım    |
+| sağlayıcı                        | Serbest Limit                                                                                 | Modeller                      | En İyisi |
+| -------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| **GitHub Modelleri**             | Denetlenen paylaşılan havuz tahminleri ~ 18 milyon tokens/month                               | Geniş model değerlendirmesi   |
+| **Sarılma Yüz**                  | Küçük yinelenen aylık havuz                                                                   | Deneyler ve model çeşitliliği |
+| **OpenRouter ücretsiz modeller** | Paylaşılan istekle sınırlı havuz; isteğe bağlı tek seferlik yükleme yinelenen ödeneği artırır | Geniş yedek katalog           |
+| **AI Horde**                     | Anahtarsız topluluk kapasitesi; kullanılabilirlik değişir                                     | Fırsatçı dağıtılmış çıkarım   |
 
 ---
 
@@ -81,31 +81,29 @@ Ardından `model: "auto"` kullanın; OmniRoute şunları yapacaktır:
 
 ## Ücretsiz Sağlayıcılara Nasıl Bağlanılır
 
-### Adım 1: Panoyu Açın
+### 1. Adım: Kontrol Panelini açın
 
-Tarayıcınızda `http://localhost:20128` adresine gidin.
+Tarayıcınızda `http://localhost:20128` gidin.
 
-### Adım 2: Sağlayıcılar Bölümüne Gidin
+### 2. Adım: Sağlayıcılara gidin
 
-Kenar çubuğunda **Sağlayıcılar**'a tıklayın.
+Tıklamak** Sağlayıcılar** kenar çubuğunda.
 
-### Adım 3: Sağlayıcı Ekle'ye Tıklayın
+### 3. Adım: Sağlayıcı Ekle'ye tıklayın
 
-**+ Sağlayıcı Ekle** düğmesine tıklayın.
+tıklayın**+ Sağlayıcı Ekle** düğme.
 
-### Adım 4: Ücretsiz Bir Sağlayıcı Seçin
+### Adım 4: Ücretsiz Sağlayıcı Seçin
 
-Kataloğa göz atın ve her sağlayıcının mevcut `hasFree`, kimlik doğrulama, kota, gizlilik ve kullanım koşulları meta verilerini inceleyin. Sağlayıcı kartı ve
-[Ücretsiz Katmanlar Referansı](../reference/FREE_TIERS.md); yenilenen kullanım havuzlarını,
-sınırsız/anahtarsız erişimi, kayıt kredilerini, kullanımdan kaldırılmış girdileri ve daha yüksek riskli kaynakları birbirinden ayırır.
+Kataloğa göz atın ve her sağlayıcının mevcut `hasFree`, auth, kota, gizlilik ve ToS meta verilerini inceleyin. Sağlayıcı kartı ve [Ücretsiz Katmanlar Referansı](../reference/FREE_TIERS.md), yinelenen havuzları, uncapped/keyless erişimini, kaydolma kredilerini, durdurulan girişleri ve daha yüksek riskli kaynakları birbirinden ayırır.
 
-### Adım 5: Bağlan'a Tıklayın
+### 5. Adım: Bağlan'a tıklayın
 
-Bir `NOAUTH` sağlayıcısı için OmniRoute, yukarı akış hizmetine ait kimlik bilgilerini talep etmez. Bu, yukarı akış hizmetinin üçüncü taraf istemcileri kabul ettiğini veya kullanılabilir kapasiteye sahip olduğunu garanti etmez. OAuth ve API anahtarı kullanan sağlayıcılara, belgelerinde açıklanan hesap akışı üzerinden bağlanılmalıdır. Yönlendirici kimlik doğrulaması etkinleştirildiğinde istemciniz yine **Pano → Uç Noktalar** bölümünde gösterilen OmniRoute API anahtarını kullanır.
+Bir `NOAUTH` sağlayıcısı için OmniRoute, yukarı yönde bir kimlik bilgisi talep etmez. Bu, yukarı akışın üçüncü taraf istemcileri kabul ettiğini veya kullanılabilir kapasiteye sahip olduğunu garanti etmez. OAuth ve API anahtarı sağlayıcıları, belgelenmiş hesap akışları aracılığıyla bağlanmalıdır. İstemciniz hala şurada oluşturulan bir OmniRoute API anahtarını kullanıyor** Kontrol Paneli → API Tuşları** (oluşturma sırasında yalnızca bir kez gösterilir) yönlendirici kimlik doğrulaması etkinleştirildiğinde.
 
 ### Adım 6: Tekrarlayın
 
-Koşulları ve gizlilik modeli kullanım senaryonuza uygun olan birkaç sağlayıcıya bağlanın.
+Şartları ve gizlilik modeli kullanım durumunuza uygun olan birkaç sağlayıcıyı bağlayın.
 
 ---
 
@@ -148,17 +146,16 @@ erişim politikasını aşmak amacıyla ek hesaplar oluşturmayın.
 
 ---
 
-## Ücretsiz Katman Hesaplaması
+## Ücretsiz Katman Matematik
 
-Canlı, havuz bazında yinelenen kayıtları ayıklanmış katalog şu anda aşağıdaki değerleri bildiriyor:
+Canlı, havuz tekilleştirilmiş katalog şu anda şunları rapor ediyor:
 
-| Metrik                         | Mevcut denetlenmiş değer | Açıklama                                                                         |
-| ------------------------------ | -----------------------: | -------------------------------------------------------------------------------- |
-| Yinelenen nicel kullanım hakkı |      **~1.62B token/ay** | Paylaşılan havuzlar bir kez sayılır; sınırsız sağlayıcılar toplama dahil edilmez |
-| Kayıt hibeleriyle ilk ay       |         **~2.22B token** | Yinelenen toplam ile tek seferlik ve yinelenen kredilerin toplamı                |
+| Metrik                      |         Geçerli denetlenen değer | Tercüme                                                                            |
+| --------------------------- | -------------------------------: | ---------------------------------------------------------------------------------- |
+| Tekrarlanan niceliksel hibe | **~ 111M ücretsiz tokens/month** | Paylaşılan havuzlar bir kez sayılır; Sınırsız sağlayıcıları toplamın dışında tutar |
+| Kayıt hibeleriyle ilk ay    |    **İlk ayınızda ~ 111 milyon** | Tekrarlanan toplam artı tek seferlik ve yinelenen krediler                         |
 
-Bunlar, birbirinden ayrı uygun hesaplar genelinde katalog çapında tahminlerdir; OmniRoute tarafından sağlanan bir kullanım hakkı veya yeni bir kurulum için öngörü değildir. Kullanılabilir kapasiteniz, bağladığınız sağlayıcılara ve bunların mevcut koşullarına bağlıdır. Değerler `open-sse/config/freeModelCatalog.ts` dosyasından hesaplanır; havuz bazında yinelenen kayıtların ayıklanması, Hizmet Şartları işaretleri, kullanımdan kaldırılan girdiler ve kayıt kredisi metodolojisi için
-[Ücretsiz Katmanlar Referansı](../reference/FREE_TIERS.md) belgesine bakın.
+Bunlar, OmniRoute tarafından sağlanan bir ödenek veya yeni bir kurulum tahmini değil, ayrı uygun hesaplara ilişkin katalog çapındaki tahminlerdir. Kullanılabilir kapasiteniz bağladığınız sağlayıcılara ve onların mevcut koşullarına bağlıdır. Değerler `open-sse/config/freeModelCatalog.ts` hesaplanır; Havuz veri tekilleştirme, ToS işaretleri, durdurulan girişler ve kayıt kredisi metodolojisi için [Ücretsiz Kullanım Referansı'na](../reference/FREE_TIERS.md) bakın.
 
 ---
 

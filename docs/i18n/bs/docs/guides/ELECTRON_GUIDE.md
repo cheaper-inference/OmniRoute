@@ -4,7 +4,7 @@
 
 ---
 
-> **Izvor istine:** `electron/` radni prostor** Posljednje ažurirano:** 2026-06-28 — v3.8.40
+> **Izvor istine:** `electron/` radni prostor
 
 OmniRoute isporučuje višeplatformsku desktop aplikaciju (Windows / macOS / Linux) izgrađenu na**Electron 41** +** graditelj elektrona 26.10** . Desktop aplikacija pokreće Next.js samostalni server kao podređeni proces, usmjerava `BrowserWindow` na njega i dodaje sistemsku traku, automatski ažuriranje, IPC most i tajni bootstrap sa nultom konfiguracijom.
 
@@ -132,7 +132,7 @@ Primaoci vraćaju a** funkcija disposera** umjesto oslanjanja na `removeAllListe
 
 ## Životni ciklus servera
 
-`main.js` pokreće Next.js samostalni paket direktno sa Electron Node runtime-om kako bi se izbjeglo neslaganje ABI izvornog modula sa sistemskim čvorom:
+`main.js` pokreće Next.js samostalni paket direktno sa Electron node runtime-om kako bi se izbjeglo neslaganje ABI izvornog modula sa sistemskim čvorom:
 
 ```js
 spawn(process.execPath, [serverScript], {
@@ -148,6 +148,16 @@ Izdvajamo:
 - `stdio: "pipe"` hvata stdout/stderr; spremne fraze (`Ready` / `listening`) emituju `server-status: running` preko IPC.
 - `before-quit` čeka do 5 s za graciozan SIGTERM (WAL kontrolna tačka) zatim šalje SIGKILL.
 - Prebacivač portova u tray-u (`20128`, `3000`, `8080`) zaustavlja i ponovo pokreće server, a zatim ponovo učitava BrowserWindow.
+
+### Sljedeći besplatni port (uključite se)
+
+Po defaultu, ugrađeni server traži port `20128` i tu se zaustavlja. Sa `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (zastavica za ponovno pokretanje, zadano isključeno), zauzeti `20128` tjera aplikaciju da pokuša `20129` na `20133`, jednu po jednu, i koristi prvu koju može povezati.
+
+- **Gdje se čita zastava.** Glavni proces Electron je CommonJS i pokreće server prije nego što postoji bilo koja baza podataka ili kontrolna ploča, tako da čita zastavu iz svog okruženja: procesno okruženje, `<DATA_DIR>/.env` ili `<DATA_DIR>/server.env`. Glavni proces ne čita zamjenu zastave na kontrolnoj tabli; postavite varijablu okruženja i ponovo pokrenite aplikaciju. Upakovana aplikacija nema zod ovisnost, tako da se vrijednost zastavice i IPC događaji provjeravaju ručno u `electron/lib/localServerStartup.js` (strogi tip, raspon portova, ograničeni kod, odgovarajući token).
+- **Računa se samo potvrđeno vezivanje.** Omotač servera (`server-ws.mjs`) prijavljuje `listening` ili grešku slušanja ljusci preko privatnog IPC kanala, označenog tokenom po pokušaju da ljuska prolazi kroz okruženje (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell se pomiče na sljedeći port tek nakon `EADDRINUSE` koji je prijavio aktivno dijete i izlaz tog djeteta. Drugi program koji odgovara `200` na `20128` nikada ništa ne autorizuje: prozor URL, tray, `port-changed`, `server-status`, `get-app-info` i `PORT`/`OMNIROUTE_PORT` servera svi prate port koji je aktivno dijete potvrdilo (i prošlo njegovu provjeru zdravlja).
+- **Obim.** Lokalni grafički način samo sa zadanim portom. Eksplicitni `PORT` ili `OMNIROUTE_PORT`, podijeljeni `API_PORT`/`DASHBOARD_PORT`, udaljeni server, dev mod i headless mod održavaju pokretanje s jednim portom. Ponovo se pokreće i preklopnik portova na traci nastavlja da koristi potvrđeni port i nikada više ne traži. Ne postoji rezervni priključak za slučajni port.
+- **Kada je svaka luka zauzeta** (ili povezivanje ne uspije iz nekog drugog razloga kao što je `EACCES`) aplikacija prikazuje okvir za grešku i zatvara se umjesto otvaranja prozora.
+- **Naslijeđeni paketi.** Paket čiji `server-ws.mjs` ne prijavljuje svoje povezivanje (starije verzije ili goli `server.js`) ne može potvrditi port, tako da pretraga ostaje isključena, a pokretanje je naslijeđeno.
 
 ## Tajni bootstrap sa nultom konfiguracijom
 
@@ -198,7 +208,7 @@ Postavljeno preko `session.defaultSession.webRequest.onHeadersReceived`. Značaj
 
 ## Automatsko ažuriranje
 
-Koristi `electron-updater` sa GitHub provajderom (`diegosouzapw/OmniRoute`).
+Koristi `electron-updater` sa GitHub provajderom (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Događaji se prosljeđuju rendereru preko `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (sa `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Koristi `electron-updater` sa GitHub provajderom (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js samostalno u `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → ponovo stupa u `.next/electron-standalone` i prepisuje apsolutne putanje unutar `server.js` + `required-server-files.json` tako da se paket može premjestiti.
 3. `electron-builder` paketi `main.js`, `preload.js`, `node_modules` i `extraResources: { ../.next/electron-standalone → app }`.
+
+### Instalirajte sa onemogućenim skriptama životnog ciklusa
+
+Pokrenite `npm ci --ignore-scripts` u `electron/`. Datoteka zaključavanja radne površine nema odobrene instalacijske kuke. Radni tok izdanja koristi istu root instalaciju bez skripti za dijeljenu samostalnu i rezervnu verziju po pokretaču, a zatim hidrira opcione platforme prije pakiranja.
+
+`prepare:bundle` zahtijeva inscenirani `better-sqlite3` paket i Node-API prebuild za host. Za unakrsno pakovanje, postavite `ELECTRON_TARGET_PLATFORM` i `ELECTRON_TARGET_ARCHS` da odgovaraju ciljevima instalatera. Linux izdanje koristi `linux` i `x64,arm64` za provjeru oba glibc prebuild-a.
 
 ### Izgradite mete
 
@@ -273,7 +289,7 @@ Artefakti slijeću u `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Izdanja se objavljuju u GitHub izdanjima (`diegosouzapw/OmniRoute`), gdje `electron-updater` također provjerava nove verzije.
+Izdanja se objavljuju u GitHub izdanjima (`cheaper-inference/OmniRoute`), gdje `electron-updater` također provjerava nove verzije.
 
 ## Rješavanje problema
 

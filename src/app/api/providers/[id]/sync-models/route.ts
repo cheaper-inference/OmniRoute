@@ -1,3 +1,5 @@
+import { requireRosebudLocalPeer, requireRosebudSyncAccess } from "@/lib/rosebud/authorization";
+import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -14,8 +16,9 @@ import {
 } from "@/lib/providerModels/managedModelImport";
 import { createModelSyncTimings } from "@/lib/providerModels/modelSyncTimings";
 import { saveCallLog } from "@/lib/usage/callLogs";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import {
   buildModelSyncInternalHeaders,
   fetchModelSyncInternal,
@@ -425,6 +428,20 @@ async function fetchProviderModelsForSync(
   });
 }
 
+// Discovery itself can write a connection catalog, and managed imports also write
+// provider-wide custom models and aliases. Order both phases against scheduled syncs.
+async function acquireProviderSync(provider: string): Promise<() => void> {
+  const queue = getProcessStore("providerModelSync.queue", () => new Map<string, Promise<void>>());
+  const previous = queue.get(provider);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  queue.set(provider, promise);
+  await previous;
+  return () => {
+    if (queue.get(provider) === promise) queue.delete(provider);
+    resolve();
+  };
+}
+
 /**
  * POST /api/providers/[id]/sync-models
  *
@@ -452,13 +469,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const quiet = requestUrl.searchParams.get("quiet") === "1";
   let logProvider = "unknown";
   let channelLabel: string | null = null;
+  let releaseSync: (() => void) | undefined;
 
   try {
-    if (!(await isAuthenticated(request)) && !isModelSyncInternalRequest(request)) {
-      return NextResponse.json(
-        { error: { message: "Authentication required", type: "invalid_api_key" } },
-        { status: 401 }
-      );
+    if (!isModelSyncInternalRequest(request)) {
+      const authError = await requireManagementAuth(request);
+      if (authError) return authError;
     }
 
     const connection = await getCachedProviderConnectionById(id);
@@ -466,8 +482,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    if (connection.provider === "rosebud") {
+      const denied = await requireRosebudSyncAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      const catalog = await discoverRosebud(id);
+      const images = catalog.models.filter((model) => model.type === "image");
+      return NextResponse.json({
+        ok: true,
+        provider: "rosebud",
+        syncedModels: images.length,
+        availableModelsCount: catalog.models.length,
+        importedModels: images,
+      });
+    }
     logProvider = toNonEmptyString(connection.provider) || "unknown";
     channelLabel = getModelSyncChannelLabel(connection);
+    releaseSync = await acquireProviderSync(logProvider);
 
     // Volcano Ark plan providers: discover models live from the console API
     // (cookie+csrf captured at bind time). The chat API has no /models
@@ -584,7 +616,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     );
     const payloadError = getErrorMessageFromPayload(modelsData);
 
-    if (!modelsRes.ok || parseError) {
+    if (modelsRes.ok === false || parseError) {
       const responseStatus = modelsRes.ok ? 502 : modelsRes.status;
       const logError = payloadError || parseError || `HTTP ${modelsRes.status}`;
       const responseError = payloadError || parseError || "Failed to fetch models";
@@ -660,7 +692,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       );
     }
 
-    const allFetchedModels = modelsData.models || [];
+    const allFetchedModels = Array.isArray(modelsData.models)
+      ? modelsData.models
+          .map((model) => {
+            const record = asRecord(model);
+            const id =
+              toNonEmptyString(record.id) ||
+              toNonEmptyString(record.name) ||
+              toNonEmptyString(record.model);
+            return { ...record, id };
+          })
+          .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
+      : [];
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -917,6 +960,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { status: 500 }
     );
   } finally {
+    releaseSync?.();
     timings.finish();
   }
 }

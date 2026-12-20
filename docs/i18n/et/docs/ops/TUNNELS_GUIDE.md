@@ -4,20 +4,15 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40
+> **Tõe allikas:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute saab teha oma kohaliku serveri (`http://localhost:20128`) avalikus
-internetis kättesaadavaks kolme tunnelitaustsüsteemi kaudu. See on kasulik järgmistel juhtudel:
+OmniRoute saab oma kohaliku serveri (`http://localhost:20128`) avaldada avalikule Internetile kolme tunneli taustaprogrammi kaudu. See on kasulik:
 
-- Pilveteenuse pakkujate (Antigravity, Gemini, Cursor) OAuthi tagasikutsed, mis vajavad
-  avalikult kättesaadavat ümbersuunamise URL-i.
-- Kohaliku eksemplari jagamine meeskonnakaaslastega ilma virtuaalmasinat juurutamata.
-- Mobiilne, kaug- või võrguülene testimine.
+- OAuth tagasihelistamised pilveteenuse pakkujatelt (Antigravity, Gemini, Cursor), mis vajavad avalikult kättesaadavat ümbersuunamist URL.
+- Jagage oma kohalikku eksemplari meeskonnakaaslastega ilma VM kasutamata.
+- Mobiilne, kaug- või võrkudevaheline testimine.
 
-Kõiki kolme taustsüsteemi hallatakse protsessi sees — OmniRoute käivitab ja peatab aluseks
-oleva binaarfaili või SDK juhtpaneeli või REST API kaudu. Pöördpuhverserveri ega systemd
-seadistamine pole vajalik.
+Kõiki kolme taustaprogrammi hallatakse protsessisiseselt — OmniRoute starts/stops aluseks olevat binaarfaili või SDK armatuurlaualt või REST API. Pöördpuhverserverit ega süsteemset seadistamist pole vaja.
 
 ## Taustsüsteemide ülevaade
 

@@ -13,9 +13,9 @@ OmniRoute သည် provider **အကောင့် အပြီးအပို
 ထို့အပြင် အဆုံးသတ်မဟုတ်သော အတည်ပြုမှု class
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) နှင့် ၎င်းကို အသုံးပြုသည့် 403 branch အတွက် `open-sse/services/errorClassifier.ts` ကို ကိုးကားပါ။
 
-## ထည့်သွင်းပါရှိပြီးသား သော့ချက်စကားလုံးများ
+## Built-in သော့ချက်စာလုံးများ
 
-စိတ်ကြိုက်စာရင်းတစ်ခုခုနှင့် မသက်ဆိုင်ဘဲ အောက်ပါ substring 7 ခုသည် အမြဲတမ်း အကျုံးဝင်သည် (စာလုံးအကြီးအသေး မခွဲခြားပါ) -
+စိတ်ကြိုက်စာရင်း မည်သို့ပင်ဖြစ်စေ ဤစာကြောင်းခွဲ 7 ခုသည် အမြဲတမ်း (စာလုံးအသေး-အာရုံမခံသော) ကို အမြဲအသုံးပြုသည်-
 
 ```
 account_deactivated
@@ -27,67 +27,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Provider များ၏ ban ဆိုင်ရာ အသုံးအနှုန်းများ ပြောင်းလဲလာသည်နှင့်အမျှ ဤစာရင်းလည်း ပြောင်းလဲတိုးတက်နေသည်။
-> အတည်ပြုကိုးကားရမည့် မူရင်းမှာ `open-sse/services/accountFallback.ts` ရှိ
-> `ACCOUNT_DEACTIVATED_SIGNALS` ဖြစ်ပြီး၊ အထက်ပါ block ကို လက်ရှိအခြေအနေ၏ snapshot အဖြစ်သာ သတ်မှတ်ပါ။
+> ဝန်ဆောင်မှုပေးသူများသည် ၎င်းတို့၏ တားမြစ်စကားလုံးအသုံးအနှုန်းကို ပြောင်းလဲလာသည်နှင့်အမျှ ဤစာရင်းသည် ပြောင်းလဲလာသည်။ တရားဝင်မိတ္တူသည် `open-sse/services/accountFallback.ts` တွင် `ACCOUNT_DEACTIVATED_SIGNALS` ဖြစ်သည်။ အပေါ်က ဘလောက်ကို လျှပ်တစ်ပြက်အဖြစ် ဆက်ဆံပါ။
 
-### Ban မဟုတ်သောအရာ - operator က ဆောင်ရွက်ဖြေရှင်းနိုင်သည့် verification prompt များ
+### တားမြစ်ချက်မဟုတ်ပါ- အော်ပရေတာ-အရေးယူနိုင်သော အတည်ပြုချက်ပေးချက်များ
 
-`verify your account to continue` သည် ယခင်က အထက်ပါစာရင်းထဲတွင် **ပါဝင်ခဲ့သည်**။ ၎င်းသည် ban
-signal မဟုတ်ဘဲ ယခုအခါ `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ထဲတွင် ရှိပြီး၊ connection ကို
-terminal အခြေအနေသို့ ပြောင်းလဲစေမည့်အစား ပြန်လည်ရယူနိုင်သော `PROJECT_ROUTE_ERROR` အဖြစ် အမျိုးအစားခွဲသည်။
+`verify your account to continue`** ဖြစ်ခဲ့ဖူးသည်။** အပေါ်ကစာရင်းထဲမှာ။ ၎င်းသည် တားမြစ်အချက်ပြမှုမဟုတ်ပါ၊ ယခုတွင် ချိတ်ဆက်မှုကို ရပ်တန့်ခြင်းထက် ပြန်လည်ရယူနိုင်သော `PROJECT_ROUTE_ERROR` အဖြစ် အမျိုးအစားခွဲခြားသည့် `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` တွင် နေထိုင်ပါသည်။
 
-Google Cloud Code / Antigravity က ၎င်းကို `403 VALIDATION_REQUIRED` အဖြစ် ပြန်ပေးသည်။ ၎င်းသည်
-**ယာယီသာဖြစ်ပြီး quota အပြည့်ရှိသည့် ပုံမှန်အလုပ်လုပ်နေသော account များတွင်လည်း ဖြစ်ပေါ်သည်** —
-တိုက်ရိုက် deployment တစ်ခုတွင် တိုင်းတာထားချက်အရ (2026-09-25၊ `proxy_logs`) Antigravity
-connection တစ်ခုသည် 10 မိနစ်အတွင်း ထို 403 များကို 33 ကြိမ် ပြန်ပေးခဲ့သော်လည်း `active`
-အခြေအနေတွင် ဆက်ရှိနေခဲ့သည်။ ထိုအချိန်တွင် window 17 ခုလုံး၌ ၎င်း၏ quota 100 % ရှိနေသော
-အခြား sibling connection တစ်ခုမှာမူ ထိုအရာကို **တစ်ကြိမ်တည်း** ရရှိပြီး အပြီးတိုင် ban ခံခဲ့ရသည်။
-တစ်ခုတည်းသော ကွာခြားချက်မှာ မည်သည့် attempt ကို တုံ့ပြန်ပေးခဲ့သည်ဆိုသည့်အချက်သာ ဖြစ်သည်။
+Google Cloud Code / Antigravity ၎င်းကို `403 VALIDATION_REQUIRED` အဖြစ် ပြန်ပေးသည်။ ၎င်းသည်** ကျန်းမာရေးနှင့် ညီညွတ်သော၊ ခွဲတမ်း အပြည့်အ၀ရှိသော အကောင့်များကို ယာယီနှင့် မီးပေးသည်။** — တိုက်ရိုက်ဖြန့်ကျက်မှုတွင် တိုင်းတာသည် (2026-09-25၊ `proxy_logs`) : Antigravity ချိတ်ဆက်မှုတစ်ခုသည် 10 မိနစ်အတွင်း ဤ 403s များထဲမှ 33 ခု ပြန်လာပြီး `active` ရှိနေစဉ်၊ ပေါက်ဖော်ချိတ်ဆက်မှုတစ်ခုသည် windows 17 ခုလုံးရှိ ခွဲတမ်း၏ 100% ကို အပြီးတိုင်ပိတ်ပင်ထားသည်။** တစ်ခုတည်း** တစ်ခု။ တစ်ခုတည်းသော ခြားနားချက်မှာ ထမ်းဆောင်ရန် ကြိုးစားမှုဖြစ်ခဲ့သည်။
 
-Terminal match တစ်ခုသည် `permanent: true` ဖြစ်ပြီး (1 နှစ် cooldown၊ အလိုအလျောက် မည်သည့်အခါမျှ
-ပြန်မကောင်းလာပါ)၊ verification prompt ကိုမူ operator က browser ထဲတွင် ဖြေရှင်းနိုင်သောကြောင့်
-ဤခွဲခြားချက်သည် အရေးကြီးသည်။ ထိုစကားစုကို ban စာရင်းထဲတွင် ဆက်လက်ထားရှိခြင်းက
-`classifyProviderError` ရှိ ပြန်လည်ရယူနိုင်သော cloud-code 403 branch ကိုလည်း ဤအသုံးအနှုန်းအတွက်
-ရောက်ရှိ၍မရအောင် ဖြစ်စေခဲ့သည်။ အကြောင်းမှာ `accountDeactivated` ကို ဦးစွာ စစ်ဆေးသောကြောင့်ဖြစ်ပြီး —
-ထို့ကြောင့် Gemini Code Assist အတွက်
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) နှင့်
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) တို့တွင် ထည့်သွင်းခဲ့သော project-route
-ပြန်လည်ရယူရေး logic သည် မည်သည့်အခါမျှ အလုပ်လုပ်နိုင်မည်မဟုတ်ပါ။
+The distinction matters because a terminal match is `permanent: true` (1-year cooldown, never auto-recovers), whereas the operator clears a verification prompt in a browser. Keeping the phrase in the ban list also made the recoverable cloud-code 403 branch in `classifyProviderError` unreachable for this wording, because `accountDeactivated` is evaluated first — so the project-route recovery added for Gemini Code Assist in [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) and [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) could never run.
 
-အနီးကပ်တည်ရှိသော်လည်း **သီးခြားစီဖြစ်သော** အောက်ပါ signal table သုံးခုသည် banned-keyword
-စစ်ဆေးခြင်း၏ အစိတ်အပိုင်း _မဟုတ်ပါ_ -
+ကပ်လျက်သုံးခု၊** သီးခြား** အချက်ပြဇယားများသည် တားမြစ်ထားသောသော့ချက်စာလုံးရှာဖွေခြင်း၏ _not_ အစိတ်အပိုင်းဖြစ်သည်-
 
-- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota ကုန်ဆုံးနေခြင်း (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`။
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **non-terminal** ဖြစ်ပြီး token refresh လုပ်ခြင်းဖြင့် ပြန်လည်ရယူနိုင်သည်။
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **non-terminal** ဖြစ်ပြီး operator က upstream တွင်
-  account ကို ပြန်လည် verify လုပ်ရမည်။ `open-sse/services/errorClassifier.ts` တွင် ရှိသည်
-  (အခြားနှစ်ခုမှာ `accountFallback.ts` တွင် ရှိသည်)။ အထက်ပါအပိုင်းကို ကြည့်ပါ။
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota ကုန်သွားသည် (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** terminal မဟုတ်သော** ; တိုကင် refresh သည် ပြန်လည်ရယူနိုင်သည်။
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** terminal မဟုတ်သော** ; အော်ပရေတာသည် အကောင့်ကို ရေစီးကြောင်းအတိုင်း ပြန်လည်စစ်ဆေးရန် လိုအပ်သည်။ `open-sse/services/errorClassifier.ts` တွင်နေထိုင်သည် (အခြားနှစ်ဦးသည် `accountFallback.ts` တွင်နေထိုင်သည်)။ အပေါ်က အပိုင်းကို ကြည့်ပါ။
 
-မှတ်ချက် - **`rate limit`** / `429` ကဲ့သို့ အဖြစ်များသော ယာယီစကားစုများကို
-rate-limit / connection-cooldown လမ်းကြောင်းက ကိုင်တွယ်ပြီး ၎င်းတို့သည် ban signal များ
-**မဟုတ်ပါ**။
+မှတ်ချက်- အသုံးများသော ယာယီစကားစုများ**`rate limit`** / `429` တို့သည် rate-limit/connection-cooldown path နှင့် ကိုင်တွယ်နေကြသည်** မဟုတ်ဘူး** တားမြစ်အချက်ပြမှုများ။
 
-## ဖော်ထုတ်မှု လုပ်ငန်းစဉ်
+## ထောက်လှမ်းစီးဆင်းမှု
 
 ```
 upstream error response
-  → body ကို string အဖြစ်ပြောင်းပြီး စာလုံးအသေးပြောင်းခြင်း
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring ကိုက်ညီမှု]
-  → ကိုက်ညီမှုရှိသလား?
-      → connection testStatus = "banned"      (အမြဲတမ်း — 1-year cooldown၊ အလိုအလျောက် ဘယ်တော့မှ ပြန်မကောင်းလာပါ)
-      → setting `autoDisableBannedAccounts` ကို ဖွင့်ထားပြီး `autoDisableBannedScope` တွင်
-        ဤ connection ပါဝင်ပါက (`all` သို့မဟုတ် OAuth/cookie/session အတွက် `subscription`)
-        → isActive = false ဟုလည်း သတ်မှတ်သည်။ Scope သည်
-        `subscription` ဖြစ်သည့်အခါ Prepaid API key များကို active အဖြစ် ဆက်လက်ထားရှိသည်။
-      → account ရွေးချယ်စဉ် connection ကို ကျော်သွားသည် (ပေါင်းစပ်ထားသော QUOTA_BLOCKING status များ)
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- ကိုက်ညီမှုရှာဖွေခြင်းသည် response **body** ပေါ်တွင် **စာလုံးအကြီးအသေး မခွဲခြားသော substring** ရှာဖွေမှုဖြစ်သည်
-  (`isAccountDeactivated`, `accountFallback.ts`)။
-- Banned-signal body တွေ့ရှိပါက **မည်သည့် HTTP status တွင်မဆို** အပြီးတိုင် `banned` အဖြစ် သတ်မှတ်ခြင်းကို လုပ်ဆောင်သည် (`markAccountUnavailable` → `checkFallbackError` မှတစ်ဆင့်)။ ပိုမိုကျဉ်းမြောင်းသော **`deactivated`** label (connection တွင် အပို API key မရှိသည့်အခါ `isActive=false`) ကို inline `chatCore.ts` လမ်းကြောင်းက **HTTP 401 / 403** တွင် ရေးသားသည် (`classifyProviderError` → `ACCOUNT_DEACTIVATED` မှတစ်ဆင့် အမျိုးအစားခွဲခြားသည်)။ `markAccountUnavailable()` လမ်းကြောင်းသည် တူညီသော `ACCOUNT_DEACTIVATED` signal အတွက် (`resolveTerminalConnectionStatus` မှတစ်ဆင့်) _မတူညီသော_ အပြီးသတ် status ဖြစ်သည့် **`expired`** ကို ရေးသားကြောင်း သတိပြုပါ။ ထို့ကြောင့် response ကို ကိုင်တွယ်ခဲ့သည့် လမ်းကြောင်းပေါ် မူတည်၍ တူညီသော ban သည် `deactivated` သို့မဟုတ် `expired` အဖြစ် ပေါ်လာနိုင်သည်။ (Code comment အဟောင်းတွင် "401 body တစ်ခု၌ ဤ string များ ပါဝင်သည့်အခါ" ဟု ဆိုထားသည် — ယင်းသည် လက်ရှိ လုပ်ဆောင်ပုံကို ပြည့်စုံစွာ မဖော်ပြနိုင်ပါ။)
-- အပြီးသတ် status များကို စစ်ထုတ်ထားသည့် နေရာတိုင်းတွင် `banned` connection ကို ရွေးချယ်မှုမှ ဖယ်ထုတ်ထားသည် (`isTerminalConnectionStatus`, ပေါင်းစပ်ထားသော `QUOTA_BLOCKING_CONNECTION_STATUSES`)။
+- ပွဲကတစ်ပွဲ** case-insensitive substring** တုံ့ပြန်မှုကို ရှာဖွေပါ။** ခန္ဓာကိုယ်** (`isAccountDeactivated`၊ `accountFallback.ts`)။
+- အမြဲတမ်း `banned` အဆုံးအဖြတ်ပေးခြင်းသည် မည်သည့် HTTP အခြေအနေတွင်မဆို တားမြစ်ထားသော အချက်ပြကိုယ်ထည်တစ်ခုပေါ်တွင် မီးလောင်ပါသည်။** 408၊ 429 နှင့် 5xx မှလွဲ၍** (တားမြစ်စာစုကို ကိုးကားသည့် ယာယီအခြေအနေသည် တားမြစ်ချက်မဟုတ်ပါ) `markAccountUnavailable` → `checkFallbackError` မှတဆင့်။ သေးသွယ်သည်။**`deactivated`** ချိတ်ဆက်မှုတွင် အပို API သော့များမရှိသောအခါ အညွှန်း (`isActive=false` ) ကို inline `chatCore.ts` လမ်းကြောင်းပေါ်တွင် ရေးသားထားသည်။**HTTP ၄၀၁/၄၀၃** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` မှတဆင့် ခွဲခြားထားသည်။ `markAccountUnavailable()` လမ်းကြောင်းသည် _different_ terminal status — ရေးသားသည်ကို သတိပြုပါ။**`expired`** — သည် တူညီသော `ACCOUNT_DEACTIVATED` အချက်ပြမှု ( `resolveTerminalConnectionStatus` မှတဆင့် ) ၊ ထို့ကြောင့် တူညီသောတားမြစ်ချက်သည် တုံ့ပြန်မှုကိုကိုင်တွယ်သည့်လမ်းကြောင်းပေါ် မူတည်၍ `deactivated` သို့မဟုတ် `expired` အဖြစ်ပေါ်နိုင်သည်။ (ကုဒ်မှတ်ချက်အဟောင်းက "401 ခန္ဓာကိုယ်တွင် ဤစာကြောင်းများပါရှိသည်" — က လက်ရှိအပြုအမူကို နားလည်စေပါသည်။)
+- `banned` ချိတ်ဆက်မှုအား terminal အခြေအနေများကို စစ်ထုတ်သည့်နေရာတိုင်းတွင် ရွေးချယ်မှုမှ ဖယ်ထုတ်ထားသည် (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)။
 
 ## နယ်ပယ် — မည်သည့် provider များကို စစ်ဆေးသနည်း
 

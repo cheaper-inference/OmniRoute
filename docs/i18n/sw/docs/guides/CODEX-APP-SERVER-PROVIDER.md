@@ -4,42 +4,35 @@
 
 ---
 
-OmniRoute hutoa njia **mbili** za kutumia OpenAI Codex:
+OmniRoute inafichua** mbili** njia za kutumia OpenAI Codex:
 
-| Mtoa huduma            | Jinsi inavyowasiliana na OpenAI                                                                                                                                                          | Tahadhari ya matumizi                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **`codex`**            | Hutuma tena tokeni yako ya ChatGPT/OpenAI OAuth moja kwa moja kwenye Responses API                                                                                                       | **Ndiyo** — kipindi rasmi hakijaidhinishwa kutumiwa kupitia proksi/kipanga njia |
-| **`codex-app-server`** | Huendesha **`codex app-server` ya Codex CLI yenyewe** kupitia JSON-RPC/WebSocket; CLI inamiliki na kujisasishia OAuth yake (`~/.codex/auth.json`) kama tu kipindi shirikishi cha `codex` | **Hapana** — OmniRoute haitumi tena tokeni kwenye API                           |
+| Mtoa huduma            | Inazungumza vipi na OpenAI                                                                                                                                                              | Tahadhari ya matumizi                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **`codex`**            | Hucheza tena tokeni yako ChatGPT/OpenAI OAuth moja kwa moja kwa Majibu API                                                                                                              | **Ndiyo** — kikao rasmi hakijaidhinishwa kwa matumizi proxy/router |
+| **`codex-app-server`** | Inaendesha**Codex CLI ya mwenyewe `codex app-server`** zaidi ya JSON-RPC/WebSocket; CLI inamiliki na kuburudisha OAuth yake (`~/.codex/auth.json`) kama vile kipindi shirikishi `codex` | **Hapana** — OmniRoute hairudishi ishara kwa API                   |
 
-Kwa sababu `codex-app-server` haitumi tena tokeni, haina tahadhari ya matumizi
-inayohusiana na kutuma tena kipindi. Hata hivyo, inahitaji **Codex CLI inayofikika
-kwenye URL iliyosanidiwa ya app-server**, na CLI hiyo lazima iwe **imeingia katika
-akaunti**.
+Kwa sababu `codex-app-server` hairudishi ishara, haibebi pango la matumizi ya kipindi-chezesha tena. Inahitaji a**Codex CLI inayoweza kufikiwa kwenye URL seva ya programu iliyosanidiwa** , na CLI hiyo lazima iwe** umeingia** .
 
 ---
 
 ## 1. Usanifu
 
 ```
-┌─ Programu ya OmniRoute ──────────┐        ┌─ Huduma saidizi ya codex-app-server ┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ tokeni ya uwezo)             │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  hujidhibitia OpenAI OAuth          │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, kujisasisha)   │
-        │ hushiriki (volumu za compose)      └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → tokeni ya uwezo wa WS (zote mbili huiunganisha)
-  codex-appserver-home    → ~/.codex (auth.json huandikwa na dashibodi,
-                             na kusomwa na codex app-server ya huduma saidizi)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Huduma saidizi husikiliza **pekee** kwenye mtandao wa ndani wa compose
-  (`ws://codex-app-server:1456`) nyuma ya tokeni ya uwezo. **Haichapishwi kamwe**
-  kwa seva mwenyeji au intaneti.
-- Codex CLI imejumuishwa ndani ya `omniroute:base`, kwa hivyo hakuna haja ya
-  kusakinisha codex kwenye seva mwenyeji au mashine ya mtumiaji unapoendesha
-  huduma saidizi.
+- Gari la pembeni linasikiliza** pekee** kwenye mtandao wa ndani wa kutunga (`ws://codex-app-server:1456`) nyuma ya tokeni ya uwezo. Ni** kamwe** iliyochapishwa kwa mwenyeji au mtandao.
+- Kando ya gari hutumia `omniroute:cli-no-docker`, iliyojengwa kutoka kwa lengo la `runner-cli-no-docker`, ambalo linajumuisha Codex CLI.
 
 ## 2. Iwashe
 
@@ -54,25 +47,13 @@ Huduma saidizi huunda tokeni yake ya uwezo wa WS inapowashwa kwa mara ya kwanza
 tokeni hiyo hiyo kupitia `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Hakuna haja
 ya kuunganisha tokeni mwenyewe.
 
-## 3. Unganisha + ingia katika akaunti
+## 3. Unganisha + kuingia
 
-1. Kwenye dashibodi, ongeza muunganisho wa **OpenAI Codex (App-Server)**. Hakuna
-   ufunguo wa API au tokeni inayohitajika (ni mtoa huduma asiyehitaji uthibitishaji
-   — huduma saidizi ndiyo inayomiliki uthibitishaji).
-2. Ikiwa Codex CLI ya huduma saidizi **bado haijaingia katika akaunti**, ukaguzi
-   wa hali ya muunganisho huripoti _"inafanya kazi lakini haijaingia katika
-   akaunti"_ (si hitilafu nyekundu ya uthibitishaji). Tumia **Ingia kwa ChatGPT**:
-   hii huendesha device-OAuth ya kawaida ya Codex kwenye kivinjari chako na kisha
-   huandika `~/.codex/auth.json` ndani ya volumu inayoshirikiwa kupitia
-   **Tekeleza uthibitishaji** (uingiaji huo mmoja hutumika kwa watoa huduma wote
-   wawili, `codex` na `codex-app-server`).
-3. Baada ya kuingia katika akaunti, ukaguzi wa hali huwa wa kijani (huthibitisha
-   `/readyz` **na pia** `account/read` — yaani, inafanya kazi _na_ imethibitishwa)
-   na huanza kufanya kazi.
+1. Katika dashibodi, ongeza muunganisho wa**OpenAI Codex (Seva ya Programu)** . Hakuna ufunguo API au ishara inayohitajika (ni mtoaji asiye na mwandishi — gari la kando linamiliki auth).
+2. Ikiwa Codex CLI ya sidecar ni** bado haujaingia** , ukaguzi wa afya ya muunganisho unaripoti _"inaendesha lakini haijaingia"_ (sio hitilafu nyekundu ya uthibitishaji). Tumia** Ingia ukitumia ChatGPT** : hii inaendesha Codex device-OAuth ya kawaida kwenye kivinjari chako na kisha kuandika `~/.codex/auth.json` kwa kiasi kilichoshirikiwa kupitia** Tekeleza uthibitisho** (kuingia kwa mtu mmoja hutumikia watoa huduma wa `codex` na `codex-app-server` ).
+3. Baada ya kuingia, ukaguzi wa afya unakuwa kijani (inathibitisha `/readyz` zote mbili** na** `account/read` — yaani juu _na_ kuthibitishwa) na kugeuza kazi.
 
-Dashibodi haibadilishi kamwe `~/.codex/auth.json` iliyopo na yenye hali nzuri —
-huandika tu wakati faili haipo au tokeni yake imepitwa na wakati (nakala rudufu
-huundwa kila wakati).
+Dashibodi haifungi kamwe `~/.codex/auth.json` — iliyo na afya nzuri inaandika tu wakati faili haipo au ishara yake ni ya zamani (chelezo huchukuliwa kila wakati).
 
 ## 4. Mazingira ya usambazaji
 

@@ -4,7 +4,7 @@
 
 ---
 
-> **Sanningens källa:** `electron/` arbetsyta** Senast uppdaterad:** 2026-06-28 — v3.8.40
+> **Sanningens källa:** `electron/` arbetsyta
 
 OmniRoute levererar en plattformsoberoende skrivbordsapp (Windows / macOS / Linux) byggd på**Electron 41** +** elektronbyggare 26.10** . Desktop-appen skapar den fristående Next.js servern som en underordnad process, pekar en `BrowserWindow` på den och lägger till ett systemfält, automatisk uppdatering, IPC brygga och noll-config hemlig bootstrap.
 
@@ -149,6 +149,16 @@ Höjdpunkter:
 - `before-quit` väntar upp till 5 s på graciösa SIGTERM (WAL checkpoint) och skickar sedan SIGKILL.
 - Portbytaren i facket (`20128`, `3000`, `8080`) stoppar och startar om servern och laddar sedan om BrowserWindow.
 
+### Nästa lediga port (opt-in)
+
+Som standard frågar den inbäddade servern efter port `20128` och stannar där. Med `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (en omstart-krävd funktionsflagga, standard av) får en upptagen `20128` appen att försöka `20129` att `20133`, en i taget, och använda den första den kan binda.
+
+- **Där flaggan läses.** Electron -huvudprocessen är CommonJS och startar servern innan någon databas eller instrumentpanel existerar, så den läser flaggan från sin miljö: processmiljön, `<DATA_DIR>/.env`, eller `<DATA_DIR>/server.env`. En åsidosättning av flaggan på instrumentpanelen läses inte av huvudprocessen; ställ in miljövariabeln och starta om appen. Den paketerade appen har inget zod-beroende, så flaggvärdet och IPC -händelserna valideras för hand i `electron/lib/localServerStartup.js` (strikt typ, portintervall, avgränsad kod, matchande token).
+- **Endast en bekräftad bindning räknas.** Serveromslaget (`server-ws.mjs`) rapporterar `listening` eller lyssningsfelet till skalet över en privat IPC kanal, taggat med ett per-försök-token att skalet passerar genom miljön (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Skalet flyttas till nästa port först efter en `EADDRINUSE` som rapporterats av det aktiva barnet och det barnets utgång. Ett annat program som svarar `200` på `20128` tillåter aldrig någonting: fönstret URL, tray, `port-changed`, `server-status`, `get-app-info` och serverns `PORT`/`OMNIROUTE_PORT` följer alla porten som det aktiva barnet bekräftade (och klarade sin hälsokontroll på).
+- **Omfattning.** Lokalt grafiskt läge med endast standardporten. En explicit `PORT` eller `OMNIROUTE_PORT`, en delad `API_PORT`/`DASHBOARD_PORT`, en fjärrserver, dev-läge och headless-läge håller uppstarten med en port. Startar om och växlaren för fackport fortsätter att använda den bekräftade porten och söker aldrig igen. Det finns ingen slumpmässig-port reserv.
+- **När varje hamn är upptagen** (eller så misslyckas bindningen av en annan anledning som `EACCES`) appen visar en felruta och avslutas istället för att öppna ett fönster.
+- **Äldre paket.** En bunt vars `server-ws.mjs` inte rapporterar sin bindning (äldre versioner eller en blottad `server.js`) kan inte bekräfta en port, så sökningen förblir avstängd och uppstarten är den äldre.
+
 ## Zero-config Secret Bootstrap
 
 Vid första lanseringen genererar huvudprocessen automatiskt och kvarstår saknade hemligheter:
@@ -198,7 +208,7 @@ Ställ in via `session.defaultSession.webRequest.onHeadersReceived`. Anmärkning
 
 ## Automatisk uppdatering
 
-Använder `electron-updater` med GitHub leverantören (`diegosouzapw/OmniRoute`).
+Använder `electron-updater` med GitHub leverantören (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Händelser som vidarebefordras till renderaren via `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (med `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Använder `electron-updater` med GitHub leverantören (`diegosouzapw/OmniRoute`)
 2. `prepare-electron-standalone.mjs` → stegar om till `.next/electron-standalone` och skriver om absoluta banor inuti `server.js` + `required-server-files.json` så att bunten kan flyttas.
 3. `electron-builder` paketen `main.js`, `preload.js`, `node_modules` och `extraResources: { ../.next/electron-standalone → app }`.
 
+### Installera med livscykelskript inaktiverade
+
+Kör `npm ci --ignore-scripts` i `electron/`. Skrivbordslåsfilen har inga godkända installationskrokar. Utgivningsarbetsflödet använder samma skriptfria rotinstallation för den delade fristående och reservalternativet per löpare, och återfuktar sedan plattformstillval innan paketering.
+
+`prepare:bundle` kräver det stegvisa `better-sqlite3` paketet och Node-API-förbygget för värden. För korspaketering, ställ in `ELECTRON_TARGET_PLATFORM` och `ELECTRON_TARGET_ARCHS` för att matcha installationsmålen. Linux versionen använder `linux` och `x64,arm64` för att kontrollera båda glibc-förbyggnaderna.
+
 ### Bygg mål
 
 | OS      | Mål                                         |
@@ -219,7 +235,7 @@ Använder `electron-updater` med GitHub leverantören (`diegosouzapw/OmniRoute`)
 | macOS   | DMG (Intel + arm64, dra-till-applikationer) |
 | Linux   | AppImage + DEB (x64 + arm64)                |
 
-NSIS inställningar: `oneClick: false`, låter användaren välja installationskatalogen, skapar genvägar på skrivbordet och startmenyn.
+NSIS inställningar: `oneClick: false`, låter användaren välja installationskatalogen, skapar genvägar på skrivbordet och Start-menyn.
 
 ## Röktestning förpackad konstruktion
 
@@ -273,7 +289,7 @@ Artefakter landar i `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Releases publiceras till GitHub Releases (`diegosouzapw/OmniRoute`), vilket också är där `electron-updater` letar efter nya versioner.
+Releases publiceras till GitHub Releases (`cheaper-inference/OmniRoute`), vilket också är där `electron-updater` letar efter nya versioner.
 
 ## Felsökning
 

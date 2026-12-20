@@ -239,3 +239,30 @@ test("unmapped provider → alias falls back to the provider id", () => {
   });
   assert.equal(r.alias, "some-unmapped-provider");
 });
+
+test("Kimi Code uses Responses only when the saved connection choice says so", () => {
+  const resolve = (apiFormat: string | undefined, sourceFormat: string, psd: unknown) =>
+    resolveChatCoreTargetFormat({
+      provider: "kimi-coding",
+      resolvedModel: "kimi-for-coding",
+      apiFormat,
+      sourceFormat,
+      customModelTargetFormat: undefined,
+      providerSpecificData: psd,
+    }).targetFormat;
+
+  // The saved choice wins, with any caller protocol.
+  assert.equal(
+    resolve(undefined, FORMATS.OPENAI, { targetFormat: FORMATS.OPENAI_RESPONSES }),
+    FORMATS.OPENAI_RESPONSES
+  );
+  // No saved choice: a caller on /responses must not move a Kimi Code connection to Responses.
+  assert.equal(resolve("responses", FORMATS.OPENAI_RESPONSES, null), FORMATS.CLAUDE);
+  assert.equal(resolve("responses", FORMATS.OPENAI_RESPONSES, {}), FORMATS.CLAUDE);
+  assert.equal(resolve(undefined, FORMATS.OPENAI, null), FORMATS.CLAUDE);
+  // A saved value that is not a declared alternate falls back to the default.
+  assert.equal(
+    resolve("responses", FORMATS.OPENAI_RESPONSES, { targetFormat: "gemini" }),
+    FORMATS.CLAUDE
+  );
+});

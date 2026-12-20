@@ -64,6 +64,40 @@ test("resolveRequestedModel maps cursor-agent's client-side aliases", () => {
     modelId: "claude-4.6-sonnet",
     parameters: [{ id: "effort", value: "medium" }],
   });
+  assert.deepEqual(resolveRequestedModel("grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "256k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "500k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.7-medium-fast"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "true" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.6-medium"), {
+    modelId: "grok-4.6",
+    parameters: [{ id: "effort", value: "medium" }],
+  });
   assert.deepEqual(resolveRequestedModel("composer-2"), { modelId: "composer-2", parameters: [] });
 });
 
@@ -309,46 +343,99 @@ test("encodeAgentRunRequest emits composer parameters", () => {
   assert.ok(text.includes("true"), "parameter value 'true' present");
 });
 
-test("encodeAgentRunRequest sends ModelDetails for pinned thinking models (#3714)", () => {
-  // #3714: pinned Claude/GPT thinking variants returned an empty turn when sent only via
-  // RequestedModel (field 9, bare model_id). cursor-agent's working wire format also
-  // carries a ModelDetails envelope with model_id + display_model_id + display_name.
-  // #7289: the trailing effort suffix ("-xhigh") is now split off into a separate
-  // ModelParameter — the BASE id is what's shared across RequestedModel + ModelDetails.
-  const modelId = "claude-opus-4-7-thinking-xhigh";
-  const baseModelId = "claude-opus-4-7-thinking";
-  const buf = encodeAgentRunRequest({ modelId, userText: "hi" });
-  const text = buf.toString("latin1");
-  const occurrences = text.split(baseModelId).length - 1;
-  // RequestedModel.model_id (1) + ModelDetails {model_id, display_model_id, display_name}
-  // (3) → the base id must appear at least 4 times.
-  assert.ok(
-    occurrences >= 4,
-    `base model id must be encoded in both RequestedModel and ModelDetails (got ${occurrences})`
-  );
-  assert.ok(text.includes("effort"), "effort parameter id present (#7289)");
-  assert.ok(text.includes("xhigh"), "effort parameter value present (#7289)");
+test("encodeAgentRunRequest sends standard Grok 4.7 effort through RequestedModel only", () => {
+  const decodeRequestedModel = (modelId: string) => {
+    const request = encodeAgentRunRequest({ modelId, userText: "hi" });
+    const run = findField(decodeFields(request), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    // Grok 4.7 effort variants must omit ModelDetails; Cursor can otherwise
+    // classify the request as Fast even when RequestedModel says fast=false.
+    assert.equal(findField(fields, 3), undefined);
+    const requestedModel = findField(fields, 9);
+    assert.ok(requestedModel?.wireType === WT_LEN);
+    const modelFields = decodeFields(requestedModel.bytes);
+    const textField = (source: ReturnType<typeof decodeFields>, number: number) => {
+      const field = findField(source, number);
+      assert.ok(field?.wireType === WT_LEN);
+      return field.bytes.toString("utf8");
+    };
+    const parameters = modelFields
+      .filter((field) => field.fieldNumber === 3)
+      .map((field) => {
+        assert.ok(field.wireType === WT_LEN);
+        const pair = decodeFields(field.bytes);
+        return [textField(pair, 1), textField(pair, 2)];
+      });
+    return { modelId: textField(modelFields, 1), parameters };
+  };
+
+  assert.deepEqual(decodeRequestedModel("grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "500k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("grok-4.7-medium-fast"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["reasoning_effort", "medium"],
+      ["fast", "true"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-256k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-fast-256k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "true"],
+    ],
+  });
 });
 
-test("encodeAgentRunRequest keeps RequestedModel + parameters alongside ModelDetails (#3714)", () => {
-  // The ModelDetails addition is additive: server-routed ids and the -fast parameter
-  // path (carried only by RequestedModel) must be unaffected.
+test("encodeAgentRunRequest sends only RequestedModel, like cursor-agent (#3714)", () => {
+  // cursor-agent 2026.12 sends ModelDetails only when it has no RequestedModel. Cursor
+  // rejects the pair once RequestedModel carries parameters ("Model name is not valid").
+  for (const modelId of ["claude-opus-4-7-thinking-xhigh", "composer-2-fast", "auto"]) {
+    const run = findField(decodeFields(encodeAgentRunRequest({ modelId, userText: "hi" })), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    assert.equal(findField(fields, 3), undefined, `${modelId}: no ModelDetails envelope`);
+    assert.ok(findField(fields, 9), `${modelId}: RequestedModel present`);
+  }
+  const thinking = encodeAgentRunRequest({
+    modelId: "claude-opus-4-7-thinking-xhigh",
+    userText: "hi",
+  }).toString("latin1");
+  assert.ok(thinking.includes("claude-opus-4-7-thinking"), "base id in RequestedModel");
+  assert.ok(thinking.includes("effort") && thinking.includes("xhigh"), "effort parameter (#7289)");
   const composer = encodeAgentRunRequest({ modelId: "composer-2-fast", userText: "hi" });
-  const composerText = composer.toString("latin1");
-  assert.ok(composerText.includes("composer-2"), "split model id still present");
-  assert.ok(composerText.includes("fast"), "'-fast' parameter id still present (RequestedModel)");
-  assert.ok(
-    composerText.includes("true"),
-    "'-fast' parameter value still present (RequestedModel)"
-  );
-
-  // auto → default, now appearing in both RequestedModel and ModelDetails.
-  const auto = encodeAgentRunRequest({ modelId: "auto", userText: "hi" });
-  const autoOccurrences = auto.toString("latin1").split("default").length - 1;
-  assert.ok(
-    autoOccurrences >= 4,
-    `'default' must appear in RequestedModel + ModelDetails (got ${autoOccurrences})`
-  );
+  assert.ok(composer.toString("latin1").includes("fast"), "'-fast' parameter still present");
 });
 
 test("Grok 4.7 High 256K standard speed uses only RequestedModel", () => {
@@ -366,16 +453,58 @@ test("Grok 4.7 High 256K standard speed uses only RequestedModel", () => {
     return field.bytes.toString("utf8");
   };
   assert.equal(text(modelFields, 1), "grok-4.7");
-  const parameters = modelFields.filter((field) => field.fieldNumber === 3).map((field) => {
-    assert.ok(field.wireType === WT_LEN);
-    const pair = decodeFields(field.bytes);
-    return [text(pair, 1), text(pair, 2)];
-  });
+  const parameters = modelFields
+    .filter((field) => field.fieldNumber === 3)
+    .map((field) => {
+      assert.ok(field.wireType === WT_LEN);
+      const pair = decodeFields(field.bytes);
+      return [text(pair, 1), text(pair, 2)];
+    });
   assert.deepEqual(parameters, [
     ["context", "256k"],
     ["reasoning_effort", "high"],
     ["fast", "false"],
   ]);
+});
+
+test("Grok 4.7 Medium variants use standard speed and reasoning_effort (#20077)", () => {
+  for (const modelId of [
+    "cursor-grok-4.7-medium",
+    "cursor-grok-4.7-medium-256k",
+    "cursor-grok-4.7-medium-500k",
+  ]) {
+    const request = encodeAgentRunRequest({ modelId, userText: "hi" });
+    const run = findField(decodeFields(request), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    // Field 3 (modelDetails) must be omitted for standard speed
+    assert.equal(findField(fields, 3), undefined, `modelDetails must be omitted for ${modelId}`);
+    const requestedModel = findField(fields, 9);
+    assert.ok(requestedModel?.wireType === WT_LEN);
+    const modelFields = decodeFields(requestedModel.bytes);
+    const text = (f: ReturnType<typeof decodeFields>, num: number) => {
+      const field = findField(f, num);
+      assert.ok(field?.wireType === WT_LEN);
+      return field.bytes.toString("utf8");
+    };
+    assert.equal(text(modelFields, 1), "grok-4.7");
+    const parameters = modelFields
+      .filter((field) => field.fieldNumber === 3)
+      .map((field) => {
+        assert.ok(field.wireType === WT_LEN);
+        const pair = decodeFields(field.bytes);
+        return [text(pair, 1), text(pair, 2)];
+      });
+    assert.ok(
+      parameters.some(([k, v]) => k === "reasoning_effort" && v === "medium"),
+      `reasoning_effort must be medium for ${modelId}`
+    );
+    const expectedContext = modelId.endsWith("-500k") ? "500k" : "256k";
+    assert.ok(
+      parameters.some(([k, v]) => k === "context" && v === expectedContext),
+      `context must be ${expectedContext} for ${modelId}`
+    );
+  }
 });
 
 test("buildAgentRequestBody wraps the message in a Connect-RPC frame", () => {

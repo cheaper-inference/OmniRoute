@@ -29,8 +29,8 @@ function renderApiKeySaveHook(): {
       fetchProviderModelMeta: vi.fn().mockResolvedValue(undefined),
       setImportProgress: vi.fn(),
       setShowImportModal: vi.fn(),
-      setShowAddApiKeyModal: vi.fn(),
-      setSiliconFlowInitialBaseUrl: vi.fn(),
+      showAddApiKeyModal: true,
+      onClose: vi.fn(),
       notify: { success: vi.fn(), error: vi.fn() },
       t,
     });

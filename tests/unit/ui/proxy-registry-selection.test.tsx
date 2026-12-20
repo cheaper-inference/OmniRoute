@@ -1,0 +1,185 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import ProxyRegistryManager from "@/app/(dashboard)/dashboard/settings/components/ProxyRegistryManager";
+
+vi.setConfig({ testTimeout: 120_000 });
+
+const proxy = (id: string, status?: string) => ({
+  id,
+  name: id,
+  status,
+  type: "http",
+  host: "proxy.example.test",
+  port: 8080,
+});
+
+const fixtures = [
+  proxy("first", "inactive"),
+  proxy("enabled", "active"),
+  proxy("second", "dead"),
+  proxy("third", "ERROR"),
+  proxy("fourth", "disabled"),
+  proxy("legacy"),
+];
+
+let root: Root;
+let container: HTMLDivElement;
+let items: ReturnType<typeof proxy>[];
+let requests: Array<{ endpoint: string; body: unknown }>;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  items = fixtures;
+  requests = [];
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/settings/proxies") return Response.json({ items });
+      if (url.startsWith("/api/settings/proxies/batch-")) {
+        const body: { ids: string[]; status?: string; force?: boolean } = JSON.parse(
+          String(init?.body)
+        );
+        requests.push({ endpoint: url.split("/").at(-1)!, body });
+        return Response.json({ results: body.ids.map((id) => ({ id, success: true })) });
+      }
+      return Response.json({ items: [], results: [] });
+    })
+  );
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function mount() {
+  await act(async () => root.render(<ProxyRegistryManager />));
+}
+
+function control<T extends HTMLElement>(selector: string): T {
+  const element = container.querySelector<T>(selector);
+  if (!element) throw new Error(`Controle ausente: ${selector}`);
+  return element;
+}
+
+const checkbox = (name: string) => control<HTMLInputElement>(`input[aria-label="Select ${name}"]`);
+const selectAll = () => checkbox("all proxies");
+const visibleNames = () =>
+  Array.from(container.querySelectorAll("tbody input[type=checkbox]"), (input) =>
+    input.getAttribute("aria-label")
+  );
+
+async function click(element: HTMLElement, shiftKey = false) {
+  await act(async () => {
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey }));
+  });
+}
+
+async function filter(value: string) {
+  const select = control<HTMLSelectElement>('select[aria-label="Filter by status"]');
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+const batchButton = (action: string) =>
+  control<HTMLButtonElement>(`[data-testid="proxy-registry-batch-${action}"]`);
+
+it("selects a range in reverse order and uses the clicked checkbox state to deselect", async () => {
+  await mount();
+
+  await click(checkbox("third"));
+  await click(checkbox("second"), true);
+  expect(checkbox("third").checked).toBe(true);
+  expect(checkbox("second").checked).toBe(true);
+  expect(checkbox("enabled").checked).toBe(false);
+
+  await click(checkbox("third"), true);
+  expect(checkbox("second").checked).toBe(false);
+  expect(checkbox("third").checked).toBe(false);
+});
+
+it("filters by the registry's displayed status and scopes select-all to visible rows", async () => {
+  await mount();
+  expect(visibleNames()).toEqual(fixtures.map(({ name }) => `Select ${name}`));
+
+  await filter("active");
+  expect(visibleNames()).toEqual(["Select enabled", "Select legacy"]);
+  await click(checkbox("enabled"));
+
+  await filter("inactive");
+  expect(visibleNames()).toEqual([
+    "Select first",
+    "Select second",
+    "Select third",
+    "Select fourth",
+  ]);
+  await click(checkbox("first"));
+  expect(selectAll().indeterminate).toBe(true);
+  await click(selectAll());
+  expect(selectAll().checked).toBe(true);
+  await click(selectAll());
+  expect(container.querySelector("tbody input:checked")).toBeNull();
+
+  await filter("all");
+  expect(checkbox("enabled").checked).toBe(false);
+});
+
+it.each([
+  ["activate", "batch-activate", { status: "active" }],
+  ["deactivate", "batch-activate", { status: "inactive" }],
+  ["delete", "batch-delete", { force: true }],
+] as const)("limits %s to the visible Shift-click selection", async (action, endpoint, extra) => {
+  await mount();
+  await click(checkbox("enabled"));
+  await filter("inactive");
+  await click(checkbox("first"));
+  await click(checkbox("third"), true);
+  expect(checkbox("second").checked).toBe(true);
+  expect(checkbox("fourth").checked).toBe(false);
+
+  await click(batchButton(action));
+  expect(requests).toEqual([{ endpoint, body: { ids: ["first", "second", "third"], ...extra } }]);
+});
+
+it("discards selected proxies that stop matching during a reload", async () => {
+  await mount();
+  await filter("inactive");
+  await click(checkbox("first"));
+  await click(checkbox("third"), true);
+
+  items = fixtures.map((item) => (item.id === "first" ? { ...item, status: "active" } : item));
+  await click(control('[data-testid="proxy-registry-test-all"]'));
+  expect(visibleNames()).toEqual(["Select second", "Select third", "Select fourth"]);
+
+  await click(batchButton("delete"));
+  expect(requests).toEqual([
+    { endpoint: "batch-delete", body: { ids: ["second", "third"], force: true } },
+  ]);
+});
+
+it("deletes all filtered rows using requests within the API batch limit", async () => {
+  const inactive = Array.from({ length: 101 }, (_, index) =>
+    proxy(`inactive-${index}`, "inactive")
+  );
+  items = [proxy("enabled", "active"), ...inactive];
+  await mount();
+
+  await filter("inactive");
+  await click(selectAll());
+  await click(batchButton("delete"));
+
+  const ids = inactive.map((item) => item.id);
+  expect(requests).toEqual([
+    { endpoint: "batch-delete", body: { ids: ids.slice(0, 100), force: true } },
+    { endpoint: "batch-delete", body: { ids: ids.slice(100), force: true } },
+  ]);
+});

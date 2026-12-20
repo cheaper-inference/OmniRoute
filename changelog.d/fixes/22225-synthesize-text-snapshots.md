@@ -1,0 +1,1 @@
+- **fix(translator):** Chat chunks made from a Responses stream whose events name no model now carry the request model instead of `gpt-4`. An upstream model still wins when an event names one. ([#22225](https://github.com/cheaper-inference/OmniRoute/pull/22225))

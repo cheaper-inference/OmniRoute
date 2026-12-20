@@ -4,9 +4,7 @@
 
 ---
 
-Última atualização: 2026-06-28
-
-> Status medido em 2026-05-13: linhas 82,58%, instruções 82,58%, funções 84,23%, ramificações 75,22%. As fases 1 a 5 estão concluídas. O foco atual é a Fase 6 (>=85%) e a Fase 7 (>=90%).
+> Status medido em 13/05/2026: linhas 82,58%, extratos 82,58%, funções 84,23%, agências 75,22%. As fases 1 a 5 estão concluídas. O foco atual é a Fase 6 (>= 85%) e a Fase 7 (>= 90%).
 
 ## Linha de base
 

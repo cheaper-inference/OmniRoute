@@ -26,6 +26,11 @@ import {
 } from "../../../src/lib/resilience/settings";
 import { fetchResetAwareQuotaWithCache } from "./quotaStrategies.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { getQuotaThresholdParent } from "../../config/providerRegistry.ts";
+
+// Off by default: a provider uses only its own window thresholds (#22007).
+const APIKEY_QUOTA_REFRESH_FLAG = "APIKEY_QUOTA_REFRESH_ENABLED";
 
 function asThresholdMap(value: unknown): Record<string, number> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -35,6 +40,20 @@ function asThresholdMap(value: unknown): Record<string, number> {
     if (key && Number.isFinite(numeric)) result[key] = numeric;
   }
   return result;
+}
+
+/**
+ * A provider inherits the window thresholds of its registry `quotaThresholdParent`
+ * only with the flag on; its own thresholds win per window (#22007).
+ */
+function providerWindowThresholds(
+  provider: string,
+  defaults: Record<string, unknown> | null | undefined
+): Record<string, number> {
+  const own = asThresholdMap(defaults?.[provider]);
+  const parent = getQuotaThresholdParent(provider);
+  if (!parent || !isRegisteredFeatureFlagEnabled(APIKEY_QUOTA_REFRESH_FLAG)) return own;
+  return { ...asThresholdMap(defaults?.[parent]), ...own };
 }
 
 function quotaWindowLookupNames(provider: string, windowName: string): string[] {
@@ -57,7 +76,10 @@ export function buildAutoQuotaThresholds(
   const quotaPreflight = (resilienceSettings ?? resolveResilienceSettings(null))?.quotaPreflight;
   const defaultThresholdPercent = quotaPreflight?.defaultThresholdPercent ?? 2;
   const warnThresholdPercent = quotaPreflight?.warnThresholdPercent ?? 20;
-  const providerWindowMap = asThresholdMap(quotaPreflight?.providerWindowDefaults?.[provider]);
+  const providerWindowMap = providerWindowThresholds(
+    provider,
+    quotaPreflight?.providerWindowDefaults as Record<string, unknown> | null | undefined
+  );
   const perConnectionWindowOverrides = asThresholdMap(connection?.quotaWindowThresholds);
 
   return {

@@ -19,9 +19,9 @@
  * targets half the tightest observed watchdog, ~10x more margin than the ~5 ms of
  * scheduling jitter that decided the failures.
  *
- * Web-session and anonymous-fallback providers are slower to produce the first
- * byte because they route through browser sessions or public rate-limited
- * endpoints, so they keep a deliberately longer threshold: for those, committing
+ * Web-session providers and some gateways are slower to produce the first byte
+ * through browser sessions or rate-limited endpoints. They keep a deliberately
+ * longer threshold: for those, committing
  * to a keepalive stream early adds SSE framing to a request the caller already
  * expects to wait on. That longer tier is an intentional exception to the
  * watchdog budget above, not an oversight — the clients that drive those
@@ -56,6 +56,9 @@ for (const [id, def] of Object.entries(APIKEY_PROVIDERS)) {
     addSlowProvider(id, (def as Record<string, unknown>).alias as string | undefined);
   }
 }
+
+// Keep the gateway's streaming threshold after generation switched to API-key auth.
+addSlowProvider(APIKEY_PROVIDERS.pollinations.id, APIKEY_PROVIDERS.pollinations.alias);
 
 for (const [id, def] of Object.entries(WEB_COOKIE_PROVIDERS)) {
   addSlowProvider(id, (def as Record<string, unknown>).alias as string | undefined);
