@@ -888,7 +888,9 @@ async function postHandler(request: Request, _context?: unknown) {
       combo = null;
     }
     if (combo) {
-      const comboPolicy = await enforceApiKeyPolicy(request, fullModel);
+      const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
+        comboRouting: "exact-bare",
+      });
       if (comboPolicy.rejection) return comboPolicy.rejection;
       const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
       if (scope.rejection) return scope.rejection;

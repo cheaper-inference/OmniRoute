@@ -169,6 +169,7 @@ interface ProviderConnectionLike {
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
+  createdAt?: unknown;
 }
 
 export function isConnectionDefaultPlaceholder(
@@ -326,30 +327,59 @@ function dottedClaudeVersionId(modelId: string): string | null {
 const CLAUDE_MAKER_PROVIDER = "anthropic";
 
 /**
- * KEA-9951: a bare hyphenated Claude id with no active static candidate resolves to the one
- * active connection that serves the same model under its dotted id. When several active
- * connections serve it, the model maker's own provider keeps it, so connecting another
- * provider does not take a request away from the one that served it alone. Several servers
- * without the maker, or none, return null, so the caller keeps the "ambiguous" answer.
+ * KEA-9951: a bare hyphenated Claude id with no active static candidate resolves to the
+ * active connection that serves the same model under its dotted id. A provider whose fresh live
+ * catalog leaves the dotted id out does not count, and one with no live catalog keeps its static
+ * entry. When several active connections serve it, the model maker's own provider keeps it.
+ * Without the maker, the provider connected first keeps it and the others become failover
+ * targets (KEA-6305), so the outcome follows the order the user connected providers, never their
+ * ids. Either way, connecting another provider does not take a request away from the one that
+ * served it. With no active server, return null, so the caller keeps the "ambiguous" answer.
  */
 async function resolveSingleActiveDottedClaudeModel(
   modelId: string,
   activeProviders: Set<string> | null
-): Promise<{ provider: string; model: string } | null> {
+): Promise<{ provider: string; model: string; failoverTargets?: string[] } | null> {
   const dotted = dottedClaudeVersionId(modelId);
   if (!dotted || !activeProviders || activeProviders.size === 0) return null;
-  const candidates = getInferredProvidersForModel(
-    dotted,
-    await getActiveSyncedProvidersForModel(dotted)
+  const { providers: servable } = await reconcileInferredProvidersWithActiveCatalog(
+    getInferredProvidersForModel(dotted, await getActiveSyncedProvidersForModel(dotted)),
+    dotted
   );
   const active = new Set(
-    candidates
+    servable
       .map((p) => resolveProviderAlias(p))
       .filter((p): p is string => typeof p === "string" && activeProviders.has(p))
   );
   if (active.size === 1) return { provider: [...active][0], model: dotted };
   if (active.has(CLAUDE_MAKER_PROVIDER)) return { provider: CLAUDE_MAKER_PROVIDER, model: dotted };
-  return null;
+  if (active.size === 0) return null;
+  const [provider, ...others] = await orderByFirstActiveConnection([...active]);
+  return { provider, model: dotted, failoverTargets: others.map((p) => `${p}/${dotted}`) };
+}
+
+/**
+ * Orders providers by their oldest active connection, so the provider the user connected first
+ * comes first. Connections created in the same millisecond keep the catalog order given here, and
+ * a provider without a readable creation time goes after the dated ones.
+ */
+async function orderByFirstActiveConnection(providers: string[]): Promise<string[]> {
+  const firstConnectedAt = new Map<string, string>();
+  try {
+    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+    for (const connection of (await getCachedProviderConnections()) as ProviderConnectionLike[]) {
+      const provider = getProviderIdFromConnection(connection);
+      if (!provider || typeof connection.createdAt !== "string") continue;
+      const known = firstConnectedAt.get(provider);
+      if (known === undefined || connection.createdAt < known) {
+        firstConnectedAt.set(provider, connection.createdAt);
+      }
+    }
+  } catch {
+    return providers;
+  }
+  const rank = (provider: string) => firstConnectedAt.get(provider) ?? "\uffff";
+  return [...providers].sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
 }
 
 function isProviderConnectionActive(connection: ProviderConnectionLike) {

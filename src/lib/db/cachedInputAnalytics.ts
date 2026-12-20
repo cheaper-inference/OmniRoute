@@ -1,5 +1,9 @@
 import { getDbInstance } from "./core";
-import { buildUnifiedSource, type BuildUnifiedSourceOptions } from "./usageAnalytics/sources";
+import {
+  buildUnifiedSource,
+  type BuildUnifiedSourceOptions,
+  type UnifiedSourceResult,
+} from "./usageAnalytics/sources";
 
 export type CachedInputMeasurement = {
   cachedInputTokens: number | null;
@@ -17,13 +21,15 @@ type MeasurementRow = {
 
 export function getCachedInputAnalytics(
   options: BuildUnifiedSourceOptions,
-  normalizeModel: (model: string) => string = (model) => model
+  normalizeModel: (model: string) => string = (model) => model,
+  /** A source already built from `options`, such as a rollup (#22825). */
+  source: UnifiedSourceResult = buildUnifiedSource(options)
 ): {
   summary: CachedInputMeasurement;
   byModel: Array<CachedInputMeasurement & { model: string }>;
   byProviderModel: Map<string, CachedInputMeasurement>;
 } {
-  const { unifiedSource, unifiedParams } = buildUnifiedSource(options);
+  const { unifiedSource, unifiedParams } = source;
   const db = getDbInstance();
   const columns = `SUM(cached_input_tokens) as cachedInputTokens,
     COALESCE(SUM(known_fresh_input), 0) as knownFreshInputTokens,
@@ -37,7 +43,8 @@ export function getCachedInputAnalytics(
     COALESCE(SUM(knownFreshInputTokens), 0) as knownFreshInputTokens,
     COALESCE(MIN(cachedInputTokensComplete), 1) as cachedInputTokensComplete`;
   const measurements = db
-    .prepare<MeasurementRow & { kind: number }>(`
+    .prepare<MeasurementRow & { kind: number }>(
+      `
     WITH provider_model AS MATERIALIZED (
       SELECT provider, model, ${columns}
       FROM ${unifiedSource} AS _u
@@ -52,7 +59,8 @@ export function getCachedInputAnalytics(
     SELECT 2, provider, model, cachedInputTokens, knownFreshInputTokens, cachedInputTokensComplete
     FROM provider_model
     ORDER BY kind, provider, model
-    `)
+    `
+    )
     .all(unifiedParams);
   const summary = measurements.find((row) => row.kind === 0);
   const rows = measurements.filter((row) => row.kind === 1);
