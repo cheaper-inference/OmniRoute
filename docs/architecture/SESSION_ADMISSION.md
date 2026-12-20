@@ -58,9 +58,13 @@ a fresh session, but at one running request a fresh session skips A and tries B.
 A live account-affinity or combo-stickiness binding may continue on A below its
 hard cap. Each step still targets its configured account and honors connection
 allowlists; the threshold does not turn a pinned step into a provider-wide pool.
-If the combo fails after a pinned account's admission refusal, it does not try
-the global fallback model outside that combo. The threshold is checked again
-at dispatch rather than reusing preflight credentials.
+If admission rejects a pin and no foreground request reaches an upstream,
+the combo does not try the global fallback model. A successful preflight or a
+shadow request does not count as a foreground dispatch. If a foreground target
+was dispatched and the combo ends in an eligible 502 or 503, the usual fallback
+rules still apply. A saved auto combo used as that fallback honors its own
+pins and admission settings. The threshold is checked again at dispatch rather
+than reusing preflight credentials.
 
 The option is a per-combo JSON boolean, not a global routing default. Omit it or
 set it to `false` to keep existing pin behavior. An account with no positive
