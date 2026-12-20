@@ -41,9 +41,6 @@ export interface CompressionWorkerOptions {
   countOverhead?: boolean;
   /** Adapter symbol metadata preserved across structured clone for compressContext. */
   messageMeta?: Array<CompressionMessageSymbolMeta | null>;
-  /** Target format when mode === "estimateInputTokens": the count leaves out what the
-   *  translation to it drops (estimateFinalInputTokenBreakdown). */
-  targetFormat?: string | null;
 }
 export interface CompressionWorkerJob {
   id: number;
