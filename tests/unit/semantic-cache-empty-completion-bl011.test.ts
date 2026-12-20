@@ -190,6 +190,40 @@ test("an empty entry already in the cache is not served, in JSON or in SSE", asy
   assert.equal(await lookup(body, true), null, "SSE request: miss");
 });
 
+test("the legacy lookup counts an empty entry as a miss: no hit, no tokens saved, no promotion", async () => {
+  // The manager layer is off by default, so the legacy lookup serves every default install.
+  const body = {
+    model: "gpt-4o",
+    messages: [{ role: "user", content: "bl011 legacy accounting" }],
+    temperature: 0,
+  };
+  seedThroughJsonStore(body, { id: "bl011-legacy", object: "chat.completion", ...EMPTY_STOP });
+  const hitCount = () =>
+    (
+      core
+        .getDbInstance()
+        .prepare("SELECT hit_count FROM semantic_cache WHERE response LIKE '%bl011-legacy%'")
+        .get() as { hit_count: number }
+    ).hit_count;
+
+  const fromMemory = semanticCache.getCacheStats();
+  assert.equal(await lookup(body), null);
+  const afterMemory = semanticCache.getCacheStats();
+  assert.equal(afterMemory.hits, fromMemory.hits, "memory tier: no hit");
+  assert.equal(afterMemory.tokensSaved, fromMemory.tokensSaved, "memory tier: no tokens saved");
+  assert.equal(afterMemory.misses, fromMemory.misses + 1, "memory tier: one miss");
+
+  semanticCache.clearMemoryCache();
+  const fromDb = semanticCache.getCacheStats();
+  assert.equal(await lookup(body), null);
+  const afterDb = semanticCache.getCacheStats();
+  assert.equal(afterDb.hits, fromDb.hits, "SQLite tier: no hit");
+  assert.equal(afterDb.tokensSaved, fromDb.tokensSaved, "SQLite tier: no tokens saved");
+  assert.equal(afterDb.misses, fromDb.misses + 1, "SQLite tier: one miss");
+  assert.equal(afterDb.memoryEntries, fromDb.memoryEntries, "not promoted to memory");
+  assert.equal(hitCount(), 0, "the entry's hit_count does not move");
+});
+
 test("a non-empty entry is still served", async () => {
   const body = {
     model: "gpt-4o",

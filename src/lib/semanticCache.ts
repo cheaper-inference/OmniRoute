@@ -388,9 +388,17 @@ export function getCachedResponse(signature: string) {
   return entry ? entry.response : null;
 }
 
+/** BL-011: an empty completion is never replayed, so finding one is a miss, not a saving. */
+function countsAsEmptyMiss(response: unknown): boolean {
+  if (!isEmptyChatCompletion(response)) return false;
+  incrementMetric("misses");
+  return true;
+}
+
 export function getCachedResponseEntry(signature: string) {
   // 1. Check memory cache
   const memResult = getMemoryCache().get(signature);
+  if (memResult && countsAsEmptyMiss(memResult.response)) return null;
   if (memResult) {
     incrementMetric("hits");
     incrementMetric("tokens_saved", memResult.tokensSaved || 0);
@@ -407,8 +415,11 @@ export function getCachedResponseEntry(signature: string) {
         incrementMetric("misses");
         return null;
       }
+      const response = JSON.parse(responsePayload);
+      // Before the hit accounting and the memory promotion: the read path would refuse it.
+      if (countsAsEmptyMiss(response)) return null;
       const entry = {
-        response: JSON.parse(responsePayload),
+        response,
         tokensSaved: toNumber(row.tokens_saved, 0),
         originalCostUsd: row.original_cost_usd,
       };
