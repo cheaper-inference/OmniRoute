@@ -39,7 +39,7 @@
         "labeledAt": "2026-12-20T20:29:14Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-20T20:32:59.974Z",
     "attempts": 0,
     "bisect": null,
@@ -101,7 +101,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-20T20:25:38Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -188,33 +189,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T15:50:17.863Z",
-      "type": "checks-red",
-      "batchId": "b524",
-      "prs": [
-        22904,
-        23366
-      ],
-      "sha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
-      "detail": "Gate / CI, Bun SQLite Compatibility (ubuntu-latest), Bun SQLite Compatibility (windows-latest)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Bun SQLite Compatibility (ubuntu-latest)",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Bun SQLite Compatibility (windows-latest)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50507168244"
-    },
     {
       "at": "2026-12-19T15:50:17.863Z",
       "type": "flaky-rerun",
@@ -3053,9 +3027,22 @@
       ],
       "sha": "331cbfed1d5551e1215819b231e392307fa0483c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50678299365"
+    },
+    {
+      "at": "2026-12-20T21:01:10.636Z",
+      "type": "checks-green",
+      "batchId": "b574",
+      "prs": [
+        20738,
+        20227,
+        23274,
+        23087
+      ],
+      "sha": "d40f050b3f1244c044458806c0ae27916393f762",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50679328071"
     }
   ],
-  "updatedAt": "2026-12-20T21:00:31.140Z",
+  "updatedAt": "2026-12-20T21:01:33.981Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3066,5 +3053,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T21:00:26.127Z"
+  "lastFullReadAt": "2026-12-20T21:00:26.127Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-20T21:01:33.981Z"
+  }
 }
