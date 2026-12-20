@@ -172,7 +172,8 @@ function nextFreeToolCallIndex(state: TextualToolCallState): number {
  * - a call is promoted to a function_call only when the turn finished normally, the name is
  *   one of the request's tools, and it is distinct from every structured call;
  * - any other call (including one a structured call with unreadable arguments cannot be told
- *   apart from) goes back to the client as text, as before this lane parsed markup.
+ *   apart from) goes back to the client as text: a plain `<invoke>` block, re-rendered from the
+ *   parsed call and delivered at the end of the turn.
  * Promoted calls get a stream-unique id and an unused tool-call index.
  *
  * @param state - The Responses translator stream state.

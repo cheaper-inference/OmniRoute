@@ -45,12 +45,37 @@ export function collectDeclaredToolNames(body: unknown): Set<string> | null {
   return names.size > 0 ? names : null;
 }
 
+const FORCED_TOOL_CHOICE_TYPES = new Set(["function", "custom", "tool"]);
+
+/** The name of a tool entry or forced choice: Chat `{function:{name}}` or flat `{name}`. */
+function toolEntryName(record: JsonRecord): unknown {
+  return asRecord(record.function)?.name ?? record.name;
+}
+
+/** A forced choice's single name; null when the choice carries no usable name. */
+function forcedToolChoiceNames(record: JsonRecord): Set<string> | null {
+  const names = new Set<string>();
+  addName(names, toolEntryName(record));
+  return names.size > 0 ? names : null;
+}
+
+/** The names listed by an `allowed_tools` choice (Chat nests them, Responses does not). */
+function allowedToolChoiceNames(record: JsonRecord): Set<string> {
+  const spec = asRecord(record.allowed_tools) ?? record;
+  const names = new Set<string>();
+  for (const entry of Array.isArray(spec.tools) ? spec.tools : []) {
+    const item = asRecord(entry);
+    if (item) addName(names, toolEntryName(item));
+  }
+  return names;
+}
+
 /**
  * The tool names a request body's `tool_choice` permits, for deciding which tool calls a
  * model wrote as text may become function calls (#23658):
  * - `"none"` → an empty set (no tool may be called);
- * - a forced function (`{type:"function",function:{name}}` or `{type:"function",name}`) →
- *   that one name;
+ * - a forced function (`{type:"function",function:{name}}`, `{type:"function",name}`, or
+ *   Claude's `{type:"tool",name}`) → that one name;
  * - `allowed_tools` (Chat `{type:"allowed_tools",allowed_tools:{tools}}` or Responses
  *   `{type:"allowed_tools",tools}`) → the listed names;
  * - anything else (absent, `"auto"`, `"required"`, an unknown shape) → null, no restriction
@@ -62,19 +87,21 @@ export function collectToolChoiceToolNames(body: unknown): Set<string> | null {
   const record = asRecord(choice);
   if (!record) return null;
   if (record.type === "none") return new Set();
-  if (record.type === "function" || record.type === "custom") {
-    const names = new Set<string>();
-    addName(names, asRecord(record.function)?.name ?? record.name);
-    return names.size > 0 ? names : null;
-  }
-  if (record.type !== "allowed_tools") return null;
-  const spec = asRecord(record.allowed_tools) ?? record;
-  const names = new Set<string>();
-  for (const entry of Array.isArray(spec.tools) ? spec.tools : []) {
-    const item = asRecord(entry);
-    if (item) addName(names, asRecord(item.function)?.name ?? item.name);
-  }
-  return names;
+  if (FORCED_TOOL_CHOICE_TYPES.has(record.type as string)) return forcedToolChoiceNames(record);
+  return record.type === "allowed_tools" ? allowedToolChoiceNames(record) : null;
+}
+
+/**
+ * {@link collectToolChoiceToolNames} for the client's `tool_choice` when the caller knows it
+ * (null: the client sent none), else for `body.tool_choice`. A provider-shaped body may carry
+ * a translated, rewritten or dropped choice, so the client's own choice wins (#23658).
+ */
+export function collectClientToolChoiceToolNames(
+  clientToolChoice: unknown,
+  body: unknown
+): Set<string> | null {
+  if (clientToolChoice === undefined) return collectToolChoiceToolNames(body);
+  return collectToolChoiceToolNames({ tool_choice: clientToolChoice });
 }
 
 /**

@@ -235,6 +235,19 @@ test("a forced function keeps a call to any other tool as text (#23658)", () => 
   );
 });
 
+test("a Claude-shaped forced tool keeps a call to any other tool as text (#23658)", () => {
+  const toolChoice = { type: "tool", name: "read_file" };
+  const { events } = run([ATEM_CALL], { toolChoice });
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /<invoke name="exec_command">[\s\S]*echo hello/);
+
+  const forced = run([atemCall("read_file", "README.md")], { toolChoice });
+  assert.deepEqual(
+    terminalFunctionCalls(forced.events).map((c) => c.name),
+    ["read_file"]
+  );
+});
+
 test("a tool only the identity ledger knows is not promoted when tools[] omits it (#23658)", () => {
   // A Responses allowed_tools choice reaches the stream as a narrowed tools[]; the
   // namespace identity ledger still lists the tools it filtered out.
@@ -263,6 +276,9 @@ test("collectToolChoiceToolNames reads every tool_choice shape (#23658)", () => 
   assert.equal(names(undefined), null);
   assert.deepEqual(names({ type: "function", function: { name: "a" } }), ["a"]);
   assert.deepEqual(names({ type: "function", name: "a" }), ["a"]);
+  // Claude-shaped forced tool, as translated for a Claude-format upstream.
+  assert.deepEqual(names({ type: "tool", name: "a" }), ["a"]);
+  assert.equal(names({ type: "any" }), null);
   assert.deepEqual(
     names({
       type: "allowed_tools",
