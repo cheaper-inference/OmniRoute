@@ -2435,6 +2435,8 @@
     "inputTokens": "შემავალი ტოკენები",
     "outputTokens": "გამავალი ტოკენები",
     "estCost": "სავარაუდო ღირებულება",
+    "costSplit": "მოხსენებული {reported} · სავარაუდო {estimated}",
+    "costSplitUnverified": "მოხსენებული {reported} · სავარაუდო {estimated} · გადაუმოწმებელი {unknown}",
     "infraTitle": "ინფრასტრუქტურა",
     "usedInPeriodTitle": "გამოიყენება ამ პერიოდში",
     "usedInPeriodHint": "ანგარიშები, პროვაიდერები, API გასაღებები და მოდელები, რომლებმაც შეასრულეს მინიმუმ ერთი მოთხოვნა არჩეულ პერიოდში. კავშირები და გასაღებები ტრაფიკის გარეშე არ ითვლება.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "შექმენით ვიდეოები AnimateDiff-ისა და Stable Video Diffusion-ის გამოყენებით, ComfyUI-ის ან SD WebUI-ის მეშვეობით.",
     "musicDescription": "შექმენით მუსიკა Stable Audio Open-ის ან MusicGen-ის გამოყენებით, ComfyUI-ის მეშვეობით.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ემბედინგი",
       "image": "სურათი",
       "imageToText": "სურათის ტექსტად გარდაქმნა",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "შედეგები გვერდიგვერდ გამოჩნდება დაყოვნების, ღირებულებისა და URL-ების დამთხვევის მითითებით"
   },
   "cliTools": {
+    "ompRoleDefault": "ნაგულისხმევი",
+    "ompRoleDefaultDesc": "მთავარი მოდელი ყველა Omp ჩატისა და აგენტის მობრუნებისთვის",
+    "ompRoleSmol": "სწრაფი (smol)",
+    "ompRoleSmolDesc": "სწრაფი მუშაობა: ბგერითი სუბაგენტი, წინსვლა, უნარების აღწერა; ჩადენა უკან",
+    "ompRoleSlow": "ფიქრი (ნელი)",
+    "ompRoleSlowDesc": "ღრმა მსჯელობის მოდელი (omp --slow / --model ნელი)",
+    "ompRolePlan": "არქიტექტორი (გეგმა)",
+    "ompRolePlanDesc": "დაგეგმვა და არქიტექტურა (omp --plan / გეგმის რეჟიმი)",
+    "ompRoleVision": "ხედვა",
+    "ompRoleVisionDesc": "აღწერს მიმაგრებულ სურათებს, როდესაც აქტიური მოდელი მხოლოდ ტექსტურია",
+    "ompRoleTask": "ქვეამოცანა (ამოცანა)",
+    "ompRoleTaskDesc": "ზოგადი დანიშნულების ქვეაგენტები, რომლებიც წარმოიქმნება დავალების ხელსაწყოს მიერ",
+    "ompRoleAdvisor": "მრჩეველი",
+    "ompRoleAdvisorDesc": "მრჩეველი გაშვების დრო, რომელიც განიხილავს თითოეულ ბრუნს და აყენებს შენიშვნებს",
+    "ompRoleCommit": "ვალდებულება",
+    "ompRoleCommitDesc": "omp commit შეტყობინების გენერაცია (უბრუნდება smol-ს)",
+    "ompRoleTiny": "პაწაწინა",
+    "ompRoleTinyDesc": "სესიის სათაურები და ფონის კლასიფიკაცია (უბრუნდება ჩადენას, შემდეგ smol)",
+    "ompRoleMemory": "მეხსიერება",
+    "ompRoleMemoryDesc": "ფონური მეხსიერების ამოცანები (ომპ მეხსიერების როლი)",
+    "ompUnset": "არ არის დაყენებული (omp backback)",
+    "ompOnDisk": "დისკზე",
+    "ompPending": "მომლოდინე",
+    "ompVerified": "დამოწმებულია დისკზე",
+    "ompApply": "მიმართეთ Oh My Pi-ს",
+    "ompConfirmApply": "ჩაწერეთ {count} როლის შეცვლა {path} ში? ინახება დროის შტამპით სარეზერვო ასლი.",
+    "ompSavedVerified": "შენახულია {path} ში და დამოწმებულია დისკზე ({count} როლ(ები) შეიცვალა). ახალი Omp სესიები იყენებენ ახალ მოდელებს.",
+    "ompSavedUnverified": "შენახულია {path} ში, მაგრამ წაკითხვა არ დაემთხვა — შეამოწმეთ ფაილი.",
+    "ompRolesWillUpdate": "{count} როლ(ები) განახლდება",
+    "ompNoModels": "აქტიური OmniRoute მოდელები არ არის ასარჩევად. ჯერ დაუკავშირდით პროვაიდერს.",
+    "ompNotInstalled": "Oh My Pi კონფიგურაცია ვერ მოიძებნა {path} ზე.",
+    "ompSaveDescription": "წერს omniroute პროვაიდერი ~/.omp/agent/models.yml და მხოლოდ OmniRoute-ის საკუთრებაში არსებული modelRoles მნიშვნელობები ~/-ში.omp/agent/config.yml (დროის შტამპით სარეზერვო ასლები ინახება; გაუანალიზებელი ფაილი არასოდეს გადაიწერება). როლები, რომლებიც მიუთითებს სხვა პროვაიდერებზე, ხელუხლებელი რჩება. პროექტის საკუთარი .omp/config.yml მაინც აჭარბებს მათ ამ პროექტის შიგნით.",
     "title": "CLI ინსტრუმენტები",
     "classifierCompatTitle": "ავტომატური ნებართვის კლასიფიკატორთან თავსებადობა",
     "classifierCompatDescription": "Claude Code-ის <code>--permission-mode auto</code> უსაფრთხოების კლასიფიკატორს სინთეზური დაშვების პასუხით გვერდი აუარეთ, რათა სარეზერვო მარშრუტები ნაგულისხმევი უარყოფის გამო არ ჩავარდეს. ნაგულისხმევად გამორთულია.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "კოპირებულია",
     "ccOnboardingKeyPlaceholder": "'<თქვენი OmniRoute API გასაღები>'",
     "ccOnboardingWindowNote": "Claude Code ნებისმიერი ამოუცნობი მოდელის ID-ისთვის 200K-იან კონტექსტურ ფანჯარას ვარაუდობს. რეალურად განსხვავებული ზომის ფანჯრის მქონე მოდელისთვის მის ქვემოთ დაამატეთ CLAUDE_CODE_AUTO_COMPACT_WINDOW, რათა ავტომატური შეკუმშვა ნაადრევად არ ამოქმედდეს.",
+    "ccOnboardingWindowLabel": "ავტომატური კომპაქტური ფანჯარა (ჟეტონები, სურვილისამებრ)",
+    "ccOnboardingWindowInvalid": "შეიყვანეთ მთელი რიცხვი 0-ზე ზემოთ, ან დატოვეთ ველი ცარიელი.",
     "failedSave": "შენახვა ვერ მოხერხდა",
     "profileSyncTitle": "CLI პროფილების ავტომატური სინქრონიზაცია",
     "profileSyncDescription": "პროვაიდერის მოდელების სინქრონიზაციის შემდეგ CLI ხელსაწყოების პროფილები ავტომატურად ხელახლა შეიქმნას აქტუალური კატალოგიდან. ნაგულისხმევად გამორთულია — ჩაიწერება მხოლოდ პროფილის ფაილები; აქტიური/ნაგულისხმევი კონფიგურაცია არასოდეს შეიცვლება.",
@@ -3651,6 +3688,7 @@
       "hermes": "გამოიყენეთ, როცა სწრაფი ამოცანებისთვის მსუბუქი, უშუალოდ ტერმინალში მომუშავე AI-ასისტენტი გჭირდებათ.",
       "hermes-agent": "გამოიყენეთ, როცა გჭირდებათ Hermes Agent (Nousresearch-ისგან), რომლის ნაგულისხმევი, დელეგირების, ხედვისა და დამხმარე მოდელები OmniRoute-ის მეშვეობით მარშრუტდება.",
       "whycodes": "გამოიყენეთ, როცა გსურთ WhyCodes, როგორც ზოგადი დანიშნულების ავტონომიური CLI აგენტი (TUI, სახელდებული აგენტები, მეხსიერება, swarm), მიმართული OmniRoute-ზე.",
+      "mistral-vibe": "გამოიყენეთ, როდესაც გსურთ Mistral Vibe CLI (`vibe` / `vibe-acp`) გაუშვათ OmniRoute ს ლოკალური ბოლო წერტილიდან.",
       "custom": "გამოიყენეთ ხელსაწყოების ინდივიდუალური რეალიზაციებისთვის ან ზოგადი OpenAI-თან თავსებადი კონფიგურაციებისთვის."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck მრავალაგენტიანი ორკესტრატორი",
       "5dive": "5dive — კოდირების აგენტების თვითჰოსტირებადი ფლოტი; ავთენტიფიკაციის ერთი პროფილი ყველა მათგანს OmniRoute-თან აკავშირებს",
       "whycodes": "WhyCodes ავტონომიური CLI აგენტი OpenAI-თან თავსებადი საბაზისო URL-ით",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp კოდირების აგენტი — საბაჟო პროვაიდერი ~/-ით.vibe/config.toml",
       "zed": "Zed კოდის რედაქტორი — ჩაშენებული აგენტი OpenAI-თან თავსებადი პროვაიდერის მეშვეობით"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: დააყენეთ პროვაიდერი საკუთარი ბრძანებით",
+            "desc": "Cline CLI 3.x ინახავს თავის პროვაიდერს data/settings/providers.json ში (ნაგულისხმევად ~/.cline-ში). გაშვებისას ის იმპორტირებს უფრო ძველ globalState.json და secrets.json მხოლოდ პროვაიდერებისთვის, რომლებსაც providers.json ჯერ არ აქვს, ამიტომ ზემოთ მოცემულმა პარამეტრებმა შეიძლება არ შეცვალოს მის მიერ გამოყენებული პროვაიდერი. პროვაიდერის Cline ის საკუთარ ფაილში დასაყენებლად, ერთხელ გაუშვით ეს ბრძანება. დააყენეთ OMNIROUTE_API_KEY თქვენს OmniRoute API კლავიშზე და შეცვალეთ MODEL_ID მოდელის ID-ით OmniRoute დან."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ამ ფუნქციის გამოსაყენებლად საჭიროა Cursor Pro-ის ანგარიში.",
@@ -3772,6 +3819,36 @@
           "1": "საბაზისო URL-ად დააყენეთ თქვენი OmniRoute ენდპოინტი."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "დააინსტალირეთ Oh My Pi",
+            "desc": "დააინსტალირეთ curl-ით: curl -fsSL https://omp.sh/install | sh (ან bun-ის მეშვეობით: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API გასაღები"
+          },
+          "3": {
+            "title": "OmniRoute კონფიგურაცია",
+            "desc": "გაშვება: omniroute setup-omp — წერს omniroute პროვაიდერს ~/-ში.omp/agent/models.yml და მოდელის როლები ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "აირჩიეთ მოდელი"
+          },
+          "5": {
+            "title": "დაადასტურეთ დაყენება",
+            "desc": "ჩამოთვალეთ მოდელები Oh My Pi აღმოჩენილი OmniRoute დან: omp models omniroute"
+          },
+          "6": {
+            "title": "გაიქეცი"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi კითხულობს პერსონალურად OpenAI-თან თავსებად პროვაიდერებს ~/-დან.omp/agent/models.yml. OmniRoute ამატებს თავს, როგორც პროვაიდერს ავტომატური აღმოჩენით. — მოდელები ავტომატურად გამოჩნდება omp-ის /model მენიუში.",
+          "1": "კონფიგურაციის ბილიკები: ~/.omp/agent/models.yml (პროვაიდერები) და ~/.omp/agent/config.yml (მოდელის როლები).",
+          "2": "omp-ის /მოდელის ამომრჩევი ასახავს OmniRoute ს /v1/მოდელებს ერთი-ერთზე (კომბოები და image/free-tier კატალოგები შედის). შეავიწროვეთ იგი `omp models find PATTERN` ით ან ჩაამაგრეთ როლები `omniroute setup-omp --role ROLE=MODEL_ID` ით."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro საჭიროებს Amazon-ის ანგარიშს."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "დააინსტალირეთ Crush",
+            "desc": "brew install charmbracelet/tap/crush, ან npm დააინსტალირე -g @charmland/crush"
+          },
+          "2": {
+            "title": "API გასაღები",
+            "desc": "გასაღების ექსპორტი, როგორც OMNIROUTE_API_KEY. პროვაიდერის ბლოკი მას მოიხსენიებს როგორც $OMNIROUTE_API_KEY, ამიტომ გასაღები რჩება crush.json გარეთ."
+          },
+          "3": {
+            "title": "ბაზა URL",
+            "desc": "openai-compat პროვაიდერი იყენებს ამ URL /v1-ით."
+          },
+          "4": {
+            "title": "დაწერეთ პროვაიდერს",
+            "desc": "გაუშვით omniroute setup-crush. ის ამატებს openai-compat პროვაიდერს სახელად omniroute ~/-ში.config/crush/crush.json და ინახავს ფაილის დანარჩენ ნაწილს. შემდეგ დაიწყეთ Crush და შეარჩიეთ OmniRoute მოდელი."
+          }
+        },
+        "notes": {
+          "0": "Crush-ის ტიპის anthropic (ან შეტყობინებები) პროვაიდერი ანიჭებს /v1/messages-ს მის base_url-ს, ამიტომ მიეცით OmniRoute root URL /v1-ის გარეშე. base_url, რომელიც მთავრდება /v1-ით, აკეთებს Crush მოთხოვნას /v1/v1/messages, რომელსაც OmniRoute ასევე ემსახურება. openai-compat პროვაიდერი, რომელსაც setup-crush წერს, ინახავს /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "გადაამხსიარეთ OmniRoute-ის ნაგულისხმობი კლავში",
     "mainModelAria": "მთავარი მოდელი",
     "manualConfigTitle": "Grok Build მანუალური კონფიგურაცია",
+    "mistralVibeInstallHint": "Direct Apply-ს სჭირდება Mistral Vibe CLI (`vibe` / `vibe-acp`) ამ კომპიუტერზე. ხელით კონფიგურაცია რჩება ხელმისაწვდომი.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe სახელმძღვანელო კონფიგურაცია",
+    "mistralVibeApiKeyMissing": "config.toml მიუთითებს OmniRoute ზე, მაგრამ {envPath} არ აქვს OMNIROUTE_API_KEY, ამიტომ CLI ვერ ამოწმებს. სარეზერვო ასლი ინახავს მხოლოდ config.toml, არასდროს გასაღები. გასაღების ხელახლა დასაწერად დააწკაპუნეთ Apply-ზე.",
     "removeMapping": "მაპინგის წაშლა"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "წაიშალა {count} წერტილი",
       "cleanupFailed": "გასუფთავება ვერ მოხერხდა",
       "hostLabel": "ჰოსტი",
-      "collectionLabel": "კოლექცია"
+      "collectionLabel": "კოლექცია",
+      "searchTestRequired": "ჩართვამდე ჩაატარეთ წარმატებული საძიებო ტესტი. ის ადასტურებს ჩაშენების მოდელს და კოლექციის განზომილებას.",
+      "collectionCompatible": "კოლექცია თავსებადია <strong>{vectorSize}</strong>-dimension ვექტორებთან. კონფიგურირებული მოდელი უნდა აწარმოოს იგივე განზომილება.",
+      "collectionVectorName": "ვექტორის სახელი: {vectorName}.",
+      "collectionMissing": "კოლექცია ჯერ არ არსებობს. ის შეიქმნება პირველ ჩაწერაზე დადასტურებული მოდელის გამოყენებით."
     },
     "rerank": {
       "enableLabel": "ხელახალი რანჟირების ჩართვა",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# მოდელი} other {# მოდელი}} აღარ არის ჩამოთვლილი პროვაიდერის მიერ",
     "noNewModelsToImport": "იმპორტირებისთვის ახალი მოდელები არ არის — ყველა მოდელი უკვე რეესტრში ან მორგებული მოდელების სიაშია",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "არ არის ცოცხალი კატალოგში",
+    "liveCatalogMissingHint": "პროვაიდერის ცოცხალი მოდელების სია აღარ შეიცავს ამ მოდელს, ამიტომ მასზე მოთხოვნები უარყოფილია.",
     "discoveryDegradedStatus": "მოდელის აღმოჩენა ვერ მოხერხდა {time}",
     "skippingExistingModels": "გამოტოვებულია {count} არსებული მოდელი",
     "autoSync": "ავტომატური სინქრონიზაცია",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "მორგებული მოდელები",
     "customModelsHint": "დაამატეთ მოდელების ID-ები, რომლებიც ნაგულისხმევ სიაში არ არის. ისინი მარშრუტიზაციისთვის ხელმისაწვდომი იქნება.",
+    "discoveredModel": "აღმოაჩინა",
+    "discoveredModelHint": "იმპორტირებულია პროვაიდერის მოდელების სიიდან, თქვენ მიერ არ არის აკრეფილი",
     "normalizeToolCallIdLabel": "ხელსაწყოს გამოძახების ID-ების ზუსტად 9 სიმბოლოზე ნორმალიზება (მაგ., Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses-ის developer როლის შენარჩუნება (არ გარდაქმნათ system-ად)",
     "compatAdjustmentsTitle": "თავსებადობა",
@@ -6927,6 +7038,7 @@
     "check": "შემოწმება",
     "valid": "მოქმედი",
     "invalid": "არამოქმედი",
+    "localOnly": "მხოლოდ ადგილობრივი",
     "creating": "იქმნება...",
     "validationChecksAnthropicCompatible": "{provider}-ის ვალიდაცია API გასაღების გადამოწმებით ხდება.",
     "validationChecksOpenAiCompatible": "{provider}-ის ვალიდაცია თქვენი საბაზო URL-ის /models მისამართის მეშვეობით ხდება.",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "ავტორიზაციის ექსპორტი",
     "importClaudeAuth": "ავტორიზაციის იმპორტი",
     "importAgyAuth": "ავტორიზაციის იმპორტი",
+    "importMistralVibeAuth": "იმპორტი ავტ",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "გეგმა: {planType}",
+    "mistralVibeTransportLabel": "ტრანსპორტის რეჟიმი",
+    "mistralVibeTransportAcp": "ACP აღკაზმულობა (რეკომენდებულია vibe-acp — )",
+    "mistralVibeTransportHttp": "პირდაპირი HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "მართავს Mistral ს ოფიციალურ Vibe-acp stdio აღკაზმულობას, ასე რომ, მოთხოვნები ითვლის თქვენი Vibe გამოწერის ბიუჯეტში.",
+    "mistralVibeTransportHintHttp": "აგზავნის პირდაპირ /v1/chat/completions მოთხოვნებს api.mistral.ai-ზე (გადასახადები api_budget-ის წინააღმდეგ, თუ არ არის ჩართული Vibe attribution).",
+    "mistralVibeAcpTextOnlyNotice": "სურათის შეყვანა და ხელსაწყოების გამოძახება მუშაობს მხოლოდ Direct HTTP ზე. ACP აღკაზმულობა იღებს ერთ ტექსტურ მოთხოვნას, ამიტომ OmniRoute ტოვებს სურათებს და ხელსაწყოებს მოთხოვნიდან, აღრიცხავს იმას, რაც გააკეთა და არ ჩამოთვლის არცერთ შესაძლებლობას ამ პროვაიდერისთვის, სანამ კავშირი იყენებს ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp მზად ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ორობითი არ არის აღმოჩენილი PATH ან ნაგულისხმევი ინსტალაციის ბილიკებზე. დააინსტალირეთ mistral-vibe, ან დააყენეთ VIBE_ACP_BIN სერვერზე სხვა მდებარეობისთვის.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ავტომატურად გამოვლენილი)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "მარკის მეტამონაცემები.call_source = vibe_code (დათანხმება)",
+    "mistralVibeCallSourceHint": "გამოიყენება მხოლოდ HTTP რეჟიმში, როცა MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ჩართულია და whoami აცნობებს plan_type = ჩეთს.",
+    "mistralVibeCallSourceFlagOffNotice": "გლობალური ფუნქციის დროშა MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ამჟამად გამორთულია ამ OmniRoute მაგალითზე, ამიტომ HTTP call_source თეგი გამორთული დარჩება.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth-ის იმპორტი",
+    "mistralVibeImportDescription": "შემოიტანეთ თქვენი Mistral Vibe CLI გასაღები <envPath>$VIBE_HOME/.env</envPath> დან ან ჩასვით Vibe API გასაღები console.mistral.ai-დან.",
+    "mistralVibeTabAutoDetect": "1-დააწკაპუნეთ Local CLI",
+    "mistralVibeTabUpload": "ატვირთვა .env",
+    "mistralVibeTabPaste": "ჩასმა გასაღები / .env",
+    "mistralVibeLocalEnvFound": "ნაპოვნია MISTRAL_API_KEY {envPath} ში.",
+    "mistralVibeLocalEnvMissing": "{envPath} ზე MISTRAL_API_KEY ვერ მოიძებნა.",
+    "mistralVibeAutoImportButton": "იმპორტი ადგილობრივი CLI დან",
+    "mistralVibeAutoImportFailed": "Mistral Vibe სერთიფიკატების ავტომატური იმპორტი ვერ მოხერხდა",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe სერთიფიკატები იმპორტირებულია ადგილობრივი CLI დან",
+    "mistralVibeUploadLabel": "ატვირთეთ .env ფაილი",
+    "mistralVibePasteLabel": "ჩასვით MISTRAL_API_KEY ან .env შიგთავსი",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ან ნედლეული გასაღები",
+    "mistralVibeInvalidInput": "ვერ მოიძებნა სწორი MISTRAL_API_KEY მნიშვნელობა.",
+    "mistralVibeValidKeyDetected": "აღმოჩენილია მოქმედი Mistral Vibe გასაღები.",
+    "mistralVibeImportFailed": "Mistral Vibe გასაღების იმპორტი ვერ მოხერხდა",
+    "mistralVibeImportSuccess": "Mistral Vibe კავშირი წარმატებით იმპორტირებულია",
+    "mistralVibeSaving": "მიმდინარეობს შენახვა…",
+    "mistralVibeSaveConnection": "კავშირის შენახვა",
     "agyImportTitle": "Შეაერთეთ Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-დააწკაპუნეთ Local CLI",
     "agyImportTabSingle": "Ფაილი / ჩასმა ჟეტონი",
@@ -7620,6 +7769,9 @@
       "ant-ling": "დარეგისტრირდით და შექმენით API-გასაღები Ant Ling API-ის კონსოლში (https://chat.ant-ling.com/open), შემდეგ ჩასვით აქ. OmniRoute ჩატის ტრაფიკს მიმართავს https://api.ant-ling.com/v1/chat/completions-ზე; პროვაიდერი თავსებადია OpenAI-თან და ასევე უზრუნველყოფს Anthropic-თან თავსებად ინტერფეისს.",
       "api-airforce": "მიიღეთ თქვენი API-გასაღები https://panel.api.airforce-დან — OpenAI-თან თავსებადი საბოლოო წერტილია https://api.airforce/v1",
       "arcee-ai": "მიიღეთ API-გასაღები arcee.ai-ზე",
+      "ashna": "შექმენით API გასაღები https://app.ashna.ai ზე (ანგარიში → API), შემდეგ ჩასვით აქ. OmniRoute მარშრუტებს ჩეთის ტრაფიკს https://api.ashna.ai/v1/api/chat/completions; ში, მასპინძელი ასევე საუბრობს ანთროპიურ შეტყობინებებზე და OpenAI პასუხებზე, ხოლო ცოცხალი /მოდელების კატალოგი (~ 88 ids) აღმოჩენილია ზემოდან.",
+      "gapgpt": "შეიძინეთ API გასაღები https://gapgpt.app ში (სპარსული ვიტრინა; გასაღებები წუთებში), შემდეგ ჩასვით აქ. OmniRoute მარშრუტების ჩეთის ტრაფიკი https://api.gapgpt.app/v1/chat/completions; მდე ~ 129-id ცოცხალი კატალოგი აღმოჩენილია ზემოთ ნაკადიდან. ირანში განთავსებული რელე — გამოსაყენებელია ირანიდან, სადაც პირდაპირი OpenAI/Anthropic წვდომა დაბლოკილია.",
+      "hooshyar": "ირანში მასპინძლობს OpenAI-თან თავსებადი კარიბჭე. გასაღებები გაცემულია სერვისის ოპერატორის მიერ (დაწერის დროს არ არის დოკუმენტირებული საჯარო თვითმომსახურების რეგისტრაცია) და გაცემული ჟეტონების ვადა იწურება, ასე რომ განაახლეთ, როდესაც ზარები დაბრუნდება 402. OmniRoute მარშრუტებს ჩეთის ტრაფიკს https://wqai.morvism.ir/v1/chat/completions; მდე 10-id ცოცხალი კატალოგი აღმოაჩენს ზემოთ ნაკადიდან.",
       "azure-ai": "Foundry იყენებს OpenAI v1 ინტერფეისს, სადაც განთავსებების სახელები მოდელების სახით გამოიყენება. OmniRoute რესურსის ძირეულ URL-ებს გარდაქმნის v1 ჩატისა და /models საბოლოო წერტილებად.",
       "azure-openai": "გამოიყენეთ თქვენი Azure OpenAI API-გასაღები. საბაზო URL უნდა იყოს თქვენი რესურსის საბოლოო წერტილი, მაგალითად https://my-resource.openai.azure.com.",
       "bai": "Bearer API-გასაღები b.ai-ის OpenAI-თან თავსებადი LLM კარიბჭისთვის (განსხვავდება TheB.AI-სგან). შექმენით გასაღები https://docs.b.ai-ზე, შემდეგ OpenAI-თან თავსებად საბაზო URL-ად გამოიყენეთ https://api.b.ai/v1.",
@@ -7807,6 +7959,7 @@
       "codex": "დააკავშირეთ OpenAI Codex არსებული OAuth პროცესით.",
       "qwen": "დააკავშირეთ Qwen Code არსებული OAuth პროცესით.",
       "github-models": "შექმენით GitHub PAT 'models: read' წვდომის სფეროთი მისამართზე github.com/settings/tokens",
+      "mistral-vibe": "დააკავშირეთ Mistral Vibe CLI ბრაუზერის PKCE შესვლის საშუალებით, შემოიტანეთ თქვენი ადგილობრივი ~/.vibe/.env გასაღები, ან ჩასვით Vibe API გასაღები.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} იღებს პროვაიდერის ნატიურ მოდელის ID-ებს. შემოიტანეთ ისინი /models განყოფილებიდან ან მარშრუტიზაციისთვის დაამატეთ მორგებული ID-ები.",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "ველი {name} უნდა შეიცავდეს სწორ JSON-ს.",
     "customJsonTemplateInvalidJson": "მოთხოვნის შაბლონი უნდა იყოს სწორი JSON.",
     "customJsonConfigInvalid": "მორგებული JSON-ის არასწორი კონფიგურაცია: {detail}",
-    "customJsonFieldsModeUnavailable": "ეს შაბლონი არ აგზავნის ნაგულისხმევ model და messages ველებს; გააგრძელეთ მისი რედაქტირება სრული JSON-ის სახით."
+    "customJsonFieldsModeUnavailable": "ეს შაბლონი არ აგზავნის ნაგულისხმევ model და messages ველებს; გააგრძელეთ მისი რედაქტირება სრული JSON-ის სახით.",
+    "rosebudPanel": {
+      "title": "Rosebud გამოწერა",
+      "description": "ყოველი ანგარიშის ავტორიზაცია ერთხელ. სურათების, ხმის ან ვიდეოს შექმნა ამ ანგარიშის Rosebud-ის არსებულ კრედიტებს ხარჯავს.",
+      "connect": "დააკავშირეთ Rosebud ანგარიში",
+      "approve": "დამტკიცება Rosebud-ზე",
+      "checkAccount": "შეამოწმეთ ავტორიზაცია და კრედიტები",
+      "reauthorize": "ხელახალი ავტორიზაცია",
+      "refreshModels": "განაახლეთ მოდელები",
+      "defaultAccountName": "Rosebud ანგარიში",
+      "balanceUnavailable": "მიუწვდომელია",
+      "accountStatus": "{status}: {account} — {balance} კრედიტები",
+      "modelsDiscovered": "აღმოჩენილია {count} მოდელები. ფასები მოცემულია Rosebud კრედიტში.",
+      "requestFailed": "ამ მოთხოვნის შესრულება შეუძლებელია. Rosebud ავტორიზაცია მუშაობს OmniRoute სერვერზე და მოითხოვს ადგილობრივ ან LAN წვდომას."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "ტოკენი გამოიყენება მხოლოდ განთავსებისას — ის არასოდეს ინახება.",
     "denoRelayTokenRequired": "Deno Deploy-ის ტოკენი აუცილებელია",
     "denoRelayOrgDomainRequired": "ორგანიზაციის დომენი აუცილებელია",
+    "denoRelaySuccess": "განლაგებულია დენო რელე",
     "denoRelayDeployFailed": "Deno Deploy-ის განთავსება ვერ მოხერხდა",
     "denoRelayTokenHint": "ორგანიზაციის ტოკენი (პრეფიქსი ddo_) console.deno.com-დან → Organization → Settings → Organization Tokens. განთავსებისთვის გამოიყენება ერთხელ და არასოდეს ინახება.",
     "denoRelayOrgDomainHint": "თქვენი Deno Deploy ორგანიზაციის ნაგულისხმევი დომენი (მაგ. acme.deno.net). რელე ხელმისაწვდომი იქნება მისამართზე https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "კლიენტის API",
         "PUBLIC": "საჯარო"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "მარშრუტები მხოლოდ მარშრუტით. ქვირითის ბავშვის პროცესები; მათი არალოკალური ტრაფიკის გამოვლენა არის ცნობილი CVE კლასი (GHSA-fhh6-4qxv-rpqj). ზოგიერთი ჩანაწერი ნებადართულია გვერდის ავლით მართვის არეალის მეშვეობით (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth მოითხოვება უპირობოდ, მაშინაც კი, როდესაც requireLogin= false. მოიცავს დესტრუქციულ / შეუქცევად ოპერაციებს (გამორთვა, მონაცემთა ბაზის პარამეტრები).",
+        "MANAGEMENT": "ნაგულისხმევი დონე /api/* ადმინისტრატორის ბოლო წერტილებისთვის. ავტორიზაცია საჭიროა, თუ requireLogin= false. PATCHes უსაფრთხოების ზემოქმედების მქონე გასაღებების შეხება მოითხოვს currentPassword ხელახლა ავტორიზაციას.",
+        "CLIENT_API": "კლიენტის წინაშე მდგარი დასკვნა APIs. მიიღეთ Bearer API გასაღებები; არ შემოიფარგლება დაფის სესიებით.",
+        "PUBLIC": "არაავთენტიფიცირებული მარშრუტები: ჯანმრთელობის გამოკვლევები, საჯარო აქტივები, ბორტზე ჩამტვირთავი."
+      },
       "bypass": {
         "section": "მართვის არეალის გვერდის ავლა",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "ნაგულისხმევი URL",
     "semanticCacheModelDimensions": "{name} ({count, number} განზომილება)",
     "semanticCacheDimensions": "განზომილებები: {count, number}",
+    "semanticCacheEmbeddingDimension": "ჩაშენების განზომილება",
+    "semanticCacheEmbeddingDimensionHint": "თქვენი ჩაშენებული მოდელის მიერ დაბრუნებული ვექტორის ზომა. ის ზუსტად უნდა ემთხვეოდეს; კავშირის ტესტი იტყობინება რეალურ ზომას.",
+    "semanticCacheDimensionEnvHint": "გადალახულია OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ით: გაშვების დრო იყენებს {count, number} ზომებს. შეცვალეთ გარემოს ცვლადი მის რედაქტირებისთვის.",
+    "semanticCacheDimensionDetected": "კავშირის ტესტით გამოვლენილი {count, number} ზომების გამოყენებით.",
+    "semanticCacheDimensionMismatch": "ბოლო წერტილმა დააბრუნა {detected, number} ზომები, მაგრამ {configured, number} კონფიგურირებულია. კონფიგურირებული მნიშვნელობა შენახული იყო; დააყენეთ იგი {detected, number} ზე, რათა თავიდან აიცილოთ ცარიელი ვექტორული მატჩები.",
     "semanticCacheMaxTokens": "ტოკენების მაქსიმალური რაოდენობა: {count, number}",
     "semanticCacheInputTypes": "შეყვანა: {types}",
     "semanticCacheHideAdvanced": "ენდპოინტის გაფართოებული პარამეტრების დამალვა",
@@ -10855,6 +11035,8 @@
     "installing": "მიმდინარეობს დაყენება…",
     "autoStart": "ავტომატური გაშვება",
     "autoStartDescription": "OmniRoute-ის გაშვებისას {name}-ის ავტომატურად გაშვება",
+    "autoRestartAdopted": "მიღებული პროცესის ავტომატური გადატვირთვა",
+    "autoRestartAdoptedDescription": "თუ აღმოჩნდა, რომ ეს სერვისი უკვე გაშვებულია (მიღებულია ახალი დაწყებულის ნაცვლად), მოკალით და გადატვირთეთ ის ავტომატურად, რათა ჟურნალები დაიჭიროს. ნაგულისხმევად გამორთულია.",
     "apiKey": "API გასაღები",
     "apiKeyDescription": "გასაღები, რომელსაც OmniRoute იყენებს {name}-თან ავთენტიფიკაციისთვის",
     "keyRotated": "გასაღები შეიცვალა — ახალი გასაღების გამოსაყენებლად {name} ხელახლა გაეშვა",
@@ -12879,6 +13061,7 @@
     "errorClearSavedProxy": "შენახული პროქსის გასუფთავება ვერ მოხერხდა",
     "errorSaveProxy": "პროქსის კონფიგურაციის შენახვა ვერ მოხერხდა",
     "errorClearProxy": "პროქსის კონფიგურაციის გასუფთავება ვერ მოხერხდა",
+    "errorRedactedCredentials": "შენახული მომხმარებლის სახელი და პაროლი დამალულია. ხელახლა შეიყვანეთ ისინი ამ პროქსის აქ შესამოწმებლად ან შესანახად.",
     "errorSocks5Hidden": "SOCKS5 კონფიგურირებულია, მაგრამ დამალულია, რადგან NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12989,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "განაახლეთ ჟეტონი",
     "antigravityRefreshTokenDescription": "ჩასვით თქვენი Google OAuth განახლების ჟეტონი Antigravity სთვის. OmniRoute ამოწმებს და ცვლის მას შენახვამდე.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "ჩასვით თქვენი Mistral Vibe API გასაღები (consol.mistral.ai → Code → Vibe CLI, ან MISTRAL_API_KEY ~/.vibe/.env ში). OmniRoute ამოწმებს მას Mistral ის whoami ბოლო წერტილის შენახვამდე.",
+    "mistralVibeTokenPlaceholder": "ჩასვით MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Cursor-ის დაკავშირება",
@@ -13296,6 +13481,10 @@
     "thinking": "აზროვნება",
     "effort": "ძალისხმევა",
     "effortDefault": "ნაგულისხმევი",
+    "persistentMode": "მუდმივი რეჟიმი (24 სთ)",
+    "persistentModeHint": "გაფართოებული ავტონომიური მსჯელობა 24 სთ-მდე; გამორთავს ფიქსირებულ ძალისხმევას და ზრდის გამოყენებას.",
+    "persistentModeStatus": "მუდმივი: {status}",
+    "persistentModeCancel": "ამოცანის გაუქმება",
     "seedPlaceholder": "შემთხვევითი (დატოვეთ ცარიელი)",
     "presetsLabel": "წინასწარი პარამეტრები",
     "loadPreset": "წინასწარი პარამეტრის ჩატვირთვა",
@@ -15890,9 +16079,17 @@
         "label": "Batch-ისა და ფაილების ავტომატური გასუფთავება",
         "description": "ავტომატურ გასუფთავებას საშუალებას აძლევს წაშალოს ტერმინალურ (completed/failed/cancelled/expired) სტატუსში მყოფი Batch API დავალებები, რომლებიც OMNIROUTE_BATCH_RETENTION_DAYS-ზე ძველია, მათ თითოეული ხაზის საკონტროლო წერტილებთან (checkpoints) ერთად, და გაასუფთაოს ატვირთული ფაილების BLOB შიგთავსი, რომელთაც საკუთარი expires_at ვადა გაუვიდათ. ნაგულისხმევად გამორთულია: ყველა არსებული ინსტალაცია ამ მონაცემებს უცვლელად ინახავს, სანამ ოპერატორი არ გააქტიურებს ფუნქციას. ოპერატორის მიერ ინიციირებულ DELETE /api/v1/batches/delete-completed მარშრუტზე ეს არანაირ გავლენას არ ახდენს — ეს ცალკე, უპირობო საჯარო API კონტრაქტია."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ანტიგრავიტაცია OAuth PKCE",
+        "description": "გაგზავნეთ PKCE (S256) კოდის გამოწვევა Antigravity და agy ბრაუზერში შესვლისას და შესაბამისი კოდის დამადასტურებელი ტოკენის მოთხოვნაში. ნაგულისხმევად გამორთულია: შესვლა არ აგზავნის გამოწვევას და არ გადამმოწმებელს, ზუსტად ისე, როგორც ადრე, რადგან ადრინდელმა შესვლამ, რომელიც აერთიანებდა PKCE openid ასპექტს, შეაჩერა Google თანხმობის ეკრანი დესკტოპის კლიენტისთვის. ჩართეთ, რომ სცადოთ PKCE მიმდინარე მასშტაბებით; თუ თანხმობის ეკრანი ჩერდება, ისევ გამორთეთ."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ანგარიშის იჯარა",
         "description": "დაარეზერვეთ შერჩეული Antigravity ანგარიში იმ მოთხოვნის სტრიმინგის სასიცოცხლო ციკლისთვის, რომელმაც ის აირჩია, რათა პარალელურმა განმეორებითმა მცდელობამ (retry) ან მონაცემთა გადაცემამ (credential handoff) თავიდან არ აირჩიოს ანგარიში, რომელიც უკვე დაკავებულია მიმდინარე სტრიმით. რეზერვაციის მოქმედების არეალი განსაზღვრულია როგორც (connection, callable upstream model), ასე რომ ერთ ანგარიშს კვლავ შეუძლია ერთდროულად მოემსახუროს ორ სხვადასხვა მოდელს. როდესაც მოცემული მოდელისთვის ყველა შესაფერისი ანგარიში უკვე იჯარითაა გაცემული, მოთხოვნა დაკავებულ ანგარიშზე დამატების ნაცვლად აბრუნებს სტრუქტურირებულ 503 POOL_BUSY შეცდომას შეზღუდული Retry-After მნიშვნელობით. ნაგულისხმევად გამორთულია: ანგარიშის შერჩევა რჩება ზუსტად ისევე, როგორც ადრე, და რეზერვაცია არ ხდება."
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ანტიგრავიტაციული საოჯახო კვოტის საკონსულტაციო რჩევა",
+        "description": "შეზღუდეთ ავტომატური Antigravity ანგარიშის გამორიცხვა მოთხოვნილი მოდელის კვოტით. საოჯახო სესიები და ყოველკვირეული ჯამები ხდება საკონსულტაციო და ზემოთ 429 პასუხი კვლავ იწვევს გაგრილებას. ნაგულისხმევად გამორთულია. როდესაც გამორთულია, ამოწურულ საოჯახო ფანჯარას შეუძლია ანგარიშის გამორიცხვა."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "მოძველებული Combo-ნაბიჯების ავტომატური მოცილება",
@@ -15966,6 +16163,10 @@
         "label": "ავტო-კომბო: გასასვლელი კარი კარით",
         "description": "აგდეთ კლუფიდან (no-auth) პროვაიდერები, რომელთა ტრანსპორტსაც ადგილობრივი ბრაუზერი (browserBacked) ან ადგილზე დაყენებული CLI (isLocalCli) სჭირდება, ავტო/ კანდიდატური ქულისგან, რათა შეკვეცული მონაწილე ვერ შეაფერხოს ავტო მოთხოვნა თითოეული მიზნის ვადმდევის დრომდე (#17036). ნაგულისხმევად გამორთულია: ყველა no-auth პროვაიდერი ემიულირებული ინსტრუმენტის გამძლეობით ზუსტად ისევე რჩება ქულში, როგორც ადრე. '<alias>'/'<model>'-ის პირდაპირი რეკომები ნებისმიერ შემთხვევაში იმუშავებს."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "წარმატების შემდეგ შეინარჩუნეთ ბლოკაუტების გადატვირთვა",
+        "description": "ჩეთის წარმატებული პასუხის შემთხვევაში, შეინახეთ მოდელის ჩაკეტვა, რომლის გაგრილება იყო დადასტურებული ზემორეზედა გადატვირთვა (განმეორება-შემდეგ, X-RateLimit-გადატვირთვა ან RetryInfo) გამოცხადებულ მყისიერებამდე და მიეცით საშუალება შიდა ცოცხალი ტესტირების ზონდებს არ გაასუფთავონ დაბლოკვა და არც კვოტის მონიშვნა ჯანსაღად. ნაგულისხმევად გამორთულია: ყოველი წარმატება ასუფთავებს მოდელის დაბლოკვას და აღნიშნავს ჯანსაღ კვოტას, როგორც ადრე."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "პასუხები: წარუმატებლობის მონაცვლეობა, რომელიც დასრულდა შეწყვეტის დასრულების მიზეზით",
         "description": "პასუხის ნაკადის დასრულება answer.failed (502 upstream_aborted), როდესაც ზემოთ ნაკადი მთავრდება შეწყვეტის დასრულების მიზეზით, როგორიცაა Gemini FINISH_REASON_UNSPECIFIED ან OTHER, პასუხის ნაცვლად.შესრულებულია ნაწილობრივი ტექსტით (#22154). კლიენტს შეუძლია ხელახლა სცადო ეს მონაცვლეობა. ნაგულისხმევად გამორთულია: ასეთი შემობრუნებები ისევ ისე მთავრდება, როგორც ადრე."
@@ -15986,9 +16187,21 @@
         "label": "ტერმინალის მსჯელობის შეჯამების აღდგენა",
         "description": "მსჯელობის ნაკადის შეჯამება, რომელიც პირველად გამოჩნდება ტერმინალის პასუხში. OpenAI Responses ნაკადის დასრულებული სნეპშოტი და Claude-ის ფორმატში კლიენტები აკავებენ მსჯელობას, რომელიც მოდის მაშინ, როცა ხელსაწყოების ზარები ღიაა, სანამ ეს ხელსაწყოები არ დაიხურება. ნაგულისხმევად გამორთულია: მსჯელობა, რომელიც ჩანს მხოლოდ პასუხში. დასრულდა არ არის სტრიმინგი და კლოდის კლიენტები იღებენ მოაზროვნე დელტას, როდესაც ისინი ჩამოდიან."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ანთროპიული ანგარიშის სათაურები არასტრიმინგ შეტყობინებებზე",
+        "description": "ასევე გადააგზავნოთ upstream anthropic-ratelimit-* და anthropic-organization-id სათაურები არასტრიმინგზე /v1/messages პასუხებზე, იგივე თითო გასაღების პოლიტიკის შესაბამისად, როგორც სტრიმინგი (წინ, ავტომატური ან ზოლები). ნაგულისხმევად გამორთულია: არასტრიმინგის პასუხებს არ აქვთ ზემოთ Anthropic ანგარიშის სათაურები, როგორც ადრე."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh და Kimi Threshold მემკვიდრეობა",
+        "description": "განაახლეთ კვოტა ფონზე API-გასაღების კავშირებისთვის, რომელთა პროვაიდერი აცნობებს კვოტას, როგორიცაა kimi-coding-apikey, ნაცვლად იმისა, რომ ამოიღოს ისინი კვოტის ქეშიდან და მიეცით kimi-coding-apikey-ის მემკვიდრეობით kimi-coding თითო ფანჯრის კვოტის ზღურბლები (მისი ზღურბლები გაიმარჯვებს). ნაგულისხმევად გამორთულია: განახლებულია მხოლოდ OAuth კავშირები და kimi-coding-apikey იყენებს მხოლოდ საკუთარ ზღურბლებს."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ინლაინ ლოგიკური განმარტების ხელახლა ჩვენება",
         "description": "კოდბაიდი-CN-ის სუფთავი მოდელებისთვის (DeepSeek-V4 / Kimi-K2 ოჯახები, რომლებიც საჭიროებს გამოთვლითი პროცესის რეპლი), ჩართეთ ყოველი რეპლი შესრულებული ასისტენტის reasoning_content ხილვად '<thought>' ბლოკად შეტყობინების შემცველობის თავში, რომ ის გადარჩეს ბურთზე, რომელიც ღალავს reasoning_content ველს (#13632). ნაგულისხმევად გამორთულია: codebuddy-cn მოთხოვნები გაიგზავნება უცვლელად; reasoning_content ველი ყოველთვის ინახება."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache მარკერები",
+        "description": "დაამატეთ სწრაფი ქეში მარკერები (cache_control ეფემერული, 5 მ, ttl ველის გარეშე) Glm პროვაიდერის Z.ai Anthropic ბოლო წერტილში გაგზავნილ მოთხოვნებს: სისტემის ბოლო ბლოკი, ბოლო ხელსაწყო, მეორე-ბოლო მომხმარებლის შებრუნება და ბოლო ასისტენტის შემობრუნება, მაქსიმუმ ოთხი. ZCode აგზავნის იმავე ტიპის მარკერებს ამ ბოლო წერტილში. ნაგულისხმევად გამორთულია: ყველა მარკერი ამოღებულია glm Anthropic მოთხოვნებიდან, როგორც ადრე. ქეშის დარტყმის მაჩვენებელი Z.ai-ზე ჯერ არ არის დადასტურებული."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "პროვაიდერის უსაფრთხოების შეჩერებები: ტერმინალური",
@@ -16021,8 +16234,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde გამოსახულების კატალოგის ფონის განახლება",
         "description": "ჩამოთვალეთ AI Horde გამოსახულების მოდელები ბოლო წარმატებული სნეპშოტიდან, სანამ კატალოგი განახლდება ფონზე. AI ურდოს გამოსახულების მოდელები არ არის სიიდან, სანამ პირველი განახლება არ მოხერხდება. ნაგულისხმევად გამორთულია."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "ანტიგრავიტაცია CLI: Go crypto/tls HTTP/1.1 ტრანსპორტი",
+        "description": "მარშრუტი Antigravity CLI გამავალი მოთხოვნების მეშვეობით სურვილისამებრ Go HTTP/1.1 sidecar. გვერდითი მანქანა ხელმისაწვდომი უნდა იყოს გაშვებისას. სტანდარტული მოზიდვა გამოიყენება, როდესაც გვერდითი ბორბალი მიუწვდომელია ან ხელახალი ცდა უსაფრთხოა. ნაგულისხმევად გამორთულია."
       }
-    }
+    },
+    "envOnlyHint": "წაიკითხეთ განლაგების გარემოდან. დაფა ვერ შეცვლის."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17471,9 @@
     "headersAfter": "თავსართები შემდეგ",
     "firstChunkAfter": "პირველი ბლოკი შემდეგ",
     "servedBy": "მომსახურებულია",
-    "correlationId": "კორელაციის ID"
+    "correlationId": "კორელაციის ID",
+    "attemptNumber": "მცდელობა",
+    "attemptIssue": "{issue, select, served {ემსახურებოდა} abandoned {მიტოვებული} other {—}}"
   },
   "requestTimeline": {
     "title": "მოთხოვნის დროითი დიაგრამა",

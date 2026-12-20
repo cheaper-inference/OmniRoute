@@ -46,6 +46,7 @@ import {
   combineModalCredential,
   providerText,
   validationBadgeProps,
+  validationResultState,
   validationErrorMessage,
   type CommandCodeAuthFlowState,
 } from "../../providerPageHelpers";
@@ -317,7 +318,7 @@ export default function AddApiKeyModal({
       if (!isCurrent()) return;
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
-      setValidationResult(ok ? "success" : unsupported ? "unsupported" : "failed");
+      setValidationResult(validationResultState(data));
       if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
@@ -398,7 +399,7 @@ export default function AddApiKeyModal({
           ) {
             validatedProviderSpecificData = data.providerSpecificData;
           }
-          setValidationResult(isValid ? "success" : isUnsupported ? "unsupported" : "failed");
+          setValidationResult(validationResultState(data));
         } catch {
           if (!isCurrent()) return;
           setValidationResult("failed");
@@ -910,19 +911,19 @@ export default function AddApiKeyModal({
                 />
                 {validationCapabilities && (
                   <div className="grid grid-cols-2 gap-2 text-xs text-text-muted">
-                    <div>Browser: bereit</div>
-                    <div>Storage-State: geprüft</div>
-                    <div>ChatGPT-Anmeldung: bestätigt</div>
-                    <div>Temporary Chat: bereit</div>
+                    <div>Browser: ready</div>
+                    <div>Storage-State: checked</div>
+                    <div>ChatGPT login: confirmed</div>
+                    <div>Temporary Chat: ready</div>
                     <div>
                       Pro:{" "}
-                      {validationCapabilities.proAvailable === true ? "verfügbar" : "nicht erkannt"}
+                      {validationCapabilities.proAvailable === true ? "available" : "not detected"}
                     </div>
                     <div>
-                      Toolmodus:{" "}
+                      Tool mode:{" "}
                       {formData.tunnelId.trim() && formData.runtimeKey.trim()
-                        ? "konfiguriert"
-                        : "global oder read-only"}
+                        ? "configured"
+                        : "global or read-only"}
                     </div>
                   </div>
                 )}

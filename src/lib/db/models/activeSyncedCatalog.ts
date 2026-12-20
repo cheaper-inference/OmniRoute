@@ -1,3 +1,5 @@
+import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { codexAccountEligibility } from "@/shared/services/codexAccountEligibility";
 import {
   antigravityClientEffortEnabled,
   withAntigravityClientEffortModels,
@@ -575,16 +577,48 @@ async function readListingCustomModels(
   return {};
 }
 
+// Filter before the provider union. An account with a stale or hidden
+// offer must not mask a current offer from another account.
+function filterCodexOffers(
+  connections: Array<Record<string, unknown>>,
+  connectionIds: ReadonlySet<string>,
+  modelsByConnection: Record<string, SyncedAvailableModel[]>
+) {
+  for (const account of connections) {
+    const id = String(account.id);
+    if (!connectionIds.has(id) || !modelsByConnection[id]) continue;
+    modelsByConnection[id] = modelsByConnection[id].filter(
+      (offer) =>
+        !isAstraSlug(offer.id) ||
+        (offer.visibility !== "hide" &&
+          codexAccountEligibility(offer, {
+            syncedModelsAt: account.syncedModelsAt,
+            providerSpecificData: account.providerSpecificData,
+            authType: account.authType,
+            testStatus: account.testStatus,
+            rateLimitedUntil: account.rateLimitedUntil,
+          }) === "available")
+    );
+  }
+}
+
+function activeListingAccounts() {
+  return getRawProviderConnections({ isActive: true }, undefined, undefined, [
+    "id",
+    "provider",
+    "synced_models_at",
+    "provider_specific_data",
+    "test_status",
+    "auth_type",
+    "rate_limited_until",
+  ]);
+}
+
 export async function getAllActiveSyncedModels(
   options: GetAllActiveSyncedModelsOptions = {}
 ): Promise<Record<string, SyncedAvailableModel[]>> {
   try {
-    const connections = await getRawProviderConnections({ isActive: true }, undefined, undefined, [
-      "id",
-      "provider",
-      "synced_models_at",
-      "provider_specific_data",
-    ]);
+    const connections = await activeListingAccounts();
 
     const { connectionIdsByProvider, admissionRefsByProvider } =
       groupListableConnections(connections);
@@ -601,6 +635,9 @@ export async function getAllActiveSyncedModels(
           await getSyncedAvailableModelsByConnection(providerId),
           admissionRefsByProvider.get(providerId) ?? []
         ).byConnection;
+
+        if (providerId === "codex")
+          filterCodexOffers(connections, connectionIds, modelsByConnection);
 
         // Dispatch (getActiveSyncedCatalog) unions registry dispatch-tagged
         // rows into discovery; listing must agree, or model pickers fed by

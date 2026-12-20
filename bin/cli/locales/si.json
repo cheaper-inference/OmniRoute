@@ -184,7 +184,9 @@
     "quota": {
       "description": "සපයන්නාගේ කෝටා භාවිතය පෙන්වන්න",
       "provider": "සපයන්නාගේ ID අනුව පෙරහන් කරන්න",
-      "check": "නව ඉල්ලීමක් සඳහා කෝටාව තිබේදැයි පෙන්වන්න"
+      "check": "නව ඉල්ලීමක් සඳහා කෝටාව තිබේදැයි පෙන්වන්න",
+      "subscriptionWindows": "හැඹිලිගත දායකත්වය Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} යළි පිහිටුවන්න)"
     },
     "agy": {
       "description": "දේශීයව පුරනය වී ඇති Antigravity CLI ගිණුම සඳහා කෝටාව පෙන්වන්න",

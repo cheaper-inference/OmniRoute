@@ -18,7 +18,11 @@ import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { resolveRetryAfterInstant } from "./retryAfterInstant.ts";
 import { readCappedUpstreamRetryAfterMs } from "../services/upstreamRetryAfter.ts";
-import { parseAntigravityRetryTime, parseProseRetryDelayMs } from "./proseRetryDelay.ts";
+import {
+  parseAntigravityRetryTime,
+  parseProseRetryDelayMs,
+  parseTryAgainInMs,
+} from "./proseRetryDelay.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import {
   NonStreamingResponseTooLargeError,
@@ -593,6 +597,11 @@ function deriveRetryAfterMs(
     if (retryMatch) {
       retryAfterMs = Number.parseInt(retryMatch[1], 10) * 1000;
     }
+  }
+
+  // #20533: SAP and OpenAI-style "Try again in 42 seconds" (a number is required; ms, s or min).
+  if (response.status === 429 && !retryAfterMs) {
+    retryAfterMs = parseTryAgainInMs(messageStr);
   }
 
   if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {

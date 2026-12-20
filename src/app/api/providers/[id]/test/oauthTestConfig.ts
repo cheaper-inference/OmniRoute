@@ -4,7 +4,9 @@ import {
   QWENWORK_ACCOUNT_PATH,
   qwenworkOrigin,
 } from "@omniroute/open-sse/services/qwenwork.ts";
+import { INF_CODE_CONFIG } from "@/lib/oauth/constants/oauth";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
+import { mistralVibeUserAgent } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
 import { getAntigravityContentHeaders } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { getAntigravityClientProfile } from "@omniroute/open-sse/services/antigravityClientProfile.ts";
@@ -480,6 +482,14 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     refreshable: true,
     acceptStatuses: [402],
   },
+  // InfCode: userinfo verifies the bearer token without consuming seat credits.
+  "inf-code": {
+    url: INF_CODE_CONFIG.userinfoUrl,
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    refreshable: true,
+  },
   // RenderHour: the account's balance is a free authenticated read (credits and dollars).
   renderhour: {
     url: "https://renderhour.com/v1/balance",
@@ -495,5 +505,21 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     method: "GET",
     authHeader: "Authorization",
     authPrefix: "Bearer ",
+  },
+  // Mistral Vibe CLI: a Vibe plan key answers api.mistral.ai/v1/models with the
+  // plan's model catalog without consuming inference quota.
+  "mistral-vibe": {
+    url: "https://api.mistral.ai/v1/models",
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { "User-Agent": mistralVibeUserAgent() },
+  },
+  mvibe: {
+    url: "https://api.mistral.ai/v1/models",
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { "User-Agent": mistralVibeUserAgent() },
   },
 };

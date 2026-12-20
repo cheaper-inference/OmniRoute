@@ -12,6 +12,7 @@ const PASTE_DESCRIPTION_KEYS: Record<string, string> = {
   claude: "claudeSetupTokenDescription",
   antigravity: "antigravityRefreshTokenDescription",
   agy: "antigravityRefreshTokenDescription",
+  "mistral-vibe": "mistralVibePasteDescription",
   codex: "codexPatPasteDescription",
 };
 
@@ -19,6 +20,7 @@ const PASTE_PLACEHOLDER_KEYS: Record<string, string> = {
   claude: "claudeSetupTokenPlaceholder",
   antigravity: "antigravityRefreshTokenPlaceholder",
   agy: "antigravityRefreshTokenPlaceholder",
+  "mistral-vibe": "mistralVibeTokenPlaceholder",
   codex: "codexPatPlaceholder",
 };
 

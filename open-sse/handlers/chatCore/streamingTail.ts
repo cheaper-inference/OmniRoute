@@ -59,6 +59,7 @@ import { runMemoryExtractionGate } from "./memoryExtraction.ts";
 import { mergeResponseToolNameMap } from "./passthroughToolNames.ts";
 import { runPluginOnResponseHook, runPluginOnStreamCompleteHook } from "./pluginOnResponse.ts";
 import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { bufferGeminiMessagesReplay } from "./geminiMessagesReplay.ts";
 import { buildStreamLedgerDetails, recordStreamingCost } from "./streamingCost.ts";
 import {
   assembleStreamingPipeline,
@@ -122,6 +123,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,
@@ -139,6 +141,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     fallbackAttempts,
     geminiPromptCacheMode,
     getCurrentConnectionId,
+    idempotencyKey,
+    getReplayWindowMs,
     forcedConnectionId,
     isCombo,
     isDroidCLI,
@@ -183,6 +187,18 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingRequestOwner ?? pendingRequestId
+      ));
   let providerResponse, finalBody, effectiveServiceTier;
   providerResponse = deps.providerResponse;
   finalBody = deps.finalBody;
@@ -279,14 +295,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
     );
     if (pendingConnId) {
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingRequestOwner ?? pendingRequestId
-      );
+      releasePendingRow();
     } else {
       streamController.clearPendingRequest();
     }
@@ -434,6 +443,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
+    effectiveEffortMeta,
     droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
     comboStrategy,
     fallbackAttempts,
@@ -954,7 +964,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       credentials
     ),
   });
-  const clientFacingStream = wrapReadableStreamWithFinalize(finalStream, releaseTurnExecution);
+  const replayableStream = bufferGeminiMessagesReplay(
+    finalStream,
+    streamMaskingActive ? null : idempotencyKey,
+    streamController.signal,
+    getReplayWindowMs
+  );
+  const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, releaseTurnExecution);
 
   // ── Gamification event (fire-and-forget) ──
   await emitRequestGamificationEvent({ apiKeyId: apiKeyInfo?.id, model, provider });

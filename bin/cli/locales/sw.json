@@ -184,7 +184,9 @@
     "quota": {
       "description": "Onyesha matumizi ya kiwango cha mtoa huduma",
       "provider": "Chuja kwa kitambulisho cha mtoa huduma",
-      "check": "Onyesha ikiwa kiwango kinapatikana kwa ombi jipya"
+      "check": "Onyesha ikiwa kiwango kinapatikana kwa ombi jipya",
+      "subscriptionWindows": "Usajili Ulioakibishwa Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (weka upya {resetAt})"
     },
     "agy": {
       "description": "Onyesha kiasi cha akaunti ya Antigravity CLI iliyoingia ndani ya nchi",

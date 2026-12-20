@@ -28,6 +28,7 @@ export type CodexImagesFailureOutcome = {
   ok: false;
   status: number;
   error: unknown;
+  logError: string;
   retryable: boolean;
   quotaResetAtMs?: number;
 };
@@ -75,6 +76,7 @@ export type CodexImagesFailureResult = {
   ok: false;
   status: number;
   error: unknown;
+  logError?: string;
   retryable: boolean;
   outcomes: CodexImagesOutcome[];
   requestBodyForLog?: Record<string, unknown>;
@@ -155,6 +157,7 @@ export function readCodexImagesResponse(raw: string): CodexImagesOutcome {
       ok: false,
       status: 502,
       error: "Codex Images API returned no b64_json image",
+      logError: "Codex Images response contained no image",
       retryable: false,
     };
   }
@@ -280,7 +283,6 @@ async function fetchSingleCodexImage({
   url,
   headers,
   serializedBody,
-  provider,
   model,
   signal,
   fetchFn,
@@ -293,7 +295,6 @@ async function fetchSingleCodexImage({
   url: string;
   headers: Record<string, string>;
   serializedBody: string;
-  provider: string;
   model: string;
   signal: AbortSignal | null;
   fetchFn: typeof fetch;
@@ -313,11 +314,12 @@ async function fetchSingleCodexImage({
     });
   } catch (err) {
     const message = sanitizeError(err);
-    onLogError?.(`${provider} fetch error: ${message}`);
+    onLogError?.("Codex Images upstream fetch error");
     return {
       ok: false,
       status: 502,
       error: `Image provider error: ${message}`,
+      logError: "Codex Images upstream fetch error",
       retryable: false,
     };
   }
@@ -326,22 +328,23 @@ async function fetchSingleCodexImage({
     raw = await response.text();
   } catch (err) {
     const message = sanitizeError(err);
-    onLogError?.(`${provider} response read error: ${message}`);
+    onLogError?.("Codex Images upstream response read error");
     return {
       ok: false,
       status: 502,
       error: `Image provider response error: ${message}`,
+      logError: "Codex Images upstream response read error",
       retryable: false,
     };
   }
   if (!response.ok) {
     const safeError = sanitizeUpstreamError(raw);
-    const safeLog = typeof safeError === "string" ? safeError : JSON.stringify(safeError ?? {});
-    onLogError?.(`${provider} error ${response.status}: ${safeLog}`);
+    onLogError?.(`Codex Images upstream HTTP error (${response.status})`);
     return {
       ok: false,
       status: response.status,
       error: safeError,
+      logError: "Codex Images upstream HTTP error",
       retryable: isModelAccessRetryable(response.status, raw, model),
       quotaResetAtMs: getCodexImageQuotaResetAtMs(response.status, raw, maxCooldownMs),
     };
@@ -363,12 +366,11 @@ export async function executeCodexImagesTransport(
       outcomes: [],
     };
   }
-  const { url, isEdit, prompt, upstreamBody, requestBodyForLog, headers } = (
+  const { url, isEdit, upstreamBody, requestBodyForLog, headers } = (
     prepared as { ok: true; request: CodexImagesPreparedRequest }
   ).request;
-  const promptSummary = isEdit ? `${prompt.length} chars` : `"${prompt.slice(0, 60)}..."`;
   params.onLogInfo?.(
-    `${params.provider}/${params.model} (codex-images) | prompt: ${promptSummary}`
+    `${params.provider}/${params.model} (codex-images) | submitting ${isEdit ? "edit" : "generation"}`
   );
 
   const serializedBody = JSON.stringify(upstreamBody);
@@ -384,7 +386,6 @@ export async function executeCodexImagesTransport(
         url,
         headers,
         serializedBody,
-        provider: params.provider,
         model: params.model,
         signal: params.signal ?? null,
         fetchFn,
@@ -407,6 +408,7 @@ export async function executeCodexImagesTransport(
         ok: false,
         status: outcome.status,
         error: outcome.error,
+        logError: outcome.logError,
         retryable: outcome.retryable,
         outcomes,
         requestBodyForLog,

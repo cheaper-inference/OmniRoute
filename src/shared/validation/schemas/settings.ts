@@ -95,8 +95,8 @@ export const waitForCooldownSettingsSchema = z
     maxRetries: z.number().int().min(0).max(10).optional(),
     maxRetryWaitSec: z.number().int().min(0).max(300).optional(),
     // #18390: read by normalizeWaitForCooldownSettings, which also floors it at
-    // maxRetryWaitSec * 1000. The ceiling matches its 5 minute cap.
-    budgetMs: z.number().int().min(0).max(300_000).optional(),
+    // maxRetryWaitSec * 1000. #23110: the ceiling matches its 10 minute cap.
+    budgetMs: z.number().int().min(0).max(600_000).optional(),
   })
   .strict();
 

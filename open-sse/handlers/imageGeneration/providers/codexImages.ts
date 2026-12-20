@@ -94,7 +94,7 @@ function saveCodexImagesFailure({
     status: transportResult.status,
     startTime,
     error: transportResult.error,
-    requestBody: transportResult.requestBodyForLog,
+    metadataError: transportResult.logError,
     path: logPath,
     ...(transportResult.retryable || retryImageQuota ? { retryable: true } : {}),
   });
@@ -183,11 +183,7 @@ export async function handleCodexImagesApi({
     provider,
     model,
     startTime,
-    requestBody: transportResult.requestBodyForLog,
-    responseBody: {
-      images_count: images.length,
-      ...(transportResult.usage ? { usage: transportResult.usage } : {}),
-    },
+    metadataOnly: true,
     created: transportResult.created,
     images,
     path: logPath,

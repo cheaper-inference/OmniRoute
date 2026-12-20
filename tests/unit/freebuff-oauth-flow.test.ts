@@ -337,6 +337,11 @@ test("chat through freebuff/<model> uses the browser-login token on every codebu
   assert.equal(completion.headers.authorization, bearer);
   assert.equal(completion.headers["x-freebuff-instance-id"], "inst-e2e");
   assert.equal(completion.headers["x-codebuff-run-id"], "run-e2e");
+  assert.equal(
+    completion.headers["user-agent"],
+    "ai-sdk/openai-compatible/0.0.0-test/codebuff ai-sdk/provider-utils/3.0.25 runtime/browser"
+  );
+  assert.equal(completion.headers["x-freebuff-sse-gzip-recovery"], "1");
   const upstreamBody = JSON.parse(completion.body);
   assert.equal(upstreamBody.model, "deepseek/deepseek-v4-flash");
   assert.equal(upstreamBody.codebuff_metadata.freebuff_instance_id, "inst-e2e");

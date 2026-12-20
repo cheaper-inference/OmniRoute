@@ -156,6 +156,186 @@ function teamShapeMapHonoursContractSql(column: string, requests: string): strin
     ELSE 0 END ELSE 0 END`;
 }
 
+/** Token-shape groups priced at once; a day with more groups is priced chunk by chunk. */
+const PRICING_CHUNK_SIZE = 500;
+
+/** One token-shape group of usage_history, as the rollup reads it. */
+interface UsageGroupRow {
+  provider: string;
+  model: string;
+  date: string;
+  serviceTier: string;
+  totalRequests: number;
+  requestInputTokens: number;
+  requestOutputTokens: number;
+  requestCacheReadTokens: number;
+  requestCacheCreationTokens: number;
+  requestReasoningTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number | null;
+  estimatedRequests: number;
+  unknownEvidenceRequests: number;
+  cachedInputUnknownRequests: number;
+  cacheCreationTokens: number;
+  reasoningTokens: number;
+  hasStoredCost: number;
+  storedCost: number;
+}
+
+/** Totals for one provider, model and day: what the summary row holds. */
+interface DayTotals {
+  provider: string;
+  model: string;
+  date: string;
+  totalRequests: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number | null;
+  estimatedRequests: number;
+  unknownEvidenceRequests: number;
+  cachedInputUnknownRequests: number;
+  totalCost: number;
+}
+
+/**
+ * Total cost of one token-shape group.
+ *
+ * Price one request of this exact token shape, then multiply by how many
+ * identical requests the group holds. Pricing is a pure function of the
+ * token shape, so this equals per-request pricing while still collapsing
+ * duplicates. Pricing the day's SUMMED tokens instead would be wrong:
+ * non-cached input is clamped at zero per request, and summing first lets
+ * one cache-heavy request's clamped surplus cancel another request's
+ * billable input.
+ *
+ * A request with a provider-reported cost or catalogue snapshot is
+ * archived at that cost; none of its tokens are priced.
+ */
+async function priceGroup(row: UsageGroupRow): Promise<number> {
+  if (row.hasStoredCost) return row.storedCost;
+  const perRequest = await calculateCost(
+    row.provider,
+    row.model,
+    {
+      input: row.requestInputTokens,
+      output: row.requestOutputTokens,
+      cacheRead: row.requestCacheReadTokens,
+      cacheCreation: row.requestCacheCreationTokens,
+      reasoning: row.requestReasoningTokens,
+    },
+    {
+      provider: row.provider,
+      model: row.model,
+      serviceTier: row.serviceTier,
+      // The archive stores API-equivalent value. Billed-cost consumers
+      // still mask flat-rate providers when they read this value.
+      flatRateAsZero: false,
+    }
+  );
+  return perRequest * row.totalRequests;
+}
+
+/**
+ * Price `rows` in chunks of `size`, at most `size` pricing calls in flight, and yield to
+ * the event loop between chunks. Priced rows keep input order. A rejection from `price`
+ * rejects the whole call.
+ *
+ * With `onChunk`, each priced chunk is handed over as soon as it is done and nothing is
+ * kept here, so the caller can fold it and let it go. Without it, every priced row is
+ * returned.
+ */
+export async function priceInChunks<T>(
+  rows: readonly T[],
+  price: (row: T) => Promise<number>,
+  size: number,
+  onChunk?: (chunk: Array<T & { totalCost: number }>) => void
+): Promise<Array<T & { totalCost: number }>> {
+  const collected: Array<T & { totalCost: number }> = [];
+  const sink =
+    onChunk ?? ((chunk: Array<T & { totalCost: number }>) => void collected.push(...chunk));
+  for (let start = 0; start < rows.length; start += size) {
+    if (start > 0) await new Promise<void>((resolve) => setImmediate(resolve));
+    const chunk = await Promise.all(
+      rows.slice(start, start + size).map(async (row) => ({ ...row, totalCost: await price(row) }))
+    );
+    sink(chunk);
+  }
+  return collected;
+}
+
+let usageGroupSnapshotSequence = 0;
+
+/** Keep the synchronous group SELECT's snapshot without bringing it all into the JS heap. */
+async function priceGroupedUsage(
+  db: ReturnType<typeof getDbInstance>,
+  query: string,
+  params: readonly [string, string, string, number, number],
+  onChunk: (chunk: Array<UsageGroupRow & { totalCost: number }>) => void
+): Promise<number> {
+  // The sql.js adapter persists the main database on run/exec, including TEMP
+  // statements. Do not add database exports to the WASM fallback.
+  if (db.driver === "sql.js") {
+    const rows = db.prepare<UsageGroupRow>(query).all(...params);
+    await priceInChunks(rows, priceGroup, PRICING_CHUNK_SIZE, onChunk);
+    return rows.length;
+  }
+
+  // A connection-local name also separates overlapping rollups on that connection.
+  // CTAS materializes the same groups once, before any pricing yields to writers.
+  const snapshot = `temp.usage_rollup_groups_${++usageGroupSnapshotSequence}`;
+  try {
+    db.prepare(`CREATE TEMP TABLE ${snapshot} AS ${query}`).run(...params);
+    const page = db.prepare<UsageGroupRow & { pageId: number }>(
+      `SELECT rowid AS pageId, * FROM ${snapshot} WHERE rowid > ? ORDER BY rowid LIMIT ?`
+    );
+    let after = 0;
+    let processed = 0;
+    while (true) {
+      const rows = page.all(after, PRICING_CHUNK_SIZE);
+      await priceInChunks(rows, priceGroup, PRICING_CHUNK_SIZE, onChunk);
+      processed += rows.length;
+      if (rows.length < PRICING_CHUNK_SIZE) return processed;
+      after = rows[rows.length - 1].pageId;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+  } finally {
+    db.exec(`DROP TABLE IF EXISTS ${snapshot}`);
+  }
+}
+
+/** Add one priced group to its provider, model and day total. Additive, in row order. */
+function foldIntoDay(byDay: Map<string, DayTotals>, row: UsageGroupRow & { totalCost: number }) {
+  const key = `${row.provider}\u0000${row.model}\u0000${row.date}`;
+  const existing = byDay.get(key);
+  if (!existing) {
+    byDay.set(key, {
+      provider: row.provider,
+      model: row.model,
+      date: row.date,
+      totalRequests: row.totalRequests,
+      inputTokens: row.inputTokens,
+      outputTokens: row.outputTokens,
+      cacheReadTokens: row.cacheReadTokens,
+      estimatedRequests: row.estimatedRequests,
+      unknownEvidenceRequests: row.unknownEvidenceRequests,
+      cachedInputUnknownRequests: row.cachedInputUnknownRequests,
+      totalCost: row.totalCost,
+    });
+    return;
+  }
+  existing.totalRequests += row.totalRequests;
+  existing.inputTokens += row.inputTokens;
+  existing.outputTokens += row.outputTokens;
+  if (row.cacheReadTokens !== null) {
+    existing.cacheReadTokens = (existing.cacheReadTokens ?? 0) + row.cacheReadTokens;
+  }
+  existing.estimatedRequests += row.estimatedRequests;
+  existing.unknownEvidenceRequests += row.unknownEvidenceRequests;
+  existing.cachedInputUnknownRequests += row.cachedInputUnknownRequests;
+  existing.totalCost += row.totalCost;
+}
+
 /**
  * Roll up usage_history into daily_usage_summary before raw rows are deleted.
  * This is the authoritative rollup — sourced from actual per-request token data,
@@ -301,9 +481,7 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
     const { maxId } = db
       .prepare("SELECT COALESCE(MAX(id), 0) AS maxId FROM usage_history")
       .get() as { maxId: number };
-    const rows = db
-      .prepare(
-        `SELECT
+    const groupQuery = `SELECT
           COALESCE(NULLIF(LOWER(provider), ''), 'unknown') as provider,
           COALESCE(NULLIF(LOWER(model), ''), 'unknown') as model,
           DATE(timestamp) as date,
@@ -328,102 +506,18 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
         WHERE ((timestamp < ? AND DATE(timestamp) >= ?) OR (DATE(timestamp) < ? AND id > ? AND id <= ?))
         GROUP BY LOWER(provider), LOWER(model), DATE(timestamp), serviceTier,
           requestInputTokens, requestOutputTokens, requestCacheReadTokens,
-          requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`
-      )
-      .all(beforeDate, mark.day, mark.day, mark.id, maxId) as Array<{
-      provider: string;
-      model: string;
-      date: string;
-      serviceTier: string;
-      totalRequests: number;
-      requestInputTokens: number;
-      requestOutputTokens: number;
-      requestCacheReadTokens: number;
-      requestCacheCreationTokens: number;
-      requestReasoningTokens: number;
-      inputTokens: number;
-      outputTokens: number;
-      cacheReadTokens: number | null;
-      estimatedRequests: number;
-      unknownEvidenceRequests: number;
-      cachedInputUnknownRequests: number;
-      cacheCreationTokens: number;
-      reasoningTokens: number;
-      hasStoredCost: number;
-      storedCost: number;
-    }>;
+          requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`;
 
-    const pricedRows = await Promise.all(
-      rows.map(async (row) => ({
-        ...row,
-        // Price one request of this exact token shape, then multiply by how many
-        // identical requests the group holds. Pricing is a pure function of the
-        // token shape, so this equals per-request pricing while still collapsing
-        // duplicates. Pricing the day's SUMMED tokens instead would be wrong:
-        // non-cached input is clamped at zero per request, and summing first lets
-        // one cache-heavy request's clamped surplus cancel another request's
-        // billable input.
-        //
-        // A request with a provider-reported cost or catalogue snapshot is
-        // archived at that cost; none of its tokens are priced.
-        totalCost: row.hasStoredCost
-          ? row.storedCost
-          : (await calculateCost(
-              row.provider,
-              row.model,
-              {
-                input: row.requestInputTokens,
-                output: row.requestOutputTokens,
-                cacheRead: row.requestCacheReadTokens,
-                cacheCreation: row.requestCacheCreationTokens,
-                reasoning: row.requestReasoningTokens,
-              },
-              {
-                provider: row.provider,
-                model: row.model,
-                serviceTier: row.serviceTier,
-                // The archive stores API-equivalent value. Billed-cost consumers
-                // still mask flat-rate providers when they read this value.
-                flatRateAsZero: false,
-              }
-            )) * row.totalRequests,
-      }))
+    const byDay = new Map<string, DayTotals>();
+    const processed = await priceGroupedUsage(
+      db,
+      groupQuery,
+      [beforeDate, mark.day, mark.day, mark.id, maxId],
+      (chunk) => {
+        for (const row of chunk) foldIntoDay(byDay, row);
+      }
     );
-
-    const archivedRows = Array.from(
-      pricedRows
-        .reduce((byDay, row) => {
-          const key = `${row.provider}\u0000${row.model}\u0000${row.date}`;
-          const existing = byDay.get(key);
-          if (existing) {
-            existing.totalRequests += row.totalRequests;
-            existing.inputTokens += row.inputTokens;
-            existing.outputTokens += row.outputTokens;
-            if (row.cacheReadTokens !== null)
-              existing.cacheReadTokens = (existing.cacheReadTokens ?? 0) + row.cacheReadTokens;
-            existing.estimatedRequests += row.estimatedRequests;
-            existing.unknownEvidenceRequests += row.unknownEvidenceRequests;
-            existing.cachedInputUnknownRequests += row.cachedInputUnknownRequests;
-            existing.totalCost += row.totalCost;
-          } else {
-            byDay.set(key, {
-              provider: row.provider,
-              model: row.model,
-              date: row.date,
-              totalRequests: row.totalRequests,
-              inputTokens: row.inputTokens,
-              outputTokens: row.outputTokens,
-              cacheReadTokens: row.cacheReadTokens,
-              estimatedRequests: row.estimatedRequests,
-              unknownEvidenceRequests: row.unknownEvidenceRequests,
-              cachedInputUnknownRequests: row.cachedInputUnknownRequests,
-              totalCost: row.totalCost,
-            });
-          }
-          return byDay;
-        }, new Map<string, { provider: string; model: string; date: string; totalRequests: number; inputTokens: number; outputTokens: number; cacheReadTokens: number | null; estimatedRequests: number; unknownEvidenceRequests: number; cachedInputUnknownRequests: number; totalCost: number }>())
-        .values()
-    );
+    const archivedRows = Array.from(byDay.values());
 
     const upsert = db.prepare(
       `INSERT INTO daily_usage_summary
@@ -494,7 +588,7 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
       return changes;
     });
 
-    result.processed = rows.length;
+    result.processed = processed;
     result.inserted = insertRows(archivedRows);
 
     console.log(

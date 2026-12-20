@@ -2,6 +2,8 @@ import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
+import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
+import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
@@ -52,6 +54,8 @@ import {
   recordModelLockoutFailure,
   isDailyQuotaExhausted,
 } from "@omniroute/open-sse/services/accountFallback.ts";
+import { clearCodexUnsupportedModel } from "@/lib/db/providers";
+import { codexServedModelVariants } from "@omniroute/open-sse/services/codexChatgptModelRejections.ts";
 import {
   applyAvalancheSuppressionHeaders,
   evaluateAvalancheRisk,
@@ -245,6 +249,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
+import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
@@ -304,6 +309,7 @@ import { registerGrokWebQuotaFetcher } from "@omniroute/open-sse/services/grokQu
 import { registerGenericQuotaFetchers } from "@omniroute/open-sse/services/genericQuotaFetcher.ts";
 import { registerQuotaTrackersBatch } from "@omniroute/open-sse/services/quotaTrackersBatch.ts";
 import {
+  describeCooldownRetryDecline,
   disableCooldownAwareRetry,
   getCooldownAwareRetryDecision,
   resolveCooldownAwareRetrySettings,
@@ -445,6 +451,18 @@ type ComboTargetSelectionFlags = {
   allowModelLockedConnection?: boolean;
 };
 
+/** The combo target fields the availability check reads. */
+type ComboAvailabilityTarget = {
+  allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
+  connectionId?: string | null;
+  expandedConnection?: boolean;
+  allowedConnectionIds?: string[] | null;
+  executionKey?: string | null;
+  providerId?: string | null;
+  trafficType?: "production" | "shadow";
+};
+
 /**
  * Credential-selection allowances a combo target may carry: a transiently
  * rate-limited provider, and the last target's same-model retry past the model
@@ -468,6 +486,11 @@ function comboTargetSelectionOptions(target?: ComboTargetSelectionFlags) {
     allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
     allowModelLockedConnection: target?.allowModelLockedConnection === true,
   };
+}
+
+/** The combo's bounded cached-quota recovery flag as a credential-selection option. */
+function cachedQuotaRecoveryOption(target?: { ignoreCachedQuotaExhaustion?: boolean }) {
+  return target?.ignoreCachedQuotaExhaustion ? { ignoreCachedQuotaExhaustion: true } : {};
 }
 
 function logBreakerStateChange(name: string, from: string, to: string): void {
@@ -877,6 +900,9 @@ async function handleAdmittedChat(
   const policy = await enforceApiKeyPolicy(request, policyModel, {
     ...DEFER_METERED_BUDGET,
     reserveKeyQuota: true,
+    // The router resolves combos (glob mappings included) and the resolved models
+    // are checked again before dispatch.
+    comboRouting: "full",
   });
   if (policy.keyQuotaReservation) {
     admissionContext.holdKeyQuota(policy.keyQuotaReservation);
@@ -1307,18 +1333,7 @@ async function handleAdmittedChat(
         headers: request?.headers ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
       });
-    const checkModelAvailable = async (
-      modelString: string,
-      target?: {
-        allowRateLimitedConnection?: boolean;
-        connectionId?: string | null;
-        expandedConnection?: boolean;
-        allowedConnectionIds?: string[] | null;
-        executionKey?: string | null;
-        providerId?: string | null;
-        trafficType?: "production" | "shadow";
-      }
-    ) => {
+    const checkModelAvailable = async (modelString: string, target?: ComboAvailabilityTarget) => {
       const preflightDecision = await evaluateComboTargetPreflight({
         apiKey,
         apiKeyInfo,
@@ -1384,6 +1399,7 @@ async function handleAdmittedChat(
           affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
+          ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
@@ -1452,6 +1468,7 @@ async function handleAdmittedChat(
         b: any,
         m: string,
         target?: ComboTargetSelectionFlags & {
+          ignoreCachedQuotaExhaustion?: boolean;
           connectionId?: string | null;
           executionKey?: string | null;
           stepId?: string | null;
@@ -1492,6 +1509,7 @@ async function handleAdmittedChat(
             comboExecutionKey: target?.executionKey || target?.stepId || null,
             skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
             ...comboTargetSelectionOptions(target),
+            ignoreCachedQuotaExhaustion: target?.ignoreCachedQuotaExhaustion === true,
             preselectedCredentials: takeComboPreselectedCredentials(m, target),
             cachedSettings: settings,
             providerId: comboTargetCredentialProviderId(target),
@@ -1818,6 +1836,16 @@ function settleLockoutsAfterSuccess(
   markQuotaHealthy(connectionId);
 }
 
+function astraCallerOptions(
+  provider: string,
+  model: string,
+  request: { headers?: Record<string, string> | null } | null
+) {
+  return provider === "codex" && isAstraSlug(model)
+    ? { codexClientVersion: resolveCodexAdvertisedVersion(request?.headers) }
+    : {};
+}
+
 /** Handle one resolved model through gates, credentials, and retry/fallback. */
 async function handleSingleModelChat(
   body: any,
@@ -1846,6 +1874,7 @@ async function handleSingleModelChat(
     comboExecutionKey?: string | null;
     skipUpstreamRetry?: boolean;
     allowRateLimitedConnection?: boolean;
+    ignoreCachedQuotaExhaustion?: boolean;
     allowModelLockedConnection?: boolean;
     preselectedCredentials?: any;
     cachedSettings?: any;
@@ -1998,6 +2027,7 @@ async function handleSingleModelChat(
             comboExecutionKey: null,
             skipUpstreamRetry: resolvedTarget?.failoverBeforeRetry === true,
             allowRateLimitedConnection: resolvedTarget?.allowRateLimitedConnection === true,
+            ignoreCachedQuotaExhaustion: resolvedTarget?.ignoreCachedQuotaExhaustion === true,
             providerId: comboTargetCredentialProviderId(resolvedTarget),
             correlationId: runtimeOptions?.correlationId ?? null,
             reasoningTransportFallback:
@@ -2098,6 +2128,9 @@ async function handleSingleModelChat(
       ? runtimeOptions.forcedConnectionId.trim()
       : "";
   const hasForcedConnection = forcedConnectionId.length > 0;
+  // Bounded cached-quota recovery: one upstream call, ordinary accounting, no in-request hop.
+  const singleUpstreamAttempt = runtimeOptions.ignoreCachedQuotaExhaustion === true;
+  const noInRequestFallback = hasForcedConnection || singleUpstreamAttempt;
   const pinTarget = { ...runtimeOptions, connectionId: forcedConnectionId };
   const restrictions = await resolveScopedConnectionRestrictions(
     resolveConnectionRestrictions(apiKeyInfo, pinTarget, isCombo),
@@ -2328,6 +2361,7 @@ async function handleSingleModelChat(
           ownerConnectionId: museOwner?.connectionId,
           options: {
             ...availabilityOptions,
+            ...astraCallerOptions(provider, model, clientRawRequest),
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
             sessionKey: museOwner ? null : occupancySessionKey,
@@ -2337,6 +2371,7 @@ async function handleSingleModelChat(
             ...comboAdmissionOption,
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
             ...comboTargetSelectionAllowances(runtimeOptions),
+            ignoreCachedQuotaExhaustion: singleUpstreamAttempt,
             ...(forceLiveComboTest
               ? { allowSuppressedConnections: true, bypassQuotaPolicy: true }
               : {}),
@@ -2446,6 +2481,13 @@ async function handleSingleModelChat(
               `${provider}/${model} cooldown elapsed — restarting request (retry ${requestRetryAttempt}/${retrySettings.maxRetries})`
             );
             continue requestAttemptLoop;
+          } else {
+            const declined = describeCooldownRetryDecline(retryDecision, retrySettings, {
+              attempt: requestRetryAttempt,
+              budgetLeftMs: requestRetryBudgetLeftMs,
+              lastErrorCode: credentials.lastErrorCode,
+            });
+            if (declined) log.info("COOLDOWN_RETRY", `${provider}/${model} ${declined}`);
           }
         }
 
@@ -2820,9 +2862,15 @@ async function handleSingleModelChat(
         return execution.localResourcePressureResult.response;
       }
       const { result, tlsFingerprintUsed, wasProviderProbe } = execution;
+      // A streamed failure keeps its raw headers apart from `upstreamHeaders` (see ChatCoreErrorResult).
+      const upstreamScopeHeaders =
+        ("rawUpstreamHeaders" in result ? result.rawUpstreamHeaders : undefined) ??
+        ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
       markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
       markAmbiguousCustomNodeFailure(provider, result);
       if (!result.success) releaseOAuthSession();
+      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
+      if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -2895,6 +2943,16 @@ async function handleSingleModelChat(
       if (result.success) {
         if (isCodexResponseCurrent(result.response, true)) {
           settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
+          // The account just served the model it previously rejected: drop the exact-model
+          // rejection (in memory and persisted, so a restart does not re-materialize it) for
+          // what was actually dispatched — a bare request may have resolved to the connection
+          // default — and for the effort-less base the lock writer also stored.
+          if (provider === "codex" && model) {
+            for (const served of codexServedModelVariants([model, effectiveModel])) {
+              if (served !== model) clearModelLock(provider, servedConnectionId, served);
+              clearCodexUnsupportedModel(servedConnectionId, served);
+            }
+          }
           if (provider === "codex" && forceLiveComboTest === true) {
             const owner = readCodexQuotaOwner(servedConnectionId);
             if (owner) armCodexQuotaRecovery(servedConnectionId, owner.epoch);
@@ -2937,7 +2995,7 @@ async function handleSingleModelChat(
       if (result.errorCode === REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE) {
         if (
           preferredDeadline.mayRotateOnRequestTimeout &&
-          !preferredFailoverUsed &&
+          !(preferredFailoverUsed || singleUpstreamAttempt) &&
           requestSignal?.aborted !== true
         ) {
           preferredFailoverUsed = true;
@@ -2961,7 +3019,7 @@ async function handleSingleModelChat(
           museOwner,
           result,
           `${provider}/${model}`,
-          requestSignal?.aborted === true
+          requestSignal?.aborted === true || singleUpstreamAttempt
         );
         if (museDelayMs !== null) {
           await new Promise((resolve) => setTimeout(resolve, museDelayMs));
@@ -3062,7 +3120,7 @@ async function handleSingleModelChat(
           isCombo,
           requestSignal?.aborted === true
         ) &&
-        !hasForcedConnection
+        !noInRequestFallback
       ) {
         streamReadinessTimeoutRetries += 1;
         log.warn(
@@ -3087,7 +3145,7 @@ async function handleSingleModelChat(
         // the account unavailable for the early close.
         if (
           shouldRetryStreamEarlyEof(result.errorCode, streamEarlyEofRetries) &&
-          !hasForcedConnection &&
+          !noInRequestFallback &&
           // #16438 (flag-gated): never spend a retry on a client that already left, and
           // let the combo own empty_content recovery so the two layers never stack.
           !(emptyStreamSiblingRecovery && requestSignal?.aborted) &&
@@ -3131,7 +3189,7 @@ async function handleSingleModelChat(
         // not an account/quota failure. Do NOT mark the account unavailable here.
         if (
           isTerminalStreamEarlyEof &&
-          !hasForcedConnection &&
+          !noInRequestFallback &&
           !earlyEofOriginal &&
           isEarlyEofSiblingFailoverOn()
         ) {
@@ -3161,7 +3219,7 @@ async function handleSingleModelChat(
           buildExhaustionOptions(runtimeOptions.correlationId ?? null, { isCombo })
         );
 
-        if (shouldFallback && !hasForcedConnection) {
+        if (shouldFallback && !noInRequestFallback) {
           log.warn(
             "AUTH",
             `Antigravity connection ${accountId}... produced no useful stream content, trying fallback connection`
@@ -3212,7 +3270,7 @@ async function handleSingleModelChat(
           buildExhaustionOptions(runtimeOptions.correlationId ?? null, { isCombo })
         );
 
-        if (shouldFallback && !hasForcedConnection) {
+        if (shouldFallback && !noInRequestFallback) {
           log.warn(
             "AUTH",
             `Antigravity connection ${accountId}... timed out before response headers, trying fallback connection`
@@ -3250,7 +3308,7 @@ async function handleSingleModelChat(
       if (result.errorType === "account_semaphore_capacity") {
         // Local concurrency pressure is not an upstream quota failure. Prefer another
         // account when possible; pinned combo steps fall through to combo orchestration.
-        if (hasForcedConnection) {
+        if (noInRequestFallback) {
           return withRoutingTelemetry(result.response, credentials?.connectionId);
         }
 
@@ -3277,7 +3335,7 @@ async function handleSingleModelChat(
         appliedProxy: appliedProxySink.proxy,
         quotaText: String(result.rawMessage ?? result.error ?? ""),
         attempt: egressRetries,
-        aborted: requestSignal?.aborted === true,
+        aborted: requestSignal?.aborted === true || singleUpstreamAttempt,
         triedKeys: egressTriedKeys,
         resolveNext: () =>
           safeResolveProxy(credentials.connectionId, apiKeyInfo?.id, provider, comboName),
@@ -3296,7 +3354,12 @@ async function handleSingleModelChat(
       // Combo targets never emergency-hop: the combo is the operator's fallback policy
       // (target-level orchestration plus the global fallback #689 after it), and a
       // per-target hop burns extra upstream calls against exhausted providers (#1731).
-      const emergencyHopAllowed = !runtimeOptions.providerFailoverPending && !comboName;
+      // Automated probes (the dashboard's account test, the combo live test, assessments)
+      // never hop either: they check one provider/account, so the fallback model's answer
+      // would report an out-of-credit account as working. Same rule provider failover
+      // applies to a live test (providerFailover.ts isPinned).
+      const emergencyHopAllowed =
+        !runtimeOptions.providerFailoverPending && !comboName && !runtimeOptions.automatedProbe;
       if (!runtimeOptions.emergencyFallbackTried && emergencyHopAllowed) {
         const fallbackDecision = await resolveEmergencyFallbackDecision(
           Number(result.status || 0),
@@ -3429,6 +3492,7 @@ async function handleSingleModelChat(
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,
           failureKind,
+          headers: upstreamScopeHeaders,
         });
       }
 
@@ -3516,11 +3580,13 @@ async function handleSingleModelChat(
                 ),
                 isCombo,
                 headers: result.response.headers,
+                quotaScopeHeaders: upstreamScopeHeaders,
                 isAvalancheRisk: avalancheRisk?.isAvalancheRisk ?? false,
                 avalancheCooldownMs: avalancheRisk?.suggestedCooldownMs,
                 suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,
                 structuredError: { code: result.errorCode, type: result.errorType },
                 upstreamErrorBody: result.upstreamErrorBody,
+                callerHeaders: clientRawRequest?.headers ?? null,
               })
             )
           );
@@ -3549,7 +3615,7 @@ async function handleSingleModelChat(
       // stream-readiness / pre-response-timeout and account-semaphore paths above
       // already apply.
       // "none" keeps the revoked account's 401 as this request's answer (falls through below).
-      if (shouldFallback && !hasForcedConnection && revokedFailoverBlock !== "none") {
+      if (shouldFallback && !noInRequestFallback && revokedFailoverBlock !== "none") {
         if (Number.isFinite(cooldownMs) && cooldownMs > 0) {
           lastCooldownMs = cooldownMs;
           requestRetryLastCooldownMs = cooldownMs;

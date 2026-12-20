@@ -251,7 +251,6 @@ function hasGeminiTerminalEvent(text: string): boolean {
   });
 }
 
-
 /**
  * Heuristic check for a terminal SSE marker in the buffered opening window. Used to
  * distinguish a clean short stream from a graceful-but-truncated one (server closed
@@ -772,6 +771,9 @@ export function createRecoverableStream(
   const trackDecoder = new TextDecoder();
   let continuations = 0;
   let emittedTail = ""; // raw SSE not yet scanned (awaiting an event boundary)
+  // Set at a graceful end when that tail was not blank: those bytes already reached the
+  // client, and the tail itself is cleared there before the continuation decision.
+  let endedMidFrame = false;
   let emittedText = ""; // assistant text already delivered to the client
   let emittedReasoningText = ""; // reasoning trace already delivered (never shown to the client,
   // tracked only to distinguish "a real empty turn" from "the whole
@@ -913,19 +915,31 @@ export function createRecoverableStream(
     );
   };
 
+  // #21283: on the chat format, reasoning alone does not block the re-send. It is not a
+  // side effect, and finishContinuation() stitches only the answer text of the re-send.
+  // Only when the cut fell on a frame boundary: a partial frame already on the client
+  // would glue to the re-sent answer. The Responses format keeps counting rendered
+  // reasoning as content (#16377).
+  const reasoningBlocksResend = (): boolean =>
+    emittedReasoningText.length > 0 &&
+    (!(emittedParsedOpenAi && !emittedParsedResponses) ||
+      emittedTail.trim().length > 0 ||
+      endedMidFrame);
+
   // A cut after engagement that rendered nothing usable is safe to re-send: no side
-  // effect was shown (no text, no reasoning, no tool call) and the continuation body
-  // on an empty prefill replays the turns unchanged (see makeContinuationBody). Kept
-  // disjoint from canContinue(): this covers exactly the empty-prefix case it refuses.
-  // Never on a nominal end (cut=false would replay a finished turn), and only once
-  // (continuations===0) so a silent resend cannot burn the whole budget on repeats.
+  // effect was shown (no text, no tool call, and no reasoning outside the chat format)
+  // and the continuation body on an empty prefill replays the turns unchanged (see
+  // makeContinuationBody). Kept disjoint from canContinue(): this covers exactly the
+  // empty-prefix case it refuses. Never on a nominal end (cut=false would replay a
+  // finished turn), and only once (continuations===0) so a silent resend cannot burn
+  // the whole budget on repeats.
   const canResendUnrendered = (cut: boolean): boolean =>
     cut &&
     continuations === 0 &&
     continueEnabled &&
     (emittedParsedOpenAi || emittedParsedResponses) &&
     emittedText.length === 0 &&
-    emittedReasoningText.length === 0 &&
+    !reasoningBlocksResend() &&
     !emittedSawToolCall &&
     !emittedToolCallFinish &&
     !emittedTerminal &&
@@ -1055,8 +1069,25 @@ export function createRecoverableStream(
       report({ attempt: continuations, outcome: "no-stream" });
       return false;
     }
+    // #21283: after rendered reasoning, take the re-send only as one whole, plain answer.
+    // The stitch keeps only its answer text and closes with "stop", so a tool call, a
+    // "length" or "content_filter" finish, or a second cut after partial text would reach
+    // the client changed. Those keep the original cut, as before the re-send was allowed.
+    if (emittedReasoningText.length > 0 && !resendIsPlainAnswer(scan)) {
+      report({
+        attempt: continuations,
+        outcome: "refused",
+        reason: scan.sawToolCall ? "tool-call" : "not-continuable",
+      });
+      return false;
+    }
     return finishContinuation(controller, scan, report);
   };
+
+  const resendIsPlainAnswer = (scan: OpenAiSseScan): boolean =>
+    scan.terminal &&
+    !scan.sawToolCall &&
+    (scan.finishReason === null || scan.finishReason === "stop");
 
   // Stitch a drained continuation into the client stream. Shared by the resend success
   // path and the normal continuation path.
@@ -1168,6 +1199,7 @@ export function createRecoverableStream(
             // never scanned, so fold it through the shared parser before judging —
             // the end of the stream is the last implicit emit.
             const tail = emittedTail + trackDecoder.decode();
+            endedMidFrame = tail.trim().length > 0;
             emittedTail = "";
             const tailScan = scanOpenAiSseText(tail);
             emittedText += tailScan.text;

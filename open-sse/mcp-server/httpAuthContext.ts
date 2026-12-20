@@ -6,6 +6,8 @@ type McpHttpAuthContext = {
   cookie?: string;
   xApiKey?: string;
   anthropicVersion?: string;
+  authSource?: "dashboard-session";
+  xGoogleApiKey?: string;
 };
 
 /**
@@ -47,6 +49,7 @@ export function getMcpHttpAuthHeadersForInternalFetch(): Record<string, string> 
     headers["x-api-key"] = context.xApiKey;
     headers["anthropic-version"] = context.anthropicVersion;
   }
+  if (context?.xGoogleApiKey) headers["x-goog-api-key"] = context.xGoogleApiKey;
   return headers;
 }
 
@@ -65,6 +68,41 @@ export function getMcpHttpPeerLocality(): string | undefined {
  */
 export function hasMcpHttpAuthContext(): boolean {
   return mcpHttpAuthContext.getStore() !== undefined;
+}
+
+/**
+ * The session source captured from a cookie-only HTTP request whose dashboard
+ * `auth_token` cookie passed `verifyDashboardSessionToken` and that carried no
+ * Authorization / x-api-key / x-goog-api-key header. This is an audit-only
+ * label; tool ownership never resolves to it.
+ */
+export function getMcpHttpAuthSource(): "dashboard-session" | undefined {
+  return mcpHttpAuthContext.getStore()?.authSource;
+}
+
+/**
+ * Checks a request's dashboard `auth_token` cookie. The MCP routes inject
+ * `isDashboardSessionAuthenticated` from src/shared/utils/apiAuth.ts, so the engine never
+ * imports src/ for it (open-sse → src boundary ratchet). With nothing injected, no
+ * request is labelled `dashboard-session`.
+ */
+type DashboardSessionVerifier = (request: Request) => Promise<boolean>;
+
+let dashboardSessionVerifier: DashboardSessionVerifier | undefined;
+
+export function setMcpDashboardSessionVerifier(
+  verifier: DashboardSessionVerifier | undefined
+): void {
+  dashboardSessionVerifier = verifier;
+}
+
+async function hasVerifiedDashboardSession(request: Request): Promise<boolean> {
+  if (!dashboardSessionVerifier) return false;
+  try {
+    return await dashboardSessionVerifier(request);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -113,14 +151,29 @@ export async function withMcpHttpAuthContext<T>(
   request: Request,
   callback: () => Promise<T>
 ): Promise<T> {
-  return mcpHttpAuthContext.run(
-    {
-      peerLocality: mcpPeerLocalities.get(request),
-      authorization: headerValue(request, "authorization"),
-      cookie: headerValue(request, "cookie"),
-      xApiKey: headerValue(request, "x-api-key"),
-      anthropicVersion: headerValue(request, "anthropic-version"),
-    },
-    callback
-  );
+  const authorization = headerValue(request, "authorization");
+  const xApiKey = headerValue(request, "x-api-key");
+  const xGoogleApiKey = headerValue(request, "x-goog-api-key");
+  const cookie = headerValue(request, "cookie");
+  const context: McpHttpAuthContext = {
+    peerLocality: mcpPeerLocalities.get(request),
+    authorization,
+    cookie,
+    xApiKey,
+    anthropicVersion: headerValue(request, "anthropic-version"),
+    xGoogleApiKey,
+  };
+  // Any API-key header owns the caller identity, even when its lookup fails, so
+  // it never falls back to the session label. Only a cookie-only request with a
+  // verified dashboard session is attributed to `dashboard-session`.
+  if (
+    !authorization &&
+    !xApiKey &&
+    !xGoogleApiKey &&
+    cookie &&
+    (await hasVerifiedDashboardSession(request))
+  ) {
+    context.authSource = "dashboard-session";
+  }
+  return mcpHttpAuthContext.run(context, callback);
 }

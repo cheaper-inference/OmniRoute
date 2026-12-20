@@ -2,6 +2,7 @@
 
 import { geminiFunctionParameters } from "./geminiFunctionParameters.ts";
 import { foldMaxOutputTokensIntoMaxTokens } from "./outputLimitFields.ts";
+import { normalizeToolSchemaTypes } from "./toolSchemaTypeNormalizer.ts";
 
 // Valid OpenAI content block types
 // `input_audio` / `audio_url` ported from upstream decolua/9router#913 so audio
@@ -370,6 +371,10 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
       })
       .flat();
   }
+
+  // Lowercase JSON Schema type values before strict OpenAI-compatible validators
+  // receive the translated request (see toolSchemaTypeNormalizer.ts).
+  body = normalizeToolSchemaTypes(body);
 
   // Normalize tool_choice to OpenAI format
   if (body.tool_choice && typeof body.tool_choice === "object") {

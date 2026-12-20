@@ -4395,62 +4395,6 @@
       "limitations": "China (Beijing) and first activation with real-name verification are required. Usage can be billed after the grant. The Free Quota Only switch is available for supported models."
     },
     {
-      "provider": "logfare",
-      "modelId": "logfare/auto",
-      "catalogHash": "6ad42b1ef5cab096638b05eec694701531b41ff8b01f1ff2364a9be505c90ba0",
-      "sourceType": "public-page",
-      "checkedAt": "2026-12-07",
-      "claim": "recurring-quota",
-      "verifiedBy": "OmniRoute public-source re-audit",
-      "sourceUrl": "https://logfare.ai/docs#request-limits",
-      "excerpt": "2,500 requests per day",
-      "quotaUnit": "requests",
-      "summary": "The regular account allows 2,500 requests per day, 500 per hour and 20 per minute. The public model list at https://logfare.ai/v1/models lists logfare/auto with access_tier standard, chat/completions and no training or data sale opt-in.",
-      "limitations": "The limit is shared between models and 60M is a request-based estimate, not a token grant. New accounts start at lower limits. Discord verification and continued membership are required (https://logfare.ai/register and https://logfare.ai/tos). Requests are logged."
-    },
-    {
-      "provider": "logfare",
-      "modelId": "deepseek-v4.1-flash",
-      "catalogHash": "6ad42b1ef5cab096638b05eec694701531b41ff8b01f1ff2364a9be505c90ba0",
-      "sourceType": "public-page",
-      "checkedAt": "2026-12-07",
-      "claim": "recurring-quota",
-      "verifiedBy": "OmniRoute public-source re-audit",
-      "sourceUrl": "https://logfare.ai/docs#request-limits",
-      "excerpt": "2,500 requests per day",
-      "quotaUnit": "requests",
-      "summary": "The regular account allows 2,500 requests per day, 500 per hour and 20 per minute. The public model list at https://logfare.ai/v1/models lists deepseek-v4.1-flash with access_tier standard, chat/completions and no training or data sale opt-in.",
-      "limitations": "The limit is shared between models and 60M is a request-based estimate, not a token grant. New accounts start at lower limits. Discord verification and continued membership are required (https://logfare.ai/register and https://logfare.ai/tos). Requests are logged."
-    },
-    {
-      "provider": "logfare",
-      "modelId": "deepseek-v4.1-flash-1017",
-      "catalogHash": "6ad42b1ef5cab096638b05eec694701531b41ff8b01f1ff2364a9be505c90ba0",
-      "sourceType": "public-page",
-      "checkedAt": "2026-12-07",
-      "claim": "recurring-quota",
-      "verifiedBy": "OmniRoute public-source re-audit",
-      "sourceUrl": "https://logfare.ai/docs#request-limits",
-      "excerpt": "2,500 requests per day",
-      "quotaUnit": "requests",
-      "summary": "The regular account allows 2,500 requests per day, 500 per hour and 20 per minute. The public model list at https://logfare.ai/v1/models lists deepseek-v4.1-flash-1017 with access_tier standard, chat/completions and no training or data sale opt-in.",
-      "limitations": "The limit is shared between models and 60M is a request-based estimate, not a token grant. New accounts start at lower limits. Discord verification and continued membership are required (https://logfare.ai/register and https://logfare.ai/tos). Requests are logged."
-    },
-    {
-      "provider": "logfare",
-      "modelId": "stealth/psychotic-killer",
-      "catalogHash": "6ad42b1ef5cab096638b05eec694701531b41ff8b01f1ff2364a9be505c90ba0",
-      "sourceType": "public-page",
-      "checkedAt": "2026-12-07",
-      "claim": "recurring-quota",
-      "verifiedBy": "OmniRoute public-source re-audit",
-      "sourceUrl": "https://logfare.ai/docs#request-limits",
-      "excerpt": "2,500 requests per day",
-      "quotaUnit": "requests",
-      "summary": "The regular account allows 2,500 requests per day, 500 per hour and 20 per minute. The public model list at https://logfare.ai/v1/models lists stealth/psychotic-killer with access_tier standard, chat/completions and no training or data sale opt-in.",
-      "limitations": "The limit is shared between models and 60M is a request-based estimate, not a token grant. New accounts start at lower limits. Discord verification and continued membership are required (https://logfare.ai/register and https://logfare.ai/tos). Requests are logged."
-    },
-    {
       "provider": "gigachat",
       "modelId": "GigaChat-2-Pro",
       "catalogHash": "31c14059a223b296a250aa9da71a40b86743cd021828f030ca220b4ee1b6e7dd",
@@ -5041,6 +4985,42 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public NVIDIA NIM feed lists the exact hosted id on the free Developer Program prototyping tier; a zero-priced row in src/shared/constants/pricing/inference-hosts.ts prices it at zero (#18464).",
       "limitations": "Requires Developer Program membership and an API key. The hosted trial is for prototyping, NVIDIA may impose usage or duration limits, and Section 3.3 allows it to use submitted and generated content to improve AI models."
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.5-flash-lite"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.6-flash"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.8-flash"
     }
   ]
 }

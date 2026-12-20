@@ -2435,6 +2435,8 @@
     "inputTokens": "इनपुट टोकन",
     "outputTokens": "आउटपुट टोकन",
     "estCost": "अनुमानित लागत",
+    "costSplit": "रिपोर्ट किया गया {reported} · अनुमानित {estimated}",
+    "costSplitUnverified": "रिपोर्ट किया गया {reported} · अनुमानित {estimated} · असत्यापित {unknown}",
     "infraTitle": "इन्फ्रास्ट्रक्चर",
     "usedInPeriodTitle": "इस काल में प्रयोग किया जाता है",
     "usedInPeriodHint": "खाते, प्रदाता, API कुंजियाँ और मॉडल जिन्होंने चयनित अवधि में कम से कम एक अनुरोध संभाला। ट्रैफ़िक के बिना कनेक्शन और कुंजियों की गणना नहीं की जाती है.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "ComfyUI या SD WebUI के माध्यम से AnimateDiff या Stable Video Diffusion का उपयोग करके वीडियो बनाएँ।",
     "musicDescription": "ComfyUI के माध्यम से Stable Audio Open या MusicGen का उपयोग करके संगीत तैयार करें।",
     "kinds": {
+      "llm": "LLM",
       "embedding": "एम्बेडिंग",
       "image": "छवि",
       "imageToText": "छवि से टेक्स्ट",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "परिणाम लेटेंसी, लागत और URL ओवरलैप के साथ अगल-बगल दिखाए जाएंगे"
   },
   "cliTools": {
+    "ompRoleDefault": "गलती करना",
+    "ompRoleDefaultDesc": "प्रत्येक ओएमपी चैट और एजेंट टर्न के लिए मुख्य मॉडल",
+    "ompRoleSmol": "तेज़ (smol)",
+    "ompRoleSmolDesc": "त्वरित कार्य: सोनिक सबएजेंट, प्रीवॉक, कौशल विवरण; फ़ॉलबैक प्रतिबद्ध करें",
+    "ompRoleSlow": "सोच (धीमी)",
+    "ompRoleSlowDesc": "गहन तर्क मॉडल (omp --slow / --model धीमा)",
+    "ompRolePlan": "वास्तुकार (योजना)",
+    "ompRolePlanDesc": "योजना और वास्तुकला (omp --plan / योजना मोड)",
+    "ompRoleVision": "दृष्टि",
+    "ompRoleVisionDesc": "जब सक्रिय मॉडल केवल पाठ हो तो संलग्न छवियों का वर्णन करता है",
+    "ompRoleTask": "उपकार्य (कार्य)",
+    "ompRoleTaskDesc": "कार्य उपकरण द्वारा उत्पन्न सामान्य प्रयोजन उप-एजेंट",
+    "ompRoleAdvisor": "सलाहकार",
+    "ompRoleAdvisorDesc": "सलाहकार रनटाइम जो प्रत्येक मोड़ की समीक्षा करता है और नोट्स इंजेक्ट करता है",
+    "ompRoleCommit": "प्रतिबद्ध",
+    "ompRoleCommitDesc": "omp प्रतिबद्ध संदेश जनरेशन (smol पर वापस आता है)",
+    "ompRoleTiny": "छोटा",
+    "ompRoleTinyDesc": "सत्र शीर्षक और पृष्ठभूमि वर्गीकरण (प्रतिबद्धता पर वापस आता है, फिर स्मोल)",
+    "ompRoleMemory": "याद",
+    "ompRoleMemoryDesc": "पृष्ठभूमि स्मृति कार्य (ओएमपी मेमोरी भूमिका)",
+    "ompUnset": "सेट नहीं (omp फ़ॉलबैक)",
+    "ompOnDisk": "डिस्क पर",
+    "ompPending": "लंबित",
+    "ompVerified": "डिस्क पर सत्यापित",
+    "ompApply": "ओह माई पाई पर आवेदन करें",
+    "ompConfirmApply": "{count} भूमिका परिवर्तन को {path} में लिखें? एक टाइमस्टैम्प्ड बैकअप रखा जाता है।",
+    "ompSavedVerified": "{path} में सहेजा गया और डिस्क पर सत्यापित किया गया ({count} भूमिकाएँ बदली गईं)। नए ओएमपी सत्र नए मॉडल का उपयोग करते हैं।",
+    "ompSavedUnverified": "{path} में सहेजा गया, लेकिन रीड-बैक — फ़ाइल से मेल नहीं खाता।",
+    "ompRolesWillUpdate": "{count} भूमिकाएँ अद्यतन होंगी",
+    "ompNoModels": "चुनने के लिए कोई सक्रिय OmniRoute मॉडल नहीं है। पहले एक प्रदाता कनेक्ट करें.",
+    "ompNotInstalled": "ओह मेरा Pi कॉन्फिगरेशन {path} पर नहीं मिला।",
+    "ompSaveDescription": "सर्वव्यापी प्रदाता को ~/ पर लिखता है।omp/agent/models.yml और ~/ में केवल ओमनीरूट के स्वामित्व वाले modelRoles मान।omp/agent/config.yml (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; एक अनपार्सेबल फ़ाइल को कभी भी ओवरराइट नहीं किया जाता है)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रह जाती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
     "title": "सीएलआई उपकरण",
     "classifierCompatTitle": "ऑटो-अनुमति क्लासिफायर संगतता",
     "classifierCompatDescription": "Claude Code के <code>--permission-mode auto</code> सुरक्षा क्लासिफायर को सिंथेटिक allow प्रतिक्रिया के साथ शॉर्ट-सर्किट करें ताकि फ़ॉलबैक रूट फ़ेल क्लोज़ न हों। डिफ़ॉल्ट रूप से बंद।",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "कॉपी किया गया",
     "ccOnboardingKeyPlaceholder": "'<आपकी OmniRoute API कुंजी>'",
     "ccOnboardingWindowNote": "Claude Code किसी भी मॉडल आईडी के लिए 200K संदर्भ विंडो मानता है जिसे वह पहचानता नहीं है। यदि किसी मॉडल की वास्तविक विंडो अलग है, तो इसे उसके ठीक नीचे CLAUDE_CODE_AUTO_COMPACT_WINDOW जोड़ें ताकि ऑटो-कम्पैक्शन बहुत जल्दी न चले।",
+    "ccOnboardingWindowLabel": "ऑटो-कॉम्पैक्ट विंडो (टोकन, वैकल्पिक)",
+    "ccOnboardingWindowInvalid": "0 से ऊपर एक पूर्ण संख्या दर्ज करें, या फ़ील्ड खाली छोड़ दें।",
     "failedSave": "सहेजने में विफल",
     "profileSyncTitle": "CLI प्रोफ़ाइल ऑटो-सिंक",
     "profileSyncDescription": "प्रदाता मॉडल सिंक्रनाइज़ होने के बाद, लाइव कैटलॉग से CLI टूल प्रोफ़ाइल स्वचालित रूप से पुनः जनरेट करें। डिफ़ॉल्ट रूप से बंद — केवल प्रोफ़ाइल फ़ाइलें लिखी जाती हैं; सक्रिय/डिफ़ॉल्ट कॉन्फ़िगरेशन कभी नहीं बदला जाता है।",
@@ -3651,6 +3688,7 @@
       "hermes": "जब आपको त्वरित कार्यों के लिए हल्के टर्मिनल-नेटिव एआई सहायक की आवश्यकता हो तो इसका उपयोग करें।",
       "hermes-agent": "इसका उपयोग तब करें जब आपको OmniRoute के माध्यम से रूट किए गए डिफ़ॉल्ट, डेलिगेशन, विज़न और सहायक मॉडल के साथ Hermes Agent (Nousresearch द्वारा) की आवश्यकता हो।",
       "whycodes": "इसका उपयोग तब करें जब आप WhyCodes को OmniRoute की ओर निर्देशित एक बहुउद्देश्यीय स्वायत्त CLI एजेंट (TUI, नामित एजेंट, मेमोरी, swarm) के रूप में चाहते हों।",
+      "mistral-vibe": "जब आप Mistral Vibe CLI (`vibe` / `vibe-acp`) को OmniRoute के स्थानीय समापन बिंदु के माध्यम से रूट करना चाहते हैं तो इसका उपयोग करें।",
       "custom": "कस्टम टूल कार्यान्वयन या सामान्य OpenAI-संगत कॉन्फ़िगरेशन के लिए उपयोग करें।"
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck मल्टी-एजेंट ऑर्केस्ट्रेटर",
       "5dive": "5dive — स्व-होस्टेड कोडिंग एजेंट्स का बेड़ा; एक auth प्रोफ़ाइल सभी को OmniRoute की ओर इंगित करती है",
       "whycodes": "OpenAI-संगत base URL के साथ WhyCodes स्वायत्त CLI एजेंट",
+      "mistral-vibe": "Mistral वाइब CLI और वाइब-एसीपी कोडिंग एजेंट — कस्टम प्रदाता ~/ के माध्यम से।vibe/config.toml",
       "zed": "Zed कोड एडिटर — OpenAI-संगत प्रदाता के माध्यम से बिल्ट-इन एजेंट"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: प्रदाता को अपने स्वयं के आदेश से सेट करें",
+            "desc": "Cline CLI 3.x अपने प्रदाता को data/settings/providers.json में रखता है (डिफ़ॉल्ट रूप से ~/.cline के अंतर्गत)। स्टार्ट-अप पर यह पुराने globalState.json और secrets.json केवल उन प्रदाताओं के लिए आयात करता है जो providers.json के पास अभी तक नहीं हैं, इसलिए ऊपर दी गई सेटिंग्स इसके द्वारा उपयोग किए जाने वाले प्रदाता को नहीं बदल सकती हैं। प्रदाता को Cline की अपनी फ़ाइल में सेट करने के लिए, इस कमांड को एक बार चलाएँ। OMNIROUTE_API_KEY को अपनी OmniRoute API कुंजी पर सेट करें और MODEL_ID OmniRoute से एक मॉडल आईडी से बदलें।"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "इस सुविधा का उपयोग करने के लिए कर्सर प्रो खाते की आवश्यकता है।",
@@ -3772,6 +3819,36 @@
           "1": "Setup your API key via environment variable."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ओह माय पाई इंस्टॉल करें",
+            "desc": "कर्ल के माध्यम से इंस्टॉल करें: कर्ल -fsSL https://omp.sh/install | sh (या बन के माध्यम से: बन इंस्टॉल -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API कुंजी"
+          },
+          "3": {
+            "title": "OmniRoute कॉन्फ़िगर करें",
+            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/ में लिखता है।omp/agent/models.yml और मॉडल भूमिकाएँ ~/ में।omp/agent/config.yml."
+          },
+          "4": {
+            "title": "मॉडल का चयन करें"
+          },
+          "5": {
+            "title": "सेटअप सत्यापित करें",
+            "desc": "ओह माई पाई द्वारा OmniRoute से खोजे गए मॉडलों की सूची बनाएं: omp मॉडल omniroute"
+          },
+          "6": {
+            "title": "दौड़ना"
+          }
+        },
+        "notes": {
+          "0": "ओह माई पाई ~/ से कस्टम ओपनएआई-संगत प्रदाताओं को पढ़ता है।omp/agent/models.yml. OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल स्वचालित रूप से omp के /मॉडल मेनू में दिखाई देते हैं।",
+          "1": "कॉन्फ़िग पथ: ~/।omp/agent/models.yml (प्रदाता) और ~/।omp/agent/config.yml (मॉडल भूमिकाएँ)।",
+          "2": "omp का /मॉडल पिकर OmniRoute के /v1/मॉडल को एक-से-एक प्रतिबिंबित करता है (कॉम्बो और image/free-tier कैटलॉग शामिल हैं)। इसे `omp models find PATTERN` से संक्षिप्त करें या `omniroute setup-omp --role ROLE=MODEL_ID` से भूमिकाओं को पिन करें।"
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro CLI uses YAML config."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "क्रश स्थापित करें",
+            "desc": "ब्रू इंस्टॉल charmbracelet/tap/crush, या npm इंस्टॉल -g @charmland/crush"
+          },
+          "2": {
+            "title": "API कुंजी",
+            "desc": "कुंजी को OMNIROUTE_API_KEY के रूप में निर्यात करें। प्रदाता ब्लॉक इसे $OMNIROUTE_API_KEY के रूप में संदर्भित करता है, इसलिए कुंजी crush.json से बाहर रहती है।"
+          },
+          "3": {
+            "title": "आधार URL",
+            "desc": "openai-compat प्रदाता इस URL उपयोग /v1 के साथ करता है।"
+          },
+          "4": {
+            "title": "प्रदाता लिखें",
+            "desc": "ऑम्नीरूट सेटअप-क्रश चलाएँ। यह ~/ में omniroute नाम का एक openai-compat प्रदाता जोड़ता है।config/crush/crush.json और बाकी फ़ाइल रखता है। फिर क्रश शुरू करें और एक OmniRoute मॉडल चुनें।"
+          }
+        },
+        "notes": {
+          "0": "एन्थ्रोपिक (या संदेश) प्रकार का एक क्रश प्रदाता अपने बेस_यूआरएल में /v1/संदेश जोड़ता है, इसलिए इसे /v1 के बिना OmniRoute रूट URL दें। एक बेस_यूआरएल जो /v1 पर समाप्त होता है, क्रश अनुरोध /v1/v1/messages बनाता है, जो OmniRoute भी कार्य करता है। openai-compat प्रदाता जो सेटअप-क्रश लिखता है वह /v1 रखता है।"
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "OmniRoute की डिफ़ॉल्ट कुंजी का उपयोग करें",
     "mainModelAria": "मुख्य मॉडल",
     "manualConfigTitle": "ग्राक बिल्ड मैन्युअल कॉन्फ़िग",
+    "mistralVibeInstallHint": "डायरेक्ट अप्लाई के लिए इस कंप्यूटर पर Mistral Vibe CLI (`vibe` / `vibe-acp`) की आवश्यकता है। मैनुअल कॉन्फिग उपलब्ध रहता है।",
+    "mistralVibeManualConfigTitle": "Mistral वाइब मैनुअल कॉन्फ़िगरेशन",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute पर इंगित करता है, लेकिन {envPath} कोई OMNIROUTE_API_KEY नहीं है, इसलिए CLI प्रमाणित नहीं कर सकता है। बैकअप में केवल config.toml होता है, कुंजी कभी नहीं। कुंजी को दोबारा लिखने के लिए लागू करें पर क्लिक करें।",
     "removeMapping": "मैपिंग हटाएँ"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "{count} पॉइंट हटाए गए",
       "cleanupFailed": "सफ़ाई विफल रही",
       "hostLabel": "होस्ट",
-      "collectionLabel": "संग्रह"
+      "collectionLabel": "संग्रह",
+      "searchTestRequired": "सक्षम करने से पहले एक सफल खोज परीक्षण चलाएँ। यह एम्बेडिंग मॉडल और संग्रह आयाम को मान्य करता है।",
+      "collectionCompatible": "संग्रह <strong>{vectorSize}</strong>-dimension वैक्टर के साथ संगत है। कॉन्फ़िगर किए गए मॉडल को समान आयाम उत्पन्न करना चाहिए।",
+      "collectionVectorName": "वेक्टर नाम: {vectorName}.",
+      "collectionMissing": "संग्रह अभी तक मौजूद नहीं है. इसे मान्य मॉडल का उपयोग करके पहली बार लिखने पर बनाया जाएगा।"
     },
     "rerank": {
       "enableLabel": "रीरैंक सक्षम करें",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# मॉडल अब प्रदाता द्वारा सूचीबद्ध नहीं है} other {# मॉडल अब प्रदाता द्वारा सूचीबद्ध नहीं हैं}}",
     "noNewModelsToImport": "आयात करने के लिए कोई नए मॉडल नहीं — सभी मॉडल पहले से ही रजिस्ट्री या कस्टम मॉडल सूची में हैं",
     "localCatalogFallbackStatus": "प्रदाता की मॉडल सूची तक नहीं पहुँचा जा सका — अंतर्निहित कैटलॉग दिखाया जा रहा है",
+    "liveCatalogMissing": "लाइव कैटलॉग में नहीं",
+    "liveCatalogMissingHint": "प्रदाता की लाइव मॉडल सूची में अब यह मॉडल शामिल नहीं है, इसलिए इसके अनुरोध अस्वीकार कर दिए गए हैं।",
     "discoveryDegradedStatus": "मॉडल खोज विफल {time}",
     "skippingExistingModels": "{count} मौजूदा मॉडल छोड़े जा रहे हैं",
     "autoSync": "स्वतः-सिंक",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "एंथ्रोपिक/क्लाउड-3-ओपस",
     "customModels": "कस्टम मॉडल",
     "customModelsHint": "मॉडल आईडी जोड़ें जो डिफ़ॉल्ट सूची में नहीं हैं। ये रूटिंग के लिए उपलब्ध होंगे.",
+    "discoveredModel": "की खोज की",
+    "discoveredModelHint": "प्रदाता की मॉडल सूची से आयातित, आपके द्वारा टाइप नहीं किया गया",
     "normalizeToolCallIdLabel": "टूल कॉल ID को 9 वर्णों का करें (जैसे Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses की developer भूमिका बनाए रखें (system में मैप न करें)",
     "compatAdjustmentsTitle": "संगतता",
@@ -6927,6 +7038,7 @@
     "check": "जांचें",
     "valid": "मान्य",
     "invalid": "अमान्य",
+    "localOnly": "केवल स्थानीय",
     "creating": "बनाया जा रहा है...",
     "validationChecksAnthropicCompatible": "सत्यापन एपीआई कुंजी को सत्यापित करके {provider} की जांच करता है।",
     "validationChecksOpenAiCompatible": "सत्यापन आपके आधार URL पर /मॉडल के माध्यम से {provider} की जाँच करता है।",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "निर्यात प्रमाणन",
     "importClaudeAuth": "आयात प्रमाणीकरण",
     "importAgyAuth": "आयात प्रमाणीकरण",
+    "importMistralVibeAuth": "आयात प्रमाणीकरण",
+    "mistralVibeSectionTitle": "Mistral वाइब ट्रांसपोर्ट और रनटाइम",
+    "mistralVibePlanBadge": "योजना: {planType}",
+    "mistralVibeTransportLabel": "परिवहन साधन",
+    "mistralVibeTransportAcp": "ACP हार्नेस (वाइब-एसीपी — अनुशंसित)",
+    "mistralVibeTransportHttp": "प्रत्यक्ष HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral का आधिकारिक वाइब-एसीपी stdio हार्नेस चलाता है इसलिए अनुरोध आपके वाइब सब्सक्रिप्शन बजट में गिने जाते हैं।",
+    "mistralVibeTransportHintHttp": "api.mistral.ai पर सीधे /v1/chat/completions अनुरोध भेजता है (जब तक Vibe एट्रिब्यूशन सक्षम न हो, api_budget के विरुद्ध बिल)।",
+    "mistralVibeAcpTextOnlyNotice": "इमेज इनपुट और टूल कॉलिंग केवल डायरेक्ट HTTP पर काम करते हैं। ACP हार्नेस को एक टेक्स्ट प्रॉम्प्ट प्राप्त होता है, इसलिए OmniRoute अनुरोध से छवियों और उपकरणों को छोड़ देता है, जो लॉग करता है, और इस प्रदाता के लिए किसी भी क्षमता को सूचीबद्ध नहीं करता है जबकि कनेक्शन ACP उपयोग करता है।",
+    "mistralVibeRuntimeReady": "वाइब-एसीपी तैयार ({command})",
+    "mistralVibeRuntimeMissing": "वाइब-एसीपी बाइनरी PATH या डिफ़ॉल्ट इंस्टॉल पथों पर नहीं पाई गई। मिस्ट्रल-वाइब स्थापित करें, या किसी अन्य स्थान के लिए सर्वर पर VIBE_ACP_BIN सेट करें।",
+    "mistralVibeAcpBinaryLabel": "ACP बाइनरी ओवरराइड",
+    "mistralVibeAcpBinaryPlaceholder": "वाइब-एसीपी (स्वतः पता लगाया गया)",
+    "mistralVibeHomeLabel": "VIBE_HOME ओवरराइड",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "स्टैम्प मेटाडेटा.कॉल_सोर्स = vibe_code (ऑप्ट-इन)",
+    "mistralVibeCallSourceHint": "केवल HTTP मोड में लागू होता है जब MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED दोनों चालू होते हैं और whoami रिपोर्ट प्लान_टाइप = चैट करता है।",
+    "mistralVibeCallSourceFlagOffNotice": "वैश्विक सुविधा ध्वज MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED वर्तमान में इस OmniRoute उदाहरण पर अक्षम है, इसलिए HTTP call_source टैगिंग बंद रहेगी।",
+    "mistralVibeImportTitle": "Mistral वाइब ऑथ आयात करें",
+    "mistralVibeImportDescription": "<envPath>$VIBE_HOME/.env</envPath> से अपनी Mistral Vibe CLI कुंजी आयात करें या console.mistral.ai से Vibe API कुंजी चिपकाएँ।",
+    "mistralVibeTabAutoDetect": "1-स्थानीय CLI पर क्लिक करें",
+    "mistralVibeTabUpload": ".env अपलोड करें",
+    "mistralVibeTabPaste": "कुंजी चिपकाएँ / .env",
+    "mistralVibeLocalEnvFound": "{envPath} में MISTRAL_API_KEY मिला।",
+    "mistralVibeLocalEnvMissing": "{envPath} पर कोई MISTRAL_API_KEY नहीं मिला।",
+    "mistralVibeAutoImportButton": "स्थानीय CLI से आयात करें",
+    "mistralVibeAutoImportFailed": "Mistral वाइब क्रेडेंशियल्स को स्वचालित रूप से आयात करने में विफल",
+    "mistralVibeAutoImportSuccess": "Mistral वाइब क्रेडेंशियल स्थानीय CLI से आयातित",
+    "mistralVibeUploadLabel": ".env फ़ाइल अपलोड करें",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY या .env सामग्री चिपकाएँ",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... या कच्ची कुंजी",
+    "mistralVibeInvalidInput": "वैध MISTRAL_API_KEY मान नहीं मिल सका।",
+    "mistralVibeValidKeyDetected": "वैध Mistral वाइब कुंजी का पता चला।",
+    "mistralVibeImportFailed": "Mistral वाइब कुंजी आयात करने में विफल",
+    "mistralVibeImportSuccess": "Mistral वाइब कनेक्शन सफलतापूर्वक आयात किया गया",
+    "mistralVibeSaving": "सहेजा जा रहा है...",
+    "mistralVibeSaveConnection": "कनेक्शन सहेजें",
     "agyImportTitle": "Antigravity कनेक्ट करें (Google Cloud Code)",
     "agyImportTabLocal": "1-स्थानीय CLI पर क्लिक करें",
     "agyImportTabSingle": "फ़ाइल/चिपकाएँ टोकन",
@@ -7620,6 +7769,9 @@
       "ant-ling": "Ant Ling API कंसोल (https://chat.ant-ling.com/open) पर रजिस्टर करें और एक API कुंजी बनाएं, फिर इसे यहाँ पेस्ट करें। OmniRoute चैट ट्रैफ़िक को https://api.ant-ling.com/v1/chat/completions पर रूट करता है; प्रदाता OpenAI-संगत है और एक Anthropic-संगत सतह भी प्रदान करता है।",
       "api-airforce": "https://panel.api.airforce से अपनी API कुंजी प्राप्त करें — OpenAI-संगत एंडपॉइंट https://api.airforce/v1 पर है",
       "arcee-ai": "arcee.ai पर API कुंजी प्राप्त करें",
+      "ashna": "https://app.ashna.ai (खाता → API) पर एक API कुंजी बनाएं, फिर इसे यहां पेस्ट करें। OmniRoute चैट ट्रैफ़िक को https://api.ashna.ai/v1/api/chat/completions; पर रूट करता है, होस्ट एंथ्रोपिक संदेश और OpenAI प्रतिक्रियाएँ भी बोलता है, और लाइव /मॉडल कैटलॉग (~ 88 आईडी) को अपस्ट्रीम से खोजा जाता है।",
+      "gapgpt": "https://gapgpt.app (फ़ारसी स्टोरफ्रंट; मिनटों में चाबियाँ) पर एक API कुंजी खरीदें, फिर इसे यहां चिपकाएँ। OmniRoute चैट ट्रैफ़िक को https://api.gapgpt.app/v1/chat/completions; पर रूट करता है, ~ 129-आईडी लाइव कैटलॉग अपस्ट्रीम से खोजा जाता है। ईरान द्वारा होस्ट किया गया रिले — ईरान से प्रयोग योग्य है जहां सीधी OpenAI/Anthropic पहुंच अवरुद्ध है।",
+      "hooshyar": "ईरानी-होस्टेड ओपनएआई-संगत गेटवे। सेवा ऑपरेटर द्वारा कुंजियाँ जारी की जाती हैं (लिखने के समय कोई सार्वजनिक स्व-सेवा साइनअप दस्तावेज नहीं किया गया है) और जारी किए गए टोकन समाप्त हो जाते हैं, इसलिए जब कॉल 402 पर वापस आती है तो नवीनीकृत करें। OmniRoute चैट ट्रैफ़िक को https://wqai.morvism.ir/v1/chat/completions; पर रूट करता है, 10-आईडी लाइव कैटलॉग को अपस्ट्रीम से खोजा जाता है।",
       "azure-ai": "Foundry मॉडल के रूप में परिनियोजन नामों के साथ OpenAI v1 सरफेस का उपयोग करता है। OmniRoute रूट संसाधन URL को v1 चैट और /models एंडपॉइंट्स पर सामान्य करता है।",
       "azure-openai": "अपनी Azure OpenAI API कुंजी का उपयोग करें। बेस URL आपका संसाधन एंडपॉइंट होना चाहिए, उदाहरण के लिए https://my-resource.openai.azure.com।",
       "bai": "b.ai OpenAI-संगत LLM गेटवे (TheB.AI से अलग) के लिए Bearer API कुंजी। https://docs.b.ai पर एक कुंजी बनाएं, फिर OpenAI-संगत बेस URL के रूप में https://api.b.ai/v1 का उपयोग करें।",
@@ -7807,6 +7959,7 @@
       "codex": "OpenAI Codex को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "qwen": "Qwen Code को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "github-models": "github.com/settings/tokens पर 'models: read' स्कोप के साथ एक GitHub PAT बनाएं",
+      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपना स्थानीय ~/ आयात करें।vibe/.env कुंजी, या वाइब API कुंजी चिपकाएँ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} प्रदाता-मूल मॉडल आईडी स्वीकार करता है। /मॉडल से आयात करें या रूटिंग के लिए कस्टम आईडी जोड़ें।",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "फ़ील्ड {name} में मान्य JSON होना चाहिए।",
     "customJsonTemplateInvalidJson": "अनुरोध टेम्पलेट मान्य JSON होना चाहिए।",
     "customJsonConfigInvalid": "अमान्य कस्टम JSON कॉन्फ़िगरेशन: {detail}",
-    "customJsonFieldsModeUnavailable": "यह टेम्पलेट डिफ़ॉल्ट model और messages फ़ील्ड नहीं भेजता; इसे पूरे JSON के रूप में संपादित करते रहें।"
+    "customJsonFieldsModeUnavailable": "यह टेम्पलेट डिफ़ॉल्ट model और messages फ़ील्ड नहीं भेजता; इसे पूरे JSON के रूप में संपादित करते रहें।",
+    "rosebudPanel": {
+      "title": "गुलाब की कली सदस्यता",
+      "description": "प्रत्येक खाते को एक बार अधिकृत करें. चित्र, ध्वनि या वीडियो बनाने पर उस खाते के मौजूदा रोज़बड क्रेडिट खर्च होते हैं।",
+      "connect": "रोज़बड खाता कनेक्ट करें",
+      "approve": "रोज़बड पर अनुमोदन करें",
+      "checkAccount": "प्राधिकरण और क्रेडिट की जाँच करें",
+      "reauthorize": "पुनः प्राधिकृत",
+      "refreshModels": "मॉडल ताज़ा करें",
+      "defaultAccountName": "गुलाब की कली खाता",
+      "balanceUnavailable": "अनुपलब्ध",
+      "accountStatus": "{status}: {account} — {balance} क्रेडिट",
+      "modelsDiscovered": "{count} मॉडल की खोज की गई। कीमतें रोज़बड क्रेडिट में हैं।",
+      "requestFailed": "यह अनुरोध पूरा करने में असमर्थ. रोज़बड प्राधिकरण OmniRoute सर्वर पर चलता है और इसके लिए स्थानीय या LAN पहुंच की आवश्यकता होती है।"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "टोकन का उपयोग केवल डिप्लॉय के दौरान किया जाता है — कभी संग्रहीत नहीं किया जाता।",
     "denoRelayTokenRequired": "Deno Deploy टोकन आवश्यक है",
     "denoRelayOrgDomainRequired": "ऑर्गनाइज़ेशन डोमेन आवश्यक है",
+    "denoRelaySuccess": "डेनो रिले तैनात किया गया",
     "denoRelayDeployFailed": "Deno Deploy विफल रहा",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens से ऑर्गनाइज़ेशन टोकन (प्रिफ़िक्स ddo_)। डिप्लॉय के लिए एक बार उपयोग किया जाता है और कभी संग्रहीत नहीं किया जाता।",
     "denoRelayOrgDomainHint": "आपके Deno Deploy ऑर्गनाइज़ेशन का डिफ़ॉल्ट डोमेन (उदा. acme.deno.net)। रिले https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net पर उपलब्ध होगा।",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "क्लाइंट API",
         "PUBLIC": "सार्वजनिक"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "केवल लूपबैक मार्ग. बच्चे को जन्म देने की प्रक्रियाएँ; उन्हें गैर-स्थानीय ट्रैफ़िक के संपर्क में लाना एक ज्ञात CVE वर्ग (GHSA-fhh6-4qxv-rpqj) है। कुछ प्रविष्टियाँ मैनेज स्कोप (किल-स्विच गेटेड) के माध्यम से ऑप्ट-इन बायपास करने योग्य हैं।",
+        "ALWAYS_PROTECTED": "प्रामाणिकता बिना किसी शर्त के आवश्यक है, भले ही requireLogin= गलत हो। विनाशकारी/अपरिवर्तनीय संचालन (शटडाउन, डेटाबेस सेटिंग्स) को कवर करता है।",
+        "MANAGEMENT": "/api/* एडमिन एंडपॉइंट के लिए डिफ़ॉल्ट स्तर। प्रामाणिकता आवश्यक है जब तक कि requireLogin= गलत न हो। सुरक्षा पर प्रभाव डालने वाली कुंजियों को छूने के लिए PATCHes currentPassword पुनः प्रमाणीकरण की आवश्यकता होती है।",
+        "CLIENT_API": "ग्राहक-सामना वाला अनुमान APIs। बियरर API कुंजियाँ स्वीकार करें; डैशबोर्ड सत्रों द्वारा गेट नहीं किया गया।",
+        "PUBLIC": "अप्रमाणित मार्ग: स्वास्थ्य जांच, सार्वजनिक संपत्ति, ऑनबोर्डिंग बूटस्ट्रैप।"
+      },
       "bypass": {
         "section": "मैनेज-स्कोप बाईपास",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "डिफ़ॉल्ट URL",
     "semanticCacheModelDimensions": "{name} ({count, number} आयाम)",
     "semanticCacheDimensions": "आयाम: {count, number}",
+    "semanticCacheEmbeddingDimension": "एंबेडिंग आयाम",
+    "semanticCacheEmbeddingDimensionHint": "आपके एम्बेडिंग मॉडल द्वारा लौटाया गया वेक्टर आकार। यह बिल्कुल मेल खाना चाहिए; कनेक्शन परीक्षण वास्तविक आकार की रिपोर्ट करता है।",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION द्वारा ओवरराइड: रनटाइम {count, number} आयामों का उपयोग करता है। इसे संपादित करने के लिए पर्यावरण चर बदलें।",
+    "semanticCacheDimensionDetected": "कनेक्शन परीक्षण द्वारा पता लगाए गए {count, number} आयामों का उपयोग करना।",
+    "semanticCacheDimensionMismatch": "समापन बिंदु ने {detected, number} आयाम लौटाए लेकिन {configured, number} कॉन्फ़िगर किया गया है। कॉन्फ़िगर किया गया मान रखा गया था; खाली वेक्टर मिलान से बचने के लिए इसे {detected, number} पर सेट करें।",
     "semanticCacheMaxTokens": "अधिकतम टोकन: {count, number}",
     "semanticCacheInputTypes": "इनपुट: {types}",
     "semanticCacheHideAdvanced": "उन्नत एंडपॉइंट ओवरराइड छिपाएँ",
@@ -10855,6 +11035,8 @@
     "installing": "इंस्टॉल हो रहा है…",
     "autoStart": "ऑटो-स्टार्ट",
     "autoStartDescription": "OmniRoute शुरू होने पर {name} को स्वचालित रूप से लॉन्च करें",
+    "autoRestartAdopted": "ऑटो-रीस्टार्ट अपनाई गई प्रक्रिया",
+    "autoRestartAdoptedDescription": "यदि यह सेवा पहले से ही चालू पाई जाती है (नए सिरे से शुरू करने के बजाय अपनाई गई है), तो इसे स्वचालित रूप से बंद करें और पुनरारंभ करें ताकि लॉग कैप्चर किए जा सकें। डिफ़ॉल्ट रूप से बंद.",
     "apiKey": "API कुंजी",
     "apiKeyDescription": "{name} के साथ प्रमाणित करने के लिए OmniRoute द्वारा उपयोग की जाने वाली कुंजी",
     "keyRotated": "कुंजी रोटेट की गई — नई कुंजी लागू करने के लिए {name} को रीस्टार्ट किया गया",
@@ -12879,6 +13061,7 @@
     "errorClearSavedProxy": "सहेजी गई प्रॉक्सी साफ़ करने में विफल",
     "errorSaveProxy": "प्रॉक्सी कॉन्फ़िगरेशन सहेजने में विफल",
     "errorClearProxy": "प्रॉक्सी कॉन्फ़िगरेशन साफ़ करने में विफल",
+    "errorRedactedCredentials": "सहेजा गया उपयोगकर्ता नाम और पासवर्ड छिपा हुआ है. इस प्रॉक्सी का परीक्षण करने या सहेजने के लिए उन्हें यहां दोबारा दर्ज करें।",
     "errorSocks5Hidden": "SOCKS5 कॉन्फ़िगर किया गया है लेकिन छिपा हुआ है क्योंकि NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=गलत।"
   },
   "oauthModal": {
@@ -12989,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "टोकन ताज़ा करें",
     "antigravityRefreshTokenDescription": "Antigravity के लिए अपना Google OAuth ताज़ा टोकन चिपकाएँ। OmniRoute सहेजने से पहले इसे मान्य करता है और इसका आदान-प्रदान करता है।",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "अपनी Mistral Vibe API कुंजी चिपकाएँ (console.mistral.ai → कोड → Vibe CLI से, या MISTRAL_API_KEY से ~/.vibe/.env में)। सहेजने से पहले OmniRoute इसे Mistral के whoami समापन बिंदु के विरुद्ध सत्यापित करता है।",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY चिपकाएँ..."
   },
   "cursorAuthModal": {
     "title": "कर्सर आईडीई कनेक्ट करें",
@@ -13296,6 +13481,10 @@
     "thinking": "विचार",
     "effort": "प्रयास",
     "effortDefault": "डिफ़ॉल्ट",
+    "persistentMode": "लगातार मोड (24 घंटे)",
+    "persistentModeHint": "24 घंटे तक विस्तारित स्वायत्त तर्क; निश्चित प्रयास को अक्षम कर देता है और उपयोग को बढ़ा देता है।",
+    "persistentModeStatus": "लगातार: {status}",
+    "persistentModeCancel": "कार्य रद्द करें",
     "seedPlaceholder": "यादृच्छिक (खाली छोड़ें)",
     "presetsLabel": "प्रीसेट",
     "loadPreset": "प्रीसेट लोड करें",
@@ -15890,9 +16079,17 @@
         "label": "बैच और फ़ाइल ऑटो-क्लीनअप",
         "description": "स्वचालित क्लीनअप स्वीप को OMNIROUTE_BATCH_RETENTION_DAYS से पुराने टर्मिनल (completed/failed/cancelled/expired) Batch API जॉब्स को उनके प्रति-लाइन चेकपॉइंट्स के साथ हटाने दें, और अपनी expires_at पार कर चुकी अपलोड की गई फ़ाइलों की BLOB सामग्री को साफ़ करने दें। डिफ़ॉल्ट रूप से बंद: जब तक कोई ऑपरेटर ऑप्ट इन नहीं करता, प्रत्येक मौजूदा इंस्टॉल इस डेटा को पहले की तरह ही सुरक्षित रखता है। ऑपरेटर द्वारा ट्रिगर किया गया DELETE /api/v1/batches/delete-completed रूट किसी भी स्थिति में अप्रभावित रहता है -- यह एक अलग, बिना शर्त वाला सार्वजनिक API अनुबंध है।"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "एंटीग्रेविटी OAuth PKCE",
+        "description": "एंटीग्रेविटी और एजी ब्राउज़र साइन-इन में एक PKCE (S256) कोड चुनौती और टोकन अनुरोध में मिलान कोड सत्यापनकर्ता भेजें। डिफ़ॉल्ट रूप से बंद: साइन-इन कोई चुनौती या कोई सत्यापनकर्ता नहीं भेजता है, बिल्कुल पहले की तरह, क्योंकि पहले के साइन-इन ने ओपनआईडी स्कोप के साथ संयुक्त PKCE डेस्कटॉप क्लाइंट के लिए Google सहमति स्क्रीन को रोक दिया था। मौजूदा दायरे के साथ PKCE आज़माने के लिए इसे चालू करें; यदि सहमति स्क्रीन रुक जाती है, तो इसे फिर से बंद कर दें।"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity अकाउंट लीज़",
         "description": "चुने गए Antigravity अकाउंट को उस अनुरोध के स्ट्रीमिंग लाइफ़साइकिल के लिए आरक्षित करें जिसने इसे चुना था, ताकि कोई समवर्ती पुनः प्रयास (concurrent retry) या क्रेडेंशियल हैंडऑफ़ पहले से ही किसी इन-फ़्लाइट स्ट्रीम के लिए प्रतिबद्ध अकाउंट को दोबारा न चुन सके। यह आरक्षण (connection, callable upstream model) तक सीमित है, इसलिए एक अकाउंट अभी भी एक साथ दो अलग-अलग मॉडलों को सेवा दे सकता है। जब उस मॉडल के लिए प्रत्येक पात्र अकाउंट पहले से ही लीज़ पर हो, तो अनुरोध किसी व्यस्त अकाउंट पर दबाव डालने के बजाय एक सीमित Retry-After के साथ संरचित 503 POOL_BUSY लौटाता है। डिफ़ॉल्ट रूप से बंद: अकाउंट चयन पहले की तरह ही रहता है, और कोई आरक्षण नहीं किया जाता है।"
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "एंटीग्रेविटी फैमिली कोटा एडवाइजरी",
+        "description": "स्वचालित एंटीग्रेविटी खाता बहिष्करण को अनुरोधित मॉडल के कोटा तक सीमित करें। पारिवारिक सत्र और साप्ताहिक योग सलाहकार बन जाते हैं, और अपस्ट्रीम 429 प्रतिक्रियाएं अभी भी कूलडाउन को ट्रिगर करती हैं। डिफ़ॉल्ट रूप से बंद. अक्षम होने पर, एक समाप्त पारिवारिक विंडो खाते को बाहर कर सकती है।"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "पुराने कॉम्बो स्टेप्स को ऑटो-प्रून करें",
@@ -15966,6 +16163,10 @@
         "label": "ऑटो-कॉम्बो: कीलेस ट्रांसपोर्ट गेट",
         "description": "ऐसी कीलेस (नॉ-ऑथ) प्रोवाइडर्स को ऑटो/* कैंडिडेट पूल से बाहर रखें जिनके ट्रांसपोर्ट को स्थानीय ब्राउज़र (browserBacked) या स्थानीय रूप से इंस्टॉल किए गए CLI (isLocalCli) की आवश्यकता होती है, ताकि एक अटक रहा मम्बर प्रति-टारगेट टाइमआउट तक (#17036) ऑटो अनुरोध को रुकने न दे सके। डिफ़ॉल्ट रूप से बंद: हर नॉ-ऑथ प्रोवाइडर जिसमें इम्युलेटेड टूल कॉलिंग होती है, पूल में पहले की तरह ही रहता है। सीधे '<alias>'/'<model>' कॉल दोनों ही तरीकों से काम करते हैं।"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "सफलता के बाद अपस्ट्रीम-रीसेट लॉकआउट रखें",
+        "description": "एक सफल चैट प्रतिक्रिया पर, घोषित तत्काल तक मॉडल लॉकआउट रखें जिसका कूलडाउन एक सत्यापित अपस्ट्रीम रीसेट (रीट्री-आफ्टर, एक्स-रेटलिमिट-रीसेट या RetryInfo) था, और आंतरिक लाइव-टेस्ट जांच को कोई लॉकआउट साफ़ न करने दें और न ही कोटा को स्वस्थ चिह्नित करने दें। डिफ़ॉल्ट रूप से बंद: प्रत्येक सफलता मॉडल लॉकआउट को साफ़ करती है और कोटा को पहले की तरह स्वस्थ चिह्नित करती है।"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "प्रतिक्रियाएँ: असफल मोड़ जो गर्भपात समाप्ति कारण के साथ समाप्त होता है",
         "description": "रिस्पॉन्स स्ट्रीम को रिस्पॉन्स.फेल (502 अपस्ट्रीम_एबॉर्टेड) के साथ समाप्त करें, जब अपस्ट्रीम टर्न आंशिक टेक्स्ट (#22154) के साथ रिस्पॉन्स.कंप्लीट के बजाय जेमिनी FINISH_REASON_UNSPECIFIED या OTHER जैसे एबॉर्ट फिनिश कारण के साथ समाप्त होता है। ग्राहक उन मोड़ों का पुनः प्रयास कर सकता है। डिफ़ॉल्ट रूप से बंद: ऐसे मोड़ अभी भी पहले की तरह ही पूरे होते हैं।"
@@ -15986,9 +16187,21 @@
         "label": "टर्मिनल रीज़निंग सारांश पुनर्प्राप्ति",
         "description": "स्ट्रीम तर्क सारांश जो सबसे पहले टर्मिनल रिस्पॉन्स में दिखाई देते हैं। OpenAI रिस्पॉन्स स्ट्रीम का पूरा स्नैपशॉट, और क्लाउड-फॉर्मेट क्लाइंट पर तर्क होता है जो टूल कॉल के खुले होने पर आता है जब तक कि टूल ब्लॉक बंद नहीं हो जाते। डिफ़ॉल्ट रूप से बंद: केवल प्रतिक्रिया में देखे जाने वाले तर्क को स्ट्रीम नहीं किया जाता है, और क्लाउड क्लाइंट आते ही डेल्टा के बारे में सोचने लगते हैं।"
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "गैर-स्ट्रीमिंग संदेशों पर एंथ्रोपिक अकाउंट हेडर",
+        "description": "स्ट्रीमिंग (फॉरवर्ड, ऑटो या स्ट्रिप) के समान प्रति-कुंजी नीति के तहत गैर-स्ट्रीमिंग /v1/संदेश प्रतिक्रियाओं पर अपस्ट्रीम एंथ्रोपिक-रेटलिमिट-* और एंथ्रोपिक-ऑर्गनाइजेशन-आईडी हेडर को भी अग्रेषित करें। डिफ़ॉल्ट रूप से बंद: गैर-स्ट्रीमिंग प्रतिक्रियाओं में पहले की तरह कोई अपस्ट्रीम एंथ्रोपिक खाता हेडर नहीं होता है।"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "एपीआई-कुंजी कोटा रिफ्रेश और Kimi थ्रेशोल्ड इनहेरिटेंस",
+        "description": "एपीआई-कुंजी कनेक्शनों के लिए पृष्ठभूमि में कोटा ताज़ा करें, जिनके प्रदाता कोटा की रिपोर्ट करते हैं, जैसे कि किमी-कोडिंग-एपिकी, उन्हें कोटा कैश से हटाने के बजाय, और किमी-कोडिंग-एपिकी को किमी-कोडिंग प्रति-विंडो कोटा थ्रेसहोल्ड प्राप्त करने दें (इसकी अपनी थ्रेशोल्ड जीतती है)। डिफ़ॉल्ट रूप से बंद: केवल OAuth कनेक्शन ताज़ा होते हैं और किमी-कोडिंग-एपिकी केवल अपने स्वयं के थ्रेसहोल्ड का उपयोग करता है।"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "कोडबडी सीएन: इनलाइन रीज़निंग रिप्ले",
         "description": "कोडबडी-सीएन थिंकिंग मॉडल्स (DeepSeek-V4 / Kimi-K2 परिवार जो रीज़निंग रिप्ले की ज़रूरत रखते हैं) के लिए, हर रिप्लेड असिस्टेंट reasoning_content को संदेश के कंटेंट के आगे एक दृश्य '<thought>' ब्लॉक के रूप में इनलाइन करें, ताकि यह एक ऐसे गेटवे से बच सके जो reasoning_content फ़ील्ड को ड्रॉप कर दे (#13632)। डिफ़ॉल्ट रूप से बंद: कोडबडी-सीएन अनुरोधों को बिना किसी बदलाव के भेजा जाता है; reasoning_content फ़ील्ड खुद को हमेशा रखा जाता है।"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM एंथ्रोपिक ट्रांसपोर्ट: प्रॉम्प्ट-कैश मार्कर",
+        "description": "glm प्रदाता के Z.ai एंथ्रोपिक एंडपॉइंट पर भेजे गए अनुरोधों में प्रॉम्प्ट-कैश मार्कर (कैश_कंट्रोल अल्पकालिक, 5 मी, कोई टीटीएल फ़ील्ड नहीं) जोड़ें: अंतिम सिस्टम ब्लॉक, अंतिम टूल, दूसरा-से-अंतिम उपयोगकर्ता टर्न और अंतिम सहायक टर्न, अधिकतम चार। ZCode उसी प्रकार के मार्करों को उस समापन बिंदु पर भेजता है। डिफ़ॉल्ट रूप से बंद: प्रत्येक मार्कर को पहले की तरह, glm एंथ्रोपिक अनुरोधों से हटा दिया जाता है। Z.ai पर कैश हिट दर की अभी पुष्टि नहीं हुई है।"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "प्रोवाइडर सेफ़्टी स्टॉप्स: टर्मिनल",
@@ -16021,8 +16234,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI होर्डे इमेज कैटलॉग बैकग्राउंड रिफ्रेश",
         "description": "कैटलॉग के पृष्ठभूमि में ताज़ा होने के दौरान अंतिम सफल स्नैपशॉट से AI छवि मॉडलों की सूची बनाएं। पहला रिफ्रेश सफल होने तक AI होर्डे छवि मॉडल सूची से अनुपस्थित हैं। डिफ़ॉल्ट रूप से बंद."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "एंटीग्रेविटी CLI: जाओ crypto/tls HTTP/1.1 ट्रांसपोर्ट",
+        "description": "वैकल्पिक गो HTTP/1.1 साइडकार के माध्यम से एंटीग्रेविटी CLI आउटबाउंड अनुरोधों को रूट करें। स्टार्टअप पर साइडकार उपलब्ध होनी चाहिए। मानक फ़ेच का उपयोग तब किया जाता है जब साइडकार अनुपलब्ध हो या पुनः प्रयास सुरक्षित हो। डिफ़ॉल्ट रूप से बंद."
       }
-    }
+    },
+    "envOnlyHint": "परिनियोजन परिवेश से पढ़ें. डैशबोर्ड इसे बदल नहीं सकता."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17471,9 @@
     "headersAfter": "हेडर बाद में",
     "firstChunkAfter": "पहला टुकड़ा बाद में",
     "servedBy": "द्वारा सेवा की गई",
-    "correlationId": "संबंध आईडी"
+    "correlationId": "संबंध आईडी",
+    "attemptNumber": "कोशिश करना",
+    "attemptIssue": "{issue, select, served {सेवित} abandoned {छोड़ा हुआ} other {—}}"
   },
   "requestTimeline": {
     "title": "अनुरोध समयरेखा",

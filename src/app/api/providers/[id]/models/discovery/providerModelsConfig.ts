@@ -170,6 +170,65 @@ export function parseEmpirioLabsChatModels(data: any): any[] {
     }));
 }
 
+// TrustedRouter's public /v1/models lists ~600+ rows across chat, responses,
+// embeddings, rerank, video, image, and decision models. Each row carries a
+// `trustedrouter` metadata block (`supports_chat`, `configuration_hidden`,
+// `internal_only`, `synthetic_monitor`) alongside OpenRouter-style context,
+// `top_provider.max_completion_tokens`, `architecture.input_modalities`, and
+// `supported_parameters`. Keep visible chat models and preserve their limits
+// and capabilities; embeddings are merged from EMBEDDING_PROVIDERS.trustedrouter.
+/** Visible chat rows only: hidden, internal and synthetic-monitor rows are not offered. */
+function isVisibleTrustedRouterChat(meta: Record<string, unknown>): boolean {
+  return (
+    meta.supports_chat === true &&
+    meta.configuration_hidden !== true &&
+    meta.internal_only !== true &&
+    meta.synthetic_monitor !== true
+  );
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  return typeof value === "number" && value > 0 ? value : undefined;
+}
+
+function trustedRouterRowToModel(id: string, model: Record<string, unknown>) {
+  const topProvider = asRecord(model.top_provider);
+  const architecture = asRecord(model.architecture);
+  const inputModalities = Array.isArray(architecture.input_modalities)
+    ? architecture.input_modalities
+    : [];
+  const supportedParams = Array.isArray(model.supported_parameters)
+    ? model.supported_parameters
+    : [];
+  const contextLength =
+    positiveNumber(model.context_length) ?? positiveNumber(topProvider.context_length);
+  const outputTokenLimit = positiveNumber(topProvider.max_completion_tokens);
+
+  return {
+    id,
+    name: typeof model.name === "string" && model.name ? model.name : id,
+    ...(contextLength !== undefined ? { contextLength } : {}),
+    ...(outputTokenLimit !== undefined ? { outputTokenLimit } : {}),
+    ...(inputModalities.includes("image") ? { supportsVision: true } : {}),
+    ...(supportedParams.includes("tools") ? { supportsTools: true } : {}),
+    ...(supportedParams.includes("reasoning") ? { supportsThinking: true } : {}),
+  };
+}
+
+export function parseTrustedRouterChatModels(data: unknown): Array<Record<string, unknown>> {
+  const models = asRecord(data).data;
+  const results: Array<Record<string, unknown>> = [];
+
+  for (const raw of Array.isArray(models) ? models : []) {
+    const model = asRecord(raw);
+    const id = typeof model.id === "string" ? model.id : "";
+    if (!id || !isVisibleTrustedRouterChat(asRecord(model.trustedrouter))) continue;
+    results.push(trustedRouterRowToModel(id, model));
+  }
+
+  return results;
+}
+
 function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
   const { data: rows } = asRecord(data);
   if (!Array.isArray(rows)) return [];
@@ -984,6 +1043,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
+  },
+  trustedrouter: {
+    url: "https://api.trustedrouter.com/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseTrustedRouterChatModels,
   },
   llmtr: {
     url: LLMTR_MODELS_URL,

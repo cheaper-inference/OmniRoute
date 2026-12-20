@@ -219,6 +219,9 @@ const EMBEDDED_DEFAULTS = {
   // console login (authorization code + PKCE, no secret), used to exchange the
   // stored refresh token for a console access token.
   sensenova_id: [1, 2, 24, 8],
+  // InfCode (Token Infinity) — public OAuth client id (PKCE browser flow, no
+  // secret). Verified from the official Tokfinity.infcode VSIX extension.
+  infcode_id: [6, 3, 8, 10, 29, 11, 16],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

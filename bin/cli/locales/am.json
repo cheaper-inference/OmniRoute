@@ -184,7 +184,9 @@
     "quota": {
       "description": "የአቅራቢውን የኮታ አጠቃቀም አሳይ",
       "provider": "በአቅራቢ መታወቂያ አጣራ",
-      "check": "ለአዲስ ጥያቄ ኮታ መኖሩን አሳይ"
+      "check": "ለአዲስ ጥያቄ ኮታ መኖሩን አሳይ",
+      "subscriptionWindows": "የተሸጎጠ የደንበኝነት ምዝገባ Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ዳግም አስጀምር)"
     },
     "agy": {
       "description": "በአገር ውስጥ የገባው Antigravity CLI መለያ ኮታ አሳይ",

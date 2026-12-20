@@ -1100,8 +1100,11 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
  * Sanitize a streaming SSE chunk for passthrough mode.
  * Lighter than full sanitization — only strips problematic extra fields.
  * Fast-path: returns original when no mutations are needed.
+ * A chat chunk always leaves with `created` (like the non-streaming path) and with `model`
+ * when the upstream sent one or `fallbackModel` is known: strict clients parse each chunk into
+ * a typed struct and abort the stream on a missing key.
  */
-export function sanitizeStreamingChunk(parsed: unknown): unknown {
+export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string | null): unknown {
   const parsedRecord = toRecord(parsed);
   if (!parsedRecord) return parsed;
 
@@ -1159,8 +1162,9 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
     );
   }
   sanitized.object = toString(parsedRecord.object) || "chat.completion.chunk";
-  if (parsedRecord.created !== undefined) sanitized.created = parsedRecord.created;
-  if (parsedRecord.model !== undefined) sanitized.model = parsedRecord.model;
+  sanitized.created = parsedRecord.created ?? Math.floor(Date.now() / 1000);
+  const chunkModel = parsedRecord.model ?? fallbackModel;
+  if (chunkModel !== undefined && chunkModel !== null) sanitized.model = chunkModel;
 
   // Sanitize choices with delta
   if (Array.isArray(parsedRecord.choices)) {
