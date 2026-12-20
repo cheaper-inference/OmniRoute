@@ -2637,13 +2637,15 @@ export function createSSEStream(options: StreamOptions = {}) {
                   const restoredOpenAIToolName = restoreOpenAIToolNames(parsed, toolNameMap);
                   const idFixed = hadNonStringTopLevelId ? false : fixInvalidId(parsed);
 
-                  // For a non-OpenAI same-format passthrough stream (e.g. /v1/antigravity
-                  // Cloud Code envelopes with no top-level choices), still judge the chunk in
-                  // the format the client expects; OpenAI clients keep byte-identical behaviour.
-                  if (
-                    !projectedFailure &&
-                    !hasValuableContent(parsed, clientResponseFormat || FORMATS.OPENAI)
-                  ) {
+                  // A same-format /v1/antigravity passthrough carries Cloud Code envelopes with no
+                  // top-level choices, so judge those as Antigravity; every other client keeps the
+                  // OpenAI gate. hasValuableContent does not unwrap the envelope: an event with empty
+                  // text can still carry usageMetadata or a thoughtSignature the client needs.
+                  const contentGateFormat =
+                    clientResponseFormat === FORMATS.ANTIGRAVITY
+                      ? FORMATS.ANTIGRAVITY
+                      : FORMATS.OPENAI;
+                  if (!projectedFailure && !hasValuableContent(parsed, contentGateFormat)) {
                     continue;
                   }
 

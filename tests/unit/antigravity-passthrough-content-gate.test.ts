@@ -20,7 +20,10 @@ const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const textEncoder = new TextEncoder();
 
-async function readTransformed(chunks: string[], options: Record<string, unknown>): Promise<string> {
+async function readTransformed(
+  chunks: string[],
+  options: Record<string, unknown>
+): Promise<string> {
   const source = new ReadableStream({
     start(controller) {
       for (const chunk of chunks) {
@@ -55,7 +58,11 @@ const options = {
 test("antigravity passthrough forwards Cloud Code envelopes instead of dropping them as empty", async () => {
   const text = await readTransformed([envelope("Hi")], options);
 
-  assert.match(text, /"text":"Hi"/, `expected the Cloud Code envelope to be forwarded; got: ${text}`);
+  assert.match(
+    text,
+    /"text":"Hi"/,
+    `expected the Cloud Code envelope to be forwarded; got: ${text}`
+  );
   assert.equal(
     envelope("Hi"),
     `data: ${JSON.stringify({ response: { candidates: [{ content: { role: "model", parts: [{ text: "Hi" }] } }] } })}\n\n`,
@@ -71,6 +78,63 @@ test("antigravity passthrough keeps a bare Cloud Code candidate without content 
     text,
     /"finishReason":"STOP"/,
     `expected the Cloud Code finish candidate to be forwarded; got: ${text}`
+  );
+});
+
+test("antigravity passthrough forwards an envelope whose parts are empty", async () => {
+  const empty = `data: ${JSON.stringify({
+    response: {
+      candidates: [{ content: { role: "model", parts: [] } }],
+      responseId: "resp-empty-parts",
+    },
+  })}\n\n`;
+  const text = await readTransformed([empty], options);
+
+  assert.match(
+    text,
+    /"responseId":"resp-empty-parts"/,
+    `expected the envelope with empty parts to be forwarded; got: ${text}`
+  );
+});
+
+test("antigravity passthrough forwards a thought signature that has no text", async () => {
+  const signature = `data: ${JSON.stringify({
+    response: {
+      candidates: [
+        { content: { role: "model", parts: [{ text: "", thoughtSignature: "sig-opaque" }] } },
+      ],
+    },
+  })}\n\n`;
+  const text = await readTransformed([signature], options);
+
+  assert.match(
+    text,
+    /"thoughtSignature":"sig-opaque"/,
+    `expected the signature-only part to be forwarded; got: ${text}`
+  );
+});
+
+test("a passthrough client other than Antigravity keeps the OpenAI content gate", async () => {
+  const text = await readTransformed(
+    [
+      `data: ${JSON.stringify({
+        id: "chatcmpl_empty_gemini_client",
+        object: "chat.completion.chunk",
+        choices: [{ index: 0, delta: { content: "" }, finish_reason: null }],
+      })}\n\n`,
+    ],
+    {
+      mode: "passthrough",
+      clientResponseFormat: FORMATS.GEMINI,
+      provider: "gemini",
+      model: "gemini-3.8-flash",
+      body: { contents: [{ role: "user", parts: [{ text: "hi" }] }] },
+    }
+  );
+
+  assert.ok(
+    !text.includes("chatcmpl_empty_gemini_client"),
+    `expected the empty chunk to be dropped; got: ${text}`
   );
 });
 
