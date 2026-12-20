@@ -427,27 +427,45 @@ export const shouldUseShellForCommand = (command: string): boolean => {
   return isWindows() && /\.(?:cmd|bat)$/i.test(command);
 };
 
+/** Environment variable that carries a `.cmd`/`.bat` shim path to cmd.exe (#20514). */
+export const CLI_SHIM_ENV_VAR = "OMNIROUTE_CLI_SHIM";
+
 /**
  * Build the spawn() call for a CLI probe (#20514).
  *
  * `spawn(path, args, { shell: true })` does NOT quote `path` for cmd.exe, so a
  * `.cmd`/`.bat` shim under a directory with a space (`C:\Users\First Last\...`)
  * was split at the space and the healthcheck failed. Shims go through
- * `ComSpec /d /s /c ""<path>" <args>"` instead — the same form Node itself uses
- * for `shell: true` — with windowsVerbatimArguments so Node does not escape the
- * already-quoted command line again. Direct executables keep a raw argv.
+ * `ComSpec /d /s /v:on /c ""!OMNIROUTE_CLI_SHIM!" <args>"`: the path travels in the
+ * environment and cmd.exe reads it with delayed expansion, which happens after the
+ * command line is parsed, so the path is never part of the parsed line (Hard Rule 13).
+ * windowsVerbatimArguments keeps Node from escaping that line again. The probe args
+ * are fixed flags. Direct executables keep a raw argv and the caller's environment.
  */
 export const buildProcessSpawn = (
   command: string,
   args: string[],
   useShell: boolean,
-  comSpec?: string
-): { file: string; args: string[]; options: { windowsVerbatimArguments?: boolean } } =>
+  comSpec?: string,
+  env?: Record<string, string | undefined>
+): {
+  file: string;
+  args: string[];
+  options: { windowsVerbatimArguments?: boolean };
+  env?: Record<string, string | undefined>;
+} =>
   useShell
     ? {
         file: comSpec || "cmd.exe",
-        args: ["/d", "/s", "/c", `"${[`"${command}"`, ...args].join(" ")}"`],
+        args: [
+          "/d",
+          "/s",
+          "/v:on",
+          "/c",
+          `""!${CLI_SHIM_ENV_VAR}!"${args.map((a) => ` ${a}`).join("")}"`,
+        ],
         options: { windowsVerbatimArguments: true },
+        env: { ...(env ?? process.env), [CLI_SHIM_ENV_VAR]: command },
       }
     : { file: command, args, options: {} };
 
@@ -479,18 +497,19 @@ const runProcess = (
 
     // When useShell is false (.exe and all non-Windows), spawn passes `command`
     // as a raw argv[0] and the OS loader handles spaces. When useShell is true
-    // (.cmd/.bat on Windows), the shim goes through cmd.exe with its path quoted
-    // (#20514); `command` already passed the metacharacter guard above, and the
-    // probe args are fixed flags, never request input.
+    // (.cmd/.bat on Windows), the shim goes through cmd.exe and its path reaches
+    // cmd.exe in the environment, not in the command line (#20514, Hard Rule 13);
+    // the probe args are fixed flags, never request input.
     const spawnSpec = buildProcessSpawn(
       command,
       args,
       useShell,
-      env?.ComSpec || process.env.ComSpec
+      env?.ComSpec || process.env.ComSpec,
+      env
     );
     const child = spawn(spawnSpec.file, spawnSpec.args, {
       windowsHide: true,
-      env: env as NodeJS.ProcessEnv,
+      env: (spawnSpec.env ?? env) as NodeJS.ProcessEnv,
       stdio: ["ignore", "pipe", "pipe"],
       ...spawnSpec.options,
     });

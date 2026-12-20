@@ -20,14 +20,31 @@ test.after(() => {
   fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("#20514: a .cmd shim is spawned through ComSpec with the path quoted verbatim", async () => {
-  const { buildProcessSpawn } = await import("../../src/shared/services/cliRuntime.ts");
-  const shim = "C:\\Users\\First Last (x86)\\AppData\\Roaming\\npm\\claude.cmd";
+test("#20514: a .cmd shim runs through ComSpec with its path passed in the environment", async () => {
+  const { buildProcessSpawn, CLI_SHIM_ENV_VAR } =
+    await import("../../src/shared/services/cliRuntime.ts");
+  // A spaced directory plus characters cmd.exe treats specially. The probe must keep the
+  // path out of the command line and hand it to cmd.exe as an environment value (Hard Rule 13).
+  const shim = "C:\\Users\\First Last (x86)\\100%^done!\\AppData\\Roaming\\npm\\claude.cmd";
 
-  const spawnSpec = buildProcessSpawn(shim, ["--version"], true, "C:\\Windows\\system32\\cmd.exe");
+  const spawnSpec = buildProcessSpawn(shim, ["--version"], true, "C:\\Windows\\system32\\cmd.exe", {
+    PATH: "C:\\Windows",
+  });
 
   assert.equal(spawnSpec.file, "C:\\Windows\\system32\\cmd.exe");
-  assert.deepEqual(spawnSpec.args, ["/d", "/s", "/c", `""${shim}" --version"`]);
+  assert.deepEqual(spawnSpec.args, [
+    "/d",
+    "/s",
+    "/v:on",
+    "/c",
+    `""!${CLI_SHIM_ENV_VAR}!" --version"`,
+  ]);
+  for (const arg of spawnSpec.args) {
+    assert.equal(arg.includes(shim), false, "the shim path never enters the command line");
+    assert.equal(arg.includes("First Last"), false);
+  }
+  assert.equal(spawnSpec.env?.[CLI_SHIM_ENV_VAR], shim);
+  assert.equal(spawnSpec.env?.PATH, "C:\\Windows", "the caller's environment is kept");
   assert.equal(spawnSpec.options.windowsVerbatimArguments, true);
   assert.equal("shell" in spawnSpec.options, false);
 });
@@ -41,6 +58,11 @@ test("#20514: direct executables keep a raw argv without cmd.exe", async () => {
   assert.equal(spawnSpec.file, exe);
   assert.deepEqual(spawnSpec.args, ["--version"]);
   assert.deepEqual(spawnSpec.options, {});
+  assert.equal(
+    spawnSpec.env,
+    undefined,
+    "a direct executable keeps the caller's environment as is"
+  );
 });
 
 test(
