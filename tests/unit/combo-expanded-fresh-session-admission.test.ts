@@ -743,36 +743,6 @@ test("review 3: a stored auto fallback respects its configured admission pin", a
   }
 });
 
-test("review follow-up: a marked business failure never reaches global fallback", async () => {
-  const a = await seedAccount("busy-pin", 2, 1);
-  const b = await seedAccount("business-pin", 3, null);
-  const c = await seedAccount("outside-pool", 1, null);
-  await providersDb.updateProviderConnection(b.id, {
-    providerSpecificData: { apiType: "custom-json" },
-  });
-  const combo = await createPinnedCombo("business-no-replay", [a, b]);
-  await settingsDb.updateSettings({
-    globalFallbackModel: "openai/gpt-4o-mini",
-    sessionAffinityTtlMs: 0,
-  });
-  const release = await occupy(a, 1);
-  const seen: string[] = [];
-  globalThis.fetch = async (_input, init) => {
-    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
-    seen.push(token);
-    return token === c.token
-      ? buildOpenAIResponse("unsafe replay", "gpt-4o-mini")
-      : Response.json({ error: { message: "business endpoint failure" } }, { status: 503 });
-  };
-  try {
-    const response = await chat(combo, "no-replay");
-    assert.equal(response.status, 503, await response.text());
-    assert.deepEqual(seen, [b.token]);
-  } finally {
-    release();
-  }
-});
-
 test("review follow-up: redirected pin reuses recorded affinity with combo stickiness disabled", async () => {
   const a = await seedAccount("redirect-affinity-a", 1, 1);
   const b = await seedAccount("redirect-affinity-b", 2, null);

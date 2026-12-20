@@ -63,7 +63,7 @@ the combo does not try the global fallback model. A successful preflight or a
 shadow request does not count as a foreground execution attempt. Once a
 foreground executor is called (including a local executor failure before a
 network request is sent), ordinary 502/503 fallback rules apply. Local process
-pressure and no-replay responses still suppress fallback. A saved auto combo
+pressure still suppresses fallback. A saved auto combo
 used as that fallback honors its own pins, admission and existing affinity. The threshold is checked again at dispatch rather
 than reusing preflight credentials.
 

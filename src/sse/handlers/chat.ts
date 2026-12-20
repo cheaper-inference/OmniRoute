@@ -1621,7 +1621,6 @@ async function handleAdmittedChat(
       (!pinnedSessionAdmissionBlocked ||
         foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
       !isMarkedLocalProcessPressureResponse(response) &&
-      !isNoReplayResponse(response) &&
       typeof (settings as any)?.globalFallbackModel === "string" &&
       (settings as any).globalFallbackModel.trim()
     ) {
