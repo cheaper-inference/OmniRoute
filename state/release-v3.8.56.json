@@ -127,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 576,
-    "ciRuns": 456,
+    "batchSeq": 577,
+    "ciRuns": 457,
     "landedPrs": 1084,
     "landedBatches": 408,
     "redBatches": 49,
@@ -136,16 +136,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T16:20:15.381Z",
-      "type": "landed",
-      "batchId": "b526",
-      "prs": [
-        23366
-      ],
-      "sha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50510229965"
-    },
     {
       "at": "2026-12-19T16:20:48.381Z",
       "type": "batch-started",
@@ -2993,9 +2983,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50688251232"
+    },
+    {
+      "at": "2026-12-20T22:45:02.746Z",
+      "type": "batch-started",
+      "batchId": "b577",
+      "prs": [
+        23331
+      ],
+      "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
+      "detail": "1 PR(s) on cab6f8ce5566; window 9; stacked on b576, compared with 92a664294779",
+      "labeledAt": {
+        "23331": "2026-12-20T22:36:33Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50690263791"
     }
   ],
-  "updatedAt": "2026-12-20T22:34:06.845Z",
+  "updatedAt": "2026-12-20T22:45:04.435Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3006,5 +3012,63 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T22:33:59.237Z"
+  "lastFullReadAt": "2026-12-20T22:44:25.558Z",
+  "stack": [
+    {
+      "batchId": "b577",
+      "candidateRef": "omni-queue/release-v3.8.56/b577-e780c98b9024",
+      "candidateSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
+      "baseSha": "cab6f8ce55661a4ae826fcedc097747cfadfc6d7",
+      "compareSha": "92a6642947797c1c447dc4299b9cfe297d33463b",
+      "treeSha": "8c72163081daca8bb5afdc54f18bdfefdb7bf72f",
+      "prs": [
+        {
+          "n": 23331,
+          "head": "6aaa6018dec123509f9c11ed0311baa57dd9369a",
+          "title": "fix(sse): preserve native Responses tools and reasoning across combo retries",
+          "author": "fidelix",
+          "labeledAt": "2026-12-20T22:36:33Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23263,
+          "head": "0de58a36ab29a5a9c5e4f2258ff12cafdca0a75f",
+          "title": "fix(combo): enforce parent comboTimeoutMs in executeRuntimeUnitCombo",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-20T22:18:49Z"
+        },
+        {
+          "n": 21893,
+          "head": "f897b79a3d6da7445e732ed9de466fd2bac72b0b",
+          "title": "fix(auth): require management auth and binary allowlist for ACP custom agents in open mode",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-20T22:19:01Z"
+        },
+        {
+          "n": 22360,
+          "head": "cf8e3fb9c47ce14aa75c9bbb090b78cf0ef51fce",
+          "title": "fix(security): enable pinDns on provider-nodes/validate fetches (#22353)",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-20T22:19:13Z"
+        },
+        {
+          "n": 22091,
+          "head": "41cbca2ff8b567d3150d04b41421711935d50a3f",
+          "title": "fix(cli): quote Windows .cmd shim paths in the CLI healthcheck (#20514)",
+          "author": "alltomatos",
+          "labeledAt": "2026-12-20T22:19:23Z"
+        },
+        {
+          "n": 23685,
+          "head": "08d0c3c95c6f9475bf5c65e00d454e47825a3ccb",
+          "title": "fix(providers): fetch document URLs sent in file_data on ChatGPT Web and Gemini Web",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T22:19:32Z"
+        }
+      ],
+      "startedAt": "2026-12-20T22:44:58.950Z",
+      "status": "testing"
+    }
+  ]
 }
