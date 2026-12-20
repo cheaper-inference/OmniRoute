@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b544",
+    "batchId": "b545",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b544-616d75e7beb5",
-    "candidateSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-    "baseSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
-    "treeSha": "451e1e6888a94011115017a10e99061d67053293",
+    "candidateRef": "omni-queue/release-v3.8.56/b545-b4d6f57b9e73",
+    "candidateSha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
+    "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+    "treeSha": "1ef9d21b18581f7857ced2411d12b48d63c43334",
     "prs": [
       {
-        "n": 22050,
-        "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
-        "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
-        "author": "wray-lee",
-        "labeledAt": "2026-12-19T23:26:05Z"
+        "n": 23594,
+        "head": "b04fb576fd08fcfa2825d7e0a62e399ab77190bc",
+        "title": "fix(gemini): preserve Helium reasoning levels in translation",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-19T23:53:55Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T23:36:10.322Z",
+    "stage": "testing",
+    "startedAt": "2026-12-20T00:00:10.457Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
@@ -72,11 +72,24 @@
         "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-19T23:09:21Z"
+      },
+      {
+        "n": 22050,
+        "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
+        "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
+        "author": "wray-lee",
+        "labeledAt": "2026-12-19T23:26:05Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+      "ref": "omni-queue/release-v3.8.56/b544-616d75e7beb5",
+      "status": "green",
+      "startedAt": "2026-12-19T23:36:10.322Z",
+      "signatures": []
+    },
     {
       "baseSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
       "ref": "omni-queue/release-v3.8.56/b543-512f6657b39c",
@@ -139,13 +152,6 @@
       "status": "green",
       "startedAt": "2026-12-19T20:21:45.621Z",
       "signatures": []
-    },
-    {
-      "baseSha": "06740b08f890186cce5ee84e97950d987ec685b8",
-      "ref": "omni-queue/release-v3.8.56/b534-06740b08f890",
-      "status": "green",
-      "startedAt": "2026-12-19T20:02:31.769Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -154,59 +160,13 @@
   "counters": {
     "batchSeq": 545,
     "ciRuns": 425,
-    "landedPrs": 991,
-    "landedBatches": 378,
+    "landedPrs": 992,
+    "landedBatches": 379,
     "redBatches": 48,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T03:00:15.007Z",
-      "type": "batch-started",
-      "batchId": "b495",
-      "prs": [
-        22500,
-        22594,
-        23240,
-        23241
-      ],
-      "sha": "ff3354d7e3d8ec30d02eaff87da0a0fc4412bfe5",
-      "detail": "bisect of b492: 4 PR(s) on 0e65fbe29df2; prefix 4 of 7 (parallel round)",
-      "labeledAt": {
-        "22500": "2026-12-18T02:40:48Z",
-        "22594": "2026-12-18T02:40:48Z",
-        "23240": "2026-12-18T02:40:49Z",
-        "23241": "2026-12-18T02:40:49Z"
-      },
-      "kind": "segment",
-      "root": "b492",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50213594950"
-    },
-    {
-      "at": "2026-12-18T03:00:33.838Z",
-      "type": "batch-started",
-      "batchId": "b496",
-      "prs": [
-        22500,
-        22594,
-        23240,
-        23241,
-        23242
-      ],
-      "sha": "714a53819b7b80157d5c21f4e5f6468483f39c78",
-      "detail": "bisect of b492: 5 PR(s) on 0e65fbe29df2; prefix 5 of 7 (parallel round)",
-      "labeledAt": {
-        "22500": "2026-12-18T02:40:48Z",
-        "22594": "2026-12-18T02:40:48Z",
-        "23240": "2026-12-18T02:40:49Z",
-        "23241": "2026-12-18T02:40:49Z",
-        "23242": "2026-12-18T02:40:49Z"
-      },
-      "kind": "segment",
-      "root": "b492",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50213594950"
-    },
     {
       "at": "2026-12-18T03:00:33.838Z",
       "type": "bisect-split",
@@ -3127,9 +3087,30 @@
       ],
       "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50557027354"
+    },
+    {
+      "at": "2026-12-20T00:03:09.073Z",
+      "type": "land-blessed",
+      "batchId": "b544",
+      "prs": [
+        22050
+      ],
+      "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50557027354"
+    },
+    {
+      "at": "2026-12-20T00:03:12.133Z",
+      "type": "landed",
+      "batchId": "b544",
+      "prs": [
+        22050
+      ],
+      "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50557027354"
     }
   ],
-  "updatedAt": "2026-12-20T00:03:07.125Z",
+  "updatedAt": "2026-12-20T00:03:21.659Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3140,88 +3121,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T23:59:41.099Z",
-  "stack": [
-    {
-      "batchId": "b545",
-      "candidateRef": "omni-queue/release-v3.8.56/b545-b4d6f57b9e73",
-      "candidateSha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
-      "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-      "treeSha": "1ef9d21b18581f7857ced2411d12b48d63c43334",
-      "prs": [
-        {
-          "n": 23594,
-          "head": "b04fb576fd08fcfa2825d7e0a62e399ab77190bc",
-          "title": "fix(gemini): preserve Helium reasoning levels in translation",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-19T23:53:55Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20308,
-          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
-          "title": "fix(routing): retain discovered Claude versions across refresh failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-19T21:45:25Z"
-        },
-        {
-          "n": 22484,
-          "head": "593a29f36ff86a4953527df546376971d531916a",
-          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-19T22:19:31Z"
-        },
-        {
-          "n": 23184,
-          "head": "29769b8d686d4494c36d749f507bdec1a009e912",
-          "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-19T22:51:24Z"
-        },
-        {
-          "n": 21304,
-          "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
-          "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-19T22:55:52Z"
-        },
-        {
-          "n": 23619,
-          "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
-          "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:04Z"
-        },
-        {
-          "n": 23622,
-          "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
-          "title": "docs(providers): allow pointing to a removed service's own official client",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:12Z"
-        },
-        {
-          "n": 23618,
-          "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
-          "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:21Z"
-        },
-        {
-          "n": 22050,
-          "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
-          "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
-          "author": "wray-lee",
-          "labeledAt": "2026-12-19T23:26:05Z"
-        }
-      ],
-      "startedAt": "2026-12-20T00:00:10.457Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T00:03:07.125Z"
-  }
+  "lastFullReadAt": "2026-12-20T00:03:17.940Z"
 }
