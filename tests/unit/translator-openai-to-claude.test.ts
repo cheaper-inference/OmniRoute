@@ -294,10 +294,14 @@ test("OpenAI -> Claude does not leave tool results separated from their tool use
 });
 
 test("OpenAI -> Claude maps tool_choice and injects response_format instructions into system", () => {
+  // Claude rejects a tool_choice on a request without tools, so the request declares one.
+  const tools = [{ type: "function", function: { name: "emit_json", parameters: {} } }];
   const schemaResult = openaiToClaudeRequest(
     "claude-4-sonnet",
     {
       messages: [{ role: "user", content: "Return JSON" }],
+      tools,
+      _disableToolPrefix: true,
       tool_choice: "required",
       response_format: {
         type: "json_schema",
@@ -321,6 +325,8 @@ test("OpenAI -> Claude maps tool_choice and injects response_format instructions
     "claude-4-sonnet",
     {
       messages: [{ role: "user", content: "Return JSON" }],
+      tools,
+      _disableToolPrefix: true,
       tool_choice: { function: { name: "emit_json" } },
       response_format: { type: "json_object" },
     },

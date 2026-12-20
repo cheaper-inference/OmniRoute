@@ -6,6 +6,8 @@ export type LastResortBudgetInput = {
   system: number;
   instructions: number;
   total: number;
+  /** Part of `messages` compressContext cannot see: Responses items the adapter does not map. */
+  unmapped?: number;
 };
 
 /**
@@ -24,11 +26,15 @@ export function resolveLastResortMessageBudget(input: LastResortBudgetInput): nu
     return null;
   }
   const factor = calibrated / total;
+  const unmapped = Math.max(0, input.unmapped ?? 0);
   const fixed =
-    Math.max(0, input.tools) + Math.max(0, input.system) + Math.max(0, input.instructions);
+    Math.max(0, input.tools) +
+    Math.max(0, input.system) +
+    Math.max(0, input.instructions) +
+    unmapped;
   const budget = Math.floor(ceiling / factor - fixed) - 1;
   if (!Number.isFinite(budget) || budget < 1) return null;
-  const messages = Math.max(0, input.messages);
+  const messages = Math.max(0, input.messages - unmapped);
   if (messages > 0 && budget > messages) return messages;
   return budget;
 }
