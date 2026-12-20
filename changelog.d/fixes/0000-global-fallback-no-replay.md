@@ -1,0 +1,1 @@
+- **fix(routing):** Honor no-replay responses at global fallback so a failed business request is not sent to a second model.

@@ -1576,6 +1576,7 @@ async function handleAdmittedChat(
       !response.ok &&
       [502, 503].includes(response.status) &&
       !isMarkedLocalProcessPressureResponse(response) &&
+      !isNoReplayResponse(response) &&
       typeof (settings as any)?.globalFallbackModel === "string" &&
       (settings as any).globalFallbackModel.trim()
     ) {
