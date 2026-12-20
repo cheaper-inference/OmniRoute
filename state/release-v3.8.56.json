@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b570",
+    "batchId": "b571",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b570-0142b3e61734",
-    "candidateSha": "0142b3e6173411bf0ed62642c018145af95e7498",
-    "baseSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
-    "treeSha": "c5712ffc6a80baafc10bb6150433f0d03c1aaba6",
+    "candidateRef": "omni-queue/release-v3.8.56/b571-931ec7a8b019",
+    "candidateSha": "931ec7a8b019af90b6c92e91b0d06496c5c8e846",
+    "baseSha": "0142b3e6173411bf0ed62642c018145af95e7498",
+    "treeSha": "dbff9079e9f61d3004f2079f262a04777c613d3f",
     "prs": [
+      {
+        "n": 22846,
+        "head": "33c778bb1560d4393b11e420307edb44c9f48018",
+        "title": "fix(translator): stable prompt-cache bytes (stub tools, session headers), promptCacheKey alias, Claude betas, Codex metadata escape (6 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T16:35:47Z"
+      },
+      {
+        "n": 22507,
+        "head": "f34b64e403af4fd9ebb63cf97721edcd19dfd51f",
+        "title": "fix(codebuddy): stop duplicate OAuth refresh and fallback cascade on 403 restriction",
+        "author": "cuhawk",
+        "labeledAt": "2026-12-20T16:36:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T16:37:07.898Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
+    "chainPrs": [
       {
         "n": 23648,
         "head": "80a4b7d1ff9014fc152dc08008019eb46d2b7a32",
@@ -31,14 +52,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-20T15:59:51Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T16:13:41.850Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0142b3e6173411bf0ed62642c018145af95e7498",
+      "ref": "omni-queue/release-v3.8.56/b570-0142b3e61734",
+      "status": "green",
+      "startedAt": "2026-12-20T16:13:41.850Z",
+      "signatures": []
+    },
     {
       "baseSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
       "ref": "omni-queue/release-v3.8.56/b569-34af34dd29a2",
@@ -101,13 +124,6 @@
       "status": "green",
       "startedAt": "2026-12-20T06:09:44.922Z",
       "signatures": []
-    },
-    {
-      "baseSha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
-      "ref": "omni-queue/release-v3.8.56/b560-aeefcbad2875",
-      "status": "green",
-      "startedAt": "2026-12-20T06:03:40.834Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,55 +132,13 @@
   "counters": {
     "batchSeq": 571,
     "ciRuns": 451,
-    "landedPrs": 1055,
-    "landedBatches": 402,
+    "landedPrs": 1058,
+    "landedBatches": 403,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T14:21:15.311Z",
-      "type": "batch-started",
-      "batchId": "b520",
-      "prs": [
-        23330,
-        23332,
-        23334,
-        23383,
-        23340,
-        23148
-      ],
-      "sha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
-      "detail": "6 PR(s) on 0fae6c64e8be; window 9",
-      "labeledAt": {
-        "23148": "2026-12-19T14:12:18Z",
-        "23330": "2026-12-19T14:12:03Z",
-        "23332": "2026-12-19T14:12:05Z",
-        "23334": "2026-12-19T14:12:08Z",
-        "23340": "2026-12-19T14:12:15Z",
-        "23383": "2026-12-19T14:12:11Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50498190903"
-    },
-    {
-      "at": "2026-12-19T14:45:45.463Z",
-      "type": "batch-started",
-      "batchId": "b521",
-      "prs": [
-        23372
-      ],
-      "sha": "73184408a6897070c7d5869ed31e0a8ca9f026bb",
-      "detail": "1 PR(s) on 9516d29e68a0; window 9; stacked on b520, compared with 0fae6c64e8be",
-      "labeledAt": {
-        "23372": "2026-12-19T14:37:56Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50500566015"
-    },
     {
       "at": "2026-12-19T14:46:18.678Z",
       "type": "checks-green",
@@ -2975,9 +2949,34 @@
       ],
       "sha": "0142b3e6173411bf0ed62642c018145af95e7498",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651573687"
+    },
+    {
+      "at": "2026-12-20T16:40:06.112Z",
+      "type": "land-blessed",
+      "batchId": "b570",
+      "prs": [
+        23648,
+        22848,
+        23660
+      ],
+      "sha": "0142b3e6173411bf0ed62642c018145af95e7498",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651573687"
+    },
+    {
+      "at": "2026-12-20T16:40:09.151Z",
+      "type": "landed",
+      "batchId": "b570",
+      "prs": [
+        23648,
+        22848,
+        23660
+      ],
+      "sha": "0142b3e6173411bf0ed62642c018145af95e7498",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651573687"
     }
   ],
-  "updatedAt": "2026-12-20T16:40:03.986Z",
+  "updatedAt": "2026-12-20T16:40:23.900Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2988,60 +2987,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T16:36:34.873Z",
-  "stack": [
-    {
-      "batchId": "b571",
-      "candidateRef": "omni-queue/release-v3.8.56/b571-931ec7a8b019",
-      "candidateSha": "931ec7a8b019af90b6c92e91b0d06496c5c8e846",
-      "baseSha": "0142b3e6173411bf0ed62642c018145af95e7498",
-      "compareSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
-      "treeSha": "dbff9079e9f61d3004f2079f262a04777c613d3f",
-      "prs": [
-        {
-          "n": 22846,
-          "head": "33c778bb1560d4393b11e420307edb44c9f48018",
-          "title": "fix(translator): stable prompt-cache bytes (stub tools, session headers), promptCacheKey alias, Claude betas, Codex metadata escape (6 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T16:35:47Z"
-        },
-        {
-          "n": 22507,
-          "head": "f34b64e403af4fd9ebb63cf97721edcd19dfd51f",
-          "title": "fix(codebuddy): stop duplicate OAuth refresh and fallback cascade on 403 restriction",
-          "author": "cuhawk",
-          "labeledAt": "2026-12-20T16:36:03Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23648,
-          "head": "80a4b7d1ff9014fc152dc08008019eb46d2b7a32",
-          "title": "fix(db): read the analytics rollups directly on the sql.js driver",
-          "author": "yourspraveen",
-          "labeledAt": "2026-12-20T15:59:23Z"
-        },
-        {
-          "n": 22848,
-          "head": "feb7f1e62127030f2f3724cc5b08175d99e0b266",
-          "title": "feat(sse): send OTLP collector headers with routing traces",
-          "author": "lanjak",
-          "labeledAt": "2026-12-20T15:59:37Z"
-        },
-        {
-          "n": 23660,
-          "head": "e17ec7ffad6529933ef7ec07191744f72f681c13",
-          "title": "fix(observability): preserve a safe outbound request shape for 422 logs",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-20T15:59:51Z"
-        }
-      ],
-      "startedAt": "2026-12-20T16:37:07.898Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T16:40:03.986Z"
-  }
+  "lastFullReadAt": "2026-12-20T16:40:19.758Z"
 }
