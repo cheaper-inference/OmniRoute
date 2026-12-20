@@ -284,6 +284,16 @@ function extractLastUserText(messages: unknown[]): string | undefined {
   return undefined;
 }
 
+function getVisionDescriptionCache(
+  runtime: ReturnType<typeof resolveVisionBridgeRuntimeSettings>,
+  resolvedBareTargetModel: string | null
+) {
+  // A resolved bare target can change caption routing. The shared cache does not
+  // capture the authorization or task context of the caption that it returns.
+  if (resolvedBareTargetModel) return null;
+  return runtime.cacheEnabled ? getSharedBridgeCacheFor(runtime) : null;
+}
+
 export interface VisionBridgeDependencies {
   getSettings?: () => Promise<Record<string, unknown>>;
   callVisionModel?: (
@@ -758,7 +768,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // description; a genuinely NEW image has a different contentRef and still
     // misses. The task-aware prompt is what the vision model actually receives
     // on the first describe, so no description quality is lost.
-    const cache = runtime.cacheEnabled ? getSharedBridgeCacheFor(runtime) : null;
+    const cache = getVisionDescriptionCache(runtime, bareResolvedTargetModel);
 
     // Process images with bounded concurrency and fast-fail short-circuit on
     // provider-wide 429/503/circuit-breaker failures (#21995), while preserving

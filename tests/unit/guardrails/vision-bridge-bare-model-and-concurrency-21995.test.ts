@@ -30,6 +30,10 @@ const {
   runBoundedVisionDescriptions,
 } = await import("../../../src/lib/guardrails/visionBridgeDescribePool.ts");
 const { resetGuardrailsForTests } = await import("../../../src/lib/guardrails/registry.ts");
+const { getSharedBridgeCacheFor } =
+  await import("../../../src/lib/guardrails/modalityBridge/bridgeCache.ts");
+const { resolveVisionBridgeRuntimeSettings } =
+  await import("../../../src/shared/constants/modalityBridgeDefaults.ts");
 import type { GuardrailContext } from "../../../src/lib/guardrails/base.ts";
 import type { VisionModelConfig } from "../../../src/lib/guardrails/visionBridgeHelpers.ts";
 
@@ -195,7 +199,7 @@ test("#23641: a bare alias uses its target instead of its own vision-looking mod
   assert.equal((result.meta as Record<string, unknown> | undefined)?.imagesKept, 1);
 });
 
-test("#23641: an alias name cannot prove vision for an undeclared target", async () => {
+test("#23641: an alias name cannot prove vision for an undeclared target", async (t) => {
   resetDbState();
   const alias = "claude-opus-5-5";
   const target = "openai/undeclared-model-23641";
@@ -205,14 +209,20 @@ test("#23641: an alias name cannot prove vision for an undeclared target", async
   invalidateDbCache();
   assert.equal(getResolvedModelCapabilities(target).supportsVision, null);
 
+  const settings = {
+    ...baseSettings(),
+    visionBridgeModel: bridgeModel,
+    visionBridgeRerouteTextOnly: true,
+    modalityBridgeCacheEnabled: true,
+  };
+  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
+  // Do not seed or read real cache values: verify only the expected store contract.
+  const lookup = t.mock.method(cache, "get", () => undefined);
+  const store = t.mock.method(cache, "set", () => {});
   let describeCalls = 0;
   const guardrail = new VisionBridgeGuardrail({
     deps: {
-      getSettings: async () => ({
-        ...baseSettings(),
-        visionBridgeModel: bridgeModel,
-        visionBridgeRerouteTextOnly: true,
-      }),
+      getSettings: async () => settings,
       resolveComboVisionDecision: async () => "not-combo",
       hasUsableCredentials: async (model) => model === bridgeModel || model === target,
       callVisionModel: async () => {
@@ -230,6 +240,11 @@ test("#23641: an alias name cannot prove vision for an undeclared target", async
   assert.equal((result.modifiedPayload as Record<string, unknown>)?.model, alias);
   assert.equal((result.meta as Record<string, unknown> | undefined)?.rerouted, undefined);
   assert.equal(describeCalls, 1);
+  assert.deepEqual(
+    [lookup.mock.callCount(), store.mock.callCount()],
+    [0, 0],
+    "a resolved bare alias must neither read nor write the shared caption cache"
+  );
 });
 
 test("#23641: a routed target on the forced bridge list is still described", async () => {

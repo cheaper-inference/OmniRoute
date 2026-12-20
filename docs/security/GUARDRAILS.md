@@ -174,11 +174,14 @@ the "unset" default.
 #### Describe cache (`modalityBridge/bridgeCache.ts`)
 
 In-memory LRU + TTL cache for describe outputs, shared process-wide.
-Key = `sha256(imageRef + composedPrompt + configuredBridgeModel)` with
-length-prefix framing (no field-boundary collisions). The model component is
-the **configured** bridge model, not the model that actually answered —
-`callVisionModel` may fall back internally, and keying per attempt would
-fragment the cache. Failed describes are never cached. Settings:
+The vision key hashes the serialized image reference, base prompt, and
+configured bridge model. It does not include the task-aware prompt or the
+model that actually answered, which can differ after a fallback. Failed
+descriptions are never cached. When a bare model resolves to a concrete
+provider/model and still needs captioning, the bridge makes a fresh description
+instead of reading or writing the shared cache.
+
+Settings:
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |
