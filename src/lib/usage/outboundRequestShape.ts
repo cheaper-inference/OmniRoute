@@ -1,22 +1,4 @@
-import { z } from "zod";
-
-const arrayCount = z.number().int().min(0).max(0xffffffff).optional();
-const outboundRequestShapeSchema = z.strictObject({
-  messages: arrayCount,
-  inputItems: arrayCount,
-  contents: arrayCount,
-  tools: arrayCount,
-  outputLimit: z.boolean(),
-  streamOptions: z.boolean(),
-  reasoningOptions: z.boolean(),
-});
-
-export type OutboundRequestShape = z.infer<typeof outboundRequestShapeSchema>;
-
-export function parseOutboundRequestShape(value: unknown): OutboundRequestShape | null {
-  const parsed = outboundRequestShapeSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
-}
+import type { OutboundRequestShape } from "./callLogArtifacts.ts";
 
 function ownArrayLength(body: object, key: string): number | undefined {
   // Do not read accessor properties or array elements, only the length of the JSON list.
@@ -52,27 +34,4 @@ function summarizeRequest(body: object): OutboundRequestShape | null {
   return Object.values(shape).some((value) => value !== undefined && value !== false)
     ? shape
     : null;
-}
-
-export function appendOutboundRequestShape(error: unknown, value: unknown): unknown {
-  if (typeof error !== "string" || !error) return error;
-  const shape = parseOutboundRequestShape(value);
-  if (!shape) return error;
-  const shapes: Array<[string, number | boolean | undefined]> = [
-    ["messages", shape.messages],
-    ["input items", shape.inputItems],
-    ["contents", shape.contents],
-    ["tools", shape.tools],
-    ["output token limit", shape.outputLimit],
-    ["stream options", shape.streamOptions],
-    ["reasoning options", shape.reasoningOptions],
-  ];
-  const facts = shapes.flatMap(([label, value]) => {
-    if (typeof value === "number") return [`${label}=${value}`];
-    return value === true ? [`${label}=present`] : [];
-  });
-  return facts.length
-    ? `${error}
-Outbound request shape: ${facts.join(", ")}`
-    : error;
 }

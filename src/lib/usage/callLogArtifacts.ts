@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { boolean, number, strictObject, type infer as Infer } from "zod";
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { resolveWritableDataDir } from "../dataPaths.ts";
 import {
@@ -13,8 +14,6 @@ import {
   CALL_LOG_STREAM_CHUNKS_OMITTED_FOR_SIZE_LIMIT as STREAM_CHUNKS_OMITTED_FOR_SIZE_LIMIT,
   isSizeLimitOmissionMarker,
 } from "../../shared/constants/callLogSizeLimitMarkers.ts";
-
-import { parseOutboundRequestShape, type OutboundRequestShape } from "./outboundRequestShape.ts";
 
 const isCloud = typeof globalThis.caches === "object" && globalThis.caches !== null;
 const isBuildPhase =
@@ -95,6 +94,25 @@ function preserveErrorForSizeLimit(error: unknown): unknown {
 
 export type CallLogDetailState =
   "none" | "pending" | "ready" | "missing" | "corrupt" | "legacy-inline";
+
+const arrayCount = number().int().min(0).max(0xffffffff).optional();
+const outboundRequestShapeSchema = strictObject({
+  messages: arrayCount,
+  inputItems: arrayCount,
+  contents: arrayCount,
+  tools: arrayCount,
+  outputLimit: boolean(),
+  streamOptions: boolean(),
+  reasoningOptions: boolean(),
+});
+
+export type OutboundRequestShape = Infer<typeof outboundRequestShapeSchema>;
+
+/** Validate the optional diagnostic at both artifact boundaries. */
+export function parseOutboundRequestShape(value: unknown): OutboundRequestShape | null {
+  const parsed = outboundRequestShapeSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 export type CallLogArtifact = {
   schemaVersion: 5;

@@ -20,8 +20,8 @@ const { getCallLogById, getCallLogs } = await import("../../src/lib/usage/callLo
 const { getCallLogsForExport } = await import("../../src/lib/usage/callLogExportQueries.ts");
 const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/attemptLogging.ts");
 const { GET: getManagementLog } = await import("../../src/app/api/logs/[id]/route.ts");
-const { appendOutboundRequestShape, projectOutboundRequestShape } =
-  await import("../../src/lib/usage/outboundRequestShape.ts");
+const { projectOutboundRequestShape } = await import("../../src/lib/usage/outboundRequestShape.ts");
+const { appendOutboundRequestShape } = await import("../../src/lib/usage/callLogDetailResolver.ts");
 
 before(async () => {
   await coreDb.ensureDbInitialized();

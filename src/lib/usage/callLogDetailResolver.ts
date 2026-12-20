@@ -2,8 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { SqliteAdapter } from "../db/adapters/types";
 import { parseStoredPayload } from "./parseStoredPayload";
-import { appendOutboundRequestShape } from "./outboundRequestShape";
-import { resolveInsideBase, verifyArtifactChecksum } from "./callLogArtifacts";
+import {
+  parseOutboundRequestShape,
+  resolveInsideBase,
+  verifyArtifactChecksum,
+} from "./callLogArtifacts";
 
 /** Read-only surface shared by the dashboard and isolated export process. */
 export interface CallLogReadDb {
@@ -174,6 +177,30 @@ function detailBodyFields(payload: DetailPayload | null, inline: boolean, entryE
     responseBody: payload?.responseBody ?? null,
     error: inline ? payload?.error : (payload?.error ?? entryError),
   };
+}
+
+/** Format only a validated artifact diagnostic. */
+export function appendOutboundRequestShape(error: unknown, value: unknown): unknown {
+  if (typeof error !== "string" || !error) return error;
+  const shape = parseOutboundRequestShape(value);
+  if (!shape) return error;
+  const shapes: Array<[string, number | boolean | undefined]> = [
+    ["messages", shape.messages],
+    ["input items", shape.inputItems],
+    ["contents", shape.contents],
+    ["tools", shape.tools],
+    ["output token limit", shape.outputLimit],
+    ["stream options", shape.streamOptions],
+    ["reasoning options", shape.reasoningOptions],
+  ];
+  const facts = shapes.flatMap(([label, value]) => {
+    if (typeof value === "number") return [`${label}=${value}`];
+    return value === true ? [`${label}=present`] : [];
+  });
+  return facts.length
+    ? `${error}
+Outbound request shape: ${facts.join(", ")}`
+    : error;
 }
 
 /**
