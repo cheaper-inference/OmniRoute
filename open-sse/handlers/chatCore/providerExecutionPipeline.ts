@@ -37,12 +37,14 @@ import {
   runWithCodexResponseFence,
   isCodexResponseCurrent,
 } from "../../services/codexAccount/fences.ts";
+import { normalizeKimiConcurrency } from "../../services/kimiConcurrency.ts";
 import { isTransientCodexCapacity429 } from "../../services/codexAccount/capacity429.ts";
 import {
   getMaxNonStreamingResponseBytes,
   readResponseTextWithinCap,
 } from "../../utils/responseBodyCap.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
+import { stripUndecryptableReasoning } from "../../executors/codex/reasoningReplayRejection.ts";
 
 export interface ChatCoreExecutorResult {
   response: Response;
@@ -552,7 +554,13 @@ export async function runProviderExecutionPipeline(
       if (isPassiveCodex(target.provider) && (await tryAuthenticationRefresh(attempt.response))) {
         continue;
       }
-      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
+      return toOutcome(
+        attempt,
+        wire.currentModel,
+        currentConnectionId(connection),
+        target,
+        authRefreshAttempted
+      );
     }
 
     const after = assertLease(policy, connection, wire.currentModel, authRefreshAttempted);
@@ -560,7 +568,23 @@ export async function runProviderExecutionPipeline(
 
     const status = attempt.response.status;
     if (status >= 200 && status < 300) {
-      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
+      return toOutcome(
+        attempt,
+        wire.currentModel,
+        currentConnectionId(connection),
+        target,
+        authRefreshAttempted
+      );
+    }
+
+    const logicalResponse = await normalizeKimiConcurrency(target.provider, attempt.response);
+    if (logicalResponse !== attempt.response) {
+      return toOutcome(
+        { ...attempt, response: logicalResponse },
+        wire.currentModel,
+        currentConnectionId(connection),
+        target
+      );
     }
 
     // Teach the runtime limiter BEFORE any recovery branch rotates or retries:
@@ -634,6 +658,13 @@ export async function runProviderExecutionPipeline(
           retryAfterMs,
         });
         connection.replaceCredentials(nextCreds as Record<string, unknown>);
+        // Reasoning ciphertext is bound to the account that made it: the new account would
+        // answer 400 invalid_encrypted_content. The per-account 400 retry stays as a backstop.
+        const moved = stripUndecryptableReasoning(wire.body);
+        if (moved.removed > 0) {
+          wire.body = moved.body as Record<string, unknown>;
+          wire.setBodyAndModel(wire.body, wire.currentModel);
+        }
         attempts += 1;
         continue;
       }
@@ -783,7 +814,13 @@ export async function runProviderExecutionPipeline(
           upstreamDiagnostic: signatureRecovery.execution.upstreamDiagnostic,
           upstreamHttpSelection: signatureRecovery.execution.upstreamHttpSelection ?? null,
         };
-        return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
+        return toOutcome(
+          lastAttempt,
+          wire.currentModel,
+          currentConnectionId(connection),
+          target,
+          authRefreshAttempted
+        );
       }
     }
 
@@ -824,11 +861,23 @@ export async function runProviderExecutionPipeline(
       }
     }
 
-    return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
+    return toOutcome(
+      attempt,
+      wire.currentModel,
+      currentConnectionId(connection),
+      target,
+      authRefreshAttempted
+    );
   }
 
   if (lastAttempt) {
-    return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
+    return toOutcome(
+      lastAttempt,
+      wire.currentModel,
+      currentConnectionId(connection),
+      target,
+      authRefreshAttempted
+    );
   }
   return leaseMismatch(wire.currentModel, currentConnectionId(connection));
 }

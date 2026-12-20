@@ -137,6 +137,8 @@ export async function GET(
           model: pendingRequestDetail.model,
           provider: pendingRequestDetail.provider,
           connectionId: pendingRequestDetail.connectionId,
+          apiKeyId: pendingRequestDetail.apiKeyId ?? null,
+          apiKeyName: pendingRequestDetail.apiKeyName ?? null,
           duration: Date.now() - pendingRequestDetail.startedAt,
           detailState: "in-flight",
           active: true,
@@ -155,7 +157,15 @@ export async function GET(
     }
 
     // Next, try persistent call log by id
-    let persistedRequest = await getCallLogById(id);
+    let persistedRequest: Omit<
+      Partial<NonNullable<Awaited<ReturnType<typeof getCallLogById>>>>,
+      "detailState"
+    > & {
+      pipelinePayloads?: unknown;
+      detailState?: string;
+      hasPipelineDetails?: boolean;
+      active?: boolean;
+    } = await getCallLogById(id);
 
     // If persistent call log doesn't have payloads, try the in-memory completedDetails cache
     if (
@@ -188,6 +198,8 @@ export async function GET(
             model: inMem.model,
             provider: inMem.provider,
             connectionId: inMem.connectionId,
+            apiKeyId: inMem.apiKeyId ?? null,
+            apiKeyName: inMem.apiKeyName ?? null,
             duration: resolveInMemoryDuration(inMem),
             detailState: "in-memory",
             active: false,

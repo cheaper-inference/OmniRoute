@@ -1,3 +1,4 @@
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as terminalTestStatuses } from "@/shared/utils/parkedStatus";
 import { setCredentialHealth } from "@/lib/credentialHealth/cache";
 import { recoverKeyHealth } from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
@@ -52,7 +53,6 @@ export async function persistConnectionTestHealth({
   now,
   persist,
 }: HealthUpdateOptions): Promise<void> {
-  const terminalTestStatuses = new Set(["banned", "expired", "credits_exhausted"]);
   const isTerminalFailure =
     !result.valid &&
     terminalTestStatuses.has(String(diagnosis.code ?? diagnosis.type ?? "").toLowerCase());

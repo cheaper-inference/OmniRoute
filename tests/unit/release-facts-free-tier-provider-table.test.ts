@@ -261,9 +261,15 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // Radar v2 plan 09 W01 adds four provider rows and two public pools.
   // W12 adds five gated providers and retires the glm and Baichuan offers: 79 → 82.
   // W16 adds the GonkaRouter signup credit.
-  assert.equal(rows.length, 83);
-  assert.equal(budget.pools.length, 30);
-  assert.equal(tildeRows.length, 30);
+  // W18 adds one row and one public pool for Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // 2026-12-10: OVHcloud's anonymous tier is one request per model, IP and year, so its row leaves: 84 → 83.
+  // W15 adds the Nabh Cloud row: 83 → 84.
+  // W23 adds the Merkium and Gonka Broker rows; neither adds a public pool: 84 → 86.
+  // #23022 adds the Kilo Code row; its uncapped pool adds no public pool: 86 → 87.
+  // Logfare shut down 2026-12-17 and its row leaves the catalog: 87 → 86.
+  assert.equal(rows.length, 86);
+  assert.equal(budget.pools.length, 31);
+  assert.equal(tildeRows.length, 31);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -309,9 +315,6 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
-  // Antigravity roster (74 rows). W11 adds JamAI Base.
-  assert.equal(oldRows.size, 74);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -320,34 +323,107 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W11, Radar v2 plan 09 W01, W12 and W16 account for the differences from the refreshed table.
-  assert.deepEqual(differences, {
-    jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
-    crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
-    dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
-    rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
-    "siliconflow-cn": {
+  // W15 adds the Nabh Cloud row with access but no token allowance.
+  const nabhCloud = { before: undefined, after: ["recurring", "not counted", "—", "caution", "1"] };
+  // #19940 adds three documented Gemini Flash IDs.
+  const gemini = {
+    before: ["uncapped", "uncapped\\*", "—", "caution", "4"],
+    after: ["uncapped", "uncapped\\*", "—", "caution", "7"],
+  };
+  // W23 adds the Merkium and Gonka Broker rows.
+  const w23 = {
+    merkium: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "7"] },
+    "gonka-broker": {
       before: undefined,
-      after: ["uncapped", "behind a KYC check", "—", "caution", "2"],
+      after: ["recurring", "behind a phone check", "—", "ok", "3"],
     },
-    glm: { before: ["uncapped", "uncapped\\*", "—", "ok", "2"], after: undefined },
-    baichuan: { before: ["signup credit", "—", "—", "ambiguous", "1"], after: undefined },
-    bigmodel: {
-      before: undefined,
-      after: ["uncapped", "behind a phone check", "—", "caution", "6"],
+  };
+  // #23022 adds the Kilo Code row and six NVIDIA models.
+  const pr23022 = {
+    nvidia: {
+      before: ["uncapped", "uncapped\\*", "—", "caution", "1"],
+      after: ["uncapped", "uncapped\\*", "—", "caution", "7"],
     },
-    gigachat: {
-      before: undefined,
-      after: ["recurring", "behind a phone check", "—", "caution", "2"],
-    },
-    logfare: {
-      before: undefined,
-      after: ["recurring", "behind a Discord check", "—", "caution", "4"],
-    },
-    alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
-    "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
-    gonkarouter: { before: undefined, after: ["signup credit", "—", "1M", "caution", "3"] },
-  });
+    kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
+  };
+  if (oldRows.size === 86 && oldRows.has("kilocode") && !oldRows.has("logfare")) {
+    // The latest derived table already includes #23022 and Logfare retirement.
+    assert.deepEqual(differences, { gemini });
+  } else if (oldRows.size === 87) {
+    // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
+    // Logfare shut down the same day, so its row is the only difference until the next refresh.
+    assert.deepEqual(differences, {
+      gemini,
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
+  } else if (oldRows.size === 86) {
+    // A derived refresh wrote the generated table through the W23 rows.
+    // Logfare shut down 2026-12-17: its catalog row leaves, so the hand-written
+    // table (still carrying the row until the next derived refresh) differs by it.
+    assert.deepEqual(differences, {
+      gemini,
+      ...pr23022,
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
+  } else if (oldRows.size === 84) {
+    // The 2026-12-13 derived refresh wrote the generated table through the Nabh Cloud row.
+    assert.deepEqual(differences, { gemini, ...w23, ...pr23022 });
+  } else if (oldRows.size === 83) {
+    // The release base's derived refresh includes the OVHcloud and AI Horde corrections.
+    assert.deepEqual(differences, { gemini, "nabh-cloud": nabhCloud, ...w23, ...pr23022 });
+  } else {
+    // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
+    // Antigravity roster (74 rows). W11 adds JamAI Base.
+    assert.equal(oldRows.size, 74);
+    // W11, Radar v2 plan 09 W01, W12, W16, W18 and the 2026-12-10 OVHcloud and AI Horde
+    // corrections account for the differences from the refreshed table.
+    assert.deepEqual(differences, {
+      gemini,
+      // 2026-12-10: https://oai.endpoints.kepler.ai.cloud.ovh.net answers x-ratelimit-limit-year: 1.
+      ovhcloud: { before: ["keyless", "—", "—", "ok", "5"], after: undefined },
+      // 2026-12-10: https://aihorde.net/api/v2/status/models?type=text has no worker for Qwen Flash Next.
+      aihorde: {
+        before: ["keyless", "—", "—", "ok", "3"],
+        after: ["keyless", "—", "—", "ok", "2"],
+      },
+      // W18: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+      hanzo: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
+      jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
+      crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
+      dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
+      rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
+      "siliconflow-cn": {
+        before: undefined,
+        after: ["uncapped", "behind a KYC check", "—", "caution", "2"],
+      },
+      glm: { before: ["uncapped", "uncapped\\*", "—", "ok", "2"], after: undefined },
+      baichuan: { before: ["signup credit", "—", "—", "ambiguous", "1"], after: undefined },
+      bigmodel: {
+        before: undefined,
+        after: ["uncapped", "behind a phone check", "—", "caution", "6"],
+      },
+      gigachat: {
+        before: undefined,
+        after: ["recurring", "behind a phone check", "—", "caution", "2"],
+      },
+      logfare: {
+        before: undefined,
+        after: ["recurring", "behind a Discord check", "—", "caution", "4"],
+      },
+      alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
+      "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
+      gonkarouter: { before: undefined, after: ["signup credit", "—", "1M", "caution", "3"] },
+      "nabh-cloud": nabhCloud,
+      ...w23,
+      ...pr23022,
+    });
+  }
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
     [...newRows.keys()].filter((id) => !(id in differences)),

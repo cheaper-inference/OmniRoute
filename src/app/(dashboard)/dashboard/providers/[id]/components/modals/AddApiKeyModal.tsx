@@ -46,9 +46,12 @@ import {
   combineModalCredential,
   providerText,
   validationBadgeProps,
+  validationResultState,
   validationErrorMessage,
   type CommandCodeAuthFlowState,
 } from "../../providerPageHelpers";
+import type { BeginConnectionSave } from "../../hooks/savedConnections";
+import { useApiKeyDialogSession } from "../../hooks/useApiKeyDialogSession";
 import { getWebSessionCredentialRequirement } from "../../webSessionCredentials";
 import { useOpenRouterPresetControl } from "../OpenRouterPresetInput";
 import WebSessionCredentialGuide from "../WebSessionCredentialGuide";
@@ -60,10 +63,14 @@ import {
   getByteplusConnectionSettings,
 } from "./connectionProviderSpecificData";
 import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import { withConnectionCacheControlPassthrough } from "./connectionCacheControlPassthrough";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getCommandCodeAuthPhaseLabel } from "./commandCodeAuthPhase";
 import { createInitialAddApiKeyFormData } from "./addApiKeyInitialFormData";
+import { computeConnectionDefaultName } from "./computeConnectionDefaultName";
+import { remainingBulkText, saveBulkKeys, type BulkKeyResult } from "./saveBulkKeys";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import QuotaScrapingFields from "./QuotaScrapingFields";
 import GlmTeamQuotaFields from "./GlmTeamQuotaFields";
@@ -85,8 +92,10 @@ export interface AddApiKeyModalProps {
   isCommandCode?: boolean;
   commandCodeAuthState?: CommandCodeAuthFlowState;
   onStartCommandCodeAuth?: () => void;
+  onBulkSaveStart?: BeginConnectionSave;
   onSave: (data: {
     name: string;
+    allowOverwrite?: boolean;
     apiKey?: string;
     priority: number;
     baseUrl?: string;
@@ -109,6 +118,7 @@ export default function AddApiKeyModal({
   isCommandCode,
   commandCodeAuthState,
   onStartCommandCodeAuth,
+  onBulkSaveStart,
   onSave,
   onClose,
 }: AddApiKeyModalProps) {
@@ -144,10 +154,11 @@ export default function AddApiKeyModal({
   const apiKeyOptional =
     providerAllowsOptionalApiKey(provider) || Boolean(isNoAuthWebSessionCredential);
   const commandCodeAuthPhaseLabel = getCommandCodeAuthPhaseLabel(commandCodeAuthState);
+  const [typedName, setTypedName] = useState<string>();
+  const connectionName = typedName ?? computeConnectionDefaultName(existingConnectionNames);
   const [formData, setFormData] = useState(() =>
     createInitialAddApiKeyFormData({
       provider,
-      existingConnectionNames,
       initialBaseUrl,
       defaultBaseUrl,
       showsRegion,
@@ -168,33 +179,21 @@ export default function AddApiKeyModal({
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [bulkText, setBulkText] = useState("");
   const [bulkValidateKeys, setBulkValidateKeys] = useState(false);
-  const [bulkResult, setBulkResult] = useState<{
-    success: number;
-    failed: number;
-    total: number;
-    errors: Array<{ index: number; name: string; message: string }>;
-  } | null>(null);
+  const [bulkResult, setBulkResult] = useState<BulkKeyResult | null>(null);
   const [bulkWarnings, setBulkWarnings] = useState<string[]>([]);
   const resetOpenRouterPreset = openRouterPreset.setValue;
-  const wasOpenRef = useRef(false);
-  const [previousProvider, setPreviousProvider] = useState(provider);
-  if (provider !== previousProvider) {
-    setPreviousProvider(provider);
-    setFormData((current) => ({ ...current, m365RefreshToken: "" }));
-  }
+  const captureDialog = useApiKeyDialogSession(provider, isOpen);
+  const openProvider = useRef<string | undefined>(undefined);
   useEffect(() => {
-    const wasOpen = wasOpenRef.current;
-    wasOpenRef.current = isOpen;
-    if (!isOpen || wasOpen) return;
-    // On open, start from a fresh form: the modal stays mounted between opens, so
-    // without this the previous key, bulk text and tab survived a close/save. The
-    // fresh form also carries a unique default name so a second API key for the
-    // same provider doesn't reuse "main" and trigger the backend name-based upsert
-    // that would silently overwrite the first connection (#6499, #11033).
+    const previous = openProvider.current;
+    openProvider.current = isOpen ? provider : undefined;
+    if (!isOpen || !provider || previous === provider) return;
+    setSaving(false);
+    setValidating(false);
+    setTypedName(undefined);
     setFormData(
       createInitialAddApiKeyFormData({
         provider,
-        existingConnectionNames,
         initialBaseUrl,
         defaultBaseUrl,
         showsRegion,
@@ -215,7 +214,6 @@ export default function AddApiKeyModal({
   }, [
     defaultBaseUrl,
     defaultRegion,
-    existingConnectionNames,
     initialBaseUrl,
     isOpen,
     provider,
@@ -306,6 +304,7 @@ export default function AddApiKeyModal({
       })
     );
   const handleValidate = async () => {
+    const isCurrent = captureDialog();
     setValidating(true);
     setSaveError(null);
     setValidationWarning(null);
@@ -316,9 +315,10 @@ export default function AddApiKeyModal({
         body: validateRequestBody(resolveCredentialInput()),
       });
       const data = await res.json();
+      if (!isCurrent()) return;
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
-      setValidationResult(ok ? "success" : unsupported ? "unsupported" : "failed");
+      setValidationResult(validationResultState(data));
       if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
@@ -329,9 +329,9 @@ export default function AddApiKeyModal({
         setSaveError(reason);
       }
     } catch {
-      setValidationResult("failed");
+      if (isCurrent()) setValidationResult("failed");
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   };
   const copyCommandCodeValue = async (value: string | undefined, key: string) => {
@@ -342,6 +342,7 @@ export default function AddApiKeyModal({
   };
 
   const handleSubmit = async () => {
+    const isCurrent = captureDialog();
     const credentialInput = resolveCredentialInput();
     if (
       !provider ||
@@ -383,6 +384,7 @@ export default function AddApiKeyModal({
             body: validateRequestBody(credentialInput),
           });
           const data = await res.json();
+          if (!isCurrent()) return;
           isValid = !!data.valid;
           isUnsupported = !!data.unsupported;
           warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
@@ -397,11 +399,12 @@ export default function AddApiKeyModal({
           ) {
             validatedProviderSpecificData = data.providerSpecificData;
           }
-          setValidationResult(isValid ? "success" : isUnsupported ? "unsupported" : "failed");
+          setValidationResult(validationResultState(data));
         } catch {
+          if (!isCurrent()) return;
           setValidationResult("failed");
         } finally {
-          setValidating(false);
+          if (isCurrent()) setValidating(false);
         }
       }
 
@@ -439,6 +442,11 @@ export default function AddApiKeyModal({
         mergedProviderSpecificData.projectId = formData.jamaibaseProjectId.trim();
       }
       assignM365RefreshToken(provider, formData, mergedProviderSpecificData);
+      const connectionSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        mergedProviderSpecificData,
+        formData.cacheControlPassthroughEnabled
+      );
 
       const encodedCredential = isChatGptWebCodex
         ? JSON.stringify({
@@ -448,30 +456,31 @@ export default function AddApiKeyModal({
           })
         : credentialInput.trim();
       const payload = {
-        name: formData.name,
+        name: connectionName,
+        ...(typedName === undefined ? { allowOverwrite: false } : {}),
         apiKey: encodedCredential || undefined,
         priority: formData.priority,
         testStatus: "active",
         defaultModel: isCompatible ? formData.defaultModel.trim() || undefined : undefined,
         providerSpecificData:
-          Object.keys(mergedProviderSpecificData).length > 0
-            ? mergedProviderSpecificData
-            : undefined,
+          Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined,
       };
 
       const error = await onSave(payload);
       if (error) {
-        setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
+        if (isCurrent())
+          setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
       } else if (warning) {
         notify.warning(warning);
       }
     } finally {
-      setSaving(false);
+      if (isCurrent()) setSaving(false);
     }
   };
 
   const handleBulkSubmit = async () => {
     if (!provider) return;
+    const isCurrent = captureDialog();
     const parsed = parseBulkApiKeys(bulkText, { withAccountId: isCloudflare, provider });
     setBulkWarnings(parsed.warnings);
     if (parsed.entries.length === 0) return;
@@ -479,7 +488,7 @@ export default function AddApiKeyModal({
     setSaving(true);
     setBulkResult(null);
     setSaveError(null);
-
+    let finishSave: ReturnType<BeginConnectionSave> | undefined;
     try {
       const bulkProviderSpecificData = getByteplusConnectionSettings(provider, formData);
       if (usesBaseUrl) {
@@ -497,39 +506,33 @@ export default function AddApiKeyModal({
       if (showFreeModelsToggle && formData.importFreeModelsOnly) {
         bulkProviderSpecificData.importFreeModelsOnly = true;
       }
-      const providerSpecificData =
-        Object.keys(bulkProviderSpecificData).length > 0 ? bulkProviderSpecificData : undefined;
-
-      const res = await fetch("/api/providers/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: provider === "kimi-coding" ? "kimi-coding-apikey" : provider,
-          entries: parsed.entries.map((e) => ({
-            name: e.name,
-            apiKey: e.apiKey,
-            ...(e.accountId ? { accountId: e.accountId } : {}),
-          })),
-          priority: formData.priority || 1,
-          providerSpecificData,
-          validateKeys: bulkValidateKeys,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSaveError(typeof data?.error === "string" ? data.error : t("failedSaveConnection"));
+      const connectionSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        bulkProviderSpecificData,
+        formData.cacheControlPassthroughEnabled
+      );
+      finishSave = onBulkSaveStart?.();
+      const { created, ...result } = await saveBulkKeys(
+        provider,
+        parsed.entries,
+        formData.priority,
+        Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined,
+        bulkValidateKeys,
+        t("failedSaveConnection")
+      );
+      finishSave?.(result.success ? created : undefined);
+      if (!isCurrent()) return;
+      if (result.success === parsed.entries.length && !result.failed && !parsed.warnings.length) {
+        onClose();
         return;
       }
-      setBulkResult({
-        success: data.success || 0,
-        failed: data.failed || 0,
-        total: data.total || 0,
-        errors: Array.isArray(data.errors) ? data.errors : [],
-      });
+      if (result.success) setBulkText(remainingBulkText(bulkText, parsed.entries, result));
+      setBulkResult(result);
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t("failedSaveConnection"));
+      finishSave?.();
+      if (isCurrent()) setSaveError(err instanceof Error ? err.message : t("failedSaveConnection"));
     } finally {
-      setSaving(false);
+      if (isCurrent()) setSaving(false);
     }
   };
 
@@ -563,6 +566,13 @@ export default function AddApiKeyModal({
       }}
     />
   );
+  const cacheControlPassthroughField = (
+    <CacheControlPassthroughField
+      provider={provider}
+      enabled={formData.cacheControlPassthroughEnabled}
+      onChange={(enabled) => setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })}
+    />
+  );
 
   return (
     <Modal isOpen={isOpen} title={modalTitle} onClose={onClose} size="lg" {...TALL_MODAL_PROPS}>
@@ -586,15 +596,13 @@ export default function AddApiKeyModal({
             aria-label={modalTitle}
             size="sm"
             value={mode}
+            disabled={saving || validating}
             onChange={(next) => {
+              setMode(next === "single" ? "single" : "bulk");
               if (next === "single") {
-                setMode("single");
                 setBulkResult(null);
                 setBulkWarnings([]);
-              } else {
-                setMode("bulk");
-                setSaveError(null);
-              }
+              } else setSaveError(null);
             }}
             options={[
               { value: "single", label: t("bulkTabSingle") },
@@ -611,6 +619,7 @@ export default function AddApiKeyModal({
             {openRouterPreset.input}
             {freeModelsToggle}
             {byteplusEndpointModeField}
+            {cacheControlPassthroughField}
             <Textarea
               mono
               className="min-h-[140px] resize-y text-sm"
@@ -620,6 +629,7 @@ export default function AddApiKeyModal({
                   : "name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named"
               }
               value={bulkText}
+              readOnly={saving}
               onChange={(e) => setBulkText(e.target.value)}
             />
             <div className="flex items-end gap-4 flex-wrap">
@@ -784,8 +794,8 @@ export default function AddApiKeyModal({
             />
             <Input
               label={t("nameLabel")}
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              value={connectionName}
+              onChange={(e) => setTypedName(e.target.value)}
               placeholder={isQoder ? t("personalAccessTokenLabel") : t("productionKey")}
             />
             {webSessionCredential && (
@@ -901,19 +911,19 @@ export default function AddApiKeyModal({
                 />
                 {validationCapabilities && (
                   <div className="grid grid-cols-2 gap-2 text-xs text-text-muted">
-                    <div>Browser: bereit</div>
-                    <div>Storage-State: geprüft</div>
-                    <div>ChatGPT-Anmeldung: bestätigt</div>
-                    <div>Temporary Chat: bereit</div>
+                    <div>Browser: ready</div>
+                    <div>Storage-State: checked</div>
+                    <div>ChatGPT login: confirmed</div>
+                    <div>Temporary Chat: ready</div>
                     <div>
                       Pro:{" "}
-                      {validationCapabilities.proAvailable === true ? "verfügbar" : "nicht erkannt"}
+                      {validationCapabilities.proAvailable === true ? "available" : "not detected"}
                     </div>
                     <div>
-                      Toolmodus:{" "}
+                      Tool mode:{" "}
                       {formData.tunnelId.trim() && formData.runtimeKey.trim()
-                        ? "konfiguriert"
-                        : "global oder read-only"}
+                        ? "configured"
+                        : "global or read-only"}
                     </div>
                   </div>
                 )}
@@ -1049,6 +1059,7 @@ export default function AddApiKeyModal({
                 data-testid="compat-default-model-input"
               />
             )}
+            {cacheControlPassthroughField}
             {isCompatible && !isCcCompatible && (
               <p className="text-xs text-text-muted">
                 {isAnthropic
@@ -1218,10 +1229,11 @@ export default function AddApiKeyModal({
                 onClick={handleSubmit}
                 fullWidth
                 disabled={
-                  !formData.name ||
+                  !connectionName ||
                   (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
                   (isGooglePse && !formData.cx.trim()) ||
                   saving ||
+                  validating ||
                   (usesBaseUrl && !formData.baseUrl.trim() && !defaultBaseUrl)
                 }
               >

@@ -13,18 +13,57 @@ type CursorRequestedModel = {
   parameters: Array<{ id: string; value: string }>;
 };
 
-/** Add explicit client effort only where the model family has a verified parameter id. */
+/** Effort control a Cursor model declares in AvailableModels.parameterDefinitions. */
+export type CursorEffortParameter = { id: string; values?: readonly string[] };
+
+/** Parameter ids Cursor uses for an effort control, depending on the model. */
+export const CURSOR_EFFORT_PARAMETER_IDS = ["effort", "reasoning", "reasoning_effort"] as const;
+
+// Without a synced catalog: Cursor names the control `reasoning_effort` for
+// these families, and rejects a request that sends it as `effort`.
+const CURSOR_REASONING_EFFORT_FALLBACK =
+  /^(?:claude-(?:sonnet|haiku)-5-5|(?:cursor-)?grok-4\.7)(?:-|$)/;
+
+/** Effort parameter id for a Claude id's effort suffix when no synced catalog resolved it. */
+export function cursorClaudeEffortParameterId(modelId: string): "effort" | "reasoning_effort" {
+  return CURSOR_REASONING_EFFORT_FALLBACK.test(modelId) ? "reasoning_effort" : "effort";
+}
+
+/**
+ * Add explicit client effort. The parameter id comes from the model's synced
+ * AvailableModels definition when there is one; otherwise only families with a
+ * verified id get the parameter.
+ */
 export function applyCursorReasoningEffort(
   requested: CursorRequestedModel,
-  effort: string | undefined
+  effort: string | undefined,
+  catalogParameter?: CursorEffortParameter
 ): CursorRequestedModel {
-  if (!effort || requested.parameters.some((p) => p.id === "effort" || p.id === "reasoning")) {
+  if (
+    !effort ||
+    requested.parameters.some((p) =>
+      CURSOR_EFFORT_PARAMETER_IDS.some((parameterId) => parameterId === p.id)
+    )
+  ) {
     return requested;
   }
-  const id = requested.modelId;
+  if (catalogParameter?.values?.length && !catalogParameter.values.includes(effort)) {
+    return requested;
+  }
+  const id = catalogParameter
+    ? catalogParameter.id
+    : fallbackEffortParameterId(requested.modelId, effort);
+  if (id === null) return requested;
+  return { ...requested, parameters: [...requested.parameters, { id, value: effort }] };
+}
+
+function fallbackEffortParameterId(
+  id: string,
+  effort: string
+): (typeof CURSOR_EFFORT_PARAMETER_IDS)[number] | null {
   const isGrok = id.startsWith("grok-") || id.startsWith("cursor-grok-");
-  const isClaude = ["claude-opus-", "claude-sonnet-", "claude-fable-"].some((prefix) =>
-    id.startsWith(prefix)
+  const isClaude = ["claude-opus-", "claude-sonnet-", "claude-fable-", "claude-haiku-5-5"].some(
+    (prefix) => id.startsWith(prefix)
   );
   const isGpt = id.startsWith("gpt-5.");
   // Opt-in (CURSOR_GROK_47_DROP_MAX_EFFORT): Grok 4.7 exposes exactly GROK_47_EFFORTS (no "max");
@@ -34,12 +73,12 @@ export function applyCursorReasoningEffort(
     !GROK_47_EFFORTS.some((v) => v === effort) &&
     isCursorGrok47MaxEffortDropped()
   ) {
-    return requested;
+    return null;
   }
   if (!(isGpt ? CURSOR_GPT_REASONING_LEVELS : CURSOR_EFFORT_SUFFIXES).some((v) => v === effort)) {
-    return requested;
+    return null;
   }
-  if (!isGrok && !isClaude && !isGpt) return requested;
+  if (!isGrok && !isClaude && !isGpt) return null;
   // A live-catalog id can itself be a flattened tier: don't contradict it
   // with the SDK's default top-level reasoning_effort.
   if (
@@ -47,12 +86,10 @@ export function applyCursorReasoningEffort(
       (tier) => id.endsWith(`-${tier}`) || id.endsWith(`-${tier}-fast`)
     )
   ) {
-    return requested;
+    return null;
   }
-  return {
-    ...requested,
-    parameters: [...requested.parameters, { id: isGpt ? "reasoning" : "effort", value: effort }],
-  };
+  if (isGpt) return "reasoning";
+  return CURSOR_REASONING_EFFORT_FALLBACK.test(id) ? "reasoning_effort" : "effort";
 }
 
 const CURSOR_ONE_MILLION_SUFFIX = "-1m";
