@@ -23,8 +23,10 @@ import {
   isUsableAntigravityProjectId,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import { requiresLiveFreeEvidence } from "@/shared/utils/freeModels";
 import { asRecord, toNonEmptyString } from "./helpers";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 
@@ -244,7 +246,8 @@ export async function fetchAntigravityDiscoveryModelsCached(
 
   const promise = (async () => {
     await resolveAntigravityClientVersion(profile);
-    const discovered = await ensureAntigravityProjectAssigned(accessToken, fetch, profile);
+    const cliFetch = createAntigravityCliFetch(profile, { provider });
+    const discovered = await ensureAntigravityProjectAssigned(accessToken, cliFetch, profile);
     if (isUsableAntigravityProjectId(discovered)) {
       // #8491: persist the recovered id so it survives the next token refresh
       // or process restart instead of being silently rediscovered every time.
@@ -270,6 +273,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
           method: "POST",
           headers: getAntigravityContentHeaders(profile, accessToken),
           body: JSON.stringify({}),
+          ...(profile === "cli" ? { fetchFn: cliFetch } : {}),
         });
 
         if (!response.ok) {
@@ -344,7 +348,8 @@ function pickEffortDeclarations(item: Record<string, unknown>): Record<string, u
   return picked;
 }
 
-// Preserve SiliconFlow live evidence and other providers' paid vetoes through
+// Preserve live free evidence for providers without catalog rows (SiliconFlow, Nous Portal:
+// an unsuffixed free id has nothing else, #19562) and other providers' paid vetoes through
 // discovery. Project only the fields consumed by payloadFreeEvidence.
 function pickPricingEvidence(item: Record<string, unknown>): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
@@ -430,7 +435,7 @@ export function normalizeOpenAiLikeModelsResponse(
       return {
         ...pickEffortDeclarations(item),
         ...(isNousCatalog ? pickNousModelCapabilities(item) : {}),
-        ...(fallbackOwner === "siliconflow" || hasPayloadPaidEvidence(item)
+        ...(requiresLiveFreeEvidence(fallbackOwner) || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),
         id,

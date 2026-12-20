@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Card, Collapsible, Input, SegmentedControl } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 
 interface WildcardAlias {
   pattern: string;
@@ -22,6 +23,7 @@ function translateOrFallback(
 }
 
 export default function ModelAliasesUnified() {
+  const { schedule } = useResetTimeout();
   const [wildcardAliases, setWildcardAliases] = useState<WildcardAlias[]>([]);
   const [builtInAliases, setBuiltInAliases] = useState<Record<string, string>>({});
   const [customAliases, setCustomAliases] = useState<Record<string, string>>({});
@@ -62,7 +64,7 @@ export default function ModelAliasesUnified() {
 
   const showStatus = (type: "success" | "error", message: string) => {
     setStatus({ type, message });
-    setTimeout(() => setStatus({ type: "", message: "" }), 2500);
+    schedule(() => setStatus({ type: "", message: "" }), 2500);
   };
 
   const addExactAlias = async () => {

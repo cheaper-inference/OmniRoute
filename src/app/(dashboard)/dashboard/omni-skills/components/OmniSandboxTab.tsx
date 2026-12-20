@@ -2,10 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { Card } from "@/shared/components";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import type { JSX } from "react";
 
 export function OmniSandboxTab(): JSX.Element {
   const t = useTranslations("skills");
+  const storeEdition = useStoreEdition();
+
+  if (storeEdition) return <StoreEditionNotice />;
 
   return (
     <div className="grid gap-4">

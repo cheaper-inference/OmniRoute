@@ -7,9 +7,11 @@
  * @module lib/usage/costCalculator
  */
 
+import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { toNumber } from "@/shared/utils/numeric";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveClaudeEffortVariantBase } from "@omniroute/open-sse/handlers/chatCore/claudeEffortVariant.ts";
+import { readCacheWriteUsage } from "@omniroute/open-sse/utils/cacheWriteUsage.ts";
 import { isCreditMeteredProvider } from "./creditMeteredProviders";
 import { isFlatRateProvider } from "./flatRateProviders";
 
@@ -150,8 +152,14 @@ function isCodexProvider(provider: string | null | undefined): boolean {
  */
 export function getPricingLookupModels(provider: string, model: string): string[] {
   const keys = [model];
+  // #18676: a prefixed nested id (`openrouter/black-forest-labs/flux.2-pro`) is priced
+  // under its provider-local id; the last path segment alone would miss it.
+  const providerPrefix = provider ? `${provider}/` : "";
+  if (providerPrefix && model.startsWith(providerPrefix)) {
+    keys.push(model.slice(providerPrefix.length));
+  }
   const normalized = normalizeModelName(model);
-  if (normalized !== model) keys.push(normalized);
+  if (!keys.includes(normalized)) keys.push(normalized);
   if (isCodexProvider(provider)) {
     keys.push(...getCodexEffortlessPricingKeys(normalized));
   } else {
@@ -238,6 +246,39 @@ function applyLongContextTier(
 }
 
 /**
+ * Extra cost of provider-reported 1-hour cache writes over the single `cache_creation` price
+ * (the 5-minute rate). Opt-in: nothing is added unless `OMNIROUTE_BILL_CACHE_WRITE_1H` is on,
+ * because the premium changes what every Claude request costs against key budgets and quotas
+ * (tier pricing stays out of billing by default, see `cacheWriteEstimate.ts`). When on, an
+ * explicit `cache_creation_1h` rate wins; native Claude otherwise bills 2x input. Other routes
+ * keep the single price. An unsplit remainder stays 5-minute, and invalid or inconsistent
+ * tier counters price nothing extra.
+ */
+function oneHourCacheWritePremium(
+  rates: Record<string, unknown>,
+  tokens: CostTokenUsage,
+  cacheCreationTokens: number,
+  cacheCreationPrice: number,
+  options: CostCalculationOptions
+): number {
+  if (cacheCreationTokens <= 0) return 0;
+  if (!parseEnvBoolean(process.env.OMNIROUTE_BILL_CACHE_WRITE_1H, false)) return 0;
+  const { oneHour, status } = readCacheWriteUsage(tokens);
+  if (!oneHour || status === "invalid" || status === "inconsistent") return 0;
+  const explicit = rates.cache_creation_1h;
+  const claude =
+    ["anthropic", "claude", "cc"].includes(normalizeServiceTier(options.provider)) &&
+    normalizeModelName(String(options.model ?? "")).startsWith("claude-");
+  const price =
+    typeof explicit === "number" && Number.isFinite(explicit) && explicit >= 0
+      ? explicit
+      : claude
+        ? toNumber(rates.input, 0) * 2
+        : cacheCreationPrice;
+  return (Math.min(oneHour, cacheCreationTokens) * (price - cacheCreationPrice)) / 1_000_000;
+}
+
+/**
  * Calculate cost for a usage entry.
  *
  * @param {string} provider
@@ -255,9 +296,13 @@ export function computeCostFromPricing(
   options: CostCalculationOptions = {}
 ): number {
   if (!tokens) return 0;
-  // Trust an exact, provider-reported cost over the token × pricing estimate
-  // when one is present — works even when no local pricing row exists yet.
-  const exactCostUsd = extractExactCostUsd(tokens);
+  // #22760: a flat-rate subscription reports `usage.cost = 0` to mean "not billed
+  // per call". The exact-cost shortcut must not turn that into a stored/returned
+  // $0 that outranks the pricing table — drop only the zero (a positive reported
+  // cost is still authoritative) so the flat-rate paths below apply.
+  const reportedCostUsd = extractExactCostUsd(tokens);
+  const exactCostUsd =
+    reportedCostUsd === 0 && isFlatRateProvider(options.provider) ? null : reportedCostUsd;
   if (exactCostUsd !== null) return exactCostUsd;
   if (!pricing) return 0;
   // Flat-rate (subscription / cookie-web) providers don't bill per token — their
@@ -327,6 +372,7 @@ export function computeCostFromPricing(
   cost = Math.max(0, cost);
 
   if (cacheCreationTokens > 0) cost += cacheCreationTokens * (cacheCreationPrice / 1_000_000);
+  cost += oneHourCacheWritePremium(rates, tokens, cacheCreationTokens, cacheCreationPrice, options);
 
   return cost * getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
 }

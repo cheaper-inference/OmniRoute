@@ -5,6 +5,7 @@ import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
 import { extractApiKey, isValidApiKey } from "../../../sse/services/auth";
 import { getApiKeyMetadata } from "../../../lib/db/apiKeys";
+import { isStoreEdition } from "../../../lib/env/storeEdition";
 import { hasManageScope } from "../../../lib/api/requireManagementAuth";
 import {
   hasMcpConnectOrManageScope,
@@ -27,7 +28,9 @@ import {
   isAlwaysProtectedPath,
   isLocalOnlyBypassableByManageScope,
   isLocalOnlyPath,
+  requiresAuthOffLoopback,
 } from "../routeGuard";
+import { isStoreEditionBlocked } from "../storeEditionGuard";
 
 const MODEL_SYNC_MANAGEMENT_PATH = /^\/api\/providers\/[^/]+\/(sync-models|models)$/;
 
@@ -66,6 +69,15 @@ function isValidWsBridgeRequest(ctx: PolicyContext): boolean {
 // standalone MITM proxy (server.cjs) can post captured traffic without a
 // dashboard cookie. See the carve-out in evaluate() below.
 const INSPECTOR_INGEST_PATH = "/api/tools/traffic-inspector/internal/ingest";
+
+// The only /api/mcp/ routes a narrow `mcp:connect` key may use: the transport itself and its
+// read-only status/tools. Every other /api/mcp/* route (restart, any new one) is manage/admin.
+const MCP_CONNECT_PATHS: ReadonlySet<string> = new Set([
+  "/api/mcp/stream",
+  "/api/mcp/sse",
+  "/api/mcp/status",
+  "/api/mcp/tools",
+]);
 
 export const managementPolicy: RoutePolicy = {
   routeClass: "MANAGEMENT",
@@ -112,10 +124,10 @@ export const managementPolicy: RoutePolicy = {
               // #7895: the `/api/mcp/` carve-out ALSO accepts the narrow
               // `mcp:connect` scope, so remote MCP-only callers don't need
               // broad `manage`/`admin` just to reach the transport routes.
-              // Scoped to `/api/mcp/` ONLY — every other LOCAL_ONLY bypass
-              // prefix still requires full `hasManageScope` (below).
+              // Scoped to the MCP_CONNECT_PATHS transport routes ONLY — every other
+              // LOCAL_ONLY bypass route still requires full `hasManageScope` (below).
               const scopeGranted =
-                path.startsWith("/api/mcp/") && meta
+                MCP_CONNECT_PATHS.has(path) && meta
                   ? hasMcpConnectOrManageScope(meta.scopes)
                   : Boolean(meta && hasManageScope(meta.scopes));
               if (meta && scopeGranted) {
@@ -168,6 +180,14 @@ export const managementPolicy: RoutePolicy = {
         }
       }
       return reject(403, "LOCAL_ONLY", "This endpoint requires localhost access");
+    }
+
+    if (isStoreEdition() && isStoreEditionBlocked(path, ctx.request.method)) {
+      return reject(
+        403,
+        "STORE_EDITION_DISABLED",
+        "This feature is unavailable in the Microsoft Store edition."
+      );
     }
 
     // Inspector ingest (D4): the standalone MITM proxy (server.cjs) posts
@@ -231,7 +251,10 @@ export const managementPolicy: RoutePolicy = {
         try {
           if (await isValidApiKey(apiKey)) {
             const meta = await getApiKeyMetadata(apiKey);
-            if (meta && hasMcpConnectOrManageScope(meta.scopes)) {
+            const scopeOk = MCP_CONNECT_PATHS.has(path)
+              ? hasMcpConnectOrManageScope(meta?.scopes)
+              : hasManageScope(meta?.scopes);
+            if (meta && scopeOk) {
               const grantedBy = meta.scopes.includes("admin")
                 ? "admin"
                 : meta.scopes.includes("manage")
@@ -258,7 +281,14 @@ export const managementPolicy: RoutePolicy = {
     // ORIGINAL request still carries every client-supplied header at this point,
     // and the Host header was how a remote caller reached the anonymous
     // POST /api/settings/require-login write (GHSA-7pq4-8pvv-rx7r).
+    //
+    // Open mode also never waives auth for a caller off loopback on the routes that spawn
+    // processes or on the MCP transport (requiresAuthOffLoopback): the LOCAL_ONLY gate lets a
+    // private-LAN peer reach them, so such a caller falls through to the credential checks.
+    const offLoopbackNeedsAuth =
+      !isLoopbackRequest(ctx) && requiresAuthOffLoopback(path, ctx.request?.method);
     if (
+      !offLoopbackNeedsAuth &&
       !isAlwaysProtectedPath(path) &&
       !(await isAuthRequired(ctx.request, { loopback: isLoopbackRequest(ctx) }))
     ) {

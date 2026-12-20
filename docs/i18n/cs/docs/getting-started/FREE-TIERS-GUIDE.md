@@ -107,28 +107,6 @@ Připojte několik poskytovatelů, jejichž podmínky a model ochrany osobních 
 
 ---
 
-## Pochází z dsh „Náš bezplatný model“
-
-Plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) pro hostitele agenta dsh dosahuje dva upstreamy. OmniRoute již má poskytovatele pro každého, ale pouze jeden z nich je volná cesta v OmniRoute:
-
-| Plugin pruh | Proti proudu                              | poskytovatel OmniRoute               | Zdarma v OmniRoute? | Jak se připojit                                                             |
-| ----------- | ----------------------------------------- | ------------------------------------ | ------------------- | --------------------------------------------------------------------------- |
-| Kilo kanál  | Kilo AI brána (`api.kilo.ai/api/gateway`) | `kilo-gateway` (také znám jako `kg`) | Ano                 | Klíč API volitelný: ponechte jej prázdný, chcete-li použít volný fond brány |
-| Volný pruh  | OpenCode Zen (`opencode.ai`)              | `opencode-zen`                       | Žádný               | Váš vlastní klíč OpenCode API od [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Volejte bezplatný fond jako `kilo-gateway/<model>` nebo `kg/<model>`, například `kg/kilo-auto/free` (bezplatný automatický směrovač Kilo) nebo jeden z modelů `:free` brány. Volná sada se otáčí; `kilo-gateway` prochází ID modelů, která nejsou ve vestavěném seznamu OmniRoute, takže model, který brána dnes uvádí, lze volat dříve, než jej katalog zahrne. Na bezplatných modelových kartách Kilo je uvedeno, že výzvy mohou být zaznamenány poskytovatelem upstreamu a použity ke zlepšení jeho služeb, takže neposílejte citlivá data.
-
-**OpenCode.** Volný pruh pluginu je bezklíčová nabídka OpenCode. OmniRoute neposkytuje tuto nabídku jako bezplatný přístup:
-
-- Bezklíčový poskytovatel OpenCode OmniRoute byl odstraněn na žádost operátora OpenCode(viz [Odebrání poskytovatelé](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentace koncového bodu](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode spojuje své bezplatné nabídky chatu s vlastním klientem OpenCode, takže je OmniRoute nepočítá ani neoznačuje jako bezplatné.
-
-ID modelu, které plugin zobrazuje, jako `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` a `nemotron-3.5-lightning-free`, jsou v katalogu `opencode-zen`. Propojte `opencode-zen` se svým vlastním klíčem OpenCode, abyste je mohli používat podle podmínek svého účtu OpenCode.
-
-**Místní port pluginu.** Plugin může vystavit své modely na místním portu kompatibilním s OpenAI (výchozí `18899`). Jakýkoli takový koncový bod lze přidat jako [vlastního poskytovatele kompatibilního s OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ale OmniRoute plugin nenainstaluje, nespustí ani neaktualizuje a plugin rozhodne, který upstream obslouží každý požadavek. Výše uvedená omezení OpenCode se vztahují na nabídku OpenCode podle toho, který klient odešle požadavek.
-
----
-
 ## Správné čtení katalogu
 
 - `NOAUTH` znamená, že OmniRoute od vás nevyžaduje přihlašovací údaje poskytovatele; nezaručuje však

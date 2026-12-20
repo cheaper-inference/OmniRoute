@@ -107,28 +107,6 @@ Kết nối một số nhà cung cấp có điều khoản và mô hình quyền
 
 ---
 
-## Đến từ dsh "Mô hình miễn phí của chúng tôi"
-
-Plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) dành cho máy chủ tác nhân dsh đạt đến hai luồng ngược dòng. OmniRoute đã có nhà cung cấp cho mỗi nhà cung cấp, nhưng chỉ một trong số đó là đường dẫn miễn phí trong OmniRoute:
-
-| Làn đường cắm      | Thượng nguồn                             | nhà cung cấp OmniRoute        | Miễn phí ở OmniRoute? | Làm thế nào để kết nối                                                        |
-| ------------------ | ---------------------------------------- | ----------------------------- | --------------------- | ----------------------------------------------------------------------------- |
-| kênh Kilo          | Cổng Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (bí danh `kg`) | Đúng                  | Khóa API tùy chọn: để trống để sử dụng nhóm miễn phí của cổng                 |
-| Làn đường miễn phí | OpenCode Zen (`opencode.ai`)             | `opencode-zen`                | KHÔNG                 | Khóa OpenCode API của riêng bạn từ [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Gọi nhóm miễn phí là `kilo-gateway/<model>` hoặc `kg/<model>`, ví dụ `kg/kilo-auto/free` (bộ định tuyến tự động miễn phí của Kilo) hoặc một trong các mô hình `:free` của cổng. Bộ miễn phí quay; `kilo-gateway` chuyển qua các id mô hình không có trong danh sách tích hợp của OmniRoute, do đó, một mô hình mà cổng liệt kê ngày nay có thể được gọi trước khi danh mục bao gồm nó. Thẻ mô hình miễn phí của Kilo cho biết lời nhắc có thể được nhà cung cấp ngược dòng ghi lại và sử dụng để cải thiện dịch vụ của họ, vì vậy đừng gửi dữ liệu nhạy cảm.
-
-**OpenCode.** Làn đường miễn phí của plugin là ưu đãi không cần chìa khóa của OpenCode. OmniRoute không cung cấp ưu đãi đó dưới dạng quyền truy cập miễn phí:
-
-- Nhà cung cấp OpenCode không cần chìa khóa của OmniRoute đã bị xóa theo yêu cầu của nhà điều hành OpenCode(xem [Nhà cung cấp đã xóa](../reference/REMOVED_PROVIDERS.md) ).
-- [Tài liệu điểm cuối](https://opencode.ai/v2/docs/console/models/#endpoints) của OpenCode liên kết các ưu đãi trò chuyện miễn phí của nó với khách hàng của chính OpenCode, vì vậy OmniRoute không tính hoặc gắn nhãn chúng là miễn phí.
-
-Các id mô hình mà plugin hiển thị, chẳng hạn như `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` và `nemotron-3.5-lightning-free`, đều có trong danh mục `opencode-zen`. Kết nối `opencode-zen` với khóa OpenCode của riêng bạn để sử dụng chúng theo các điều khoản của tài khoản OpenCode của bạn.
-
-**Cổng cục bộ của plugin.** Plugin có thể hiển thị các mô hình của nó trên cổng tương thích OpenAI cục bộ ( `18899` mặc định). Bất kỳ điểm cuối nào như vậy đều có thể được thêm làm [nhà cung cấp tương thích với OpenAI tùy chỉnh](../guides/USER_GUIDE.md#custom-openai-compatible-providers), nhưng OmniRoute không cài đặt, khởi động hoặc cập nhật plugin và plugin quyết định luồng nào sẽ phục vụ từng yêu cầu. Các hạn chế OpenCode ở trên áp dụng cho ưu đãi của OpenCode cho dù khách hàng nào gửi yêu cầu.
-
----
-
 ## Đọc Danh mục cho Đúng
 
 - `NOAUTH` có nghĩa là OmniRoute không yêu cầu bạn cung cấp thông tin xác thực của nhà cung cấp; điều này không đảm bảo thời gian hoạt động, quyền riêng tư hoặc dung lượng không giới hạn.

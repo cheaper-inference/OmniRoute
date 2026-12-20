@@ -1,3 +1,4 @@
+import { getRosebudUsage } from "./usage/rosebud.ts";
 /**
  * Usage Fetcher - Get usage data from provider APIs
  *
@@ -43,6 +44,7 @@ import {
 import { getCursorUsage } from "./usage/cursor.ts";
 import { getKimiUsage } from "./usage/kimi.ts";
 import { getCodexUsage } from "./usage/codex.ts";
+import { getCodexAppServerUsage, isCodexAppServerQuotaConnection } from "./usage/codexAppServer.ts";
 import { getClaudeUsage, getClaudePlanLabel } from "./usage/claude.ts";
 // Re-exported for the quota saturation cache, which dates Claude plan-window readings.
 export { getClaudeUsageEndpointReadAt } from "./usage/claude.ts";
@@ -52,6 +54,8 @@ export { buildKiroUsageResult, discoverKiroProfileArn } from "./usage/kiro.ts";
 import { getAdobeFireflyUsage } from "./usage/adobeFirefly.ts";
 import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
+import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
+import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -61,7 +65,7 @@ import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
 import { getCrofUsage } from "./usage/crof.ts";
-import { getMistralUsage } from "./usage/mistral.ts";
+import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
@@ -73,6 +77,7 @@ export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
 import { getOpencodeUsage } from "./usage/opencode.ts";
 import { getDeepseekUsage } from "./usage/deepseek.ts";
 import { getStepfunUsage } from "./usage/stepfun.ts";
+import { getInfCodeUsage } from "./usage/infcode.ts";
 import { getMoonshotOpenPlatformUsage } from "./moonshotQuotaFetcher.ts";
 import {
   isKimiCodingConnection,
@@ -139,7 +144,7 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; includePlan?: boolean } = {}
+  options: { forceRefresh?: boolean; bypassQuotaCache?: boolean; includePlan?: boolean } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
@@ -149,6 +154,22 @@ export async function getUsageForProvider(
 
   if (isMoonshotOpenPlatformConnection(connection)) {
     return await getMoonshotOpenPlatformUsage(connection);
+  }
+
+  // A SenseNova custom node keeps a console session instead of a declared
+  // endpoint, so it is read by its own fetcher before the generic path below.
+  if (
+    typeof provider === "string" &&
+    (provider === "sensenova" ||
+      provider.startsWith("openai-compatible-") ||
+      provider.startsWith("anthropic-compatible-")) &&
+    isSensenovaQuotaConnection({ provider, providerSpecificData })
+  ) {
+    return await getSensenovaUsage({
+      id,
+      provider,
+      providerSpecificData,
+    });
   }
 
   // openai-/anthropic-compatible-* ids are generated per connection, so they can never
@@ -164,6 +185,8 @@ export async function getUsageForProvider(
   }
 
   switch (provider) {
+    case "rosebud":
+      return getRosebudUsage(connection.providerSpecificData);
     case "github":
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
@@ -180,7 +203,12 @@ export async function getUsageForProvider(
       return await getClaudeUsage(accessToken, id || "", {
         forceRefresh: options.forceRefresh === true,
       });
+    case "codex-app-server":
+      return await getCodexAppServerUsage(providerSpecificData);
     case "codex":
+      if (isCodexAppServerQuotaConnection(connection)) {
+        return await getCodexAppServerUsage(providerSpecificData);
+      }
       // The Codex leaf gates at the actual fetch boundary, after proxy
       // resolution, so lazy setup cannot consume part of the spacing interval.
       return await getCodexUsage(accessToken, providerSpecificData, id || "");
@@ -220,7 +248,16 @@ export async function getUsageForProvider(
     case "crof":
       return await getCrofUsage(apiKey || "");
     case "mistral":
-      return await getMistralUsage(apiKey || "");
+      return await getMistralUsage(apiKey || accessToken || "");
+    // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections
+    // store their Vibe API key in `accessToken` (authType "oauth"), whereas
+    // `mistral` stores it in `apiKey`. Which budget they spend also depends on
+    // the transport, so the fetcher is told how the connection reaches Mistral.
+    case "mistral-vibe":
+      return await getMistralUsage(
+        apiKey || accessToken || "",
+        readMistralVibeBilling(providerSpecificData)
+      );
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);
@@ -241,6 +278,10 @@ export async function getUsageForProvider(
       // providerSpecificData selects the platform (api.stepfun.com China vs
       // api.stepfun.ai international) — the same override the chat path uses.
       return await getStepfunUsage(apiKey || "", providerSpecificData);
+    case "inf-code":
+      // Seat credit balance from the Token Infinity user center
+      // (GET /api/user_center/v1/dashboard/personal/quotas, bearer OAuth token).
+      return await getInfCodeUsage(accessToken, providerSpecificData);
     case "moonshot":
     case "kimi":
       return await getMoonshotOpenPlatformUsage(connection);

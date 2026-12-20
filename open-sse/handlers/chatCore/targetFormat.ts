@@ -93,6 +93,15 @@ export function resolveChatCoreTargetFormat(opts: {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
   if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
+  // Kimi Code speaks Responses only when the connection saved that choice; the executor reads the
+  // same answer, so the translator and the executor cannot disagree.
+  if (
+    (provider === "kimi-coding" || provider === "kimi-coding-apikey") &&
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    declaredConnectionAlternate?.format !== FORMATS.OPENAI_RESPONSES
+  ) {
+    targetFormat = providerTargetFormat;
+  }
   return { alias, targetFormat };
 }
 

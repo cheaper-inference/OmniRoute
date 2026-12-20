@@ -16,11 +16,33 @@ permissions: {}
 
 jobs:
   claude:
+    # Both halves are required: the @claude mention AND a writer.
+    #
+    # Mentioning @claude is something any passer-by on a public repo can do, and
+    # this job holds `id-token: write` and CLAUDE_CODE_OAUTH_TOKEN. Without the
+    # author_association gate, a drive-by comment spends the token and gets an
+    # OIDC identity minted in this repository's name (#21308).
+    #
+    # The allowlist is matched as whole array elements via fromJSON, not as a
+    # substring of a joined string — `contains('OWNER,MEMBER', assoc)` would
+    # also admit anything that happens to be a substring of it.
+    #
+    # NONE, FIRST_TIME_CONTRIBUTOR, FIRST_TIMER and CONTRIBUTOR are all
+    # deliberately excluded. CONTRIBUTOR only means a merged commit at some
+    # point, which is not the same as write access today.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (github.event_name == 'issue_comment' &&
+        contains(github.event.comment.body, '@claude') &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'pull_request_review_comment' &&
+        contains(github.event.comment.body, '@claude') &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'pull_request_review' &&
+        contains(github.event.review.body, '@claude') &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)) ||
+      (github.event_name == 'issues' &&
+        (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
     runs-on: ubuntu-latest
     permissions:
       contents: read

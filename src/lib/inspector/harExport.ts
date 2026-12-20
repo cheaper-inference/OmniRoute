@@ -5,13 +5,14 @@
  * Postman, and most observability tools. Exporting lets users carry the
  * trace out of OmniRoute into their existing workflow.
  *
- * Secrets are *always* masked on export, regardless of the UI state — see
+ * Secrets are *always* masked on export (headers, bodies, and query-string values of credential-named
+ * parameters), regardless of the UI state — see
  * Hard Rule #1 (no credentials in artefacts). The OmniRoute capture source
  * (agent-bridge / custom-host / http-proxy / system-proxy) is preserved as
  * `_source`, a custom field allowed by the HAR spec's underscore convention.
  */
 
-import { maskSecret } from "@/mitm/maskSecrets";
+import { maskSecret, maskUrlQuery } from "@/mitm/maskSecrets";
 import type { InterceptedRequest } from "@/mitm/inspector/types";
 
 const HAR_VERSION = "1.2";
@@ -100,8 +101,9 @@ function headersToList(headers: Record<string, string>): HarNameValue[] {
 function buildUrl(host: string, path: string): string {
   // CONNECT entries carry path ":443" — treat them as opaque pseudo-URL.
   if (path.startsWith(":")) return `https://${host}${path}`;
-  if (!host) return path;
-  return `https://${host}${path}`;
+  const masked = maskUrlQuery(path);
+  if (!host) return masked;
+  return `https://${host}${masked}`;
 }
 
 function buildPostData(req: InterceptedRequest): HarPostData | undefined {

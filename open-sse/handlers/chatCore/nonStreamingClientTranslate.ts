@@ -141,11 +141,13 @@ export function translateNonStreamingClientResponse(
     customToolNames,
     requestToolIdentityMap,
     reasoningCacheScope,
+    reasoningCacheModel,
     clientHeaders,
     isClaudeCodeCompatible,
     requestedThinking,
     phase,
   } = input;
+  const canonicalReasoningModel = reasoningCacheModel ?? model;
 
   if (provider === "mistral" && responsePayloadFormat === FORMATS.OPENAI) {
     normalizeArrayContentCompletion(responseBody);
@@ -241,8 +243,8 @@ export function translateNonStreamingClientResponse(
     const historyMessages = Array.isArray(input.historyMessages)
       ? input.historyMessages
       : (finalBody as { messages?: unknown[] } | null | undefined)?.messages;
-    if (requiresReasoningReplay({ provider, model })) {
-      cacheReasoningFromAssistantMessage(msg, provider, model, {
+    if (requiresReasoningReplay({ provider, model: canonicalReasoningModel })) {
+      cacheReasoningFromAssistantMessage(msg, provider, canonicalReasoningModel, {
         scope: reasoningCacheScope,
         historyMessages: Array.isArray(historyMessages) ? historyMessages : [],
         videoTranscriptSensitive: input.videoTranscriptSensitive,

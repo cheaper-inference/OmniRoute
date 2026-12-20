@@ -127,11 +127,11 @@ short-lived by design.
 
 ### 3. Docker Compose Settings
 
-The prod compose (`docker-compose.prod.yml`) uses `redis:8.6.2-alpine`. Add:
+The prod compose (`docker-compose.prod.yml`) uses `redis:8.8.5-alpine`. Add:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -232,7 +232,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                              |
 | `src/lib/quota/redisQuotaStore.ts` | Separate Redis client for optional quota store                  |
 | `src/lib/quota/storeFactory.ts`    | Switches between `sqlite` and `redis` quota drivers             |
-| `docker-compose.prod.yml`          | Prod Redis container (image `redis:8.6.2-alpine`)               |
+| `docker-compose.prod.yml`          | Prod Redis container (image `redis:8.8.5-alpine`)               |
 | `.env.example`                     | Redis env vars documentation                                    |
 | `src/app/api/local/redis/`         | API routes for dev container orchestration                      |
 | `bin/cli/commands/redis.mjs`       | CLI commands for dev container orchestration                    |

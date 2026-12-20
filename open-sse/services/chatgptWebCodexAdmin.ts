@@ -14,5 +14,7 @@ export { finalizeValidatedChatGptWebCodexSecrets } from "../executors/chatgpt-we
 export {
   decodeChatGptWebCodexSecrets,
   encodeChatGptWebCodexSecrets,
+  requireRuntimeKeyForTunnelChange,
+  replaceChatGptWebCodexRuntimeKey,
   type ChatGptWebCodexSecrets,
 } from "../executors/chatgpt-web-codex/credentials.ts";

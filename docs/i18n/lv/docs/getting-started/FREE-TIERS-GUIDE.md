@@ -107,28 +107,6 @@ Savienojiet vairākus pakalpojumu sniedzējus, kuru noteikumi un konfidencialit�
 
 ---
 
-## No dsh "Mūsu bezmaksas modelis"
-
-[dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) spraudnis dsh aģenta saimniekdatoram sasniedz divus augšupvērstus. OmniRoute jau ir nodrošināts katram no tiem, taču tikai viens no tiem ir brīvs ceļš OmniRoute:
-
-| Spraudņa josla | Augštecē                                    | OmniRoute nodrošinātājs     | Bezmaksas OmniRoute? | Kā izveidot savienojumu                                                                |
-| -------------- | ------------------------------------------- | --------------------------- | -------------------- | -------------------------------------------------------------------------------------- |
-| Kilo kanāls    | Kilo AI vārteja (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Jā                   | API atslēga nav obligāta: atstājiet to tukšu, lai izmantotu vārtejas bezmaksas baseinu |
-| Brīva josla    | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Nē                   | Jūsu OpenCode API atslēga no [opencode.ai/zen](https://opencode.ai/zen)                |
-
-**Kilo.** Nosauciet bezmaksas kopu kā `kilo-gateway/<model>` vai `kg/<model>`, piemēram, `kg/kilo-auto/free` (Kilo bezmaksas automātiskais maršrutētājs) vai kādu no vārtejas `:free` modeļiem. Brīvais komplekts griežas; `kilo-gateway` iziet cauri modeļu ID, kas nav iekļauti OmniRoute iebūvētajā sarakstā, tāpēc modeli, kas šodien ir vārtejas sarakstos, var izsaukt, pirms tas ir iekļauts katalogā. Kilo bezmaksas modeļu kartēs teikts, ka iepriekšējais pakalpojumu sniedzējs var reģistrēt uzvednes un izmantot tās pakalpojumu uzlabošanai, tāpēc nesūtiet sensitīvus datus.
-
-**OpenCode.** Spraudņa bezmaksas josla ir OpenCode piedāvājums bez atslēgas. OmniRoute nenodrošina šo piedāvājumu kā bezmaksas piekļuvi:
-
-- OmniRoute bezatslēgas OpenCode nodrošinātājs tika noņemts pēc OpenCode operatora pieprasījuma (skatiet [Noņemtie pakalpojumu sniedzēji](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[galapunkta dokumentācija](https://opencode.ai/v2/docs/console/models/#endpoints) saista savus bezmaksas tērzēšanas piedāvājumus ar paša OpenCode klientu, tāpēc OmniRoute tos neuzskaita un neapzīmē kā bezmaksas.
-
-Modeļu ID, ko parāda spraudnis, piemēram `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` un `nemotron-3.5-lightning-free`, ir `opencode-zen` katalogā. Savienojiet `opencode-zen` ar savu OpenCode atslēgu, lai tos izmantotu saskaņā ar sava OpenCode konta noteikumiem.
-
-**Spraudņa vietējais ports.** Spraudnis var parādīt savus modeļus vietējā ar OpenAI saderīgā portā (noklusējuma `18899`). Jebkuru šādu galapunktu var pievienot kā [pielāgotu ar OpenAI saderīgu nodrošinātāju](../guides/USER_GUIDE.md#custom-openai-compatible-providers), taču OmniRoute neinstalē, nesāk un neatjaunina spraudni, un spraudnis izlemj, kurš augšējais punkts apkalpo katru pieprasījumu. Iepriekš minētie OpenCode ierobežojumi attiecas uz OpenCode piedāvājumu neatkarīgi no tā, kurš klients nosūta pieprasījumu.
-
----
-
 ## Pareiza kataloga interpretēšana
 
 - `NOAUTH` nozīmē, ka OmniRoute nepieprasa pakalpojumu sniedzēja piekļuves datus; tas negarantē darbības nepārtrauktību, privātumu vai neierobežotu jaudu.

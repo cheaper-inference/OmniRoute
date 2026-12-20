@@ -1,0 +1,1 @@
+- **perf(server):** The production server no longer compiles every route module at start: routes load on their first request, which roughly halves restart CPU and time to the first health answer and lowers idle memory by about 270 MB ([#22685](https://github.com/cheaper-inference/OmniRoute/pull/22685))

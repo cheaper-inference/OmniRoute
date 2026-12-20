@@ -2,6 +2,10 @@ import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
+import {
+  formatDroppedRequestFields,
+  getDroppedRequestFields,
+} from "../../utils/droppedRequestFields.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
@@ -55,6 +59,7 @@ import { runMemoryExtractionGate } from "./memoryExtraction.ts";
 import { mergeResponseToolNameMap } from "./passthroughToolNames.ts";
 import { runPluginOnResponseHook, runPluginOnStreamCompleteHook } from "./pluginOnResponse.ts";
 import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { bufferGeminiMessagesReplay } from "./geminiMessagesReplay.ts";
 import { buildStreamLedgerDetails, recordStreamingCost } from "./streamingCost.ts";
 import {
   assembleStreamingPipeline,
@@ -79,7 +84,7 @@ import { extractFacts } from "@/lib/memory/extraction";
 import { calculateCost, calculateCostDetailed } from "@/lib/usage/costCalculator";
 import { appendRequestLog, trackPendingRequest } from "@/lib/usageDb";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
-import { isEmptyStreamSiblingRecoveryEnabled } from "../../services/streamRecovery.ts";
+import { shouldArmEmptyStreamContentProbe } from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
 import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
 import {
@@ -118,6 +123,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,
@@ -135,6 +141,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     fallbackAttempts,
     geminiPromptCacheMode,
     getCurrentConnectionId,
+    idempotencyKey,
+    getReplayWindowMs,
     forcedConnectionId,
     isCombo,
     isDroidCLI,
@@ -179,6 +187,18 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingRequestOwner ?? pendingRequestId
+      ));
   let providerResponse, finalBody, effectiveServiceTier;
   providerResponse = deps.providerResponse;
   finalBody = deps.finalBody;
@@ -218,6 +238,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model,
       resolveConnectionTimeoutMs(credentials?.providerSpecificData)
     ),
+    declaredTimeoutMs: resolveConnectionTimeoutMs(credentials?.providerSpecificData),
   });
   if (streamReadinessPolicy.timeoutMs !== streamReadinessPolicy.baseTimeoutMs) {
     log?.debug?.(
@@ -236,12 +257,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model,
       log,
       signal: streamController.signal,
-      // #16438 opt-in: briefly probe Claude/Codex streams for usable output after the first
+      // The #16438 opt-in probes Claude/Codex/OpenRouter for usable output after the first
       // lifecycle event so an empty turn can be retried on a sibling connection.
-      contentProbeMs:
-        (provider === "claude" || provider === "codex") && isEmptyStreamSiblingRecoveryEnabled()
-          ? 1000
-          : undefined,
+      // Exclude TokenRouter until its endpoint is trusted for clean empty stops (#16072, #20092).
+      contentProbeMs: shouldArmEmptyStreamContentProbe(provider) ? 1000 : undefined,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
@@ -276,14 +295,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
     );
     if (pendingConnId) {
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingRequestOwner ?? pendingRequestId
-      );
+      releasePendingRow();
     } else {
       streamController.clearPendingRequest();
     }
@@ -431,6 +443,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
+    effectiveEffortMeta,
+    droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
     comboStrategy,
     fallbackAttempts,
     isCombo, // #14116: foreign-account quota-header strip (only meaningful when true)
@@ -950,7 +964,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       credentials
     ),
   });
-  const clientFacingStream = wrapReadableStreamWithFinalize(finalStream, releaseTurnExecution);
+  const replayableStream = bufferGeminiMessagesReplay(
+    finalStream,
+    streamMaskingActive ? null : idempotencyKey,
+    streamController.signal,
+    getReplayWindowMs
+  );
+  const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, releaseTurnExecution);
 
   // ── Gamification event (fire-and-forget) ──
   await emitRequestGamificationEvent({ apiKeyId: apiKeyInfo?.id, model, provider });

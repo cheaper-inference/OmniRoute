@@ -2,8 +2,13 @@
 import type { SqliteAdapter } from "../adapters/types";
 import { getDbInstance } from "../core";
 import { getModelCatalogCacheVersion } from "../readCache";
-import { getKeyValue } from "./shared";
+import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
 import { normalizeSyncedAvailableModels } from "./synced";
+
+// Reads the `syncedAvailableModels` rows through the SQLite-only legacy access of
+// SyncedAvailableModelRepository: capability resolution is synchronous, and an
+// injected database must still be honored.
+const legacy = syncedAvailableModelRepositories.legacySync.syncedModels;
 
 /** Provider → model → declared vision support. Missing declarations have no entry. */
 export type SyncedAvailableModelVisionMap = ReadonlyMap<string, ReadonlyMap<string, boolean>>;
@@ -43,12 +48,9 @@ function readVerdictDirect(
   providerId: string,
   modelId: string
 ): boolean | null {
-  const rows = db
-    .prepare("SELECT value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key LIKE ?")
-    .all(`${providerId}:%`);
+  const values = legacy.listProviderCatalogValues(db, providerId);
   let verdict: boolean | null = null;
-  for (const row of rows) {
-    const { value } = getKeyValue(row);
+  for (const value of values) {
     const declaration = collectVisionDeclarations(providerId, value).find(([id]) => id === modelId);
     if (declaration?.[1] === true) return true;
     if (declaration) verdict = false;
@@ -61,12 +63,9 @@ function readVerdictDirect(
 function buildVisionVerdicts(
   db: SyncedAvailableModelVisionDatabase
 ): SyncedAvailableModelVisionMap {
-  const rows = db
-    .prepare("SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels'")
-    .all();
+  const rows = legacy.listAllCatalogs(db);
   const verdicts = new Map<string, Map<string, boolean>>();
-  for (const row of rows) {
-    const { key, value } = getKeyValue(row);
+  for (const { key, value } of rows) {
     if (!key || !value) continue;
     const rowProviderId = key.split(":")[0];
     if (!rowProviderId) continue;

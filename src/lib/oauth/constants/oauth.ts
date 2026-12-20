@@ -21,10 +21,19 @@ import {
   GROK_BUILD_TOKEN_URL,
 } from "@omniroute/open-sse/config/grokBuild.ts";
 import {
+  resolveInfCodeAuthBase,
+  secureInfCodeUrl,
+} from "@omniroute/open-sse/config/infCodeUrls.ts";
+import {
   MINIMAX_CODE_AUDIENCE,
   MINIMAX_CODE_SCOPE,
   resolveMinimaxCodeAccountBase,
 } from "@omniroute/open-sse/config/minimaxCode.ts";
+import {
+  MISTRAL_VIBE_BUDGET_URL,
+  MISTRAL_VIBE_SIGN_IN_URL,
+  MISTRAL_VIBE_WHOAMI_URL,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
 import { resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
 import { CURSOR_AGENT_CLI_VERSION } from "@omniroute/open-sse/utils/cursorAgentCliVersionPin.ts";
 import { buildGitLabOAuthEndpoints, GITLAB_DUO_DEFAULT_BASE_URL } from "../gitlab";
@@ -215,6 +224,31 @@ export const OPENFERENCE_CONFIG = {
   callbackHost: "127.0.0.1",
 };
 
+// InfCode (Token Infinity) OAuth — Authorization Code Flow with PKCE.
+// Endpoints verified live 2026-11-02 against the Tokfinity.infcode v2.8.0
+// VS Code extension. The client id is a public PKCE client (no secret).
+// Env-overridable so private instances (infone-*.tokensinfinity.com) work; an
+// override must be https (http only on loopback) — see open-sse/config/infCodeUrls.ts.
+const INF_CODE_BASE = resolveInfCodeAuthBase();
+
+export const INF_CODE_CONFIG = {
+  clientId: resolvePublicCred("infcode_id", "INF_CODE_OAUTH_CLIENT_ID"),
+  authorizeUrl: secureInfCodeUrl(
+    process.env.INF_CODE_OAUTH_AUTHORIZE_URL,
+    `${INF_CODE_BASE}/infcode/login`
+  ),
+  tokenUrl: secureInfCodeUrl(
+    process.env.INF_CODE_OAUTH_TOKEN_URL,
+    `${INF_CODE_BASE}/acode/v1/login_by_authcode`
+  ),
+  userinfoUrl: `${INF_CODE_BASE}/acode/v1/userinfo`,
+  scope: "profile",
+  codeChallengeMethod: "S256",
+  loopbackPort: 56124,
+  callbackPath: "/callback",
+  callbackHost: "127.0.0.1",
+};
+
 // RenderHour OAuth Configuration (Authorization Code Flow with PKCE, public client).
 // A RenderHour subscription pays in plan credits; renderhour.com accepts a loopback
 // redirect on any port (RFC 8252 §7.3). No scopes: the token acts for the account.
@@ -233,6 +267,23 @@ export const MUSE_CODE_CONFIG = {
   deviceCodeUrl: "https://auth.meta.com/oidc/device/authorization/",
   tokenUrl: "https://auth.meta.com/oidc/device/token/",
   mintUrl: "https://api.meta.ai/muse-code/key",
+};
+
+// Mistral Vibe CLI — Browser Sign-In (no client_id, no redirect).
+//
+// The console runs the sign-in process server-side; the user confirms it on a
+// console.mistral.ai page. `flowType` is "device_code" so the dashboard's
+// existing sign-in panel drives it, but the grant is Vibe's own: the PKCE
+// verifier/challenge pair gates the exchange, nothing else. No `clientId` is
+// embedded (there is none to embed) and everything the flow needs is derived
+// from these three URLs — see open-sse/config/mistralVibe.ts.
+export const MISTRAL_VIBE_CONFIG = {
+  signInUrl: MISTRAL_VIBE_SIGN_IN_URL,
+  whoamiUrl: MISTRAL_VIBE_WHOAMI_URL,
+  budgetUrl: MISTRAL_VIBE_BUDGET_URL,
+  codeChallengeMethod: "S256",
+  // Vibe sends 64 random bytes base64url (128 chars) as the verifier.
+  pkceVerifierBytes: 64,
 };
 
 // MiniMax Code OAuth Configuration (Device Code Flow, RFC 8628 + S256-PKCE).
@@ -549,7 +600,7 @@ export const DEVIN_DESKTOP_CONFIG = {
   apiServerUrl: "https://server.codeium.com",
   inferenceUrl: "https://inference.codeium.com",
   ideName: "windsurf",
-  defaultVersion: "3.6.27",
+  defaultVersion: "3.17.20",
   // Browser sign-in reuses the Devin CLI login: PKCE (S256) on app.devin.ai, then a JSON
   // {code, code_verifier} exchange on api.devin.ai that returns a session token. The CLI
   // registers this exact loopback redirect, so the port is fixed.
@@ -630,10 +681,12 @@ export const PROVIDERS = {
   GROK_CLI: "grok-cli",
   XAI_OAUTH: "xai-oauth",
   OPENFERENCE: "openference",
+  INF_CODE: "inf-code",
   RENDERHOUR: "renderhour",
   ZED: "zed",
   ZED_HOSTED: "zed-hosted",
   MUSE_CODE: "muse-code",
   MINIMAX_CODE: "minimax-code",
+  MISTRAL_VIBE: "mistral-vibe",
   COPILOT_M365_WEB: "copilot-m365-web",
 };

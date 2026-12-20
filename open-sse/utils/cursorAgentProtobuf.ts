@@ -37,7 +37,9 @@ import {
 import {
   CURSOR_EFFORT_SUFFIXES,
   applyCursorReasoningEffort,
+  cursorClaudeEffortParameterId,
   resolveCursorContextModel,
+  type CursorEffortParameter,
 } from "./cursorAgentProtobuf/requestedModelParameters.ts";
 import {
   WT_VARINT,
@@ -95,7 +97,6 @@ const ACM_RUN_REQUEST = 1; // AgentClientMessage.run_request
 
 const ARR_CONVERSATION_STATE = 1; // AgentRunRequest.conversation_state
 const ARR_ACTION = 2; // AgentRunRequest.action
-const ARR_MODEL_DETAILS = 3; // AgentRunRequest.model_details (ModelDetails, msg 88)
 const ARR_CONVERSATION_ID = 5; // AgentRunRequest.conversation_id
 const ARR_MCP_TOOLS = 4; // AgentRunRequest.mcp_tools (empty placeholder required)
 const ARR_REQUESTED_MODEL = 9; // AgentRunRequest.requested_model
@@ -117,15 +118,6 @@ const SC_SELECTED_IMAGES = 1; // SelectedContext.selected_images [repeated Selec
 
 const RM_MODEL_ID = 1; // RequestedModel.model_id
 const RM_PARAMETERS = 3; // RequestedModel.parameters [repeated]
-
-// ModelDetails (msg 88) — the model envelope cursor-agent actually uses to resolve
-// pinned model variants. Field numbers pinned from the cursor-agent descriptor (and
-// CLIProxyAPIPlus's cursor proto). #3714: pinned Claude/GPT *thinking* variants returned
-// an empty turn when sent only via RequestedModel (field 9) with a bare model_id; the
-// working reference sends them as ModelDetails with all three string fields set.
-const MD_MODEL_ID = 1; // ModelDetails.model_id
-const MD_DISPLAY_MODEL_ID = 3; // ModelDetails.display_model_id
-const MD_DISPLAY_NAME = 4; // ModelDetails.display_name
 
 const RMP_ID = 1; // RequestedModel.ModelParameter.id
 const RMP_VALUE = 2; // RequestedModel.ModelParameter.value
@@ -384,9 +376,15 @@ function resolveGrokRequestedModel(
 
   const effortSplit = splitCursorEffortSuffix(id, prefix, "effort");
   if (effortSplit) {
+    const parameters = [...effortSplit.parameters, ...extraParams];
+    // Cursor may default Grok 4.7 to Fast. A standard effort alias must opt
+    // out explicitly; only an alias with the -fast suffix should enable it.
+    if (/^(?:cursor-)?grok-4\.7$/.test(effortSplit.modelId) && extraParams.length === 0) {
+      parameters.push({ id: "fast", value: "false" });
+    }
     return {
       modelId: effortSplit.modelId,
-      parameters: [...effortSplit.parameters, ...extraParams],
+      parameters,
     };
   }
   if (extraParams.length > 0) {
@@ -472,7 +470,11 @@ export function resolveRequestedModel(
   if (grokSplit) {
     return grokSplit;
   }
-  const claudeSplit = splitCursorEffortSuffix(normalized, "claude-", "effort");
+  const claudeSplit = splitCursorEffortSuffix(
+    normalized,
+    "claude-",
+    cursorClaudeEffortParameterId(normalized)
+  );
   if (claudeSplit) {
     return claudeSplit;
   }
@@ -523,6 +525,8 @@ export type AgentRunInput = {
   images?: EncodedImage[];
   /** Exact live AvailableModels ids — see resolveRequestedModel liveCatalogIds. */
   liveCatalogIds?: ReadonlySet<string>;
+  /** Effort parameter each synced model declares, keyed by wire model id. */
+  effortParameters?: ReadonlyMap<string, CursorEffortParameter>;
 };
 
 export { cursorImageAttachmentPath, encodeSelectedImageBody };
@@ -566,16 +570,26 @@ export function openAIToolsToMcpDefs(tools: OpenAITool[]): McpToolDefinition[] {
 export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const conversationId = input.conversationId || crypto.randomUUID();
   const messageId = input.messageId || crypto.randomUUID();
+  const requested = resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds });
   const { modelId, parameters: resolvedParameters } = applyCursorReasoningEffort(
-    resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds }),
-    input.reasoningEffort
+    requested,
+    input.reasoningEffort,
+    input.effortParameters?.get(requested.modelId)
   );
 
-  // Cursor records this variant as Fast when the legacy model envelope is also set.
+  // Grok 4.7 names its effort control `reasoning_effort`. The synthetic aliases
+  // resolve with `effort`, so rename it here.
+  // Both 256K and 500K synthetic ids resolve to the canonical grok-4.7 model.
   const isGrok47 = modelId === "grok-4.7";
-  const isSyntheticCursorGrok = input.modelId.startsWith("cursor-grok-4.7-");
-  const isFast = resolvedParameters.some((p) => p.id === "fast" && p.value === "true");
-  const useStandardGrok = isGrok47 && isSyntheticCursorGrok && !isFast;
+  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  const isSyntheticGrokEffortAlias =
+    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+      normalizedInputModelId
+    );
+  const useStandardGrok =
+    isGrok47 &&
+    isSyntheticGrokEffortAlias &&
+    resolvedParameters.some((parameter) => parameter.id === "effort");
   const parameters = useStandardGrok
     ? resolvedParameters.map((parameter) =>
         parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
@@ -635,16 +649,10 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   }
   const requestedModel = encodeMessage(ARR_REQUESTED_MODEL, rmParts);
 
-  // ModelDetails { model_id, display_model_id, display_name } — all set to the resolved
-  // model id. #3714: RequestedModel (field 9) alone resolves server-routed ids
-  // (auto → default, composer-*) but pinned Claude/GPT *thinking* variants returned an
-  // empty turn without this envelope. cursor-agent's working wire format sends both, so
-  // we keep RequestedModel (preserves the -fast `parameters` it carries) and add this.
-  const modelDetails = encodeMessage(ARR_MODEL_DETAILS, [
-    encodeString(MD_MODEL_ID, modelId),
-    encodeString(MD_DISPLAY_MODEL_ID, modelId),
-    encodeString(MD_DISPLAY_NAME, modelId),
-  ]);
+  // No legacy ModelDetails envelope (#3714). cursor-agent 2026.12 sends it only when it
+  // has no RequestedModel (`src/model-request-format.ts`), and Cursor rejects the pair
+  // when RequestedModel carries parameters: "Model name is not valid" for Claude Opus 5.5,
+  // Fable 5.2, Opus 5, Sonnet 5, Opus 4.8 and GPT-5.6 Sol with any effort.
 
   // mcp_tools: McpTools envelope at field 4 of AgentRunRequest. Each tool
   // is packed inside the envelope at field 1 (repeated McpToolDefinition).
@@ -661,7 +669,6 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const agentRunRequest = [
     conversationState,
     action,
-    ...(useStandardGrok ? [] : [modelDetails]),
     mcpToolsBlock,
     encodeString(ARR_CONVERSATION_ID, conversationId),
     requestedModel,

@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { chartTheme } from "@omniroute/ui-kit/chart-theme";
+import { chartXAxis } from "@omniroute/ui-kit/reporting-charts";
 import type { PoolUsageSnapshot } from "@/lib/quota/types";
+
+const CHART_MARGIN = { top: 5, right: 5, bottom: 5, left: 5 };
 
 export interface BurnRateChartInnerProps {
   usage: PoolUsageSnapshot | null;
@@ -48,6 +51,10 @@ export default function BurnRateChartInner({ usage }: BurnRateChartInnerProps) {
       consumed: Math.round(projected),
     };
   });
+  const { tick: renderTimeTick, ...xAxis } = chartXAxis(
+    data.map(({ time }) => time),
+    { start: CHART_MARGIN.left, end: CHART_MARGIN.right }
+  );
 
   const exhaustionLabel = timeToExhaustionMs
     ? `${t("burnRateExhaustsIn")} ${fmtDuration(timeToExhaustionMs)}`
@@ -63,11 +70,11 @@ export default function BurnRateChartInner({ usage }: BurnRateChartInnerProps) {
       </div>
       <div className="h-24">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data}>
+          <LineChart data={data} margin={CHART_MARGIN}>
             <XAxis
-              {...chartTheme.xAxis}
+              {...xAxis}
               dataKey="time"
-              tick={{ ...chartTheme.xAxis.tick, fontSize: 9 }}
+              tick={(props) => renderTimeTick({ ...props, style: { fontSize: 9 } })}
             />
             <YAxis hide />
             <Tooltip {...chartTheme.tooltip} />

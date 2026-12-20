@@ -1,4 +1,5 @@
 import type { PressureSeverity } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import type { RequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 import type { IngestBudgetSource } from "./admissionBudget";
 
@@ -29,8 +30,12 @@ export type IngestBudgetAcquireResult =
 export interface IngestByteAdmissionOptions {
   maxInflightBytes?: number;
   budgetSource?: IngestBudgetSource;
-  checkPressureSeverity?: () => PressureSeverity;
-  onShed: (reason: "body_exceeds_budget" | "inflight_bytes_budget", lane: string) => void;
+  checkPressureSeverity?: (priority?: RequestPriorityClass) => PressureSeverity;
+  onShed: (
+    reason: "body_exceeds_budget" | "inflight_bytes_budget",
+    lane: string,
+    details: { requestedBytes: number; waitedMs: number }
+  ) => void;
 }
 
 interface BudgetWaiter {
@@ -41,7 +46,7 @@ export class IngestByteAdmissionController {
   #inflightBytes = 0;
   readonly maxInflightBytes: number;
   readonly budgetSource: IngestBudgetSource;
-  readonly #checkPressureSeverity: () => PressureSeverity;
+  readonly #checkPressureSeverity: NonNullable<IngestByteAdmissionOptions["checkPressureSeverity"]>;
   readonly #onShed: IngestByteAdmissionOptions["onShed"];
   #queues = new Map<string, BudgetWaiter[]>();
   #fairKeys: string[] = [];
@@ -58,8 +63,8 @@ export class IngestByteAdmissionController {
     return this.#inflightBytes;
   }
 
-  pressureSeverity(): PressureSeverity {
-    return this.#checkPressureSeverity();
+  pressureSeverity(priority?: RequestPriorityClass): PressureSeverity {
+    return this.#checkPressureSeverity(priority);
   }
 
   canFit(bytes: number): boolean {
@@ -91,16 +96,17 @@ export class IngestByteAdmissionController {
     sessionKey = "default"
   ): Promise<IngestBudgetAcquireResult> {
     if (!this.canFit(bytes)) {
-      this.#onShed("body_exceeds_budget", sessionKey);
+      this.#onShed("body_exceeds_budget", sessionKey, { requestedBytes: bytes, waitedMs: 0 });
       return { status: "body_exceeds_budget" };
     }
-    const deadline = Date.now() + Math.max(0, Math.floor(timeoutMs));
+    const startedAt = Date.now();
+    const deadline = startedAt + Math.max(0, Math.floor(timeoutMs));
     for (;;) {
       if (signal?.aborted) return { status: "unavailable" };
       const lease = this.tryAcquire(bytes);
       if (lease) return { status: "acquired", lease };
       const remaining = deadline - Date.now();
-      if (remaining <= 0) return this.#timeout(sessionKey);
+      if (remaining <= 0) return this.#timeout(sessionKey, bytes, startedAt);
 
       let queue = this.#queues.get(sessionKey);
       if (!queue) {
@@ -137,13 +143,16 @@ export class IngestByteAdmissionController {
       if (onAbort) signal?.removeEventListener("abort", onAbort);
       if (timedOut) {
         if (signal?.aborted) return { status: "unavailable" };
-        return this.#timeout(sessionKey);
+        return this.#timeout(sessionKey, bytes, startedAt);
       }
     }
   }
 
-  #timeout(sessionKey: string): IngestBudgetAcquireResult {
-    this.#onShed("inflight_bytes_budget", sessionKey);
+  #timeout(sessionKey: string, bytes: number, startedAt: number): IngestBudgetAcquireResult {
+    this.#onShed("inflight_bytes_budget", sessionKey, {
+      requestedBytes: bytes,
+      waitedMs: Math.max(0, Date.now() - startedAt),
+    });
     return { status: "unavailable" };
   }
 

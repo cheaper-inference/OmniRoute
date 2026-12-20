@@ -1,7 +1,10 @@
 import {
   createSseTextTransform,
   classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
   omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
   type FieldCategory,
 } from "./sseTextTransform";
 import { resolveStreamIndices } from "./streamIndices";
@@ -30,6 +33,8 @@ export interface CredentialGate {
 
 const DEFAULT_WINDOW_SIZE = 512;
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+// Bound per-stream detail metadata independently, even for empty summaries.
+const MAX_BUFFERED_DETAIL_LANES = 128;
 const DEFAULT_MAX_BUFFERED_BYTES = 65536;
 const MAX_PARTIAL_PROBE = 256;
 
@@ -263,12 +268,22 @@ export type ChoiceBufferStore = {
 
 function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore {
   const buffers = new Map<string, TextBuffers>();
+  let detailLanes = 0;
   const get = (index: string | number): TextBuffers => {
     const key = String(index);
     const existing = buffers.get(key);
     if (existing) return existing;
-    if (buffers.size >= maxBufferedChoices)
+    const owner = /^(\d{1,16}_\d{1,16}):detail:/.exec(key)?.[1];
+    if (owner) {
+      // Charge the enclosing choice once, even when its first delta is a detail.
+      // All lanes still share the same pending-text budget and flush path.
+      get(owner);
+      if (detailLanes >= MAX_BUFFERED_DETAIL_LANES)
+        throw new Error("[PII] Credential stream detail limit exceeded");
+      detailLanes++;
+    } else if (buffers.size - detailLanes >= maxBufferedChoices) {
       throw new Error("[PII] Credential stream choice limit exceeded");
+    }
     const buf: TextBuffers = {
       content: "",
       reasoning: "",
@@ -442,17 +457,43 @@ function flushGenericFormat(
   return finalJson;
 }
 
-function clearStringFields(obj: unknown, parentKey = ""): void {
+function clearStringFields(
+  obj: unknown,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as Record<string, unknown>;
   const isArray = Array.isArray(obj);
   for (const key of Object.keys(record)) {
-    if (typeof record[key] === "string") {
-      if (classifyField(key, parentKey) !== null) record[key] = "";
-    } else if (record[key] && typeof record[key] === "object") {
-      clearStringFields(record[key], isArray ? parentKey : key);
+    const val = record[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) record[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearStringFields(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
     }
   }
+}
+
+function populateBufferField(
+  store: ChoiceBufferStore,
+  record: Record<string, unknown>,
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const category = classifyField(key, parentKey, location);
+  if (category === null) return;
+  const choiceBuf = store.get(compositeKey);
+  const bucket = bufferField(category, key);
+  if (!choiceBuf[bucket]) return;
+  record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
 }
 
 function populateRemainingBuffers(
@@ -460,7 +501,8 @@ function populateRemainingBuffers(
   obj: unknown,
   currentChoiceIdx = 0,
   currentToolIdx = 0,
-  parentKey = ""
+  parentKey = "",
+  location: EnvelopeLocation = "root"
 ): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as Record<string, unknown>;
@@ -473,17 +515,18 @@ function populateRemainingBuffers(
   const compositeKey = `${choiceIdx}_${toolIdx}`;
   const isArray = Array.isArray(obj);
   for (const key of Object.keys(record)) {
-    if (typeof record[key] === "string") {
-      const category = classifyField(key, parentKey);
-      if (category === null) continue;
-      const choiceBuf = store.get(compositeKey);
-      const bucket = bufferField(category, key);
-      if (choiceBuf[bucket]) {
-        record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
-        choiceBuf[bucket] = "";
-      }
-    } else if (record[key] && typeof record[key] === "object") {
-      populateRemainingBuffers(store, record[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+    const val = record[key];
+    if (typeof val === "string") {
+      populateBufferField(store, record, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateRemainingBuffers(
+        store,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
     }
   }
 }

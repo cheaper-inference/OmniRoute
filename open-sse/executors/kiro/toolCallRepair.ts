@@ -16,6 +16,10 @@
  *   because the client already received one.
  * - A malformed wrapper after visible output (text or reasoning) cannot be
  *   replayed invisibly, so it surfaces as `invalid_kiro_tool_call` as before.
+ * - Non-streaming requests (`bufferAttempts`) deliver nothing to the client
+ *   until the turn ends, so each attempt is held back whole and a malformed
+ *   wrapper is replayed even after text; the client only ever sees the attempt
+ *   that finished cleanly (#18303).
  * - A retry that fails (non-OK status, network error, or a second malformed
  *   wrapper) ends the stream with `kiro_tool_call_repair_retry_failed`. Headers
  *   are already sent at that point, so a non-OK retry cannot reach account
@@ -131,8 +135,12 @@ export function createKiroToolCallRepairStream(params: {
   transformedBody: unknown;
   signal?: AbortSignal | null;
   log?: ExecutorLog | null;
+  /** Hold each attempt until it ends (non-streaming): a malformed wrapper is retried after text too. */
+  bufferAttempts?: boolean;
 }): Response {
   const { upstream, transform, retry, transformedBody, signal, log } = params;
+  const bufferAttempts = params.bufferAttempts === true;
+  const held: Uint8Array[] = [];
   const retryAbort = new AbortController();
   let phase: "first" | "retry" | "done" = "first";
   let cancelled = false;
@@ -144,7 +152,7 @@ export function createKiroToolCallRepairStream(params: {
     transform(response, {
       responseId,
       onInvalidToolCall: (message) => {
-        if (sawOutput) return false;
+        if (sawOutput && !bufferAttempts) return false;
         invalidReason = message;
         return true;
       },
@@ -154,7 +162,12 @@ export function createKiroToolCallRepairStream(params: {
 
   const startRetry = async (): Promise<string | null> => {
     const reason = invalidReason ?? "";
-    log?.warn?.("KIRO", "malformed tool_call wrapper before any output; retrying once");
+    log?.warn?.(
+      "KIRO",
+      sawOutput
+        ? "malformed tool_call wrapper in a buffered non-streaming attempt; retrying once"
+        : "malformed tool_call wrapper before any output; retrying once"
+    );
     invalidReason = null;
     phase = "retry";
     let response: Response;
@@ -173,20 +186,39 @@ export function createKiroToolCallRepairStream(params: {
     return null;
   };
 
+  // One chunk of the current attempt: "next" keeps reading, "sent" ends this pull.
+  // A buffered (non-streaming) attempt is held until it ends instead of being sent.
+  const takeChunk = (
+    controller: ReadableStreamDefaultController<Uint8Array>,
+    value: Uint8Array
+  ): "next" | "sent" => {
+    const meaningful = isMeaningfulKiroSseChunk(value);
+    if (!bufferAttempts && !sawOutput && !meaningful && phase === "retry") return "next";
+    if (phase === "first") responseId ??= readChunkId(value);
+    if (meaningful) sawOutput = true;
+    if (bufferAttempts) {
+      held.push(value);
+      return "next";
+    }
+    controller.enqueue(value);
+    return "sent";
+  };
+
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       while (phase !== "done") {
         const { done, value } = await reader.read();
         if (cancelled) return;
         if (!done) {
-          const meaningful = isMeaningfulKiroSseChunk(value);
-          if (!sawOutput && !meaningful && phase === "retry") continue;
-          if (phase === "first") responseId ??= readChunkId(value);
-          if (meaningful) sawOutput = true;
-          controller.enqueue(value);
-          return;
+          if (takeChunk(controller, value) === "sent") return;
+          continue;
         }
-        if (invalidReason === null) break;
+        if (invalidReason === null) {
+          for (const chunk of held) controller.enqueue(chunk);
+          break;
+        }
+        // The malformed attempt never reaches the client, held chunks included.
+        held.length = 0;
         if (phase === "first") {
           const failure = await startRetry();
           if (cancelled) return;

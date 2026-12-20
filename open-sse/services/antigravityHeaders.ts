@@ -52,9 +52,10 @@ function resolveAntigravityPlatformEnum(): number {
 
 export const ANTIGRAVITY_IDE_NODE_API_CLIENT = "google-api-nodejs-client/10.3.0";
 export const ANTIGRAVITY_IDE_NODE_X_GOOG_API_CLIENT = "gl-node/22.21.1";
-// Version of the IDE application, which is not the version of its backend ("hub"): IDE
-// 2.9.0 ships hub 2.38.0. Only the login and onboarding User-Agent below reports it.
-export const ANTIGRAVITY_IDE_APP_VERSION = "2.9.0";
+// Version of the IDE application, which is not the version of its backend ("hub"): the
+// current pins are IDE 2.10.0 and hub 2.41.0. Only the login and onboarding User-Agent
+// below reports the IDE application version.
+export const ANTIGRAVITY_IDE_APP_VERSION = "2.10.0";
 
 // Antigravity presents the native macOS desktop client fingerprint on the IDE path:
 // the upstream backend expects the Mac build, so the OS/arch token is pinned to
@@ -63,8 +64,8 @@ export const ANTIGRAVITY_IDE_APP_VERSION = "2.9.0";
 //
 // The IDE does not talk to Cloud Code itself: it spawns the same Go binary as the CLI in
 // hub mode (`agy --hub`), and every request carries the hub's User-Agent. Captured live from
-// Antigravity IDE 2.9.0 on macOS arm64:
-// `antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)`.
+// hub 2.41.0 on macOS arm64:
+// `antigravity/hub/2.41.0 (aidev_client; os_type=darwin; arch=arm64; cl=1044351596)`.
 //
 // The CLI path (agy, a Go binary) has no such constraint: it reports the real host in
 // Go's runtime.GOOS/GOARCH dialect, captured live from `agy 1.4.4` on Windows x64 as
@@ -102,13 +103,21 @@ export function resolveAntigravityGoPlatform(
   };
 }
 
-// Released builds of the Go binary. The CLI and the hub are the same binary, so a build pins
-// its CLI version, its hub version and its changelist together. `changelist` is Google's
-// internal Piper changelist: not derivable from a version and not exposed by the public
-// manifests. Read it from the build stamp inside the released `agy` binary ("changelist N
-// with baseline N") and add a row when bumping the version floors. The hub version of the
-// 1.4.4 build was not recorded.
-const ANTIGRAVITY_KNOWN_BUILDS: ReadonlyArray<{ cli: string; hub?: string; changelist: string }> = [
+// Released builds of the Go binary. The CLI and the hub use the same binary but can carry
+// separate version/changelist stamps (1.5.31 CLI -> 1044443475; 2.41.0 hub -> 1044351596).
+// `changelist` is Google's internal Piper changelist: not derivable from a version and not
+// exposed by the public manifests. Read it from the build stamp inside the released `agy`
+// binary ("changelist N with baseline N") and add a row when bumping the version floors.
+// The hub version of the 1.4.4 build was not recorded.
+const ANTIGRAVITY_KNOWN_BUILDS: ReadonlyArray<{
+  cli?: string;
+  hub?: string;
+  cliChangelist?: string;
+  hubChangelist?: string;
+  changelist?: string;
+}> = [
+  { cli: "1.5.31", cliChangelist: "1044443475" },
+  { hub: "2.41.0", hubChangelist: "1044351596" },
   { cli: "1.5.25", hub: "2.38.0", changelist: "1036773067" },
   { cli: "1.4.4", changelist: "1003595037" },
 ];
@@ -137,7 +146,9 @@ function readChangelistOverride(product: "cli" | "hub"): string | null {
 function resolveBuildChangelist(product: "cli" | "hub", version: string): string | null {
   const override = readChangelistOverride(product);
   if (override) return override;
-  return ANTIGRAVITY_KNOWN_BUILDS.find((build) => build[product] === version)?.changelist ?? null;
+  const build = ANTIGRAVITY_KNOWN_BUILDS.find((candidate) => candidate[product] === version);
+  if (!build) return null;
+  return (product === "cli" ? build.cliChangelist : build.hubChangelist) ?? build.changelist ?? null;
 }
 
 /**

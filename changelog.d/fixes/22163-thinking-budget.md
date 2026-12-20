@@ -1,0 +1,1 @@
+- **fix(sse):** a Claude request with a large reasoning effort (for example `reasoning_effort: "high"` on a model the registry does not list) no longer sends `thinking.budget_tokens` at or above `max_tokens` when the provider caps `max_tokens`; the budget is now sized against that cap ([#22163](https://github.com/cheaper-inference/OmniRoute/pull/22163))

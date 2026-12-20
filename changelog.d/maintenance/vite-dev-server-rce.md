@@ -1,0 +1,1 @@
+- **fix(deps):** Update the development dependency `vite` to 8.3.8 to fix the network-exposed dev server remote code execution (GHSA-p4f5-76q4-ffq7).

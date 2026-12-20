@@ -10,6 +10,7 @@
  * updates the DB, and logs the result.
  */
 
+import { BANNED_OR_EXPIRED_STATUSES as terminalStatuses } from "@/shared/utils/parkedStatus";
 import {
   getProviderConnections,
   getProviderConnectionById,
@@ -40,6 +41,7 @@ import {
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
 import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
+import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
 const LOG_PREFIX = "[HealthCheck]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
@@ -598,6 +600,13 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   if (readStoredVerificationUrl(current?.providerSpecificData)) {
     return {};
   }
+  // Nor that a spent balance came back. Kiro answers a dry account with a 402 and the
+  // account is parked as credits_exhausted; resetting it here on the next sweep put it
+  // back in rotation for another 402 every hour until the monthly reset. It stays parked
+  // while the last quota poll still shows the balance spent and the reset still ahead.
+  if (current?.testStatus === "credits_exhausted" && isQuotaStillReportedExhausted(connectionId)) {
+    return {};
+  }
   return {
     testStatus: "active",
     lastError: null,
@@ -669,7 +678,7 @@ export async function checkConnection(conn: any) {
     conn.lastErrorType !== "account_deactivated" &&
     getExpiredRetryCount(conn) < EXPIRED_RETRY_MAX;
   // Skip only banned/expired. Combo pre-skip still hides exhausted rows.
-  const terminalStatuses = new Set(["banned", "expired"]);
+
   if (
     typeof conn.testStatus === "string" &&
     terminalStatuses.has(conn.testStatus.toLowerCase()) &&

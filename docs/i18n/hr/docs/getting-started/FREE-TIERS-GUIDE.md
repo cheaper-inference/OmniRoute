@@ -107,28 +107,6 @@ Povežite nekoliko pružatelja usluga čiji uvjeti i model privatnosti odgovaraj
 
 ---
 
-## Dolazi iz dsh "Naš besplatni model"
-
-Dodatak [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) za host agenta dsh-a doseže dva uzvodna toka. OmniRoute već ima pružatelja usluga za svakog, ali samo je jedan od njih slobodan put u OmniRoute:
-
-| Plugin traka   | Uzvodno                                        | OmniRoute pružatelj usluga  | Besplatno u OmniRoute? | Kako se povezati                                                                     |
-| -------------- | ---------------------------------------------- | --------------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
-| Kilo kanal     | Kilo AI pristupnik (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Da                     | API ključ izborno: ostavite ga praznim da biste koristili besplatni skup pristupnika |
-| Slobodna traka | OpenCode zen (`opencode.ai`)                   | `opencode-zen`              | Ne                     | Vaš vlastiti OpenCode API ključ od [opencode.ai/zen](https://opencode.ai/zen)        |
-
-**Kilo.** Nazovite besplatni skup kao `kilo-gateway/<model>` ili `kg/<model>`, na primjer `kg/kilo-auto/free` (Kiloov besplatni automatski usmjerivač) ili jedan od modela `:free` pristupnika. Slobodni set se okreće; `kilo-gateway` prolazi kroz ID-ove modela koji nisu na OmniRoute-ovom ugrađenom popisu, tako da se model koji gateway danas navodi može pozvati prije nego što ga katalog uključi. Kilo-ovi besplatni modeli kartica kažu da upite može zabilježiti uzvodni pružatelj i koristiti za poboljšanje svojih usluga, stoga nemojte slati osjetljive podatke.
-
-**OpenCode.** Besplatna staza dodatka je OpenCode-ova ponuda bez ključa. OmniRoute ne daje tu ponudu kao besplatan pristup:
-
-- OmniRouteOpenCode pružatelj usluga bez ključa uklonjen je na zahtjev OpenCode operatera (pogledajte [Uklonjeni pružatelji](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode-ina [dokumentacija o krajnjoj točki](https://opencode.ai/v2/docs/console/models/#endpoints) povezuje svoje besplatne ponude za chat sa OpenCode-ovim vlastitim klijentom, tako da ih OmniRoute ne računa niti označava kao besplatne.
-
-ID-ovi modela koje prikazuje dodatak, kao što su `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` i `nemotron-3.5-lightning-free`, nalaze se u `opencode-zen` katalogu. Povežite `opencode-zen` sa svojim vlastitim OpenCode ključem da biste ih koristili pod uvjetima vašeg OpenCode računa.
-
-**Lokalni priključak dodatka.** Dodatak može izložiti svoje modele na lokalnom OpenAI-kompatibilnom priključku (zadano `18899`). Bilo koja takva krajnja točka može se dodati kao [prilagođeni pružatelj kompatibilan s OpenAI-jem](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ali OmniRoute ne instalira, ne pokreće niti ažurira dodatak, a dodatak odlučuje koji uzvodni poslužitelj služi svakom zahtjevu. Gornja OpenCode ograničenja primjenjuju se na ponudu OpenCode-a bez obzira na to koji klijent pošalje zahtjev.
-
----
-
 ## Ispravno čitanje kataloga
 
 - `NOAUTH` znači da OmniRoute od vas ne traži vjerodajnicu pružatelja usluge; to ne

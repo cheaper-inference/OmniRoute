@@ -110,28 +110,6 @@ Qabbad diversi fornituri li t-termini u l-mudell tal-privatezza tagħhom jaqblu 
 
 ---
 
-## Ġej Minn dsh "Il-Mudell Ħieles Tagħna"
-
-Il-plugin [dsh-our-free-mudell](https://github.com/Ebony-Vinyl/dsh-our-free-model) għall-ospitant tal-aġent dsh jilħaq żewġ upstreams. OmniRoute diġà għandu fornitur għal kull wieħed, iżda wieħed biss minnhom huwa passaġġ ħieles OmniRoute:
-
-| Korsija tal-plugin | Upstream                                    | OmniRoute provider          | Free in OmniRoute? | Kif tikkonnettja                                                                      |
-| ------------------ | ------------------------------------------- | --------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| Kilo kanal         | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Iva                | API key fakultattiva: ħalliha vojta biex tuża l-pool b'xejn tal-gateway               |
-| Korsija ħielsa     | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Nru                | Iċ-ċavetta OpenCode API tiegħek stess minn [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Ċempel il-pool b'xejn bħala `kilo-gateway/<model>` jew `kg/<model>`, pereżempju `kg/kilo-auto/free` (l-awto-router b'xejn ta' Kilo) jew wieħed mill-mudelli `:free` tal-gateway. Is-sett ħieles idur; `kilo-gateway` jgħaddi minn mudelli ids li mhumiex fil-lista integrata ta' OmniRoute, għalhekk mudell li jelenka l-portal illum jista' jissejjaħ qabel ma l-katalgu jinkludih. Il-karti tal-mudell b'xejn ta' Kilo jgħidu li l-prompts jistgħu jiġu illoggjati mill-fornitur upstream u użati biex itejbu s-servizzi tiegħu, għalhekk ma tibgħatx data sensittiva.
-
-**OpenCode.** Il-korsija ħielsa tal-plugin hija l-offerta mingħajr ċavetta ta' OpenCode. OmniRoute ma jipprovdix dik l-offerta bħala aċċess bla ħlas:
-
-- Il-fornitur OpenCode bla ċavetta ta'OmniRoute tneħħa fuq talba tal-operatur ta' OpenCode(ara [Fornituri Mneħħija](../reference/REMOVED_PROVIDERS.md) ).
-- [Id-dokumentazzjoni tal-endpoint](https://opencode.ai/v2/docs/console/models/#endpoints) ta'OpenCode torbot l-offerti taċ-chat b'xejn tagħha mal-klijent ta' OpenCode stess, u għalhekk OmniRoute ma jgħoddx jew badge minnhom bħala ħielsa.
-
-L-ids tal-mudell li juri l-plugin, bħal `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` u `nemotron-3.5-lightning-free`, jinsabu fil-katalgu `opencode-zen`. Qabbad `opencode-zen` maċ-ċavetta OpenCode tiegħek stess biex tużahom taħt it-termini tal-kont OpenCode tiegħek.
-
-**Il-port lokali tal-plugin.** Il-plugin jista’ jesponi l-mudelli tiegħu fuq port lokali kompatibbli ma’ OpenAI (default `18899`). Kwalunkwe endpoint bħal dan jista 'jiġi miżjud bħala [fornitur kompatibbli mal-OpenAI tad-dwana](../guides/USER_GUIDE.md#custom-openai-compatible-providers), iżda OmniRoute ma jinstallax, jibda jew jaġġorna l-plugin, u l-plugin jiddeċiedi liema upstream jaqdi kull talba. Ir-restrizzjonijiet OpenCode hawn fuq japplikaw għall-offerta ta' OpenCode ikun liema klijent jibgħat it-talba.
-
----
-
 ## Kif Taqra l-Katalgu B'mod Korrett
 
 - `NOAUTH` tfisser li OmniRoute ma titolbokx kredenzjali ta' fornitur; ma

@@ -22,7 +22,7 @@ type Check = {
   scope: "derived" | "invariant" | "release-only";
   files: string[];
   requireClaim?: boolean;
-  validate?: (content: string) => Verdict;
+  validate?: (content: string, file?: string) => Verdict;
   extract?: (content: string) => Claim[];
 };
 type Violation = { file: string; label: string; kind: string; detail: string };
@@ -164,6 +164,9 @@ test("every check declares its scope, and every derived check has a locator", ()
     "README reach npmDownloads30d": "invariant",
     "README reach dockerPulls": "invariant",
     "README reach releaseDownloads": "invariant",
+    "README reach discordMembers": "invariant",
+    "README reach telegramMembers": "invariant",
+    "README reach whatsappFollowers": "invariant",
     "README reach youtubeVideos": "invariant",
     "README reach youtubeViews": "invariant",
     "README reach instagramVideos": "invariant",
@@ -346,6 +349,19 @@ test("pr: removing a required claim fails (the refresh would lose its marker)", 
     assert.equal(removed.length, 1, `${file}: ${JSON.stringify(violations)}`);
     assert.equal(removed[0].label, label);
   }
+});
+
+test("pr: the README can omit the gated figure and keep the audit date after a break", () => {
+  const headline = "~116M free tokens a month";
+  const note = "<sub>Catalog last audited on 2026-11-23.</sub>";
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({
+      "README.md": `${headline}, +~6M behind regional identity verification.\n> ${note}\n`,
+    }),
+    readHead: mem({ "README.md": `${headline}.\n> <br/> ${note}\n` }),
+  });
+  assert.deepEqual(violations, []);
 });
 
 test("pr: a deleted file and an unchanged file are not judged", () => {
@@ -580,7 +596,7 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
       const content = overlay(file);
       if (content == null && c.validate) continue;
       const ok = c.validate
-        ? c.validate(content as string).ok
+        ? c.validate(content as string, file).ok
         : (content ?? "").includes(String(c.actual));
       if (ok) continue;
       strictLeft++;

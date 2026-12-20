@@ -360,6 +360,12 @@ function emit(opts, payload, lines, stream = "log") {
   else for (const line of lines) console[stream](line);
 }
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT) {
   const opts = parseArgs(argv);
   const info = resolveGateModeInfo({ argv, env });
@@ -421,7 +427,7 @@ export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT
     allowed.push({
       family: "orphan-cleanup",
       reason: "orphan-cleanup",
-      files: [...orphans].sort(),
+      files: [...orphans].sort(byCodeUnit),
     });
   }
   const payload = {

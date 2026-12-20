@@ -843,6 +843,11 @@ jobs:
           format: cyclonedx-json
           output-file: sbom-image.cdx.json
           artifact-name: sbom-image.cdx.json
+          # The job only has contents: read, so the action's default upload to the
+          # GitHub Release failed on every release ("Not Found") behind
+          # continue-on-error. The SBOM stays a run artifact; with the release
+          # upload off, an error on this step is a real SBOM failure.
+          upload-release-assets: false
 
       # Visibility scan: reports HIGH + CRITICAL into the SARIF (Security tab) but
       # never blocks (exit-code 0). The blocking gate below narrows to CRITICAL.
@@ -908,7 +913,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: diegosouzapw/omniroute
           short-description: "OmniRoute by Cheaper Inference. Created by Diego Souza. Unified AI router, MIT, self-hosted, free."
-          readme-filepath: ./README.md
+          readme-filepath: ./deploy/dockerhub/README.md
 
   # Every published variant is scanned, not only the base image the merge job gates: the -web,
   # -bun and -web-bun images were never scanned before, and 3.8.54-web-bun carried 866 HIGH

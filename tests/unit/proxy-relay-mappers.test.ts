@@ -9,7 +9,7 @@ import {
 } from "@/lib/db/proxies/mappers";
 
 // A relay deploy writes an encrypted `relayAuthEnc` blob only when encryption is
-// enabled. Flip it on so the "recovered" path has a decryptable blob to test.
+// enabled. Enable it to exercise real encrypted storage.
 const ORIGINAL_KEY = process.env.STORAGE_ENCRYPTION_KEY;
 process.env.STORAGE_ENCRYPTION_KEY = "test-relay-repair-key";
 
@@ -67,9 +67,9 @@ test('relayRepairMode "noop" when plaintext relayAuth already present', () => {
   assert.equal(relayRepairMode(JSON.stringify({ relayAuth: "plain" }), "vercel"), "noop");
 });
 
-test('relayRepairMode "recovered" when encrypted blob decrypts', () => {
+test('relayRepairMode "noop" when encrypted blob decrypts', () => {
   const enc = encrypt("recover-me");
-  assert.equal(relayRepairMode(JSON.stringify({ relayAuthEnc: enc }), "deno"), "recovered");
+  assert.equal(relayRepairMode(JSON.stringify({ relayAuthEnc: enc }), "deno"), "noop");
 });
 
 test('relayRepairMode "redeploy" when no recoverable auth exists', () => {
