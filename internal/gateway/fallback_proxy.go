@@ -250,6 +250,14 @@ func shouldDelegateChatToFallback(r *http.Request, auth *AuthContext, body map[s
 		}
 	}
 
+	if os.Getenv("CREDENTIAL_REDACTION_ENABLED") == "true" {
+		return true
+	}
+
+	if isInjectionGuardModeActive(resolveEffectiveInjectionGuardMode(settings)) {
+		return true
+	}
+
 	if settings != nil && settings.RawSettings != nil {
 		if isSettingTruthy(settings.RawSettings["semanticCacheEnabled"]) &&
 			!strings.EqualFold(strings.TrimSpace(r.Header.Get(HeaderNoCache)), "true") {
@@ -260,12 +268,39 @@ func shouldDelegateChatToFallback(r *http.Request, auth *AuthContext, body map[s
 			return true
 		}
 		if isSettingTruthy(settings.RawSettings["guardrailsEnabled"]) ||
-			isSettingTruthy(settings.RawSettings["promptInjectionGuardEnabled"]) {
+			isSettingTruthy(settings.RawSettings["promptInjectionGuardEnabled"]) ||
+			isSettingTruthy(settings.RawSettings["credentialRedactionEnabled"]) {
 			return true
 		}
 	}
 
 	return false
+}
+
+func resolveEffectiveInjectionGuardMode(settings *store.GatewaySettings) string {
+	// Precedence matches src/lib/guardrails/promptInjection.ts:getMode:
+	// DB feature_flags override > INJECTION_GUARD_MODE env > INPUT_SANITIZER_MODE env.
+	// When all three are unset, leave empty (matching INJECTION_GUARD_MODE.ts default "off")
+	// so unconfigured deployments remain on the Go data plane.
+	if settings != nil && strings.TrimSpace(settings.InjectionGuardMode) != "" {
+		return strings.TrimSpace(settings.InjectionGuardMode)
+	}
+	if mode := strings.TrimSpace(os.Getenv("INJECTION_GUARD_MODE")); mode != "" {
+		return mode
+	}
+	if mode := strings.TrimSpace(os.Getenv("INPUT_SANITIZER_MODE")); mode != "" {
+		return mode
+	}
+	return ""
+}
+
+func isInjectionGuardModeActive(mode string) bool {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "", "off", "none", "false", "0", "disabled":
+		return false
+	default:
+		return true
+	}
 }
 
 func isSettingTruthy(v any) bool {

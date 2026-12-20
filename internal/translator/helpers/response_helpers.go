@@ -1,7 +1,9 @@
 package helpers
 
 import (
+	"errors"
 	"maps"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -20,11 +22,101 @@ func CurrentTimestampString() string {
 	return strconv.FormatInt(time.Now().UnixMilli(), 10)
 }
 
+const (
+	// DefaultMaxStreamRetainedBytes is the default per-stream retained-byte cap (64 MiB).
+	DefaultMaxStreamRetainedBytes int64 = 64 * 1024 * 1024
+	// RetainedBudgetExceededMessage matches open-sse/utils/streamRetainedBudget.ts.
+	RetainedBudgetExceededMessage = "Upstream stream exceeded the retained size limit"
+	retainedBudgetStateKey        = "_retainedBudget"
+)
+
+// ErrRetainedBudgetExceeded is returned when a stream exceeds its retained-byte budget.
+var ErrRetainedBudgetExceeded = errors.New(RetainedBudgetExceededMessage)
+
+// RetainedBudget tracks cumulative retained bytes independently of translator state restoration.
+// A max of 0 disables the cap.
+type RetainedBudget struct {
+	mu       sync.Mutex
+	used     int64
+	max      int64
+	exceeded bool
+}
+
+// GetMaxStreamRetainedBytes reads OMNIROUTE_MAX_STREAM_RETAINED_BYTES.
+// Empty, invalid, or negative values fall back to DefaultMaxStreamRetainedBytes; 0 disables the cap.
+func GetMaxStreamRetainedBytes() int64 {
+	raw := strings.TrimSpace(os.Getenv("OMNIROUTE_MAX_STREAM_RETAINED_BYTES"))
+	if raw == "" {
+		return DefaultMaxStreamRetainedBytes
+	}
+	parsed, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || parsed < 0 {
+		return DefaultMaxStreamRetainedBytes
+	}
+	return parsed
+}
+
+// NewRetainedBudget creates a stream-scoped budget capturing the current cap once.
+func NewRetainedBudget() *RetainedBudget {
+	return &RetainedBudget{max: GetMaxStreamRetainedBytes()}
+}
+
+// GetOrCreateRetainedBudget returns the budget stored on a caller-owned state map, creating it once.
+func GetOrCreateRetainedBudget(state map[string]any) *RetainedBudget {
+	if state == nil {
+		return NewRetainedBudget()
+	}
+	if b, ok := state[retainedBudgetStateKey].(*RetainedBudget); ok && b != nil {
+		return b
+	}
+	b := NewRetainedBudget()
+	state[retainedBudgetStateKey] = b
+	return b
+}
+
+// Charge reserves cost bytes against the budget; returns false and latches exceeded on overflow.
+func (b *RetainedBudget) Charge(cost int) bool {
+	if b == nil {
+		return true
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.exceeded {
+		return false
+	}
+	if cost <= 0 || b.max == 0 {
+		return true
+	}
+	c := int64(cost)
+	if c > b.max-b.used {
+		b.exceeded = true
+		return false
+	}
+	b.used += c
+	return true
+}
+
+// Exceeded reports whether a charge has exceeded the stream's retained-byte cap.
+func (b *RetainedBudget) Exceeded() bool {
+	if b == nil {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.exceeded
+}
+
 // ChargeRetained charges the retained budget for a stream.
 // Returns true if the charge was successful, false if budget exceeded.
 func ChargeRetained(state any, cost int) bool {
-	// Simplified implementation - in real code would check budget
-	return true
+	switch s := state.(type) {
+	case *RetainedBudget:
+		return s.Charge(cost)
+	case map[string]any:
+		return GetOrCreateRetainedBudget(s).Charge(cost)
+	default:
+		return true
+	}
 }
 
 // MergeCacheCreationFields merges cache creation fields from source to target.

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"go.uber.org/goleak"
@@ -80,6 +81,111 @@ func TestRegression_TranslateNonStreamResponse_ClaudeEmptyContentIsArrayNotNull(
 	if _, isSlice := decoded["content"].([]any); !isSlice {
 		t.Fatalf("Claude response content should serialize as [], got %#v (raw=%s)", decoded["content"], string(encoded))
 	}
+}
+
+func TestTranslateNonStreamResponse_FromOpenAIResponses(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	responsesBody := map[string]any{
+		"id":         "resp_123",
+		"object":     "response",
+		"created_at": float64(1700000100),
+		"model":      "gpt-5",
+		"status":     "completed",
+		"output": []any{
+			map[string]any{
+				"type": "reasoning",
+				"summary": []any{
+					map[string]any{"type": "summary_text", "text": "Checking forecast."},
+				},
+			},
+			map[string]any{
+				"type": "message",
+				"role": "assistant",
+				"content": []any{
+					map[string]any{"type": "output_text", "text": "One moment."},
+				},
+			},
+			map[string]any{
+				"type":      "function_call",
+				"call_id":   "call_99",
+				"name":      "get_weather",
+				"arguments": `{"city":"NYC"}`,
+			},
+		},
+		"usage": map[string]any{
+			"input_tokens":  float64(14),
+			"output_tokens": float64(9),
+			"total_tokens":  float64(23),
+		},
+	}
+
+	t.Run("to OpenAI chat completions includes choices, reasoning, tool_calls, and usage", func(t *testing.T) {
+		out := translateNonStreamResponse(responsesBody, translator.FormatOpenAIResponses, translator.FormatOpenAI, "gpt-5")
+		choices, ok := out["choices"].([]any)
+		if !ok || len(choices) != 1 {
+			t.Fatalf("expected 1 choice in OpenAI output, got %#v", out)
+		}
+		c0 := choices[0].(map[string]any)
+		if c0["finish_reason"] != "tool_calls" {
+			t.Fatalf("finish_reason = %v, want tool_calls", c0["finish_reason"])
+		}
+		msg := c0["message"].(map[string]any)
+		if msg["content"] != "One moment." || msg["reasoning_content"] != "Checking forecast." {
+			t.Fatalf("unexpected message fields: %#v", msg)
+		}
+		tcs, ok := msg["tool_calls"].([]any)
+		if !ok || len(tcs) != 1 {
+			t.Fatalf("expected 1 tool_call, got %#v", msg["tool_calls"])
+		}
+		usage := out["usage"].(map[string]any)
+		if intFromAny(usage["prompt_tokens"]) != 14 || intFromAny(usage["completion_tokens"]) != 9 {
+			t.Fatalf("unexpected usage: %#v", usage)
+		}
+	})
+
+	t.Run("to Claude messages produces non-empty thinking, text, tool_use, and stop_reason", func(t *testing.T) {
+		out := translateNonStreamResponse(responsesBody, translator.FormatOpenAIResponses, translator.FormatClaude, "gpt-5")
+		content, ok := out["content"].([]any)
+		if !ok || len(content) != 3 {
+			t.Fatalf("expected 3 Claude content blocks (thinking, text, tool_use), got %#v", out)
+		}
+		if out["stop_reason"] != "tool_use" {
+			t.Fatalf("stop_reason = %v, want tool_use", out["stop_reason"])
+		}
+		raw, _ := json.Marshal(content)
+		for _, want := range []string{`"type":"thinking"`, `"Checking forecast."`, `"type":"text"`, `"One moment."`, `"type":"tool_use"`, `"id":"call_99"`, `"name":"get_weather"`, `"city":"NYC"`} {
+			if !strings.Contains(string(raw), want) {
+				t.Fatalf("Claude content missing %s: %s", want, string(raw))
+			}
+		}
+		usage := out["usage"].(map[string]any)
+		if intFromAny(usage["input_tokens"]) != 14 || intFromAny(usage["output_tokens"]) != 9 {
+			t.Fatalf("unexpected Claude usage: %#v", usage)
+		}
+	})
+
+	t.Run("incomplete status without tools maps to length / max_tokens", func(t *testing.T) {
+		incBody := map[string]any{
+			"id":     "resp_inc",
+			"model":  "gpt-5",
+			"status": "incomplete",
+			"output": []any{
+				map[string]any{
+					"type":    "message",
+					"content": []any{map[string]any{"type": "output_text", "text": "Partial"}},
+				},
+			},
+		}
+		oai := translateNonStreamResponse(incBody, translator.FormatOpenAIResponses, translator.FormatOpenAI, "gpt-5")
+		if oai["choices"].([]any)[0].(map[string]any)["finish_reason"] != "length" {
+			t.Fatalf("expected OpenAI finish_reason=length, got %#v", oai)
+		}
+		cl := translateNonStreamResponse(incBody, translator.FormatOpenAIResponses, translator.FormatClaude, "gpt-5")
+		if cl["stop_reason"] != "max_tokens" {
+			t.Fatalf("expected Claude stop_reason=max_tokens, got %#v", cl)
+		}
+	})
 }
 
 func TestProbe_JSONZeroValuesPreservedAndComputeRequestHashDeterministic(t *testing.T) {
@@ -272,4 +378,197 @@ func TestProbe_StreamResetAndClientDisconnectDoNotMarkSuccessOrLeak(t *testing.T
 			}
 		}
 	})
+}
+
+func TestGateway_ClaudeToolNameMapStrippedAndRestored(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	insertClaudeNode := func(t *testing.T, db *store.DB) {
+		t.Helper()
+		const ts = "2026-01-01T00:00:00Z"
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO provider_nodes (id, type, name, prefix, api_type, base_url, created_at, updated_at)
+			VALUES ('node-cl-tools', 'anthropic-compatible', 'node-cl-tools', 'clt', 'messages', 'https://mock.local/v1', ?, ?)
+		`, ts, ts); err != nil {
+			t.Fatalf("insert provider_node: %v", err)
+		}
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO provider_connections (id, provider, auth_type, name, is_active, api_key, provider_specific_data, created_at, updated_at)
+			VALUES ('conn-cl-tools', 'node-cl-tools', 'apikey', 'conn-cl-tools', 1, 'sk-cl-tools', '{}', ?, ?)
+		`, ts, ts); err != nil {
+			t.Fatalf("insert provider_connection: %v", err)
+		}
+	}
+
+	reqBody := `{"model":"clt/claude-sonnet-4-5","messages":[{"role":"user","content":"call lookup"}],"tools":[{"type":"function","function":{"name":"lookup","parameters":{"type":"object","properties":{}}}}]}`
+
+	t.Run("non-stream strips _toolNameMap upstream and restores lookup", func(t *testing.T) {
+		var captured map[string]any
+		gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+			raw, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(raw, &captured)
+			body := `{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[{"type":"tool_use","id":"toolu_1","name":"proxy_lookup","input":{"q":"hi"}}],"stop_reason":"tool_use","usage":{"input_tokens":5,"output_tokens":3}}`
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(body)),
+			}, nil
+		}, nil)
+		defer gw.Close()
+		insertClaudeNode(t, db)
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body=%s)", rec.Code, rec.Body.String())
+		}
+		if _, leaked := captured["_toolNameMap"]; leaked {
+			t.Fatalf("_toolNameMap leaked into upstream payload: %#v", captured)
+		}
+		tools, _ := captured["tools"].([]any)
+		if len(tools) != 1 || tools[0].(map[string]any)["name"] != "proxy_lookup" {
+			t.Fatalf("expected upstream prefixed tool proxy_lookup, got %#v", captured["tools"])
+		}
+
+		var out map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("unmarshal response: %v", err)
+		}
+		msg := out["choices"].([]any)[0].(map[string]any)["message"].(map[string]any)
+		tcs := msg["tool_calls"].([]any)
+		fn := tcs[0].(map[string]any)["function"].(map[string]any)
+		if fn["name"] != "lookup" {
+			t.Fatalf("non-stream tool name = %#v, want %q", fn["name"], "lookup")
+		}
+	})
+
+	t.Run("stream strips _toolNameMap upstream and restores lookup", func(t *testing.T) {
+		var captured map[string]any
+		gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+			raw, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(raw, &captured)
+			sseBody := strings.Join([]string{
+				"event: message_start",
+				`data: {"type":"message_start","message":{"id":"msg_1","model":"claude-sonnet-4-5","usage":{"input_tokens":5,"output_tokens":0}}}`,
+				"",
+				"event: content_block_start",
+				`data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"proxy_lookup"}}`,
+				"",
+				"event: content_block_delta",
+				`data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"q\":\"hi\"}"}}`,
+				"",
+				"event: message_delta",
+				`data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":3}}`,
+				"",
+				"event: message_stop",
+				`data: {"type":"message_stop"}`,
+				"",
+			}, "\n")
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       io.NopCloser(strings.NewReader(sseBody)),
+			}, nil
+		}, nil)
+		defer gw.Close()
+		insertClaudeNode(t, db)
+
+		streamBody := `{"model":"clt/claude-sonnet-4-5","stream":true,"messages":[{"role":"user","content":"call lookup"}],"tools":[{"type":"function","function":{"name":"lookup","parameters":{"type":"object","properties":{}}}}]}`
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(streamBody))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body=%s)", rec.Code, rec.Body.String())
+		}
+		if _, leaked := captured["_toolNameMap"]; leaked {
+			t.Fatalf("_toolNameMap leaked into upstream payload: %#v", captured)
+		}
+		if !strings.Contains(rec.Body.String(), `"name":"lookup"`) {
+			t.Fatalf("expected restored tool name lookup in stream, got:\n%s", rec.Body.String())
+		}
+		if strings.Contains(rec.Body.String(), `"name":"proxy_lookup"`) {
+			t.Fatalf("prefixed tool name proxy_lookup leaked in stream:\n%s", rec.Body.String())
+		}
+	})
+}
+
+type trackingCloseReader struct {
+	io.Reader
+	closed atomic.Bool
+}
+
+func (r *trackingCloseReader) Close() error {
+	r.closed.Store(true)
+	return nil
+}
+
+func TestGateway_StreamRetainedBudgetExceededClosesUpstream(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	t.Setenv("OMNIROUTE_MAX_STREAM_RETAINED_BYTES", "10")
+
+	sseBody := strings.Join([]string{
+		"event: message_start",
+		`data: {"type":"message_start","message":{"id":"msg_1","model":"claude-sonnet-4-5"}}`,
+		"",
+		"event: content_block_start",
+		`data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"lookup"}}`,
+		"",
+		"event: content_block_delta",
+		`data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"123456"}}`,
+		"",
+		"event: content_block_delta",
+		`data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"78901"}}`,
+		"",
+		"event: content_block_delta",
+		`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"SHOULD_NOT_EMIT"}}`,
+		"",
+		"event: message_stop",
+		`data: {"type":"message_stop"}`,
+		"",
+	}, "\n")
+
+	body := &trackingCloseReader{Reader: strings.NewReader(sseBody)}
+	gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+			Body:       body,
+		}, nil
+	}, nil)
+	defer gw.Close()
+
+	const ts = "2026-01-01T00:00:00Z"
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO provider_nodes (id, type, name, prefix, api_type, base_url, created_at, updated_at)
+		VALUES ('node-rb', 'anthropic-compatible', 'node-rb', 'clrb', 'messages', 'https://mock.local/v1', ?, ?)
+	`, ts, ts); err != nil {
+		t.Fatalf("insert provider_node: %v", err)
+	}
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO provider_connections (id, provider, auth_type, name, is_active, api_key, provider_specific_data, created_at, updated_at)
+		VALUES ('conn-rb', 'node-rb', 'apikey', 'conn-rb', 1, 'sk-rb', '{}', ?, ?)
+	`, ts, ts); err != nil {
+		t.Fatalf("insert provider_connection: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"clrb/claude-sonnet-4-5","stream":true,"messages":[{"role":"user","content":"hi"}]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	NewRouter(gw).ServeHTTP(rec, req)
+
+	if !body.closed.Load() {
+		t.Fatal("expected upstream response body to be closed on retained budget exhaustion")
+	}
+	out := rec.Body.String()
+	if !strings.Contains(out, "Upstream stream exceeded the retained size limit") {
+		t.Fatalf("expected retained budget error event in stream, got:\n%s", out)
+	}
+	if strings.Contains(out, "SHOULD_NOT_EMIT") {
+		t.Fatalf("stream continued emitting after retained budget exceeded:\n%s", out)
+	}
 }

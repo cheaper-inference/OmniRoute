@@ -88,6 +88,25 @@ func openaiToClaudeRequest(
 		result["stop_sequences"] = stopSequences
 	}
 
+	// Thinking configuration (computed before message conversion so
+	// getContentBlocksFromMessage reflects the final outbound thinking state).
+	if isKimiCoding {
+		applyKimiCodingThinking(result, body)
+	} else {
+		mapped := claudeThinkingFromOpenAIRequest(body, model)
+		if mapped.thinking != nil {
+			result["thinking"] = mapped.thinking
+		}
+		if mapped.effort != "" {
+			outputConfig := map[string]any{}
+			if existing, ok := result["output_config"].(map[string]any); ok && existing != nil {
+				maps.Copy(outputConfig, existing)
+			}
+			outputConfig["effort"] = mapped.effort
+			result["output_config"] = outputConfig
+		}
+	}
+
 	// Tool choice handling
 	requestedToolChoice := extractAllowedTools(body["tool_choice"])
 	var thinkingToolChoiceMap map[string]any
@@ -98,13 +117,51 @@ func openaiToClaudeRequest(
 	}
 
 	forcedType := ""
-	if thinkingToolChoiceMap != nil {
+	if declaresNamedOpenAITool(body["tools"]) && thinkingToolChoiceMap != nil {
 		if t, ok := thinkingToolChoiceMap["type"].(string); ok {
 			forcedType = t
 		}
 	}
 	if !isKimiCoding && forcedType != "" && forcedType != "auto" && forcedType != "none" {
 		delete(result, "thinking")
+	}
+
+	if !isKimiCoding {
+		callerMaxTokens, _ := result["max_tokens"].(int)
+		var thinkingMap map[string]any
+		if tm, ok := result["thinking"].(map[string]any); ok {
+			thinkingMap = tm
+		}
+		fittedMaxTokens, fittedThinking := fitThinkingToMaxTokens(
+			model,
+			callerMaxTokens,
+			thinkingMap,
+			routedProvider,
+		)
+		result["max_tokens"] = fittedMaxTokens
+		if fittedThinking == nil {
+			delete(result, "thinking")
+		} else {
+			result["thinking"] = applyCopilotSummarizedThinkingDisplay(fittedThinking, body)
+		}
+	}
+
+	delete(result, copilotReasoningSummaryMarker)
+
+	// Final guard: Claude rejects temperature whenever extended thinking is enabled.
+	if thinking, ok := result["thinking"].(map[string]any); ok && thinking["type"] != "disabled" {
+		delete(result, "temperature")
+	}
+
+	thinkingEnabledForRequest := false
+	thinkingTypeForRequest := ""
+	if thinking, ok := result["thinking"].(map[string]any); ok {
+		if t, ok := thinking["type"].(string); ok {
+			thinkingTypeForRequest = t
+		}
+		if thinking["type"] != "disabled" {
+			thinkingEnabledForRequest = true
+		}
 	}
 
 	// Process messages
@@ -183,7 +240,7 @@ func openaiToClaudeRequest(
 				msgMap,
 				toolNameMap,
 				disableToolPrefix,
-				false, // thinkingEnabledForRequest
+				thinkingEnabledForRequest,
 				isKimiCoding,
 				map[string]any{
 					"provider":            routedProvider,
@@ -193,7 +250,7 @@ func openaiToClaudeRequest(
 					"connectionId":        credentials["_connectionId"],
 				},
 				pendingToolUseIds,
-				"",
+				thinkingTypeForRequest,
 			)
 
 			if newRole == "assistant" {
@@ -451,7 +508,7 @@ func openaiToClaudeRequest(
 	}
 
 	// Stub tools for history with tool_use but no tools declared
-	if tools, ok := result["tools"].([]any); ok && len(tools) == 0 {
+	if tools, _ := result["tools"].([]any); len(tools) == 0 {
 		stubNames := make(map[string]bool)
 		for _, msg := range messages {
 			if msgMap, ok := msg.(map[string]any); ok {
@@ -1136,7 +1193,7 @@ func openAIImagePartToClaudeBlock(part map[string]any) map[string]any {
 
 func resolveToolResultId(toolCallID string, pendingToolUseIds []string) string {
 	if toolCallID != "" {
-		return toolCallID
+		return helpers.SanitizeToolId(toolCallID)
 	}
 	if len(pendingToolUseIds) > 0 {
 		return pendingToolUseIds[0]

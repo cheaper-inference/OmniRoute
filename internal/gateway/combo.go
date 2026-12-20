@@ -691,11 +691,45 @@ func (r *ComboRouter) sortByPriority(targets []ComboTarget) []ComboTarget {
 
 func (r *ComboRouter) sortByWeight(targets []ComboTarget) []ComboTarget {
 	result := slices.Clone(targets)
-	// Weighted random selection based on weights
-	// For simplicity, sort by weight descending
+	// Order remaining fallback targets by weight descending.
 	slices.SortFunc(result, func(a, b ComboTarget) int {
 		return cmp.Compare(b.Weight, a.Weight)
 	})
+	if len(result) <= 1 {
+		return result
+	}
+
+	var totalWeight float64
+	lastPositiveIdx := -1
+	for i, t := range result {
+		if t.Weight > 0 {
+			totalWeight += t.Weight
+			lastPositiveIdx = i
+		}
+	}
+	if totalWeight <= 0 || lastPositiveIdx < 0 {
+		return result
+	}
+
+	pick := rand.Float64() * totalWeight
+	var cumulative float64
+	selectedIdx := lastPositiveIdx
+	for i := 0; i <= lastPositiveIdx; i++ {
+		if result[i].Weight <= 0 {
+			continue
+		}
+		cumulative += result[i].Weight
+		if pick < cumulative {
+			selectedIdx = i
+			break
+		}
+	}
+
+	if selectedIdx > 0 {
+		selected := result[selectedIdx]
+		copy(result[1:selectedIdx+1], result[:selectedIdx])
+		result[0] = selected
+	}
 	return result
 }
 

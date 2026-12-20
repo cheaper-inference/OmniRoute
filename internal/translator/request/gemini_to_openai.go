@@ -147,11 +147,7 @@ func geminiToOpenAIRequest(
 					}
 
 					if len(textParts) > 0 {
-						if len(textParts) == 1 {
-							openAIMsg["content"] = textParts[0]
-						} else {
-							openAIMsg["content"] = textParts
-						}
+						openAIMsg["content"] = strings.Join(textParts, "\n")
 					}
 
 					if len(toolCalls) > 0 {

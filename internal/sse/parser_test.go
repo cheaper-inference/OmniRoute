@@ -128,10 +128,10 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	choices := result["choices"].([]map[string]any)
-	message := choices[0]["message"].(map[string]any)
-	toolCalls := message["tool_calls"].([]map[string]any)
-	function := toolCalls[0]["function"].(map[string]any)
+	choices := result["choices"].([]any)
+	message := choices[0].(map[string]any)["message"].(map[string]any)
+	toolCalls := message["tool_calls"].([]any)
+	function := toolCalls[0].(map[string]any)["function"].(map[string]any)
 	if function["name"] != "lookup" || function["arguments"] != `{"q":"x"}` {
 		t.Fatalf("tool call was not accumulated: %v", toolCalls[0])
 	}
@@ -147,12 +147,12 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	choices := result["choices"].([]map[string]any)
+	choices := result["choices"].([]any)
 	if len(choices) != 2 {
 		t.Fatalf("choice count = %d, want 2", len(choices))
 	}
 	for index, want := range []string{"first", "second"} {
-		message := choices[index]["message"].(map[string]any)
+		message := choices[index].(map[string]any)["message"].(map[string]any)
 		if message["content"] != want {
 			t.Errorf("choice %d content = %q, want %q", index, message["content"], want)
 		}
@@ -169,8 +169,8 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	choices := result["choices"].([]map[string]any)
-	message := choices[0]["message"].(map[string]any)
+	choices := result["choices"].([]any)
+	message := choices[0].(map[string]any)["message"].(map[string]any)
 	if got, want := message["content"], `quoted: "text" and \\path ☃`; got != want {
 		t.Fatalf("content = %q, want %q", got, want)
 	}
@@ -218,16 +218,54 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	if result["id"] != "chatcmpl-fallback" || result["created"] != 1700000000 || result["model"] != "fallback" {
+	created, ok := result["created"].(int64)
+	if result["id"] != "chatcmpl-fallback" || !ok || created <= 1700000000 || result["model"] != "fallback" {
 		t.Fatalf("duplicate metadata was not resolved using the last values: %#v", result)
 	}
-	choices := result["choices"].([]map[string]any)
+	choices := result["choices"].([]any)
 	if len(choices) != 1 {
 		t.Fatalf("duplicate choices produced %d entries, want 1", len(choices))
 	}
-	message := choices[0]["message"].(map[string]any)
+	message := choices[0].(map[string]any)["message"].(map[string]any)
 	if message["content"] != "fresh" {
 		t.Fatalf("duplicate choices retained stale content: %#v", message)
+	}
+}
+
+func TestParseSSEToOpenAIResponse_SanitizePreservesChoicesAndToolCalls(t *testing.T) {
+	input := `data: {"id":"sse-san-1","model":"gpt-4o-mini","choices":[{"index":0,"delta":{"content":"hi","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"lookup","arguments":"{\"q\":\"x\"}"}}]},"finish_reason":"tool_calls"}]}
+
+data: [DONE]
+
+`
+	parsed, err := ParseSSEToOpenAIResponse(input, "gpt-4o-mini")
+	if err != nil {
+		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
+	}
+
+	choices, ok := parsed["choices"].([]any)
+	if !ok || len(choices) != 1 {
+		t.Fatalf("choices must be []any of length 1, got %T (%#v)", parsed["choices"], parsed["choices"])
+	}
+	msg := choices[0].(map[string]any)["message"].(map[string]any)
+	tcs, ok := msg["tool_calls"].([]any)
+	if !ok || len(tcs) != 1 {
+		t.Fatalf("tool_calls must be []any of length 1, got %T (%#v)", msg["tool_calls"], msg["tool_calls"])
+	}
+
+	sanitized := NewSanitizer().SanitizeOpenAIResponse(parsed, SanitizeOptions{})
+	sanChoices, _ := sanitized["choices"].([]map[string]any)
+	if len(sanChoices) != 1 {
+		t.Fatalf("SanitizeOpenAIResponse dropped choices: %#v", sanitized)
+	}
+	sanMsg := sanChoices[0]["message"].(map[string]any)
+	sanTCs, _ := sanMsg["tool_calls"].([]map[string]any)
+	if len(sanTCs) != 1 {
+		t.Fatalf("SanitizeOpenAIResponse dropped tool_calls: %#v", sanMsg)
+	}
+	fn := sanTCs[0]["function"].(map[string]any)
+	if fn["name"] != "lookup" || fn["arguments"] != `{"q":"x"}` {
+		t.Fatalf("unexpected sanitized tool call: %#v", sanTCs[0])
 	}
 }
 
@@ -497,4 +535,113 @@ func loadParserFixturesForBenchmark() map[string]parserFixture {
 		panic("Failed to parse parser fixtures: " + err.Error())
 	}
 	return fixtures
+}
+
+func TestParseSSEToOpenAIResponse_ReviewRegressions(t *testing.T) {
+	t.Run("DONE substring inside text does not mark stream complete", func(t *testing.T) {
+		raw := "data: {\"id\":\"s1\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"literal [DONE] text\"}}]}\n\n"
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res["_truncated"] != true {
+			t.Fatalf("expected _truncated=true without data: [DONE], got %#v", res)
+		}
+	})
+
+	t.Run("usage-only final chunk preserved on both fast and generic paths", func(t *testing.T) {
+		raw := strings.Join([]string{
+			`data: {"id":"u1","model":"m","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}`,
+			`data: {"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":2,"total_tokens":12}}`,
+			`data: [DONE]`,
+			``,
+		}, "\n\n")
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		usage, ok := res["usage"].(map[string]any)
+		if !ok || usage["total_tokens"] != float64(12) {
+			t.Fatalf("expected usage total_tokens=12, got %#v", res["usage"])
+		}
+	})
+
+	t.Run("withholds entire tool_calls plan when stream cut and any call incomplete", func(t *testing.T) {
+		raw := strings.Join([]string{
+			`data: {"id":"t1","model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"a","arguments":"{\"ok\":true}"}},{"index":1,"id":"c2","type":"function","function":{"name":"b","arguments":"{\"cut\":"}}]}}]}`,
+			``,
+		}, "\n\n")
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		msg := res["choices"].([]any)[0].(map[string]any)["message"].(map[string]any)
+		if _, has := msg["tool_calls"]; has {
+			t.Fatalf("expected entire tool_calls plan withheld, got %#v", msg["tool_calls"])
+		}
+	})
+
+	t.Run("preserves content_filter finish_reason with complete tool call", func(t *testing.T) {
+		raw := strings.Join([]string{
+			`data: {"id":"cf1","model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"a","arguments":"{\"ok\":true}"}}]},"finish_reason":"content_filter"}]}`,
+			`data: [DONE]`,
+			``,
+		}, "\n\n")
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fr := res["choices"].([]any)[0].(map[string]any)["finish_reason"]
+		if fr != "content_filter" {
+			t.Fatalf("finish_reason = %#v, want content_filter", fr)
+		}
+	})
+
+	t.Run("numeric id does not panic", func(t *testing.T) {
+		raw := "data: {\"id\":10,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := res["id"].(string); !ok {
+			t.Fatalf("expected string id, got %T (%#v)", res["id"], res["id"])
+		}
+	})
+
+	t.Run("metadata-only tool fragment without function object does not panic", func(t *testing.T) {
+		raw := strings.Join([]string{
+			`data: {"id":"m1","model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call-1","type":"function"}]}}]}`,
+			`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"lookup","arguments":"{\"q\":\"x\"}"}}]},"finish_reason":"tool_calls"}]}`,
+			`data: [DONE]`,
+			``,
+		}, "\n\n")
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		msg := res["choices"].([]any)[0].(map[string]any)["message"].(map[string]any)
+		fn := msg["tool_calls"].([]any)[0].(map[string]any)["function"].(map[string]any)
+		if fn["name"] != "lookup" || fn["arguments"] != `{"q":"x"}` {
+			t.Fatalf("unexpected tool call: %#v", fn)
+		}
+	})
+
+	t.Run("cumulative snapshot arguments replace without duplication", func(t *testing.T) {
+		raw := strings.Join([]string{
+			`data: {"id":"snap1","model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"a","arguments":"{\"q\":"}}]}}]}`,
+			`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"q\":"}}]}}]}`,
+			`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"q\":\"x\"}"}}]},"finish_reason":"tool_calls"}]}`,
+			`data: [DONE]`,
+			``,
+		}, "\n\n")
+		res, err := ParseSSEToOpenAIResponse(raw, "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		msg := res["choices"].([]any)[0].(map[string]any)["message"].(map[string]any)
+		fn := msg["tool_calls"].([]any)[0].(map[string]any)["function"].(map[string]any)
+		if fn["arguments"] != `{"q":"x"}` {
+			t.Fatalf("arguments = %q, want %q", fn["arguments"], `{"q":"x"}`)
+		}
+	})
 }

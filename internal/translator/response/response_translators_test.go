@@ -734,7 +734,15 @@ func TestOpenAIToClaudeClosesToolBlocksAtFinish(t *testing.T) {
 			"delta": map[string]any{}, "finish_reason": "tool_calls",
 		}},
 	}, state)
-	if err != nil || len(finish) != 3 || finish[0]["type"] != "content_block_stop" ||
+	if err != nil {
+		t.Fatalf("tool finish error=%v", err)
+	}
+	eof, err := openaiToClaudeResponseEvents(nil, state)
+	if err != nil {
+		t.Fatalf("tool eof error=%v", err)
+	}
+	finish = append(finish, eof...)
+	if len(finish) != 3 || finish[0]["type"] != "content_block_stop" ||
 		finish[0]["index"] != start[1]["index"] || finish[1]["type"] != "message_delta" ||
 		finish[2]["type"] != "message_stop" {
 		t.Fatalf("tool finish events=%#v err=%v", finish, err)
@@ -828,5 +836,612 @@ func BenchmarkGeminiToOpenAIResponseChunk(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		stateMap := make(map[string]any)
 		_, _ = translator.GetResponseTranslator(tc.Input.SourceFormat, tc.Input.TargetFormat)(tc.Input.Chunk, stateMap)
+	}
+}
+
+func TestOpenAIToClaudeClosesThinkingBlock(t *testing.T) {
+	t.Run("multi-chunk reasoning closes before text and finish", func(t *testing.T) {
+		state := make(map[string]any)
+		e1, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-think-1", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{"reasoning_content": "step 1"}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		if len(e1) != 3 || e1[0]["type"] != "message_start" || e1[1]["type"] != "content_block_start" || e1[2]["type"] != "content_block_delta" {
+			t.Fatalf("unexpected chunk 1 events: %#v", e1)
+		}
+		if e1[1]["index"] != 0 || e1[2]["index"] != 0 {
+			t.Fatalf("expected thinking block index 0, got %#v", e1)
+		}
+
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{"reasoning_content": " step 2"}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		if len(e2) != 1 || e2[0]["type"] != "content_block_delta" || e2[0]["index"] != 0 {
+			t.Fatalf("expected single thinking delta on index 0, got %#v", e2)
+		}
+
+		e3, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{"content": "answer"}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 3 error: %v", err)
+		}
+		if len(e3) != 3 || e3[0]["type"] != "content_block_stop" || e3[0]["index"] != 0 ||
+			e3[1]["type"] != "content_block_start" || e3[1]["index"] != 1 ||
+			e3[2]["type"] != "content_block_delta" || e3[2]["index"] != 1 {
+			t.Fatalf("expected thinking stop(0) before text start/delta(1), got %#v", e3)
+		}
+	})
+
+	t.Run("reasoning closes before tool_calls", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-think-2", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{"reasoning_content": "need tool"}}},
+		}, state); err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "id": "call_1", "function": map[string]any{"name": "lookup"},
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		if len(e2) != 2 || e2[0]["type"] != "content_block_stop" || e2[0]["index"] != 0 ||
+			e2[1]["type"] != "content_block_start" || e2[1]["index"] != 1 {
+			t.Fatalf("expected thinking stop(0) before tool_use start(1), got %#v", e2)
+		}
+	})
+
+	t.Run("reasoning closes at finish_reason", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-think-3", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{"reasoning_content": "done thinking"}}},
+		}, state); err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "stop"}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		eof, err := openaiToClaudeResponseEvents(nil, state)
+		if err != nil {
+			t.Fatalf("eof error: %v", err)
+		}
+		e2 = append(e2, eof...)
+		if len(e2) != 3 || e2[0]["type"] != "content_block_stop" || e2[0]["index"] != 0 ||
+			e2[1]["type"] != "message_delta" || e2[2]["type"] != "message_stop" {
+			t.Fatalf("expected thinking stop(0) before message_delta/message_stop, got %#v", e2)
+		}
+	})
+}
+
+func TestOpenAIToClaudeEmitsInitialToolArguments(t *testing.T) {
+	collectPartialJSON := func(events []map[string]any) string {
+		var out string
+		for _, ev := range events {
+			if ev["type"] == "content_block_delta" {
+				if d, ok := ev["delta"].(map[string]any); ok && d["type"] == "input_json_delta" {
+					if s, ok := d["partial_json"].(string); ok {
+						out += s
+					}
+				}
+			}
+		}
+		return out
+	}
+
+	t.Run("initial arguments emitted even when no later fragment arrives", func(t *testing.T) {
+		state := make(map[string]any)
+		var all []map[string]any
+		e1, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-tool-init-1", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "id": "call_1",
+					"function": map[string]any{"name": "lookup", "arguments": `{"q":"x"}`},
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		all = append(all, e1...)
+
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "tool_calls"}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		all = append(all, e2...)
+
+		if got := collectPartialJSON(all); got != `{"q":"x"}` {
+			t.Fatalf("partial_json = %q, want %q (events=%#v)", got, `{"q":"x"}`, all)
+		}
+		// Must appear before content_block_stop.
+		deltaIdx, stopIdx := -1, -1
+		for i, ev := range all {
+			if ev["type"] == "content_block_delta" && deltaIdx < 0 {
+				deltaIdx = i
+			}
+			if ev["type"] == "content_block_stop" && stopIdx < 0 {
+				stopIdx = i
+			}
+		}
+		if deltaIdx < 0 || stopIdx < 0 || deltaIdx >= stopIdx {
+			t.Fatalf("expected input_json_delta before content_block_stop, deltaIdx=%d stopIdx=%d events=%#v", deltaIdx, stopIdx, all)
+		}
+	})
+
+	t.Run("fragmented arguments are emitted exactly once without duplication", func(t *testing.T) {
+		state := make(map[string]any)
+		var all []map[string]any
+		e1, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-tool-init-2", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "id": "call_1",
+					"function": map[string]any{"name": "lookup", "arguments": `{"q":`},
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		all = append(all, e1...)
+
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "function": map[string]any{"arguments": `"x"}`},
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		all = append(all, e2...)
+
+		e3, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "tool_calls"}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 3 error: %v", err)
+		}
+		all = append(all, e3...)
+
+		if got := collectPartialJSON(all); got != `{"q":"x"}` {
+			t.Fatalf("partial_json = %q, want %q (events=%#v)", got, `{"q":"x"}`, all)
+		}
+	})
+
+	t.Run("single chunk with initial arguments and finish_reason", func(t *testing.T) {
+		state := make(map[string]any)
+		events, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-tool-init-3", "model": "claude-test",
+			"choices": []any{map[string]any{
+				"delta": map[string]any{
+					"tool_calls": []any{map[string]any{
+						"index": 0, "id": "call_1",
+						"function": map[string]any{"name": "lookup", "arguments": `{"q":"x"}`},
+					}},
+				},
+				"finish_reason": "tool_calls",
+			}},
+		}, state)
+		if err != nil {
+			t.Fatalf("error: %v", err)
+		}
+		if got := collectPartialJSON(events); got != `{"q":"x"}` {
+			t.Fatalf("partial_json = %q, want %q (events=%#v)", got, `{"q":"x"}`, events)
+		}
+	})
+}
+
+func TestOpenAIToClaudeRetainsIdOnlyToolCallUntilNameArrives(t *testing.T) {
+	t.Run("id-only then name then arguments", func(t *testing.T) {
+		state := make(map[string]any)
+		e1, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-tool-idonly-1", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "id": "call_retained",
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		for _, ev := range e1 {
+			if ev["type"] == "content_block_start" {
+				t.Fatalf("id-only fragment must not emit content_block_start, got %#v", e1)
+			}
+		}
+
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "function": map[string]any{"name": "lookup"},
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		if len(e2) != 1 || e2[0]["type"] != "content_block_start" {
+			t.Fatalf("expected content_block_start when name arrives, got %#v", e2)
+		}
+		cb := e2[0]["content_block"].(map[string]any)
+		if cb["type"] != "tool_use" || cb["id"] != "call_retained" || cb["name"] != "lookup" {
+			t.Fatalf("unexpected tool_use block: %#v", cb)
+		}
+
+		e3, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{
+					"index": 0, "function": map[string]any{"arguments": `{"q":"x"}`},
+				}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 3 error: %v", err)
+		}
+		if len(e3) != 1 || e3[0]["type"] != "content_block_delta" ||
+			e3[0]["index"] != e2[0]["index"] ||
+			e3[0]["delta"].(map[string]any)["partial_json"] != `{"q":"x"}` {
+			t.Fatalf("unexpected argument delta: %#v", e3)
+		}
+
+		e4, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "tool_calls"}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 4 error: %v", err)
+		}
+		eof, err := openaiToClaudeResponseEvents(nil, state)
+		if err != nil {
+			t.Fatalf("eof error: %v", err)
+		}
+		e4 = append(e4, eof...)
+		if len(e4) != 3 || e4[0]["type"] != "content_block_stop" || e4[0]["index"] != e2[0]["index"] {
+			t.Fatalf("unexpected finish events: %#v", e4)
+		}
+	})
+
+	t.Run("id-only then arguments before name preserves arguments", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-tool-idonly-2", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{"index": 0, "id": "call_early_args"}},
+			}}},
+		}, state); err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{"index": 0, "function": map[string]any{"arguments": `{"q":`}}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		if len(e2) != 0 {
+			t.Fatalf("must not emit delta before tool_use start, got %#v", e2)
+		}
+		e3, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{"index": 0, "function": map[string]any{"name": "lookup", "arguments": `"x"}`}}},
+			}}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 3 error: %v", err)
+		}
+		if len(e3) != 2 || e3[0]["type"] != "content_block_start" || e3[1]["type"] != "content_block_delta" {
+			t.Fatalf("expected start then delta, got %#v", e3)
+		}
+		cb := e3[0]["content_block"].(map[string]any)
+		if cb["id"] != "call_early_args" || cb["name"] != "lookup" {
+			t.Fatalf("unexpected tool_use block: %#v", cb)
+		}
+		if e3[1]["delta"].(map[string]any)["partial_json"] != `{"q":"x"}` {
+			t.Fatalf("unexpected partial_json: %#v", e3[1])
+		}
+	})
+
+	t.Run("id-only without name does not emit orphaned content_block_stop", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := openaiToClaudeResponseEvents(map[string]any{
+			"id": "chatcmpl-tool-idonly-3", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{
+				"tool_calls": []any{map[string]any{"index": 0, "id": "call_never_named"}},
+			}}},
+		}, state); err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		e2, err := openaiToClaudeResponseEvents(map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "tool_calls"}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		for _, ev := range e2 {
+			if ev["type"] == "content_block_stop" {
+				t.Fatalf("must not emit orphaned content_block_stop, got %#v", e2)
+			}
+		}
+	})
+}
+
+func TestOpenAIToClaudeDefersFinishUntilUsageOrEOF(t *testing.T) {
+	t.Run("finish without usage waits for trailing usage chunk and emits one message_stop", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"id": "chatcmpl-defer-1", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{"content": "hi"}}},
+		}, state); err != nil {
+			t.Fatalf("text chunk error: %v", err)
+		}
+
+		finish, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "stop"}},
+		}, state)
+		if err != nil {
+			t.Fatalf("finish chunk error: %v", err)
+		}
+		if len(finish) != 1 || finish[0]["type"] != "content_block_stop" {
+			t.Fatalf("expected only content_block_stop before usage arrives, got %#v", finish)
+		}
+
+		usageEvs, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"choices": []any{},
+			"usage":   map[string]any{"prompt_tokens": 11, "completion_tokens": 7},
+		}, state)
+		if err != nil {
+			t.Fatalf("usage chunk error: %v", err)
+		}
+		if len(usageEvs) != 2 || usageEvs[0]["type"] != "message_delta" || usageEvs[1]["type"] != "message_stop" {
+			t.Fatalf("expected message_delta + message_stop on usage chunk, got %#v", usageEvs)
+		}
+		if usageEvs[0]["delta"].(map[string]any)["stop_reason"] != "end_turn" {
+			t.Fatalf("stop_reason = %#v, want end_turn", usageEvs[0]["delta"])
+		}
+		u := usageEvs[0]["usage"].(map[string]any)
+		if u["input_tokens"] != 11 || u["output_tokens"] != 7 {
+			t.Fatalf("usage = %#v, want input=11 output=7", u)
+		}
+
+		eofEvs, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, nil, state)
+		if err != nil || len(eofEvs) != 0 {
+			t.Fatalf("expected empty EOF flush after message_stop, got %#v err=%v", eofEvs, err)
+		}
+	})
+
+	t.Run("finish without usage flushes on EOF and suppresses late usage delta", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"id": "chatcmpl-defer-2", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{"content": "hi"}}},
+		}, state); err != nil {
+			t.Fatalf("text chunk error: %v", err)
+		}
+		if _, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "stop"}},
+		}, state); err != nil {
+			t.Fatalf("finish chunk error: %v", err)
+		}
+
+		eofEvs, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, nil, state)
+		if err != nil {
+			t.Fatalf("EOF flush error: %v", err)
+		}
+		if len(eofEvs) != 2 || eofEvs[0]["type"] != "message_delta" || eofEvs[1]["type"] != "message_stop" {
+			t.Fatalf("expected message_delta + message_stop on EOF flush, got %#v", eofEvs)
+		}
+
+		lateUsage, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"choices": []any{},
+			"usage":   map[string]any{"prompt_tokens": 9, "completion_tokens": 4},
+		}, state)
+		if err != nil || len(lateUsage) != 0 {
+			t.Fatalf("must not emit usage delta after message_stop, got %#v err=%v", lateUsage, err)
+		}
+	})
+
+	t.Run("finish with usage stops immediately and suppresses late usage delta", func(t *testing.T) {
+		state := make(map[string]any)
+		if _, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"id": "chatcmpl-defer-3", "model": "claude-test",
+			"choices": []any{map[string]any{"delta": map[string]any{"content": "hi"}}},
+		}, state); err != nil {
+			t.Fatalf("text chunk error: %v", err)
+		}
+		finish, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"choices": []any{map[string]any{"delta": map[string]any{}, "finish_reason": "stop"}},
+			"usage":   map[string]any{"prompt_tokens": 3, "completion_tokens": 5},
+		}, state)
+		if err != nil {
+			t.Fatalf("finish chunk error: %v", err)
+		}
+		if len(finish) != 3 || finish[0]["type"] != "content_block_stop" ||
+			finish[1]["type"] != "message_delta" || finish[2]["type"] != "message_stop" {
+			t.Fatalf("expected immediate stop+delta+stop when usage present, got %#v", finish)
+		}
+		lateUsage, err := TranslateResponseEvents(translator.FormatOpenAI, translator.FormatClaude, map[string]any{
+			"choices": []any{},
+			"usage":   map[string]any{"prompt_tokens": 3, "completion_tokens": 5},
+		}, state)
+		if err != nil || len(lateUsage) != 0 {
+			t.Fatalf("must not emit usage delta after message_stop, got %#v err=%v", lateUsage, err)
+		}
+	})
+}
+
+func TestGeminiToClaude_StopReasonTracksToolUseWithRefusalPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		withToolCall bool
+		finishReason string
+		wantStop     string
+	}{
+		{name: "tool call then STOP", withToolCall: true, finishReason: "STOP", wantStop: "tool_use"},
+		{name: "tool call then MAX_TOKENS", withToolCall: true, finishReason: "MAX_TOKENS", wantStop: "tool_use"},
+		{name: "tool call then SAFETY refusal wins", withToolCall: true, finishReason: "SAFETY", wantStop: "refusal"},
+		{name: "text only then STOP", withToolCall: false, finishReason: "STOP", wantStop: "end_turn"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := make(map[string]any)
+			var part map[string]any
+			if tc.withToolCall {
+				part = map[string]any{"functionCall": map[string]any{"name": "lookup", "args": map[string]any{"q": "x"}}}
+			} else {
+				part = map[string]any{"text": "hello"}
+			}
+			if _, err := geminiToClaudeResponseEvents(map[string]any{
+				"responseId":   "resp_1",
+				"modelVersion": "gemini-2.5-pro",
+				"candidates": []any{map[string]any{
+					"content": map[string]any{"parts": []any{part}},
+				}},
+			}, state); err != nil {
+				t.Fatalf("chunk 1 error: %v", err)
+			}
+
+			finish, err := geminiToClaudeResponseEvents(map[string]any{
+				"candidates": []any{map[string]any{"finishReason": tc.finishReason}},
+			}, state)
+			if err != nil {
+				t.Fatalf("chunk 2 error: %v", err)
+			}
+			var gotStop any
+			for _, ev := range finish {
+				if ev["type"] == "message_delta" {
+					gotStop = ev["delta"].(map[string]any)["stop_reason"]
+				}
+			}
+			if gotStop != tc.wantStop {
+				t.Fatalf("stop_reason = %#v, want %q (events=%#v)", gotStop, tc.wantStop, finish)
+			}
+		})
+	}
+}
+
+func TestGeminiToOpenAI_FunctionCallsEmitToolCallsAndFinishReason(t *testing.T) {
+	t.Run("function-call-only emits tool_calls and tool_calls finish_reason", func(t *testing.T) {
+		state := make(map[string]any)
+		events, err := geminiToOpenAIResponseEvents(map[string]any{
+			"candidates": []any{map[string]any{
+				"content": map[string]any{
+					"parts": []any{
+						map[string]any{
+							"functionCall": map[string]any{
+								"id":   "fc_1",
+								"name": "lookup",
+								"args": map[string]any{"q": "hello"},
+							},
+						},
+					},
+				},
+				"finishReason": "STOP",
+			}},
+		}, state)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(events) != 3 {
+			t.Fatalf("got %d events, want 3 (role + tool_call + finish): %#v", len(events), events)
+		}
+		delta := events[1]["choices"].([]any)[0].(map[string]any)["delta"].(map[string]any)
+		tc := delta["tool_calls"].([]any)[0].(map[string]any)
+		fn := tc["function"].(map[string]any)
+		if tc["index"] != 0 || tc["id"] != "fc_1" || tc["type"] != "function" ||
+			fn["name"] != "lookup" || fn["arguments"] != `{"q":"hello"}` {
+			t.Fatalf("unexpected tool_call: %#v", tc)
+		}
+		finishReason := events[2]["choices"].([]any)[0].(map[string]any)["finish_reason"]
+		if finishReason != "tool_calls" {
+			t.Fatalf("finish_reason = %#v, want %q", finishReason, "tool_calls")
+		}
+	})
+
+	t.Run("sequential functionCall chunks increment index and generate fallback id", func(t *testing.T) {
+		state := make(map[string]any)
+		e1, err := geminiToOpenAIResponseEvents(map[string]any{
+			"candidates": []any{map[string]any{
+				"content": map[string]any{"parts": []any{
+					map[string]any{"functionCall": map[string]any{"id": "fc_1", "name": "a", "args": map[string]any{}}},
+				}},
+			}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 1 error: %v", err)
+		}
+		e2, err := geminiToOpenAIResponseEvents(map[string]any{
+			"candidates": []any{map[string]any{
+				"content": map[string]any{"parts": []any{
+					map[string]any{"functionCall": map[string]any{"name": "b"}},
+				}},
+				"finishReason": "STOP",
+			}},
+		}, state)
+		if err != nil {
+			t.Fatalf("chunk 2 error: %v", err)
+		}
+		tc1 := e1[1]["choices"].([]any)[0].(map[string]any)["delta"].(map[string]any)["tool_calls"].([]any)[0].(map[string]any)
+		tc2 := e2[0]["choices"].([]any)[0].(map[string]any)["delta"].(map[string]any)["tool_calls"].([]any)[0].(map[string]any)
+		if tc1["index"] != 0 || tc2["index"] != 1 {
+			t.Fatalf("indices = %v, %v, want 0, 1", tc1["index"], tc2["index"])
+		}
+		if id2, _ := tc2["id"].(string); id2 == "" {
+			t.Fatalf("expected generated fallback id for second call, got %#v", tc2)
+		}
+		if e2[1]["choices"].([]any)[0].(map[string]any)["finish_reason"] != "tool_calls" {
+			t.Fatalf("expected finish_reason=tool_calls, got %#v", e2[1])
+		}
+	})
+}
+
+func TestGeminiToOpenAI_ThoughtTextMapsToReasoningContent(t *testing.T) {
+	state := make(map[string]any)
+	events, err := geminiToOpenAIResponseEvents(map[string]any{
+		"candidates": []any{map[string]any{
+			"content": map[string]any{
+				"parts": []any{
+					map[string]any{"text": "thinking step", "thought": true},
+					map[string]any{"text": "final answer"},
+				},
+			},
+		}},
+	}, state)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(events) != 3 {
+		t.Fatalf("got %d events, want 3 (role + thought + answer): %#v", len(events), events)
+	}
+	thoughtDelta := events[1]["choices"].([]any)[0].(map[string]any)["delta"].(map[string]any)
+	if thoughtDelta["reasoning_content"] != "thinking step" {
+		t.Fatalf("expected reasoning_content=%q, got %#v", "thinking step", thoughtDelta)
+	}
+	if _, hasContent := thoughtDelta["content"]; hasContent {
+		t.Fatalf("thought delta must not set content: %#v", thoughtDelta)
+	}
+	answerDelta := events[2]["choices"].([]any)[0].(map[string]any)["delta"].(map[string]any)
+	if answerDelta["content"] != "final answer" {
+		t.Fatalf("expected content=%q, got %#v", "final answer", answerDelta)
 	}
 }

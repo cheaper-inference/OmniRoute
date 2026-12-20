@@ -1018,9 +1018,9 @@ func TestGatewayStoreSchemaOnceNotPoisonedByCanceledContext(t *testing.T) {
 	cancel()
 
 	gs := NewGatewayStore(db)
-	cols := gs.inspectAPIKeyColumns(canceledCtx)
-	if !cols["key_hash"] {
-		t.Fatalf("inspectAPIKeyColumns with pre-canceled ctx poisoned sync.Once: cols=%v", cols)
+	cols, err := gs.inspectAPIKeyColumns(canceledCtx)
+	if err != nil || !cols["key_hash"] {
+		t.Fatalf("inspectAPIKeyColumns with pre-canceled ctx poisoned cache: cols=%v err=%v", cols, err)
 	}
 
 	sum := sha256.Sum256([]byte("sk-once-test"))
@@ -1042,4 +1042,192 @@ func TestGatewayStoreSchemaOnceNotPoisonedByCanceledContext(t *testing.T) {
 	if !writer.detectCallLogsTTFT(canceledCtx) {
 		t.Fatal("detectCallLogsTTFT with pre-canceled ctx poisoned sync.Once (returned false)")
 	}
+}
+
+func TestInspectAPIKeyColumns_ErrorNotCached(t *testing.T) {
+	dir := t.TempDir()
+	db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+	gs := NewGatewayStore(db)
+	if err := db.Close(); err != nil {
+		t.Fatalf("close db: %v", err)
+	}
+	if _, err := gs.GetGatewayAPIKeyByHashOrRaw(t.Context(), "abc", ""); err == nil {
+		t.Fatal("expected error from GetGatewayAPIKeyByHashOrRaw on closed db")
+	}
+	if gs.apiKeyCols != nil {
+		t.Fatalf("failed inspection must not cache empty schema: %v", gs.apiKeyCols)
+	}
+}
+
+func TestGatewayUsageWriterRetainsBatchOnTransientErrorAndRetries(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	dir := t.TempDir()
+	db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+	defer db.Close()
+
+	ctx := t.Context()
+	if _, err := db.ExecContext(ctx, `
+		CREATE TABLE usage_fail_flag (active INTEGER NOT NULL);
+		INSERT INTO usage_fail_flag (active) VALUES (1);
+		CREATE TRIGGER block_usage_insert
+		BEFORE INSERT ON usage_history
+		WHEN (SELECT active FROM usage_fail_flag LIMIT 1) = 1
+		BEGIN
+			SELECT RAISE(ABORT, 'transient usage failure');
+		END;
+	`); err != nil {
+		t.Fatalf("setup fail trigger: %v", err)
+	}
+
+	writer := NewGatewayUsageWriter(
+		db,
+		WithQueueSize(16),
+		WithFlushSize(1),
+		WithFlushInterval(5*time.Second),
+	)
+	defer writer.Close()
+
+	// 1. Enqueue with trigger active: automatic flush fails, records must remain retained.
+	if err := writer.EnqueueUsage(GatewayUsageRecord{
+		Provider: "openai",
+		Model:    "gpt-4o",
+		Success:  true,
+	}); err != nil {
+		t.Fatalf("EnqueueUsage(1): %v", err)
+	}
+	if err := writer.EnqueueCallLog(GatewayCallLogRecord{
+		ID:       "cl-retry-1",
+		Provider: "openai",
+		Model:    "gpt-4o",
+		Status:   200,
+	}); err != nil {
+		t.Fatalf("EnqueueCallLog(1): %v", err)
+	}
+	if err := writer.Flush(ctx); err == nil {
+		t.Fatal("expected Flush() error while trigger is active")
+	}
+
+	// Enqueue a second record while still failing, then clear the trigger before final retry.
+	if err := writer.EnqueueUsage(GatewayUsageRecord{
+		Provider: "anthropic",
+		Model:    "claude-sonnet-4",
+		Success:  true,
+	}); err != nil {
+		t.Fatalf("EnqueueUsage(2): %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE usage_fail_flag SET active = 0`); err != nil {
+		t.Fatalf("disable fail trigger: %v", err)
+	}
+
+	// Flush must retry retained records + new record, commit all, and clear error.
+	if err := writer.Flush(ctx); err != nil {
+		t.Fatalf("Flush() after recovery = %v, want nil", err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatalf("Close() after recovery = %v, want nil", err)
+	}
+
+	var usageCount, callLogCount int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM usage_history").Scan(&usageCount); err != nil {
+		t.Fatalf("COUNT usage_history: %v", err)
+	}
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM call_logs").Scan(&callLogCount); err != nil {
+		t.Fatalf("COUNT call_logs: %v", err)
+	}
+	if usageCount != 2 {
+		t.Fatalf("usage_history count = %d, want 2 (retained records lost on failed flush)", usageCount)
+	}
+	if callLogCount != 1 {
+		t.Fatalf("call_logs count = %d, want 1 (retained call_logs lost on failed flush)", callLogCount)
+	}
+}
+
+func TestGatewayUsageWriterRetainsBatchForCloseRetryAndReportsTerminalError(t *testing.T) {
+	t.Run("automatic flush failure recovered by final shutdown flush", func(t *testing.T) {
+		defer goleak.VerifyNone(t)
+
+		dir := t.TempDir()
+		db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+		defer db.Close()
+
+		ctx := t.Context()
+		if _, err := db.ExecContext(ctx, `
+			CREATE TABLE usage_fail_flag (active INTEGER NOT NULL);
+			INSERT INTO usage_fail_flag (active) VALUES (1);
+			CREATE TRIGGER block_usage_insert
+			BEFORE INSERT ON usage_history
+			WHEN (SELECT active FROM usage_fail_flag LIMIT 1) = 1
+			BEGIN
+				SELECT RAISE(ABORT, 'transient usage failure');
+			END;
+		`); err != nil {
+			t.Fatalf("setup fail trigger: %v", err)
+		}
+
+		writer := NewGatewayUsageWriter(
+			db,
+			WithQueueSize(16),
+			WithFlushSize(1),
+			WithFlushInterval(5*time.Second),
+		)
+		defer writer.Close()
+
+		if err := writer.EnqueueUsage(GatewayUsageRecord{
+			Provider: "openai",
+			Model:    "gpt-4o",
+			Success:  true,
+		}); err != nil {
+			t.Fatalf("EnqueueUsage(1): %v", err)
+		}
+		if err := writer.Flush(ctx); err == nil {
+			t.Fatal("expected Flush() error while trigger is active")
+		}
+		if _, err := db.ExecContext(ctx, `UPDATE usage_fail_flag SET active = 0`); err != nil {
+			t.Fatalf("disable fail trigger: %v", err)
+		}
+
+		if err := writer.Close(); err != nil {
+			t.Fatalf("Close() after recovery = %v, want nil", err)
+		}
+		var count int
+		if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM usage_history").Scan(&count); err != nil {
+			t.Fatalf("COUNT usage_history: %v", err)
+		}
+		if count != 1 {
+			t.Fatalf("usage_history count = %d, want 1", count)
+		}
+	})
+
+	t.Run("terminal failure reported by Close and Flush", func(t *testing.T) {
+		defer goleak.VerifyNone(t)
+
+		dir := t.TempDir()
+		db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+		writer := NewGatewayUsageWriter(
+			db,
+			WithQueueSize(16),
+			WithFlushSize(16),
+			WithFlushInterval(5*time.Second),
+		)
+		if err := db.Close(); err != nil {
+			t.Fatalf("close db: %v", err)
+		}
+		if err := writer.EnqueueUsage(GatewayUsageRecord{
+			Provider: "openai",
+			Model:    "gpt-4o",
+			Success:  true,
+		}); err != nil {
+			t.Fatalf("EnqueueUsage(): %v", err)
+		}
+		if err := writer.Close(); err == nil {
+			t.Fatal("expected Close() to report terminal flush error")
+		}
+		if err := writer.Close(); err == nil {
+			t.Fatal("expected repeated Close() to preserve terminal flush error")
+		}
+		if err := writer.Flush(t.Context()); err == nil {
+			t.Fatal("expected Flush() after failed Close() to report terminal flush error")
+		}
+	})
 }

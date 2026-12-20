@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"golang.org/x/time/rate"
 )
 
 // RateLimitRule defines a rate limit rule with a limit and window.
@@ -36,10 +35,15 @@ type RateLimiter interface {
 	Close() error
 }
 
-// InMemoryRateLimiter implements rate limiting using token buckets in memory.
+type fixedWindowCounter struct {
+	count     int
+	expiresAt time.Time
+}
+
+// InMemoryRateLimiter implements fixed-window rate limiting in memory.
 type InMemoryRateLimiter struct {
 	mu      sync.RWMutex
-	buckets map[string]*rate.Limiter
+	buckets map[string]*fixedWindowCounter
 	rate    float64
 	burst   int
 }
@@ -47,29 +51,26 @@ type InMemoryRateLimiter struct {
 // NewInMemoryRateLimiter creates a new in-memory rate limiter.
 func NewInMemoryRateLimiter(rateLimit float64, burst int) *InMemoryRateLimiter {
 	rl := &InMemoryRateLimiter{
-		buckets: make(map[string]*rate.Limiter),
+		buckets: make(map[string]*fixedWindowCounter),
 		rate:    rateLimit,
 		burst:   burst,
 	}
 	return rl
 }
 
-// lazyCleanup removes stale buckets if map grows too large.
-// Called on write operations (Trap 8: lazy cleanup).
-func (r *InMemoryRateLimiter) lazyCleanup() {
+// lazyCleanup removes only expired window buckets when the map grows large.
+func (r *InMemoryRateLimiter) lazyCleanup(now time.Time) {
 	if len(r.buckets) > 10000 {
-		count := 0
-		for k := range r.buckets {
-			delete(r.buckets, k)
-			count++
-			if count >= len(r.buckets)/2 {
-				break
+		for k, bucket := range r.buckets {
+			if !now.Before(bucket.expiresAt) {
+				delete(r.buckets, k)
 			}
 		}
 	}
 }
 
 // Check checks if the request is allowed under the rate limit rules.
+// Uses two passes so a rejection on a later rule never consumes earlier rule counters.
 func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []RateLimitRule) (RateLimitResult, error) {
 	if len(rules) == 0 {
 		return RateLimitResult{Allowed: true}, nil
@@ -77,24 +78,48 @@ func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []Rat
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.lazyCleanup()
-
 	now := time.Now()
-	for _, rule := range rules {
-		bucketKey := fmt.Sprintf("%s:%d:%d", key, rule.Window.Milliseconds(), now.UnixMilli()/rule.Window.Milliseconds())
-		limiter, ok := r.buckets[bucketKey]
-		if !ok {
-			limiter = rate.NewLimiter(rate.Limit(float64(rule.Limit)/rule.Window.Seconds()), rule.Limit)
-			r.buckets[bucketKey] = limiter
+	r.lazyCleanup(now)
+
+	type resolvedBucket struct {
+		key       string
+		bucket    *fixedWindowCounter
+		expiresAt time.Time
+	}
+	resolved := make([]resolvedBucket, len(rules))
+	nowMs := now.UnixMilli()
+
+	// Pass 1: check every rule before incrementing any counter.
+	for i, rule := range rules {
+		windowMs := rule.Window.Milliseconds()
+		if windowMs <= 0 {
+			windowMs = 1
 		}
-		if !limiter.Allow() {
-			resetAt := now.Add(rule.Window - time.Duration(now.UnixMilli()%rule.Window.Milliseconds())*time.Millisecond)
+		windowIdx := nowMs / windowMs
+		bucketKey := fmt.Sprintf("%s:%d:%d", key, windowMs, windowIdx)
+		expiresAt := time.UnixMilli((windowIdx + 1) * windowMs)
+		bucket := r.buckets[bucketKey]
+		if bucket != nil && !now.Before(bucket.expiresAt) {
+			bucket = nil
+		}
+		if bucket != nil && bucket.count >= rule.Limit {
+			ruleCopy := rule
 			return RateLimitResult{
 				Allowed:    false,
-				FailedRule: &rule,
-				ResetAt:    resetAt,
+				FailedRule: &ruleCopy,
+				ResetAt:    expiresAt,
 			}, nil
 		}
+		resolved[i] = resolvedBucket{key: bucketKey, bucket: bucket, expiresAt: expiresAt}
+	}
+
+	// Pass 2: all rules passed — increment every counter.
+	for _, entry := range resolved {
+		if entry.bucket == nil {
+			entry.bucket = &fixedWindowCounter{expiresAt: entry.expiresAt}
+			r.buckets[entry.key] = entry.bucket
+		}
+		entry.bucket.count++
 	}
 	return RateLimitResult{Allowed: true}, nil
 }
@@ -119,13 +144,19 @@ func NewRedisRateLimiter(ctx context.Context, addr, prefix string) (*RedisRateLi
 		return nil, errors.New("redis address not configured")
 	}
 
-	client := redis.NewClient(&redis.Options{
-		Addr:         addr,
-		MaxRetries:   3,
-		DialTimeout:  500 * time.Millisecond,
-		ReadTimeout:  500 * time.Millisecond,
-		WriteTimeout: 500 * time.Millisecond,
-	})
+	opts := &redis.Options{Addr: addr}
+	if strings.Contains(addr, "://") {
+		parsed, err := redis.ParseURL(addr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid REDIS_URL: %w", err)
+		}
+		opts = parsed
+	}
+	opts.MaxRetries = 3
+	opts.DialTimeout = 500 * time.Millisecond
+	opts.ReadTimeout = 500 * time.Millisecond
+	opts.WriteTimeout = 500 * time.Millisecond
+	client := redis.NewClient(opts)
 
 	// Test connection
 	if err := client.Ping(ctx).Err(); err != nil {

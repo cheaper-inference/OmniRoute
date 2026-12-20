@@ -113,49 +113,39 @@ func openaiToResponsesRequest(
 
 				content := msgMap["content"]
 
-				// Handle assistant messages with null content but tool_calls
-				if content == nil && role == "assistant" {
-					if toolCallsArr, ok := msgMap["tool_calls"].([]any); ok {
-						for _, tc := range toolCallsArr {
-							if tcMap, ok := tc.(map[string]any); ok {
-								if tcMap["type"] == "function" {
-									fn := tcMap["function"]
-									if fnMap, ok := fn.(map[string]any); ok {
-										name := ""
-										if n, ok := fnMap["name"].(string); ok {
-											name = strings.TrimSpace(n)
-										}
-										if name == "" {
-											continue
-										}
-										args := fnMap["arguments"]
-										argsStr := ""
-										if s, ok := args.(string); ok {
-											argsStr = s
-										} else {
-											argsBytes, _ := json.Marshal(args)
-											argsStr = string(argsBytes)
-										}
-										id := ""
-										if i, ok := tcMap["id"].(string); ok {
-											id = i
-										}
-										result["input"] = append(result["input"].([]any), map[string]any{
-											"type":      "function_call",
-											"call_id":   id,
-											"name":      name,
-											"arguments": argsStr,
-											"status":    "completed",
-										})
-									}
+				// Always emit function_call_output for tool messages, including empty or null content.
+				if role == "tool" {
+					toolCallID := ""
+					if id, ok := msgMap["tool_call_id"].(string); ok {
+						toolCallID = id
+					}
+					output := ""
+					if s, ok := content.(string); ok {
+						output = s
+					} else if arr, ok := content.([]any); ok {
+						texts := []string{}
+						for _, c := range arr {
+							if cm, ok := c.(map[string]any); ok && cm["type"] == "text" {
+								if t, ok := cm["text"].(string); ok {
+									texts = append(texts, t)
 								}
 							}
 						}
+						output = strings.Join(texts, "\n")
 					}
+					result["input"] = append(result["input"].([]any), map[string]any{
+						"type":    "function_call_output",
+						"call_id": toolCallID,
+						"output":  output,
+						"status":  "completed",
+					})
 					continue
 				}
 
 				if content == nil {
+					if role == "assistant" {
+						appendOpenAIResponsesToolCalls(result, msgMap["tool_calls"])
+					}
 					continue
 				}
 
@@ -184,17 +174,6 @@ func openaiToResponsesRequest(
 									},
 								},
 								"status": "completed",
-							})
-						} else if role == "tool" {
-							toolCallID := ""
-							if id, ok := msgMap["tool_call_id"].(string); ok {
-								toolCallID = id
-							}
-							result["input"] = append(result["input"].([]any), map[string]any{
-								"type":    "function_call_output",
-								"call_id": toolCallID,
-								"output":  s,
-								"status":  "completed",
 							})
 						}
 					}
@@ -289,71 +268,10 @@ func openaiToResponsesRequest(
 							}
 							result["input"] = append(result["input"].([]any), assistantMsg)
 						}
-
-						// Then, add each tool call as a separate function_call entry
-						if toolCallsArr, ok := msgMap["tool_calls"].([]any); ok {
-							for _, tc := range toolCallsArr {
-								if tcMap, ok := tc.(map[string]any); ok {
-									if tcMap["type"] == "function" {
-										fn := tcMap["function"]
-										if fnMap, ok := fn.(map[string]any); ok {
-											name := ""
-											if n, ok := fnMap["name"].(string); ok {
-												name = n
-											}
-											args := fnMap["arguments"]
-											argsStr := ""
-											if s, ok := args.(string); ok {
-												argsStr = s
-											} else {
-												argsBytes, _ := json.Marshal(args)
-												argsStr = string(argsBytes)
-											}
-											id := ""
-											if i, ok := tcMap["id"].(string); ok {
-												id = i
-											}
-											result["input"] = append(result["input"].([]any), map[string]any{
-												"type":      "function_call",
-												"call_id":   id,
-												"name":      name,
-												"arguments": argsStr,
-												"status":    "completed",
-											})
-										}
-									}
-								}
-							}
-						}
-					} else if role == "tool" {
-						toolCallID := ""
-						if id, ok := msgMap["tool_call_id"].(string); ok {
-							toolCallID = id
-						}
-						// Tool result content
-						output := ""
-						if s, ok := content.(string); ok {
-							output = s
-						} else if arr, ok := content.([]any); ok {
-							texts := []string{}
-							for _, c := range arr {
-								if cm, ok := c.(map[string]any); ok {
-									if cm["type"] == "text" {
-										if t, ok := cm["text"].(string); ok {
-											texts = append(texts, t)
-										}
-									}
-								}
-							}
-							output = strings.Join(texts, "\n")
-						}
-						result["input"] = append(result["input"].([]any), map[string]any{
-							"type":    "function_call_output",
-							"call_id": toolCallID,
-							"output":  output,
-							"status":  "completed",
-						})
 					}
+				}
+				if role == "assistant" {
+					appendOpenAIResponsesToolCalls(result, msgMap["tool_calls"])
 				}
 			}
 		}
@@ -426,9 +344,39 @@ func openaiToResponsesRequest(
 		result["parallel_tool_calls"] = parallel
 	}
 
-	// Response format
-	if rf, ok := body["response_format"]; ok {
-		result["response_format"] = rf
+	// Response format -> Responses API text.format
+	if rf, ok := body["response_format"].(map[string]any); ok {
+		var format map[string]any
+		switch rf["type"] {
+		case "json_object":
+			format = map[string]any{"type": "json_object"}
+		case "json_schema":
+			if js, ok := rf["json_schema"].(map[string]any); ok && js["schema"] != nil {
+				name, _ := js["name"].(string)
+				if name == "" {
+					name = "response"
+				}
+				format = map[string]any{
+					"type":   "json_schema",
+					"name":   name,
+					"schema": js["schema"],
+				}
+				if desc, ok := js["description"]; ok && desc != nil {
+					format["description"] = desc
+				}
+				if strict, ok := js["strict"]; ok && strict != nil {
+					format["strict"] = strict
+				}
+			}
+		}
+		if format != nil {
+			textMap := map[string]any{}
+			if existing, ok := result["text"].(map[string]any); ok && existing != nil {
+				maps.Copy(textMap, existing)
+			}
+			textMap["format"] = format
+			result["text"] = textMap
+		}
 	}
 
 	return result, nil
@@ -530,6 +478,49 @@ func appendNullOmissionNote(value any) string {
 		return description
 	}
 	return description + " (" + note + ")"
+}
+
+func appendOpenAIResponsesToolCalls(result map[string]any, raw any) {
+	toolCallsArr, ok := raw.([]any)
+	if !ok {
+		return
+	}
+	for _, tc := range toolCallsArr {
+		tcMap, ok := tc.(map[string]any)
+		if !ok || tcMap["type"] != "function" {
+			continue
+		}
+		fnMap, ok := tcMap["function"].(map[string]any)
+		if !ok {
+			continue
+		}
+		name := ""
+		if n, ok := fnMap["name"].(string); ok {
+			name = strings.TrimSpace(n)
+		}
+		if name == "" {
+			continue
+		}
+		args := fnMap["arguments"]
+		argsStr := ""
+		if s, ok := args.(string); ok {
+			argsStr = s
+		} else {
+			argsBytes, _ := json.Marshal(args)
+			argsStr = string(argsBytes)
+		}
+		id := ""
+		if i, ok := tcMap["id"].(string); ok {
+			id = i
+		}
+		result["input"] = append(result["input"].([]any), map[string]any{
+			"type":      "function_call",
+			"call_id":   id,
+			"name":      name,
+			"arguments": argsStr,
+			"status":    "completed",
+		})
+	}
 }
 
 // Register the translator

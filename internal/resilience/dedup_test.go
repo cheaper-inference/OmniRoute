@@ -699,3 +699,64 @@ func mustMarshal(v any) []byte {
 	data, _ := json.Marshal(v)
 	return data
 }
+
+func TestComputeRequestHash_OutputAndReasoningParamsDistinct(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	base := map[string]any{
+		"model":    "gpt-5",
+		"messages": []any{map[string]any{"role": "user", "content": "hi"}},
+	}
+	baseHash, err := ComputeRequestHash(mustMarshal(base), "tenant1")
+	if err != nil {
+		t.Fatalf("base hash error: %v", err)
+	}
+
+	variants := []struct {
+		name  string
+		key   string
+		value any
+	}{
+		{name: "n", key: "n", value: 2},
+		{name: "stop", key: "stop", value: []string{"END"}},
+		{name: "stop_sequences", key: "stop_sequences", value: []string{"DONE"}},
+		{name: "seed", key: "seed", value: 42},
+		{name: "logprobs", key: "logprobs", value: true},
+		{name: "top_logprobs", key: "top_logprobs", value: 5},
+		{name: "reasoning", key: "reasoning", value: map[string]any{"effort": "high"}},
+		{name: "reasoning_effort", key: "reasoning_effort", value: "high"},
+		{name: "thinking", key: "thinking", value: map[string]any{"type": "enabled", "budget_tokens": 2048}},
+		{name: "output_config", key: "output_config", value: map[string]any{"effort": "max"}},
+	}
+	for _, tc := range variants {
+		t.Run(tc.name, func(t *testing.T) {
+			mut := map[string]any{
+				"model":    base["model"],
+				"messages": base["messages"],
+				tc.key:     tc.value,
+			}
+			got, err := ComputeRequestHash(mustMarshal(mut), "tenant1")
+			if err != nil {
+				t.Fatalf("hash error: %v", err)
+			}
+			if got == baseHash {
+				t.Fatalf("changing %s did not alter hash (both %s)", tc.key, got)
+			}
+		})
+	}
+
+	// Unrelated excluded fields (user, metadata) still share the base hash.
+	withExcluded := map[string]any{
+		"model":    base["model"],
+		"messages": base["messages"],
+		"user":     "u-123",
+		"metadata": map[string]any{"trace": "abc"},
+	}
+	excludedHash, err := ComputeRequestHash(mustMarshal(withExcluded), "tenant1")
+	if err != nil {
+		t.Fatalf("excluded hash error: %v", err)
+	}
+	if excludedHash != baseHash {
+		t.Fatalf("excluded fields changed hash: %s != %s", excludedHash, baseHash)
+	}
+}

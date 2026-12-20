@@ -82,6 +82,7 @@ func claudeToGeminiRequest(
 	}
 
 	// Process messages
+	toolUseNames := make(map[string]string)
 	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
 			if msgMap, ok := msg.(map[string]any); ok {
@@ -141,6 +142,10 @@ func claudeToGeminiRequest(
 								if n, ok := partMap["name"].(string); ok {
 									name = n
 								}
+								// Record tool_use names by id so tool_result can reuse the function name.
+								if id, ok := partMap["id"].(string); ok && id != "" && name != "" {
+									toolUseNames[id] = name
+								}
 								input := partMap["input"]
 								argsMap := map[string]any{}
 								if m, ok := input.(map[string]any); ok {
@@ -180,7 +185,7 @@ func claudeToGeminiRequest(
 								}
 								parts = append(parts, map[string]any{
 									"functionResponse": map[string]any{
-										"name":     toolUseID,
+										"name":     resolvedToolName(toolUseNames, toolUseID),
 										"response": resultData,
 									},
 								})
@@ -267,6 +272,14 @@ func claudeToGeminiRequest(
 	}
 
 	return result, nil
+}
+
+// resolvedToolName returns the paired tool_use function name, falling back to the ID when unknown.
+func resolvedToolName(toolUseNames map[string]string, toolUseID string) string {
+	if name := toolUseNames[toolUseID]; name != "" {
+		return name
+	}
+	return toolUseID
 }
 
 // Register the translator

@@ -139,6 +139,7 @@ func geminiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 				},
 				map[string]any{"type": "content_block_stop", "index": index},
 			)
+			state["hasToolUse"] = true
 		}
 	}
 
@@ -151,10 +152,14 @@ func geminiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 		}
 		stopReason := "end_turn"
 		switch finish {
-		case "MAX_TOKENS":
-			stopReason = "max_tokens"
 		case "SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
 			stopReason = "refusal"
+		default:
+			if state["hasToolUse"] == true {
+				stopReason = "tool_use"
+			} else if finish == "MAX_TOKENS" {
+				stopReason = "max_tokens"
+			}
 		}
 		usage := map[string]any{"input_tokens": 0, "output_tokens": 0}
 		if raw, ok := response["usageMetadata"].(map[string]any); ok {

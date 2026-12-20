@@ -55,6 +55,7 @@ type upstreamAttempt struct {
 	conn        *store.GatewayProviderConnection
 	resp        *http.Response
 	attempts    int
+	toolNameMap map[string]string
 	releaseSlot func()
 }
 
@@ -175,13 +176,18 @@ func (g *Gateway) tryTargetConnections(
 		var releaseSlot func()
 		if autoLimit && g.semaphores != nil {
 			maxConc := 0
+			semKey := ""
 			if conn.HasMaxConcurrent && conn.MaxConcurrent > 0 {
 				maxConc = conn.MaxConcurrent
+				// Scope per-connection concurrency limits by connection ID so models on the
+				// same connection share the permit while different connections remain isolated.
+				semKey = target.providerID + ":conn:" + conn.ID
 			} else if reqCtx.settings != nil && reqCtx.settings.ResilienceSettings.RequestQueue.ConcurrentRequests > 0 {
 				maxConc = reqCtx.settings.ResilienceSettings.RequestQueue.ConcurrentRequests
+				semKey = target.providerID + ":" + target.model
 			}
 			if maxConc > 0 {
-				sem := g.semaphores.GetSemaphore(target.providerID+":"+target.model, maxConc)
+				sem := g.semaphores.GetSemaphore(semKey, maxConc)
 				rel, semErr := sem.Acquire(ctx)
 				if semErr != nil {
 					lastErr = &httpDispatchError{statusCode: 429, message: "Concurrency limit reached"}
@@ -192,7 +198,7 @@ func (g *Gateway) tryTargetConnections(
 		}
 
 		*totalAttempts++
-		resp, execErr := g.executeSingleConnection(ctx, r, reqCtx, target, conn, cb)
+		resp, toolNameMap, execErr := g.executeSingleConnection(ctx, r, reqCtx, target, conn, cb)
 
 		if execErr != nil {
 			if releaseSlot != nil {
@@ -213,7 +219,7 @@ func (g *Gateway) tryTargetConnections(
 		}
 
 		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			return &upstreamAttempt{target: target, conn: conn, resp: resp, releaseSlot: releaseSlot}, nil
+			return &upstreamAttempt{target: target, conn: conn, resp: resp, toolNameMap: toolNameMap, releaseSlot: releaseSlot}, nil
 		}
 
 		// Handle non-2xx upstream status
@@ -291,7 +297,7 @@ func (g *Gateway) executeSingleConnection(
 	target resolvedTarget,
 	conn *store.GatewayProviderConnection,
 	cb *resilience.CircuitBreaker,
-) (*http.Response, error) {
+) (*http.Response, map[string]string, error) {
 	creds := executor.Credentials{
 		APIKey:               conn.APIKey,
 		AccessToken:          conn.AccessToken,
@@ -314,16 +320,18 @@ func (g *Gateway) executeSingleConnection(
 		reqCtx.clientFormat, target.format, target.model, bodyForTx, reqCtx.stream, credMap,
 	)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	// Strip internal reverse tool-name map before marshaling upstream and keep it for response restoration.
+	toolNameMap := extractAndStripToolNameMap(translatedMap)
 	txBytes, err := json.Marshal(translatedMap)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	exec, err := executor.New(target.execName)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	isDirectExec := !g.hasCustomHTTPClient &&
@@ -370,10 +378,38 @@ func (g *Gateway) executeSingleConnection(
 		},
 	})
 	if cbErr != nil {
-		return nil, cbErr
+		return nil, nil, cbErr
 	}
 	resp, _ := resAny.(*http.Response)
-	return resp, nil
+	return resp, toolNameMap, nil
+}
+
+func extractAndStripToolNameMap(translatedMap map[string]any) map[string]string {
+	raw, ok := translatedMap["_toolNameMap"]
+	if !ok {
+		return nil
+	}
+	delete(translatedMap, "_toolNameMap")
+	switch m := raw.(type) {
+	case map[string]string:
+		if len(m) == 0 {
+			return nil
+		}
+		return maps.Clone(m)
+	case map[string]any:
+		out := make(map[string]string, len(m))
+		for k, v := range m {
+			if s, ok := v.(string); ok {
+				out[k] = s
+			}
+		}
+		if len(out) == 0 {
+			return nil
+		}
+		return out
+	default:
+		return nil
+	}
 }
 
 func (g *Gateway) circuitBreakerOptions(target resolvedTarget) resilience.CircuitBreakerOptions {

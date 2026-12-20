@@ -1770,7 +1770,7 @@ func TestChatCore_ProviderSpecificDataCloneIsolation(t *testing.T) {
 				clientFormat: translator.FormatOpenAI,
 				body:         map[string]any{"model": "gpt-4o", "messages": []any{map[string]any{"role": "user", "content": "hi"}}},
 			}
-			resp, err := gw.executeSingleConnection(t.Context(), req, reqCtx, target, conn, cb)
+			resp, _, err := gw.executeSingleConnection(t.Context(), req, reqCtx, target, conn, cb)
 			if err != nil {
 				errs.Add(1)
 				return
@@ -1790,4 +1790,348 @@ func TestChatCore_ProviderSpecificDataCloneIsolation(t *testing.T) {
 	if sharedPSD["custom"] != "keep" || len(sharedPSD) != 1 {
 		t.Fatalf("conn.ProviderSpecificData unexpectedly modified: %+v", sharedPSD)
 	}
+}
+
+func TestShouldDelegateChatToFallback_CredentialRedaction(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+
+	t.Run("disabled in both env and settings preserves Go execution", func(t *testing.T) {
+		t.Setenv("CREDENTIAL_REDACTION_ENABLED", "")
+		settings := &store.GatewaySettings{RawSettings: map[string]any{}}
+		if shouldDelegateChatToFallback(req, nil, nil, settings) {
+			t.Fatal("expected false when credential redaction is unset")
+		}
+
+		t.Setenv("CREDENTIAL_REDACTION_ENABLED", "false")
+		settings.RawSettings["credentialRedactionEnabled"] = false
+		if shouldDelegateChatToFallback(req, nil, nil, settings) {
+			t.Fatal("expected false when credential redaction is explicitly false in both sources")
+		}
+	})
+
+	t.Run("enabled via settings delegates to TS", func(t *testing.T) {
+		t.Setenv("CREDENTIAL_REDACTION_ENABLED", "")
+		settings := &store.GatewaySettings{
+			RawSettings: map[string]any{"credentialRedactionEnabled": true},
+		}
+		if !shouldDelegateChatToFallback(req, nil, nil, settings) {
+			t.Fatal("expected true when settings.credentialRedactionEnabled is true")
+		}
+	})
+
+	t.Run("enabled via env delegates to TS even when settings is nil or false", func(t *testing.T) {
+		t.Setenv("CREDENTIAL_REDACTION_ENABLED", "true")
+		if !shouldDelegateChatToFallback(req, nil, nil, nil) {
+			t.Fatal("expected true when CREDENTIAL_REDACTION_ENABLED=true and settings is nil")
+		}
+		settings := &store.GatewaySettings{
+			RawSettings: map[string]any{"credentialRedactionEnabled": false},
+		}
+		if !shouldDelegateChatToFallback(req, nil, nil, settings) {
+			t.Fatal("expected true when CREDENTIAL_REDACTION_ENABLED=true even if settings is false")
+		}
+	})
+}
+
+func TestGatewayAuth_ConfiguredEnvAPIKeys(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	requireKey := true
+	settings := &store.GatewaySettings{RequireAPIKey: &requireKey}
+
+	makeReq := func(bearer string) *http.Request {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		req.Header.Set("Authorization", "Bearer "+bearer)
+		return req
+	}
+
+	assertEnvIdentity := func(t *testing.T, authCtx *AuthContext, rej *AuthRejection) {
+		t.Helper()
+		if rej != nil {
+			t.Fatalf("unexpected rejection: status=%d body=%s", rej.StatusCode, string(rej.Body))
+		}
+		if authCtx == nil || !authCtx.Authenticated || authCtx.Anonymous {
+			t.Fatalf("expected authenticated non-anonymous context, got %+v", authCtx)
+		}
+		if authCtx.AuthKind != "client_api_key" || authCtx.AuthID != syntheticEnvAPIKeyID {
+			t.Fatalf("unexpected auth identity: kind=%q id=%q", authCtx.AuthKind, authCtx.AuthID)
+		}
+		if authCtx.APIKey == nil || authCtx.APIKey.ID != syntheticEnvAPIKeyID ||
+			authCtx.APIKey.Name != "Environment Key" || authCtx.APIKey.ModelAccessMode != "all" ||
+			len(authCtx.APIKey.AllowedCombos) != 1 || authCtx.APIKey.AllowedCombos[0] != "*" ||
+			len(authCtx.APIKey.Scopes) != 1 || authCtx.APIKey.Scopes[0] != "manage" ||
+			!authCtx.APIKey.IsActive {
+			t.Fatalf("unexpected synthetic API key metadata: %+v", authCtx.APIKey)
+		}
+	}
+
+	t.Run("OMNIROUTE_API_KEY authenticates without DB store", func(t *testing.T) {
+		t.Setenv("OMNIROUTE_API_KEY", "sk-omni-env-key")
+		t.Setenv("ROUTER_API_KEY", "")
+		auth := NewGatewayAuth(nil, nil)
+		authCtx, rej := auth.Authenticate(makeReq("sk-omni-env-key"), settings)
+		assertEnvIdentity(t, authCtx, rej)
+	})
+
+	t.Run("ROUTER_API_KEY authenticates when OMNIROUTE_API_KEY is unset", func(t *testing.T) {
+		t.Setenv("OMNIROUTE_API_KEY", "")
+		t.Setenv("ROUTER_API_KEY", "sk-router-env-key")
+		auth := NewGatewayAuth(nil, nil)
+		authCtx, rej := auth.Authenticate(makeReq("sk-router-env-key"), settings)
+		assertEnvIdentity(t, authCtx, rej)
+	})
+
+	t.Run("OMNIROUTE_API_KEY takes precedence over ROUTER_API_KEY", func(t *testing.T) {
+		t.Setenv("OMNIROUTE_API_KEY", "sk-omni-primary")
+		t.Setenv("ROUTER_API_KEY", "sk-router-secondary")
+		auth := NewGatewayAuth(nil, nil)
+
+		authCtx, rej := auth.Authenticate(makeReq("sk-omni-primary"), settings)
+		assertEnvIdentity(t, authCtx, rej)
+
+		authCtx2, rej2 := auth.Authenticate(makeReq("sk-router-secondary"), settings)
+		if authCtx2 != nil || rej2 == nil || rej2.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("expected ROUTER_API_KEY to be rejected when OMNIROUTE_API_KEY is set, got ctx=%+v rej=%+v", authCtx2, rej2)
+		}
+	})
+
+	t.Run("wrong key is rejected when API keys are required", func(t *testing.T) {
+		t.Setenv("OMNIROUTE_API_KEY", "sk-omni-real")
+		t.Setenv("ROUTER_API_KEY", "")
+		auth := NewGatewayAuth(nil, nil)
+		authCtx, rej := auth.Authenticate(makeReq("sk-wrong"), settings)
+		if authCtx != nil || rej == nil || rej.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for wrong key, got ctx=%+v rej=%+v", authCtx, rej)
+		}
+	})
+
+	t.Run("DB-backed key authentication is preserved", func(t *testing.T) {
+		t.Setenv("OMNIROUTE_API_KEY", "sk-omni-env-only")
+		t.Setenv("ROUTER_API_KEY", "")
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		addAPIKeyPolicyColumnsForTest(t, db)
+		const dbRawKey = "sk-db-backed-key"
+		_, err := db.ExecContext(t.Context(), `
+			INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at)
+			VALUES ('key-db-1', 'DB Key', ?, ?, 1, '2026-01-01T00:00:00Z')
+		`, dbRawKey, HashAPIKeySHA256(dbRawKey))
+		if err != nil {
+			t.Fatalf("insert api key: %v", err)
+		}
+
+		auth := NewGatewayAuth(store.NewGatewayStore(db), nil)
+		authCtx, rej := auth.Authenticate(makeReq(dbRawKey), settings)
+		if rej != nil || authCtx == nil || !authCtx.Authenticated {
+			t.Fatalf("expected DB key to authenticate, got ctx=%+v rej=%+v", authCtx, rej)
+		}
+		if authCtx.AuthID != "key-db-1" || authCtx.APIKey == nil || authCtx.APIKey.ID != "key-db-1" {
+			t.Fatalf("expected DB key identity key-db-1, got ctx=%+v", authCtx)
+		}
+	})
+}
+
+func TestComposeGatewayIdempotencyKey_MessagesNativeFields(t *testing.T) {
+	cloneBody := func() map[string]any {
+		return map[string]any{
+			"messages":         []any{map[string]any{"role": "user", "content": "hi"}},
+			"system":           "You are concise.",
+			"thinking":         map[string]any{"type": "enabled", "budget_tokens": float64(1024)},
+			"reasoning_effort": "medium",
+			"output_config":    map[string]any{"effort": "high"},
+			"top_k":            float64(40),
+			"stop_sequences":   []any{"END"},
+		}
+	}
+
+	baseKey := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", "anthropic", "claude-sonnet", cloneBody())
+	sameKey := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", "anthropic", "claude-sonnet", cloneBody())
+	if baseKey != sameKey {
+		t.Fatalf("identical bodies produced different keys: %q vs %q", baseKey, sameKey)
+	}
+
+	cases := []struct {
+		field string
+		value any
+	}{
+		{"system", "You are verbose."},
+		{"thinking", map[string]any{"type": "enabled", "budget_tokens": float64(2048)}},
+		{"reasoning_effort", "high"},
+		{"output_config", map[string]any{"effort": "low"}},
+		{"top_k", float64(10)},
+		{"stop_sequences", []any{"STOP"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.field, func(t *testing.T) {
+			modified := cloneBody()
+			modified[tc.field] = tc.value
+			got := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", "anthropic", "claude-sonnet", modified)
+			if got == baseKey {
+				t.Fatalf("changing %s did not change idempotency key (still %q)", tc.field, got)
+			}
+		})
+	}
+}
+
+func TestChatCore_ForcedModelSkipsBifrostFastPath(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	var bifrostHits atomic.Int32
+	bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bifrostHits.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"id":"cmpl-bifrost","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"bypassed"},"finish_reason":"stop"}]}`)
+	}))
+	defer bifrostSrv.Close()
+
+	var gwHits atomic.Int32
+	var seenModel atomic.Value
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gwHits.Add(1)
+		var payload map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&payload); err == nil {
+			if m, ok := payload["model"].(string); ok {
+				seenModel.Store(m)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"id":"cmpl-gw-forced","object":"chat.completion","model":"gpt-4o-mini","choices":[{"index":0,"message":{"role":"assistant","content":"forced-ok"},"finish_reason":"stop"}]}`)
+	}))
+	defer upstream.Close()
+
+	t.Setenv("BIFROST_BASE_URL", bifrostSrv.URL)
+	t.Setenv("BIFROST_ENABLED", "1")
+	t.Setenv("OMNIROUTE_RELAY_BACKEND", "auto")
+	t.Setenv("OMNIROUTE_BIFROST_FAILURE_COOLDOWN_MS", "5000")
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	addAPIKeyPolicyColumnsForTest(t, db)
+	insertNodeWithBaseURL(t, db, "node-bf-forced", "openai-compatible", "nbf", "chat", upstream.URL+"/v1", "conn-bf-forced", "sk-bf", 1)
+
+	const rawKey = "sk-forced-key"
+	_, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, forced_model, model_access_mode, allowed_models, created_at)
+		VALUES ('key-forced', 'ForcedKey', ?, ?, 1, 'nbf/gpt-4o-mini', 'restricted', '["nbf/gpt-4o-mini"]', '2026-01-01T00:00:00Z')
+	`, rawKey, HashAPIKeySHA256(rawKey))
+	if err != nil {
+		t.Fatalf("insert forced api key: %v", err)
+	}
+
+	bifrostClient := NewBifrostClientFromEnv()
+	defer bifrostClient.client.CloseIdleConnections()
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		Bifrost:              bifrostClient,
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nbf/gpt-4o","messages":[{"role":"user","content":"hi"}]}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+rawKey)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+	}
+	if bifrostHits.Load() != 0 {
+		t.Fatalf("bifrost was hit %d times for forced-model request, want 0", bifrostHits.Load())
+	}
+	if gwHits.Load() != 1 {
+		t.Fatalf("gateway upstream hits = %d, want 1", gwHits.Load())
+	}
+	if got, _ := seenModel.Load().(string); got != "gpt-4o-mini" {
+		t.Fatalf("upstream model = %q, want gpt-4o-mini", got)
+	}
+	if reason := rec.Header().Get(HeaderRoutingFallbackReason); reason != "bifrost-ineligible" {
+		t.Fatalf("X-Routing-Fallback-Reason = %q, want bifrost-ineligible", reason)
+	}
+}
+
+func TestShouldDelegateChatToFallback_InjectionGuardMode(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+
+	t.Run("all unset or off preserves Go execution", func(t *testing.T) {
+		t.Setenv("INJECTION_GUARD_MODE", "")
+		t.Setenv("INPUT_SANITIZER_MODE", "")
+		t.Setenv("CREDENTIAL_REDACTION_ENABLED", "")
+		if shouldDelegateChatToFallback(req, nil, nil, &store.GatewaySettings{}) {
+			t.Fatal("expected false when no injection guard mode is configured")
+		}
+		t.Setenv("INJECTION_GUARD_MODE", "off")
+		if shouldDelegateChatToFallback(req, nil, nil, &store.GatewaySettings{}) {
+			t.Fatal("expected false when INJECTION_GUARD_MODE=off")
+		}
+	})
+
+	t.Run("INPUT_SANITIZER_MODE fallback delegates when active", func(t *testing.T) {
+		t.Setenv("INJECTION_GUARD_MODE", "")
+		t.Setenv("INPUT_SANITIZER_MODE", "block")
+		if !shouldDelegateChatToFallback(req, nil, nil, nil) {
+			t.Fatal("expected true when INPUT_SANITIZER_MODE=block")
+		}
+	})
+
+	t.Run("INJECTION_GUARD_MODE env overrides INPUT_SANITIZER_MODE", func(t *testing.T) {
+		t.Setenv("INJECTION_GUARD_MODE", "off")
+		t.Setenv("INPUT_SANITIZER_MODE", "block")
+		if shouldDelegateChatToFallback(req, nil, nil, nil) {
+			t.Fatal("expected false when INJECTION_GUARD_MODE=off overrides INPUT_SANITIZER_MODE=block")
+		}
+
+		t.Setenv("INJECTION_GUARD_MODE", "warn")
+		t.Setenv("INPUT_SANITIZER_MODE", "off")
+		if !shouldDelegateChatToFallback(req, nil, nil, nil) {
+			t.Fatal("expected true when INJECTION_GUARD_MODE=warn overrides INPUT_SANITIZER_MODE=off")
+		}
+	})
+
+	t.Run("DB feature_flags override wins over env vars (both enable and disable)", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		gwStore := store.NewGatewayStore(db)
+
+		// DB override = block enables delegation even when env vars are off.
+		t.Setenv("INJECTION_GUARD_MODE", "off")
+		t.Setenv("INPUT_SANITIZER_MODE", "off")
+		_, err := db.ExecContext(t.Context(), `
+			INSERT INTO key_value (namespace, key, value) VALUES ('feature_flags', 'INJECTION_GUARD_MODE', 'block')
+		`)
+		if err != nil {
+			t.Fatalf("insert feature_flags override: %v", err)
+		}
+		settings, err := gwStore.GetGatewaySettings(t.Context())
+		if err != nil {
+			t.Fatalf("GetGatewaySettings: %v", err)
+		}
+		if !shouldDelegateChatToFallback(req, nil, nil, settings) {
+			t.Fatal("expected true when DB INJECTION_GUARD_MODE=block overrides env off")
+		}
+
+		// DB override = off disables delegation even when env is block.
+		t.Setenv("INJECTION_GUARD_MODE", "block")
+		_, err = db.ExecContext(t.Context(), `
+			UPDATE key_value SET value = 'off' WHERE namespace = 'feature_flags' AND key = 'INJECTION_GUARD_MODE'
+		`)
+		if err != nil {
+			t.Fatalf("update feature_flags override: %v", err)
+		}
+		settings, err = gwStore.GetGatewaySettings(t.Context())
+		if err != nil {
+			t.Fatalf("GetGatewaySettings: %v", err)
+		}
+		if shouldDelegateChatToFallback(req, nil, nil, settings) {
+			t.Fatal("expected false when DB INJECTION_GUARD_MODE=off overrides env block")
+		}
+	})
 }

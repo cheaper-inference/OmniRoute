@@ -32,6 +32,7 @@ type claudeToOpenAIState struct {
 	ConnectionID          string
 	ThinkState            *helpers.ThinkTagState
 	ToolNameMap           map[string]string
+	RetainedBudget        *helpers.RetainedBudget
 }
 
 // newClaudeToOpenAIState creates a new state for claude-to-openai translation.
@@ -90,6 +91,8 @@ func claudeToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 	if state == nil {
 		state = newClaudeToOpenAIState()
 	}
+	// Own the retained-byte budget on the caller's stateMap so it persists across state restorations.
+	state.RetainedBudget = helpers.GetOrCreateRetainedBudget(stateMap)
 	defer func() {
 		maps.Copy(stateMap, claudeToOpenAIStateToMap(state))
 	}()
@@ -223,9 +226,10 @@ func claudeToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 			thinking := getString(delta, "thinking", "")
 			if thinking != "" {
 				if tracked, ok := state.ClaudeThinkingBlocks[index]; ok && tracked["type"] == "thinking" {
-					if helpers.ChargeRetained(state, len(thinking)) {
-						tracked["thinking"] += thinking
+					if !helpers.ChargeRetained(state.RetainedBudget, len(thinking)) {
+						return nil, helpers.ErrRetainedBudgetExceeded
 					}
+					tracked["thinking"] += thinking
 				}
 				results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"reasoning_content": thinking}, nil))
 			}
@@ -233,29 +237,31 @@ func claudeToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 			signature := getString(delta, "signature", "")
 			if signature != "" {
 				if tracked, ok := state.ClaudeThinkingBlocks[index]; ok && tracked["type"] == "thinking" {
-					if helpers.ChargeRetained(state, len(signature)) {
-						tracked["signature"] += signature
+					if !helpers.ChargeRetained(state.RetainedBudget, len(signature)) {
+						return nil, helpers.ErrRetainedBudgetExceeded
 					}
+					tracked["signature"] += signature
 				}
 			}
 		} else if deltaType == "input_json_delta" {
 			partialJSON := getString(delta, "partial_json", "")
 			if partialJSON != "" {
 				if toolCall, ok := state.ToolCalls[index]; ok {
-					if helpers.ChargeRetained(state, len(partialJSON)) {
-						existingArgs := getString(toolCall["function"].(map[string]any), "arguments", "")
-						toolCall["function"].(map[string]any)["arguments"] = existingArgs + partialJSON
-						results = append(results, claudeToOpenAICreateChunk(state, map[string]any{
-							"tool_calls": []any{
-								map[string]any{
-									"index": toolCall["index"],
-									"function": map[string]any{
-										"arguments": partialJSON,
-									},
+					if !helpers.ChargeRetained(state.RetainedBudget, len(partialJSON)) {
+						return nil, helpers.ErrRetainedBudgetExceeded
+					}
+					existingArgs := getString(toolCall["function"].(map[string]any), "arguments", "")
+					toolCall["function"].(map[string]any)["arguments"] = existingArgs + partialJSON
+					results = append(results, claudeToOpenAICreateChunk(state, map[string]any{
+						"tool_calls": []any{
+							map[string]any{
+								"index": toolCall["index"],
+								"function": map[string]any{
+									"arguments": partialJSON,
 								},
 							},
-						}, nil))
-					}
+						},
+					}, nil))
 				}
 			}
 		}
@@ -607,7 +613,10 @@ func claudeToOpenAIStateFromMap(stateMap map[string]any) *claudeToOpenAIState {
 		state.Usage = v
 	}
 
-	if v, ok := stateMap["toolNameMap"].(map[string]any); ok {
+	switch v := stateMap["toolNameMap"].(type) {
+	case map[string]string:
+		maps.Copy(state.ToolNameMap, v)
+	case map[string]any:
 		for k, val := range v {
 			if s, ok := val.(string); ok {
 				state.ToolNameMap[k] = s

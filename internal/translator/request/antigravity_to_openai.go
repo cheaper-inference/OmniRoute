@@ -216,10 +216,8 @@ func antigravityToOpenAIRequest(
 					}
 
 					if len(textParts) > 0 || len(toolCalls) > 0 || reasoningContent.String() != "" {
-						if len(textParts) == 1 {
-							openAIMsg["content"] = textParts[0]
-						} else if len(textParts) > 1 {
-							openAIMsg["content"] = textParts
+						if len(textParts) > 0 {
+							openAIMsg["content"] = strings.Join(textParts, "\n")
 						}
 						if reasoningContent.String() != "" {
 							openAIMsg["reasoning_content"] = reasoningContent.String()

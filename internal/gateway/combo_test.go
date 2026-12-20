@@ -720,3 +720,54 @@ func TestAccountFallback_ConcurrentSelectionRace(t *testing.T) {
 		})
 	}
 }
+
+func TestComboRouter_SortByWeight_CumulativeSelection(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	router := NewComboRouter(&ComboConfig{Strategy: StrategyWeighted})
+	targets := []ComboTarget{
+		{Provider: "p", Model: "low", Weight: 1},
+		{Provider: "p", Model: "high", Weight: 3},
+		{Provider: "p", Model: "zero", Weight: 0},
+	}
+
+	const trials = 2000
+	counts := make(map[string]int, len(targets))
+	for range trials {
+		ordered := router.sortByWeight(targets)
+		if len(ordered) != 3 {
+			t.Fatalf("expected 3 targets in ordered slice, got %d", len(ordered))
+		}
+		seen := make(map[string]bool, 3)
+		for _, tgt := range ordered {
+			seen[tgt.Model] = true
+		}
+		if !seen["low"] || !seen["high"] || !seen["zero"] {
+			t.Fatalf("missing fallback target(s): %+v", ordered)
+		}
+		counts[ordered[0].Model]++
+		// Remaining fallback targets stay ordered by weight descending.
+		if ordered[1].Weight < ordered[2].Weight {
+			t.Fatalf("fallback targets not ordered by descending weight: %+v", ordered[1:])
+		}
+	}
+
+	if counts["zero"] != 0 {
+		t.Fatalf("zero-weight target selected first %d times, want 0", counts["zero"])
+	}
+	if counts["low"] == 0 || counts["high"] == 0 {
+		t.Fatalf("expected both positive-weight targets to be selected first, got %v", counts)
+	}
+	if counts["high"] <= counts["low"] {
+		t.Fatalf("expected higher-weight target to win more often, got %v", counts)
+	}
+
+	// All-zero weights remain safe and preserve every target.
+	allZero := []ComboTarget{
+		{Provider: "p", Model: "a", Weight: 0},
+		{Provider: "p", Model: "b", Weight: 0},
+	}
+	if got := router.sortByWeight(allZero); len(got) != 2 {
+		t.Fatalf("expected 2 targets for all-zero weights, got %d", len(got))
+	}
+}

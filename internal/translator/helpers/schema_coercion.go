@@ -182,15 +182,6 @@ func CoerceSchemaNumericFields(schema any) any {
 		}
 	}
 
-	// Handle prefixItems array.
-	if arr, ok := result["prefixItems"].([]any); ok {
-		newArr := make([]any, len(arr))
-		for i, entry := range arr {
-			newArr[i] = CoerceSchemaNumericFields(entry)
-		}
-		result["prefixItems"] = newArr
-	}
-
 	// Keep opaque object schemas open (add additionalProperties: true if missing).
 	keepOpaqueObjectSchemasOpen(result)
 

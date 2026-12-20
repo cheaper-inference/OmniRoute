@@ -166,12 +166,13 @@ func projectPublicErrorIdentifier(classificationValue, defaultValue string) stri
 }
 
 var (
-	bearerTokenRedactionRe = regexp.MustCompile(`(?i)\bbearer\s+[a-z0-9._~+/=-]+`)
-	skTokenRedactionRe     = regexp.MustCompile(`sk-[A-Za-z0-9_-]{8,}`)
-	xAPIKeyRedactionRe     = regexp.MustCompile(`(?i)(\bx-api-key["']?\s*[:=]\s*["']?)[^\s"',;]+`)
-	queryKeyRedactionRe    = regexp.MustCompile(`(?i)([?&](?:api_key|key)=)[^&\s"'#]+`)
-	apiKeyParamRedactionRe = regexp.MustCompile(`(?i)(\bapi_key=)[^&\s"'#]+`)
-	urlUserinfoRedactionRe = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^\s/@:]+:[^\s/@]*@`)
+	bearerTokenRedactionRe       = regexp.MustCompile(`(?i)\b(Bearer|Basic)\s+[a-z0-9._~+/=-]+`)
+	skTokenRedactionRe           = regexp.MustCompile(`sk-[A-Za-z0-9_-]{8,}`)
+	xAPIKeyRedactionRe           = regexp.MustCompile(`(?i)(\bx-api-key["']?\s*[:=]\s*["']?)[^\s"',;]+`)
+	queryKeyRedactionRe          = regexp.MustCompile(`(?i)([?&](?:api_key|key)=)[^&\s"'#]+`)
+	apiKeyParamRedactionRe       = regexp.MustCompile(`(?i)(\bapi_key=)[^&\s"'#]+`)
+	urlUserinfoRedactionRe       = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^\s/@:]+:[^\s/@]*@`)
+	labeledCredentialRedactionRe = regexp.MustCompile(`(?i)\b(access_token_v2|token_v2|access[_-]?token|refresh[_-]?token|client[_-]?secret|session[_-]?id|encryption[_-]?key|private[_-]?key|session[_-]?key|secret[_-]?key|signing[_-]?key|api[_-]?key|apikey|authorization|password|cookie|secret|token)(["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s"',;&}]+)`)
 )
 
 // sanitizeErrorMessage sanitizes an error message (placeholder - full implementation in errorSanitization).
@@ -199,8 +200,24 @@ func sanitizeErrorMessage(message string) string {
 	cleaned = queryKeyRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
 	cleaned = apiKeyParamRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
 	cleaned = xAPIKeyRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
-	cleaned = bearerTokenRedactionRe.ReplaceAllString(cleaned, "Bearer [REDACTED]")
+	cleaned = bearerTokenRedactionRe.ReplaceAllString(cleaned, "${1} [REDACTED]")
 	cleaned = skTokenRedactionRe.ReplaceAllString(cleaned, "[REDACTED]")
+	cleaned = labeledCredentialRedactionRe.ReplaceAllStringFunc(cleaned, func(match string) string {
+		sub := labeledCredentialRedactionRe.FindStringSubmatch(match)
+		if len(sub) != 4 {
+			return "[REDACTED]"
+		}
+		label, sep, val := sub[1], sub[2], sub[3]
+		if strings.EqualFold(label, "authorization") &&
+			(strings.EqualFold(val, "Bearer") || strings.EqualFold(val, "Basic")) {
+			return match
+		}
+		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
+			q := val[:1]
+			return label + sep + q + "[REDACTED]" + q
+		}
+		return label + sep + "[REDACTED]"
+	})
 	return cleaned
 }
 

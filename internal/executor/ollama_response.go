@@ -152,7 +152,14 @@ func (s *ollamaStreamState) format(raw []byte) ([]byte, error) {
 			delta["reasoning_content"] = native.Message.Thinking
 		}
 		if len(native.Message.ToolCalls) != 0 {
-			delta["tool_calls"] = convertOllamaToolCalls(native.Message.ToolCalls)
+			toolCalls := convertOllamaToolCalls(native.Message.ToolCalls)
+			for _, rawTC := range toolCalls {
+				if tc, ok := rawTC.(map[string]any); ok {
+					tc["index"] = s.nextTool
+					s.nextTool++
+				}
+			}
+			delta["tool_calls"] = toolCalls
 		}
 	}
 	finish := any(nil)
@@ -161,7 +168,7 @@ func (s *ollamaStreamState) format(raw []byte) ([]byte, error) {
 		if native.DoneReason == "length" {
 			finish = "length"
 		}
-		if native.Message != nil && len(native.Message.ToolCalls) != 0 {
+		if s.nextTool > 0 {
 			finish = "tool_calls"
 		}
 		s.done = true
@@ -198,15 +205,36 @@ func (s *ollamaStreamState) format(raw []byte) ([]byte, error) {
 	return output.Bytes(), nil
 }
 
+func readBoundedOllamaLine(r *bufio.Reader, limit int) ([]byte, error) {
+	var buf []byte
+	for {
+		frag, err := r.ReadSlice('\n')
+		if len(buf)+len(frag) > limit {
+			return nil, fmt.Errorf("Ollama Cloud stream line exceeds %d bytes", limit)
+		}
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			if len(buf) == 0 {
+				return frag, err
+			}
+			buf = append(buf, frag...)
+			return buf, err
+		}
+		buf = append(buf, frag...)
+	}
+}
+
 func ollamaNDJSONToSSE(reader io.Reader, writer io.Writer, model string) error {
 	buffered := bufio.NewReaderSize(reader, 64*1024)
 	state := &ollamaStreamState{
 		id: "chatcmpl-" + randomHex(16), created: time.Now().Unix(), model: model,
 	}
 	for {
-		line, err := buffered.ReadBytes('\n')
-		if len(line) > maxOllamaResponseLine {
-			return fmt.Errorf("Ollama Cloud stream line exceeds %d bytes", maxOllamaResponseLine)
+		line, err := readBoundedOllamaLine(buffered, maxOllamaResponseLine)
+		if errors.Is(err, io.EOF) && len(line) == 0 {
+			if state.done {
+				return nil
+			}
+			return fmt.Errorf("Ollama Cloud closed stream before final event")
 		}
 		if len(line) != 0 {
 			output, formatErr := state.format(line)
@@ -233,9 +261,14 @@ func ollamaNDJSONToSSE(reader io.Reader, writer io.Writer, model string) error {
 
 func transformOllamaResponse(response *http.Response, model string) error {
 	if !strings.Contains(strings.ToLower(response.Header.Get("Content-Type")), "ndjson") {
-		raw, err := io.ReadAll(response.Body)
+		raw, err := io.ReadAll(io.LimitReader(response.Body, maxOllamaResponseLine+1))
 		if err != nil {
+			_ = response.Body.Close()
 			return err
+		}
+		if len(raw) > maxOllamaResponseLine {
+			_ = response.Body.Close()
+			return fmt.Errorf("Ollama Cloud response exceeds %d bytes", maxOllamaResponseLine)
 		}
 		if err := response.Body.Close(); err != nil {
 			return err

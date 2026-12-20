@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"omniroute/internal/sse"
 	"omniroute/internal/store"
 	"omniroute/internal/translator"
+	"omniroute/internal/translator/helpers"
 	"omniroute/internal/translator/response"
 )
 
@@ -52,6 +54,9 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 
 	reader := bufio.NewReaderSize(attempt.resp.Body, 64*1024)
 	txState := make(map[string]any)
+	if len(attempt.toolNameMap) > 0 {
+		txState["toolNameMap"] = maps.Clone(attempt.toolNameMap)
+	}
 	var eventType string
 	var eventData []byte
 	var ttftMs int64
@@ -134,6 +139,11 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 		if needsTranslation {
 			translated, txErr := response.TranslateResponseEvents(attempt.target.format, reqCtx.clientFormat, chunk, txState)
 			if txErr != nil {
+				if errors.Is(txErr, helpers.ErrRetainedBudgetExceeded) {
+					_ = WriteStreamError(w, http.StatusBadGateway, helpers.RetainedBudgetExceededMessage)
+					_ = rc.Flush()
+					return txErr
+				}
 				return nil
 			}
 			outEvents = translated
@@ -247,7 +257,7 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 	usage := g.usageExtractor.ExtractUsageFromResponse(parsedResp, attempt.target.providerID)
 	outResp := parsedResp
 	if attempt.target.format != reqCtx.clientFormat {
-		outResp = translateNonStreamResponse(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model)
+		outResp = translateNonStreamResponseWithToolMap(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model, attempt.toolNameMap)
 	}
 	if reqCtx.clientFormat == translator.FormatOpenAI {
 		outResp = g.sanitizer.SanitizeOpenAIResponse(outResp, sse.SanitizeOptions{})
@@ -440,6 +450,10 @@ func writeStreamMetaHeaders(dst http.Header, attempt *upstreamAttempt, reqCtx *c
 }
 
 func translateNonStreamResponse(body map[string]any, fromFmt, toFmt, fallbackModel string) map[string]any {
+	return translateNonStreamResponseWithToolMap(body, fromFmt, toFmt, fallbackModel, nil)
+}
+
+func translateNonStreamResponseWithToolMap(body map[string]any, fromFmt, toFmt, fallbackModel string, toolNameMap map[string]string) map[string]any {
 	intermediate := body
 	if fromFmt == translator.FormatClaude {
 		var textBuf strings.Builder
@@ -462,11 +476,15 @@ func translateNonStreamResponse(body map[string]any, fromFmt, toFmt, fallbackMod
 					}
 				case "tool_use":
 					argsBytes, _ := json.Marshal(bm["input"])
+					toolName, _ := bm["name"].(string)
+					if mapped, ok := toolNameMap[toolName]; ok {
+						toolName = mapped
+					}
 					toolCalls = append(toolCalls, map[string]any{
 						"id":   bm["id"],
 						"type": "function",
 						"function": map[string]any{
-							"name":      bm["name"],
+							"name":      toolName,
 							"arguments": string(argsBytes),
 						},
 					})
@@ -504,6 +522,8 @@ func translateNonStreamResponse(body map[string]any, fromFmt, toFmt, fallbackMod
 				"prompt_tokens": inTok, "completion_tokens": outTok, "total_tokens": inTok + outTok,
 			}
 		}
+	} else if fromFmt == translator.FormatOpenAIResponses {
+		intermediate = openAIResponsesToChatCompletion(body, fallbackModel)
 	}
 
 	if toFmt == translator.FormatClaude {
@@ -561,6 +581,136 @@ func translateNonStreamResponse(body map[string]any, fromFmt, toFmt, fallbackMod
 		}
 	}
 	return intermediate
+}
+
+// openAIResponsesToChatCompletion normalizes a non-streaming OpenAI Responses
+// payload into an OpenAI Chat Completion structure so both /v1/chat/completions
+// (choices) and /v1/messages (Claude content blocks) translate accurately.
+func openAIResponsesToChatCompletion(body map[string]any, fallbackModel string) map[string]any {
+	if _, hasChoices := body["choices"].([]any); hasChoices {
+		return body
+	}
+
+	var textBuf strings.Builder
+	var thinkBuf strings.Builder
+	var toolCalls []any
+
+	if items, ok := body["output"].([]any); ok {
+		for _, rawItem := range items {
+			item, _ := rawItem.(map[string]any)
+			if item == nil {
+				continue
+			}
+			switch item["type"] {
+			case "message":
+				if str, ok := item["content"].(string); ok {
+					textBuf.WriteString(str)
+					continue
+				}
+				if parts, ok := item["content"].([]any); ok {
+					for _, rawPart := range parts {
+						part, _ := rawPart.(map[string]any)
+						if part == nil {
+							continue
+						}
+						switch part["type"] {
+						case "output_text", "text":
+							if t, _ := part["text"].(string); t != "" {
+								textBuf.WriteString(t)
+							}
+						}
+					}
+				}
+			case "reasoning":
+				if summaries, ok := item["summary"].([]any); ok {
+					for _, rawSum := range summaries {
+						sum, _ := rawSum.(map[string]any)
+						if sum == nil {
+							continue
+						}
+						if t, _ := sum["text"].(string); t != "" {
+							thinkBuf.WriteString(t)
+						}
+					}
+				}
+			case "function_call":
+				callID, _ := item["call_id"].(string)
+				if callID == "" {
+					callID, _ = item["id"].(string)
+				}
+				name, _ := item["name"].(string)
+				argsStr := "{}"
+				switch a := item["arguments"].(type) {
+				case string:
+					if a != "" {
+						argsStr = a
+					}
+				case nil:
+					argsStr = "{}"
+				default:
+					if encoded, err := json.Marshal(a); err == nil {
+						argsStr = string(encoded)
+					}
+				}
+				toolCalls = append(toolCalls, map[string]any{
+					"id":   callID,
+					"type": "function",
+					"function": map[string]any{
+						"name":      name,
+						"arguments": argsStr,
+					},
+				})
+			}
+		}
+	}
+
+	msg := map[string]any{"role": "assistant", "content": textBuf.String()}
+	if thinkBuf.Len() > 0 {
+		msg["reasoning_content"] = thinkBuf.String()
+	}
+	if len(toolCalls) > 0 {
+		msg["tool_calls"] = toolCalls
+	}
+
+	finishReason := "stop"
+	if len(toolCalls) > 0 {
+		finishReason = "tool_calls"
+	} else if status, _ := body["status"].(string); status == "incomplete" {
+		finishReason = "length"
+	}
+
+	model, _ := body["model"].(string)
+	if model == "" {
+		model = fallbackModel
+	}
+	id := "chatcmpl-" + fmt.Sprint(body["id"])
+	if rawID, _ := body["id"].(string); rawID == "" {
+		id = "chatcmpl-" + newCorrelationID()
+	}
+	created := int64(intFromAny(body["created_at"]))
+	if created <= 0 {
+		created = time.Now().Unix()
+	}
+
+	out := map[string]any{
+		"id":      id,
+		"object":  "chat.completion",
+		"created": created,
+		"model":   model,
+		"choices": []any{map[string]any{"index": 0, "message": msg, "finish_reason": finishReason}},
+	}
+	if u, ok := body["usage"].(map[string]any); ok {
+		inTok := intFromAny(u["input_tokens"])
+		outTok := intFromAny(u["output_tokens"])
+		totalTok := intFromAny(u["total_tokens"])
+		if totalTok == 0 {
+			totalTok = inTok + outTok
+		}
+		out["usage"] = map[string]any{
+			"prompt_tokens": inTok, "completion_tokens": outTok, "total_tokens": totalTok,
+		}
+	}
+	return out
 }
 
 func extractUpstreamErrorMsg(raw []byte, status int) string {

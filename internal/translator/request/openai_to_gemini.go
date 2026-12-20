@@ -3,6 +3,8 @@ package request
 import (
 	"encoding/json"
 	"maps"
+	"net/url"
+	"regexp"
 	"strings"
 
 	"omniroute/internal/translator"
@@ -194,8 +196,14 @@ func openaiToGeminiRequest(
 												},
 											})
 										}
-									} else {
-										// URL - not supported in Gemini inline, skip
+									} else if lowerURL := strings.ToLower(imageURL); strings.HasPrefix(lowerURL, "https://") || strings.HasPrefix(lowerURL, "http://") {
+										// Gemini accepts remote HTTP/HTTPS images via fileData with a concrete MIME type.
+										parts = append(parts, map[string]any{
+											"fileData": map[string]any{
+												"fileUri":  imageURL,
+												"mimeType": inferMediaMimeTypeFromURL(imageURL),
+											},
+										})
 									}
 								}
 							} else if partType == "tool_result" {
@@ -377,7 +385,98 @@ func openaiToGeminiRequest(
 		}
 	}
 
+	applyGeminiResponseFormat(result, body, model)
+
 	return result, nil
+}
+
+// Mirrors open-sse/translator/request/openai-to-gemini/helpers.ts PRE_GEMINI_3_MODEL.
+var preGemini3ModelPattern = regexp.MustCompile(`(?i)(?:^|/)gemini-[12](?:$|[-.])`)
+
+func jsonModeBlockedByFunctionTools(model string, tools any) bool {
+	if !preGemini3ModelPattern.MatchString(model) {
+		return false
+	}
+	arr, ok := tools.([]any)
+	if !ok {
+		return false
+	}
+	for _, tool := range arr {
+		if tm, ok := tool.(map[string]any); ok {
+			if decls, ok := tm["functionDeclarations"].([]any); ok && len(decls) > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func applyGeminiResponseFormat(result, body map[string]any, model string) {
+	rf, ok := body["response_format"].(map[string]any)
+	if !ok {
+		return
+	}
+	rfType, _ := rf["type"].(string)
+	if rfType == "" {
+		return
+	}
+	if jsonModeBlockedByFunctionTools(model, result["tools"]) && rfType != "text" {
+		return
+	}
+	genCfg, ok := result["generationConfig"].(map[string]any)
+	if !ok || genCfg == nil {
+		genCfg = map[string]any{}
+		result["generationConfig"] = genCfg
+	}
+	switch rfType {
+	case "json_schema":
+		if js, ok := rf["json_schema"].(map[string]any); ok {
+			genCfg["responseMimeType"] = "application/json"
+			schema := js["schema"]
+			if schema == nil {
+				schema = js
+			}
+			if schemaMap, ok := schema.(map[string]any); ok {
+				genCfg["responseSchema"] = cleanGeminiResponseSchema(schemaMap)
+			}
+		}
+	case "json_object":
+		genCfg["responseMimeType"] = "application/json"
+	case "text":
+		genCfg["responseMimeType"] = "text/plain"
+	}
+}
+
+func cleanGeminiResponseSchema(value any) any {
+	switch v := value.(type) {
+	case []any:
+		out := make([]any, len(v))
+		for i, entry := range v {
+			out[i] = cleanGeminiResponseSchema(entry)
+		}
+		return out
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, entry := range v {
+			if helpers.GeminiUnsupportedSchemaKeys[k] {
+				continue
+			}
+			if k == "properties" {
+				if props, ok := entry.(map[string]any); ok {
+					cleanProps := make(map[string]any, len(props))
+					for pk, pv := range props {
+						cleanProps[pk] = cleanGeminiResponseSchema(pv)
+					}
+					out[k] = cleanProps
+					continue
+				}
+			}
+			out[k] = cleanGeminiResponseSchema(entry)
+		}
+		return out
+	default:
+		return value
+	}
 }
 
 func defaultGeminiThinkingConfig(model string, maxOutputTokens any) map[string]any {
@@ -460,6 +559,58 @@ func mergeGeminiContents(contents []any) []any {
 		merged = append(merged, copy)
 	}
 	return merged
+}
+
+// Mirrors open-sse/translator/helpers/mediaMime.ts.
+var mediaMimeByExtension = map[string]string{
+	"png":  "image/png",
+	"jpg":  "image/jpeg",
+	"jpeg": "image/jpeg",
+	"webp": "image/webp",
+	"gif":  "image/gif",
+	"heic": "image/heic",
+	"heif": "image/heif",
+	"avif": "image/avif",
+	"pdf":  "application/pdf",
+	"mp4":  "video/mp4",
+	"webm": "video/webm",
+	"mov":  "video/quicktime",
+	"m4v":  "video/x-m4v",
+	"mp3":  "audio/mpeg",
+	"wav":  "audio/wav",
+	"m4a":  "audio/mp4",
+	"ogg":  "audio/ogg",
+	"flac": "audio/flac",
+}
+
+func inferMediaMimeTypeFromURL(rawURL string) string {
+	const fallback = "image/jpeg"
+	if rawURL == "" {
+		return fallback
+	}
+	pathname := rawURL
+	if parsed, err := url.Parse(rawURL); err == nil {
+		pathname = parsed.Path
+	} else {
+		if idx := strings.IndexAny(pathname, "?#"); idx >= 0 {
+			pathname = pathname[:idx]
+		}
+	}
+	if slash := strings.LastIndexByte(pathname, '/'); slash >= 0 {
+		pathname = pathname[slash+1:]
+	}
+	dot := strings.LastIndexByte(pathname, '.')
+	if dot <= 0 || dot == len(pathname)-1 {
+		return fallback
+	}
+	ext := pathname[dot+1:]
+	if decoded, err := url.PathUnescape(ext); err == nil {
+		ext = decoded
+	}
+	if mime, ok := mediaMimeByExtension[strings.ToLower(ext)]; ok {
+		return mime
+	}
+	return fallback
 }
 
 // Register the translator

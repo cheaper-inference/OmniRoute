@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -484,4 +486,232 @@ func TestExecuteDoesNotForwardCredentialsAcrossRedirect(t *testing.T) {
 		t.Fatal("redirect target was contacted")
 	default:
 	}
+}
+
+func TestIsCloudMetadataIPAndHost(t *testing.T) {
+	blocked := []string{
+		"169.254.169.254",
+		"100.100.100.200",
+		"168.63.129.16",
+		"192.0.0.192",
+		"::ffff:169.254.169.254",
+		"::ffff:100.100.100.200",
+		"::ffff:168.63.129.16",
+		"::ffff:192.0.0.192",
+		"fd00:ec2::254",
+	}
+	for _, raw := range blocked {
+		ip := net.ParseIP(raw)
+		if ip == nil {
+			t.Fatalf("failed to parse IP %q", raw)
+		}
+		if !isCloudMetadataIP(ip) {
+			t.Errorf("isCloudMetadataIP(%q) = false, want true", raw)
+		}
+		if !isCloudMetadataHost(raw) {
+			t.Errorf("isCloudMetadataHost(%q) = false, want true", raw)
+		}
+	}
+
+	allowed := []string{
+		"1.1.1.1",
+		"8.8.8.8",
+		"100.100.100.201",
+		"168.63.129.17",
+		"192.0.0.193",
+		"2001:4860:4860::8888",
+	}
+	for _, raw := range allowed {
+		ip := net.ParseIP(raw)
+		if ip == nil {
+			t.Fatalf("failed to parse IP %q", raw)
+		}
+		if isCloudMetadataIP(ip) {
+			t.Errorf("isCloudMetadataIP(%q) = true, want false", raw)
+		}
+	}
+}
+
+func TestOllamaNativeEligibilityConsistentWhenCleanupRemovesFields(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	ollama, err := New("ollama-cloud")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reqBody := []byte(`{"model":"llama3","prompt_cache_retention":"24h","messages":[{"role":"user","content":"hi"}]}`)
+	creds := Credentials{}
+
+	gotURL := ollama.BuildURL("llama3", reqBody, true, creds)
+	if gotURL == ollamaNativeChatURL {
+		t.Fatalf("BuildURL unexpectedly chose native URL %q for body with prompt_cache_retention", gotURL)
+	}
+
+	transformed, err := ollama.TransformBody("llama3", reqBody, true, creds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal(transformed, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if _, hasOptions := decoded["options"]; hasOptions {
+		t.Fatalf("TransformBody chose native Ollama format while BuildURL chose compat URL %q: %s", gotURL, transformed)
+	}
+	if _, hasRetention := decoded["prompt_cache_retention"]; hasRetention {
+		t.Fatalf("expected prompt_cache_retention stripped by cleanup: %s", transformed)
+	}
+	if _, hasStreamOpts := decoded["stream_options"]; !hasStreamOpts {
+		t.Fatalf("expected compat streaming payload with stream_options: %s", transformed)
+	}
+}
+
+func TestOllamaStreamToolCallsAssignIncreasingIndices(t *testing.T) {
+	state := &ollamaStreamState{id: "chatcmpl-test", created: 1, model: "llama3"}
+	ev1, err := state.format([]byte(`{"model":"llama3","message":{"tool_calls":[{"function":{"name":"a","arguments":{"x":1}}},{"function":{"name":"b","arguments":{"y":2}}}]},"done":false}`))
+	if err != nil {
+		t.Fatalf("event 1 error: %v", err)
+	}
+	ev2, err := state.format([]byte(`{"model":"llama3","message":{"tool_calls":[{"function":{"name":"c","arguments":{}}}]},"done":true}`))
+	if err != nil {
+		t.Fatalf("event 2 error: %v", err)
+	}
+
+	parseToolCalls := func(sse []byte) []any {
+		t.Helper()
+		payload, ok := strings.CutPrefix(strings.TrimSpace(string(sse)), "data: ")
+		if !ok {
+			t.Fatalf("unexpected SSE output: %q", string(sse))
+		}
+		if idx := strings.IndexByte(payload, '\n'); idx >= 0 {
+			payload = payload[:idx]
+		}
+		var chunk map[string]any
+		if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
+			t.Fatalf("unmarshal chunk: %v (%q)", err, payload)
+		}
+		return chunk["choices"].([]any)[0].(map[string]any)["delta"].(map[string]any)["tool_calls"].([]any)
+	}
+
+	tcs1 := parseToolCalls(ev1)
+	if len(tcs1) != 2 {
+		t.Fatalf("event 1 tool_calls len = %d, want 2", len(tcs1))
+	}
+	if tcs1[0].(map[string]any)["index"] != float64(0) || tcs1[1].(map[string]any)["index"] != float64(1) {
+		t.Fatalf("event 1 indices = %#v, %#v, want 0, 1", tcs1[0].(map[string]any)["index"], tcs1[1].(map[string]any)["index"])
+	}
+
+	tcs2 := parseToolCalls(ev2)
+	if len(tcs2) != 1 {
+		t.Fatalf("event 2 tool_calls len = %d, want 1", len(tcs2))
+	}
+	tc2 := tcs2[0].(map[string]any)
+	if tc2["index"] != float64(2) || tc2["type"] != "function" || tc2["id"] == "" {
+		t.Fatalf("unexpected event 2 tool_call: %#v", tc2)
+	}
+}
+
+func TestOllamaStreamFinishReportsToolCallsFromEarlierChunk(t *testing.T) {
+	state := &ollamaStreamState{id: "chatcmpl-test-finish", created: 1, model: "llama3"}
+	if _, err := state.format([]byte(`{"model":"llama3","message":{"tool_calls":[{"function":{"name":"lookup","arguments":{"q":"x"}}}]},"done":false}`)); err != nil {
+		t.Fatalf("event 1 error: %v", err)
+	}
+	ev2, err := state.format([]byte(`{"model":"llama3","message":{"content":""},"done":true,"done_reason":"stop"}`))
+	if err != nil {
+		t.Fatalf("event 2 error: %v", err)
+	}
+	payload, ok := strings.CutPrefix(strings.TrimSpace(string(ev2)), "data: ")
+	if !ok {
+		t.Fatalf("unexpected SSE output: %q", string(ev2))
+	}
+	if idx := strings.IndexByte(payload, '\n'); idx >= 0 {
+		payload = payload[:idx]
+	}
+	var chunk map[string]any
+	if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
+		t.Fatalf("unmarshal chunk: %v (%q)", err, payload)
+	}
+	got := chunk["choices"].([]any)[0].(map[string]any)["finish_reason"]
+	if got != "tool_calls" {
+		t.Fatalf("finish_reason = %#v, want %q", got, "tool_calls")
+	}
+}
+
+type oversizedTrackingBody struct {
+	remaining int
+	read      int
+	closed    bool
+}
+
+func (b *oversizedTrackingBody) Read(p []byte) (int, error) {
+	if b.remaining <= 0 {
+		return 0, io.EOF
+	}
+	n := min(len(p), b.remaining)
+	for i := range n {
+		p[i] = 'a'
+	}
+	b.remaining -= n
+	b.read += n
+	return n, nil
+}
+
+func (b *oversizedTrackingBody) Close() error {
+	b.closed = true
+	return nil
+}
+
+func TestOllamaResponseEnforcesBoundedReads(t *testing.T) {
+	t.Run("non-NDJSON body stops at limit+1 and closes upstream", func(t *testing.T) {
+		body := &oversizedTrackingBody{remaining: maxOllamaResponseLine + (4 << 20)}
+		resp := &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       body,
+		}
+		err := transformOllamaResponse(resp, "llama3")
+		if err == nil || !strings.Contains(err.Error(), "exceeds") {
+			t.Fatalf("expected exceeds error, got %v", err)
+		}
+		if !body.closed {
+			t.Fatal("expected upstream body closed on oversized JSON response")
+		}
+		if body.read > maxOllamaResponseLine+1 {
+			t.Fatalf("read %d bytes, want <= %d", body.read, maxOllamaResponseLine+1)
+		}
+	})
+
+	t.Run("NDJSON line stops incrementally before reading full oversized line", func(t *testing.T) {
+		body := &oversizedTrackingBody{remaining: maxOllamaResponseLine + (4 << 20)}
+		resp := &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/x-ndjson"}},
+			Body:       body,
+		}
+		if err := transformOllamaResponse(resp, "llama3"); err != nil {
+			t.Fatalf("unexpected setup error: %v", err)
+		}
+		_, err := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if err == nil || !strings.Contains(err.Error(), "exceeds") {
+			t.Fatalf("expected exceeds error from NDJSON pipe, got %v", err)
+		}
+		if !body.closed {
+			t.Fatal("expected upstream body closed on oversized NDJSON line")
+		}
+		if body.read >= maxOllamaResponseLine+(1<<20) {
+			t.Fatalf("NDJSON reader buffered too far past limit: read %d bytes (limit %d)", body.read, maxOllamaResponseLine)
+		}
+	})
+
+	t.Run("multi-buffer valid NDJSON line under limit succeeds", func(t *testing.T) {
+		bigContent := strings.Repeat("x", 128<<10)
+		line := fmt.Sprintf(`{"model":"llama3","message":{"content":%q},"done":true,"done_reason":"stop"}`+"\n", bigContent)
+		var out strings.Builder
+		if err := ollamaNDJSONToSSE(strings.NewReader(line), &out, "llama3"); err != nil {
+			t.Fatalf("unexpected error for valid 128 KiB NDJSON line: %v", err)
+		}
+		if !strings.Contains(out.String(), "data: [DONE]") {
+			t.Fatalf("expected [DONE] in SSE output")
+		}
+	})
 }

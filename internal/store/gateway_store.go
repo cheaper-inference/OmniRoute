@@ -582,8 +582,8 @@ type GatewayStore struct {
 	db      *DB
 	dataDir string
 
-	apiKeyColsOnce sync.Once
-	apiKeyCols     map[string]bool
+	apiKeyColsMu sync.Mutex
+	apiKeyCols   map[string]bool
 }
 
 // NewGatewayStore creates a GatewayStore backed by db.
@@ -1102,37 +1102,39 @@ type GatewayAPIKey struct {
 	RateLimits             []GatewayRateLimitRule
 }
 
-func (s *GatewayStore) inspectAPIKeyColumns(_ context.Context) map[string]bool {
-	s.apiKeyColsOnce.Do(func() {
-		cols := make(map[string]bool)
-		probeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		rows, err := s.db.QueryContext(probeCtx, "PRAGMA table_info(api_keys)")
-		if err != nil {
-			s.apiKeyCols = cols
-			return
+func (s *GatewayStore) inspectAPIKeyColumns(_ context.Context) (map[string]bool, error) {
+	s.apiKeyColsMu.Lock()
+	defer s.apiKeyColsMu.Unlock()
+	if s.apiKeyCols != nil {
+		return s.apiKeyCols, nil
+	}
+	probeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	rows, err := s.db.QueryContext(probeCtx, "PRAGMA table_info(api_keys)")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	cols := make(map[string]bool)
+	for rows.Next() {
+		var (
+			cid       int
+			name      string
+			colType   string
+			notNull   int
+			dfltValue sql.Null[string]
+			pk        int
+		)
+		if scanErr := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); scanErr != nil {
+			return nil, scanErr
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var (
-				cid       int
-				name      string
-				colType   string
-				notNull   int
-				dfltValue sql.Null[string]
-				pk        int
-			)
-			if scanErr := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); scanErr == nil {
-				cols[name] = true
-			}
-		}
-		if err := rows.Err(); err != nil {
-			s.apiKeyCols = make(map[string]bool)
-			return
-		}
-		s.apiKeyCols = cols
-	})
-	return s.apiKeyCols
+		cols[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	s.apiKeyCols = cols
+	return cols, nil
 }
 
 func parseJSONStringSlice(raw string) []string {
@@ -1169,7 +1171,10 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 		return nil, nil
 	}
 
-	cols := s.inspectAPIKeyColumns(ctx)
+	cols, err := s.inspectAPIKeyColumns(ctx)
+	if err != nil {
+		return nil, err
+	}
 	orderedCols := []string{
 		"id", "name", "allowed_models", "allowed_combos", "allowed_connections",
 		"model_access_mode", "no_log", "is_active", "is_banned", "revoked_at",
@@ -1337,6 +1342,7 @@ type GatewayModelCompatOverride struct {
 type GatewaySettings struct {
 	ResilienceSettings        GatewayResilienceSettings
 	RequireAPIKey             *bool
+	InjectionGuardMode        string
 	CustomSystemPromptEnabled bool
 	CustomSystemPrompt        string
 	CustomModels              map[string][]GatewayCustomModel
@@ -1426,9 +1432,12 @@ func (s *GatewayStore) GetGatewaySettings(ctx context.Context) (*GatewaySettings
 	for _, r := range allRows {
 		switch r.namespace {
 		case "feature_flags":
-			if r.key == "REQUIRE_API_KEY" {
+			switch r.key {
+			case "REQUIRE_API_KEY":
 				v := parseRequireAPIKeyRaw(r.value)
 				featureFlagRequireKey = &v
+			case "INJECTION_GUARD_MODE":
+				gs.InjectionGuardMode = strings.Trim(strings.TrimSpace(r.value), `"`)
 			}
 		case "settings":
 			var decoded any

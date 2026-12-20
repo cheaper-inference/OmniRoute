@@ -18,6 +18,12 @@ func TranslateResponseEvents(
 			}
 			return openaiToOpenAIResponsesEvents(nil, state)
 		}
+		if sourceFormat == translator.FormatOpenAI && targetFormat == translator.FormatClaude {
+			if state == nil {
+				state = make(map[string]any)
+			}
+			return openaiToClaudeResponseEvents(nil, state)
+		}
 		return nil, nil
 	}
 	if sourceFormat == targetFormat {

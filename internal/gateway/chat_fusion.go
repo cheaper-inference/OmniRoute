@@ -248,11 +248,16 @@ func (g *Gateway) newFusionSingleModelFunc(
 			return nil, errors.New("invalid upstream JSON response")
 		}
 		if attempt.target.format != reqCtx.clientFormat {
-			parsedResp = translateNonStreamResponse(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model)
+			parsedResp = translateNonStreamResponseWithToolMap(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model, attempt.toolNameMap)
 		}
 
 		g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
 		g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
+
+		// Persist usage for every panel and judge execution here (outer dispatch
+		// skips duplicate accounting) so no billed execution is dropped.
+		execUsage := g.usageExtractor.ExtractUsageFromResponse(parsedResp, attempt.target.providerID)
+		g.recordUsageAsync(subReq, reqCtx, attempt, newCorrelationID(), http.StatusOK, execUsage, 0, "")
 
 		attemptMu.Lock()
 		*lastAttempt = &upstreamAttempt{target: attempt.target, conn: attempt.conn}
@@ -286,10 +291,6 @@ func (g *Gateway) dispatchFusionNonStream(r *http.Request, reqCtx *chatRequestCo
 	if res.usage != nil {
 		hdrs.Set(HeaderTokensIn, strconv.FormatInt(int64(intFromAny(res.usage["prompt_tokens"])), 10))
 		hdrs.Set(HeaderTokensOut, strconv.FormatInt(int64(intFromAny(res.usage["completion_tokens"])), 10))
-	}
-
-	if res.lastAttempt != nil {
-		g.recordUsageAsync(r, reqCtx, res.lastAttempt, reqID, http.StatusOK, res.usage, 0, "")
 	}
 
 	return &nonStreamDispatchPayload{
@@ -381,25 +382,66 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 			return nil
 		}
 		if blocks, ok := res.outResp["content"].([]any); ok {
-			for idx, raw := range blocks {
+			blockIdx := 0
+			for _, raw := range blocks {
 				bm, _ := raw.(map[string]any)
 				if bm == nil {
 					continue
 				}
-				if bType, _ := bm["type"].(string); bType == "text" {
+				switch bType, _ := bm["type"].(string); bType {
+				case "text":
 					txt, _ := bm["text"].(string)
-					if err := writeEvent("content_block_start", map[string]any{"type": "content_block_start", "index": idx, "content_block": map[string]any{"type": "text", "text": ""}}); err != nil {
+					if err := writeEvent("content_block_start", map[string]any{"type": "content_block_start", "index": blockIdx, "content_block": map[string]any{"type": "text", "text": ""}}); err != nil {
 						logSSEWriteErr(err)
 						return nil
 					}
-					if err := writeEvent("content_block_delta", map[string]any{"type": "content_block_delta", "index": idx, "delta": map[string]any{"type": "text_delta", "text": txt}}); err != nil {
+					if err := writeEvent("content_block_delta", map[string]any{"type": "content_block_delta", "index": blockIdx, "delta": map[string]any{"type": "text_delta", "text": txt}}); err != nil {
 						logSSEWriteErr(err)
 						return nil
 					}
-					if err := writeEvent("content_block_stop", map[string]any{"type": "content_block_stop", "index": idx}); err != nil {
+					if err := writeEvent("content_block_stop", map[string]any{"type": "content_block_stop", "index": blockIdx}); err != nil {
 						logSSEWriteErr(err)
 						return nil
 					}
+					blockIdx++
+				case "tool_use":
+					toolID, _ := bm["id"].(string)
+					toolName, _ := bm["name"].(string)
+					inputJSON := "{}"
+					if inputVal, hasInput := bm["input"]; hasInput && inputVal != nil {
+						if encodedInput, mErr := json.Marshal(inputVal); mErr == nil && len(encodedInput) > 0 {
+							inputJSON = string(encodedInput)
+						}
+					}
+					if err := writeEvent("content_block_start", map[string]any{
+						"type":  "content_block_start",
+						"index": blockIdx,
+						"content_block": map[string]any{
+							"type":  "tool_use",
+							"id":    toolID,
+							"name":  toolName,
+							"input": map[string]any{},
+						},
+					}); err != nil {
+						logSSEWriteErr(err)
+						return nil
+					}
+					if err := writeEvent("content_block_delta", map[string]any{
+						"type":  "content_block_delta",
+						"index": blockIdx,
+						"delta": map[string]any{
+							"type":         "input_json_delta",
+							"partial_json": inputJSON,
+						},
+					}); err != nil {
+						logSSEWriteErr(err)
+						return nil
+					}
+					if err := writeEvent("content_block_stop", map[string]any{"type": "content_block_stop", "index": blockIdx}); err != nil {
+						logSSEWriteErr(err)
+						return nil
+					}
+					blockIdx++
 				}
 			}
 		}
@@ -422,20 +464,27 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 		}
 		created := time.Now().Unix()
 		var contentText string
+		var streamToolCalls []map[string]any
 		finishReason := "stop"
-		if choices, ok := res.outResp["choices"].([]any); ok && len(choices) > 0 {
-			if c0, ok := choices[0].(map[string]any); ok {
-				if fr, _ := c0["finish_reason"].(string); fr != "" {
-					finishReason = fr
-				}
-				if msg, ok := c0["message"].(map[string]any); ok {
-					contentText, _ = msg["content"].(string)
-				}
+		if c0 := firstOpenAIChoiceMap(res.outResp["choices"]); c0 != nil {
+			if fr, _ := c0["finish_reason"].(string); fr != "" {
+				finishReason = fr
 			}
+			if msg, ok := c0["message"].(map[string]any); ok {
+				contentText, _ = msg["content"].(string)
+				streamToolCalls = buildStreamToolCalls(msg["tool_calls"])
+			}
+		}
+		delta := map[string]any{"role": "assistant"}
+		if contentText != "" || len(streamToolCalls) == 0 {
+			delta["content"] = contentText
+		}
+		if len(streamToolCalls) > 0 {
+			delta["tool_calls"] = streamToolCalls
 		}
 		if err := writeEvent("", map[string]any{
 			"id": id, "object": "chat.completion.chunk", "created": created, "model": modelName,
-			"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"role": "assistant", "content": contentText}, "finish_reason": nil}},
+			"choices": []any{map[string]any{"index": 0, "delta": delta, "finish_reason": nil}},
 		}); err != nil {
 			logSSEWriteErr(err)
 			return nil
@@ -458,8 +507,75 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 		}
 	}
 
-	if res.lastAttempt != nil {
-		g.recordUsageAsync(r, reqCtx, res.lastAttempt, reqID, http.StatusOK, res.usage, maxInt64(1, time.Since(reqCtx.startTime).Milliseconds()), "")
+	return nil
+}
+
+// firstOpenAIChoiceMap reads choices[0] from both raw JSON ([]any) and
+// SanitizeOpenAIResponse output ([]map[string]any).
+func firstOpenAIChoiceMap(rawChoices any) map[string]any {
+	switch choices := rawChoices.(type) {
+	case []map[string]any:
+		if len(choices) > 0 {
+			return choices[0]
+		}
+	case []any:
+		if len(choices) > 0 {
+			c0, _ := choices[0].(map[string]any)
+			return c0
+		}
 	}
 	return nil
+}
+
+func buildStreamToolCalls(rawToolCalls any) []map[string]any {
+	var items []map[string]any
+	switch tcs := rawToolCalls.(type) {
+	case []map[string]any:
+		items = tcs
+	case []any:
+		items = make([]map[string]any, 0, len(tcs))
+		for _, raw := range tcs {
+			if m, ok := raw.(map[string]any); ok {
+				items = append(items, m)
+			}
+		}
+	default:
+		return nil
+	}
+	if len(items) == 0 {
+		return nil
+	}
+
+	out := make([]map[string]any, 0, len(items))
+	for i, tc := range items {
+		tcType, _ := tc["type"].(string)
+		if tcType == "" {
+			tcType = "function"
+		}
+		fnMap, _ := tc["function"].(map[string]any)
+		fnName, _ := fnMap["name"].(string)
+		argsStr := ""
+		if fnMap != nil {
+			switch a := fnMap["arguments"].(type) {
+			case string:
+				argsStr = a
+			case nil:
+				argsStr = "{}"
+			default:
+				if encoded, err := json.Marshal(a); err == nil {
+					argsStr = string(encoded)
+				}
+			}
+		}
+		out = append(out, map[string]any{
+			"index": i,
+			"id":    tc["id"],
+			"type":  tcType,
+			"function": map[string]any{
+				"name":      fnName,
+				"arguments": argsStr,
+			},
+		})
+	}
+	return out
 }

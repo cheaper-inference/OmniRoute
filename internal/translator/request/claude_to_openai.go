@@ -113,6 +113,7 @@ func claudeToOpenAIRequest(
 							}
 						}
 						openAIContent := []any{}
+						toolMessages := []any{}
 						for _, part := range arr {
 							if partMap, ok := part.(map[string]any); ok {
 								partType := ""
@@ -148,13 +149,11 @@ func claudeToOpenAIRequest(
 										}
 										resultText = strings.Join(texts, "\n")
 									}
-									if resultText != "" {
-										openAIContent = append(openAIContent, map[string]any{
-											"type":         "tool_result",
-											"tool_call_id": toolUseID,
-											"content":      resultText,
-										})
-									}
+									toolMessages = append(toolMessages, map[string]any{
+										"role":         "tool",
+										"tool_call_id": toolUseID,
+										"content":      resultText,
+									})
 								} else if partType == "image" {
 									if source, ok := partMap["source"].(map[string]any); ok {
 										if source["type"] == "base64" {
@@ -195,6 +194,9 @@ func claudeToOpenAIRequest(
 									}
 								}
 							}
+						}
+						if len(toolMessages) > 0 {
+							messages = append(messages, toolMessages...)
 						}
 						if len(openAIContent) > 0 {
 							messages = append(messages, map[string]any{
@@ -253,11 +255,7 @@ func claudeToOpenAIRequest(
 							}
 						}
 						if hasText {
-							if len(textParts) == 1 {
-								openAIMsg["content"] = textParts[0]
-							} else {
-								openAIMsg["content"] = textParts
-							}
+							openAIMsg["content"] = strings.Join(textParts, "\n")
 						}
 					} else if content != nil {
 						if s, ok := content.(string); ok && s != "" {

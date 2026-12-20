@@ -27,6 +27,9 @@ var idempotencySemanticFields = []string{
 	"logit_bias", "logprobs", "top_logprobs", "verbosity", "previous_response_id",
 	"conversation", "prompt", "include", "truncation", "service_tier",
 	"prediction", "web_search_options",
+	// Native /messages prompt and control fields matching open-sse/handlers/chatCore/idempotency.ts.
+	"system", "thinking", "reasoning_effort", "output_config", "top_k",
+	"stop_sequences",
 }
 
 type chatRequestContext struct {
@@ -182,7 +185,9 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 	if clientFormat == translator.FormatClaude {
 		bifrostTargetPath = bifrostAnthropicMessagesPath
 	}
+	hasForcedModel := authCtx != nil && authCtx.APIKey != nil && strings.TrimSpace(authCtx.APIKey.ForcedModel) != ""
 	bifrostIneligible := combo != nil ||
+		hasForcedModel ||
 		strings.TrimSpace(r.Header.Get(HeaderRouteModel)) != "" ||
 		strings.TrimSpace(r.Header.Get(HeaderConnection)) != ""
 	handled, fbHeader, fbReason := gw.bifrost.TryForward(w, r, rawBody, bifrostTargetPath, correlationID, bifrostIneligible)

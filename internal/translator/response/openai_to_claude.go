@@ -17,11 +17,29 @@ func openaiToClaudeResponse(chunk map[string]any, state map[string]any) (map[str
 }
 
 func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any, error) {
-	if chunk == nil {
-		return nil, nil
-	}
 	if state == nil {
 		state = make(map[string]any)
+	}
+	if state["claudeFinished"] == true {
+		return nil, nil
+	}
+	if chunk == nil {
+		if pendingStop := shared.GetString(state, "pendingStopReason", ""); pendingStop != "" {
+			events := make([]map[string]any, 0, 4)
+			closeOpenAIClaudeBlocks(state, &events)
+			events = append(events,
+				map[string]any{
+					"type":  "message_delta",
+					"delta": map[string]any{"stop_reason": pendingStop},
+					"usage": openAIClaudeUsage(nil),
+				},
+				map[string]any{"type": "message_stop"},
+			)
+			delete(state, "pendingStopReason")
+			state["claudeFinished"] = true
+			return events, nil
+		}
+		return nil, nil
 	}
 
 	choices, _ := chunk["choices"].([]any)
@@ -59,6 +77,20 @@ func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 	}
 
 	if choice == nil {
+		if pendingStop := shared.GetString(state, "pendingStopReason", ""); pendingStop != "" {
+			closeOpenAIClaudeBlocks(state, &events)
+			events = append(events,
+				map[string]any{
+					"type":  "message_delta",
+					"delta": map[string]any{"stop_reason": pendingStop},
+					"usage": openAIClaudeUsage(chunk["usage"]),
+				},
+				map[string]any{"type": "message_stop"},
+			)
+			delete(state, "pendingStopReason")
+			state["claudeFinished"] = true
+			return events, nil
+		}
 		events = append(events, map[string]any{
 			"type":  "message_delta",
 			"delta": map[string]any{"stop_reason": nil},
@@ -72,14 +104,26 @@ func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 		delta = map[string]any{}
 	}
 	if reasoning := readReasoningText(delta); reasoning != "" {
-		index := shared.GetInt(state, "nextBlockIndex", 0)
-		state["nextBlockIndex"] = index + 1
+		index := shared.GetInt(state, "thinkingBlockIndex", -1)
+		if state["thinkingBlockStarted"] != true || index < 0 {
+			index = shared.GetInt(state, "nextBlockIndex", 0)
+			state["thinkingBlockIndex"] = index
+			state["thinkingBlockStarted"] = true
+			state["nextBlockIndex"] = index + 1
+			events = append(events, map[string]any{
+				"type": "content_block_start", "index": index,
+				"content_block": map[string]any{"type": "thinking", "thinking": "", "signature": ""},
+			})
+		}
 		events = append(events, map[string]any{
-			"type": "content_block_start", "index": index,
-			"content_block": map[string]any{"type": "thinking", "thinking": reasoning, "signature": ""},
+			"type": "content_block_delta", "index": index,
+			"delta": map[string]any{"type": "thinking_delta", "thinking": reasoning},
 		})
 	}
 	if calls, ok := delta["tool_calls"].([]any); ok {
+		if len(calls) > 0 {
+			stopOpenAIThinkingBlock(state, &events)
+		}
 		accum := getClaudeToolCallAccum(state)
 		for _, raw := range calls {
 			call, ok := raw.(map[string]any)
@@ -90,33 +134,50 @@ func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 			entry, exists := accum[index]
 			function, _ := call["function"].(map[string]any)
 			name := shared.GetString(function, "name", "")
+			id := shared.GetString(call, "id", "")
+			args := shared.GetString(function, "arguments", "")
 			if !exists {
-				blockIndex := shared.GetInt(state, "nextBlockIndex", 0)
-				state["nextBlockIndex"] = blockIndex + 1
 				entry = map[string]any{
-					"blockIndex": blockIndex,
-					"id":         shared.GetString(call, "id", ""),
-					"name":       name,
-					"started":    true,
+					"id":      id,
+					"name":    name,
+					"started": false,
 				}
 				accum[index] = entry
 				state["_claudeToolCalls"] = accum
-				if args := shared.GetString(function, "arguments", ""); args != "" {
-					entry["pendingArguments"] = args
+			} else {
+				if id != "" && shared.GetString(entry, "id", "") == "" {
+					entry["id"] = id
 				}
+				if name != "" && entry["started"] != true && shared.GetString(entry, "name", "") == "" {
+					entry["name"] = name
+				}
+			}
+
+			if entry["started"] != true {
+				// Retain id-only fragments until function.name arrives so we never emit an empty tool_use name.
+				if shared.GetString(entry, "name", "") == "" {
+					if args != "" {
+						entry["pendingArguments"] = shared.GetString(entry, "pendingArguments", "") + args
+					}
+					continue
+				}
+				blockIndex := shared.GetInt(state, "nextBlockIndex", 0)
+				state["nextBlockIndex"] = blockIndex + 1
+				entry["blockIndex"] = blockIndex
+				entry["started"] = true
 				events = append(events, map[string]any{
 					"type": "content_block_start", "index": blockIndex,
 					"content_block": map[string]any{
-						"type": "tool_use", "id": entry["id"], "name": name, "input": map[string]any{},
+						"type": "tool_use", "id": entry["id"], "name": entry["name"], "input": map[string]any{},
 					},
 				})
-				continue
-			}
-			if args := shared.GetString(function, "arguments", ""); args != "" {
 				if pending := shared.GetString(entry, "pendingArguments", ""); pending != "" {
 					args = pending + args
 					delete(entry, "pendingArguments")
 				}
+			}
+
+			if args != "" {
 				events = append(events, map[string]any{
 					"type": "content_block_delta", "index": entry["blockIndex"],
 					"delta": map[string]any{"type": "input_json_delta", "partial_json": args},
@@ -126,6 +187,7 @@ func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 		state["_claudeToolCalls"] = accum
 	}
 	if content, ok := delta["content"].(string); ok && content != "" {
+		stopOpenAIThinkingBlock(state, &events)
 		index := shared.GetInt(state, "textBlockIndex", -1)
 		if index < 0 {
 			index = shared.GetInt(state, "nextBlockIndex", 0)
@@ -152,36 +214,61 @@ func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 		if _, ok := state["_claudeToolCalls"].(map[int]map[string]any); ok && reason == "tool_calls" {
 			stopReason = "tool_use"
 		}
-		if index := shared.GetInt(state, "textBlockIndex", -1); index >= 0 && state["textBlockClosed"] != true {
-			events = append(events, map[string]any{"type": "content_block_stop", "index": index})
-			state["textBlockClosed"] = true
+		closeOpenAIClaudeBlocks(state, &events)
+		if chunk["usage"] != nil {
+			events = append(events,
+				map[string]any{
+					"type":  "message_delta",
+					"delta": map[string]any{"stop_reason": stopReason},
+					"usage": openAIClaudeUsage(chunk["usage"]),
+				},
+				map[string]any{"type": "message_stop"},
+			)
+			delete(state, "pendingStopReason")
+			state["claudeFinished"] = true
+		} else {
+			// Hold message_delta/message_stop so a trailing usage chunk lands before message_stop.
+			state["pendingStopReason"] = stopReason
 		}
-		accum := getClaudeToolCallAccum(state)
-		toolIndices := make([]int, 0, len(accum))
-		for toolIndex, entry := range accum {
-			if entry["closed"] != true {
-				toolIndices = append(toolIndices, toolIndex)
-			}
-		}
-		slices.Sort(toolIndices)
-		for _, toolIndex := range toolIndices {
-			entry := accum[toolIndex]
-			events = append(events, map[string]any{
-				"type": "content_block_stop", "index": entry["blockIndex"],
-			})
-			entry["closed"] = true
-		}
-		events = append(events,
-			map[string]any{
-				"type":  "message_delta",
-				"delta": map[string]any{"stop_reason": stopReason},
-				"usage": openAIClaudeUsage(chunk["usage"]),
-			},
-			map[string]any{"type": "message_stop"},
-		)
-		state["claudeFinished"] = true
 	}
 	return events, nil
+}
+
+func closeOpenAIClaudeBlocks(state map[string]any, events *[]map[string]any) {
+	stopOpenAIThinkingBlock(state, events)
+	if index := shared.GetInt(state, "textBlockIndex", -1); index >= 0 && state["textBlockClosed"] != true {
+		*events = append(*events, map[string]any{"type": "content_block_stop", "index": index})
+		state["textBlockClosed"] = true
+	}
+	accum := getClaudeToolCallAccum(state)
+	toolIndices := make([]int, 0, len(accum))
+	for toolIndex, entry := range accum {
+		if entry["started"] == true && entry["closed"] != true {
+			toolIndices = append(toolIndices, toolIndex)
+		}
+	}
+	slices.Sort(toolIndices)
+	for _, toolIndex := range toolIndices {
+		entry := accum[toolIndex]
+		*events = append(*events, map[string]any{
+			"type": "content_block_stop", "index": entry["blockIndex"],
+		})
+		entry["closed"] = true
+	}
+}
+
+func stopOpenAIThinkingBlock(state map[string]any, events *[]map[string]any) {
+	if state["thinkingBlockStarted"] != true {
+		return
+	}
+	index := shared.GetInt(state, "thinkingBlockIndex", -1)
+	if index >= 0 {
+		*events = append(*events, map[string]any{
+			"type":  "content_block_stop",
+			"index": index,
+		})
+	}
+	state["thinkingBlockStarted"] = false
 }
 
 func getClaudeToolCallAccum(state map[string]any) map[int]map[string]any {

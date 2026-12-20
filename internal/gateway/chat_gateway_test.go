@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"go.uber.org/goleak"
 
@@ -419,6 +420,220 @@ func TestGateway_FusionComboNonStreamAndStream(t *testing.T) {
 	if strings.Contains(bodyStr, "[DONE]") {
 		t.Fatalf("Claude fusion stream must not emit [DONE], got %s", bodyStr)
 	}
+}
+
+func TestGateway_FusionPersistsUsageForEveryPanelAndJudge(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	usageByModel := map[string][2]int64{
+		"m1":      {11, 3},
+		"m2":      {17, 5},
+		"m-judge": {23, 7},
+	}
+
+	gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+		raw, _ := io.ReadAll(r.Body)
+		var body map[string]any
+		_ = json.Unmarshal(raw, &body)
+		m, _ := body["model"].(string)
+		tok := usageByModel[m]
+		reply := "panel-" + m
+		if m == "m-judge" {
+			reply = "synthesized-answer"
+		}
+		return jsonHTTPResponse(200, map[string]any{
+			"id":      "cmpl-" + m,
+			"object":  "chat.completion",
+			"model":   m,
+			"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": reply}, "finish_reason": "stop"}},
+			"usage":   map[string]any{"prompt_tokens": tok[0], "completion_tokens": tok[1], "total_tokens": tok[0] + tok[1]},
+		}), nil
+	}, nil)
+	addCallLogsTTFTColumnForTest(t, db)
+	writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(20), store.WithFlushInterval(50*time.Millisecond))
+	gw.usageWriter = writer
+	defer func() {
+		_ = writer.Close()
+		_ = gw.Close()
+	}()
+
+	insertTestNodeAndConn(t, db, "node-fp1", "fp1", "chat", "conn-fp1", "sk-1")
+	insertTestNodeAndConn(t, db, "node-fp2", "fp2", "chat", "conn-fp2", "sk-2")
+	insertTestNodeAndConn(t, db, "node-fj", "fpj", "chat", "conn-fj", "sk-j")
+	insertTestCombo(t, db, "c-fusion-usage", "fusion-usage-combo", map[string]any{
+		"strategy":   "fusion",
+		"judgeModel": "fpj/m-judge",
+		"models":     []any{"fp1/m1", "fp2/m2"},
+	})
+
+	router := NewRouter(gw)
+
+	// 1. Non-streaming fusion: 2 panel + 1 judge = 3 usage rows (no drops, no duplicates).
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"fusion-usage-combo","messages":[{"role":"user","content":"synthesize"}]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("non-stream fusion status = %d, body=%s", rec.Code, rec.Body.String())
+	}
+	if err := writer.Flush(t.Context()); err != nil {
+		t.Fatalf("flush usage writer: %v", err)
+	}
+
+	assertCounts := func(wantRows int, wantIn, wantOut int64, phase string) {
+		t.Helper()
+		var usageRows, callLogRows int
+		var sumIn, sumOut int64
+		if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*), COALESCE(SUM(tokens_input),0), COALESCE(SUM(tokens_output),0) FROM usage_history`).Scan(&usageRows, &sumIn, &sumOut); err != nil {
+			t.Fatalf("%s query usage_history: %v", phase, err)
+		}
+		if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM call_logs`).Scan(&callLogRows); err != nil {
+			t.Fatalf("%s query call_logs: %v", phase, err)
+		}
+		if usageRows != wantRows || callLogRows != wantRows {
+			t.Fatalf("%s rows: usage_history=%d call_logs=%d, want %d", phase, usageRows, callLogRows, wantRows)
+		}
+		if sumIn != wantIn || sumOut != wantOut {
+			t.Fatalf("%s tokens: in=%d out=%d, want in=%d out=%d", phase, sumIn, sumOut, wantIn, wantOut)
+		}
+	}
+	assertCounts(3, 51, 15, "non-stream")
+
+	// 2. Streaming fusion: 3 additional rows (6 total, 102 in / 30 out total).
+	reqStream := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"fusion-usage-combo","stream":true,"messages":[{"role":"user","content":"synthesize-stream"}]}`))
+	reqStream.Header.Set("Content-Type", "application/json")
+	recStream := httptest.NewRecorder()
+	router.ServeHTTP(recStream, reqStream)
+	if recStream.Code != http.StatusOK {
+		t.Fatalf("stream fusion status = %d, body=%s", recStream.Code, recStream.Body.String())
+	}
+	if err := writer.Flush(t.Context()); err != nil {
+		t.Fatalf("flush usage writer after stream: %v", err)
+	}
+	assertCounts(6, 102, 30, "stream")
+}
+
+func TestGateway_FusionStreamSerializesToolCalls(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Run("Claude SSE emits tool_use block, input_json_delta, and stop_reason", func(t *testing.T) {
+		gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+			return jsonHTTPResponse(200, map[string]any{
+				"id":     "msg_tool_1",
+				"object": "chat.completion",
+				"model":  "m-tc",
+				"choices": []any{
+					map[string]any{
+						"index":         0,
+						"finish_reason": "tool_calls",
+						"message": map[string]any{
+							"role":    "assistant",
+							"content": "Checking weather.",
+							"tool_calls": []any{
+								map[string]any{
+									"id":   "toolu_123",
+									"type": "function",
+									"function": map[string]any{
+										"name":      "get_weather",
+										"arguments": `{"city":"NYC"}`,
+									},
+								},
+							},
+						},
+					},
+				},
+				"usage": map[string]any{"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
+			}), nil
+		}, nil)
+		defer gw.Close()
+
+		insertTestNodeAndConn(t, db, "node-ftc-c", "ftcc", "chat", "conn-ftc-c", "sk-c")
+		insertTestCombo(t, db, "c-ftc-c", "fusion-tc-claude", map[string]any{
+			"strategy": "fusion",
+			"models":   []any{"ftcc/m-tc"},
+		})
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/messages", strings.NewReader(`{"model":"fusion-tc-claude","stream":true,"tools":[{"name":"get_weather","input_schema":{"type":"object"}}],"messages":[{"role":"user","content":"weather?"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+		}
+		wire := rec.Body.String()
+		for _, want := range []string{
+			`"type":"tool_use"`,
+			`"id":"toolu_123"`,
+			`"name":"get_weather"`,
+			`"type":"input_json_delta"`,
+			`"partial_json":"{\"city\":\"NYC\"}"`,
+			`"stop_reason":"tool_use"`,
+		} {
+			if !strings.Contains(wire, want) {
+				t.Fatalf("Claude fusion SSE missing %s\nwire:\n%s", want, wire)
+			}
+		}
+	})
+
+	t.Run("OpenAI SSE emits delta.tool_calls with arguments and finish_reason", func(t *testing.T) {
+		gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+			return jsonHTTPResponse(200, map[string]any{
+				"id":     "chatcmpl-tc-1",
+				"object": "chat.completion",
+				"model":  "m-tc",
+				"choices": []any{
+					map[string]any{
+						"index":         0,
+						"finish_reason": "tool_calls",
+						"message": map[string]any{
+							"role":    "assistant",
+							"content": nil,
+							"tool_calls": []any{
+								map[string]any{
+									"id":   "call_456",
+									"type": "function",
+									"function": map[string]any{
+										"name":      "get_weather",
+										"arguments": `{"city":"NYC"}`,
+									},
+								},
+							},
+						},
+					},
+				},
+				"usage": map[string]any{"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
+			}), nil
+		}, nil)
+		defer gw.Close()
+
+		insertTestNodeAndConn(t, db, "node-ftc-o", "ftco", "chat", "conn-ftc-o", "sk-o")
+		insertTestCombo(t, db, "c-ftc-o", "fusion-tc-openai", map[string]any{
+			"strategy": "fusion",
+			"models":   []any{"ftco/m-tc"},
+		})
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"fusion-tc-openai","stream":true,"tools":[{"type":"function","function":{"name":"get_weather","parameters":{"type":"object"}}}],"messages":[{"role":"user","content":"weather?"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+		}
+		wire := rec.Body.String()
+		for _, want := range []string{
+			`"tool_calls":[`,
+			`"index":0`,
+			`"id":"call_456"`,
+			`"name":"get_weather"`,
+			`"arguments":"{\"city\":\"NYC\"}"`,
+			`"finish_reason":"tool_calls"`,
+			`data: [DONE]`,
+		} {
+			if !strings.Contains(wire, want) {
+				t.Fatalf("OpenAI fusion SSE missing %s\nwire:\n%s", want, wire)
+			}
+		}
+	})
 }
 
 func TestGateway_ClaudeSSESuppressesDoneAndFlushesTrailing(t *testing.T) {

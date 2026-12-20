@@ -47,7 +47,7 @@ func TestGateway_SanitizationAndStreamPermitLifetime(t *testing.T) {
 	}()
 
 	_, _ = pw.Write([]byte("data: {\"id\":\"1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"}}]}\n\n"))
-	sem := gw.semaphores.GetSemaphore("node-sem:m-sem", 1)
+	sem := gw.semaphores.GetSemaphore("node-sem:conn:conn-sem", 1)
 	running, _, _ := sem.Stats()
 	if running != 1 {
 		_ = pw.Close()
@@ -61,6 +61,87 @@ func TestGateway_SanitizationAndStreamPermitLifetime(t *testing.T) {
 	runningAfter, _, _ := sem.Stats()
 	if runningAfter != 0 {
 		t.Fatalf("expected semaphore running == 0 after SSE stream EOF, got %d", runningAfter)
+	}
+}
+
+func TestChatDispatch_SemaphoreScopedByConnectionID(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	// 1. Two models on the same connection share the connection-scoped semaphore;
+	// a different connection on the same provider/model uses its own semaphore.
+	pr1, pw1 := io.Pipe()
+	gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+		if strings.Contains(r.Header.Get("Authorization"), "sk-conn-a") {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       pr1,
+			}, nil
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"id":"ok-b","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`)),
+		}, nil
+	}, nil)
+	defer gw.Close()
+
+	insertTestNodeAndConn(t, db, "node-sc", "nsc", "chat", "conn-a", "sk-conn-a")
+	_, err := db.ExecContext(t.Context(), `
+		INSERT INTO provider_connections (id, provider, auth_type, name, priority, is_active, api_key, max_concurrent, created_at, updated_at)
+		VALUES ('conn-b', 'node-sc', 'apikey', 'ConnB', 2, 1, 'sk-conn-b', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+	`)
+	if err != nil {
+		t.Fatalf("insert conn-b: %v", err)
+	}
+	_, _ = db.ExecContext(t.Context(), `UPDATE provider_connections SET max_concurrent = 1 WHERE id = 'conn-a'`)
+
+	router := NewRouter(gw)
+	doneA := make(chan struct{})
+	go func() {
+		defer close(doneA)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nsc/model-1","stream":true,"messages":[{"role":"user","content":"hi"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set(HeaderConnection, "conn-a")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+	}()
+
+	_, _ = pw1.Write([]byte("data: {\"id\":\"1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"a\"}}]}\n\n"))
+
+	semA := gw.semaphores.GetSemaphore("node-sc:conn:conn-a", 1)
+	if running, _, _ := semA.Stats(); running != 1 {
+		_ = pw1.Close()
+		<-doneA
+		t.Fatalf("expected conn-a semaphore running == 1, got %d", running)
+	}
+
+	// Model-scoped key must NOT hold the connection permit.
+	semModel1 := gw.semaphores.GetSemaphore("node-sc:model-1", 1)
+	if running, _, _ := semModel1.Stats(); running != 0 {
+		_ = pw1.Close()
+		<-doneA
+		t.Fatalf("expected model semaphore node-sc:model-1 running == 0, got %d", running)
+	}
+
+	// Different connection on the SAME model must succeed immediately without blocking on conn-a.
+	reqB := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nsc/model-1","messages":[{"role":"user","content":"hi-b"}]}`))
+	reqB.Header.Set("Content-Type", "application/json")
+	reqB.Header.Set(HeaderConnection, "conn-b")
+	recB := httptest.NewRecorder()
+	router.ServeHTTP(recB, reqB)
+	if recB.Code != http.StatusOK {
+		_ = pw1.Close()
+		<-doneA
+		t.Fatalf("expected conn-b request to succeed immediately, got %d (%s)", recB.Code, recB.Body.String())
+	}
+
+	_, _ = pw1.Write([]byte("data: [DONE]\n\n"))
+	_ = pw1.Close()
+	<-doneA
+
+	if running, _, _ := semA.Stats(); running != 0 {
+		t.Fatalf("expected conn-a semaphore running == 0 after stream EOF, got %d", running)
 	}
 }
 

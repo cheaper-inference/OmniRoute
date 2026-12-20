@@ -15,9 +15,11 @@ import (
 )
 
 const (
-	defaultGatewayWriterQueueSize     = 4096
-	defaultGatewayWriterFlushSize     = 64
-	defaultGatewayWriterFlushInterval = 100 * time.Millisecond
+	defaultGatewayWriterQueueSize          = 4096
+	defaultGatewayWriterFlushSize          = 64
+	defaultGatewayWriterFlushInterval      = 100 * time.Millisecond
+	defaultGatewayWriterMaxFlushAttempts   = 3
+	defaultGatewayWriterShutdownRetryDelay = 10 * time.Millisecond
 )
 
 var (
@@ -143,10 +145,11 @@ type GatewayUsageWriter struct {
 	stopCh chan struct{}
 	done   chan struct{}
 
-	mu        sync.RWMutex
-	closed    bool
-	closeOnce sync.Once
-	closeErr  error
+	mu           sync.RWMutex
+	closed       bool
+	lastFlushErr error
+	closeOnce    sync.Once
+	closeErr     error
 
 	callLogsColsOnce sync.Once
 	callLogsHasTTFT  bool
@@ -275,6 +278,19 @@ func (w *GatewayUsageWriter) EnqueueCallLog(rec GatewayCallLogRecord) error {
 	}
 }
 
+func (w *GatewayUsageWriter) setLastFlushErr(err error) {
+	w.mu.Lock()
+	w.lastFlushErr = err
+	w.mu.Unlock()
+}
+
+func (w *GatewayUsageWriter) getLastFlushErr() error {
+	w.mu.RLock()
+	err := w.lastFlushErr
+	w.mu.RUnlock()
+	return err
+}
+
 // Flush blocks until all previously enqueued records have been committed to
 // SQLite, or until ctx is canceled.
 func (w *GatewayUsageWriter) Flush(ctx context.Context) error {
@@ -290,7 +306,7 @@ func (w *GatewayUsageWriter) Flush(ctx context.Context) error {
 		w.mu.RUnlock()
 		select {
 		case <-w.done:
-			return nil
+			return w.getLastFlushErr()
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -304,7 +320,7 @@ func (w *GatewayUsageWriter) Flush(ctx context.Context) error {
 	case <-w.stopCh:
 		select {
 		case <-w.done:
-			return nil
+			return w.getLastFlushErr()
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -316,7 +332,7 @@ func (w *GatewayUsageWriter) Flush(ctx context.Context) error {
 	case err := <-doneCh:
 		return err
 	case <-w.done:
-		return nil
+		return w.getLastFlushErr()
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -336,9 +352,11 @@ func (w *GatewayUsageWriter) Close() error {
 		close(w.stopCh)
 		<-w.done
 
+		var dbCloseErr error
 		if w.ownsDB && w.db != nil {
-			w.closeErr = w.db.Close()
+			dbCloseErr = w.db.Close()
 		}
+		w.closeErr = errors.Join(w.getLastFlushErr(), dbCloseErr)
 	})
 	<-w.done
 	return w.closeErr
@@ -352,15 +370,42 @@ func (w *GatewayUsageWriter) run() {
 
 	usageBatch := make([]GatewayUsageRecord, 0, w.flushSize)
 	callLogBatch := make([]GatewayCallLogRecord, 0, w.flushSize)
+	failedAttempts := 0
 
 	flush := func() error {
 		if len(usageBatch) == 0 && len(callLogBatch) == 0 {
-			return nil
+			return w.getLastFlushErr()
 		}
 		err := w.flushBatches(usageBatch, callLogBatch)
+		if err != nil {
+			failedAttempts++
+			w.setLastFlushErr(err)
+			if failedAttempts >= defaultGatewayWriterMaxFlushAttempts {
+				usageBatch = usageBatch[:0]
+				callLogBatch = callLogBatch[:0]
+				failedAttempts = 0
+			}
+			return err
+		}
 		usageBatch = usageBatch[:0]
 		callLogBatch = callLogBatch[:0]
-		return err
+		failedAttempts = 0
+		w.setLastFlushErr(nil)
+		return nil
+	}
+
+	flushFinal := func() {
+		for len(usageBatch) > 0 || len(callLogBatch) > 0 {
+			if err := flush(); err != nil {
+				fmt.Fprintf(os.Stderr, "gateway_usage_writer: final flush error: %v\n", err)
+				if failedAttempts == 0 {
+					return
+				}
+				time.Sleep(defaultGatewayWriterShutdownRetryDelay)
+				continue
+			}
+			return
+		}
 	}
 
 	handleItem := func(item gatewayWriterItem) {
@@ -374,7 +419,7 @@ func (w *GatewayUsageWriter) run() {
 			item.flushDone <- flush()
 			return
 		}
-		if len(usageBatch)+len(callLogBatch) >= w.flushSize {
+		if len(usageBatch)+len(callLogBatch) >= w.flushSize && failedAttempts == 0 {
 			if err := flush(); err != nil {
 				fmt.Fprintf(os.Stderr, "gateway_usage_writer: batch flush error: %v\n", err)
 			}
@@ -386,8 +431,10 @@ func (w *GatewayUsageWriter) run() {
 		case item := <-w.ch:
 			handleItem(item)
 		case <-timer.C:
-			if err := flush(); err != nil {
-				fmt.Fprintf(os.Stderr, "gateway_usage_writer: interval flush error: %v\n", err)
+			if len(usageBatch) > 0 || len(callLogBatch) > 0 {
+				if err := flush(); err != nil {
+					fmt.Fprintf(os.Stderr, "gateway_usage_writer: interval flush error: %v\n", err)
+				}
 			}
 			timer.Reset(w.flushInterval)
 		case <-w.stopCh:
@@ -396,9 +443,7 @@ func (w *GatewayUsageWriter) run() {
 				case item := <-w.ch:
 					handleItem(item)
 				default:
-					if err := flush(); err != nil {
-						fmt.Fprintf(os.Stderr, "gateway_usage_writer: final flush error: %v\n", err)
-					}
+					flushFinal()
 					return
 				}
 			}

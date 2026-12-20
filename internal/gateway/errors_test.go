@@ -2,7 +2,9 @@ package gateway
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -307,6 +309,26 @@ func TestSanitizeErrorMessage(t *testing.T) {
 			input:    "auth failed Bearer tok.abc_123 and sk-abcdefgh12345678",
 			expected: "auth failed Bearer [REDACTED] and [REDACTED]",
 		},
+		{
+			name:     "redacts Basic auth and labeled credentials",
+			input:    `upstream error Basic dXNlcjpwYXNz access_token=at_123456 refresh_token="rt_987654" password=s3cret&next=1`,
+			expected: `upstream error Basic [REDACTED] access_token=[REDACTED] refresh_token="[REDACTED]" password=[REDACTED]&next=1`,
+		},
+		{
+			name:     "redacts Authorization header with Basic scheme",
+			input:    "Authorization: Basic dXNlcjpwYXNz",
+			expected: "Authorization: Basic [REDACTED]",
+		},
+		{
+			name:     "redacts Authorization header with Bearer scheme",
+			input:    "Authorization: Bearer tok.abc_123",
+			expected: "Authorization: Bearer [REDACTED]",
+		},
+		{
+			name:     "preserves ordinary error text mentioning tokens or keys",
+			input:    "Rate limit exceeded: token count 5000 exceeds window",
+			expected: "Rate limit exceeded: token count 5000 exceeds window",
+		},
 	}
 
 	for _, tt := range tests {
@@ -316,6 +338,45 @@ func TestSanitizeErrorMessage(t *testing.T) {
 				t.Errorf("sanitizeErrorMessage(%q) = %q, want %q", tt.input, result, tt.expected)
 			}
 		})
+	}
+}
+
+func TestBuildErrorBodyAndWriteStreamError_RedactsLabeledAndBasicCredentials(t *testing.T) {
+	rawMsg := `upstream failed: Authorization: Basic dXNlcjpwYXNz, access_token=at_secret_99, "client_secret":"cs_secret_42" — please retry`
+
+	// 1. BuildErrorBody
+	body := BuildErrorBody(http.StatusBadGateway, rawMsg, nil, nil)
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("marshal BuildErrorBody: %v", err)
+	}
+	bodyStr := string(encoded)
+	for _, leaked := range []string{"dXNlcjpwYXNz", "at_secret_99", "cs_secret_42"} {
+		if strings.Contains(bodyStr, leaked) {
+			t.Fatalf("BuildErrorBody leaked credential %q: %s", leaked, bodyStr)
+		}
+	}
+	for _, kept := range []string{"upstream failed:", "Basic [REDACTED]", "access_token=[REDACTED]", "please retry"} {
+		if !strings.Contains(bodyStr, kept) {
+			t.Fatalf("BuildErrorBody dropped expected text %q: %s", kept, bodyStr)
+		}
+	}
+
+	// 2. WriteStreamError
+	rec := httptest.NewRecorder()
+	if err := WriteStreamError(rec, http.StatusBadGateway, rawMsg); err != nil {
+		t.Fatalf("WriteStreamError returned error: %v", err)
+	}
+	wire := rec.Body.String()
+	for _, leaked := range []string{"dXNlcjpwYXNz", "at_secret_99", "cs_secret_42"} {
+		if strings.Contains(wire, leaked) {
+			t.Fatalf("WriteStreamError leaked credential %q: %s", leaked, wire)
+		}
+	}
+	for _, kept := range []string{"data: ", "upstream failed:", "Basic [REDACTED]", "access_token=[REDACTED]", "please retry"} {
+		if !strings.Contains(wire, kept) {
+			t.Fatalf("WriteStreamError dropped expected text %q: %s", kept, wire)
+		}
 	}
 }
 

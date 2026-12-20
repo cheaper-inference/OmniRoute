@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -469,7 +470,7 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]any, options Sanitize
 	sanitized["object"] = getStringOrDefault(body["object"], "chat.completion")
 	sanitized["created"] = getIntOrDefault(body["created"], 0)
 	if sanitized["created"] == 0 {
-		sanitized["created"] = 1700000000 // fallback
+		sanitized["created"] = time.Now().Unix()
 	}
 	sanitized["model"] = getStringOrDefault(body["model"], "unknown")
 
@@ -487,7 +488,14 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]any, options Sanitize
 		for _, choice := range sanitizedChoices {
 			msg := getMap(choice["message"])
 			if msg != nil {
-				if toolCalls, ok := msg["tool_calls"].([]any); ok && len(toolCalls) > 0 {
+				hasToolCalls := false
+				switch tcs := msg["tool_calls"].(type) {
+				case []map[string]any:
+					hasToolCalls = len(tcs) > 0
+				case []any:
+					hasToolCalls = len(tcs) > 0
+				}
+				if hasToolCalls {
 					finishReason := getString(choice["finish_reason"])
 					if finishReason != "tool_calls" && !isIncompleteFinishReason(finishReason) {
 						choice["finish_reason"] = "tool_calls"
@@ -538,10 +546,11 @@ func (s *Sanitizer) SanitizeResponsesAPIResponse(body map[string]any) map[string
 		responseRoot = body
 	}
 
+	nowUnix := int(time.Now().Unix())
 	sanitized := map[string]any{
 		"id":         normalizeResponsesID(responseRoot["id"]),
 		"object":     "response",
-		"created_at": getIntOrDefault(responseRoot["created_at"], getIntOrDefault(responseRoot["created"], 1700000000)),
+		"created_at": getIntOrDefault(responseRoot["created_at"], getIntOrDefault(responseRoot["created"], nowUnix)),
 		"model":      getStringOrDefault(responseRoot["model"], "unknown"),
 		"status":     getStringOrDefault(responseRoot["status"], "completed"),
 		"background": getBoolOrDefault(responseRoot["background"], false),
@@ -1072,7 +1081,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingMessageContent(content any) []map[
 
 func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]any) map[string]any {
 	responseID := normalizeResponsesID(openaiResponse["id"])
-	createdAt := getIntOrDefault(openaiResponse["created"], 1700000000)
+	createdAt := getIntOrDefault(openaiResponse["created"], int(time.Now().Unix()))
 	model := getStringOrDefault(openaiResponse["model"], "unknown")
 
 	choices := getArray(openaiResponse["choices"])
@@ -2061,6 +2070,64 @@ func extractResponsesOutputText(output []map[string]any) string {
 }
 
 func normalizeArrayContentChunk(chunk map[string]any) {
-	// Fold typed content-part arrays (Mistral thinking chunks) into string content/reasoning_content
-	// Simplified implementation
+	choices := getArray(chunk["choices"])
+	for _, rawChoice := range choices {
+		choice := getMap(rawChoice)
+		if choice == nil {
+			continue
+		}
+		if delta := getMap(choice["delta"]); delta != nil {
+			normalizeArrayContentDelta(delta)
+		}
+	}
+}
+
+func normalizeArrayContentDelta(delta map[string]any) {
+	rawContent, exists := delta["content"]
+	if !exists || rawContent == nil {
+		return
+	}
+	switch v := rawContent.(type) {
+	case float64:
+		delta["content"] = strconv.FormatFloat(v, 'f', -1, 64)
+	case int:
+		delta["content"] = strconv.Itoa(v)
+	case int64:
+		delta["content"] = strconv.FormatInt(v, 10)
+	case []any:
+		var textBuf strings.Builder
+		var thinkBuf strings.Builder
+		for _, item := range v {
+			part := getMap(item)
+			if part == nil {
+				continue
+			}
+			partType := getString(part["type"])
+			switch partType {
+			case "text":
+				if s, ok := part["text"].(string); ok {
+					textBuf.WriteString(s)
+				}
+			case "thinking":
+				if t, ok := part["thinking"].(string); ok {
+					thinkBuf.WriteString(t)
+				} else if t, ok := part["text"].(string); ok {
+					thinkBuf.WriteString(t)
+				} else if nested, ok := part["thinking"].([]any); ok {
+					for _, n := range nested {
+						if nm := getMap(n); nm != nil {
+							if s, ok := nm["text"].(string); ok {
+								thinkBuf.WriteString(s)
+							}
+						}
+					}
+				}
+			}
+		}
+		if thinkBuf.Len() > 0 {
+			existing := getString(delta["reasoning_content"])
+			delta["reasoning_content"] = existing + thinkBuf.String()
+		}
+		delta["content"] = textBuf.String()
+	}
 }

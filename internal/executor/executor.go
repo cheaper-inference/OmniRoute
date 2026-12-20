@@ -191,8 +191,7 @@ func (e *DefaultExecutor) BuildURL(model string, body []byte, _ bool, credential
 
 	switch e.provider {
 	case "ollama-cloud":
-		var decoded map[string]any
-		if customBase == "" && json.Unmarshal(body, &decoded) == nil && nativeEligible(decoded) {
+		if customBase == "" && isOllamaNativeEligibleBody(body) {
 			return ollamaNativeChatURL
 		}
 	case "muse-code":
@@ -260,7 +259,20 @@ func isCloudMetadataHost(host string) bool {
 
 func isCloudMetadataIP(ip net.IP) bool {
 	if v4 := ip.To4(); v4 != nil {
-		return v4[0] == 169 && v4[1] == 254
+		if v4[0] == 169 && v4[1] == 254 {
+			return true
+		}
+		// Match Alibaba (100.100.100.200), Azure (168.63.129.16), and Oracle/OCI (192.0.0.192) metadata IPs.
+		if v4[0] == 100 && v4[1] == 100 && v4[2] == 100 && v4[3] == 200 {
+			return true
+		}
+		if v4[0] == 168 && v4[1] == 63 && v4[2] == 129 && v4[3] == 16 {
+			return true
+		}
+		if v4[0] == 192 && v4[1] == 0 && v4[2] == 0 && v4[3] == 192 {
+			return true
+		}
+		return false
 	}
 	addr, ok := netip.AddrFromSlice(ip)
 	if !ok {
@@ -371,9 +383,22 @@ func shouldForwardHeader(name string) bool {
 // TransformBody applies the generic cleanup and the three specialized provider
 // request formats without mutating the caller's byte slice.
 func (e *DefaultExecutor) TransformBody(model string, body []byte, stream bool, credentials Credentials) ([]byte, error) {
+	return e.transformBodyWithOllamaEligibility(model, body, stream, credentials, nil)
+}
+
+func (e *DefaultExecutor) transformBodyWithOllamaEligibility(model string, body []byte, stream bool, credentials Credentials, precomputedOllamaNative *bool) ([]byte, error) {
 	var value map[string]any
 	if err := json.Unmarshal(body, &value); err != nil {
 		return nil, fmt.Errorf("decode request body: %w", err)
+	}
+	// Evaluate Ollama native eligibility against the original body before cleanup strips fields like prompt_cache_retention.
+	ollamaNativeEligible := false
+	if e.provider == "ollama-cloud" && customBaseURL(credentials) == "" {
+		if precomputedOllamaNative != nil {
+			ollamaNativeEligible = *precomputedOllamaNative
+		} else {
+			ollamaNativeEligible = nativeEligible(value)
+		}
 	}
 	museRetention, hasMuseRetention := value["prompt_cache_retention"].(string)
 	cleanBaseRequestBody(value)
@@ -389,7 +414,7 @@ func (e *DefaultExecutor) TransformBody(model string, body []byte, stream bool, 
 			}
 		}
 	case "ollama-cloud":
-		if nativeEligible(value) && customBaseURL(credentials) == "" {
+		if ollamaNativeEligible {
 			return transformOllamaRequest(value, model, stream)
 		}
 	case "digitalocean":
@@ -534,6 +559,11 @@ func stripClaudeBillingLine(value map[string]any) {
 		}
 	}
 	value["system"] = filtered
+}
+
+func isOllamaNativeEligibleBody(body []byte) bool {
+	var decoded map[string]any
+	return json.Unmarshal(body, &decoded) == nil && nativeEligible(decoded)
 }
 
 func nativeEligible(value map[string]any) bool {
@@ -864,12 +894,19 @@ func (e *DefaultExecutor) Execute(ctx context.Context, input ExecuteInput) (*htt
 		}
 	}
 	requestCtx, cancel := context.WithTimeout(ctx, timeout)
-	body, err := e.TransformBody(input.Model, input.Body, input.Stream, input.Credentials)
+	// Decide Ollama native vs compat once from the original request body and reuse across URL, payload, and response conversion.
+	useOllamaNative := e.provider == "ollama-cloud" && customBaseURL(input.Credentials) == "" && isOllamaNativeEligibleBody(input.Body)
+	body, err := e.transformBodyWithOllamaEligibility(input.Model, input.Body, input.Stream, input.Credentials, &useOllamaNative)
 	if err != nil {
 		cancel()
 		return nil, err
 	}
-	url := e.BuildURL(input.Model, input.Body, input.Stream, input.Credentials)
+	var url string
+	if useOllamaNative {
+		url = ollamaNativeChatURL
+	} else {
+		url = e.BuildURL(input.Model, input.Body, input.Stream, input.Credentials)
+	}
 	if err := validateOutboundURL(url); err != nil {
 		cancel()
 		return nil, err
@@ -889,7 +926,7 @@ func (e *DefaultExecutor) Execute(ctx context.Context, input ExecuteInput) (*htt
 		return nil, err
 	}
 	response.Body = &cancelOnCloseReadCloser{ReadCloser: response.Body, cancel: cancel}
-	if e.provider == "ollama-cloud" && url == ollamaNativeChatURL && isOllamaNativeResponse(response) {
+	if useOllamaNative && isOllamaNativeResponse(response) {
 		if err := transformOllamaResponse(response, input.Model); err != nil {
 			_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64<<10))
 			if closeErr := response.Body.Close(); closeErr != nil {

@@ -249,3 +249,74 @@ func BenchmarkSanitizeOpenAIResponse(b *testing.B) {
 		sanitizer.SanitizeOpenAIResponse(body, SanitizeOptions{ParseTextualReasoningTags: parseTextualReasoningTags})
 	}
 }
+
+func TestSanitizer_ReviewRegressions(t *testing.T) {
+	s := NewSanitizer()
+
+	t.Run("missing created uses current time instead of frozen 1700000000", func(t *testing.T) {
+		out := s.SanitizeOpenAIResponse(map[string]any{
+			"id":      "c1",
+			"model":   "m",
+			"choices": []any{},
+		}, SanitizeOptions{})
+		created, ok := out["created"].(int64)
+		if !ok || created <= 1700000000 {
+			t.Fatalf("expected current unix timestamp, got %T (%#v)", out["created"], out["created"])
+		}
+	})
+
+	t.Run("normalizes finish_reason to tool_calls for []map[string]any output", func(t *testing.T) {
+		out := s.SanitizeOpenAIResponse(map[string]any{
+			"id":    "c2",
+			"model": "m",
+			"choices": []any{
+				map[string]any{
+					"index": 0,
+					"message": map[string]any{
+						"role":       "assistant",
+						"content":    nil,
+						"tool_calls": []any{map[string]any{"id": "call_1", "type": "function", "function": map[string]any{"name": "lookup", "arguments": "{}"}}},
+					},
+					"finish_reason": "stop",
+				},
+			},
+		}, SanitizeOptions{})
+		choices := out["choices"].([]map[string]any)
+		if choices[0]["finish_reason"] != "tool_calls" {
+			t.Fatalf("finish_reason = %#v, want tool_calls", choices[0]["finish_reason"])
+		}
+	})
+
+	t.Run("normalizes array and numeric content deltas in streaming chunk", func(t *testing.T) {
+		arrChunk := map[string]any{
+			"id": "sc1", "model": "m",
+			"choices": []any{map[string]any{
+				"index": 0,
+				"delta": map[string]any{
+					"content": []any{
+						map[string]any{"type": "thinking", "thinking": "hmm "},
+						map[string]any{"type": "text", "text": "hello"},
+					},
+				},
+			}},
+		}
+		out := s.SanitizeStreamingChunk(arrChunk)
+		delta := out["choices"].([]map[string]any)[0]["delta"].(map[string]any)
+		if delta["content"] != "hello" || delta["reasoning_content"] != "hmm " {
+			t.Fatalf("unexpected normalized array delta: %#v", delta)
+		}
+
+		numChunk := map[string]any{
+			"id": "sc2", "model": "m",
+			"choices": []any{map[string]any{
+				"index": 0,
+				"delta": map[string]any{"content": float64(7)},
+			}},
+		}
+		outNum := s.SanitizeStreamingChunk(numChunk)
+		numDelta := outNum["choices"].([]map[string]any)[0]["delta"].(map[string]any)
+		if numDelta["content"] != "7" {
+			t.Fatalf("expected numeric content normalized to \"7\", got %#v", numDelta)
+		}
+	})
+}

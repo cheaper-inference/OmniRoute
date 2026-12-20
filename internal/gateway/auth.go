@@ -3,6 +3,7 @@ package gateway
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -181,7 +182,45 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 	return nil, buildAuthRejection(r, http.StatusUnauthorized, "authentication_error", "Authentication required")
 }
 
+// syntheticEnvAPIKeyID matches SYNTHETIC_ENV_API_KEY_ID in
+// src/shared/constants/apiKeyIdentities.ts.
+const syntheticEnvAPIKeyID = "env-key"
+
+func matchesConfiguredEnvAPIKey(rawKey string) bool {
+	if rawKey == "" {
+		return false
+	}
+	envKey := strings.TrimSpace(os.Getenv("OMNIROUTE_API_KEY"))
+	if envKey == "" {
+		envKey = strings.TrimSpace(os.Getenv("ROUTER_API_KEY"))
+	}
+	if envKey == "" {
+		return false
+	}
+	gotHash := sha256.Sum256([]byte(rawKey))
+	wantHash := sha256.Sum256([]byte(envKey))
+	return subtle.ConstantTimeCompare(gotHash[:], wantHash[:]) == 1
+}
+
+// syntheticEnvAPIKey mirrors the synthetic metadata built for the deployment-time
+// env key in src/lib/db/apiKeys.ts::getApiKeyMetadata.
+func syntheticEnvAPIKey() *store.GatewayAPIKey {
+	return &store.GatewayAPIKey{
+		ID:                syntheticEnvAPIKeyID,
+		Name:              "Environment Key",
+		ModelAccessMode:   "all",
+		AllowedCombos:     []string{"*"},
+		IsActive:          true,
+		Scopes:            []string{"manage"},
+		StreamDefaultMode: "legacy",
+		CacheDefaultMode:  "legacy",
+	}
+}
+
 func (a *GatewayAuth) lookupAndValidateKey(r *http.Request, rawKey string) (ak *store.GatewayAPIKey, found bool, active bool) {
+	if matchesConfiguredEnvAPIKey(rawKey) {
+		return syntheticEnvAPIKey(), true, true
+	}
 	if a == nil || a.store == nil {
 		return nil, false, false
 	}

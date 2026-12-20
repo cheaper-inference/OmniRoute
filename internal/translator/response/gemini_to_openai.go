@@ -1,7 +1,10 @@
 package response
 
 import (
+	"encoding/json"
 	"maps"
+	"strconv"
+
 	"omniroute/internal/translator"
 	"omniroute/internal/translator/helpers"
 	"omniroute/internal/translator/response/shared"
@@ -12,6 +15,7 @@ type geminiToOpenAIState struct {
 	MessageID     string
 	Model         string
 	FunctionIndex int
+	HasToolCalls  bool
 }
 
 // newGeminiToOpenAIState creates a new state for gemini-to-openai translation.
@@ -80,6 +84,10 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 		for _, part := range parts {
 			if partMap, ok := part.(map[string]any); ok {
 				if text := partMap["text"]; text != nil {
+					deltaKey := "content"
+					if partMap["thought"] == true {
+						deltaKey = "reasoning_content"
+					}
 					results = append(results, map[string]any{
 						"id":      "chatcmpl-" + state.MessageID,
 						"object":  "chat.completion.chunk",
@@ -88,7 +96,49 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 						"choices": []any{
 							map[string]any{
 								"index":         0,
-								"delta":         map[string]any{"content": text},
+								"delta":         map[string]any{deltaKey: text},
+								"finish_reason": nil,
+							},
+						},
+					})
+				}
+				if call, ok := partMap["functionCall"].(map[string]any); ok {
+					idx := state.FunctionIndex
+					state.FunctionIndex++
+					state.HasToolCalls = true
+					callID := shared.GetString(call, "id", "")
+					if callID == "" {
+						callID = "call_" + helpers.CurrentTimestampString() + "_" + strconv.Itoa(idx)
+					}
+					args := call["args"]
+					if args == nil {
+						args = map[string]any{}
+					}
+					encoded, err := json.Marshal(args)
+					if err != nil {
+						return nil, err
+					}
+					results = append(results, map[string]any{
+						"id":      "chatcmpl-" + state.MessageID,
+						"object":  "chat.completion.chunk",
+						"created": helpers.CurrentUnixTimestamp(),
+						"model":   state.Model,
+						"choices": []any{
+							map[string]any{
+								"index": 0,
+								"delta": map[string]any{
+									"tool_calls": []any{
+										map[string]any{
+											"index": idx,
+											"id":    callID,
+											"type":  "function",
+											"function": map[string]any{
+												"name":      shared.GetString(call, "name", ""),
+												"arguments": string(encoded),
+											},
+										},
+									},
+								},
 								"finish_reason": nil,
 							},
 						},
@@ -105,6 +155,17 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 			usage["completion_tokens"] = shared.NormalizeTokenCount(metadata["candidatesTokenCount"])
 			usage["total_tokens"] = shared.NormalizeTokenCount(metadata["totalTokenCount"])
 		}
+		outFinish := "stop"
+		switch finishReason {
+		case "SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
+			outFinish = "content_filter"
+		default:
+			if state.HasToolCalls {
+				outFinish = "tool_calls"
+			} else if finishReason == "MAX_TOKENS" {
+				outFinish = "length"
+			}
+		}
 		results = append(results, map[string]any{
 			"id":      "chatcmpl-" + state.MessageID,
 			"object":  "chat.completion.chunk",
@@ -114,7 +175,7 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 				map[string]any{
 					"index":         0,
 					"delta":         map[string]any{},
-					"finish_reason": "stop",
+					"finish_reason": outFinish,
 				},
 			},
 			"usage": usage,
@@ -145,8 +206,9 @@ func geminiToOpenAIStateFromMap(stateMap map[string]any) *geminiToOpenAIState {
 	if v, ok := stateMap["model"].(string); ok {
 		state.Model = v
 	}
-	if v, ok := stateMap["functionIndex"].(float64); ok {
-		state.FunctionIndex = int(v)
+	state.FunctionIndex = shared.GetInt(stateMap, "functionIndex", 0)
+	if v, ok := stateMap["hasToolCalls"].(bool); ok {
+		state.HasToolCalls = v
 	}
 	return state
 }
@@ -159,6 +221,7 @@ func geminiToOpenAIStateToMap(state *geminiToOpenAIState) map[string]any {
 		"messageId":     state.MessageID,
 		"model":         state.Model,
 		"functionIndex": state.FunctionIndex,
+		"hasToolCalls":  state.HasToolCalls,
 	}
 }
 

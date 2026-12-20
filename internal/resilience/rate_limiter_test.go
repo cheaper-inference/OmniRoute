@@ -849,3 +849,62 @@ func TestRateLimiter_ConcurrentStress(t *testing.T) {
 		t.Errorf("Expected ~1000 allowed, got %d (denied: %d)", allowed, denied)
 	}
 }
+
+func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	ctx := t.Context()
+
+	t.Run("later rule rejection does not consume earlier rule counter", func(t *testing.T) {
+		rl := NewInMemoryRateLimiter(10, 10)
+		defer rl.Close()
+		rules := []RateLimitRule{
+			{Limit: 2, Window: time.Minute},
+			{Limit: 1, Window: time.Second},
+		}
+		// Request 1 passes both rules.
+		r1, err := rl.Check(ctx, "k-atomic", rules)
+		if err != nil || !r1.Allowed {
+			t.Fatalf("req 1 should pass: %+v err=%v", r1, err)
+		}
+		// Request 2 fails the 1/s rule and must NOT consume the 2/min bucket.
+		r2, err := rl.Check(ctx, "k-atomic", rules)
+		if err != nil || r2.Allowed || r2.FailedRule == nil || r2.FailedRule.Window != time.Second {
+			t.Fatalf("req 2 should fail 1s rule: %+v err=%v", r2, err)
+		}
+		// Wait past the 1s window; request 3 must still be allowed under 2/min.
+		time.Sleep(1050 * time.Millisecond)
+		r3, err := rl.Check(ctx, "k-atomic", rules)
+		if err != nil || !r3.Allowed {
+			t.Fatalf("req 3 should pass after 1s window resets: %+v err=%v", r3, err)
+		}
+		// Request 4 now hits the 2/min limit.
+		r4, err := rl.Check(ctx, "k-atomic", rules)
+		if err != nil || r4.Allowed || r4.FailedRule == nil || r4.FailedRule.Window != time.Minute {
+			t.Fatalf("req 4 should fail 1m rule: %+v err=%v", r4, err)
+		}
+	})
+
+	t.Run("lazyCleanup keeps active buckets and deletes expired ones", func(t *testing.T) {
+		rl := NewInMemoryRateLimiter(10, 10)
+		defer rl.Close()
+		now := time.Now()
+		for i := range 10001 {
+			rl.buckets[fmt.Sprintf("expired-%d", i)] = &fixedWindowCounter{count: 1, expiresAt: now.Add(-time.Second)}
+		}
+		rl.buckets["active"] = &fixedWindowCounter{count: 5, expiresAt: now.Add(time.Minute)}
+		rl.lazyCleanup(now)
+		if _, ok := rl.buckets["active"]; !ok {
+			t.Fatal("lazyCleanup deleted an active bucket")
+		}
+		if len(rl.buckets) != 1 {
+			t.Fatalf("expected only active bucket left, got %d", len(rl.buckets))
+		}
+	})
+
+	t.Run("NewRedisRateLimiter rejects malformed REDIS_URL with parse error", func(t *testing.T) {
+		_, err := NewRedisRateLimiter(ctx, "redis://[::1", "test:")
+		if err == nil || !strings.Contains(err.Error(), "invalid REDIS_URL") {
+			t.Fatalf("expected invalid REDIS_URL error, got %v", err)
+		}
+	})
+}

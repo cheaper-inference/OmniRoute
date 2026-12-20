@@ -87,7 +87,9 @@ func NewRequestDeduplicator(config DedupConfig) *RequestDeduplicator {
 
 // ComputeRequestHash computes a deterministic hash for a request body.
 // Includes: model, messages, system, temperature, tools, tool_choice, max_tokens variants,
-// response_format, top_p, frequency_penalty, presence_penalty, tenantId.
+// response_format, top_p, frequency_penalty, presence_penalty, n, stop, stop_sequences,
+// seed, logprobs, top_logprobs, reasoning intent (reasoning, reasoning_effort, thinking,
+// output_config), tenantId.
 // Excludes: stream, user, metadata.
 func ComputeRequestHash(requestBody []byte, tenantId string) (string, error) {
 	var body map[string]any
@@ -109,6 +111,16 @@ func ComputeRequestHash(requestBody []byte, tenantId string) (string, error) {
 		"top_p":                 body["top_p"],
 		"frequency_penalty":     body["frequency_penalty"],
 		"presence_penalty":      body["presence_penalty"],
+		"n":                     body["n"],
+		"stop":                  body["stop"],
+		"stop_sequences":        body["stop_sequences"],
+		"seed":                  body["seed"],
+		"logprobs":              body["logprobs"],
+		"top_logprobs":          body["top_logprobs"],
+		"reasoning":             body["reasoning"],
+		"reasoning_effort":      body["reasoning_effort"],
+		"thinking":              body["thinking"],
+		"output_config":         body["output_config"],
 	}
 
 	// Add tenantId if provided

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // SSEEvent represents a parsed Server-Sent Event
@@ -245,7 +246,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]a
 
 	accs := make(map[int]*choiceAcc)
 	var usage map[string]any
-	hasDoneMarker := strings.Contains(rawSSE, "[DONE]")
+	hasDoneMarker := hasSseDoneMarker(rawSSE)
 	var firstChunk map[string]any
 	var cachedChoiceIndex int
 	var cachedChoiceAcc *choiceAcc
@@ -265,6 +266,9 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]a
 	}
 
 	consumeChunk := func(chunk map[string]any) {
+		if chunkUsage, ok := chunk["usage"].(map[string]any); ok {
+			usage = chunkUsage
+		}
 		choices, ok := chunk["choices"].([]any)
 		if !ok || len(choices) == 0 {
 			return
@@ -360,6 +364,12 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]a
 			return false
 		}
 		if !chunk.HasChoice {
+			if len(chunk.Usage) > 0 && chunk.Usage[0] == '{' {
+				var chunkUsage map[string]any
+				if json.Unmarshal(chunk.Usage, &chunkUsage) == nil {
+					usage = chunkUsage
+				}
+			}
 			return true
 		}
 		if !consumeFastFields(chunk.Choice, chunk.Usage) {
@@ -463,20 +473,27 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]a
 			return cmp.Compare(ai, bi)
 		})
 
-		// Withhold cut tool calls (simplified - just check if arguments are complete JSON)
-		var finalToolCalls []map[string]any
-		for _, tc := range sortedToolCalls {
-			if streamCut {
-				args, _ := tc["function"].(map[string]any)["arguments"].(string)
+		// Withhold the entire tool-call plan when the stream was cut and any call has incomplete arguments.
+		var finalToolCalls []any
+		hasIncompleteToolCall := false
+		if streamCut {
+			for _, tc := range sortedToolCalls {
+				fn, _ := tc["function"].(map[string]any)
+				args, _ := fn["arguments"].(string)
 				if !isCompleteToolCallArguments(args) {
-					continue
+					hasIncompleteToolCall = true
+					break
 				}
 			}
-			finalToolCalls = append(finalToolCalls, tc)
+		}
+		if !hasIncompleteToolCall {
+			for _, tc := range sortedToolCalls {
+				finalToolCalls = append(finalToolCalls, tc)
+			}
 		}
 
 		if len(finalToolCalls) > 0 {
-			if !acc.sawFinishReason || finishReason != "length" {
+			if !acc.sawFinishReason || !isIncompleteFinishReason(finishReason) {
 				finishReason = "tool_calls"
 			}
 			message["tool_calls"] = finalToolCalls
@@ -499,7 +516,12 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]a
 
 	id := "chatcmpl-" + fallbackModel
 	if firstChunk["id"] != nil {
-		id = firstChunk["id"].(string)
+		id = normalizeResponseID(firstChunk["id"])
+	}
+
+	choices := make([]any, len(built))
+	for i, b := range built {
+		choices[i] = b.choice
 	}
 
 	result := map[string]any{
@@ -507,18 +529,14 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]a
 		"object":  "chat.completion",
 		"created": firstChunk["created"],
 		"model":   firstChunk["model"],
-		"choices": make([]map[string]any, len(built)),
+		"choices": choices,
 	}
 
 	if result["created"] == nil {
-		result["created"] = 1700000000
+		result["created"] = time.Now().Unix()
 	}
 	if result["model"] == nil {
 		result["model"] = fallbackModel
-	}
-
-	for i, b := range built {
-		result["choices"].([]map[string]any)[i] = b.choice
 	}
 
 	if usage != nil {
@@ -546,7 +564,9 @@ func accumulateToolCall(acc *choiceAcc, tc map[string]any) {
 	existing, exists := acc.toolCalls[key]
 
 	deltaArgs := ""
+	fnName := any(nil)
 	if fn, ok := tc["function"].(map[string]any); ok {
+		fnName = fn["name"]
 		if args, ok := fn["arguments"].(string); ok {
 			deltaArgs = args
 		}
@@ -567,7 +587,7 @@ func accumulateToolCall(acc *choiceAcc, tc map[string]any) {
 		}(),
 		"type": tc["type"],
 		"function": map[string]any{
-			"name":      tc["function"].(map[string]any)["name"],
+			"name":      fnName,
 			"arguments": deltaArgs,
 		},
 	}
@@ -655,16 +675,44 @@ func mergeToolCallFragment(existing map[string]any, tc map[string]any, deltaArgs
 	}
 	if fn, ok := existing["function"].(map[string]any); ok {
 		if tcFn, ok := tc["function"].(map[string]any); ok {
-			if fn["name"] == nil || fn["name"] == "" {
-				if name, ok := tcFn["name"].(string); ok {
+			if fn["name"] == nil || fn["name"] == "" || fn["name"] == "unknown" {
+				if name, ok := tcFn["name"].(string); ok && name != "" {
 					fn["name"] = name
 				}
 			}
 			if args, ok := fn["arguments"].(string); ok {
-				fn["arguments"] = args + deltaArgs
+				fn["arguments"] = appendToolCallArgumentDelta(args, deltaArgs)
 			}
 		}
 	}
+}
+
+func appendToolCallArgumentDelta(existing, incoming string) string {
+	if incoming == "" {
+		return existing
+	}
+	if existing == "" {
+		return incoming
+	}
+	if incoming == existing {
+		return existing
+	}
+	if strings.HasPrefix(incoming, existing) {
+		return incoming
+	}
+	return existing + incoming
+}
+
+func hasSseDoneMarker(rawSSE string) bool {
+	for line := range strings.SplitSeq(rawSSE, "\n") {
+		trimmed := strings.TrimSuffix(line, "\r")
+		if field, val, found := strings.Cut(trimmed, ":"); found && field == "data" {
+			if strings.TrimSpace(val) == "[DONE]" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func isCompleteToolCallArguments(args string) bool {
