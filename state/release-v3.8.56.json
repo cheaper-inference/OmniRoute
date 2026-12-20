@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b554",
+    "batchId": "b555",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b554-84240a1b68b6",
-    "candidateSha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
-    "baseSha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
-    "treeSha": "468d229254cf8cc0ad751afe0b65449d7d521dfc",
+    "candidateRef": "omni-queue/release-v3.8.56/b555-790e03b90336",
+    "candidateSha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
+    "baseSha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
+    "treeSha": "ba2952458336233a14ca02257d01340e8e4697c3",
     "prs": [
+      {
+        "n": 23587,
+        "head": "41eb33f9db4edac564475b881224c46cba3e13dc",
+        "title": "fix(providers): send current Freebuff chat client headers",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-20T03:39:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T03:40:48.610Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
+    "chainPrs": [
       {
         "n": 22482,
         "head": "8b8efa0566a2a15facf9cbcf278db8e45e8c0b5a",
@@ -17,14 +31,16 @@
         "author": "Ardem2025",
         "labeledAt": "2026-12-20T03:15:10Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T03:16:23.286Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
+      "ref": "omni-queue/release-v3.8.56/b554-84240a1b68b6",
+      "status": "green",
+      "startedAt": "2026-12-20T03:16:23.286Z",
+      "signatures": []
+    },
     {
       "baseSha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
       "ref": "omni-queue/release-v3.8.56/b553-ce58f96bc96e",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-19T23:15:55.961Z",
       "signatures": []
-    },
-    {
-      "baseSha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
-      "ref": "omni-queue/release-v3.8.56/b542-59f67d0b0e08",
-      "status": "green",
-      "startedAt": "2026-12-19T22:57:16.241Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,41 +111,13 @@
   "counters": {
     "batchSeq": 555,
     "ciRuns": 435,
-    "landedPrs": 1014,
-    "landedBatches": 386,
+    "landedPrs": 1015,
+    "landedBatches": 387,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T05:24:39.326Z",
-      "type": "landed",
-      "batchId": "b504",
-      "prs": [
-        23264
-      ],
-      "sha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50231902269"
-    },
-    {
-      "at": "2026-12-18T05:25:20.113Z",
-      "type": "batch-started",
-      "batchId": "b506",
-      "prs": [
-        22500,
-        23276
-      ],
-      "sha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
-      "detail": "2 PR(s) on 3ce10caaff86; window 8; stacked on b505, compared with 580f1f7b0f93",
-      "labeledAt": {
-        "22500": "2026-12-18T05:14:16Z",
-        "23276": "2026-12-18T05:23:41Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50231902269"
-    },
     {
       "at": "2026-12-18T05:41:11.871Z",
       "type": "checks-green",
@@ -3021,9 +3002,30 @@
       ],
       "sha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50576839656"
+    },
+    {
+      "at": "2026-12-20T03:41:45.470Z",
+      "type": "land-blessed",
+      "batchId": "b554",
+      "prs": [
+        22482
+      ],
+      "sha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50576839656"
+    },
+    {
+      "at": "2026-12-20T03:41:49.180Z",
+      "type": "landed",
+      "batchId": "b554",
+      "prs": [
+        22482
+      ],
+      "sha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50576839656"
     }
   ],
-  "updatedAt": "2026-12-20T03:41:43.413Z",
+  "updatedAt": "2026-12-20T03:41:59.329Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3034,39 +3036,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T03:40:13.209Z",
-  "stack": [
-    {
-      "batchId": "b555",
-      "candidateRef": "omni-queue/release-v3.8.56/b555-790e03b90336",
-      "candidateSha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
-      "baseSha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
-      "compareSha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
-      "treeSha": "ba2952458336233a14ca02257d01340e8e4697c3",
-      "prs": [
-        {
-          "n": 23587,
-          "head": "41eb33f9db4edac564475b881224c46cba3e13dc",
-          "title": "fix(providers): send current Freebuff chat client headers",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-20T03:39:29Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22482,
-          "head": "8b8efa0566a2a15facf9cbcf278db8e45e8c0b5a",
-          "title": "perf(usage): cache and coalesce /api/usage/availability with mutation invalidation",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-20T03:15:10Z"
-        }
-      ],
-      "startedAt": "2026-12-20T03:40:48.610Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T03:41:43.413Z"
-  }
+  "lastFullReadAt": "2026-12-20T03:41:55.063Z"
 }
