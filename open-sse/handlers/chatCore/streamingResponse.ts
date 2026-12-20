@@ -77,6 +77,7 @@ import {
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
 } from "../../config/constants.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
+import { isCodeBuddyProviderFamily } from "../../config/providerErrorRules.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
@@ -769,7 +770,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     // The primary pipeline already refreshed through the applicable ownership and admission checks.
     !(pipelineRecovered && (provider === "codex" || isKimiCoding(provider))) &&
     !pipelineRefreshedAuth &&
-    !pipelineAuthRefreshAttempted &&
+    // #22504: a CodeBuddy refresh the pipeline already attempted never runs a second time here.
+    !(pipelineAuthRefreshAttempted && isCodeBuddyProviderFamily(provider)) &&
     !(await shouldIsolateProbeFailures()) &&
     !(await shouldSkipCredentialRefresh(provider, providerResponse))
   ) {

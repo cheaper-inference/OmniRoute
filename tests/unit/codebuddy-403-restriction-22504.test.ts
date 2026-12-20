@@ -28,7 +28,10 @@ const RESTRICTION_11140_JSON = JSON.stringify({
   msg: "Your account has been restricted due to unusual activity",
 });
 const RESTRICTION_11140_NESTED = JSON.stringify({
-  error: { code: "11140", message: "11140:Your account has been restricted due to unusual activity" },
+  error: {
+    code: "11140",
+    message: "11140:Your account has been restricted due to unusual activity",
+  },
 });
 const REQUEST_ILLEGAL_BODY = JSON.stringify({
   code: 11128,
@@ -41,10 +44,7 @@ test("Tencent 11140 restriction is recognized on both HTTP 400 and HTTP 403", ()
       assert.equal(isCodeBuddyAccountRestriction("codebuddy-intl", status, body), true);
       assert.equal(isCodeBuddyAccountRestriction("cbai", status, body), true);
       assert.equal(isCodeBuddyAccountRestriction("codebuddy-cn", status, body), true);
-      assert.equal(
-        shouldAbortFallbackOnCodeBuddyRestriction("codebuddy-intl", status, body),
-        true
-      );
+      assert.equal(shouldAbortFallbackOnCodeBuddyRestriction("codebuddy-intl", status, body), true);
       assert.ok(getProviderErrorRuleMatch("codebuddy-intl", status, {}, body));
     }
   }
@@ -70,18 +70,42 @@ test("shouldSkipCredentialRefresh suppresses OAuth refresh for CodeBuddy 11140 (
 
 test("checkFallbackError halts fallback for codebuddy-intl 11140 on 400/403 and preserves 429/5xx recovery", () => {
   for (const status of [400, 403]) {
-    const r = checkFallbackError(status, RESTRICTION_11140_JSON, 0, "deepseek-v4.1-flash", "codebuddy-intl");
+    const r = checkFallbackError(
+      status,
+      RESTRICTION_11140_JSON,
+      0,
+      "deepseek-v4.1-flash",
+      "codebuddy-intl"
+    );
     assert.equal(r.shouldFallback, false);
     assert.equal(r.cooldownMs, 0);
   }
-  const r403Cn = checkFallbackError(403, RESTRICTION_11140_JSON, 0, "deepseek-v4.1-flash", "codebuddy-cn");
+  const r403Cn = checkFallbackError(
+    403,
+    RESTRICTION_11140_JSON,
+    0,
+    "deepseek-v4.1-flash",
+    "codebuddy-cn"
+  );
   assert.equal(r403Cn.shouldFallback, false);
   assert.equal(r403Cn.cooldownMs, 0);
 
   // Standard 429 and 503 recovery remain unaffected
-  const r429 = checkFallbackError(429, '{"error":"rate limit"}', 0, "deepseek-v4.1-flash", "codebuddy-intl");
+  const r429 = checkFallbackError(
+    429,
+    '{"error":"rate limit"}',
+    0,
+    "deepseek-v4.1-flash",
+    "codebuddy-intl"
+  );
   assert.equal(r429.shouldFallback, true);
-  const r503 = checkFallbackError(503, '{"error":"service unavailable"}', 0, "deepseek-v4.1-flash", "codebuddy-intl");
+  const r503 = checkFallbackError(
+    503,
+    '{"error":"service unavailable"}',
+    0,
+    "deepseek-v4.1-flash",
+    "codebuddy-intl"
+  );
   assert.equal(r503.shouldFallback, true);
 });
 
@@ -331,41 +355,112 @@ test("markAccountUnavailable disables only the restricted CodeBuddy connection a
   for (let i = 1; i < 6; i++) {
     const sibling = await getProviderConnectionById(ids[i]);
     assert.equal(sibling?.isActive, true, `unaffected sibling ${i + 1} must stay active`);
-    assert.notEqual(sibling?.testStatus, "banned", `unaffected sibling ${i + 1} must not be banned`);
+    assert.notEqual(
+      sibling?.testStatus,
+      "banned",
+      `unaffected sibling ${i + 1} must not be banned`
+    );
   }
 });
 
-test("combo routing stops immediately on CodeBuddy 403/400 11140 without falling back to the second target", async () => {
+const CODEBUDDY_MODEL_RE = /^(codebuddy-intl|cbai|codebuddy-cn|cbcn)\//;
+
+async function runRestrictedCombo(
+  models: string[],
+  status: number,
+  config: Record<string, unknown>,
+  otherProviderResponse: () => Response
+) {
   const { handleComboChat } = await import("../../open-sse/services/combo.ts");
-  for (const status of [400, 403]) {
-    const dispatchedModels: string[] = [];
-    const combo = {
-      id: `combo-codebuddy-${status}`,
-      name: `combo-codebuddy-${status}`,
-      strategy: "priority",
-      models: ["codebuddy-intl/deepseek-v4.1-flash", "openai/gpt-4o-mini"],
-      config: { maxRetries: 2, retryDelayMs: 0 },
-    };
-    const response = await handleComboChat({
-      body: { model: combo.name, messages: [{ role: "user", content: "hi" }] },
-      combo,
-      handleSingleModel: async (_body, modelStr) => {
-        dispatchedModels.push(modelStr);
+  const dispatchedModels: string[] = [];
+  const name = `combo-codebuddy-${status}-${models.length}-${dispatchCounter++}`;
+  const combo = { id: name, name, strategy: "priority", models, config };
+  const response = await handleComboChat({
+    body: { model: combo.name, messages: [{ role: "user", content: "hi" }] },
+    combo,
+    handleSingleModel: async (_body, modelStr) => {
+      dispatchedModels.push(modelStr);
+      if (CODEBUDDY_MODEL_RE.test(modelStr)) {
         return new Response(RESTRICTION_11140_JSON, {
           status,
           headers: { "content-type": "application/json" },
         });
-      },
-      isModelAvailable: async () => true,
-      log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
-      settings: {},
-      allCombos: [combo],
-    });
+      }
+      return otherProviderResponse();
+    },
+    isModelAvailable: async () => true,
+    log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+    settings: {},
+    allCombos: [combo],
+  });
+  return { response, dispatchedModels };
+}
+
+let dispatchCounter = 0;
+
+function servedResponse() {
+  return new Response(JSON.stringify({ choices: [{ message: { content: "served" } }] }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+test("a CodeBuddy-only combo stops on 403/400 11140 without trying the sibling CodeBuddy targets", async () => {
+  for (const status of [400, 403]) {
+    const { response, dispatchedModels } = await runRestrictedCombo(
+      [
+        "codebuddy-intl/deepseek-v4.1-flash",
+        "cbai/deepseek-v4.1-flash",
+        "codebuddy-cn/deepseek-v4.1-flash",
+      ],
+      status,
+      { maxRetries: 2, retryDelayMs: 0 },
+      servedResponse
+    );
     assert.deepEqual(dispatchedModels, ["codebuddy-intl/deepseek-v4.1-flash"]);
     assert.equal(response.status, status);
     const body = await response.text();
     assert.match(body, /11140|restricted due to unusual activity/i);
   }
+});
+
+test("a mixed combo skips every CodeBuddy target after 11140 and still serves from another provider", async () => {
+  for (const status of [400, 403]) {
+    const { response, dispatchedModels } = await runRestrictedCombo(
+      [
+        "codebuddy-intl/deepseek-v4.1-flash",
+        "codebuddy-cn/deepseek-v4.1-flash",
+        "openai/gpt-4o-mini",
+      ],
+      status,
+      { maxRetries: 2, retryDelayMs: 0 },
+      servedResponse
+    );
+    assert.deepEqual(dispatchedModels, [
+      "codebuddy-intl/deepseek-v4.1-flash",
+      "openai/gpt-4o-mini",
+    ]);
+    assert.equal(response.status, 200);
+  }
+});
+
+test("set retries after an 11140 never dispatch a CodeBuddy target again", async () => {
+  const { dispatchedModels } = await runRestrictedCombo(
+    ["codebuddy-intl/deepseek-v4.1-flash", "cbai/deepseek-v4.1-flash", "groq/llama-3.1-8b-instant"],
+    403,
+    { maxRetries: 0, retryDelayMs: 0, maxSetRetries: 2, setRetryDelayMs: 0 },
+    () =>
+      new Response(JSON.stringify({ error: { message: "upstream unavailable" } }), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      })
+  );
+  const codeBuddyDispatches = dispatchedModels.filter((m) => CODEBUDDY_MODEL_RE.test(m));
+  assert.deepEqual(codeBuddyDispatches, ["codebuddy-intl/deepseek-v4.1-flash"]);
+  assert.ok(
+    dispatchedModels.filter((m) => m === "groq/llama-3.1-8b-instant").length >= 2,
+    `the set retry reached the other provider again: ${dispatchedModels.join(", ")}`
+  );
 });
 
 test("runProviderExecutionPipeline leaseMismatch returns managed_lease_connection_mismatch cleanly", async () => {

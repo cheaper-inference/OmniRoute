@@ -26,6 +26,7 @@ import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { isMusePolicyRefusal } from "../musePolicyRefusal.ts";
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "../../config/providerErrorRules.ts";
+import { stopCodeBuddyTargetsAfterRestriction } from "./codeBuddyRestrictionStop.ts";
 import { recordComboRequest, getComboMetrics } from "../comboMetrics.ts";
 import {
   expandComboSystemPromptIfPresent,
@@ -983,19 +984,15 @@ export async function executeTargetAttempt(
         structuredError?.code
       )
     ) {
-      deps.log.warn(
-        "COMBO",
-        `Explicit account restriction from ${modelStr} (${result.status}) — stopping combo and preserving upstream error`
-      );
-      recordComboRequest(deps.combo.name, modelStr, {
-        success: false,
-        latencyMs: Date.now() - deps.startTime,
-        fallbackCount: state.fallbackCount,
-        strategy: deps.strategy,
-        target: toRecordedTarget(target),
+      return stopCodeBuddyTargetsAfterRestriction({
+        state,
+        deps,
+        index: i,
+        modelStr,
+        result,
+        errorText,
+        code: structuredError?.code,
       });
-      state.recordedAttempts++;
-      return { ok: false, response: result };
     }
     const isInputBoundFailure = shouldAbortOnInputBoundFailure({
       structuredError,

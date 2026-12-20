@@ -517,27 +517,30 @@ function parseCodeBuddyError(body: unknown): unknown {
 const CODEBUDDY_ACCOUNT_RESTRICTION_RE =
   /account has been restricted due to unusual activity|账号存在异常行为/i;
 
+/** The code as a trimmed lower-case string, or null when it is missing or blank. */
+function nonBlankCodeBuddyCode(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  return text === "" ? null : text.toLowerCase();
+}
+
+/** `err_code`, `data.code` or `data.err_code` of a parsed CodeBuddy error object. */
+function nestedCodeBuddyCode(parsed: unknown): unknown {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+  const rec = parsed as Record<string, unknown>;
+  const data =
+    rec.data && typeof rec.data === "object" ? (rec.data as Record<string, unknown>) : null;
+  return rec.err_code ?? data?.code ?? data?.err_code;
+}
+
 function extractCodeBuddyCode(body: unknown, errorCode?: string | null): string {
-  if (errorCode !== undefined && errorCode !== null && String(errorCode).trim() !== "") {
-    return String(errorCode).trim().toLowerCase();
-  }
+  const explicit = nonBlankCodeBuddyCode(errorCode);
+  if (explicit) return explicit;
   const parsed = parseCodeBuddyError(body);
   const { errorCode: extracted, message } = extractJsonErrorFields(parsed);
-  if (extracted !== undefined && extracted !== null && String(extracted).trim() !== "") {
-    return String(extracted).trim().toLowerCase();
-  }
-  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-    const rec = parsed as Record<string, unknown>;
-    const nested =
-      rec.err_code ??
-      (rec.data && typeof rec.data === "object"
-        ? ((rec.data as Record<string, unknown>).code ??
-          (rec.data as Record<string, unknown>).err_code)
-        : undefined);
-    if (nested !== undefined && nested !== null && String(nested).trim() !== "") {
-      return String(nested).trim().toLowerCase();
-    }
-  }
+  const fromBody =
+    nonBlankCodeBuddyCode(extracted) ?? nonBlankCodeBuddyCode(nestedCodeBuddyCode(parsed));
+  if (fromBody) return fromBody;
   const text = typeof message === "string" ? message : typeof body === "string" ? body : "";
   return String(/^\s*(\d+):/.exec(text)?.[1] ?? "").toLowerCase();
 }
@@ -591,6 +594,32 @@ export function shouldAbortFallbackOnCodeBuddyRestriction(
   if (!isCodeBuddyAccountRestriction(provider, status, body, errorCode)) return false;
   if (status === 403) return true;
   return Boolean(provider && CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase()));
+}
+
+/** Whether the provider is in the CodeBuddy family (CN and Intl, with their aliases). */
+export function isCodeBuddyProviderFamily(provider: string | null | undefined): boolean {
+  return Boolean(provider && CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase()));
+}
+
+/** Every CodeBuddy family id, so a combo can skip the family for the rest of a request. */
+export function codeBuddyProviderFamilyIds(): string[] {
+  return [...CODEBUDDY_RULE_FAMILY];
+}
+
+/**
+ * A CodeBuddy 11140 restriction (400/403) or an Intl 403 "request illegal": a new token
+ * gets the same answer, so the OAuth refresh is skipped. A null body keeps the refresh.
+ */
+export function isCodeBuddyRefreshUseless(
+  provider: string,
+  status: number,
+  bodyText: string | null
+): boolean {
+  if (bodyText === null) return false;
+  return (
+    isCodeBuddyAccountRestriction(provider, status, bodyText) ||
+    isCodeBuddyIntlRequestIllegal403(provider, status, bodyText)
+  );
 }
 
 const codeBuddyRestrictionRule: ProviderErrorRule = {

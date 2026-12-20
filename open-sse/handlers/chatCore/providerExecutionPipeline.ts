@@ -32,6 +32,7 @@ import {
 import { COOLDOWN_MS } from "../../config/errorConfig.ts";
 import { normalizeHeaders } from "../../utils/headers.ts";
 import { shouldSkipCredentialRefresh } from "./skipCredentialRefresh.ts";
+import { isCodeBuddyProviderFamily } from "../../config/providerErrorRules.ts";
 import {
   bindCodexResponseCallbacks,
   runWithCodexResponseFence,
@@ -484,6 +485,9 @@ export async function runProviderExecutionPipeline(
   let authRefreshPending = false;
   let authRefreshed = false;
   let authRefreshAttempted = false;
+  // #22504: CodeBuddy refreshes at most once per request. Other providers keep today's path,
+  // where a refresh that returned no token can be tried again.
+  const singleAuthRefresh = isCodeBuddyProviderFamily(target.provider);
   let modelFallbackPending = false;
   const resolveFamilyFallback = async (
     currentModel: string,
@@ -511,7 +515,7 @@ export async function runProviderExecutionPipeline(
 
   const tryAuthenticationRefresh = async (response: Response): Promise<boolean> => {
     if (
-      authRefreshAttempted ||
+      (singleAuthRefresh && authRefreshAttempted) ||
       authRefreshed ||
       (response.status !== 401 && response.status !== 403) ||
       typeof connection.refreshCredentials !== "function" ||
