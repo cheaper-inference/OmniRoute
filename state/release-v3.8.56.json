@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 552,
-    "ciRuns": 432,
+    "batchSeq": 553,
+    "ciRuns": 433,
     "landedPrs": 1008,
     "landedBatches": 384,
     "redBatches": 49,
@@ -108,21 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T04:57:03.202Z",
-      "type": "checks-green",
-      "batchId": "b502",
-      "prs": [
-        23277,
-        23278,
-        23279,
-        23268,
-        23267,
-        23265
-      ],
-      "sha": "79c9ab25f414ea4cdd23689fa3725f3076f5022c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50228426846"
-    },
     {
       "at": "2026-12-18T04:57:31.786Z",
       "type": "land-blessed",
@@ -3013,9 +2998,33 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50570150381"
+    },
+    {
+      "at": "2026-12-20T02:34:31.294Z",
+      "type": "batch-started",
+      "batchId": "b553",
+      "prs": [
+        23609,
+        23623,
+        23615,
+        23624,
+        20430
+      ],
+      "sha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
+      "detail": "5 PR(s) on 2f4cdb2b27ad; window 8; stacked on b552, compared with 019ba44a6b73",
+      "labeledAt": {
+        "20430": "2026-12-20T02:29:29Z",
+        "23609": "2026-12-20T02:29:00Z",
+        "23615": "2026-12-20T02:29:15Z",
+        "23623": "2026-12-20T02:29:08Z",
+        "23624": "2026-12-20T02:29:22Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50570973873"
     }
   ],
-  "updatedAt": "2026-12-20T02:25:37.591Z",
+  "updatedAt": "2026-12-20T02:34:32.850Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3025,5 +3034,64 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-20T02:33:51.598Z",
+  "stack": [
+    {
+      "batchId": "b553",
+      "candidateRef": "omni-queue/release-v3.8.56/b553-ce58f96bc96e",
+      "candidateSha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
+      "baseSha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
+      "compareSha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
+      "treeSha": "ad0520fbf4c21af04e4963c5ebfffad460fc622e",
+      "prs": [
+        {
+          "n": 23609,
+          "head": "6da8c601068182ed453ec439928fedd84685b565",
+          "title": "fix(providers): accept Gemini Web cookie pairs pasted without semicolons",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-20T02:29:00Z"
+        },
+        {
+          "n": 23623,
+          "head": "50708db0b5e1a2359f27c5cbe462708e66888481",
+          "title": "fix(sse): carry the CLOVA event name to its translator in translate mode",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T02:29:08Z"
+        },
+        {
+          "n": 23615,
+          "head": "47534b3fdd880f628d4826cfe72021be9a519b09",
+          "title": "fix(routing): let the first connected provider serve a bare Claude id",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T02:29:15Z"
+        },
+        {
+          "n": 23624,
+          "head": "2fe0769eb1790d121f84a363a4c3b9a8d8d1217a",
+          "title": "fix(routing): order the synced servers of a bare id by first connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T02:29:22Z"
+        },
+        {
+          "n": 20430,
+          "head": "4bdd1b348b64e39ff2b3b58e70350dfdc4eb5acf",
+          "title": "fix(sse): one-pass token estimate above 32 KB and direct keepalive tail read",
+          "author": "bufftop25",
+          "labeledAt": "2026-12-20T02:29:29Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23642,
+          "head": "41163e38c22ec6e80f715cc17add277ec7539c3e",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T02:24:30Z"
+        }
+      ],
+      "startedAt": "2026-12-20T02:34:26.944Z",
+      "status": "testing"
+    }
+  ]
 }
