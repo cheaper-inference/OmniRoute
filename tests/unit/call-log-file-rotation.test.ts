@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { useDecollidedMigrationsDir } from "./helpers/decollidedMigrationsDir.ts";
+import { openDirectoryHandlesUnder } from "./helpers/openDirectoryHandles.ts";
 
 useDecollidedMigrationsDir();
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-call-log-files-"));
@@ -685,22 +686,6 @@ test("orphan traversal resumes a large day across bounded passes", () => {
   // Deleting a day's last artifact also removes the now-empty day directory.
   assert.equal(fs.existsSync(dayDir) ? fs.readdirSync(dayDir).length : 0, 0);
 });
-
-function openDirectoryHandlesUnder(directory: string): string[] {
-  const real = fs.realpathSync.native(directory);
-  const prefix = `${real}${path.sep}`;
-  const handles: string[] = [];
-  for (const entry of fs.readdirSync("/proc/self/fd")) {
-    let target: string;
-    try {
-      target = fs.readlinkSync(path.join("/proc/self/fd", entry));
-    } catch {
-      continue; // the descriptor closed between readdir and readlink
-    }
-    if (target === real || target.startsWith(prefix)) handles.push(target);
-  }
-  return handles;
-}
 
 test(
   "closing the orphan scan cursor releases its directory handles",
