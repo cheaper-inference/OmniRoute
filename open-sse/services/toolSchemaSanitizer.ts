@@ -421,6 +421,31 @@ function withRefSiblings(target: JsonRecord, siblings: JsonRecord): JsonRecord {
   return out;
 }
 
+interface RefSpend {
+  bytes: number;
+  costs: Map<string, number>;
+}
+
+/**
+ * Whether the reference may be expanded under the depth and byte caps; when it may, its size is
+ * counted. The cheap checks come first and a target is serialized once per schema, so a schema full
+ * of refused references does no serializing at all.
+ */
+function takeRefBudget(
+  spent: RefSpend,
+  ref: string,
+  target: JsonRecord,
+  active: string[]
+): boolean {
+  if (active.includes(ref) || active.length >= MAX_REF_DEPTH) return false;
+  if (spent.bytes >= MAX_REF_EXPANSION_BYTES) return false;
+  let cost = spent.costs.get(ref);
+  if (cost === undefined) spent.costs.set(ref, (cost = JSON.stringify(target).length));
+  if (spent.bytes + cost > MAX_REF_EXPANSION_BYTES) return false;
+  spent.bytes += cost;
+  return true;
+}
+
 /**
  * Inline local `$ref`s. A cycle, a chain longer than MAX_REF_DEPTH, or a reference past the total
  * expansion budget is cut to a bare type; so is a reference to the root (always a cycle) or to a
@@ -432,8 +457,7 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecor
   const limit = Math.min(MAX_SCHEMA_NODES, budget.nodes);
   if (limit <= 0 || !JSON.stringify(root).includes('"$ref"')) return root;
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
-  const costs = new Map<string, number>();
-  let expandedBytes = 0;
+  const spent: RefSpend = { bytes: 0, costs: new Map() };
   let visited = 0;
   const resolve = (node: unknown, active: string[]): unknown => {
     if (++visited > limit) throw OUT_OF_NODES;
@@ -445,18 +469,7 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecor
       if (!isPlainObject(target)) return node;
       const bare = { type: typeof target.type === "string" ? target.type : "object", ...siblings };
       if (ref === "#" || !DEFINITION_POINTER.test(ref)) return bare;
-      // The cheap checks come first: a target is serialized only while the budget has room.
-      if (
-        active.includes(ref) ||
-        active.length >= MAX_REF_DEPTH ||
-        expandedBytes >= MAX_REF_EXPANSION_BYTES
-      ) {
-        return bare;
-      }
-      let cost = costs.get(ref);
-      if (cost === undefined) costs.set(ref, (cost = JSON.stringify(target).length));
-      if (expandedBytes + cost > MAX_REF_EXPANSION_BYTES) return bare;
-      expandedBytes += cost;
+      if (!takeRefBudget(spent, ref, target, active)) return bare;
       return withRefSiblings(resolve(target, [...active, ref]) as JsonRecord, siblings);
     }
     return Object.fromEntries(
