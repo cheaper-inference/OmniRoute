@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b565",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b565-da8900aa165b",
+    "candidateSha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
+    "baseSha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
+    "treeSha": "183ef9b827690960ecd0f68f4c3ce1350664e5c5",
+    "prs": [
+      {
+        "n": 21406,
+        "head": "0fe6d6fa7b8bf33db23ae6d0e4665f8de73b7ac0",
+        "title": "fix(oauth): retain Claude Fable weekly quota from response headers",
+        "author": "DavyMassoneto",
+        "labeledAt": "2026-12-20T08:31:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T08:32:23.396Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 564,
-    "ciRuns": 444,
+    "batchSeq": 565,
+    "ciRuns": 445,
     "landedPrs": 1034,
     "landedBatches": 397,
     "redBatches": 49,
@@ -88,20 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T17:26:17.054Z",
-      "type": "landed",
-      "batchId": "b514",
-      "prs": [
-        23305,
-        23314,
-        23308,
-        23309,
-        23317
-      ],
-      "sha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50349051326"
-    },
     {
       "at": "2026-12-18T18:27:13.117Z",
       "type": "batch-started",
@@ -2955,9 +2961,25 @@
       ],
       "sha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50600519130"
+    },
+    {
+      "at": "2026-12-20T08:32:27.942Z",
+      "type": "batch-started",
+      "batchId": "b565",
+      "prs": [
+        21406
+      ],
+      "sha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
+      "detail": "1 PR(s) on 93a8d2a7aa16; window 8",
+      "labeledAt": {
+        "21406": "2026-12-20T08:31:20Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50602237046"
     }
   ],
-  "updatedAt": "2026-12-20T08:13:58.045Z",
+  "updatedAt": "2026-12-20T08:32:29.596Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
