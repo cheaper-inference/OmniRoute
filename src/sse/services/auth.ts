@@ -163,6 +163,7 @@ import {
 } from "@omniroute/open-sse/services/codexChatgptModelRejections.ts";
 import { isCodexCallerVersionUntrustedForLock } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
+import { isBadKey400 } from "@omniroute/open-sse/services/accountFallback/badKey400.ts";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
@@ -3951,7 +3952,10 @@ export async function markAccountUnavailable(
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
     }
-    const providerErrorType = classifyProviderError(status, errorText, provider);
+    // A bad-key 400 is told from the upstream error's fields, which errorText (the message) lacks.
+    const providerErrorType = isBadKey400(provider, status, options.upstreamErrorBody)
+      ? PROVIDER_ERROR_TYPES.UNAUTHORIZED
+      : classifyProviderError(status, errorText, provider);
 
     if (
       isAlibabaModelStudioProvider(provider) &&

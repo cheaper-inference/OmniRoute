@@ -906,7 +906,9 @@ export function classifyProviderError(
   }
 
   if (statusCode === 400) {
-    if (isBadKey400(provider, statusCode, bodyStr)) return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+    if (isBadKey400(provider, statusCode, upstreamErrorBody ?? bodyStr)) {
+      return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+    }
     if (isContextOverflow(bodyStr)) {
       return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
     }
