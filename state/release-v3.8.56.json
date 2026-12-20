@@ -2,64 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b575",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b575-92a664294779",
-    "candidateSha": "92a6642947797c1c447dc4299b9cfe297d33463b",
-    "baseSha": "d40f050b3f1244c044458806c0ae27916393f762",
-    "treeSha": "ecac8fc9f0c8ac1ffb919a2bad47fbbef2b89799",
-    "prs": [
-      {
-        "n": 23675,
-        "head": "f4aab8c68dbae7fd62b6b8b939dbba403be4af16",
-        "title": "fix(cache): do not cache a tool-call response that lost its call",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T21:32:58Z"
-      },
-      {
-        "n": 23679,
-        "head": "440956d4b27eb7479099ab15d99190e7c1c08d29",
-        "title": "refactor(sse): route the GLM and ZCode session UUID through the shared fingerprint helper",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T21:33:11Z"
-      },
-      {
-        "n": 22495,
-        "head": "181b4181df06c7a225c7b7e5918043a3a779d6ab",
-        "title": "perf(chatcore): offload large token estimation and context compaction to worker",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-20T21:33:28Z"
-      },
-      {
-        "n": 23673,
-        "head": "4b20929f9223024b82912f378cae6e15c8e59ace",
-        "title": "refactor(sse): route the Astra catalog snapshot revision through the shared fingerprint helper",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T21:33:43Z"
-      },
-      {
-        "n": 23676,
-        "head": "9e2ff9ff8a6f34b3b95082332efd5be83a1ead49",
-        "title": "ci(docker): stop pulling BuildKit from Docker Hub anonymously in the publish workflows",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T21:33:56Z"
-      },
-      {
-        "n": 23682,
-        "head": "d17340ed7fe5710b883bca2e0288633e973e7470",
-        "title": "fix(combos): require a successful import preview before replacement",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-20T21:34:12Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T21:42:45.343Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "92a6642947797c1c447dc4299b9cfe297d33463b",
+      "ref": "omni-queue/release-v3.8.56/b575-92a664294779",
+      "status": "green",
+      "startedAt": "2026-12-20T21:42:45.343Z",
+      "signatures": []
+    },
     {
       "baseSha": "d40f050b3f1244c044458806c0ae27916393f762",
       "ref": "omni-queue/release-v3.8.56/b574-d40f050b3f12",
@@ -122,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T08:59:22.101Z",
       "signatures": []
-    },
-    {
-      "baseSha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
-      "ref": "omni-queue/release-v3.8.56/b565-da8900aa165b",
-      "status": "green",
-      "startedAt": "2026-12-20T08:32:23.396Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -137,42 +81,13 @@
   "counters": {
     "batchSeq": 575,
     "ciRuns": 455,
-    "landedPrs": 1078,
-    "landedBatches": 407,
+    "landedPrs": 1084,
+    "landedBatches": 408,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T15:54:32.216Z",
-      "type": "batch-started",
-      "batchId": "b526",
-      "prs": [
-        23366
-      ],
-      "sha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-      "detail": "bisect of b524: 1 PR(s) on 40d789b25db1; merged leftover: #22904 withdrawn",
-      "labeledAt": {
-        "23366": "2026-12-19T15:24:47Z"
-      },
-      "kind": "segment",
-      "root": "b524",
-      "mergedAfter": [
-        22904
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50507554058"
-    },
-    {
-      "at": "2026-12-19T16:19:51.027Z",
-      "type": "checks-green",
-      "batchId": "b526",
-      "prs": [
-        23366
-      ],
-      "sha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50510229965"
-    },
     {
       "at": "2026-12-19T16:20:12.702Z",
       "type": "land-blessed",
@@ -2986,9 +2901,40 @@
       ],
       "sha": "92a6642947797c1c447dc4299b9cfe297d33463b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50686547539"
+    },
+    {
+      "at": "2026-12-20T22:09:33.973Z",
+      "type": "land-blessed",
+      "batchId": "b575",
+      "prs": [
+        23675,
+        23679,
+        22495,
+        23673,
+        23676,
+        23682
+      ],
+      "sha": "92a6642947797c1c447dc4299b9cfe297d33463b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50686547539"
+    },
+    {
+      "at": "2026-12-20T22:09:36.826Z",
+      "type": "landed",
+      "batchId": "b575",
+      "prs": [
+        23675,
+        23679,
+        22495,
+        23673,
+        23676,
+        23682
+      ],
+      "sha": "92a6642947797c1c447dc4299b9cfe297d33463b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50686547539"
     }
   ],
-  "updatedAt": "2026-12-20T22:09:32.135Z",
+  "updatedAt": "2026-12-20T22:09:54.946Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2998,10 +2944,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T22:00:46.370Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T22:09:32.135Z"
   }
 }
