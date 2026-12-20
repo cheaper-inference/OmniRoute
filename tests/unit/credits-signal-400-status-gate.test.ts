@@ -3,8 +3,9 @@
 // a billing verdict: it must not park a shared connection as credits_exhausted (or
 // classify as QUOTA_EXHAUSTED). On 400 a credit signal counts only when the structured
 // error code is a credit code, or the provider is one whose documented 400 credit form
-// is message-only (command-code, bai, openai-compatible-*). Every other status except
-// 402 now follows the same rule (tests/unit/credit-text-status-anchor.test.ts).
+// is message-only (command-code, bai, openai-compatible-*). Other statuses follow the
+// same rule wherever the error would otherwise not be terminal
+// (tests/unit/credit-text-status-anchor.test.ts).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
@@ -156,25 +157,26 @@ test("control: a real 402 insufficient_quota still parks", () => {
   assert.equal(terminalFor(402, text, "openai").terminal, "credits_exhausted");
 });
 
-test("control: 402 keeps the plain text match; 401 and 403 need the same anchor as 400", () => {
-  assert.equal(isCreditsExhaustedForStatus(402, "openai", "your credit balance is too low"), true);
-  for (const status of [401, 403]) {
+test("control: 402 and 401 keep the plain text match; 403 does where it would otherwise ban", () => {
+  const phrase = "your credit balance is too low";
+  // Without the credit verdict a 401 becomes "expired" and an OAuth 403 "banned".
+  for (const [status, provider] of [
+    [402, "openai"],
+    [401, "openai"],
+    [401, "claude"],
+    [403, "claude"],
+    [403, "codex"],
+  ] as const) {
     assert.equal(
-      isCreditsExhaustedForStatus(status, "openai", "your credit balance is too low"),
-      false,
-      String(status)
-    );
-    assert.equal(
-      isCreditsExhaustedForStatus(
-        status,
-        "openai",
-        "your credit balance is too low",
-        "credit_balance_too_low"
-      ),
+      isCreditsExhaustedForStatus(status, provider, phrase),
       true,
-      String(status)
+      `${status} ${provider}`
     );
   }
+  // An API-key provider's unrecognised 403 is recoverable, so the phrase needs the
+  // same anchor as on 400.
+  assert.equal(isCreditsExhaustedForStatus(403, "openai", phrase), false);
+  assert.equal(isCreditsExhaustedForStatus(403, "openai", phrase, "credit_balance_too_low"), true);
 });
 
 test("control: a 400 with a structured credit code still parks on openai", () => {

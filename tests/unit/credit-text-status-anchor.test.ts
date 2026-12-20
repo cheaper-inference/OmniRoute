@@ -247,3 +247,73 @@ test("fixed envelopes anchor only as the whole message or at its start", () => {
     false
   );
 });
+
+// The anchor is required only where, without it, the error would not be terminal.
+// A 401 becomes "expired" and an unrecognised 403 from a provider that is not an
+// API-key provider becomes "banned"; credits_exhausted (recovered on its own by
+// connectionRecovery) is the milder terminal state, so the base text match stays.
+const UNANCHORED_CREDIT_BODY = JSON.stringify({
+  error: { message: "Your account is out of credits" },
+});
+
+function terminalPaths(status: number, text: string, provider: string) {
+  const result = checkFallbackError(status, text, 0, MODEL, provider);
+  const classified = classifyProviderError(status, text, provider);
+  return {
+    gate: isCreditsExhaustedForStatus(status, provider, text),
+    classified,
+    park: shouldParkCreditsExhausted(status, result, false, text, provider),
+    terminal: resolveTerminalConnectionStatus(status, result, classified, provider, false, text),
+  };
+}
+
+for (const provider of ["openai", "claude"]) {
+  test(`401 ${provider}: an unanchored credit phrase still parks as credits_exhausted`, () => {
+    const v = terminalPaths(401, UNANCHORED_CREDIT_BODY, provider);
+    assert.equal(v.gate, true);
+    assert.equal(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
+    assert.equal(v.park, true);
+    assert.equal(v.terminal, "credits_exhausted");
+  });
+}
+
+for (const provider of ["claude", "codex"]) {
+  test(`403 ${provider} (OAuth): an unanchored credit phrase still parks as credits_exhausted`, () => {
+    const v = terminalPaths(403, UNANCHORED_CREDIT_BODY, provider);
+    assert.equal(v.gate, true);
+    assert.equal(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
+    assert.equal(v.park, true);
+    assert.equal(v.terminal, "credits_exhausted");
+  });
+}
+
+test("403 openai (API key): an echoed credit phrase is neither credits_exhausted nor terminal", () => {
+  for (const text of [UNANCHORED_CREDIT_BODY, ...Object.values(ECHO_BODIES)]) {
+    const v = terminalPaths(403, text, "openai");
+    assert.equal(v.gate, false, text);
+    assert.notEqual(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED, text);
+    assert.equal(v.park, false, text);
+    assert.equal(v.terminal, null, text);
+  }
+});
+
+test("anthropic-compatible-* rate_limit_error credit body keeps the base account scope", () => {
+  // checkFallbackError's account-scope decision reads the base Anthropic error types
+  // (invalid_request_error, billing_error): this body never parks the whole connection.
+  const text = JSON.stringify({
+    type: "error",
+    error: {
+      type: "rate_limit_error",
+      message:
+        "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
+    },
+  });
+  for (const status of [400, 403, 429, 500, 503]) {
+    const result = checkFallbackError(status, text, 0, MODEL, "anthropic-compatible-x");
+    assert.notEqual(result.creditsExhausted, true, String(status));
+  }
+  const at429 = checkFallbackError(429, text, 0, MODEL, "anthropic-compatible-x");
+  assert.equal(at429.reason, "rate_limit_exceeded");
+  // Claude OAuth: the same body is a credit verdict (claude-quota-chat-ordering).
+  assert.equal(isCreditsExhaustedForStatus(429, "claude", text), true);
+});

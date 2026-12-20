@@ -3,7 +3,9 @@ import { isCreditsExhaustedWithSharedWallet } from "./sharedWalletCredits.ts";
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
+  isClaudeOAuthCreditExhausted,
 } from "./anthropicAccountCredit.ts";
+import { isUnrecognized403Terminal } from "./forbidden403Scope.ts";
 
 // Upstreams quote the CALLER's input back in their error bodies: a 400 or 422
 // validation message ("Unknown parameter: '<x>'", pydantic's `input` field), a 404
@@ -14,8 +16,15 @@ import {
 //  - the upstream's structured error code or type (never the message) is a credit code, or
 //  - the provider documents a message-only credit answer (allow-lists below), or
 //  - the body is a fixed provider envelope (Anthropic's, OmniRoute's own).
-// The one status that keeps the plain text match is 402: Payment Required is
-// itself the upstream's billing verdict, not text the caller chose.
+// The anchor is required only where, without it, the error would NOT be terminal,
+// so the gate never turns a credit body into a harsher terminal state:
+//  - 402 keeps the plain text match: Payment Required is itself the upstream's
+//    billing verdict, not text the caller chose;
+//  - 401 keeps it: without the credit verdict a 401 parks the connection as "expired";
+//  - 403 keeps it for a provider whose unrecognised 403 is FORBIDDEN ("banned"), the
+//    same predicate classifyProviderError uses (forbidden403Scope.ts); an API-key or
+//    no-credential provider's 403 is recoverable, so there the anchor is required.
+// credits_exhausted is the milder terminal state: connectionRecovery re-checks it.
 
 // Providers whose out-of-credit answer has no structured credit code, on any status:
 //  - command-code: 400 "You have insufficient credits to make this request. ..."
@@ -123,8 +132,16 @@ function isAnchoredCreditSignal(
     allowsMessageOnlyCredit(provider, status) ||
     hasCreditErrorCode(text, structured) ||
     (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(text)) ||
+    isClaudeOAuthCreditExhausted(provider, text) ||
     isOmniRouteCreditsEnvelope(text)
   );
+}
+
+/** Whether this status/provider needs an anchor for a credit text signal (see the header). */
+function creditTextNeedsAnchor(status: number, provider: string | null | undefined): boolean {
+  if (status === 401) return false;
+  if (status === 403) return !isUnrecognized403Terminal(provider);
+  return true;
 }
 
 /**
@@ -147,8 +164,9 @@ export function quotaTextSignalCountsForStatus(
  * Status-aware credit exhaustion check shared by the classifier, the fallback
  * engine and terminal-status resolution. `structured` is what the caller holds
  * apart from the text: the upstream's error code, its parsed error body, or
- * checkFallbackError's structuredError. On every status but 402 the text signal
- * needs an anchor (see the header); on 402 "payment required" also counts.
+ * checkFallbackError's structuredError. The text signal needs an anchor only where
+ * the error would otherwise not be terminal (see the header); on 402 "payment
+ * required" also counts.
  */
 export function isCreditsExhaustedForStatus(
   status: number,
@@ -159,5 +177,6 @@ export function isCreditsExhaustedForStatus(
   const text = String(errorText || "");
   if (status === 402) return isCreditsExhaustedWithSharedWallet(text, CREDIT_SIGNALS_402);
   if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
+  if (!creditTextNeedsAnchor(status, provider)) return true;
   return isAnchoredCreditSignal(status, provider, text, structured);
 }

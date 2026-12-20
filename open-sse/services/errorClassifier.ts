@@ -11,6 +11,10 @@ import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedF
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import {
+  isApiKeyCategoryProvider,
+  isUnrecognized403Terminal,
+} from "./accountFallback/forbidden403Scope.ts";
 import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
@@ -636,14 +640,16 @@ export function classifyProviderError(
   statusCode: number,
   responseBody: unknown,
   provider?: string | null,
-  upstreamErrorBody?: unknown
+  upstreamErrorBody?: unknown,
+  /** Structured error the caller holds (code/type, upstream body); read only by the credit check. */
+  creditStructured?: unknown
 ): ProviderErrorType | null {
   const bodyStr = responseBodyToString(responseBody);
   const creditsExhausted = isCreditsExhaustedForStatus(
     statusCode,
     provider,
     bodyStr,
-    upstreamErrorBody
+    creditStructured ?? upstreamErrorBody
   );
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
@@ -877,24 +883,18 @@ export function classifyProviderError(
     // an OAuth 403 keeps the existing handling, which for an unrecognised body
     // is the terminal FORBIDDEN class. The category is read once for this gate
     // and the short-circuit below.
-    const isApiKeyProvider = !!provider && getProviderCategory(provider) === "apikey";
+    const isApiKeyProvider = isApiKeyCategoryProvider(provider);
     if (isApiKeyProvider && isClientAllowlistRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
-    if (isApiKeyProvider) {
-      return null;
-    }
-    // No-credential ("authType: none") providers — free, stateless per-request
-    // token proxies — have no real account/credential
-    // to revoke. An unrecognized 403 from these is a transient upstream
-    // rate-limit/blocklist signal, not an account ban: keep it recoverable so
-    // the connection cooldown/retry layer handles it instead of a permanent
-    // "banned" state on the first unmatched 403. (#6315, #6345)
-    if (provider && getRegistryEntry(provider)?.authType === "none") {
-      return null;
-    }
-    return PROVIDER_ERROR_TYPES.FORBIDDEN;
+    // API-key providers, and no-credential ("authType: none") providers — free,
+    // stateless per-request token proxies with no real account/credential to
+    // revoke — keep an unrecognized 403 recoverable (null) so the connection
+    // cooldown/retry layer handles it instead of a permanent "banned" state on the
+    // first unmatched 403 (#6315, #6345). The credit-text gate reads the same
+    // predicate (forbidden403Scope.ts).
+    return isUnrecognized403Terminal(provider) ? PROVIDER_ERROR_TYPES.FORBIDDEN : null;
   }
   if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {
     return PROVIDER_ERROR_TYPES.SERVER_ERROR;

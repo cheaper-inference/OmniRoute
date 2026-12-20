@@ -3920,7 +3920,10 @@ export async function markAccountUnavailable(
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
     }
-    const providerErrorType = classifyProviderError(status, errorText, provider);
+    const providerErrorType = classifyProviderError(status, errorText, provider, undefined, {
+      ...options.structuredError,
+      upstreamBody: options.upstreamErrorBody,
+    });
 
     if (
       isAlibabaModelStudioProvider(provider) &&
