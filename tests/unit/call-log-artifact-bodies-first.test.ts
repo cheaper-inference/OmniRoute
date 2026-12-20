@@ -212,6 +212,40 @@ test("artifact bodies-first eviction", async (t) => {
     assert.equal(stored.pipeline, undefined);
   });
 
+  await t.test("optional outbound shape never displaces a body at the artifact limit", () => {
+    const base = artifact({ requestBody: "", responseBody: { error: "fixture response" } });
+    const capBytes = getArtifactMaxBytesForTest(base);
+    const requestBody = "r".repeat(capBytes - Buffer.byteLength(JSON.stringify(base)));
+    const fitted = { ...(base as { requestBody: string }), requestBody };
+    assert.equal(Buffer.byteLength(JSON.stringify(fitted)), capBytes);
+    const shape = { tools: 1, outputLimit: true, streamOptions: false, reasoningOptions: false };
+    const stored = roundTrip({ ...fitted, outboundRequestShape: shape } as never);
+    assert.equal(stored.requestBody, requestBody);
+    assert.deepEqual(stored.responseBody, { error: "fixture response" });
+    assert.equal(stored.outboundRequestShape, undefined);
+  });
+
+  await t.test("small outbound shape survives the default body-omission stage", () => {
+    const shape = {
+      messages: 1,
+      tools: 2,
+      outputLimit: false,
+      streamOptions: false,
+      reasoningOptions: false,
+    };
+    const stored = roundTrip(
+      artifact({
+        requestBody: "r".repeat(600 * 1024),
+        responseBody: { error: "fixture response" },
+        error: "fixture error",
+        outboundRequestShape: shape,
+      })
+    );
+    assert.equal(stored.requestBody, OMITTED);
+    assert.deepEqual(stored.responseBody, { error: "fixture response" });
+    assert.deepEqual(stored.outboundRequestShape, shape);
+  });
+
   await t.test("an omitted body is detectable by consumers, not just truthy", async () => {
     // maybeEnrichCompletedDetail (usage/completedRequestDetails.ts) falls back
     // from pipeline.providerResponse to responseBody. The marker is a

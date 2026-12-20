@@ -165,7 +165,7 @@ export async function GET(
       detailState?: string;
       hasPipelineDetails?: boolean;
       active?: boolean;
-    } = await getCallLogById(id);
+    } = await getCallLogById(id, true);
 
     // If persistent call log doesn't have payloads, try the in-memory completedDetails cache
     if (

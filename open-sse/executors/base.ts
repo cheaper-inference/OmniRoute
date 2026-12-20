@@ -176,6 +176,10 @@ import type { ProviderCredentials, StrictValidationDispatch } from "./base/valid
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import {
+  applyBetaRejectionRecovery,
+  stripLearnedRejectedBetas,
+} from "./base/betaRejectionRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
@@ -1740,6 +1744,8 @@ export class BaseExecutor {
             });
           }
         }
+        // A beta this connection's upstream already refused is left out from the start.
+        stripLearnedRejectedBetas(finalHeaders, this.provider, requestCredentials?.connectionId);
         copilotIdentity.pin(finalHeaders);
         const fetchOptions: FetchWithDispatcherOptions = {
           method: "POST",
@@ -1782,6 +1788,19 @@ export class BaseExecutor {
           fetchWithStartTimeout,
         }));
         fetchOptions.headers = finalHeaders; // later recoveries reuse fetchOptions
+
+        // 400 "Unexpected value(s) `X` for the `anthropic-beta` header": resend once without that beta.
+        response = await applyBetaRejectionRecovery({
+          response,
+          url,
+          provider: this.provider,
+          connectionId: requestCredentials?.connectionId,
+          headers: finalHeaders,
+          clientBeta: clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"],
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          log,
+        });
 
         // Context Editing 400-fallback for Claude-compatible relays.
         if (
