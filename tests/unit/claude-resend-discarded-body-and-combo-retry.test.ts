@@ -6,6 +6,7 @@
  *     never closes must not stay open.
  *   - A combo that asks the executor not to retry (`skipUpstreamRetry`) decides what happens next:
  *     the standard-speed resend after a fast-mode 429 or 529 is not sent.
+ *   - The info line names the upstream URL without a key or signature from its query string.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -184,4 +185,41 @@ test("an image refusal with skipUpstreamRetry is still resent: only the speed re
   );
   assert.equal(sent.length, 2, "a history repair is not a retry of the same request");
   assert.equal(status, 200);
+});
+
+// ── 3. the info lines do not carry query secrets ─────────────────────────────────────
+
+function logSink() {
+  const lines = [];
+  return { lines, log: { info: (tag, message) => lines.push(`${tag} ${message}`) } };
+}
+
+test("history recovery: the info line has no key or signature from the URL query", async () => {
+  const sink = logSink();
+  await applyHistoryRecovery(
+    baseParams({
+      response: new Response(REFUSAL("Too many images"), { status: 400 }),
+      body: manyImages(),
+      fetchFn: async () => OK(),
+      log: sink.log,
+    })
+  );
+  assert.equal(sink.lines.length, 1);
+  assert.match(sink.lines[0], /relay\.example\/v1\/messages/);
+  assert.doesNotMatch(sink.lines[0], /sk-fixture-secret-0001|abcdef123456/);
+});
+
+test("feature recovery: the info line has no key or signature from the URL query", async () => {
+  const sink = logSink();
+  await applyClaudeFeatureRecovery(
+    baseParams({
+      response: new Response(REFUSAL("overloaded"), { status: 529 }),
+      body: fastBody(),
+      fetchFn: async () => OK(),
+      log: sink.log,
+    })
+  );
+  assert.equal(sink.lines.length, 1);
+  assert.match(sink.lines[0], /relay\.example\/v1\/messages/);
+  assert.doesNotMatch(sink.lines[0], /sk-fixture-secret-0001|abcdef123456/);
 });

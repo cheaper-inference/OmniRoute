@@ -7,6 +7,7 @@
 //   429/529 on a request with speed:fast  -> the same request on standard speed
 // Each feature is dropped at most once per execute(); `dropped` lets a re-run keep it dropped.
 import { readErrorBodyText } from "../../utils/error.ts";
+import { redactUrlQuerySecrets } from "../../utils/errorSanitization.ts";
 
 type Body = Record<string, unknown>;
 
@@ -243,7 +244,7 @@ export async function applyClaudeFeatureRecovery(
 
   params.log?.info?.(
     "CLAUDE_FEATURE_RETRY",
-    `Upstream ${status} refused ${applied.join(", ")} on ${params.url}, retrying once without it`
+    `Upstream ${status} refused ${applied.join(", ")} on ${redactUrlQuerySecrets(params.url)}, retrying once without it`
   );
   const retryBody = await params.serializeBody(next);
   // The refused response is replaced: release its body, in parallel with the resend, as the

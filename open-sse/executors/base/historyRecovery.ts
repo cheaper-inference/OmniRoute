@@ -10,6 +10,7 @@
 // Each is done once per execute(); `dropped` keeps it applied to a re-run or fallback URL.
 // Extracted from BaseExecutor.execute() (base.ts), like advisorRecovery.ts, for the file-size cap.
 import { readErrorBodyText } from "../../utils/error.ts";
+import { redactUrlQuerySecrets } from "../../utils/errorSanitization.ts";
 
 type Body = Record<string, unknown>;
 
@@ -201,7 +202,7 @@ export async function applyHistoryRecovery(
   dropped.add(key);
   params.log?.info?.(
     "HISTORY_RETRY",
-    `Upstream ${status} refused ${key} on ${params.url}, retrying once without it`
+    `Upstream ${status} refused ${key} on ${redactUrlQuerySecrets(params.url)}, retrying once without it`
   );
   const retryBody = await params.serializeBody(next);
   // The refused response is replaced: release its body, in parallel with the resend, as the
