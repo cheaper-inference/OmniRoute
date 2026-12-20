@@ -16079,6 +16079,10 @@
         "label": "Eräajojen ja tiedostojen automaattisiivous",
         "description": "Anna automaattisen siivousajon poistaa OMNIROUTE_BATCH_RETENTION_DAYS-arvoa vanhemmat päättyneet (completed/failed/cancelled/expired) Batch API -työt riveittäisine tarkistuspisteineen ja tyhjentää ladattujen tiedostojen BLOB-sisältö niiden oman expires_at-ajan umpeuduttua. Oletuksena pois käytöstä: jokainen nykyinen asennus säilyttää nämä tiedot täsmälleen kuten ennenkin, kunnes ylläpitäjä ottaa toiminnon käyttöön. Ylläpitäjän käynnistämään reittiin DELETE /api/v1/batches/delete-completed tämä ei vaikuta kummassakaan tapauksessa – se on erillinen, ehdoton julkinen API-sopimus."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitaatio OAuth PKCE",
+        "description": "Lähetä PKCE (S256) -koodihaaste Antigravity- ja agy-selaimen kirjautumisessa ja vastaavan koodin vahvistus tunnuspyynnössä. Ei käytössä oletuksena: sisäänkirjautuminen ei lähetä haastetta eikä varmentajaa, täsmälleen kuten ennenkin, koska aikaisempi sisäänkirjautuminen, jossa PKCE yhdistettiin avoimeen laajuuteen, pysäytti Google suostumusnäytön työpöytäasiakkaalle. Ota se käyttöön kokeillaksesi PKCE nykyisillä laajuuksilla; jos suostumusnäyttö pysähtyy, sammuta se uudelleen."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-tilin varaus",
         "description": "Varaa valittu Antigravity-tili sen poimineen pyynnön suoratoiston elinkaaren ajaksi, jotta samanaikainen uudelleenyritys tai tunnistetietojen siirto ei voi valita uudelleen tiliä, joka on jo varattu käynnissä olevaan suoratoistoon. Varaus rajataan kohteeseen (connection, callable upstream model), joten yksi tili voi yhä palvella kahta eri mallia samanaikaisesti. Kun kaikki kyseiselle mallille soveltuvat tilit on jo varattu, pyyntö palauttaa rakenteellisen vastauksen 503 POOL_BUSY ja rajatun Retry-After-arvon sen sijaan, että se kuormittaisi varattua tiliä. Oletuksena pois käytöstä: tilin valinta säilyy täsmälleen ennallaan, eikä varausta tehdä."

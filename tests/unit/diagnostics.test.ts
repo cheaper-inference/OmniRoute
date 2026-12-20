@@ -238,6 +238,115 @@ test("detectMalformedNonStream returns null for a Claude-native message carrying
   assert.equal(detectMalformedNonStream(body), null);
 });
 
+test("Claude native web tool results alone are usable output in a continued turn", () => {
+  const resultId = "srvtoolu_web_1";
+  const blocks = [
+    { type: "web_search_tool_result", tool_use_id: resultId, content: [] },
+    {
+      type: "web_search_tool_result",
+      tool_use_id: resultId,
+      content: [
+        {
+          type: "web_search_result",
+          url: "https://example.test/article",
+          title: "Fixture hit",
+          encrypted_content: "opaque-fixture-value",
+          page_age: null,
+        },
+      ],
+    },
+    {
+      type: "web_fetch_tool_result",
+      tool_use_id: resultId,
+      content: {
+        type: "web_fetch_result",
+        url: "https://example.test/article",
+        content: {
+          type: "document",
+          source: { type: "text", media_type: "text/plain", data: "Example text" },
+        },
+      },
+    },
+    {
+      type: "web_search_tool_result",
+      tool_use_id: resultId,
+      content: { type: "web_search_tool_result_error", error_code: "unavailable" },
+    },
+    {
+      type: "web_fetch_tool_result",
+      tool_use_id: resultId,
+      content: { type: "web_fetch_tool_result_error", error_code: "url_not_accessible" },
+    },
+  ];
+  assert.deepEqual(
+    blocks.map((block) =>
+      detectMalformedNonStream({
+        type: "message",
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: "(empty response)" }, block],
+      })
+    ),
+    [null, null, null, null, null]
+  );
+});
+
+test("incomplete or incorrectly typed Claude web tool blocks do not mask empty output", () => {
+  const resultId = "srvtoolu_web_1";
+  const blocks = [
+    { type: "web_search_tool_result", content: [] },
+    { type: "web_search_tool_result", tool_use_id: " ", content: [] },
+    { type: "web_search_tool_result", tool_use_id: resultId, content: [null] },
+    { type: "web_fetch_tool_result", tool_use_id: resultId },
+    { type: "web_fetch_tool_result", tool_use_id: resultId, content: [] },
+    {
+      type: "web_fetch_tool_result",
+      tool_use_id: resultId,
+      content: { type: "web_fetch_tool_result_error" },
+    },
+    { type: "server_tool_use", id: resultId },
+    { type: "unknown_tool_result", tool_use_id: resultId, content: [] },
+  ];
+  for (const block of blocks) {
+    assert.equal(
+      detectMalformedNonStream({ type: "message", stop_reason: "end_turn", content: [block] }),
+      "empty_choices"
+    );
+  }
+});
+
+test("Claude web tool result envelopes reject unsupported errors and encoding/media pairs", () => {
+  const tool_use_id = "srvtoolu_web_1";
+  const errorBlock = (tool: "web_search" | "web_fetch", error_code: string) => ({
+    type: `${tool}_tool_result`,
+    tool_use_id,
+    content: { type: `${tool}_tool_result_error`, error_code },
+  });
+  const fetchBlock = (type: string, media_type: string) => ({
+    type: "web_fetch_tool_result",
+    tool_use_id,
+    content: {
+      type: "web_fetch_result",
+      url: "https://example.test/document",
+      content: { type: "document", source: { type, media_type, data: "cGRm" } },
+    },
+  });
+  const classify = (block: unknown) =>
+    detectMalformedNonStream({ type: "message", stop_reason: "end_turn", content: [block] });
+  assert.deepEqual(
+    [
+      errorBlock("web_search", "not_a_wire_error"),
+      errorBlock("web_fetch", "not_a_wire_error"),
+      errorBlock("web_search", "url_not_accessible"),
+      errorBlock("web_fetch", "query_too_long"),
+      fetchBlock("text", "application/json"),
+      fetchBlock("text", "application/pdf"),
+      fetchBlock("base64", "text/plain"),
+    ].map(classify),
+    Array(7).fill("empty_choices")
+  );
+  assert.equal(classify(fetchBlock("base64", "application/pdf")), null);
+});
+
 test("detectMalformedNonStream tolerates a null block in a Claude-native content array", () => {
   // A malformed/partial provider response could carry a null entry in `content`.
   // The detector must not throw (TypeError on null.type) — it skips the null

@@ -16079,6 +16079,10 @@
         "label": "Automatsko čišćenje za Batch i datoteke",
         "description": "Omogućite da prolaz automatskog čišćenja obriše terminalne (completed/failed/cancelled/expired) Batch API poslove starije od OMNIROUTE_BATCH_RETENTION_DAYS, zajedno s njihovim kontrolnim tačkama po liniji, te očisti BLOB sadržaj učitanih datoteka kojima je prošao expires_at. Podrazumijevano isključeno: svaka postojeća instalacija zadržava ove podatke tačno kao i ranije dok ih operater ne omogući. Ruta DELETE /api/v1/batches/delete-completed koju pokreće operater ostaje nepromijenjena u oba slučaja — to je zaseban, bezuslovni javni API ugovor."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Pošaljite izazov za PKCE (S256) kod u Antigravity i agy pretraživaču za prijavu i verifikator odgovarajućeg koda u zahtjevu za tokenom. Podrazumevano isključeno: prijava ne šalje nikakav izazov niti verifikator, baš kao i ranije, jer je ranija prijava koja je kombinovala PKCE sa openid opsegom zaustavila Google ekran saglasnosti za desktop klijenta. Uključite ga da isprobate PKCE sa trenutnim opsegom; ako se ekran za pristanak zaustavi, ponovo ga isključite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zakup Antigravity računa",
         "description": "Rezervišite odabrani Antigravity račun za životni ciklus strimovanja zahtjeva koji ga je odabrao, tako da istovremeni ponovni pokušaj ili primopredaja akreditiva ne mogu ponovo odabrati račun koji je već dodijeljen aktivnom strimu. Rezervacija je ograničena na opseg (connection, callable upstream model), tako da jedan račun i dalje može opsluživati dva različita modela istovremeno. Kada su svi kvalifikovani računi već zakupljeni za taj model, zahtjev vraća strukturirani 503 POOL_BUSY sa ograničenim Retry-After umjesto nagomilavanja na zauzeti račun. Podrazumijevano isključeno: odabir računa ostaje tačno kao i prije i rezervacija se ne vrši."

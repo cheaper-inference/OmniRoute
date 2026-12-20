@@ -34,10 +34,16 @@
 // would shard again and select other files, or none), so its test processes see another
 // process.execArgv.
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 
 /** More failed files than this is a broken candidate, not a flaky test: nothing is retried. */
 export const MAX_FAILED_FILES = 10;
@@ -723,6 +729,6 @@ async function main(argv) {
   return exitCode;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   process.exitCode = await main(process.argv.slice(2));
 }

@@ -16078,6 +16078,10 @@
         "label": "Pakettide ja failide automaatne puhastus",
         "description": "Lubab automaatsel puhastusel kustutada lõppolekus (completed/failed/cancelled/expired) Batch API tööd, mis on vanemad kui OMNIROUTE_BATCH_RETENTION_DAYS, koos nende realepõhiste kontrollpunktidega ning tühjendada üleslaaditud failide BLOB-sisu pärast nende expires_at aega. Vaikimisi väljas: iga olemasolev paigaldus säilitab need andmed täpselt nagu varem, kuni operaator selle funktsiooni lubab. Operaatori käivitatud marsruuti DELETE /api/v1/batches/delete-completed see kummalgi juhul ei mõjuta – see on eraldiseisev, tingimusteta avalik API-leping."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitatsioon OAuth PKCE",
+        "description": "Saatke PKCE (S256) koodi väljakutse Antigravity ja agy brauseri sisselogimisel ja vastava koodi kontrollija märgipäringus. Vaikimisi välja lülitatud: sisselogimine ei saada väljakutset ega kinnitajat täpselt nagu varem, kuna varasem sisselogimine, mis kombineeris PKCE avatud ulatusega, peatas töölauakliendi Google nõusolekukuva. Lülitage see sisse, et proovida PKCE praeguste ulatustega; kui nõusolekukuva seiskub, lülitage see uuesti välja."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity konto rent",
         "description": "Reserveerib valitud Antigravity konto selle valinud päringu voogedastuse elutsükli ajaks, nii et samaaegne korduskatse või mandaatide üleandmine ei saaks uuesti valida kontot, mis on juba pooleliolevale voole määratud. Broneeringu ulatus on piiratud paariga (connection, callable upstream model), seega saab üks konto teenindada endiselt kahte erinevat mudelit korraga. Kui kõik sobilikud kontod on selle mudeli jaoks juba välja renditud, tagastab päring hõivatud kontole kuhjumise asemel struktureeritud vastuse 503 POOL_BUSY koos piiratud Retry-After päisega. Vaikimisi väljas: kontode valik jääb täpselt samaks nagu varem ja broneeringuid ei tehta."

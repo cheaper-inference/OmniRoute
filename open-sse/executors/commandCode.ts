@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-import { isVisionModelId } from "@/shared/constants/visionModels";
 import { MUSE_SPARK_PATTERN } from "./base/reasoningEffort.ts";
 import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
 import { REGISTRY } from "../config/providerRegistry.ts";
@@ -10,6 +9,14 @@ import {
   isResponsesShapedBody,
   projectResponsesForCli,
 } from "./commandCode/responsesProjection.ts";
+import {
+  CommandCodeUnsupportedImageError,
+  convertUserContentParts,
+  isCommandCodeVisionModel,
+  normalizeCommandCodeWireModel,
+  normalizeContentText,
+} from "./commandCode/vision.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyCommandCodeZdrHeader } from "./commandCode/zdr.ts";
 import {
   BaseExecutor,
@@ -135,40 +142,21 @@ const COMMAND_CODE_PASSTHROUGH_FIELDS = [
   "extra_body",
 ] as const;
 
-/**
- * Command Code serves most models under a vendor-prefixed wire id (e.g.
- * `xiaomi/mimo-v2.5`, `deepseek/deepseek-v4-pro`, `moonshotai/Kimi-K2.6`).
- * The command-code registry ids already carry the vendor prefix, so a bare id
- * reaching the executor is an operator-set custom model (e.g. the Vision Bridge
- * picker, #10809). Map the small set of documented bare ids to their
- * vendor-prefixed wire form; anything with an explicit `/` (or already wired)
- * passes through untouched. Kept minimal and doc-backed.
- */
-const COMMAND_CODE_BARE_MODEL_VENDOR_PREFIX: Readonly<Record<string, string>> = {
-  "mimo-v2.5": "xiaomi/mimo-v2.5",
-  "mimo-v2.5-pro": "xiaomi/mimo-v2.5-pro",
-};
-
-function normalizeCommandCodeWireModel(model: string): string {
-  const trimmed = String(model || "").trim();
-  if (!trimmed) return trimmed;
-  const bare = trimmed.replace(/^(?:command-code|cmd)\//, "");
-  if (bare.includes("/")) return bare;
-  return COMMAND_CODE_BARE_MODEL_VENDOR_PREFIX[bare] ?? bare;
-}
-
-// Responses-shape detection and Responses -> Chat projection live in
-// ./commandCode/responsesProjection.ts (kept out of this file for the 1200-line
-// file-size gate).
+// Wire-model normalization, vision detection and CLI content conversion live
+// in ./commandCode/vision.ts; Responses -> Chat projection lives in
+// ./commandCode/responsesProjection.ts.
 
 // ── OpenAi Flat Body Builder (/provider/v1/chat/completions) ─────────────────
+
+function resolveCommandCodeWireModel(body: unknown, fallbackModel: string): string {
+  const bodyModel = isRecord(body) ? stringValue(body.model)?.trim() : undefined;
+  return normalizeCommandCodeWireModel(bodyModel || fallbackModel);
+}
 
 function buildOpenAiBody(model: string, body: unknown, stream: boolean): { body: JsonRecord } {
   const input = isRecord(body) ? { ...(body as JsonRecord) } : {};
 
-  const resolvedModel = normalizeCommandCodeWireModel(
-    typeof input.model === "string" && input.model.trim().length > 0 ? input.model : model
-  );
+  const resolvedModel = resolveCommandCodeWireModel(input, model);
 
   const out: JsonRecord = {
     ...input,
@@ -234,81 +222,6 @@ function wireToolName(clientName: string, toolNameMap: Map<string, string>): str
 
 function clientToolName(wireName: string, toolNameMap: Map<string, string>): string {
   return toolNameMap.get(wireName) ?? wireName;
-}
-
-function normalizeContentText(content: unknown): string {
-  if (typeof content === "string") return content;
-  return asRecordArray(content)
-    .filter((part) => part.type === "text")
-    .map((part) => stringValue(part.text) || "")
-    .join("\n");
-}
-
-const CC_VISION_MODEL_PATTERNS: readonly RegExp[] = [
-  /kimi-k2/i,
-  /qwen3\.\d/i,
-  /step-?3/i,
-  /claude-fable/i,
-  /gpt-5/i,
-  /fugu/i,
-];
-
-function isCommandCodeVisionModel(model?: string | null): boolean {
-  if (!model) return false;
-  if (/(?:^|\/)mimo-v2\.5-pro$/i.test(model)) return false;
-  if (/(?:^|\/)mimo-v2\.5$/i.test(model)) return true;
-  if (/(?:^|\/)mimo-v2-omni$/i.test(model)) return true;
-  if (CC_VISION_MODEL_PATTERNS.some((pattern) => pattern.test(model))) return true;
-  return isVisionModelId(model);
-}
-
-function extractImageUrl(part: JsonRecord): string | undefined {
-  if (part.type === "image") {
-    const direct = stringValue(part.image);
-    if (direct) return direct;
-
-    const source = isRecord(part.source) ? part.source : null;
-    if (source) {
-      if (source.type === "base64") {
-        const mediaType = stringValue(source.media_type) || "image/png";
-        const data = stringValue(source.data);
-        if (data) return `data:${mediaType};base64,${data}`;
-      }
-      if (source.type === "url") {
-        const url = stringValue(source.url);
-        if (url) return url;
-      }
-    }
-    return undefined;
-  }
-  if (part.type === "image_url") {
-    if (isRecord(part.image_url)) return stringValue(part.image_url.url);
-    return stringValue(part.image_url);
-  }
-  return undefined;
-}
-
-function convertUserContentParts(content: unknown, isVisionModel: boolean): string | unknown[] {
-  if (!isVisionModel || typeof content === "string") {
-    return normalizeContentText(content);
-  }
-
-  const parts: unknown[] = [];
-  for (const part of asRecordArray(content)) {
-    if (part.type === "text") {
-      const text = stringValue(part.text);
-      if (text) parts.push({ type: "text", text });
-      continue;
-    }
-    const imgUrl = extractImageUrl(part);
-    if (imgUrl) {
-      parts.push({ type: "image", image: imgUrl });
-      continue;
-    }
-  }
-
-  if (parts.length === 0) parts.push({ type: "text", text: "" });
-  return parts;
 }
 
 function convertTools(tools: unknown, toolNameMap: Map<string, string>): unknown[] {
@@ -381,7 +294,10 @@ function convertMessages(
     }
 
     if (role === "user") {
-      out.push({ role: "user", content: convertUserContentParts(message.content, isVision) });
+      out.push({
+        role: "user",
+        content: convertUserContentParts(message.content, isVision, model || ""),
+      });
       continue;
     }
 
@@ -1036,7 +952,8 @@ export class CommandCodeExecutor extends BaseExecutor {
 
   buildUrl(model?: string) {
     const baseUrl = (this.config.baseUrl || "https://api.commandcode.ai").replace(/\/$/, "");
-    if (model && getModelTargetFormat("command-code", model) === "claude") {
+    const normalizedModel = model ? normalizeCommandCodeWireModel(model) : "";
+    if (normalizedModel && getModelTargetFormat("command-code", normalizedModel) === "claude") {
       return `${baseUrl}/provider/v1/messages`;
     }
     return `${baseUrl}${this.config.chatPath || "/provider/v1/chat/completions"}`;
@@ -1079,11 +996,17 @@ export class CommandCodeExecutor extends BaseExecutor {
   }) {
     const { model, sanitizedBody, stream, apiKey, signal, upstreamExtraHeaders } = input;
     const cliUrl = this.buildCliUrl();
-    const { body: builtCliBody, toolNameMap } = buildCommandCodeCliBody(
-      model,
-      sanitizedBody,
-      stream
-    );
+    let builtCliBody: JsonRecord;
+    let toolNameMap: Map<string, string>;
+    try {
+      ({ body: builtCliBody, toolNameMap } = buildCommandCodeCliBody(model, sanitizedBody, stream));
+    } catch (error) {
+      // The CLI surface cannot carry image parts and Vision Bridge did not
+      // convert them: reject with a 400 instead of sending a stripped prompt.
+      if (!(error instanceof CommandCodeUnsupportedImageError)) throw error;
+      const response = errorResponse(400, error.message, { code: "image_input_unsupported" });
+      return { response, url: cliUrl, headers: {}, transformedBody: sanitizedBody };
+    }
     // Upstream keys its prompt cache on this id: one per conversation (and tenant), never
     // per request, carried identically in the header and the envelope `threadId`.
     const sessionId = commandCodeSessionId({
@@ -1170,12 +1093,55 @@ export class CommandCodeExecutor extends BaseExecutor {
       Accept: input.stream ? "text/event-stream" : "application/json",
       "CommandCode-Session-Id": input.sessionId,
     };
-    if (getModelTargetFormat("command-code", input.model) === "claude") {
+    if (
+      getModelTargetFormat("command-code", normalizeCommandCodeWireModel(input.model)) === "claude"
+    ) {
       headers["anthropic-version"] = ANTHROPIC_VERSION_HEADER;
     }
     mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);
     applyCommandCodeZdrHeader(headers, input.providerSpecificData);
     return headers;
+  }
+
+  private async applyProviderRecoveries(input: {
+    response: Response;
+    url: string;
+    model: string;
+    body: unknown;
+    headers: Record<string, string>;
+    signal?: AbortSignal;
+  }): Promise<{ response: Response; body: unknown }> {
+    const fetchOptions: RequestInit = {
+      method: "POST",
+      headers: input.headers,
+      signal: input.signal,
+    };
+    const fetchFn = (fetchUrl: string, fetchOpts: RequestInit) => fetch(fetchUrl, fetchOpts);
+
+    // #14629: reach the reactive reasoning_effort 400 clamp-and-retry chain,
+    // otherwise unreachable here since execute() never calls super.execute()
+    // (see open-sse/executors/base/reasoningEffortRecovery.ts).
+    const recovery = await applyReasoningEffortRecovery({
+      response: input.response,
+      url: input.url,
+      provider: this.provider,
+      model: input.model,
+      body: input.body,
+      fetchOptions,
+      fetchFn,
+    });
+    const downgraded = await applyFieldDowngradeRecovery({
+      response: recovery.response,
+      url: input.url,
+      provider: this.provider,
+      model: input.model,
+      body: recovery.body,
+      fetchOptions,
+      fetchFn,
+      serializeBody: (retryBody) => JSON.stringify(retryBody),
+      strippedFields: new Set<string>(),
+    });
+    return { response: downgraded, body: recovery.body };
   }
 
   async execute({
@@ -1191,20 +1157,30 @@ export class CommandCodeExecutor extends BaseExecutor {
     if (!apiKey) throw new Error("Command Code API key required");
 
     const abortSignal = signal || undefined;
-    const sanitizedBody = sanitizeReasoningEffortForProvider(body, this.provider, model);
-    const { body: initialTransformedBody } = buildOpenAiBody(model, sanitizedBody, stream);
-    let transformedBody: unknown = initialTransformedBody;
+    // One wire model id for the whole request: endpoint selection (buildUrl below)
+    // and body translation must agree. The body may carry a payload-rule rewrite
+    // (alias -> real id, #12826) or a provider-prefixed id (`cmd/...`), and
+    // selecting the endpoint from the un-rewritten `model` would send a Claude
+    // body to the chat endpoint (or the reverse).
+    const wireModel = resolveCommandCodeWireModel(body, model);
+    const sanitizedBody = sanitizeReasoningEffortForProvider(body, this.provider, wireModel);
+    const { body: initialTransformedBody } = buildOpenAiBody(wireModel, sanitizedBody, stream);
     // Route by body shape: a Responses-shaped body (targetFormat openai-responses)
     // must hit /provider/v1/responses, where `reasoning: {"effort":"none"}` is
     // honored; the chat endpoint silently drops it.
-    const url = isResponsesShapedBody(transformedBody)
+    const url = isResponsesShapedBody(initialTransformedBody)
       ? this.buildResponsesUrl()
-      : this.buildUrl(model);
+      : this.buildUrl(wireModel);
 
     const providerSpecificData = credentials?.providerSpecificData;
-    const sessionId = this.sessionId(sanitizedBody, transformedBody, credentials, clientHeaders);
+    const sessionId = this.sessionId(
+      sanitizedBody,
+      initialTransformedBody,
+      credentials,
+      clientHeaders
+    );
     const headers = this.buildProviderHeaders({
-      model,
+      model: wireModel,
       apiKey,
       stream,
       sessionId,
@@ -1212,38 +1188,20 @@ export class CommandCodeExecutor extends BaseExecutor {
       providerSpecificData,
     });
 
-    let upstream = await fetch(url, {
+    const initialUpstream = await fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify(transformedBody),
+      body: JSON.stringify(initialTransformedBody),
       signal: abortSignal,
     });
 
-    // #14629: reach the reactive reasoning_effort 400 clamp-and-retry chain,
-    // otherwise unreachable here since this override never calls
-    // super.execute() (see open-sse/executors/base/reasoningEffortRecovery.ts).
-    const recovery = await applyReasoningEffortRecovery({
-      response: upstream,
+    const { response: upstream, body: transformedBody } = await this.applyProviderRecoveries({
+      response: initialUpstream,
       url,
-      provider: this.provider,
-      model,
-      body: transformedBody,
-      fetchOptions: { method: "POST", headers, signal: abortSignal },
-      fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
-    });
-    upstream = recovery.response;
-    transformedBody = recovery.body;
-
-    upstream = await applyFieldDowngradeRecovery({
-      response: upstream,
-      url,
-      provider: this.provider,
-      model,
-      body: transformedBody,
-      fetchOptions: { method: "POST", headers, signal: abortSignal },
-      fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
-      serializeBody: (retryBody) => JSON.stringify(retryBody),
-      strippedFields: new Set<string>(),
+      model: wireModel,
+      body: initialTransformedBody,
+      headers,
+      signal: abortSignal,
     });
 
     if (upstream.ok) {
@@ -1261,7 +1219,7 @@ export class CommandCodeExecutor extends BaseExecutor {
         : sanitizedBody;
       if (cliShaped !== null) {
         return this.executeCliFallback({
-          model,
+          model: wireModel,
           sanitizedBody: cliShaped,
           stream,
           apiKey,

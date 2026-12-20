@@ -225,6 +225,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #16747: combo import reads the connection rows only for their provider names, to warn
     // about combos whose provider has no connection; no selection or dispatch (class C).
     "src/app/api/combos/import/route.ts": 1,
+    // #22103: the combo list reads the active rows and all rows only for their provider and
+    // testStatus, to leave seats with no route out of the minimum computed context length;
+    // no selection or dispatch (class C).
+    "src/app/api/combos/route.ts": 2,
     "src/app/api/models/route.ts": 1,
     // #13487 (61198da9e): Test-all reads the provider's rows once only to reject
     // with 409 when every connection is disabled — a state read behind the
@@ -462,6 +466,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // made while the probe was in flight wins. The caller already names the connection:
     // state read guarding a state write; no selection or dispatch (class C).
     "src/sse/services/explicitInactiveProbe.ts": 1,
+    // After quota preflight, Astra rechecks the catalog for the already selected
+    // connection. This state read (class C) cannot select or dispatch to a new account.
+    "src/sse/services/astraInventory.ts": 1,
     "src/sse/services/auth.ts": 4,
     // #20525: Codex OAuth refresh reads the *already-selected* connection's row
     // before persisting a rotated token, solely to reject an owner mismatch.
