@@ -1,0 +1,1 @@
+- Add upAPI as an API-key web search provider with dashboard key validation.
