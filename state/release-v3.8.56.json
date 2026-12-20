@@ -151,8 +151,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 544,
-    "ciRuns": 424,
+    "batchSeq": 545,
+    "ciRuns": 425,
     "landedPrs": 991,
     "landedBatches": 378,
     "redBatches": 48,
@@ -160,23 +160,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:59:39.694Z",
-      "type": "bisect-split",
-      "batchId": "b492",
-      "prs": [
-        22500,
-        22594,
-        23240,
-        23241,
-        23242,
-        23250,
-        22916
-      ],
-      "sha": "ae5e58ca8aa68725a1d205a5cb273328d9ab51b9",
-      "detail": "batch of 7 red: a round of its prefixes next",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50213594950"
-    },
     {
       "at": "2026-12-18T02:59:56.354Z",
       "type": "batch-started",
@@ -3135,9 +3118,25 @@
       ],
       "sha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50554974111"
+    },
+    {
+      "at": "2026-12-20T00:00:14.255Z",
+      "type": "batch-started",
+      "batchId": "b545",
+      "prs": [
+        23594
+      ],
+      "sha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
+      "detail": "1 PR(s) on 616d75e7beb5; window 9; stacked on b544, compared with a3e510290dae",
+      "labeledAt": {
+        "23594": "2026-12-19T23:53:55Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50556702398"
     }
   ],
-  "updatedAt": "2026-12-19T23:51:49.775Z",
+  "updatedAt": "2026-12-20T00:00:15.765Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3148,5 +3147,84 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T23:51:46.333Z"
+  "lastFullReadAt": "2026-12-19T23:59:41.099Z",
+  "stack": [
+    {
+      "batchId": "b545",
+      "candidateRef": "omni-queue/release-v3.8.56/b545-b4d6f57b9e73",
+      "candidateSha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
+      "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+      "treeSha": "1ef9d21b18581f7857ced2411d12b48d63c43334",
+      "prs": [
+        {
+          "n": 23594,
+          "head": "b04fb576fd08fcfa2825d7e0a62e399ab77190bc",
+          "title": "fix(gemini): preserve Helium reasoning levels in translation",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-19T23:53:55Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20308,
+          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
+          "title": "fix(routing): retain discovered Claude versions across refresh failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-19T21:45:25Z"
+        },
+        {
+          "n": 22484,
+          "head": "593a29f36ff86a4953527df546376971d531916a",
+          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-19T22:19:31Z"
+        },
+        {
+          "n": 23184,
+          "head": "29769b8d686d4494c36d749f507bdec1a009e912",
+          "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
+          "author": "ywt-helloworld",
+          "labeledAt": "2026-12-19T22:51:24Z"
+        },
+        {
+          "n": 21304,
+          "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
+          "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-19T22:55:52Z"
+        },
+        {
+          "n": 23619,
+          "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
+          "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T23:09:04Z"
+        },
+        {
+          "n": 23622,
+          "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
+          "title": "docs(providers): allow pointing to a removed service's own official client",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T23:09:12Z"
+        },
+        {
+          "n": 23618,
+          "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
+          "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T23:09:21Z"
+        },
+        {
+          "n": 22050,
+          "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
+          "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
+          "author": "wray-lee",
+          "labeledAt": "2026-12-19T23:26:05Z"
+        }
+      ],
+      "startedAt": "2026-12-20T00:00:10.457Z",
+      "status": "testing"
+    }
+  ]
 }
