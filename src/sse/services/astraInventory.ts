@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { readCodexConnectionFence } from "@/lib/db/codexConnectionFences";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getSyncedAvailableModelsForConnection } from "@/lib/db/models";
 import { getProviderConnectionById } from "@/lib/db/providers";
 import { toProviderConnection } from "@/lib/db/providers/lazyConnectionView";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import {
   GPT_6_3_ASTRA,
   isAstraSlug,
@@ -55,23 +55,21 @@ function catalogSnapshot(
 ) {
   const data = connection.providerSpecificData;
   const fence = readCodexConnectionFence(connection.id);
-  const revision = createHash("sha256")
-    .update(
-      JSON.stringify([
-        fence?.ownerEpoch,
-        fence?.credentialRevision,
-        connection.id,
-        connection.projectId,
-        connection.syncedModelsAt,
-        data.workspaceId,
-        data.codexTransport,
-        getCodexPlanType(data),
-        data.requestDefaults,
-        data.blockClientTierFields,
-        model,
-      ])
-    )
-    .digest("hex");
+  const revision = opaqueTokenFingerprint(
+    JSON.stringify([
+      fence?.ownerEpoch,
+      fence?.credentialRevision,
+      connection.id,
+      connection.projectId,
+      connection.syncedModelsAt,
+      data.workspaceId,
+      data.codexTransport,
+      getCodexPlanType(data),
+      data.requestDefaults,
+      data.blockClientTierFields,
+      model,
+    ])
+  );
   return { revision, status: astraAvailability(model, connection, version) };
 }
 
