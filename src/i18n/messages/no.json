@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Manuell konfigurasjon for Grok Build",
     "mistralVibeInstallHint": "Direct Apply trenger Mistral Vibe CLI (`vibe` / `vibe-acp`) på denne datamaskinen. Manuell konfigurasjon forblir tilgjengelig.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuell konfig",
+    "mistralVibeApiKeyMissing": "config.toml peker på OmniRoute, men {envPath} har ingen OMNIROUTE_API_KEY, så CLI kan ikke autentisere. En sikkerhetskopi inneholder kun config.toml, aldri nøkkelen. Klikk på Bruk for å skrive nøkkelen på nytt.",
     "removeMapping": "Fjern tilordning"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Sjekk",
     "valid": "Gyldig",
     "invalid": "Ugyldig",
+    "localOnly": "Kun lokalt",
     "creating": "Oppretter...",
     "validationChecksAnthropicCompatible": "Valideringssjekker {provider} ved å bekrefte API-nøkkelen.",
     "validationChecksOpenAiCompatible": "Valideringssjekker {provider} via /models på din basis-URL.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direkte HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Kjører Mistral offisielle vibe-acp stdio-sele, så forespørsler teller mot ditt Vibe-abonnementsbudsjett.",
     "mistralVibeTransportHintHttp": "Sender direkte /v1/chat/completions-forespørsler til api.mistral.ai (regninger mot api_budget med mindre Vibe-attribusjon er aktivert).",
+    "mistralVibeAcpTextOnlyNotice": "Bildeinndata og verktøykall fungerer bare over Direct HTTP. ACP selen mottar én tekstmelding, så OmniRoute utelater bilder og verktøy fra forespørselen, logger at den gjorde det, og viser ikke noen av mulighetene for denne leverandøren mens en tilkobling bruker ACP.",
     "mistralVibeRuntimeReady": "vibe-acp klar ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binær ikke oppdaget på PATH eller standard installasjonsbaner. Installer mistral-vibe, eller sett VIBE_ACP_BIN på serveren for en annen plassering.",
     "mistralVibeAcpBinaryLabel": "ACP binær overstyring",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatisk batch- og filopprydding",
         "description": "La den automatiske oppryddingsrutinen slette terminale (completed/failed/cancelled/expired) Batch API-jobber eldre enn OMNIROUTE_BATCH_RETENTION_DAYS, sammen med deres sjekkpunkter per linje, og tømme BLOB-innholdet for opplastede filer som har passert sin egen expires_at. Deaktivert som standard: alle eksisterende installasjoner beholder disse dataene nøyaktig som før inntil en operatør velger dette. Ruten DELETE /api/v1/batches/delete-completed, utløst av operatør, påvirkes ikke uansett – den er en separat, ubetinget offentlig API-kontrakt."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitasjon OAuth PKCE",
+        "description": "Send en PKCE (S256) kodeutfordring i Antigravity and Agy-nettleserens pålogging, og den samsvarende kodebekreftelsen i tokenforespørselen. Av som standard: påloggingen sender ingen utfordring og ingen verifikator, akkurat som før, fordi en tidligere pålogging som kombinerte PKCE med openid-omfanget stoppet Google samtykkeskjermen for skrivebordsklienten. Slå den på for å prøve PKCE med gjeldende scopes; Hvis samtykkeskjermen stopper, slå den av igjen."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Leie av Antigravity-konto",

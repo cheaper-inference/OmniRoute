@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ম্যানুয়াল কনফিগ",
     "mistralVibeInstallHint": "সরাসরি প্রয়োগের জন্য এই কম্পিউটারে Mistral Vibe CLI (`vibe` / `vibe-acp`) প্রয়োজন। ম্যানুয়াল কনফিগ উপলব্ধ থাকে।",
     "mistralVibeManualConfigTitle": "Mistral Vibe ম্যানুয়াল কনফিগারেশন",
+    "mistralVibeApiKeyMissing": "config.toml পয়েন্ট OmniRoute এ, কিন্তু {envPath} কোন OMNIROUTE_API_KEY নেই, তাই CLI প্রমাণীকরণ করতে পারে না। একটি ব্যাকআপ শুধুমাত্র config.toml ধারণ করে, কখনই কী নয়। আবার কী লিখতে প্রয়োগ করুন ক্লিক করুন।",
     "removeMapping": "ম্যাপিং সরান"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "পরীক্ষা করুন",
     "valid": "বৈধ",
     "invalid": "অবৈধ",
+    "localOnly": "শুধুমাত্র স্থানীয়",
     "creating": "তৈরি করা হচ্ছে...",
     "validationChecksAnthropicCompatible": "API কী যাচাইয়ের মাধ্যমে {provider}-কে যাচাই করা হয়।",
     "validationChecksOpenAiCompatible": "আপনার বেস URL-এর /models-এর মাধ্যমে {provider}-কে যাচাই করা হয়।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "সরাসরি HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral এর অফিসিয়াল Vibe-acp stdio harness চালায় যাতে অনুরোধগুলি আপনার Vibe সাবস্ক্রিপশন বাজেটের বিপরীতে গণনা করা হয়।",
     "mistralVibeTransportHintHttp": "api.mistral.ai-তে সরাসরি /v1/chat/completions অনুরোধ পাঠায় (Vibe অ্যাট্রিবিউশন সক্রিয় না থাকলে api_budget এর বিপরীতে বিল)।",
+    "mistralVibeAcpTextOnlyNotice": "ইমেজ ইনপুট এবং টুল কলিং কাজ শুধুমাত্র সরাসরি HTTP মাধ্যমে। ACP জোতা একটি টেক্সট প্রম্পট গ্রহণ করে, তাই OmniRoute অনুরোধের বাইরে ছবি এবং সরঞ্জামগুলিকে ছেড়ে দেয়, লগগুলি যা করেছে, এবং একটি সংযোগ ACP ব্যবহার করার সময় এই প্রদানকারীর জন্য উভয় ক্ষমতা তালিকাভুক্ত করে না।",
     "mistralVibeRuntimeReady": "Vibe-acp প্রস্তুত ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp বাইনারি PATH বা ডিফল্ট ইনস্টল পাথগুলিতে সনাক্ত করা যায়নি। Mistral-vibe ইনস্টল করুন, অথবা অন্য অবস্থানের জন্য সার্ভারে VIBE_ACP_BIN সেট করুন।",
     "mistralVibeAcpBinaryLabel": "ACP বাইনারি ওভাররাইড",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "ব্যাচ এবং ফাইল অটো-ক্লিনআপ",
         "description": "স্বয়ংক্রিয় ক্লিনআপ সুইপকে OMNIROUTE_BATCH_RETENTION_DAYS-এর চেয়ে পুরোনো টার্মিনাল (completed/failed/cancelled/expired) Batch API কাজগুলো তাদের প্রতি লাইনের চেকপয়েন্টসহ মুছে ফেলতে এবং নিজস্ব expires_at উত্তীর্ণ হওয়া আপলোড করা ফাইলগুলির BLOB কন্টেন্ট পরিষ্কার করার অনুমতি দিন। ডিফল্টভাবে বন্ধ: কোনো অপারেটর অপ্ট ইন না করা পর্যন্ত প্রতিটি বিদ্যমান ইনস্টল এই ডেটা হুবহু আগের মতোই সংরক্ষণ করে। অপারেটর-ট্রিগার করা DELETE /api/v1/batches/delete-completed রুট যেকোনো অবস্থাতেই অপ্রভাবিত থাকে -- এটি একটি পৃথক, শর্তহীন পাবলিক API চুক্তি।"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "অ্যান্টিগ্র্যাভিটি OAuth PKCE",
+        "description": "Antigravity এবং agy ব্রাউজার সাইন-ইন-এ একটি PKCE (S256) কোড চ্যালেঞ্জ এবং টোকেন অনুরোধে ম্যাচিং কোড যাচাইকারী পাঠান। ডিফল্টরূপে বন্ধ: সাইন-ইন কোনো চ্যালেঞ্জ এবং কোনো যাচাইকারী পাঠায় না, ঠিক আগের মতোই, কারণ একটি পূর্ববর্তী সাইন-ইন যা PKCE এর সাথে openid স্কোপের সাথে মিলিত হয়েছে, তা ডেস্কটপ ক্লায়েন্টের জন্য Google সম্মতি স্ক্রীনকে আটকে দিয়েছে। বর্তমান স্কোপের সাথে PKCE চেষ্টা করতে এটি চালু করুন; সম্মতি স্ক্রিন স্টল হলে, এটি আবার বন্ধ করুন।"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity অ্যাকাউন্ট লিজ",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build 수동 구성",
     "mistralVibeInstallHint": "직접 적용에는 이 컴퓨터에 Mistral Vibe CLI (`vibe` / `vibe-acp`)가 필요합니다. 수동 구성은 계속 사용할 수 있습니다.",
     "mistralVibeManualConfigTitle": "Mistral Vibe 수동 구성",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute 가리키지만 {envPath} 에는 OMNIROUTE_API_KEY 가 없으므로 CLI 는 인증할 수 없습니다. 백업에는 config.toml 만 보관되며 키는 보관되지 않습니다. 키를 다시 쓰려면 적용을 클릭하세요.",
     "removeMapping": "매핑 제거"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "확인",
     "valid": "유효",
     "invalid": "유효하지 않음",
+    "localOnly": "로컬 전용",
     "creating": "만드는 중...",
     "validationChecksAnthropicCompatible": "검증은 API 키를 확인하여 {provider}을 확인합니다.",
     "validationChecksOpenAiCompatible": "유효성 검사는 기본 URL의 /models를 통해 {provider}을 확인합니다.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "직접 HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral 의 공식 vibe-acp stdio 하네스를 실행하므로 요청이 Vibe 구독 예산에 포함됩니다.",
     "mistralVibeTransportHintHttp": "api.mistral.ai에 직접 /v1/chat/completions 요청을 보냅니다(Vibe 어트리뷰션이 활성화되지 않은 경우 api_budget에 대한 청구서).",
+    "mistralVibeAcpTextOnlyNotice": "이미지 입력 및 도구 호출은 Direct HTTP 에서만 작동합니다. ACP 하네스는 하나의 텍스트 프롬프트를 수신하므로 OmniRoute 요청에서 이미지와 도구를 제외하고 이를 기록하며 연결이 ACP 사용하는 동안 이 공급자에 대한 기능을 나열하지 않습니다.",
     "mistralVibeRuntimeReady": "vibe-acp 준비({command})",
     "mistralVibeRuntimeMissing": "PATH 또는 기본 설치 경로에서 vibe-acp 바이너리가 감지되지 않습니다. mistral-vibe를 설치하거나 다른 위치의 서버에 VIBE_ACP_BIN 설정하세요.",
     "mistralVibeAcpBinaryLabel": "ACP 바이너리 재정의",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "배치 및 파일 자동 정리",
         "description": "자동 정리 작업 시 OMNIROUTE_BATCH_RETENTION_DAYS보다 오래된 종료 상태(completed/failed/cancelled/expired)의 Batch API 작업과 해당 라인별 체크포인트를 삭제하고, expires_at이 지난 업로드 파일의 BLOB 콘텐츠를 비우도록 허용합니다. 기본값은 비활성화이며, 운영자가 직접 활성화하기 전까지 기존의 모든 설치 환경에서는 이전과 동일하게 데이터를 유지합니다. 운영자가 직접 호출하는 DELETE /api/v1/batches/delete-completed 경로는 별개의 무조건적인 퍼블릭 API 규약이므로 어느 쪽이든 영향을 받지 않습니다."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity 및 agy 브라우저 로그인에서 PKCE (S256) 코드 챌린지를 보내고 토큰 요청에서 일치하는 코드 확인기를 보냅니다. 기본적으로 꺼짐: PKCE 와 openid 범위를 결합한 이전 로그인이 데스크탑 클라이언트에 대한 Google 동의 화면을 지연시켰기 때문에 로그인은 이전과 마찬가지로 챌린지나 검증자를 보내지 않습니다. 현재 범위로 PKCE 시도하려면 이 기능을 켜십시오. 동의 화면이 멈추면 다시 끄세요."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 계정 임대",

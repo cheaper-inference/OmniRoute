@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ruční konfigurace buildu pro Grok",
     "mistralVibeInstallHint": "Přímé použití vyžaduje Mistral Vibe CLI (`vibe` / `vibe-acp`) na tomto počítači. Ruční konfigurace zůstává k dispozici.",
     "mistralVibeManualConfigTitle": "Ruční konfigurace Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ukazuje na OmniRoute, ale {envPath} nemá žádné OMNIROUTE_API_KEY, takže CLI se nemůže ověřit. Záloha obsahuje pouze config.toml, nikdy klíč. Klepnutím na tlačítko Použít zapište klíč znovu.",
     "removeMapping": "Odebrat mapování"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrola",
     "valid": "Platný",
     "invalid": "Neplatný",
+    "localOnly": "Pouze místní",
     "creating": "Vytvářím...",
     "validationChecksAnthropicCompatible": "Ověření provádí {provider} ověřením klíče API.",
     "validationChecksOpenAiCompatible": "Ověření {provider} probíhá přes /models na vaší základní URL adrese.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Provozuje oficiální svazek Mistral vibe-acp stdio, takže požadavky se započítávají do vašeho rozpočtu na předplatné Vibe.",
     "mistralVibeTransportHintHttp": "Odesílá přímé požadavky /v1/chat/completions na api.mistral.ai (účtuje proti api_budget, pokud není povolena atribuce Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Zadávání obrázků a volání nástrojů fungují pouze přes Direct HTTP. Kabelový svazek ACP obdrží jednu textovou výzvu, takže OmniRoute vynechá obrázky a nástroje z požadavku, zaznamenává, že to udělal, a neuvádí ani jednu z funkcí pro tohoto poskytovatele, když připojení používá ACP.",
     "mistralVibeRuntimeReady": "připraveno na vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Binární soubor vibe-acp nebyl detekován na PATH nebo výchozí instalační cestě. Nainstalujte mistral-vibe nebo nastavte VIBE_ACP_BIN na serveru pro jiné umístění.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatické čištění dávek a souborů",
         "description": "Umožní procesu automatického čištění mazat terminální úlohy Batch API (completed/failed/cancelled/expired) starší než OMNIROUTE_BATCH_RETENTION_DAYS, včetně jejich kontrolních bodů po jednotlivých řádcích, a vymazat obsah BLOB nahraných souborů, jejichž platnost překročila hodnotu expires_at. Ve výchozím stavu vypnuto: každá stávající instalace uchovává tato data přesně jako dříve, dokud se operátor nerozhodne tuto funkci aktivovat. Trasa DELETE /api/v1/batches/delete-completed spouštěná operátorem zůstává v obou případech nedotčena – jedná se o samostatný, nepodmíněný kontrakt veřejného API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitační OAuth PKCE",
+        "description": "Odešlete výzvu s kódem PKCE (S256) při přihlášení do prohlížeče Antigravity a agy a ověřovatel odpovídajícího kódu v žádosti o token. Ve výchozím nastavení vypnuto: přihlášení neodesílá žádnou výzvu ani ověřovatel, přesně jako dříve, protože dřívější přihlášení, které kombinovalo PKCE s rozsahem openid, zastavilo obrazovku souhlasu Google pro desktopového klienta. Zapněte jej a zkuste PKCE s aktuálními rozsahy; pokud se obrazovka souhlasu zastaví, znovu ji vypněte."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zapůjčení účtu Antigravity",

@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Reported cache reads only, already included in total input.",
     "title": "Analytics",
     "usageAnalyticsTitle": "Usage Analytics",
+    "reportTimedOut": "The usage report took too long to load. It will retry automatically.",
     "tokenDisplayCompact": "Compact",
     "tokenDisplayExact": "Exact",
     "tokenDisplayMode": "Token Display Mode",
@@ -4074,6 +4075,7 @@
     "manualConfigTitle": "Grok Build manual config",
     "mistralVibeInstallHint": "Direct Apply needs the Mistral Vibe CLI (`vibe` / `vibe-acp`) on this computer. Manual Config stays available.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "config.toml points at OmniRoute, but {envPath} has no OMNIROUTE_API_KEY, so the CLI cannot authenticate. A backup holds config.toml only, never the key. Click Apply to write the key again.",
     "removeMapping": "Remove mapping"
   },
   "modelCatalog": {
@@ -7038,6 +7040,7 @@
     "check": "Check",
     "valid": "Valid",
     "invalid": "Invalid",
+    "localOnly": "Local only",
     "creating": "Creating...",
     "validationChecksAnthropicCompatible": "Validation checks {provider} by verifying the API key.",
     "validationChecksOpenAiCompatible": "Validation checks {provider} via /models on your base URL.",
@@ -7081,6 +7084,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Runs Mistral's official vibe-acp stdio harness so requests count against your Vibe subscription budget.",
     "mistralVibeTransportHintHttp": "Sends direct /v1/chat/completions requests to api.mistral.ai (bills against api_budget unless Vibe attribution is enabled).",
+    "mistralVibeAcpTextOnlyNotice": "Image input and tool calling work only over Direct HTTP. The ACP harness receives one text prompt, so OmniRoute leaves images and tools out of the request, logs that it did, and does not list either capability for this provider while a connection uses ACP.",
     "mistralVibeRuntimeReady": "vibe-acp ready ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary not detected on PATH or default install paths. Install mistral-vibe, or set VIBE_ACP_BIN on the server for another location.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16076,6 +16080,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch & File Auto-Cleanup",
         "description": "Let the automatic cleanup sweep delete terminal (completed/failed/cancelled/expired) Batch API jobs older than OMNIROUTE_BATCH_RETENTION_DAYS, along with their per-line checkpoints, and clear the BLOB content of uploaded files past their own expires_at. Off by default: every existing install keeps this data exactly as before until an operator opts in. The operator-triggered DELETE /api/v1/batches/delete-completed route is unaffected either way -- it is a separate, unconditional public API contract."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Send a PKCE (S256) code challenge in the Antigravity and agy browser sign-in, and the matching code verifier in the token request. Off by default: the sign-in sends no challenge and no verifier, exactly as before, because an earlier sign-in that combined PKCE with the openid scope stalled the Google consent screen for the desktop client. Turn it on to try PKCE with the current scopes; if the consent screen stalls, turn it off again."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Account Lease",

@@ -252,6 +252,7 @@ Provider-specific integration guides.
 - [DEMON_ROUTE.md](providers/DEMON_ROUTE.md) — Demon Route (API-key gateway).
 - [GITHUB-COPILOT.md](providers/GITHUB-COPILOT.md) — GitHub Copilot Provider.
 - [MINIMAX_CODE.md](providers/MINIMAX_CODE.md) — MiniMax Code Provider.
+- [MISTRAL_VIBE.md](providers/MISTRAL_VIBE.md) — Mistral Vibe transports (ACP and Direct HTTP), budgets and the CLI card.
 - [REPLICATE-CEREBRIUM.md](providers/REPLICATE-CEREBRIUM.md) — Replicate and Cerebrium chat providers.
 - [grok-cli-media.md](providers/grok-cli-media.md) — Grok Build OAuth media.
 

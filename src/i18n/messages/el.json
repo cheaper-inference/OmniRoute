@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Χειροκίνητη ρύθμιση Grok Build",
     "mistralVibeInstallHint": "Το Direct Apply χρειάζεται το Mistral Vibe CLI (`vibe` / `vibe-acp`) σε αυτόν τον υπολογιστή. Η Manual Config παραμένει διαθέσιμη.",
     "mistralVibeManualConfigTitle": "Μη αυτόματη διαμόρφωση Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml δείχνει στο OmniRoute, αλλά {envPath} δεν έχει OMNIROUTE_API_KEY, επομένως το CLI δεν μπορεί να ελέγξει την ταυτότητα. Ένα αντίγραφο ασφαλείας κρατά μόνο config.toml, ποτέ το κλειδί. Κάντε κλικ στο Apply για να γράψετε ξανά το κλειδί.",
     "removeMapping": "Κατάργηση αντιστοίχισης"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Έλεγχος",
     "valid": "Έγκυρο",
     "invalid": "Μη έγκυρο",
+    "localOnly": "Μόνο τοπικά",
     "creating": "Δημιουργία...",
     "validationChecksAnthropicCompatible": "Η επικύρωση ελέγχει το {provider} επαληθεύοντας το κλειδί API.",
     "validationChecksOpenAiCompatible": "Η επικύρωση ελέγχει το {provider} μέσω του /models στη βασική διεύθυνση URL σας.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Απευθείας HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Εκτελεί την επίσημη πλεξούδα vibe-acp stdio της Mistral, επομένως τα αιτήματα υπολογίζονται στον προϋπολογισμό συνδρομής Vibe.",
     "mistralVibeTransportHintHttp": "Στέλνει απευθείας αιτήματα /v1/chat/completions στο api.mistral.ai (λογαριασμοί έναντι του api_budget εκτός εάν είναι ενεργοποιημένη η απόδοση Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Η εισαγωγή εικόνας και η κλήση εργαλείου λειτουργούν μόνο μέσω Direct HTTP. Η πλεξούδα ACP λαμβάνει ένα μήνυμα κειμένου, επομένως OmniRoute αφήνει εικόνες και εργαλεία εκτός αιτήματος, καταγράφει ότι έκανε και δεν αναφέρει καμία από τις δύο δυνατότητες για αυτόν τον πάροχο ενώ μια σύνδεση χρησιμοποιεί ACP.",
     "mistralVibeRuntimeReady": "έτοιμο vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Το δυαδικό vibe-acp δεν ανιχνεύτηκε σε PATH ή προεπιλεγμένες διαδρομές εγκατάστασης. Εγκαταστήστε το mistral-vibe ή ρυθμίστε VIBE_ACP_BIN στον διακομιστή για άλλη τοποθεσία.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Αυτόματος καθαρισμός Batch & αρχείων",
         "description": "Επιτρέψτε στον αυτόματο καθαρισμό να διαγράφει τερματισμένες (completed/failed/cancelled/expired) εργασίες Batch API παλαιότερες από OMNIROUTE_BATCH_RETENTION_DAYS, μαζί με τα σημεία ελέγχου ανά γραμμή, και να εκκαθαρίζει το περιεχόμενο BLOB των μεταφορτωμένων αρχείων μετά τη λήξη του δικού τους expires_at. Απενεργοποιημένο από προεπιλογή: κάθε υπάρχουσα εγκατάσταση διατηρεί αυτά τα δεδομένα ακριβώς όπως και πριν, μέχρι ένας χειριστής να το ενεργοποιήσει. Η διαδρομή DELETE /api/v1/batches/delete-completed που εκτελείται από χειριστή δεν επηρεάζεται σε καμία περίπτωση — αποτελεί ξεχωριστό, ανεπιφύλακτο δημόσιο συμβόλαιο API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Αντιβαρύτητα OAuth PKCE",
+        "description": "Στείλτε μια πρόκληση κωδικού PKCE (S256) στη σύνδεση στο πρόγραμμα περιήγησης Antigravity και agy και τον αντίστοιχο εργαλείο επαλήθευσης κώδικα στο αίτημα διακριτικού. Απενεργοποίηση από προεπιλογή: η είσοδος δεν στέλνει καμία πρόκληση και κανέναν επαληθευτή, ακριβώς όπως πριν, επειδή μια προηγούμενη σύνδεση που συνδύαζε PKCE με το εύρος openid εμπόδισε την οθόνη συναίνεσης Google για τον υπολογιστή-πελάτη υπολογιστή. Ενεργοποιήστε το για να δοκιμάσετε PKCE με τα τρέχοντα πεδία. Εάν η οθόνη συναίνεσης σταματήσει, απενεργοποιήστε την ξανά."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Εκμίσθωση λογαριασμού Antigravity",

@@ -10,7 +10,7 @@ lastUpdated: 2026-06-28
 
 OmniRoute exposes an extensible Skills framework that lets language models (and operators) compose reusable capabilities — from filesystem reads and HTTP requests to sandboxed code execution and curated marketplace skills.
 
-A skill is a versioned, schema-defined unit of work. OmniRoute can inject skills as tool definitions into outbound requests, intercept tool calls coming back from the model, run the matching handler, and feed the result back to the model so the conversation can continue. The model never sees the implementation — only the tool interface.
+A skill is a versioned, schema-defined unit of work. OmniRoute can inject skills as tool definitions into outbound requests, intercept tool calls coming back from the model, run the matching handler, and, on non-streaming requests with the server-owned tool loop turned on, feed the result back to the model so the conversation can continue (see [Streaming and the Server-Owned Tool Loop](#streaming-and-the-server-owned-tool-loop)). The model never sees the implementation — only the tool interface.
 
 ---
 
@@ -69,6 +69,8 @@ Each skill has a runtime mode that controls when it is injected:
 
 `auto` is the default for marketplace-installed skills. `enabled=true` and `mode="off"` together mean "registered but inactive" — toggling `enabled` via the legacy column also bumps `mode` so older codepaths stay consistent (`src/app/api/skills/[id]/route.ts`).
 
+Skills are injected only into requests that OmniRoute runs non-streaming, so a request with `"stream": true` normally gets none, whatever the mode. See [Streaming and the Server-Owned Tool Loop](#streaming-and-the-server-owned-tool-loop).
+
 ### Status (executions)
 
 Skill executions are tracked in the `skill_executions` table with the following statuses (`src/lib/skills/types.ts`):
@@ -120,9 +122,20 @@ Top `AUTO_MAX_SKILLS = 5` skills with `score >= AUTO_MIN_SCORE = 3` are injected
 1. `extractToolCalls()` reads provider-specific shapes (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
 2. Built-in tool aliases (e.g. `omniroute_web_search` → `web_search`) are resolved first. Built-in handlers run inline.
 3. Anything else routes through `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Results are spliced back into the response — `tool_results`, `function_call_output` items, or Anthropic `tool_result` blocks as appropriate.
+4. Results are spliced back into the response: a `tool_results` array on Chat Completions, `function_call_output` items on the Responses API, and plain assistant text blocks on Anthropic Messages, because Anthropic accepts `tool_result` blocks only in user messages. The exception is `omniroute_web_search`, which becomes a `server_tool_use` + `web_search_tool_result` pair.
 
 `customSkillExecutionEnabled` in the execution context can be set to `false` to allow only built-in interception (used by request paths that explicitly disable user-defined handlers).
+
+### Streaming and the Server-Owned Tool Loop
+
+Skills and the built-in memory tools are injected only into requests that OmniRoute runs non-streaming (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute intercepts tool calls only on the non-streaming path, and a streaming client runs its tools itself, so a request with `"stream": true` gets no injected tools and is never handed a tool it did not declare. The exception is a streaming Responses API client, or a Claude client routed to Cursor, that declares a `web_search` tool OmniRoute replaces with its own fallback: OmniRoute runs that request non-streaming and replays the final answer as SSE (`open-sse/handlers/chatCore.ts`), so it follows the non-streaming rules below. A streaming agent that needs skills or memory can call them over MCP instead, with the `omniroute_skills_*` tools (see [MCP Tools](#mcp-tools)) and the `omniroute_memory_*` tools.
+
+On a non-streaming request, what happens after the model calls an injected skill depends on the `SERVER_OWNED_TOOL_LOOP_ENABLED` feature flag ([FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md)), which is off by default:
+
+- **Flag off (default).** OmniRoute runs the skill and adds the result to the response, as described in [Tool Call Interception](#tool-call-interception), but it does not call the model again, so the model never sees the result. On Chat Completions the response still ends with the model's tool call (`finish_reason: "tool_calls"`) and carries the output in `tool_results`. To continue, the client has to send the result back itself.
+- **Flag on.** For Chat Completions (`/v1/chat/completions`) and Anthropic Messages (`/v1/messages`), OmniRoute sends the skill results back to the model and returns the model's next answer (`src/lib/skills/serverOwnedToolLoop.ts`). It makes at most 3 follow-up calls (`MAX_FOLLOW_UPS`) within a 120-second budget (`LOOP_BUDGET_MS`). The loop stops early, and the response carries the skill results gathered so far, when the model also calls a tool the client declared, when the tool output reaches its size limit, or when the follow-up count or the time budget runs out.
+
+The loop runs only for those two APIs. It never runs for streaming requests or for the Responses API (`/v1/responses`), whatever the flag says (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Running it on streaming requests is tracked in [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 

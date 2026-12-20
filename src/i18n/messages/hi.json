@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "ग्राक बिल्ड मैन्युअल कॉन्फ़िग",
     "mistralVibeInstallHint": "डायरेक्ट अप्लाई के लिए इस कंप्यूटर पर Mistral Vibe CLI (`vibe` / `vibe-acp`) की आवश्यकता है। मैनुअल कॉन्फिग उपलब्ध रहता है।",
     "mistralVibeManualConfigTitle": "Mistral वाइब मैनुअल कॉन्फ़िगरेशन",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute पर इंगित करता है, लेकिन {envPath} कोई OMNIROUTE_API_KEY नहीं है, इसलिए CLI प्रमाणित नहीं कर सकता है। बैकअप में केवल config.toml होता है, कुंजी कभी नहीं। कुंजी को दोबारा लिखने के लिए लागू करें पर क्लिक करें।",
     "removeMapping": "मैपिंग हटाएँ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "जांचें",
     "valid": "मान्य",
     "invalid": "अमान्य",
+    "localOnly": "केवल स्थानीय",
     "creating": "बनाया जा रहा है...",
     "validationChecksAnthropicCompatible": "सत्यापन एपीआई कुंजी को सत्यापित करके {provider} की जांच करता है।",
     "validationChecksOpenAiCompatible": "सत्यापन आपके आधार URL पर /मॉडल के माध्यम से {provider} की जाँच करता है।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "प्रत्यक्ष HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral का आधिकारिक वाइब-एसीपी stdio हार्नेस चलाता है इसलिए अनुरोध आपके वाइब सब्सक्रिप्शन बजट में गिने जाते हैं।",
     "mistralVibeTransportHintHttp": "api.mistral.ai पर सीधे /v1/chat/completions अनुरोध भेजता है (जब तक Vibe एट्रिब्यूशन सक्षम न हो, api_budget के विरुद्ध बिल)।",
+    "mistralVibeAcpTextOnlyNotice": "इमेज इनपुट और टूल कॉलिंग केवल डायरेक्ट HTTP पर काम करते हैं। ACP हार्नेस को एक टेक्स्ट प्रॉम्प्ट प्राप्त होता है, इसलिए OmniRoute अनुरोध से छवियों और उपकरणों को छोड़ देता है, जो लॉग करता है, और इस प्रदाता के लिए किसी भी क्षमता को सूचीबद्ध नहीं करता है जबकि कनेक्शन ACP उपयोग करता है।",
     "mistralVibeRuntimeReady": "वाइब-एसीपी तैयार ({command})",
     "mistralVibeRuntimeMissing": "वाइब-एसीपी बाइनरी PATH या डिफ़ॉल्ट इंस्टॉल पथों पर नहीं पाई गई। मिस्ट्रल-वाइब स्थापित करें, या किसी अन्य स्थान के लिए सर्वर पर VIBE_ACP_BIN सेट करें।",
     "mistralVibeAcpBinaryLabel": "ACP बाइनरी ओवरराइड",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "बैच और फ़ाइल ऑटो-क्लीनअप",
         "description": "स्वचालित क्लीनअप स्वीप को OMNIROUTE_BATCH_RETENTION_DAYS से पुराने टर्मिनल (completed/failed/cancelled/expired) Batch API जॉब्स को उनके प्रति-लाइन चेकपॉइंट्स के साथ हटाने दें, और अपनी expires_at पार कर चुकी अपलोड की गई फ़ाइलों की BLOB सामग्री को साफ़ करने दें। डिफ़ॉल्ट रूप से बंद: जब तक कोई ऑपरेटर ऑप्ट इन नहीं करता, प्रत्येक मौजूदा इंस्टॉल इस डेटा को पहले की तरह ही सुरक्षित रखता है। ऑपरेटर द्वारा ट्रिगर किया गया DELETE /api/v1/batches/delete-completed रूट किसी भी स्थिति में अप्रभावित रहता है -- यह एक अलग, बिना शर्त वाला सार्वजनिक API अनुबंध है।"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "एंटीग्रेविटी OAuth PKCE",
+        "description": "एंटीग्रेविटी और एजी ब्राउज़र साइन-इन में एक PKCE (S256) कोड चुनौती और टोकन अनुरोध में मिलान कोड सत्यापनकर्ता भेजें। डिफ़ॉल्ट रूप से बंद: साइन-इन कोई चुनौती या कोई सत्यापनकर्ता नहीं भेजता है, बिल्कुल पहले की तरह, क्योंकि पहले के साइन-इन ने ओपनआईडी स्कोप के साथ संयुक्त PKCE डेस्कटॉप क्लाइंट के लिए Google सहमति स्क्रीन को रोक दिया था। मौजूदा दायरे के साथ PKCE आज़माने के लिए इसे चालू करें; यदि सहमति स्क्रीन रुक जाती है, तो इसे फिर से बंद कर दें।"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity अकाउंट लीज़",
