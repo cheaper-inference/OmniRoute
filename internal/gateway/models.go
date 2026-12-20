@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -10,6 +11,12 @@ import (
 
 	"omniroute/internal/store"
 )
+
+type modelsCacheEntry struct {
+	data      []map[string]any
+	expiresAt time.Time
+	cacheKey  string
+}
 
 const maxCatalogPageLimit = 10_000
 
@@ -93,7 +100,13 @@ func (g *Gateway) handleModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows := gw.buildModelsCatalog(r, authCtx, settings, q)
+	// Check for cache bypass via Cache-Control: no-cache
+	cacheControl := r.Header.Get("Cache-Control")
+	bypassCache := strings.Contains(strings.ToLower(cacheControl), "no-cache")
+
+	// Get or build the full catalog (cached for 5s by default)
+	rows := gw.getOrBuildModelsCatalog(ctx, authCtx, settings, q, bypassCache)
+
 	if hasDiscovery {
 		rows = applyModelsDiscoveryFilters(rows, filters)
 	}
@@ -123,6 +136,118 @@ func (g *Gateway) handleModels(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Length", strconv.Itoa(len(encoded)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(encoded)
+}
+
+// getOrBuildModelsCatalog returns the full models catalog, using a 5s TTL cache
+// with singleflight to prevent thundering herd. The cache key includes the query
+// parameters that affect the catalog output (prefix, capability, etc.). Returns a
+// cloned slice to avoid data races. The cache is bypassed if bypassCache is true
+// or if the cache is disabled via SetModelsCacheDisabled.
+func (g *Gateway) getOrBuildModelsCatalog(
+	ctx context.Context,
+	authCtx *AuthContext,
+	settings *store.GatewaySettings,
+	q url.Values,
+	bypassCache bool,
+) []map[string]any {
+	if g.modelsCacheDisabled.Load() || bypassCache {
+		return g.buildModelsCatalog(rFromContext(ctx), authCtx, settings, q)
+	}
+
+	// Build a cache key from the query parameters that affect the catalog output.
+	// We include the most influential params: prefix, capability, min_context, kind, q.
+	cacheKey := buildCacheKey(q)
+
+	// Fast path: check if we have a valid cached entry
+	if entry := g.modelsCache.Load(); entry != nil && time.Now().Before(entry.expiresAt) && entry.cacheKey == cacheKey {
+		return cloneModelRows(entry.data)
+	}
+
+	// Slow path: use singleflight to build the catalog once
+	v, err, _ := g.modelsCacheGroup.Do(cacheKey, func() (any, error) {
+		// Double-check after acquiring the lock
+		if entry := g.modelsCache.Load(); entry != nil && time.Now().Before(entry.expiresAt) && entry.cacheKey == cacheKey {
+			return cloneModelRows(entry.data), nil
+		}
+
+		// Build the catalog (need a request-like object for buildModelsCatalog)
+		req := rFromContext(ctx)
+		rows := g.buildModelsCatalog(req, authCtx, settings, q)
+
+		// Store in cache with TTL
+		ttl := g.modelsCacheTTL
+		if ttl <= 0 {
+			ttl = 5 * time.Second
+		}
+		g.modelsCache.Store(&modelsCacheEntry{
+			data:      rows,
+			expiresAt: time.Now().Add(ttl),
+			cacheKey:  cacheKey,
+		})
+		return cloneModelRows(rows), nil
+	})
+
+	if err != nil {
+		// On error, fall back to building without cache
+		return g.buildModelsCatalog(rFromContext(ctx), authCtx, settings, q)
+	}
+
+	return v.([]map[string]any)
+}
+
+// buildCacheKey builds a cache key from the query parameters that affect the
+// models catalog output. Only parameters that meaningfully change the result are
+// included to keep the key short and stable.
+func buildCacheKey(q url.Values) string {
+	var keys []string
+	for _, k := range []string{"prefix", "capability", "min_context", "kind", "q"} {
+		if vals := q[k]; len(vals) > 0 {
+			keys = append(keys, k+"="+vals[0])
+		}
+	}
+	if len(keys) == 0 {
+		return "models-catalog"
+	}
+	return "models-catalog?" + strings.Join(keys, "&")
+}
+
+// cloneModelRows returns a deep copy of the model rows to prevent data races
+// when the cached data is accessed concurrently.
+func cloneModelRows(rows []map[string]any) []map[string]any {
+	if rows == nil {
+		return nil
+	}
+	cloned := make([]map[string]any, len(rows))
+	for i, row := range rows {
+		if row == nil {
+			cloned[i] = nil
+			continue
+		}
+		clonedRow := make(map[string]any, len(row))
+		for k, v := range row {
+			clonedRow[k] = v
+		}
+		cloned[i] = clonedRow
+	}
+	return cloned
+}
+
+// SetModelsCacheDisabled disables the models catalog cache (for testing).
+func (g *Gateway) SetModelsCacheDisabled(disabled bool) {
+	g.modelsCacheDisabled.Store(disabled)
+}
+
+// SetModelsCacheTTL sets the TTL for the models catalog cache (for testing).
+func (g *Gateway) SetModelsCacheTTL(ttl time.Duration) {
+	g.modelsCacheTTL = ttl
+}
+
+// rFromContext creates a minimal request-like object from context for catalog building.
+// This is used when the cache is bypassed or during cache population.
+func rFromContext(ctx context.Context) *http.Request {
+	// Create a dummy request with empty query values
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "/v1/models", nil)
+	return req
 }
 
 func parseModelsDiscoveryFilters(q url.Values) (modelCatalogFilters, bool, string) {

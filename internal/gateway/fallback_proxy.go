@@ -117,6 +117,9 @@ func (fp *FallbackProxy) ProxyRequest(w http.ResponseWriter, r *http.Request, su
 	req.Header.Del(headerV1FallbackSecret)
 	req.Header.Del(headerGoFallback)
 	req.Header.Set(headerGoFallback, "1")
+	// Force uncompressed responses on the loopback hop because copyFallbackResponseHeaders
+	// strips Content-Encoding before relaying bytes back to the client.
+	req.Header.Set("Accept-Encoding", "identity")
 	if secret := os.Getenv("OMNIROUTE_V1_FALLBACK_SECRET"); secret != "" {
 		req.Header.Set(headerV1FallbackSecret, secret)
 	}
@@ -178,8 +181,14 @@ func (fp *FallbackProxy) ProxyRequest(w http.ResponseWriter, r *http.Request, su
 func copyFallbackRequestHeaders(dst, src http.Header) {
 	for k, vals := range src {
 		lower := strings.ToLower(k)
+		if strings.HasPrefix(lower, "x-forwarded-") {
+			continue
+		}
 		switch lower {
-		case "host", "connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "content-length":
+		case "host", "connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "content-length",
+			"accept-encoding",
+			"x-real-ip", "forwarded", "via",
+			"x-omniroute-peer-ip", "x-omniroute-via-proxy", "x-omniroute-client-ip":
 			continue
 		}
 		for _, v := range vals {

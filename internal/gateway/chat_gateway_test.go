@@ -29,7 +29,7 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 func newTestGateway(t *testing.T, rt roundTripFunc, fbProxy *FallbackProxy) (*Gateway, *store.DB) {
 	t.Helper()
 	dbPath := filepath.Join(t.TempDir(), "test.sqlite")
-	schemaPath := filepath.Join("..", "..", "migration", "sqlite_schema_snapshot.sql")
+	schemaPath := filepath.Join("..", "store", "testdata", "sqlite_schema_snapshot.sql")
 	schemaBytes, err := os.ReadFile(schemaPath)
 	if err != nil {
 		t.Fatalf("read schema snapshot: %v", err)

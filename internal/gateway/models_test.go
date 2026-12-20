@@ -1,14 +1,23 @@
 package gateway
 
 import (
+	"context"
+	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"go.uber.org/goleak"
+	sqliteDriver "modernc.org/sqlite"
 
 	"omniroute/internal/store"
 )
@@ -374,5 +383,446 @@ func TestModels_HeadOptionsAndCodexDelegation(t *testing.T) {
 		seenGoFB != "1" || seenSecret != fallbackSecret {
 		t.Fatalf("unexpected codex fallback request: path=%q query=%q goFB=%q secret=%q",
 			seenPath, seenQuery, seenGoFB, seenSecret)
+	}
+}
+
+func TestFallbackProxy_StripsProxyHopAndEncodingHeaders(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	const fallbackSecret = "fallback-sanitize-secret"
+	t.Setenv("OMNIROUTE_V1_FALLBACK_SECRET", fallbackSecret)
+
+	var seen http.Header
+	fbServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = r.Header.Clone()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"ok":true}`)
+	}))
+	defer fbServer.Close()
+
+	fp := NewFallbackProxyWithBaseURL(fbServer.URL)
+	defer fp.client.CloseIdleConnections()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/models?catalog=codex", nil)
+	req.Header.Set("X-Forwarded-For", "127.0.0.1")
+	req.Header.Set("X-Forwarded-Host", "127.0.0.1:20128")
+	req.Header.Set("X-Forwarded-Proto", "http")
+	req.Header.Set("X-Real-IP", "127.0.0.1")
+	req.Header.Set("Forwarded", "for=127.0.0.1")
+	req.Header.Set("Via", "1.1 proxy")
+	req.Header.Set("X-OmniRoute-Peer-IP", "forged")
+	req.Header.Set("X-OmniRoute-Via-Proxy", "forged")
+	req.Header.Set("X-OmniRoute-Client-IP", "forged")
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+	req.Header.Set("Authorization", "Bearer sk-test-key")
+
+	rec := httptest.NewRecorder()
+	fp.ProxyRequest(rec, req, "models", nil, "corr-123")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+
+	for _, forbidden := range []string{
+		"X-Forwarded-For",
+		"X-Forwarded-Host",
+		"X-Forwarded-Proto",
+		"X-Real-IP",
+		"Forwarded",
+		"Via",
+		"X-OmniRoute-Peer-IP",
+		"X-OmniRoute-Via-Proxy",
+		"X-OmniRoute-Client-IP",
+	} {
+		if got := seen.Get(forbidden); got != "" {
+			t.Errorf("expected header %s to be stripped on internal fallback hop, got %q", forbidden, got)
+		}
+	}
+	if got := seen.Get("Accept-Encoding"); got != "identity" {
+		t.Errorf("Accept-Encoding = %q, want identity", got)
+	}
+	if got := seen.Get("Authorization"); got != "Bearer sk-test-key" {
+		t.Errorf("Authorization = %q, want Bearer sk-test-key", got)
+	}
+	if got := seen.Get(headerV1FallbackSecret); got != fallbackSecret {
+		t.Errorf("%s = %q, want %q", headerV1FallbackSecret, got, fallbackSecret)
+	}
+}
+
+type countingSQLiteConnector struct {
+	dsn         string
+	base        *sqliteDriver.Driver
+	queryCount  *atomic.Int64
+	queryGate   func(query string)
+}
+
+func (c *countingSQLiteConnector) Connect(ctx context.Context) (driver.Conn, error) {
+	conn, err := c.base.Open(c.dsn)
+	if err != nil {
+		return nil, err
+	}
+	return &countingSQLiteConn{
+		Conn:       conn,
+		queryCount: c.queryCount,
+		queryGate:  c.queryGate,
+	}, nil
+}
+
+func (c *countingSQLiteConnector) Driver() driver.Driver {
+	return c.base
+}
+
+type countingSQLiteConn struct {
+	driver.Conn
+	queryCount *atomic.Int64
+	queryGate  func(query string)
+}
+
+func (c *countingSQLiteConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+	c.queryCount.Add(1)
+	if c.queryGate != nil {
+		c.queryGate(query)
+	}
+	if qc, ok := c.Conn.(driver.QueryerContext); ok {
+		return qc.QueryContext(ctx, query, args)
+	}
+	return nil, driver.ErrSkip
+}
+
+func (c *countingSQLiteConn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
+	if ec, ok := c.Conn.(driver.ExecerContext); ok {
+		return ec.ExecContext(ctx, query, args)
+	}
+	return nil, driver.ErrSkip
+}
+
+func (c *countingSQLiteConn) Ping(ctx context.Context) error {
+	if p, ok := c.Conn.(driver.Pinger); ok {
+		return p.Ping(ctx)
+	}
+	return nil
+}
+
+func (c *countingSQLiteConn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
+	if pc, ok := c.Conn.(driver.ConnPrepareContext); ok {
+		stmt, err := pc.PrepareContext(ctx, query)
+		if err != nil {
+			return nil, err
+		}
+		return &countingSQLiteStmt{Stmt: stmt, query: query, queryCount: c.queryCount, queryGate: c.queryGate}, nil
+	}
+	stmt, err := c.Conn.Prepare(query)
+	if err != nil {
+		return nil, err
+	}
+	return &countingSQLiteStmt{Stmt: stmt, query: query, queryCount: c.queryCount, queryGate: c.queryGate}, nil
+}
+
+type countingSQLiteStmt struct {
+	driver.Stmt
+	query      string
+	queryCount *atomic.Int64
+	queryGate  func(query string)
+}
+
+func (s *countingSQLiteStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
+	s.queryCount.Add(1)
+	if s.queryGate != nil {
+		s.queryGate(s.query)
+	}
+	if qc, ok := s.Stmt.(driver.StmtQueryContext); ok {
+		return qc.QueryContext(ctx, args)
+	}
+	return nil, driver.ErrSkip
+}
+
+func openCountingGatewayDB(t *testing.T, queryCount *atomic.Int64, queryGate func(string)) *store.DB {
+	t.Helper()
+
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "storage.sqlite")
+	schemaPath := filepath.Join("..", "store", "testdata", "sqlite_schema_snapshot.sql")
+	schemaBytes, err := os.ReadFile(schemaPath)
+	if err != nil {
+		t.Fatalf("read schema snapshot %q: %v", schemaPath, err)
+	}
+	baseSchema, _, found := strings.Cut(string(schemaBytes), "-- 3. Schema Column Healers")
+	if !found {
+		t.Fatalf("schema snapshot %q missing section 3 marker", schemaPath)
+	}
+
+	rawDB, err := store.OpenGatewayDB(dbPath)
+	if err != nil {
+		t.Fatalf("OpenGatewayDB: %v", err)
+	}
+	if _, err := rawDB.ExecContext(t.Context(), baseSchema); err != nil {
+		_ = rawDB.Close()
+		t.Fatalf("apply schema snapshot: %v", err)
+	}
+	seedModelsTestDB(t, rawDB)
+	if err := rawDB.Close(); err != nil {
+		t.Fatalf("close seed db: %v", err)
+	}
+
+	countedSQL := sql.OpenDB(&countingSQLiteConnector{
+		dsn:        dbPath,
+		base:       &sqliteDriver.Driver{},
+		queryCount: queryCount,
+		queryGate:  queryGate,
+	})
+	countedSQL.SetMaxOpenConns(8)
+	countedSQL.SetMaxIdleConns(8)
+	counted := &store.DB{DB: countedSQL}
+	t.Cleanup(func() { _ = counted.Close() })
+	return counted
+}
+
+func TestModels_CacheHitSingleflight(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	// Single counting DB with a gate on FROM combos so all concurrent callers
+	// genuinely arrive while the first build is in flight and coalesce via singleflight.
+	var combosQueries atomic.Int64
+	var firstQueryEntered atomic.Bool
+	release := make(chan struct{})
+	var closeOnce sync.Once
+
+	db := openCountingGatewayDB(t, &combosQueries, func(query string) {
+		if !strings.Contains(query, "FROM combos") {
+			combosQueries.Add(-1)
+			return
+		}
+		if firstQueryEntered.CompareAndSwap(false, true) {
+			<-release
+		}
+	})
+	defer db.Close()
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	gw.SetModelsCacheTTL(5 * time.Second)
+	router := NewRouter(gw)
+
+	const callers = 12
+	var wg sync.WaitGroup
+	codes := make([]int, callers)
+	for i := range callers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			codes[idx] = rec.Code
+		}(i)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for !firstQueryEntered.Load() && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if !firstQueryEntered.Load() {
+		closeOnce.Do(func() { close(release) })
+		t.Fatal("timed out waiting for first SQLite catalog query")
+	}
+	time.Sleep(25 * time.Millisecond)
+	closeOnce.Do(func() { close(release) })
+	wg.Wait()
+
+	for i, code := range codes {
+		if code != http.StatusOK {
+			t.Fatalf("caller %d status = %d, want 200", i, code)
+		}
+	}
+
+	// Sequential warm hit must also reuse the cached catalog entry.
+	recWarm := httptest.NewRecorder()
+	router.ServeHTTP(recWarm, httptest.NewRequest(http.MethodGet, "/api/v1/models", nil))
+	if recWarm.Code != http.StatusOK {
+		t.Fatalf("warm hit status = %d, want 200", recWarm.Code)
+	}
+	if got := combosQueries.Load(); got != 1 {
+		t.Fatalf("FROM combos executed %d times across %d concurrent + 1 warm hit, want 1", got, callers)
+	}
+
+	// Cache-Control: no-cache must bypass and issue one more FROM combos query.
+	reqBypass := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+	reqBypass.Header.Set("Cache-Control", "no-cache")
+	recBypass := httptest.NewRecorder()
+	router.ServeHTTP(recBypass, reqBypass)
+	if recBypass.Code != http.StatusOK {
+		t.Fatalf("bypass status = %d, want 200", recBypass.Code)
+	}
+	if got := combosQueries.Load(); got != 2 {
+		t.Fatalf("FROM combos executed %d times after no-cache bypass, want 2", got)
+	}
+}
+
+func TestModels_CacheTTLExpirationAndNoCacheBypass(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	seedModelsTestDB(t, db)
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	gw.SetModelsCacheTTL(300 * time.Millisecond)
+	router := NewRouter(gw)
+
+	get := func(noCache bool) map[string]map[string]any {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+		if noCache {
+			req.Header.Set("Cache-Control", "no-cache")
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /api/v1/models status = %d, want 200", rec.Code)
+		}
+		return indexModelsByID(decodeModelsList(t, rec.Body.Bytes()).Data)
+	}
+
+	// Prime cache before adding DynamicCombo.
+	if _, ok := get(false)["DynamicCombo"]; ok {
+		t.Fatal("DynamicCombo should not exist yet")
+	}
+
+	insertTestCombo(t, db, "cmb-dynamic", "DynamicCombo", map[string]any{
+		"strategy": "priority",
+		"enabled":  true,
+		"models":   []any{"openai/gpt-4o"},
+	})
+
+	// Still cached within TTL.
+	if _, ok := get(false)["DynamicCombo"]; ok {
+		t.Fatal("expected cached response to omit DynamicCombo before TTL expires")
+	}
+
+	// Cache-Control: no-cache bypasses the cache immediately.
+	if _, ok := get(true)["DynamicCombo"]; !ok {
+		t.Fatal("expected Cache-Control: no-cache to bypass cache and include DynamicCombo")
+	}
+
+	// Prime fresh TTL window so TTL expiration reload is tested cleanly.
+	gw.modelsCache.Store(nil)
+	if _, ok := get(false)["DynamicCombo"]; !ok {
+		t.Fatal("expected fresh cache load to include DynamicCombo")
+	}
+	insertTestCombo(t, db, "cmb-ttl", "TTLExpiredCombo", map[string]any{
+		"strategy": "priority",
+		"enabled":  true,
+		"models":   []any{"openai/gpt-4o"},
+	})
+	if _, ok := get(false)["TTLExpiredCombo"]; ok {
+		t.Fatal("expected cached response to omit TTLExpiredCombo before TTL expires")
+	}
+	time.Sleep(350 * time.Millisecond)
+	if _, ok := get(false)["TTLExpiredCombo"]; !ok {
+		t.Fatal("expected TTL expiration to reload catalog and include TTLExpiredCombo")
+	}
+}
+
+func TestModels_CacheQueryParamKeyIsolation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	seedModelsTestDB(t, db)
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	gw.SetModelsCacheTTL(5 * time.Second)
+	router := NewRouter(gw)
+
+	// Verify buildCacheKey distinguishes all 5 key dimensions independently.
+	cases := []string{
+		"/api/v1/models",
+		"/api/v1/models?prefix=alias",
+		"/api/v1/models?prefix=canonical",
+		"/api/v1/models?capability=vision",
+		"/api/v1/models?min_context=1000000",
+		"/api/v1/models?kind=chat",
+		"/api/v1/models?q=mistral-large-4",
+	}
+	seenKeys := make(map[string]string, len(cases))
+	for _, rawPath := range cases {
+		req := httptest.NewRequest(http.MethodGet, rawPath, nil)
+		key := buildCacheKey(req.URL.Query())
+		if prev, dup := seenKeys[key]; dup {
+			t.Fatalf("cache key collision between %q and %q: %q", prev, rawPath, key)
+		}
+		seenKeys[key] = rawPath
+	}
+
+	// End-to-end isolation across prefix, capability, min_context, kind, q on the live router.
+	get := func(rawPath string) map[string]map[string]any {
+		req := httptest.NewRequest(http.MethodGet, rawPath, nil)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want 200", rawPath, rec.Code)
+		}
+		return indexModelsByID(decodeModelsList(t, rec.Body.Bytes()).Data)
+	}
+
+	aliasRows := get("/api/v1/models?prefix=alias")
+	if _, ok := aliasRows["af/mistral-large-4"]; !ok {
+		t.Error("prefix=alias missing af/mistral-large-4")
+	}
+	if _, ok := aliasRows["api-airforce/mistral-large-4"]; ok {
+		t.Error("prefix=alias leaked canonical api-airforce/mistral-large-4")
+	}
+
+	canonRows := get("/api/v1/models?prefix=canonical")
+	if _, ok := canonRows["api-airforce/mistral-large-4"]; !ok {
+		t.Error("prefix=canonical missing api-airforce/mistral-large-4")
+	}
+	if _, ok := canonRows["af/mistral-large-4"]; ok {
+		t.Error("prefix=canonical leaked alias af/mistral-large-4")
+	}
+
+	capRows := get("/api/v1/models?capability=vision,thinking")
+	if len(capRows) == 0 {
+		t.Error("capability=vision,thinking returned empty set")
+	}
+	if _, ok := capRows["my-node/node-model-1"]; !ok {
+		t.Error("capability=vision,thinking missing my-node/node-model-1")
+	}
+
+	ctxRows := get("/api/v1/models?min_context=1000000")
+	if _, ok := ctxRows["openai/gpt-6.2-sol"]; !ok {
+		t.Error("min_context=1000000 missing openai/gpt-6.2-sol")
+	}
+	if _, ok := ctxRows["my-node/node-model-1"]; ok {
+		t.Error("min_context=1000000 leaked 256k model my-node/node-model-1")
+	}
+
+	embRows := get("/api/v1/models?kind=embedding")
+	if _, ok := embRows["my-node/node-model-1"]; ok {
+		t.Error("kind=embedding leaked chat model my-node/node-model-1")
+	}
+
+	qRows := get("/api/v1/models?q=mistral-large-4")
+	if _, ok := qRows["af/mistral-large-4"]; !ok {
+		t.Error("q=mistral-large-4 missing af/mistral-large-4")
+	}
+	if _, ok := qRows["SmartCombo"]; ok {
+		t.Error("q=mistral-large-4 leaked SmartCombo")
 	}
 }

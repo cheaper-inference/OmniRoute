@@ -36,7 +36,7 @@ func openGatewayTestDB(t *testing.T) (*store.DB, string) {
 
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "storage.sqlite")
-	schemaPath := filepath.Join("..", "..", "migration", "sqlite_schema_snapshot.sql")
+	schemaPath := filepath.Join("..", "store", "testdata", "sqlite_schema_snapshot.sql")
 	schemaBytes, err := os.ReadFile(schemaPath)
 	if err != nil {
 		t.Fatalf("read schema snapshot %q: %v", schemaPath, err)

@@ -63,7 +63,7 @@ func encryptFieldForTest(t *testing.T, plaintext, secret string, legacySalt bool
 func openSnapshotGatewayDB(t *testing.T, dbPath string) *DB {
 	t.Helper()
 
-	schemaPath := filepath.Join("..", "..", "migration", "sqlite_schema_snapshot.sql")
+	schemaPath := filepath.Join("testdata", "sqlite_schema_snapshot.sql")
 	schemaBytes, err := os.ReadFile(schemaPath)
 	if err != nil {
 		t.Fatalf("read schema snapshot %q: %v", schemaPath, err)

@@ -10,9 +10,11 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/singleflight"
 
 	"omniroute/internal/config"
 	"omniroute/internal/executor"
@@ -129,6 +131,13 @@ type Gateway struct {
 	aliasToProvider  map[string]string
 	providerToAlias  map[string]string
 	noAuthProviders  map[string]catalogProviderMeta
+
+	// Models catalog cache (5s TTL + singleflight for thundering herd protection)
+	modelsCacheMu       sync.RWMutex
+	modelsCache         atomic.Pointer[modelsCacheEntry]
+	modelsCacheTTL      time.Duration
+	modelsCacheDisabled atomic.Bool
+	modelsCacheGroup    singleflight.Group
 }
 
 var (
@@ -255,6 +264,7 @@ func NewGateway(deps GatewayDeps) *Gateway {
 		ownsDB:              deps.OwnsDB,
 		ownsUsageWriter:     deps.OwnsUsageWriter,
 		ownsRateLimiter:     ownsRL,
+		modelsCacheTTL:      5 * time.Second, // default 5s TTL for models catalog cache
 	}
 	gw.auth = NewGatewayAuth(gwStore, fbProxy)
 	return gw
