@@ -260,7 +260,9 @@ function grokConversationKey(
   body: unknown,
   clientHeaders: Record<string, string> | null | undefined
 ): string | null {
-  return stableSessionUuid(`grok-cli:${credentials?.connectionId ?? ""}`, body, clientHeaders);
+  return stableSessionUuid(`grok-cli:${credentials?.connectionId ?? ""}`, body, clientHeaders, {
+    leaveToolsOut: true,
+  });
 }
 
 export class GrokCliExecutor extends BaseExecutor {

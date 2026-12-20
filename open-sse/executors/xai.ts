@@ -296,7 +296,8 @@ export class XaiExecutor extends BaseExecutor {
     const convId = stableSessionUuid(
       `${this.provider}:${credentials.connectionId ?? ""}`,
       body,
-      clientHeaders
+      clientHeaders,
+      { leaveToolsOut: true }
     );
     if (convId) headers["x-grok-conv-id"] = convId;
     return headers;
