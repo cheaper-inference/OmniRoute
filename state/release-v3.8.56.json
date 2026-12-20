@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b556",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b556-75af49477759",
+    "candidateSha": "75af49477759cca705cfbcb27378f8339f0286a9",
+    "baseSha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
+    "treeSha": "652d7b460fcd92196778e8f829c248c29f534665",
+    "prs": [
+      {
+        "n": 23607,
+        "head": "e136a53ee05ea9e100f8b5f169568f181d98eeb9",
+        "title": "fix(ci): answer undeclared methods on documented auth and key routes",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-20T04:15:42Z"
+      },
+      {
+        "n": 22896,
+        "head": "28dae524460db5f7580443e7d24b985e28b2ee4e",
+        "title": "fix(combos): skip hidden and unroutable seats in computed context length",
+        "author": "audioscavenger",
+        "labeledAt": "2026-12-20T04:15:52Z"
+      },
+      {
+        "n": 19972,
+        "head": "9e95ad9f0d010f8905dfd866937058e46168d999",
+        "title": "fix(sse): scope a bare Cursor empty turn to the model, not the provider breaker",
+        "author": "krzemienski",
+        "labeledAt": "2026-12-20T04:16:02Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T04:24:22.007Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 555,
-    "ciRuns": 435,
+    "batchSeq": 556,
+    "ciRuns": 436,
     "landedPrs": 1016,
     "landedBatches": 388,
     "redBatches": 49,
@@ -88,24 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T05:47:23.148Z",
-      "type": "batch-started",
-      "batchId": "b507",
-      "prs": [
-        23285,
-        23290
-      ],
-      "sha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
-      "detail": "2 PR(s) on 0e20d096ff92; window 8; stacked on b506, compared with 580f1f7b0f93",
-      "labeledAt": {
-        "23285": "2026-12-18T05:45:31Z",
-        "23290": "2026-12-18T05:45:31Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50234665478"
-    },
     {
       "at": "2026-12-18T05:55:57.619Z",
       "type": "checks-green",
@@ -2993,9 +3009,29 @@
       ],
       "sha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50578906020"
+    },
+    {
+      "at": "2026-12-20T04:24:27.285Z",
+      "type": "batch-started",
+      "batchId": "b556",
+      "prs": [
+        23607,
+        22896,
+        19972
+      ],
+      "sha": "75af49477759cca705cfbcb27378f8339f0286a9",
+      "detail": "3 PR(s) on 790e03b90336; window 8",
+      "labeledAt": {
+        "19972": "2026-12-20T04:16:02Z",
+        "22896": "2026-12-20T04:15:52Z",
+        "23607": "2026-12-20T04:15:42Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50580503880"
     }
   ],
-  "updatedAt": "2026-12-20T04:06:09.131Z",
+  "updatedAt": "2026-12-20T04:24:28.934Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
