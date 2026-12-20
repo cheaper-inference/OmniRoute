@@ -3334,7 +3334,12 @@ async function handleSingleModelChat(
       // Combo targets never emergency-hop: the combo is the operator's fallback policy
       // (target-level orchestration plus the global fallback #689 after it), and a
       // per-target hop burns extra upstream calls against exhausted providers (#1731).
-      const emergencyHopAllowed = !runtimeOptions.providerFailoverPending && !comboName;
+      // Automated probes (the dashboard's account test, the combo live test, assessments)
+      // never hop either: they check one provider/account, so the fallback model's answer
+      // would report an out-of-credit account as working. Same rule provider failover
+      // applies to a live test (providerFailover.ts isPinned).
+      const emergencyHopAllowed =
+        !runtimeOptions.providerFailoverPending && !comboName && !runtimeOptions.automatedProbe;
       if (!runtimeOptions.emergencyFallbackTried && emergencyHopAllowed) {
         const fallbackDecision = await resolveEmergencyFallbackDecision(
           Number(result.status || 0),
