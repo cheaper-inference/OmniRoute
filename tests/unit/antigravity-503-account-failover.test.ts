@@ -122,6 +122,50 @@ test("a 429 is handled exactly as before, with or without another account", asyn
   assert.deepEqual(withFailover, without);
 });
 
+test("a capacity 503 whose body is larger than the error-body cap is treated as any other 503", async () => {
+  // The reason sits at the start of the body, but the body runs past the 64 KiB cap: the
+  // executor reads only up to the cap, so it does not count as a capacity answer.
+  const oversized = () => {
+    const body = {
+      error: {
+        code: 503,
+        status: "UNAVAILABLE",
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+            reason: "MODEL_CAPACITY_EXHAUSTED",
+          },
+          { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "0.01s" },
+        ],
+        message: "x".repeat(70 * 1024),
+      },
+    };
+    return new Response(JSON.stringify(body), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  const withFailover = await runWithUpstream([oversized, okSSE], true);
+  const without = await runWithUpstream([oversized, okSSE], false);
+  assert.deepEqual(withFailover, without);
+  assert.deepEqual(withFailover, { status: 200, calls: 2 });
+});
+
+test("a 503 whose body cannot be read is treated as any other 503", async () => {
+  const unreadable = () =>
+    new Response(
+      new ReadableStream({
+        pull(controller) {
+          controller.error(new Error("body read failed"));
+        },
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  const withFailover = await runWithUpstream([unreadable, okSSE], true);
+  const without = await runWithUpstream([unreadable, okSSE], false);
+  assert.deepEqual(withFailover, without);
+});
+
 test("hasAlternateAntigravityAccount: only an eligible, different account counts", async () => {
   const a = await providersDb.createProviderConnection({
     provider: "antigravity",

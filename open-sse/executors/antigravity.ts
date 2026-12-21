@@ -53,6 +53,7 @@ import {
 import { buildGeminiTools } from "../translator/helpers/geminiToolsSanitizer.ts";
 import { sanitizeGeminiPartFunctionResponse } from "../translator/request/openai-to-gemini/helpers.ts";
 import { logger } from "../utils/logger.ts";
+import { readErrorBodyText } from "../utils/error.ts";
 import {
   type AntigravityCollectedStream,
   processAntigravitySSEText,
@@ -690,13 +691,27 @@ function spend429(budget: AntigravityRateLimitBudget): boolean {
 
 /**
  * True when an Antigravity 503 body names MODEL_CAPACITY_EXHAUSTED. Reads a clone, so the
- * caller's response stays readable, and keeps only this boolean.
+ * caller's response stays readable, through the bounded error-body reader (64 KiB cap, 5 s
+ * timeout), and keeps only this boolean. A body past the cap, a failed read or a cancelled
+ * request counts as "not a capacity answer", so the 503 keeps the same-account retry.
  */
-async function isModelCapacityExhaustedResponse(response: Response): Promise<boolean> {
+async function isModelCapacityExhaustedResponse(
+  response: Response,
+  signal?: AbortSignal | null
+): Promise<boolean> {
+  if (signal?.aborted) return false;
+  let onAbort: (() => void) | undefined;
+  const cancelled = new Promise<string>((resolve) => {
+    onAbort = () => resolve("");
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
   try {
-    return (await response.clone().text()).includes('"MODEL_CAPACITY_EXHAUSTED"');
+    const read = readErrorBodyText(response.clone()).catch(() => "");
+    return (await Promise.race([read, cancelled])).includes('"MODEL_CAPACITY_EXHAUSTED"');
   } catch {
     return false;
+  } finally {
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -1826,7 +1841,7 @@ export class AntigravityExecutor extends BaseExecutor {
     const failOverToAnotherAccount =
       ctx.accountFailoverAvailable &&
       response.status === HTTP_STATUS.SERVICE_UNAVAILABLE &&
-      (await isModelCapacityExhaustedResponse(response));
+      (await isModelCapacityExhaustedResponse(response, ctx.signal));
 
     if (failOverToAnotherAccount) {
       ctx.log.warn(
