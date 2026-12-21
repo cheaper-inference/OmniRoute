@@ -27,6 +27,10 @@ import {
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
+import {
+  liftTranslatedSystemPrompt,
+  restoreTranslatedSystemPrompt,
+} from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -690,12 +694,17 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
       ? bodyToSend.model
       : modelToCall;
   const payloadRuleProtocols = resolvePayloadRuleProtocols({ provider, targetFormat });
-  const payloadRuleResult = await applyConfiguredPayloadRules(
+  // Rules see the system prompt in `instructions` even where the translator moved it into `input`.
+  const { body: bodyForRules, lifted } = liftTranslatedSystemPrompt(
     bodyToSend,
+    opts.translatedBody
+  );
+  const payloadRuleResult = await applyConfiguredPayloadRules(
+    bodyForRules,
     payloadRuleModel,
     payloadRuleProtocols
   );
-  bodyToSend = payloadRuleResult.payload;
+  bodyToSend = restoreTranslatedSystemPrompt(payloadRuleResult.payload, lifted);
 
   if (payloadRuleResult.applied.length > 0) {
     log?.debug?.(
