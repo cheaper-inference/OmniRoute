@@ -374,3 +374,38 @@ test("#19247 guard: a delta that returns to an earlier index is still redacted",
   assert.match(args.get(0) ?? "", /\[REDACTED:aws\]/);
   assert.equal(args.get(1), '{"b":2}');
 });
+
+const SPLIT_KEY = ["sk", "-", "ZYXWVUTSRQPONMLKJIHGFEDCBA", "zyxwvutsrqponmlkjihgfe"].join("");
+
+/** Call 0 is still held when call 1 starts: no call 0 argument text before call 1's first delta. */
+function assertCall0HeldAtSwitch(deltas: ToolCallDelta[]) {
+  const firstCall1 = deltas.findIndex((delta) => delta.index === 1);
+  assert.ok(firstCall1 >= 0, "call 1 reached the client");
+  const early = deltas
+    .slice(0, firstCall1)
+    .filter((delta) => delta.index === 0 && (delta.function?.arguments ?? "") !== "");
+  assert.deepEqual(early, [], "an incomplete call 0 must not drain at the switch");
+}
+
+for (const [label, call0Before] of [
+  ["an escaped quote before a brace", ['{"a":"x\\"}']],
+  ["a brace inside a string", ['{"a":"}']],
+  ["an escape cut at the end of a delta", ['{"a":"x\\', '"}']],
+] as const) {
+  test(`#19247 guard: ${label} does not look like a closed call at the switch`, async () => {
+    const frames = [header(0, "edit")];
+    for (const part of call0Before) frames.push(argsDelta(0, part));
+    frames.push(header(1, "status", '{"ok":true}'));
+    frames.push(argsDelta(0, ` ${SPLIT_KEY}"}`));
+    frames.push(chunk({}, "tool_calls"), "data: [DONE]\n\n");
+    const output = await runTransform(createCredentialSseTransform(), frames);
+    assert.ok(!output.includes(SPLIT_KEY.slice(0, 12)), "no clear key prefix on the wire");
+    assert.ok(!output.includes(SPLIT_KEY.slice(-12)), "no clear key suffix on the wire");
+    const deltas = toolDeltas(output);
+    assertCall0HeldAtSwitch(deltas);
+    const args = argsByIndex(deltas);
+    assert.ok((args.get(0) ?? "").startsWith(call0Before.join("")));
+    assert.match(args.get(0) ?? "", /\[REDACTED:openai/);
+    assert.equal(args.get(1), '{"ok":true}');
+  });
+}
