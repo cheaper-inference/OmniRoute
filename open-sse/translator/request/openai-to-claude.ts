@@ -3,6 +3,7 @@ import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 // CLAUDE_SYSTEM_PROMPT import removed — no longer injected unconditionally (#1966/#2130)
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
+import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { normalizeClaudeToolInputSchema, sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { safeParseJSON } from "../helpers/jsonUtil.ts";
 import {
@@ -183,6 +184,18 @@ export function normalizeContentToString(content: string | unknown[] | null | un
 }
 
 // Convert OpenAI request to Claude format
+// An explicit opt-out (`thinking: disabled`) is not extended thinking and stays with a forced
+// tool for the providers that accept it: dropping it would leave a thinks-by-default model on its
+// provider default. Every other provider loses it, as before (#19862). A request with no routed
+// provider keeps it, as the provider gate in handlers/chatCore/upstreamBody.ts does.
+function keepsOptOutWithForcedTool(
+  thinking: Record<string, unknown> | undefined,
+  provider: unknown
+): boolean {
+  if (thinking?.type !== "disabled") return false;
+  return !provider || acceptsThinkingDisabled(provider);
+}
+
 export function openaiToClaudeRequest(
   model,
   body,
@@ -278,13 +291,11 @@ export function openaiToClaudeRequest(
     ? convertAllowedToolsChoice(requestedToolChoice)
     : convertOpenAIToolChoice(body.tool_choice);
   const forcedType = declaresNamedOpenAITool(body.tools) ? thinkingToolChoice?.type : undefined;
-  // An explicit opt-out (`thinking: disabled`) is not extended thinking and stays: dropping it
-  // would leave a thinks-by-default model on its provider default.
   if (
     !isKimiCoding &&
     forcedType &&
     !["auto", "none"].includes(forcedType) &&
-    result.thinking?.type !== "disabled"
+    !keepsOptOutWithForcedTool(result.thinking, routedProvider)
   ) {
     delete result.thinking;
   }

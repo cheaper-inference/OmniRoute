@@ -28,6 +28,8 @@ import {
 import { FORMATS } from "../../translator/formats.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
+import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
+import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
@@ -506,25 +508,16 @@ function canApplyCheaperInferenceVariantThinking(
 // #19862: an effort opt-out (none or off) reaches Claude-format targets as
 // `thinking: {type: "disabled"}`, in every form the translator reads: `reasoning_effort`, the
 // Responses `reasoning.effort`, the canonical `effort` and `reasoning.enabled: false` (both
-// folded by normalizeReasoningRequest). Only the
-// providers below have a verified contract that accepts that field: anthropic and claude
-// (services/claudeAdaptiveThinking.ts), deepseek (services/deepseekThinking.ts), kimi-coding and
-// kimi-coding-apikey (translator/helpers/claudeHelper.ts) and xiaomi-mimo
-// (services/mimoThinking.ts). Every other provider receives no thinking field for that opt-out,
+// folded by normalizeReasoningRequest). Only the providers in config/thinkingDisabledProviders.ts
+// have a verified contract that accepts that field. Every other provider receives no thinking field for that opt-out,
 // as before, whether the opt-out came from the client body, from the body the route derived from it
 // (the no-think/ alias, the /v1beta Gemini thinkingLevel) or from a reasoning rule whose target is
-// none. A thinking object in the routed body (the client's, the /v1/messages alias, the classifier
-// shim) is not touched, unless a forced none rule cleared it, and neither is a disabled that comes
-// with no effort opt-out (a saved model default). The Chat no-think/ alias replaces the client's
-// object there, so that object no longer counts.
-const THINKING_DISABLED_VERIFIED_PROVIDERS = new Set([
-  "anthropic",
-  "claude",
-  "deepseek",
-  "kimi-coding",
-  "kimi-coding-apikey",
-  "xiaomi-mimo",
-]);
+// none. A disabled thinking object in the routed body (the client's, the /v1/messages alias, the
+// classifier shim) is not touched, unless a forced none rule cleared it, and neither is a disabled
+// that comes with no effort opt-out (a saved model default) or from the operator's custom budget.
+// The Chat no-think/ alias replaces the client's object there, so that object no longer counts,
+// and an enabled object does not count either: when the disabled comes with one, operator AUTO
+// mode stripped it and kept only the opt-out.
 const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
 
 function expressesEffortOptOut(source: Body, provider: string): boolean {
@@ -539,9 +532,9 @@ function expressesEffortOptOut(source: Body, provider: string): boolean {
   return typeof effort === "string" && THINKING_OPT_OUT_EFFORTS.has(effort.trim().toLowerCase());
 }
 
-function hasThinkingObject(body: Body | undefined): boolean {
+function hasDisabledThinkingObject(body: Body | undefined): boolean {
   const thinking = body?.thinking;
-  return !!thinking && typeof thinking === "object";
+  return !!thinking && typeof thinking === "object" && (thinking as Body).type === "disabled";
 }
 
 // The reasoning-routing directive (src/lib/reasoningRouting/policy.ts) that translateRequest
@@ -560,11 +553,11 @@ function clientRequestedEffortOptOut(
   const ruleMode = reasoningRuleOptOutMode(rawBody);
   // A forced none rule clears every reasoning control first, a thinking object included.
   if (ruleMode === "force") return true;
-  // A thinking object in the routed body (the client's, the /v1/messages no-think/ alias, the
-  // classifier shim) is what reaches the provider, as before. The Chat no-think/ alias replaces
-  // the client's object with reasoning_effort "none" there, so the client body alone does not
-  // keep the field.
-  if (hasThinkingObject(rawBody ?? source)) return false;
+  // A disabled thinking object in the routed body (the client's, the /v1/messages no-think/
+  // alias, the classifier shim) is what reaches the provider, as before. The Chat no-think/ alias
+  // replaces the client's object with reasoning_effort "none" there, so the client body alone
+  // does not keep the field, and neither does an enabled object that operator AUTO mode stripped.
+  if (hasDisabledThinkingObject(rawBody ?? source)) return false;
   if (ruleMode === "default") return true;
   // The routed body carries what the route derived from the client body: the Chat no-think/
   // alias and the /v1beta Gemini thinkingLevel both become reasoning_effort "none" there.
@@ -576,7 +569,9 @@ function clientRequestedEffortOptOut(
 
 function dropUnverifiedEffortOptOut(body: Body, opts: PrepareUpstreamBodyOptions): Body {
   const { provider, rawBody } = opts;
-  if (!provider || THINKING_DISABLED_VERIFIED_PROVIDERS.has(provider)) return body;
+  if (!provider || acceptsThinkingDisabled(provider)) return body;
+  // A custom operator budget sets the thinking field itself, so its disabled is the operator's.
+  if (getThinkingBudgetConfig().mode === ThinkingMode.CUSTOM) return body;
   const thinking = body?.thinking as Record<string, unknown> | undefined;
   if (!thinking || typeof thinking !== "object" || thinking.type !== "disabled") return body;
   const source = (opts.clientRawRequest?.body as Body | undefined) ?? rawBody;

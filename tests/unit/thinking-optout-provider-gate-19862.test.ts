@@ -21,6 +21,7 @@ const { convertGeminiToInternal } =
   await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
 const { attachReasoningRuleDirective } = await import("../../src/lib/reasoningRouting/policy.ts");
 const { captureDeferredClientRawBody } = await import("../../src/sse/handlers/chatAdmission.ts");
+const { setThinkingBudgetConfig } = await import("../../open-sse/services/thinkingBudget.ts");
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -323,6 +324,19 @@ test("a default none rule keeps the thinking object the client sent", async () =
       withReasoningRule("default")(clientBody)
     );
     assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
+    // An enabled object is what the default rule leaves in place, so it reaches the provider.
+    const enabledBody = { ...clientBody, thinking: { type: "enabled", budget_tokens: 1024 } };
+    const enabled = await sendThroughTranslator(
+      provider,
+      FORMATS.OPENAI,
+      enabledBody,
+      withReasoningRule("default")(enabledBody)
+    );
+    assert.equal(
+      (enabled.thinking as Record<string, unknown> | undefined)?.type,
+      "enabled",
+      provider
+    );
   }
 });
 
@@ -351,6 +365,17 @@ test("a thinking object in the routed body keeps reaching the provider", async (
       reasoning_effort: "none",
     });
     assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
+    // Without AUTO the client's enabled object wins over the opt-out, and still reaches the provider.
+    const enabled = await sendThroughTranslator(provider, FORMATS.OPENAI, {
+      ...clientBody,
+      thinking: { type: "enabled", budget_tokens: 1024 },
+      reasoning_effort: "none",
+    });
+    assert.equal(
+      (enabled.thinking as Record<string, unknown> | undefined)?.type,
+      "enabled",
+      provider
+    );
   }
 });
 
@@ -402,5 +427,72 @@ test("the no-think/ alias on the Chat route drops a thinking object the client a
       const prepared = await sendAliased(provider, thinking);
       assert.deepEqual(prepared.thinking, { type: "disabled" }, provider + " " + thinking.type);
     }
+  }
+});
+
+test("operator AUTO mode: an enabled client object does not keep the effort opt-out", async () => {
+  // AUTO strips the client's object and keeps only the opt-out, so the disabled that reaches the
+  // provider comes from reasoning_effort "none", not from the object.
+  setThinkingBudgetConfig({ mode: "auto" });
+  try {
+    await assertOptOutGate(
+      FORMATS.OPENAI,
+      () => ({
+        model: MODEL,
+        messages: CHAT_MESSAGES,
+        max_tokens: 4000,
+        thinking: { type: "enabled", budget_tokens: 2048 },
+        reasoning_effort: "none",
+      }),
+      "auto, enabled object + none"
+    );
+  } finally {
+    setThinkingBudgetConfig({ mode: "passthrough" });
+  }
+});
+
+test("a forced tool_choice keeps the client's disabled thinking only for the verified providers", async () => {
+  const forcedTool = () => ({
+    model: MODEL,
+    messages: CHAT_MESSAGES,
+    max_tokens: 4000,
+    tools: [
+      {
+        type: "function",
+        function: { name: "get_x", parameters: { type: "object", properties: {} } },
+      },
+    ],
+    tool_choice: { type: "function", function: { name: "get_x" } },
+    thinking: { type: "disabled" },
+  });
+  await assertOptOutGate(FORMATS.OPENAI, forcedTool, "forced tool + disabled");
+  for (const provider of ["cheaperinference", "anthropic"]) {
+    const prepared = await sendThroughTranslator(provider, FORMATS.OPENAI, forcedTool());
+    assert.equal(
+      (prepared.tool_choice as Record<string, unknown> | undefined)?.type,
+      "tool",
+      provider
+    );
+  }
+});
+
+test("an operator custom budget of 0 keeps its disabled thinking next to the client's opt-out", async () => {
+  setThinkingBudgetConfig({ mode: "custom", customBudget: 0 });
+  try {
+    for (const provider of ["cheaperinference", "agentrouter", "anthropic", "kimi-coding-apikey"]) {
+      const prepared = await sendThroughTranslator(provider, FORMATS.OPENAI, {
+        model: MODEL,
+        messages: CHAT_MESSAGES,
+        max_tokens: 4000,
+        reasoning_effort: "none",
+      });
+      assert.equal(
+        (prepared.thinking as Record<string, unknown> | undefined)?.type,
+        "disabled",
+        provider
+      );
+    }
+  } finally {
+    setThinkingBudgetConfig({ mode: "passthrough" });
   }
 });
