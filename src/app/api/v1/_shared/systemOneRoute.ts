@@ -280,6 +280,36 @@ async function recordSystemOneUsage(
   }
 }
 
+async function resolveSystemOneCredentials(
+  target: SystemOneTarget,
+  baseAllowed: string[] | null
+): Promise<{ credentials: SystemOneCredentials } | { rejection: Response }> {
+  const narrowed = await resolveSystemOneAllowedConnections(target, baseAllowed);
+  if ("rejection" in narrowed) return narrowed;
+
+  const credentials = await getProviderCredentialsWithQuotaPreflight(
+    target.provider,
+    null,
+    narrowed.allowedConnections,
+    target.backend === "gemini" ? target.upstreamModel : null
+  );
+  if (!credentials || isDisallowedGeminiEnvCredential(target, credentials)) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No active credentials for provider: ${target.provider}`
+      ),
+    };
+  }
+  if (isKeyScopeBlockedCredentials(credentials)) {
+    return { rejection: keyScopeBlockedResponse(target.provider, credentials) };
+  }
+  if (isAllRateLimitedCredentials(credentials)) {
+    return { rejection: rateLimitedProviderResponse(target.provider, credentials) };
+  }
+  return { credentials: credentials as SystemOneCredentials };
+}
+
 async function postHandler(request: Request): Promise<Response> {
   let rawBody: unknown;
   try {
@@ -311,31 +341,13 @@ async function postHandler(request: Request): Promise<Response> {
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
 
-  const narrowed = await resolveSystemOneAllowedConnections(target, scope.allowedConnections);
-  if ("rejection" in narrowed) return narrowed.rejection;
-
-  const credentials = await getProviderCredentialsWithQuotaPreflight(
-    target.provider,
-    null,
-    narrowed.allowedConnections,
-    target.backend === "gemini" ? target.upstreamModel : null
-  );
-  if (!credentials || isDisallowedGeminiEnvCredential(target, credentials)) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      `No active credentials for provider: ${target.provider}`
-    );
-  }
-  if (isKeyScopeBlockedCredentials(credentials)) {
-    return keyScopeBlockedResponse(target.provider, credentials);
-  }
-  if (isAllRateLimitedCredentials(credentials)) {
-    return rateLimitedProviderResponse(target.provider, credentials);
-  }
+  const resolvedCreds = await resolveSystemOneCredentials(target, scope.allowedConnections);
+  if ("rejection" in resolvedCreds) return resolvedCreds.rejection;
+  const { credentials } = resolvedCreds;
 
   // The key-scope-blocked and all-rate-limited sentinels were refused above;
   // what is left is a real credential record.
-  const bound = bindConnectionUrl(target, credentials as SystemOneCredentials);
+  const bound = bindConnectionUrl(target, credentials);
   if ("rejection" in bound) return bound.rejection;
 
   const identity = toCallLogApiKeyContext(policy.apiKeyInfo);
@@ -344,7 +356,7 @@ async function postHandler(request: Request): Promise<Response> {
       path: new URL(request.url).pathname,
       target: bound.target,
       body,
-      credentials: credentials as SystemOneCredentials,
+      credentials,
       requestedModel: model ?? null,
       recordUsage: (usage) => recordSystemOneUsage(target, identity, usage),
     })
