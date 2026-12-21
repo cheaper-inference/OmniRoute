@@ -9,6 +9,10 @@ import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
 import { errorResponse } from "../utils/error.ts";
+import { getCodexClientSessionId } from "../config/codexIdentity.ts";
+import { normalizeCodexSessionId } from "../config/codexClient.ts";
+import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 
 const record = z.record(z.string(), z.unknown());
 const bodySchema = record;
@@ -77,9 +81,38 @@ export function prepareChatGptRequest(model: string, source: unknown) {
     const clientTools = tools.filter((tool) => tool.type === "function" || tool.type === "custom");
     body.tools = tools.filter((tool) => tool.type !== "function" && tool.type !== "custom");
     if (clientTools.length)
-      (body.input as unknown[]).unshift({ type: "additional_tools", role: "developer", tools: clientTools });
+      (body.input as unknown[]).unshift({
+        type: "additional_tools",
+        role: "developer",
+        tools: clientTools,
+      });
   }
   return body;
+}
+
+/**
+ * The `session_id` the upstream keys its prompt cache on (#23635). Without it every turn gets a
+ * fresh cache key and a multi-turn conversation misses the cache. Uses the client's session
+ * header, then a client `prompt_cache_key`, then an id derived from the conversation's first
+ * turn (scoped per account and model, the same derivation the Codex provider uses). Never the
+ * account-wide workspace id or a key OmniRoute synthesized from an authenticated session.
+ */
+export function resolveChatGptSessionId(
+  credentials: ProviderCredentials,
+  clientHeaders: Record<string, string> | null | undefined,
+  model: string | undefined,
+  body: unknown
+): string | null {
+  const workspaceId = normalizeCodexSessionId(credentials.providerSpecificData?.workspaceId);
+  const usable = (value: string | null) =>
+    value && value !== workspaceId && !isSynthesizedSessionPromptCacheKey(value) ? value : null;
+  const parsed = bodySchema.safeParse(body);
+  const source = parsed.success ? parsed.data : null;
+  return (
+    usable(getCodexClientSessionId(clientHeaders)) ||
+    usable(normalizeCodexSessionId(source?.prompt_cache_key)) ||
+    usable(deriveCodexConversationCacheKey(source && { ...source, model }, credentials))
+  );
 }
 
 export class ChatGptExecutor extends BaseExecutor {
@@ -91,13 +124,24 @@ export class ChatGptExecutor extends BaseExecutor {
     return "https://api.openai.com/v1/responses";
   }
 
-  buildHeaders(credentials: ProviderCredentials) {
-    return {
+  buildHeaders(
+    credentials: ProviderCredentials,
+    _stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string,
+    _health?: unknown,
+    body?: unknown
+  ) {
+    const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
       Authorization: `Bearer ${credentials.accessToken}`,
       "User-Agent": "OmniRoute",
     };
+    // A session_id set in "Extra Upstream Headers" is merged later and still wins.
+    const sessionId = resolveChatGptSessionId(credentials, clientHeaders, model, body);
+    if (sessionId) headers.session_id = sessionId;
+    return headers;
   }
 
   transformRequest(model: string, body: unknown) {
