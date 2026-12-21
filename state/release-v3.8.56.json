@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b593",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b593-a0f8be064566",
+    "candidateSha": "a0f8be064566ace749fdcf39636ec3e070cb0524",
+    "baseSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
+    "treeSha": "c13dd488ae8ae6e9524095ec7e7f4ca1a8b95ff0",
+    "prs": [
+      {
+        "n": 21217,
+        "head": "d1e1ba86c078c86f7030046cf9cec55d7abeba1d",
+        "title": "fix(api): hide alias catalog ids whose target left the live synced catalog",
+        "author": "Rahulsharma0810",
+        "labeledAt": "2026-12-21T17:40:10Z"
+      },
+      {
+        "n": 23694,
+        "head": "8655c32e228bda2766649d2991efe4ca11017e5b",
+        "title": "fix(retry): flag standalone 200 OK tool-rejection banners as unusable content",
+        "author": "lukcamp",
+        "labeledAt": "2026-12-21T17:40:35Z"
+      },
+      {
+        "n": 23725,
+        "head": "d7777e37ade2de04b2e3db8ac28a39a0b1007045",
+        "title": "fix(providers): label the t3.chat web provider as experimental",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T17:41:01Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T17:49:53.800Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 592,
-    "ciRuns": 472,
+    "batchSeq": 593,
+    "ciRuns": 473,
     "landedPrs": 1128,
     "landedBatches": 425,
     "redBatches": 50,
@@ -88,17 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T23:23:18.379Z",
-      "type": "landed",
-      "batchId": "b542",
-      "prs": [
-        23184,
-        21304
-      ],
-      "sha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50553272864"
-    },
     {
       "at": "2026-12-19T23:36:14.662Z",
       "type": "batch-started",
@@ -2940,9 +2963,29 @@
       ],
       "sha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50856848884"
+    },
+    {
+      "at": "2026-12-21T17:49:57.877Z",
+      "type": "batch-started",
+      "batchId": "b593",
+      "prs": [
+        21217,
+        23694,
+        23725
+      ],
+      "sha": "a0f8be064566ace749fdcf39636ec3e070cb0524",
+      "detail": "3 PR(s) on bb14f63ea1ba; window 9",
+      "labeledAt": {
+        "21217": "2026-12-21T17:40:10Z",
+        "23694": "2026-12-21T17:40:35Z",
+        "23725": "2026-12-21T17:41:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50862077891"
     }
   ],
-  "updatedAt": "2026-12-21T17:22:40.289Z",
+  "updatedAt": "2026-12-21T17:49:59.561Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
