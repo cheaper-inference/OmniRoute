@@ -187,6 +187,9 @@ export async function POST(request) {
     return NextResponse.json({
       valid: !!result.valid,
       error: result.valid ? null : result.error || "Invalid API key",
+      // #22573: a refusal that never reached the token check (Qoder PAT from a remote
+      // caller). Omitted from the JSON for every other result.
+      localOnly: result.localOnly,
       warning: result.warning || null,
       method: result.method || null,
       capabilities: result.capabilities || null,

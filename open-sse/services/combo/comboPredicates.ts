@@ -35,6 +35,7 @@ import {
 import { isModelNotFound404 } from "../accountFallback/perModelFailureScope.ts";
 import { isRequestScoped400 } from "../accountFallback/requestScoped400.ts";
 import { isAssistantPrefillUnsupported400 } from "../assistantPrefillError.ts";
+import { isCodexChatgptUnsupportedModelText } from "../codexChatgptModelRejections.ts";
 import { isResourceNotFoundResponse } from "../errorClassifier.ts";
 import { isOpencodeFreeTierRefusal } from "../../executors/opencodeGeoBlock.ts";
 import { isChatGptWebBridgeFailure } from "../../utils/chatgptWebBridgeFailure.ts";
@@ -401,6 +402,15 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   upstream_request_cancelled: true,
   // Local combo per-target timer (targetTimeoutRunner) — not a connection health signal.
   combo_target_timeout: true,
+  // OmniRoute's own SSE idle-timeout guard (open-sse/utils/stream.ts, STREAM_IDLE_TIMEOUT_MS)
+  // closes the response and surfaces HTTP 504 with this code when the UPSTREAM has gone
+  // quiet longer than the configured idle window. That is a duration cut we impose on
+  // ourselves, not a signal that the provider connection is unhealthy — a long-but-alive
+  // reasoning stream (e.g. Codex effort=max) that simply exceeds the window must not
+  // degrade the whole-provider circuit breaker. See RESILIENCE_GUIDE.md's provider
+  // circuit breaker trip codes (408/500/502/503/504) — 504 is in that set, so without this
+  // exclusion every idle-timeout cut on a 504-tripping provider counts as a real failure.
+  stream_idle_timeout: true,
   // A hedge loser superseded by a sibling target (streamingResponse sentinel) —
   // no failure of the provider or the connection.
   hedge_cancelled: true,
@@ -573,6 +583,7 @@ export function isComboRequestScopedFailure(
   error?: { code?: string | null; type?: string | null }
 ): boolean {
   return (
+    response.status === 413 ||
     isLocalModelPolicyResponse(response) ||
     getTrustedLocalRateLimitResponse(response) !== null ||
     isRequestScopedUpstreamFailure({ ...error, status: response.status }) ||
@@ -612,6 +623,23 @@ export function isInputBoundRequestFailure(error?: {
   const code = typeof error?.code === "string" ? error.code.toLowerCase() : "";
   const type = typeof error?.type === "string" ? error.type.toLowerCase() : "";
   return INPUT_BOUND_ERROR_CODES.has(code) || INPUT_BOUND_ERROR_CODES.has(type);
+}
+
+/**
+ * #10460's provider-wide unsupported 400, without the codex ChatGPT-account refusal. #10460
+ * excludes the ambiguous access/permission phrasing, but its strict subset still matches
+ * "…model is not supported when using Codex with a ChatGPT account.", which is an ACCOUNT-scoped
+ * refusal: a sibling codex account may serve the model. Read as request-scoped, it would skip the
+ * connection disable and stop rotation dead.
+ */
+function isProviderWideUnsupported400(
+  status: number,
+  errorText: string,
+  provider: string,
+  errorCode: string | null | undefined
+): boolean {
+  if (isCodexChatgptUnsupportedModelText(errorText, provider)) return false;
+  return isProviderModelUnsupported400(status, errorText, provider, errorCode);
 }
 
 /**
@@ -659,7 +687,7 @@ export function shouldSkipConnDisable(
   }
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
-    isProviderModelUnsupported400(result.status, errorText, provider, result.errorCode) ||
+    isProviderWideUnsupported400(result.status, errorText, provider, result.errorCode) ||
     isParamValidation400(errorText) ||
     (result.status === 400 &&
       !RATE_LIMIT_TEXT_PATTERNS.some((p) => p.test(errorText)) &&
@@ -698,7 +726,10 @@ export function shouldSkipConnDisable(
       !(
         result.status === 410 ||
         (result.status === 404 && isModelPermanentlyUnavailable(errorText))
-      )) ||
+      ) &&
+      // The codex ChatGPT-account refusal often arrives typed `invalid_request_error`; it is
+      // still ACCOUNT-scoped, so it must not skip the rotation the text check above allows.
+      !isCodexChatgptUnsupportedModelText(errorText, provider)) ||
     isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||

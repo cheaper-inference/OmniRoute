@@ -174,11 +174,12 @@ the "unset" default.
 #### Describe cache (`modalityBridge/bridgeCache.ts`)
 
 In-memory LRU + TTL cache for describe outputs, shared process-wide.
-Key = `sha256(imageRef + composedPrompt + configuredBridgeModel)` with
-length-prefix framing (no field-boundary collisions). The model component is
-the **configured** bridge model, not the model that actually answered —
-`callVisionModel` may fall back internally, and keying per attempt would
-fragment the cache. Failed describes are never cached. Settings:
+The vision key hashes the serialized image reference, base prompt, and
+configured bridge model. It does not include the task-aware prompt or the
+model that actually answered, which can differ after a fallback, so an
+unchanged image that a client resends in a later turn reuses its description.
+A model name without a provider prefix that resolves to a concrete destination
+uses the same shared cache. Failed descriptions are never cached. Settings:
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |
@@ -947,8 +948,10 @@ to the upstream provider or back to the client.
   `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
-- The guardrail never blocks; it only rewrites (`modifiedPayload` /
-  `modifiedResponse`) and annotates (`meta.credentialsRedacted`, `meta.count`).
+- The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
+  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
+  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
+  forwarded unmasked.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 

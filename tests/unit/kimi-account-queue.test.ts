@@ -135,6 +135,29 @@ test("the same incoming Kimi request waits for the first available permitted acc
   }
 });
 
+test("a granted queue turn does not open an extra set retry when the send then fails", async () => {
+  // maxSetRetries is 0: the turn only repeats the eligibility checks of the same set, so a
+  // failure on the granted account ends the request instead of starting another set.
+  const id = "queued-turn-no-extra-set";
+  seed(id);
+  const release = await occupy(id);
+  const calls: string[] = [];
+  const pending = route([id], async (sentTo) => {
+    calls.push(sentTo);
+    return Response.json({ error: { message: "upstream unavailable" } }, { status: 502 });
+  });
+  try {
+    await waitUntil(() => getStats()[provider + ":" + id]?.queued === 1);
+    assert.deepEqual(calls, []);
+    release();
+    assert.equal((await pending).status, 502);
+    assert.deepEqual(calls, [id], "one send for the granted turn, no extra set");
+  } finally {
+    release();
+    await pending;
+  }
+});
+
 test("a disconnected Kimi waiter never sends, even after the account becomes available", async () => {
   const id = "cancelled-kimi-waiter";
   seed(id);

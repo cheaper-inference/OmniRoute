@@ -97,16 +97,24 @@ export type HandleSingleModel = (
  * `false` is the generic availability bucket (credentials, key policy, hidden).
  * `"model_not_in_catalog"` is the live-catalog miss, recorded separately.
  * `"agent_guard_refused"` is a request-scoped agent guard refusal, not a provider failure.
+ * `cachedQuotaExhausted` marks a cooldown that comes only from a cached quota snapshot.
  */
 export type ModelAvailabilityResult =
   | boolean
   | "model_not_in_catalog"
   | "agent_guard_refused"
-  | { available: false; reason: "connection_cooldown"; retryAfterMs: number };
+  | {
+      available: false;
+      reason: "connection_cooldown";
+      retryAfterMs: number;
+      cachedQuotaExhausted?: true;
+    };
 
 export type IsModelAvailable = (
   modelStr: string,
-  target?: ResolvedComboTarget & { allowRateLimitedConnection?: boolean }
+  target?: ResolvedComboTarget & { allowRateLimitedConnection?: boolean },
+  /** Actual executing scope for recursive combo-ref availability checks. */
+  executingCombo?: ComboLike
 ) => Promise<ModelAvailabilityResult> | ModelAvailabilityResult;
 
 /** `null` when the target may be dispatched. */
@@ -269,8 +277,10 @@ export type ResolvedComboTarget = {
    * target is a routing candidate, so fresh-session admission still applies.
    */
   expandedConnection?: boolean;
+  /** A configured account pin whose owning combo opts into fresh-session admission. */
+  pinnedSessionAdmission?: boolean;
   /**
-   * Set on an expanded target whose account the combo's session stickiness bound this
+   * Set on an admission-aware target whose account the combo's session stickiness bound this
    * conversation to: a continuing conversation, admitted up to the hard cap.
    */
   stickyConnection?: boolean;
@@ -289,6 +299,12 @@ export type ResolvedComboTarget = {
    * were pinned to one specific account.
    */
   pinnedFingerprint?: string;
+  /**
+   * Set by the attempt loop only for its bounded cached-quota recovery attempt:
+   * credential selection may then ignore a cached quota-exhaustion snapshot.
+   * Configured quota policy and every other gate still apply.
+   */
+  ignoreCachedQuotaExhaustion?: boolean;
 };
 
 export type ShadowRoutingConfig = {

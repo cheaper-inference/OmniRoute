@@ -29,6 +29,7 @@ import {
   resolveCandidateBudget,
 } from "./candidateBudget.ts";
 import { restoreIncomingOrder } from "./rungOrder.ts";
+import { orderByStrategyRanking, type StrategyRankingEntry } from "./strategyRankingOrder.ts";
 import {
   getModelContextLimitForModelString,
   providerSupportsEmulatedToolCalling,
@@ -591,6 +592,7 @@ export async function resolveAutoStrategyOrder(
     let selectedModel: string | null = null;
     let selectedConnectionId: string | null = null;
     let selectionReason = "";
+    let strategyRanking: StrategyRankingEntry[] | undefined;
 
     if (routingStrategy !== "rules") {
       try {
@@ -626,6 +628,7 @@ export async function resolveAutoStrategyOrder(
         selectedModel = decision.model;
         selectedConnectionId = decision.connectionId ?? null;
         selectionReason = decision.reason;
+        strategyRanking = decision.ranking;
         autoUsedExplicitRouter = true;
       } catch (err) {
         log.warn(
@@ -712,7 +715,7 @@ export async function resolveAutoStrategyOrder(
     }
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
-      : [selectedTarget, ...rankedTargets];
+      : [selectedTarget, ...orderByStrategyRanking(rankedTargets, strategyRanking)];
     const fallbackTargets = getAutoFallbackTargets(
       eligibleTargets,
       candidates,

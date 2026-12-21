@@ -34,8 +34,14 @@
 // The workflow runs the copy of this file from the base branch, so a pull request cannot change
 // the check that judges it. The script imports nothing from the repository for that reason.
 //
-// Waiver: when the PR carries the owner's protected-approved label, findings are reported and the
-// gate passes. The label is read live from the API (a re-run after the label sees it).
+// Waiver: the owner's protected-approved label waives the findings only on the head the merge
+// queue approved, by the rule the queue applies before it lands a protected PR (approvalFor in
+// scripts/merge-queue/eligibility.mjs): the latest "labeled" event of the label is by an approver,
+// and the head carries the queue's omni-queue/protected-approval status, written for that label.
+// The approvers come from config/merge-queue/config.json on the base branch. A push after the
+// label leaves the new head without that status, so the label has to be applied again. When the
+// API does not answer, nothing is waived. Labels, timeline and statuses are read live, so a re-run
+// after the label sees them.
 //
 // Usage (CI, in a pull_request job with full history and the base branch fetched):
 //   PR_HEAD_SHA=<sha> PR_NUMBER=<n> GITHUB_REPOSITORY=<owner/repo> GH_TOKEN=<token> \
@@ -45,14 +51,24 @@
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
 const TAG = "[pr-sensitive-content]";
 const MAX_COMMITS = 250;
 const MAX_REPORTED = 40;
 const WAIVER_LABEL = "protected-approved";
+/**
+ * The commit status the merge queue writes on the head when an approver applies the
+ * protected-approved label: APPROVAL_CONTEXTS.protected in scripts/merge-queue/contracts.mjs,
+ * copied because this file imports nothing from the repository (a unit test keeps them equal).
+ */
+export const PROTECTED_APPROVAL_CONTEXT = "omni-queue/protected-approval";
+/** Clock tolerance between the label event and its status, as in approvalFor. */
+const STATUS_BEFORE_LABEL_TOLERANCE_MS = 60 * 1000;
+const MAX_API_PAGES = 10;
+const QUEUE_CONFIG_PATH = "config/merge-queue/config.json";
 /** Rules reported as warnings: they point at something to read but never fail the job. */
 const ADVISORY_RULES = new Set(["copied-commit"]);
 
@@ -471,7 +487,187 @@ async function prLabels() {
   }
 }
 
-function summaryMarkdown(result, waived) {
+const lower = (value) => String(value ?? "").toLowerCase();
+const toMs = (iso) => {
+  const ms = Date.parse(String(iso ?? ""));
+  return Number.isFinite(ms) ? ms : null;
+};
+const escapeRegExp = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function isApprover(config, login) {
+  return Boolean(login) && config.approvers.some((a) => lower(a) === lower(login));
+}
+
+function citesApprover(config, description) {
+  const text = String(description ?? "");
+  return config.approvers.some((a) =>
+    new RegExp(`(?<![A-Za-z0-9-])@?${escapeRegExp(a)}(?![A-Za-z0-9-])`, "i").test(text)
+  );
+}
+
+/**
+ * Whether the waiver label on this PR approves THIS head. Same rule as approvalFor in
+ * scripts/merge-queue/eligibility.mjs, read from the raw REST shapes:
+ *  - the latest `labeled` event of the label is by an approver, and
+ *  - the newest PROTECTED_APPROVAL_CONTEXT status on the head is `success`, written by
+ *    `<appSlug>[bot]`, names an approver, and is no more than 60 s older than that event.
+ * @param {{ config: { approvers: string[], appSlug: string, protectedApprovalLabel: string },
+ *   labels: string[], timeline: any[], statuses: any[] }} input
+ * @returns {{ waived: boolean, reason: string | null, actor?: string | null }}
+ */
+export function verifyWaiver({ config, labels, timeline, statuses }) {
+  const label = config.protectedApprovalLabel;
+  if (!(labels ?? []).some((name) => lower(name) === lower(label))) {
+    return { waived: false, reason: null };
+  }
+  let event = null;
+  let eventMs = -Infinity;
+  for (const ev of timeline ?? []) {
+    if (ev?.event !== "labeled" || lower(ev.label?.name) !== lower(label)) continue;
+    const ms = toMs(ev.created_at);
+    if (ms !== null && ms >= eventMs) {
+      event = ev;
+      eventMs = ms;
+    }
+  }
+  if (!event) return { waived: false, reason: `no "labeled" event for ${label} in the timeline` };
+  const actor = event.actor?.login ?? null;
+  if (!isApprover(config, actor)) {
+    return {
+      waived: false,
+      actor,
+      reason: `${label} was applied by ${actor ?? "an unknown account"}, who is not an approver`,
+    };
+  }
+  let status = null;
+  let statusMs = -Infinity;
+  for (const s of statuses ?? []) {
+    if (s?.context !== PROTECTED_APPROVAL_CONTEXT) continue;
+    const ms = toMs(s.created_at);
+    if (ms !== null && ms > statusMs) {
+      status = s;
+      statusMs = ms;
+    }
+  }
+  const bot = `${config.appSlug}[bot]`;
+  const fail = (why) => ({ waived: false, actor, reason: why });
+  if (!status) {
+    return fail(
+      `this head has no ${PROTECTED_APPROVAL_CONTEXT} status; after a push the label has to be applied again`
+    );
+  }
+  if (status.state !== "success") {
+    return fail(`the newest ${PROTECTED_APPROVAL_CONTEXT} status on this head is ${status.state}`);
+  }
+  if (lower(status.creator?.login) !== lower(bot)) {
+    return fail(
+      `the newest ${PROTECTED_APPROVAL_CONTEXT} status was written by ${status.creator?.login ?? "an unknown account"}, not ${bot}`
+    );
+  }
+  if (!citesApprover(config, status.description)) {
+    return fail(`the newest ${PROTECTED_APPROVAL_CONTEXT} status names no approver`);
+  }
+  if (statusMs < eventMs - STATUS_BEFORE_LABEL_TOLERANCE_MS) {
+    return fail(
+      `the newest ${PROTECTED_APPROVAL_CONTEXT} status is older than the latest ${label} label`
+    );
+  }
+  return { waived: true, actor, reason: null };
+}
+
+/** The merge queue's config as the BASE branch has it, or null when it cannot be read. */
+function readQueueConfig(base) {
+  try {
+    const config = JSON.parse(
+      execFileSync("git", ["show", `${base}:${QUEUE_CONFIG_PATH}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        maxBuffer: 1 << 20,
+      })
+    );
+    const text = (v) => typeof v === "string" && v.length > 0;
+    const ok =
+      Array.isArray(config?.approvers) &&
+      config.approvers.length > 0 &&
+      config.approvers.every(text) &&
+      text(config.appSlug) &&
+      text(config.protectedApprovalLabel);
+    return ok ? config : null;
+  } catch {
+    return null;
+  }
+}
+
+function nextPage(link) {
+  for (const part of String(link ?? "").split(",")) {
+    const match = /^\s*<([^>]+)>\s*;\s*rel="next"\s*$/.exec(part);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+/** Every page of a REST list; throws on an error, a non-list answer or too many pages. */
+async function githubList(apiPath, token) {
+  const items = [];
+  let url = `https://api.github.com${apiPath}?per_page=100`;
+  for (let page = 0; url; page++) {
+    if (page >= MAX_API_PAGES) throw new Error(`${apiPath} has more than ${MAX_API_PAGES} pages`);
+    if (new URL(url).origin !== "https://api.github.com") {
+      throw new Error(`${apiPath}: the next page is not on api.github.com`);
+    }
+    const res = await fetch(url, {
+      headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) throw new Error(`${apiPath}: HTTP ${res.status}`);
+    const body = await res.json();
+    if (!Array.isArray(body)) throw new Error(`${apiPath}: the answer is not a list`);
+    items.push(...body);
+    url = nextPage(res.headers.get("link"));
+  }
+  return items;
+}
+
+/** Reads the label, the timeline and the head statuses, then applies verifyWaiver. */
+async function checkWaiver(args) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const repo = String(process.env.GITHUB_REPOSITORY ?? "");
+  const number = String(process.env.PR_NUMBER ?? "");
+  if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^\d+$/.test(number)) {
+    return { waived: false, reason: null };
+  }
+  const labels = await prLabels();
+  if (!labels) return { waived: false, reason: "cannot read the PR labels" };
+  const config = readQueueConfig(args.base);
+  const label = config?.protectedApprovalLabel ?? WAIVER_LABEL;
+  if (!labels.some((name) => lower(name) === lower(label))) return { waived: false, reason: null };
+  if (!config) {
+    return { waived: false, reason: `cannot read ${QUEUE_CONFIG_PATH} from ${args.base}` };
+  }
+  let head;
+  try {
+    head = execFileSync("git", ["rev-parse", "--verify", `${args.head}^{commit}`], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return { waived: false, reason: `cannot resolve ${args.head}` };
+  }
+  try {
+    const [timeline, statuses] = await Promise.all([
+      githubList(`/repos/${repo}/issues/${number}/timeline`, token),
+      githubList(`/repos/${repo}/commits/${head}/statuses`, token),
+    ]);
+    return verifyWaiver({ config, labels, timeline, statuses });
+  } catch (error) {
+    return {
+      waived: false,
+      reason: `cannot read the approval from the GitHub API (${error?.message ?? error})`,
+    };
+  }
+}
+
+function summaryMarkdown(result, waiver) {
+  const waived = waiver.waived;
   const lines = ["## Sensitive content, commit by commit", ""];
   lines.push(
     `Read ${result.checked} of ${result.commits} commit(s) one by one, then the net diff.`
@@ -483,12 +679,15 @@ function summaryMarkdown(result, waived) {
   lines.push(
     "",
     waived
-      ? `Findings waived by the \`${WAIVER_LABEL}\` label.`
+      ? `Findings waived by the \`${WAIVER_LABEL}\` label, approved on this head by ${waiver.actor}.`
       : result.findings.some((f) => !ADVISORY_RULES.has(f.rule))
         ? "Someone has to read these lines before this PR lands."
         : "Advisory only: worth a look, the job does not fail on these.",
     ""
   );
+  if (!waived && waiver.reason) {
+    lines.push(`The \`${WAIVER_LABEL}\` label does not waive them yet: ${waiver.reason}.`, "");
+  }
   lines.push("| Rule | Commit | File | Line | What |", "| --- | --- | --- | --- | --- |");
   for (const f of result.findings.slice(0, MAX_REPORTED)) {
     const cell = (v) =>
@@ -534,13 +733,16 @@ async function main() {
     return 1;
   }
   const blocking = result.findings.filter((f) => !ADVISORY_RULES.has(f.rule));
-  const labels = blocking.length && args.waiver ? await prLabels() : null;
-  const waived = Boolean(labels?.includes(WAIVER_LABEL));
+  const waiver =
+    blocking.length && args.waiver ? await checkWaiver(args) : { waived: false, reason: null };
+  const waived = waiver.waived;
   if (args.summaryFile) {
     fs.mkdirSync(path.dirname(args.summaryFile), { recursive: true });
-    fs.writeFileSync(args.summaryFile, summaryMarkdown(result, waived));
+    fs.writeFileSync(args.summaryFile, summaryMarkdown(result, waiver));
   }
-  if (args.json) console.log(JSON.stringify({ ...result, waived }, null, 2));
+  if (args.json) {
+    console.log(JSON.stringify({ ...result, waived, waiverReason: waiver.reason }, null, 2));
+  }
   for (const f of result.findings.slice(0, MAX_REPORTED)) {
     const where = f.file ? `file=${escapeProperty(f.file)}${f.line ? `,line=${f.line}` : ""},` : "";
     const level = waived || ADVISORY_RULES.has(f.rule) ? "warning" : "error";
@@ -557,17 +759,19 @@ async function main() {
     return 0;
   }
   if (waived) {
-    console.log(`${TAG} OK: ${result.findings.length} finding(s) waived by ${WAIVER_LABEL}.`);
+    console.log(
+      `${TAG} OK: ${result.findings.length} finding(s) waived by ${WAIVER_LABEL}, approved on this head by ${waiver.actor}.`
+    );
     return 0;
   }
+  if (waiver.reason) console.log(`${TAG} waiver not verified: ${waiver.reason}.`);
   console.log(
-    `${TAG} FAIL: ${blocking.length} blocking finding(s). Read them; the owner's ${WAIVER_LABEL} label waives them.`
+    `${TAG} FAIL: ${blocking.length} blocking finding(s). Read them; the owner's ${WAIVER_LABEL} label waives them once the merge queue has recorded it on this head.`
   );
   return 1;
 }
 
-const invokedDirectly =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const invokedDirectly = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (invokedDirectly) {
   process.exitCode = await main();
 }

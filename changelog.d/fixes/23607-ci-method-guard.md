@@ -1,0 +1,1 @@
+- **fix(ci):** documented auth and key routes now answer undeclared HTTP methods (including `QUERY`) with a method-first 405 and `Allow` before auth or Next handles them, and `GET /api/auth/csrf` documents its 401 response.

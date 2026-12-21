@@ -12,12 +12,37 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 
 import { extractRelayAuth, getProxyById } from "@/lib/db/proxies";
+import { looksEncrypted } from "@/lib/db/encryption";
+import { checkCloudflareRelay } from "@/lib/proxyRelay/cloudflareCheck";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { buildRelayTestResult, RELAY_TEST_TIMEOUT_MS } from "./relayTestResult";
 import { recordRelayProbe } from "@/lib/db/relayProbeStats";
 
 const BASE_SUPPORTED_PROXY_TYPES = new Set(["http", "https"]);
+
+function usableRelayToken(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "***" || /^\*+$/.test(trimmed) || looksEncrypted(trimmed)) {
+    return false;
+  }
+  for (let i = 0; i < trimmed.length; i++) {
+    const code = trimmed.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f || code > 0x7e) return false;
+  }
+  return true;
+}
+
+function isUndecryptableRelayNotes(notes: string | null | undefined): boolean {
+  if (!notes || extractRelayAuth(notes) !== undefined) return false;
+  try {
+    const parsed = JSON.parse(notes) as { relayAuthEnc?: unknown };
+    return typeof parsed?.relayAuthEnc === "string" && looksEncrypted(parsed.relayAuthEnc);
+  } catch {
+    return false;
+  }
+}
 
 function getErrorMessage(error: unknown, fallbackMessage: string): string {
   return sanitizeErrorMessage(error) || fallbackMessage;
@@ -64,45 +89,32 @@ export async function POST(request: Request) {
         type: "invalid_request",
       });
     }
-    let { proxy } = validation.data;
-
-    // If a proxyId is provided, look up the real (non-redacted) credentials from DB.
-    // The frontend sends redacted credentials (***) from listProxies(), so we need
-    // the actual secrets for testing.
-    const body = rawBody as Record<string, unknown>;
-    const proxyId = typeof body.proxyId === "string" ? body.proxyId.trim() : null;
-    let dbProxyNotes: string | null = null;
-    if (proxyId) {
-      const dbProxy = await getProxyById(proxyId, { includeSecrets: true });
-      if (dbProxy) {
-        proxy = {
-          ...proxy,
-          host: proxy.host || dbProxy.host,
-          port: proxy.port || String(dbProxy.port),
-          type: proxy.type || dbProxy.type,
-          username: dbProxy.username,
-          password: dbProxy.password,
-        };
-        dbProxyNotes = dbProxy.notes ?? null;
-      }
+    // Keep the saved destination, family and credentials together.
+    const { proxyId } = validation.data;
+    const saved = proxyId ? await getProxyById(proxyId, { includeSecrets: true }) : null;
+    if (proxyId && !saved) {
+      return createErrorResponse({ status: 404, message: "Proxy not found", type: "not_found" });
     }
+    const proxy = saved ?? validation.data.proxy;
 
     const proxyType = String(proxy.type || "http").toLowerCase();
 
-    // Relay proxies (Vercel / Deno / Cloudflare): test by hitting ipify via the
-    // relay headers. All three share the same x-relay-* header contract; the
-    // only difference is the deployed edge target (#5128 — Deno/Cloudflare were
-    // previously rejected here as unsupported proxy types).
     if (isRelayType(proxyType)) {
       const relayHost = proxy.host;
-      // relayAuth lives in notes JSON, written by the deploy routes as either a
-      // plaintext { relayAuth } or, on installs with STORAGE_ENCRYPTION_KEY, an
-      // encrypted { relayAuthEnc }. extractRelayAuth handles both (#5128 — the
-      // encrypted form was previously ignored, leaving relayAuth empty → 401).
-      let relayAuth = extractRelayAuth(dbProxyNotes) ?? "";
-      // Fallback: ad-hoc callers may pass relayAuth in the password field
-      if (!relayAuth) relayAuth = proxy.password ?? "";
+      const relayAuth = (saved ? extractRelayAuth(saved.notes) : proxy.password) ?? "";
       const relayUrl = `https://${relayHost}`;
+      if (!usableRelayToken(relayAuth)) {
+        const undecryptable = saved ? isUndecryptableRelayNotes(saved.notes) : false;
+        recordRelayProbe(false);
+        return Response.json({
+          success: false,
+          publicIp: null,
+          authStatus: undecryptable ? "undecryptable" : "missing",
+          error: undecryptable
+            ? "Cannot decrypt the local relay credential. Restore the original storage key."
+            : "No usable local relay auth credential. Recover the selected relay.",
+        });
+      }
       const start = Date.now();
       const controller2 = new AbortController();
       const timeout2 = setTimeout(() => controller2.abort(), RELAY_TEST_TIMEOUT_MS);
@@ -130,6 +142,10 @@ export async function POST(request: Request) {
           latencyMs: Date.now() - start,
           relayUrl,
           relayAuthPresent: relayAuth.length > 0,
+          authCheck:
+            proxyType === "cloudflare" && (res.statusCode === 401 || res.statusCode === 403)
+              ? await checkCloudflareRelay(relayUrl, relayAuth, request.signal)
+              : undefined,
           relayResponseHeaders: {
             get: (name: string) => {
               const value = res.headers[name.toLowerCase()];
@@ -150,7 +166,7 @@ export async function POST(request: Request) {
         const message =
           relayErr instanceof Error && relayErr.name === "AbortError"
             ? `Connection timeout (${RELAY_TEST_TIMEOUT_MS / 1000}s)`
-            : getErrorMessage(relayErr, "Relay test failed");
+            : "Relay test failed";
         console.warn(`[ProxyTest] relay ${relayHost} request failed: ${message}`);
         return Response.json({
           success: false,

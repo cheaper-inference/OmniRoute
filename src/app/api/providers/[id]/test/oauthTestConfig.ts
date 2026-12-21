@@ -4,8 +4,11 @@ import {
   QWENWORK_ACCOUNT_PATH,
   qwenworkOrigin,
 } from "@omniroute/open-sse/services/qwenwork.ts";
+import { INF_CODE_CONFIG } from "@/lib/oauth/constants/oauth";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
+import { mistralVibeUserAgent } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
+import { ULTRA_USAGE_URL } from "@/lib/usage/googleAiUltraQuotaFetcher";
 import { getAntigravityContentHeaders } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { getAntigravityClientProfile } from "@omniroute/open-sse/services/antigravityClientProfile.ts";
 import {
@@ -86,7 +89,8 @@ async function buildAntigravityProbe(
           }).catch(() => {
             console.warn("[OAuthTest] Could not store the antigravity age verification link");
           });
-        }
+        },
+        providerSpecificData?.authMethod
       );
       if (discoveredProjectId && discoveredProjectId !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discoveredProjectId;
@@ -104,7 +108,7 @@ async function buildAntigravityProbe(
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
       ...(profile !== "cli" ? { Accept: "text/event-stream" } : {}),
-      ...getAntigravityContentHeaders(profile, accessToken),
+      ...getAntigravityContentHeaders(profile, accessToken, providerSpecificData?.authMethod),
     },
     body: JSON.stringify({
       ...(projectId ? { project: projectId } : {}),
@@ -283,6 +287,15 @@ const QWENWORK_OAUTH_TEST_CONFIG: OAuthTestConfigEntry = {
 };
 
 export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
+  "google-ai-ultra-hermes": {
+    url: ULTRA_USAGE_URL,
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    method: "GET",
+    extraHeaders: { "User-Agent": "Hermes-Agent" },
+    refreshable: true,
+    inconclusiveStatuses: [429, 500, 502, 503, 504],
+  },
   chatgpt: {
     // Sign in with ChatGPT (#15201): testOAuthConnection() runs the live-catalog probe
     // (chatgptTest.ts) first, which reports expired/revoked registrations precisely. This
@@ -480,6 +493,14 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     refreshable: true,
     acceptStatuses: [402],
   },
+  // InfCode: userinfo verifies the bearer token without consuming seat credits.
+  "inf-code": {
+    url: INF_CODE_CONFIG.userinfoUrl,
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    refreshable: true,
+  },
   // RenderHour: the account's balance is a free authenticated read (credits and dollars).
   renderhour: {
     url: "https://renderhour.com/v1/balance",
@@ -495,5 +516,21 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     method: "GET",
     authHeader: "Authorization",
     authPrefix: "Bearer ",
+  },
+  // Mistral Vibe CLI: a Vibe plan key answers api.mistral.ai/v1/models with the
+  // plan's model catalog without consuming inference quota.
+  "mistral-vibe": {
+    url: "https://api.mistral.ai/v1/models",
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { "User-Agent": mistralVibeUserAgent() },
+  },
+  mvibe: {
+    url: "https://api.mistral.ai/v1/models",
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { "User-Agent": mistralVibeUserAgent() },
   },
 };

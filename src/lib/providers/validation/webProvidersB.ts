@@ -34,6 +34,54 @@ import {
   buildMetaAiValidationBody,
 } from "./metaAi";
 
+const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
+
+/** Value of an SSE `data:` line, or undefined when the line carries none. */
+function metaAiDataLineValue(line: string): string | undefined {
+  const text = line.trimStart();
+  if (!text.startsWith("data:")) return undefined;
+  const value = text.slice(5).trimStart();
+  // A value that contains a line terminator is not read as a frame.
+  if (LINE_TERMINATORS.some((terminator) => value.includes(terminator))) return undefined;
+  return value.trim() || undefined;
+}
+
+/**
+ * GraphQL answers errors with HTTP 200. Meta AI returns the session rejection there (the
+ * executor already parses this shape in `graphqlPost`), and the response may be plain JSON or
+ * `text/event-stream` frames. Messages are collected only to distinguish a rejected request
+ * from a healthy one — they are never echoed back to the caller.
+ */
+function metaAiResponseFrames(responseText: string): string[] {
+  const frames = responseText
+    .split(/\r?\n/)
+    .map(metaAiDataLineValue)
+    .filter((frame): frame is string => Boolean(frame));
+  return [...new Set([responseText.trim(), ...frames])].filter(Boolean);
+}
+
+/** Messages from one JSON frame's GraphQL `errors` array (empty when absent). */
+function graphqlErrorMessages(frame: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(frame);
+  } catch {
+    return [];
+  }
+  const errors = (parsed as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errors)) return [];
+  return errors
+    .map((entry) => (entry as { message?: unknown } | null)?.message)
+    .filter(
+      (message): message is string => typeof message === "string" && message.trim().length > 0
+    )
+    .map((message) => message.trim());
+}
+
+function collectMetaAiGraphqlErrors(responseText: string): string[] {
+  return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
+}
+
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
     const cookieHeader = normalizeSessionCookieHeader(apiKey, "ecto_1_sess");
@@ -82,6 +130,17 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       return {
         valid: false,
         error: "Meta AI rate limited (429) — wait before retrying",
+      };
+    }
+
+    // A rejected session often answers 200 with a GraphQL `errors` payload (expired
+    // `ecto_1_sess`, missing conversation, upstream refusal). Treating that as healthy made
+    // the connection test pass while every chat then failed before the WebSocket opened
+    // (#22524). The executor already fails on this same shape.
+    if (response.ok && collectMetaAiGraphqlErrors(responseText).length > 0) {
+      return {
+        valid: false,
+        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
       };
     }
 
@@ -717,27 +776,20 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     if (!raw) {
       return {
         valid: false,
-        error: "Paste your token cookie and email — format: eyJ... user@example.com",
-      };
-    }
-
-    const { token, credEmail } = parseInnerAiCredential(raw);
-
-    if (!credEmail) {
-      return {
-        valid: false,
         error:
-          "Email is required — paste token followed by a space and your email: eyJ... user@example.com",
+          "Paste your Inner.ai session token (JWT from DevTools Authorization/USER-TOKEN header or Cookies) and optional email: eyJ... user@example.com",
       };
     }
+
+    const { token: parsedToken } = parseInnerAiCredential(raw);
+    const token = parsedToken.trim();
 
     // Validate JWT structure (3 parts separated by dots)
     const parts = token.split(".");
     if (parts.length < 3) {
       return {
         valid: false,
-        error:
-          "Invalid token format — paste only the token cookie value from .innerai.com (starts with eyJ…)",
+        error: "Invalid token format — paste your Inner.ai session token (JWT starting with eyJ…)",
       };
     }
 
@@ -745,7 +797,8 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     let payload: Record<string, unknown> = {};
     try {
-      payload = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
     } catch {
       return { valid: false, error: "Could not parse Inner.ai token — re-paste from DevTools" };
     }
@@ -754,7 +807,7 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       return {
         valid: false,
         error:
-          "Inner.ai token has expired — re-login at app.innerai.com and re-paste the token cookie",
+          "Inner.ai token has expired — re-login at app.innerai.com and re-paste your session token",
       };
     }
 
@@ -766,43 +819,13 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       payload.did ??
       payload.user_id ??
       payload.userId ??
-      payload.sub;
+      payload.sub ??
+      payload.email;
     if (!hasIdentity) {
       return {
         valid: false,
         error:
-          "Token does not look like an Inner.ai session token — re-paste from DevTools → Cookies → .innerai.com",
-      };
-    }
-
-    return { valid: true, error: null };
-  } catch (error: any) {
-    return toValidationErrorResult(error);
-  }
-}
-
-export async function validateTinyCmsWebProvider({ apiKey, providerSpecificData = {} }: any) {
-  try {
-    const raw = typeof apiKey === "string" ? apiKey.trim() : "";
-    if (!raw || !raw.startsWith("R")) {
-      return { valid: false, error: "TinyCMS UUID must start with 'R'" };
-    }
-
-    const response = await validationRead("https://gov.freegpt.win/api/challenge", {
-      headers: applyCustomUserAgent(
-        {
-          uuid: raw,
-          "x-origin": "https://gov.freegpt.win",
-          Accept: "application/json",
-        },
-        providerSpecificData
-      ),
-    });
-
-    if (!response.ok) {
-      return {
-        valid: false,
-        error: `TinyCMS UUID validation status: ${response.status} (invalid/expired UUID)`,
+          "Token does not look like an Inner.ai session token — re-paste from DevTools (Authorization/USER-TOKEN header or Cookies)",
       };
     }
 

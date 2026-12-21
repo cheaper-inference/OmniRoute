@@ -70,6 +70,56 @@ type KiroToolResultPath = {
   contentIndex: number;
 };
 
+export interface CompressionMessageSymbolMeta {
+  inputIndex?: number;
+  developerRoleNormalized?: boolean;
+  kiroToolResultPath?: KiroToolResultPath;
+}
+
+function readMessageSymbolMeta(message: unknown): CompressionMessageSymbolMeta | null {
+  if (!isRecord(message)) return null;
+  const m = message as MessageLike;
+  const inputIndex =
+    typeof m[COMPRESSION_INPUT_INDEX] === "number" ? m[COMPRESSION_INPUT_INDEX] : undefined;
+  const developerRoleNormalized = m[DEVELOPER_ROLE_NORMALIZED] === true ? true : undefined;
+  const kiroToolResultPath = m[KIRO_TOOL_RESULT_PATH];
+  if (inputIndex === undefined && !developerRoleNormalized && !kiroToolResultPath) return null;
+  return {
+    ...(inputIndex !== undefined ? { inputIndex } : {}),
+    ...(developerRoleNormalized ? { developerRoleNormalized } : {}),
+    ...(kiroToolResultPath ? { kiroToolResultPath } : {}),
+  };
+}
+
+export function extractCompressionMessageSymbols(
+  messages: unknown[]
+): Array<CompressionMessageSymbolMeta | null> | null {
+  let hasAny = false;
+  const meta = messages.map((msg) => {
+    const entry = readMessageSymbolMeta(msg);
+    if (entry) hasAny = true;
+    return entry;
+  });
+  return hasAny ? meta : null;
+}
+
+export function applyCompressionMessageSymbols(
+  messages: unknown[],
+  meta: Array<CompressionMessageSymbolMeta | null> | null | undefined
+): void {
+  if (!Array.isArray(meta)) return;
+  const count = Math.min(messages.length, meta.length);
+  for (let i = 0; i < count; i++) {
+    const entry = meta[i];
+    const msg = messages[i];
+    if (!entry || !isRecord(msg)) continue;
+    const target = msg as MessageLike;
+    if (entry.inputIndex !== undefined) target[COMPRESSION_INPUT_INDEX] = entry.inputIndex;
+    if (entry.developerRoleNormalized) target[DEVELOPER_ROLE_NORMALIZED] = true;
+    if (entry.kiroToolResultPath) target[KIRO_TOOL_RESULT_PATH] = entry.kiroToolResultPath;
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }

@@ -281,7 +281,7 @@ export function transformModelsDevToCapabilities(raw: ModelsDevData): Capabiliti
       let attachment = model.attachment ?? null;
       if (
         attachment === false &&
-        [...modalitiesInput, ...modalitiesOutput].some((entry) => {
+        modalitiesInput.some((entry) => {
           const lower = String(entry).toLowerCase();
           return lower.includes("image") || lower.includes("video");
         })

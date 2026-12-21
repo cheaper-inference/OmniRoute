@@ -4151,9 +4151,41 @@ paths:
     post:
       tags: [Settings]
       summary: Test proxy connection
+      description: >-
+        Tests connectivity for a proxy or relay. When `proxyId` is provided,
+        resolves the saved host, type, and credentials from the registry instead
+        of letting caller fields override the persisted destination. For relays,
+        rejects unusable local tokens early and runs a direct target-free
+        challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
+        responses to surface `authStatus`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proxy]
+              properties:
+                proxyId:
+                  type: string
+                  description: Saved proxy registry ID to pin host, type, and credentials
+                proxy:
+                  type: object
+                  required: [host, port]
+                  properties:
+                    type:
+                      type: string
+                    host:
+                      type: string
+                    port:
+                      oneOf:
+                        - type: string
+                        - type: integer
       responses:
         "200":
-          description: Test result
+          description: Test result (includes `authStatus` on relay credential/access failures)
+        "404":
+          description: Saved proxyId not found
 
   /api/settings/require-login:
     post:
@@ -4836,7 +4868,12 @@ paths:
             enum: [apiKeys]
       responses:
         "200":
-          description: Usage analytics data
+          description: >-
+            Usage analytics data. `summary.totalCost` is split by provenance into
+            `summary.costReported` (provider-reported `provider_cost_usd`),
+            `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
+            snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
+            provenance); the three parts add up to `totalCost`.
 
   /api/usage/call-logs:
     get:
@@ -11358,6 +11395,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/auth/status:
     get:
       tags:
@@ -11463,6 +11502,11 @@ paths:
         dryRun in the JSON body. Returned content is a redacted, non-cacheable
         preview, not an importable configuration. A non-dry-run request writes
         the original generated configuration; the container write guard remains active.
+        A dry run also returns planFingerprint. Send it back as planFingerprint on the
+        non-dry-run request to apply only if the target file and the generated config
+        are unchanged since the preview; otherwise the route answers 409 with the
+        current preview and planFingerprint and writes nothing. Omitting it keeps the
+        old behaviour.
       responses:
         "200":
           description: OK
@@ -11833,13 +11877,30 @@ paths:
         "200":
           description: OK
   /api/combos/reorder:
+    get:
+      tags:
+        - Combos
+      summary: "GET combos › reorder"
+      description: >-
+        Returns the revision of the stored combo order. Send it back as revision
+        on the POST request that saves a new order.
+      responses:
+        "200":
+          description: OK
     post:
       tags:
         - Combos
       summary: "POST combos › reorder"
+      description: >-
+        Saves a new combo order and returns it with its revision. When the request
+        carries the revision it last read and the stored order has changed since,
+        the route answers 409 with the current revision and saves nothing. Omitting
+        the revision keeps the old behaviour.
       responses:
         "200":
           description: OK
+        "409":
+          description: The combo order changed since the revision the client sent
   /api/compression/compare:
     post:
       tags:
@@ -13412,6 +13473,7 @@ paths:
       tags:
         - Oauth
       summary: "GET oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -13419,6 +13481,7 @@ paths:
       tags:
         - Oauth
       summary: "POST oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -14889,7 +14952,13 @@ paths:
       summary: "PUT settings › feature flags"
       responses:
         "200":
-          description: OK
+          description: >-
+            OK. When an update leaves `REQUIRE_API_KEY` disabled (for example via a
+            database override while `REQUIRE_API_KEY=true` is set in the environment,
+            or by clearing an active override back to an unkeyed default), the JSON
+            response includes a `securityWarning` string alongside `key`,
+            `effectiveValue`, `source`, `previousValue`, `previousSource`, and
+            `requiresRestart`.
   /api/settings/free-proxies:
     delete:
       tags:
@@ -15194,10 +15263,16 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › <id> › repair relay"
+      summary: Check the selected relay's local credential without changing storage
       responses:
         "200":
-          description: OK
+          description: Credential readable locally. Returns repaired false and mode noop.
+        "400":
+          description: Invalid ID or ordinary proxy
+        "404":
+          description: Proxy not found
+        "409":
+          description: Recovery required. See error.details.authState and error.details.mode.
   /api/settings/proxies/assignments:
     get:
       tags:

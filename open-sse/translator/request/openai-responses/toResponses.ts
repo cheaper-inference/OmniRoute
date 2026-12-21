@@ -21,6 +21,11 @@ import {
   requireResponsesCallId,
 } from "../../helpers/responsesToolHistory.ts";
 import { chatStrictForResponses } from "../../helpers/toolStrict.ts";
+import { getSystemPromptConfig } from "../../../services/systemPrompt.ts";
+import {
+  sendsInstructionsAsDeveloper,
+  systemPromptDeveloperItem,
+} from "../../../utils/responsesInstructionsAsDeveloper.ts";
 import {
   JsonRecord,
   RESPONSES_STORE_MARKER,
@@ -61,7 +66,7 @@ function isCodexModel(model: unknown): boolean {
 // Chat Completions JSON `response_format` → Responses API `text.format`.
 // Merges into any existing `result.text` (e.g. verbosity) so structured-output schemas from
 // Chat clients survive the translation to the Responses/Codex upstream (#5933).
-function mapChatResponseFormatToResponsesText(body: JsonRecord, result: JsonRecord): void {
+export function mapChatResponseFormatToResponsesText(body: JsonRecord, result: JsonRecord): void {
   const responseFormat = toRecord(body.response_format);
   if (responseFormat.type === "json_object") {
     result.text = { ...toRecord(result.text), format: { type: "json_object" } };
@@ -124,6 +129,18 @@ function buildInstructionsText(content: unknown): string {
     .join("\n\n");
 }
 
+// GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as the
+// leading developer message of `input` caches from the second step. Chat and Messages clients
+// reaching these OpenAI-family routes therefore send their system prompt in `input`. An enabled
+// global system prompt wraps `instructions` (prefix, agent prompt, suffix) after translation, so
+// that setup keeps `instructions` here and the wrapped text moves to `input` in
+// moveResponsesInstructionsToDeveloper (the same target test), after the wrap.
+function sendsSystemAsDeveloper(provider: unknown, model: unknown): boolean {
+  if (!sendsInstructionsAsDeveloper(provider, model)) return false;
+  const globalPrompt = getSystemPromptConfig();
+  return !(globalPrompt.enabled && (globalPrompt.prefixPrompt || globalPrompt.suffixPrompt));
+}
+
 // Convert a Chat-Completions content block (string or text-part array) into the
 // Responses API `input_text` part array used by message input items.
 function buildResponsesTextParts(content: unknown): unknown[] {
@@ -165,25 +182,28 @@ type ToolHistoryEncoding = {
  * reject with 400 "No tool output found for function call <id>" (#15216). The call stays, so
  * the model still sees that it happened.
  */
+// function_call pairs with function_call_output, custom_tool_call (freeform tools such as
+// apply_patch) with custom_tool_call_output.
+const OUTPUT_TYPE_FOR_CALL: Record<string, string> = {
+  function_call: "function_call_output",
+  custom_tool_call: "custom_tool_call_output",
+};
+const OUTPUT_TYPES = new Set(Object.values(OUTPUT_TYPE_FOR_CALL));
+const isToolCall = (item: JsonRecord) =>
+  Boolean(item.call_id) && Object.hasOwn(OUTPUT_TYPE_FOR_CALL, item.type as string);
+const isToolOutput = (item: JsonRecord) => OUTPUT_TYPES.has(item.type as string);
+
 function repairToolHistory(input: JsonRecord[]): JsonRecord[] {
-  const knownCallIds = new Set(
-    input.filter((item) => item.type === "function_call" && item.call_id).map((i) => i.call_id)
-  );
+  const knownCallIds = new Set(input.filter(isToolCall).map((i) => i.call_id));
   // A blank call_id matches no call, so it is an orphan like any other unmatched id.
-  const kept = input.filter(
-    (item) => item.type !== "function_call_output" || knownCallIds.has(item.call_id)
-  );
-  const pairedCallIds = new Set(
-    kept
-      .filter((item) => item.type === "function_call_output" && item.call_id)
-      .map((i) => i.call_id)
-  );
+  const kept = input.filter((item) => !isToolOutput(item) || knownCallIds.has(item.call_id));
+  const pairedCallIds = new Set(kept.filter(isToolOutput).map((i) => i.call_id));
   const paired: JsonRecord[] = [];
   for (const item of kept) {
     paired.push(item);
-    if (item.type === "function_call" && item.call_id && !pairedCallIds.has(item.call_id)) {
+    if (isToolCall(item) && !pairedCallIds.has(item.call_id)) {
       paired.push({
-        type: "function_call_output",
+        type: OUTPUT_TYPE_FOR_CALL[item.type as string],
         call_id: item.call_id,
         output: "",
         status: "completed",
@@ -237,6 +257,36 @@ const STRICT_TOOL_HISTORY: ToolHistoryEncoding = {
   toolArguments: (value) => coerceHistoricalToolCallArguments(value, ""),
   finishInput: rejectOrphanToolOutputs,
 };
+
+/**
+ * A Chat Completions freeform tool call `{ type: "custom", custom: { name, input } }` becomes a
+ * Responses `custom_tool_call` item. It is not a function call, so reading only `.function` dropped
+ * it (and its result) from the history.
+ */
+function chatCustomToolCallToResponses(
+  toolCall: JsonRecord,
+  toolHistory: ToolHistoryEncoding
+): JsonRecord | null {
+  if (toolCall.type !== "custom") return null;
+  const custom = toRecord(toolCall.custom);
+  const name = toString(custom.name).trim();
+  if (!name) return null;
+  return {
+    type: "custom_tool_call",
+    call_id: toolHistory.toolCallId(toolCall.id),
+    name,
+    input: toString(custom.input),
+    status: "completed",
+  };
+}
+
+/** Chat nests a freeform tool under `custom`; Responses declares `{ type: "custom", name, ... }`. */
+function flattenChatCustomTool(tool: JsonRecord): JsonRecord | null {
+  const custom = toRecord(tool.custom);
+  if (tool.type !== "custom" || !toString(custom.name).trim()) return null;
+  const { custom: _nested, ...rest } = tool;
+  return { ...rest, ...custom };
+}
 
 /**
  * Normalize a Chat Completions tool result into the Responses API
@@ -322,11 +372,14 @@ export function openaiToOpenAIResponsesRequest(
   }
 
   const input = result.input as JsonRecord[];
+  const customCallIds = new Set<string>();
   const toolHistory = isStrictResponsesToolHistoryEnabled()
     ? STRICT_TOOL_HISTORY
     : REPAIRING_TOOL_HISTORY;
 
   // Extract first system message as instructions
+  const systemAsDeveloper = sendsSystemAsDeveloper(credentialRecord._provider, model);
+  let leadingDeveloperText = "";
   let hasSystemMessage = false;
   const messages = toArray(root.messages);
 
@@ -341,7 +394,9 @@ export function openaiToOpenAIResponsesRequest(
         // send that shape. Reading only the string case turned the entire
         // system prompt into "" — accepted upstream, so the model answered
         // with no instructions at all and nothing in the response said so.
-        result.instructions = buildInstructionsText(msg.content);
+        const systemText = buildInstructionsText(msg.content);
+        if (systemAsDeveloper && systemText) leadingDeveloperText = systemText;
+        else result.instructions = systemText;
         hasSystemMessage = true;
         continue;
       }
@@ -408,8 +463,11 @@ export function openaiToOpenAIResponsesRequest(
                   if (file.file_id !== undefined) fileResult.file_id = file.file_id;
                   if (file.file_url !== undefined) fileResult.file_url = file.file_url;
                   else if (file.url !== undefined) fileResult.file_url = file.url;
-                  if (file.filename !== undefined) fileResult.filename = file.filename;
-                  else if (file.name !== undefined) fileResult.filename = file.name;
+                  // OpenAI Responses rejects `filename` next to `file_url`: send the URL alone.
+                  if (fileResult.file_url === undefined) {
+                    if (file.filename !== undefined) fileResult.filename = file.filename;
+                    else if (file.name !== undefined) fileResult.filename = file.name;
+                  }
                   return fileResult;
                 }
                 return contentValue;
@@ -500,6 +558,12 @@ export function openaiToOpenAIResponsesRequest(
       if (Array.isArray(msg.tool_calls)) {
         for (const toolCallValue of msg.tool_calls) {
           const toolCall = toRecord(toolCallValue);
+          const customCall = chatCustomToolCallToResponses(toolCall, toolHistory);
+          if (customCall) {
+            customCallIds.add(customCall.call_id as string);
+            input.push(customCall);
+            continue;
+          }
           const fn = toRecord(toolCall.function);
           // Skip tool calls with empty names to avoid infinite placeholder_tool loops
           const fnName = toString(fn.name).trim();
@@ -534,9 +598,10 @@ export function openaiToOpenAIResponsesRequest(
 
     // Convert tool results
     if (role === "tool") {
+      const outputCallId = toolHistory.outputCallId(msg.tool_call_id);
       input.push({
-        type: "function_call_output",
-        call_id: toolHistory.outputCallId(msg.tool_call_id),
+        type: customCallIds.has(outputCallId) ? "custom_tool_call_output" : "function_call_output",
+        call_id: outputCallId,
         output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
@@ -580,7 +645,7 @@ export function openaiToOpenAIResponsesRequest(
             : {}),
         };
       }
-      return toolValue;
+      return flattenChatCustomTool(tool) ?? toolValue;
     });
   }
 
@@ -624,6 +689,9 @@ export function openaiToOpenAIResponsesRequest(
         },
       ];
     }
+  }
+  if (leadingDeveloperText && Array.isArray(result.input)) {
+    result.input.unshift(systemPromptDeveloperItem(leadingDeveloperText));
   }
   // Only Codex accepts this Responses extension; direct Zed translation shares this helper.
   const summaryDelivery = toRecord(root.stream_options).reasoning_summary_delivery;
