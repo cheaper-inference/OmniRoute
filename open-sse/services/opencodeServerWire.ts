@@ -349,6 +349,7 @@ export function parseV2Catalog(payload: V2CatalogPayload | null | undefined): {
   defaultProvider: string;
 } {
   const byModel = new Map<string, OpencodeServerModel>();
+  const aliases: Array<[string, OpencodeServerModel]> = [];
   let defaultProvider = "opencode";
   let hasProvider = false;
   const list = Array.isArray(payload?.data) ? payload.data : [];
@@ -360,8 +361,13 @@ export function parseV2Catalog(payload: V2CatalogPayload | null | undefined): {
       hasProvider = true;
     }
     if (!byModel.has(parsed.id)) byModel.set(parsed.id, parsed.model);
-    const alias = parsed.upstreamID;
-    if (alias && alias !== parsed.id && !byModel.has(alias)) byModel.set(alias, parsed.model);
+    if (parsed.upstreamID && parsed.upstreamID !== parsed.id) {
+      aliases.push([parsed.upstreamID, parsed.model]);
+    }
+  }
+  // Canonical reference ids always win over another model's upstream alias.
+  for (const [alias, model] of aliases) {
+    if (!byModel.has(alias)) byModel.set(alias, model);
   }
   return { byModel, defaultProvider };
 }
@@ -805,6 +811,7 @@ type V2TurnState = {
   id?: string;
   finish?: string;
   error: unknown;
+  idleError: unknown;
 };
 
 /** `{ data: [...] }` or a bare list; anything else is an empty turn. */
@@ -825,11 +832,22 @@ function appendV2Content(content: unknown, texts: string[], reasonings: string[]
   }
 }
 
-/** The assistant record of one message list entry, or null for anything else. */
-function v2AssistantMessage(entry: unknown): V2Message | null {
-  if (!entry || typeof entry !== "object") return null;
+/** Folds one assistant or idle message-list entry into the turn state. */
+function foldV2Message(
+  entry: unknown,
+  state: V2TurnState,
+  texts: string[],
+  reasonings: string[],
+  tokens: NonNullable<OpencodeMessageInfo["tokens"]>
+): void {
+  if (!entry || typeof entry !== "object") return;
   const record = entry as V2Message;
-  return record.type === "assistant" ? record : null;
+  if (record.type === "idle") {
+    if (record.error) state.idleError = record.error;
+    return;
+  }
+  if (record.type !== "assistant") return;
+  foldV2Assistant(record, state, texts, reasonings, tokens);
 }
 
 /** Folds one assistant message into the turn state (id, finish, error, tokens). */
@@ -871,13 +889,16 @@ export function turnResultFromV2Messages(messages: unknown): TurnResult {
   const texts: string[] = [];
   const reasonings: string[] = [];
   const tokens = emptyTokenUsage();
-  const state: V2TurnState = { sawAssistant: false, sawTokens: false, error: null };
+  const state: V2TurnState = {
+    sawAssistant: false,
+    sawTokens: false,
+    error: null,
+    idleError: null,
+  };
   for (const entry of v2MessageList(messages)) {
-    const record = v2AssistantMessage(entry);
-    if (!record) continue;
-    foldV2Assistant(record, state, texts, reasonings, tokens);
+    foldV2Message(entry, state, texts, reasonings, tokens);
   }
-  const turnError = turnErrorOf(state.error);
+  const turnError = turnErrorOf(state.error || state.idleError);
   return {
     info: v2TurnInfo(state, tokens),
     text: texts.join(""),

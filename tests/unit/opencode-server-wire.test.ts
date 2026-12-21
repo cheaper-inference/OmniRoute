@@ -512,6 +512,39 @@ test("parseV2Catalog: keeps enabled chat models, ref id and upstream alias, drop
   assert.equal(byModel.has("embed-model"), false);
 });
 
+test("parseV2Catalog: canonical reference IDs win over an earlier model's upstream alias", () => {
+  const { byModel } = parseV2Catalog({
+    data: [
+      {
+        id: "ref-a",
+        modelID: "ref-b",
+        providerID: "opencode",
+        name: "A",
+        type: "chat",
+        enabled: true,
+        capabilities: { input: ["text"], output: ["text"] },
+        cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
+        limit: { context: 1000, output: 100 },
+      },
+      {
+        id: "ref-b",
+        modelID: "ref-b-upstream",
+        providerID: "opencode",
+        name: "B",
+        type: "chat",
+        enabled: true,
+        capabilities: { input: ["text"], output: ["text"] },
+        cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
+        limit: { context: 1000, output: 100 },
+      },
+    ],
+  });
+  assert.equal(byModel.get("ref-a")?.modelID, "ref-a");
+  assert.equal(byModel.get("ref-b")?.modelID, "ref-b");
+  assert.equal(byModel.get("ref-b")?.name, "B");
+  assert.equal(byModel.get("ref-b-upstream")?.modelID, "ref-b");
+});
+
 test("buildV2Prompt: flattens system/tool text into the prompt and forwards data URLs only", () => {
   const prompt = buildV2Prompt(
     {
@@ -576,6 +609,26 @@ test("turnResultFromV2Messages: joins assistant parts, sums tokens and normalize
   assert.equal(failed.text, "");
   assert.deepEqual(failed.error, { name: "provider.free-limit", status: 429 });
   assert.doesNotMatch(JSON.stringify(failed.error), /secret upstream text/);
+
+  const idleOnly = turnResultFromV2Messages({
+    data: [
+      {
+        type: "idle",
+        id: "msg_idle_failed",
+        outcome: "failed",
+        error: { type: "provider.idle-limit", message: "secret idle text", status: 429 },
+      },
+      {
+        type: "assistant",
+        id: "msg_no_error",
+        finish: "error",
+        content: [{ type: "text", text: "partial" }],
+      },
+    ],
+  });
+  assert.equal(idleOnly.text, "partial");
+  assert.deepEqual(idleOnly.error, { name: "provider.idle-limit", status: 429 });
+  assert.doesNotMatch(JSON.stringify(idleOnly.error), /secret idle text/);
 
   assert.deepEqual(turnErrorOf({ name: "ProviderAuthError", data: { statusCode: 401 } }), {
     name: "ProviderAuthError",
@@ -666,6 +719,28 @@ test("OpencodeV2TurnCollector: streams deltas, uses ended snapshots as fallback,
     false
   );
   assert.equal(isV2TerminalEvent({ type: "session.text.delta" }), false);
+
+  const retry = new OpencodeV2TurnCollector({});
+  retry.handle({
+    type: "session.step.failed",
+    data: {
+      sessionID: "ses_3",
+      assistantMessageID: "msg_c",
+      error: { type: "provider.busy", message: "retry", status: 503 },
+    },
+  });
+  assert.equal(retry.result().error?.name, "provider.busy");
+  retry.handle({
+    type: "session.step.started",
+    data: { sessionID: "ses_3", assistantMessageID: "msg_d", agent: "build", started: 2 },
+  });
+  retry.handle({
+    type: "session.text.ended",
+    data: { sessionID: "ses_3", assistantMessageID: "msg_d", ordinal: 0, text: "ok" },
+  });
+  retry.handle({ type: "session.execution.succeeded", data: { sessionID: "ses_3" } });
+  assert.equal(retry.result().text, "ok");
+  assert.equal(retry.result().error, undefined);
 
   assert.deepEqual([...V2_DENY_ALL_PERMISSIONS], [{ action: "*", resource: "*", effect: "deny" }]);
 });

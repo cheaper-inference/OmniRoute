@@ -792,19 +792,28 @@ async function startFakeV2Server(
     password?: string;
     assistantText?: string;
     error?: { type: string; message: string; status?: number };
+    errorText?: string;
+    errorOnlyOnIdle?: boolean;
+    deferBroadcast?: boolean;
+    onPrompt?: (sessionID: string) => void;
   } = {}
 ): Promise<{
   url: string;
   calls: V2Call[];
+  eventConnections: () => number;
+  dropEventStreams: () => void;
+  broadcastTo: (sessionID: string) => void;
   close: () => Promise<void>;
 }> {
   const password = options.password ?? V2_PASSWORD;
   const expectedAuthorization = `Basic ${Buffer.from(`opencode:${password}`, "utf8").toString("base64")}`;
   const assistantText = options.assistantText ?? "OK V2";
+  const errorText = options.errorText ?? "";
   const turnError = options.error ?? null;
   const calls: V2Call[] = [];
   const eventClients = new Set<http.ServerResponse>();
   let sessionSeq = 0;
+  let eventConnectionCount = 0;
 
   const splitText = (text: string): string[] =>
     text.length > 1 ? [text.slice(0, -1), text.slice(-1)] : [text];
@@ -822,6 +831,29 @@ async function startFakeV2Server(
     const error = errorPayload();
     const frames: Json[] = error
       ? [
+          ...(errorText
+            ? [
+                {
+                  type: "session.text.delta",
+                  data: {
+                    sessionID,
+                    assistantMessageID: "msg_v2_assistant",
+                    ordinal: 0,
+                    delta: errorText,
+                  },
+                },
+                {
+                  type: "session.text.ended",
+                  data: {
+                    sessionID,
+                    assistantMessageID: "msg_v2_assistant",
+                    ordinal: 0,
+                    text: errorText,
+                    native: {},
+                  },
+                },
+              ]
+            : []),
           {
             type: "session.step.failed",
             data: { sessionID, assistantMessageID: "msg_v2_assistant", error },
@@ -901,6 +933,7 @@ async function startFakeV2Server(
         return;
       }
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+      eventConnectionCount += 1;
       res.write(
         `data: ${JSON.stringify({ type: "server.connected", data: { stream: "v2" } })}\n\n`
       );
@@ -945,8 +978,11 @@ async function startFakeV2Server(
 
       const promptMatch = /^\/api\/session\/([^/]+)\/prompt$/.exec(url);
       if (promptMatch && req.method === "POST") {
+        options.onPrompt?.(promptMatch[1]);
         json(200, { data: { id: "msg_user", sessionID: promptMatch[1], type: "user" } });
-        if (eventClients.size > 0) setTimeout(() => broadcast(promptMatch[1]), 10);
+        if (!options.deferBroadcast && eventClients.size > 0) {
+          setTimeout(() => broadcast(promptMatch[1]), 10);
+        }
         return;
       }
 
@@ -967,8 +1003,8 @@ async function startFakeV2Server(
                 type: "assistant",
                 id: "msg_v2_assistant",
                 finish: "error",
-                error,
-                content: [],
+                ...(options.errorOnlyOnIdle ? {} : { error }),
+                content: errorText ? [{ type: "text", text: errorText }] : [],
               },
               { type: "user", id: "msg_user", text: "hi" },
             ]
@@ -1007,6 +1043,12 @@ async function startFakeV2Server(
   return {
     url: `http://127.0.0.1:${address.port}`,
     calls,
+    eventConnections: () => eventConnectionCount,
+    dropEventStreams: () => {
+      for (const client of eventClients) client.end();
+      eventClients.clear();
+    },
+    broadcastTo: (sessionID: string) => broadcast(sessionID),
     close: () =>
       new Promise<void>((resolve) => {
         for (const client of eventClients) client.end();
@@ -1226,6 +1268,7 @@ test("opencode-server: v2 streaming forwards deltas and uses /api/event", async 
 test("opencode-server: v2 errors are sanitized and preserve the upstream status", async () => {
   const fake = await startFakeV2Server({
     error: { type: "provider.free-limit", message: LEAKY_UPSTREAM_BODY, status: 429 },
+    errorOnlyOnIdle: true,
   });
   const previousUrl = process.env.OPENCODE_SERVER_URL;
   const previousPassword = process.env.OPENCODE_PASSWORD;
@@ -1444,5 +1487,326 @@ test("opencode-server: a session.error during a streamed turn ends in an SSE err
   } finally {
     delete process.env.OPENCODE_SERVER_TIMEOUT_MS;
     await fake.close();
+  }
+});
+
+async function waitForCondition(predicate: () => boolean, timeoutMs = 4000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() > deadline) throw new Error("timed out waiting for condition");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+test("opencode-server: v2 blocking failure after partial text remains an error", async () => {
+  const fake = await startFakeV2Server({
+    error: { type: "provider.free-limit", message: LEAKY_UPSTREAM_BODY, status: 429 },
+    errorText: "partial answer",
+  });
+  const previousUrl = process.env.OPENCODE_SERVER_URL;
+  const previousPassword = process.env.OPENCODE_PASSWORD;
+  process.env.OPENCODE_SERVER_URL = fake.url;
+  process.env.OPENCODE_PASSWORD = V2_PASSWORD;
+  executorModule.clearOpencodeServerSettingsCache();
+  try {
+    const executor = new executorModule.OpencodeServerExecutor();
+    const result = await executor.execute({
+      model: "opencode-server/test-model",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: false,
+      credentials: {},
+    });
+    assert.equal(result.response.status, 429);
+    const raw = await result.response.text();
+    assert.match(raw, /turn failed \(provider\.free-limit\)/);
+    assert.doesNotMatch(raw, /chat\.completion|partial answer/);
+    assert.doesNotMatch(raw, /SECRET|auth\.json|\/srv\/app/);
+  } finally {
+    executorModule.closeOpencodeServerEventBus();
+    await fake.close();
+    restoreEnvValue("OPENCODE_SERVER_URL", previousUrl);
+    restoreEnvValue("OPENCODE_PASSWORD", previousPassword);
+  }
+});
+
+test("opencode-server: v2 streamed failure after partial tool text is an error, not a completion", async () => {
+  const fake = await startFakeV2Server({
+    error: { type: "provider.free-limit", message: LEAKY_UPSTREAM_BODY, status: 429 },
+    errorText: '{"tool_calls":[{"name":"get_weather","arguments":{"city":"Lisboa"}}]}',
+  });
+  const previousUrl = process.env.OPENCODE_SERVER_URL;
+  const previousPassword = process.env.OPENCODE_PASSWORD;
+  const previousTimeout = process.env.OPENCODE_SERVER_TIMEOUT_MS;
+  process.env.OPENCODE_SERVER_URL = fake.url;
+  process.env.OPENCODE_PASSWORD = V2_PASSWORD;
+  process.env.OPENCODE_SERVER_TIMEOUT_MS = "4000";
+  executorModule.clearOpencodeServerSettingsCache();
+  try {
+    const executor = new executorModule.OpencodeServerExecutor();
+    const result = await executor.execute({
+      model: "opencode-server/test-model",
+      body: {
+        messages: [{ role: "user", content: "weather in Lisboa?" }],
+        tools: [
+          {
+            type: "function",
+            function: {
+              name: "get_weather",
+              description: "weather",
+              parameters: { type: "object" },
+            },
+          },
+        ],
+        tool_choice: "required",
+      },
+      stream: true,
+      credentials: {},
+    });
+    const raw = await result.response.text();
+    assert.match(raw, /"error":/);
+    assert.match(raw, /turn failed \(provider\.free-limit\)/);
+    assert.doesNotMatch(raw, /"tool_calls"|data: \[DONE\]|response\.completed/);
+    assert.doesNotMatch(raw, /SECRET|auth\.json|\/srv\/app/);
+  } finally {
+    executorModule.closeOpencodeServerEventBus();
+    await fake.close();
+    restoreEnvValue("OPENCODE_SERVER_URL", previousUrl);
+    restoreEnvValue("OPENCODE_PASSWORD", previousPassword);
+    restoreEnvValue("OPENCODE_SERVER_TIMEOUT_MS", previousTimeout);
+  }
+});
+
+test("opencode-server: v2 credentials are refused on plaintext off-host URLs and dashboard-selected remote origins", async () => {
+  const {
+    OpencodeServerCredentialDestinationError,
+    assertOpencodeServerV2CredentialDestination,
+    opencodeServerV2AuthHeadersFor,
+    probeOpencodeServerHealth,
+  } = await import("../../open-sse/services/opencodeServerEndpoint.ts");
+  const passwordEnv = { OPENCODE_PASSWORD: "secret" };
+  for (const loopback of ["http://127.0.0.1:4096", "http://localhost:4096", "http://[::1]:4096"]) {
+    assert.doesNotThrow(
+      () => assertOpencodeServerV2CredentialDestination(loopback, passwordEnv),
+      loopback
+    );
+    assert.match(
+      opencodeServerV2AuthHeadersFor(loopback, passwordEnv).Authorization ?? "",
+      /^Basic /
+    );
+  }
+  assert.throws(
+    () => opencodeServerV2AuthHeadersFor("http://remote.example:4096", passwordEnv),
+    OpencodeServerCredentialDestinationError
+  );
+  assert.throws(
+    () => opencodeServerV2AuthHeadersFor("https://remote.example:4096", passwordEnv),
+    OpencodeServerCredentialDestinationError
+  );
+  const approved = { ...passwordEnv, OPENCODE_SERVER_URL: "https://remote.example:4096/path" };
+  assert.throws(
+    () => opencodeServerV2AuthHeadersFor("https://other.example:4096", approved),
+    OpencodeServerCredentialDestinationError
+  );
+  assert.match(
+    opencodeServerV2AuthHeadersFor("https://remote.example:4096", approved).Authorization ?? "",
+    /^Basic /
+  );
+  assert.deepEqual(opencodeServerV2AuthHeadersFor("http://remote.example:4096", {}), {});
+
+  const originalFetch = globalThis.fetch;
+  const fetched: string[] = [];
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    fetched.push(String(input));
+    assert.equal(new Headers(init?.headers).get("authorization"), null);
+    return new Response("<!doctype html><html></html>", {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  };
+  const previousUrl = process.env.OPENCODE_SERVER_URL;
+  const previousPassword = process.env.OPENCODE_PASSWORD;
+  delete process.env.OPENCODE_SERVER_URL;
+  process.env.OPENCODE_PASSWORD = "secret";
+  try {
+    await assert.rejects(
+      probeOpencodeServerHealth("http://remote.example:4096", 50),
+      OpencodeServerCredentialDestinationError
+    );
+    assert.deepEqual(fetched, ["http://remote.example:4096/global/health"]);
+
+    fetched.length = 0;
+    process.env.OPENCODE_SERVER_URL = "http://remote.example:4096";
+    globalThis.fetch = async (input: RequestInfo | URL) => {
+      fetched.push(String(input));
+      return new Response(JSON.stringify({ healthy: true, version: "2.2.5" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    };
+    const executor = new executorModule.OpencodeServerExecutor();
+    const result = await executor.execute({
+      model: "opencode-server/test-model",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: false,
+      credentials: {},
+    });
+    assert.equal(result.response.status, 400);
+    const raw = await result.response.text();
+    assert.match(raw, /refusing to send v2 credentials over plaintext http/);
+    assert.deepEqual(fetched, ["http://remote.example:4096/global/health"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvValue("OPENCODE_SERVER_URL", previousUrl);
+    restoreEnvValue("OPENCODE_PASSWORD", previousPassword);
+  }
+});
+
+test("opencode-server: a v2 blocking turn keeps its origin after the dashboard URL changes", async () => {
+  const previousUrl = process.env.OPENCODE_SERVER_URL;
+  const previousPassword = process.env.OPENCODE_PASSWORD;
+  const previousLegacy = process.env.OPENCODE_SERVER_PASSWORD;
+  delete process.env.OPENCODE_SERVER_URL;
+  process.env.OPENCODE_PASSWORD = V2_PASSWORD;
+  delete process.env.OPENCODE_SERVER_PASSWORD;
+  executorModule.closeOpencodeServerEventBus();
+  const settings = await import("../../open-sse/services/opencodeServerSettings.ts");
+  const serverB = await startFakeV2Server({ assistantText: "from B" });
+  let serverA: Awaited<ReturnType<typeof startFakeV2Server>> | null = null;
+  try {
+    serverA = await startFakeV2Server({
+      assistantText: "from A",
+      onPrompt: () => settings.setOpencodeServerSettings({ url: serverB.url }),
+    });
+    settings.setOpencodeServerSettings({ url: serverA.url });
+    const executor = new executorModule.OpencodeServerExecutor();
+    const result = await executor.execute({
+      model: "opencode-server/test-model",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: false,
+      credentials: {},
+    });
+    assert.equal(result.response.status, 200);
+    const payload = (await result.response.json()) as Json;
+    assert.equal(dig(payload, "choices", 0, "message", "content"), "from A");
+    assert.ok(serverA.calls.some((call) => call.method === "POST" && call.url.endsWith("/wait")));
+    assert.ok(serverA.calls.some((call) => call.method === "GET" && call.url.endsWith("/message")));
+    assert.ok(
+      serverA.calls.some((call) => call.method === "DELETE" && call.url === "/api/session/ses_v2_1")
+    );
+    assert.deepEqual(serverB.calls, []);
+  } finally {
+    executorModule.closeOpencodeServerEventBus();
+    settings.clearOpencodeServerSettingsCache();
+    if (serverA) await serverA.close();
+    await serverB.close();
+    restoreEnvValue("OPENCODE_SERVER_URL", previousUrl);
+    restoreEnvValue("OPENCODE_PASSWORD", previousPassword);
+    restoreEnvValue("OPENCODE_SERVER_PASSWORD", previousLegacy);
+  }
+});
+
+test("opencode-server: v2 streaming keeps its event bus origin across reconnects and opens a new bus for another origin", async () => {
+  const previousUrl = process.env.OPENCODE_SERVER_URL;
+  const previousPassword = process.env.OPENCODE_PASSWORD;
+  const previousLegacy = process.env.OPENCODE_SERVER_PASSWORD;
+  const previousTimeout = process.env.OPENCODE_SERVER_TIMEOUT_MS;
+  delete process.env.OPENCODE_SERVER_URL;
+  process.env.OPENCODE_PASSWORD = V2_PASSWORD;
+  delete process.env.OPENCODE_SERVER_PASSWORD;
+  process.env.OPENCODE_SERVER_TIMEOUT_MS = "4000";
+  executorModule.closeOpencodeServerEventBus();
+  const settings = await import("../../open-sse/services/opencodeServerSettings.ts");
+  const serverB = await startFakeV2Server({ assistantText: "from B" });
+  let serverA: Awaited<ReturnType<typeof startFakeV2Server>> | null = null;
+  try {
+    let promptSessionID = "";
+    let dropAEventStreams = () => {};
+    serverA = await startFakeV2Server({
+      assistantText: "from A",
+      deferBroadcast: true,
+      onPrompt: (sessionID) => {
+        promptSessionID = sessionID;
+        settings.setOpencodeServerSettings({ url: serverB.url });
+        dropAEventStreams();
+      },
+    });
+    dropAEventStreams = serverA.dropEventStreams;
+    settings.setOpencodeServerSettings({ url: serverA.url });
+    const executor = new executorModule.OpencodeServerExecutor();
+    const result = await executor.execute({
+      model: "opencode-server/test-model",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: true,
+      credentials: {},
+    });
+    await waitForCondition(() => serverA!.eventConnections() >= 2);
+    serverA.broadcastTo(promptSessionID);
+    const rawA = await result.response.text();
+    assert.equal(streamedField(rawA, "content"), "from A");
+    assert.match(rawA, /data: \[DONE\]/);
+    assert.ok(
+      serverA.calls.filter((call) => call.url === "/api/event").length >= 2,
+      "event stream and its reconnect stay on A"
+    );
+    assert.ok(
+      serverA.calls.some((call) => call.method === "DELETE" && call.url === "/api/session/ses_v2_1")
+    );
+    assert.deepEqual(serverB.calls, [], "A's turn never contacts B");
+
+    const resultB = await executor.execute({
+      model: "opencode-server/test-model",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: true,
+      credentials: {},
+    });
+    const rawB = await resultB.response.text();
+    assert.equal(streamedField(rawB, "content"), "from B");
+    assert.ok(
+      serverB.calls.some((call) => call.method === "GET" && call.url === "/api/event"),
+      "B opens its own event stream instead of reusing A's"
+    );
+  } finally {
+    executorModule.closeOpencodeServerEventBus();
+    settings.clearOpencodeServerSettingsCache();
+    if (serverA) await serverA.close();
+    await serverB.close();
+    restoreEnvValue("OPENCODE_SERVER_URL", previousUrl);
+    restoreEnvValue("OPENCODE_PASSWORD", previousPassword);
+    restoreEnvValue("OPENCODE_SERVER_PASSWORD", previousLegacy);
+    restoreEnvValue("OPENCODE_SERVER_TIMEOUT_MS", previousTimeout);
+  }
+});
+
+test("opencode-server: an aborted v2 streaming turn settles without an unhandled finished rejection", async () => {
+  const fake = await startFakeV2Server({ assistantText: "unused" });
+  const previousUrl = process.env.OPENCODE_SERVER_URL;
+  const previousPassword = process.env.OPENCODE_PASSWORD;
+  const previousTimeout = process.env.OPENCODE_SERVER_TIMEOUT_MS;
+  process.env.OPENCODE_SERVER_URL = fake.url;
+  process.env.OPENCODE_PASSWORD = V2_PASSWORD;
+  process.env.OPENCODE_SERVER_TIMEOUT_MS = "4000";
+  executorModule.clearOpencodeServerSettingsCache();
+  const controller = new AbortController();
+  controller.abort();
+  try {
+    const executor = new executorModule.OpencodeServerExecutor();
+    const result = await executor.execute({
+      model: "opencode-server/test-model",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: true,
+      credentials: {},
+      signal: controller.signal,
+    });
+    const raw = await result.response.text();
+    assert.match(raw, /"error":/);
+    assert.match(raw, /aborted/);
+    assert.doesNotMatch(raw, /data: \[DONE\]/);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  } finally {
+    executorModule.closeOpencodeServerEventBus();
+    await fake.close();
+    restoreEnvValue("OPENCODE_SERVER_URL", previousUrl);
+    restoreEnvValue("OPENCODE_PASSWORD", previousPassword);
+    restoreEnvValue("OPENCODE_SERVER_TIMEOUT_MS", previousTimeout);
   }
 });
