@@ -13,6 +13,7 @@ import {
   buildKilocodeUsageResult,
   buildKiloPassUsageResult,
 } from "../../open-sse/services/usage/kilocode.ts";
+import { convertUsageToQuotaInfo } from "../../open-sse/services/genericQuotaFetcher.ts";
 
 const originalFetch = globalThis.fetch;
 test.afterEach(() => {
@@ -86,6 +87,8 @@ interface QuotaEntry {
   currency?: string;
   displayName?: string;
   unlimited?: boolean;
+  displayOnly?: boolean;
+  fractionReported?: boolean;
 }
 
 interface UsageResult {
@@ -604,6 +607,23 @@ test("parseCodingPlanSubscriptions: filters to active only", () => {
   assert.equal(subs[1].canQueryUsage, false);
 });
 
+test("parseCodingPlanSubscriptions: keeps past_due plans and drops canceled ones", () => {
+  const data = [
+    {
+      result: {
+        data: [
+          { id: "sub-past-due", status: "past_due", canQueryUsage: true },
+          { id: "sub-canceled", status: "canceled", canQueryUsage: false },
+        ],
+      },
+    },
+  ];
+  const subs = parseCodingPlanSubscriptions(data);
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].id, "sub-past-due");
+  assert.equal(subs[0].status, "past_due");
+});
+
 test("parseCodingPlanSubscriptions: handles unbatched shape", () => {
   const unbatched = { result: { data: CODING_PLANS_LIST[0].result.data } };
   const subs = parseCodingPlanSubscriptions(unbatched);
@@ -615,6 +635,23 @@ test("parseCodingPlanSubscriptions: returns empty for malformed input", () => {
   assert.deepEqual(parseCodingPlanSubscriptions({}), []);
   assert.deepEqual(parseCodingPlanSubscriptions("not-an-object"), []);
   assert.deepEqual(parseCodingPlanSubscriptions([{ result: { data: null } }]), []);
+});
+
+test("parseCodingPlanSubscriptions: accepts the result.data.json envelope", () => {
+  const wrapped = {
+    result: { data: { json: CODING_PLANS_LIST[0].result.data } },
+  };
+  const subs = parseCodingPlanSubscriptions(wrapped);
+  assert.equal(subs.length, 2);
+});
+
+test("parseCodingPlanUsage: accepts the result.data.json envelope", () => {
+  const wrapped = {
+    result: { data: { json: CODING_PLAN_USAGE.result.data } },
+  };
+  const usage = parseCodingPlanUsage(wrapped, "sub-active-byteplus", "Plan", "BytePlus");
+  assert.notEqual(usage, null);
+  assert.equal(usage!.windows.length, 3);
 });
 
 test("parseCodingPlanUsage: parses windows with period info", () => {
@@ -676,26 +713,60 @@ test("buildCodingPlanUsageResult: creates quota entries with period labels", () 
   const result = buildCodingPlanUsageResult([usage]);
   const quotas = result.quotas;
 
-  assert.ok(quotas["codingPlan_byteplus_short_term"]);
-  assert.ok(quotas["codingPlan_byteplus_weekly"]);
-  assert.ok(quotas["codingPlan_byteplus_monthly"]);
+  assert.ok(quotas["codingPlan_byteplus_sub_active_byteplus_short_term"]);
+  assert.ok(quotas["codingPlan_byteplus_sub_active_byteplus_weekly"]);
+  assert.ok(quotas["codingPlan_byteplus_sub_active_byteplus_monthly"]);
 
   assert.equal(
-    quotas["codingPlan_byteplus_short_term"].displayName,
+    quotas["codingPlan_byteplus_sub_active_byteplus_short_term"].displayName,
     "Enterprise Coding Plan Lite (5h)"
   );
   assert.equal(
-    quotas["codingPlan_byteplus_weekly"].displayName,
+    quotas["codingPlan_byteplus_sub_active_byteplus_weekly"].displayName,
     "Enterprise Coding Plan Lite (1w)"
   );
   assert.equal(
-    quotas["codingPlan_byteplus_monthly"].displayName,
+    quotas["codingPlan_byteplus_sub_active_byteplus_monthly"].displayName,
     "Enterprise Coding Plan Lite (1mo)"
   );
 
-  assert.equal(quotas["codingPlan_byteplus_short_term"].remainingPercentage, 99.838555);
-  assert.equal(quotas["codingPlan_byteplus_short_term"].resetAt, "2026-12-21T10:15:21.000Z");
-  assert.equal(quotas["codingPlan_byteplus_short_term"].fractionReported, true);
+  assert.equal(
+    quotas["codingPlan_byteplus_sub_active_byteplus_short_term"].remainingPercentage,
+    99.838555
+  );
+  assert.equal(
+    quotas["codingPlan_byteplus_sub_active_byteplus_short_term"].resetAt,
+    "2026-12-21T10:15:21.000Z"
+  );
+  assert.equal(quotas["codingPlan_byteplus_sub_active_byteplus_short_term"].fractionReported, true);
+});
+
+test("buildCodingPlanUsageResult: keeps two plans from the same provider apart", () => {
+  const usages = ["sub-a", "sub-b"].map((subscriptionId) => ({
+    subscriptionId,
+    planName: `Plan ${subscriptionId}`,
+    providerName: "BytePlus",
+    windows: [{ id: "monthly", remainingPercent: 50, resetsAt: null }],
+  }));
+  const quotas = buildCodingPlanUsageResult(usages).quotas;
+  assert.ok(quotas["codingPlan_byteplus_sub_a_monthly"]);
+  assert.ok(quotas["codingPlan_byteplus_sub_b_monthly"]);
+  assert.equal(Object.keys(quotas).length, 2);
+});
+
+test("buildCodingPlanUsageResult: windows are display-only and do not gate quota preflight", () => {
+  const usage = parseCodingPlanUsage(
+    CODING_PLAN_USAGE,
+    "sub-active-byteplus",
+    "Enterprise Coding Plan Lite",
+    "BytePlus"
+  )!;
+  const quotas = buildCodingPlanUsageResult([usage]).quotas;
+  for (const quota of Object.values(quotas)) {
+    assert.equal(quota.displayOnly, true);
+    assert.equal(quota.fractionReported, true);
+  }
+  assert.equal(convertUsageToQuotaInfo({ quotas }, { provider: "kilocode" }), null);
 });
 
 test("buildCodingPlanUsageResult: handles empty usage array", () => {
@@ -729,16 +800,55 @@ test("getKilocodeUsage: includes coding plan quotas alongside balance", async ()
   assert.equal(usage.quotas!.balance.remaining, 305.7);
 
   // Coding plan quotas
-  assert.ok(usage.quotas!["codingPlan_byteplus_short_term"]);
-  assert.ok(usage.quotas!["codingPlan_byteplus_weekly"]);
-  assert.ok(usage.quotas!["codingPlan_byteplus_monthly"]);
+  assert.ok(usage.quotas!["codingPlan_byteplus_sub_active_byteplus_short_term"]);
+  assert.ok(usage.quotas!["codingPlan_byteplus_sub_active_byteplus_weekly"]);
+  assert.ok(usage.quotas!["codingPlan_byteplus_sub_active_byteplus_monthly"]);
   assert.equal(
-    usage.quotas!["codingPlan_byteplus_short_term"].displayName,
+    usage.quotas!["codingPlan_byteplus_sub_active_byteplus_short_term"].displayName,
     "Enterprise Coding Plan Lite (5h)"
   );
 
   // Should have made 4 calls: balance, kiloPass, listSubscriptions, getUsage
   assert.equal(calls.length, 4);
+});
+
+test("getKilocodeUsage: one plan usage failure keeps the other plan", async () => {
+  const list = [
+    {
+      result: {
+        data: [
+          {
+            id: "sub-active-byteplus",
+            planName: "Enterprise Coding Plan Lite",
+            providerName: "BytePlus",
+            status: "active",
+            canQueryUsage: true,
+          },
+          {
+            id: "sub-failing",
+            planName: "Failing Plan",
+            providerName: "MiniMax",
+            status: "active",
+            canQueryUsage: true,
+          },
+        ],
+      },
+    },
+  ];
+  globalThis.fetch = async (url: unknown) => {
+    const u = String(url);
+    if (u.includes("/api/profile/balance")) return jsonResponse({ balance: 305.7 }, 200);
+    if (u.includes("codingPlans.listSubscriptions")) return jsonResponse(list, 200);
+    if (u.includes("codingPlans.getUsage")) {
+      if (u.includes("sub-failing")) return jsonResponse({ error: "boom" }, 500);
+      return jsonResponse(CODING_PLAN_USAGE, 200);
+    }
+    return jsonResponse([{ result: { data: { subscription: null } } }], 200);
+  };
+
+  const usage = (await getKilocodeUsage("conn-cp-partial", baseConnection)) as UsageResult;
+  assert.ok(usage.quotas!["codingPlan_byteplus_sub_active_byteplus_short_term"]);
+  assert.equal(usage.quotas!["codingPlan_minimax_sub_failing_short_term"], undefined);
 });
 
 test("getKilocodeUsage: coding plans failure does not hide balance", async () => {
@@ -755,5 +865,5 @@ test("getKilocodeUsage: coding plans failure does not hide balance", async () =>
 
   const usage = (await getKilocodeUsage("conn-cp-fail", baseConnection)) as UsageResult;
   assert.equal(usage.quotas!.balance.remaining, 100);
-  assert.equal(usage.quotas!["codingPlan_byteplus_short_term"], undefined);
+  assert.equal(usage.quotas!["codingPlan_byteplus_sub_active_byteplus_short_term"], undefined);
 });

@@ -1,4 +1,5 @@
 import { getProviderLimitsCache, type ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
+import { isDisplayOnlyQuota } from "@omniroute/open-sse/services/usage/quota.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -25,6 +26,7 @@ export function quotaStillExhausted(
   let spentWindows = 0;
   for (const window of Object.values(quotas)) {
     if (!isRecord(window)) continue;
+    if (isDisplayOnlyQuota(window)) continue;
     if (window.unlimited === true) return false;
     const remaining = reportedRemaining(window);
     if (remaining === null) continue;

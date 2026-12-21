@@ -1,8 +1,9 @@
 /**
  * usage/kilocode.ts — Kilo Code balance + Kilo Pass + Coding Plans usage fetcher.
  *
- * Three independent upstream requests per usage fetch, all authenticated with the
- * existing kilocode OAuth access token (personal scope; no organization support):
+ * One balance request, one Kilo Pass request, one coding-plan list request and one
+ * usage request per queryable coding plan, all authenticated with the existing
+ * kilocode OAuth access token (personal scope; no organization support):
  * - GET {KILO_API_URL|https://api.kilo.ai}/api/profile/balance → personal USD balance
  * - GET {KILO_API_URL|https://api.kilo.ai}/api/trpc/kiloPass.getState?batch=1&input={"0":null}
  *   → Kilo Pass subscription state (official tRPC endpoint, Kilo-Org/kilocode contract)
@@ -29,6 +30,8 @@ const CODING_PLANS_USAGE_PATH = "/api/trpc/codingPlans.getUsage";
 
 const KILO_EDITOR_NAME = "OmniRoute";
 const FETCH_TIMEOUT_MS = 8_000;
+/** Coding plans are independent; cap concurrent usage calls for accounts with many plans. */
+const CODING_PLAN_USAGE_CONCURRENCY = 4;
 
 /** Fallback token for Kilo's anonymous freetier (registry anonymousApiKey).
  * Balance/pass endpoints require authenticated accounts, value rejected
@@ -39,6 +42,10 @@ const KILO_ANONYMOUS_TOKEN = "anonymous";
  * official Kilo-Org/kilocode parseKiloPassState contract. The cloud returns
  * full records after cancellation too; only these statuses consume credits. */
 const KILO_PASS_LIVE_STATUSES = new Set(["active", "past_due", "trialing"]);
+
+/** Coding-plan statuses that still grant access. The cloud returns canceled
+ * records too; mirrors the official CodingPlanSubscription status enum. */
+const CODING_PLAN_LIVE_STATUSES = new Set(["active", "past_due"]);
 
 /** Kilo Pass subscription state (mirrors official Kilo-Org/kilocode KiloPassState). */
 export interface KiloPassState {
@@ -185,33 +192,45 @@ export async function fetchKiloPassState(token: string): Promise<KiloPassState |
 }
 
 /** Parse the tRPC envelope to extract the data payload.
- * Handles both batched [{ result: { data } }] and unbatched { result: { data } } shapes. */
+ * Handles batched [{ result: { data } }], unbatched { result: { data } } and the
+ * superjson { result: { data: { json } } } envelope. The json unwrap is a heuristic:
+ * only the coding-plan parsers call this function, and both accept either shape. */
 function extractTrpcData(value: unknown): unknown {
   const item = Array.isArray(value) ? value[0] : value;
   const result = toRecord(toRecord(item)?.result);
-  return result?.data ?? null;
+  const data = result?.data;
+  const json = toRecord(data)?.json;
+  return json !== undefined && json !== null ? json : (data ?? null);
+}
+
+function asString(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
 }
 
 /** Parse a single subscription entry from codingPlans.listSubscriptions.
- * Returns null for non-active or malformed entries. */
+ * Returns null for non-live or malformed entries. */
 function parseCodingPlanSubscriptionEntry(raw: unknown): CodingPlanSubscription | null {
   const sub = toRecord(raw);
   if (typeof sub.id !== "string" || !sub.id) return null;
-  if (sub.status !== "active") return null;
+  if (typeof sub.status !== "string" || !CODING_PLAN_LIVE_STATUSES.has(sub.status)) return null;
   return {
     id: sub.id,
-    planId: typeof sub.planId === "string" ? sub.planId : "",
-    planName: typeof sub.planName === "string" ? sub.planName : "Coding Plan",
-    providerId: typeof sub.providerId === "string" ? sub.providerId : "",
-    providerName: typeof sub.providerName === "string" ? sub.providerName : "",
-    status: typeof sub.status === "string" ? sub.status : "unknown",
+    planId: asString(sub.planId, ""),
+    planName: asString(sub.planName, "Coding Plan"),
+    providerId: asString(sub.providerId, ""),
+    providerName: asString(sub.providerName, ""),
+    status: sub.status,
     canQueryUsage: sub.canQueryUsage === true,
-    currentPeriodEnd: typeof sub.currentPeriodEnd === "string" ? sub.currentPeriodEnd : null,
+    currentPeriodEnd: asNullableString(sub.currentPeriodEnd),
   };
 }
 
 /** Parse coding plan subscriptions from the tRPC response.
- * Returns only active subscriptions that support usage querying. */
+ * Returns only live subscriptions that support usage querying. */
 export function parseCodingPlanSubscriptions(value: unknown): CodingPlanSubscription[] {
   const data = extractTrpcData(value);
   if (!Array.isArray(data)) return [];
@@ -302,21 +321,23 @@ export async function fetchCodingPlanUsage(
   }
 }
 
-/** Fetch usage for all active coding plans that support usage querying.
- * Returns an array of CodingPlanUsage, one per plan with available data. */
+/** Fetch usage for all live coding plans that support usage querying, at most
+ * CODING_PLAN_USAGE_CONCURRENCY plans at a time. Returns one CodingPlanUsage per
+ * plan with available data. */
 export async function fetchAllCodingPlanUsage(token: string): Promise<CodingPlanUsage[]> {
   const subscriptions = await fetchCodingPlanSubscriptions(token);
   const queryable = subscriptions.filter((s) => s.canQueryUsage);
   if (queryable.length === 0) return [];
 
-  const results = await Promise.allSettled(
-    queryable.map((s) => fetchCodingPlanUsage(token, s.id, s.planName, s.providerName))
-  );
-
-  return results
-    .filter((r): r is PromiseFulfilledResult<CodingPlanUsage> => r.status === "fulfilled")
-    .map((r) => r.value)
-    .filter((v): v is CodingPlanUsage => v !== null);
+  const usage: CodingPlanUsage[] = [];
+  for (let index = 0; index < queryable.length; index += CODING_PLAN_USAGE_CONCURRENCY) {
+    const batch = queryable.slice(index, index + CODING_PLAN_USAGE_CONCURRENCY);
+    const batchUsage = await Promise.all(
+      batch.map((s) => fetchCodingPlanUsage(token, s.id, s.planName, s.providerName))
+    );
+    usage.push(...batchUsage.filter((value): value is CodingPlanUsage => value !== null));
+  }
+  return usage;
 }
 
 /** Build normalized usage response from successful balance fetch. */
@@ -464,6 +485,7 @@ function codingPlanWindowQuota(plan: CodingPlanUsage, window: CodingPlanWindow):
     remainingPercentage: pct,
     resetAt: window.resetsAt,
     unlimited: false,
+    displayOnly: true,
     fractionReported: true,
     displayName: `${plan.planName} (${periodLabel(window)})`,
   };
@@ -471,8 +493,14 @@ function codingPlanWindowQuota(plan: CodingPlanUsage, window: CodingPlanWindow):
 
 /**
  * Build quota entries from coding plan usage windows.
- * Each window becomes a quota entry keyed as `codingPlan_<providerId>_<windowId>`.
- * Window IDs are dynamic (short_term, weekly, monthly, etc.) — no hardcoding.
+ * Each window becomes a quota entry keyed as
+ * `codingPlan_<providerName>_<subscriptionId>_<windowId>`, so two plans from the
+ * same provider never overwrite each other. Window IDs are dynamic
+ * (short_term, weekly, monthly, etc.) — no hardcoding.
+ *
+ * These rows are display-only: coding plans cover a subset of the provider's
+ * models, while the same kilocode connection also serves balance-paid traffic.
+ * A spent plan window must not mark the whole connection exhausted.
  * Display names use the period info (e.g. "5h", "1w", "1mo") when available.
  */
 export function buildCodingPlanUsageResult(usage: CodingPlanUsage[]): {
@@ -481,7 +509,9 @@ export function buildCodingPlanUsageResult(usage: CodingPlanUsage[]): {
 } {
   const quotas: Record<string, UsageQuota> = {};
   for (const plan of usage) {
-    const prefix = `codingPlan_${plan.providerName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
+    const providerKey = plan.providerName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const subscriptionKey = plan.subscriptionId.toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const prefix = `codingPlan_${providerKey}_${subscriptionKey}`;
     for (const window of plan.windows) {
       quotas[`${prefix}_${window.id}`] = codingPlanWindowQuota(plan, window);
     }
@@ -519,6 +549,10 @@ function mergeUsageQuotas(
   return quotas;
 }
 
+function settledValue<T>(result: PromiseSettledResult<T>): T | null {
+  return result.status === "fulfilled" ? result.value : null;
+}
+
 /** Fetch and normalize Kilo Code balance + Kilo Pass + Coding Plans usage. */
 export async function getKilocodeUsage(
   _connectionId: string | undefined,
@@ -539,9 +573,9 @@ export async function getKilocodeUsage(
     fetchAllCodingPlanUsage(token),
   ]);
 
-  const balance = balanceSettled.status === "fulfilled" ? balanceSettled.value : null;
-  const pass = passSettled.status === "fulfilled" ? passSettled.value : null;
-  const codingPlans = codingPlansSettled.status === "fulfilled" ? codingPlansSettled.value : [];
+  const balance = settledValue(balanceSettled);
+  const pass = settledValue(passSettled);
+  const codingPlans = settledValue(codingPlansSettled) ?? [];
   const quotas = mergeUsageQuotas(balance, pass, codingPlans);
 
   if (Object.keys(quotas).length > 0) {
