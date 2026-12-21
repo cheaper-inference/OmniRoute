@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b586",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b586-58f77542f032",
+    "candidateSha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
+    "baseSha": "4f140e06286efb7f484da297c689d408fefa5ebd",
+    "treeSha": "aa9919d6c85b6dcd5db2c6a785ae32e778827ac4",
+    "prs": [
+      {
+        "n": 23688,
+        "head": "a69b4af3902143ee0c92e3634e2a2f1898ccf68c",
+        "title": "fix(sse): add an opt-in pre-byte empty-stream check for native Claude streams",
+        "author": "cfigueiroa",
+        "labeledAt": "2026-12-21T06:14:43Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T06:15:46.360Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "4f140e06286efb7f484da297c689d408fefa5ebd",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 585,
-    "ciRuns": 465,
+    "batchSeq": 586,
+    "ciRuns": 466,
     "landedPrs": 1111,
     "landedBatches": 418,
     "redBatches": 50,
@@ -88,16 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T21:10:24.151Z",
-      "type": "landed",
-      "batchId": "b536",
-      "prs": [
-        23608
-      ],
-      "sha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50540038031"
-    },
     {
       "at": "2026-12-19T21:11:12.472Z",
       "type": "batch-started",
@@ -2932,9 +2942,25 @@
       ],
       "sha": "4f140e06286efb7f484da297c689d408fefa5ebd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50739695798"
+    },
+    {
+      "at": "2026-12-21T06:15:49.162Z",
+      "type": "batch-started",
+      "batchId": "b586",
+      "prs": [
+        23688
+      ],
+      "sha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
+      "detail": "1 PR(s) on 4f140e06286e; window 9",
+      "labeledAt": {
+        "23688": "2026-12-21T06:14:43Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50741364581"
     }
   ],
-  "updatedAt": "2026-12-21T06:02:41.822Z",
+  "updatedAt": "2026-12-21T06:15:50.763Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
