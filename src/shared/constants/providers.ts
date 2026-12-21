@@ -136,6 +136,7 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "magnific",
   "deepai",
   "deapi",
+  "yir",
   "wavespeed",
 ]);
 
@@ -312,6 +313,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "segmind",
   "novita",
   "deapi",
+  "yir",
   "wavespeed",
 ]);
 
