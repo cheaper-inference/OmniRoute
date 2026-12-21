@@ -1,0 +1,1 @@
+- **fix(dashboard):** the provider page shows the labeled Radar referral again when the feed omits `officialUrl` (the official page is derived from `requiredAction`), and the monetized sign-up link is marked `rel="sponsored"` ([#22005](https://github.com/cheaper-inference/OmniRoute/pull/22005)) — thanks @TuanNancy

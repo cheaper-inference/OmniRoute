@@ -1,0 +1,1 @@
+- **fix(providers):** Freebuff chat completions now send the current client User-Agent and `x-freebuff-sse-gzip-recovery: 1`, clearing HTTP 410 `freebuff_update_required` ([#23587](https://github.com/cheaper-inference/OmniRoute/pull/23587))

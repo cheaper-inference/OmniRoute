@@ -102,6 +102,12 @@ describe("ProviderPageHeader — Kimi partner-link note", () => {
     expect(heading?.querySelector("a")?.getAttribute("href")).toBe(website);
     expect(heading?.querySelector("a")?.textContent).toContain("Example Provider");
     expect(signup?.textContent).toBe("Sign up");
+    expect(signup?.getAttribute("rel")).toBe("sponsored noopener noreferrer");
+    const official = [...el.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent === "Official page (no referral)"
+    );
+    expect(official?.getAttribute("href")).toBe(website);
+    expect(official?.getAttribute("rel")).toBe("noopener noreferrer");
     expect(label?.textContent).toBe("Referral link");
     expect(label?.parentElement).toBe(signup?.parentElement);
     expect(el.querySelector(`a[href="${termsUrl}"]`)?.textContent).toBe("Program terms");

@@ -1,0 +1,1 @@
+- **fix(providers):** ChatGPT Web and Gemini Web now fetch a document URL sent in `file_data` (a Gemini `fileData.fileUri` arrives there) through the SSRF-guarded media fetcher, instead of wrapping it as base64 and rejecting the attachment ([#23685](https://github.com/cheaper-inference/OmniRoute/pull/23685))

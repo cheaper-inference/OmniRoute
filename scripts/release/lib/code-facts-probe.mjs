@@ -59,6 +59,7 @@ const MCP_COLLECTIONS = [
   ["obsidianTools", "open-sse/mcp-server/tools/obsidianTools.ts"],
   ["localCorpusTools", "open-sse/mcp-server/tools/localCorpusTools.ts"],
   ["compressionTools", "open-sse/mcp-server/tools/compressionTools.ts"],
+  ["rosebudTools", "open-sse/mcp-server/tools/rosebudTools.ts"],
 ];
 
 // The SAME provider collections gen-provider-reference.ts unions, so the doc-vs-live provider
@@ -109,6 +110,16 @@ async function main() {
   const cols = {};
   for (const [name, rel] of MCP_COLLECTIONS) cols[name] = (await load(rel))[name];
   const PROV = await load("src/shared/constants/providers.ts");
+  const { SEARCH_PROVIDERS, summarizeSearchFreeQuotas } = await load(
+    "open-sse/config/searchRegistry.ts"
+  );
+  const searchQuota =
+    typeof summarizeSearchFreeQuotas === "function"
+      ? summarizeSearchFreeQuotas(Object.values(SEARCH_PROVIDERS)).total
+      : null;
+  const audioQuotas = Object.values(PROV.AUDIO_ONLY_PROVIDERS || {})
+    .filter((p) => p && p.hasFree === true && p.freeQuota)
+    .map((p) => p.freeQuota);
 
   const rankingsText = read("src/lib/freeProviderRankings.ts");
   const catalogText = read("open-sse/config/freeModelCatalog.data.ts");
@@ -157,6 +168,8 @@ async function main() {
     hasFreeIds: hasFreeIn(PROVIDER_COLLECTIONS.map((name) => PROV[name])),
     searchIds: hasFreeIn([PROV.SEARCH_PROVIDERS]),
     audioIds: hasFreeIn([PROV.AUDIO_ONLY_PROVIDERS]),
+    searchQuota,
+    audioQuotas,
     displayName: (id) => PROV.AI_PROVIDERS?.[id]?.name,
   });
 

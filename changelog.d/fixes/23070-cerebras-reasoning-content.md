@@ -1,0 +1,1 @@
+- **fix(executors):** strip replayed `messages[].reasoning_content` before sending requests to Cerebras, avoiding its 400 `wrong_api_format` response. ([#23070](https://github.com/cheaper-inference/OmniRoute/pull/23070))

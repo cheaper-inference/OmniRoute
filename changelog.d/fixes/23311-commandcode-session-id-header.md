@@ -1,0 +1,1 @@
+- **fix(providers):** Command Code Provider API requests now send a per-conversation `CommandCode-Session-Id` header on `/provider/v1/chat/completions`, `/provider/v1/responses` and Claude `/provider/v1/messages` (reused from the client session or derived from the conversation prefix) ([#23311](https://github.com/cheaper-inference/OmniRoute/pull/23311))

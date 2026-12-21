@@ -1,0 +1,1 @@
+- **fix(cursor):** an explicit reasoning effort on `claude-haiku-5-5` (Chat `reasoning_effort` or Responses `reasoning.effort`) now reaches Cursor as the `reasoning_effort` model parameter instead of being dropped, as the `claude-haiku-5-5-<effort>` suffix already did ([#23591](https://github.com/cheaper-inference/OmniRoute/pull/23591))

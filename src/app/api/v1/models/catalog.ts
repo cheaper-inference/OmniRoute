@@ -1,6 +1,8 @@
+import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { GPT_6_3_ASTRA } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { isOpenAICompatibleProvider, NOAUTH_PROVIDERS } from "@/shared/constants/providers";
 import { getUnavailableLocalCliProviderKeys } from "@/shared/services/localCliAvailability";
 import { getCombos } from "@/lib/db/combos";
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
@@ -8,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
+import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -34,6 +37,14 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  TYPESAFE_SYSTEMONE_MODELS,
+  TYPESAFE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/systemOneRegistry.ts";
+import {
+  NACE_SYSTEMONE_MODELS,
+  NACE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
+import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
   providerUsesAuthoritativeLiveCatalog,
@@ -56,7 +67,11 @@ import {
   getSelectableModelAliases,
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
-import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  getAllActiveSyncedModels,
+  type ActiveSyncedCatalog,
+} from "@/lib/db/models/activeSyncedCatalog";
+import { isAliasTargetMissingFromLiveCatalog } from "./catalogAliasTargets";
 import { getCachedRawProviderConnections, getCachedProviderNodes } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
@@ -123,6 +138,7 @@ import {
   getTokenLimit,
   hasContextLengthEnvOverride,
 } from "@omniroute/open-sse/services/contextManager";
+import { resolveCatalogSsoRequest } from "./catalogSsoRequest";
 import type { ComboModelStep } from "@/lib/combos/steps";
 import {
   type CustomModelEntry,
@@ -168,6 +184,10 @@ import {
 } from "./catalogNodeModality";
 import { createComboPricingTargetResolver } from "./catalogPricing";
 import {
+  collectTextOnlyTransportProviders,
+  connectionRelaysTextOnly,
+} from "./catalogTextOnlyTransport";
+import {
   extractCatalogApiKey,
   getModelCatalogAuthRejection,
   isCcDiscoveryModelCatalogClient,
@@ -175,8 +195,11 @@ import {
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
 import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
+import { findCatalogRegistryModel } from "./catalogRegistryLookup";
+import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
-import { collapseProviderPrefix, resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
@@ -254,6 +277,7 @@ function resolveCatalogCacheVisibility(settings: Record<string, unknown> | null 
     hideAutoCombos: settings?.hideAutoCombos === true || settings?.autoRoutingEnabled === false,
     hideNoThinkVariants: settings?.hideNoThinkVariants === true,
     leanCatalog: settings?.leanCatalog === true,
+    providerInName: settings?.catalogProviderInName === true,
   };
 }
 
@@ -299,6 +323,9 @@ export async function getUnifiedModelsResponse(
   corsHeaders: Record<string, string> = {},
   options: CatalogResponseOptions = {}
 ) {
+  const authorizedRequest = await resolveCatalogSsoRequest(request);
+  if (authorizedRequest instanceof Response) return authorizedRequest;
+  request = authorizedRequest;
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
 
   // #6408 fast path: reject unauthorized callers first (auth state is per-request
@@ -423,6 +450,7 @@ type CatalogBuildContext = {
   capabilityResolutionSnapshot: ReturnType<typeof createModelCapabilityResolutionSnapshot>;
   providerNodeIdByPrefix: Record<string, string>;
   aliasToProviderId: Record<string, string>;
+  textOnlyTransportProviders: Set<string>;
 };
 
 type CatalogBase = CatalogBuildContext & {
@@ -462,6 +490,7 @@ async function loadCatalogConnections(
           includeModels &&
           (qoderProviderKeys.has(provider) || qoderProviderKeys.has(alias)) &&
           canUseQoderImageCredentials(connection),
+        textOnlyTransport: connectionRelaysTextOnly(connection),
       };
     }
   );
@@ -482,11 +511,13 @@ function getQoderImageEligibility(
   }));
 }
 
+type CatalogWarmupOptions = { refreshAiHorde?: boolean };
+
 function prepareCatalogBuild(
   requestedPrefix: CatalogPrefix,
   settings: Record<string, unknown>,
   revealHidden: boolean,
-  options: { includeModels: true }
+  options: { includeModels: true } & CatalogWarmupOptions
 ): Promise<CatalogBase>;
 function prepareCatalogBuild(
   requestedPrefix: CatalogPrefix,
@@ -498,7 +529,7 @@ async function prepareCatalogBuild(
   requestedPrefix: CatalogPrefix,
   settings: Record<string, unknown>,
   revealHidden: boolean,
-  options: { includeModels: boolean }
+  options: { includeModels: boolean } & CatalogWarmupOptions
 ): Promise<CatalogBuildContext | CatalogBase> {
   const maybeYieldCatalogBuild = createCatalogBuildYielder();
   // #9147/#12172: bulk-load the hidden-model map once per modality.
@@ -646,8 +677,7 @@ async function prepareCatalogBuild(
     const keysToCheck = [providerKey, canonical, alias, nodePrefix].filter((k): k is string =>
       Boolean(k)
     );
-    const isHidden = getHiddenModelsForModality(modality);
-    return keysToCheck.some((key) => isHidden(key, modelId));
+    return isHiddenUnderAnyKey(keysToCheck, modelId, modality, getHiddenModelsForModality);
   };
   // `revealHidden` (management catalog only) keeps hidden model rows; combos still drop hidden targets.
   const isModelHiddenBulk: typeof isModelHiddenStrict = (...args) =>
@@ -754,7 +784,7 @@ async function prepareCatalogBuild(
   const getRegistryModel = (providerId: string, modelId: string) => {
     const alias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId] || providerId;
     const providerModels = PROVIDER_MODELS[alias] || PROVIDER_MODELS[providerId] || [];
-    return providerModels.find((model) => model?.id === modelId) || null;
+    return findCatalogRegistryModel(providerModels, alias, modelId);
   };
 
   // prefixRoutesToProvider is imported directly from catalogProviderMaps.ts (no
@@ -902,8 +932,8 @@ async function prepareCatalogBuild(
       typeof synced?.attachment === "boolean"
         ? synced.attachment
         : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
-          ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
-              // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+          ? syncedInputModalities.some((entry) =>
+              // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
               entry.toLowerCase().includes("image")
             )
           : undefined;
@@ -1110,6 +1140,7 @@ async function prepareCatalogBuild(
     capabilityResolutionSnapshot,
     providerNodeIdByPrefix,
     aliasToProviderId,
+    textOnlyTransportProviders: collectTextOnlyTransportProviders(connections, providerIdToAlias),
   };
   if (!options.includeModels) return context;
 
@@ -1309,12 +1340,19 @@ async function prepareCatalogBuild(
     const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
 
     if (
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
       isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, alias) ||
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId)
     )
       continue;
-    if (isNoAuthRawProviderPrefix(canonicalProviderId, alias)) continue;
+    // A no-auth display alias can differ from the routable chat registry prefix (AI Horde).
+    if (
+      isNoAuthRawProviderPrefix(canonicalProviderId, alias) &&
+      (PROVIDER_ID_TO_ALIAS[canonicalProviderId] !== alias ||
+        !prefixRoutesToProvider(alias, canonicalProviderId))
+    )
+      continue;
 
     if (!activeAliases.has(alias) && !activeAliases.has(canonicalProviderId)) {
       continue;
@@ -1333,6 +1371,7 @@ async function prepareCatalogBuild(
       // An authoritative active synced catalog replaces the static registry.
       // Partial discovery providers still use exact-id coverage suppression so
       // their intentionally omitted static routes remain available.
+      if (canonicalProviderId === "codex" && model.id === GPT_6_3_ASTRA) continue;
       const syncedForProvider = syncedModelIdsByCanonicalProvider.get(canonicalProviderId);
       const exclusiveListing =
         providerUsesExclusiveSyncedListing(canonicalProviderId) ||
@@ -1425,7 +1464,9 @@ async function prepareCatalogBuild(
     }
   }
 
+  const hideAstra = shouldHideCodexAstra(syncedModelsByProvider.codex);
   for (const modelId of CODEX_NATIVE_UNPREFIXED_MODELS) {
+    if (hideAstra && modelId === GPT_6_3_ASTRA) continue;
     if (isCodexDiscoveryModelExcluded({ id: modelId })) continue;
     const syncedCodexIds = syncedModelIdsByCanonicalProvider.get("codex");
     if (syncedCodexIds?.size && !syncedCodexIds.has(modelId)) continue;
@@ -1477,7 +1518,11 @@ async function prepareCatalogBuild(
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
       if (!Array.isArray(syncedModels) || syncedModels.length === 0) continue;
-      if (blockedProviders.has(providerId)) continue;
+      if (
+        blockedProviders.has(providerId) ||
+        isKimiApiProviderBlocked(providerId, blockedProviders)
+      )
+        continue;
       if (providerId === "reka") continue;
 
       const prefix = providerIdToPrefix[providerId];
@@ -1511,22 +1556,23 @@ async function prepareCatalogBuild(
         if (canonicalProviderId === "codex" && isCodexDiscoveryModelExcluded(sm)) {
           continue;
         }
+        if (canonicalProviderId === "codex" && hideAstra && sm.id === GPT_6_3_ASTRA) continue;
         const registryEntry = REGISTRY[providerId];
         const displayModelId =
           registryEntry?.modelIdPrefix && sm.id.startsWith(registryEntry.modelIdPrefix)
             ? sm.id.slice(registryEntry.modelIdPrefix.length)
             : sm.id;
         // A chain-proxied node (modelsPath aimed at another router's
-        // prefixed catalog) can sync ids that already carry this node's
-        // prefix; collapse so emission stays `<alias>/<bare>`. Scoped to
-        // nodes with a prefix (see the custom-row loop).
-        const bareModelId = prefix
-          ? collapseProviderPrefix(`${alias}/${displayModelId}`, [
-              alias,
-              providerId,
-              canonicalProviderId,
-            ])
-          : displayModelId;
+        // prefixed catalog) or built-in provider with a distinct public alias
+        // can carry a leading copy of its own prefix; collapse so emission
+        // stays `<alias>/<bare>`. Self-aliased canonical providers and
+        // alias-namespaced upstreams stay untouched.
+        const bareModelId = stripStoredModelPrefix(displayModelId, {
+          nodePrefix: prefix,
+          alias,
+          providerId,
+          canonicalProviderId,
+        });
         if (
           isModelHiddenBulk(providerId, sm.id, canonicalProviderId) ||
           (bareModelId !== sm.id && isModelHiddenBulk(providerId, bareModelId, canonicalProviderId))
@@ -1575,7 +1621,9 @@ async function prepareCatalogBuild(
         // Same owned_by the alias/canonical entries below will carry — computed once
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);
+        const capabilityOwner = isOpenAICompatibleProvider(providerId) ? providerId : syncedOwnedBy;
         const syncedFields = {
+          ...codexAstraSyncedFields(canonicalProviderId, sm),
           ...(sm.visibility ? { visibility: sm.visibility } : {}),
           ...(typeof sm.supportedInApi === "boolean"
             ? { supported_in_api: sm.supportedInApi }
@@ -1593,8 +1641,8 @@ async function prepareCatalogBuild(
           // #4264/#7694: vision + reasoning-effort-tier flags captured at sync time,
           // merged into a single capabilities object (see ./syncedCapabilities.ts).
           // ownedBy gates effort_tiers off for codex/glm/kimi (own suffix mechanism).
-          ...(buildSyncedCapabilities(sm, syncedOwnedBy)
-            ? { capabilities: buildSyncedCapabilities(sm, syncedOwnedBy) }
+          ...(buildSyncedCapabilities(sm, capabilityOwner)
+            ? { capabilities: buildSyncedCapabilities(sm, capabilityOwner) }
             : {}),
         };
 
@@ -1608,7 +1656,7 @@ async function prepareCatalogBuild(
           const mergedCapabilities = mergeSyncedCapabilities(
             existingAliasModel.capabilities,
             sm,
-            syncedOwnedBy
+            capabilityOwner
           );
           Object.assign(existingAliasModel, syncedFields);
           if (mergedCapabilities) existingAliasModel.capabilities = mergedCapabilities;
@@ -1665,7 +1713,7 @@ async function prepareCatalogBuild(
         }
 
         if (includeCanonical && canonicalProviderId !== alias && !prefix) {
-          const providerPrefixedId = `${canonicalProviderId}/${displayModelId}`;
+          const providerPrefixedId = `${canonicalProviderId}/${bareModelId}`;
           if (!models.some((model) => model.id === providerPrefixedId)) {
             models.push({
               id: providerPrefixedId,
@@ -1686,11 +1734,10 @@ async function prepareCatalogBuild(
     console.error("[catalog] Error fetching synced provider models:", err);
   }
 
-  if (
-    activeAliases.has("openrouter") &&
-    !blockedProviders.has("openrouter") &&
-    !providersWithSyncedModels.has("openrouter")
-  ) {
+  // Synced OpenRouter models come from the default listing, which hides decisions
+  // models: with a sync, only those are still taken from the catalog.
+  const openRouterSynced = providersWithSyncedModels.has("openrouter");
+  if (activeAliases.has("openrouter") && !blockedProviders.has("openrouter")) {
     try {
       const openRouterCatalog = await getOpenRouterCatalog();
       const openRouterCaps: Record<string, ModelCapabilityEntry> = {};
@@ -1707,6 +1754,7 @@ async function prepareCatalogBuild(
           openRouterModel.architecture?.output_modalities
         );
         const modelType = getOpenRouterModelType(inputModalities, outputModalities);
+        if (openRouterSynced && modelType !== "decisions") continue;
         const isFree = isOpenRouterFreeModel(openRouterModel);
         if (hidePaid && !isFree) continue;
         // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
@@ -1715,6 +1763,8 @@ async function prepareCatalogBuild(
         // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
         // raw OpenRouter id, not the `openrouter/`-qualified listing id.
         if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
+        // Same connection-level exclusion (health-check excludedModels) as the synced path.
+        if (isExcludedByProviderConnections("openrouter", openRouterModel.id)) continue;
         const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
           ? openRouterModel.supported_parameters
           : [];
@@ -1763,7 +1813,7 @@ async function prepareCatalogBuild(
         );
         if (capEntry) openRouterCaps[openRouterModel.id] = capEntry;
       }
-      upsertSyncedCapabilities("openrouter", openRouterCaps);
+      if (!openRouterSynced) upsertSyncedCapabilities("openrouter", openRouterCaps);
     } catch (err) {
       console.error("[catalog] Error loading OpenRouter catalog:", err);
     }
@@ -1779,7 +1829,8 @@ async function prepareCatalogBuild(
     if (
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId) ||
-      blockedProviders.has(provider)
+      blockedProviders.has(provider) ||
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)
     ) {
       return false;
     }
@@ -1812,13 +1863,11 @@ async function prepareCatalogBuild(
     scopedModelId: string
   ) => findEquivalentSpecialtyModel(providerId, rawModelId, type, scopedModelId) !== undefined;
 
-  // Helper: strip the provider prefix from a specialty model ID to get the
-  // provider-relative path (e.g. "openrouter/google/chirp-3" -> "google/chirp-3").
-  // This is the correct key used by the hidden-model lookup — using .split("/").pop()
-  // here would discard all but the last segment and miss stored flags for
-  // providers whose model IDs carry a sub-path (e.g. OpenRouter scoped models).
-  const getSpecialtyModelRelativeId = (modelId: string, provider: string): string =>
-    modelId.startsWith(`${provider}/`) ? modelId.slice(provider.length + 1) : modelId;
+  // Provider-relative id for the hidden-model lookup (catalogSpecialtyVisibility.ts).
+  const getSpecialtyModelRelativeId = specialtyRelativeIdResolver(
+    resolveCanonicalProviderId,
+    providerIdToAlias
+  );
 
   // Add embedding models (filtered by active providers)
   for (const embModel of getAllEmbeddingModels()) {
@@ -1858,7 +1907,7 @@ async function prepareCatalogBuild(
 
   // Add image models (filtered by active providers).
   // AI Horde image workers come and go — refresh the live detector first.
-  if (isProviderActive("aihorde")) {
+  if (options.refreshAiHorde !== false && isProviderActive("aihorde")) {
     try {
       await aiHordeImageCatalog.ensureFresh();
     } catch {
@@ -2003,22 +2052,26 @@ async function prepareCatalogBuild(
     });
   }
 
-  const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
-  const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
-  if (
-    isProviderActive(subqProvider) &&
-    providerSupportsModel(subqProvider, subqModel) &&
-    !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
-    !shouldHidePaid(subqProvider, subqModel) &&
-    !shouldHideByExposure(subqProvider, subqModel)
-  ) {
+  const nativeDecisionsModels = [
+    { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
+    ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+    // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
+    ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
+      provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,
+      ...model,
+    })),
+  ];
+  for (const { provider, id: model, name } of nativeDecisionsModels) {
+    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
+    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
+    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
     models.push({
-      id: `${subqProvider}/${subqModel}`,
+      id: `${provider}/${model}`,
       object: "model",
       created: timestamp,
-      owned_by: subqProvider,
-      root: subqModel,
-      name: subqModelName,
+      owned_by: provider,
+      root: model,
+      name,
       type: "decisions",
       api_format: "systemone",
       supported_endpoints: ["decisions"],
@@ -2059,6 +2112,7 @@ async function prepareCatalogBuild(
       const prefix = providerIdToPrefix[providerId];
       const alias = prefix || providerIdToAlias[providerId] || providerId;
       const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
+      if (isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)) continue;
       // #12058: see the static loop — the alias row is the only row here.
       const selfAliased = canonicalProviderId === alias;
 
@@ -2078,18 +2132,20 @@ async function prepareCatalogBuild(
         if (speechProvider && isCustomSpeechModel(model)) continue;
         const modelId = typeof model.id === "string" ? model.id : null;
         if (!modelId) continue;
-        // A stored row can carry a stacked copy of this node's own prefix
-        // (written before the write paths normalized ids); collapse it so
-        // the row emits `<alias>/<bare>` instead of stacking another
-        // prefix. Scoped to nodes with a prefix: a canonical provider's ids
-        // may legitimately begin with its own name. Composing the alias
-        // into the collapse means a bare, single- or multi-prefixed stored
-        // id all emit the same `<alias>/<bare>`.
-        const bareModelId = prefix
-          ? collapseProviderPrefix(`${alias}/${modelId}`, [alias, providerId, canonicalProviderId])
-          : modelId;
+        // A stored row can carry a stacked copy of this node's prefix or a
+        // built-in provider's distinct public alias (written before the write
+        // paths normalized ids); collapse it so the row emits `<alias>/<bare>`
+        // and merges onto the real catalog row instead of creating a ghost.
+        // Self-aliased canonical providers (`nvidia/nemotron-*`) and
+        // alias-namespaced upstreams (`freetheai`'s `fta/*`) stay untouched.
+        const bareModelId = stripStoredModelPrefix(modelId, {
+          nodePrefix: prefix,
+          alias,
+          providerId,
+          canonicalProviderId,
+        });
         if (curatedProvider && isDiscoveryImportedCustomSource(model.source)) continue;
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: modelId }))
+        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: bareModelId }))
           continue;
         if (model.isHidden === true && !revealHidden) continue;
         if (
@@ -2182,10 +2238,19 @@ async function prepareCatalogBuild(
           if (existingIndex === -1) continue;
           const existing = models[existingIndex] as Record<string, unknown> & { id: string };
           const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
+          const customVision = model.supportsVision
+            ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
+            : null;
           const visionFields =
             typeof model.supportsVision === "boolean"
-              ? model.supportsVision
-                ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
+              ? model.supportsVision && customVision
+                ? {
+                    ...customVision,
+                    capabilities: {
+                      ...((existing.capabilities as Record<string, unknown>) || {}),
+                      ...customVision.capabilities,
+                    },
+                  }
                 : {
                     capabilities: {
                       ...((existing.capabilities as Record<string, unknown>) || {}),
@@ -2243,6 +2308,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(classification.subtype ? { subtype: classification.subtype } : {}),
             ...(apiFormat !== "chat-completions" ? { api_format: apiFormat } : {}),
@@ -2274,6 +2340,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: includeAlias ? aliasId : null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(typeof model.inputTokenLimit === "number"
               ? { context_length: model.inputTokenLimit }
@@ -2300,6 +2367,8 @@ async function prepareCatalogBuild(
   try {
     const modelAliases = await getSelectableModelAliases();
     const aliasBacked = extractAliasBackedModels(modelAliases);
+    // One synced-catalog read per provider for the stale-target check below.
+    const aliasTargetCatalogs = new Map<string, Promise<ActiveSyncedCatalog>>();
     for (const { providerKey, modelId } of aliasBacked) {
       await maybeYieldCatalogBuild();
       const canonicalProviderId = resolveCanonicalProviderId(providerKey);
@@ -2307,6 +2376,7 @@ async function prepareCatalogBuild(
       if (
         blockedProviders.has(providerKey) ||
         blockedProviders.has(canonicalProviderId) ||
+        isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
         isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, providerKey)
       ) {
         continue;
@@ -2329,12 +2399,15 @@ async function prepareCatalogBuild(
         continue;
       }
 
-      // Alias values can embed the node prefix twice (qualified from an
-      // already-prefixed id); collapse so emission stays `<alias>/<bare>`.
-      // Scoped to nodes with a prefix (see the custom-row loop).
-      const bareModelId = nodePrefix
-        ? collapseProviderPrefix(`${alias}/${modelId}`, [alias, providerKey, canonicalProviderId])
-        : modelId;
+      // Alias values can embed a node prefix or distinct built-in alias twice
+      // (qualified from an already-prefixed id); collapse so emission stays
+      // `<alias>/<bare>`.
+      const bareModelId = stripStoredModelPrefix(modelId, {
+        nodePrefix,
+        alias,
+        providerId: providerKey,
+        canonicalProviderId,
+      });
 
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||
@@ -2362,6 +2435,20 @@ async function prepareCatalogBuild(
         (bareModelId !== modelId && shouldHideByExposure(canonicalProviderId, bareModelId))
       )
         continue;
+      // Last: it reads the provider's synced catalog, so run it only for rows that would
+      // otherwise be emitted. Same live-catalog check dispatch applies: skip built-in
+      // provider targets a fresh synced catalog no longer lists (e.g. retired models).
+      // Custom nodes keep their explicitly aliased ids.
+      if (
+        !nodePrefix &&
+        (await isAliasTargetMissingFromLiveCatalog(
+          canonicalProviderId,
+          modelId,
+          aliasTargetCatalogs
+        ))
+      ) {
+        continue;
+      }
 
       const aliasId = `${alias}/${bareModelId}`;
       const rawPrefixedId = `${providerKey}/${modelId}`;
@@ -2424,7 +2511,8 @@ async function prepareCatalogBuild(
   for (const conn of connections) {
     const providerId = typeof conn.provider === "string" ? conn.provider : null;
     if (!providerId) continue;
-    if (blockedProviders.has(providerId)) continue;
+    if (blockedProviders.has(providerId) || isKimiApiProviderBlocked(providerId, blockedProviders))
+      continue;
 
     const fallbackModels = getCompatibleFallbackModels(providerId);
     if (!Array.isArray(fallbackModels) || fallbackModels.length === 0) continue;
@@ -2487,10 +2575,11 @@ async function prepareCatalogBuild(
 async function buildUnifiedModelsCatalogBase(
   prefix: CatalogPrefix,
   settings: Record<string, unknown>,
-  revealHidden: boolean
+  revealHidden: boolean,
+  options: CatalogWarmupOptions = {}
 ) {
   catalogBaseBuildCount++;
-  return prepareCatalogBuild(prefix, settings, revealHidden, { includeModels: true });
+  return prepareCatalogBuild(prefix, settings, revealHidden, { includeModels: true, ...options });
 }
 
 const CATALOG_BASE_CACHE_MAX_ENTRIES = 8;
@@ -2523,7 +2612,8 @@ function getSharedCatalogBase(
   prefix: CatalogPrefix,
   settings: Record<string, unknown>,
   revealHidden: boolean,
-  generation: string
+  generation: string,
+  options: CatalogWarmupOptions = {}
 ): Promise<CatalogBase> {
   const currentGeneration = getModelCatalogCacheVersion();
   if (catalogBaseGeneration !== currentGeneration) {
@@ -2534,7 +2624,7 @@ function getSharedCatalogBase(
   // The settings read started before an invalidation. Only its original caller
   // may use the result, and it must not join or overwrite the new generation.
   if (generation !== currentGeneration) {
-    return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
+    return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden, options);
   }
 
   const visibility = resolveCatalogCacheVisibility(settings);
@@ -2559,7 +2649,7 @@ function getSharedCatalogBase(
   const inFlight = catalogBaseInFlight.get(cacheKey);
   if (inFlight !== undefined) return inFlight;
 
-  const promise = buildUnifiedModelsCatalogBase(prefix, settings, revealHidden)
+  const promise = buildUnifiedModelsCatalogBase(prefix, settings, revealHidden, options)
     .then((base) => {
       if (generation === getModelCatalogCacheVersion()) {
         if (catalogBaseCache.size >= CATALOG_BASE_CACHE_MAX_ENTRIES) {
@@ -2578,13 +2668,15 @@ function getSharedCatalogBase(
 }
 
 /** Warm the default public catalog base without authenticating or serving a response. */
-export async function warmUnifiedModelsCatalogBase(): Promise<void> {
+export async function warmUnifiedModelsCatalogBase(
+  options: CatalogWarmupOptions = {}
+): Promise<void> {
   // The first OpenRouter catalog read may write new capability rows and invalidate
   // the base it was part of. Rebuild once from the new snapshot in that case.
   for (let attempt = 0; attempt < 2; attempt++) {
     const generation = getModelCatalogCacheVersion();
     const settings = await getSettings();
-    await getSharedCatalogBase(null, settings, false, generation);
+    await getSharedCatalogBase(null, settings, false, generation, options);
     if (generation === getModelCatalogCacheVersion()) return;
   }
   throw new Error("Catalog state changed while warming");
@@ -2714,6 +2806,7 @@ function createDefaultContextFallback({
 function createCatalogEnrichmentSnapshot({
   capabilityResolutionSnapshot,
   providerNodeIdByPrefix,
+  textOnlyTransportProviders,
 }: CatalogBuildContext): CatalogEnrichmentSnapshot {
   let modelsDevPricing: ReturnType<typeof getModelsDevPricing> | null = null;
   try {
@@ -2725,6 +2818,7 @@ function createCatalogEnrichmentSnapshot({
     modelsDevPricing,
     capabilityResolutionSnapshot,
     providerNodeIdsByPrefix: providerNodeIdByPrefix,
+    textOnlyTransportProviders,
   };
 }
 
@@ -2770,6 +2864,7 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
 
     const { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters } =
       await resolveCatalogKeyScope(request);
+    const responseOptions = { providerInName: settings.catalogProviderInName === true };
 
     // #8770: quota keys only list their pool's hidden qtSd/* combos. Resolve
     // their combo metadata without starting or waiting on the full catalog.
@@ -2781,7 +2876,14 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
         earlyKeyMeta.allowedQuotas,
         keyPostFilters
       );
-      return finalizeCatalogResponse(request, quotaFinal, () => undefined, diagnosticHeaders);
+      return finalizeCatalogResponse(
+        request,
+        quotaFinal,
+        () => undefined,
+        diagnosticHeaders,
+        undefined,
+        responseOptions
+      );
     }
 
     const base = await getCatalogBaseForRequest(
@@ -2817,7 +2919,8 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
       finalModels,
       getDefaultContextFallback,
       diagnosticHeaders,
-      enrichmentSnapshot
+      enrichmentSnapshot,
+      responseOptions
     );
   } catch (error) {
     console.log("Error fetching models:", error);

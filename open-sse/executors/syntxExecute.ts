@@ -72,6 +72,7 @@ import {
   type SyntxSseUsage,
   type SyntxToolCall,
 } from "./syntxChat.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 
 export { SYNTX_REQUEST_TIMEOUT_MS } from "./syntxChat.ts";
 
@@ -126,6 +127,10 @@ function redactedGenerate(ctx: SyntxExecuteCtx, extra: ExecutorExecuteResult) {
   return extra;
 }
 
+const SYNTX_DONE_LINE = /^\s*data:\s*\[DONE\]\s*$/m;
+// Off by default: a reply cut before its final frame is returned as a finished answer (#22162).
+const SYNTX_STRICT_EOF_FLAG = "SYNTX_STRICT_EOF";
+
 export async function readSyntxSse(
   upstream: Response,
   onDelta: (delta: string) => void
@@ -136,6 +141,8 @@ export async function readSyntxSse(
   let buffer = "";
   let full = "";
   let usage: SyntxSseUsage | undefined;
+  // A complete SYNTX stream ends with `usage_final` and/or `[DONE]`; EOF without either is a cut.
+  let terminated = false;
 
   const feed = (chunk: string) => {
     buffer += chunk.replace(/\r\n/g, "\n");
@@ -143,6 +150,7 @@ export async function readSyntxSse(
     while ((idx = buffer.indexOf("\n\n")) >= 0) {
       const event = buffer.slice(0, idx);
       buffer = buffer.slice(idx + 2);
+      terminated ||= SYNTX_DONE_LINE.test(event);
       applySyntxSseChunk(
         event,
         (delta) => {
@@ -151,6 +159,7 @@ export async function readSyntxSse(
         },
         (next) => {
           usage = next;
+          terminated = true;
         }
       );
     }
@@ -164,6 +173,7 @@ export async function readSyntxSse(
     }
     feed(decoder.decode());
     if (buffer.trim()) {
+      terminated ||= SYNTX_DONE_LINE.test(buffer);
       applySyntxSseChunk(
         buffer,
         (delta) => {
@@ -172,8 +182,17 @@ export async function readSyntxSse(
         },
         (next) => {
           usage = next;
+          terminated = true;
         }
       );
+    }
+    if (!terminated && isRegisteredFeatureFlagEnabled(SYNTX_STRICT_EOF_FLAG)) {
+      return {
+        ok: false,
+        text: full,
+        usage,
+        errorMessage: "SYNTX stream ended before its final frame",
+      };
     }
     return { ok: true, text: full, usage };
   } catch (error) {
@@ -728,6 +747,7 @@ async function pumpPlainSse(
       openAiChunk(meta.id, meta.created, meta.clientModel, { content: delta })
     );
   });
+  if (!read.ok) throw new Error(read.errorMessage || "SYNTX stream read failed");
   persistSyntxSession(ctx, read.text);
   enqueueSse(controller, encoder, openAiChunk(meta.id, meta.created, meta.clientModel, {}, "stop"));
 }
@@ -740,6 +760,7 @@ async function pumpToolSse(
   upstream: Response
 ): Promise<void> {
   const read = await readSyntxSse(upstream, () => undefined);
+  if (!read.ok) throw new Error(read.errorMessage || "SYNTX stream read failed");
   persistSyntxSession(ctx, read.text);
   const parsed = parseSyntxToolCalls(read.text);
   if (parsed.calls.length > 0) {

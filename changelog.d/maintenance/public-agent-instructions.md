@@ -1,0 +1,1 @@
+- **docs(agents):** Keep public agent instructions generic and remove internal skill templates and their contract check.

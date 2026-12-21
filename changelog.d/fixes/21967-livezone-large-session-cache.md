@@ -1,0 +1,1 @@
+- **fix(compression):** LiveZone reuses large session prefixes as cache markers move or text switches between strings and blocks, and honors explicit one-hour breakpoints.

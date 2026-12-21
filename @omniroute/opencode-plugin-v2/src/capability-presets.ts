@@ -109,6 +109,7 @@ interface ComboPresetStep {
   deferred: boolean;
   failsPreset: boolean;
   countable: boolean;
+  hasSkippedStep: boolean;
 }
 
 function readComboStepField(step: unknown, key: "kind" | "comboName" | "model"): unknown {
@@ -122,6 +123,8 @@ function readComboStepField(step: unknown, key: "kind" | "comboName" | "model"):
  * ref to a dropped combo fails. Never looks up an enrichment row for
  * the synthesized `combo-ref:<name>` id (there is none). An unknown
  * model id fails under an active preset, stays neutral without one.
+ * Reports `hasSkippedStep` whenever any step is skipped (even when presets
+ * are inactive) so callers avoid publishing partial-member `variants`.
  */
 export function foldComboPresetSteps(
   combo: OmniRouteRawCombo,
@@ -138,12 +141,16 @@ export function foldComboPresetSteps(
   let deferred = false;
   let failsPreset = false;
   let countable = false;
+  let hasSkippedStep = false;
   const memberSteps = Array.isArray(combo.models) ? combo.models : [];
   for (const step of memberSteps) {
     const kind = readComboStepField(step, "kind");
     if (kind === "combo-ref") {
       const comboName = readComboStepField(step, "comboName");
-      if (typeof comboName !== "string" || comboName.length === 0) continue;
+      if (typeof comboName !== "string" || comboName.length === 0) {
+        hasSkippedStep = true;
+        continue;
+      }
       if (active && presetByName.get(comboName) === false) {
         failsPreset = true;
         break;
@@ -158,10 +165,14 @@ export function foldComboPresetSteps(
       continue;
     }
     const modelId = readComboStepField(step, "model");
-    if (typeof modelId !== "string" || modelId.length === 0) continue;
+    if (typeof modelId !== "string" || modelId.length === 0) {
+      hasSkippedStep = true;
+      continue;
+    }
     const member = rawModelById.get(modelId);
     if (!member) {
       if (active) failsPreset = true;
+      hasSkippedStep = true;
       continue;
     }
     if (active) {
@@ -179,7 +190,7 @@ export function foldComboPresetSteps(
     }
     memberEntries.push(member);
   }
-  return { memberEntries, deferred, failsPreset, countable };
+  return { memberEntries, deferred, failsPreset, countable, hasSkippedStep };
 }
 
 /**

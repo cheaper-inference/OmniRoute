@@ -6,7 +6,9 @@
  * early: a target that reasons for a while and is then cut has already committed the stream, so
  * the combo can neither fail over cleanly nor hand the draft to the next target. This module
  * holds the target back until the first thing that is not reasoning: an answer token, a tool
- * call, a refusal, a finish reason or an error the existing policy owns.
+ * call, a refusal, a finish reason or an error the existing policy owns. One finish reason is
+ * judged here instead (#23628): a turn that carried only reasoning and then closed on the output
+ * limit (`length`, or a raw `max_tokens`) has no answer, so the attempt is abandoned.
  *
  * Mechanics: like the first-output gate it reads a clone of the response, never the response
  * itself. The caller keeps the original object (and every WeakMap marker keyed by it) with an
@@ -20,6 +22,7 @@
  * at once and leaves the stream to the existing handling, which is also what happens when the
  * body closes or fails without any reasoning having been seen.
  */
+import { normalizeOpenAICompatibleFinishReason } from "../../utils/finishReason.ts";
 import {
   COMBO_HEDGE_CANCELLED_REASON,
   COMBO_PER_MODEL_TIMEOUT_REASON,
@@ -36,7 +39,7 @@ import {
   type ReasoningCheckpoint,
 } from "./reasoningCheckpoint.ts";
 
-export type ReasoningHoldbackFallbackReason = "overflow" | "cut" | "deadline";
+export type ReasoningHoldbackFallbackReason = "overflow" | "cut" | "deadline" | "length";
 
 export type ReasoningHoldbackResult =
   /** The target answered (or the stream is not ours to judge): carry on with `response`. */
@@ -74,7 +77,9 @@ type EventVerdict =
   | { kind: "ignore" }
   | { kind: "reasoning"; delta: JsonRecord }
   | { kind: "commit" }
-  | { kind: "cut" };
+  | { kind: "cut" }
+  /** The turn closed on the output limit; `delta` is the same event's reasoning, if any. */
+  | { kind: "outputLimit"; delta: JsonRecord | null };
 
 /** `type`/`code` pairs the stream pipeline gives to a transport cut of an upstream stream. */
 const RECOVERABLE_STREAM_ERROR_CODES = new Set([
@@ -155,8 +160,21 @@ export function classifyHeldEvent(payload: string): EventVerdict {
   const choice = parsed.choices[0];
   if (!isRecord(choice)) return { kind: "commit" };
   if (choice.index !== undefined && choice.index !== 0) return { kind: "commit" };
-  if (isPopulated(choice.finish_reason)) return { kind: "commit" };
+  if (isPopulated(choice.finish_reason)) return finishVerdict(choice);
   return deltaVerdict(choice.delta);
+}
+
+/**
+ * A finish reason ends the hold. Only the output limit with nothing but reasoning in the same
+ * event is left for the caller to judge against the reasoning seen so far.
+ */
+function finishVerdict(choice: JsonRecord): EventVerdict {
+  if (normalizeOpenAICompatibleFinishReason(choice.finish_reason) !== "length") {
+    return { kind: "commit" };
+  }
+  const verdict = deltaVerdict(choice.delta ?? {});
+  if (verdict.kind === "reasoning") return { kind: "outputLimit", delta: verdict.delta };
+  return verdict.kind === "ignore" ? { kind: "outputLimit", delta: null } : { kind: "commit" };
 }
 
 type Outcome =
@@ -164,10 +182,11 @@ type Outcome =
   | { kind: "cancelled" }
   | { kind: "cut" }
   | { kind: "overflow" }
-  | { kind: "deadline" };
+  | { kind: "deadline" }
+  | { kind: "length" };
 
 /** What the scanner's event callback has concluded so far. */
-type HoldState = { committed: boolean; cutFrame: boolean };
+type HoldState = { committed: boolean; cutFrame: boolean; outputLimit: boolean };
 
 type HeldRead = {
   reader: ReadableStreamDefaultReader<Uint8Array>;
@@ -185,17 +204,33 @@ function createHeldScanner(
 ): SseOutputScanner {
   return new SseOutputScanner(createTransportReplayObserver(response), (payload) => {
     // One chunk can carry several events; the first terminal verdict in stream order stands.
-    if (state.committed || state.cutFrame) return;
+    if (stateOutcome(state)) return;
     const verdict = classifyHeldEvent(payload);
     if (verdict.kind === "reasoning") collector.addDelta(verdict.delta);
     else if (verdict.kind === "commit") state.committed = true;
     else if (verdict.kind === "cut") state.cutFrame = true;
+    else if (verdict.kind === "outputLimit") recordOutputLimit(state, collector, verdict.delta);
   });
+}
+
+/**
+ * The output limit after reasoning only: no answer, so the attempt is abandoned. Without any
+ * reasoning the turn is empty, which the existing empty-turn handling owns.
+ */
+function recordOutputLimit(
+  state: HoldState,
+  collector: ChatCheckpointCollector,
+  delta: JsonRecord | null
+): void {
+  if (delta) collector.addDelta(delta);
+  if (collector.hasReasoning()) state.outputLimit = true;
+  else state.committed = true;
 }
 
 function stateOutcome(state: HoldState): Outcome | null {
   if (state.committed) return { kind: "commit" };
-  return state.cutFrame ? { kind: "cut" } : null;
+  if (state.cutFrame) return { kind: "cut" };
+  return state.outputLimit ? { kind: "length" } : null;
 }
 
 /** The scanner reports the first output event and pauses; resume it until the chunk is drained. */
@@ -277,7 +312,7 @@ export async function holdComboReasoning(
 ): Promise<ReasoningHoldbackResult> {
   const peekBody = response.clone().body;
   if (!peekBody) return { kind: "commit", response };
-  const state: HoldState = { committed: false, cutFrame: false };
+  const state: HoldState = { committed: false, cutFrame: false, outputLimit: false };
   const collector = new ChatCheckpointCollector(options.maxBytes);
   const reader = peekBody.getReader();
   const held: HeldRead = {
@@ -297,11 +332,16 @@ export async function holdComboReasoning(
   if (outcome.kind === "cancelled") return { kind: "cancelled" };
 
   void response.body?.cancel(new Error(COMBO_HEDGE_CANCELLED_REASON)).catch(() => undefined);
-  const checkpoint = outcome.kind === "overflow" ? null : collector.snapshot();
+  // An overflowing draft is incomplete, and one the output limit cut off is no better.
+  const checkpoint =
+    outcome.kind === "overflow" || outcome.kind === "length" ? null : collector.snapshot();
   const failed =
     outcome.kind === "deadline"
       ? options.timeoutResponse()
-      : markReasoningHoldbackCut(new Response(null, { status: 200, headers: response.headers }));
+      : markReasoningHoldbackCut(
+          new Response(null, { status: 200, headers: response.headers }),
+          outcome.kind === "length" ? "length" : "cut"
+        );
   attachReasoningCheckpoint(failed, checkpoint);
   return { kind: "fallback", response: failed, reason: outcome.kind, checkpoint };
 }

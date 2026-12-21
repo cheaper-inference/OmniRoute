@@ -1,0 +1,1 @@
+- **fix(routing):** Dashboard prefixes `azure/`, `ollama/`, `lmstudio/`, `dmr/`, `ooba/`, `ven/`, `cpa/` and `nr/` now route chat requests to their own provider and executor ([#22676](https://github.com/cheaper-inference/OmniRoute/pull/22676))

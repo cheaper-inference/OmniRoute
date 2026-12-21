@@ -33,17 +33,14 @@ export const aihordeProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry
   passthroughModels: true,
   anonymousApiKey: "0000000000",
   timeoutMs: 120_000,
-  // Provider-wide fallback (getUnsupportedParams() falls back to this when a
-  // model has no per-model entry) — every model AI Horde serves shares this
-  // limitation, not just the 3 statically catalogued below. Without it, any
-  // live-discovered model (the roster changes as workers come/go) sends
-  // `tools` straight through and gets a 500 from the raw text-completion
-  // backend, which doesn't understand the field at all.
+  // getUnsupportedParams() uses this fallback for live-discovered models that
+  // lack a per-model entry. The raw text-completion backends return 500 if a
+  // request sends `tools`.
   unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
   // Aphrodite's OpenAI-compatible facade 500s on a single-text-part content array —
   // it only implements the plain-string form (see openai-responses.ts collapse logic).
   requiresPlainStringContent: true,
-  // https://oai.aihorde.net/v1/models (2026-12-02), a snapshot of the worker feed.
+  // https://aihorde.net/api/v2/status/models?type=text (2026-12-10), a snapshot of the worker feed.
   models: [
     {
       id: "koboldcpp/Apertus-v1.5-8B",
@@ -53,16 +50,9 @@ export const aihordeProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry
       unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
     },
     {
-      id: "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
+      id: "koboldcpp/Llama-3.2-3B-Instruct",
       name: "Llama 3.2 3B Instruct (AI Horde)",
       contextLength: 8192,
-      toolCalling: false,
-      unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
-    },
-    {
-      id: "Qwen/Qwen3.8-Flash-Next",
-      name: "Qwen3.8 Flash Next (AI Horde)",
-      contextLength: 65536,
       toolCalling: false,
       unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
     },
