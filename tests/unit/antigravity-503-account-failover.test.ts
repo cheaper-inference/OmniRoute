@@ -14,6 +14,7 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-ag-503-failover-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = "test-antigravity-503-failover";
+process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED = "true";
 
 const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
 const { seedAntigravityIdeVersionCache, clearAntigravityVersionCaches } =
@@ -183,6 +184,37 @@ test("hasAlternateAntigravityAccount: only an eligible, different account counts
     await providersDb.updateProviderConnection(b.id, { testStatus });
     assert.equal(await hasAlternateAntigravityAccount(base), false, testStatus);
   }
+});
+
+test("hasAlternateAntigravityAccount: false while ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED is off", async () => {
+  const create = (name: string) =>
+    providersDb.createProviderConnection({
+      provider: "antigravity",
+      authType: "oauth",
+      name,
+      email: `${name}@example.com`,
+      accessToken: `t-${name}`,
+      isActive: true,
+    });
+  const current = await create("flag-current");
+  const sibling = await create("flag-sibling");
+  const input = {
+    provider: "antigravity",
+    model: "gemini-3.1-flash-lite",
+    connectionId: current.id,
+    excludedConnectionIds: [] as string[],
+    allowedConnections: [current.id, sibling.id],
+    pinned: false,
+  };
+  try {
+    process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED = "false";
+    assert.equal(await hasAlternateAntigravityAccount(input), false, "flag off");
+    delete process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED;
+    assert.equal(await hasAlternateAntigravityAccount(input), false, "flag unset");
+  } finally {
+    process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED = "true";
+  }
+  assert.equal(await hasAlternateAntigravityAccount(input), true, "flag on");
 });
 
 test("hasAlternateAntigravityAccount: a sibling credential selection would reject does not count", async () => {

@@ -8,6 +8,7 @@ import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isQuotaExhaustedForRequest } from "@/domain/quotaCache";
 import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { evaluateQuotaLimitPolicy } from "@/sse/services/quotaLimitPolicy";
+import { isAntigravityCapacityAccountFailoverEnabled } from "@/shared/utils/featureFlags";
 
 type ConnectionRow = {
   id?: unknown;
@@ -62,12 +63,14 @@ export type AntigravityFailoverInput = {
  * then returns a 503 (Google has no capacity for the model on this account) immediately,
  * so chat.ts moves to that account instead of waiting out Google's retry delay. False
  * keeps today's wait-and-retry, so the last usable account still rides out a Google-wide
- * capacity shortage.
+ * capacity shortage. Always false while ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED is off.
  */
 export async function hasAlternateAntigravityAccount(
   input: AntigravityFailoverInput
 ): Promise<boolean> {
   if (input.provider !== "antigravity" || input.pinned || !input.connectionId) return false;
+  // Off by default (ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED): no account lookup at all.
+  if (!isAntigravityCapacityAccountFailoverEnabled()) return false;
   const excluded = new Set(input.excludedConnectionIds);
   const allowed =
     input.allowedConnections && input.allowedConnections.length > 0
