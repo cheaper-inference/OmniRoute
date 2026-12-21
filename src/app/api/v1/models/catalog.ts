@@ -33,19 +33,11 @@ import { getAllModerationModels } from "@omniroute/open-sse/config/moderationReg
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
 import {
-  SUBQ_SYSTEMONE_MODEL,
-  SUBQ_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
-import {
-  GEMINI_SYSTEMONE_MODELS,
-  GEMINI_SYSTEMONE_PROVIDER_ID,
-  TYPESAFE_SYSTEMONE_MODELS,
-  TYPESAFE_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/systemOneRegistry.ts";
-import {
-  NACE_SYSTEMONE_MODELS,
-  NACE_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
+  appendDecisionsCatalogModels,
+  filterGeminiDecisionsForKeyScope,
+  getGeminiDecisionsEligibility,
+  type GeminiDecisionEligibilityEntry,
+} from "./decisionsCatalog";
 import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
@@ -476,6 +468,7 @@ type CatalogBase = CatalogBuildContext & {
   autoRowCount: number;
   modelsWithoutShadowing: Array<Record<string, unknown>> | undefined;
   qoderImageEligibility: Array<{ id: string; modelIds: string[] }>;
+  geminiDecisionsEligibility: GeminiDecisionEligibilityEntry[];
 };
 
 async function loadCatalogConnections(
@@ -2070,63 +2063,16 @@ async function prepareCatalogBuild(
     });
   }
 
-  const nativeDecisionsModels = [
-    { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
-    ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
-    // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
-    ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
-      provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,
-      ...model,
-    })),
-  ];
-  for (const { provider, id: model, name } of nativeDecisionsModels) {
-    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
-    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
-    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
-    models.push({
-      id: `${provider}/${model}`,
-      object: "model",
-      created: timestamp,
-      owned_by: provider,
-      root: model,
-      name,
-      type: "decisions",
-      api_format: "systemone",
-      supported_endpoints: ["decisions"],
-    });
-  }
-
-  const hasStoredGeminiApiKeyConnection = connections.some(
-    (conn) =>
-      conn.provider === GEMINI_SYSTEMONE_PROVIDER_ID &&
-      !String(conn.id ?? "").startsWith("env:") &&
-      (!conn.authType || conn.authType === "apikey")
-  );
-  if (isProviderActive(GEMINI_SYSTEMONE_PROVIDER_ID) && hasStoredGeminiApiKeyConnection) {
-    for (const geminiDecision of GEMINI_SYSTEMONE_MODELS) {
-      const qualifiedId = `${GEMINI_SYSTEMONE_PROVIDER_ID}/${geminiDecision.id}`;
-      if (
-        !models.some((model) => model.id === qualifiedId) &&
-        providerSupportsModel(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id) &&
-        !isModelHiddenBulk(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id, null, "decisions") &&
-        !shouldHidePaid(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id) &&
-        !shouldHideByExposure(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id)
-      ) {
-        models.push({
-          id: qualifiedId,
-          object: "model",
-          created: timestamp,
-          owned_by: GEMINI_SYSTEMONE_PROVIDER_ID,
-          root: geminiDecision.id,
-          name: geminiDecision.name,
-          type: "decisions",
-          api_format: "systemone",
-          supported_endpoints: ["decisions"],
-          context_length: geminiDecision.contextLength,
-        });
-      }
-    }
-  }
+  const storedGeminiApiKeyConnections = appendDecisionsCatalogModels({
+    connections,
+    models,
+    timestamp,
+    isProviderActive,
+    providerSupportsModel,
+    isModelHiddenBulk,
+    shouldHidePaid,
+    shouldHideByExposure,
+  });
 
   // Add custom models (user-defined)
   try {
@@ -2603,6 +2549,10 @@ async function prepareCatalogBuild(
     modelsWithoutShadowing,
     // Key scope has always checked the full listing ID, while the registry loop checks the raw ID.
     qoderImageEligibility: getQoderImageEligibility(qoderImageConnections, models),
+    geminiDecisionsEligibility: getGeminiDecisionsEligibility(
+      storedGeminiApiKeyConnections,
+      models
+    ),
   };
 }
 
@@ -2804,12 +2754,13 @@ async function applyCatalogKeyScope(
       allowedIds.includes(id) ? modelIds : []
     )
   );
-  return finalModels.filter(
+  const afterQoder = finalModels.filter(
     (model) =>
       model.owned_by !== "qoder" ||
       model.type !== "image" ||
       (typeof model.id === "string" && eligibleQoderImageIds.has(model.id))
   );
+  return filterGeminiDecisionsForKeyScope(afterQoder, allowedIds, base.geminiDecisionsEligibility);
 }
 
 function createDefaultContextFallback({

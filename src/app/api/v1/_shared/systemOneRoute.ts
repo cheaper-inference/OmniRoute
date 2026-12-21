@@ -222,6 +222,64 @@ async function resolveGeminiApiKeyConnectionIds(provider: string): Promise<strin
     .map((conn) => conn.id as string);
 }
 
+async function resolveSystemOneAllowedConnections(
+  target: SystemOneTarget,
+  baseAllowed: string[] | null
+): Promise<{ allowedConnections: string[] | null } | { rejection: Response }> {
+  if (target.backend !== "gemini") return { allowedConnections: baseAllowed };
+  const activeApiKeyIds = await resolveGeminiApiKeyConnectionIds(target.provider);
+  if (activeApiKeyIds.length === 0) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No active credentials for provider: ${target.provider}`
+      ),
+    };
+  }
+  return { allowedConnections: narrowConnectionScope(baseAllowed, activeApiKeyIds) };
+}
+
+function isDisallowedGeminiEnvCredential(target: SystemOneTarget, credentials: unknown): boolean {
+  if (target.backend !== "gemini") return false;
+  return String((credentials as { connectionId?: unknown } | null)?.connectionId ?? "").startsWith(
+    "env:"
+  );
+}
+
+async function recordSystemOneUsage(
+  target: SystemOneTarget,
+  identity: ReturnType<typeof toCallLogApiKeyContext>,
+  usage: {
+    provider: string;
+    model: string;
+    connectionId?: string | null;
+    startTime: number;
+    tokens: { input_tokens?: number; output_tokens?: number; cost_usd?: number };
+  }
+): Promise<void> {
+  const geminiCostUsd =
+    target.backend === "gemini" &&
+    typeof usage.tokens.cost_usd === "number" &&
+    Number.isFinite(usage.tokens.cost_usd) &&
+    usage.tokens.cost_usd >= 0
+      ? usage.tokens.cost_usd
+      : undefined;
+  await recordSpecialtyRequestUsage({
+    ...identity,
+    ...usage,
+    ...(geminiCostUsd !== undefined ? { calculatedCostUsd: geminiCostUsd } : {}),
+    endpoint: "/v1/systemone",
+  });
+  if (identity.apiKeyId && geminiCostUsd !== undefined && geminiCostUsd > 0) {
+    recordCost(identity.apiKeyId, geminiCostUsd, {
+      provider: usage.provider,
+      model: usage.model,
+      tokens: usage.tokens,
+      success: true,
+    });
+  }
+}
+
 async function postHandler(request: Request): Promise<Response> {
   let rawBody: unknown;
   try {
@@ -253,29 +311,16 @@ async function postHandler(request: Request): Promise<Response> {
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
 
-  let allowedConnections = scope.allowedConnections;
-  if (target.backend === "gemini") {
-    const activeApiKeyIds = await resolveGeminiApiKeyConnectionIds(target.provider);
-    if (activeApiKeyIds.length === 0) {
-      return errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `No active credentials for provider: ${target.provider}`
-      );
-    }
-    allowedConnections = narrowConnectionScope(scope.allowedConnections, activeApiKeyIds);
-  }
+  const narrowed = await resolveSystemOneAllowedConnections(target, scope.allowedConnections);
+  if ("rejection" in narrowed) return narrowed.rejection;
 
   const credentials = await getProviderCredentialsWithQuotaPreflight(
     target.provider,
     null,
-    allowedConnections,
+    narrowed.allowedConnections,
     target.backend === "gemini" ? target.upstreamModel : null
   );
-  if (
-    !credentials ||
-    (target.backend === "gemini" &&
-      String((credentials as { connectionId?: unknown }).connectionId ?? "").startsWith("env:"))
-  ) {
+  if (!credentials || isDisallowedGeminiEnvCredential(target, credentials)) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
       `No active credentials for provider: ${target.provider}`
@@ -301,29 +346,7 @@ async function postHandler(request: Request): Promise<Response> {
       body,
       credentials: credentials as SystemOneCredentials,
       requestedModel: model ?? null,
-      recordUsage: async (usage) => {
-        const geminiCostUsd =
-          target.backend === "gemini" &&
-          typeof usage.tokens.cost_usd === "number" &&
-          Number.isFinite(usage.tokens.cost_usd) &&
-          usage.tokens.cost_usd >= 0
-            ? usage.tokens.cost_usd
-            : undefined;
-        await recordSpecialtyRequestUsage({
-          ...identity,
-          ...usage,
-          ...(geminiCostUsd !== undefined ? { calculatedCostUsd: geminiCostUsd } : {}),
-          endpoint: "/v1/systemone",
-        });
-        if (identity.apiKeyId && geminiCostUsd !== undefined && geminiCostUsd > 0) {
-          recordCost(identity.apiKeyId, geminiCostUsd, {
-            provider: usage.provider,
-            model: usage.model,
-            tokens: usage.tokens,
-            success: true,
-          });
-        }
-      },
+      recordUsage: (usage) => recordSystemOneUsage(target, identity, usage),
     })
   );
   if (response.ok) {

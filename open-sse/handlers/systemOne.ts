@@ -29,6 +29,7 @@ import {
 import { buildOllamaSystemOneBody, validateOllamaSystemOneBody } from "./systemOneOllama.ts";
 import {
   buildGeminiDecisionRequest,
+  extractGeminiBlockReason,
   GEMINI_DECISIONS_TIMEOUT_MS,
   normalizeGeminiDecisionResponse,
 } from "./systemOneGemini.ts";
@@ -326,25 +327,47 @@ function postDecision(
  * Normalize both so every backend returns `{ model, answers, usage }`; a 200
  * without usable answers is reported as a 502.
  */
+function normalizeGeminiBackendBody(
+  target: SystemOneTarget,
+  status: number,
+  parsed: SystemOneUpstreamResponse | null,
+  credentials: SystemOneCredentials | null,
+  expectedQuestionKeys?: readonly string[]
+): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (status < 200 || status >= 300) return { status, parsed };
+  const blockReason = extractGeminiBlockReason(parsed);
+  if (blockReason) {
+    return {
+      status: 422,
+      parsed: { message: `Gemini Decisions blocked the request (${blockReason})` },
+    };
+  }
+  const normalized = normalizeGeminiDecisionResponse(
+    parsed,
+    target.upstreamModel,
+    expectedQuestionKeys
+  );
+  if (normalized) {
+    return {
+      status,
+      parsed: {
+        ...normalized,
+        answers: redactStrings(normalized.answers, credentials),
+      },
+    };
+  }
+  return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
+}
+
 function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
   parsed: SystemOneUpstreamResponse | null,
-  credentials: SystemOneCredentials | null
+  credentials: SystemOneCredentials | null,
+  expectedQuestionKeys?: readonly string[]
 ): { status: number; parsed: SystemOneUpstreamResponse | null } {
   if (target.backend === "gemini") {
-    if (status < 200 || status >= 300) return { status, parsed };
-    const normalized = normalizeGeminiDecisionResponse(parsed, target.upstreamModel);
-    if (normalized) {
-      return {
-        status,
-        parsed: {
-          ...normalized,
-          answers: redactStrings(normalized.answers, credentials),
-        },
-      };
-    }
-    return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
+    return normalizeGeminiBackendBody(target, status, parsed, credentials, expectedQuestionKeys);
   }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
@@ -403,7 +426,8 @@ interface DecisionOutcome {
 /** Read, normalize and sanitize an upstream decisions response. */
 async function readDecisionResponse(
   options: SystemOneProxyOptions,
-  res: Response
+  res: Response,
+  expectedQuestionKeys?: readonly string[]
 ): Promise<DecisionOutcome> {
   const raw = await res.text();
   const redact = shouldRedactConnectionSecrets(options.target);
@@ -416,7 +440,8 @@ async function readDecisionResponse(
     options.target,
     res.status,
     parseUpstreamBody(text),
-    options.credentials
+    options.credentials,
+    expectedQuestionKeys
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
@@ -456,16 +481,56 @@ async function recordDecisionUsage(
   });
 }
 
+function resolveSystemOneToken(options: SystemOneProxyOptions): string | null {
+  // Gemini Decisions uses stored API-key connections (`x-goog-api-key`) only.
+  if (options.target.backend === "gemini") {
+    const key = options.credentials?.apiKey;
+    return typeof key === "string" && key.trim() ? key.trim() : null;
+  }
+  return options.credentials?.apiKey || options.credentials?.accessToken || null;
+}
+
+function resolveSystemOneTimeoutSignal(options: SystemOneProxyOptions): AbortSignal | undefined {
+  if (
+    typeof options.timeoutMs === "number" &&
+    Number.isFinite(options.timeoutMs) &&
+    options.timeoutMs > 0
+  ) {
+    return AbortSignal.timeout(options.timeoutMs);
+  }
+  return options.target.backend === "gemini"
+    ? AbortSignal.timeout(GEMINI_DECISIONS_TIMEOUT_MS)
+    : undefined;
+}
+
+function handleSystemOneTransportError(
+  err: unknown,
+  options: SystemOneProxyOptions,
+  signal: AbortSignal | undefined,
+  startTime: number
+): Response {
+  const errName = (err as { name?: unknown } | null)?.name;
+  if (signal?.aborted || errName === "TimeoutError" || errName === "AbortError") {
+    const timeoutMsg = "System One request timed out";
+    logDecisionCall(options, {
+      status: 504,
+      ok: false,
+      model: options.requestedModel || options.target.upstreamModel,
+      usage: undefined,
+      error: timeoutMsg,
+      startTime,
+    });
+    return errorResponse(504, timeoutMsg);
+  }
+  const raw = err instanceof Error ? err.message : String(err);
+  const message = safeErrorText(raw, options);
+  return errorResponse(500, `System One request failed: ${message}`);
+}
+
 export async function handleSystemOneProxy(options: SystemOneProxyOptions): Promise<Response> {
   const startTime = Date.now();
   const provider = options.target.provider;
-  // Gemini Decisions uses stored API-key connections (`x-goog-api-key`) only.
-  const token =
-    options.target.backend === "gemini"
-      ? typeof options.credentials?.apiKey === "string" && options.credentials.apiKey.trim()
-        ? options.credentials.apiKey.trim()
-        : null
-      : options.credentials?.apiKey || options.credentials?.accessToken;
+  const token = resolveSystemOneToken(options);
 
   if (!token && options.target.backend !== "ollama-local") {
     return errorResponse(401, `No active credentials for provider: ${provider}`);
@@ -474,15 +539,13 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   const request = buildDecisionRequest(options);
   if (!("url" in request)) return errorResponse(request.status, request.message);
 
-  const timeoutMs =
-    typeof options.timeoutMs === "number" &&
-    Number.isFinite(options.timeoutMs) &&
-    options.timeoutMs > 0
-      ? options.timeoutMs
-      : options.target.backend === "gemini"
-        ? GEMINI_DECISIONS_TIMEOUT_MS
-        : null;
-  const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
+  const signal = resolveSystemOneTimeoutSignal(options);
+  const expectedQuestionKeys =
+    options.target.backend === "gemini" &&
+    request.body.questions &&
+    typeof request.body.questions === "object"
+      ? Object.keys(request.body.questions as Record<string, unknown>)
+      : undefined;
 
   try {
     if (options.target.backend === "openrouter") {
@@ -495,7 +558,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
     }
     const res = await postDecision(options, request, token, signal);
     const { status, ok, parsed, text, usage, answeredModel, upstreamError } =
-      await readDecisionResponse(options, res);
+      await readDecisionResponse(options, res, expectedQuestionKeys);
 
     logDecisionCall(options, {
       status,
@@ -518,21 +581,6 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       startTime,
     });
   } catch (err) {
-    const errName = (err as { name?: unknown } | null)?.name;
-    if (signal?.aborted || errName === "TimeoutError" || errName === "AbortError") {
-      const timeoutMsg = "System One request timed out";
-      logDecisionCall(options, {
-        status: 504,
-        ok: false,
-        model: options.requestedModel || options.target.upstreamModel,
-        usage: undefined,
-        error: timeoutMsg,
-        startTime,
-      });
-      return errorResponse(504, timeoutMsg);
-    }
-    const raw = err instanceof Error ? err.message : String(err);
-    const message = safeErrorText(raw, options);
-    return errorResponse(500, `System One request failed: ${message}`);
+    return handleSystemOneTransportError(err, options, signal, startTime);
   }
 }

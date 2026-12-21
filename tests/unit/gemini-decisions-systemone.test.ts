@@ -276,18 +276,31 @@ test("supports Gemini multimodal parts, structured state, choices[] shorthand, a
     },
   });
   assert.ok("url" in built);
-  assert.deepEqual(built.body.input, {
-    parts: [
-      { text: "Inspect this damaged package photo and PDF receipt." },
-      { inline_data: { mime_type: "image/jpeg", data: "ZmFrZWltYWdl" } },
-      {
-        file_data: {
-          mime_type: "application/pdf",
-          file_uri: "https://generativelanguage.googleapis.com/v1beta/files/receipt123",
-        },
-      },
+  assert.deepEqual(built.body.input, [
+    { type: "text", text: "Inspect this damaged package photo and PDF receipt." },
+    { type: "image", mime_type: "image/jpeg", data: "ZmFrZWltYWdl" },
+    {
+      type: "document",
+      mime_type: "application/pdf",
+      uri: "https://generativelanguage.googleapis.com/v1beta/files/receipt123",
+    },
+  ]);
+
+  // Direct Decisions typed content block arrays are also accepted verbatim after validation.
+  const directBlocks = buildGeminiDecisionRequest("gemini-decision-2", {
+    state: [
+      { type: "text", text: "Voice note and photo" },
+      { type: "audio", mime_type: "audio/mp3", uri: "files/clip_01" },
+      { type: "video", mime_type: "video/mp4", data: "ZmFrZXZpZGVv" },
     ],
+    questions: { q: { type: "noul", instructions: "ok?" } },
   });
+  assert.ok("url" in directBlocks);
+  assert.deepEqual(directBlocks.body.input, [
+    { type: "text", text: "Voice note and photo" },
+    { type: "audio", mime_type: "audio/mp3", uri: "files/clip_01" },
+    { type: "video", mime_type: "video/mp4", data: "ZmFrZXZpZGVv" },
+  ]);
   assert.deepEqual(built.body.questions, {
     damaged: { type: "noul", instructions: "Is damage visible?" },
     action: {
@@ -310,12 +323,57 @@ test("supports Gemini multimodal parts, structured state, choices[] shorthand, a
   assert.ok("url" in structured);
   assert.equal(structured.body.input, JSON.stringify({ order_id: 42, status: "cracked" }));
 
-  // Valid Google Files API resource URI is accepted.
+  // Valid Google Files API resource URI with supported mime_type is accepted.
   const validFilesUri = buildGeminiDecisionRequest("gemini-decision-2", {
-    state: { parts: [{ file_data: { file_uri: "files/receipt_123-abc" } }] },
+    state: {
+      parts: [{ file_data: { file_uri: "files/receipt_123-abc", mime_type: "application/pdf" } }],
+    },
     questions: { q: { type: "noul", instructions: "ok?" } },
   });
   assert.ok("url" in validFilesUri);
+  assert.deepEqual(validFilesUri.body.input, [
+    { type: "document", mime_type: "application/pdf", uri: "files/receipt_123-abc" },
+  ]);
+
+  // file_data without mime_type or with unsupported mime_type is rejected with 400.
+  const missingMime = buildGeminiDecisionRequest("gemini-decision-2", {
+    state: { parts: [{ file_data: { file_uri: "files/receipt_123-abc" } }] },
+    questions: { q: { type: "noul", instructions: "ok?" } },
+  });
+  assert.ok("status" in missingMime && missingMime.status === 400);
+
+  const unsupportedMime = buildGeminiDecisionRequest("gemini-decision-2", {
+    state: {
+      parts: [{ file_data: { file_uri: "files/archive_1", mime_type: "application/zip" } }],
+    },
+    questions: { q: { type: "noul", instructions: "ok?" } },
+  });
+  assert.ok("status" in unsupportedMime && unsupportedMime.status === 400);
+
+  // Non-object noul criteria is rejected with 400 instead of silently dropped.
+  const arrayNoulCriteria = buildGeminiDecisionRequest("gemini-decision-2", {
+    state: "hi",
+    questions: {
+      q: { type: "noul", instructions: "Is damaged?", criteria: ["visible damage"] },
+    },
+  });
+  assert.ok("status" in arrayNoulCriteria && arrayNoulCriteria.status === 400);
+
+  // Caller-defined `__proto__` keys are preserved as own properties without mutating prototypes.
+  const protoChoice = buildGeminiDecisionRequest(
+    "gemini-decision-2",
+    JSON.parse(
+      '{"state":"hi","questions":{"q":{"type":"choice","instructions":"pick","criteria":{"__proto__":"first","normal":"second"}}}}'
+    )
+  );
+  assert.ok("url" in protoChoice);
+  const protoCriteria = (
+    protoChoice.body.questions as Record<string, { criteria: Record<string, string> }>
+  ).q.criteria;
+  assert.equal(Object.hasOwn(protoCriteria, "__proto__"), true);
+  assert.equal(protoCriteria["__proto__"], "first");
+  assert.equal(protoCriteria.normal, "second");
+  assert.equal(Object.getPrototypeOf(protoCriteria), Object.prototype);
 
   // Rejects unsafe non-HTTPS URI, credentialed HTTPS URI, invalid files/ URIs,
   // state with parts + extra keys, >1,000 questions, empty score levels, and
@@ -488,15 +546,46 @@ test("handler sends x-goog-api-key, refuses OAuth-only creds, redacts secrets, a
     assert.match(errText, /\[redacted\]/);
   }
 
-  // Malformed 200 without answers returns 502.
-  const bad200 = await handleSystemOneProxy({
+  // Malformed 200 without answers, empty answers, or incomplete answers return 502 with zero usage.
+  for (const invalidPayload of [
+    { unexpected: true },
+    { answers: {} },
+    { answers: { is_damaged: GEMINI_UPSTREAM_RESPONSE.answers.is_damaged } },
+  ]) {
+    let invalidUsageRecorded = false;
+    const bad200 = await handleSystemOneProxy({
+      path: "/v1/systemone",
+      target: resolveSystemOneTarget("gemini/gemini-decision-2")!,
+      body: { state: "Cracked mug", questions: FULL_QUESTIONS },
+      credentials: { apiKey: secretKey },
+      recordUsage: async () => {
+        invalidUsageRecorded = true;
+      },
+      fetchImpl: async () => Response.json(invalidPayload),
+    });
+    assert.equal(bad200.status, 502);
+    assert.equal(invalidUsageRecorded, false);
+  }
+
+  // Policy-blocked responses carrying prompt_feedback.block_reason return 422 with zero usage.
+  let blockedUsageRecorded = false;
+  const blockedRes = await handleSystemOneProxy({
     path: "/v1/systemone",
     target: resolveSystemOneTarget("gemini/gemini-decision-2")!,
-    body: { state: "Cracked mug", questions: FULL_QUESTIONS },
+    body: { state: "Blocked content", questions: FULL_QUESTIONS },
     credentials: { apiKey: secretKey },
-    fetchImpl: async () => Response.json({ unexpected: true }),
+    recordUsage: async () => {
+      blockedUsageRecorded = true;
+    },
+    fetchImpl: async () =>
+      Response.json({
+        answers: {},
+        prompt_feedback: { block_reason: "SAFETY" },
+      }),
   });
-  assert.equal(bad200.status, 502);
+  assert.equal(blockedRes.status, 422);
+  assert.match(await blockedRes.text(), /SAFETY/);
+  assert.equal(blockedUsageRecorded, false);
 
   // Non-abort transport errors return 500 and redact the connection API key.
   let transportUsageRecorded = false;
@@ -873,6 +962,72 @@ test("GET /v1/systemone/models and GET /v1/systemone advertise gemini-decision-1
       assert.equal(row.max_output_tokens, undefined);
     }
   }
+});
+
+test("catalog scopes Gemini Decisions to eligible stored API-key connections and caller key scope", async (t) => {
+  const oauthConn = await createProviderConnection({
+    provider: "gemini",
+    authType: "oauth",
+    name: "gemini-catalog-oauth",
+    accessToken: "ya29.catalog-oauth-token",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const apiKeyConn = await createProviderConnection({
+    provider: "gemini",
+    authType: "apikey",
+    name: "gemini-catalog-apikey-excluded-d2",
+    apiKey: "AIzaSyGeminiExcludedD2Key999",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { excludedModels: ["gemini-decision-2"] },
+  });
+  t.after(async () => {
+    await deleteProviderConnection(String(oauthConn.id));
+    await deleteProviderConnection(String(apiKeyConn.id));
+  });
+
+  const openKey = await createApiKey("gemini-cat-open", "machine-gem-dec");
+  const oauthScopedKey = await createApiKey("gemini-cat-oauth-scoped", "machine-gem-dec", [], {
+    allowedConnections: [String(oauthConn.id)],
+  });
+  const apiKeyScopedKey = await createApiKey("gemini-cat-apikey-scoped", "machine-gem-dec", [], {
+    allowedConnections: [String(apiKeyConn.id)],
+  });
+  clearApiKeyCaches();
+
+  // Deployment-wide & API-key-scoped listings exclude gemini-decision-2 even though OAuth permits it.
+  for (const key of [openKey.key, apiKeyScopedKey.key]) {
+    const res = await decisionCatalogRoute.GET(
+      new Request("http://localhost/v1/systemone/models", {
+        headers: { Authorization: `Bearer ${key}` },
+      })
+    );
+    assert.equal(res.status, 200, await res.clone().text());
+    const payload = (await res.json()) as { data: Array<{ id: string }> };
+    const ids = payload.data.map((m) => m.id);
+    assert.equal(ids.includes("gemini/gemini-decision-1"), true);
+    assert.equal(
+      ids.includes("gemini/gemini-decision-2"),
+      false,
+      "OAuth connection must not make an API-key-excluded decision model appear"
+    );
+  }
+
+  // A key scoped only to the Gemini OAuth connection sees no Gemini Decisions models at all.
+  const oauthScopedRes = await decisionCatalogRoute.GET(
+    new Request("http://localhost/v1/systemone/models", {
+      headers: { Authorization: `Bearer ${oauthScopedKey.key}` },
+    })
+  );
+  assert.equal(oauthScopedRes.status, 200, await oauthScopedRes.clone().text());
+  const oauthScopedPayload = (await oauthScopedRes.json()) as { data: Array<{ id: string }> };
+  assert.equal(
+    oauthScopedPayload.data.some((m) => m.id.startsWith("gemini/gemini-decision-")),
+    false,
+    "key scoped only to OAuth Gemini connection must not see Gemini Decisions models"
+  );
 });
 
 test("POST /v1/chat/completions, /v1/responses, and /v1/messages reject decision-only models fast with 400", async (t) => {

@@ -8,6 +8,8 @@
  *   Header: x-goog-api-key: <stored gemini connection apiKey>
  *   Body:   { model: "gemini-decision-1" | "gemini-decision-2", input, questions }
  *
+ * Multimodal `input` uses Google Decisions typed content blocks (`text`, `image`,
+ * `audio`, `video`, `document`) with `mime_type` plus inline `data` or `uri`.
  * Question types (`noul`, `choice`, `score`) map 1:1 to Google's typed
  * questions; `output_tokens` is always 0 and input token usage is priced at
  * $0.10 / 1M tokens.
@@ -24,6 +26,23 @@ const MAX_OPTIONS = 255;
 const MAX_QUESTIONS = 1_000;
 
 type CheckResult<T> = { ok: true; value: T } | { ok: false; message: string };
+type MediaBlockType = "image" | "audio" | "video" | "document";
+
+const MEDIA_BLOCK_TYPES: ReadonlySet<string> = new Set<MediaBlockType>([
+  "image",
+  "audio",
+  "video",
+  "document",
+]);
+
+function setOwn<T>(target: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -47,41 +66,137 @@ function isAllowedFileUri(uri: string): boolean {
   }
 }
 
+function mimeToDecisionBlockType(mimeType: string): MediaBlockType | null {
+  const normalized = mimeType.toLowerCase().split(";")[0]?.trim() ?? "";
+  if (normalized.startsWith("image/")) return "image";
+  if (normalized.startsWith("audio/")) return "audio";
+  if (normalized.startsWith("video/")) return "video";
+  if (normalized === "application/pdf") return "document";
+  return null;
+}
+
+function normalizeTypedContentBlock(
+  item: Record<string, unknown>,
+  label: string
+): CheckResult<Record<string, unknown>> {
+  const blockType = item.type;
+  if (blockType === "text") {
+    const text = nonEmpty(item.text);
+    return text
+      ? { ok: true, value: { type: "text", text } }
+      : { ok: false, message: `${label} (text) requires non-empty text` };
+  }
+  if (typeof blockType !== "string" || !MEDIA_BLOCK_TYPES.has(blockType)) {
+    return {
+      ok: false,
+      message: `${label}.type must be "text", "image", "audio", "video", or "document"`,
+    };
+  }
+  const mime = nonEmpty(item.mime_type ?? item.mimeType);
+  if (!mime) return { ok: false, message: `${label} (${blockType}) requires non-empty mime_type` };
+  const data = nonEmpty(item.data);
+  const uri = nonEmpty(item.uri);
+  if (Boolean(data) === Boolean(uri)) {
+    return {
+      ok: false,
+      message: `${label} (${blockType}) requires exactly one of data or uri`,
+    };
+  }
+  if (uri) {
+    if (!isAllowedFileUri(uri)) {
+      return { ok: false, message: `${label} requires a valid https:// or files/ URI` };
+    }
+    return { ok: true, value: { type: blockType, mime_type: mime, uri } };
+  }
+  return { ok: true, value: { type: blockType, mime_type: mime, data: data! } };
+}
+
+function normalizeInlinePart(
+  inline: Record<string, unknown>,
+  label: string
+): CheckResult<Record<string, unknown>> {
+  const mime = nonEmpty(inline.mime_type ?? inline.mimeType);
+  const data = nonEmpty(inline.data);
+  if (!mime || !data) {
+    return { ok: false, message: `${label} requires non-empty mime_type and data` };
+  }
+  const blockType = mimeToDecisionBlockType(mime);
+  if (!blockType) {
+    return {
+      ok: false,
+      message: `${label} has unsupported mime_type (${mime}) for Gemini Decisions`,
+    };
+  }
+  return { ok: true, value: { type: blockType, mime_type: mime, data } };
+}
+
+function normalizeFilePart(
+  file: Record<string, unknown>,
+  label: string
+): CheckResult<Record<string, unknown>> {
+  const fileUri = nonEmpty(file.file_uri ?? file.fileUri);
+  const mime = nonEmpty(file.mime_type ?? file.mimeType);
+  if (!fileUri || !isAllowedFileUri(fileUri)) {
+    return { ok: false, message: `${label} requires a valid https:// or files/ URI` };
+  }
+  if (!mime) {
+    return { ok: false, message: `${label} requires non-empty mime_type for Gemini Decisions` };
+  }
+  const blockType = mimeToDecisionBlockType(mime);
+  if (!blockType) {
+    return {
+      ok: false,
+      message: `${label} has unsupported mime_type (${mime}) for Gemini Decisions`,
+    };
+  }
+  return { ok: true, value: { type: blockType, mime_type: mime, uri: fileUri } };
+}
+
 function normalizeGeminiPart(raw: unknown, label: string): CheckResult<Record<string, unknown>> {
   const item = asRecord(raw);
   if (!item) return { ok: false, message: `${label} must be an object` };
+  if (typeof item.type === "string") return normalizeTypedContentBlock(item, label);
 
   const inline = asRecord(item.inline_data ?? item.inlineData);
-  if (inline) {
-    const mime = nonEmpty(inline.mime_type ?? inline.mimeType);
-    const data = nonEmpty(inline.data);
-    if (!mime || !data)
-      return { ok: false, message: `${label} requires non-empty mime_type and data` };
-    return { ok: true, value: { inline_data: { mime_type: mime, data } } };
-  }
+  if (inline) return normalizeInlinePart(inline, label);
 
   const file = asRecord(item.file_data ?? item.fileData);
-  if (file) {
-    const fileUri = nonEmpty(file.file_uri ?? file.fileUri);
-    const mime = nonEmpty(file.mime_type ?? file.mimeType);
-    if (!fileUri || !isAllowedFileUri(fileUri)) {
-      return { ok: false, message: `${label} requires a valid https:// or files/ URI` };
-    }
-    return {
-      ok: true,
-      value: { file_data: { ...(mime ? { mime_type: mime } : {}), file_uri: fileUri } },
-    };
-  }
+  if (file) return normalizeFilePart(file, label);
 
   const text = nonEmpty(item.text);
-  if (text) return { ok: true, value: { text } };
+  if (text) return { ok: true, value: { type: "text", text } };
   return { ok: false, message: `${label} must provide text, inline_data, or file_data` };
+}
+
+function normalizeContentBlockArray(
+  rawBlocks: unknown[],
+  labelPrefix: string,
+  normalizer: (raw: unknown, label: string) => CheckResult<Record<string, unknown>>
+): CheckResult<Record<string, unknown>[]> {
+  if (rawBlocks.length === 0) {
+    return { ok: false, message: `${labelPrefix} must contain at least one item` };
+  }
+  const blocks: Record<string, unknown>[] = [];
+  for (let i = 0; i < rawBlocks.length; i++) {
+    const normalized = normalizer(rawBlocks[i], `${labelPrefix}[${i}]`);
+    if (normalized.ok === false) return normalized;
+    blocks.push(normalized.value);
+  }
+  return { ok: true, value: blocks };
 }
 
 function buildGeminiInput(state: unknown): CheckResult<unknown> {
   if (typeof state === "string") return { ok: true, value: state };
+  if (Array.isArray(state)) {
+    return normalizeContentBlockArray(state, "state", (raw, label) => {
+      const item = asRecord(raw);
+      return item
+        ? normalizeTypedContentBlock(item, label)
+        : { ok: false, message: `${label} must be an object` };
+    });
+  }
   const record = asRecord(state);
-  if (!record) return { ok: false, message: "state must be a string or object" };
+  if (!record) return { ok: false, message: "state must be a string, array, or object" };
 
   if (Array.isArray(record.parts)) {
     const extraKeys = Object.keys(record).filter((key) => key !== "parts");
@@ -91,66 +206,106 @@ function buildGeminiInput(state: unknown): CheckResult<unknown> {
         message: `state with parts cannot include extra top-level keys (${extraKeys.join(", ")})`,
       };
     }
-    if (record.parts.length === 0) {
-      return { ok: false, message: "state.parts must contain at least one part" };
-    }
-    const parts: Record<string, unknown>[] = [];
-    for (let i = 0; i < record.parts.length; i++) {
-      const normalized = normalizeGeminiPart(record.parts[i], `state.parts[${i}]`);
-      if (normalized.ok === false) return normalized;
-      parts.push(normalized.value);
-    }
-    return { ok: true, value: { parts } };
+    return normalizeContentBlockArray(record.parts, "state.parts", normalizeGeminiPart);
   }
 
   return { ok: true, value: JSON.stringify(record) };
+}
+
+function formatCriteriaScalar(name: string, key: string, value: unknown): CheckResult<string> {
+  if (value === null || value === undefined) return { ok: true, value: "" };
+  if (typeof value === "string") return { ok: true, value };
+  if ((typeof value === "number" && Number.isFinite(value)) || typeof value === "boolean") {
+    return { ok: true, value: String(value) };
+  }
+  return {
+    ok: false,
+    message: `questions.${name}.criteria.${key} must be a string or scalar value`,
+  };
+}
+
+function normalizeChoiceCriteriaRecord(
+  name: string,
+  rawCriteria: Record<string, unknown>
+): CheckResult<Record<string, string>> {
+  const criteria: Record<string, string> = {};
+  for (const [k, v] of Object.entries(rawCriteria)) {
+    const key = k.trim();
+    if (!key) {
+      return { ok: false, message: `questions.${name}.criteria keys must be non-empty strings` };
+    }
+    const formatted = formatCriteriaScalar(name, key, v);
+    if (formatted.ok === false) return formatted;
+    setOwn(criteria, key, formatted.value);
+  }
+  return { ok: true, value: criteria };
+}
+
+function normalizeChoicesArray(
+  name: string,
+  rawChoices: unknown[]
+): CheckResult<Record<string, string>> {
+  const criteria: Record<string, string> = {};
+  for (let i = 0; i < rawChoices.length; i++) {
+    const key = nonEmpty(rawChoices[i]);
+    if (!key) {
+      return { ok: false, message: `questions.${name}.choices[${i}] must be a non-empty string` };
+    }
+    setOwn(criteria, key, key);
+  }
+  return { ok: true, value: criteria };
 }
 
 function normalizeChoiceCriteria(
   name: string,
   question: Record<string, unknown>
 ): CheckResult<Record<string, string>> {
-  const criteria: Record<string, string> = {};
   const rawCriteria = asRecord(question.criteria);
+  let normalized: CheckResult<Record<string, string>>;
   if (rawCriteria) {
-    for (const [k, v] of Object.entries(rawCriteria)) {
-      const key = k.trim();
-      if (!key) {
-        return { ok: false, message: `questions.${name}.criteria keys must be non-empty strings` };
-      }
-      if (v === null || v === undefined) {
-        criteria[key] = "";
-      } else if (typeof v === "string") {
-        criteria[key] = v;
-      } else if ((typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean") {
-        criteria[key] = String(v);
-      } else {
-        return {
-          ok: false,
-          message: `questions.${name}.criteria.${key} must be a string or scalar value`,
-        };
-      }
-    }
+    normalized = normalizeChoiceCriteriaRecord(name, rawCriteria);
   } else if (Array.isArray(question.choices)) {
-    for (let i = 0; i < question.choices.length; i++) {
-      const key = nonEmpty(question.choices[i]);
-      if (!key) {
-        return {
-          ok: false,
-          message: `questions.${name}.choices[${i}] must be a non-empty string`,
-        };
-      }
-      criteria[key] = key;
-    }
+    normalized = normalizeChoicesArray(name, question.choices);
+  } else {
+    normalized = { ok: true, value: {} };
   }
-  const count = Object.keys(criteria).length;
+  if (normalized.ok === false) return normalized;
+
+  const count = Object.keys(normalized.value).length;
   if (count < MIN_OPTIONS || count > MAX_OPTIONS) {
     return {
       ok: false,
       message: `questions.${name} (choice) requires ${MIN_OPTIONS}–${MAX_OPTIONS} criteria options`,
     };
   }
-  return { ok: true, value: criteria };
+  return normalized;
+}
+
+function normalizeScoreCriteria(name: string, rawCriteria: unknown): CheckResult<string[]> {
+  if (!Array.isArray(rawCriteria)) {
+    return {
+      ok: false,
+      message: `questions.${name} (score) requires ${MIN_OPTIONS}–${MAX_OPTIONS} rubric criteria levels`,
+    };
+  }
+  const levels: string[] = [];
+  for (let i = 0; i < rawCriteria.length; i++) {
+    const level = nonEmpty(rawCriteria[i]);
+    if (!level) {
+      return {
+        ok: false,
+        message: `questions.${name}.criteria[${i}] (score) must be a non-empty string`,
+      };
+    }
+    levels.push(level);
+  }
+  if (levels.length < MIN_OPTIONS || levels.length > MAX_OPTIONS) {
+    return {
+      ok: false,
+      message: `questions.${name} (score) requires ${MIN_OPTIONS}–${MAX_OPTIONS} rubric criteria levels`,
+    };
+  }
+  return { ok: true, value: levels };
 }
 
 function translateQuestion(
@@ -171,6 +326,9 @@ function translateQuestion(
 
   if (type === "noul") {
     const rawCriteria = asRecord(question.criteria);
+    if (question.criteria !== undefined && !rawCriteria) {
+      return { ok: false, message: `questions.${name}.criteria must be an object` };
+    }
     return {
       ok: true,
       value: { type: "noul", instructions, ...(rawCriteria ? { criteria: rawCriteria } : {}) },
@@ -181,30 +339,9 @@ function translateQuestion(
     if (normalized.ok === false) return normalized;
     return { ok: true, value: { type: "choice", instructions, criteria: normalized.value } };
   }
-  if (!Array.isArray(question.criteria)) {
-    return {
-      ok: false,
-      message: `questions.${name} (score) requires ${MIN_OPTIONS}–${MAX_OPTIONS} rubric criteria levels`,
-    };
-  }
-  const levels: string[] = [];
-  for (let i = 0; i < question.criteria.length; i++) {
-    const level = nonEmpty(question.criteria[i]);
-    if (!level) {
-      return {
-        ok: false,
-        message: `questions.${name}.criteria[${i}] (score) must be a non-empty string`,
-      };
-    }
-    levels.push(level);
-  }
-  if (levels.length < MIN_OPTIONS || levels.length > MAX_OPTIONS) {
-    return {
-      ok: false,
-      message: `questions.${name} (score) requires ${MIN_OPTIONS}–${MAX_OPTIONS} rubric criteria levels`,
-    };
-  }
-  return { ok: true, value: { type: "score", instructions, criteria: levels } };
+  const levels = normalizeScoreCriteria(name, question.criteria);
+  if (levels.ok === false) return levels;
+  return { ok: true, value: { type: "score", instructions, criteria: levels.value } };
 }
 
 /** Translate a validated `/v1/systemone` body into a Google `v1beta/decisions` request. */
@@ -228,7 +365,7 @@ export function buildGeminiDecisionRequest(
   for (const [name, rawQuestion] of entries) {
     const translated = translateQuestion(name, rawQuestion);
     if (translated.ok === false) return { status: 400, message: translated.message };
-    questions[name] = translated.value;
+    setOwn(questions, name, translated.value);
   }
 
   return {
@@ -248,7 +385,7 @@ function pickRecord<T>(raw: unknown, keep: (v: unknown) => v is T): Record<strin
   if (!record) return undefined;
   const out: Record<string, T> = {};
   for (const [k, v] of Object.entries(record)) {
-    if (keep(v)) out[k] = v;
+    if (keep(v)) setOwn(out, k, v);
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -256,6 +393,37 @@ function pickRecord<T>(raw: unknown, keep: (v: unknown) => v is T): Record<strin
 const isNonNegNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0;
 const isString = (v: unknown): v is string => typeof v === "string";
+
+function normalizeChoiceAnswer(
+  answer: Record<string, unknown>,
+  extraConfidence: Record<string, number>
+): Record<string, unknown> | null {
+  const choice = nonEmpty(answer.choice);
+  if (!choice) return null;
+  const probabilities = pickRecord(answer.probabilities, isNonNegNumber);
+  return {
+    type: "choice",
+    choice,
+    ...(probabilities ? { probabilities } : {}),
+    ...extraConfidence,
+  };
+}
+
+function normalizeScoreAnswer(
+  answer: Record<string, unknown>,
+  extraConfidence: Record<string, number>
+): Record<string, unknown> | null {
+  if (typeof answer.score !== "number" || !Number.isFinite(answer.score)) return null;
+  const probabilities = pickRecord(answer.probabilities, isNonNegNumber);
+  const legend = pickRecord(answer.legend, isString);
+  return {
+    type: "score",
+    score: answer.score,
+    ...(legend ? { legend } : {}),
+    ...(probabilities ? { probabilities } : {}),
+    ...extraConfidence,
+  };
+}
 
 function normalizeGeminiAnswer(raw: unknown): Record<string, unknown> | null {
   const answer = asRecord(raw);
@@ -267,29 +435,8 @@ function normalizeGeminiAnswer(raw: unknown): Record<string, unknown> | null {
     const prob = unitNumber(answer.noul ?? answer.probability);
     return prob !== null ? { type: "noul", noul: prob, ...extraConfidence } : null;
   }
-  if (answer.type === "choice") {
-    const choice = nonEmpty(answer.choice);
-    if (!choice) return null;
-    const probabilities = pickRecord(answer.probabilities, isNonNegNumber);
-    return {
-      type: "choice",
-      choice,
-      ...(probabilities ? { probabilities } : {}),
-      ...extraConfidence,
-    };
-  }
-  if (answer.type === "score") {
-    if (typeof answer.score !== "number" || !Number.isFinite(answer.score)) return null;
-    const probabilities = pickRecord(answer.probabilities, isNonNegNumber);
-    const legend = pickRecord(answer.legend, isString);
-    return {
-      type: "score",
-      score: answer.score,
-      ...(legend ? { legend } : {}),
-      ...(probabilities ? { probabilities } : {}),
-      ...extraConfidence,
-    };
-  }
+  if (answer.type === "choice") return normalizeChoiceAnswer(answer, extraConfidence);
+  if (answer.type === "score") return normalizeScoreAnswer(answer, extraConfidence);
   return null;
 }
 
@@ -304,14 +451,22 @@ function extractInputTokens(payload: Record<string, unknown>): number {
   return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
 }
 
+/** Extract a safety/policy block reason when Google blocks the decision request. */
+export function extractGeminiBlockReason(payload: unknown): string | null {
+  const root = asRecord(payload);
+  const feedback = asRecord(root?.prompt_feedback ?? root?.promptFeedback);
+  return nonEmpty(feedback?.block_reason ?? feedback?.blockReason);
+}
+
 /**
  * Normalize a Google `v1beta/decisions` response into OmniRoute's `/v1/systemone`
- * `{ model, answers, usage }` contract. Returns null if the response carries no
- * valid answers map.
+ * `{ model, answers, usage }` contract. Returns null if the response carries an
+ * empty, malformed, or incomplete answers map.
  */
 export function normalizeGeminiDecisionResponse(
   payload: unknown,
-  upstreamModel: string
+  upstreamModel: string,
+  expectedQuestionKeys?: readonly string[]
 ): {
   model: string;
   answers: Record<string, unknown>;
@@ -321,12 +476,16 @@ export function normalizeGeminiDecisionResponse(
   const rawAnswers = asRecord(root?.answers);
   if (!root || !rawAnswers) return null;
 
+  const entries = Object.entries(rawAnswers);
+  if (entries.length === 0) return null;
+
   const answers: Record<string, unknown> = {};
-  for (const [id, rawAnswer] of Object.entries(rawAnswers)) {
+  for (const [id, rawAnswer] of entries) {
     const normalized = normalizeGeminiAnswer(rawAnswer);
     if (!normalized) return null;
-    answers[id] = normalized;
+    setOwn(answers, id, normalized);
   }
+  if (expectedQuestionKeys?.some((key) => !Object.hasOwn(answers, key))) return null;
 
   const inputTokens = extractInputTokens(root);
   const cost =

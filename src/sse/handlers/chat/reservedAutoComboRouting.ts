@@ -16,14 +16,34 @@ async function isNonComboMatch(model: string, matches: (m: string) => boolean): 
 }
 
 /** Exact stored combos take precedence over colliding image aliases (#6457). */
-export function isChatImageOnlyModel(model: string): Promise<boolean> {
+function isChatImageOnlyModel(model: string): Promise<boolean> {
   // Dual chat/image models such as Codex GPT-5.5 are valid on the chat endpoint.
   return isNonComboMatch(model, (m) => Boolean(getImageModelEntry(m)) && isImageOnlyModel(m));
 }
 
 /** Exact stored combos take precedence over colliding decision-only model aliases. */
-export function isChatDecisionsOnlyModel(model: string): Promise<boolean> {
+function isChatDecisionsOnlyModel(model: string): Promise<boolean> {
   return isNonComboMatch(model, isDecisionsOnlyModel);
+}
+
+/** Reject image-only or decision-only models sent to a text-generation endpoint. */
+export async function getSpecialtyOnlyChatRejection(
+  model: string,
+  pathname: string
+): Promise<{ logMessage: string; errorMessage: string } | null> {
+  if (await isChatImageOnlyModel(model)) {
+    return {
+      logMessage: `Rejecting image-generation model on chat endpoint: ${model}`,
+      errorMessage: `Model '${model}' is an image-generation model and cannot be used on /v1/chat/completions. Use POST /v1/images/generations instead.`,
+    };
+  }
+  if (await isChatDecisionsOnlyModel(model)) {
+    return {
+      logMessage: `Rejecting decision-only model on chat endpoint: ${model}`,
+      errorMessage: `Model '${model}' is a decision-only model and cannot be used on POST ${pathname}. Use POST /v1/systemone instead.`,
+    };
+  }
+  return null;
 }
 
 export function getChatEndpointMismatch(model: string) {
