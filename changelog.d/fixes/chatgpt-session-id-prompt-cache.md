@@ -1,0 +1,1 @@
+- **fix(providers):** the ChatGPT (Sign in with ChatGPT) provider sends a `session_id` to the upstream, the client's session or a stable per-conversation id, so multi-turn conversations hit the prompt cache; a `session_id` set in Extra Upstream Headers still wins ([#23635](https://github.com/cheaper-inference/OmniRoute/issues/23635)) — thanks @borouhin
