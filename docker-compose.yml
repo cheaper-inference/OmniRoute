@@ -80,7 +80,7 @@ x-common: &common
 services:
   # ── Redis (Rate Limiter Backend) ──────────────────────────────────
   redis:
-    image: docker.io/library/redis:8.8.5-alpine
+    image: docker.io/library/redis:8.8.6-alpine
     container_name: omniroute-redis
     restart: unless-stopped
     ports:
