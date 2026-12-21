@@ -190,7 +190,13 @@ for (const verdict of [
   { status: 403, detail: "Invalid API key", recordsFailure: true },
   { status: 403, detail: "Unsupported model", recordsFailure: false },
   { status: 403, detail: "Invalid API key", recordsFailure: false, replaceOwner: true },
-  { status: 403, detail: "Endpoint not enabled", hint: "Invalid API key", recordsFailure: false },
+  {
+    status: 403,
+    detail: "Endpoint not enabled",
+    hint: "Invalid API key",
+    code: "invalid_api_key",
+    recordsFailure: false,
+  },
   { status: 403, detail: "Invalid API key", recordsFailure: false, isolatedProbe: true },
   { status: 403, detail: "Invalid API key", recordsFailure: false, replaceDuringRead: true },
   { status: 403, detail: "Invalid API key", recordsFailure: false, oversizedBody: true },
@@ -215,7 +221,10 @@ for (const verdict of [
         );
       }
       if (verdict.replaceOwner) await replace(connection.id);
-      const error = JSON.stringify({ error: { message: verdict.detail }, hint: verdict.hint });
+      const error = JSON.stringify({
+        error: { message: verdict.detail, code: verdict.code },
+        hint: verdict.hint,
+      });
       const body = verdict.modelRateLimit
         ? new ReadableStream({ cancel: () => void cancelled++ })
         : verdict.replaceDuringRead
@@ -266,4 +275,81 @@ for (const verdict of [
       removeConnectionHealth(connection.id);
     }
   });
+}
+
+for (const status of [401, 403]) {
+  test(
+    `a stalled Codex retry ${status} body times out without writing a credential verdict`,
+    {
+      timeout: 5_000,
+    },
+    async () => {
+      const connection = await seed();
+      const { getAllKeyHealth, removeConnectionHealth } =
+        await import("../../open-sse/services/apiKeyRotator.ts");
+      const { recordKeyHealthStatus } =
+        await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+      let sends = 0;
+      let readStartedAt: number | undefined;
+      const cancellations: unknown[] = [];
+      const recordedStatuses: number[] = [];
+      const deps = dependencies(connection, async () => {
+        if (++sends === 1) {
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new Error("terminated"));
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } }
+          );
+        }
+        const stalled = new ReadableStream(
+          {
+            pull() {
+              readStartedAt ??= performance.now();
+            },
+            cancel(reason) {
+              cancellations.push(reason);
+            },
+          },
+          { highWaterMark: 0 }
+        );
+        return new Response(stalled, { status });
+      });
+      deps.recordKeyHealthStatus = (code, creds, transport, detail, retryAfterMs) => {
+        recordedStatuses.push(code);
+        recordKeyHealthStatus(code, creds, null, transport, detail, retryAfterMs);
+      };
+
+      try {
+        const result = await executeProviderRequest(deps, "gpt-5.5");
+        assert.equal(await result.response.text(), "", "keeps the existing unrecovered stream");
+        assert.equal(sends, 2, "the stalled body does not cause a third send");
+        assert.notEqual(
+          readStartedAt,
+          undefined,
+          "classification attempted to read the stalled body"
+        );
+        assert.ok(
+          performance.now() - readStartedAt! < 3_000,
+          "the one-second body cap bounds completion"
+        );
+        assert.equal(cancellations.length, 1);
+        assert.ok(cancellations[0] instanceof DOMException);
+        assert.equal(
+          cancellations[0].name,
+          "TimeoutError",
+          "the classifier timeout cancelled the body"
+        );
+        assert.deepEqual(recordedStatuses, [200], "only the original response reached key health");
+        assert.equal(getAllKeyHealth()[`${connection.id}:primary`]?.failures ?? 0, 0);
+        const stored = await providers.getProviderConnectionById(connection.id);
+        assert.ok(stored);
+        assert.equal(stored.providerSpecificData?.apiKeyHealth, undefined, "no persisted verdict");
+      } finally {
+        removeConnectionHealth(connection.id);
+      }
+    }
+  );
 }
