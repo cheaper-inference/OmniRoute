@@ -16,8 +16,7 @@ import {
   isVisionCategoryAutoRoute,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
-import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
-import { hasOwnedCompatibleNodeVision } from "@/lib/providerModels/visionOverrides";
+import { getCompatibleModelVision, getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 // Installs the native-vision rule the combo engine reads (auto/vision target filter).
 import "@/lib/providerModels/nativeVision";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
@@ -74,9 +73,10 @@ function evaluateModelStepCapability(s: Record<string, unknown>): "vision" | "no
   // model name in a completely different provider's customModels rows.
   const internalProvider = provider && isCompatibleProviderConnectionId(provider) ? provider : null;
   if (internalProvider) {
-    return hasOwnedCompatibleNodeVision(internalProvider, targetModel) ? "vision" : "non-vision";
+    return getCompatibleModelVision(internalProvider, targetModel) === true
+      ? "vision"
+      : "non-vision";
   }
-
   const caps = getResolvedModelCapabilities({ provider, model: targetModel });
   return caps.supportsVision === true ? "vision" : "non-vision";
 }
