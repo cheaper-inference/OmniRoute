@@ -2,81 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b595",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b595-76b36910598c",
-    "candidateSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
-    "baseSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
-    "treeSha": "b0fa3fe8405d7b77b3f18435c3761ac5a49a11cc",
-    "prs": [
-      {
-        "n": 22697,
-        "head": "5102a54fc24fa6ac5e59a2e1be5a01bcb6025b75",
-        "title": "fix(sse): preserve successful Codex images on partial batch failure",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-21T18:12:24Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T18:17:35.286Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-    "chainPrs": [
-      {
-        "n": 21217,
-        "head": "d1e1ba86c078c86f7030046cf9cec55d7abeba1d",
-        "title": "fix(api): hide alias catalog ids whose target left the live synced catalog",
-        "author": "Rahulsharma0810",
-        "labeledAt": "2026-12-21T17:40:10Z"
-      },
-      {
-        "n": 23694,
-        "head": "8655c32e228bda2766649d2991efe4ca11017e5b",
-        "title": "fix(retry): flag standalone 200 OK tool-rejection banners as unusable content",
-        "author": "lukcamp",
-        "labeledAt": "2026-12-21T17:40:35Z"
-      },
-      {
-        "n": 23725,
-        "head": "d7777e37ade2de04b2e3db8ac28a39a0b1007045",
-        "title": "fix(providers): label the t3.chat web provider as experimental",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T17:41:01Z"
-      },
-      {
-        "n": 23710,
-        "head": "0773738a229b3d0d479a84a27f003f87305068f7",
-        "title": "fix(combo): fail over after a reasoning-only output-limit close in the holdback",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T18:11:50Z"
-      },
-      {
-        "n": 23711,
-        "head": "86f65ecb5306ccd005708ee9da593b600255b755",
-        "title": "fix(providers): give a neutral message for an Arena 403 without a reCAPTCHA marker",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T18:11:59Z"
-      },
-      {
-        "n": 23714,
-        "head": "2705724b32eed2dfcf409368450f8288c7a198f7",
-        "title": "feat(providers): add Meta Muse Image to the fal image provider",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T18:12:07Z"
-      },
-      {
-        "n": 23715,
-        "head": "f73cda06aff4519c2766951c58fc8c9bc4b7b134",
-        "title": "fix(providers): describe the Kiro tool_call repair on non-streaming requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T18:12:16Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
+      "ref": "omni-queue/release-v3.8.56/b595-76b36910598c",
+      "status": "green",
+      "startedAt": "2026-12-21T18:17:35.286Z",
+      "signatures": []
+    },
     {
       "baseSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
       "ref": "omni-queue/release-v3.8.56/b594-8eab2dd60e70",
@@ -139,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T06:15:46.360Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4f140e06286efb7f484da297c689d408fefa5ebd",
-      "ref": "omni-queue/release-v3.8.56/b585-4f140e06286e",
-      "status": "green",
-      "startedAt": "2026-12-21T05:36:50.128Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -154,46 +81,13 @@
   "counters": {
     "batchSeq": 595,
     "ciRuns": 475,
-    "landedPrs": 1135,
-    "landedBatches": 427,
+    "landedPrs": 1136,
+    "landedBatches": 428,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T00:24:18.811Z",
-      "type": "checks-red",
-      "batchId": "b545",
-      "prs": [
-        23594
-      ],
-      "sha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
-      "detail": "Gate / CI, Integration Tests (1/2)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Integration Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50559035704"
-    },
-    {
-      "at": "2026-12-20T00:24:18.812Z",
-      "type": "flaky-rerun",
-      "batchId": "b545",
-      "prs": [
-        23594
-      ],
-      "sha": "b4d6f57b9e73dff8e306252a93d86dd7608016db",
-      "detail": "re-running the failed jobs of b545 once (Gate / CI, Integration Tests (1/2)) before dequeuing #23594",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50559035704"
-    },
     {
       "at": "2026-12-20T00:31:57.160Z",
       "type": "checks-red",
@@ -3027,9 +2921,30 @@
       ],
       "sha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50872191179"
+    },
+    {
+      "at": "2026-12-21T18:43:29.851Z",
+      "type": "land-blessed",
+      "batchId": "b595",
+      "prs": [
+        22697
+      ],
+      "sha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50872191179"
+    },
+    {
+      "at": "2026-12-21T18:43:34.027Z",
+      "type": "landed",
+      "batchId": "b595",
+      "prs": [
+        22697
+      ],
+      "sha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50872191179"
     }
   ],
-  "updatedAt": "2026-12-21T18:43:27.503Z",
+  "updatedAt": "2026-12-21T18:43:42.253Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3039,10 +2954,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T18:40:09.005Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T18:43:27.502Z"
   }
 }
