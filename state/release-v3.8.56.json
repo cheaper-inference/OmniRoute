@@ -3,13 +3,76 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b596",
+    "batchId": "b597",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b596-3762143c8348",
-    "candidateSha": "3762143c8348137939583169c02c75e13254550b",
-    "baseSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
-    "treeSha": "617523b338791eb702bd82b1396e6161ba3cfad5",
+    "candidateRef": "omni-queue/release-v3.8.56/b597-801b3b5c1b7b",
+    "candidateSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
+    "baseSha": "3762143c8348137939583169c02c75e13254550b",
+    "treeSha": "fbb252f2bee5d748e54bff9ef32b2d8e77ded775",
     "prs": [
+      {
+        "n": 23716,
+        "head": "9bb556862ef07e973c4af7fa5e4d07ae56673ef4",
+        "title": "fix(providers): retire tinycms-web, its upstream rejects every request the executor sends",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T19:30:35Z"
+      },
+      {
+        "n": 23709,
+        "head": "083ff60f302dbadb09ed0e0e57bb5188d5e6074d",
+        "title": "fix(api): keep parallel tool calls contiguous under credential redaction",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T19:30:46Z"
+      },
+      {
+        "n": 23726,
+        "head": "4d52cf346250b1282d94259e169bd425bd0bde72",
+        "title": "fix(ws): answer failed and cancelled /v1/ws requests with fixed messages",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T19:30:56Z"
+      },
+      {
+        "n": 23730,
+        "head": "e6c745d76dcffcffc1f408da5a61b5526857b69c",
+        "title": "fix(api): apply the image count limit to the Codex hosted image path",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T19:31:05Z"
+      },
+      {
+        "n": 23719,
+        "head": "1bd9980d715272e5a40ec6500acad40659f53548",
+        "title": "fix(search): filter unusable result URLs before limiting",
+        "author": "megamen32",
+        "labeledAt": "2026-12-21T19:31:15Z"
+      },
+      {
+        "n": 21231,
+        "head": "812c1347ac20b1b23f89809091f72839ebab1d6b",
+        "title": "fix(chatgpt-web-codex): accept a rotated session in the persistent CDP profile",
+        "author": "Kizuno18",
+        "labeledAt": "2026-12-21T19:31:26Z"
+      },
+      {
+        "n": 22545,
+        "head": "9b20a227c9591f3a0e0c5a0cd349f94b9c1c1880",
+        "title": "fix(providers): fail muse-spark-web validation on a GraphQL-error session",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-21T19:31:37Z"
+      },
+      {
+        "n": 20838,
+        "head": "2dc36aea08c5e79505c970b211fdf0a4fe0853a6",
+        "title": "fix(kiro): exclude discarded Claude thinking from context estimates",
+        "author": "bufftop25",
+        "labeledAt": "2026-12-21T19:31:48Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T19:33:05.535Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
+    "chainPrs": [
       {
         "n": 23720,
         "head": "f639ea83ab63f03621df3c6e026d4c4f628893ee",
@@ -17,14 +80,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-21T19:19:52Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T19:20:52.222Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3762143c8348137939583169c02c75e13254550b",
+      "ref": "omni-queue/release-v3.8.56/b596-3762143c8348",
+      "status": "green",
+      "startedAt": "2026-12-21T19:20:52.222Z",
+      "signatures": []
+    },
     {
       "baseSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
       "ref": "omni-queue/release-v3.8.56/b595-76b36910598c",
@@ -87,13 +152,6 @@
       "status": "green",
       "startedAt": "2026-12-21T11:49:40.579Z",
       "signatures": []
-    },
-    {
-      "baseSha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
-      "ref": "omni-queue/release-v3.8.56/b586-58f77542f032",
-      "status": "green",
-      "startedAt": "2026-12-21T06:15:46.360Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,38 +160,13 @@
   "counters": {
     "batchSeq": 597,
     "ciRuns": 477,
-    "landedPrs": 1136,
-    "landedBatches": 428,
+    "landedPrs": 1137,
+    "landedBatches": 429,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T00:57:33.441Z",
-      "type": "checks-green",
-      "batchId": "b547",
-      "prs": [
-        23621,
-        22496,
-        23616
-      ],
-      "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562146877"
-    },
-    {
-      "at": "2026-12-20T00:57:57.607Z",
-      "type": "land-blessed",
-      "batchId": "b547",
-      "prs": [
-        23621,
-        22496,
-        23616
-      ],
-      "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562146877"
-    },
     {
       "at": "2026-12-20T00:58:00.645Z",
       "type": "landed",
@@ -2961,9 +2994,30 @@
       ],
       "sha": "3762143c8348137939583169c02c75e13254550b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50884003379"
+    },
+    {
+      "at": "2026-12-21T19:46:39.557Z",
+      "type": "land-blessed",
+      "batchId": "b596",
+      "prs": [
+        23720
+      ],
+      "sha": "3762143c8348137939583169c02c75e13254550b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50884003379"
+    },
+    {
+      "at": "2026-12-21T19:46:42.806Z",
+      "type": "landed",
+      "batchId": "b596",
+      "prs": [
+        23720
+      ],
+      "sha": "3762143c8348137939583169c02c75e13254550b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50884003379"
     }
   ],
-  "updatedAt": "2026-12-21T19:46:36.761Z",
+  "updatedAt": "2026-12-21T19:46:55.284Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2974,88 +3028,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T19:32:24.266Z",
-  "stack": [
-    {
-      "batchId": "b597",
-      "candidateRef": "omni-queue/release-v3.8.56/b597-801b3b5c1b7b",
-      "candidateSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
-      "baseSha": "3762143c8348137939583169c02c75e13254550b",
-      "compareSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
-      "treeSha": "fbb252f2bee5d748e54bff9ef32b2d8e77ded775",
-      "prs": [
-        {
-          "n": 23716,
-          "head": "9bb556862ef07e973c4af7fa5e4d07ae56673ef4",
-          "title": "fix(providers): retire tinycms-web, its upstream rejects every request the executor sends",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T19:30:35Z"
-        },
-        {
-          "n": 23709,
-          "head": "083ff60f302dbadb09ed0e0e57bb5188d5e6074d",
-          "title": "fix(api): keep parallel tool calls contiguous under credential redaction",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T19:30:46Z"
-        },
-        {
-          "n": 23726,
-          "head": "4d52cf346250b1282d94259e169bd425bd0bde72",
-          "title": "fix(ws): answer failed and cancelled /v1/ws requests with fixed messages",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T19:30:56Z"
-        },
-        {
-          "n": 23730,
-          "head": "e6c745d76dcffcffc1f408da5a61b5526857b69c",
-          "title": "fix(api): apply the image count limit to the Codex hosted image path",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T19:31:05Z"
-        },
-        {
-          "n": 23719,
-          "head": "1bd9980d715272e5a40ec6500acad40659f53548",
-          "title": "fix(search): filter unusable result URLs before limiting",
-          "author": "megamen32",
-          "labeledAt": "2026-12-21T19:31:15Z"
-        },
-        {
-          "n": 21231,
-          "head": "812c1347ac20b1b23f89809091f72839ebab1d6b",
-          "title": "fix(chatgpt-web-codex): accept a rotated session in the persistent CDP profile",
-          "author": "Kizuno18",
-          "labeledAt": "2026-12-21T19:31:26Z"
-        },
-        {
-          "n": 22545,
-          "head": "9b20a227c9591f3a0e0c5a0cd349f94b9c1c1880",
-          "title": "fix(providers): fail muse-spark-web validation on a GraphQL-error session",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-21T19:31:37Z"
-        },
-        {
-          "n": 20838,
-          "head": "2dc36aea08c5e79505c970b211fdf0a4fe0853a6",
-          "title": "fix(kiro): exclude discarded Claude thinking from context estimates",
-          "author": "bufftop25",
-          "labeledAt": "2026-12-21T19:31:48Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23720,
-          "head": "f639ea83ab63f03621df3c6e026d4c4f628893ee",
-          "title": "chore(ci): narrow the Sonar analysis scope to production sources",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T19:19:52Z"
-        }
-      ],
-      "startedAt": "2026-12-21T19:33:05.535Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T19:46:36.761Z"
-  }
+  "lastFullReadAt": "2026-12-21T19:46:48.042Z"
 }
