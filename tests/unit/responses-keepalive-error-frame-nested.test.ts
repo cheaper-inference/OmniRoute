@@ -71,7 +71,7 @@ test("a delayed error carries sanitized upstream detail in its display message",
   );
   const frame = await readFrame(body, 400);
   assert.equal(frame.response.error.message, `Upstream error: 400 (${upstreamDetail})`);
-  assert.equal(frame.response.error.message, frame.response.error.message);
+  assert.equal(frame.message, undefined);
 });
 
 test("the static Responses error frame supplies string-typed nested error fields", () => {
