@@ -1,0 +1,1 @@
+- Add Fluence as an OpenAI-compatible provider: bearer API key, models under their upstream ids (`deepseek/…`, `z-ai/…`), and the live `/v1/models` catalog.
