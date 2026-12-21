@@ -1,0 +1,1 @@
+- **fix(providers):** The t3.chat web provider is now labelled "(Unofficial/Experimental)" in the provider catalog, because t3.chat rejects requests that do not come from its own web app and the integration is not validated against it ([#22416](https://github.com/cheaper-inference/OmniRoute/issues/22416)).
