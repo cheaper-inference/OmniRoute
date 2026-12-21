@@ -85,7 +85,7 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     id: "tinycms-web",
     alias: "tcw",
     domains: ["gov.freegpt.win", "site.tinycms.xyz"],
-    removalPr: null,
+    removalPr: 23716,
   },
 ];
 
