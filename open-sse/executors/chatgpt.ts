@@ -87,6 +87,19 @@ export function prepareChatGptRequest(model: string, source: unknown) {
   return body;
 }
 
+/**
+ * Returns the request as the conversation anchor sees it: without the `additional_tools`
+ * item that {@link prepareChatGptRequest} prepends. That item is payload packaging, not
+ * conversation content, so adding or removing tools must not change the derived key.
+ * @param request - Prepared ChatGPT request body.
+ * @returns The request with `additional_tools` input items left out.
+ */
+function withoutToolPackaging(request: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(request.input)) return request;
+  const input = request.input.filter((item) => record.parse(item).type !== "additional_tools");
+  return { ...request, input };
+}
+
 export class ChatGptExecutor extends BaseExecutor {
   constructor() {
     super("chatgpt", PROVIDERS.chatgpt);
@@ -125,7 +138,7 @@ export class ChatGptExecutor extends BaseExecutor {
     // Without a stable key the Responses API picks a new one per request and later turns miss the cache.
     const clientKey = request.prompt_cache_key;
     if (typeof clientKey !== "string" || !clientKey.trim()) {
-      const derived = deriveCodexConversationCacheKey(request, credentials);
+      const derived = deriveCodexConversationCacheKey(withoutToolPackaging(request), credentials);
       if (derived) request.prompt_cache_key = derived;
     }
     return request;

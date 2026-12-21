@@ -929,3 +929,20 @@ test("#23635 empty requests and the account workspace id never become a session"
   );
   assert.equal(keyed.headers.get("session_id"), null);
 });
+
+test("#23635 adding a client tool mid-conversation keeps the session_id", async (t) => {
+  const opening = [
+    { role: "system", content: "You are a document assistant." },
+    { role: "user", content: "Summarize the attached PDF." },
+  ];
+  const withoutTools = await captureChatGptRequest(t, { input: opening });
+  t.mock.restoreAll();
+  const withTools = await captureChatGptRequest(t, {
+    input: [...opening, { role: "assistant", content: "Here is the summary." }],
+    tools: [{ type: "function", name: "export_docx", parameters: { type: "object" } }],
+  });
+  const input = withTools.body.input as Record<string, unknown>[];
+  assert.equal(input[0].type, "additional_tools", "tools are still packaged in the payload");
+  assert.ok(withoutTools.headers.get("session_id"));
+  assert.equal(withTools.headers.get("session_id"), withoutTools.headers.get("session_id"));
+});
