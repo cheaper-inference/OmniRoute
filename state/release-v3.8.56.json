@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b588",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b588-c2f5beb9e9d6",
+    "candidateSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
+    "baseSha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
+    "treeSha": "152825b658f980a949c8b67380c6932e16e41366",
+    "prs": [
+      {
+        "n": 23699,
+        "head": "dc6a7bc1196af3686aadf8c92acfdd81db76b909",
+        "title": "fix(sse): treat an empty upstream error body as empty instead of the request that was sent",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T13:35:47Z"
+      },
+      {
+        "n": 23654,
+        "head": "60b8fa9e8d557ea8628ad75cbfe50ce053b6cddd",
+        "title": "fix(vision): respect routed capabilities for bare model aliases",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-21T13:36:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T13:39:57.850Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 587,
-    "ciRuns": 467,
+    "batchSeq": 588,
+    "ciRuns": 468,
     "landedPrs": 1113,
     "landedBatches": 420,
     "redBatches": 50,
@@ -88,16 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T21:36:17.495Z",
-      "type": "landed",
-      "batchId": "b538",
-      "prs": [
-        20329
-      ],
-      "sha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50542685325"
-    },
     {
       "at": "2026-12-19T21:51:14.053Z",
       "type": "checks-green",
@@ -2929,9 +2946,27 @@
       ],
       "sha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50798297545"
+    },
+    {
+      "at": "2026-12-21T13:40:00.515Z",
+      "type": "batch-started",
+      "batchId": "b588",
+      "prs": [
+        23699,
+        23654
+      ],
+      "sha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
+      "detail": "2 PR(s) on 088c0567cf33; window 9",
+      "labeledAt": {
+        "23654": "2026-12-21T13:36:14Z",
+        "23699": "2026-12-21T13:35:47Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50813168116"
     }
   ],
-  "updatedAt": "2026-12-21T13:36:47.324Z",
+  "updatedAt": "2026-12-21T13:40:02.125Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
