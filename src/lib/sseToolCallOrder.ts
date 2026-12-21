@@ -8,15 +8,26 @@
  * raw arguments already form one complete JSON value: no valid fragment can follow it, so the
  * drain sees the whole call, exactly like the stop-signal drain. Calls the upstream interleaves
  * before they are complete stay held and drain at the stop, as before.
+ *
+ * The completeness check is strict on purpose. Arguments that are not JSON (a character JSON
+ * does not allow outside a string, a malformed number or literal, a mismatched bracket) and
+ * arguments with a private-key block still open are never drained early: text that follows them could
+ * still belong to the same redaction match, so they stay held until the stop.
  */
 
 type JsonProgress = {
-  depth: number;
+  /** Closing brackets still expected, innermost last. */
+  closers: string[];
   inString: boolean;
   escaped: boolean;
   started: boolean;
   done: boolean;
   broken: boolean;
+  /** A number or literal being read outside a string. */
+  scalar: string;
+  /** The last characters fed, to find a private-key marker split across deltas. */
+  pemTail: string;
+  pemOpen: boolean;
 };
 
 type ToolCallEntry = Record<string, unknown> & {
@@ -35,20 +46,64 @@ export interface ToolCallDrainPoint {
 }
 
 const WHITESPACE = /\s/;
+const SCALAR_CHAR = /[0-9+\-.eEtrufalsn]/;
+const SCALAR = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)$/;
+const MAX_SCALAR_LENGTH = 64;
+// The stop-signal drain redacts everything after a private-key header that has no end marker
+// after it (streamingCredentialTransform.ts). The header here is at least as wide as that one
+// and the end marker is the same, so a call is never read as closed where that drain would not.
+const PEM_DASHES = "-----";
+const PEM_BEGIN_HEADER = /-----BEGIN [A-Z ]{0,24}PRIVATE KEY-----/g;
+const PEM_END_MARKER = /-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g;
+const PEM_TAIL_LENGTH = 64;
 
+function newProgress(): JsonProgress {
+  return {
+    closers: [],
+    inString: false,
+    escaped: false,
+    started: false,
+    done: false,
+    broken: false,
+    scalar: "",
+    pemTail: "",
+    pemOpen: false,
+  };
+}
+
+/** Outside a string only a JSON number or literal may stand between structural characters. */
+function endScalar(progress: JsonProgress): void {
+  if (progress.scalar && !SCALAR.test(progress.scalar)) progress.broken = true;
+  progress.scalar = "";
+}
+
+function feedScalar(progress: JsonProgress, ch: string): void {
+  if (!progress.started || progress.scalar.length >= MAX_SCALAR_LENGTH) progress.broken = true;
+  else progress.scalar += ch;
+}
+
+function closeContainer(progress: JsonProgress, ch: string): void {
+  if (progress.closers.pop() !== ch) progress.broken = true;
+  else if (progress.closers.length === 0) progress.done = true;
+}
+
+/** Any character that JSON does not allow outside a string marks the arguments as not JSON. */
 function feedStructure(progress: JsonProgress, ch: string): void {
+  if (SCALAR_CHAR.test(ch)) {
+    feedScalar(progress, ch);
+    return;
+  }
+  endScalar(progress);
+  if (WHITESPACE.test(ch)) return;
   if (ch === "{" || ch === "[") {
-    progress.depth += 1;
+    progress.closers.push(ch === "{" ? "}" : "]");
     progress.started = true;
   } else if (ch === "}" || ch === "]") {
-    progress.depth -= 1;
-    if (progress.depth < 0) progress.broken = true;
-    else if (progress.depth === 0) progress.done = true;
+    closeContainer(progress, ch);
+  } else if (!progress.started || (ch !== '"' && ch !== ":" && ch !== ",")) {
+    progress.broken = true;
   } else if (ch === '"') {
     progress.inString = true;
-    if (!progress.started) progress.broken = true;
-  } else if (!progress.started && !WHITESPACE.test(ch)) {
-    progress.broken = true;
   }
 }
 
@@ -66,7 +121,26 @@ function feedChar(progress: JsonProgress, ch: string): void {
   else if (ch === '"') progress.inString = false;
 }
 
+function lastMatchIndex(pattern: RegExp, text: string): number {
+  let last = -1;
+  for (const match of text.matchAll(pattern)) last = match.index;
+  return last;
+}
+
+/** A private-key block with no end marker yet can still be completed by text that follows. */
+function trackPem(progress: JsonProgress, text: string): void {
+  const recent = progress.pemTail + text;
+  if (recent.includes(PEM_DASHES)) {
+    const begin = lastMatchIndex(PEM_BEGIN_HEADER, recent);
+    const end = lastMatchIndex(PEM_END_MARKER, recent);
+    if (begin > end) progress.pemOpen = true;
+    else if (end > begin) progress.pemOpen = false;
+  }
+  progress.pemTail = recent.slice(-PEM_TAIL_LENGTH);
+}
+
 function feedJson(progress: JsonProgress, text: string): void {
+  trackPem(progress, text);
   for (const ch of text) {
     if (progress.broken) return;
     feedChar(progress, ch);
@@ -74,7 +148,7 @@ function feedJson(progress: JsonProgress, text: string): void {
 }
 
 const isComplete = (progress: JsonProgress | undefined): boolean =>
-  Boolean(progress && progress.done && !progress.broken);
+  Boolean(progress && progress.done && !progress.broken && !progress.pemOpen);
 
 function chatChoices(json: unknown): ChatChoice[] {
   const choices = (json as { choices?: unknown } | null)?.choices;
@@ -110,14 +184,7 @@ export function createToolCallOrder() {
   const feed = (lane: string, text: string) => {
     let current = progress.get(lane);
     if (!current) {
-      current = {
-        depth: 0,
-        inString: false,
-        escaped: false,
-        started: false,
-        done: false,
-        broken: false,
-      };
+      current = newProgress();
       progress.set(lane, current);
     }
     feedJson(current, text);

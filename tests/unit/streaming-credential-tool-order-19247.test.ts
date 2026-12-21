@@ -409,3 +409,142 @@ for (const [label, call0Before] of [
     assert.equal(args.get(1), '{"ok":true}');
   });
 }
+
+test("#19247 guard: arguments that are not JSON are not drained at a tool-call switch", async () => {
+  const user = ["ad", "min"].join("");
+  const firstPart = ["hunter", "2}"].join("");
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "edit"),
+    argsDelta(0, ["{", "postgres", "://", user, ":", firstPart].join("")),
+    header(1, "status", '{"ok":true}'),
+    argsDelta(0, ["tail", "pass", "@db.internal:5432/prod"].join("")),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes([user, ":", "hunter"].join("")), "no clear user and password pair");
+  const deltas = toolDeltas(output);
+  assertCall0HeldAtSwitch(deltas);
+  const args = argsByIndex(deltas);
+  assert.match(args.get(0) ?? "", /\[REDACTED:connection_string\]/);
+  assert.equal(args.get(1), '{"ok":true}');
+});
+
+test("#19247 guard: an open PEM block keeps a completed call held at the switch", async () => {
+  const begin = ["-----BEGIN RSA", " PRIVATE KEY-----"].join("");
+  const end = ["-----END RSA", " PRIVATE KEY-----"].join("");
+  const head = "MIIEowIBAAKCAQEA" + "q".repeat(40);
+  const tail = "ZZtailbodyZZ" + "w".repeat(40);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "save"),
+    argsDelta(0, JSON.stringify({ key: `${begin}\n${head}` })),
+    header(1, "status", '{"ok":true}'),
+    argsDelta(0, `${tail}\n${end}`),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(head), "the key body head must not reach the client");
+  assert.ok(!output.includes(tail.slice(0, 12)), "the key body tail must not reach the client");
+  const deltas = toolDeltas(output);
+  assertCall0HeldAtSwitch(deltas);
+  assert.match(argsByIndex(deltas).get(0) ?? "", /\[REDACTED:private_key\]/);
+});
+
+test("#19247 guard: a closed PEM block does not keep a completed call held", async () => {
+  const begin = ["-----BEGIN RSA", " PRIVATE KEY-----"].join("");
+  const end = ["-----END RSA", " PRIVATE KEY-----"].join("");
+  const body = "MIIEowIBAAKCAQEA" + "q".repeat(40);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "save"),
+    argsDelta(0, JSON.stringify({ key: `${begin}\n${body}\n${end}` })),
+    header(1, "status", '{"ok":true}'),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(body), "the key body must not reach the client");
+  const rebuilt = callsByIndexSwitch(toolDeltas(output));
+  assert.equal(rebuilt.length, 2, `expected 2 calls, got ${JSON.stringify(rebuilt)}`);
+  assert.match(rebuilt[0].args, /\[REDACTED:private_key\]/);
+});
+
+test("#19247 guard: an end marker cut at the switch keeps the call held", async () => {
+  const begin = ["-----BEGIN RSA", " PRIVATE KEY-----"].join("");
+  const end = ["-----END RSA", " PRIVATE KEY-----"].join("");
+  const body = "MIIEowIBAAKCAQEA" + "q".repeat(40);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "save"),
+    argsDelta(0, JSON.stringify({ key: `${begin}${body}${end.slice(0, -4)}` })),
+    header(1, "status", '{"ok":true}'),
+    argsDelta(0, end.slice(-4)),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(body), "the key body must not reach the client");
+  const deltas = toolDeltas(output);
+  assertCall0HeldAtSwitch(deltas);
+  assert.equal(argsByIndex(deltas).get(0), '{"key":"[REDACTED:private_key]');
+});
+
+test("#19247 guard: a certificate block does not keep a completed call held", async () => {
+  const cert = [
+    "-----BEGIN CERT",
+    "IFICATE-----",
+    "MIIB",
+    "c".repeat(40),
+    "-----END CERT",
+    "IFICATE-----",
+  ].join("");
+  const a = JSON.stringify({ pem: cert });
+  const rebuilt = callsByIndexSwitch(
+    toolDeltas(
+      await runTransform(createCredentialSseTransform(), [
+        header(0, "save", a),
+        header(1, "status", '{"ok":true}'),
+        chunk({}, "tool_calls"),
+        "data: [DONE]\n\n",
+      ])
+    )
+  );
+  assert.deepEqual(
+    rebuilt.map((call) => call.args),
+    [a, '{"ok":true}']
+  );
+});
+
+test("#19247 guard: numbers and literals outside strings still count as a complete call", async () => {
+  const a = '{"a":1.5e3,"b":true,"c":null,"d":[-2],"e":false,"f":0}';
+  const deltas = toolDeltas(
+    await runTransform(createCredentialSseTransform(), [
+      header(0, "a", a),
+      header(1, "b", '{"ok":true}'),
+      chunk({}, "tool_calls"),
+      "data: [DONE]\n\n",
+    ])
+  );
+  const rebuilt = callsByIndexSwitch(deltas);
+  assert.deepEqual(
+    rebuilt.map((call) => call.args),
+    [a, '{"ok":true}']
+  );
+});
+
+for (const [label, call0] of [
+  ["a bare word", '{"a":maybe}'],
+  ["a malformed number", '{"a":01}'],
+  ["a mismatched closer", '{"a":[1}'],
+] as const) {
+  test(`#19247 guard: ${label} outside a string keeps the call held at the switch`, async () => {
+    const deltas = toolDeltas(
+      await runTransform(createCredentialSseTransform(), [
+        header(0, "a"),
+        argsDelta(0, call0),
+        header(1, "b", '{"ok":true}'),
+        chunk({}, "tool_calls"),
+        "data: [DONE]\n\n",
+      ])
+    );
+    assertCall0HeldAtSwitch(deltas);
+    const args = argsByIndex(deltas);
+    assert.equal(args.get(0), call0);
+    assert.equal(args.get(1), '{"ok":true}');
+  });
+}
