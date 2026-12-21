@@ -210,6 +210,17 @@ function withoutUnverifiedEffortOptOut(
   return body?.thinking && typeof body.thinking === "object" ? thinking : undefined;
 }
 
+// Forced tools and extended thinking cannot be combined on Claude-compatible APIs. A request
+// that declares no tool sends no `tool_choice` (it is dropped below), so it forces nothing.
+export function forcesClaudeToolChoice(body): boolean {
+  const requestedToolChoice = extractAllowedTools(body.tool_choice);
+  const thinkingToolChoice = requestedToolChoice
+    ? convertAllowedToolsChoice(requestedToolChoice)
+    : convertOpenAIToolChoice(body.tool_choice);
+  const forcedType = declaresNamedOpenAITool(body.tools) ? thinkingToolChoice?.type : undefined;
+  return !!forcedType && !["auto", "none"].includes(forcedType);
+}
+
 export function openaiToClaudeRequest(
   model,
   body,
@@ -299,17 +310,9 @@ export function openaiToClaudeRequest(
     }
   }
 
-  // Forced tools and extended thinking cannot be combined on Claude-compatible APIs. A request
-  // that declares no tool sends no `tool_choice` (it is dropped below), so it forces nothing.
-  const requestedToolChoice = extractAllowedTools(body.tool_choice);
-  const thinkingToolChoice = requestedToolChoice
-    ? convertAllowedToolsChoice(requestedToolChoice)
-    : convertOpenAIToolChoice(body.tool_choice);
-  const forcedType = declaresNamedOpenAITool(body.tools) ? thinkingToolChoice?.type : undefined;
   if (
     !isKimiCoding &&
-    forcedType &&
-    !["auto", "none"].includes(forcedType) &&
+    forcesClaudeToolChoice(body) &&
     !keepsOptOutWithForcedTool(result.thinking, routedProvider)
   ) {
     delete result.thinking;

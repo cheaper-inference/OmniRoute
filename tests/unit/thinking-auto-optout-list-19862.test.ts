@@ -311,3 +311,41 @@ test("AUTO: a provider in the list still receives the opt-out", async () => {
     }
   });
 });
+
+// Default mode: Zed hosted translates to Claude with no routed provider, after chatCore. A forced
+// tool drops the client's own disabled thinking object there, as before, because Zed hosted is not
+// in the list; without a forced tool that object still reaches Zed as it came.
+test("default mode: a forced tool drops the client's disabled thinking on Zed hosted", async () => {
+  const forcedChoices: Body[] = [
+    { tool_choice: { type: "function", function: { name: "lookup" } } },
+    { tool_choice: "required" },
+  ];
+  for (const forced of forcedChoices) {
+    for (const extra of [{}, { temperature: 0.5 }, { reasoning_effort: "none" }]) {
+      const build = async (thinking: Body) =>
+        zedProviderRequest(
+          await send(
+            "zed-hosted",
+            FORMATS.OPENAI,
+            FORMATS.OPENAI,
+            CLAUDE_MODEL,
+            chat({ tools: CHAT_TOOLS, ...forced, ...extra, ...thinking })
+          )
+        );
+      const label = JSON.stringify({ forced, extra });
+      assert.deepEqual(await build({ thinking: { type: "disabled" } }), await build({}), label);
+    }
+  }
+  for (const tools of [{}, { tools: CHAT_TOOLS }]) {
+    const prepared = await zedProviderRequest(
+      await send(
+        "zed-hosted",
+        FORMATS.OPENAI,
+        FORMATS.OPENAI,
+        CLAUDE_MODEL,
+        chat({ ...tools, thinking: { type: "disabled" } })
+      )
+    );
+    assert.deepEqual(prepared.thinking, { type: "disabled" }, JSON.stringify(tools));
+  }
+});

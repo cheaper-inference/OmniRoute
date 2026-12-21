@@ -74,7 +74,7 @@ test("AUTO: a no-think/ Messages request keeps thinking disabled", () => {
   });
 });
 
-test("AUTO: reasoning_effort none or off reaches an OpenAI-compatible target", () => {
+test("AUTO: reasoning_effort none or off is stripped on an OpenAI-compatible target outside the list", () => {
   withAutoMode(() => {
     for (const effort of ["none", " OFF "]) {
       const result = translateRequest(
