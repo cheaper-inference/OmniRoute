@@ -633,6 +633,10 @@ function adoptRefreshedCodexCredentials({
   return passive ? "passive" : "committed";
 }
 
+// Claude clients of these providers get the web-search fallback run non-streaming and replayed
+// as SSE (see the fallback block in handleChatCoreInner): Cursor, and GitHub Copilot (#20121).
+const CLAUDE_SEARCH_REPLAY_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "github"]);
+
 /** Process a chat request through admission, translation, dispatch, and response handling. */
 
 async function messagesReplayIsPrivate(): Promise<boolean> {
@@ -1197,13 +1201,13 @@ async function handleChatCoreInner({
     body = bodyWithWebSearchFallback as typeof body;
     // Server-side web-search execution cannot be injected into an arbitrary
     // client SSE stream (streaming interception is not implemented — #9725), so
-    // Responses clients and Claude clients on Cursor must execute the internal
+    // Responses clients and Claude clients on Cursor and GitHub Copilot must execute the internal
     // search loop non-streaming, then replay the final response as client-native
     // SSE. Otherwise the client receives an undeclared omniroute_web_search call
     // instead of the search result and final answer.
     if (
       (sourceFormat === FORMATS.OPENAI_RESPONSES ||
-        (provider === "cursor" && sourceFormat === FORMATS.CLAUDE)) &&
+        (CLAUDE_SEARCH_REPLAY_PROVIDERS.has(provider) && sourceFormat === FORMATS.CLAUDE)) &&
       (body as Record<string, unknown>).stream === true
     ) {
       clientRequestedResponsesStream = true;
