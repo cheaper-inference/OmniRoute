@@ -182,7 +182,9 @@ export default function ProviderInterceptionSection({
   return (
     <Card padding="sm" className="p-5">
       <h2 className="text-base text-text-main mb-1">{t("interceptionSectionTitle")}</h2>
-      <p className="text-xs text-text-muted mb-4 leading-relaxed">{t("interceptionSectionHint")}</p>
+      <p className="text-xs text-text-muted mb-4 leading-relaxed">
+        {t("interceptionSectionDefaultsHint")}
+      </p>
       <div className="flex flex-col gap-4">
         <Toggle
           size="sm"
