@@ -233,6 +233,21 @@ function extractText(content: unknown): string {
   return String(content ?? "");
 }
 
+/**
+ * Metadata for an assistant turn. The OpenAI history does not say which model wrote each
+ * turn: use the turn's own `model` when the client sends a known one; otherwise leave
+ * metadata.model out instead of crediting the turn to the model of the current request.
+ */
+function assistantTurnMetadata(
+  msg: OpenAIMessage,
+  chatId: string,
+  messageId: string
+): Record<string, unknown> {
+  const turnModel = typeof msg.model === "string" ? msg.model.trim() : "";
+  const model = Object.hasOwn(MODEL_KEY_MAP, turnModel) ? MODEL_KEY_MAP[turnModel] : undefined;
+  return { ...(model ? { model } : {}), chatId, messageId, isPaused: false };
+}
+
 /** Build the final Adapta messages array, injecting system prompt into first user message. */
 export function buildAdaptaMessages(messages: OpenAIMessage[], chatId: string): AdaptaMessage[] {
   let systemText = "";
@@ -258,23 +273,11 @@ export function buildAdaptaMessages(messages: OpenAIMessage[], chatId: string): 
     const id = crypto.randomUUID();
 
     if (msg.role === "assistant") {
-      // The OpenAI history does not say which model wrote each turn. Use the turn's own
-      // `model` when the client sends a known one; otherwise leave metadata.model out instead
-      // of crediting the turn to the model of the current request.
-      const turnModel = typeof msg.model === "string" ? msg.model.trim() : "";
-      const turnModelKey = Object.hasOwn(MODEL_KEY_MAP, turnModel)
-        ? MODEL_KEY_MAP[turnModel]
-        : undefined;
       adapted.push({
         id,
         role: "assistant",
         parts: [{ type: "text", text }],
-        metadata: {
-          ...(turnModelKey ? { model: turnModelKey } : {}),
-          chatId,
-          messageId: id,
-          isPaused: false,
-        },
+        metadata: assistantTurnMetadata(msg, chatId, id),
         state: "done",
       });
       continue;
