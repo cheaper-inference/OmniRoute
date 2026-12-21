@@ -630,16 +630,6 @@
       "configSource": "<custom-config>",
       "provider": "t3-web"
     },
-    "tcw": {
-      "className": "TinyCmsExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tinycms-web"
-    },
-    "tinycms-web": {
-      "className": "TinyCmsExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tinycms-web"
-    },
     "tm": {
       "className": "TwinmindExecutor",
       "configSource": "<custom-config>",
@@ -761,6 +751,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 152,
+  "keyCount": 150,
   "sharedInstances": []
 }
