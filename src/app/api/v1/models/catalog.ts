@@ -98,6 +98,7 @@ import { classifyModelSupportedEndpoints } from "@/shared/constants/modelSupport
 import {
   getModelsCatalogPrefixMode,
   isModelsDevEffortTiersEnabled,
+  isSystemOneGeminiBackendEnabled,
 } from "@/shared/utils/featureFlags";
 import {
   isProviderNodePrefixReserved,
@@ -2620,6 +2621,7 @@ function getSharedCatalogBase(
     visibility.hideNoThinkVariants,
     revealHidden,
     visibility.leanCatalog,
+    isSystemOneGeminiBackendEnabled(),
   ]);
   const cached = catalogBaseCache.get(cacheKey);
   if (cached) {

@@ -43,7 +43,7 @@ const { buildGeminiDecisionRequest, normalizeGeminiDecisionResponse } =
 const { handleSystemOneProxy } = await import("../../open-sse/handlers/systemOne.ts");
 const { getModelEndpointDecision, isChatSelectableModel } =
   await import("../../open-sse/services/modelEndpointPolicy.ts");
-const { targetSupportsEndpoint } =
+const { projectComboForEndpoint, targetSupportsEndpoint } =
   await import("../../open-sse/services/combo/endpointCapabilities.ts");
 const { parseGeminiModelsList } =
   await import("../../src/lib/providerModels/geminiModelsParser.ts");
@@ -107,11 +107,20 @@ const GEMINI_UPSTREAM_RESPONSE = {
   },
 };
 
+const GEMINI_BACKEND_FLAG = "SYSTEMONE_GEMINI_BACKEND_ENABLED";
+const originalGeminiBackendFlag = process.env[GEMINI_BACKEND_FLAG];
+
 test.before(async () => {
   await updateSettings({ autoRoutingEnabled: false });
 });
 
+test.beforeEach(() => {
+  process.env[GEMINI_BACKEND_FLAG] = "true";
+});
+
 test.after(async () => {
+  if (originalGeminiBackendFlag === undefined) delete process.env[GEMINI_BACKEND_FLAG];
+  else process.env[GEMINI_BACKEND_FLAG] = originalGeminiBackendFlag;
   await __flushCatalogBackgroundRefreshForTest();
   resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -490,6 +499,7 @@ test("handler sends x-goog-api-key, refuses OAuth-only creds, redacts secrets, a
   let capturedUrl = "";
   let capturedHeaders: Headers | null = null;
   let capturedBody: Record<string, unknown> | null = null;
+  let capturedRedirect: RequestRedirect | undefined;
 
   const okRes = await handleSystemOneProxy({
     path: "/v1/systemone",
@@ -501,12 +511,14 @@ test("handler sends x-goog-api-key, refuses OAuth-only creds, redacts secrets, a
       capturedUrl = String(url);
       capturedHeaders = new Headers(init?.headers);
       capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      capturedRedirect = init?.redirect;
       return Response.json(GEMINI_UPSTREAM_RESPONSE);
     },
   });
 
   assert.equal(okRes.status, 200);
   assert.equal(capturedUrl, GEMINI_DECISIONS_URL);
+  assert.equal(capturedRedirect, "error", "Gemini Decisions must reject upstream redirects");
   assert.equal(capturedHeaders!.get("x-goog-api-key"), secretKey);
   assert.equal(capturedHeaders!.get("authorization"), null, "must not send Bearer header");
   assert.equal(capturedBody!.model, "gemini-decision-2");
@@ -680,6 +692,65 @@ test("handler sends x-goog-api-key, refuses OAuth-only creds, redacts secrets, a
   assert.equal(bodyTimeoutRes.status, 504);
   assert.equal(bodyTimeoutUsageRecorded, false);
   assert.match(await bodyTimeoutRes.text(), /timed out/i);
+
+  // Plain AbortError on non-Gemini backends without a timeout signal keeps HTTP 500.
+  const otherBackendAbort = await handleSystemOneProxy({
+    path: "/v1/systemone",
+    target: resolveSystemOneTarget("typesafe/jev-latest")!,
+    body: { state: "Cracked mug", questions: FULL_QUESTIONS },
+    credentials: { apiKey: "ts-key-123" },
+    fetchImpl: async () => {
+      throw new DOMException("The operation was aborted", "AbortError");
+    },
+  });
+  assert.equal(otherBackendAbort.status, 500);
+});
+
+test("SYSTEMONE_GEMINI_BACKEND_ENABLED defaults off: catalog hides models and POST returns 400", async (t) => {
+  delete process.env[GEMINI_BACKEND_FLAG];
+  const conn = await seedGeminiConnection("gemini-flag-off-conn", "AIzaSyGeminiFlagOffKey123");
+  t.after(async () => {
+    await deleteProviderConnection(String(conn.id));
+  });
+
+  const openKey = await createApiKey("gemini-flag-off-key", "machine-gem-dec");
+  clearApiKeyCaches();
+
+  for (const [routePath, getHandler] of [
+    ["/v1/systemone/models", decisionCatalogRoute.GET],
+    ["/v1/systemone", systemOneRoute.GET],
+  ] as const) {
+    const res = await getHandler(
+      new Request(`http://localhost${routePath}`, {
+        headers: { Authorization: `Bearer ${openKey.key}` },
+      })
+    );
+    assert.equal(res.status, 200, await res.clone().text());
+    const payload = (await res.json()) as { data: Array<{ id: string }> };
+    assert.equal(
+      payload.data.some((m) => m.id.startsWith("gemini/gemini-decision-")),
+      false,
+      `flag off must omit Gemini Decisions models from ${routePath}`
+    );
+  }
+
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error(
+      "Upstream fetch must not be called while SYSTEMONE_GEMINI_BACKEND_ENABLED is off"
+    );
+  });
+  for (const model of [
+    "gemini/gemini-decision-1",
+    "gemini/gemini-decision-2",
+    "gemini-decision-2",
+  ]) {
+    const res = await systemOneRoute.POST(
+      postSystemOne({ model, state: "Cracked mug", questions: FULL_QUESTIONS }, openKey.key)
+    );
+    assert.equal(res.status, 400, `expected 400 for ${model} when flag is off`);
+    assert.match(await res.text(), /SYSTEMONE_GEMINI_BACKEND_ENABLED/);
+  }
+  assert.equal(fetchMock.mock.callCount(), 0);
 });
 
 // ─── Route-level: scope, allowlist, budget, env isolation, catalog & chat guard ─
@@ -1082,6 +1153,10 @@ test("POST /v1/chat/completions, /v1/responses, and /v1/messages reject decision
       "gemini-decision-1",
       "gemini-decision-2",
       "jev-latest",
+      "jev-1.14.0",
+      "typesafe/jev-1.14.0",
+      "subq/subq-snap-preview",
+      "nace/drex-max-v1.2",
     ]) {
       const res = await endpoint.post(
         new Request(`http://localhost${endpoint.pathname}`, {
@@ -1105,4 +1180,43 @@ test("POST /v1/chat/completions, /v1/responses, and /v1/messages reject decision
     }
   }
   assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test("chat combos drop typesafe/, subq/, nace/, bare jev-*, and gemini decision-only targets", () => {
+  for (const decisionTarget of [
+    "typesafe/jev-1.14.0",
+    "jev-latest",
+    "subq/subq-snap-preview",
+    "nace/drex-max-v1.2",
+    "gemini/gemini-decision-1",
+    "gemini/gemini-decision-2",
+  ]) {
+    assert.equal(
+      targetSupportsEndpoint(decisionTarget, "chat"),
+      false,
+      `expected ${decisionTarget} to be excluded from chat combos`
+    );
+  }
+
+  const projected = projectComboForEndpoint(
+    {
+      name: "mixed-decisions-chat",
+      models: [
+        "typesafe/jev-1.14.0",
+        "jev-latest",
+        "subq/subq-snap-preview",
+        "nace/drex-max-v1.2",
+        "gemini/gemini-decision-2",
+        "gemini/gemini-2.5-flash",
+      ],
+    },
+    [],
+    "chat"
+  );
+  assert.deepEqual(
+    projected.combo.models.map((step) =>
+      typeof step === "string" ? step : (step as { model?: string }).model
+    ),
+    ["gemini/gemini-2.5-flash"]
+  );
 });

@@ -9,6 +9,7 @@
  */
 
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
+import { isSystemOneGeminiBackendEnabled } from "@/shared/utils/featureFlags";
 import {
   NACE_SYSTEMONE_MODELS,
   NACE_SYSTEMONE_PROVIDER_ID,
@@ -112,6 +113,8 @@ export function appendDecisionsCatalogModels(
     shouldHidePaid,
     shouldHideByExposure,
   } = params;
+  if (!isSystemOneGeminiBackendEnabled()) return [];
+
   const storedApiKeyConnections = connections.filter(isStoredGeminiApiKeyConnection);
   if (storedApiKeyConnections.length === 0 || !isProviderActive(GEMINI_SYSTEMONE_PROVIDER_ID)) {
     return storedApiKeyConnections;

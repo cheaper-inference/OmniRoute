@@ -308,6 +308,11 @@ function postDecision(
     ...(signal ? { signal } : {}),
   };
   const { target, fetchImpl } = options;
+  if (target.backend === "gemini") {
+    // Fixed Google host: redirects are never expected and must not forward x-goog-api-key.
+    init.redirect = "error";
+    return (fetchImpl ?? fetch)(request.url, init);
+  }
   if (target.backend !== "custom" && target.backend !== "alibaba") {
     return (fetchImpl ?? fetch)(request.url, init);
   }
@@ -509,8 +514,7 @@ function handleSystemOneTransportError(
   signal: AbortSignal | undefined,
   startTime: number
 ): Response {
-  const errName = (err as { name?: unknown } | null)?.name;
-  if (signal?.aborted || errName === "TimeoutError" || errName === "AbortError") {
+  if (signal?.aborted) {
     const timeoutMsg = "System One request timed out";
     logDecisionCall(options, {
       status: 504,

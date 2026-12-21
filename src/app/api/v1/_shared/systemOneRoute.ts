@@ -23,8 +23,7 @@ import {
   runWithCallLogApiKeyContext,
   toCallLogApiKeyContext,
 } from "@/lib/usage/callLogApiKeyContext";
-import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
-import { recordCost } from "@/domain/costRules";
+import { recordBill, recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
@@ -42,6 +41,7 @@ import { buildOllamaSystemOneUrl } from "@/app/api/v1/_shared/systemOneOllamaUrl
 import { buildAlibabaSystemOneUrl } from "@/app/api/v1/_shared/systemOneAlibabaUrl";
 import {
   isSystemOneCloudflareBackendEnabled,
+  isSystemOneGeminiBackendEnabled,
   isSystemOneOllamaLocalBackendEnabled,
 } from "@/shared/utils/featureFlags";
 import { getCachedProviderNodes, getCachedRawProviderConnections } from "@/lib/db/readCache";
@@ -114,10 +114,30 @@ async function resolveCustomTarget(model: string): Promise<SystemOneTarget | nul
   };
 }
 
+const OPT_IN_SYSTEMONE_BACKENDS: Partial<
+  Record<SystemOneTarget["backend"], { label: string; flag: string; isEnabled: () => boolean }>
+> = {
+  cloudflare: {
+    label: "Cloudflare Workers AI",
+    flag: "SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED",
+    isEnabled: isSystemOneCloudflareBackendEnabled,
+  },
+  "ollama-local": {
+    label: "local Ollama",
+    flag: "SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED",
+    isEnabled: isSystemOneOllamaLocalBackendEnabled,
+  },
+  gemini: {
+    label: "Google Gemini Decisions",
+    flag: "SYSTEMONE_GEMINI_BACKEND_ENABLED",
+    isEnabled: isSystemOneGeminiBackendEnabled,
+  },
+};
+
 /**
  * Decisions backend for the request model, or the 400 to return: unknown model,
- * or a Cloudflare (#16676) / local Ollama (#14667) model while that backend's
- * default-off flag is off.
+ * or a Cloudflare (#16676), local Ollama (#14667), or Gemini Decisions model
+ * while that backend's default-off flag is off.
  */
 async function resolveEnabledTarget(
   model: string | undefined
@@ -132,7 +152,8 @@ async function resolveEnabledTarget(
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
           `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"liquid/<model>" for Liquid AI (d1, d1.2, ...), ` +
-          `"gemini/gemini-decision-1" or "gemini/gemini-decision-2" for Google Gemini Decisions, ` +
+          `"gemini/gemini-decision-1" or "gemini/gemini-decision-2" for Google Gemini Decisions ` +
+          `(needs the SYSTEMONE_GEMINI_BACKEND_ENABLED feature flag), ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `"alibaba/decision-model" for Alibaba DashScope decision models, ` +
@@ -142,21 +163,13 @@ async function resolveEnabledTarget(
       ),
     };
   }
-  if (target.backend === "cloudflare" && !isSystemOneCloudflareBackendEnabled()) {
+  const optIn = OPT_IN_SYSTEMONE_BACKENDS[target.backend];
+  if (optIn && !optIn.isEnabled()) {
     return {
       rejection: errorResponse(
         HTTP_STATUS.BAD_REQUEST,
-        `Decisions model ${model} needs the Cloudflare Workers AI backend, which is off. ` +
-          `Enable the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag to use it.`
-      ),
-    };
-  }
-  if (target.backend === "ollama-local" && !isSystemOneOllamaLocalBackendEnabled()) {
-    return {
-      rejection: errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `Decisions model ${model} needs the local Ollama backend, which is off. ` +
-          `Enable the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag to use it.`
+        `Decisions model ${model} needs the ${optIn.label} backend, which is off. ` +
+          `Enable the ${optIn.flag} feature flag to use it.`
       ),
     };
   }
@@ -270,13 +283,18 @@ async function recordSystemOneUsage(
     ...(geminiCostUsd !== undefined ? { calculatedCostUsd: geminiCostUsd } : {}),
     endpoint: "/v1/systemone",
   });
-  if (identity.apiKeyId && geminiCostUsd !== undefined && geminiCostUsd > 0) {
-    recordCost(identity.apiKeyId, geminiCostUsd, {
-      provider: usage.provider,
-      model: usage.model,
-      tokens: usage.tokens,
-      success: true,
-    });
+  if (geminiCostUsd !== undefined && geminiCostUsd > 0) {
+    recordBill(
+      {
+        ...identity,
+        provider: usage.provider,
+        model: usage.model,
+        connectionId: usage.connectionId,
+        startTime: usage.startTime,
+      },
+      geminiCostUsd,
+      usage.tokens
+    );
   }
 }
 
