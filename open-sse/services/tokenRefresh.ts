@@ -858,8 +858,9 @@ function skipRejectedRefresh(key: string, provider: string, log) {
 function rememberRejectedRefresh(key: string, provider: string, result) {
   const reason = result?.code ?? result?.error;
   if (!isUnrecoverableRefreshError(result) || !REJECTED_TOKEN_CODES.has(reason)) return;
-  // Claude and Kimi Coding keep the token on purpose: their invalid_grant can be a race or a
-  // provider mistake, and the health check retries it within a bounded budget.
+  // Claude, Kimi Coding and Google AI Ultra keep the token on purpose: their error can be a
+  // race, a provider mistake or our own client settings, and the health check retries it
+  // within a bounded budget.
   if (preservesRefreshTokenOnUnrecoverable(provider)) return;
   rejectedRefreshTokens.delete(key);
   if (rejectedRefreshTokens.size >= REJECTED_REFRESH_MAX) {
