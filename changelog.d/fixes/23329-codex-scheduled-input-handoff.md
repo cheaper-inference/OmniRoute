@@ -1,0 +1,1 @@
+- **translator:** keep a Codex scheduled-task `agent.automation_run` input without a `call_id` as labelled user context on Responses-to-Chat routes (the same way the `send_message_to_thread` handoff is kept), and log a `TOOL_OUTPUT_DROPPED` warning when an empty-`call_id` tool output is still dropped (#23329)

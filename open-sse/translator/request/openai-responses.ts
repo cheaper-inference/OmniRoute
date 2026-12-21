@@ -396,6 +396,17 @@ export function openaiResponsesToOpenAIRequest(
   const messages: JsonRecord[] = [];
   result.messages = messages;
 
+  // #23329: A tool output with no call_id can never be paired and is dropped by the
+  // orphan filter (#2893). Surface the drop with a structured warning so a silently
+  // missing handoff/scheduled input is observable instead of a plain 200.
+  const warnDroppedEmptyIdToolOutput = (source: string, item: JsonRecord): void => {
+    const name = toString(item.name).trim() || "unknown";
+    const namespace = toString(item.namespace).trim() || "none";
+    console.warn(
+      `TOOL_OUTPUT_DROPPED reason=empty_call_id source=${source} name=${name} namespace=${namespace}`
+    );
+  };
+
   // Convert instructions to system message
   if (typeof root.instructions === "string" && root.instructions.length > 0) {
     messages.push({ role: "system", content: root.instructions });
@@ -461,6 +472,7 @@ export function openaiResponsesToOpenAIRequest(
 
       if (toString(item.role) === "tool") {
         const toolCallId = claimToolCallId(item.tool_call_id);
+        if (!toolCallId.trim()) warnDroppedEmptyIdToolOutput("tool_message", item);
         messages.push({
           role: "tool",
           tool_call_id: toolCallId,
@@ -637,7 +649,34 @@ export function openaiResponsesToOpenAIRequest(
         }
         continue;
       }
+      const itemNamespace = toString(item.namespace).trim();
+      if (
+        !toString(item.call_id).trim() &&
+        itemNamespace === "agent" &&
+        itemName === "automation_run" &&
+        (outputText ?? "").trim()
+      ) {
+        // #23329: Codex scheduled-task runs record their input as a standalone
+        // `function_call_output` in the `agent` namespace named `automation_run`, also
+        // with no `call_id` and no matching `function_call`. Preserve it as labelled
+        // user context like the Dot handoff above, instead of dropping it as an
+        // unpaired empty-id output.
+        messages.push({
+          role: "user",
+          content: `[Scheduled input (${itemName})]\n${outputText}`,
+        });
+        const scheduledImages = toolOutputImagesToChatParts(
+          item.output,
+          droppedToolImages,
+          itemName
+        );
+        if (scheduledImages.length > 0) {
+          messages.push({ role: "user", content: scheduledImages });
+        }
+        continue;
+      }
       const toolCallId = claimToolCallId(item.call_id);
+      if (!toolCallId.trim()) warnDroppedEmptyIdToolOutput("function_call_output", item);
       messages.push({
         role: "tool",
         tool_call_id: toolCallId,
@@ -720,6 +759,7 @@ export function openaiResponsesToOpenAIRequest(
         // Not JSON — keep the raw output as the tool content.
       }
       const toolCallId = claimToolCallId(item.call_id);
+      if (!toolCallId.trim()) warnDroppedEmptyIdToolOutput("custom_tool_call_output", item);
       messages.push({
         role: "tool",
         tool_call_id: toolCallId,
