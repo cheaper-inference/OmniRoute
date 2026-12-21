@@ -177,13 +177,19 @@ In-memory LRU + TTL cache for describe outputs, shared process-wide.
 The vision key hashes the serialized image reference, base prompt, and
 configured bridge model. It does not include the task-aware prompt or the
 model that actually answered, which can differ after a fallback. Failed
-descriptions are never cached. When a bare model resolves to a concrete
-provider/model and still needs captioning, it does not use legacy entries.
-It reuses a caption only for the same embedded image, effective prompt, authenticated
-direct API key scope and verified model on a single authorized API-key connection.
-The internal describe response must confirm the selected account and model;
-fallback, unverified, remote-image and changed-context requests do not reuse
-such captions.
+descriptions are never cached.
+
+A model name without a provider prefix that resolves to a concrete destination
+uses a separate, account-scoped cache when it needs captioning. Reuse requires
+the same embedded image and effective prompt, an authenticated direct API key
+bound to one authorized API-key connection, and a successful internal describe
+response that identifies that connection and model. This path does not share
+captions across accounts or API keys.
+
+Without that proof the bridge describes the image again instead of using the
+shared cache described above. Fallback and unverified responses do not populate
+the scoped cache. Remote images and changed effective prompts do not reuse
+captions from this cache.
 
 Settings:
 
