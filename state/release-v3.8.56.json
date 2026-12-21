@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b594",
+    "batchId": "b595",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b594-8eab2dd60e70",
-    "candidateSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
-    "baseSha": "a0f8be064566ace749fdcf39636ec3e070cb0524",
-    "treeSha": "696105b3f14a7e323f81063d61268d1cc5c23035",
+    "candidateRef": "omni-queue/release-v3.8.56/b595-76b36910598c",
+    "candidateSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
+    "baseSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
+    "treeSha": "b0fa3fe8405d7b77b3f18435c3761ac5a49a11cc",
     "prs": [
+      {
+        "n": 22697,
+        "head": "5102a54fc24fa6ac5e59a2e1be5a01bcb6025b75",
+        "title": "fix(sse): preserve successful Codex images on partial batch failure",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-21T18:12:24Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T18:17:35.286Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
+    "chainPrs": [
+      {
+        "n": 21217,
+        "head": "d1e1ba86c078c86f7030046cf9cec55d7abeba1d",
+        "title": "fix(api): hide alias catalog ids whose target left the live synced catalog",
+        "author": "Rahulsharma0810",
+        "labeledAt": "2026-12-21T17:40:10Z"
+      },
+      {
+        "n": 23694,
+        "head": "8655c32e228bda2766649d2991efe4ca11017e5b",
+        "title": "fix(retry): flag standalone 200 OK tool-rejection banners as unusable content",
+        "author": "lukcamp",
+        "labeledAt": "2026-12-21T17:40:35Z"
+      },
+      {
+        "n": 23725,
+        "head": "d7777e37ade2de04b2e3db8ac28a39a0b1007045",
+        "title": "fix(providers): label the t3.chat web provider as experimental",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T17:41:01Z"
+      },
       {
         "n": 23710,
         "head": "0773738a229b3d0d479a84a27f003f87305068f7",
@@ -38,38 +73,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-21T18:12:16Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T18:13:27.546Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-    "chainPrs": [
-      {
-        "n": 21217,
-        "head": "d1e1ba86c078c86f7030046cf9cec55d7abeba1d",
-        "title": "fix(api): hide alias catalog ids whose target left the live synced catalog",
-        "author": "Rahulsharma0810",
-        "labeledAt": "2026-12-21T17:40:10Z"
-      },
-      {
-        "n": 23694,
-        "head": "8655c32e228bda2766649d2991efe4ca11017e5b",
-        "title": "fix(retry): flag standalone 200 OK tool-rejection banners as unusable content",
-        "author": "lukcamp",
-        "labeledAt": "2026-12-21T17:40:35Z"
-      },
-      {
-        "n": 23725,
-        "head": "d7777e37ade2de04b2e3db8ac28a39a0b1007045",
-        "title": "fix(providers): label the t3.chat web provider as experimental",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T17:41:01Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
+      "ref": "omni-queue/release-v3.8.56/b594-8eab2dd60e70",
+      "status": "green",
+      "startedAt": "2026-12-21T18:13:27.546Z",
+      "signatures": []
+    },
     {
       "baseSha": "a0f8be064566ace749fdcf39636ec3e070cb0524",
       "ref": "omni-queue/release-v3.8.56/b593-a0f8be064566",
@@ -132,13 +145,6 @@
       "status": "green",
       "startedAt": "2026-12-21T05:36:50.128Z",
       "signatures": []
-    },
-    {
-      "baseSha": "104f821b6e7f2c03c2350c80b29fdb43db43fd0e",
-      "ref": "omni-queue/release-v3.8.56/b584-104f821b6e7f",
-      "status": "green",
-      "startedAt": "2026-12-21T05:16:18.344Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -147,34 +153,13 @@
   "counters": {
     "batchSeq": 595,
     "ciRuns": 475,
-    "landedPrs": 1131,
-    "landedBatches": 426,
+    "landedPrs": 1135,
+    "landedBatches": 427,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T00:03:09.073Z",
-      "type": "land-blessed",
-      "batchId": "b544",
-      "prs": [
-        22050
-      ],
-      "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50557027354"
-    },
-    {
-      "at": "2026-12-20T00:03:12.133Z",
-      "type": "landed",
-      "batchId": "b544",
-      "prs": [
-        22050
-      ],
-      "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50557027354"
-    },
     {
       "at": "2026-12-20T00:10:09.024Z",
       "type": "batch-started",
@@ -3024,9 +3009,36 @@
       ],
       "sha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50871546095"
+    },
+    {
+      "at": "2026-12-21T18:39:53.270Z",
+      "type": "land-blessed",
+      "batchId": "b594",
+      "prs": [
+        23710,
+        23711,
+        23714,
+        23715
+      ],
+      "sha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50871546095"
+    },
+    {
+      "at": "2026-12-21T18:39:56.293Z",
+      "type": "landed",
+      "batchId": "b594",
+      "prs": [
+        23710,
+        23711,
+        23714,
+        23715
+      ],
+      "sha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50871546095"
     }
   ],
-  "updatedAt": "2026-12-21T18:39:51.088Z",
+  "updatedAt": "2026-12-21T18:40:13.045Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3037,81 +3049,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T18:17:04.665Z",
-  "stack": [
-    {
-      "batchId": "b595",
-      "candidateRef": "omni-queue/release-v3.8.56/b595-76b36910598c",
-      "candidateSha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
-      "baseSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
-      "compareSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-      "treeSha": "b0fa3fe8405d7b77b3f18435c3761ac5a49a11cc",
-      "prs": [
-        {
-          "n": 22697,
-          "head": "5102a54fc24fa6ac5e59a2e1be5a01bcb6025b75",
-          "title": "fix(sse): preserve successful Codex images on partial batch failure",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-21T18:12:24Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 21217,
-          "head": "d1e1ba86c078c86f7030046cf9cec55d7abeba1d",
-          "title": "fix(api): hide alias catalog ids whose target left the live synced catalog",
-          "author": "Rahulsharma0810",
-          "labeledAt": "2026-12-21T17:40:10Z"
-        },
-        {
-          "n": 23694,
-          "head": "8655c32e228bda2766649d2991efe4ca11017e5b",
-          "title": "fix(retry): flag standalone 200 OK tool-rejection banners as unusable content",
-          "author": "lukcamp",
-          "labeledAt": "2026-12-21T17:40:35Z"
-        },
-        {
-          "n": 23725,
-          "head": "d7777e37ade2de04b2e3db8ac28a39a0b1007045",
-          "title": "fix(providers): label the t3.chat web provider as experimental",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T17:41:01Z"
-        },
-        {
-          "n": 23710,
-          "head": "0773738a229b3d0d479a84a27f003f87305068f7",
-          "title": "fix(combo): fail over after a reasoning-only output-limit close in the holdback",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T18:11:50Z"
-        },
-        {
-          "n": 23711,
-          "head": "86f65ecb5306ccd005708ee9da593b600255b755",
-          "title": "fix(providers): give a neutral message for an Arena 403 without a reCAPTCHA marker",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T18:11:59Z"
-        },
-        {
-          "n": 23714,
-          "head": "2705724b32eed2dfcf409368450f8288c7a198f7",
-          "title": "feat(providers): add Meta Muse Image to the fal image provider",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T18:12:07Z"
-        },
-        {
-          "n": 23715,
-          "head": "f73cda06aff4519c2766951c58fc8c9bc4b7b134",
-          "title": "fix(providers): describe the Kiro tool_call repair on non-streaming requests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T18:12:16Z"
-        }
-      ],
-      "startedAt": "2026-12-21T18:17:35.286Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T18:39:51.088Z"
-  }
+  "lastFullReadAt": "2026-12-21T18:40:09.005Z"
 }
