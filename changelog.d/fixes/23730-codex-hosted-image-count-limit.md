@@ -1,0 +1,1 @@
+- **fix(api):** Codex image models served by the hosted image tool now answer 400 when `n` is above 10, the same limit and message as the dedicated Codex Images path, instead of making one upstream call per requested image.
