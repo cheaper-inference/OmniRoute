@@ -290,6 +290,11 @@ function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined 
   return hasPrefix ? null : undefined;
 }
 
+function resolveReservedPrefixTarget(trimmed: string): SystemOneTarget | null | undefined {
+  const lunaroute = resolveLunaRouteTarget(trimmed);
+  return lunaroute !== undefined ? lunaroute : resolveGeminiTarget(trimmed);
+}
+
 /**
  * Resolve the request model to a backend. Pure — unit-tested directly.
  *
@@ -332,10 +337,8 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   if (alibaba !== undefined) return alibaba;
   const ollamaLocal = resolveOllamaLocalTarget(trimmed);
   if (ollamaLocal !== undefined) return ollamaLocal;
-  const lunaroute = resolveLunaRouteTarget(trimmed);
-  if (lunaroute !== undefined) return lunaroute;
-  const gemini = resolveGeminiTarget(trimmed);
-  if (gemini !== undefined) return gemini;
+  const reserved = resolveReservedPrefixTarget(trimmed);
+  if (reserved !== undefined) return reserved;
   if (trimmed === `${SUBQ_SYSTEMONE_PROVIDER_ID}/${SUBQ_SYSTEMONE_MODEL.id}`) {
     return {
       backend: "subq",
