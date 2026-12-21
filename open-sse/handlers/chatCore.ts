@@ -394,6 +394,7 @@ import { buildClaudeCodeBridgeBody } from "./chatCore/claudeCodeBridgeBody.ts";
 import { setGeminiThoughtSignatureMode } from "../services/geminiThoughtSignatureStore.ts";
 import { classifyModelScope429, isModelScopeProvider } from "../services/modelscopePolicy.ts";
 import { incrementTokenUsage, isTpmExhausted } from "../services/geminiRateLimitTracker.ts";
+import { isKimiCodingProvider } from "../services/kimiAccountPolicy.ts";
 
 /**
  * #12150 P1b: shape of handleChatCore's optional `videoBridgeLog` param — see
@@ -413,6 +414,11 @@ function checkDirectChatPressure() {
   } catch {
     return null;
   }
+}
+
+/** Only Kimi Coding keeps a recorded provider restriction; other providers are disabled (#21732). */
+function terminalRestrictionOutcome(provider: unknown): string {
+  return isKimiCodingProvider(provider) ? "provider restriction recorded" : "disabling permanently";
 }
 
 /**
@@ -3378,7 +3384,7 @@ async function handleChatCoreInner({
             );
           } else {
             console.warn(
-              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- provider restriction recorded`
+              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- ${terminalRestrictionOutcome(provider)}`
             );
           }
         } else if (errorType === PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED) {
@@ -3418,7 +3424,7 @@ async function handleChatCoreInner({
               );
             } else {
               console.warn(
-                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- provider restriction recorded`
+                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- ${terminalRestrictionOutcome(provider)}`
               );
             }
           }
