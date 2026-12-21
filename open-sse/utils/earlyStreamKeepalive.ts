@@ -36,9 +36,12 @@ import { classifyProviderSafetyError } from "./providerSafety.ts";
 import {
   buildSyntheticResponsesFailedEvent,
   buildSyntheticResponsesFailureId,
+  withResponsesFailureContext,
 } from "./responsesSequence.ts";
+import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import { withUpstreamErrorDetail } from "./upstreamErrorDetail.ts";
 import { mergeAbortSignalsUnpinned } from "../executors/base/mergeAbortSignals.ts";
+import { FORMATS } from "../translator/formats.ts";
 
 const ENCODER = new TextEncoder();
 const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
@@ -101,7 +104,8 @@ export const OPENAI_CHAT_ERROR_FRAME = ENCODER.encode(
 // `event:` field.
 // The Responses error frame is a terminal `response.failed`, never a bare `error`:
 // the Responses wire protocol has no terminal `error` event, so a bare `error` frame
-// reads as a transport disconnect (see buildResponsesErrorDataLine).
+// reads as a transport disconnect (see buildResponsesErrorDataLine). withEarlyStreamKeepalive
+// sends a per-stream copy of it, never these bytes as they are (createStreamFailureFrames).
 export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
   `data: ${JSON.stringify(
     // RESPONSES_TERMINAL_ERROR_FRAME
@@ -118,6 +122,80 @@ export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
     })
   )}\n\n`
 );
+
+/** The `response.failed` event of a route's error frame; null for any other frame. */
+function readResponsesFailedEvent(decodedFrame: string): Record<string, unknown> | null {
+  const dataLine = decodedFrame.match(/^data: (.+)\n\n$/);
+  if (!dataLine) return null;
+  try {
+    const event: unknown = JSON.parse(dataLine[1]);
+    if (!event || typeof event !== "object") return null;
+    const { type, response } = event as Record<string, unknown>;
+    const isFailed = type === "response.failed" && !!response && typeof response === "object";
+    return isFailed ? (event as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+type StreamFailureFrames = {
+  /** Bytes this wrapper wrote itself: the startup frame and the keepalives. */
+  noteSynthetic(chunk: Uint8Array): void;
+  /** Bytes of the handler's response body, forwarded unchanged. */
+  noteUpstream(chunk: Uint8Array): void;
+  /** The terminal error frame to write now. */
+  frame(): Uint8Array;
+};
+
+const ignoreChunk = (_chunk: Uint8Array): void => undefined;
+
+/**
+ * Error frames for one stream (#23063). Chat and Anthropic frames go out as the route passed
+ * them. The Responses frame is encoded once at module load, so every stream would share its
+ * response id and seed sequence number: each failure gets a fresh id instead and, once the
+ * client has seen a response, names that response and continues after the highest sequence
+ * number the client received. Keepalive frames and the upstream body are watched apart, so
+ * the upstream's own response, once forwarded, takes the place of the keepalive's.
+ */
+function createStreamFailureFrames(
+  errorFrame: Uint8Array,
+  decodedErrorFrame: string
+): StreamFailureFrames {
+  const failed = readResponsesFailedEvent(decodedErrorFrame);
+  if (!failed) {
+    return { noteSynthetic: ignoreChunk, noteUpstream: ignoreChunk, frame: () => errorFrame };
+  }
+  const synthetic = createClientTerminalWatcher(FORMATS.OPENAI_RESPONSES);
+  const upstream = createClientTerminalWatcher(FORMATS.OPENAI_RESPONSES);
+  const syntheticDecoder = new TextDecoder();
+  const upstreamDecoder = new TextDecoder();
+  return {
+    noteSynthetic(chunk) {
+      synthetic.note(syntheticDecoder.decode(chunk, { stream: true }));
+    },
+    noteUpstream(chunk) {
+      upstream.note(upstreamDecoder.decode(chunk, { stream: true }));
+    },
+    frame() {
+      const fromKeepalive = synthetic.responsesContext();
+      const fromUpstream = upstream.responsesContext();
+      const sequences = [fromKeepalive.lastSequenceNumber, fromUpstream.lastSequenceNumber].filter(
+        (value): value is number => value !== undefined
+      );
+      const context = {
+        ...(fromUpstream.id ? fromUpstream : fromKeepalive),
+        lastSequenceNumber: sequences.length > 0 ? Math.max(...sequences) : undefined,
+      };
+      const event = {
+        ...failed,
+        response: { ...(failed.response as object), id: buildSyntheticResponsesFailureId() },
+      };
+      return ENCODER.encode(
+        `data: ${JSON.stringify(withResponsesFailureContext(event, context))}\n\n`
+      );
+    },
+  };
+}
 
 const MAX_RETRY_AFTER_SECONDS = 3600;
 
@@ -558,6 +636,7 @@ export async function withEarlyStreamKeepalive(
           return "chat";
         }
       })();
+  const failureFrames = createStreamFailureFrames(errorFrame, decodedErrorFrame);
   const correlationId = options.correlationId;
   const deadlineController = options.deadlineController ?? null;
   // Absolute last-resort bound, started at wrapper call time (not at slow-path
@@ -654,6 +733,7 @@ export async function withEarlyStreamKeepalive(
             nextApplicationKeepaliveAt = now + applicationKeepalive.intervalMs;
           }
           controller.enqueue(frame);
+          failureFrames.noteSynthetic(frame);
           recordClientBytes(frame);
         } catch {
           stopped = true;
@@ -668,6 +748,7 @@ export async function withEarlyStreamKeepalive(
       // sub-interval gap, defeating the keepalive for exactly the case it targets.
       try {
         controller.enqueue(startupFrame);
+        failureFrames.noteSynthetic(startupFrame);
         recordClientBytes(startupFrame);
       } catch {
         /* consumer already gone */
@@ -716,8 +797,9 @@ export async function withEarlyStreamKeepalive(
           /* abort must never throw */
         }
         try {
-          controller.enqueue(errorFrame);
-          recordClientBytes(errorFrame);
+          const failure = failureFrames.frame();
+          controller.enqueue(failure);
+          recordClientBytes(failure);
         } catch {
           /* consumer gone */
         }
@@ -767,8 +849,9 @@ export async function withEarlyStreamKeepalive(
 
           if (result.status === "rejected") {
             // Handler rejected — emit a generic error frame (never the raw error/stack).
-            controller.enqueue(errorFrame);
-            recordClientBytes(errorFrame);
+            const failure = failureFrames.frame();
+            controller.enqueue(failure);
+            recordClientBytes(failure);
           } else {
             const response = result.response;
             const contentType = (response.headers.get("content-type") || "").toLowerCase();
@@ -821,6 +904,7 @@ export async function withEarlyStreamKeepalive(
                   if (done) break;
                   if (value && value.byteLength > 0) {
                     controller.enqueue(value);
+                    failureFrames.noteUpstream(value);
                     bytesForwarded += value.byteLength;
                     noteTail(value);
                   }
@@ -834,8 +918,9 @@ export async function withEarlyStreamKeepalive(
                   // "The response stream was malformed" after it has already shown
                   // the text (#18773), and a quiet close would pass a failed turn
                   // off as complete.
-                  controller.enqueue(errorFrame);
-                  recordClientBytes(errorFrame);
+                  const failure = failureFrames.frame();
+                  controller.enqueue(failure);
+                  recordClientBytes(failure);
                 } else {
                   // The client already holds a cut frame. Reject the transport so
                   // that half line is not a clean EOF, and do not append another
@@ -903,8 +988,9 @@ export async function withEarlyStreamKeepalive(
           // Defensive: never surface a raw error/stack to the client.
           if (!aborted) {
             try {
-              controller.enqueue(errorFrame);
-              recordClientBytes(errorFrame);
+              const failure = failureFrames.frame();
+              controller.enqueue(failure);
+              recordClientBytes(failure);
             } catch {
               /* consumer gone */
             }

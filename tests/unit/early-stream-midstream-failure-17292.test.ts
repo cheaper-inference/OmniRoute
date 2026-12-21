@@ -14,6 +14,13 @@ const STREAM_FAILED_MESSAGE =
   "Upstream stream failed before completion. The stream was interrupted; retry the request.";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+// buildSyntheticResponsesFailureId(): resp_error_ + crypto.randomUUID(), or a time-and-random fallback.
+const RESPONSE_ERROR_ID =
+  /^resp_error_(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+-[0-9a-z]+)$/;
+const withoutResponseId = (frame: string) =>
+  frame.replace(/"id":"resp_error_[^"]*"/, '"id":"<response id>"');
+const responseIdOf = (frame: string): string =>
+  JSON.parse(frame.split("data: ")[1].trim()).response.id;
 const protocols = [
   { name: "chat", keepaliveFrame: OPENAI_KEEPALIVE_FRAME, errorFrame: OPENAI_CHAT_ERROR_FRAME },
   {
@@ -71,7 +78,24 @@ for (const protocol of protocols) {
       assert.equal(next.done, false);
       const text = decoder.decode(next.value);
       if (protocol.errorFrame) {
-        assert.equal(text, decoder.decode(protocol.errorFrame));
+        // #23063: each stream's Responses failure carries its own response id; every other
+        // byte is still the route's error frame.
+        assert.equal(
+          withoutResponseId(text),
+          withoutResponseId(decoder.decode(protocol.errorFrame))
+        );
+        if (protocol.name === "responses") {
+          const second = await fixture(protocol);
+          second.upstream.enqueue(encoder.encode(chunk));
+          await second.reader.read();
+          const secondPending = second.reader.read();
+          second.upstream.error(new Error("second stream"));
+          const secondText = decoder.decode((await secondPending).value);
+          assert.equal((await second.reader.read()).done, true);
+          const ids = [responseIdOf(text), responseIdOf(secondText)];
+          for (const id of ids) assert.match(id, RESPONSE_ERROR_ID);
+          assert.notEqual(ids[0], ids[1]);
+        }
       } else {
         assert.match(text, /^event: error\ndata: /);
       }
