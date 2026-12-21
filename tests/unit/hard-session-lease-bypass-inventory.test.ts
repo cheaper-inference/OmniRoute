@@ -58,7 +58,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // can say "Jev is not configured"; no request is made with it (class B).
     "src/app/api/combos/test/route.ts": 1,
     "src/app/api/compression/compare/verify/route.ts": 1,
-    "src/app/api/internal/codex-responses-ws/route.ts": 1,
+    // Two sites: the bound-session re-read that keeps a resumed turn on its own
+    // account, and the fresh selection loop that skips saturated accounts.
+    "src/app/api/internal/codex-responses-ws/route.ts": 2,
     // PR #11390: rerank listing endpoint probes configured credentials so the
     // dashboard rerank selector only offers providers that can actually serve.
     "src/app/api/memory/rerank-providers/route.ts": 1,
