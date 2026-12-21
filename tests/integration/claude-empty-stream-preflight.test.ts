@@ -7,8 +7,8 @@ import path from "node:path";
 // CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED (opt-in): a native Claude stream that opens and ends
 // with no content block is failed before the first byte (an empty_content 502), so the
 // gateway's bounded retry gets the turn again instead of a 200 stream that carries
-// message_start and then an error. Off by default. A turn that only thought and ended with
-// a normal stop is an answer either way.
+// message_start and then an error. Off by default. A thinking block that carries readable
+// text is an answer; a signature-only thinking block is not usable output for the probe.
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-claude-preflight-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.REQUIRE_API_KEY = "false";
@@ -87,27 +87,38 @@ const MSG_START: [string, Record<string, unknown>] = [
     },
   },
 ];
-const THINKING_ONLY: Array<[string, Record<string, unknown>]> = [
-  MSG_START,
-  [
-    "content_block_start",
-    { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "" } },
-  ],
-  [
-    "content_block_delta",
-    { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "abc" } },
-  ],
-  ["content_block_stop", { type: "content_block_stop", index: 0 }],
-  [
-    "message_delta",
-    { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } },
-  ],
-  ["message_stop", { type: "message_stop" }],
-];
-
-function upstream(body: string) {
-  return async () =>
-    new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+function thinkingTurn(thinking: string | null): Array<[string, Record<string, unknown>]> {
+  const textDelta: Array<[string, Record<string, unknown>]> =
+    thinking === null
+      ? []
+      : [
+          [
+            "content_block_delta",
+            { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking } },
+          ],
+        ];
+  return [
+    MSG_START,
+    [
+      "content_block_start",
+      { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "" } },
+    ],
+    ...textDelta,
+    [
+      "content_block_delta",
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "signature_delta", signature: "abc" },
+      },
+    ],
+    ["content_block_stop", { type: "content_block_stop", index: 0 }],
+    [
+      "message_delta",
+      { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } },
+    ],
+    ["message_stop", { type: "message_stop" }],
+  ];
 }
 
 function streamCall() {
@@ -138,6 +149,39 @@ async function withPreflight<T>(value: string | undefined, fn: () => Promise<T>)
   }
 }
 
+/**
+ * Run one request and consume its whole body while the flag is still set. The streaming
+ * tail reads the flag when the body is produced, not when POST() returns, so restoring it
+ * before `res.text()` would exercise the release path instead of the preflight.
+ */
+async function streamWithPreflight(value: string | undefined) {
+  // The new flag must stand alone: an inherited sibling-recovery flag would mask point 1.
+  const siblingFlag = "EMPTY_STREAM_SIBLING_RECOVERY_ENABLED";
+  const savedSibling = process.env[siblingFlag];
+  delete process.env[siblingFlag];
+  try {
+    return await withPreflight(value, async () => {
+      const res = await streamCall();
+      return { res, body: await res.text() };
+    });
+  } finally {
+    if (savedSibling !== undefined) process.env[siblingFlag] = savedSibling;
+  }
+}
+
+async function assertRetriedOnceWithoutCooldown(upstreamCalls: { calls: number }) {
+  assert.equal(
+    upstreamCalls.calls,
+    2,
+    `the empty turn must be retried exactly once: ${upstreamCalls.calls}`
+  );
+  const [connection] = await providersDb.getProviderConnections({ provider: "claude" });
+  assert.ok(
+    !connection?.rateLimitedUntil,
+    `an empty turn must not cool the account down: ${connection?.rateLimitedUntil}`
+  );
+}
+
 test("the preflight is off by default and turns on with true, 1, yes or on", async () => {
   await withPreflight(undefined, async () =>
     assert.equal(isClaudeEmptyStreamPreflightEnabled(), false)
@@ -164,29 +208,45 @@ function countingUpstream(body: string) {
   return counter;
 }
 
-// The 502 is decided before the first byte, so the gateway's bounded retry gets the turn
-// again. Whether the client then sees the 502 as its status depends on the keepalive
-// threshold (1 s here): the retries of this test outlast it and the stream is committed.
-test("preflight on: an empty Claude stream is caught before the first byte and retried", async () => {
+// The 502 is decided before the first byte, so the empty-turn retry gets the turn once and
+// the client sees the failure instead of a successful empty turn. A cold start can outlast
+// the route's 1 s keepalive threshold before the second attempt finishes, in which case the
+// failure arrives as the in-band `event: error` frame of an already-committed 200 stream.
+test("preflight on: an empty Claude stream is failed before the first byte and retried once", async () => {
   const upstreamCalls = countingUpstream(sse([MSG_START]));
-  const res = await withPreflight("true", () => streamCall());
-  await res.text();
-  assert.ok(upstreamCalls.calls > 1, `the empty turn must be retried: ${upstreamCalls.calls}`);
+  const { res, body } = await streamWithPreflight("true");
+  await assertRetriedOnceWithoutCooldown(upstreamCalls);
+  assert.ok(
+    res.status === 502 || /event: error/.test(body),
+    `the client must see the failure, got ${res.status}`
+  );
 });
 
 test("preflight off (default): the same empty stream is forwarded once, the release behavior", async () => {
   const upstreamCalls = countingUpstream(sse([MSG_START]));
-  const res = await withPreflight(undefined, () => streamCall());
+  const { res, body } = await streamWithPreflight(undefined);
   assert.equal(res.status, 200);
-  assert.match(await res.text(), /event: error/);
+  assert.match(body, /event: error/);
   assert.equal(upstreamCalls.calls, 1);
 });
 
-test("preflight on: a thinking-only turn that ends with end_turn is a 200 with its whole lifecycle", async () => {
-  globalThis.fetch = upstream(sse(THINKING_ONLY));
-  const res = await withPreflight("true", () => streamCall());
+test("preflight on: a thinking-only turn with readable thinking and end_turn is a 200 with its whole lifecycle", async () => {
+  const upstreamCalls = countingUpstream(sse(thinkingTurn("Nothing to add.")));
+  const { res, body } = await streamWithPreflight("true");
   assert.equal(res.status, 200);
-  const raw = await res.text();
-  assert.doesNotMatch(raw, /event: error/);
-  assert.match(raw, /event: message_stop/);
+  assert.doesNotMatch(body, /event: error/);
+  assert.match(body, /event: message_stop/);
+  assert.equal(upstreamCalls.calls, 1, "a thought answer must not be retried");
+});
+
+// The probe treats an opaque signature as progress, not output (#16438), so a thinking block
+// with no readable text is the same empty turn: retried once, with no cooldown.
+test("preflight on: a signature-only thinking turn is retried once like an empty turn", async () => {
+  const upstreamCalls = countingUpstream(sse(thinkingTurn(null)));
+  const { res, body } = await streamWithPreflight("true");
+  await assertRetriedOnceWithoutCooldown(upstreamCalls);
+  assert.ok(
+    res.status === 502 || /event: error/.test(body),
+    `the client must see the failure, got ${res.status}`
+  );
 });

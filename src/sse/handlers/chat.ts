@@ -96,6 +96,7 @@ import { resolveComboCompressionOptions } from "./chat/comboCompressionOptions.t
 import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts";
 import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
 import { runWithTransientBackendRetry } from "@omniroute/open-sse/services/transientBackendRetry.ts";
+import { isClaudeEmptyStreamPreflightEnabled } from "@omniroute/open-sse/services/streamRecovery.ts";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import {
   HTTP_STATUS,
@@ -2340,6 +2341,15 @@ async function handleSingleModelChat(
     // #16438 opt-in (EMPTY_STREAM_SIBLING_RECOVERY_ENABLED): read once per dispatch;
     // fail closed so any flag-resolution error keeps the release retry behavior.
     const emptyStreamSiblingRecovery = readEmptyStreamSiblingRecoveryFlag();
+    // CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED arms the same probe for Claude alone, so a
+    // Claude `empty_content` turn reaches this handler while the sibling flag is off. It is
+    // the same stochastic empty turn: take the bounded, no-cooldown retry below instead of
+    // the generic 502 path, which cools the connection down and waits out its own cooldown
+    // ladder (5 s, 10 s, 20 s) before answering. Scoped to Claude because that is the only
+    // provider the new probe arms; the sibling *hop* still needs its own flag.
+    const emptyTurnRecovery =
+      emptyStreamSiblingRecovery ||
+      (provider === "claude" && isClaudeEmptyStreamPreflightEnabled());
     while (true) {
       const emptyTurnExcluded = getChatCredentialExclusions(excludedConnectionIds, {
         provider,
@@ -3137,7 +3147,7 @@ async function handleSingleModelChat(
         (result.errorType === "stream_timeout" ||
           result.errorType === "stream_early_eof" ||
           result.errorCode === "empty_response" ||
-          (emptyStreamSiblingRecovery && result.errorCode === "empty_content")) &&
+          (emptyTurnRecovery && result.errorCode === "empty_content")) &&
         !isAntigravityStreamReadinessFailure
       ) {
         // Bug #3758: flaky OpenAI-compatible upstreams (e.g. NVIDIA NIM) sometimes
@@ -3151,7 +3161,7 @@ async function handleSingleModelChat(
           !noInRequestFallback &&
           // #16438 (flag-gated): never spend a retry on a client that already left, and
           // let the combo own empty_content recovery so the two layers never stack.
-          !(emptyStreamSiblingRecovery && requestSignal?.aborted) &&
+          !(emptyTurnRecovery && requestSignal?.aborted) &&
           !(isCombo && result.errorCode === "empty_content")
         ) {
           streamEarlyEofRetries += 1;
