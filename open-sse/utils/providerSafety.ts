@@ -67,18 +67,7 @@ export function matchProviderSafetyStop(
   }
   let code = typeof input.code === "string" ? input.code : "";
   if (!PROVIDER_SAFETY_ERROR_CODES.has(code)) {
-    if (
-      (input.code !== undefined &&
-        input.code !== null &&
-        input.code !== "" &&
-        input.code !== "invalid_request_error" &&
-        input.code !== "bad_request") ||
-      input.type !== "invalid_request_error" ||
-      input.message !==
-        "This request was blocked by our safety systems. Reason: Potentially unintended activity."
-    ) {
-      return null;
-    }
+    if (!isLegacySafetyRejection(input)) return null;
     // A bounded local label preserves a legacy stop without inventing its upstream code.
     code = "provider_safety_rejection";
   }
@@ -87,6 +76,20 @@ export function matchProviderSafetyStop(
     (code === "misalignment_policy_violation" || code === "cyber_policy" ? 403 : 400);
   if (status !== 400 && status !== 403) return null;
   return { status, code };
+}
+
+/** The legacy shape: no protocol code, only the exact invalid_request_error safety message. */
+function isLegacySafetyRejection(input: ProviderSafetyInput): boolean {
+  return (
+    (input.code === undefined ||
+      input.code === null ||
+      input.code === "" ||
+      input.code === "invalid_request_error" ||
+      input.code === "bad_request") &&
+    input.type === "invalid_request_error" &&
+    input.message ===
+      "This request was blocked by our safety systems. Reason: Potentially unintended activity."
+  );
 }
 
 /**
@@ -111,6 +114,11 @@ function parseErrorBody(body: unknown, requireEnvelope = false): Record<string, 
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
+  return envelopeError(record) ?? (requireEnvelope ? null : record);
+}
+
+/** The `error` object of an envelope, top-level or under `response`. */
+function envelopeError(record: Record<string, unknown>): Record<string, unknown> | null {
   const error = record.error;
   if (error && typeof error === "object" && !Array.isArray(error)) {
     return error as Record<string, unknown>;
@@ -121,9 +129,7 @@ function parseErrorBody(body: unknown, requireEnvelope = false): Record<string, 
       : undefined;
   return nested && typeof nested === "object" && !Array.isArray(nested)
     ? (nested as Record<string, unknown>)
-    : requireEnvelope
-      ? null
-      : record;
+    : null;
 }
 
 /**
