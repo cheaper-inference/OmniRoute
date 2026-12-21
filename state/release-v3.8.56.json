@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-21T18:12:24Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-21T18:17:35.286Z",
     "attempts": 0,
     "bisect": null,
@@ -73,7 +73,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-21T18:12:16Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -160,26 +161,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T00:10:09.024Z",
-      "type": "batch-started",
-      "batchId": "b546",
-      "prs": [
-        23621,
-        22496,
-        23616
-      ],
-      "sha": "a87f079e6caead5587c708b077a67fa34317ff5d",
-      "detail": "3 PR(s) on b4d6f57b9e73; window 9; stacked on b545, compared with a3e510290dae",
-      "labeledAt": {
-        "22496": "2026-12-20T00:05:16Z",
-        "23616": "2026-12-20T00:05:23Z",
-        "23621": "2026-12-20T00:05:09Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50557650257"
-    },
     {
       "at": "2026-12-20T00:24:18.811Z",
       "type": "checks-red",
@@ -3036,9 +3017,19 @@
       ],
       "sha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50871546095"
+    },
+    {
+      "at": "2026-12-21T18:43:11.946Z",
+      "type": "checks-green",
+      "batchId": "b595",
+      "prs": [
+        22697
+      ],
+      "sha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50872191179"
     }
   ],
-  "updatedAt": "2026-12-21T18:40:13.045Z",
+  "updatedAt": "2026-12-21T18:43:27.503Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3049,5 +3040,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T18:40:09.005Z"
+  "lastFullReadAt": "2026-12-21T18:40:09.005Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-21T18:43:27.502Z"
+  }
 }
