@@ -989,6 +989,172 @@ test("frames held behind unresolved metadata are bounded by the deferral limit",
   await assert.rejects(consumed, /buffer limit exceeded/);
 });
 
+// ── an answer frame frees the metadata tails it does not continue ───────────────────────────
+
+const named = (event: Typed) => `event: ${event.type}\n` + frame(event);
+const responsesLane = { item_id: "msg_1", output_index: 0, content_index: 0 };
+
+// One stream per protocol. `open` leaves the last letter of "note s" held on a metadata path
+// that the answer deltas do not touch: it could still grow into a key prefix.
+const ANSWER_STREAMS = [
+  {
+    protocol: "OpenAI",
+    open: frame({ choices: [{ index: 0, delta: { content: "SMOKE" } }], usage_evidence: "note s" }),
+    lead: "SMOKE",
+    delta: (content: string, evidence?: string) =>
+      frame({ choices: [{ index: 0, delta: { content } }], usage_evidence: evidence }),
+    close: "data: [DONE]\n\n",
+    answer: (output: string) => contentOf(output),
+  },
+  {
+    protocol: "Claude",
+    open:
+      named({
+        type: "message_start",
+        message: { id: "msg_1", type: "message", role: "assistant", usage_evidence: "note s" },
+      }) +
+      named({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }),
+    lead: "",
+    delta: (text: string, evidence?: string) =>
+      named({
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "text_delta", text },
+        usage_evidence: evidence,
+      }),
+    close: named({ type: "content_block_stop", index: 0 }) + named({ type: "message_stop" }),
+    answer: (output: string) =>
+      sseEvents(output)
+        .map((event) => textAt(event.json, "delta.text"))
+        .join(""),
+  },
+  {
+    protocol: "Responses",
+    open: named({ type: "response.in_progress", response: { usage_evidence: "note s" } }),
+    lead: "",
+    delta: (delta: string, evidence?: string) =>
+      named({
+        type: "response.output_text.delta",
+        ...responsesLane,
+        delta,
+        usage_evidence: evidence,
+      }),
+    close: named({ type: "response.completed", response: { output: [] } }),
+    answer: (output: string) =>
+      sseEvents(output)
+        .filter((event) => event.event === "response.output_text.delta")
+        .map((event) => textAt(event.json, "delta"))
+        .join(""),
+  },
+];
+
+for (const { protocol, open, lead, delta, close, answer } of ANSWER_STREAMS) {
+  test(
+    `${protocol}: an answer delta is not held behind a metadata tail on another path`,
+    { timeout: 3000 },
+    async () => {
+      const { createCredentialSseTransform } =
+        await import("../../src/lib/streamingCredentialTransform.ts");
+      const transform = createCredentialSseTransform() as TransformStream<Uint8Array, Uint8Array>;
+      const reader = transform.readable.getReader();
+      const writer = transform.writable.getWriter();
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const text = "hello ".repeat(200);
+      const pending = writer.write(encoder.encode(open + delta(text)));
+      void pending.catch(() => {});
+      const deadline = AbortSignal.timeout(1500);
+      let received = "";
+      const read = async () => {
+        const item = await Promise.race([
+          reader.read(),
+          new Promise<never>((_, reject) => {
+            const fail = () => reject(new Error("the answer was held behind the metadata tail"));
+            if (deadline.aborted) fail();
+            else deadline.addEventListener("abort", fail, { once: true });
+          }),
+        ]);
+        if (!item.done) received += decoder.decode(item.value, { stream: true });
+        return item.done;
+      };
+      try {
+        // The terminal event is not written yet: the delta has to reach the client without it.
+        while (!answer(received).includes("hello")) assert.equal(await read(), false);
+        assert.ok(received.includes('"note s"'), "the held value did not go back to its frame");
+        await pending;
+        const closing = writer.write(encoder.encode(close)).then(() => writer.close());
+        void closing.catch(() => {});
+        while (!(await read()));
+        await closing;
+        assert.equal(answer(received), lead + text, "the answer changed on its way out");
+        assert.equal(received.split('"note s"').length, 2, "the value was emitted more than once");
+        assert.equal(sseEvents(received).at(-1)?.data, sseEvents(close).at(-1)?.data);
+      } finally {
+        await Promise.allSettled([reader.cancel(), pending, writer.closed]);
+      }
+    }
+  );
+
+  // The tail is freed only by answer text that goes out. An empty delta frees nothing, and
+  // neither does a short answer the window still holds: the halves stay joined.
+  for (const [what, middle] of [
+    ["an empty delta", ""],
+    ["an answer still inside the window", " there"],
+  ]) {
+    test(`${protocol}: ${what} between the halves of a split credential keeps it masked`, async () => {
+      const { createCredentialSseTransform } =
+        await import("../../src/lib/streamingCredentialTransform.ts");
+      const out = await runTransform(createCredentialSseTransform() as TransformStream, [
+        delta("hello", SECRET.slice(0, 6)),
+        delta(middle),
+        delta(" world", SECRET.slice(6)),
+        close,
+      ]);
+      assert.ok(!out.includes(SECRET.slice(6, 30)), "the second half was emitted unmasked");
+      assert.ok(out.includes("[REDACTED"), "the joined credential was not masked");
+      assert.equal(answer(out), "hello" + middle + " world");
+    });
+  }
+
+  // Only the tails of other frames go back: a frame that writes answer text keeps its own.
+  test(`${protocol}: a frame that writes answer text keeps the tail it carries itself`, async () => {
+    const { createCredentialSseTransform } =
+      await import("../../src/lib/streamingCredentialTransform.ts");
+    const text = "hello ".repeat(200);
+    const out = await runTransform(createCredentialSseTransform() as TransformStream, [
+      delta(text, SECRET.slice(0, 6)),
+      delta("", SECRET.slice(6)),
+      close,
+    ]);
+    assert.ok(!out.includes(SECRET.slice(6, 30)), "the second half was emitted unmasked");
+    assert.ok(out.includes("[REDACTED"), "the joined credential was not masked");
+    assert.equal(answer(out), text);
+  });
+}
+
+// The frames wait only while the answer window still holds the reply. Once answer text goes
+// out the tail is freed, so a long reply stays far below the limit.
+test("a reply behind a metadata tail does not run into the deferral limit", async () => {
+  const { createCredentialSseTransform } =
+    await import("../../src/lib/streamingCredentialTransform.ts");
+  const chunks = [
+    frame({ choices: [{ index: 0, delta: { content: "a " } }], usage_evidence: "sk-proj-" }),
+  ];
+  for (let i = 0; i < 80; i++) {
+    chunks.push(frame({ choices: [{ index: 0, delta: { content: "word ".repeat(13) } }] }));
+  }
+  chunks.push("data: [DONE]\n\n");
+  const out = await runTransform(
+    createCredentialSseTransform({ maxDeferredBytes: 2048 }) as TransformStream,
+    chunks
+  );
+  assert.equal(contentOf(out), "a " + "word ".repeat(13 * 80));
+  assert.deepEqual(
+    sseEvents(out).flatMap((event) => evidenceValues(event.json)),
+    ["sk-proj-"]
+  );
+});
+
 test(
   "Claude: completed usage on message_start does not hold the first text delta",
   { timeout: 3000 },

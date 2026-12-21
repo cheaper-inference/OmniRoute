@@ -389,6 +389,16 @@ export function isTerminalEvent(json: any): boolean {
   return !!json && typeof json.type === "string" && TERMINAL_EVENT_TYPES.has(json.type);
 }
 
+/** True when a Responses event is a `*.delta` that carries a non-empty string. */
+function isResponsesTextDelta(json: any): boolean {
+  return (
+    typeof json.type === "string" &&
+    json.type.endsWith(".delta") &&
+    typeof json.delta === "string" &&
+    json.delta !== ""
+  );
+}
+
 /**
  * True when a frame is a Chat Completions chunk carrying a `choices[].finish_reason`.
  *
@@ -598,8 +608,9 @@ export function createSseTextTransform(
     releaseResponsesLane?: (index: string) => void;
     // Metadata strings carry their own sliding window, keyed by path, so a credential split
     // across frames still redacts without ever entering the answer buffers. A frame whose
-    // value is partly held waits, in order, until the tail resolves; terminal events fold the
-    // tail back into that frame (sseMetadataHold), so it never leaves its envelope.
+    // value is partly held waits, in order, until the tail resolves; a frame that writes answer
+    // text and terminal events fold the tail back into that frame (sseMetadataHold), so it
+    // never leaves its envelope.
     metadataWindow?: MetadataWindow;
     maxDeferredBytes?: number;
     /**
@@ -744,6 +755,9 @@ export function createSseTextTransform(
 
           let matched = false;
           let metadataTouched = false;
+          // Set when the frame, as written, carries non-empty answer text (content, reasoning,
+          // tool input). Text the answer window still holds is not on the wire and does not count.
+          let answerText = false;
 
           const isStopSignal = isStreamStopSignal(json, deferChatFinish);
           const isSnapshot = checkIfSnapshot(json);
@@ -847,8 +861,10 @@ export function createSseTextTransform(
               if (typeof obj[key] === "string") {
                 if (
                   sanitizeAnswerString(deps, obj, key, parentKey, childPath, compositeKey, location)
-                )
+                ) {
                   matched = true;
+                  if (obj[key] !== "") answerText = true;
+                }
               } else if (typeof obj[key] === "object") {
                 descendAnswerChild(
                   obj,
@@ -888,6 +904,10 @@ export function createSseTextTransform(
                 isSnapshot
               );
             }
+            // Answer text the frame still carries once the buffers took their share.
+            const writesText = ({ holder, field }: ClaudeStreamedPath) =>
+              typeof holder?.[field] === "string" && holder[field] !== "";
+            if (streamed.some(writesText)) answerText = true;
             // The block index scopes a metadata window, so two blocks never share one.
             redactClaudeFrameStrings(
               json,
@@ -908,6 +928,7 @@ export function createSseTextTransform(
           if (isResponses) {
             responsesStream = true;
             emitResponses(responses.transform(json), controller);
+            answerText = isResponsesTextDelta(json);
             matched = true;
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
@@ -956,6 +977,9 @@ export function createSseTextTransform(
           // `message_stop` / `response.completed` end the stream for the client: what is still
           // held goes back into its own frame first (this one included), never after them.
           if (isTerminalEvent(json)) releaseHeld(controller);
+          // The reply must not wait on metadata: a frame that writes answer text frees the tails
+          // held on the paths it does not continue, and the frames behind them go out with it.
+          if (answerText) hold?.releaseUntouched(json);
           if (pendingEventLine) {
             write(controller, pendingEventLine + "\n");
             pendingEventLine = "";

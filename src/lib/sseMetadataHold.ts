@@ -6,8 +6,9 @@
 // So the frame that owns an unresolved tail is not written yet: it waits in an ordered queue
 // (with everything after it, so the wire order never changes) until the tail resolves. A later
 // frame on the same path takes the tail over through the window and frees the earlier frame;
-// a terminal event (or the end of the stream) folds every remaining tail, masked, back into
-// the field it came from and writes the queue out.
+// a frame that writes answer text hands back, masked, the tails it does not continue, so the
+// reply never waits on them; a terminal event (or the end of the stream) folds every remaining
+// tail, masked, back into the field it came from and writes the queue out.
 //
 // A leaf module on purpose: sseTextTransform.ts imports it, and it imports nothing.
 
@@ -51,6 +52,12 @@ export interface MetadataHold {
   write: (text: string, sink: Sink) => void;
   /** Write a frame; it waits while it owns a held tail or an earlier frame still waits. */
   writeFrame: (frame: Frame, render: () => string, sink: Sink) => void;
+  /**
+   * Fold back, masked, every tail held by a frame other than `frame`. The frames that waited
+   * on them go out with the next write. A value that continues one of those paths later is
+   * then masked on its own.
+   */
+  releaseUntouched: (frame: Frame) => void;
   /** Fold every held tail into its own field, masked, and write out every waiting frame. */
   releaseAll: (sink: Sink) => void;
   /** Drop waiting output after the stream errored or was cancelled. */
@@ -216,6 +223,9 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
     },
     write: (text, sink) => frames.write(text, sink),
     writeFrame: (frame, render, sink) => frames.writeFrame(frame, render, sink),
+    releaseUntouched(frame) {
+      for (const [path, owner] of Array.from(owners)) if (owner.frame !== frame) releasePath(path);
+    },
     releaseAll(sink) {
       for (const path of Array.from(owners.keys())) releasePath(path);
       frames.drain(sink);
