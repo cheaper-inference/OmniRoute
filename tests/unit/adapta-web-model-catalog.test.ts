@@ -105,7 +105,8 @@ test("a catalog id sends its key in modelAi with the chat ids the body needs", a
     ["user", "assistant", "user"]
   );
   assert.equal(new Set(body.messages.map((message) => message.id)).size, 3);
-  assert.equal(body.messages[1].metadata?.model, "CLAUDE_5_5_SONNET");
+  // The "hi there" turn names no model, so none is claimed for it (#18673, owner decision).
+  assert.equal(body.messages[1].metadata?.model, undefined);
   assert.equal(body.messages[1].metadata?.chatId, body.chatId);
 });
 
