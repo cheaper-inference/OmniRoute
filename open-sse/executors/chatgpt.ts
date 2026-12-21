@@ -9,6 +9,7 @@ import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
 import { errorResponse } from "../utils/error.ts";
+import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
 
 const record = z.record(z.string(), z.unknown());
 const bodySchema = record;
@@ -77,7 +78,11 @@ export function prepareChatGptRequest(model: string, source: unknown) {
     const clientTools = tools.filter((tool) => tool.type === "function" || tool.type === "custom");
     body.tools = tools.filter((tool) => tool.type !== "function" && tool.type !== "custom");
     if (clientTools.length)
-      (body.input as unknown[]).unshift({ type: "additional_tools", role: "developer", tools: clientTools });
+      (body.input as unknown[]).unshift({
+        type: "additional_tools",
+        role: "developer",
+        tools: clientTools,
+      });
   }
   return body;
 }
@@ -100,8 +105,22 @@ export class ChatGptExecutor extends BaseExecutor {
     };
   }
 
-  transformRequest(model: string, body: unknown) {
-    return prepareChatGptRequest(model, body);
+  transformRequest(
+    model: string,
+    body: unknown,
+    _stream?: boolean,
+    credentials?: ProviderCredentials | null
+  ) {
+    const request = prepareChatGptRequest(model, body);
+    // #23635: without a per-conversation key the Responses API picks a new one per request,
+    // so later turns never hit the prompt cache. Derive one from the turn-1 anchor; the base
+    // executor repeats it as the session_id header (applyCodexCacheSessionHeader).
+    const clientKey = request.prompt_cache_key;
+    if (typeof clientKey !== "string" || !clientKey.trim()) {
+      const derived = deriveCodexConversationCacheKey(request, credentials);
+      if (derived) request.prompt_cache_key = derived;
+    }
+    return request;
   }
 
   async refreshCredentials(credentials: ProviderCredentials, log: ExecutorLog | null) {
