@@ -139,6 +139,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
   trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
@@ -192,6 +193,7 @@ export type ExecuteProviderRequestDeps = {
   stream: boolean;
   streamController: { signal: AbortSignal };
   targetFormat: string;
+  automaticOpenAIResponses?: boolean;
   trace: (label: string, extra?: Record<string, unknown>) => void;
   traceId: string;
   translatedBody: Record<string, unknown>;
@@ -361,6 +363,12 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          if (
+            deps.automaticOpenAIResponses &&
+            !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
+          ) {
+            bodyToSend.store = false;
+          }
           const executionConnectionId = getExecutionConnectionId(execCreds);
           const attemptConnectionId = executionConnectionId || connectionId;
           const ownerFence =

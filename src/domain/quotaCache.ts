@@ -97,6 +97,8 @@ import {
 } from "./quotaCacheState";
 import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
 import { updateQuotaBurnMetrics } from "./quotaBurnMetrics";
+import { shouldSkipIdleAntigravityPoll } from "./antigravityQuotaPollGate";
+import { getLastServedRequestAt } from "@/lib/db/connectionLocalUsage";
 import {
   persistQuotaWindowSnapshots,
   retireUnreportedQuotaWindows,
@@ -1298,6 +1300,17 @@ async function refreshEntry(entry: QuotaCacheEntry) {
       return;
     }
 
+    // Antigravity/agy: no background quota read for an account that has served no request lately.
+    if (
+      shouldSkipIdleAntigravityPoll(
+        connection as { provider?: string; lastUsedAt?: string },
+        entry,
+        Date.now(),
+        () => getLastServedRequestAt(entry.connectionId)
+      )
+    ) {
+      return;
+    }
     const fence =
       connection.provider === "codex"
         ? captureCodexConnectionFence(connection, entry.connectionId)

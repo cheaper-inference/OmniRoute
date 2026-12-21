@@ -78,8 +78,11 @@ const STREAM_FAILED_MESSAGE =
 // 1784465227489-a2cbc0 / 1784457764961-73 territory: a client that gives up with no
 // visible reason). See OPENAI_CHAT_ERROR_FRAME / OPENAI_RESPONSES_ERROR_FRAME below
 // for the per-format-correct alternatives.
+// The top-level `type: "error"` is the Anthropic envelope; without it the SDK cannot read
+// the frame as an error event.
 const ERROR_FRAME = ENCODER.encode(
   `event: error\ndata: ${JSON.stringify({
+    type: "error",
     error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
   })}\n\n`
 );

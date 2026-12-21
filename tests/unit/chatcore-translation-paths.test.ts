@@ -1270,6 +1270,7 @@ test("chatCore applies payload rules after translating Responses input into Chat
 
   const { call, result } = await invokeChatCore({
     provider: "openai",
+    modelTargetFormat: FORMATS.OPENAI,
     model: "gpt-4o-mini",
     endpoint: "/v1/responses",
     body: {
@@ -2213,6 +2214,7 @@ test("chatCore surfaces translation errors with explicit status codes", async ()
 
   const { result } = await invokeChatCore({
     provider: "openai",
+    modelTargetFormat: FORMATS.OPENAI,
     model: "gpt-4o-mini",
     endpoint: "/v1/responses",
     body: {
@@ -2246,6 +2248,7 @@ test("chatCore returns 500 when translation throws a generic error", async () =>
 
   const { result } = await invokeChatCore({
     provider: "openai",
+    modelTargetFormat: FORMATS.OPENAI,
     model: "gpt-4o-mini",
     endpoint: "/v1/responses",
     body: {

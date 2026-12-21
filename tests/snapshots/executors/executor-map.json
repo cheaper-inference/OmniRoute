@@ -365,6 +365,11 @@
       "configSource": "glmt",
       "provider": "glmt"
     },
+    "google-ai-ultra-hermes": {
+      "className": "GoogleAiUltraExecutor",
+      "configSource": "<custom-config>",
+      "provider": "google-ai-ultra-hermes"
+    },
     "grok-cli": {
       "className": "GrokCliExecutor",
       "configSource": "grok-cli",
@@ -756,6 +761,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 151,
+  "keyCount": 152,
   "sharedInstances": []
 }

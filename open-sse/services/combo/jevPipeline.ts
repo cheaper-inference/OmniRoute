@@ -364,7 +364,8 @@ async function previewJevSessionStickiness(
   if (disableSessionStickiness) {
     return { targets, sticky: { targets, messageHash: null, stuck: false } };
   }
-  if (targets.length <= 1) return { targets, sticky: noPin };
+  if (targets.length <= 1 && targets[0]?.pinnedSessionAdmission !== true)
+    return { targets, sticky: noPin };
 
   let previewTargets = targets;
   if (
