@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { buildTarGz } from "../../../helpers/tarGzFixture.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-singbox-installer-"));
 
@@ -146,6 +147,41 @@ test("singbox installer: pinned checksum table is well-formed and covers every r
     assert.match(sum, /^[0-9a-f]{64}$/, `${key} must be a lowercase SHA256 hex digest`);
   }
 });
+
+test(
+  "singbox installer: install() rejects an archive whose binary is a symlink (#23705)",
+  {
+    skip: !POSIX_HOST,
+  },
+  async () => {
+    const version = singbox.SINGBOX_PINNED_VERSION;
+    const topDir = `sing-box-${version}-${hostPlatform}-${hostArch}`;
+    const outside = path.join(TEST_DATA_DIR, "outside-binary");
+    fs.writeFileSync(outside, "outside");
+    const bytes = buildTarGz([
+      { name: topDir, type: "5" },
+      { name: `${topDir}/LICENSE`, content: "fixture license\n" },
+      { name: `${topDir}/sing-box`, type: "2", linkName: "../../../outside-binary" },
+    ]);
+    const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    const f = stubFetch(bytes);
+    try {
+      await assert.rejects(
+        () =>
+          singbox.installWithChecksums(version, {
+            [PLATFORM_KEY]: sha256,
+          }),
+        /Unsafe archive entry type "2" .* is not allowed in release archives/
+      );
+      assert.equal(fs.existsSync(singbox.getBinPath()), false);
+      assert.equal(await singbox.getInstalledVersion(), null);
+      assert.equal(fs.readFileSync(outside, "utf8"), "outside");
+    } finally {
+      f.restore();
+      fs.rmSync(outside, { force: true });
+    }
+  }
+);
 
 test(
   "singbox installer: install() rejects an archive that has no sing-box binary after extraction",

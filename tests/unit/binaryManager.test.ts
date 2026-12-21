@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import crypto from "node:crypto";
+import { buildTarGz } from "../helpers/tarGzFixture.ts";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-binmgr-test-"));
 const originalDataDir = process.env.DATA_DIR;
@@ -351,7 +352,10 @@ describe("binaryManager", () => {
       const tarLog = path.join(tmpDir, `tar-args-${version}.txt`);
       const originalPath = process.env.PATH;
       const originalFetch = globalThis.fetch;
-      const archiveBody = `archive-${version}`;
+      // A real gzipped tar: the safe extractor parses tar headers before it
+      // shells out, so this fixture must be a valid archive even though the
+      // fake `tar` below performs the extraction.
+      const archiveBody = buildTarGz([{ name: "cli-proxy-api", content: "arm-binary" }]);
       const sha = crypto
         .createHash("sha256")
         .update(checksumOf ?? archiveBody)
@@ -361,6 +365,7 @@ describe("binaryManager", () => {
       fs.writeFileSync(
         path.join(fakeTarDir, "tar"),
         '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_TAR_LOG"\n' +
+          'case "$1" in -tzf|-tvzf) exit 0 ;; esac\n' +
           "printf 'arm-binary' > \"$4/cli-proxy-api\"\n"
       );
       fs.chmodSync(path.join(fakeTarDir, "tar"), 0o755);

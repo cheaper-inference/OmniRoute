@@ -22,15 +22,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { pipeline } from "node:stream/promises";
 import { DATA_DIR } from "@/lib/db/core";
 import { upsertVersionManagerTool } from "@/lib/db/versionManager";
-import { getTargetPlatform, buildExtractZipCommand } from "@/lib/versionManager/binaryManager.ts";
+import { getTargetPlatform } from "@/lib/versionManager/binaryManager.ts";
+import { extractTarGzSafely, extractZipSafely } from "@/lib/versionManager/archiveSafety.ts";
 import { InstallError } from "./utils";
-
-const execFileAsync = promisify(execFile);
 
 export const SINGBOX_DEFAULT_PORT = 20140;
 export const SINGBOX_INSTALL_DIR = path.join(DATA_DIR, "services", "singbox");
@@ -208,10 +205,9 @@ async function extractArchive(
   platform: string
 ): Promise<void> {
   if (platform === "windows") {
-    const { command, args } = buildExtractZipCommand("win32", archivePath, destDir);
-    await execFileAsync(command, args);
+    await extractZipSafely(archivePath, destDir, "win32");
   } else {
-    await execFileAsync("tar", ["xzf", archivePath, "-C", destDir]);
+    await extractTarGzSafely(archivePath, destDir);
   }
 }
 
@@ -262,7 +258,12 @@ async function downloadRealBinary(
 
   const extractDir = path.join(workDir, `sing-box-${version}-${platform}-${arch}`);
   fs.rmSync(extractDir, { recursive: true, force: true });
-  await extractArchive(archivePath, workDir, platform);
+  try {
+    await extractArchive(archivePath, workDir, platform);
+  } catch (error) {
+    fs.rmSync(archivePath, { force: true });
+    throw error;
+  }
   fs.unlinkSync(archivePath);
 
   const binName = platform === "windows" ? "sing-box.exe" : "sing-box";
