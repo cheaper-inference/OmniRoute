@@ -24,6 +24,8 @@ import {
 } from "./chatCore/failureUsage.ts";
 import { buildRequestTranslationErrorResult } from "./chatCore/requestTranslationError.ts";
 import {
+  bodyForContextEstimate,
+  contextMessagesForEstimate,
   estimateCalibratedFinalInputTokens,
   estimateFinalInputTokenBreakdown,
   estimateFinalInputTokenBreakdownAsync,
@@ -1646,6 +1648,7 @@ async function handleChatCoreInner({
   const compressionBody = body
     ? adaptBodyForCompression(body as Record<string, unknown>).body
     : null;
+  const omitKiroThinking = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.KIRO;
   const allMessages = compressionBody?.messages || body?.contents || body?.request?.contents || [];
   let cavemanOutputModeApplied = false;
   let cavemanOutputModeIntensity: string | null = null;
@@ -1707,8 +1710,9 @@ async function handleChatCoreInner({
   // Strict model proofs cannot invoke auxiliary compression providers or prewarmers.
   // This trusted in-process fence is never accepted from a client header/body.
   if (!validationExecutorFence && body && Array.isArray(allMessages) && allMessages.length > 0) {
-    let estimatedTokens = await estimateTokensOffload(allMessages, () =>
-      estimateTokens(allMessages)
+    const countedMessages = contextMessagesForEstimate(allMessages, omitKiroThinking);
+    let estimatedTokens = await estimateTokensOffload(countedMessages, () =>
+      estimateTokens(countedMessages)
     );
     const compressionSettingsResult = await resolveCompressionSettings(log);
     const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
@@ -2010,9 +2014,12 @@ async function handleChatCoreInner({
               cavemanOutputModeApplied = true;
               cavemanOutputModeIntensity =
                 outputStyleResult.appliedStyles?.map((s) => `${s.id}:${s.level}`).join(",") ?? null;
-              estimatedTokens = await estimateTokensOffload(
+              const styledMessages = contextMessagesForEstimate(
                 body?.messages ?? body?.input ?? [],
-                () => estimateTokens(body?.messages ?? body?.input ?? [])
+                omitKiroThinking
+              );
+              estimatedTokens = await estimateTokensOffload(styledMessages, () =>
+                estimateTokens(styledMessages)
               );
               log?.debug?.("COMPRESSION", "Output styles applied");
             } else if (
@@ -2213,7 +2220,14 @@ async function handleChatCoreInner({
           }
           if (result.compressed) {
             body = result.body as typeof body;
+            // The compressor measures the whole body, including thinking Kiro discards.
             estimatedTokens = result.stats.compressedTokens;
+            if (omitKiroThinking) {
+              const keptMessages = contextMessagesForEstimate(body.messages, true);
+              estimatedTokens = await estimateTokensOffload(keptMessages, () =>
+                estimateTokens(keptMessages)
+              );
+            }
             tokensCompressed = Math.max(
               0,
               result.stats.originalTokens - result.stats.compressedTokens
@@ -2511,7 +2525,7 @@ async function handleChatCoreInner({
   // calibrated guard total, and the last-resort compaction log below all read
   // the same numbers, so the full-body scan runs once instead of three times.
   let finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-    body as Record<string, unknown> | null | undefined,
+    bodyForContextEstimate(body as Record<string, unknown> | null | undefined, omitKiroThinking),
     targetFormat
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
@@ -2571,7 +2585,10 @@ async function handleChatCoreInner({
         maxTokens: Math.max(1, lastResortCeiling - finalInputBreakdown.tools - 1),
         fits: (candidate) => {
           const restored = restoreCached(candidate);
-          const breakdown = estimateFinalInputTokenBreakdown(restored, targetFormat);
+          const breakdown = estimateFinalInputTokenBreakdown(
+            bodyForContextEstimate(restored, omitKiroThinking),
+            targetFormat
+          );
           return (
             estimateCalibratedFinalInputTokens(restored, provider, effectiveModel, breakdown) <
             lastResortCeiling
@@ -2582,7 +2599,7 @@ async function handleChatCoreInner({
       if (!cachedResult.compressed) break;
       body = restoreCached(cachedResult.body);
       finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-        body as Record<string, unknown>,
+        bodyForContextEstimate(body as Record<string, unknown>, omitKiroThinking),
         targetFormat
       );
       finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
@@ -2665,7 +2682,7 @@ async function handleChatCoreInner({
         })
       : lastResortResult.body;
     finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-      body as Record<string, unknown>,
+      bodyForContextEstimate(body as Record<string, unknown>, omitKiroThinking),
       targetFormat
     );
     finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
