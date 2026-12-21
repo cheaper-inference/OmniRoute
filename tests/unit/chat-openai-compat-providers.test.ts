@@ -96,3 +96,11 @@ test("upstage chat catalog does not include non-chat specialty models", () => {
   assert.equal(modelIds.includes("embedding-query"), false);
   assert.equal(modelIds.includes("embedding-passage"), false);
 });
+
+test("CoreWeave keeps the wandb provider ID and namespaced model IDs", () => {
+  const provider = APIKEY_PROVIDERS.wandb;
+  assert.equal(provider.name, "CoreWeave Serverless Inference");
+  assert.equal(provider.alias, "wandb");
+  assert.equal(REGISTRY.wandb.baseUrl, "https://api.inference.wandb.ai/v1/chat/completions");
+  assert.ok(getModelsByProviderId("wandb").every((model) => model.id.includes("/")));
+});
