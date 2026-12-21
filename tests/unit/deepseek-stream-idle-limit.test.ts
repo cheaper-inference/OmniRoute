@@ -8,6 +8,8 @@ import { STREAM_IDLE_TIMEOUT_MS } from "../../open-sse/config/constants.ts";
 
 // DeepSeek asks clients to allow at least 15 minutes of silence between chunks while a request
 // waits in its queue. The global idle limit is 10 minutes; only DeepSeek targets get more.
+// These tests cover the idle watchdog alone. With the default settings the HTTP body timeout
+// (FETCH_BODY_TIMEOUT_MS, 10 minutes) ends a silent stream before the watchdog's 15 minutes.
 
 const FIFTEEN_MIN = 15 * 60_000;
 
@@ -42,7 +44,7 @@ test("an operator limit above 15 minutes, or 0 (disabled), still wins for DeepSe
   assert.equal(resolveStreamIdleTimeoutMs("openai", 0), 0);
 });
 
-test("a stream stays open for 11 minutes of DeepSeek silence and closes after the limit", async (t) => {
+test("the idle watchdog keeps a DeepSeek stream open for 11 silent minutes and closes it after its limit", async (t) => {
   const { createPassthroughStreamWithLogger } = await import("../../open-sse/utils/stream.ts");
   const warn = t.mock.method(console, "warn", () => {});
   const idleClosed = (provider: string, silentMs: number) => {
