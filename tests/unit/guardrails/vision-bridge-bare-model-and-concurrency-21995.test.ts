@@ -9,22 +9,15 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vb-21995-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
-const ORIGINAL_API_KEY_SECRET = process.env.API_KEY_SECRET;
-process.env.API_KEY_SECRET ??= randomUUID();
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../../src/lib/db/core.ts");
-const { createProviderConnection, updateProviderConnection } =
-  await import("../../../src/lib/db/providers.ts");
-const { createApiKey, updateApiKeyPermissions, getApiKeyMetadata } =
-  await import("../../../src/lib/db/apiKeys.ts");
 const { setModelAlias } = await import("../../../src/lib/db/models.ts");
 const { invalidateDbCache } = await import("../../../src/lib/db/readCache.ts");
 const { resetSyncedVisionVerdictMemoForTests } =
@@ -37,10 +30,6 @@ const {
   runBoundedVisionDescriptions,
 } = await import("../../../src/lib/guardrails/visionBridgeDescribePool.ts");
 const { resetGuardrailsForTests } = await import("../../../src/lib/guardrails/registry.ts");
-const { getSharedBridgeCacheFor } =
-  await import("../../../src/lib/guardrails/modalityBridge/bridgeCache.ts");
-const { resolveVisionBridgeRuntimeSettings } =
-  await import("../../../src/shared/constants/modalityBridgeDefaults.ts");
 import type { GuardrailContext } from "../../../src/lib/guardrails/base.ts";
 import type { VisionModelConfig } from "../../../src/lib/guardrails/visionBridgeHelpers.ts";
 
@@ -49,8 +38,6 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (ORIGINAL_DATA_DIR === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = ORIGINAL_DATA_DIR;
-  if (ORIGINAL_API_KEY_SECRET === undefined) delete process.env.API_KEY_SECRET;
-  else process.env.API_KEY_SECRET = ORIGINAL_API_KEY_SECRET;
 });
 
 function resetDbState() {
@@ -208,7 +195,7 @@ test("#23641: a bare alias uses its target instead of its own vision-looking mod
   assert.equal((result.meta as Record<string, unknown> | undefined)?.imagesKept, 1);
 });
 
-test("#23641: an alias name cannot prove vision for an undeclared target", async (t) => {
+test("#23641: an alias name cannot prove vision for an undeclared target", async () => {
   resetDbState();
   const alias = "claude-opus-5-5";
   const target = "openai/undeclared-model-23641";
@@ -218,20 +205,14 @@ test("#23641: an alias name cannot prove vision for an undeclared target", async
   invalidateDbCache();
   assert.equal(getResolvedModelCapabilities(target).supportsVision, null);
 
-  const settings = {
-    ...baseSettings(),
-    visionBridgeModel: bridgeModel,
-    visionBridgeRerouteTextOnly: true,
-    modalityBridgeCacheEnabled: true,
-  };
-  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
-  // Do not seed or read real cache values: verify only the expected store contract.
-  const lookup = t.mock.method(cache, "get", () => undefined);
-  const store = t.mock.method(cache, "set", () => {});
   let describeCalls = 0;
   const guardrail = new VisionBridgeGuardrail({
     deps: {
-      getSettings: async () => settings,
+      getSettings: async () => ({
+        ...baseSettings(),
+        visionBridgeModel: bridgeModel,
+        visionBridgeRerouteTextOnly: true,
+      }),
       resolveComboVisionDecision: async () => "not-combo",
       hasUsableCredentials: async (model) => model === bridgeModel || model === target,
       callVisionModel: async () => {
@@ -249,374 +230,66 @@ test("#23641: an alias name cannot prove vision for an undeclared target", async
   assert.equal((result.modifiedPayload as Record<string, unknown>)?.model, alias);
   assert.equal((result.meta as Record<string, unknown> | undefined)?.rerouted, undefined);
   assert.equal(describeCalls, 1);
-  assert.deepEqual(
-    [lookup.mock.callCount(), store.mock.callCount()],
-    [0, 0],
-    "a resolved bare alias must neither read nor write the shared caption cache"
-  );
 });
 
-test("#23654: captions are reused only with the same verified account and effective prompt", async () => {
+test("#23654: a resolved bare alias reuses the shared caption for an unchanged history image", async () => {
   resetDbState();
-  const alias = "bare-caption-scope-23654";
-  const target = "openai/undeclared-caption-target-23654";
-  const bridgeModel = "openai/gpt-4o";
-  await setModelAlias(alias, target);
-  const connection = await createProviderConnection({
-    provider: "openai",
-    authType: "apikey",
-    name: "synthetic caption account",
-    apiKey: "fixture-only-vision-account",
-  });
+  const db = core.getDbInstance();
+  const bareAlias = "history-caption-alias-23654";
+  const resolvedTarget = "openai/text-only-history-23654";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run(
+    "openai",
+    JSON.stringify([
+      { id: "text-only-history-23654", name: "text-only-history-23654", supportsVision: false },
+    ])
+  );
+  await setModelAlias(bareAlias, resolvedTarget);
   invalidateDbCache();
-  async function makeKey(name: string) {
-    const key = await createApiKey(name, "fixture-machine");
-    await updateApiKeyPermissions(key.id, { allowedConnections: [connection.id] });
-    const info = await getApiKeyMetadata(key.key);
-    assert.ok(info?.keyHash);
-    return info as unknown as Record<string, unknown>;
-  }
-  const firstKey = await makeKey("first-fixture-key");
-  const secondKey = await makeKey("second-fixture-key");
-  const settings = {
-    ...baseSettings(),
-    modalityBridgeVisionMode: "describe",
-    modalityBridgeVisionModel: bridgeModel,
-    modalityBridgeVisionTaskAware: true,
-    modalityBridgeCacheEnabled: true,
-  };
-  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
-  cache.clear();
-  let calls = 0;
-  let reportRoute = true;
-  let reportedModel = "gpt-4o";
+  assert.equal(getResolvedModelCapabilities(resolvedTarget).supportsVision, false);
+
+  const image = `data:image/png;base64,${Buffer.from(`history-image-23654-${Date.now()}`).toString("base64")}`;
+  let describeCalls = 0;
   const guardrail = new VisionBridgeGuardrail({
     deps: {
-      getSettings: async () => settings,
-      resolveComboVisionDecision: async () => "not-combo",
-      hasUsableCredentials: async () => true,
-      callVisionModel: async (_image, configuration) => {
-        calls++;
-        if (reportRoute) {
-          configuration.onCaptionRoute?.({
-            connectionId: connection.id,
-            provider: "openai",
-            model: reportedModel,
-          });
-        }
-        return "Synthetic caption";
+      getSettings: async () => ({ ...baseSettings(), modalityBridgeCacheEnabled: true }),
+      hasUsableCredentials: async (candidate: string) => candidate === resolvedTarget,
+      callVisionModel: async () => {
+        describeCalls++;
+        return "A bar chart with three bars.";
       },
     },
   });
+  const firstTurn = {
+    role: "user",
+    content: [
+      { type: "text", text: "What does this chart show?" },
+      { type: "image_url", image_url: { url: image } },
+    ],
+  };
 
-  const run = (
-    key: Record<string, unknown>,
-    prompt: string,
-    image = "data:image/png;base64,aW1hZ2UtZml4dHVyZQ==",
-    followUp?: string
-  ) =>
-    guardrail.preCall(
-      {
-        model: alias,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: prompt },
-              { type: "image_url", image_url: { url: image } },
-            ],
-          },
-          ...(followUp ? [{ role: "user", content: followUp }] : []),
-        ],
-      },
-      {
-        model: alias,
-        apiKeyInfo: key,
-        log: silentLog(),
-      }
-    );
-
-  assert.equal((await run(firstKey, "Read the title")).block, false);
-  await run(firstKey, "Read the title");
-  assert.equal(calls, 1, "identical context captions once");
-  await run(firstKey, "Read the footnote");
-  assert.equal(calls, 2, "changed task focus gets a fresh caption");
-  await run(secondKey, "Read the title");
-  assert.equal(calls, 3, "another caller cannot reuse the entry");
-
-  await updateProviderConnection(connection.id, { apiKey: "fixture-only-rotated-vision-account" });
-  await run(firstKey, "Read the title");
-  assert.equal(calls, 4, "connection rotation invalidates existing captions");
-
-  reportRoute = false;
-  await run(firstKey, "Read the date");
-  await run(firstKey, "Read the date");
-  assert.equal(calls, 6, "a caption without a verified producer is never reused");
-
-  reportRoute = true;
-  reportedModel = "gpt-4o-mini";
-  await run(firstKey, "Read the date");
-  await run(firstKey, "Read the date");
-  assert.equal(calls, 8, "a different producer model is never reused");
-
-  reportedModel = "gpt-4o";
-  const remote = "https://example.com/mutable-caption-input.png";
-  await run(firstKey, "Read the title", remote);
-  await run(firstKey, "Read the title", remote);
-  assert.equal(calls, 10, "a mutable URL is not proof of unchanged image bytes");
-
-  settings.modalityBridgeVisionTaskAware = false;
-  await run(firstKey, "Read the title");
-  await run(firstKey, "Read the title", undefined, "Summarize it");
-  assert.equal(
-    calls,
-    11,
-    "a resent transcript reuses the caption if the effective prompt is unchanged"
+  const first = await guardrail.preCall(
+    { model: bareAlias, messages: [firstTurn] },
+    { model: bareAlias, log: silentLog() }
+  );
+  // Clients resend the whole transcript, so the follow-up still carries the turn-1 image.
+  const followUp = await guardrail.preCall(
+    {
+      model: bareAlias,
+      messages: [
+        firstTurn,
+        { role: "assistant", content: "It shows three bars." },
+        { role: "user", content: "Which bar is the tallest?" },
+      ],
+    },
+    { model: bareAlias, log: silentLog() }
   );
 
-  await run({ ...firstKey, launchSession: { id: "fixture-launch-session" } }, "Read the title");
-  await run({ ...firstKey, keyHash: null }, "Read the title");
-  assert.equal(calls, 13, "a derived or unproven principal cannot read direct-key captions");
-  cache.clear();
-});
-
-test("#23654: an unpinned API key can reuse a verified caption on its single loopback account", async (t) => {
-  resetDbState();
-  const { getRuntimePorts } = await import("../../../src/lib/runtime/ports.ts");
-  const loopback = `http://localhost:${getRuntimePorts().port}/v1`;
-  const controls = ["VISION_BRIDGE_BASE_URL", "VISION_BRIDGE_API_KEY", "OPENAI_API_KEY"] as const;
-  const previousEnv = controls.map((name) => [name, process.env[name]] as const);
-  process.env.VISION_BRIDGE_BASE_URL = loopback;
-  delete process.env.VISION_BRIDGE_API_KEY;
-  delete process.env.OPENAI_API_KEY;
-  t.after(() => {
-    for (const [name, value] of previousEnv) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  });
-
-  const alias = "unpinned-caption-23654";
-  await setModelAlias(alias, "openai/undeclared-unpinned-23654");
-  const account = await createProviderConnection({
-    provider: "openai",
-    authType: "apikey",
-    name: "fixture account one",
-    apiKey: "fixture-only-unpinned-one",
-  });
-  async function makeKey(name: string) {
-    const key = await createApiKey(name, "fixture-machine");
-    const info = await getApiKeyMetadata(key.key);
-    assert.ok(info?.keyHash);
-    return info as unknown as Record<string, unknown>;
-  }
-  const key = await makeKey("unpinned-caption-fixture");
-  const otherKey = await makeKey("other-caption-fixture");
-
-  const settings = {
-    ...baseSettings(),
-    modalityBridgeVisionMode: "describe",
-    modalityBridgeVisionModel: "openai/gpt-4o",
-    modalityBridgeVisionTaskAware: false,
-    modalityBridgeCacheEnabled: true,
-  };
-  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
-  cache.clear();
-  t.after(() => cache.clear());
-  const calls: VisionModelConfig[] = [];
-  const guardrail = new VisionBridgeGuardrail({
-    deps: {
-      getSettings: async () => settings,
-      resolveComboVisionDecision: async () => "not-combo",
-      hasUsableCredentials: async () => true,
-      callVisionModel: async (_image, config) => {
-        calls.push(config);
-        config.onCaptionRoute?.({
-          provider: "openai",
-          model: "gpt-4o",
-          connectionId: account.id,
-        });
-        return "Fixture caption";
-      },
-    },
-  });
-  const run = (apiKeyInfo?: Record<string, unknown>) =>
-    guardrail.preCall(
-      {
-        model: alias,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "image_url", image_url: { url: "data:image/png;base64,Zml4dHVyZQ==" } },
-            ],
-          },
-        ],
-      },
-      { model: alias, apiKeyInfo, log: silentLog() }
-    );
-
-  await run(key);
-  await run(key);
-  assert.equal(calls.length, 1, "the same authenticated unpinned caller describes once");
-  assert.equal(calls[0].keyScope?.apiKeyId, key.id);
-
-  await run(otherKey);
-  await run(otherKey);
-  assert.equal(calls.length, 2, "another authenticated key gets its own caption");
-
-  await run();
-  await run();
-  assert.equal(calls.length, 4, "anonymous traffic cannot use keyed captions");
-  assert.equal(calls[3].keyScope, undefined);
-
-  process.env.VISION_BRIDGE_BASE_URL = "https://example.com/v1";
-  await run(key);
-  await run(key);
-  assert.equal(calls.length, 6, "an external endpoint cannot use loopback captions");
-  assert.equal(calls[5].keyScope, undefined);
-  process.env.VISION_BRIDGE_BASE_URL = loopback;
-
-  process.env.VISION_BRIDGE_API_KEY = "fixture-operator-key";
-  await run(key);
-  await run(key);
-  assert.equal(calls.length, 8, "an operator-keyed transport is not repurposed for caption reuse");
-  assert.equal(calls[7].keyScope, undefined);
-  delete process.env.VISION_BRIDGE_API_KEY;
-
-  await createProviderConnection({
-    provider: "openai",
-    authType: "apikey",
-    name: "fixture account two",
-    apiKey: "fixture-only-unpinned-two",
-  });
-  invalidateDbCache();
-  await run(key);
-  await run(key);
-  assert.equal(calls.length, 10, "a second account prevents reuse of the formerly unique route");
-  assert.equal(calls[9].keyScope, undefined);
-});
-
-test("#23654: the default direct describe reuses only the same authenticated caller's caption", async (t) => {
-  resetDbState();
-  const { callVisionModel } = await import("../../../src/lib/guardrails/visionBridgeHelpers.ts");
-  const controls = [
-    "VISION_BRIDGE_BASE_URL",
-    "VISION_BRIDGE_API_KEY",
-    "OPENAI_API_URL",
-    "OPENAI_API_KEY",
-  ];
-  const previousEnv = controls.map((name) => [name, process.env[name]] as const);
-  for (const name of controls) delete process.env[name];
-  process.env.OPENAI_API_KEY = "fixture-direct-openai";
-  t.after(() => {
-    for (const [name, value] of previousEnv) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  });
-  const alias = "direct-caption-23654";
-  await setModelAlias(alias, "openai/text-only-direct-caption-23654");
-  core
-    .getDbInstance()
-    .prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
-    )
-    .run(
-      "openai",
-      JSON.stringify([
-        { id: "text-only-direct-caption-23654", name: "Text-only fixture", supportsVision: false },
-      ])
-    );
-  invalidateDbCache();
-  const makeKey = async (name: string) => {
-    const key = await createApiKey(name, "fixture-machine");
-    const info = await getApiKeyMetadata(key.key);
-    assert.ok(info?.keyHash);
-    return info as unknown as Record<string, unknown>;
-  };
-  const key = await makeKey("direct-caption");
-  const other = await makeKey("direct-caption-other");
-  const settings = {
-    ...baseSettings(),
-    modalityBridgeVisionMode: "describe",
-    modalityBridgeVisionModel: "openai/gpt-4o-mini",
-    modalityBridgeVisionTaskAware: true,
-    modalityBridgeCacheEnabled: true,
-  };
-  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
-  cache.clear();
-  t.after(() => cache.clear());
-  let calls = 0;
-  let redirected = false;
-  const fetchImpl: typeof fetch = async (url) => {
-    calls++;
-    const response = Response.json({ choices: [{ message: { content: "Fixture caption" } }] });
-    Object.defineProperties(response, {
-      url: { value: String(url) },
-      redirected: { value: redirected },
-    });
-    return response;
-  };
-  const guardrail = new VisionBridgeGuardrail({
-    deps: {
-      getSettings: async () => settings,
-      resolveComboVisionDecision: async () => "not-combo",
-      hasUsableCredentials: async () => true,
-      callVisionModel: (image, config) =>
-        callVisionModel(
-          image,
-          { ...config, fetchImpl },
-          undefined,
-          { maxFallbackAttempts: 1 },
-          {
-            hasUsableCredentials: async () => true,
-          }
-        ),
-    },
-  });
-  async function run(apiKeyInfo?: Record<string, unknown>, focus = "Read the title") {
-    const result = await guardrail.preCall(
-      {
-        model: alias,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: focus },
-              { type: "image_url", image_url: { url: "data:image/png;base64,Zml4dHVyZQ==" } },
-            ],
-          },
-        ],
-      },
-      { model: alias, apiKeyInfo, log: silentLog() }
-    );
-    assert.ok(result.modifiedPayload);
-  }
-  await run(key);
-  await run(key);
-  assert.equal(calls, 1, "the default model reuses an unchanged caption for the same caller");
-  await run(other);
-  await run(other);
-  assert.equal(calls, 2, "a second caller has a separate entry");
-  await run();
-  await run();
-  assert.equal(calls, 4, "anonymous requests never share a caption");
-  await run(key, "Read the date");
-  await run(key, "Read the date");
-  assert.equal(calls, 5, "a changed task-aware prompt does not reuse the title caption");
-  process.env.OPENAI_API_KEY = "fixture-direct-openai-rotated";
-  await run(key);
-  assert.equal(calls, 6, "operator provider credential rotation invalidates the existing entry");
-  redirected = true;
-  await run(key, "Read the author");
-  await run(key, "Read the author");
-  assert.equal(calls, 8, "redirected results are not cached");
-  redirected = false;
-  process.env.VISION_BRIDGE_BASE_URL = "https://example.com/v1";
-  await run(key);
-  await run(key);
-  assert.equal(calls, 10, "a custom endpoint neither reads nor writes direct OpenAI entries");
+  assert.equal(first.block, false);
+  assert.equal(followUp.block, false);
+  assert.equal((followUp.modifiedPayload as { model?: string } | undefined)?.model, bareAlias);
+  assert.equal(describeCalls, 1, "the unchanged history image must reuse the shared caption");
 });
 
 test("#23641: a routed target on the forced bridge list is still described", async () => {

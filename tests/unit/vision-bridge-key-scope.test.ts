@@ -232,68 +232,37 @@ test("a request without an API key keeps the configured bridge model (unchanged)
 });
 
 test("a scoped describe call goes through the OmniRoute self-loop carrying the key id", async () => {
-  const receipts: unknown[] = [];
-  let responseMode: "live" | "cache" | "fallback" | "redirect" | "missing" = "live";
   const captured: Array<{ url: string; headers: Record<string, string> }> = [];
   const fetchImpl = (async (url: string, init: RequestInit = {}) => {
     captured.push({ url: String(url), headers: (init.headers || {}) as Record<string, string> });
-    const receiptHeaders = new Headers({
-      "Content-Type": "application/json",
-      "X-OmniRoute-Selected-Connection-Id": "fixture-connection",
-      "X-OmniRoute-Provider": "openai",
-      "X-OmniRoute-Model": "gpt-4o-mini",
-      "X-OmniRoute-Cache-Hit": "false",
-      "X-OmniRoute-Cache": "MISS",
+    return new Response(JSON.stringify({ choices: [{ message: { content: "described" } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
     });
-    if (responseMode === "cache") receiptHeaders.set("X-OmniRoute-Cache", "HIT");
-    if (responseMode === "fallback") receiptHeaders.set("X-OmniRoute-Account-Fallbacks", "1");
-    if (responseMode === "missing") receiptHeaders.delete("X-OmniRoute-Cache");
-    const response = Response.json(
-      { choices: [{ message: { content: "described" } }] },
-      { headers: receiptHeaders }
-    );
-    if (responseMode === "redirect") Object.defineProperty(response, "redirected", { value: true });
-    return response;
   }) as unknown as typeof fetch;
 
-  const describe = () =>
-    callVisionModel(
-      "data:image/png;base64,iVBORw0KGgo=",
-      {
-        model: "openai/gpt-4o-mini",
-        prompt: "describe",
-        timeoutMs: 5000,
-        maxImages: 1,
-        fetchImpl,
-        onCaptionRoute: (receipt) => {
-          receipts.push(receipt);
-        },
-        keyScope: {
-          apiKeyId: "key-under-test",
-          cacheScope: "key-under-test:scope",
-          hasUsableCredentials: async () => true,
-        },
+  const description = await callVisionModel(
+    "data:image/png;base64,iVBORw0KGgo=",
+    {
+      model: "openai/gpt-4o-mini",
+      prompt: "describe",
+      timeoutMs: 5000,
+      maxImages: 1,
+      fetchImpl,
+      keyScope: {
+        apiKeyId: "key-under-test",
+        cacheScope: "key-under-test:scope",
+        hasUsableCredentials: async () => true,
       },
-      undefined,
-      { maxFallbackAttempts: 1 },
-      { hasUsableCredentials: async () => true }
-    );
+    },
+    undefined,
+    { maxFallbackAttempts: 1 },
+    { hasUsableCredentials: async () => true }
+  );
 
-  assert.equal(await describe(), "described");
+  assert.equal(description, "described");
   assert.equal(captured.length, 1);
   assert.match(captured[0].url, /^http:\/\/localhost:\d+\/v1\/chat\/completions$/);
   assert.equal(captured[0].headers.Authorization, `Bearer ${resolveSelfLoopBearer()}`);
   assert.equal(captured[0].headers["x-omniroute-self-loop-key-id"], "key-under-test");
-  assert.deepEqual(receipts, [
-    {
-      connectionId: "fixture-connection",
-      provider: "openai",
-      model: "gpt-4o-mini",
-    },
-  ]);
-  for (const mode of ["cache", "fallback", "redirect", "missing"] as const) {
-    responseMode = mode;
-    assert.equal(await describe(), "described");
-    assert.equal(receipts.length, 1, `no routing receipt for a ${mode} response`);
-  }
 });

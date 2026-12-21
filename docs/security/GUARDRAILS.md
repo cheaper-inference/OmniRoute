@@ -176,28 +176,10 @@ the "unset" default.
 In-memory LRU + TTL cache for describe outputs, shared process-wide.
 The vision key hashes the serialized image reference, base prompt, and
 configured bridge model. It does not include the task-aware prompt or the
-model that actually answered, which can differ after a fallback. Failed
-descriptions are never cached.
-
+model that actually answered, which can differ after a fallback, so an
+unchanged image that a client resends in a later turn reuses its description.
 A model name without a provider prefix that resolves to a concrete destination
-uses a separate, account-scoped cache when it needs captioning. Reuse requires
-the same embedded image and effective prompt, an authenticated direct API key
-with one verified API-key connection, and a successful internal describe
-response that identifies that connection and model. On the first-party loopback
-an unrestricted key can reuse a caption only if the existing route has exactly
-one usable connection. The default direct OpenAI route can also reuse a caption
-for an unrestricted authenticated key when the configured primary model answers
-at the standard OpenAI endpoint without a redirect. This entry is isolated by
-caller and operator provider credential, so rotating the credential invalidates
-reuse. Neither path shares captions across accounts or API keys. Anonymous
-requests do not reuse captions for these aliases.
-
-Without that proof the bridge describes the image again instead of using the
-shared cache described above. Fallback and unverified responses do not populate
-the scoped cache. Remote images and changed effective prompts do not reuse
-captions from this cache.
-
-Settings:
+uses the same shared cache. Failed descriptions are never cached. Settings:
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |

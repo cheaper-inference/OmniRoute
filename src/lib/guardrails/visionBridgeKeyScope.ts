@@ -21,18 +21,13 @@ import {
 } from "@/shared/utils/requiredApiKeyContext";
 import { hasApiKeyModelRestrictions } from "@/shared/utils/resolvedModelAccess";
 import { intersectAllowedConnectionIds } from "@/sse/handlers/chat/connectionConstraints.ts";
-import {
-  getUsableConnectionsForModel,
-  hasUsableCredentialsForModel,
-} from "./visionBridgeCredentials";
+import { hasUsableCredentialsForModel } from "./visionBridgeCredentials";
 
 export interface VisionBridgeKeyScope {
   /** Id of the caller's API key; the describe self-loop is scoped to it. */
   apiKeyId: string;
   /** Selection-cache partition (key id + the policy fields that narrow it). */
   cacheScope: string;
-  /** Direct caller and singleton connection eligible for a scoped caption receipt. */
-  captionBinding?: { connectionId: string; keyHash: string };
   /** Credential check narrowed to the models and connections the key may use. */
   hasUsableCredentials: (model: string) => Promise<boolean | null>;
 }
@@ -88,40 +83,6 @@ function isModelRestrictedKey(apiKeyInfo: Record<string, unknown>, apiKeyId: str
   return hasApiKeyModelRestrictions(apiKeyInfo) || carriesGroupModelRestrictions(apiKeyId);
 }
 
-function getDirectCaptionKeyHash(
-  apiKeyInfo: Record<string, unknown>,
-  childReference: string | undefined
-): string | undefined {
-  const { keyHash, launchSession, forcedModel, proxyId, accessSchedule, cacheDefaultMode } =
-    apiKeyInfo;
-  if (
-    childReference ||
-    launchSession ||
-    forcedModel ||
-    proxyId ||
-    accessSchedule ||
-    cacheDefaultMode === "bypass" ||
-    stringList(apiKeyInfo.allowedEndpoints).length > 0 ||
-    stringList(apiKeyInfo.ipAllowlist).length > 0 ||
-    typeof keyHash !== "string" ||
-    keyHash.length === 0
-  ) {
-    return undefined;
-  }
-  return keyHash;
-}
-
-function getCaptionBinding(
-  apiKeyInfo: Record<string, unknown>,
-  allowedConnections: string[] | null,
-  childReference: string | undefined
-): VisionBridgeKeyScope["captionBinding"] {
-  const keyHash = getDirectCaptionKeyHash(apiKeyInfo, childReference);
-  return keyHash && allowedConnections?.length === 1
-    ? { connectionId: allowedConnections[0], keyHash }
-    : undefined;
-}
-
 /**
  * Resolve the Vision Bridge scope for the caller's key metadata
  * (`GuardrailContext.apiKeyInfo`). Native required-key calls also carry a
@@ -170,7 +131,6 @@ export async function resolveVisionBridgeKeyScope(
 
   return {
     apiKeyId: childReference ?? apiKeyId,
-    captionBinding: getCaptionBinding(apiKeyInfo, allowedConnections, childReference),
     cacheScope: `${apiKeyId}:${JSON.stringify([
       allowedConnections,
       allowedQuotas,
@@ -180,43 +140,6 @@ export async function resolveVisionBridgeKeyScope(
       apiKeyInfo.disableNonPublicModels === true,
     ])}`,
     hasUsableCredentials,
-  };
-}
-
-/** Direct, active caller whose authorization does not depend on restricted routing. */
-export function unrestrictedCaptionCaller(
-  apiKeyInfo: Record<string, unknown> | null | undefined
-): { apiKeyId: string; keyHash: string } | null {
-  const apiKeyId = typeof apiKeyInfo?.id === "string" ? apiKeyInfo.id : "";
-  if (!apiKeyInfo || !apiKeyId || apiKeyInfo.isActive !== true) return null;
-  const keyHash = getDirectCaptionKeyHash(apiKeyInfo, getRequiredApiKeyChildReference(apiKeyId));
-  return keyHash &&
-    !intersectAllowedConnectionIds(apiKeyInfo.allowedConnections, null) &&
-    stringList(apiKeyInfo.allowedQuotas).length === 0 &&
-    !isModelRestrictedKey(apiKeyInfo, apiKeyId)
-    ? { apiKeyId, keyHash }
-    : null;
-}
-
-/**
- * A direct authenticated key with no routing restrictions can acquire a caption identity
- * only when the configured loopback model has exactly one usable connection. This
- * never makes an anonymous request or a pool with multiple accounts cacheable.
- */
-export async function inferUnrestrictedCaptionKeyScope(
-  apiKeyInfo: Record<string, unknown> | null | undefined,
-  model: string
-): Promise<VisionBridgeKeyScope | null> {
-  const caller = unrestrictedCaptionCaller(apiKeyInfo);
-  if (!caller) return null;
-  const { apiKeyId, keyHash } = caller;
-  const candidates = await getUsableConnectionsForModel(model);
-  if (candidates?.length !== 1) return null;
-  return {
-    apiKeyId,
-    captionBinding: { connectionId: candidates[0].id, keyHash },
-    cacheScope: `direct-caption:${apiKeyId}`,
-    hasUsableCredentials: hasUsableCredentialsForModel,
   };
 }
 
