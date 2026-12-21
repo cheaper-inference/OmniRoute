@@ -15,6 +15,7 @@ import {
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/fal.ts";
 import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration/providers/leonardo.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
+import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { editSuccessResponse } from "@/lib/images/editCost";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import {
@@ -426,6 +427,7 @@ async function dispatchImageEditTarget(
         providerConfig,
         body: {
           prompt,
+          n: ctx.options?.n,
           size: size ?? undefined,
           response_format: responseFormat ?? undefined,
         },
@@ -772,6 +774,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
 
   const run = await runImageComboTargets(orderedTargets, {
     resolveProvider: (target) => ({ provider: target.credKey, model: target.parsed.model }),
+    requestedImageCount: resolveRequestedImageCount(ctx.options?.n),
     resolveCredentials: (_provider, target) =>
       getProviderCredentialsWithQuotaPreflight(
         target.credKey,
@@ -1095,6 +1098,7 @@ async function postHandler(request: Request, _context?: unknown) {
             providerConfig,
             body: {
               prompt,
+              n: input.options?.n,
               size: size ?? undefined,
               response_format: responseFormat ?? undefined,
             },
