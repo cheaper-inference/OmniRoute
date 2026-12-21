@@ -145,6 +145,8 @@ type StreamFailureFrames = {
   noteUpstream(chunk: Uint8Array): void;
   /** The terminal error frame to write now. */
   frame(): Uint8Array;
+  /** Whether the forwarded upstream body already carried a terminal Responses event. */
+  upstreamTerminalSeen(): boolean;
 };
 
 const ignoreChunk = (_chunk: Uint8Array): void => undefined;
@@ -163,19 +165,26 @@ function createStreamFailureFrames(
 ): StreamFailureFrames {
   const failed = readResponsesFailedEvent(decodedErrorFrame);
   if (!failed) {
-    return { noteSynthetic: ignoreChunk, noteUpstream: ignoreChunk, frame: () => errorFrame };
+    return {
+      noteSynthetic: ignoreChunk,
+      noteUpstream: ignoreChunk,
+      frame: () => errorFrame,
+      upstreamTerminalSeen: () => false,
+    };
   }
   const synthetic = createClientTerminalWatcher(FORMATS.OPENAI_RESPONSES);
   const upstream = createClientTerminalWatcher(FORMATS.OPENAI_RESPONSES);
   const syntheticDecoder = new TextDecoder();
   const upstreamDecoder = new TextDecoder();
+  let upstreamTerminal = false;
   return {
     noteSynthetic(chunk) {
       synthetic.note(syntheticDecoder.decode(chunk, { stream: true }));
     },
     noteUpstream(chunk) {
-      upstream.note(upstreamDecoder.decode(chunk, { stream: true }));
+      if (upstream.note(upstreamDecoder.decode(chunk, { stream: true }))) upstreamTerminal = true;
     },
+    upstreamTerminalSeen: () => upstreamTerminal,
     frame() {
       const fromKeepalive = synthetic.responsesContext();
       const fromUpstream = upstream.responsesContext();
@@ -917,10 +926,14 @@ export async function withEarlyStreamKeepalive(
                   // cleanly. controller.error() here is what Claude Code reports as
                   // "The response stream was malformed" after it has already shown
                   // the text (#18773), and a quiet close would pass a failed turn
-                  // off as complete.
-                  const failure = failureFrames.frame();
-                  controller.enqueue(failure);
-                  recordClientBytes(failure);
+                  // off as complete. A Responses upstream that already sent its own
+                  // terminal event finished the turn: close cleanly without a second
+                  // terminal, as streamHandler does once the client terminal is seen.
+                  if (!failureFrames.upstreamTerminalSeen()) {
+                    const failure = failureFrames.frame();
+                    controller.enqueue(failure);
+                    recordClientBytes(failure);
+                  }
                 } else {
                   // The client already holds a cut frame. Reject the transport so
                   // that half line is not a clean EOF, and do not append another
