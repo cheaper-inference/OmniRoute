@@ -363,6 +363,11 @@ import {
 } from "../services/rateLimitManager.ts";
 import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
+import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
+import {
+  isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
+} from "../services/accountFallback/anthropicAccountCredit.ts";
 import {
   getCanonicalLockProvider,
   hasPerModelQuota,
@@ -402,6 +407,7 @@ import type {
   CompressionResult,
 } from "../services/compression/types.ts";
 import {
+  detectCachingContext,
   mustKeepAutomaticPrefixHistoryVerbatim,
   shouldPreserveCachedHistory,
   type CachingDetectionContext,
@@ -1912,18 +1918,19 @@ async function handleChatCoreInner({
         apiKeyInfo?.compressionEngines,
         compressionHeader
       );
+      const cacheCtx: CachingDetectionContext = {
+        provider,
+        targetFormat,
+        model: effectiveModel,
+        geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
+        connectionCacheOverride,
+      };
       const planBeforeOutputTransform = keyCompressionPlan ?? selectCompressionPlan(
         config,
         compressionComboKey,
         estimatedTokens,
         body as Record<string, unknown>,
-        {
-          provider,
-          targetFormat,
-          model: effectiveModel,
-          geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
-          connectionCacheOverride,
-        },
+        cacheCtx,
         namedCombos,
         compressionHeader
       );
@@ -1980,15 +1987,23 @@ async function handleChatCoreInner({
           if (selection.length > 0) {
             const { applyOutputStyles, resolveOutputStyleLanguage } =
               await import("../services/compression/outputStyles/apply.ts");
+            const { isCachingProvider, hasCacheControl } = detectCachingContext(body, cacheCtx);
+            const outputStyleOptions = {
+              autoClarity: config.cavemanOutputMode?.autoClarity,
+              cacheStableDecision: config.cavemanOutputMode?.cacheStableDecision === true,
+              preserveCachePrefix: isCachingProvider || hasCacheControl,
+              sourceFormat,
+            };
             const outputStyleLanguage = resolveOutputStyleLanguage(
               config.languageConfig,
-              body as Parameters<typeof resolveOutputStyleLanguage>[1]
+              body as Parameters<typeof resolveOutputStyleLanguage>[1],
+              outputStyleOptions
             );
             outputStyleResult = applyOutputStyles(
               body as Parameters<typeof applyOutputStyles>[0],
               selection,
               outputStyleLanguage,
-              { autoClarity: config.cavemanOutputMode?.autoClarity }
+              outputStyleOptions
             );
             if (outputStyleResult.applied) {
               body = outputStyleResult.body as typeof body;
@@ -2038,13 +2053,7 @@ async function handleChatCoreInner({
         compressionComboKey,
         estimatedTokens,
         compressionInputBody,
-        {
-          provider,
-          targetFormat,
-          model: effectiveModel,
-          geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
-          connectionCacheOverride,
-        },
+        cacheCtx,
         namedCombos,
         compressionHeader,
         {
@@ -2097,13 +2106,6 @@ async function handleChatCoreInner({
         // #3890: in a caching context, never compress the system prompt (cacheable prefix)
         // even if the operator disabled preserveSystemPrompt — honors the cache-aware flag
         // that compression planning can only partially apply via the mode string.
-        const cacheCtx: CachingDetectionContext = {
-          provider,
-          targetFormat,
-          model: effectiveModel,
-          geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
-          connectionCacheOverride,
-        };
         const compressionConfig = resolveCacheAwareConfig(config, compressionInputBody, cacheCtx);
         const preserveRawPrefixOnMiss = mustKeepAutomaticPrefixHistoryVerbatim(
           compressionInputBody,
@@ -3891,6 +3893,39 @@ async function handleChatCoreInner({
               });
               console.warn(
                 `[provider] Node ${errorConnectionId} rate limited on one key (${statusCode}) -- extra keys eligible, keeping connection active`
+              );
+            } else if (isFreeQuotaExhausted403(statusCode, provider, message)) {
+              // #21440: with no eligible extra key, a free-quota 403 locks only the model on every
+              // listed provider, including one without per-model quota (siliconflow): nothing in
+              // it shows the quota is the account's, so it never parks the connection as
+              // credits_exhausted. An opted-out connection gets no lock (#2997).
+              const lockMetadata = { lastError: persistentMessage, errorCode: statusCode };
+              lockModel(provider, errorConnectionId, model, "quota_exhausted", quotaCooldownMs, lockMetadata);
+              if (targetModel && targetModel !== model) {
+                lockModel(provider, errorConnectionId, targetModel, "quota_exhausted", quotaCooldownMs, lockMetadata);
+              }
+              const lockNote = isConnectionCoolingDisabled(errorConnectionId)
+                ? "cooling opted out, no model lock"
+                : `model locked for ${Math.ceil(quotaCooldownMs / 1000)}s`;
+              console.warn(
+                `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
+              );
+            } else if (
+              statusCode === 400 &&
+              isAnthropicCreditProvider(provider) &&
+              isAnthropicUsageLimitWithReset(message)
+            ) {
+              // #21440: an Anthropic 400 usage limit with a "regain access on" date is a timed
+              // pause, not exhausted credit. Leave the connection out of credits_exhausted so
+              // markAccountUnavailable cools it until that date (shouldParkCreditsExhausted
+              // applies the same rule to the terminal status).
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} usage limit reached (${statusCode}) -- waiting for the regain-access date, connection not parked`
               );
             } else {
               await writeTerminalStatus(

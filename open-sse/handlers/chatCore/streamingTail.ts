@@ -34,6 +34,7 @@ import { requestFollowsToolCalls } from "../../utils/emptyTurnRetry.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import {
   createPassthroughStreamWithLogger,
+  createSSEStream,
   createSSETransformStreamWithLogger,
 } from "../../utils/stream.ts";
 import * as streamFailure from "../../utils/streamFailureFinalization.ts";
@@ -859,18 +860,20 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   } else if (needsTranslation(targetFormat, clientResponseFormat)) {
     // Standard translation for other providers
     log?.debug?.("STREAM", `Translation mode: ${targetFormat} → ${clientResponseFormat}`);
-    transformStream = createSSETransformStreamWithLogger(
+    // Named options (createSSEStream's default mode is translate) so the client's
+    // tool_choice can ride along without growing the positional helper.
+    transformStream = createSSEStream({
       targetFormat,
-      clientResponseFormat,
+      sourceFormat: clientResponseFormat,
       provider,
       reqLogger,
-      responseToolNameMap,
+      toolNameMap: responseToolNameMap,
       model,
       connectionId,
-      streamStateBody,
-      onStreamComplete,
+      body: streamStateBody,
+      onComplete: onStreamComplete,
       apiKeyInfo,
-      handleStreamFailure,
+      onFailure: handleStreamFailure,
       copilotCompatibleReasoning,
       // Suppress the `</think>` close marker for clients that render it verbatim
       // (e.g. OpenCode by UA; any client via `x-omniroute-thinking-marker: off`);
@@ -878,7 +881,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // #5312). Responses API clients always suppress it (structured reasoning
       // items make the marker meaningless); otherwise the header wins over the
       // UA allowlist.
-      resolveSuppressThinkClose({
+      suppressThinkClose: resolveSuppressThinkClose({
         userAgent: streamUserAgent,
         thinkingMarkerHeader,
         clientResponseFormat,
@@ -888,10 +891,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       requestToolIdentityMap,
       // The CLIENT's declared tools[]: an Anthropic-format client gets its own
       // tool-name casing back from any provider (OpenCode `read`, Claude Code `Read`).
-      (body as Record<string, unknown> | null | undefined)?.tools ?? null,
-      undefined,
-      pendingRequestOwner ?? pendingRequestId
-    );
+      clientTools: (body as Record<string, unknown> | null | undefined)?.tools ?? null,
+      // The CLIENT's tool_choice: streamStateBody is the provider-shaped request for a
+      // Responses client, where the choice may be translated or dropped (#23658).
+      clientToolChoice: body ? ((body as Record<string, unknown>).tool_choice ?? null) : undefined,
+      pendingRequestId: pendingRequestOwner ?? pendingRequestId,
+    });
   } else {
     log?.debug?.("STREAM", `Standard passthrough mode`);
     transformStream = createPassthroughStreamWithLogger(

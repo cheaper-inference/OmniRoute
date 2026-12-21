@@ -87,7 +87,10 @@ import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughF
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
 import { recordToolLatency } from "../services/toolLatencyTracker.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
-import { collectDeclaredToolNames } from "../translator/response/openai-responses/declaredToolName.ts";
+import {
+  collectClientToolChoiceToolNames,
+  collectDeclaredToolNames,
+} from "../translator/response/openai-responses/declaredToolName.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -234,6 +237,13 @@ type StreamOptions = {
   toolNameMap?: unknown;
   /** The CLIENT request's `tools[]`, the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
+  /**
+   * The CLIENT request's `tool_choice` (null when the client sent none). `body` may be the
+   * provider-shaped request, whose choice an adapter has translated, rewritten or dropped;
+   * textual tool-call promotion (#23658) must follow what the client asked for. Undefined
+   * means the caller does not know the client request, and `body.tool_choice` is read.
+   */
+  clientToolChoice?: unknown;
   model?: string | null;
   connectionId?: string | null;
   apiKeyInfo?: unknown;
@@ -276,6 +286,8 @@ type TranslateState = ReturnType<typeof initState> & {
   toolSchemas?: Map<string, Record<string, unknown>> | null;
   /** Every tool name the request declared (with or without a schema). */
   declaredToolNames?: Set<string> | null;
+  /** Tool names the request's `tool_choice` permits (empty for "none"); null when it does not restrict. */
+  toolChoiceToolNames?: Set<string> | null;
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
@@ -581,7 +593,15 @@ type ClaudeEmptyResponseLifecycle = {
 
 const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
 // Same set as CLEAN_EMPTY_STOP_REASONS in streamClaudeEmptyBody.ts (not exported there).
-const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+// `max_tokens` with no content block is a real answer too: a tiny budget spent on thinking
+// (Claude Code's `max_tokens: 1` probe) ends that way, and the non-streaming path already
+// returns it as a 200 Message.
+const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set([
+  "end_turn",
+  "stop_sequence",
+  "refusal",
+  "max_tokens",
+]);
 
 export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
   return {
@@ -1003,6 +1023,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     reqLogger = null,
     toolNameMap = null,
     clientTools = null,
+    clientToolChoice,
     model = null,
     connectionId = null,
     apiKeyInfo = null,
@@ -1157,6 +1178,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             requestToolIdentityMap
           ),
           declaredToolNames: collectDeclaredToolNames(body),
+          toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
           requestToolIdentityMap,

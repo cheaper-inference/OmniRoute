@@ -126,8 +126,10 @@ test("#17196 filtered provider models arrive complete over a real socket through
         sendResponse(new NodeNextRequest(req), new NodeNextResponse(res), response)
       )
       .catch((err) => {
+        // The cause goes to the test log; the client gets a fixed text.
+        console.error(err);
         res.statusCode = 500;
-        res.end(String(err));
+        res.end("route failed");
       });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
