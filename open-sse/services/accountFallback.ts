@@ -94,6 +94,7 @@ import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
@@ -201,7 +202,10 @@ import {
   upstreamResetAtField,
 } from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
-import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
+import {
+  CREDITS_EXHAUSTED_SIGNALS,
+  isFreeQuotaExhausted403,
+} from "./accountFallback/creditExhaustionSignals.ts";
 import {
   isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
@@ -2769,19 +2773,40 @@ export function checkFallbackError(
       shouldUseQuotaSignal &&
       isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
-      return {
-        shouldFallback: true,
-        cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
-        reason: RateLimitReason.QUOTA_EXHAUSTED,
-        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
-        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        // Unanchored credit text stays this quota cooldown: parking needs the anchor.
-        ...(isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
+      // The reset date in the body only sets the cooldown for Anthropic accounts; every other
+      // provider keeps the fixed credit cooldown below (COOLDOWN_MS.paymentRequired).
+      const resetHintMs = isAnthropicCreditProvider(provider)
+        ? parseIsoDateTimeResetMs(errorStr, MAX_PROVIDER_COOLDOWN_MS, Date.now(), provider)
+        : null;
+      const recoverableUsageLimit =
+        status === 400 &&
+        resetHintMs !== null &&
+        isAnthropicCreditProvider(provider) &&
+        isAnthropicUsageLimitWithReset(errorStr);
+      // A free-quota 403 locks only the model: nothing shows the quota belongs to the account.
+      // Unanchored credit text stays this quota cooldown: parking needs the anchor.
+      const connectionCreditExhausted =
+        !recoverableUsageLimit &&
+        !isFreeQuotaExhausted403(status, provider, errorStr) &&
+        isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
         (!isPassthroughCreditScope(provider) ||
           isMoonshotAccountBalanceExhausted(errorStr) ||
-          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)))
-          ? { creditsExhausted: true }
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
+      return {
+        shouldFallback: true,
+        cooldownMs: resetHintMs ?? COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown unless reset date supplied
+        reason: RateLimitReason.QUOTA_EXHAUSTED,
+        ...(resetHintMs
+          ? {
+              usedUpstreamRetryHint: true,
+              retryHintSource: "body_iso_reset" as const,
+              quotaResetHintMs: resetHintMs,
+            }
           : {}),
+        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
+        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted,
+        // except self-recovering usage limits that advertise a reset date.
+        ...(connectionCreditExhausted ? { creditsExhausted: true } : {}),
       };
     }
 
