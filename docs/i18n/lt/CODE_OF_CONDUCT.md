@@ -61,18 +61,13 @@ naudojimas, turinio skelbimas oficialioje socialinių tinklų paskyroje arba
 paskirtojo atstovo pareigų vykdymas internetiniame ar neinternetiniame
 renginyje.
 
-## Taisyklių vykdymas
+## Vykdymas
 
-Apie užgaulaus, priekabiaujamojo ar kitaip nepriimtino elgesio atvejus galima
-pranešti už taisyklių vykdymą atsakingiems bendruomenės vadovams sukuriant
-privatų saugumo pranešimą adresu
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-arba išsiunčiant el. laišką prižiūrėtojui adresu diegosouza.pw@outlook.com.
-Apie su saugumu susijusius incidentus žr. [`SECURITY.md`](SECURITY.md).
-Visi skundai bus nedelsiant ir sąžiningai peržiūrėti bei ištirti.
+Apie piktnaudžiavimo, priekabiavimo ar kitokio nepriimtino elgesio atvejus galima pranešti bendruomenės vadovams, atsakingiems už vykdymą, atidarius privatų saugumo patarimą adresu
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+arba el. paštu prižiūrėtojui adresu diegosouza.pw@outlook.com. Apie su saugumu susijusius incidentus žr. [`SECURITY.md`](SECURITY.md). Visi skundai bus peržiūrėti ir išnagrinėti greitai ir sąžiningai.
 
-Visi bendruomenės vadovai privalo gerbti apie incidentą pranešusio asmens
-privatumą ir saugumą.
+Visi bendruomenės vadovai privalo gerbti bet kokio incidento pranešėjo privatumą ir saugumą.
 
 ## Taisyklių vykdymo gairės
 

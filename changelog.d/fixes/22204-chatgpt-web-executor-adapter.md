@@ -1,0 +1,1 @@
+- **fix(chatgpt-web):** a single user message longer than the 24,000-character composer budget now gets a clear 400 (`prompt is too large`, with its length and the limit) and starts no browser turn, instead of being sent with its middle cut out ([#22204](https://github.com/cheaper-inference/OmniRoute/pull/22204))

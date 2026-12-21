@@ -455,8 +455,14 @@ const MIN_PROBE_TIMEOUT_MS = 250;
 const DEFAULT_READY_TIMEOUT_MS = 60_000;
 
 export function resolveReadyTimeoutMs(overrides = {}) {
-  if (typeof overrides.timeoutMs === "number" && overrides.timeoutMs > 0) {
-    return overrides.timeoutMs;
+  const rawOverride = overrides.timeoutMs;
+  // Commander supplies option values as strings; programmatic calls may use numbers.
+  const timeoutMs =
+    typeof rawOverride === "string" && /^\d+$/.test(rawOverride.trim())
+      ? Number(rawOverride)
+      : rawOverride;
+  if (Number.isSafeInteger(timeoutMs) && timeoutMs > 0) {
+    return timeoutMs;
   }
   const envValue = Number.parseInt(process.env.OMNIROUTE_READY_TIMEOUT_MS || "", 10);
   return Number.isFinite(envValue) && envValue > 0 ? envValue : DEFAULT_READY_TIMEOUT_MS;
@@ -515,7 +521,8 @@ async function pollHealthOnce(port, probeTimeoutMs = INITIAL_PROBE_TIMEOUT_MS) {
   const results = await Promise.all(
     hosts.map(async (host) => {
       try {
-        const res = await fetch(`http://${host}:${port}/api/monitoring/health`, {
+        const urlHost = host.includes(":") ? `[${host}]` : host;
+        const res = await fetch(`http://${urlHost}:${port}/api/monitoring/health`, {
           signal: AbortSignal.timeout(probeTimeoutMs),
         });
         return { host, outcome: res.ok ? "ready" : "fast-reject" };

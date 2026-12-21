@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute yana samar da hanyoyi **biyu** na amfani da OpenAI Codex:
+OmniRoute fallasa** biyu** hanyoyin da za a yi amfani da OpenAI Codex:
 
-| Mai samarwa            | Yadda yake sadarwa da OpenAI                                                                                                                                                                                   | Gargadin amfani                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **`codex`**            | Yana sake aika token ɗin ChatGPT/OpenAI OAuth ɗinka kai tsaye zuwa Responses API                                                                                                                               | **Eh** — ba a ba zaman hukuma izinin amfani da proxy/router ba |
-| **`codex-app-server`** | Yana sarrafa **`codex app-server` na Codex CLI da kansa** ta JSON-RPC/WebSocket; CLI ne ke mallaka kuma yake sabunta OAuth ɗinsa da kansa (`~/.codex/auth.json`) daidai kamar zaman `codex` na hulɗa kai tsaye | **A'a** — OmniRoute ba ya taɓa sake aika token zuwa API        |
+| Mai bayarwa            | Yadda ake magana da OpenAI                                                                                                                                                             | Amfani da caveat                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **`codex`**            | Yana sake kunna alamar ChatGPT/OpenAI OAuth ɗinku kai tsaye zuwa Amsoshin API                                                                                                          | **Ee** — zaman hukuma bashi da izini don amfani da proxy/router |
+| **`codex-app-server`** | Kora da**Codex CLI ta kansa `codex app-server`** fiye JSON-RPC/WebSocket; CLI ya mallaki kuma yana sabunta OAuth ɗinsa (`~/.codex/auth.json`) daidai kamar zaman `codex` mai mu'amala. | **A'a** — OmniRoute baya sake yin alama ga API                  |
 
-Saboda `codex-app-server` ba ya taɓa sake aika token, bai ƙunshi gargadin
-amfani na sake aika zaman ba. Amma yana buƙatar **Codex CLI da za a iya isa gare shi a
-URL na app-server da aka saita**, kuma dole ne a **shiga** wannan CLI.
+Domin `codex-app-server` baya sake yin alama, ba ya ɗaukar faɗakarwa na sake kunnawa. Yana buƙatar a**Codex CLI za a iya kaiwa a ƙaƙƙarfan uwar garken app- URL** , kuma wannan CLI dole ne** sa hannu** .
 
 ---
 
-## 1. Tsarin gine-gine
+## 1. Gine-gine
 
 ```
-┌─ Manhajar OmniRoute ─────────────┐        ┌─ Sidecar na codex-app-server ───────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token na damar aiki)         │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  yana sarrafa OpenAI OAuth da kansa │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, sabuntawa ta  │
-        │ yana rabawa (compose volumes)      │  atomatik)                          │
-        ▼                                   └─────────────────────────────────────┘
-  codex-appserver-token   → token na damar WS (dukansu suna mount ɗinsa)
-  codex-appserver-home    → ~/.codex (dashboard ne ke rubuta auth.json,
-                             codex app-server na sidecar ne ke karanta shi)
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
+        ▼
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar yana sauraro **kawai** a kan cibiyar compose ta ciki
-  (`ws://codex-app-server:1456`) a bayan token na damar aiki. **Ba a taɓa**
-  buɗe shi ga host ko intanet.
-- An riga an saka Codex CLI cikin `omniroute:base`, don haka ba a buƙatar shigar
-  da codex a kan host ko na'urar mai amfani lokacin da kake gudanar da sidecar.
+- Sidecar na saurara** kawai** a kan hanyar sadarwa ta ciki (`ws://codex-app-server:1456`) a bayan alamar iyawa. Yana da** taba** an buga shi ga mai watsa shiri ko intanet.
+- Motar gefe tana amfani da `omniroute:cli-no-docker`, wanda aka gina daga maƙasudin `runner-cli-no-docker`, wanda ya haɗa da Codex CLI.
 
 ## 2. Kaddamar da shi
 
@@ -51,21 +46,13 @@ Sidecar yana ƙirƙirar token ɗin damar WS a farkon kunnawa (cikin volume ɗin
 `codex-appserver-token` da ake rabawa), sannan manhajar tana karanta token ɗin ta
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Ba a buƙatar haɗa token da hannu.
 
-## 3. Haɗawa + shiga
+## 3. Haɗa shiga +
 
-1. A cikin dashboard, ƙara haɗi na **OpenAI Codex (App-Server)**. Ba a buƙatar API
-   key ko token (mai samarwa ne marar auth — sidecar ne ke kula da auth).
-2. Idan **har yanzu ba a shiga** Codex CLI na sidecar ba, binciken lafiyar haɗin
-   zai nuna _"yana aiki amma ba a shiga ba"_ (ba kuskuren auth mai ja ba). Yi amfani da
-   **Shiga da ChatGPT**: wannan yana gudanar da daidaitaccen Codex device-OAuth a cikin
-   burauzarka, sannan ya rubuta `~/.codex/auth.json` cikin volume ɗin da ake rabawa ta
-   **Aiwatar da auth** (shiga guda ɗin nan yana amfani ga masu samarwar `codex` da
-   `codex-app-server` duka).
-3. Da zarar an shiga, binciken lafiyar zai koma kore (yana tabbatar da `/readyz` **da kuma**
-   `account/read` — wato yana aiki _kuma_ an tabbatar da izini) sannan ya fara aiki.
+1. A cikin dashboard, ƙara haɗi don**OpenAI Codex (App-Server)** . Babu maɓallin API ko alamar da ake buƙata (mai ba da izini ne — motar gefe ta mallaki auth).
+2. Idan gefan Codex CLI ne** har yanzu ba a shiga ba** , Binciken lafiyar haɗin haɗin yana ba da rahoton _"yana gudana amma ba a shiga ba"_ (ba kuskuren jajayen auth ba). Amfani** Shiga tare da ChatGPT** : wannan yana gudanar da daidaitaccen na'urar Codex -OAuth a cikin burauzar ku sannan ya rubuta `~/.codex/auth.json` cikin ƙarar da aka raba ta hanyar.** Aiwatar da izini** (shiga guda ɗaya yana hidimar duka masu samar da `codex` da `codex-app-server` ).
+3. Da zarar an shiga, gwajin lafiyar ya zama kore (yana tabbatar da duka `/readyz`** kuma** `account/read` — watau up _and_ authenticated) kuma ya juya aiki.
 
-Dashboard ba ya taɓa lalata lafiyayyen `~/.codex/auth.json` da yake akwai — yana rubutawa
-ne kawai idan fayil ɗin ba ya nan ko token ɗinsa ya tsufa (kullum ana yin kwafin ajiya).
+Dashboard ɗin ba ya taɓa ƙoshin lafiya data kasance `~/.codex/auth.json` — tana rubutawa kawai lokacin da fayil ɗin baya nan ko kuma alamar sa ta lalace (ana ɗauka koyaushe).
 
 ## 4. Yanayin turawa
 

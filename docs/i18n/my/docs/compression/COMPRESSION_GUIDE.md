@@ -331,35 +331,41 @@ RTK mode ကို **[RTK AI](https://github.com/rtk-ai)** ၏ **[RTK - Rust Tok
 
 ---
 
-## အဆင့်မြင့် ဖိသိပ်မှုစနစ်များ
+## အဆင့်မြင့် ချုံ့မှုစနစ်များ
 
-အထက်တွင် ဖော်ပြထားသော mode 7 ခုအပြင် (source သည် `codex-responses` နှင့်
-`omniglyph` mode များကိုလည်း လက်ခံသော်လည်း ဤလမ်းညွှန်တွင် ၎င်းတို့ကို မဖော်ပြထားပါ)၊ အောက်ပါအပိုင်းများတွင်
-အဆိုပါ mode များအတွင်း သို့မဟုတ် ၎င်းတို့နှင့်အတူ အလုပ်လုပ်သည့် feature များကို ဖော်ပြထားသည်- Tool Result Compression နှင့် Progressive Aging
-တို့သည် aggressive engine ၏ အဆင့် 1 နှင့် 2 ဖြစ်သည် (Aggressive mode နှင့် stacked pipeline တစ်ခု၏ `aggressive` အဆင့်)၊ Stacked Pipeline သည် Stacked mode အလုပ်လုပ်ပုံဖြစ်သည်၊ Cache-Aware Compression သည် compression
+အထက်တွင်ဖော်ပြထားသော mode ၇ ခုအပြင် (source သည် ဤလမ်းညွှန်တွင် မဖော်ပြထားသော
+`codex-responses` နှင့် `omniglyph` mode များကိုလည်း လက်ခံသည်) အောက်ပါကဏ္ဍများတွင်
+ထို mode များအတွင်း သို့မဟုတ် ၎င်းတို့နှင့်အတူ အလုပ်လုပ်သည့် feature များကို ဖော်ပြထားသည်။
+Tool Result Compression နှင့် Progressive Aging တို့သည် aggressive engine ၏ အဆင့် ၁ နှင့် ၂
+(Aggressive mode နှင့် stacked pipeline ၏ `aggressive` အဆင့်) ဖြစ်ပြီး၊ Stacked Pipeline
+သည် Stacked mode လည်ပတ်သည့်နည်းလမ်းဖြစ်သည်။ Cache-Aware Compression သည် compression
 ဖွင့်ထားစဉ် caching provider များအတွက် `aggressive` နှင့် `ultra` ကို `standard` သို့
-အဆင့်လျှော့ပေးပြီး Caveman Output Mode နှင့် Output Styles တို့သည် ပုံမှန်အားဖြင့် ပိတ်ထားသော၊ အသုံးပြုရန် ရွေးချယ်ဖွင့်ရသည့် system-prompt ညွှန်ကြားချက်များဖြစ်ကာ request ကို ဖိသိပ်မည့်အစား model ၏ output ပုံစံကို သတ်မှတ်ပေးသည်။
+လျှော့ချသည်။ Caveman Output Mode နှင့် Output Styles တို့သည် ပုံမှန်အားဖြင့် ပိတ်ထားပြီး
+ရွေးချယ်ဖွင့်နိုင်သည့် system-prompt ညွှန်ကြားချက်များဖြစ်ကာ request ကို ချုံ့ခြင်းမပြုဘဲ
+model ၏ output ပုံစံကို ပြောင်းလဲပေးသည်။
 
 ### Cache-Aware Compression
 
-အချို့ provider များ (ဥပမာ prompt caching ပါဝင်သည့် Anthropic) သည် **prompt caching** ကို ပံ့ပိုးပြီး၊
-၎င်းက ကုန်ကျစရိတ်နှင့် ကြာချိန်ကို လျှော့ချရန် prompt ၏ အစိတ်အပိုင်းများကို cache လုပ်နိုင်စေသည်။ Caching
-ဖွင့်ထားသောအခါ aggressive compression သည် cache ထားသည့် token များကို ပြောင်းလဲပြီး cache ကို ပျက်ပြယ်စေသောကြောင့် စွမ်းဆောင်ရည်ကို အမှန်တကယ် **ထိခိုက်စေနိုင်သည်**။
+အချို့ provider များ (prompt caching ပါဝင်သော Anthropic ကဲ့သို့) သည် **prompt caching**
+ကို ထောက်ပံ့ပေးပြီး ကုန်ကျစရိတ်နှင့် latency လျှော့ချရန် prompt ၏ အစိတ်အပိုင်းများကို
+cache ပြုလုပ်နိုင်သည်။ Caching ဖွင့်ထားသည့်အခါ aggressive compression သည် cached tokens
+များကို ပြောင်းလဲစေပြီး cache ကို အကျုံးမဝင်စေနိုင်သောကြောင့် performance ကို အမှန်တကယ်
+**ထိခိုက်စေနိုင်သည်**။
 
 `cachingAware.ts` module သည် **caching context ကို ရှာဖွေခြင်း** နှင့်
-**compression strategy ကို သင့်လျော်စွာ ချိန်ညှိခြင်း** ဖြင့် ဤပြဿနာကို ဖြေရှင်းပေးသည်။
+**compression strategy ကို လိုက်လျောညီထွေ ပြောင်းလဲခြင်း** ဖြင့် ဤပြဿနာကို ဖြေရှင်းသည်။
 
-#### အလုပ်လုပ်ပုံ
+#### လုပ်ဆောင်ပုံ
 
-1. **Caching context ကို ရှာဖွေခြင်း** — Request body အတွင်းရှိ `cache_control` marker များကို ရှာဖွေစစ်ဆေးသည်
-2. **Caching provider များကို သတ်မှတ်ခြင်း** — ပစ်မှတ် provider က caching ကို ပံ့ပိုးခြင်း ရှိ၊ မရှိ စစ်ဆေးသည်
-3. **Strategy ကို ချိန်ညှိခြင်း** — Caching provider များအတွက် `aggressive`/`ultra` ကို `standard` သို့ အဆင့်လျှော့ပေးသည်
-4. **System prompt ကို ကျော်ခြင်း** — System prompt များကို ပုံမှန်အားဖြင့် cache လုပ်ထားသောကြောင့် ၎င်းတို့ကို မဖိသိပ်ပါ
+1. **Caching context ကို ရှာဖွေခြင်း** — request body တွင် `cache_control` marker များကို စစ်ဆေးသည်
+2. **Caching provider များကို ခွဲခြားသတ်မှတ်ခြင်း** — ရည်ရွယ်ထားသော provider က caching ကို ထောက်ပံ့မထောက်ပံ့ စစ်ဆေးသည်
+3. **Strategy ကို ချိန်ညှိခြင်း** — caching provider များအတွက် `aggressive`/`ultra` ကို `standard` သို့ လျှော့ချသည်
+4. **System prompt ကို ကျော်သွားခြင်း** — System prompt များကို ပုံမှန်အားဖြင့် cache ပြုလုပ်ထားသောကြောင့် ၎င်းတို့ကို မချုံ့ပါ
 
-Strategy helper သည် `deterministicOnly` flag ကိုလည်း ပြန်ပေးသော်လည်း plan builder က
-strategy ကိုသာ အသုံးပြုသည် — လက်ရှိတွင် downstream ရှိ မည်သည့်အရာကမျှ ထို flag ကို မဖတ်ပါ။
+Strategy helper သည် `deterministicOnly` flag ကိုလည်း ပြန်ပေးသော်လည်း plan builder သည်
+strategy ကိုသာ အသုံးပြုသည် — ယနေ့တွင် downstream အပိုင်းက flag ကို ဖတ်ရှုခြင်းမရှိပါ။
 
-#### ကုဒ်နမူနာ
+#### Code ဥပမာ
 
 ```ts
 import {
@@ -370,7 +376,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Cache marker
+  cache_control: { type: "ephemeral" }, // ← Cache အမှတ်အသား
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -380,30 +386,38 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### အသုံးပြုသင့်သည့်အချိန်
+#### မည်သည့်အခါ အသုံးပြုရမည်
 
 Cache-aware compression သည် **အမြဲဖွင့်ထားသည်** — configuration မလိုအပ်ပါ။ Compression
-ဖွင့်ထားပြီး ပစ်မှတ် provider က prompt caching ကို ပံ့ပိုးသည့်အခါတိုင်း (Anthropic, OpenAI
-စသည်တို့) ၎င်းသည် စတင်အလုပ်လုပ်သည်။ `cache_control` marker များကို တိတိကျကျ ထည့်ပေးရန် မလိုအပ်ပါ — caching provider ဖြစ်ရုံဖြင့်
-အဆင့်လျှော့မှုကို စတင်စေပြီး marker များသက်သက်ဖြင့် မည်သည့်အခါမျှ မစတင်စေပါ (marker ရှာဖွေမှုကို cache
-telemetry အတွက် အသုံးပြုခြင်းဖြစ်ပြီး strategy ဆုံးဖြတ်ချက်အတွက် မဟုတ်ပါ)။
+ဖွင့်ထားပြီး ရည်ရွယ်ထားသော provider က prompt caching ကို ထောက်ပံ့သည့်အခါတိုင်း
+(Anthropic၊ OpenAI စသည်) ၎င်းသည် အလုပ်လုပ်သည်။ ရှင်းလင်းစွာ သတ်မှတ်ထားသော
+`cache_control` marker များ မလိုအပ်ပါ — caching provider တစ်ခုတည်းရှိခြင်းက downgrade
+ဖြစ်စေပြီး marker များတစ်ခုတည်းရှိခြင်းက မည်သည့်အခါမျှ downgrade မဖြစ်စေပါ (marker
+ရှာဖွေခြင်းသည် strategy ဆုံးဖြတ်ချက်အတွက်မဟုတ်ဘဲ cache telemetry အတွက်သာ ဖြစ်သည်)။
+
+OpenRouter သည် `anthropic/*` model များအတွက်သာ caching provider အဖြစ် သတ်မှတ်သည်။
+Claude Code request များသည် ၎င်းတို့၏ `cache_control` breakpoint များ (အများဆုံး ၄ ခု) ကို
+ဆက်လက်ထိန်းသိမ်းထားပြီး guard သည် prefix ကို ကာကွယ်ပေးသည်။ အခြား OpenRouter family
+အားလုံး (`openai/`၊ `google/`၊ `qwen/`၊ …) သည် strip လုပ်ထားပြီး guard မရှိသည့်အတိုင်း
+ဆက်လက်ရှိသည်။
 
 ### Progressive Aging
 
-ရှည်လျားသော စကားဝိုင်းများတွင် message turn များစွာ စုပုံလာသော်လည်း ပိုဟောင်းသော turn များသည်
-ဆက်စပ်မှု ပိုနည်းလာသည်။ `progressiveAging.ts` module သည် **turn အကွာအဝေးအလိုက် message များ၏ အသေးစိတ်အဆင့်ကို လျှော့ချပေးသည်**
-(အကွာအဝေးကို စကားဝိုင်း၏ အဆုံးမှ စတင်တိုင်းတာသည်)။ ဖြန့်ချိထားသည့် ပုံသေတန်ဖိုးများ
-(`verbatim: 2, light: 2, moderate: 3`) အရ-
+ရှည်လျားသော conversation များတွင် message turn များစွာ စုဆောင်းလာသော်လည်း အဟောင်း turn
+များသည် ဆက်စပ်မှု လျော့နည်းလာသည်။ `progressiveAging.ts` module သည် **turn အကွာအဝေးအလိုက်
+message များကို အဆင့်လျှော့ပေးသည်** (အကွာအဝေးကို conversation ၏ အဆုံးမှ တိုင်းတာသည်)။
+ထည့်သွင်းပေးထားသော default များ (`verbatim: 2, light: 2, moderate: 3`) အရ —
 
-- **နောက်ဆုံး turn 2 ခု (အကွာအဝေး ≤ 2)**: မူရင်းအတိုင်း ထားရှိသည်
-- **အကွာအဝေး 3**: Caveman compression (မလိုအပ်သော ဖြည့်စွက်စကားလုံးများ ဖယ်ရှားခြင်း)
-- **အကွာအဝေး 4+**: Assistant message များကို အနှစ်ချုပ်ပြီး user message များကို ၎င်းတို့၏ ပထမ
-  စာကြောင်းအထိ လျှော့ချကာ အများဆုံး စာလုံး 120 ဖြင့် ကန့်သတ်သည်။ အခြား role များကို မပြောင်းလဲပါ။ System prompt များ၊ aging လုပ်ပြီးသား
-  message များနှင့် နောက်ဆုံး user message ကို အကွာအဝေး မည်မျှရှိသည်ဖြစ်စေ မူရင်းအတိုင်း အမြဲထားရှိသည်။
-  မည်သည့်အရာကိုမျှ လုံးဝဖယ်ရှားခြင်း မရှိဘဲ ဖြန့်ချိထားသည့် ပုံသေတန်ဖိုးများအရ `light`
-  band ကို ရောက်ရှိနိုင်ခြင်း မရှိပါ (`light` သည် `verbatim` နှင့် တူညီသည်)။
+- **နောက်ဆုံး turn ၂ ခု (အကွာအဝေး ≤ ၂)**: မူရင်းအတိုင်း ထိန်းသိမ်းသည်
+- **အကွာအဝေး ၃**: Caveman compression (အပိုစကားလုံးများ ဖယ်ရှားခြင်း)
+- **အကွာအဝေး ၄+**: Assistant message များကို အနှစ်ချုပ်ပြီး user message များကို ၎င်းတို့၏
+  ပထမစာကြောင်းအထိ လျှော့ချကာ စာလုံး ၁၂၀ ဖြင့် ကန့်သတ်သည်။ အခြား role များကို မပြောင်းလဲပါ။
+  System prompt များ၊ ယခင်က အဆင့်လျှော့ပြီးသား message များနှင့် နောက်ဆုံး user message တို့ကို
+  အကွာအဝေးမည်မျှရှိစေကာမူ မူရင်းအတိုင်း အမြဲထိန်းသိမ်းသည်။ မည်သည့်အရာကိုမျှ လုံးဝဖယ်ရှားခြင်း
+  မပြုပါ။ ထည့်သွင်းပေးထားသော default များအရ `light` band သည် မရောက်ရှိနိုင်ပါ
+  (`light` သည် `verbatim` နှင့် တူညီသည်)။
 
-#### ကုဒ်နမူနာ
+#### Code ဥပမာ
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -412,65 +426,69 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... နောက်ထပ် turn 50 ...
+  // ... နောက်ထပ် turn ၅၀ ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // နောက်ဆုံး turn 3 ခု- မူရင်းအတိုင်း
-  light: 8, // အကွာအဝေး <= 8- lite compression
-  moderate: 20, // အကွာအဝေး <= 20- caveman compression
-  fullSummary: 5, // type အရ လိုအပ်သော်လည်း banding code က မဖတ်ပါ
-  // အကွာအဝေး > 20- အနှစ်ချုပ်ထားသည် (assistant) / ပထမစာကြောင်းကို ထားရှိသည် (user)
+  verbatim: 3, // နောက်ဆုံး turn ၃ ခု: မူရင်းအတိုင်း
+  light: 8, // အကွာအဝေး <= ၈: ပေါ့ပါးသော compression
+  moderate: 20, // အကွာအဝေး <= ၂၀: caveman compression
+  fullSummary: 5, // type အရ လိုအပ်သော်လည်း banding code က ဖတ်ရှုခြင်းမရှိပါ
+  // အကွာအဝေး > ၂၀: အနှစ်ချုပ် (assistant) / ပထမစာကြောင်းကို ထိန်းသိမ်း (user)
 });
 
-// saved = ချွေတာနိုင်ခဲ့သည့် token အရေအတွက်
+// saved = သိမ်းဆည်းထားသော token အရေအတွက်
 ```
 
-#### အသုံးပြုသင့်သည့်အချိန်
+#### မည်သည့်အခါ အသုံးပြုရမည်
 
 Progressive aging သည် `aggressive` mode အတွက် **အမြဲဖွင့်ထားသည်** — ၎င်းသည်
-`compressAggressive()` ၏ အဆင့် 2 ဖြစ်သည်။ Ultra mode တွင် ၎င်းကို မလုပ်ဆောင်ပါ။ အထူးသဖြင့် အောက်ပါတို့အတွက်
-ထိရောက်သည်-
+`compressAggressive()` ၏ အဆင့် ၂ ဖြစ်သည်။ Ultra mode တွင် ၎င်းကို မလုပ်ဆောင်ပါ။ ၎င်းသည်
+အထူးသဖြင့် အောက်ပါအခြေအနေများတွင် ထိရောက်သည် —
 
-- ကာလရှည် coding session များ
-- ရက်ပေါင်းများစွာ ကြာမြင့်သည့် စကားဝိုင်းများ
-- Tool call များစွာပါဝင်သည့် agentic workflow များ
+- ကြာရှည်စွာ လုပ်ဆောင်နေသော coding session များ
+- ရက်ပေါင်းများစွာ ကြာမြင့်သော conversation များ
+- tool call များစွာပါဝင်သည့် agentic workflow များ
 
 ### Caveman Output Mode
 
-Caveman output mode သည် model ကိုယ်တိုင် အတိုချုံး output ပေးရန် တောင်းဆိုသည့် **system prompt ညွှန်ကြားချက်များ** ကို ထည့်သွင်းသည် — `lite` အဆင့်က ဝါကျအပြည့်အစုံကို ဆက်လက်အသုံးပြုသည့် တိုတောင်းရှင်းလင်းသော အဖြေများကို တောင်းဆိုပြီး၊ `full`
-က "ထက်မြက်သော ရှေးခေတ်လူသားကဲ့သို့ တိုတိုတုတ်တုတ် ဖြေဆိုရန်" တောင်းဆိုကာ `ultra` က ကြေးနန်းစာပုံစံ output ကို တောင်းဆိုသည်။
-ညွှန်ကြားချက်များသည် တောင်းဆိုရုံသာဖြစ်ပြီး အာမခံနိုင်ခြင်း မရှိပါ။ Request များသည် ၎င်းတို့ကို
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) မှတစ်ဆင့် ရရှိသည်-
-`open-sse/handlers/chatCore.ts` သည် back-compat shim
-(`open-sse/services/compression/outputStyles/backCompat.ts` ရှိ `resolveOutputStyleSelection()`) ဖြင့် ရွေးချယ်မှုကို ဦးစွာ ဖြေရှင်းသည်။ `outputStyles`
-ဗလာဖြစ်နေစဉ် ၎င်းသည် ဖွင့်ထားသော `cavemanOutputMode` ကို
-`cavemanOutputMode.intensity` ရှိ `terse-prose` output style နှင့် ချိတ်ဆက်ပေးသည် (အောက်ရှိ Back-compat ကို ကြည့်ပါ)။ ဗလာမဟုတ်သော `outputStyles`
-ရွေးချယ်မှုကို မူလအတိုင်း အသုံးပြုပြီးနောက် `cavemanOutputMode.enabled` နှင့် `intensity` သည် အကျိုးသက်ရောက်မှု မရှိတော့သော်လည်း
-၎င်း၏ `autoClarity` toggle က ဆက်လက်သက်ရောက်သည်။ `outputMode.ts` တွင်
+Caveman output mode သည် model ကိုယ်တိုင်ထံမှ **တိုတောင်းသော output** တောင်းဆိုသည့်
+**system prompt ညွှန်ကြားချက်များ**ကို ထည့်သွင်းပေးသည် — `lite` level သည် စာကြောင်းပြည့်များကို
+ထိန်းသိမ်းထားသော တိုတောင်းသည့်အဖြေများကို တောင်းဆိုပြီး၊ `full` သည် "respond terse like smart caveman"
+ဟု တောင်းဆိုကာ၊ `ultra` သည် ကြေးနန်းပုံစံ output ကို တောင်းဆိုသည်။ ညွှန်ကြားချက်များသည်
+တောင်းဆိုခြင်းသာဖြစ်ပြီး ၎င်းကို အာမမခံနိုင်ပါ။ Request များသည် ၎င်းတို့ကို
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) မှတစ်ဆင့်
+ရရှိသည်။ `open-sse/handlers/chatCore.ts` သည် back-compat shim
+(`open-sse/services/compression/outputStyles/backCompat.ts` ရှိ
+`resolveOutputStyleSelection()`) ဖြင့် selection ကို ဦးစွာ ဖြေရှင်းသည်။ `outputStyles`
+သည် ဗလာဖြစ်နေစဉ် enabled `cavemanOutputMode` ကို
+`cavemanOutputMode.intensity` အဆင့်ရှိ `terse-prose` output style သို့ map လုပ်သည်
+(အောက်ပါ Back-compat ကို ကြည့်ပါ)။ မဗလာသော `outputStyles` selection ကို မပြောင်းလဲဘဲ
+အသုံးပြုပြီး `cavemanOutputMode.enabled` နှင့် `intensity` တို့သည် ထပ်မံသက်ရောက်မှုမရှိတော့ပါ။
+သို့သော် ၎င်း၏ `autoClarity` toggle သည် ဆက်လက်သက်ရောက်သည်။ `outputMode.ts` တွင်
 ညွှန်ကြားချက်စာသားများ (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`)၊ content bypass နှင့်
-ထည့်သွင်းမှုက အသုံးပြုသည့် နေရာချထားရေး helper တို့ ပါဝင်သည်။ ၎င်း၏ကိုယ်ပိုင် `applyCavemanOutputMode()` injector ကို production caller တစ်ခုမျှ အသုံးမပြုပါ။
+injection အသုံးပြုသည့် placement helper တို့ ပါဝင်သည်။ ၎င်း၏ကိုယ်ပိုင်
+`applyCavemanOutputMode()` injector တွင် production caller မရှိပါ။
 
-#### အလုပ်လုပ်ပုံ
+#### လုပ်ဆောင်ပုံ
 
-ဤမုဒ်သည် input ကို compress မလုပ်ပါ။ ၎င်းသည် system prompt ထဲသို့ instruction block တစ်ခု ထည့်သည်
-(အောက်ရှိ How injection works ကိုကြည့်ပါ)၊ ထို့နောက် request အတွက် ရွေးချယ်ထားသော input compression mode တစ်ခုခုသည်
-ထို block ပါဝင်လာသော body ပေါ်တွင် ဆက်လက် run သည်။ Level တိုင်း၏အဆုံးတွင် ပါရှိသည့် shared
-boundaries clause မတိုင်မီ English `full` level တွင် အောက်ပါအတိုင်း ရေးထားသည်-
+ဤမုဒ်သည် input ကို ချုံ့မပေးပါ။ ၎င်းသည် system prompt ထဲသို့ ညွှန်ကြားချက်ဘလောက်တစ်ခု ထည့်ပေးပြီး
+(အောက်ပါ Injection အလုပ်လုပ်ပုံကို ကြည့်ပါ) request အတွက် ရွေးချယ်ထားသော input compression mode မည်သည့်မုဒ်မဆို
+ထည့်သွင်းထားသောဘလောက်ကို သယ်ဆောင်ထားသည့် body ပေါ်တွင် ဆက်လက်လုပ်ဆောင်မည်ဖြစ်သည်။ အဆင့်တိုင်းအဆုံးတွင် ပါဝင်သည့် shared boundaries clause မတိုင်မီ
+အင်္ဂလိပ် `full` အဆင့်တွင် အောက်ပါအတိုင်း ဖတ်ရသည်-
 
-> "ဉာဏ်ကောင်းသော ဂူလူသားကဲ့သို့ တိုတိုတုတ်တုတ် ဖြေပါ။ Articles (a/an/the)၊ ဖြည့်စွက်စကားလုံးများ (just/really/basically/actually/simply)၊ ယဉ်ကျေးစကားများနှင့် မသေချာသည့်သဘောထားများကို ဖယ်ပါ။ ဝါကျအပိုင်းအစများ သုံးနိုင်သည်။ တိုသော အဓိပ္ပာယ်တူစကားလုံးများကို သုံးပါ (extensive မဟုတ်ဘဲ big၊ implement မဟုတ်ဘဲ fix)။ နည်းပညာဆိုင်ရာ အကြောင်းအရာအားလုံး၊ code၊ errors၊ URLs နှင့် identifiers များကို အတိအကျ ထိန်းသိမ်းပါ။"
+> "ထက်မြက်သော ဂူလူသားတစ်ဦးကဲ့သို့ တိုတောင်းစွာ ဖြေပါ။ ဆောင်းပါးစကားလုံးများ (a/an/the)၊ ဖြည့်စွက်စကားလုံးများ (just/really/basically/actually/simply)၊ နှုတ်ဆက်စကားများ၊ မသေချာသည့် အသုံးအနှုန်းများကို ဖယ်ပါ။ စကားပိုင်းအစိတ်အပိုင်းများ ရပါသည်။ တိုသော အဓိပ္ပာယ်တူစကားလုံးများကို သုံးပါ (extensive မဟုတ်ဘဲ big၊ implement မဟုတ်ဘဲ fix)။ နည်းပညာဆိုင်ရာ အကြောင်းအရာအားလုံး၊ code၊ errors၊ URLs၊ identifiers များကို အတိအကျ ထိန်းသိမ်းပါ။"
 
-ဤအရာသည် အောက်ပါတို့အတွက် အထူးကောင်းမွန်စွာ အလုပ်လုပ်သည်-
+ဤမုဒ်သည် အထူးသဖြင့် အောက်ပါတို့အတွက် ကောင်းစွာ အလုပ်လုပ်သည်-
 
-- Code generation (ပိုတိုသော output = tokens ပိုနည်းခြင်း)
-- လျင်မြန်သော Q&A (အသေးစိတ်ရှင်းလင်းချက်များ မလိုအပ်ခြင်း)
-- Batch processing (throughput ကို အများဆုံးမြှင့်ခြင်း)
+- Code ထုတ်လုပ်ခြင်း (ပိုတိုသော output = token နည်းပါးခြင်း)
+- အမြန် Q&A (ရှင်းလင်းချက်ရှည်များ မလိုအပ်ခြင်း)
+- အစုလိုက် လုပ်ဆောင်ခြင်း (throughput ကို အမြင့်ဆုံးပြုလုပ်ခြင်း)
 
-#### မည်သည့်အချိန်တွင် အသုံးပြုရမည်
+#### အသုံးပြုရမည့်အချိန်
 
-Caveman output mode သည် **opt-in** ဖြစ်သည်။ Compression ကို ဖွင့်ထားပါက (`enabled: true`၊ Compression Settings page ရှိ master toggle
-ကို ဖွင့်ထားခြင်း)၊ `cavemanOutputMode.enabled` ဖြင့် ၎င်းကို ဖွင့်ပါ။ `intensity` က
-`lite`၊ `full` သို့မဟုတ် `ultra` ကို ရွေးချယ်သည်-
+Caveman output mode သည် **opt-in** ဖြစ်သည်။ Compression ဖွင့်ထားပြီး (`enabled: true`၊ Compression Settings စာမျက်နှာရှိ master toggle ဖွင့်ထားခြင်း) `cavemanOutputMode.enabled` ဖြင့် ၎င်းကို ဖွင့်ပါ။ `intensity`
+သည် `lite`၊ `full` သို့မဟုတ် `ultra` ကို ရွေးချယ်ပေးသည်-
 
 ```json
 {
@@ -482,98 +500,92 @@ Caveman output mode သည် **opt-in** ဖြစ်သည်။ Compression �
 }
 ```
 
-Compression combo တစ်ခု၏ **Output Mode** toggle (`outputMode`၊ level ကို `outputModeIntensity` တွင်)
-သည် ထို combo သက်ရောက်သော requests များအတွက် တူညီသည့် switch ကို သတ်မှတ်ပြီး၊
-`omniroute_set_compression_engine` MCP tool က ၎င်း၏ boolean `outputMode`
-argument မှတစ်ဆင့် ရေးသားသည်။ ဗလာမဟုတ်သော `outputStyles` ရွေးချယ်မှုသည် ဤ switch ထက် ဦးစားပေးသည်။ Dashboard တွင် **Terse prose** output style ကို ဖွင့်ခြင်းက တူညီသော block ကို inject လုပ်သည် (အောက်ရှိ Output
-Styles ကိုကြည့်ပါ)။
+Compression combo ၏ **Output Mode** toggle (`outputMode`၊ အဆင့်ကို `outputModeIntensity` တွင် သတ်မှတ်သည်) သည် ထို combo သက်ရောက်သည့် request များအတွက် တူညီသော switch ကို သတ်မှတ်ပေးပြီး
+`omniroute_set_compression_engine` MCP tool သည် ၎င်းကို ၎င်း၏ boolean `outputMode`
+argument မှတစ်ဆင့် ရေးသားပေးသည်။ အလွတ်မဟုတ်သော `outputStyles` ရွေးချယ်မှုသည် ဤ switch ထက် ဦးစားပေးသည်။ Dashboard တွင် **Terse prose** output style ကို ဖွင့်ခြင်းဖြင့် တူညီသောဘလောက်ကို ထည့်သွင်းပေးသည် (အောက်ပါ Output
+Styles ကို ကြည့်ပါ)။
 
 ### Output Styles (catalog)
 
-အထက်ပါ Caveman output mode သည် **legacy single-style path** ဖြစ်သည်။ Phase 4 တွင် ၎င်းကို
-ပေါင်းစပ်အသုံးပြုနိုင်သော output styles catalog တစ်ခုအဖြစ် ယေဘုယျပြုခဲ့သည်- `open-sse/services/compression/outputStyles/catalog.ts` ရှိ
-`OUTPUT_STYLE_CATALOG`။ Style တစ်ခုစီသည် စရိတ်ပိုသက်သာသော output ထုတ်ရန် model ကိုယ်တိုင်အား တောင်းဆိုသည့် system-prompt
-instruction တစ်ခုဖြစ်သည်။ Styles များကို အတူတကွ ဖွင့်နိုင်ပြီး catalog အစဉ်အတိုင်း inject လုပ်သည်။
+အထက်ပါ Caveman output mode သည် **legacy single-style path** ဖြစ်သည်။ Phase 4 တွင် ၎င်းကို ပေါင်းစပ်အသုံးပြုနိုင်သော output styles catalog အဖြစ် ယေဘုယျပြုလုပ်ခဲ့သည်- `open-sse/services/compression/outputStyles/catalog.ts` ရှိ
+`OUTPUT_STYLE_CATALOG` ဖြစ်သည်။ Style တစ်ခုစီသည် model ကိုယ်တိုင်ထံမှ ကုန်ကျစရိတ်နည်းသော output ရရှိရန် တောင်းဆိုသည့် system-prompt
+ညွှန်ကြားချက်တစ်ခု ဖြစ်ပြီး၊ styles များကို တစ်ပြိုင်နက် ဖွင့်နိုင်ကာ catalog အစီအစဉ်အတိုင်း ထည့်သွင်းပေးသည်။
 
-| Style                                            | `id`            | လုပ်ဆောင်ပုံ                                                                                                                                                                                                                                                                                                                    | Instruction ဘာသာစကားများ                           |
-| ------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| တိုတောင်းသော စကားပြေ                             | `terse-prose`   | ဖြည့်စွက်စကားလုံးများ/articles/မသေချာသည့်အသုံးအနှုန်းများကို ဖယ်ရှားပြီး နည်းပညာဆိုင်ရာ အကြောင်းအရာကို အတိအကျ ထိန်းသိမ်းသည်။ Legacy caveman output mode နှင့် တူညီသောစာသားဖြစ်သည် (ပြန်ရိုက်မထားဘဲ reference လုပ်ထားသည်)။                                                                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi      |
-| Code ပိုနည်းခြင်း                                | `less-code`     | YAGNI အဆင့်ဆင့်နည်းလမ်း- အလုပ်လုပ်နိုင်သည့် အနည်းဆုံးပြောင်းလဲမှု၊ မတောင်းဆိုထားသော abstractions မပါဝင်ခြင်း။                                                                                                                                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi      |
-| Ponytail (ပျင်းရိသော senior dev)                 | `ponytail`      | "အကောင်းဆုံး code သည် လုံးဝမရေးထားသော code ဖြစ်သည်"- ပြန်လည်အသုံးပြုခြင်း > ပြန်ရေးခြင်း၊ အရင်းခံအကြောင်းရင်း > လက္ခဏာ၊ အလုပ်လုပ်နိုင်သည့် အတိုဆုံး diff။                                                                                                                                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi      |
-| ကျွန်ုပ်တွင် ADHD ရှိသည် (လုပ်ဆောင်ချက်ဦးစားပေး) | `i-have-adhd`   | လုပ်ဆောင်ချက်ကို ဦးစွာဖော်ပြခြင်း (စကားပြေမတိုင်မီ command/path/snippet)၊ အကန့်အသတ်ရှိသော အဆင့်များကို နံပါတ်တပ်ခြင်း၊ တိကျသော နောက်တစ်ဆင့် တစ်ခုတည်း၊ နိဒါန်း/အနှစ်ချုပ်/နိဂုံးချုပ်များ မပါဝင်ခြင်း။ [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT) မှ ပြင်ဆင်ထားသည်။                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi      |
-| Antislop UI filter                               | `antislop-ui`   | Visual technique တိုင်းသည် ရည်ရွယ်ချက်စမ်းသပ်ချက် (အဆင့်ဆင့်အရေးပါမှု၊ identity၊ ဖတ်ရှုနိုင်မှု) ကို ကျော်ဖြတ်ရမည်။ မူလ gradients/glass/glow မပါဝင်စေဘဲ palette ကို ကန့်သတ်ပြီး template layouts မသုံးရ။ Antislop styles နှစ်ခုစလုံးသည် အသုံးမဝင်သော controls မရှိစေရန် / ဖန်တီးထားသော claims မရှိစေရန် boundary တစ်ခု ထည့်သည်။ | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi      |
-| Antislop စာသားနှင့် လူသား filter                 | `antislop-copy` | တိကျသော copy (em dash၊ ယေဘုယျ CTAs၊ buzzwords၊ chatbot နိဂုံးချုပ်များ၊ တီထွင်ထားသော အချက်အလက်များ မပါဝင်ခြင်း) နှင့် လူများအတွက် စည်းမျဉ်းများ- WCAG AA contrast၊ မြင်နိုင်သော focus၊ keyboard ဖြင့် ရောက်ရှိနိုင်မှု၊ empty/loading/error states၊ mobile reflow။                                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi      |
-| တိုတောင်းသော CJK (文言)                          | `terse-cjk`     | `full`/`ultra` အဖြေကို Classical Chinese (文言) ဖြင့် ဖြေသည်။ `lite` သည် function words၊ ယဉ်ကျေးစကားများ သို့မဟုတ် အလှဆင်စကားများ မပါဘဲ အကျဉ်းချုပ်အဖြေများကိုသာ တောင်းဆိုသည်။                                                                                                                                                  | zh (locale အလိုက် ကန့်သတ်ထားသည်၊ အောက်တွင်ကြည့်ပါ) |
+| Style                          | `id`            | လုပ်ဆောင်ချက်                                                                                                                                                                                                                                                                                                        | Instruction languages                         |
+| ------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Terse prose                    | `terse-prose`   | ဖြည့်စွက်စကားလုံးများ/ဆောင်းပါးစကားလုံးများ/မသေချာသည့် အသုံးအနှုန်းများကို ဖယ်ပြီး နည်းပညာဆိုင်ရာ အကြောင်းအရာကို အတိအကျ ထိန်းသိမ်းသည်။ Legacy caveman output mode နှင့် စာသားတူညီသည် (ရည်ညွှန်းထားခြင်းသာဖြစ်ပြီး ပြန်လည်မရေးထားပါ)။                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Less code                      | `less-code`     | YAGNI အဆင့်လိုက်နည်းလမ်း- အလုပ်လုပ်နိုင်သည့် အပြောင်းအလဲအသေးဆုံးကိုသာ ပြုလုပ်ပြီး မတောင်းဆိုထားသော abstraction များ မထည့်ပါ။                                                                                                                                                                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (lazy senior dev)     | `ponytail`      | "အကောင်းဆုံး code သည် မရေးဖြစ်သော code ဖြစ်သည်"- ပြန်ရေးခြင်းထက် ပြန်လည်အသုံးပြုခြင်း၊ လက္ခဏာထက် အရင်းခံအကြောင်းရင်း၊ အလုပ်လုပ်နိုင်သည့် diff အတိုဆုံးကို ဦးစားပေးသည်။                                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| I have ADHD (action-first)     | `i-have-adhd`   | လုပ်ဆောင်ချက်ကို ဦးစွာပြသည် (prose မတိုင်မီ command/path/snippet)၊ အရေအတွက်ကန့်သတ်ထားသော အဆင့်များကို နံပါတ်တပ်ပြသည်၊ လက်တွေ့ကျသော နောက်တစ်ဆင့် တစ်ခုတည်းပေးသည်၊ အဖွင့်စကား/ပြန်လည်အနှစ်ချုပ်/အဆုံးသတ်စကား မပါပါ။ [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT) မှ ပြုပြင်အသုံးပြုထားသည်။        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filter             | `antislop-ui`   | Visual technique တစ်ခုစီသည် ရည်ရွယ်ချက်စမ်းသပ်မှု (hierarchy၊ identity၊ readability) ကို ဖြတ်သန်းရမည်။ ပုံမှန် gradients/glass/glow များ မသုံးပါ၊ palette ကို ကန့်သတ်ထားပြီး template layout များ မသုံးပါ။ Antislop style နှစ်မျိုးစလုံးတွင် dead controls မရှိရ၊ ဖန်တီးထားသော claims မရှိရ ဟူသော boundary ပါဝင်သည်။ | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop copy and human filter | `antislop-copy` | တိကျသော copy (em dash၊ generic CTA များ၊ buzzword များ၊ chatbot အဆုံးသတ်စကားများ၊ ဖန်တီးထားသော အချက်အလက်များ မပါ) နှင့် လူများအတွက် စည်းမျဉ်းများ- WCAG AA contrast၊ မြင်နိုင်သော focus၊ keyboard ဖြင့် ရောက်ရှိနိုင်မှု၊ empty/loading/error state များ၊ mobile reflow တို့ ပါဝင်သည်။                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)               | `terse-cjk`     | `full`/`ultra` အဖြေကို Classical Chinese (文言) ဖြင့်ပေးသည်။ `lite` သည် function word များ၊ နှုတ်ဆက်စကားများ သို့မဟုတ် အလှဆင်ချဲ့ကားမှုများ မပါသော အတိုချုံးအဖြေများကိုသာ တောင်းဆိုသည်။                                                                                                                              | zh (locale-gated, see below)                  |
 
-Style တိုင်းတွင် intensity level သုံးခု — `lite`၊ `full`၊ `ultra` — ပါဝင်ပြီး level တိုင်းသည်
-shared boundaries clause (`outputMode.ts` ရှိ `SHARED_BOUNDARIES`) ဖြင့် အဆုံးသတ်သည်။ ၎င်းက
-code blocks၊ file paths၊ commands၊ errors နှင့် URLs များကို အတိအကျ ထိန်းသိမ်းသည်။ `terse-prose` နှင့်
-`terse-cjk` level စာသားများသည် ထိုစာရင်းထဲသို့ identifiers များကိုပါ ထည့်သည်။
+Style တစ်ခုစီတွင် intensity အဆင့်သုံးခု — `lite`၊ `full`၊ `ultra` — ပါဝင်ပြီး အဆင့်တိုင်းသည် shared boundaries clause (`outputMode.ts` ရှိ `SHARED_BOUNDARIES`) ဖြင့် အဆုံးသတ်သည်။ ထို clause သည် code blocks၊ file paths၊ commands၊ errors နှင့် URLs များကို အတိအကျ ထိန်းသိမ်းပေးသည်။ `terse-prose` နှင့်
+`terse-cjk` အဆင့်စာသားများသည် identifiers များကိုလည်း ထိုစာရင်းထဲသို့ ထည့်သွင်းထားသည်။
 
-`terse-cjk` ကို နေရာနှစ်ခုတွင် locale အလိုက် `zh` သို့ ကန့်သတ်ထားသည်။ Dashboard UI ဘာသာစကားသည် Chinese (`zh-CN` သို့မဟုတ် `zh-TW`) ဖြစ်သည့်အခါမှသာ Compression Settings page က
-၎င်း၏ row ကို ပြသပြီး၊ request ၏ ဖြေရှင်းသတ်မှတ်ထားသော ဘာသာစကား (အောက်ရှိ Language
-selection ကိုကြည့်ပါ) သည် `zh` ဖြစ်သည့်အခါမှသာ `applyOutputStyles()` က ၎င်းကို inject လုပ်သည်။ Row ကို ဖျောက်ထားခြင်းသည် သိမ်းဆည်းထားသော `terse-cjk` ရွေးချယ်မှုကို မရှင်းလင်းပါ-
-settings API သည် မည်သည့် style id ကိုမဆို လက်ခံပြီး page ပေါ်တွင် အခြား styles များကို သိမ်းဆည်းသည့်အခါ ၎င်းကို ဆက်လက်ထိန်းသိမ်းထားသည်။ Request ပြုလုပ်ချိန်တွင် `applyOutputStyles()` ဘာသာစကားစစ်ဆေးမှုသည် တစ်ခုတည်းသော locale gate ဖြစ်သည်။
+`terse-cjk` ကို နေရာဒေသသတ်မှတ်ချက်ဖြင့် `zh` အတွက် နေရာနှစ်ခုတွင် ကန့်သတ်ထားသည်။ Compression Settings စာမျက်နှာသည် dashboard UI ဘာသာစကားမှာ Chinese (`zh-CN` သို့မဟုတ် `zh-TW`) ဖြစ်သည့်အခါမှသာ ၎င်း၏ row ကို ဖော်ပြပြီး
+`applyOutputStyles()` သည် request ၏ ဖြေရှင်းပြီးသော ဘာသာစကား (အောက်ပါ Language
+selection ကို ကြည့်ပါ) သည် `zh` ဖြစ်သည့်အခါမှသာ ၎င်းကို ထည့်သွင်းပေးသည်။ Row ကို ဖျောက်ထားခြင်းသည် သိမ်းဆည်းထားသော `terse-cjk` ရွေးချယ်မှုကို မဖျက်ပါ။ Settings API သည် မည်သည့် style id ကိုမဆို လက်ခံပြီး စာမျက်နှာပေါ်တွင် အခြား styles များကို သိမ်းဆည်းသည့်အခါ ၎င်းကို ဆက်လက်ထားရှိသည်။ Request ပြုလုပ်ချိန်တွင် `applyOutputStyles()` ၏ language check သည် တစ်ခုတည်းသော locale gate ဖြစ်သည်။
 
 #### Injection အလုပ်လုပ်ပုံ
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) သည်
-ရွေးချယ်မှုကို catalog နှင့် တိုက်ဆိုင်စစ်ဆေးဆုံးဖြတ်သည် (မသိသော id များနှင့် locale မကိုက်ညီသော style များကို
-ဖယ်ရှားပြီး error အဖြစ် မသတ်မှတ်ပါ။ ဖြေရှင်းပြီးနောက် style တစ်ခုမျှမရှိသော ရွေးချယ်မှုသည် body ကို
-မပြောင်းလဲဘဲ `no_styles` အဖြစ် ကျော်သွားသည်)၊ ရွေးထားသော instruction များကို catalog
-အစီအစဉ်အတိုင်း ဆက်စပ်ပေါင်းစည်းကာ
-boundaries clause ကို **တစ်ကြိမ်သာ** ထပ်ဖြည့်သည် (`less-code` သို့မဟုတ် `ponytail` ကို
-ရွေးထားလျှင် safety clause ဖြစ်သည့် `SAFETY_BOUNDARIES` သို့မဟုတ် ၎င်း၏
-ဘာသာပြန်ကိုပါ ထည့်သည်)၊ ထို့နောက် block ကို idempotency marker တစ်ခုတည်းဖြစ်သော
-(`[OmniRoute Output Styles]`) ဖြင့် စတင်သဖြင့် ပြန်လည် apply လုပ်ခြင်းသည် မည်သည့်ပြောင်းလဲမှုမျှ မဖြစ်စေပါ။
-ဖြေရှင်းဆုံးဖြတ်ထားသော ဘာသာစကားအတွက် (အောက်ရှိ Language selection ကို ကြည့်ပါ)
-ဘာသာပြန်ရှိပါက English instruction အစား localized instruction ကို ထည့်သွင်းသည်။
+ရွေးချယ်မှုကို catalog နှင့်တိုက်စစ်ပြီး ဖြေရှင်းပေးသည် (မသိရှိသော id များနှင့် locale
+မကိုက်ညီသော styles များကို error မဖြစ်စေဘဲ ဖယ်ရှားသည်။ style တစ်ခုမျှ မကျန်တော့သော
+ရွေးချယ်မှုသည် body ကို မပြောင်းလဲဘဲ `no_styles` အဖြစ် skip လုပ်သည်)။ ရွေးချယ်ထားသော
+instructions များကို catalog အစီအစဉ်အတိုင်း ပေါင်းစပ်ပြီး boundaries clause ကို
+**တစ်ကြိမ်သာ** ထည့်ပေးသည် (`less-code` သို့မဟုတ် `ponytail` ကို ရွေးထားပါက safety
+clause ဖြစ်သော `SAFETY_BOUNDARIES` သို့မဟုတ် ၎င်း၏ ဘာသာပြန်ကိုလည်း ထည့်သည်)။ ထို့နောက်
+block ကို idempotency marker တစ်ခုတည်းဖြစ်သော `[OmniRoute Output Styles]` ဖြင့် စတင်ပေးသဖြင့်
+ထပ်မံအသုံးပြုခြင်းသည် လုပ်ဆောင်ချက်မရှိတော့ပါ။ ဖြေရှင်းပြီးသော language တွင် ဘာသာပြန်ရှိပါက
+English အစား localised instruction ကို ထည့်သွင်းသည်။
 
-ဗလာမဟုတ်သော `messages` array ပါသည့် body တစ်ခုတွင် idempotency စစ်ဆေးမှုကို
-content bypass မတိုင်မီ လုပ်ဆောင်သည်။ `[OmniRoute Output Styles]` marker သည် top-level
-`system` field (string သို့မဟုတ် content-block array) အတွင်း သို့မဟုတ် string
-content ပါသည့် system message အတွင်း ရှိပြီးသားဖြစ်လျှင် body ကို `already_applied` အဖြစ်
-မပြောင်းလဲဘဲထားပြီး keyword စစ်ဆေးမှုကို မလုပ်ဆောင်ပါ။
-ထိုသို့မဟုတ်ပါက content bypass (`open-sse/services/compression/outputMode.ts` ရှိ
-`shouldBypassCavemanOutputMode()`) သည် role မည်သို့ပင်ဖြစ်စေ နောက်ဆုံး message သုံးခု၏
-စာသားကို စစ်ဆေးပြီး ထိုစာသားသည် security၊ irreversible-action သို့မဟုတ် clarification
-keyword များနှင့် ကိုက်ညီလျှင်ဖြစ်စေ၊ အစီအစဉ်အလိုက် အဓိပ္ပာယ်သက်ရောက်သည့် sequence ဖြစ်သော
-`first`, `then`, `after that`, `before`, `rollback` သို့မဟုတ် `backup` နောက်တွင်
-အက္ခရာ 240 အတွင်း `delete`, `drop`, `migrate`, `deploy` သို့မဟုတ် `release`
-ပါလာလျှင်ဖြစ်စေ turn တစ်ခုလုံးအတွက် style များကို ကျော်သွားသည်။ Bypass ကို
-**Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`၊ မူလအတိုင်း ဖွင့်ထားသည်)
-ဖွင့်ထားစဉ် လုပ်ဆောင်သည်။ Toggle ကို ပိတ်လိုက်ပါက keyword စစ်ဆေးမှုကို ကျော်သွားသည်။
+`messages` array တွင် အကြောင်းအရာရှိသော body အတွက် idempotency စစ်ဆေးမှုကို content
+bypass မတိုင်မီ လုပ်ဆောင်သည်။ `[OmniRoute Output Styles]` marker သည် top-level `system`
+field (string သို့မဟုတ် content-block array) အတွင်းတွင် ရှိပြီးသားဖြစ်ပါက၊ သို့မဟုတ် string
+content ပါသော system message တစ်ခုအတွင်းတွင် ရှိပါက body ကို `already_applied` အဖြစ်
+မပြောင်းလဲဘဲထားပြီး keyword စစ်ဆေးမှုကို မလုပ်ဆောင်ပါ။ မဟုတ်ပါက content bypass
+(`open-sse/services/compression/outputMode.ts` ရှိ `shouldBypassCavemanOutputMode()`)
+သည် role မည်သို့ပင်ဖြစ်စေ နောက်ဆုံး messages သုံးခု၏ စာသားကို စစ်ဆေးပြီး ထိုစာသားသည်
+security၊ irreversible-action သို့မဟုတ် clarification keywords များနှင့် ကိုက်ညီပါက
+ထို turn တစ်ခုလုံးအတွက် styles ကို skip လုပ်သည်။ ထို့အပြင် order-sensitive sequence
+ဖြစ်သော `first`, `then`, `after that`, `before`, `rollback` သို့မဟုတ် `backup` တစ်ခုနောက်
+စာလုံး ၂၄၀ အတွင်း `delete`, `drop`, `migrate`, `deploy` သို့မဟုတ် `release` ပါလာပါကလည်း
+skip လုပ်သည်။ bypass သည် မူလအတိုင်း ဖွင့်ထားသော **Auto-Clarity Bypass** toggle
+(`cavemanOutputMode.autoClarity`) ဖွင့်ထားချိန်တွင် လုပ်ဆောင်သည်။ toggle ကို ပိတ်ပါက
+keyword စစ်ဆေးမှုကို မလုပ်ဆောင်ပါ။
 
-Bypass က turn ကို ဖြတ်သန်းခွင့်ပေးသောအခါ `messages[0]` အသစ်ကို မည်သည့်အခါမျှ
-မဖန်တီးသည့် `placeSystemInstruction()` (တူညီသော file) သည် block ကို အောက်ပါတို့အနက်
-ပထမဆုံးတွေ့ရှိသည့် နေရာတွင် ထည့်သည်-
+bypass က turn ကို ဆက်လက်ခွင့်ပြုသောအခါ `placeSystemInstruction()` (တူညီသော file ထဲတွင်
+ရှိပြီး `messages[0]` အသစ်ကို မည်သည့်အခါမျှ မဖန်တီးပါ) သည် အောက်ပါအတိုင်း ပထမဆုံး
+တွေ့ရှိသောနေရာတွင် block ကို ထည့်သည်-
 
-1. အစတွင်ရှိသော string content ပါသည့် system message: ၎င်း၏စာသားနောက်တွင် block ကို ထပ်ဖြည့်သည်။
-2. Top-level `system` field: string ဖြစ်ပါက ၎င်း၏စာသားနောက်တွင် block ကို ထပ်ဖြည့်သည်၊ သို့မဟုတ်
-   content-block array ဖြစ်ပါက text block အသစ်အဖြစ် ထည့်သည်။
-3. နောက်ပိုင်းတွင် ပထမဆုံးတွေ့ရသော string content ပါသည့် system message: ၎င်း၏
-   စာသားနောက်တွင် block ကို ထပ်ဖြည့်သည်။
-4. အထက်ပါတစ်ခုမျှမရှိပါက block ကို `messages` ၏အဆုံးရှိ system message အသစ်အတွင်း ထည့်သည်။
+1. ရှေ့ဆုံးရှိ string content ပါသော system message: ၎င်း၏စာသားနောက်တွင် block ကို ထည့်သည်။
+2. top-level `system` field: string ဖြစ်ပါက ၎င်း၏စာသားနောက်တွင် block ကို ထည့်သည်၊ သို့မဟုတ်
+   content-block array ဖြစ်ပါက text block အသစ်တစ်ခုအဖြစ် ထည့်သည်။
+3. နောက်ပိုင်းတွင်ရှိသော string content ပါသည့် ပထမဆုံး system message: ၎င်း၏စာသားနောက်တွင်
+   block ကို ထည့်သည်။
+4. အထက်ပါအရာများ မရှိပါက: `messages` ၏ အဆုံးတွင် system message အသစ်တစ်ခုထဲသို့ block ကို
+   ထည့်သည်။
 
-`messages` array မပါသော body (သို့မဟုတ် array အလွတ်ပါသော body) တွင် content bypass
-မလုပ်ဆောင်ဘဲ top-level `system` field ကိုလည်း မစစ်ဆေးပါ။ String အမျိုးအစား
-`instructions` field ၏ စာသားနောက်တွင် block ကို ထပ်ဖြည့်သည်။ သို့သော် ထို field တွင်
-`[OmniRoute Output Styles]` marker ပါပြီးသားဖြစ်ပါက body ကို `already_applied` အဖြစ်
-မပြောင်းလဲဘဲထားသည်။ Body တွင် string `instructions` field မရှိသော်လည်း `input`
-(string သို့မဟုတ် array) ပါရှိပါက block သည် `instructions` ဖြစ်လာပြီး ထို field တွင်ရှိခဲ့သည့်
-string မဟုတ်သော value ကို အစားထိုးသည်။ String `instructions` field လည်းမရှိ၊ string
-သို့မဟုတ် array အမျိုးအစား `input` လည်းမရှိသော body ကို မပြောင်းလဲဘဲထားပြီး
-`no_messages` အဖြစ် ကျော်သွားသည်။
+`messages` array မပါသော body (သို့မဟုတ် အလွတ် array ပါသော body) တွင် content bypass ကို
+မလုပ်ဆောင်ဘဲ top-level `system` field ကိုလည်း မစစ်ဆေးပါ။ string `instructions` field
+၏ စာသားနောက်တွင် block ကို ထည့်သည်။ ထို field တွင် `[OmniRoute Output Styles]` marker
+ရှိပြီးသားဖြစ်ပါက body ကို `already_applied` အဖြစ် မပြောင်းလဲဘဲထားသည်။ string
+`instructions` field မရှိသော်လည်း `input` (string သို့မဟုတ် array) ပါရှိပါက ထို block သည်
+`instructions` ဖြစ်လာပြီး ထို field တွင်ရှိသော string မဟုတ်သည့်တန်ဖိုးကို အစားထိုးသည်။
+string `instructions` field လည်းမရှိ၊ string သို့မဟုတ် array `input` လည်းမရှိသော body ကို
+မပြောင်းလဲဘဲ `no_messages` အဖြစ် skip လုပ်သည်။
 
-#### ဖွင့်နည်း
+#### ဖွင့်ရန်နည်းလမ်း
 
-Dashboard တွင်- **Compression Context → Compression Settings**
-(`/dashboard/context/settings`)၊ Output styles ကဏ္ဍ၌ style တစ်ခုစီအတွက် on/off
-toggle နှင့် level selector တစ်ခုစီရှိသည်။ Compression ကိုယ်တိုင် ဖွင့်ထားစဉ် (စာမျက်နှာ၏
-master toggle ဖြစ်သော `enabled`) style များကို ထည့်သွင်းသည်။ **Auto-Clarity Bypass**
-toggle သည် **Caveman** စာမျက်နှာ (`/dashboard/context/caveman`) ရှိ ၎င်း၏
-**Output Mode** card အတွင်းတွင်ရှိသည်။ Programmatic နည်းဖြင့် compression config သည်
-ရွေးချယ်မှုကို အောက်ပါအတိုင်း သိမ်းဆည်းထားသည်-
+Dashboard တွင်: **Compression Context → Compression Settings**
+(`/dashboard/context/settings`)၊ Output styles အပိုင်းတွင် style တစ်ခုစီအတွက် on/off
+toggle နှင့် level selector တစ်ခုစီ ရှိသည်။ Compression ကိုယ်တိုင် (စာမျက်နှာ၏ master
+toggle ဖြစ်သော `enabled`) ဖွင့်ထားချိန်တွင် styles များကို inject လုပ်သည်။ **Auto-Clarity
+Bypass** toggle သည် **Caveman** စာမျက်နှာ (`/dashboard/context/caveman`) ၏
+**Output Mode** card အတွင်းတွင် ရှိသည်။ Programmatically အနေဖြင့် compression config
+သည် ရွေးချယ်မှုကို အောက်ပါအတိုင်း သိမ်းဆည်းသည်-
 
 ```json
 {
@@ -584,93 +596,147 @@ toggle သည် **Caveman** စာမျက်နှာ (`/dashboard/context/ca
 }
 ```
 
-နောက်ကြောင်းပြန်လိုက်ဖက်မှု- `outputStyles` အလွတ်ဖြစ်နေစဉ် legacy
-`cavemanOutputMode.enabled` setting သည် `cavemanOutputMode.intensity` ရှိ
-`terse-prose` သို့ mapping လုပ်သည်။ ထို့နောက် block သည် `[OmniRoute Output Styles]`
-marker ဖြင့် စတင်ပြီး legacy `applyCavemanOutputMode()` injector ကမူ
-`[OmniRoute Caveman Output Mode]` ကို ထည့်သွင်းခဲ့သည်။ Marker အောက်ရှိ စာသားသည်
-en, pt-BR, es, de, fr, it, ru, id နှင့် vi တို့တွင် legacy injection နှင့် တူညီသည်။
-ja နှင့် zh တို့တွင် boundaries clause မတိုင်မီ space တစ်ခု ပိုပါသည်။
-`terse-prose` ကို pt-BR, es, de, fr, it, ru, zh, ja, id နှင့် vi သို့ ဘာသာပြန်ပေးထားသဖြင့်
-ဖြေရှင်းဆုံးဖြတ်ထားသော ဘာသာစကား `hu` ဖြစ်သည့် request သည် legacy injector က ၎င်း၏
-Hungarian စာသားကို အသုံးပြုခဲ့သည့်နေရာတွင် English စာသားကို ရရှိသည်။
+Back-compat: `outputStyles` အလွတ်ဖြစ်နေချိန်တွင် legacy `cavemanOutputMode.enabled`
+setting သည် `cavemanOutputMode.intensity` ရှိ `terse-prose` သို့ map လုပ်သည်။ ထို့နောက်
+block သည် `[OmniRoute Output Styles]` marker ဖြင့် စတင်ပြီး legacy
+`applyCavemanOutputMode()` injector က `[OmniRoute Caveman Output Mode]` ကို inject
+လုပ်ခဲ့သည်။ Marker အောက်ရှိ စာသားသည် en, pt-BR, es, de, fr, it, ru, id နှင့် vi
+တို့တွင် legacy injection နှင့် တူညီသည်။ ja နှင့် zh တို့တွင်မူ boundaries clause မတိုင်မီ
+space တစ်ခု ပိုပါသည်။ `terse-prose` ကို pt-BR, es, de, fr, it, ru, zh, ja, id နှင့် vi
+တို့သို့ ဘာသာပြန်ထားသောကြောင့် ဖြေရှင်းပြီးသော language သည် `hu` ဖြစ်သည့် request သည်
+legacy injector တွင် Hungarian စာသားကို အသုံးပြုခဲ့သော်လည်း English စာသားကို ရရှိသည်။
 
-Output-style ဘာသာစကားရွေးချယ်မှု (`outputStyles/apply.ts` ရှိ
-`resolveOutputStyleLanguage()`)- `languageConfig.enabled` ကို ဖွင့်ထားပြီး
-`autoDetect` ကို အသုံးပြုသောအခါ request ၏ `messages` array ထဲမှ စာသားပါသည့်
-နောက်ဆုံး user message (string content သို့မဟုတ် ၎င်း၏ content part များထဲရှိ `text`)
-ကို နမူနာယူကာ Caveman engine ၏ detector (`detectCompressionLanguage()`) ကို
-၎င်းအပေါ် run သည်။ Detector သည် kana မပါဘဲ Han character များပါသော စာသားအတွက်
-`zh` ကို ပြန်ပေးသည်။ ထိုသို့မဟုတ်ပါက `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`,
-`hu` နှင့် `id` တို့အနက် hint အများဆုံး ကိုက်ညီသည့် ဘာသာစကားကို ပြန်ပေးပြီး
-တစ်ခုမျှမကိုက်ညီလျှင် `en` ကို ပြန်ပေးသည် — အမျိုးအစားမခွဲခြားနိုင်သော စာသားသည်
-`defaultLanguage` ကို မည်သည့်အခါမျှ မသုံးဘဲ English ကို ရရှိပြီး style များတွင် `vi`
-စာသားပါရှိသော်လည်း `vi` ကို မည်သည့်အခါမျှ detect မလုပ်ပါ။ Responses API body သည်
-၎င်း၏ turn များကို `input` ထဲတွင် ထားရှိပြီး ထိုနေရာမှ နမူနာမယူသောကြောင့်
-`defaultLanguage` ကို ရရှိကာ ထို့နောက် English ကို ရရှိသည်။ `messages` ထဲတွင်
-စာသားပါသည့် user message မရှိသောအခါ သို့မဟုတ် `autoDetect` ကို ပိတ်ထားသောအခါ
-`defaultLanguage` ကို အသုံးပြုပြီး ထို့နောက် English ကို အသုံးပြုသည်။
-`languageConfig.enabled` ကို ပိတ်ထားပါက ဘာသာစကားသည် English ဖြစ်သည် — request တွင်
-compression combo သက်ရောက်နေသည့်အခါမှလွဲ၍ ဖြစ်သည် (request ၏ routing combo အတွက်
-သတ်မှတ်ထားသော combo သို့မဟုတ် built-in stacked pipeline အတွက် chatCore က fallback
-လုပ်သည့် default compression combo)။ Combo တစ်ခုကို apply လုပ်ခြင်းသည် ထို request
-အတွက် `languageConfig.enabled` ကို ဖွင့်ပြီး combo ၏ language pack များမှ
-`defaultLanguage` ကို သတ်မှတ်သည် (သိမ်းဆည်းထားသော value သည် combo ၏ pack များထဲမှ
-တစ်ခုဖြစ်ပါက ထို value ကို အသုံးပြုပြီး မဟုတ်ပါက ပုံသေအားဖြင့် `en` ဖြစ်သော combo ၏
-ပထမဆုံး pack ကို အသုံးပြုသည်)။ တစ်ချိန်တည်းတွင် မူလအတိုင်း ဖွင့်ထားသည့် သိမ်းဆည်းထားသော
-`autoDetect` သည် ဆက်လက်သက်ရောက်သည်။ Caveman input engine သည် ၎င်း၏ rule-pack
-ဘာသာစကားကို မတူညီသောနည်းဖြင့် ရွေးချယ်သည် — text part တစ်ခုချင်းစီအလိုက် ရွေးချယ်ပြီး
-auto-detect ပိတ်ထားသည့်အခါ `enabledPacks` အပေါ်မူတည်၍ ကန့်သတ်ထားသည်။
+Output-style language ရွေးချယ်မှု (`outputStyles/apply.ts` ရှိ
+`resolveOutputStyleLanguage()`): `languageConfig.enabled` ဖွင့်ထားပြီး `autoDetect` ကို
+အသုံးပြုပါက request ၏ `messages` array ထဲမှ စာသားပါသော နောက်ဆုံး user message ကို
+နမူနာယူသည် (string content သို့မဟုတ် ၎င်း၏ content parts များထဲရှိ `text`)။ ထို့နောက်
+Caveman engine ၏ detector (`detectCompressionLanguage()`) ကို အသုံးပြုသည်။ Detector သည်
+kana မပါဘဲ Han characters ပါသော စာသားအတွက် `zh` ကို ပြန်ပေးသည်။ မဟုတ်ပါက hint match
+အများဆုံးရရှိသော `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` နှင့် `id` တို့ထဲမှ
+တစ်ခုကို ပြန်ပေးပြီး မည်သည့် match မျှမရှိပါက `en` ကို ပြန်ပေးသည်။ အမျိုးအစားခွဲ၍မရသော
+စာသားသည် English ကို ရရှိပြီး `defaultLanguage` ကို မည်သည့်အခါမျှ မရရှိပါ။ Styles များတွင်
+`vi` စာသားပါရှိသော်လည်း `vi` ကို detect မလုပ်ပါ။ Responses API body သည် ၎င်း၏ turns များကို
+`input` ထဲတွင် သိမ်းထားပြီး ၎င်းကို နမူနာမယူသောကြောင့် `defaultLanguage` ရပြီးနောက် English
+ကို ရရှိသည်။ `messages` ထဲရှိ user message မည်သည့်ခုတွင်မျှ စာသားမရှိပါက၊ သို့မဟုတ်
+`autoDetect` ပိတ်ထားပါက `defaultLanguage` ကို အသုံးပြုပြီးနောက် English ကို အသုံးပြုသည်။
+`languageConfig.enabled` ပိတ်ထားပါက language သည် English ဖြစ်သည် — သို့သော် request
+အတွက် compression combo တစ်ခု အသုံးချပါက (request ၏ routing combo တွင် သတ်မှတ်ထားသော
+combo သို့မဟုတ် built-in stacked pipeline အတွက် `chatCore` က fallback လုပ်သည့် default
+compression combo) ထို request အတွက် `languageConfig.enabled` ကို ဖွင့်ပြီး combo ၏
+language packs များမှ `defaultLanguage` ကို သတ်မှတ်သည် (သိမ်းဆည်းထားသောတန်ဖိုးသည် combo
+၏ packs များထဲမှ တစ်ခုဖြစ်ပါက ထိုတန်ဖိုးကို အသုံးပြုပြီး၊ မဟုတ်ပါက combo ၏ ပထမဆုံး pack ကို
+အသုံးပြုသည်။ ထို pack သည် မူလအတိုင်း `en` ဖြစ်သည်)။ ထိုအချိန်တွင် သိမ်းဆည်းထားသော
+`autoDetect` (မူလအတိုင်း ဖွင့်ထားသည်) ကို ဆက်လက်အသုံးပြုသည်။ Caveman input engine သည်
+၎င်း၏ rule-pack language ကို မတူညီသောနည်းလမ်းဖြင့် ရွေးချယ်သည် — text part တစ်ခုစီအလိုက်
+ရွေးချယ်ပြီး auto-detect ပိတ်ထားပါက `enabledPacks` အပေါ် မူတည်၍ ကန့်သတ်ထားသည်။
 
 စတိုင် × ဘာသာစကား မက်ထရစ်ကို
-`tests/unit/compression/output-styles-i18n-matrix.test.ts` က သတ်မှတ်ထားသည်။ catalog စတိုင်တိုင်းတွင် စမ်းသပ်မှု၏ `BASELINE_LANGUAGES` ထဲ၌ entry တစ်ခု ရှိရမည်။ locale ဖြင့် ကန့်သတ်မထားသော စတိုင်တစ်ခုသည် pt-BR ဘာသာပြန်ကို ထည့်သွင်းပေးရမည် (locale ဖြင့် ကန့်သတ်ထားသော `terse-cjk` သည် ဤစည်းမျဉ်းမှ ကင်းလွတ်သည်)။ သို့မဟုတ်ပါက ၎င်းကို `KNOWN_ENGLISH_ONLY` ထဲ၌ စာရင်းသွင်းထားရမည်။ သို့သော် ထိုစာရင်းတွင် ဘာသာပြန်ချက် လုံးဝမရှိသည့် စတိုင်များကိုသာ ထည့်ထားနိုင်သည် — စာရင်းသွင်းထားသော စတိုင်တစ်ခုတွင် မည်သည့်ဘာသာပြန်ချက်မဆို ရှိနေပါက စမ်းသပ်မှု မအောင်မြင်ပါ။ ထို့အပြင် စတိုင်တစ်ခုသည် ၎င်း၏ `BASELINE_LANGUAGES` entry ထဲတွင် စာရင်းပြုထားသော ဘာသာစကားတစ်ခု ဆုံးရှုံးသွားလျှင်လည်း စမ်းသပ်မှု မအောင်မြင်ပါ။ စတိုင်တစ်ခု ထည့်သွင်းရန်
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) ကို ကြည့်ပါ။
+`tests/unit/compression/output-styles-i18n-matrix.test.ts` က သတ်မှတ်ထားသည်။ catalog style
+တိုင်းအတွက် test ၏ `BASELINE_LANGUAGES` ထဲတွင် entry တစ်ခုရှိရမည်။ locale-gated မဟုတ်သော
+style တစ်ခုသည် ဤစည်းမျဉ်းမှ ကင်းလွတ်ခွင့်ရှိသော locale-gated `terse-cjk` မဟုတ်ပါက
+pt-BR ဘာသာပြန်ချက်တစ်ခု ပါဝင်ရမည်။ သို့မဟုတ်ပါက `KNOWN_ENGLISH_ONLY` တွင် စာရင်းသွင်းထားရမည်။
+ထိုစာရင်းတွင် ဘာသာပြန်ချက်လုံးဝမရှိသော style များသာ ပါဝင်ခွင့်ရှိသည် — ဘာသာပြန်ချက်တစ်ခုခုရှိနေသော
+စာရင်းဝင် style သည် test မအောင်မြင်စေသည်။ ထို့အပြင် style ၏ `BASELINE_LANGUAGES` entry တွင်
+စာရင်းပြုထားသော ဘာသာစကားတစ်ခု ပျောက်ဆုံးသွားပါကလည်း test မအောင်မြင်ပါ။ style တစ်ခုထည့်ရန်
+[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) ကိုကြည့်ပါ။
 
-### ကိရိယာရလဒ် ချုံ့ခြင်း
+### Tool ရလဒ် ချုံ့ခြင်း
 
-`open-sse/services/compression/toolResultCompressor.ts` ထဲရှိ `compressToolResult()` သည်
-ကိရိယာရလဒ် စာသားကို **နည်းဗျူဟာ ၅ မျိုး** ဖြင့် ချုံ့သည်။ ၎င်းတို့ကို အောက်ပါအစဉ်အတိုင်း စမ်းသပ်ပြီး ဖွင့်ထားသည့် နည်းဗျူဟာများထဲမှ အကြောင်းအရာနှင့် စစ်ဆေးချက် ပထမဆုံး ကိုက်ညီသော နည်းဗျူဟာက ရလဒ်ကို ဆုံးဖြတ်သည်။
+`open-sse/services/compression/toolResultCompressor.ts` ရှိ `compressToolResult()` သည်
+tool-result စာသားကို **နည်းဗျူဟာ ၅ ခု** ဖြင့် ချုံ့သည်။ ၎င်းတို့ကို အောက်ပါအစီအစဉ်အတိုင်း
+စမ်းသပ်ပြီး content နှင့်ကိုက်ညီသော check ရှိသည့် ပထမဆုံးဖွင့်ထားသော နည်းဗျူဟာက ရလဒ်ကို
+ဆုံးဖြတ်သည်။
 
-1. **`fileContent`**: စာကြောင်း ၃ ကြောင်းနှင့်အထက် ပါဝင်ပြီး အနည်းဆုံး စာကြောင်းတစ်ကြောင်းသည် ရှေ့မှ indentation ကို လျစ်လျူရှုလိုက်သည့်အခါ `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` သို့မဟုတ် `return ` (keyword နှင့် space တစ်ခု) ဖြင့် စတင်ခြင်း၊ သို့မဟုတ် `if`,
-   `for` သို့မဟုတ် `while` နောက်တွင် `(` သို့မဟုတ် ` (` လိုက်ခြင်းရှိသည့် အကြောင်းအရာအတွက် ပထမ စာကြောင်း ၂၀ နှင့် နောက်ဆုံး စာကြောင်း ၅ ကြောင်းကို ထိန်းသိမ်းပြီး ဖြုတ်ထားသော အလယ်ပိုင်းကို အမှတ်အသားပြုသည်။
-2. **`grepSearch`**: `<path>:<digits>:` ပုံစံရှိသည့် စာကြောင်း အနည်းဆုံးတစ်ကြောင်း ပါသော အကြောင်းအရာဖြစ်ပြီး ပထမ colon မတိုင်မီ စာသား၌ whitespace မပါရပါ။ ထိုစာကြောင်းများကိုသာ အများဆုံး ၃၀ ကြောင်းအထိ ထိန်းသိမ်းပြီး နောက်ထပ် ကိုက်ညီမှုများ၏ အရေအတွက်နှင့် ကိုက်ညီသည့် ဖိုင်စာရင်းကို နောက်တွင် ထည့်ပေးသည်။ အခြားစာကြောင်းအားလုံးကို ဖယ်ရှားသည်။ ထိုသို့သော စာကြောင်းတစ်ကြောင်းတည်းဖြင့်ပင် နည်းဗျူဟာကို စတင်အသုံးပြုစေရန် လုံလောက်သောကြောင့် `12:30:45` ကဲ့သို့ timestamp ဖြင့် စတင်သည့် log စာကြောင်းကိုလည်း ထည့်တွက်သည်။
-3. **`shellOutput`**: ANSI CSI sequence (`ESC[` နောက်တွင် ဂဏန်းများ သို့မဟုတ် semicolon များ၊ ထို့နောက် color code များကဲ့သို့ စာလုံးတစ်လုံး) ပါဝင်သည့် output သို့မဟုတ် စာသားအတွင်း မည်သည့်နေရာ၌မဆို whitespace နောက်လိုက်သော `$` ပါဝင်သည့် output မှ ထို sequence များကို ဖယ်ရှားသည် (`ESC[?25l` သို့မဟုတ် OSC window-title sequence ကဲ့သို့ အခြား escape များကို ထိန်းသိမ်းသည်)။ ဆက်တိုက် ထပ်နေသော စာကြောင်းများကို တစ်ကြောင်းတည်းအဖြစ် ပေါင်းပြီး နောက်ဆုံး စာကြောင်း ၅၀ ကို ထိန်းသိမ်းသည်။ ဤစစ်ဆေးချက်ကို `json` နှင့် `errorMessage` မတိုင်မီ လုပ်ဆောင်သောကြောင့် ထိုကဲ့သို့ `$` ပါဝင်သည့် JSON သို့မဟုတ် error output သည် `shellOutput` ဖွင့်ထားစဉ် ၎င်းတို့ထံ လုံးဝ မရောက်ပါ။
-4. **`json`**: optional whitespace ပြီးနောက် `{` သို့မဟုတ် `[` ဖြင့် စတင်ကာ parse လုပ်နိုင်သည့် စာလုံးရေ ၂,၀၀၀ ကျော် JSON payload ကို အကျဉ်းချုပ်သည်။ item ၇ ခုထက်ပိုသော array သည် ပထမ item ၅ ခု၊ နောက်ဆုံး item ၂ ခုနှင့် စုစုပေါင်းအရေအတွက်ကို ထိန်းသိမ်းသည်။ object တစ်ခုသည် ၎င်း၏ ပထမ key ၂၀ ကို ထိန်းသိမ်းပြီး nested object သို့မဟုတ် array value တစ်ခုစီကို `{…N keys}` placeholder ဖြင့် အစားထိုးသည် (array အတွက် N သည် ၎င်း၏ အရှည်ဖြစ်သည်)။ ထို့အပြင် ပထမ key ၂၀ ကျော်လွန်၍ ဖယ်ရှားလိုက်သော key အရေအတွက်ကို ရေတွက်သည့် `_remaining_<N>_keys` အမှတ်အသားကို ထည့်ပေးသည်။ Scalar value များကို အပြည့်အစုံ ကူးယူသောကြောင့် nested value မပါသည့် key ၂၀ သို့မဟုတ် ထိုထက်နည်းသော object ကို indentation ပြန်စီရုံသာဖြစ်သည် — minified object ဆိုလျှင် စာလုံးရေ တိုးလာသဖြင့် မူလအတိုင်း ဆက်ထားသည်။
-5. **`errorMessage`**: မည်သည့်နေရာ၌မဆို စာလုံးအကြီးအသေး မရွေးဘဲ `error:`,
-   `error ` (`no error found` ကဲ့သို့ စကားလုံးနောက်တွင် space တစ်ခု), `[error]`,
-   `exception:`, `exception `, `[exception]` သို့မဟုတ် `traceback` ပါဝင်သည့် output သည် ၎င်း၏ ပထမစာကြောင်း၊ နောက်ထပ် စာကြောင်း ၁၀ ကြောင်းနှင့် နောက်ဆုံး စာကြောင်း ၃ ကြောင်းကို ထိန်းသိမ်းပြီး ၎င်းတို့ကြားရှိ စာကြောင်းများနေရာတွင် `… [N frames elided] …` အမှတ်အသားကို ထည့်ပေးသည်။ ပထမစာကြောင်းနောက်တွင် စာကြောင်း ၁၃ ကြောင်းထက်ပိုမှသာ အမှတ်အသား ပေါ်လာသောကြောင့် ၁၄ ကြောင်း သို့မဟုတ် ထိုထက်နည်းသော error output ကို မတိုချုံ့ပါ (စာကြောင်း ၁၂ သို့မဟုတ် ၁၃ ကြောင်းတွင် နောက်ဆုံး ၃ ကြောင်းသည် ထိန်းသိမ်းထားပြီးသော စာကြောင်းများကို ထပ်မံပြသသည်)။
+1. **`fileContent`**: အနည်းဆုံး ၃ လိုင်းရှိပြီး၊ ထိပ်ပိုင်း indentation ကို လျစ်လျူရှုသည့်အခါ
+   လိုင်းတစ်လိုင်းအနည်းဆုံးသည် `import `၊ `export `၊ `function `၊ `class `၊
+   `const `၊ `let `၊ `var ` သို့မဟုတ် `return ` (keyword နှင့် space တစ်ခု) ဖြင့်
+   စတင်ခြင်း၊ သို့မဟုတ် `if`၊ `for` သို့မဟုတ် `while` ၏နောက်တွင် `(` သို့မဟုတ် ` (` ပါဝင်ခြင်း
+   ဖြစ်ပါက ပထမ ၂၀ လိုင်းနှင့် နောက်ဆုံး ၅ လိုင်းကို ထားရှိပြီး ကြားရှိဖျက်ထားသောအပိုင်းကို
+   အမှတ်အသားပြုသည်။
+2. **`grepSearch`**: `<path>:<digits>:` ပုံစံရှိသော လိုင်းအနည်းဆုံးတစ်လိုင်း ပါဝင်သည့် content
+   ဖြစ်ရမည်။ ပထမ colon မတိုင်မီရှိ စာသားတွင် whitespace မပါရ။ ထိုလိုင်းများကိုသာ ထားရှိပြီး
+   အများဆုံး ၃၀ လိုင်းအထိ ထားသည်။ ထို့နောက် ထပ်မံကိုက်ညီသည့် ရလဒ်များ၏ အရေအတွက်နှင့်
+   ကိုက်ညီသောဖိုင်များစာရင်းကို ထည့်သည်။ အခြားလိုင်းတိုင်းကို ဖယ်ရှားသည်။ ထိုသို့သော
+   လိုင်းတစ်လိုင်းတည်းရှိရုံဖြင့် ဤနည်းဗျူဟာကို စတင်စေသည်။ ထို့ကြောင့် `12:30:45` ကဲ့သို့
+   timestamp ဖြင့် စတင်သော log လိုင်းတစ်လိုင်းသည်လည်း ကိုက်ညီသည်။
+3. **`shellOutput`**: ANSI CSI sequence (`ESC[`၊ ထို့နောက် digits သို့မဟုတ် semicolons၊
+   ထို့နောက် color code များကဲ့သို့ letter တစ်လုံး) သို့မဟုတ် စာသား၏ မည်သည့်နေရာတွင်မဆို
+   whitespace ၏နောက်တွင် `$` ပါဝင်သော output သည် ထို sequence များကို ဖယ်ရှားပြီး
+   နောက်ဆုံး ၅၀ လိုင်းကိုသာ ထားရှိသည်။ ဆက်တိုက်ထပ်နေသော လိုင်းများကိုလည်း တစ်လိုင်းတည်းအဖြစ်
+   ချုံ့သည်။ `ESC[?25l` ကဲ့သို့ အခြား escape များ သို့မဟုတ် OSC window-title sequence ကိုမူ
+   ထားရှိသည်။ ဤ check သည် `json` နှင့် `errorMessage` မတိုင်မီ လုပ်ဆောင်သောကြောင့် `$` ပါဝင်သော
+   JSON သို့မဟုတ် error output သည် `shellOutput` ဖွင့်ထားသရွေ့ ၎င်းတို့ထံ မရောက်နိုင်ပါ။
+4. **`json`**: စာလုံးရေ ၂,၀၀၀ ကျော်ရှိပြီး optional whitespace ပြီးနောက် `{` သို့မဟုတ် `[`
+   ဖြင့် စတင်ကာ parse လုပ်နိုင်သော JSON payload ကို အကျဉ်းချုပ်သည်။ item ၇ ခုကျော်သော array
+   တစ်ခုသည် ပထမ ၅ ခုနှင့် နောက်ဆုံး ၂ ခုကို ထားရှိပြီး စုစုပေါင်းအရေအတွက်ကို ထည့်သည်။ object
+   တစ်ခုသည် ပထမဆုံး key ၂၀ ခုကို ထားရှိသည်။ ထည့်သွင်းထားသော object သို့မဟုတ် array value
+   တစ်ခုချင်းစီကို `{…N keys}` placeholder ဖြင့် အစားထိုးသည် (array အတွက် N သည် ၎င်း၏
+   အလျားဖြစ်သည်)။ ပထမ ၂၀ ခုကျော်၍ ဖယ်ရှားထားသော key များကို ရေတွက်သည့်
+   `_remaining_<N>_keys` marker ကိုလည်း ထည့်သည်။ Scalar value များကို အပြည့်အစုံကူးယူသောကြောင့်
+   nested value မရှိသည့် key ၂၀ ခု သို့မဟုတ် ထိုထက်နည်းသော object သည် indentation ကိုသာ
+   ပြန်ညှိမည်ဖြစ်သည် — minified ဖြစ်ပါက စာလုံးများပိုလာပြီး မပြောင်းလဲဘဲ ကျန်ရှိသည်။
+5. **`errorMessage`**: မည်သည့်နေရာတွင်မဆို၊ မည်သည့်စာလုံးအကြီးအသေးဖြင့်မဆို `error:`,
+   `error ` (space ၏နောက်တွင် စကားလုံးလိုက်ပါသောပုံစံ၊ ဥပမာ `no error found`), `[error]`,
+   `exception:`, `exception `, `[exception]` သို့မဟုတ် `traceback` ပါဝင်သော output သည်
+   ပထမလိုင်း၊ နောက်ထပ် ၁၀ လိုင်းနှင့် နောက်ဆုံး ၃ လိုင်းကို ထားရှိသည်။ အလယ်ရှိလိုင်းများနေရာတွင်
+   `… [N frames elided] …` marker ကို ထည့်သည်။ ပထမလိုင်း၏နောက်တွင် လိုင်း ၁၃ လိုင်းထက်ပိုမှသာ
+   marker ပေါ်လာမည်ဖြစ်သောကြောင့် လိုင်း ၁၄ လိုင်း သို့မဟုတ် ထိုထက်နည်းသော error output ကို
+   မတိုစေပါ (လိုင်း ၁၂ သို့မဟုတ် ၁၃ လိုင်းရှိပါက နောက်ဆုံး ၃ လိုင်းသည် ထားရှိပြီးသားလိုင်းများကို
+   ထပ်နေသည်)။
 
-နည်းဗျူဟာတစ်ခု ကိုက်ညီသွားသည်နှင့် မည်သည့်ပမာဏမျှ မသက်သာစေသည့် နည်းဗျူဟာဖြစ်သည့်တိုင် နောက်ပိုင်း နည်းဗျူဟာများကို မစမ်းသပ်တော့ပါ။ ကိုက်ညီသော နည်းဗျူဟာသည် ခန့်မှန်း token အရေအတွက် (အရှည် ÷ ၄ ကို အပေါ်သို့ အနီးဆုံး ကိန်းပြည့်ယူခြင်း) လုံးဝ မသက်သာစေသည့်အခါ — ဥပမာ စာကြောင်း ၂၅ ကြောင်း သို့မဟုတ် ထိုထက်နည်းသော code နှင့်တူသည့် ဖိုင်၊ သို့မဟုတ် စာလုံးရေ ၂,၀၀၀ ကျော်ပြီး item ၇ ခု သို့မဟုတ် ထိုထက်နည်းသော JSON array — aggressive engine သည် မူလကိရိယာရလဒ်ကို ထိန်းသိမ်းသည်။ caller နှစ်ခုလုံး (`compressAggressive()` နှင့် `compressAnthropicToolResultBlock()`) သည် `saved` က 0 သို့မဟုတ် ထိုထက်နည်းလျှင် မူလရလဒ်ကို ထိန်းသိမ်းသော်လည်း `compressToolResult()` ကိုယ်တိုင်ကတော့ ထိုနည်းဗျူဟာ၏ output ကို ပြန်ပေးနေဆဲဖြစ်သည်။ ကိရိယာရလဒ် အဆင့်သည် နောက်ဆုံးဆုံးဖြတ်ချက် မဟုတ်ပါ။ engine ၏ fallback summarizer သည် စာလုံးရေ ၈,၁၉၂ ထက်ပိုရှည်သော `tool` သို့မဟုတ် `function` message (`maxTokensPerMessage`, 2,048, times 4) ကို ဆက်လက် တိုချုံ့နိုင်သည်။
+နည်းဗျူဟာတစ်ခုနှင့် ကိုက်ညီပြီးနောက် ထိုနည်းဗျူဟာက ဘာမျှမချွေတာနိုင်သော်လည်း နောက်ပိုင်း
+နည်းဗျူဟာများကို မစမ်းတော့ပါ။ ကိုက်ညီသော နည်းဗျူဟာက ခန့်မှန်း token များ (အလျား ÷ ၄၊
+အပေါ်သို့ round လုပ်ထားသည်) မချွေတာနိုင်ပါက — ဥပမာ လိုင်း ၂၅ လိုင်း သို့မဟုတ် ထိုထက်နည်းသော
+code-like file သို့မဟုတ် စာလုံးရေ ၂,၀၀၀ ကျော်သော်လည်း item ၇ ခု သို့မဟုတ် ထိုထက်နည်းသော
+JSON array — aggressive engine သည် မူရင်း tool result ကို ထားရှိသည်။ caller နှစ်ခုဖြစ်သော
+`compressAggressive()` နှင့် `compressAnthropicToolResultBlock()` တို့သည် `saved` သည် 0
+သို့မဟုတ် ထိုထက်နည်းပါက မူရင်းကို ထားရှိကြသည်။ သို့သော် `compressToolResult()` ကိုယ်တိုင်က
+ထိုနည်းဗျူဟာ၏ output ကို ဆက်လက်ပြန်ပေးသည်။ Tool-result အဆင့်သည် နောက်ဆုံးဆုံးဖြတ်ချက်
+မဟုတ်ပါ။ engine ၏ fallback summarizer သည် စာလုံးရေ ၈,၁၉၂ ထက်ရှည်သော `tool` သို့မဟုတ်
+`function` message ကို ဆက်လက်တိုစေနိုင်သည် (`maxTokensPerMessage` သည် ၂,၀၄၈ ဖြစ်ပြီး
+၄ နှင့်မြှောက်ထားသည်)။
 
-#### အသုံးပြုရန် သင့်လျော်သည့်အချိန်
+#### အသုံးပြုရမည့်အချိန်
 
-ကိရိယာရလဒ် ချုံ့ခြင်းသည် aggressive engine (`open-sse/services/compression/aggressive.ts` ထဲရှိ `compressAggressive()`) ၏ အဆင့် ၁ ဖြစ်သောကြောင့် Aggressive mode နှင့် stacked pipeline ၏ `aggressive` အဆင့်တို့တွင် လုပ်ဆောင်သည်။ ၎င်းသည် OpenAI ပုံစံ `tool` နှင့် `function` message များအပြင် Anthropic `tool_result` block များအတွင်းရှိ စာသားကို ချုံ့သည်။ နည်းဗျူဟာတစ်ခုစီတွင် `aggressive.toolStrategies` အောက်၌ ကိုယ်ပိုင် switch ရှိပြီး အားလုံးကို ပုံသေ ဖွင့်ထားသည်။ dashboard တွင် compression ဖွင့်ထားပြီး ပုံသေ mode သည် Aggressive ဖြစ်နေစဉ် switch များကို Caveman စာမျက်နှာ၏ **Advanced** view ထဲတွင် တွေ့နိုင်သည်။
+Tool result compression သည် aggressive engine ၏ အဆင့် ၁ ဖြစ်သည်
+(`open-sse/services/compression/aggressive.ts` ရှိ `compressAggressive()` ဖြစ်သည်)။ ထို့ကြောင့်
+Aggressive mode နှင့် stacked pipeline ထဲရှိ `aggressive` အဆင့်တစ်ခုတွင် လုပ်ဆောင်သည်။
+၎င်းသည် OpenAI-shape `tool` နှင့် `function` message များအပြင် Anthropic `tool_result`
+block များအတွင်းရှိ စာသားကိုလည်း ချုံ့သည်။ နည်းဗျူဟာတစ်ခုချင်းစီတွင်
+`aggressive.toolStrategies` အောက်ရှိ သီးခြား switch ရှိပြီး အားလုံးသည် မူလအတိုင်း ဖွင့်ထားသည်။
+Dashboard တွင် compression ဖွင့်ထားပြီး default mode သည် Aggressive ဖြစ်သည့်အခါ Caveman စာမျက်နှာ၏
+**Advanced** view ထဲတွင် switch များကို တွေ့ရသည်။
 
-### အဆင့်ဆင့် ပေါင်းစပ်ထားသော Pipeline
+### Stacked Pipeline
 
-stacked mode သည် **engine များစွာကို အစဉ်လိုက်** လုပ်ဆောင်သည် — ပုံမှန်အားဖြင့် RTK ကို အရင်လုပ်ဆောင်ပြီး (ကိရိယာ output တွင် 60-90% သက်သာမှု) ကျန်ရှိသော စာသားကို Caveman ဖြင့် ဆက်လက်လုပ်ဆောင်သည် (~46% input သက်သာမှု)။ ပေါင်းစပ်လိုက်ပါက ၎င်းသည် **အကျုံးဝင်သော 78-95% အပိုင်းအခြား** ဖြစ်သည် (အထက်ရှိ Upstream Savings Math ကို ကြည့်ပါ)။ `1 - (1 - 0.60..0.90) × (1 - 0.46)` သည် ပျမ်းမျှ ≈89% ဖြစ်သည်။
+Stacked mode သည် **engine များစွာကို အစဉ်လိုက်** လုပ်ဆောင်သည် — ပုံမှန်အားဖြင့် RTK ကို
+ပထမဦးစွာ အသုံးပြုပြီး (tool output တွင် ၆၀-၉၀% ချွေတာနိုင်သည်) ကျန်ရှိသောစာသားပေါ်တွင်
+Caveman ကို အသုံးပြုသည် (input တွင် ~၄၆% ချွေတာနိုင်သည်)။ ပေါင်းစပ်လိုက်သောအခါ
+**သက်ဆိုင်ရာအပိုင်း၏ ၇၈-၉၅% အကွာအဝေး** ဖြစ်သည် (အထက်ရှိ Upstream Savings Math ကိုကြည့်ပါ)။
+`1 - (1 - 0.60..0.90) × (1 - 0.46)` အရ ပျမ်းမျှ ≈၈၉% ဖြစ်သည်။
 
-#### အလုပ်လုပ်ပုံ
+#### လုပ်ဆောင်ပုံ
 
 ```
-Input (1000 tokens)
-  → RTK (command ကို သိရှိနားလည်သော filter) → 200 tokens
-    → Caveman (မလိုအပ်သော စာသားများ ဖယ်ရှားခြင်း) → 108 tokens
-  → Output (108 tokens, ~89% သက်သာမှု)
+ထည့်သွင်းမှု (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → ရလဒ် (108 tokens, ~89% savings)
 ```
 
-#### အသုံးပြုရန် သင့်လျော်သည့်အချိန်
+#### အသုံးပြုရမည့်အချိန်
 
-အောက်ပါအခြေအနေများတွင် stacked mode ကို အသုံးပြုပါ။
+အောက်ပါအခြေအနေများတွင် stacked mode ကို အသုံးပြုပါ-
 
-- ကိရိယာအများအပြား အသုံးပြုသည့် workflow များ (agentic coding၊ research)
-- ကုန်ကျစရိတ် အထူးဂရုပြုရသော batch processing
-- token သက်သာမှု အများဆုံး လိုအပ်သည့်အခါ
+- Tool များကို အလွန်အမင်းအသုံးပြုသော workflow များ (agentic coding, research)
+- ကုန်ကျစရိတ်ကို အလေးထားသော batch processing
+- Token ချွေတာမှုကို အများဆုံးလိုအပ်သည့်အခါ
 
-Stacked pipeline များကို global `stackedPipeline` compression setting မှတစ်ဆင့် သို့မဟုတ် routing combo တစ်ခုသို့ သတ်မှတ်ထားသော အမည်ပေးထားသည့် compression combo မှတစ်ဆင့် စီစဉ်သတ်မှတ်သည် (အထက်ရှိ Per-Combo Override ကို ကြည့်ပါ) — auto-combo `modePack` မှတစ်ဆင့် မဟုတ်ပါ (ထို field သည် auto-combo model ရွေးချယ်မှု၏ weight များကိုသာ ပြန်လည်ချိန်ညှိပေးပြီး `stacked` သည် မှန်ကန်သော pack အမည် မဟုတ်ပါ)။
-
----
+Stacked pipeline များကို global `stackedPipeline` compression setting မှတစ်ဆင့် သို့မဟုတ်
+routing combo တစ်ခုသို့ သတ်မှတ်ထားသော အမည်ပေး compression combo မှတစ်ဆင့် ပြင်ဆင်သတ်မှတ်သည်
+(အထက်ရှိ Per-Combo Override ကိုကြည့်ပါ) — auto-combo `modePack` မှတစ်ဆင့် မဟုတ်ပါ။
+ထို field သည် auto-combo model ရွေးချယ်မှုကိုသာ အလေးချိန်ပြန်ညှိပြီး `stacked` သည် valid
+pack name မဟုတ်ပါ။
 
 ## Combo တစ်ခုချင်းအလိုက် Compression Override ပြုလုပ်ခြင်း
 

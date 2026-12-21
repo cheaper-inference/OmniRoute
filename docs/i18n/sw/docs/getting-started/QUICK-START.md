@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Chaguo B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ndiyo SemVer thabiti ya juu zaidi **iliyochapishwa**. Haifuatilii git `main`. Bainisha `diegosouzapw/omniroute:X.Y.Z` kwa GitOps. Tazama [Lebo za Image / Vituo vya Matoleo](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` ni ya juu zaidi** iliyochapishwa** SemVer imara. Inafanya** sivyo** fuatilia git `main`. Bandika `cheaperinference/omniroute:X.Y.Z` kwa GitOps. Tazama [Lebo za Picha / Idhaa za Kutolewa](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Chaguo C: Kutoka kwenye Msimbo Chanzo
+### Chaguo C: Kutoka Chanzo
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,19 +67,19 @@ Unapaswa kuona modeli ulizounganisha zikiwa zimeorodheshwa.
 
 ---
 
-## Hatua ya 5: Elekeza IDE au CLI Yako kwa OmniRoute
+## Hatua ya 5: Elekeza IDE au CLI yako kwa OmniRoute
 
-Katika IDE au zana yako ya CLI, weka:
+Katika zana yako IDE au CLI, weka:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Ni hayo tu! Sasa IDE yako inatumia OmniRoute pamoja na uteuzi wa kiotomatiki wa mtoa huduma.
+Ni hayo tu! IDE yako sasa inatumia OmniRoute na uteuzi wa mtoaji kiotomatiki.
 
-### Mfano wa IDE: VSCode/Continue.dev
+### IDE Mfano: VSCode/Continue.dev
 
 1. Katika VSCode, sakinisha kiendelezi cha [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 2. Sasisha `~/.continue/config.yaml` yako ili kuongeza mistari ifuatayo:
@@ -92,39 +92,38 @@ Ni hayo tu! Sasa IDE yako inatumia OmniRoute pamoja na uteuzi wa kiotomatiki wa 
     apiKey: <YOUR_KEY>
 ```
 
-3. Katika kidirisha cha gumzo cha Continue.dev, chagua `OmniRoute - Auto` na utatuma maombi kwa OmniRoute.
-4. (Si lazima) Zoezi kwa msomaji—ruhusu IDE yako isasishe `config.yaml` kwa usanidi mwingine wote uliotayarishwa mapema 😊
+3. Katika kidirisha cha gumzo cha Continue.dev, chagua `OmniRoute - Auto` na utafanya maombi OmniRoute.
+4. (Hiari) Zoezi la msomaji - fanya IDE yako isasishe `config.yaml` na usanidi mwingine wote uliojengwa awali 😊
 
-### Mfano wa CLI: Codex CLI
+### CLI Mfano: Codex CLI
 
-1. Katika mfumo wako wa uendeshaji, weka kigeu cha mazingira kwa kudumu.
-   Kwa macOS/Linux (ongeza kwenye `~/.bashrc` au `~/.zshrc` yako):
+1. Katika mfumo wako wa uendeshaji, weka mabadiliko ya mazingira kwa kuendelea. Kwa macOS/Linux (ongeza kwa `~/.bashrc` yako au `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Kwa Windows (Command Prompt):
+Kwa Windows (Amri ya Amri):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Sasa tuanzishe Codex, lakini ikiwa imesanidiwa kwa ajili ya OmniRoute. Tekeleza:
+2. Sasa wacha tuzindue Codex, lakini tumesanidiwa kwa ajili ya OmniRoute. Endesha:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Unaweza kufanya hivi mwenyewe kupitia `codex` na vigezo vya mstari wa amri ili kubainisha endpoint na ufunguo wa API, lakini kwa amri iliyo hapo juu, OmniRoute hushughulikia kila kitu kwa niaba yako.
+Unaweza kufanya hivyo kwa mikono kupitia `codex` na vigezo vya mstari wa amri ili kutaja mwisho na ufunguo wa api, lakini kwa amri iliyo hapo juu, OmniRoute inakuhudumia kila kitu.
 
-Uzinduzi huo huo wa amri moja hufanya kazi kwa CLI nyingine kupitia kizinduzi cha jumla—`omniroute run <target>` hutumia `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` na `gemini` (tazama [Miunganisho ya CLI](../guides/CLI-INTEGRATIONS.md)).
+Uzinduzi huo wa amri moja hufanya kazi kwa CLIs nyingine kupitia kizindua generic — `omniroute run <target>` inaauni `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, na `gemini` (ona [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Sasa CLI inapaswa kuwa inatuma maombi kwa OmniRoute.
+3. CLI inapaswa kutuma maombi kwa OmniRoute sasa.
 
-### Thibitisha kuwa zana yako inaelekeza maombi kwa OmniRoute
+### Thibitisha kuwa zana yako inaelekeza kwa OmniRoute
 
-Unaweza kuona maelezo ya ombi kwa kubofya [Ufuatiliaji/Kumbukumbu](http://localhost:20128/dashboard/logs) kutoka kwenye utepe wa kushoto. Ukibofya zaidi utaona maelezo ya ziada. Pia, unaweza kuona taarifa zinazotumwa kutoka kwenye harness unayoipendelea. Hili ni muhimu kwa madhumuni ya kujifunza na utatuzi.
+Unaweza kuona maelezo ya ombi kwa kubofya [Monitoring/Logs](http://localhost:20128/dashboard/logs) kutoka utepe wa kushoto. Kubofya hukuonyesha maelezo zaidi. Kama dokezo la kando, unaweza kuona ni maelezo gani yanatumwa kutoka kwenye waya unayopenda. Hii ni muhimu kutoka kwa mtazamo wa elimu na utatuzi.
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute huwaruka kiotomatiki watoa huduma walioshindwa na kujaribu anayefuata.
 
 ---
 
-## Unahitaji Usaidizi?
+## Je, unahitaji Msaada?
 
-- **[Utatuzi](../guides/TROUBLESHOOTING.md)** — Matatizo ya kawaida na marekebisho yake
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Usaidizi wa jumuiya
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Ripoti hitilafu
+- **[Kutatua matatizo](../guides/TROUBLESHOOTING.md)** — Masuala ya kawaida na marekebisho
+- **[Discord](https://discord.gg/U47eFqAXCn)** Msaada wa Jumuiya ya —
+- **[GitHub Masuala](https://github.com/cheaper-inference/OmniRoute/issues)** — Ripoti hitilafu

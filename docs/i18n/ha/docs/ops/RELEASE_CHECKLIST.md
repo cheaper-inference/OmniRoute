@@ -4,12 +4,9 @@
 
 ---
 
-> **Sabuntawa ta ƙarshe:** 2026-08-28 — v3.8.51
-> Sauƙaƙaƙƙen tsarin fitarwa wanda ke amfani da ƙwarewar Claude Code don sarrafa aiki ta atomatik.
+> Sauƙaƙe kwararar fitarwa wanda ke ba da damar ƙwarewar lambar Claude don sarrafa kansa.
 >
-> **Kiyaye layin jira/reshe cikin yanayi mai kyau tsakanin fitowa:** duba [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (dangin `/green-prs` + `npm run check:release-green` + `/babysit` + aikin dare). Gudanar da
-> wannan lokaci-lokaci — musamman kuma **kafin** wannan jerin dubawa — yana sa PR ɗin fitowa ya fara cikin yanayi mai kyau.
+> **A kiyaye queue/branch kore tsakanin abubuwan da aka saki:** duba [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` iyali + `npm run check:release-green` + `/babysit` + dare). Gudun wannan lokaci-lokaci — kuma musamman** kafin** wannan lissafin — ya sa sakin PR ya fara kore.
 
 ## A taƙaice
 
@@ -41,6 +38,8 @@ npm run test:e2e           # na zaɓi ne amma ana ba da shawara
 
 **Saitin lokaci ɗaya (mai shi):** npmjs.com → kunshin `omniroute` → Saitunan → _Trusted Publisher_ → GitHub: mai shi `diegosouzapw`, repo `OmniRoute`, aikin aiki `npm-publish.yml` (muhalli: babu). Har sai wannan ya wanzu, matakin atomatik ya kasa tare da `ENEEDAUTH`: sake aikawa da `publish_mode=staged` (a ƙasa) ko `direct`.
 
+Aika `npm-publish.yml` akan ɗan takara ref tare da `dry_run=true` don inganta kwal ɗinsa da shigar da matrix ba tare da bugawa ba. Ƙaddamar da gudu ta rubuta SHA-256.
+
 ### Bugawa mai tsari (kan buƙata — `publish_mode=staged`)
 
 Gudun aiki na npm-buga ba ya bugawa kai tsaye: yana yin takalmin ƙwallon ƙwallon (`check:pack-boot`) sannan yana gudanar da `npm stage publish` — ainihin bytes suna fakin akan wurin rajista,** ba za a iya shigarwa ba** har sai mai shi ya yarda. Ƙofar mutum 2FA ta koma AFTER hujja, ba a gabanta ba.
@@ -60,7 +59,9 @@ Gudun aiki na npm-buga ba ya bugawa kai tsaye: yana yin takalmin ƙwallon ƙwall
 
 **Docker Hub `latest` (da ake buƙata akan kowane tsayayye SemVer buga):** aikin `docker-publish` dole ne ya sanya alama** duka biyu** `X.Y.Z` kuma, lokacin da `should-promote-latest.sh` ya yarda wannan shine mafi girman tsayayyen SemVer, `:latest` tare da** iri guda** . Bayan aikin: Hub `latest` narkewa yayi daidai da sabon narkar SemVer kuma `last_updated` ya motsa. Kar a bar `:latest` akan ginin da aka dade yayin sakin bayanan suna magana game da gyare-gyare waɗanda kawai ke kan git. Rubuta saurin farawa amfani da `:latest`; GitOps ya kamata ya ci gaba da pinning `X.Y.Z`. Duba [tashoshin sakin Docker](../guides/DOCKER_GUIDE.md#release-channels) da #10317.
 
-**ma'ajiyar kungiyar Docker Hub (`cheaperinference/omniroute`):** Docker Hub ba zai iya motsa wurin ajiya tsakanin wuraren suna ba, don haka `diegosouzapw/omniroute` yana adana tarihin ja da kowane saki, da aikin `mirror-org-dockerhub` na `docker-publish` kowace sigar da aka fitar (da `:latest` lokacin da aka inganta) daga `ghcr.io/cheaper-inference/omniroute` zuwa ma'ajiyar kungiya. Yana buƙatar asirin `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; ba tare da su ba aikin yana tsayawa kore tare da "Docker Hub org madubi ya tsallake" gargadi kuma sauran rajista suna bugawa akai-akai. Don buga sigar da aka saki a can daga baya, gudu** Ayyukan → Mirror Docker hoto zuwa Docker Hub org → Gudun aikin aiki** tare da `version=X.Y.Z` (da `promote_latest` don mafi girman juzu'i): yana kwafin hotunan da ke akwai, babu sake ginawa.
+**ma'ajiyar kungiyar Docker Hub (`cheaperinference/omniroute`):** Docker Hub ba zai iya matsar da ma'aji tsakanin wuraren suna ba, don haka `diegosouzapw/omniroute` yana adana tarihin ja da kowane saki, da aikin `mirror-org-dockerhub` na `docker-publish` kowace sigar da aka fitar (da `:latest` lokacin da aka haɓaka) daga `ghcr.io/cheaper-inference/omniroute` zuwa ma'ajiyar kungiya. Yana buƙatar asirin `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; ba tare da su ba aikin yana tsayawa kore tare da gargadin "Docker Hub org" kuma sauran masu yin rajista suna bugawa akai-akai. Don buga sigar da aka saki a can daga baya, gudu** Ayyukan → Mirror Docker hoto zuwa Docker Hub org → Gudun aikin aiki** tare da `version=X.Y.Z` (da `promote_latest` don mafi girman juzu'i): yana kwafin hotunan da ke akwai, babu sake ginawa. An saita wannan bayyani na Docker Hub da hannu: API da ke gyara shi ya ƙi Alamar Samun Ƙungiya.
+
+Gudun aiki iri ɗaya kuma yana kwafin kowane saki zuwa gadar GHCR kunshin `ghcr.io/diegosouzapw/omniroute` har zuwa 2027-06-30, don haka shigar da har yanzu yana rataye shi a ci gaba da sabuntawa; Fihirisar sa tana ɗauke da bayanin "motsawa zuwa `ghcr.io/cheaper-inference/omniroute`". Yana buƙatar sirrin `GHCR_LEGACY_TOKEN` (alamar samun dama ta sirri na `diegosouzapw` tare da `write:packages`); ba tare da shi ba aikin ya tsallake tare da gargadin "Legacy GHCR madubi ya tsallake".
 
 ## Hanyar Gaggawa ta Hotfix (lakabi `hotfix`)
 
@@ -110,7 +111,7 @@ ta atomatik, ba tare da wani lakabi ba.
 - [ ] `npm run lint` — 0 kurakurai (gargadin sun riga sun kasance)
 - [ ] `npm run typecheck:core` — mai tsabta
 - [ ] `npm run typecheck:noimplicit:core` — mai tsafta (tsattsauran ra'ayi)
-- [ ] `npm run check:cycles:ratchet` — a cikin daskararre `metrics.cycles` silin (danda `check:cycles` yana fita 1 akan kowane zagayowar, #15281)
+- [ ] `npm run check:cycles:ratchet` — a cikin daskararre rufin `metrics.cycles` (bare `check:cycles` yana fita 1 akan kowane zagayowar, #15281)
 - [ ] `npm run check:any-budget:t11` — cikin kasafin kudi
 - [ ] `npm run check:route-validation:t06` — mai tsabta
 - [ ] `npm run check:node-runtime` — goyon bayan runtime bene hadu (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` a `src/shared/utils/nodeRuntimeSupport.ts`; masu daidaitawa da `package.json` `engines`)
@@ -151,20 +152,20 @@ Canje-canje masu karya: ƙara ƙafar `BREAKING CHANGE:` ko `!` bayan iyakar (mis
 ### Takaddun bayanai
 
 - [ ] `npm run check:docs-sync` wucewa (aiki ta atomatik ta hanyar ƙaddamarwa)
-- [ ] `npm run check:docs-all` wucewa (laima: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] `npm run check:docs-all` wuce. Shawarwarinsa `check:deprecated-versions` yana fitar da sifofin tutocin da aka danganta ga OmniRoute (3.6.x da baya) kuma yayi watsi da kwanan wata.
 - [ ] `npm run check:env-doc-sync` fita 0 — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` kwangilar env ba ta cika ba
 - [ ] `npm run check:doc-links` yana fita 0 — babu tsinkayyar nassoshin alamar ciki bayan an sake fasalin
 - [ ] `docs/architecture/ARCHITECTURE.md` aka bita don drift na storage/runtime
 - [ ] `docs/guides/TROUBLESHOOTING.md` yayi bita don env var da drift mai aiki
 - [ ] Idan `.env.example` ya canza: `docs/reference/ENVIRONMENT.md` updated
 - [ ] Idan sabon fasali yana da UI: `docs/guides/USER_GUIDE.md` ya ambace shi
-- [ ] Idan sabon fasali yana da API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` an sabunta shi
+- [ ] Idan sabon fasalin yana da API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` an sabunta shi
 - [ ] Idan sabon siffa wani tsari ne: sadaukarwar `docs/<MODULE>.md` ta wanzu
 - [ ] Idan canje-canje mai raguwa: `docs/guides/TROUBLESHOOTING.md` yana da bayanin ƙaura
 
 ### ina 18n
 
-- [ ] `npm run i18n:check` yana fita 0 jihar fassarar — (`.i18n-state.json`) a daidaitawa tare da takaddun tushe (babu maɓuɓɓugan maɓuɓɓuka a cikin tsayayyen yanayi; shawara-yanayin faɗakarwa ana karɓa don taɓawar doc na minti na ƙarshe, amma yakamata ya zama 0 kafin yin alama)
+- [ ] `npm run i18n:check` yana fita 0 jihar fassarar — (`.i18n-state.json`) a daidaitawa tare da takaddun tushe (babu maɓuɓɓuka masu kauri a cikin tsayayyen yanayi; shawara-yanayin faɗakarwa ana karɓa don taɓarwar doc na minti na ƙarshe, amma yakamata ya zama 0 kafin yin alama)
 - [ ] `npm run i18n:check-ui-coverage` yana fita 0 — kowane yanki UI a ko sama da 80% ɗaukar hoto
 - [ ] `npm run i18n:sync-ui:dry` ta ba da rahoton maɓallan 0 da suka ɓace a duk wuraren da aka yi niyya 66 (kowane yanki sai tushen `en` )
 - [ ] Idan tushen takardun Ingilishi ya canza, kunna `npm run i18n:run` (yana buƙatar `OMNIROUTE_TRANSLATION_API_KEY` a cikin `.env`) kafin yin alama
@@ -276,7 +277,7 @@ Shin NOT gudanar da `npm run build` yana biye da `npm run build:cli` daban don t
 An yi sanarwar radar da gangan tare da `active: false`. Kunnawa canji daban ne bayan an tabbatar da kowane abu a ƙasa:
 
 - [ ] Duk Radar PRs da aka tattara an haɗe su kuma CI ɗin-saki kore ne
-- [ ] Aiwatar da shan taba hanyoyin OSS Radar tare da `RADAR_ENABLED` har yanzu a kashe ta tsohuwa
+- [ ] Aiwatar da tabbatar da cewa ana iya ganin allon Radar ta tsohuwa kuma daidaitawar ciyarwa yana zama mara amfani har sai an shiga
 - [ ] Shan taba `GET /planos`, `/termos`, `/privacidade`, da `/reembolso` akan mai masaukin Radar mai suna
 - [ ] Mai rikodi identity/contact/address da nazartar doka ta mai shi a cikin sabis na sirri
 - [ ] Exercipe Stripe Checkout da sa hannun gidan yanar gizo a cikin yanayin gwaji kawai
@@ -355,111 +356,70 @@ Kafin fitar da kowace siga ta v3.8.x, tabbatar da waɗannan ƙarin abubuwa:
 
 ---
 
-## Yankewar 3.9.0 LTS (an yi atisaye a 3.8.58)
+## 3.9.0 LTS yanke (an sake karantawa a cikin 3.8.58)
 
-Bayan v3.8.59, sigar da za ta biyo baya ita ce 3.9.0, kuma ƙarshenta zai zama rassa biyu masu ɗorewa:
-`stable/v3` (layin v3 LTS, npm `latest`) da `develop` (v4, an ɗaga zuwa 4.0.0, npm
-`nightly`). Tsarin reshe/tasha, forward-port da lakabobi suna cikin
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); shirin yana cikin [ROADMAP](../../ROADMAP.md) (Mataki na 3). Za a yi yankewar sau ɗaya;
-3.8.58 yana yin atisayensa daga farko har ƙarshe a kan fork, sannan 3.8.59 ya rufe da
-[jerin binciken GO/NO-GO](./LTS_GO_NO_GO.md).
+Bayan v3.8.59 siga na gaba shine 3.9.0, kuma titinsa ya zama rassa guda biyu masu tsayi: `stable/v3` (layin v3 LTS, npm `latest`) da `develop` (v4, bumped zuwa 4.0.0, npm `nightly`). Samfurin branch/channel, tashar jiragen ruwa na gaba da alamun suna cikin [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; shirin yana cikin [ROADMAP](../../ROADMAP.md) (Phase 3). Yanke yana gudana sau ɗaya; 3.8.58 yana karantawa daga ƙarshe zuwa ƙare akan cokali mai yatsa, kuma 3.8.59 yana rufe tare da [lissafin GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Gwajin bushewa (karantawa kawai, amintacce a kowane lokaci)
+### Dry-gudu (karanta-kawai, amintaccen kowane lokaci)
 
 ```bash
-npm run release:dry-run-lts-cut                       # ainihin yankewar: 3.9.0 daga HEAD, alamar da ta gabata v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # ƙayyade commit ɗin tushe
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` ba ya aiwatar da komai: yana karanta git da `gh` sannan ya buga
-dukkan jerin matakan — sharuɗɗan farko (an warware tushe, ma'ajiyar tushe tana da cikakken tarihi —
-shallow clone ba zai iya tura `stable/v3` ba, ɓangaren karɓa yana ƙin pack a parent na farko
-da aka graft, saboda haka yi yankewar daga cikakken clone ko fara da `git fetch --unshallow origin` — alamar da ta gabata
-tana nan, `package.json` yana kan sigar da ake nufi, akwai buɗaɗɗen issue na `release-freeze`, babu buɗaɗɗen
-issue na `Release branch not green`
-a kan reshen saki da yake akwai — reshen da babu shi yana bayar da rahoton `?` wanda ba a sani ba, ba ya taɓa zama
-green — an saita layin jiran Mergify na `release` (G11: `queue_rules`, `checks_timeout`,
-lakabin `queue`), ruleset na `release/*` har yanzu yana hana gogewa da force-push, kuma
-`stable/v3` da `develop` ba su wanzu ba tukuna), matakan reshe guda biyu, abubuwan kunna dormant-workflow
-da sharuɗɗan `if:` da za su zama gaskiya (da waɗanda za su ci gaba da kasancewa a kulle ta hanyar repository variable ko
-aka ɗaure su ga canonical repository), dist-tags da ake tsammani (`latest` → 3.9.0, `next` da
-`nightly` babu komai) da rollback. Exit `0` = `RESULT: READY`, `1` = wani sharadin farko mai hana aiki
-ya gaza (`✗`), `2` = kuskuren amfani. `--advisory <id,...>` yana sauya bincike zuwa gargaɗi (`!`)
-ba tare da ɓoye shi ba.
+`scripts/release/dry-run-lts-cut.mjs` bai aiwatar da komai ba: yana karanta git da `gh` kuma yana buga dukkan jerin abubuwan da aka riga aka tsara — (madogararsa ta warware, madogarar tushen tana da cikakken tarihin — ƙaramin clone mai zurfi ba zai iya tura `stable/v3`, gefen karɓa ya ƙi fakitin a farkon mahaifar da aka ɗora, don haka yanke daga cikakken clone ko `git fetch --unshallow origin` na farko — tag na baya ya wanzu, `package.json` babu buɗaɗɗen batun `release-freeze`, buɗaɗɗen batun `Release branch not green`. saki reshe — reshe da babu shi rahoton `?` ba a sani ba, ba koren — omni-queue asashe sakin PRs (G11: `config/merge-queue/config.json` inganci, `bases` ta sarrafa reshen saki, `mode` `live`, lakabin sa ya wanzu), ka'idodin `release/*` har yanzu yana toshe gogewa da tilasta turawa, da `stable/v3` da `develop` ba su yi aiki ba tukuna, yanayin reshe bai yi aiki ba tukuna) `if:` (kuma waɗanda ke zaune ta hanyar madaidaicin ma'ajiya ko kuma an rataye su zuwa ma'ajin canonical), alamun dist-tags da ake tsammanin (`latest` → 3.9.0, `next` da `nightly` fanko) da juyawa. Fita daga `0` = `RESULT: READY`, `1` = precondition na toshe ya kasa (`✗`), kuskuren amfani `2` =. `--advisory <id,...>` yana rage cak zuwa gargadi (`!`) ba tare da boye shi ba.
 
-Gudanar da gwajin bushewa na ainihin yankewar yayin da release freeze na 3.9.0 yake a buɗe — ana
-ƙirƙirar rassan bayan alamar kuma kafin Mataki na 12c ya ɗage freeze ɗin.
+Gudu bushe bushewar yanke na ainihi yayin daskarewar sakin 3.9.0 har yanzu yana buɗe — an ƙirƙiri rassan bayan alamar kuma kafin Mataki na 12c ya ɗaga daskare.
 
-### Atisayen 3.8.58 (a fork kawai)
+### 3.8.58 maimaitawa (cokali mai yatsa kawai)
 
 ```bash
-# 1. Yi gwajin bushewa a kan ƙarshen yanzu tare da sigogin atisaye
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Aiwatar a kan remote na FORK (ana ƙin origin, ko duk wani remote da URL ɗinsa yake na canonical
-#    repository; kowane mataki yana neman tabbaci a terminal)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Gwada dormant workflows a cikin fork (workflow_dispatch inda gwajin bushewa
-#    ya bayar da rahoton canonical-repository pin), sannan yi rollback
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Ana gina develop bump commit da git plumbing (ba a taɓa working tree ba), kuma yana ɗaga
-fayiloli biyar iri ɗaya da cycle-open commit: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` da `docs/openapi.yaml`. Daga baya ana buɗe sashen
-CHANGELOG na `[4.0.0]` da kwafinsa na i18n a kan `develop`, kafin PR ɗinsa na farko.
-Script ɗin ba ya taɓa canza npm dist-tags — yi atisayen waɗannan a kan scratch package.
+An gina ƙaƙƙarfan ƙaddamarwa tare da git plumbing (ba a taɓa bishiyar mai aiki ba) kuma yana cin karo da fayiloli guda biyar kamar buɗaɗɗen sake zagayowar: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` da `docs/openapi.yaml`. Ana buɗe sashen `[4.0.0]` CHANGELOG da madubinsa i18n akan `develop` daga baya, kafin PR na farko. Rubutun baya canza npm dist-tags — sake gwada waɗanda ke kan fakitin karce.
 
-### Artifact na samfotin PR (gina sau ɗaya, tallata bytes iri ɗaya)
+### PR preview artifact (gina sau ɗaya, haɓaka baiti iri ɗaya)
 
-`.github/workflows/preview-artifact.yml` yana gina production tarball guda ɗaya daga head na PR kuma
-yana inganta ainihin build ɗin nan (#8084 sashe (a)). PR na repository iri ɗaya kawai; ba a wallafa komai.
+`.github/workflows/preview-artifact.yml` tana gina kwalta guda ɗaya daga kan PR kuma ta tabbatar da ainihin ginin (#8084 yanki (a)). Wurin ajiya guda PRs kawai; babu abin da aka buga.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # ko ƙara lakabin `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # shigarwar samfoti
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Gudanarwar tana yin `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, tana shirya
-tarball, tana gudanar da `npm run check:pack-boot` (fake secrets, ephemeral data dir), tana sake shiryawa kuma
-ta gaza sai idan digest ɗin ya kasance iri ɗaya, sannan ta rubuta `artifact-identity.json` (head SHA, base
-SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
-`scripts/release/artifact-identity.mjs`) kuma ta tabbatar da tarball ɗin a wani job na daban. Tallata
-samfoti yana nufin shigar da wannan tarball ɗin: kada a sake ginawa daga tushe.
+Gudun yana yin `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, shirya kwalta, gudanar da `npm run check:pack-boot` (asirin karya, ephemeral data dir), sake fakiti kuma ya kasa sai dai idan narkar da ita ta kasance iri ɗaya, sannan ya rubuta `artifact-identity.json` ( shugaban SHA, tushe SHA, kullefile hash, dandamali, arch, node ABI, bndler a cikin tarurrukan aiki , ginawa — `scripts/release/artifact-identity.mjs` Haɓaka samfoti yana nufin shigar da wannan kwalta: kar a sake ginawa daga tushe.
 
-### Yankewar (3.9.0, bayan GO)
+### Yanke (3.9.0, bayan GO)
 
-1. An rubuta GO a cikin [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` yana buga `RESULT: READY`.
-3. Ƙirƙiri rassan a kan `origin` da hannu ta amfani da umarnin da gwajin bushewa ya buga —
-   script ɗin ya ƙi turawa zuwa `origin`. Don sake amfani da develop commit da aka yi wa bita, gudanar da
-   atisayen `--execute` a kan ƙarshen 3.9.0 a kan fork ɗinka da farko; yana buga SHA guda biyu, kuma
-   ana iya tura commits iri ɗaya:
+1. GO rubuce a cikin [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` buga `RESULT: READY`.
+3. Ƙirƙiri rassan kan `origin` da hannu tare da umarni busassun busassun bugu — rubutun ya ƙi tura zuwa `origin`. Don sake amfani da ƙaddamarwar haɓaka da aka sake dubawa, fara yin gwajin `--execute` akan titin 3.9.0 akan cokali mai yatsu da farko; yana buga duka SHAs, kuma ana iya tura ayyukan iri ɗaya:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Kare `stable/v3` da `develop` (rulesets + merge queue) kafin a haɗa PR na farko.
-5. Workflows ɗin da ba sa aiki za su kunna ne idan branch ya wanzu: `forward-port.yml` (push zuwa
-   `stable/v3`), `validate-stable-pr.yml` (PRs zuwa `stable/v3`) da `nightly-v4-build.yml`
-   (yana gina `develop`). Kafin fara aiki, saita sirrin ma’ajiyar `secrets.FORWARD_PORT_TOKEN` (domin CI ya yi aiki a kan
-   PRs na forward-port); wallafawar nightly za ta ci gaba da kasancewa a kashe har sai mai ma’ajiyar ya saita
-   repository variable `vars.NIGHTLY_PUBLISH` zuwa `true` kuma npm Trusted Publishing ya amince da
-   `nightly-v4-build.yml`. Ana tantance channel ta `scripts/release/dist-tag.mjs`, wato resolver ɗin da
-   `npm-publish.yml` yake amfani da shi.
-6. Tabbatar da channels: `npm view omniroute dist-tags --json` ya nuna `latest` = 3.9.0 kuma babu
-   `next` / `nightly` har sai an wallafa v4.
-7. Komawa baya, idan ya zama dole: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   da `npm dist-tag add omniroute@3.8.59 latest`.
+4. Kare `stable/v3` da `develop` (dokokin + haɗa layi) kafin ƙasashen PR na farko.
+5. Gudun aiki na barci yana kunna ta kasancewar reshe: `forward-port.yml` (turawa zuwa `stable/v3`), `validate-stable-pr.yml` (PRs zuwa `stable/v3`) da `nightly-v4-build.yml` (yana gina `develop`). Kafin tafiya-rayuwa, saita sirrin ma'ajiyar `secrets.FORWARD_PORT_TOKEN` (don haka CI yana gudana akan PRs tashar gaba); bugu na dare yana tsayawa har sai mai shi ya saita ma'auni na `vars.NIGHTLY_PUBLISH` zuwa `true` kuma npm Amintaccen Buga ya karɓi `nightly-v4-build.yml`. Ƙaddamar tashoshi shine `scripts/release/dist-tag.mjs`, mai warwarewa iri ɗaya `npm-publish.yml` ke amfani dashi.
+6. Tabbatar da tashoshi: `npm view omniroute dist-tags --json` yana nuna `latest` = 3.9.0 kuma babu `next` / `nightly` har sai v4 ya buga.
+7. Juyawa, idan an buƙata: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` da `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

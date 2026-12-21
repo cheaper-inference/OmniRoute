@@ -8,32 +8,29 @@
 
 ## Tartalomjegyzék
 
-- [Gyors futtatás](#quick-run)
-- [Környezeti fájllal](#with-environment-file)
+- [Gyors futás](#quick-run)
+- [Környezetfájllal](#with-environment-file)
 - [Docker Compose](#docker-compose)
 - [Elérhető profilok](#available-profiles)
-- [A gazdagép CLI-eszközeinek konfigurálása, amikor az OmniRoute Dockerben fut](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis-sidecar](#redis-sidecar)
-- [Éles környezethez készült Compose](#production-compose)
-- [A Dockerfile szakaszai](#dockerfile-stages)
+- [Konténer keményedés](#container-hardening)
+- [A gazdagép CLI -eszközök konfigurálása, amikor OmniRoute Docker ben fut](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis Oldalkocsi](#redis-sidecar)
+- [Gyártás Összeállítás](#production-compose)
+- [Dockerfile szakaszai](#dockerfile-stages)
 - [Kritikus környezeti változók](#critical-environment-variables)
-- [Docker Compose Caddyvel (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Docker Compose with Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
 - [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
-- [Rendszerképcímkék](#image-tags)
-- [Az irányítópult frissítése Dockerben](#dashboard-updates-in-docker)
-- [Rendelkezésre állás: az alapértelmezett SQLite egyetlen replikát támogat](#availability-default-sqlite-is-single-replica)
-- [Gemini regionális hibák Dockerben](#gemini-regional-errors-inside-docker)
+- [Képcímkék](#image-tags)
+- [Irányítópult frissítések a Docker](#dashboard-updates-in-docker)
+- [Elérhetőség: az alapértelmezett SQLite egyetlen replika](#availability-default-sqlite-is-single-replica)
+- [Gemini regionális hibák Docker n belül](#gemini-regional-errors-inside-docker)
 - [Fontos megjegyzések](#important-notes)
 
 ---
 
-## Gyors futtatás
+## Gyors futás
 
-> **Saját üzemeltetés egyetlen paranccsal?** Lásd az
-> [Önálló üzemeltetési útmutatót](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (közzétett rendszerkép +
-> Redis, csak visszacsatolási címen érhető el, profilválasztás nélkül). Az alábbi gyors futtatási
-> lehetőség az egyetlen konténeres megoldás azoknak a felhasználóknak, akik a Redist már máshol futtatják.
+> **Öngazda egy parancsban?** Tekintse meg a [Self-Host Guide](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (közzétett kép + Redis, csak visszacsatolás, profilválasztás nélkül). Az alábbi Gyors futtatás az egytároló elérési útja azoknak a felhasználóknak, akik már máshol futtatják Redis.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## Környezeti fájllal
+## Környezetfájllal
 
 ```bash
-# Először másolja le és szerkessze a .env fájlt
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ Az OmniRoute Compose-profilokat biztosít a fő telepítési kialakításokhoz. 
 | `web`                    | `omniroute-web`  | Böngészőt igénylő, webes munkamenetet használó szolgáltatókhoz: `gemini-web`, `claude-web`, `claude-turnstile` (`runner-web` build, beépített Chromiummal)                 | `docker compose --profile web up -d`         |
 
 > Több profil is kombinálható: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Konténer keményedés
+
+A `docker-compose.yml` `base`, `web`, `cli` és `host` alkalmazásszolgáltatásai `cap_drop: [ALL]` és a `no-new-privileges:true` biztonsági opciót használják. A kép nem root felhasználóként fut `node`, és magas portokon figyel, így nincs szüksége Linux képességekre. A biztonsági beállítás megakadályozza, hogy a folyamatok jogosultságokat szerezzenek a setuid binárisokon keresztül.
+
+Csak a `cli` profil rögzíti a Docker aljzatot az automatikus frissítéshez. Lásd: [Escape hatch: a tároló saját CLIs konfigurálása](#escape-hatch-configure-the-containers-own-clis-use-sparingly) a biztonsági vonatkozásokhoz.
+
+A gyökér fájlrendszer alapértelmezés szerint írható marad. A `cli` profil CLI -konfigurációt és a gyorsítótárakat a tároló kezdőkönyvtárába írja, a `web` profil tárolja a Chromium-munkamenet állapotát, a Next.js futási környezet pedig `/app/data` kívüli gyorsítótárakat írhat.
+
+Ha csak olvasható gyökérfájlrendszert szeretne kipróbálni a `base` profillal, mentse ezt `docker-compose.override.yml` néven `docker-compose.yml` mellett. A Compose automatikusan beolvassa a felülírást.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+A meglévő `/app/data` tartó írható marad. Tesztelje a munkaterhelést, mielőtt éles környezetben használná ezt a felülírást, mert előfordulhat, hogy más útvonalakra kell írnia.
 
 ## A gazdagépi CLI-eszközök konfigurálása, amikor az OmniRoute Dockerben fut
 
@@ -238,18 +259,18 @@ docker compose -f docker-compose.prod.yml down
 
 Az éles környezet a fejlesztői compose-környezettel párhuzamosan fut (eltérő konténernevekkel, portokkal és kötetekkel), így helyben folytathatja a fejlesztést, miközben az éles környezet működésben marad.
 
-## Dockerfile-szakaszok
+## Dockerfile szakaszai
 
-A tároló egy többlépcsős Dockerfile-t (`Dockerfile`) tartalmaz. Négy szakasz érhető el; válaszd ki a felhasználási esetednek megfelelő `target` értéket.
+Az adattár egy többlépcsős Dockerfile-t (`Dockerfile`) szállít. Négy szakasz látható; válassza ki a megfelelő `target` az Ön használati esetéhez.
 
-| Szakasz       | Alaplemezkép          | Cél                                                                                                                                                                                                                                                                                                                                        |
-| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `builder`     | `node:26-trixie-slim` | Telepíti a függőségeket (`npm ci --legacy-peer-deps`), majd futtatja az `npm run build` parancsot (alapértelmezés szerint Turbopack — lásd alább a Fordítási erőforrások részt)                                                                                                                                                            |
-| `runner-base` | `node:26-trixie-slim` | Éles futtatókörnyezet a Next.js önálló kimenetével. **Nem tartalmaz szolgáltatói CLI-ket.**                                                                                                                                                                                                                                                |
-| `runner-cli`  | `runner-base`         | Hozzáadja a `git`, `docker.io`, `docker-compose` eszközöket és a globális CLI-ket: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Ezt válaszd az ügynökalapú munkafolyamatokhoz.**                                                                                                                                   |
-| `runner-web`  | `runner-base`         | Hozzáadja a Playwrightot és egy Chromium böngészőt (`--with-deps`) a webes munkamenetet használó szolgáltatókhoz: `gemini-web`, `claude-web`, `claude-turnstile`. **Ezt válaszd ezen szolgáltatók használatakor** — az alap lemezkép nélkülük a kérés feldolgozásakor hibát jelez (lásd a `-web` megjegyzést a Kiadási csatornák részben). |
+| Színpad       | Alapkép               | Cél                                                                                                                                                                                                                                                                                                      |
+| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Telepíti a deps-t (`npm ci --legacy-peer-deps`) és futtatja `npm run build` (Turbopack alapértelmezés szerint — lásd alább az összeépítési idő erőforrásait)                                                                                                                                             |
+| `runner-base` | `node:26-trixie-slim` | Gyártási futásidő a Next.js önálló kimenettel.** Nincs szolgáltató CLIs csomagban.**                                                                                                                                                                                                                     |
+| `runner-cli`  | `runner-base`         | Hozzáadja `git`, `docker.io`, `docker-compose` és globális CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Válassza ezt az ügynöki munkafolyamatokhoz.**                                                                                                                      |
+| `runner-web`  | `runner-base`         | Hozzáadja Playwright + Chromium böngészőt (`--with-deps`) a webes munkamenet-szolgáltatók számára: `gemini-web`, `claude-web`, `claude-turnstile`.** Válassza ezt, ha ezeket a szolgáltatókat használja** — a sima kép kéréskor meghiúsul nélküle (lásd a `-web` megjegyzést a Kiadási csatornák alatt). |
 
-Adott cél manuális összeállítása:
+Konkrét cél létrehozása manuálisan:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -257,42 +278,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Fordítási erőforrások
+### Építési idő erőforrások
 
-Három összeállítási argumentum szabályozza a `builder` szakasz erőforrásigényét. Ezek kizárólag az összeállítás idején érvényesek —
-az `OMNIROUTE_MEMORY_MB` (lásd alább) ettől független futásidejű beállítás.
+Három build arg szabályozza, hogy mennyibe kerül a `builder` színpad. Csak felépítési idejűek. — `OMNIROUTE_MEMORY_MB` (lent) egy különálló, futásidejű gomb.
 
-| Összeállítási argumentum    | Alapérték | Hatás                                                                                                                          |
-| --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`       | A `0` webpackkel fordít: alacsonyabb csúcsmemória-igény, de lassabb. Az `1` engedélyezi a Turbopack használatát.               |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`    | A létrehozott `next build` folyamat V8-halmának felső korlátja (`--max-old-space-size`).                                       |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`       | Beállítja a `CIRCLE_NODE_TOTAL` értékét; a Next ebből számítja ki a `workers = N - 1` értéket az oldaladatok összegyűjtéséhez. |
+| Build arg                   | Alapértelmezett | Hatás                                                                                         |
+| --------------------------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`             | `0` webpack-kel épít: alacsonyabb csúcsmemória, lassabb. `1` a Turbopack t választja.         |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`          | V8 kupac mennyezet (`--max-old-space-size`) a megszületett `next build` számára .             |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`             | Táplálkozik `CIRCLE_NODE_TOTAL`; Következő levezeti `workers = N - 1` az oldaladatgyűjtéshez. |
 
-Az `OMNIROUTE_BUILD_WORKERS` értékét érdemes növelni nagy teljesítményű összeállítási környezetben, és ezt kell
-gyanúba venni, amikor egy korlátozott környezetben végzett összeállítás a `✓ Compiled successfully` üzenet **után** áll le. Minden
-oldaladat-feldolgozó saját folyamatként fut, ahogyan maga a szülő `next build` is;
-egy valós VPS-en végzett reprodukció (issue #7518) minden folyamat RSS-csúcsértékét
-~4,5 GB-ra mérte, a `NODE_OPTIONS` halombeállítástól függetlenül (a Turbopack a
-V8-halmon kívüli natív/Rust-memóriában fordít). Az alapértelmezett `2` érték (→ 1 feldolgozó, összesen 2
-folyamat) a közzétételi folyamatban használt, GitHub által üzemeltetett 16 GB / 4 vCPU-s futtatókhoz
-van méretezve. `8` értéknél (→ 7 feldolgozó) a futtató memóriája elfogyott, és
-a buildkit a `ResourceExhausted: ... cannot allocate memory` hibával leállította a lépést;
-még a `3` érték (→ 2 feldolgozó) sem fért el, amikor a folyamatonkénti RSS-t közvetlenül
-mérték ahelyett, hogy következtettek volna rá. A `tests/unit/docker-build-memory-budget.test.ts`
-a mért érték alapján végzi el a számítást, és hibát jelez, ha bármelyik beállítás
-meghaladná a futtató kapacitását.
+`OMNIROUTE_BUILD_WORKERS` az, akit fel kell emelni egy nagy építőre, és az, aki gyanakszik, ha egy korlátozott építmény meghal** után** `✓ Compiled successfully`. Minden oldaladat-feldolgozó a saját folyamata, és maga a szülő `next build` is az; egy élő VPS reprodukció ( #7518 probléma) az egyes folyamatok RSS csúcsát ~ 4,5 GB -ban mérte, függetlenül a `NODE_OPTIONS` kupac jelzőtől (a Turbopack a V8 kupon kívüli native/Rust memóriában fordítja le). Az alapértelmezett `2` (→ 1 dolgozó, összesen 2 folyamat) a közzétételi folyamat által használt 16 GB / 4 vCPU GitHub által hosztolt futóhoz van méretezve. A `8` nél (→ 7 dolgozó) ennek a futónak elfogyott a memóriája, és a buildkit megbukta a lépést `ResourceExhausted: ... cannot allocate memory` rel; `3` (→ 2 dolgozó) még mindig nem illeszkedett, miután a folyamatonkénti RSS közvetlenül mérték ahelyett, hogy kikövetkeztetett volna. `tests/unit/docker-build-memory-budget.test.ts` a mért számhoz képest számol, és nem sikerül, ha valamelyik gomb túlnő a futón.
 
-A Turbopack a V8-halmon **kívül** található natív Rust-memóriában fordít, ezért
-az `OMNIROUTE_BUILD_MEMORY_MB` nem korlátozza azt. Memóriakorlátos gazdagépen az
-OOM-kezelő ilyenkor mindenféle hibaüzenet nélkül SIGKILL jelzéssel leállítja az összeállítást — az egyszerűen
-félbeszakad a `Creating an optimized production build` folyamat közben, ami inkább
-lefagyásnak tűnik, mint memóriahiánynak. Ezért használ a `Dockerfile` alapértelmezés szerint webpacket
-(`OMNIROUTE_USE_TURBOPACK=0`), ellentétben az `npm run dev` / `npm run build` parancsokkal, ahol
-a kód alapértelmezése a Turbopack: egy minden összeállítási argumentum nélküli `docker build .` parancs (amelyet
-a Railway és más egykattintásos szolgáltatók futtatnak) nem állhat le csendben egy memóriakorlátos
-összeállítási környezetben. A közzétett lemezképek már explicit módon átadják az `OMNIROUTE_USE_TURBOPACK=0`
-értéket a `docker-publish.yml` fájlban. Bőséges RAM-mal rendelkező összeállítási környezetben a gyorsabb összeállításhoz
-engedélyezd a Turbopack használatát:
+Turbopack a natív Rust memóriában állítja össze, amely él** kívül** a V8 kupac, tehát `OMNIROUTE_BUILD_MEMORY_MB` nem köti le. Memóriaplafonnal rendelkező gazdagépen a buildet ezután a OOM gyilkos hibaszöveg nélkül SIGKILLed — egyszerűen leáll a `Creating an optimized production build` közepén, ami inkább lefagy, mint kifogyott memória. Ez az oka annak, hogy a `Dockerfile` alapértelmezés szerint webpack (`OMNIROUTE_USE_TURBOPACK=0`), ellentétben `npm run dev` / `npm run build`, ahol Turbopack az alapértelmezett kód: egy csupasz `docker build .`, amely nem tartalmaz build arg-okat (amit a Railway és más egykattintásos gazdagépek futtatnak), nem halhat meg csendben egy memóriakorlátos builderen. A közzétett képek már kifejezetten átmennek `OMNIROUTE_USE_TURBOPACK=0` `docker-publish.yml` ben. Egy rengeteg RAM rendelkező builder esetén válassza Turbopack a gyorsabb felépítés érdekében:
 
 ```bash
 docker build --target runner-base \
@@ -300,48 +298,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-A `webpackBuildWorker` engedélyezve van, ezért a `next build` egy szülő- **és** egy feldolgozó
-folyamatot futtat, és mindkettő külön-külön figyelembe veszi az `OMNIROUTE_BUILD_MEMORY_MB` értékét. A konténer
-memóriakorlátját ennek az értéknek nagyjából a kétszerese fölé állítsd, ne csupán egyszeresére.
+`webpackBuildWorker` engedélyezve van, tehát `next build` egy szülőt futtat** és** egy munkás folyamat, és mindegyik külön tiszteli `OMNIROUTE_BUILD_MEMORY_MB`. Mérje meg a konténer mennyezetét ennek az értéknek nagyjából kétszeresére, ne egyszer.
 
-Ezen a forrásfán mérve (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Ezen a fán mérve (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Csomagoló | Konténer memóriakorlátja | Eredmény                                                      |
-| --------- | ------------------------ | ------------------------------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB           | mindkét esetben az OOM-kezelő állította le, hibaüzenet nélkül |
-| webpack   | 8 GiB                    | a feldolgozófolyamatot SIGKILL állította le                   |
-| webpack   | 12 GiB                   | sikeres, 11,1 GiB-os csúcsértékkel                            |
+| Bundler   | Konténer mennyezet | Eredmény                        |
+| --------- | ------------------ | ------------------------------- |
+| Turbopack | 8 GiB / 16 GiB     | OOM-ölte mindkettőt, némán      |
+| webpack   | 8 GiB              | építeni munkás SIGKILLed        |
+| webpack   | 12 GiB             | sikerült, 11,1 GiB-nál tetőzött |
 
-### Futásidejű alapértékek
+### Futásidejű alapértelmezett beállítások
 
-A `runner-base` által exportált alapértékek: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+`runner-base` által exportált alapértelmezések: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Memóriakezelés Dockerben:
+Memória viselkedése Docker ban:
 
-- A lemezkép beállítja az `OMNIROUTE_MEMORY_MB=1024` értéket, és ebből származtatja a `NODE_OPTIONS=--max-old-space-size=1024` értéket.
-- A tényleges kiszolgálófolyamatot az önálló indító indítja el, amely beolvassa az `OMNIROUTE_MEMORY_MB` értékét, és hozzáfűzi a `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` kapcsolót.
-- A Node az utolsóként megadott `--max-old-space-size` értéket használja, ezért az `OMNIROUTE_MEMORY_MB` beállítása határozza meg a Dockerben érvényes heaphatárt.
-- Mivel a lemezkép ezt mindig beállítja, az indító saját, rendelkezésre álló RAM alapján kalibrált tartalékértéke Docker alatt soha nem lép életbe. Növelje meg kifejezetten az adott munkaterheléshez (lásd az alábbi táblázatot). A `2048` továbbra is túl kevés a kódoló ügynökök `/v1/responses` kéréseihez.
+- A kép beállítja `OMNIROUTE_MEMORY_MB=1024`, és ebből származtatja `NODE_OPTIONS=--max-old-space-size=1024`.
+- A tényleges szerverfolyamatot az önálló indító indítja el, amely beolvassa `OMNIROUTE_MEMORY_MB` és hozzáfűzi `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- A csomópont az utoljára ismételt `--max-old-space-size` értéket használja, így `OMNIROUTE_MEMORY_MB` beállítása szabályozza a tényleges Docker kupackorlátot.
+- Mivel a kép mindig beállítja, az indító saját RAM-kalibrált tartaléka soha nem érvényes Docker alatt. Emelje fel kifejezetten a munkaterheléshez (az alábbi táblázat). `2048` még mindig túl kicsi `/v1/responses` kódolóügynökhöz.
 
-### Futásidejű RAM kódoló ügynökökhöz
+### Futásidejű RAM kódoló ágensekhez
 
-Az alapértelmezett 1 GiB-os Docker-beállítás csak a vezérlőpulthoz és könnyű csevegéshez elegendő minimum, nem éles környezethez való méret. A hosszú `POST /v1/responses` törzsek (több száz üzenet, több tucat eszköz) a tömörítés során több memóriabeli gráfot is megőriznek. Két, egymást időben átfedő, egyenként körülbelül 3 MiB-os / 750 ezer tokenes kérés **12 GiB-os** old-space mellett is a V8 leállását okozta (`FATAL ERROR: Reached heap limit`), és egy 16 GiB-os cgroup esetén is OOM-hibát idézett elő. Lásd: [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Az 1 GiB Docker alapértelmezett dashboard/light-chat padló, nem pedig gyártási méret. A hosszú `POST /v1/responses` testek (üzenetek százai, eszközök tízei) több memóriában lévő gráfot is megőriznek a tömörítés során. Két egymást átfedő ~ 3 MiB / ~ 750k-token kérés megszakította a V8-at** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) és egy 16 GiB cgroup OOM is eltalált. Lásd: [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-A **cgroup `--memory` értékét a heapméret fölé méretezze** — a natív pufferek, az SQLite és a tömörítés köztes adatai a V8-on kívül helyezkednek el.
+Méret** cgroup `--memory` a kupac felett** — natív pufferek, SQLite és a tömörítés közbenső termékek a V8-on kívül helyezkednek el.
 
-| Munkaterhelés                             | `OMNIROUTE_MEMORY_MB`        | Konténer / cgroup            | Megjegyzések                                                                                                                      |
-| ----------------------------------------- | ---------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Vezérlőpult, egy könnyű csevegés          | `1024` (lemezkép alapértéke) | ≥2 GiB                       |                                                                                                                                   |
-| Egy kódoló ügynök (Claude/Codex/Grok)     | `8192`                       | ≥10 GiB                      | Tipikus egymunkamenetes `/v1/responses`                                                                                           |
-| Két egyidejű hosszú `/v1/responses`       | `10240`–`12288`              | ≥12–16 GiB                   | Mért V8-leállás körülbelül 12 GiB-os heapnél                                                                                      |
-| Három vagy több egyidejű hosszú kontextus | ne egy folyamatban           | soros végrehajtás / több RAM | Az alapértelmezett nehézsúlyú beléptetési korlát 1 folyamatban lévő kérés; RAM-bővítés nélküli növelése ismét előidézi a leállást |
+| Munkaterhelés                         | `OMNIROUTE_MEMORY_MB`        | Container / cgroup       | Megjegyzések                                                                                            |
+| ------------------------------------- | ---------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Irányítópult, egy könnyű csevegés     | `1024` (alapértelmezett kép) | ≥2 GiB                   |                                                                                                         |
+| Egy kódoló ügynök (Claude/Codex/Grok) | `8192`                       | ≥10 GiB                  | Tipikus egymenetes `/v1/responses`                                                                      |
+| Két egyidejű hosszú `/v1/responses`   | `10240`–`12288`              | ≥12–16 GiB               | Mért V8 megszakítás ~ 12 GiB kupacnál                                                                   |
+| Három + egyidejű hosszú kontextus     | ne egy folyamaton            | szerializálás / több RAM | Az alapértelmezett nehézsúlyú felvétel 1 repülés közben; RAM nélküli emelése újra bevezeti az abortuszt |
 
-Az `omniroute serve` közvetlenül a gépen futtatva a RAM körülbelül 35%-ára kalibrál (a `[512, 4096]` tartományra korlátozva), ha az `OMNIROUTE_MEMORY_MB` **nincs beállítva**. A Docker mindig `1024` értékre állítja, ezért ez a kalibrálás a hivatalos lemezképben soha nem fut le.
+`omniroute serve` a csupasz fémen kalibrálja ~RAM %-át (bilincselt `[512, 4096]`), amikor `OMNIROUTE_MEMORY_MB`** nincs beállítva** . Docker mindig `1024` értéket állítja be, így a kalibráció soha nem fut le a hivatalos képfájlban.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Kritikus környezeti változók
@@ -367,22 +363,11 @@ Az [ENVIRONMENT.md](../reference/ENVIRONMENT.md) fájlban dokumentált alapért�
 
 ## Fordított proxy egy alútvonalon (Traefik / nginx)
 
-A Next.js `basePath` értéke belefordul az önálló csomagba. Az OmniRoute a beégetett
-értéket egy, az alkalmazás gyökerében található jelzőfájlban rögzíti (amelyet az
-`npm run build` ír, a `scripts/docker/ensure-docker-base-path.mjs` pedig olvas), és a
-konténer indításakor összehasonlítja az `OMNIROUTE_BASE_PATH` értékével. Ha ezek
-eltérnek, és a lemezkép a tartomány gyökeréhez készült, a belépési pont átírja az
-önálló jegyzékeket, a beágyazott `basePath`/`assetPrefix` literálokat (a Next 16 az SSR
-eszköz-URL-eket kizárólag az `assetPrefix` alapján rendereli — a javító az alútvonalat
-ebbe is átmásolja), a beégetett `/_next/static` eszköz-URL-eket
-(kliensreferencia-jegyzékek, médiaimportok, előre renderelt hibaoldalak), valamint a
-kliens `process.env` helyettesítő rétegét, mielőtt a `node dev/run-standalone.mjs`
-elindul.
+Next.js `basePath` is compiled into the standalone bundle. OmniRoute records the baked value in a sentinel file at the app root (written during `npm run build`; read by `scripts/docker/ensure-docker-base-path.mjs`) and compares it with `OMNIROUTE_BASE_PATH` when the container starts. When they differ and the image was built for the domain root, the entrypoint rewrites the standalone manifests, the embedded `basePath`/`assetPrefix` literals (Next 16 renders SSR asset URLs from `assetPrefix` alone — the patcher mirrors the subpath into it), the baked `/_next/static` asset URLs (client-reference manifests, media imports, prerendered error pages) and the client `process.env` shim before `node dev/run-standalone.mjs` runs.
 
-### Compose-build (ajánlott)
+### Összeállítás létrehozása (ajánlott)
 
-Állítsa be mindkét változót a `.env` fájlban, majd építse újra a lemezképet, hogy a
-lemezkép és a futtatókörnyezet beállításai megegyezzenek:
+Állítsa be mindkét változót `.env`-ban, majd építse újra, hogy a kép és a futási idő megegyezzen:
 
 ```bash
 # .env
@@ -394,74 +379,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-A `docker-compose.yml` Docker-build argumentumként és futásidejű környezeti
-változóként is továbbítja az `OMNIROUTE_BASE_PATH` értékét.
+`docker-compose.yml` a `OMNIROUTE_BASE_PATH` Docker build-argként és futási környezeti változóként továbbítja.
 
-### Előre elkészített gyökérszintű lemezkép + futásidejű alútvonal
+### Előre beépített gyökérkép + futásidejű alútvonal
 
-A közzétett `diegosouzapw/omniroute:*` lemezképek a tartomány gyökeréhez készültek.
-Az `OMNIROUTE_BASE_PATH` futásidőben továbbra is beállítható; a konténer indításkor
-egyszer módosítja a csomagot. Adja meg hozzá az egyező nyilvános origót:
+A közzétett `cheaperinference/omniroute:*` -képek a tartománygyökér számára készültek. Futás közben továbbra is beállíthatja `OMNIROUTE_BASE_PATH` ; a tároló indításkor egyszer javítja a köteget. Párosítsa a megfelelő nyilvános eredettel:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Állítsa be a fordított proxyt úgy, hogy a **teljes** külső útvonalat továbbítsa (ne
-távolítsa el az előtagot). A Traefiknek a `PathPrefix(`/omniroute`)` útvonalat
-`StripPrefix` nélkül kell a konténerhez irányítania, hogy a Next.js az
-`/omniroute/...` útvonalat kapja meg, és az eszközöket az
-`/omniroute/_next/...` útvonalról szolgálja ki.
+Konfigurálja a fordított proxyt a** tele** külső elérési út (ne törölje le az előtagot). A Traefiknek `PathPrefix(`/omniroute `)` a `StripPrefix` nélküli konténerhez kell irányítania, így Next.js megkapja `/omniroute/...` és kiszolgálja `/omniroute/_next/...` től származó eszközöket.
 
-A Docker állapot-ellenőrzése az aktív `OMNIROUTE_BASE_PATH` előtaggal ellátott,
-kis erőforrás-igényű `/healthz` életciklus-végpontot vizsgálja. Az
-`/api/monitoring/health` továbbra is elérhető emberi vagy irányítópultos
-diagnosztikához; ha a konténer HEALTHCHECK ellenőrzését ismét erre szeretné irányítani
-(például mélyreható állapot-ellenőrzéshez), állítsa be az
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` értéket. Ez az útvonal **mélyreható**
-ellenőrzést végez (adatbázis + monitorozási összegzés) — megfelelő a Docker ritkán
-futó `HEALTHCHECK` ellenőrzéséhez, ha ezt újra engedélyezi, de **nem** megfelelő a
-Kubernetes `livenessProbe` időközeihez.
+A Docker állapotellenőrzés megvizsgálja a könnyű `/healthz` életciklus-végpontját, amelynek előtagja az aktív `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` elérhető marad human/dashboard diagnosztikához; a HEALTHCHECK tároló visszafelé mutatásához (például a mélyreható egészségvédelem érdekében), állítsa be `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` értéket. Ez az út a** mély** ellenőrizze (DB + monitorozási összefoglaló) — megfelelő Docker ritka `HEALTHCHECK` jeihez, ha visszalép, de** nem** Kubernetes `livenessProbe` intervallumokhoz.
 
-Orkesztrátorokhoz (Kubernetes, Nomad stb.):
+Hangszerelőknek (Kubernetes, Nomad stb.):
 
-| Vizsgálat       | Előnyben részesítendő                                                     | Kerülendő                                                                          |
-| --------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Életképesség    | HTTP `GET /livez`, vagy TCP a fő porton (`PORT`, alapértelmezés: `20128`) | Az `/api/monitoring/health` használata életképesség-vizsgálatként                  |
-| Üzemkészség     | HTTP `GET /healthz`                                                       | Olyan szoros időkorlátok, amelyek az eseményhurok foglaltságát leállásként kezelik |
-| Mély / blackbox | `/api/monitoring/health`                                                  | —                                                                                  |
+| Szonda          | Inkább                                                                   | Elkerül                                                                     |
+| --------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Életesség       | HTTP `GET /livez` vagy TCP a fő porton (`PORT`, alapértelmezett `20128`) | `/api/monitoring/health` mint elevenség                                     |
+| Készenlét       | HTTP `GET /healthz`                                                      | Szűk időtúllépések, amelyek az eseményhurok foglaltságát halottként kezelik |
+| Mély / blackbox | `/api/monitoring/health`                                                 | —                                                                           |
 
-A `/healthz` a folyamat életciklusáról ad jelentést (`ok` / `starting` / `stopping`).
-A `/livez` csak azt ellenőrzi, hogy a folyamat életben van-e (200-as választ ad,
-amikor a kezelő futni képes; nem várja meg az üzemkész állapotot). Mindkettő ugyanazon
-a Node-eseményhurkon fut, mint a kérések kezelése, ezért a CPU-igényes katalógus- vagy
-tömörítési műveletek késleltethetik őket — a foglalt ≠ leállt. Ha a HTTP-vizsgálatok
-túllépik az időkorlátot, részesítse előnyben a TCP-alapú életképesség-vizsgálatot. A
-vizsgálatok teljes útmutatója:
-[Monitorozási útmutató — ajánlások Kubernetes-vizsgálatokhoz](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` a folyamat életciklusát jelenti (`ok` / `starting` / `stopping`). `/livez` csak folyamatban van (200, amikor a kezelő tud futni; nem várja meg a készenlétet). Mindkettő továbbra is — ≠ csomópont eseményhurkon fut, mint a kéréskezelés, így a CPU-hoz kötött katalógus vagy tömörítési munka késleltetheti őket. Ha HTTP szondák időtúllépnek, részesítse előnyben TCP élénkséget. Teljes útmutatás a szondához: [Monitoring guide — Kubernetes szonda ajánlások](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose Caddyvel (automatikus HTTPS/TLS)
+## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-Az OmniRoute biztonságosan elérhetővé tehető a Caddy automatikus SSL-kiépítésével. Győződjön meg arról, hogy a domain DNS A rekordja a szerver IP-címére mutat.
+OmniRoute biztonságosan elérhető a Caddy automatikus SSL kiépítésével. Győződjön meg arról, hogy a domain DNS A rekordja a szerver IP értékére mutat.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Böngészőből elérhető forrás az OAuth-visszahívásokhoz, az irányítópult hivatkozásaihoz és a generált nyilvános URL-ekhez.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # Belső, szerverek közötti URL az ütemezett feladatokhoz és az önmagára irányuló lekérésekhez.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -478,12 +441,7 @@ volumes:
   omniroute-data:
 ```
 
-A Caddy beállítja a szabványos továbbítási fejléceket az upstream tároló számára. Az OmniRoute a
-`NEXT_PUBLIC_BASE_URL` értékét használja az OAuth-visszahívások és a generált nyilvános
-hivatkozások kanonikus nyilvános forrásaként; az irányítópult hitelesített írási műveletei azonos eredetű kéréseket és munkamenethez kötött CSRF-
-védelmet használnak. Az `OMNIROUTE_TRUST_PROXY` beállítást csak olyan speciális telepítéseknél engedélyezze, amelyeknél szándékosan
-azt szeretné, hogy az OmniRoute az explicit konfiguráció helyett megbízható továbbított fejlécekből
-határozza meg a nyilvános forrást.
+A Caddy beállítja a szabványos továbbítási fejléceket az upstream tárolóhoz. OmniRoute `NEXT_PUBLIC_BASE_URL` használja kanonikus nyilvános forrásként OAuth visszahívásokhoz és a generált nyilvános hivatkozásokhoz; A hitelesített műszerfali írások azonos eredetű kéréseket és munkamenethez kötött CSRF védelmet használnak. `OMNIROUTE_TRUST_PROXY` csak olyan speciális telepítéseknél engedélyezze, ahol szándékosan szeretné, hogy OmniRoute a nyilvános eredetet megbízható továbbított fejlécekből származtassa explicit konfiguráció helyett.
 
 ## Cloudflare Quick Tunnel
 
@@ -500,49 +458,51 @@ A végpontok alagútpaneljei (Cloudflare, Tailscale, ngrok) megjeleníthetők va
 - A Docker-lemezképek tartalmazzák a rendszer legfelső szintű CA-tanúsítványait, és átadják őket a felügyelt `cloudflared` számára, így elkerülhetők a TLS-megbízhatósági hibák, amikor az alagút a tárolón belül indul el.
 - Állítsa be a `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` értéket, ha azt szeretné, hogy az OmniRoute a letöltés helyett egy meglévő bináris fájlt használjon.
 
-## Lemezképcímkék
+## Képcímkék
 
-| Lemezkép                 | Címke    | Méret  | Leírás                                                       |
-| ------------------------ | -------- | ------ | ------------------------------------------------------------ |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | A legmagasabb **közzétett** stabil SemVer (nem a git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | GitOps esetén rögzítsen ilyen típusú címkét                  |
+| Kép                          | Címke    | Méret    | Leírás                                                   |
+| ---------------------------- | -------- | -------- | -------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Legmagasabb** közzétett** stabil SemVer (nem git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Rögzítse ezt a címkét GitOps hoz                         |
 
-Többplatformos manifest: natív `linux/amd64` + `linux/arm64` (Apple Silicon, AWS Graviton, Raspberry Pi). A Docker automatikusan kiválasztja a megfelelő architektúrát; adja meg a `--platform linux/amd64` kapcsolót, ha ARM-gazdagépeken kényszerítenie kell az AMD64-emulációt.
+Ugyanazokat a képeket három tárhelyen teszik közzé, ugyanazokkal az architektúránkénti kivonatokkal: `cheaperinference/omniroute` (Docker Hub, a Cheaper Inference szervezet, 3.8.53-tól), `ghcr.io/cheaper-inference/omniroute` és a legacy `diegosouzapw/omniroute`, amely megőrzi lehívási előzményeit, és továbbra is megkap minden kiadást. A meglévő `diegosouzapw/omniroute` telepítések folyamatosan frissülnek; a kép nevének váltása nem kötelező. Az alábbi `:next` / `:next-web` kiadás előtti csatorna csak `diegosouzapw/omniroute` és GHCR számára érhető el.
+
+Többplatformos jegyzék: `linux/amd64` + `linux/arm64` natív (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automatikusan kiválasztja a megfelelő architektúrát; adja át `--platform linux/amd64` ha AMD64 emulációt kell kényszerítenie a ARM állomásokon.
 
 ### Kiadási csatornák
 
-Az OmniRoute külön Docker-csatornákat tesz közzé a stabil kiadásokhoz, az aktív kiadási ág teszteléséhez és a fejlesztői buildekhez.
+OmniRoute különálló Docker csatornákat tesz közzé a stabil kiadásokhoz, az aktív kiadási ág teszteléséhez és a fejlesztési buildekhez.
 
-| Csatorna                        | Forrás                                   | Módosíthatóság                      | Ajánlott használat                                                                                                                                   |
-| ------------------------------- | ---------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Aláírt/verziózott kiadás                 | Nem módosítható                     | Olyan éles telepítések, amelyek pontos kiadáshoz vannak rögzítve                                                                                     |
-| `:latest` / `:latest-web`       | Legmagasabb **közzétett** stabil SemVer  | Módosítható stabil mutató           | A stabil kiadásokat követi **egy SemVer-közzétételi feladat után** — **nem** követi a `main` ágat vagy a még kiadatlan `release/v*` véglegesítéseket |
-| `:next` / `:next-web`           | Aktuális alapértelmezett `release/v*` ág | Módosítható előzetes kiadási mutató | Az aktív kiadási ágba már bekerült, de stabil kiadásban még nem szereplő javítások tesztelése                                                        |
-| `:main` / `:main-web`           | `main` ág                                | Módosítható fejlesztési mutató      | Kizárólag fejlesztési és integrációs teszteléshez                                                                                                    |
+| Csatorna                        | Forrás                                    | Változékonyság                     | Javasolt felhasználás                                                                                                                       |
+| ------------------------------- | ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned kiadás                   | Változhatatlan                     | Pontos kiadást rögzítő éles telepítések                                                                                                     |
+| `:latest` / `:latest-web`       | Legmagasabb** közzétett** stabil SemVer   | Változtatható stabil mutató        | Stabil kiadásokat követ** után** egy SemVer közzétételi feladatot — végez** nem** nyomon követi `main` vagy a kiadatlan `release/v*` commit |
+| `:next` / `:next-web`           | Jelenlegi alapértelmezett `release/v*` ág | Változtatható kiadás előtti mutató | Olyan javítások tesztelése, amelyek az aktív kiadási ágban landoltak, de még nem stabil kiadásban                                           |
+| `:main` / `:main-web`           | `main` ág                                 | Változtatható fejlesztési mutató   | Csak fejlesztési és integrációs tesztelés                                                                                                   |
 
-#### Webes munkamenet-szolgáltatók: a `-web` lemezképek
+#### Webes munkamenet-szolgáltatók: a `-web` képek
 
-Minden fenti csatornához tartozik egy `-web` címke is (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), amely a `runner-web` fázisból készül — ugyanaz a lemezkép, kiegészítve a Playwrighttal és egy Chromium böngészővel. A normál lemezkép **nem tartalmazza** a Chromiumot; a `gemini-web`, a `claude-web` és a `claude-turnstile` szolgáltatóknak szükségük van rá.
+Minden fenti csatorna `-web` címkeként (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`) működik, amely a `runner-web` szakaszból, a — azonos képből, valamint Playwright és egy Chromium böngészőből épül fel. A sima képet szállítják** nélkül** Króm; `gemini-web`, `claude-web` és `claude-turnstile` kell rá.
 
-A hiba késleltetve, nem pedig indításkor jelentkezik: ezek a szolgáltatók felsorolják modelljeiket, és csatlakoztatottként jelennek meg az irányítópulton, de az első kérés a következő hibával meghiúsul:
+A hiba elhalasztható, nem az indítási idő: ezek a szolgáltatók listázzák modelljeiket, és összekapcsoltként jelennek meg az irányítópulton, és csak az első kérés sikertelen
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Ha ezeket a szolgáltatókat használja, töltse le annak a csatornának a `-web` címkéjét, amelyet már használ — semmi más nem változik. npm/CLI-telepítés esetén (Docker-lemezkép nélkül) az ennek megfelelő hiányzó összetevő a böngésző bináris fájlja: futtassa az `npx playwright install chromium` parancsot a gazdagépen.
+Ha ezeket a szolgáltatókat használja, húzza ki annak a csatornának a `-web` címkéjét, amelyen már — van, semmi más nem változik. npm/CLI telepítés esetén (nincs Docker kép) a megfelelő hiányzó rész a böngésző bináris fájlja: futtassa `npx playwright install chromium` a gazdagépen.
 
-#### Az előzetes kiadási csatorna használata
+#### A kiadás előtti csatorna használata
 
-A `next` csatorna a jelenlegi alapértelmezett `release/v*` ágba történő minden push alkalmával újraépül, és AMD64, valamint ARM64 architektúrához is közzétételre kerül. A régebbi karbantartási ágak nem írhatják felül. A csatorna lehúzható rendszerképet biztosít azokhoz a javításokhoz, amelyek már beolvadtak az aktív kiadási ágba, de a következő stabil címke még nem készült el.
+A `next` csatorna minden lenyomáskor újraépül az aktuális alapértelmezett `release/v*` ágra, és közzéteszik AMD64 és ARM64 számára is. A régebbi karbantartási ágak nem írhatják felül. A csatorna lehúzható képet biztosít azokhoz a javításokhoz, amelyek a következő stabil címke levágása előtt egyesültek az aktív kiadási ágba.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Docker Compose esetén írja felül a kiválasztott profil által használt rendszerkép címkéjét, majd húzza le újra a rendszerképet, és hozza létre ismét a szolgáltatást:
+Docker Compose esetén írja felül a kiválasztott profil által használt képcímkét, majd húzza ki és hozza létre újra a szolgáltatást:
 
 ```yaml
 services:
@@ -555,32 +515,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Biztonság és visszaállítás
+#### Biztonság és visszafutás
 
-A `next` egy változó előzetes kiadási csatorna. Az aktív kiadási ágba történő bármely push hatására megváltozhat, és **éles környezetben való használata nem támogatott**. Egy adott build kiértékelése során rögzítse a rendszerkép kivonatát:
+`next` egy lebegő megjelenés előtti csatorna. Bármilyen lenyomáskor megváltozhat az aktív kioldó ágra, és az is** éles használatra nem támogatott** . A kép kivonat rögzítése egy adott build kiértékelése közben:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Tesztelés előtt készítsen biztonsági másolatot az OmniRoute adatkötetről vagy a bind mounttal csatolt adatkönyvtárról. A visszaállításhoz állítsa vissza a korábban használt stabil verziót vagy kivonatot, majd hozza létre ismét a konténert:
+A tesztelés előtt készítsen biztonsági másolatot a OmniRoute adatkötetről vagy a kötésen csatolt adatkönyvtárról. A visszaállításhoz állítsa vissza a korábban használt stabil verziót, vagy bontsa ki és hozza létre újra a tárolót:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Egy kiadási ágból készült build soha nem mozdíthatja el a `latest` címkét; a stabil mutatót kizárólag egy arra jogosult stabil szemantikus verzió léptetheti elő. A `next` rendszerképekre továbbra is érvényes a kiadási rendszerképek ellenőrzése és a KRITIKUS sebezhetőségek esetén blokkoló biztonsági kapu.
+Egy kiadási elágazású build soha nem mozgathatja `latest`; csak egy alkalmas stabil szemantikai verzió támogathatja a stabil mutatót. A `next` lemezképek megtartják a kiadási kép ellenőrzését és a CRITICAL sebezhetőségi kapu blokkolását.
 
-**A `latest` nem garantálja, hogy a git legfrissebb állapotát tartalmazza.** A `main` vagy az aktív `release/v*` ágba beolvasztott javítások **nem** kerülnek bele a `:latest` rendszerképbe mindaddig, amíg nem tesznek közzé egy stabil SemVer-rendszerképet, és a közzétételi feladat elő nem lépteti a `:latest` címkét, amely így ugyanarra a kivonatra mutat, mint az adott SemVer-verzió. Ha úgy tűnik, hogy a `latest` nem frissül, miközben a GitHubon már látható a javítás, a kiadási ág teszteléséhez húzza le a `:next` rendszerképet, vagy várja meg a SemVer-címkét.
+**`latest` nem devizagarancia a git számára.** `main` vagy az aktív `release/v*` ág egyesített javításai a következők** nem** `:latest` ben mindaddig, amíg egy stabil SemVer kép meg nem jelenik, és a közzétételi feladat előlépteti `:latest` (ugyanaz a kivonat, mint a SemVer). Ha `latest` lefagyottnak tűnik, miközben GitHub már mutatja a javítást, húzza meg `:next` a kiadási ág teszteléséhez, vagy várja meg a SemVer címkét.
 
-| Cél                                                                                    | Használat                                                  |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| GitOps / éles környezet, amelyben nem megengedett az eltérés                           | Rögzítse az `:X.Y.Z` címkét (vagy a rendszerkép kivonatát) |
-| A közzétett stabil kiadások követése, minden kiadásnál elfogadva az újbóli létrehozást | `:latest`                                                  |
-| Ki nem adott `release/v*` commitok tesztelése                                          | `:next` (nem éles használatra)                             |
-| A `main` tesztelése                                                                    | `:main` (nem éles használatra)                             |
+| Azt akarod                                                                   | Használat                                |
+| ---------------------------------------------------------------------------- | ---------------------------------------- |
+| GitOps / termelés, amely nem sodródhat                                       | `:X.Y.Z` rögzítése (vagy a kép kivonata) |
+| Kövesd a közzétett istállókat, és fogadd el az újraalkotást minden kiadásnál | `:latest`                                |
+| Tesztelje a kiadatlan `release/v*` commitokat                                | `:next` (nem gyártás)                    |
+| Teszteld a `main`                                                            | `:main` (nem gyártás)                    |
 
 ## Irányítópult-frissítések Dockerben
 
@@ -657,11 +617,11 @@ A szolgáltatás a lekérés előtt eltávolítja a kérésfájlt, így egy sike
 
 Stock Docker / Kubernetes OmniRoute is** one Node process + one SQLite író** . A magas rendelkezésre állás** nem támogatott** azon a topológián.
 
-| Kényszer                                      | Következmény                                                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Egyedülálló író                               | Tedd** nem** futtasson több replikát ugyanazon SQLite fájlon. Ez elrontja a DB.                                                                                                                                                                                                                                                             |
-| Újrakészítés / újraindítás / HEALTHCHECK kill | **Teljes leállás** a repülés közbeni SSE, a műszerfali munkamenetek és a memória állapota. Minden csatlakoztatott kliens leesik. Az üres végpont ablakban érkező új kérések fordított proxyt kapnak**`502 Bad Gateway: Unknown error`** , nem OmniRoute JSON — az ügyfelek nem tudják megkülönböztetni ezt a szolgáltatói hibától (#11015). |
-| Ugyanaz az eseményhurok, mint `/healthz`      | Egy elfoglalt katalógus vagy tömörítés késleltetheti a szondákat; egy rövid időtúllépés, majd újraindítja a** csak** másolat.                                                                                                                                                                                                               |
+| Kényszer                                      | Következmény                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Egyedülálló író                               | Tedd** nem** futtasson több replikát ugyanazon SQLite fájlon. Ez elrontja a DB.                                                                                                                                                                                                                                                          |
+| Újrakészítés / újraindítás / HEALTHCHECK kill | **Teljes leállás** a repülés közbeni SSE, a műszerfali munkamenetek és a memória állapota. Minden csatlakoztatott kliens leesik. Az üres végpont ablakban érkező új kérések fordított proxyt kapnak**`502 Bad Gateway: Unknown error`** , nem OmniRoute JSON — kliensek ezt nem tudják megkülönböztetni a szolgáltatói hibától (#11015). |
+| Ugyanaz az eseményhurok, mint `/healthz`      | Egy elfoglalt katalógus vagy tömörítés késleltetheti a szondákat; egy rövid időtúllépés, majd újraindítja a** csak** másolat.                                                                                                                                                                                                            |
 
 **Szonda mátrix** (lásd még [a Kubernetes szonda ajánlásait](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -671,11 +631,11 @@ Stock Docker / Kubernetes OmniRoute is** one Node process + one SQLite író** .
 | Készenlét      | HTTP `GET /healthz`                                             | Szűk időtúllépések, amelyek az eseményhurok foglaltságát halottként kezelik |
 | Mély / emberek | `/api/monitoring/health`                                        | Automatizált kubelet életerő                                                |
 
-**Frissítések:** számítson arra, hogy minden munkamenet leesik. Drain ügyfeleket, ha lehet; az alapértelmezett SQLite n nincs folyamatos frissítés. `restart: unless-stopped` plusz Docker összeállítása `HEALTHCHECK` az egyetlen folyamatot is lecseréli, ha a tároló egészségtelen – ugyanaz a robbanási sugár.
+**Frissítések:** számítson arra, hogy minden munkamenet leesik. Drain ügyfeleket, ha lehet; az alapértelmezett SQLite n nincs folyamatos frissítés. `restart: unless-stopped` plusz Docker összeállítása A `HEALTHCHECK` az egyetlen folyamatot is lecseréli, ha a tároló egészségtelen — azonos robbanási sugarú.
 
-A kész jegyzékek és a Helm-diagram élőben `deploy/kubernetes/` és `deploy/helm/omniroute/` nyelven – lásd a [Kubernetes telepítési útmutatóját](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+A kész jegyzékek és a Helm diagram élőben `deploy/kubernetes/` és `deploy/helm/omniroute/` — nyelven lásd a [Kubernetes telepítési útmutatóját](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
-Kubernetes kódrészlet a** egyetlen replika** (Újra létrehozás szükséges; ne emeljen `replicas` t egyetlen SQLite fájlra):
+Kubernetes kódrészlet a** egyetlen replika** (Újra létrehozás szükséges; ne emelje fel `replicas` egyetlen SQLite fájlra):
 
 ```yaml
 spec:
@@ -702,9 +662,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep lehetővé teszi, hogy a kube eldobja a szolgáltatás végpontjait SIGTERM előtt, így** új** a forgalom leáll, sújtja a haldokló folyamatot. Repülés közbeni `/v1/responses` SSE `SHUTDOWN_TIMEOUT_MS` (alapértelmezett 30 mp) lemerül nehézsúlyú belépőbérleti szerződések révén (#11015). Azok az új kérések, amelyek még mindig elérik a folyamatot `503` + `Retry-After: 5` fájlt kapják. Az Üres végpont-rés újra létrehozása, amíg a csere kész állapotba nem kerül, továbbra is súlyos kimaradást jelent – ez a SQLite topológia, nem pedig egy próba hiba.
+`preStop` sleep lehetővé teszi, hogy a kube eldobja a szolgáltatás végpontjait SIGTERM előtt, így** új** a forgalom leáll, sújtja a haldokló folyamatot. Repülés közbeni `/v1/responses` SSE `SHUTDOWN_TIMEOUT_MS` (alapértelmezett 30 mp) lemerül nehézsúlyú belépési bérleti szerződések (#11015) révén. Azok az új kérések, amelyek még mindig elérik a folyamatot `503` + `Retry-After: 5` fájlt kapják. Az Üres végpont rés újra létrehozása addig, amíg a csere készen nem áll, kemény kimaradási — marad, amely a SQLite topológia, nem pedig próba hiba.
 
-Külső Postgres / több író HA is** nem** dokumentált készletút. Ha HA van szüksége, tartson meg egyetlen replikát, vagy futtasson egy topológiát, amelyet a projekt külön tesztelt és dokumentált. A Postgres/MySQL mű a [#8075-](https://github.com/diegosouzapw/OmniRoute/issues/8075) ben lakik. Amíg ez kiszáll, az egyetlen támogatott módja a szaporításnak** nagy** `/v1/responses` kapacitás N független folyamat (következő rész), nem `replicas > 1` egy köteten.
+Külső Postgres / több író HA is** nem** dokumentált készletút. Ha HA van szüksége, tartson meg egyetlen replikát, vagy futtasson egy topológiát, amelyet a projekt külön tesztelt és dokumentált. A Postgres/MySQL munka [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) ben él. Amíg ez kiszáll, az egyetlen támogatott módja a szaporításnak** nagy** `/v1/responses` kapacitás N független folyamat (következő rész), nem `replicas > 1` egy köteten.
 
 ## Kiméretezés: N független folyamat
 
@@ -714,25 +674,25 @@ Egy Codex fiók másolatai nem használhatják fel önállóan az egyszer haszn�
 
 A passzív példány újraolvassa a kapcsolatot, amikor frissítésre van szükség, és csak egy másik, le nem járt hozzáférési jogkivonatot vesz át. Ellenkező esetben a frissítés le van tiltva a kapcsolat lejárta vagy inaktiválása nélkül, illetve a frissítési megszakító hibáinak számítása nélkül. A valódi upstream hitelesítési hibák továbbra is normál hibaelszámolást, exponenciális lehűlést és normál ügyfélhibát használnak; a fiók deaktiválása végleges marad. Szinkronizálja a tulajdonos elforgatott tokenjeit, mielőtt a hozzáférési jogkivonatok lejárnának (az alapértelmezett proaktív frissítési idő öt perc), vagy importálja újra a Codex auth fájlt. A passzív importálások a szolgáltatott tokeneket anélkül tárolják, hogy a jogkivonat végpontján érvényesítenék őket. A kézi dashboard/API frissítés `409 refresh_disabled` értéket adja vissza; az új OAuth bejelentkezési adatok változatlanok. Lásd [a környezeti referenciát](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-A One Node folyamat az** egy V8-as kupac** . Két egymást átfedő ~ 3 MiB / ~ 750k-token kódoló ágens, `POST /v1/responses` (RTK + Caveman) megszakítja ezt a kupacot ~ 12 Gi (`FATAL ERROR: Reached heap limit`) mellett, és OOM tud egy 16 Gi-s ccsoportot. Lásd [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Ez a mérés a** memória-költségvetés** figyelmeztetés, nem egy termék hard-max két egyidejű hosszú `/v1/responses`. A nehézsúlyú csevegésbeengedést egy automatikusan származtatott feldolgozási bájt-költségkeret (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) korlátozza, amely ugyanabból V8/cgroup plafonból áll, a — felülbírálása (vagy az örökölt `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` kérésszám-korlát beállítása) egy már méretű folyamaton újra bevezeti a megszakítást. Kis csevegés, `/healthz`, `/v1/models` és MCP** nem** abban a sapkában.
+A One Node folyamat az** egy V8-as kupac** . Két egymást átfedő ~ 3 MiB / ~ 750k-token kódoló ágens, `POST /v1/responses` (RTK + Caveman) megszakítja ezt a kupacot ~ 12 Gi (`FATAL ERROR: Reached heap limit`) mellett, és OOM tud egy 16 Gi-s ccsoportot. Lásd: [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Ez a mérés a** memória-költségvetés** figyelmeztetés, nem egy termék hard-max két egyidejű hosszú `/v1/responses`. A nehézsúlyú csevegés engedélyezését egy automatikusan származtatott feldolgozási bájt-költségkeret (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) korlátozza, amely ugyanabból V8/cgroup plafonból áll. — felülbírálása (vagy az örökölt `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` kérésszám-korlát beállítása) egy már méretű folyamaton újra bevezeti a megszakítást. Kis csevegés, `/healthz`, `/v1/models` és MCP** nem** abban a sapkában.
 
 ### Egy folyamat: több mint két hosszú `/v1/responses`
 
-A** egészséges** folyamat (halom `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` alatt, alapértelmezett `0.75`)** május** futtasson kettőnél több egyidejű hosszú `POST /v1/responses` ha a folyamatszintű bejárati bájt költségvetésben (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) még van hely. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` nél (alapértelmezett 256 KiB) vagy annál nagyobb testek ugyanazt a nehézsúlyú bérletet veszik fel, mint a szerkezet-súlyos kérések, és ugyanazt a [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape-t (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) használják. Több tíz egyidejű hosszú SSE kliens (az operátoroknak gyakran 40-50-re van szükségük) a** memória-költségvetés** kérdés — méret kupac + primary/headroom slot + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — nem kemény „max 2” termékkorlát. Egy nyomás alatt álló kupac továbbra is lemerül az újrapróbálható `503` vel, így a #7849 nem tér vissza.
+A** egészséges** folyamat (halom `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` alatt, alapértelmezett `0.75`)** május** futtasson kettőnél több egyidejű hosszú `POST /v1/responses` ha az egész folyamatra kiterjedő inflight-byte költségvetésben (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) még van hely. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (alapértelmezett 256 KiB) értéknél nagyobb testek ugyanazt a nehézsúlyú bérletet veszik fel, mint a szerkezetigényes kérések, és ugyanazt a [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape-t (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) használják. Több tíz egyidejű hosszú SSE kliens (az operátoroknak gyakran 40-50-re van szükségük) a** memória-költségvetés** kérdés — méret kupac + primary/headroom slot + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — nem kemény „max 2” termékkorlát. A nyomás alatt álló kupac továbbra is lemerül az újrapróbálható `503`, így #7849 nem tér vissza.
 
 To** halmokat szaporítani** (független V8-as régi terek)** ma** :
 
 | Tedd                                                                                                                                                  | Nem                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Fut** N containers/pods** , mindegyik a maga** saját** `DATA_DIR` / kötet                                                                             | Állítsa be `replicas > 1` egy SQLite fájlhoz                            |
-| Nehéz repülés közbeni + egészséges fejtér halom / berepülési bájtos költségvetésből; 1–2 a konzervatív #7849-es alapértelmezés, nem kemény termék max | Adjon meg egy folyamatnak 8 × RAM és egy korlátlan számsapkát           |
+| Nehéz repülés közbeni + egészséges fejtér halom / berepülési bájtos költségvetésből; Az 1–2 a konzervatív #7849 alapértéke, nem egy kemény termék max | Adjon meg egy folyamatnak 8 × RAM és egy korlátlan számsapkát           |
 | Nem kötelező: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` for** megosztott kvótaszámlálók**                                                  | Kezelje Redis megosztott SQLite — ként, ez nem az                       |
 | A szolgáltatói titkok megkettőzése minden példányban (vagy particionált irányítópultok elfogadása)                                                    | Egy irányítópultra/egy hívásnaplóra számítson az egyes példányok között |
-| Elöl bármilyen terheléselosztóval; elég a sticky by API gomb vagy session                                                                             | Megkövetel egy szállítóspecifikus, mérettudatos köztes szoftvert        |
+| Elöl bármilyen terheléselosztóval; elég a sticky by API gomb vagy session                                                                             | Megkövetel egy szállítóspecifikus mérettudatos köztes szoftvert         |
 
-A munkamenet és a fiók közötti affinitás Redis keresztül is megosztható: állítsa be `OMNIROUTE_SESSION_AFFINITY_STORE=redis` és `REDIS_URL` minden folyamathoz, ugyanazzal a `REDIS_KEY_PREFIX` vel és pozitív `sessionAffinityTtlMs` beállítással. A pinek feloldják a kivonatolt használati fiók identitásokat az egyes folyamatok jogosult helyi kapcsolataihoz, így az egyező identitás-metaadatokkal rendelkező OAuth -fiókoknak nem kell egyező IDs kapcsolattal rendelkezniük. Az ismert fiókazonosítók elsőbbséget élveznek az ellentmondásos helyi IDs szemben a tűfelbontásban és az őrzött kilakoltatásban; az identitás nélküli rekordok (vagy az identitás nélküli kilakoltatási hívók) megtartják az örökölt ID őrt. A stabil használati identitás nélküli fiókokhoz továbbra is meg kell egyezni IDs. Redis hibák vagy a 100 ms-ot meghaladó hívások a helyi SQLite re esnek vissza. Minden Redis affinitástároló 8-ra korlátozza a kiemelkedő műveleteket, azonnal megkerüli Redis, ha megtelik, és csak akkor szabadítja fel a réseket, amikor a mögöttes munka rendeződik, nem pedig a hívó határidejében. A Redis -kimaradás során nincs megosztott igazság: minden példány visszaesik a saját helyi rokonságához, a munkamenetek példányonként egyszer újra rögzíthetők, és a példányok eltérhetnek egymástól. A ragadósság újra konvergál Redis keresztül, amikor helyreáll. Az időtúllépési határok várnak, nem pedig egy elküldött EVAL, amely visszaesés után landolhat. Az útválasztási írások az útválasztási döntés által megfigyelt pontos értéket hasonlítják össze, nem pedig egy új mutációidő-olvasást; egy megfigyelt kihagyás vagy egy SQLite tartalék megfigyelés egy hiányzó Redis kulcshoz hasonlítható. Az elavult tűk cseréje egy CAS-ben történik, így a késői parancs nem cserélhet ki vagy törölhet újabb, eltérő tűt. Redis olvasása atomosan visszaadja a TTL értéket és a maradék szervert; a pozitív PTTL (vagy nincs lejárat) határozza meg az elevenséget, nem az író JSON időbélyege vagy az olvasó órája. A helyi pillanatképek leképezik a fennmaradó TTL t egy helyi határidőhöz; A meglévő JSON kulcsok olvashatóak maradnak, és nyers bájtjaik megmaradnak CAS számára. Redis az egyetlen igazságforrás, miközben válaszol. A megerősített megosztott feljavítások, érintések és törlések eltávolítják a helyi bejegyzést, soha nem telepítik vagy frissítik. A Redis útvonalon lévő SQLite csak ennek a példánynak Redis hibáiból, időtúllépéseiből vagy a belépési telítettségből származó tartalék döntéseit tartalmazza, a korábbiak szerint TTL-korlátozott. Egy későbbi kimaradásnál hiányzó helyi PIN-kód egy új választásba kerül (egy gyorsítótár-kihagyás), nem pedig egy rossz vagy kitiltott fiókba. Az elutasított feloldások atomosan visszaadják a megosztott nyertest és a maradék TTL t: a közönséges kiválasztás újraellenőrzi a feltérképezett helyi határidőt, és egy még élő jogosult nyertest használ, érintve az adott fiók használatát és naplózását további megosztott írás nélkül. Ha nem érhető el, a kijelölés megtartja a helyi jelöltet, a megosztott PIN-kódot változatlanul hagyja, és egy hibakeresési üzenetet küld. Elutasított CAS nem ír SQLite; Redis hibák, időtúllépések vagy belépési telítettség helyett a meglévő helyi műveletet alkalmazzák. Ha egy elküldött mutáció válasza időtúllépés után érkezik (elfogadva, elutasítva vagy hibásan), a szinkron, pontos soros érték összehasonlítása és törlése csak a bájt-azonos időtúllépési tartalék sort távolítja el. Az összehasonlítás és a törlés között nincs várakozás; egy újabb kimaradási írás megmarad. Az őrzött kilakoltatás eltávolítja a sikertelen fiók saját helyi PIN-kódját, még akkor is, ha Redis le van tiltva, és újra megtisztítja a megerősített megosztott kilakoltatást követően. A függőben lévő korábbi megosztott válaszok nem tudják visszaállítani a kilakoltatott helyi PIN-kódot, mert a megosztott sikerek soha nem írnak SQLite. Egy későbbi kiesés visszaállíthatja a fiókot; egy később elfogadott megosztott írás csak Redis ben létezik. Redis misses nem veszi figyelembe a helyi tartalék állapotot. Ha a meghajtó ki van kapcsolva, az újonnan kiválasztott csapok megtartják az örökölt négymezős SQLite JSON alakot; csak Redis útválasztás adja hozzá a kivonatolt fiókazonosítót. Az előre letöltött tűket a lejárati határon újra ellenőrzik. Redis nem bérleti kijelölés újraolvassa az áruházat, de a szinkron bérlettervezés továbbra is használhat egy kiürített tűt az előzetes letöltés és a tervezés között (egy elfogadott legjobb erőfeszítés ablak). A lízingkötelezettség nem válthat fiókot tartós követelés után: az elutasított feloldáskor csak az adott kérelemre igényelt jelöltet tartja meg, és érintetlenül hagyja a megosztott nyertest, így a példányok közötti megállapodás ezen az úton korlátozódik. A táblázat többi része továbbra is érvényes: ez nem osztja meg a kombinált munkamenetek ragadósságát, a natív Codex fordulótűket, a fiókszemaforokat, a kizárásokat, a költési limiteket, a konfigurációs vagy hívásnaplókat.
+A munkamenet és a fiók közötti affinitás Redis keresztül is megosztható: állítsa be `OMNIROUTE_SESSION_AFFINITY_STORE=redis` és `REDIS_URL` minden folyamathoz, ugyanazzal a `REDIS_KEY_PREFIX` vel és pozitív `sessionAffinityTtlMs` beállítással. A pinek feloldják a kivonatolt használati fiók identitásokat az egyes folyamatok jogosult helyi kapcsolataihoz, így az egyező identitás-metaadatokkal rendelkező OAuth -fiókoknak nem kell egyező IDs kapcsolattal rendelkezniük. Az ismert fiókazonosítók elsőbbséget élveznek az ellentmondásos helyi IDs szemben a tűfelbontásban és az őrzött kilakoltatásban; az identitás nélküli rekordok (vagy az identitás nélküli kilakoltatási hívók) megtartják az örökölt ID őrt. A stabil használati identitás nélküli fiókokhoz továbbra is meg kell egyezni IDs. Redis hibák vagy a 100 ms-ot meghaladó hívások a helyi SQLite re esnek vissza. Minden Redis affinitástároló 8-ra korlátozza a kiemelkedő műveleteket, azonnal megkerüli Redis, ha megtelik, és csak akkor szabadítja fel a réseket, amikor a mögöttes munka rendeződik, nem pedig a hívó határidejében. A Redis -kimaradás során nincs megosztott igazság: minden példány visszaesik a saját helyi rokonságához, a munkamenetek példányonként egyszer újra rögzíthetők, és a példányok eltérhetnek egymástól. A ragadósság újra konvergál Redis keresztül, amikor helyreáll. Az időtúllépési határok várnak, nem pedig egy elküldött EVAL, amely visszaesés után landolhat. Az útválasztási írások az útválasztási döntés által megfigyelt pontos értéket hasonlítják össze, nem pedig egy friss mutációidő-olvasást; egy megfigyelt kihagyás vagy egy SQLite tartalék megfigyelés egy hiányzó Redis kulcshoz hasonlítható. Az elavult tűk cseréje egy CAS-ben történik, így a késői parancs nem cserélhet ki vagy törölhet újabb, eltérő tűt. Redis olvasása atomosan visszaadja a TTL értéket és a maradék szervert; a pozitív PTTL (vagy nincs lejárat) határozza meg az elevenséget, nem az író JSON időbélyege vagy az olvasó órája. A helyi pillanatképek leképezik a fennmaradó TTL t egy helyi határidőhöz; A meglévő JSON kulcsok olvashatóak maradnak, és nyers bájtjaik megmaradnak CAS számára. Redis az egyetlen igazságforrás, miközben válaszol. A megerősített megosztott feljavítások, érintések és törlések eltávolítják a helyi bejegyzést, soha nem telepítik vagy frissítik. A Redis útvonalon lévő SQLite csak ennek a példánynak Redis hibáiból, időtúllépéseiből vagy a belépési telítettségből származó tartalék döntéseit tartalmazza, a korábbiak szerint TTL-korlátozott. Egy későbbi kiesésnél egy hiányzó helyi PIN-kód egy új választásba kerül (egy gyorsítótár-kihagyás), nem pedig egy rossz vagy kilakoltatott fiókba. Az elutasított feloldások atomosan visszaadják a megosztott nyertest és a maradék TTL t: a közönséges kiválasztás újraellenőrzi a feltérképezett helyi határidőt, és egy még élő jogosult nyertest használ, érintve az adott fiók használatát és naplózását további megosztott írás nélkül. Ha nem érhető el, a kijelölés megtartja a helyi jelöltet, a megosztott PIN-kódot változatlanul hagyja, és egy hibakeresési üzenetet küld. Elutasított CAS nem ír SQLite; Redis hibák, időtúllépések vagy belépési telítettség helyett a meglévő helyi műveletet alkalmazzák. Ha egy elküldött mutáció válasza időtúllépés után érkezik (elfogadva, elutasítva vagy hibásan), a szinkron, pontos soros érték összehasonlítása és törlése csak a bájt-azonos időtúllépési tartalék sort távolítja el. Az összehasonlítás és a törlés között nincs várakozás; egy újabb kimaradási írás megmarad. Az őrzött kilakoltatás eltávolítja a sikertelen fiók saját helyi PIN-kódját, még akkor is, ha Redis le van tiltva, és újra megtisztítja a megerősített megosztott kilakoltatást követően. A függőben lévő korábbi megosztott válaszok nem tudják visszaállítani a kilakoltatott helyi PIN-kódot, mert a megosztott sikerek soha nem írnak SQLite. Egy későbbi kiesés visszaállíthatja a fiókot; egy később elfogadott megosztott írás csak Redis ben létezik. Redis misses nem veszi figyelembe a helyi tartalék állapotot. Ha a meghajtó ki van kapcsolva, az újonnan kiválasztott csapok megtartják az örökölt négymezős SQLite JSON alakot; csak Redis útválasztás adja hozzá a kivonatolt fiókazonosítót. Az előre letöltött tűket a lejárati határon újra ellenőrzik. Redis nem bérleti kijelölés újraolvassa az áruházat, de a szinkron bérlettervezés továbbra is használhat egy kiürített tűt az előzetes letöltés és a tervezés között (egy elfogadott legjobb erőfeszítés ablak). A lízingkötelezettség nem válthat fiókot tartós követelés után: az elutasított feloldáskor csak az adott kérelemre igényelt jelöltet tartja meg, és érintetlenül hagyja a megosztott nyertest, így a példányok közötti megállapodás ezen az úton korlátozódik. A táblázat többi része továbbra is érvényes: ez nem osztja meg a kombinált munkamenetek ragadósságát, a natív Codex fordulótűket, a fiókszemaforokat, a kizárásokat, a költési limiteket, a konfigurációs vagy hívásnaplókat.
 
-Hardver: példányonkénti párhuzamos hosszú `/v1/responses` a** memória-költségvetés** kérdés (heap + inflight-byte / #10110). `N` független `DATA_DIR` k továbbra is szoroznak kupacokat: RAM gazdagépnek `N × cgroup` kell lefednie, nem pedig „egy 16 Gi-s pod N = 8-cal”. Soha ne `replicas > 1` egy SQLite fájlon.
+Hardver: példányonkénti párhuzamos hosszú `/v1/responses` a** memória-költségvetés** kérdés (heap + inflight-byte / #10110). `N` független `DATA_DIR`-k továbbra is szoroznak kupacokat: RAM gazdagépnek `N × cgroup` kell lefednie, nem pedig „egy 16 Gi-s pod N = 8-cal”. Soha ne `replicas > 1` egy SQLite fájlon.
 
 Vázlat összeállítása (két kupac, két kötet — nem `deploy.replicas: 2`):
 
@@ -761,54 +721,32 @@ volumes:
   omniroute-b-data:
 ```
 
-A folyamat közbeni sűrűség (a HTTP izolátum tömörítése) [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). A megosztott tartós állapot egyik logikai fürtje a [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+A folyamat közbeni sűrűség (a HTTP izolátum tömörítése) [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). A megosztott tartós állapot egyik logikai fürtje a [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## Gemini regionális hibák Dockerben
+## Gemini regionális hibák Docker n belül
 
-A Google AI Studio / Gemini API HTTP 400-as választ adhat FAILED_PRECONDITION állapottal és a következő üzenettel:
-`User location is not supported for the API use.` A gazdagépen sikeres kérés nem bizonyítja, hogy a konténer ugyanazt a kimenő útvonalat használja. A DNS-sorrend,
-az IPv4-/IPv6-kapcsolat, a VPN-útválasztás és a konfigurált proxyk eltérhetnek. Ellenőrizze
-[a Google által támogatott régiókat](https://ai.google.dev/gemini-api/docs/available-regions),
-valamint a tényleges kapcsolati útvonalat; ez a hiba önmagában nem jelenti azt, hogy az API-kulcs hibás.
+Google AI Studio / Gemini API vissza tudja adni HTTP 400 értéket FAILED_PRECONDITION és `User location is not supported for the API use.` paraméterekkel. A gazdagépen végrehajtott sikeres kérés nem bizonyítja, hogy a tároló ugyanazt a kimenő útvonalat használja. DNS -rendezés, IPv4/IPv6 -kapcsolat, VPN útválasztás és a konfigurált proxy-k eltérőek lehetnek. Ellenőrizze [Google által támogatott régiókat](https://ai.google.dev/gemini-api/docs/available-regions), valamint a tényleges csatlakozási útvonalat; ez a hiba önmagában nem azonosítja a rossz API kulcsot.
 
-### Részesítse előnyben a kapcsolatspecifikus proxyt
+### Csatlakozásspecifikus proxy előnyben részesítése
 
-Használja az OmniRoute [kapcsolatonkénti proxykonfigurációját](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-az érintett Gemini-kapcsolathoz, majd ismételje meg a **Kapcsolat tesztelése** műveletet és egy kisebb kérést
-ugyanazzal a modellel. Így az útválasztás módosítása az adott kapcsolatra korlátozódik. Ellenőrizze,
-hogy a proxy elérhető-e a konténerből, és hogy a kapcsolat valóban azt választja-e.
-Az útvonal módosítása nem garantálja, hogy a felsőbb szintű szolgáltatás regionális jogosultsági feltételei teljesülnek.
+Használja OmniRoute[kapcsolatonkénti proxykonfigurációját](../ops/PROXY_GUIDE.md#4-level-proxy-system) az érintett Gemini kapcsolathoz, majd ismételje meg** Teszt kapcsolat** és egy kis kérés ugyanazzal a modellel. Ez az útválasztás módosítását az adott kapcsolatra korlátozza. Ellenőrizze, hogy a proxy elérhető-e a tárolóból, és hogy a kapcsolat valóban azt választja-e. Az útvonal megváltoztatása nem garantálja az upstream regionális jogosultságot.
 
-### A gazdagép és a konténer hálózatának összehasonlítása
+### Hasonlítsa össze a gazdagép- és konténerhálózatokat
 
-A hitelesített eredmények összehasonlításakor használjon azonos kulcsot, modellt és kérést; soha
-ne illesszen be hitelesítő adatokat, proxyjelszavakat vagy teljes engedélyezési fejléceket egy hibajegybe.
-Először ellenőrizze, hogy az operációs rendszer névfeloldója mely címcsaládokat kínálja, ugyanazt a parancsot
-használva a gazdagépen és a konténeren belül:
+A hitelesített eredmények összehasonlításakor a kulcs, a modell és a kérés azonos legyen; soha ne illesszen be hitelesítő adatokat, proxyjelszavakat vagy teljes engedélyezési fejlécet egy problémába. Először ellenőrizze, hogy a OS feloldó mely címcsaládokat kínálja, ugyanazzal a paranccsal a gazdagépen és a tárolón belül:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-Cserélje le az `omniroute` értéket a futtatott szolgáltatásra (például `omniroute-web`). Ezek
-a parancsok hitelesítő adatok és IP-címek nélkül írják ki a címcsaládokat. A visszaadott `6`
-csak IPv6-os DNS-eredményt jelez: **nem** bizonyítja a használható IPv6-útvonal vagy az API-hozzáférés meglétét.
-Ahol telepítve van a `curl`, hasonlítsa össze a `curl -4 -I https://generativelanguage.googleapis.com`
-és a `curl -6 -I https://generativelanguage.googleapis.com` eredményét mindkét környezetben.
-A HTTP-válasz igazolja az adott próba kapcsolati működését, még akkor is, ha az egy hitelesítés nélküli
-hibaválasz; a Gemini-jogosultságot csak a hitelesített modellkérés ellenőrzi.
+Cserélje le `omniroute` az Ön által futtatott szolgáltatással (például `omniroute-web`). Ezek a parancsok hitelesítő adatok vagy IP -címek nélkül nyomtatják ki a címcsaládokat. A visszaadott `6` csak IPv6 DNS eredményt mutat: igen** nem** bizonyítson használható IPv6 útvonalat vagy API hozzáférést. Ahol `curl` telepítve van, hasonlítsa össze `curl -4 -I https://generativelanguage.googleapis.com` `curl -6 -I https://generativelanguage.googleapis.com` mindkét környezetben. A HTTP válasz bizonyítja a szonda csatlakoztathatóságát, még akkor is, ha ez nem hitelesített hiba; csak a hitelesített modellkérés teszteli Gemini alkalmasságot.
 
-### Gazdagépszintű alternatíva: működő IPv6 és névfeloldási házirend
+### Gazdaszintű alternatíva: működő IPv6 és feloldó házirend
 
-A [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) bejelentője úgy állította helyre
-a hozzáférést a saját környezetében, hogy engedélyezte a konténeres IPv6-ot, és módosította a glibc címválasztását.
-Ezt környezetspecifikus alternatívaként kezelje. A névfeloldási beállítások módosítása előtt ellenőrizze
-a működő gazdagépi IPv6-ot, a konténer kimenő kapcsolatát/útválasztását és a tűzfalszabályokat.
-Egy privát ULA-cím önmagában nem igazolja a nyilvános IPv6-kapcsolat meglétét.
+A [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) riportere visszaállította a hozzáférést a környezetükbe IPv6 tároló engedélyezésével és a glibc cím kiválasztásának megváltoztatásával. Kezelje ezt környezet-specifikus alternatívaként. A feloldó beállításainak módosítása előtt ellenőrizze a működő gazdagép IPv6, tároló egress/routing és tűzfal szabályait. A privát ULA -cím önmagában nem hoz létre nyilvános IPv6 kapcsolatot.
 
-A Compose alapértelmezett hálózatához már csatlakoztatott szolgáltatások esetében ez a részlet engedélyezi
-az IPv6-ot az adott hálózaton; tartsa meg a szolgáltatás többi beállítását, portjait, köteteit és konfigurációját:
+A Compose alapértelmezett hálózatához már csatolt szolgáltatások esetében ez a töredék engedélyezi IPv6 azon a hálózaton; megőrzi a többi szolgáltatást, portokat, köteteket és konfigurációt:
 
 ```yaml
 networks:
@@ -816,30 +754,13 @@ networks:
     enable_ipv6: true
 ```
 
-Elnevezett hálózat esetén azon a hálózaton engedélyezze, amelyhez a szolgáltatás ténylegesen csatlakozik. A Docker
-kioszthat egy ULA-alhálózatot; explicit, átfedésmentes alhálózatot csak akkor válasszon, ha a hálózata
-ezt megköveteli. Lásd a [Docker IPv6-hálózatkezelését](https://docs.docker.com/engine/daemon/ipv6/)
-és a [Compose hálózati beállításait](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+Megnevezett hálózat esetén engedélyezze azt azon a hálózaton, amelyhez a szolgáltatás ténylegesen csatlakozik. Docker lefoglalhat egy ULA alhálózatot; csak akkor válasszon explicit, nem átfedő alhálózatot, ha a hálózat megköveteli. Lásd [Docker IPv6 hálózatkezelés](https://docs.docker.com/engine/daemon/ipv6/) és [a Hálózati beállítások létrehozása című részt](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-Egy **glibc-alapú lemezképen** az `/etc/gai.conf` módosíthatja a címválasztást. A jelenlegi
-adattár Dockerfile-ja Debiant használ; az egyéni, musl-alapú lemezképek nem használják ugyanezt a mechanizmust.
-A bejelentett módosítás az ULA-címke értékét `label fc00::/7 6` értékről
-`label fc00::/7 1` értékre változtatja. Induljon ki a lemezkép teljes házirendtáblájából, és őrizze meg annak többi
-bejegyzését: egy `label` vagy `precedence` bejegyzés hozzáadása lecseréli az alapértelmezett táblát, ezért egy
-csak a módosított sort tartalmazó fájl nem elegendő. A
-[glibc konfigurációs referenciája](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-dokumentálja ezeket a működési szabályokat. Csatolja a felülvizsgált fájlt csak olvasható bind mountként az `/etc/gai.conf`
-elérési útra, majd hozza létre újra a szolgáltatást a módosítás alkalmazásához.
+Az a** glibc alapú kép** , `/etc/gai.conf` módosíthatja a címválasztást. A jelenlegi Dockerfile tároló Debiant használ; Az egyéni muszli alapú képek nem osztják ezt a mechanizmust. A jelentett korrekció a ULA címkét `label fc00::/7 6` ről `label fc00::/7 1` re változtatja. Kezdje a kép teljes házirend-táblázatából, és őrizze meg a többi bejegyzést: a `label` vagy `precedence` bejegyzés hozzáadása lecseréli az alapértelmezett táblát, így a csak a módosított sort tartalmazó fájl nem elegendő. A [glibc konfigurációs hivatkozás](https://github.com/bminor/glibc/blob/master/posix/gai.conf) dokumentálja ezt a szemantikát. Csatlakoztassa a felülvizsgált fájlt írásvédett módon `/etc/gai.conf` -ben, és hozza létre újra a szolgáltatást az alkalmazáshoz.
 
-Ez módosítja az operációs rendszer címválasztását az **adott konténer összes kimenő forgalmánál**.
-Nem kényszerít minden alkalmazást az IPv6 választására: a Node DNS-sorrendje és kapcsolatválasztása
-is számít. Különösen a `--dns-result-order=ipv4first` az IPv4-et részesíti előnyben, és
-nem jelent megoldást egy kizárólag IPv4-en jelentkező hibára. Lásd a [Node DNS-sorrendjét](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+Ez megváltoztatja OS cím kiválasztását** az adott tárolóban lévő összes kimenő forgalom** . Nem kényszerít minden alkalmazást IPv6 kiválasztására: a Node DNS sorrendje és kapcsolatválasztása is számít. `--dns-result-order=ipv4first` különösen IPv4 részesíti előnyben, és nem gyógyír a IPv4-only meghibásodására. Lásd: [Node DNS rendelés](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-Minden gazdagépszintű módosítás után tesztelje újra a Geminit és a többi szolgáltatót. A visszaállításhoz
-távolítsa el az egyéni `gai.conf` csatolását, állítsa vissza a korábbi hálózati konfigurációt, és
-egy karbantartási időszakban hozza létre újra az érintett szolgáltatást/hálózatot. Egy hálózat újbóli létrehozása
-megszakíthatja a hozzá csatlakoztatott többi konténer működését; ne törölje a tartós adatkötetet.
+Bármilyen gazdagépszintű módosítás után tesztelje újra Gemini és a többi szolgáltatót. A visszaállításhoz távolítsa el az egyéni `gai.conf` -csatlakozót, állítsa vissza a korábbi hálózati konfigurációt, és hozza létre újra az érintett service/network a karbantartási időszak során. A hálózat újbóli létrehozása megszakíthatja a hozzá csatlakoztatott többi tárolót; ne törölje az állandó adatkötetet.
 
 ## Fontos megjegyzések
 

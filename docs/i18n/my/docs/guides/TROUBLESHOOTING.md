@@ -96,52 +96,47 @@ OmniRoute က ထိန်းချုပ်ထားခြင်းမရှိ
 
 ---
 
-## npm install-scripts ပိတ်ဆို့ထားမှု သတိပေးချက် (global install)
+## npm install-scripts ပိတ်ဆို့ထားသောသတိပေးချက် (ကမ္ဘာလုံးဆိုင်ရာထည့်သွင်းမှု)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` ကို လုပ်ဆောင်သည့်အခါ npm ဗားရှင်းအသစ်များ (v11+ နှင့် v12+) သည် package lifecycle script များကို မူလအတိုင်း ပိတ်ဆို့ပြီး install-scripts သတိပေးချက်ကို ပြသသည်-
-
-```
-npm warn install-scripts allowScripts တွင် ခွင့်ပြုထားခြင်းမရှိသောကြောင့် package 7 ခု၏ install script များကို ပိတ်ဆို့ထားသည်-
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### ဤသတိပေးချက်ကို လျစ်လျူရှုနိုင်ပါသလား။
-
-**တစ်စိတ်တစ်ပိုင်းအားဖြင့် လျစ်လျူရှုနိုင်သော်လည်း script များမပါဘဲ လုပ်ဆောင်ရန် မအကြံပြုပါ။** OmniRoute တွင် ပြဿနာဖြစ်လျှင် အစားထိုးအသုံးပြုနိုင်သော နည်းလမ်းများ ပါဝင်သည်။ standalone bundle မှ native `better-sqlite3` binding များကို load မလုပ်နိုင်ပါက application သည် `node:sqlite` သို့မဟုတ် `sql.js` ကဲ့သို့သော အခြား driver များကို အဆင့်ဆင့် အစားထိုးအသုံးပြုသည် ([SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) ကို ကြည့်ပါ)။ Server သည် စတင်နိုင်ဆဲဖြစ်သော်လည်း `sql.js` ကဲ့သို့သော WASM fallback များပေါ်တွင် လုပ်ဆောင်ခြင်းသည် SQLite WAL (Write-Ahead Logging) mode ကို ပိတ်စေပြီး memory နှင့် disk-sync အပိုဝန်ကို မြင့်တက်စေသည်။
-
-### မည်သည့် script များ အမှန်တကယ် လိုအပ်သနည်း။
-
-ပိတ်ဆို့ခံထားရသော script အားလုံးသည် OmniRoute ကို လုပ်ဆောင်ရန် မရှိမဖြစ်လိုအပ်သည် မဟုတ်ပါ-
-
-- **မရှိမဖြစ်လိုအပ်သော (`omniroute`, `better-sqlite3`):** OmniRoute သည် Next.js standalone application bundle (`dist/`) မှ လုပ်ဆောင်သည်။ ထည့်သွင်းစဉ်အတွင်း npm သည် လက်ရှိ host အတွက် သီးသန့် native SQLite driver ကို အပေါ်ဆုံးအဆင့်ရှိ `node_modules/better-sqlite3/` ထဲသို့ download လုပ်ခြင်း သို့မဟုတ် compile လုပ်ခြင်း ပြုလုပ်သည်။ ထို့နောက် OmniRoute ၏ `postinstall` script (`scripts/build/postinstall.mjs`) သည် အဆိုပါ host-specific binary များကို စစ်ဆေးပြီး standalone server က အသုံးပြုနိုင်စေရန် `dist/node_modules/` ထဲသို့ ကူးယူသည်။ `omniroute` ၏ postinstall script ကို ပိတ်ဆို့ထားပါက ဤကူးယူမှုအဆင့်ကို ကျော်သွားမည်ဖြစ်သည်။
-- **ရွေးချယ်နိုင်သော/ဆင့်ပွားမှီခိုမှု (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** ၎င်းတို့သည် build အထောက်အကူပြုကိရိယာများ၊ watcher tool များ သို့မဟုတ် system keychain utility များဖြစ်သည်။ ၎င်းတို့ကို ခွင့်ပြုခြင်းဖြင့် build သတိပေးချက်များကို တားဆီးနိုင်သော်လည်း အဓိက routing လုပ်ဆောင်ချက်အတွက် မလိုအပ်ပါ။
-- **ချန်လှပ်ထားသော (`onnxruntime-node`):** Local AI embedding များအတွက် ရွေးချယ်နိုင်သော dependency ဖြစ်ပြီး OmniRoute လုပ်ဆောင်ရန် **မလိုအပ်ပါ**။ ၎င်း၏ postinstall script သည် NuGet မှ ~300MB ရှိသော CUDA asset များကို download လုပ်သည်။ ပံ့ပိုးထားသော hardware တွင် local ONNX acceleration ကို အသုံးပြုရန် ရည်ရွယ်ထားကြောင်း သေချာမှသာ ၎င်းကို allow-list ထဲသို့ ထည့်ပါ။
-
-### အကြံပြုထားသော ဖြေရှင်းနည်း
-
-Global install ပြုလုပ်စဉ် လိုအပ်သော install script များကို ခွင့်ပြုပြီး သတိပေးချက်များကို ဖယ်ရှားရန် OmniRoute နှင့် ၎င်း၏ native dependency များအတွက် `--allow-scripts` ကို ထည့်သွင်းအသုံးပြုပါ-
+အသစ်သော npm ဗားရှင်းများသည် ပိတ်ဆို့ထားသော မှီခိုချိတ်များအကြောင်း သတိပေးနိုင်သည်။ ပလပ်ဖောင်းရွေးချယ်စရာများနှင့်အတူ ထည့်သွင်းပြီး ဘဝသံသရာချိတ်များကို ပိတ်ဆို့ထားသည်။
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-တစ်နည်းအားဖြင့် သင့် user account ရှိ global installation အားလုံးအတွက် အမြဲတမ်း configure လုပ်ထားရန်-
+`better-sqlite3.serverReady` in the diagnostic output reports whether the server can load `better-sqlite3` from the npm install, open `:memory:`, and complete a query. The published package resolves dependencies from the consumer's `node_modules`. The matching wreq binding arrives as a platform optional.
+
+### စနစ်သော့ချိတ်တွင် ရှိပြီးသားအထောက်အထားများ
+
+အကယ်၍ သင်သည် CLI အထောက်အထားများအတွက် သော့ချိတ်ကို အသုံးပြုထားပြီးဖြစ်ပါက၊ ထိုအကြောင်းအရာများကို အသုံးမပြုမီ ထည့်သွင်းထားသော `keytar@7.9.0` စည်းနှောင်ခြင်းကို ပြင်ဆင်ပါ-
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### သင်၏ installation ကို စစ်ဆေးပါ
-
-ထည့်သွင်းပြီးနောက် native binding များနှင့် runtime environment ကောင်းမွန်စွာ အလုပ်လုပ်ကြောင်း သေချာစေရန် built-in diagnostic tool ကို လုပ်ဆောင်ပါ-
+ဤရှင်းလင်းပြတ်သားစွာ လိုက်ဖက်ညီသော လုပ်ဆောင်ချက်သည် npm ၏ ပက်ကေ့ချ်-သမာဓိစစ်ဆေးခြင်းအပြင် GitHub မှ ကီးတာ၏ ကြိုတင်တည်ဆောက်မှုကို ရယူနိုင်သည်။ ကြိုတင်တည်ဆောက်မှု မရရှိနိုင်ပါက၊ သော့တာချိတ်သည် ဒေသတွင်းတူးလ်ကြိုးကို အသုံးပြုနိုင်သည်။ npm 12 တွင်၊ ကမ္ဘာလုံးဆိုင်ရာထည့်သွင်းစဉ်အတွင်း ပြန်လည်သုံးသပ်ထားသောဗားရှင်းကိုသာ သင်ရွေးချယ်နိုင်သည်။
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### ရွေးချယ်နိုင်သော ONNX CPU အပြေးအချိန်
+
+ONNX ပက်ကေ့ဂျ်တွင် ၎င်း၏ CPU binaries ပါဝင်သည်။ အသက်ကယ်စက်များကိုဖွင့်ထားသည့် npm အဟောင်းများထုတ်ဝေမှုများတွင် Linux x64 ONNX ချိတ်သည် NuGet မှ CUDA ဒေါင်းလုဒ်လုပ်ရန် ကြိုးစားနိုင်သည်။ ချိတ်မှုအဆင်မပြေပါက npm သည် ထိုရွေးချယ်နိုင်သော မှီခိုမှုကွင်းဆက်ကို လွှတ်ချနိုင်သည်။ ထုပ်ပိုးထားသော CPU runtime ကိုအသုံးပြုရန် `--ignore-scripts --include=optional` ဖြင့် ပြန်လည်ထည့်သွင်းပါ။ အမွေဆက်ခံဘဝသံသရာများ တက်ကြွစွာဖြင့် စမ်းသပ်ရန် လိုအပ်ပါက npm မလည်ပတ်မီ ပတ်ဝန်းကျင် variable `ONNXRUNTIME_NODE_INSTALL=skip` သတ်မှတ်ပါ။
+
+ONNX Runtime 1.30.0 တွင် Linux glibc အတွက် CPU နှင့် Windows တွင် x64 နှင့် arm64 နှင့် arm64 တွင် macOS ရှိသည်။ Intel macOS၊ Linux musl နှင့် Android/Termux တို့သည် အဆိုပါ CPU ဒွိအစု၏ အပြင်ဘက်တွင်ရှိသည်။ ၎င်း၏ရွေးချယ်ခွင့်ရှိသော runtime မရရှိနိုင်ပါက LLMLingua ချုံ့မှုဖွင့်၍မရပါ။ core server နှင့် wreq သည် လွတ်လပ်စွာ လည်ပတ်နိုင်သည်။
+
+### အရင်းအမြစ်ငွေရှင်းခြင်းမှ
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+ငွေပေးချေမှုသည် ပုံမှန်အားဖြင့် ဘဝသံသရာချိတ်များကို ပိတ်ဆို့ထားသည်။ `setup:dev` ပြန်လည်သုံးသပ်ထားသော dev ကိရိယာများကို ပြင်ဆင်ပေးသည်၊ မူရင်းမှီခိုမှုကို အတည်ပြုပေးသည်၊ `.env.example` မှ `.env` ထပ်တူပြုကာ Git ချိတ်များကို ထည့်သွင်းသည်။
 
 ---
 
@@ -178,159 +173,107 @@ npx playwright install chromium
 
 ---
 
-## Antivirus မှားယွင်းသတိပေးချက်များ
+## Antivirus False Positives
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG က `README.md` ကို `MD:HttpRequest-inf[Susp]` ဖြင့် quarantine လုပ်ခြင်း
+### Avast/AVG သီးသန့် `README.md` `MD:HttpRequest-inf[Susp]`
 
-**ဤသည်မှာ မှားယွင်းသတိပေးချက်တစ်ခုသာ ဖြစ်သည်။ မည်သည့်အရာမျှ ကူးစက်ခံထားရခြင်းမရှိသလို မည်သည့်လုပ်ဆောင်ချက်မျှ ပြုလုပ်ရန်မလိုအပ်ပါ။**
+**ဒါက မှားယွင်းတဲ့သဘောပါ။ မည်သည့်အရာမှ ကူးစက်ခြင်းမရှိပါ၊ မည်သည့်လုပ်ဆောင်မှုမှ မလိုအပ်ပါ။**
 
-Avast နှင့် AVG တို့သည် HTTP request ပုံစံနှင့်တူသော link အများအပြားပါဝင်သည့် plain-text/Markdown ဖိုင်များကို အန္တရာယ်ရှိသည်ဟု သတ်မှတ်သည့် heuristic ကို အသုံးပြုကြသည်။ OmniRoute ၏ `README.md` ကို npm package ထဲတွင် ထည့်သွင်းဖြန့်ချိထားသည် (`package.json` → `files` တွင် စာရင်းသွင်းထားသည်)။ ထို့ကြောင့် global install ပြုလုပ်သောအခါ ၎င်းသည် `node_modules/omniroute/README.md` သို့ ရောက်ရှိသွားပြီး `http://localhost:20128/...` ဥပမာ ~15 ခု (MCP HTTP/SSE endpoint များ၊ A2A `.well-known` URL နှင့် `curl` snippet များ) ပါဝင်သည်။ ထိုမျှသော link သိပ်သည်းမှုသည် heuristic ကို သတိပေးချက်ထုတ်စေရန် လုံလောက်သည်။
+Avast နှင့် AVG HTTP-request-looking links များစွာပါဝင်သော plain-text/Markdown ဖိုင်များကို အလံပြသည့် heuristic ကိုလုပ်ဆောင်သည်။ OmniRoute၏ `README.md` သင်္ဘောများသည် npm ပက်ကေ့ဂျ်အတွင်းတွင် (၎င်းကို `package.json` → `files` တွင်ဖော်ပြထားသည်) ထို့ကြောင့် ၎င်းသည် ကမ္ဘာလုံးဆိုင်ရာထည့်သွင်းမှု — တွင် `node_modules/omniroute/README.md` တွင်ရောက်ရှိပြီး ၎င်းတွင် ~ 15 `http://localhost:20128/...` နမူနာများ ( MCP HTTP/SSE အဆုံးမှတ်များ၊ A2A `.well-known` URL နှင့် `curl` အတိုအထွာများ) ပါဝင်သည်။ ထိုလင့်ခ်သိပ်သည်းဆသည် ရူရစ်စ်ကို လည်ပတ်ရန် လုံလောက်သည်။
 
-ဤပြဿနာသည် မကြာသေးမီကမှ စတင်ခဲ့ပါကလည်း ဖိုင်၏ သဘောသဘာဝ ပြောင်းလဲသွားခြင်းမရှိပါ။ README ၏ endpoint ဇယားတွင် MCP HTTP + SSE + A2A တို့ကို ထပ်မံထည့်သွင်းခဲ့ပြီး `curl` ဥပမာများလည်း ပိုမိုပါဝင်လာသဖြင့် သတ်မှတ်ထားသော threshold ကို ကျော်လွန်သွားခြင်းဖြစ်သည်။
+၎င်းသည် မကြာသေးမီကမှ စတင်ခဲ့လျှင်- ဖိုင်သည် အမျိုးအစားတွင် ပြောင်းလဲခြင်းမရှိပါ။ README ၎င်း၏ အဆုံးမှတ်ဇယားကို တိုးလာသည် (MCP HTTP + SSE + A2A ကို ပေါင်းထည့်ထားသည်) နှင့် နောက်ထပ် `curl` ဥပမာများ ၊ ၎င်းကို သတ်မှတ်ချက်ဘောင်ကို ကျော်သွားစေသည်။
 
-ဤဖိုင်သည် executable content လုံးဝမပါဝင်သော အသုံးပြုလမ်းညွှန် documentation သက်သက်ဖြစ်သည်။ ၎င်းကို quarantine မှ ဘေးကင်းစွာ ပြန်လည်ရယူနိုင်သည်။
+ဖိုင်သည် လည်ပတ်လုပ်ဆောင်နိုင်သော အကြောင်းအရာ သုညဖြင့် ပြတ်သားသောစာရွက်စာတမ်းဖြစ်သည်။ quarantine မှ လုံခြုံစွာ ပြန်ယူနိုင်ပါသည်။
 
-**လုပ်ဆောင်ရန်များ:**
+**ဘာလုပ်မလဲ:**
 
-1. **Notification များကို ရပ်တန့်ပါ** — antivirus ထဲတွင် install directory ကို exclude လုပ်ပါ
-   (Avast: Settings → Exceptions)။ သင့် global `node_modules` path နှင့်/သို့မဟုတ်
-   OmniRoute data dir (`~/.omniroute/`) ကို ထည့်သွင်းပါ။
-2. **မှားယွင်းသတိပေးချက်ကို အစီရင်ခံပါ** — <https://www.avast.com/false-positive-file-form.php> သို့ သွားပြီး
-   quarantine လုပ်ထားသော `README.md` ကို ပူးတွဲပေးပို့ပါ။ Text ဖိုင်တစ်ခုအပေါ် vendor ၏ heuristic က
-   လွန်ကဲစွာ တုံ့ပြန်ခြင်းဖြစ်သောကြောင့် ဤနည်းလမ်းသည် လူတိုင်းအတွက် အထောက်အကူဖြစ်စေမည့် ဖြေရှင်းချက်ဖြစ်သည်။
+1. **အသိပေးချက်များကို ရပ်ပါ။** — သင်၏ antivirus ရှိ install directory ကို ဖယ်ထုတ်ပါ (Avast: ဆက်တင်များ → ခြွင်းချက်များ)၊ သင်၏ ကမ္ဘာလုံးဆိုင်ရာ `node_modules` လမ်းကြောင်း and/or OmniRoute data dir (`~/.omniroute/`) ကိုထည့်ပါ။
+2. **အတုအယောင်ကို အပြုသဘော တိုင်ကြားပါ။** — <https://www.avast.com/false-positive-file-form.php>၊ quarantined `README.md` ကို ပူးတွဲထားသည်။ ၎င်းသည် စာသားဖိုင်တစ်ခုအား ရောင်းချသူ၏ လွန်ကဲစွာတုံ့ပြန်မှုဖြစ်သောကြောင့် လူတိုင်းကို ကူညီပေးသည့် ပြုပြင်မှုဖြစ်သည်။
 
-**ကျွန်ုပ်တို့ဘက်မှ ဤအရာကို အဘယ်ကြောင့် "မပြင်ဆင်" သနည်း:** ဥပမာအားလုံးသည် `http://localhost` ဖြစ်ပြီး
-localhost ကို self-signed certificate ဆိုင်ရာ အခက်အခဲများမရှိဘဲ `https` အဖြစ် အသုံးမပြုနိုင်ပါ။ Vendor တစ်ခု၏
-heuristic ကို ရှောင်ရှားရန် documentation ကို ဖျက်ဆီးပြောင်းလဲခြင်းသည် scanner bug တစ်ခုကို ဖြည့်ဆည်းပေးရန်
-စာဖတ်သူတိုင်းအတွက် အခက်အခဲဖြစ်စေမည်။
+**ငါတို့ဘက်က ဒါကို ဘာကြောင့် မပြင်ရသလဲ၊** ဥပမာများသည် `http://localhost` အားလုံးဖြစ်ပြီး၊ မိမိကိုယ်တိုင် လက်မှတ်မထိုးထားသော လက်မှတ် ပွတ်တိုက်မှုမရှိဘဲ localhost သည် `https` မဖြစ်နိုင်ပါ။ ရောင်းချသူတစ်ဦး၏ တွေးခေါ်မှုကို ရှောင်ရန် စာရွက်စာတမ်းများကို ခိုးယူခြင်းသည် စကင်နာချွတ်ယွင်းမှုကို ကျေနပ်စေရန် စာဖတ်သူတိုင်းကို ထိခိုက်စေမည်ဖြစ်သည်။
 
-### Kaspersky က Desktop app ကို `PDM:Trojan.Win32.Generic` အဖြစ် သတ်မှတ်ခြင်း
+### Kaspersky သည် Desktop အက်ပ်အား `PDM:Trojan.Win32.Generic` အဖြစ် အလံပြသည်။
 
-**ဤသည်မှာ behavioral heuristic ကြောင့် ဖြစ်ပေါ်လာသော မှားယွင်းသတိပေးချက်တစ်ခုသာ ဖြစ်သည်။ မည်သည့်အရာမျှ ကူးစက်ခံထားရခြင်းမရှိပါ။** Kaspersky ၏
-`PDM:` prefix သည် ရလဒ်ကို ၎င်း၏ Proactive Defense Module (System Watcher) မှ ထုတ်ပေးခြင်းဖြစ်ကြောင်း ဆိုလိုသည်။
-၎င်းသည် သိရှိပြီးသား malware နှင့် တိုက်ဆိုင်စစ်ဆေးခြင်းအစား installer က မည်သည့်အရာ _လုပ်ဆောင်သည်_ ကို ဆုံးဖြတ်အကဲဖြတ်သည်။ သတိပေးချက်ထွက်ပေါ်လာသည့်အခါ
-Kaspersky သည် installation တစ်ခုလုံးကို "roll back" လုပ်ပြီး ရေးသားထားပြီးသားဖိုင်များကို ဖျက်ပစ်သောကြောင့်
-app သည် ပျက်စီးသွားခြင်း သို့မဟုတ် ပျောက်ဆုံးသွားခြင်း ဖြစ်နိုင်သည်။
+**ဤသည်မှာ အပြုအမူဆိုင်ရာ အယူဝါဒတစ်ခုမှ လွဲမှားသော အပြုသဘောဖြစ်သည်။ ဘာမှမကူးစက်ပါဘူး။** Kaspersky ၏ `PDM:` ရှေ့ဆက်သည် စီရင်ချက်သည် သိရှိထားသော malware နှင့် ကိုက်ညီမည့်အစား installer _does_ ကို စစ်ဆေးသည့် ၎င်း၏ Proactive Defense Module (System Watcher) မှ ထွက်ပေါ်လာခြင်းဖြစ်သည်။ မီးလောင်သွားသောအခါတွင်၊ Kaspersky သည် — — ရေးသားထားပြီးသော ဖိုင်များကို ဖျက်ခြင်းအား Kaspersky မှ "ပြန်သိမ်းသည်" ဖြစ်သောကြောင့် အက်ပ်သည် ကျိုးပျက်ခြင်း သို့မဟုတ် ပျောက်ဆုံးခြင်းတို့ကို အဆုံးသတ်စေသည်။
 
-၎င်းက သတိပေးသတ်မှတ်သောဖိုင်များသည် desktop app နှင့်အတူ ထည့်သွင်းထားသည့် ကြေညာထားပြီးဖြစ်သော open-source dependency များ၏ ပုံမှန်အစိတ်အပိုင်းများသာ ဖြစ်သည်။ ဥပမာ:
+၎င်း၏အလံပြထားသည့်ဖိုင်များသည် ဒက်စ်တော့အက်ပ်ဖြင့် စုစည်းထားသော ကြေငြာထားသော ပွင့်လင်းအရင်းအမြစ်မှီခိုမှု၏စတော့ရှယ်ယာအစိတ်အပိုင်းများဖြစ်သည်၊ ဥပမာ-
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` နှင့်
-  `workerProcessEntry.js` — app အတွင်း provider login နှင့် browser-backed chat အတွက် အသုံးပြုသည့် browser automation
-  library ဖြစ်သော [Playwright](https://playwright.dev)။
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — web-cookie provider များတွင် browser-fingerprinted HTTP အတွက် အသုံးပြုသည့် pinned `wreq-js` native binding
-  (`<arch>` သည် `x64` သို့မဟုတ် `arm64` ဖြစ်သည်)။
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` နှင့် `workerProcessEntry.js` — [Playwright](https://playwright.dev) ၊ အက်ပ်အတွင်းဝန်ဆောင်မှုပေးသူ အကောင့်ဝင်ခြင်းနှင့် ဘရောက်ဆာ-ကျောထောက်နောက်ခံချတ်လုပ်ခြင်းအတွက် အသုံးပြုသည့် ဘရောက်ဆာ-အလိုအလျောက်လုပ်ဆောင်သည့်စာကြည့်တိုက်။
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ဝဘ်-ကွတ်ကီး ဝန်ဆောင်မှုပေးသူများတွင် ဘရောက်ဆာ-လက်ဗွေဖြင့် HTTP အတွက် အသုံးပြုသော ပင်ထိုးထားသော `wreq-js` မူရင်းစုစည်းမှု (`<arch>` သည် `x64` သို့မဟုတ် `arm64`)။
 
-**အဘယ်ကြောင့် သတိပေးချက်ထွက်သနည်း:** Windows installer ကို **code-sign မလုပ်ရသေးပါ**။ ထို့ကြောင့် unsigned NSIS
-installer တွင် reputation လုံးဝမရှိဘဲ behavioral heuristic များက အပြင်းထန်ဆုံးအဆင့်ဖြင့် စစ်ဆေးသည်။ Bundled native DLL တစ်ခုနှင့်
-`%LOCALAPPDATA%\Programs\OmniRoute` အောက်တွင် ရေးသားထားသော `.js` ဖိုင် ရာနှင့်ချီ (Next.js standalone build မှ
-hash suffix ပါသော package directory များအပါအဝင်) တို့ ပေါင်းစပ်လာသောအခါ heuristic ကို သတိပေးချက်ထုတ်စေရန် လုံလောက်သည်။ Code signing ပြုလုပ်ရန် စီစဉ်ထားပြီးဖြစ်သည်။
-၎င်းကို အကောင်အထည်မဖော်မီအထိ release အသစ်များတွင် ဤပြဿနာ ထပ်မံဖြစ်ပေါ်နိုင်သည်။
+**ဘာကြောင့် မီးလောင်တာလဲ** Windows installer သည်** ကုဒ်လက်မှတ်မထိုးရသေးပါ။** ထို့ကြောင့် လက်မှတ်မထိုးထားသော NSIS ထည့်သွင်းသူသည် ရန်လိုမှုအများဆုံးတွင် လုပ်ဆောင်သည့် ဂုဏ်သတင်းနှင့် အပြုအမူဆိုင်ရာ heuristics မရှိပါ။ စုစည်းထားသော မူရင်း DLL နှင့် `%LOCALAPPDATA%\Programs\OmniRoute` အောက်တွင် ရေးထားသော ရာနှင့်ချီသော `.js` ဖိုင်များ ( Next.js standalone build မှ hash-suffixed package directories များအပါအဝင်) နှင့် ပေါင်းစပ်လိုက်လျှင် heuristic ကို လည်ပတ်ရန် လုံလောက်ပါသည်။ ကုဒ်လက်မှတ်ထိုးရန် စီစဉ်ထားသည်။ မထွက်မချင်း၊ ထုတ်ဝေမှုအသစ်များသည် ၎င်းကို ပြန်လုပ်နိုင်သည်။
 
-**လုပ်ဆောင်ရန်များ:**
+**ဘာလုပ်မလဲ:**
 
-1. **သင့် download ကို ဦးစွာ အတည်ပြုပါ** (ဖိုင်ကို ပြင်ဆင်နှောင့်ယှက်ထားခြင်း မရှိကြောင်း စစ်ဆေးရန်)။ Release တိုင်းတွင်
-   `latest.yml` ကို ထုတ်ပြန်ထားပြီး ၎င်း၏ `sha512` field (base64) သည် `OmniRoute.Setup.<version>.exe`
-   installer ကို လွှမ်းခြုံထားသည်။ Installer ပါဝင်သော folder မှ PowerShell တွင်:
+1. **သင်၏ဒေါင်းလုဒ်ကို ဦးစွာအတည်ပြုပါ။** (ဆော့ဖ်ဝဲကို တားမြစ်ထားသည်)။ ထုတ်ဝေမှုတိုင်းတွင် `sha512` အကွက် (base64) သည် `OmniRoute.Setup.<version>.exe` ထည့်သွင်းသူအား အကျုံးဝင်သော `latest.yml` ထုတ်ဝေသည်။ PowerShell တွင်၊ ထည့်သွင်းသူပါရှိသောဖိုင်တွဲမှ-
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Output သည် `latest.yml` → `sha512` နှင့် ကိုက်ညီရမည်။ မကိုက်ညီပါက ဖိုင်ကို ဖျက်ပြီး
-   [GitHub releases page](https://github.com/diegosouzapw/OmniRoute/releases) မှသာ ပြန်လည် download လုပ်ပါ။
-2. **ပြန်လည်ရယူပြီး exclude လုပ်ပါ** — roll back လုပ်ခံထားရသော item များကို quarantine မှ ပြန်လည်ရယူပြီး
-   `%LOCALAPPDATA%\Programs\OmniRoute` အတွက် exclusion တစ်ခု ထည့်ပါ (Kaspersky → Settings → Threats and Exclusions)၊
-   ထို့နောက် ပြန်လည် install လုပ်ပါ။
-3. **မှားယွင်းသတိပေးချက်ကို အစီရင်ခံပါ** — <https://opentip.kaspersky.com/>။ အသုံးပြုသူများက ပေးပို့သော FP
-   report များသည် allowlisting လုပ်ငန်းစဉ်ကို အမှန်တကယ် မြန်ဆန်စေသည်။
+   အထွက်သည် `latest.yml` → `sha512` နှင့် ကိုက်ညီရမည်။ မဟုတ်ပါက ဖိုင်ကိုဖျက်ပြီး [GitHub ထုတ်ဝေမှုများ စာမျက်နှာမှ](https://github.com/cheaper-inference/OmniRoute/releases) သာလျှင် ပြန်လည်ဒေါင်းလုဒ်လုပ်ပါ။
+2. **+ exclude ကို ပြန်လည်ရယူပါ။** — ကျောပိုးထားသော အရာများကို သီးသန့်ခွဲထားခြင်းမှ ပြန်လည်ရယူပြီး `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → ဆက်တင်များ → ခြိမ်းခြောက်မှုများနှင့် ဖယ်ထုတ်မှုများ) အတွက် ချန်လှပ်မှုတစ်ခုကို ထည့်ပြီးနောက် ပြန်လည်ထည့်သွင်းပါ။
+3. **အတုအယောင်ကို အပြုသဘော တိုင်ကြားပါ။** — <https://opentip.kaspersky.com/> အသုံးပြုသူမှ တင်ပြထားသော FP အစီရင်ခံစာများသည် ခွင့်ပြုစာရင်းကို အမှန်တကယ် မြန်ဆန်စေသည်။
 
 ---
 
-## Node.js ကိုက်ညီမှု
+## Node.js လိုက်ဖက်မှု
 
 <a name="nodejs-compatibility"></a>
 
-### Login စာမျက်နှာ ပျက်သွားခြင်း သို့မဟုတ် "Module self-registration" အမှား ပြသခြင်း
+### အကောင့်ဝင်ခြင်းစာမျက်နှာ ပျက်သွားသည် သို့မဟုတ် "Module ကိုယ်တိုင်မှတ်ပုံတင်ခြင်း" အမှားကို ပြသည်။
 
-**အကြောင်းရင်း:** သင်သည် OmniRoute က ခွင့်ပြုထားသည့် လုံခြုံသော runtime အနိမ့်ဆုံးသတ်မှတ်ချက်၏ ပြင်ပတွင်ရှိသော Node.js ဗားရှင်းတစ်ခုကို အသုံးပြုနေပါသည်။ အဖြစ်အများဆုံးအခြေအနေမှာ OmniRoute က သတ်မှတ်ထားသည့် လုံခြုံရေးပြင်ဆင်ချက်ပါဝင်သော အနိမ့်ဆုံးအဆင့်ထက် နိမ့်နေသည့် Node 22 သို့မဟုတ် 24 patch level အဟောင်းကို အသုံးပြုနေခြင်းဖြစ်သည်။
+**အကြောင်းအရင်း-** သင်သည် OmniRoute၏ အတည်ပြုထားသော လုံခြုံသော runtime ကြမ်းပြင်ပြင်ပတွင် Node.js ဗားရှင်းကို လုပ်ဆောင်နေပါသည်။ အဖြစ်အများဆုံးကိစ္စမှာ patched security floor OmniRoute လိုအပ်သည်ထက် နိမ့်ကျသွားသော Node 22 သို့မဟုတ် 24 patch အဆင့်အဟောင်းကို လုပ်ဆောင်ခြင်းဖြစ်သည်။
 
-**လက္ခဏာများ:**
+**ရောဂါလက္ခဏာများ-**
 
-- Login စာမျက်နှာတွင် မျက်နှာပြင်အလွတ် သို့မဟုတ် server အမှားတစ်ခု ပြသသည်
-- Console တွင် `Error: Module did not self-register` သို့မဟုတ် အလားတူ native binding အမှားများ ပြသသည်
-- Runtime သည် ပံ့ပိုးထားသည့် လုံခြုံရေးမူဝါဒ၏ ပြင်ပတွင်ရှိပါက Login စာမျက်နှာတွင် သင်၏ Node ဗားရှင်းနှင့်အတူ **လိမ္မော်ရောင် သတိပေး banner** တစ်ခု ပြသသည်
+- အကောင့်ဝင်ခြင်းစာမျက်နှာသည် မျက်နှာပြင်အလွတ် သို့မဟုတ် ဆာဗာအမှားတစ်ခုကို ပြသသည်။
+- Console သည် `Error: Module did not self-register` သို့မဟုတ် အလားတူ မူရင်း binding အမှားများကို ပြသည်။
+- အကောင့်ဝင်ခြင်းစာမျက်နှာတွင်တစ်ခုပြသထားသည်။** လိမ္မော်ရောင်သတိပေးစာတန်း** runtime သည် ပံ့ပိုးထားသော လုံခြုံသောမူဝါဒပြင်ပတွင်ရှိနေပါက သင်၏ Node ဗားရှင်းဖြင့်
 
-**ဖြေရှင်းနည်း:**
+**ပြင်ဆင်ပါ**
 
-1. ပံ့ပိုးထားသည့် Node.js LTS release တစ်ခုကို ထည့်သွင်းပါ (အကြံပြုချက်: Node.js 24.x):
+1. ပံ့ပိုးထားသော Node.js LTS ထုတ်ဝေမှုကို ထည့်သွင်းပါ (အကြံပြုထားသည်- Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. သင်၏ဗားရှင်းကို စစ်ဆေးပါ: `node --version` သည် 24.x LTS line တွင် `v24.0.0` သို့မဟုတ် ၎င်းထက်အသစ်ကို ပြသသင့်သည်
-3. OmniRoute ကို ပြန်လည်ထည့်သွင်းပါ: `npm install -g omniroute`
-4. ပြန်လည်စတင်ပါ: `omniroute`
+2. သင့်ဗားရှင်းကို အတည်ပြုပါ- `node --version` 24.x LTS လိုင်းတွင် `v24.0.0` သို့မဟုတ် အသစ်များကို ပြသသင့်သည်။
+3. OmniRoute: `npm install -g omniroute` ပြန်လည်ထည့်သွင်းပါ။
+4. ပြန်လည်စတင်ပါ- `omniroute`
 
-> **ပံ့ပိုးထားသော လုံခြုံသည့်ဗားရှင်းများ:** `>=22.22.2 <23` သို့မဟုတ် `>=24.0.0 <27`။ Node.js 24.x LTS (Krypton) နှင့် Node.js 26 တို့ကို အပြည့်အဝ ပံ့ပိုးထားသည်။
+> **ပံ့ပိုးထားသော လုံခြုံသောဗားရှင်းများ** `>=22.22.2 <23` သို့မဟုတ် `>=24.0.0 <27`။ Node.js 24.x LTS (Krypton) နှင့် Node.js 26 ကို အပြည့်အဝ ပံ့ပိုးထားသည်။
 
-### npm v11+: `better-sqlite3` ကို ထည့်သွင်းမထားခြင်း (Cannot find module)
+### npm v11 +: `better-sqlite3` မထည့်သွင်းထားပါ ( module ရှာမတွေ့ပါ )
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**အကြောင်းရင်း:** npm v11 (Node.js 24+ နှင့်အတူ ပါဝင်လာသည်) သည် optional
-dependencies များအတွက် install scripts များကို မူလသတ်မှတ်ချက်အရ ပိတ်ပင်ထားသည်။ `better-sqlite3` ကို `optionalDependencies`
-တွင် ထည့်သွင်းဖော်ပြထားပြီး native compilation (`node-gyp rebuild`) လိုအပ်သောကြောင့် npm သည် ၎င်းကို မည်သည့်အသိပေးချက်မျှမရှိဘဲ ကျော်သွားသည်။
+ထည့်သွင်းမှုကို ချန်လှပ်ထားလျှင် ချန်လှပ်ထားသည့် ရွေးချယ်နိုင်မှုဆိုင်ရာ မှီခိုမှုဆိုင်ရာ ပက်ကေ့ဂျ်များ ပျောက်ဆုံးသွားနိုင်သည်။ အသုံးပြုနိုင်သော ကြိုတင်တည်ဆောက်မှုတစ်ခုသည် ပံ့ပိုးထားသော ပလပ်ဖောင်းနှင့် ဗိသုကာအတွက် `better-sqlite3` ပက်ကေ့ချ်တွင် လာပါသည်။
 
-**လက္ခဏာများ:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server စတင်ချိန်တွင် `Cannot find module 'better-sqlite3'` ဖြင့် ပျက်သွားသည်
-- `ls node_modules/better-sqlite3` သည် "No such file or directory" ကို ပြသသည်
-- `npm ls better-sqlite3` သည် `(empty)` ကို ပြသသည်
+မျှော်လင့်ထားသည့် ပက်ကေ့ဂျ်ကို ထည့်သွင်းပြီး ၎င်း၏ မူရင်းမေးမြန်းမှု မအောင်မြင်ပါက၊ ဆာဗာကို ရပ်ပြီး `omniroute runtime repair` ဖွင့်ပါ။ ၎င်းသည် ထည့်သွင်းထားသော SQLite ပက်ကေ့ခ်ျအတွင်း ပြန်လည်သုံးသပ်ထားသော အရင်းအမြစ်တည်ဆောက်မှုကို လုပ်ဆောင်ပြီး ရရှိလာသော စည်းနှောင်မှုကို စစ်ဆေးသည်။ အရင်းအမြစ်တည်ဆောက်မှုတစ်ခုသည် ထိုပက်ကေ့ဂျ်၊ C ++ toolchain နှင့် Node.js ခေါင်းစီးများသို့ စာရေးဝင်ရောက်ခွင့် လိုအပ်သည်။ Termux တွင်၊ ပြုပြင်မှုမတောင်းဆိုမီ local build tools (`pkg install python clang make`) ကို ထည့်သွင်းပါ။
 
-**ဖြေရှင်းနည်း:**
+OmniRoute အခြားရရှိနိုင်သော SQLite ယာဉ်မောင်းများသို့ ပြန်ရောက်သွားနိုင်သည်။ နောက်ပြန်အမှာစာအတွက် [SQLite Runtime Resolution ကို](../ops/SQLITE_RUNTIME.md) ကြည့်ပါ။
 
-1. Install scripts များကို ခွင့်ပြုပြီး ပြန်လည်ထည့်သွင်းပါ:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. သို့မဟုတ် ကြိုတင် build လုပ်ထားသော package ကို ကိုယ်တိုင်ထည့်သွင်းပါ:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. အလုပ်လုပ်ကြောင်း စစ်ဆေးပါ: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice သည် မှန်ကန်သော mach-o ဖိုင်မဟုတ်ပါ"
 
 <a name="macos-native-module-rebuild"></a>
 
-**အကြောင်းရင်း:** Global `npm install -g omniroute` ပြုလုပ်ပြီးနောက် package အတွင်းရှိ `better-sqlite3` native binary သည် လက်ရှိစက်တွင် အသုံးပြုနေသည့် architecture သို့မဟုတ် Node.js ABI နှင့် မတူညီသောအရာအတွက် compile လုပ်ထားခြင်း ဖြစ်နိုင်သည်။ ကြိုတင် build လုပ်ထားသော binary သည် သင့် environment နှင့် မကိုက်ညီသည့်အခါ macOS (Apple Silicon နှင့် Intel နှစ်မျိုးလုံး) တွင် ဤပြဿနာ အဖြစ်များသည်။
-
-**လက္ခဏာများ:**
-
-- Server စတင်ချိန်တွင် `dlopen` အမှားနှင့်အတူ ချက်ချင်းပျက်သွားသည်
-- အမှားတွင် `slice is not valid mach-o file` ပါဝင်သည်
-- နမူနာအပြည့်အစုံ:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**ဖြေရှင်းနည်း — သင်၏ local environment အတွက် ပြန်လည် build လုပ်ပါ (Node.js ကို ဗားရှင်းလျှော့ရန် မလိုအပ်ပါ):**
+မတူညီသော CPU ဗိသုကာတစ်ခုမှ ပေါင်းစပ်ခြင်းသည် `slice is not valid mach-o file` ဖြင့် ကျရှုံးနိုင်သည်။ ထည့်သွင်းပြီး ဝန်ဆောင်မှုအတွက် တူညီသော Node.js ဗိသုကာကို အသုံးပြုပါ။ Apple Silicon တွင်၊ ပြန်လည်ထည့်သွင်းခြင်းမပြုမီ `process.arch` စစ်ဆေးပါ။
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **မှတ်ချက်:** ဤလုပ်ဆောင်ချက်သည် သင်၏ local Node.js ဗားရှင်းနှင့် CPU architecture အတွက် native binding ကို ပြန်လည် compile လုပ်ပေးပြီး binary မကိုက်ညီမှုကို ဖြေရှင်းပေးသည်။ တရားဝင်ပံ့ပိုးထားသည့် runtime အပိုင်းအခြားမှာ **`>=22.22.2 <23` သို့မဟုတ် `>=24.0.0 <27`** (`src/shared/utils/nodeRuntimeSupport.ts` ရှိ `SUPPORTED_NODE_RANGE` ဖြစ်ပြီး `package.json` ၏ `engines` field နှင့် ကိုက်ညီသည်) ဖြစ်သည်။ Node.js 24.x LTS (Krypton) နှင့် Node.js 26 တို့ကို `better-sqlite3` v12.x နှင့်အတူ အပြည့်အဝ ပံ့ပိုးထားသည်။
+မျှော်လင့်ထားသည့် SQLite ပက်ကေ့ဂျ်ရှိနေကာ ချိတ်ဆက်မှုသည် ၎င်း၏မေးမြန်းမှု မအောင်မြင်သေးပါက၊ Xcode Command Line Tools ကို ထည့်သွင်းပြီး `omniroute runtime repair` ဖွင့်ပါ။
 
 ---
 
@@ -454,7 +397,7 @@ Kiro အကောင့်နှစ်ခုကို ဘေးချင်း�
 2. **အမြဲတမ်းဖြေရှင်းနည်း:** သင့် `docker run` command တွင် `-p 127.0.0.1:20128:20128` ကို အသုံးပြု၍ IPv4 သို့ တိတိကျကျ bind လုပ်ပါ:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    ဤနည်းသည် IPv4 bind ကို အတင်းအကျပ် အသုံးပြုစေပြီး host interface အားလုံးပေါ်တွင် proxy ကို ဖော်ထုတ်ခြင်းမှလည်း ရှောင်ရှားပေးသည်။
 
@@ -853,10 +796,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## မဖြေရှင်းနိုင်သေးပါသလား?
+## ပိတ်နေသေးလား။
 
-- **GitHub Issues**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **ဗိသုကာဖွဲ့စည်းပုံ**: အတွင်းပိုင်း အသေးစိတ်အချက်အလက်များအတွက် [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) ကို ကြည့်ပါ
-- **API ကိုးကားချက်**: endpoint အားလုံးအတွက် [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) ကို ကြည့်ပါ
-- **စနစ်ကျန်းမာရေး Dashboard**: အချိန်နှင့်တစ်ပြေးညီ စနစ်အခြေအနေကို ကြည့်ရှုရန် **Dashboard → Health** ကို စစ်ဆေးပါ
-- **ဘာသာပြန်ကိရိယာ**: format ပြဿနာများကို debug လုပ်ရန် **Dashboard → Translator** ကို အသုံးပြုပါ
+- **GitHub ပြဿနာများ** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **ဗိသုကာပညာ** အတွင်းပိုင်းအသေးစိတ်အတွက် [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) ကြည့်ပါ။
+- **API အကား** အဆုံးမှတ်အားလုံးအတွက် [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) ကြည့်ပါ။
+- **ကျန်းမာရေးဒိုင်ခွက်** : စစ်ဆေးပါ။** ဒက်ရှ်ဘုတ် → ကျန်းမာရေး** အချိန်နှင့်တစ်ပြေးညီ စနစ်အခြေအနေအတွက်
+- **ဘာသာပြန်သူ** : သုံးပါ။** ဒက်ရှ်ဘုတ် → ဘာသာပြန်သူ** ဖော်မတ်ပြဿနာများကို အမှားရှာရန်

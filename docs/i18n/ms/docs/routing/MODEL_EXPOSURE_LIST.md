@@ -26,10 +26,10 @@ Keutamaan: senarai penolakan disemak terlebih dahulu (kemasukan yang ditolak sen
 
 ## Dua titik tercekik, bukan satu
 
-Pelajaran daripada #6512 (penapis katalog `hidePaidModels` -only masih membenarkan `auto/*` menghala ke model berbayar, memandangkan kumpulan calon kombo dibina secara berasingan) digunakan secara sama di sini. Predikat sepadan `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) dipanggil daripada BOTH:
+Pelajaran daripada #6512 (penapis katalog `hidePaidModels` -only masih membenarkan `auto/*` menghala ke model berbayar, memandangkan kumpulan calon kombo dibina secara berasingan) digunakan secara sama di sini. Predikat yang sepadan `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) dipanggil daripada BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — penyenaraian `/v1/models` itu sendiri, pada 5 titik pencekik setiap sumber yang sama `shouldHidePaid()` sudah berpagar ( `PROVIDER_MODELS` statik , baris penyedia disegerakkan, baris tersuai, baris bersandarkan alias, baris sandaran terurus).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — dipanggil dari `virtualFactory.ts::buildPreparedPool`, sejurus selepas panggilan `filterPaidOnlyCandidates()` yang setara, jadi model yang dinafikan tidak boleh dipilih ke dalam kumpulan calon `auto/*` sama ada.
+- `src/app/api/v1/models/catalog.ts` — penyenaraian `/v1/models` itu sendiri, pada 5 titik pencekik setiap sumber yang sama `shouldHidePaid()` sudah berpagar ( `PROVIDER_MODELS` statik, baris penyedia disegerakkan, baris tersuai, baris bersandarkan alias, baris sandar terurus), serta gelung id kosong asli Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) dan OpenRouter baris sembang langsung zq (baris sembang #20970 katalog).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — dipanggil daripada `virtualFactory.ts::buildPreparedPool`, sejurus selepas panggilan `filterPaidOnlyCandidates()` yang setara, jadi model yang dinafikan tidak boleh dipilih ke dalam kumpulan calon `auto/*` sama ada.
 
 ## Apa yang NOT ditapis
 
@@ -48,3 +48,16 @@ Seperti senarai di atas, ia hanya menukar iklan:
 - id `provider/model` yang jelas masih dihantar, dan `GET /v1/models/{id}` masih menyelesaikannya;
 - katalog papan pemuka (`GET /api/models/catalog`, digunakan oleh pemilih model) tidak disempitkan;
 - ia tidak dicerminkan ke dalam kumpulan calon `auto/*`, jadi gabungan `auto/*` mengekalkan kumpulan penuh mereka.
+
+## Katalog kurus (`leanCatalog`)
+
+Boolean ikut serta ketiga, `false` secara lalai, untuk pelanggan yang tercekik senarai `/v1/models` panjang yang penuh dengan varian sintetik (#9418, #13562). Satu suis digunakan, untuk penyenaraian awam sahaja:
+
+- `hideAutoCombos` — kombo `auto/*` terbina dalam tidak diiklankan;
+- `hideNoThinkVariants` — cermin `no-think/*` tidak diiklankan;
+- tiada varian usaha-akhiran (`-low` / `-medium` / `-high`), kesan yang sama seperti `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- awalan kanonik hanya — setiap model disenaraikan sekali di bawah id pembekal sebenar dan bukannya dua kali (alias + kanonik). Pertanyaan `?prefix=alias|canonical|dual` eksplisit masih menang.
+
+Kombo anda sendiri kekal dalam senarai. Togol masuk** Tetapan → Penghalaan → Model penyenaraian API** , atau dengan `PATCH /api/settings {"leanCatalog": true}`.
+
+Seperti senarai lain di halaman ini, ia hanya menukar iklan: setiap id tersembunyi masih dihalakan apabila dihantar secara eksplisit, dan katalog papan pemuka (`GET /api/models/catalog`) tidak dikecilkan.

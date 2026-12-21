@@ -421,12 +421,55 @@ test("hosted unit jobs use the native CI budget in both observer matrices", asyn
       readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), "utf8")
     ) as Workflow;
 
-  const unitBudget = readWorkflow("ci.yml").jobs["test-unit"]["timeout-minutes"];
-  assert.equal(typeof unitBudget, "number");
+  // ci.yml gives a pull request the minutes of its coverage shadow steps ("… && 42 || 35"); every
+  // other event, the observer's included, gets the number after the last "|| ".
+  const rawBudget = readWorkflow("ci.yml").jobs["test-unit"]["timeout-minutes"];
+  const unitBudget =
+    typeof rawBudget === "number"
+      ? rawBudget
+      : Number(String(rawBudget).split(" || ").pop()?.replace(" }}", ""));
+  assert.ok(Number.isInteger(unitBudget), String(rawBudget));
   const observer = readWorkflow("nightly-release-green.yml");
   const expected = "${{ matrix.script == 'test:unit:ci:shard' && " + unitBudget + " || 30 }}";
   for (const job of ["suites", "main-suites"]) {
     assert.equal(observer.jobs[job]["timeout-minutes"], expected, job);
+  }
+});
+
+test("hosted unit jobs prepare the lockfile-pinned Bun in both observer matrices", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { load } = await import("js-yaml");
+  type Step = { uses?: string; with?: Record<string, string> };
+  type Workflow = { jobs: Record<string, { steps: Step[] }> };
+  const observer = load(
+    readFileSync(
+      new URL("../../.github/workflows/nightly-release-green.yml", import.meta.url),
+      "utf8"
+    )
+  ) as Workflow;
+
+  // `npm ci --ignore-scripts` leaves node_modules/bun/bin/bun.exe as the placeholder that
+  // exits 1 with "Bun's postinstall script was not run." (docs/ops/BUILD_WARNINGS.md). The
+  // unit suite spawns that binary (tests/unit/repo-checks-isolate-datadir.test.ts runs the
+  // Bun-hosted check scripts), so a unit shard without the `ci-bun-gates` profile fails two
+  // tests on a clean runner — exactly how release/v3.8.55 went red (#21833).
+  for (const job of ["suites", "main-suites"]) {
+    const install = observer.jobs[job].steps.find((step) =>
+      String(step.uses ?? "").includes("/.github/actions/npm-ci-retry")
+    );
+    assert.ok(install, `${job}: npm-ci-retry step not found`);
+    const profile = install.with?.["install-scripts-profile"] ?? "";
+    assert.match(
+      profile,
+      /test:unit:ci:shard'?\s*&&\s*'ci-bun-gates'/,
+      `${job}: unit shards must prepare the lockfile-pinned Bun: ${profile}`
+    );
+    // The integration lane keeps its own profile; the two must not overwrite each other.
+    assert.match(
+      profile,
+      /test:integration:ci'?\s*&&\s*'opencode-integration'/,
+      `${job}: integration shards keep their opencode profile: ${profile}`
+    );
   }
 });
 

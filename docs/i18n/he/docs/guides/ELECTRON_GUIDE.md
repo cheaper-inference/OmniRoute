@@ -4,7 +4,7 @@
 
 ---
 
-> **מקור האמת:** סביבת עבודה `electron/`** עודכן לאחרונה:** 2026-06-28 — v3.8.40
+> **מקור האמת:** סביבת עבודה `electron/`
 
 OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפורמות (Windows / macOS / Linux) הבנויה על**Electron 41** +** בונה אלקטרונים 26.10** . אפליקציית שולחן העבודה מולידה את השרת העצמאי של Next.js כתהליך צאצא, מפנה אליו את ה- `BrowserWindow` ומוסיפה מגש מערכת, עדכון אוטומטי, גשר IPC ו-Zo-config אתחול סודי.
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` ממתין עד 5 שניות ל- SIGTERM החינני (מחסום WAL ) ואז שולח SIGKILL.
 - מחליף יציאות במגש (`20128`, `3000`, `8080`) עוצר ומפעיל מחדש את השרת, ואז טוען מחדש את ה- BrowserWindow.
 
+### היציאה החופשית הבאה (הצטרפות)
+
+כברירת מחדל, השרת המשובץ מבקש את port `20128` ועוצר שם. עם `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (דגל תכונה נדרשת הפעלה מחדש, ברירת המחדל כבויה), `20128` תפוס גורם לאפליקציה לנסות `20129` ל- `20133`, אחד בכל פעם, ולהשתמש בראשון שהיא יכולה לאגד.
+
+- **היכן נקרא הדגל.** התהליך הראשי Electron הוא CommonJS ומתחיל את השרת לפני שקיים מסד נתונים או לוח מחוונים כלשהו, כך שהוא קורא את הדגל מהסביבה שלו: סביבת התהליך, `<DATA_DIR>/.env` או `<DATA_DIR>/server.env`. עקיפה של הדגל בלוח המחוונים אינה נקראת על ידי התהליך הראשי; הגדר את משתנה הסביבה והפעל מחדש את האפליקציה. לאפליקציה הארוזה אין תלות ב-zod, כך שערך הדגל ואירועי IPC מאומתים ידנית ב- `electron/lib/localServerStartup.js` (סוג קפדני, טווח יציאה, קוד מוגבל, אסימון תואם).
+- **רק איגד מאושר נחשב.** מעטפת השרת (`server-ws.mjs`) מדווחת על `listening` או על שגיאת האזנה למעטפת בערוץ IPC פרטי, מתויגת עם אסימון לכל ניסיון שהקליפה עוברת דרך הסביבה (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). הקונכייה עוברת ליציאה הבאה רק לאחר `EADDRINUSE` שדווח על ידי הילד הפעיל ויציאה של אותו ילד. תוכנית אחרת שעונה `200` ב- `20128` אף פעם לא מאשרת שום דבר: החלון URL, tray, `port-changed`, `server-status`, `get-app-info` וה- `PORT`/`OMNIROUTE_PORT` של השרת כולם עוקבים אחר היציאה שהילד הפעיל אישר (והעביר את בדיקת הבריאות שלו).
+- **תְחוּם.** מצב גרפי מקומי עם יציאת ברירת המחדל בלבד. `PORT` או `OMNIROUTE_PORT` מפורש, `API_PORT`/`DASHBOARD_PORT` מפוצל, שרת מרוחק, מצב הפיתוח ומצב חסר ראש שומרים על ההפעלה של יציאה אחת. מופעל מחדש ומחליף יציאות המגש ממשיך להשתמש ביציאה המאושרת ולעולם לא לחפש שוב. אין נפילה אקראית של יציאות.
+- **כשכל נמל תפוס** (או שה-bind נכשל מסיבה אחרת כמו `EACCES`) האפליקציה מציגה תיבת שגיאה ויוצאת במקום לפתוח חלון.
+- **חבילות מדור קודם.** חבילה שה- `server-ws.mjs` שלו לא מדווחת על ה-Bind שלו (מבנה ישן יותר, או `server.js` חשוף) לא יכולה לאשר יציאה, אז החיפוש נשאר כבוי וההפעלה היא ה-Lecy.
+
 ## רצועת האתחול הסודית בתצורת אפס
 
 בהפעלה הראשונה, התהליך הראשי יוצר אוטומטית וממשיך סודות חסרים:
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## עדכון אוטומטי
 
-משתמש `electron-updater` עם ספק GitHub (`diegosouzapw/OmniRoute`).
+משתמש `electron-updater` עם ספק GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - אירועים שהועברו למעבד באמצעות `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (עם `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ spawn(process.execPath, [serverScript], {
 1. `npm run build` → Next.js עצמאי ב- `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → משלב מחדש ל- `.next/electron-standalone` ומשכתב נתיבים מוחלטים בתוך `server.js` + `required-server-files.json` כך שהצרור ניתן למיקום מחדש.
 3. חבילות `electron-builder` `main.js`, `preload.js`, `node_modules` ו- `extraResources: { ../.next/electron-standalone → app }`.
+
+### התקן עם סקריפטים של מחזור חיים מושבתים
+
+הפעל `npm ci --ignore-scripts` ב- `electron/`. לקובץ הנעילה של שולחן העבודה אין ווי התקנה מאושרים. זרימת העבודה של המהדורה משתמשת באותה התקנת בסיס נטולת סקריפט עבור הפריט העצמאי המשותף וההחלפה לכל רץ, ולאחר מכן מלחלח את אפשרויות הפלטפורמה לפני האריזה.
+
+`prepare:bundle` דורש את חבילת `better-sqlite3` המבויימת ואת ה-Node-API prebuild עבור המארח. עבור אריזה צולבת, הגדר `ELECTRON_TARGET_PLATFORM` ו- `ELECTRON_TARGET_ARCHS` כך שיתאימו ליעדי המתקין. מהדורת Linux משתמשת ב- `linux` וב- `x64,arm64` כדי לבדוק את שני ה-glibc prebuilds.
 
 ### בנה מטרות
 
@@ -273,7 +289,7 @@ npm run electron:build:win
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-מהדורות מתפרסמות ל- GitHub Releases (`diegosouzapw/OmniRoute`), וזה גם המקום שבו `electron-updater` בודק אם יש גרסאות חדשות.
+מהדורות מתפרסמות ל- GitHub Releases (`cheaper-inference/OmniRoute`), וזה גם המקום שבו `electron-updater` בודק אם יש גרסאות חדשות.
 
 ## פתרון בעיות
 

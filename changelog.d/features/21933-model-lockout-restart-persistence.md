@@ -1,0 +1,1 @@
+- **feat(resilience):** opt-in persistence of in-memory model lockouts across restarts: with `OMNIROUTE_PERSIST_MODEL_LOCKOUTS=1`, a snapshot is saved every 60 s and re-applied at boot; off by default ([#21933](https://github.com/cheaper-inference/OmniRoute/pull/21933)) — thanks @jjxyxsjr

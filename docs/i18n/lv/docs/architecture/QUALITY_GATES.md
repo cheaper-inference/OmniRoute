@@ -19,447 +19,620 @@ replikācijas plānu skatiet
 
 ### Kandidātu uzņemšana
 
-CI un Quality Gates darbplūsmas katra izsniedz stabilu spriedumu: `Gate / CI` un
-`Gate / Quality`. To versijās pārvaldītā uzņemšanas politika uzskaita katru augšupējo
-uzdevumu kā obligātu vai konsultatīvu. Piemērojamam obligātajam uzdevumam ir jābeidzas
-veiksmīgi: trūkstoši, atcelti, izlaisti, gaidoši un nezināmi rezultāti nevar izveidot PASS.
-Derīga tikai dokumentācijas vai tikai kataloga klasifikācija var padarīt koda joslu
-nepiemērojamu; melnraksta PR nav pieņemams kandidāts. `hotfix` etiķete neatceļ pierādījumu
-prasību.
+CI un kvalitātes vārtu darbplūsmas katra izsniedz stabilu spriedumu: `Gate / CI` un
+`Gate / Quality`. To versētā uzņemšanas politika uzskaita katru augšupējo
+uzdevumu kā obligātu vai ieteicamu. Piemērojamam obligātam uzdevumam ir jābūt
+veiksmīgam: trūkstoši, atcelti, izlaisti, gaidoši un nezināmi rezultāti nevar
+izveidot PASS. Derīga tikai dokumentācijas vai tikai kataloga klasifikācija var
+padarīt koda joslu nepiemērojamu; PR bez koda tā vietā ir jāizpilda
+`test-doc-pinned` uzdevums (nosacījums `pr-without-code`); melnraksta PR nav
+pieņemts kandidāts. `hotfix` iezīme neatceļ nepieciešamību pēc pierādījumiem.
 
-Abas darbplūsmas aptver PR uz main/release atzariem, nosūtīšanu uz `main`, manuālu palaišanu
-un merge-group notikumus. Push, dispatch un merge-group palaiž pilno atlasi. Push uz
-`release/**` tās nepalaiž (2026-10-18): katras izmaiņas jau izpildīja matricu savā PR,
-un apvienotās kombinācijas izpilde ir Release-Green uzdevums (`docs/ops/RUNNER_BOX.md` → Hosted lane).
-Fork un merge group izmanto viesotos izpildītājus uzdevumiem, kuri citādi izvēlētos
-pašmitinātus izpildītājus; pirms ieviešanas ir jāpārbauda pietiekama viesoto izpildītāju
-kapacitāte.
+Abas darbplūsmas aptver PR uz main/release atzariem, nosūtīšanu uz `main`, manuālu
+palaišanu un merge-group notikumus. Push, dispatch un merge-group palaiž pilno
+atlasi. Nosūtīšana uz `release/**` tās nepalaiž (2026-10-18): katras izmaiņas jau
+izpildīja matricu savā PR, bet apvienotās kombinācijas pārbaude ir Release-Green
+uzdevums (`docs/ops/RUNNER_BOX.md` → Hosted lane). Fork un merge group izmanto
+mitinātus izpildītājus uzdevumiem, kuri citādi izvēlētos pašmitinātus
+izpildītājus; pirms ieviešanas ir jāpārbauda pietiekama mitināto izpildītāju
+jauda.
 
-Parasts PR palaiž ātro atlasi. Uzņemšanas politikas `full-code` un `full-code-e2e` joslas
-(E2E, integrācija, pakotnes artefakts, Electron smoke, Bun SQLite, ekosistēmas un protokolu
-klienti) tiek palaistas tikai Mergify rindas melnrakstā vai pilnas palaišanas laikā:
-`gh workflow run ci.yml --ref <branch>`.
+Parasts PR palaiž ātro atlasi. Uzņemšanas politikas `full-code` joslas
+(package artifact, Electron smoke, Bun SQLite, ecosystem un protocol clients)
+darbojas tikai Mergify rindas melnrakstā vai pilnā palaišanā:
+`gh workflow run ci.yml --ref <branch>`. Integrācijas komplekts
+(`test-integration`, divas daļas) šīs joslas atstāja 2026-11-28 un darbojas katrā
+gatavā koda PR: kamēr tas darbojās tikai omni-queue paketē, PR, kas salauza
+integrācijas testu, pats bija zaļš, bet paketē — sarkans.
 
-Katrā JSON apliecinājumā ir norādīts izrakstītais SHA, darbplūsmas palaišana un mēģinājums.
-CLI noraida izrakstīšanas/notikuma SHA neatbilstību. Darbplūsmas testi piesaista politikas
-dalību sprieduma uzdevuma `needs` sarakstam, lai jauna vai noņemta josla nevarētu
-nepamanīti pazust. Apliecinājumi aptver pašu darbplūsmu, nevis publicēšanu, izvietošanu vai
-esoša konsultatīva skenera iekšējo darbību. Abu pārbaudes nosaukumu aktivizēšana zaru
-noteikumos ir atsevišķa administratīva izmaiņa; šo uzdevumu pievienošana pati par sevi
-neaizsargā zaru.
+Pārlūkprogrammas E2E (`test-e2e`, deviņas daļas, nosacījums `e2e-surface`) šīs
+joslas atstāja 2026-11-29 tā paša iemesla dēļ: #21442 mainīja informācijas paneļa
+modālo logu, savā CI izlaida E2E un omni-queue paketē neizturēja specifikāciju.
+Pilnā palaišanā tas joprojām darbojas katrai koda izmaiņai, kas nav tikai testu
+izmaiņa. Gatavs PR to palaiž, un `Gate / CI` to pieprasa, ja izmaiņas skar E2E
+virsmu; citi PR to izlaiž. Virsma ir viena klasifikatora izvade `e2eSurface`
+(`touchesE2eSurface()` failā `scripts/quality/classify-pr-changes.mjs`), ko
+nolasa gan uzdevuma `if`, gan uzņemšanas nosacījums. Tā nolasa to, ko PR maina
+virs bāzes gala: apvienošanas komita failus, ko palaišana izraksta, salīdzinot
+ar tā pirmo vecāku
+(`scripts/quality/pr-merge-files.mjs`, nodots ar `--e2e-surface-from`). Citi
+karodziņi nolasa `base.sha..head.sha`, un PR, kas atpaliek no savas bāzes, šis
+diff arī apgrieztā secībā uzskaita to, ko bāze mainīja kopš atzarošanās punkta
+(#21344, 103 komitus aiz muguras: 333 faili pret 8). Ja apvienošanas komita
+sarakstu nevar nolasīt, `e2eSurface` ir `true`. Virsmā ietilpst:
+
+- saskarne: `ui` izmaiņu domēns (`src/app/(dashboard)/**` un
+  `src/shared/components/**`), pārējais `src/app/**` bez `src/app/api/**` un
+  bez maršrutu apstrādātājiem (lapas ārpus informācijas paneļa, izkārtojumi,
+  `globals.css`, kļūdu lapas) un piegādātais komplekts `packages/ui-kit/**`;
+  katrā gadījumā bez to testiem un dokumentiem;
+- ieraksti, kuriem iziet cauri katra lapa: `src/proxy.ts` un
+  `src/server/authz/**` (authz konveijers nosaka piekļuvi katrai lapai, tostarp
+  ceļam uz `/login`), `next.config.*`, `postcss.config.*`, `package-lock.json`
+  (`next`, `react` vai `@playwright/test` atjauninājums maina lietotni vai paša
+  komplekta izpildītāju), `src/i18n/request.ts` un
+  `src/i18n/routeNamespaces.generated.json`, bez to testiem un dokumentiem;
+- paša komplekta faili: `tests/e2e/**` bez tur esošajiem `*.test.*` failiem
+  (`ecosystem`, `protocol-clients` un `system-failover` pieder citiem
+  uzdevumiem; Playwright `testMatch` ir `**/*.spec.ts`, tāpēc tiek ņemtas vērā
+  specifikācijas un blakus esošie moduļi, ko tās importē),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` un `scripts/dev/run-next-playwright.mjs`
+  (serveris, ko palaiž Playwright).
+
+Apzināti izlaists, lai šāds PR tomēr vispirms izpildītu E2E specifikācijas
+omni-queue paketē:
+
+- tikai `package.json`: tā skripti bieži mainās un nemaina lietotni (atkarības
+  atjauninājums maina arī `package-lock.json`, kas tiek ņemts vērā);
+- `public/**`: statiskie faili, kurus serveris apkalpo bez izmaiņām;
+- `src/i18n/messages/**`: tikai kataloga diff nav kods, tāpēc tam nepieciešamā
+  E2E uzdevuma būve netiek palaista, un tulkošanas vilnis pieder laidienam;
+- koplietotie āķi un glabātavas ārpus šiem ceļiem: bez importēšanas grafa tos
+  nevar norobežot ar ceļa prefiksu;
+- aizmugursistēmas kods: `src/app/api/**` un katrs Next maršruta apstrādātājs
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) citur zem `src/app/**`, piemēram,
+  `src/app/a2a/route.ts` un `src/app/healthz/route.ts`. Apstrādātājs zem
+  `src/app/(dashboard)/**` paliek `ui` domēnā.
+
+PR, kuriem šī nosacījuma dēļ pirms `Gate / CI` ir jāizpilda deviņas daļas, papildus
+funkcionalitātes PR uz virsmas:
+
+- laidiena PR uz `main`, tiklīdz tas iziet no melnraksta: tā apvienošanas komits
+  ietver visu ciklu;
+- sinhronizācijas PR (`main` nākamajā `release/vX.Y.Z`), kuru apvienošana ienes
+  saskarnes failu vai kādu no iepriekš minētajiem ierakstiem;
+- robota PR no `chore/derived-refresh`, kad tas maina
+  `config/quality/e2e-timings.json`.
+
+Katrs JSON apliecinājums identificē izrakstīto SHA, darbplūsmas palaišanu un
+mēģinājumu. CLI noraida izrakstīšanas/notikuma SHA neatbilstību. Darbplūsmas testi
+saista politikas dalību ar sprieduma uzdevuma `needs` sarakstu, lai jauna vai
+noņemta josla nevarētu klusi pazust. Apliecinājumi attiecas uz savu darbplūsmu,
+nevis publicēšanu, izvietošanu vai esoša ieteicamā skenera iekšējo darbību. Abu
+pārbaudes nosaukumu aktivizēšana atzaru noteikumos ir atsevišķa administratīva
+izmaiņa; šo uzdevumu pievienošana pati par sevi neaizsargā atzaru.
 
 ### Apvienošanas rinda
 
-Etiķete `queue` nosūta PR uz Mergify rindu (`.mergify.yml`). Mergify atver melnraksta PR uz
-`mergify/merge-queue/` atzara, CI tur palaiž pilno atlasi, un sākotnējais PR tiek apvienots,
-kad `Gate / CI`, `Gate / Quality` un `Merge integrity (changelog + generated skills)` ir sekmīgi.
+> **2026-11-19: Mergify merge queue ir izņemta** (īpašnieka lēmums). `.mergify.yml` vairs
+> nedefinē rindu un noraida Mergify komandas, kas sapludina vai pārraksta pull request.
+> Release PR tiek sapludināti manuāli saskaņā ar repozitorija noteikumu kopu "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`), līdz omni-queue darbojas tiešsaistes režīmā, un pēc tam
+> — ar omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Tālāk aprakstītā darbplūsmas rīcība ar Mergify melnrakstiem
+> joprojām atrodas `ci.yml` un `quality.yml`, taču jauns Mergify melnraksts vairs netiek atvērts.
 
-Mergify ieraksta savas rindas kopsavilkumu melnraksta aprakstā, un arī citas lietotnes to var
-rediģēt. `pull_request` `edited` notikums šādam melnrakstam izmanto savu vienlaicīguma grupu
-(`-queue-edit-<run_id>`), tādēļ tas nevar atcelt melnraksta īsto palaišanu, un vārti un
-matrica tiek izlaisti. Tiek palaists tikai `Merge integrity`. Izlaistais vārtu uzdevums
-izmanto citu pārbaudes nosaukumu, jo Mergify izlaistu `Gate / CI` uztver kā neveiksmīgu
-pārbaudi un izņem PR no rindas.
+Etiķete `queue` nosūta PR uz Mergify rindu (`.mergify.yml`). Mergify atver melnraksta PR
+zarā `mergify/merge-queue/`, CI tur palaiž pilnu atlasi, un sākotnējais PR tiek sapludināts,
+kad `Gate / CI`, `Gate / Quality` un `Merge integrity (changelog + generated skills)` ir sekmīgi izpildīti.
 
-Pēc izņemšanas no rindas push ne vienmēr atkārtoti ievieto PR rindā. Ierakstiet tajā komentāru
-`@mergifyio queue`.
+Pēc izņemšanas no rindas push ne vienmēr atkārtoti ievieto PR rindā. Pievienojiet tam komentāru `@mergifyio queue`.
 
-### Saglabātie pierādījumi pieņemšanas reduktorā
+### PR virsraksta/pamatteksta labojumi un mērķa maiņa
 
-`scripts/quality/validate-release-acceptance.mjs` reducē iesniegto plānu un tā manifestus;
-tas neapstiprina, ka plāns aptver pilnu laidiena cauruļvadu. Tā pārskati skaidri iestata
-`releaseAcceptance: false`, pat ja šis plāns ir `VERIFIED`. `release-acceptance.yml`
-darbplūsma joprojām izmanto ēnu fiksatorus, nevis reālus būvēšanas, pakotņu, palaišanas vai
-promocijas apliecinājumus.
+`ci.yml`, `quality.yml` un `api-route-typecheck.yml` klausās `pull_request` `edited`
+notikumu, ko GitHub nosūta divām dažādām darbībām:
 
-CLI pieprasa `--evidence-root`, lai pārbaudītu saglabātos pierādījumus. Faili tiek atrisināti
-kā `<evidence-root>/<artifact_id>/<member>` un jaukti, izmantojot SHA-256. PASS ieraksts
-bez pierādījumiem, trūkstošs vai mainīts fails, nedrošs ceļš vai simboliskā saite neļauj
-veikt pārbaudi. Trūkstoši faili nav līdzvērtīgi tukšiem veiksmīgiem žurnāliem. Esošās
-SHA/run/attempt pārbaudes paliek neatkarīgas: atbilstoši baiti nevar glābt novecojušu
-apliecinājumu. Faila integritāte nav izpildes autentiskuma vai artefakta promocijas pierādījums.
+- **Bāzes maiņa** (mērķa maiņa, kā katrā release iesaldēšanas reizē). Notikums satur
+  `changes.base`. Izpilde validē head uz jaunās bāzes tieši tāpat kā `synchronize`
+  notikums, kopīgajā vienlaicīguma grupā, tādējādi atceļot novecojušo izpildi uz vecās bāzes.
+- **Virsraksta vai pamatteksta labojums** (`changes.title` vai `changes.body`, bez `changes.base`). Boti veic
+  vairākus šādus labojumus katram pull request: Mergify ieraksta savas rindas kopsavilkumu
+  savos melnrakstos, CodeRabbit — savu kopsavilkumu, bet Blacksmith lietotne — savu kājeni. Šāda izpilde izmanto
+  savu vienlaicīguma grupu (`-metadata-edit-<run_id>`), tāpēc tā nevar atcelt īsto izpildi ar to pašu head,
+  un katrs darbs tiek izlaists, ieskaitot `Merge integrity`. Izpilde beidzas ar statusu `skipped`.
+
+`edited` notikums, kurā nav norādīta neviena no izmaiņām, palaiž visu.
+
+Izlaists darbs tiek nosaukts, izmantojot tā nevērtēto `name:` izteiksmi, tāpēc katram darbam,
+kura pārbaudi patērētājs nolasa pēc nosaukuma (`Gate / CI`, `Gate / Quality`,
+`Merge integrity (changelog + generated skills)`, `API Route Typecheck`), ir izteiksmes nosaukums. Rediģēšanas
+izpildes izlaistais darbs tādējādi nekad neiegūst nepieciešamo nosaukumu, un īstās izpildes pārbaude
+paliek jaunākā ar šo nosaukumu zaram paredzētajiem noteikumiem, Mergify un omni-queue. Izlaista pārbaude ar
+nepieciešamo nosaukumu zaru noteikumiem tiktu nolasīta kā sekmīga, bet Mergify — kā nesekmīga; tieši tā
+vienā gadījumā (2026-11-04) tika izņemts no rindas #18961.
+omni-queue neļauj izpildei, kas beigusies ar statusu `skipped`, aizstāt īstās izpildes
+uz šī head ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Šo līgumu nostiprina `tests/unit/ci-mergify-candidate.test.mjs` un
+`tests/unit/merge-queue/workflows.test.mjs`.
+
+### Saglabātie pierādījumi pieņemšanas reducētājā
+
+`scripts/quality/validate-release-acceptance.mjs` reducē iesniegto plānu un tā
+manifestus; tas nenosaka, ka plāns aptver visu release konveijeru.
+Tā pārskati skaidri iestata `releaseAcceptance: false`, pat tad, ja šis plāns ir
+`VERIFIED`. `release-acceptance.yml` darbplūsma joprojām izmanto ēnu fixtures, nevis
+reālus būvēšanas, pakotņu, sāknēšanas vai paaugstināšanas saņemšanas apliecinājumus.
+
+CLI pieprasa `--evidence-root`, lai pārbaudītu saglabātos pierādījumus. Faili tiek atrisināti kā
+`<evidence-root>/<artifact_id>/<member>` un jaukti, izmantojot SHA-256. PASS ieraksts
+bez pierādījumiem, trūkstošs vai mainīts fails, nedrošs ceļš vai simboliskā saite neļauj veikt
+pārbaudi. Trūkstoši faili nav līdzvērtīgi tukšiem sekmīgiem žurnāliem. Esošās
+SHA/run/attempt pārbaudes paliek neatkarīgas: atbilstoši baiti nevar glābt novecojušu saņemšanas apliecinājumu. Faila integritāte nav izpildes autentiskuma vai artefakta paaugstināšanas pierādījums.
 
 ### Statiskās skenēšanas inventārs
 
-Versijās pārvaldītais npm aizstājvārdu inventārs un statiskās skenēšanas dalība atrodas
-`config/quality/gate-manifest.json`. Palaidiet `npm run check:gate-manifest`, lai pārbaudītu
-skriptu nosaukumus un precīzās komandas pret `package.json`; papildinājumi, noņemšana un
-komandu novirzes izraisa kļūmi gan lokālajā āķī, gan izmaiņu klasifikācijas uzdevumos CI.
-Aizstājvārds nav darbplūsmas uzdevums, matricas instance vai testa gadījums: šos skaitļus
+Versiju kontrolē esošais npm aliasu inventārs un statiskās skenēšanas dalība atrodas
+`config/quality/gate-manifest.json`. Palaidiet `npm run check:gate-manifest`, lai validētu
+skriptu nosaukumus un precīzas komandas pret `package.json`; papildinājumi, noņemšana un
+komandu novirzes izraisa kļūmi gan lokālajā āķī, gan izmaiņu klasifikācijas darbos CI.
+Alias nav darbplūsmas darbs, matricas instance vai testa gadījums: šos skaitļus
 nedrīkst uzrādīt kā savstarpēji aizvietojamus.
 
 Izmantojiet `npm run quality:scan -- --list` vai `npm run quality:scan:fast -- --list`,
-lai pārbaudītu atlasītos aizstājvārdus, tos neizpildot. Izpildītājs izsauc npm ieejas punktu,
-tādēļ tiek saglabāta tā izpildlaika vide (tostarp Bun, ja tas ir konfigurēts).
-Manifests reģistrē ārpus šiem profiliem esošos aizstājvārdus kā atsevišķi izsaucamus, un
-uzturēšanas komandas ir aizliegtas tikai lasāmas skenēšanas profilos.
+lai pārbaudītu atlasītos aliasus, tos neizpildot. Izpildītājs izsauc npm ieejas punktu, tāpēc tiek saglabāta tā izpildlaika vide
+(tostarp Bun, ja tas ir konfigurēts). Manifests reģistrē aliasus ārpus šiem profiliem kā atsevišķi izsaucamus,
+un uzturēšanas komandas ir aizliegtas tikai lasāmas skenēšanas profilos.
 
-Šie profili aptver tikai statisko skenēšanu. Tie neapliecina produkta testus, pārklājumu,
-pakotņu veidošanu, ārējās pārbaudes vai kandidāta pilnu laidiena pieņemšanu. Darbplūsmas
-uzņemšana izmanto saistīto `config/quality/admission-policy.json` un
+Šie profili aptver tikai statisko skenēšanu. Tie neapliecina produkta testus,
+pārklājumu, pakotņu veidošanu, ārējās pārbaudes vai kandidāta pilnīgu release pieņemšanu.
+Darbplūsmas uzņemšanai tiek izmantoti saistītais `config/quality/admission-policy.json` un
 `scripts/quality/admission-verdict.mjs`. Release-observer profili paliek atsevišķi;
-neatkarīgi pārbaudiet to piemērojamās pārbaudes un apliecinājumus. Pilnā observer statiskās
+pārbaudiet to piemērojamās pārbaudes un saņemšanas apliecinājumus neatkarīgi. Pilna observer statiskās
 komandas ir deklarētas `config/quality/release-green-static-profile.json`, tostarp
-`audit:deps`, mutāciju testu atlase un tulkojumu pārbaudes. Ielādētājs pārbauda npm komandas
-pret package.json un modelētajām CI/Quality deklarācijām; tas noraida novirzes, nevis izpilda
-čaulas tokenus kā argumentus. Obligātā skenera SKIP/INCOMPLETE izvade nevar izveidot PASS.
-Profils reģistrē savus ārējos izņēmumus un neaizstāj viesoto pārklājumu, testu matricas,
-pakotņu vai izvietošanas pierādījumus. Tālāk sniegtais prozas inventārs ir atsauce, nevis
-pierādījums tam, ka vārti faktiski tika palaisti.
+`audit:deps`, mutācijas testu atlase un tulkošanas pārbaudes. Ielādētājs validē npm
+komandas pret package.json un modelētajām CI/Quality deklarācijām; tas noraida novirzes,
+nevis izpilda čaulas tokenus kā argumentus. Nepieciešamais skenera SKIP/INCOMPLETE izvads
+nevar noteikt PASS. Profilā ir reģistrēti tā ārējie izņēmumi, un tas neaizstāj viesoto pārklājumu,
+testu matricas, pakotņu vai izvietošanas pierādījumus. Tālāk sniegtais prozas inventārs
+ir atsauce, nevis pierādījums tam, ka vārteja patiešām tika palaista.
 
-Skripti atrodas `scripts/check/` (politikas vārti) un `scripts/quality/` (ratchet dzinējs).
+Skripti atrodas `scripts/check/` (politikas vārtejas) un `scripts/quality/` (ratchet dzinējs).
 CI patiesais avots ir `.github/workflows/ci.yml`.
 
-### Laidiena PR ātrais ceļš (`quality.yml`)
+### Release PR ātrais ceļš (`quality.yml`)
 
-`.github/workflows/quality.yml` papildina CI uz main/release PR, nosūtīšanā uz `main`,
-dispatch un merge group notikumos. PR izmanto pēc ceļiem filtrētas ātrās pārbaudes.
-Pastāvīgi atspējotā dublētā būvēšana tika noņemta; reālās būvēšanas/pakotņu/palaišanas
-pārbaudes paliek CI. Vienību komplekts un vitest tiek palaisti tikai CI (`Unit Tests (N/8)`
-un `Vitest`).
+`.github/workflows/quality.yml` papildina CI pārbaudes `main`/release PR, nosūtīšanas uz `main`,
+dispečēšanas un sapludināšanas grupām. PR izmanto ceļu filtrētās ātrās pārbaudes. Pastāvīgi
+atspējotā dublētā būvēšana ir noņemta; CI paliek faktiskās būvēšanas/pakotnes/palaišanas pārbaudes.
+Vienību testu kopa un vitest darbojas tikai CI (`Unit Tests (N/16)` un `Vitest`).
 
-| Darbs                                            | Tvērums                                                                                                                                     | Bloķējošs      |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `Docs Gates (fast-path)`                         | Dokumentācijas/koda PR; API dokumentācijas atsauces un docs-all                                                                             | Jā             |
-| `Fast Quality Gates`                             | Koda PR; statiskās pārbaudes, tipa pārbaude, paneļa tipa pārbaude, ietekmētie vienību testi, aizmirstie saistīto moduļu testi (informatīvi) |
-| `No new ESLint warnings`                         | Koda PR; apspiešanu ņemošs lintera aizsargs                                                                                                 | Jā, arī forkos |
-| `Merge integrity (changelog + generated skills)` | Ne-melnraksta PR; izmaiņu žurnāla un ģenerēto prasmju sinhronizācija                                                                        | Jā, arī forkos |
+| Job                                              | Scope                                                                                                                                   | Blocking            |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `Docs Gates (fast-path)`                         | Dokumentācijas/koda PR; API dokumentācijas atsauces un visa dokumentācija                                                               | Jā                  |
+| `Fast Quality Gates`                             | Koda PR; statiskās pārbaudes, ko neizpilda neviens ci.yml darbs, jauna koda ratchets, TS7 ratchet, aizmirstie blakustesti (informatīvi) | Jā                  |
+| `Impacted unit tests (TIA shadow)`               | Koda PR; vienību testi, kurus ietekmē izmaiņas, kā pierādījums #8084 (ārpus `Gate / Quality`)                                           | Nē                  |
+| `Merge integrity (changelog + generated skills)` | PR, kas nav melnraksti; izmaiņu žurnāls un ģenerēto prasmju sinhronizācija                                                              | Jā, tostarp fork PR |
 
-#### Aizmirsto saistīto moduļu testu pārskats
+#### Aizmirsto blakustestu pārskats
 
-`npm run check:forgotten-sibling-tests` darbojas kā informatīvs `Fast Quality Gates` solis un atkārtoti izmanto
-importēšanas atrisinātāju, kas atrodas testu ietekmes kartes pamatā.
+`npm run check:forgotten-sibling-tests` tiek izpildīts kā informatīvs `Fast Quality Gates` solis un atkārtoti izmanto
+importu atrisinātāju, kas atrodas testu ietekmes kartē.
 Katram mainītajam produkcijas modulim tas ziņo deterministiskas
 `changed module/symbol -> static consumer -> candidate sibling test` ķēdes, ja kandidāta
-testa nav pull request diffā. Markdown kopsavilkums un JSON rezultāts tiek saglabāti kā
+tests nav pull request izmaiņu kopā. Markdown kopsavilkums un JSON rezultāts tiek saglabāts kā
 `forgotten-sibling-tests` darbplūsmas artefakts kalibrēšanai pirms jebkādas bloķējošas ieviešanas.
 
-Barelu atkārtotie eksporti un dinamiskie importi ir tikai atrisināšanas diagnostika; tie nekad nerada
+Barelu atkārtoti eksportējumi un dinamiskie importi ir tikai atrisināšanas diagnostika; tie nekad nerada
 bloķējošu atradni. Pārskatītie izņēmumi atrodas
-`config/quality/forgotten-sibling-allowlist.json`. Katrā ierakstā jānorāda patērētājs un kandidāta
-tests, jāsniedz konkrēts pamatojums un jāietver saite uz GitHub issue vai pull request. Nederīgi ieraksti izraisa drošu
-atteici. Izņēmumi nevar apspiest dzēstu kandidāta testu vai diffu, kas pievieno `.skip`/`.todo`;
+`config/quality/forgotten-sibling-allowlist.json`. Katram ierakstam jānorāda patērētājs un kandidāta
+tests, jāsniedz konkrēts pamatojums un jāietver saite uz GitHub problēmu vai pull request. Nepareizi formatēti ieraksti
+izraisa drošu noraidīšanu. Izņēmumi nevar apspiest dzēstu kandidāta testu vai diff, kas pievieno `.skip`/`.todo`;
 apgalvojumu vājināšana un cita maskēšana joprojām ir neatkarīgi bloķējošās
 `check:test-masking` pārbaudes pārziņā.
 
 ### Darbs: `lint`
 
-Darbojas katrā PR uz `main`. Kļūmes gadījumā bloķē sapludināšanu.
+Darbojas koda izmaiņām pieņemtos PR uz `main` vai `release/**`. Kļūmes gadījumā bloķē sapludināšanu.
 
-| Skripts (`npm run ...`)           | Validē                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bloķējošs                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `check:node-runtime`              | Node.js versija atrodas atbalstītajā diapazonā                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Jā                                                 |
-| `check:cycles`                    | Cikliskie importi visā `src/` + `open-sse/` (balstīts uz AST, `tsconfig` `paths` atrisināti). Bare iziet ar kodu 1, ja pastāv kaut viens cikls (kopš #15281 tiek izmantota kļūmju novēršanas pieeja) un uzskaita SCC. `check:cycles:ratchet` (to palaiž CI) bloķē, ja skaits pārsniedz `quality-baseline.json` `metrics.cycles` griestus — pašlaik 14, `direction: down`, tāpēc tas var tikai samazināties (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Jā (ratchet)                                       |
-| `check:boundary`                  | `open-sse → src` sasaistes: unikālie failu–faila importi no dzinēja uz lietotni (`scripts/quality/measure-boundary.mjs`; malu saraksts ir v4 kodola/moduļu sadalīšanas novēršanas darbu saraksts). Bare = informatīvs pārskats (tāds pats kā `quality:boundary`). `check:boundary:ratchet` (to palaiž CI, arī `quality.yml` ātro vārtu ratchet ciklā) bloķē, ja skaits pārsniedz `quality-baseline.json` `metrics.boundaryOpenSseToSrc` griestus — sākotnēji iestatīti uz izmērīto 771, `direction: down`; `--update` tos tikai samazina; PR izmaiņām tiek izmantota bāzes relatīvā vērtība (`--base-ref`, skatiet tālāk)                                                                                                                                                                                                                                                                                                                                                                                                                              | Jā (ratchet)                                       |
-| `check:route-validation:t06`      | Zod shēmas ir pieejamas visos maršrutos (6. līmeņa politika)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                                 |
-| `check:any-budget:t11`            | `@ts-expect-error // any` count does not exceed budget (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Jā                                                 |
-| `check:provider-consistency`      | Katram pakalpojumu sniedzējam failā `providers.ts` ir atbilstošs ieraksts failā `providerRegistry.ts` (un otrādi, atļauto saraksta ietvaros)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                                 |
-| `check:model-lifecycle`           | Trīs manuāli uzturētās maršrutēšanas tabulas ir savstarpēji konsekventas ar repozitorijā iekļauto dzīves cikla momentuzņēmumu (#11503): `FITNESS_TABLE` (`taskFitness.ts`) nepiešķir vērtējumu nevienam pensionētam identifikatoram, kuru `REGISTRY` var maršrutēt; katrs `BUILT_IN_ALIASES` mērķis atrodas `REGISTRY` un nav pensionēto identifikatoru momentuzņēmumā; katrs pensionētais identifikators, kas joprojām atrodas `REGISTRY`, tiek pārsūtīts vai ir norādīts `allowedRetiredInCatalog`; un neviens `DEFAULT_DEGRADATION_MAP` avots vai mērķis šajā momentuzņēmumā nav atzīmēts kā pensionēts. Tas nepierāda, ka modeli pašlaik apkalpo aktīvs augšupējais pakalpojums. Darbojas bezsaistē — salīdzina ar `config/quality/model-lifecycle.json`, kas manuāli tiek atjaunināts ar `npm run quality:refresh-model-lifecycle` (nepieciešams tīkls; nav integrēts CI). `allowedRetiredInCatalog` ir pakāpeniskas samazināšanas slieksnis: pievienojiet ierakstu tikai kopā ar izsekošanas uzdevumu.                                           | Jā                                                 |
-| `check:fetch-targets`             | Katrs `fetch("/api/...")` klienta puses `src/` direktorijā tiek atrisināts līdz reālam `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jā                                                 |
-| `check:deps`                      | Visas `npm install` instalējamās atkarības katrā repozitorija `package.json` failā ir iekļautas failā `dependency-allowlist.json`; tiek atzīmētas jaunas nepiespraustas vai slopsquatotas pakotnes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Jā                                                 |
-| `audit:deps`                      | Visu piecu neatkarīgo bloķēšanas failu (saknes, Electron, OpenCode spraudņu v1/v2 un pakalpojumu sniedzēja) npm audits. Kritiskie ieteikumi par drošības ievainojamībām bloķē procesu; augstas prioritātes ieteikumi paliek redzami kā brīdinājumi. Trūkstoši vai neveiksmīgi auditi tiek uzskatīti par NEPABEIGTIEM un bloķē procesu; katras darbības jomas bloķēšanas failu jaucējvērtības un pārskati tiek saglabāti.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Jā                                                 |
-| `check:lockfile`                  | `package-lock.json` integritāte — https reģistrs, integritātes jaucējvērtības, bez resursdatora aizstājējiem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                                 |
-| `check:licenses`                  | SPDX licenču atļauju saraksts ražošanas atkarībām                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jā                                                 |
-| `check:tracked-artifacts`         | Nav būvēšanas artefaktu / pievienotu `node_modules` simbolisko saišu (tiek palaista arī husky pre-commit režīmā; pre-push apzināti ir minimāls — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Jā                                                 |
-| `check:ai-attribution`            | PR komitēs, virsrakstā vai pamattekstā nav AI/bota `Co-Authored-By` piekabes vai AI ģenerēšanas kājenes — stingrais noteikums #16 ( `quality.yml` ātro vārtu ciklā PR→`release/**` — nolasa notikuma lietderīgo slodzi, ārpus PR ir tukšdarbība — un tikai PR paredzētā darbībā `ci.yml` linterī PR→`main`; arī husky `commit-msg` āķī; cilvēku līdzautori ir atļauti; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `check:vitest-exclusions`         | Katram Vitest izņēmumam ir norādīta izsekošanas problēma, un tas parādās failā `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Jā                                                 |
-| `check:file-size`                 | Avota faili (`.ts`/`.tsx` mapēs `src/`, `open-sse/`, `electron/`, `bin/`) nepārsniedz `cap`, bet testu faili (`*.test.ts(x)`) — `testCap`; failu, kas iesaldēti failā `file-size-baseline.json` (`frozen` / `testFrozen`), izmērs nedrīkst pārsniegt tajā reģistrēto izmēru                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Jā                                                 |
-| `check:error-helper`              | Kļūdu atbildēs izpildītājos/apdarinātājos tiek izmantotas `buildErrorBody()` / `sanitizeErrorMessage()` (Stingrais noteikums #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jā                                                 |
-| `check:migration-numbering`       | Migrācijas SQL faili ir numurēti secīgi, bez izlaidumiem vai dublikātiem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Jā                                                 |
-| `check:public-creds`              | Ārpus `publicCreds.ts` nav burtisku OAuth `client_id`/`client_secret` vai Firebase tīmekļa atslēgu (Stingrais noteikums #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                                 |
-| `check:db-rules`                  | Ārpus `src/lib/db/` moduļiem nav neapstrādāta SQL; no `localDb.ts` netiek veikti mucas importi (Stingrie noteikumi #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Jā                                                 |
-| `check:known-symbols`             | Pakalpojumu sniedzēju izpildītāji, maršrutēšanas stratēģijas un tulkotāji, kas reģistrēti to nosūtīšanas tabulās, atbilst diskā esošajiem failiem — nav neizmantotu vai nedeklarētu simbolu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Jā                                                 |
-| `check:route-guard-membership`    | Katrs maršruts, kas palaiž bērnprocesu, tiek klasificēts, izmantojot `isLocalOnlyPath()` (Stingrie noteikumi #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Jā                                                 |
-| `check:test-discovery`            | Katru `*.test.ts` / `*.spec.ts` failu repozitorijā apkopo vismaz viens testu palaidējs (ratchet: neaprīkoto failu saraksts failā `test-discovery-baseline.json` var tikai sarukt)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jā                                                 |
-| `check:test-tla-order`            | Neviens `node:test` fails mapē `tests/unit` nereģistrē testu, nesasniedz augstākā līmeņa `await` un pēc tam nereģistrē vēl citus testus (#18045; ratchet: `test-tla-order-allowlist.json` var tikai sarukt)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Jā                                                 |
-| `check:agent-skills-sync`         | Ģenerētie aģentu prasmju artefakti atbilst to avota katalogam (nav noviržu). Izlaides režīmā tiek pārbaudīta katra prasme; funkcionalitātes PR (`pr` režīmā) pārbauda tikai tās prasmes, kuru ģenerēto tekstu tas maina — skatiet [Ģenerētie faili un atvasinātās bāzes līnijas](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `check:provider-asset-provenance` | Pakalpojumu sniedzēju logotipiem/resursiem ir reģistrēts izcelsmes ieraksts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `lint:json`                       | JSON konfigurācijas faili tiek parsēti un atbilst repozitorija lint noteikumiem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `typecheck:core`                  | TypeScript kompilācija bez kļūdām (informatīvi brīdinājumi ir pieļaujami)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Jā                                                 |
-| `typecheck:noimplicit:core`       | Stingrs `noImplicitAny` — vērsts uz nākotni; daudzām jau esošajām izsaukuma vietām vēl nepieciešamas anotācijas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | **Ieteikuma pārbaude** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc`, kas attiecināts uz `src/app/(dashboard)/**` (#7033) — `typecheck:core` atlasītais 27 failu atļautais saraksts neietver nevienu dashboard TSX failu, un arī `next build` nekad neveic tā tipa pārbaudi (`next.config.mjs` iestata `ignoreBuildErrors: true`), tāpēc bāreņidentifikatoru regresijas tur (#6625/#6909) CI bija neredzamas. Veic salīdzināšanu ar iesaldētu katra faila/TS koda skaita bāzlīniju (`config/quality/dashboard-typecheck-baseline.json`, tāds pats novecojušas ievērošanas modelis kā `check:known-symbols`) — vārteju neiztur tikai JAUNI kļūdu skaiti, kas pārsniedz bāzlīnijā norādīto; samaziniet skaitu ar `--update`, kad iepriekš esoša kļūda ir izlabota.                                                                                                                                                                                                                                                                                                                                                      | Jā                                                 |
-| `check:build-typecheck`           | Visas lietotnes produkcijas tipa pārbaude, izmantojot `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), ko neaptver ne `typecheck:core` 27 failu atļautais saraksts, ne dashboard vārteja. Veic salīdzināšanu ar `config/quality/build-typecheck-baseline.json`; jauna vai palielināta katra (faila, koda) skaita vērtība izraisa kļūmi, bet mazāks skaits pieprasa veikt ratchet. `--update` atsakās darboties, ja izpildes laikā ir jauns vai palielināts pāris, ja vien netiek nodots `--force-regressions`, un atsakās no jauna apklusināta faila, ja vien netiek nodots `--force-nocheck`; tādējādi bāzlīnijas paplašināšana, lai iegūtu veiksmīgu rezultātu, un pastāvīgas klusēšanas piešķiršana ir divas atsevišķas, apzinātas darbības. Vienkāršs `--force` tiek noraidīts. Tā arī pārbauda, vai būvēšanas tvērumā nav `@ts-nocheck`, salīdzinot ar `config/quality/ts-nocheck-baseline.json`, jo fails, kas to izmanto, neziņo par diagnostiku vispār un citādi būtu neredzams katrai vārtejai. | Jā                                                 |
+| Skripts (`npm run ...`)           | Validē                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bloķējošs                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `check:node-runtime`              | Node.js versija atrodas atbalstītajā diapazonā                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Jā                                        |
+| `check:cycles`                    | Cikliskie importi visā `src/` + `open-sse/` (balstīti uz AST, atrisināti `paths` no tsconfig). Bare iziet ar kodu 1 ikreiz, kad pastāv cikls (fail-closed kopš #15281), un uzskaita SCC. `check:cycles:ratchet` (ko palaiž CI) bloķē izpildi, ja skaits pārsniedz `metrics.cycles` griestus failā `quality-baseline.json` — pašlaik 14, `direction: down`, tāpēc tas var tikai samazināties (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Jā (ratchet)                              |
+| `check:boundary`                  | `open-sse → src` saistība: unikālie failu–faila importi no dzinēja uz lietotni (`scripts/quality/measure-boundary.mjs`; malu saraksts ir v4 kodola/moduļu sadalīšanas novēršanas darbu saraksts). Bare = informatīvs pārskats (tāds pats kā `quality:boundary`). `check:boundary:ratchet` (ko palaiž CI, arī `quality.yml` ātro vārtu ratchet ciklā) bloķē izpildi, ja skaits pārsniedz `metrics.boundaryOpenSseToSrc` griestus failā `quality-baseline.json` — sākotnēji iestatīti uz izmērīto 771, `direction: down`; `--update` tos tikai samazina; PR gadījumā salīdzināšana notiek ar bāzi (`--base-ref`, skatiet tālāk)                                                                                                                                                                                                                                                                                                                                                                                                                                          | Jā (ratchet)                              |
+| `check:route-validation:t06`      | Zod shēmas ir pieejamas visos maršrutos (6. līmeņa politika)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                        |
+| `check:any-budget:t11`            | Skaits `@ts-expect-error // any` nepārsniedz budžetu (11. līmeņa catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Jā                                        |
+| `check:provider-consistency`      | Katram pakalpojumu sniedzējam failā `providers.ts` ir atbilstošs ieraksts failā `providerRegistry.ts` (un otrādi, atļauto vērtību saraksta ietvaros)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Jā                                        |
+| `check:model-lifecycle`           | Trīs manuāli uzturētās maršrutēšanas tabulas paliek saskaņotas ar repozitorijā iekļauto dzīves cikla momentuzņēmumu (#11503): `FITNESS_TABLE` (`taskFitness.ts`) nepiešķir punktus nevienam atsauktam identifikatoram, ko `REGISTRY` var maršrutēt; katrs `BUILT_IN_ALIASES` mērķis ir ietverts `REGISTRY` un nav ietverts atsaukto identifikatoru momentuzņēmumā; katrs atsauktais identifikators, kas joprojām atrodas `REGISTRY`, tiek pāradresēts vai uzskaitīts `allowedRetiredInCatalog`; un šajā momentuzņēmumā neviens `DEFAULT_DEGRADATION_MAP` avots vai mērķis nav atzīmēts kā atsaukts. Tas nepierāda, ka modeli pašlaik apkalpo aktīvs augšupējais pakalpojums. Darbojas bezsaistē — salīdzina ar `config/quality/model-lifecycle.json`, kas manuāli tiek atsvaidzināts ar `npm run quality:refresh-model-lifecycle` (nepieciešams tīkls; nav iekļauts CI). `allowedRetiredInCatalog` ir pakāpeniskas samazināšanas ratchet: pievienojiet ierakstu tikai kopā ar izsekošanas uzdevumu.                                                                    | Jā                                        |
+| `check:fetch-targets`             | Katrs `fetch("/api/...")` klienta pusē esošajā `src/` tiek atrisināts līdz reālam `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                        |
+| `check:deps`                      | Visas ar `npm install` instalējamās atkarības visos repozitorija `package.json` failos ir ietvertas failā `dependency-allowlist.json`; tiek atzīmētas jaunas nenofiksētas vai slopsquatted pakotnes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Jā                                        |
+| `audit:deps`                      | Visu piecu neatkarīgo bloķēšanas failu (saknes, Electron, OpenCode spraudņu v1/v2 un pakalpojumu sniedzēja) npm audits. Augstas un kritiskas konsultācijas bloķē pull request, kas maina šo sakņu `package.json` vai `package-lock.json`, kā arī katru palaišanu, kas nav PR (nakts Release-Green atver base-red); citi pull request saņem brīdinājumu. Pārskatīti, termiņu beiguši izņēmumi failā `config/quality/dependency-audit-exceptions.json` (koplietoti ar `check:vuln-ratchet`) var attiekties uz uzskaitītām, nekritiskām izstrādes pakotnes konsultācijām; skatiet tālāk sadaļu “Atkarību konsultāciju izņēmumi”. Trūkstoši vai neveiksmīgi auditi ir INCOMPLETE un bloķē procesu. Katra tvēruma bloķēšanas jaucējvērtības un pārskati tiek saglabāti.                                                                                                                                                                                                                                                                                                     | Jā                                        |
+| `check:lockfile`                  | `package-lock.json` integritāte — https reģistrs, integritātes jaucējvērtības, bez resursdatora ignorēšanas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Jā                                        |
+| `check:licenses`                  | SPDX licenču atļaušanas saraksts ražošanas atkarībām                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Jā                                        |
+| `check:tracked-artifacts`         | Nav būvējuma artefaktu / komitētu `node_modules` simbolisko saišu (tiek palaists arī husky pre-commit režīmā; pre-push ir apzināti minimāls — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Jā                                        |
+| `check:ai-attribution`            | PR komitos, virsrakstā vai pamattekstā nav AI/bota `Co-Authored-By` piedēkļa vai AI ģenerēšanas kājenes — stingrais noteikums Nr. #16 ( `quality.yml` fast-gates ciklā PR→`release/**` — nolasa notikuma lietderīgo slodzi, ārpus PR neveic darbības — un tikai PR paredzētā darbībā `ci.yml` lint pārbaudei PR→`main`; arī husky `commit-msg` āķī; cilvēku līdzautori ir atļauti; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `check:vitest-exclusions`         | Katrai Vitest izslēgšanai ir jānorāda izsekošanas uzdevums, un tai jābūt iekļautai failā `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Jā                                        |
+| `check:file-size`                 | Avota faili (`.ts`/`.tsx` mapēs `src/`, `open-sse/`, `electron/`, `bin/`) nedrīkst pārsniegt `cap`, bet testu failiem (`*.test.ts(x)`) jāiekļaujas `testCap`; faili, kas iesaldēti failā `file-size-baseline.json` (`frozen` / `testFrozen`), nedrīkst pārsniegt tajos reģistrēto izmēru                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Jā                                        |
+| `check:error-helper`              | Kļūdu atbildēs izpildītājos/apstrādātājos tiek izmantotas `buildErrorBody()` / `sanitizeErrorMessage()` (stingrais noteikums #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jā                                        |
+| `check:migration-numbering`       | Migrācijas failu nosaukumi: vecā `001`–`241` sērija ir iesaldēta, un jaunie faili tiek nosaukti `YYYYMMDDHHMMSS_<description>.sql`. Salīdzinot ar PR bāzi, pārbaude noraida izdzēstu migrāciju, pārdēvētu migrāciju bez saderības ieraksta, kā arī migrāciju nepareizā secībā vai rediģētu migrāciju, kuras gala shēma nav komutatīva. Tā tiek palaista arī husky pirmskomita āķī, ja komits ietver failu zem `src/lib/db/migrations/` (tiek pārbaudīti tikai nosaukumi, dublikāti un iesaldētā sērija; salīdzināšana ar bāzi paliek CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `check:public-creds`              | Ārpus `publicCreds.ts` nav burtisku OAuth `client_id`/`client_secret` vai Firebase Web atslēgu (stingrais noteikums #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Jā                                        |
+| `check:db-rules`                  | Ārpus `src/lib/db/` moduļiem nav neapstrādāta SQL; nav barelu importu no `localDb.ts` (stingrie noteikumi #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Jā                                        |
+| `check:known-symbols`             | Izpildītāji, maršrutēšanas stratēģijas un tulkotāji, kas reģistrēti to nosūtīšanas tabulās, atbilst diskā esošajiem failiem — nav palikušu bez piesaistes vai nedeklarētu simbolu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jā                                        |
+| `check:route-guard-membership`    | Katrs maršruts, kas palaiž bērnprocesu, tiek klasificēts ar `isLocalOnlyPath()` (stingrie noteikumi #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Jā                                        |
+| `check:test-discovery`            | Katrs `*.test.ts` / `*.spec.ts` fails repozitorijā tiek apkopots vismaz vienā testu izpildītājā (ratchet: bāzlīnijas failā `test-discovery-baseline.json` esošais bāreņu failu saraksts var tikai sarukt)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Jā                                        |
+| `check:test-tla-order`            | Neviens `node:test` fails mapē `tests/unit` nereģistrē testu, nesasniedz augstākā līmeņa `await` un pēc tam nereģistrē citus testus (#18045; ratchet: `test-tla-order-allowlist.json` var tikai sarukt)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Jā                                        |
+| `check:agent-skills-sync`         | Ģenerētie aģentu prasmju artefakti atbilst to avota katalogam (nav noviržu). Izlaides režīmā tiek pārbaudīta katra prasme; funkcionalitātes PR (`pr` režīmā) pārbauda tikai tās prasmes, kuru ģenerētais teksts tajā tiek rediģēts — skatiet [Ģenerētie faili un atvasinātās bāzlīnijas](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `check:provider-asset-provenance` | Pakalpojumu sniedzēju logotipiem/aktīviem ir reģistrēts izcelsmes ieraksts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `lint:json`                       | JSON konfigurācijas faili tiek parsēti un atbilst repozitorija lint noteikumiem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `typecheck:core`                  | TypeScript kompilācija bez kļūdām (tiek sniegti tikai informatīvi brīdinājumi)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Jā                                        |
+| `typecheck:noimplicit:core`       | Stingrs `noImplicitAny` — vērsts uz nākotni; daudziem jau esošiem izsaukumiem vēl nepieciešamas anotācijas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | **Ieteikuma** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc`, kas aptver `src/app/(dashboard)/**` (#7033) — `typecheck:core` atlasītais 27 failu atļauto failu saraksts neietver nevienu dashboard TSX failu, un `next build` arī nekad neveic tā tipu pārbaudi (`next.config.mjs` iestata `ignoreBuildErrors: true`), tādēļ bāreņidentifikatoru regresijas tur (#6625/#6909) CI vidē nebija redzamas. Izmaiņas tiek salīdzinātas ar iesaldētu katra faila/TS koda skaita bāzeslīniju (`config/quality/dashboard-typecheck-baseline.json`, izmantojot tādu pašu novecojušas izpildes modeli kā `check:known-symbols`) — vārteja neizdodas tikai tad, ja ir JAUNAS kļūdas, kas pārsniedz bāzes skaitu; samaziniet slieksni ar `--update`, kad jau esoša kļūda ir novērsta.                                                                                                                                                                                                                                                                                                                                                     | Jā                                        |
+| `check:build-typecheck`           | Visas lietotnes produkcijas tipu pārbaude, izmantojot `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), ko neaptver `typecheck:core` virsmas 27 failu atļauto failu saraksts un dashboard vārteja. Izmaiņas tiek salīdzinātas ar `config/quality/build-typecheck-baseline.json`; jauna vai palielināta skaita vērtība pa (failu, kodu) izraisa kļūmi, bet mazāks skaits pieprasa sliekšņa samazināšanu. `--update` atsakās darboties, kamēr izpildē ir jauns vai palielināts pāris, ja vien nav nodots `--force-regressions`, un atsakās no jauna apklusināta faila, ja vien nav nodots `--force-nocheck`, tādēļ bāzeslīnijas paplašināšana, lai iegūtu sekmīgu rezultātu, un pastāvīga klusēšanas piešķiršana ir divas atsevišķas, apzinātas darbības. Vienkāršs `--force` tiek noraidīts. Tā arī pārbauda, vai būvēšanas tvērumā nav `@ts-nocheck`, salīdzinot ar `config/quality/ts-nocheck-baseline.json`, jo fails, kas to izmanto, vispār neziņo par diagnostiku un pretējā gadījumā būtu neredzams visām vārtejām. | Jā                                        |
 
-#### Divas tipa pārbaudes programmas sniedz atšķirīgas atbildes
+#### Divas tipu pārbaudes programmas sniedz atšķirīgas atbildes
 
 `typecheck:core` un `check:build-typecheck` kompilē atšķirīgas programmas ar atšķirīgām
-opcijām, un viens un tas pats fails vienā var būt bez kļūdām, bet otrā — pilns ar kļūdām.
+opcijām, un tas pats fails vienā no tām var būt bez kļūdām, bet otrā — kļūdu pilns.
 
-`tsconfig.build.json` iestata `"strict": false`, tāpēc `noImplicitAny` ir izslēgts. Core
-konfigurācija kompilē atlasītu 27 failu atļauto sarakstu ar stingrākām opcijām un seko katra
-ieraksta importēšanas grafei, tāpēc faili, kas nekad neparādās būvēšanas programmā, tur
-joprojām tiek pārbaudīti.
+`tsconfig.build.json` iestata `"strict": false`, tādēļ `noImplicitAny` ir izslēgts. Core
+konfigurācija kompilē atlasītu 27 failu atļauto failu sarakstu ar stingrākām opcijām un seko
+katra ieraksta importēšanas grafam, tādēļ faili, kas būvēšanas programmā nekad neparādās,
+tur joprojām tiek pārbaudīti.
 
-Tas ir svarīgi, novērtējot, vai fails ir tipizēts: **nulle diagnostikas
-`check:build-typecheck` rezultātā nenozīmē, ka kļūdu nav**. Noņemot `@ts-nocheck` no 26
-failiem, izrādījās, ka 23 no tiem būvēšanas programmā ir bez kļūdām; sešpadsmit no tiem
-stingrajā programmā atklāja aptuveni 120 implicit-any kļūdas. Pirms faila atzīšanas par tīru
-pārbaudiet abas programmas.
+Šīs sekas ir svarīgas, nosakot, vai fails ir tipizēts: **nulle diagnostikas
+zem `check:build-typecheck` nenozīmē nulli**. Noņemot `@ts-nocheck` no 26
+failiem, izrādījās, ka 23 no tiem būvēšanas programmā ir bez kļūdām; sešpadsmit no
+tiem stingrajā programmā atklāja aptuveni 120 implicit-any kļūdas. Pirms faila
+atzīšanas par tīru pārbaudiet abas programmas.
 
 ### Darbs: `quality-gate`
 
-Tiek palaists pēc `test-coverage`. Kļūmes gadījumā bloķē sapludināšanu.
+Darbojas pēc `lint` (tas nolasa lint darba ESLint pārskatu), paralēli vienību shardiem un
+`test-coverage`: tas negaida pārklājuma rezultātus. Kļūmes gadījumā bloķē sapludināšanu.
 
-| Skripts                      | Pārbauda                                                                                                                                                                                               | Bloķējošs          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `quality:collect`            | Izveido `quality-metrics.json` (ESLint brīdinājumu skaits, pārklājums no apvienotā shard pārskata)                                                                                                     | Jā (pirms ratchet) |
-| `quality:ratchet`            | Katrs rādītājs failā `quality-baseline.json` nav pasliktinājies (ESLint brīdinājumi ≤ bāzlīnijai; pārklājums ≥ bāzlīnijai)                                                                             | Jā                 |
-| `check:duplication`          | Koda dublēšanās (jscpd@4) nepārsniedz bāzlīniju failā `quality-baseline.json`                                                                                                                          | Jā                 |
-| `check:complexity`           | Faila līmeņa cikliskā sarežģītība nepārsniedz ierobežojumu (kodola ESLint `complexity` + `max-lines-per-function`)                                                                                     | Jā                 |
-| `check:cognitive-complexity` | Kognitīvās sarežģītības ratchet (`eslint-plugin-sonarjs`) — atsevišķa ESLint pārbaude; CI abas apvieno vienā `check:complexity-ratchets` darbībā                                                       | Jā                 |
-| `check:dead-code`            | Neizmantoto eksportu / failu ratchet (knip) nepasliktinās salīdzinājumā ar bāzlīniju                                                                                                                   | Jā                 |
-| `check:compression-budget`   | Saspiešanas etalona budžets — ietaupīto tokenu minimums katram dzinējam nedrīkst pasliktināties                                                                                                        | Jā                 |
-| `check:type-coverage`        | Tipizētā procentuālā apjoma ratchet (`type-coverage`) nepasliktinās; lielā mērā ietver `typecheck:noimplicit:core`                                                                                     | Jā                 |
-| `check:codeql-ratchet`       | Atvērto CodeQL brīdinājumu skaits nepasliktinās (nolasa, izmantojot `gh api`; bez tokena tiek pieklājīgi izlaists) — atsvaidzināšanas biežumu un manuālo palaidi skatiet tālāk sadaļā “CodeQL ratchet” | Jā                 |
-| `check:type-scale-ratchet`   | Kit tipogrāfijas skala: izmēri, kas mazāki par 12 px, un `font-bold` tikai `src/` mapē drīkst tikai samazināties (`typeScaleSubFloorSizes`, `typeScaleFontBold`); arī pre-commit āķī                   | Jā                 |
+| Skripts                      | Validē                                                                                                                                                                                               | Bloķējošs          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `quality:collect`            | Izveido `quality-metrics.json` (ESLint brīdinājumu/kļūdu skaits no lint uzdevuma pārskata, OpenAPI un i18n UI pārklājums; šajā uzdevumā nav pārklājuma pārskata)                                     | Jā (pirms ratchet) |
+| `quality:ratchet`            | Katra metrika failā `quality-baseline.json`, izņemot `coverage.*`, nav pasliktinājusies (`--allow-missing --except coverage.`; ESLint brīdinājumi ≤ bāzlīnijas vērtībai)                             | Jā                 |
+| `check:duplication`          | Koda dublēšanās (`jscpd@4`) nepārsniedz failā `quality-baseline.json` norādīto bāzlīniju                                                                                                             | Jā                 |
+| `check:complexity`           | Faila līmeņa ciklomātiskā sarežģītība nepārsniedz ierobežojumu (ESLint kodola `complexity` + `max-lines-per-function`)                                                                               | Jā                 |
+| `check:cognitive-complexity` | Kognitīvās sarežģītības ratchet (`eslint-plugin-sonarjs`) — atsevišķa ESLint caurlaide; CI abas apvieno vienā `check:complexity-ratchets` darbībā                                                    | Jā                 |
+| `check:dead-code`            | Neizmantoto eksportu/failu ratchet (`knip`) nepasliktinās salīdzinājumā ar bāzlīniju                                                                                                                 | Jā                 |
+| `check:compression-budget`   | Saspiešanas etalona budžets — ietvara līmeņa marķieru ietaupījuma minimumi nedrīkst pasliktināties                                                                                                   | Jā                 |
+| `check:type-coverage`        | Tipizētās daļas procentuālais ratchet (`type-coverage`) nepasliktinās; lielā mērā ietver `typecheck:noimplicit:core`                                                                                 | Jā                 |
+| `check:codeql-ratchet`       | Atvērto CodeQL brīdinājumu skaits nepasliktinās (nolasa, izmantojot `gh api`; bez marķiera pieklājīgi izlaiž) — atsvaidzināšanas biežumu un manuālo izsaukšanu skatiet tālāk sadaļā “CodeQL ratchet” | Jā                 |
+| `check:type-scale-ratchet`   | Kit tipu mērogs: izmēri zem 12 px un `font-bold` tikai `src/` mapē drīkst samazināties (`typeScaleSubFloorSizes`, `typeScaleFontBold`); arī pre-commit āķī                                           | Jā                 |
+
+#### Pārklājuma ratchet darbojas `test-coverage`
+
+Faila `quality-baseline.json` metrikas `coverage.*` netiek vērtētas `quality-gate`. Uzdevums
+`test-coverage` (“Coverage”) tās novērtē pats, tūlīt pēc darbības, kas izveido apvienoto
+pārskatu (`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` saglabā metrikas, kuru nosaukums sākas ar prefiksu, bet `--except <prefix>`
+  saglabā visas pārējās metrikas (`scripts/quality/lib/metric-filter.mjs`). Izmantojot `--only coverage.`
+  kolektors nolasa tikai pārklājuma kopsavilkumu un neko citu: neveic ESLint caurskati un neizmanto lint
+  artefaktu, tāpēc `test-coverage` nav atkarīgs no `lint`.
+- Izpilde `test-coverage` ir stingra: tajā nav `--allow-missing`, tāpēc bāzlīnijas `coverage.*` metrika,
+  kas nav iekļauta pārskatā, izraisa uzdevuma kļūmi. Filtrs, kas atlasa nulli bāzlīnijas metrikas
+  (drukas kļūda prefiksā), iziet ar kodu 2, nevis sekmīgi izpildās ar nulli metrikām.
+- Katra bāzlīnijas metrika tiek novērtēta tieši vienā no abiem uzdevumiem;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` nolasa bāzlīniju un `ci.yml`
+  un neizdodas, ja abi segmenti pārklājas vai kāda metrika netiek iekļauta.
+
+Kāpēc šāds sadalījums: iepriekš `quality-gate` gaidīja tikai `test-coverage`, lai nolasītu pārklājuma
+kopsavilkumu, tādējādi visu uzdevumu novietojot CI kritiskā ceļa beigās, bet tā `--allow-missing`
+pārvērta trūkstošu pārklājuma pārskatu par izlaistu pārklājuma ratchet. Tagad deterministiskie ratchet
+procesi darbojas neatkarīgi no tā, kas notiek vienību shardos vai pārklājuma uzdevumā. Pārklājuma
+regresija izraisa `test-coverage` uzdevuma kļūmi (pārbaude “Coverage”), nevis vairs “Quality Ratchet”.
+
+#### Vienību pārklājums: apvienots pa shardiem
+
+Katrs `test-unit` shards apvieno savu neapstrādāto V8 pārklājumu, bet `test-coverage` apvieno 16
+rezultātus pārskatā, kas nosaka iznākumu. Katrā notikumā (pull request, push, omni-queue
+kandidāts, `merge_group`, dispatch):
+
+- katrs shards izpilda komplektu ar neapstrādātu V8 pārklājumu, to noslēdz (`prepare-v8-coverage.mjs pack`),
+  apvieno noslēgto artefaktu vienā daļējā kopainā (`prepare-v8-coverage.mjs merge-shard`,
+  izmantojot pieņemšanu, verifikāciju un apvienošanu, ko izmanto `prepare`) un augšupielādē to kā
+  `coverage-partial-<attempt>-<shard>`. Daļējais artefakts ietver noslēgto neapstrādāto manifestu, no kura tas tika
+  apvienots (`pack-manifest.json`, baits baitā). Sekmīgs shards neko citu neaugšupielādē; neveiksmīgs shards
+  joprojām augšupielādē savus neapstrādātos failus kā `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` atlasa katra shard ražotāju, izmantojot `select-v8-coverage.mjs <receipt> 16
+partial` (jaunākais shard mēģinājums, kas ir sekmīgs un kura iepakošanas, apvienošanas un augšupielādes
+  darbības ir pabeigtas: noteikums, kuram sekoja neapstrādātie artefakti, saskaņā ar tā paša receipt politiku
+  `v8-shard-partial-provenance-v1`), lejupielādē šos 16 daļējos artefaktus pēc artefakta ID, apvieno tos
+  (`prepare-v8-coverage.mjs combine`) un izveido c8 pārskatu ar iepriekš norādītajiem sliekšņiem un
+  pārklājuma ratchet.
+
+Tas darbojas ar drošu noraidīšanu. `combine` aptur darbu, pirms tiek palaists c8, ja trūkst partial, tas pieder citam mēģinājumam, izpildei vai kandidātam, ir mainīts (tā pakotnes vai neapstrādāto datu jaucējkods), ir neapstrādāts artefakts ar partial nosaukumu, nav tas, kuru izvēlējās receipt, tika sapludināts zem citas izrakstīšanas saknes nekā pārējie vai norāda uz neapstrādātiem ievaddatiem, baitiem vai kandidāta avotiem, kas atšķiras no tā ietvertā noslēgtā manifesta. `prepare` un `merge-shard` atsakās pieņemt partial ar neapstrādāta artefakta nosaukumu, un katram paredzētajam shard ir jānodrošina instrumentēts pārklājums. Pārbaude pret noslēgto manifestu ir deklaratīva: tā pierāda, ka partial un tajā ietvertais manifests savstarpēji sakrīt, nevis to, ka partial tika izveidots, sapludinot šos neapstrādātos failus, tāpēc partial, kas viltots un no jauna noslēgts ar atbilstošu manifestu, tiek pieņemts tāpat kā iepriekš tika pieņemts viltots neapstrādāts artefakts. `tests/unit/build/v8-shard-partials.test.mjs` un
+`tests/unit/build/v8-partial-selection.test.mjs` fiksē šos noraidījumus;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` fiksē darbplūsmu un izpilda tās soļus no sākuma līdz beigām.
+
+Mērījumi veikti reālajās izpildēs (46251359087 un 46277472990): partial aizņem 25–29 MB, kamēr shard neapstrādātais artefakts aizņēma 2,6–2,8 GB. Shard izpilde ilgst par 40–70 s vairāk: `merge-shard` aizņem 55–90 s, bet neapstrādāto datu augšupielāde, ko tas aizstāja, aizņēma 15–26 s. Lēnākais shard, kurā bija iekļauta sapludināšana, tika izmērīts 27,8 minūtes — aptuveni 7 minūtes zem `test-unit` 35 minūšu ierobežojuma (katrā notikumā). Sapludināšanas solim ir divi ierobežojumi, tāpēc iestrēgusi sapludināšana izraisa soļa kļūmi, bet shard joprojām saglabā savus neapstrādātos failus: komanda tiek palaista ar `timeout --kill-after=30s 300` darba čaulā, bet soļa 6 minūšu `timeout-minutes` paliek kā izpildītāja aģenta rezerves mehānisms. Aģenta ierobežojums vien neiestājās, kad kandidāta b156 shard 3 iestrēga (darbs 142010779551 tika atcelts 30 minūtes vēlāk, sasniedzot darba ierobežojumu). Tā stekā ir 2048 MB uz katru V8 izolātu: galvenais pavediens un līdz 4 verifikācijas pavedieniem paliek izpildītāja 16 GB atmiņas robežās, kur iepriekš 8192 MB katram ļāva izmantot 40 GB. Laiks tiek ietaupīts `test-coverage`: tas vairs nelejupielādē neapstrādātos artefaktus (126–259 s; 211 MB partial failu 21,8 GB vietā), vairs vispirms neatbrīvo izpildītāja disku (52–147 s; mitinātam izpildītājam pirms šī soļa palaišanas bija 87 GB brīvas vietas) un vairs neveic neapstrādāto datu sapludināšanu, kuras dēļ Merge + report + gate aizņēma 711–764 s; `combine` aizņēma 26–29 s.
+
+**Viena izmaiņa skaitļos.** Shard līmeņa sapludināšana sakrīt ar visu neapstrādāto ievaddatu pilno sapludināšanu pēc izpildes reižu skaita katrā katras funkcijas nobīdē (šajā izpildē salīdzinātas 87 079 funkcijas, nevienai nebija atšķirīga skaita), kā arī pēc priekšrakstiem, rindām un funkcijām, kas bija identiski. Tā nesakrīt attiecībā uz blakus esošo diapazonu ligzdošanu: sapludināšanas bibliotēka katrā solī savieno blakus esošus diapazonus ar vienādu skaitu, tāpēc ligzdošana ir atkarīga no secības, kādā paraugi satiekas, un c8 katram diapazonam uzskaita vienu zaru. Šajā izpildē shard līmeņa sapludināšana uzskaitīja par 1 360 vairāk pārklātu zaru un kopā par 1 359 vairāk zaru: 84,86% kļuva par 84,93% (+0,07 punktiem). Tā ir vienreizēja metodes nobīde, nevis troksnis: to pašu pilnās sapludināšanas ievaddatu pārkārtošana 159 neapstrādātu failu paraugā zaru skaitu mainīja ne vairāk kā par 5 no 10 838. Pārklājuma slieksnis tādēļ nemainās:
+`coverage.branches` (bāzlīnija 65,08, virziens uz augšu) neizdodas tikai krituma gadījumā, bet `--require-tighten` ir informatīvs, kamēr `_policy.requireTighten` ir `false` (ātruma fāze). Bāzlīniju atkārtoti izmēra laidiena process, nevis šīs izmaiņas.
+
+**Kā tika pieņemts lēmums par pārslēgšanu.** Līdz pārslēgšanai shard līmeņa sapludināšana pull request pieprasījumos darbojās ēnas režīmā līdzās pilnajai sapludināšanai, un `scripts/ci/compare-v8-coverage-shadow.mjs` tās salīdzināja (artefakts `coverage-shadow-compare`, glabāts 14 dienas). Tās `acceptable` nosacījums papildus prasīja, lai kopējais zaru skaits paliktu izmērītā secības trokšņa robežās (0,05% no atsauces), bet iepriekš aprakstītā ligzdošanas atšķirība pēc konstrukcijas pārsniedz šo robežu, tāpēc pārslēgšanas kritērijs ir `equivalent`: tie paši ievaddati, skripti, funkcijas un avotu kartes, vienāds skaits katrā nobīdē, kā arī identiski priekšraksti, rindas un funkcijas. Pilnā sapludināšana
+(`prepare`, ko `select-v8-coverage.mjs` joprojām izmanto, ja veids nav norādīts) un salīdzināšana paliek pieejamas vietējai lietošanai: abos veidos sapludiniet tos pašus noslēgtos neapstrādātos artefaktus un salīdziniet rezultātus.
+
+**Zināmais ierobežojums.** Partial nesatur informāciju par transformācijām, tāpēc `combine` nevar projicēt viena shard avota izkārtojumu uz cita shard izkārtojumu: tas jau sākumā atsakās pieņemt partial, kas sapludināti zem atšķirīgām izrakstīšanas saknēm (`partial-checkout-roots-differ`). Mitinātie izpildītāji veic izrakstīšanu vienā ceļā, tāpēc shard tajos nekad neatšķiras. Repozitorija mainīgais, kas pull request pieprasījuma testu shard nosūta uz pašmitinātajiem slotiem (izslēgts kopš 2026-10-28), tos palaiž zem atšķirīgiem ceļiem: ja tas ir ieslēgts, katra šāda pull request pieprasījuma Coverage darbs neizdodas ar šo noraidījumu, līdz partial ietvers šos pierādījumus (`docs/ops/RUNNER_BOX.md`).
+
+Ir zināms viens gadījums, kas maina izpildes reižu skaitu: funkcijas līmeņa paraugs (bez bloka detalizācijas), kurā ir ietverts skaits. V8 ziņo par funkcijām bez bloka detalizācijas tikai tad, ja tās nekad nav izpildītas, un 171 tūkstotī reālu funkciju paraugu neparādījās neviens paraugs ar skaitu; inkrementālā sapludināšana saglabātu pirmo divu šādu paraugu skaitu, tāpēc rezultāts būtu atkarīgs no tā, kuri paraugi satiekas pirmie.
 
 ### Darbs: `quality-extended`
 
-Jaukts darbs bez darba līmeņa `continue-on-error`: darbība, kas nodod `--ratchet`, regresijas gadījumā salīdzinājumā ar `quality-baseline.json` neizdodas un viss darbs neizdodas. Tikai `check:circular-deps` un skeneru instalēšanas darbība ir informatīvas (darbības līmeņa `continue-on-error: true`). Ārējie skeneri tiek instalēti, izmantojot `gh release download`; `check:secrets` pati sevi izlaiž (iziet ar kodu 0), ja gitleaks nav pieejams, savukārt `check:vuln-ratchet`, `check:workflows` un `check:openapi-breaking` neizmērījamas vērtības gadījumā neizdodas.
+Jaukts darbs bez darba līmeņa `continue-on-error`: solis, kas padod `--ratchet`, izraisa darba kļūmi, ja tiek konstatēta izmērīta regresija salīdzinājumā ar `quality-baseline.json`. Tikai `check:circular-deps` un skenera instalēšanas solis ir informatīvi (soļa līmeņa `continue-on-error: true`). Ārējie skeneri tiek instalēti, izmantojot `gh release download`; `check:secrets` pats izlaiž izpildi (iziet ar kodu 0), ja gitleaks nav pieejams, savukārt `check:vuln-ratchet`, `check:workflows` un `check:openapi-breaking` droši noraida izpildi, ja to mērījums nav pieejams.
 
-| Skripts                  | Pārbauda                                                                                                                                                                                                                                                          | Bloķējošs                                          |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `check:circular-deps`    | Nav cirkulāru atkarību (dpdm)                                                                                                                                                                                                                                     | **Informatīvs**                                    |
-| `check:bundle-size`      | Pakotnes izmērs nepārsniedz ierobežojumu; arī neizmērāms izmērs izraisa kļūmi                                                                                                                                                                                     | **Bloķējošs ar --ratchet**                         |
-| `check:secrets`          | Noslēpumu skenēšana (gitleaks) — tiek izlaista, ja binārais fails nav pieejams                                                                                                                                                                                    | **Bloķējošs ar --ratchet**                         |
-| `check:vuln-ratchet`     | Atkarību ievainojamības (osv-scanner) nepasliktinās — `--ratchet` neizmērīta rezultāta gadījumā neizdodas ar INCOMPLETE (izejas kods 2)                                                                                                                           | **Bloķējošs ar --ratchet**                         |
-| `check:workflows`        | Darbplūsmu lint pārbaude (actionlint + zizmor); trūkstoši/nederīgi skeneri, nederīgi pārskati vai trūkstoša ratchet bāzlīnija izraisa INCOMPLETE. Derīgi atradumi tiek apstrādāti saskaņā ar izvēlēto stingro, informatīvo vai ratchet politiku                   | Izpilde obligāta; zizmor ratchet CI vidē bloķējošs |
-| `check:openapi-breaking` | Publiskais API līgums pret piesaistītajiem notikumu komitiem (PR merge-base, push pirms merge-base, merge-group bāze; ieplānotas/manuālas darbības gadījumā vispirms tiek veikta pirmā vecāka checkout); nepieciešamais mērījums neizmērīšanas gadījumā neizdodas | **Bloķējošs ar --ratchet**                         |
+| Skripts                  | Validē                                                                                                                                                                                                                                                                     | Bloķēšana                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `check:circular-deps`    | Nav cirkulāru atkarību (dpdm)                                                                                                                                                                                                                                              | **Ieteikums**                                     |
+| `check:bundle-size`      | Pakotnes lielums nepārsniedz ierobežojumu; arī nenosakāms lielums izraisa kļūmi                                                                                                                                                                                            | **Bloķējošs ar --ratchet**                        |
+| `check:secrets`          | Noslēpumu skenēšana (gitleaks) — tiek izlaista, ja binārais fails nav pieejams                                                                                                                                                                                             | **Bloķējošs ar --ratchet**                        |
+| `check:vuln-ratchet`     | Atkarību ievainojamības (osv-scanner) neatgriežas sliktākā stāvoklī — `--ratchet` izraisa INCOMPLETE kļūmi (izejas kods 2), ja mērījums nav veikts                                                                                                                         | **Bloķējošs ar --ratchet**                        |
+| `check:workflows`        | Darbplūsmu lint pārbaude (actionlint + zizmor); trūkstoši/nedarbīgi skeneri, nederīgi pārskati vai trūkstoša ratchet bāzlīnija izraisa INCOMPLETE. Derīgi atradumi atbilst izvēlētajai stingrajai/ieteikuma/ratchet politikai                                              | Nepieciešama izpilde; zizmor ratchet bloķējošs CI |
+| `check:openapi-breaking` | Publiskās API saskarnes līgums pret piesaistītajiem notikumu komitiem (PR sapludināšanas bāze, push iepriekšējais stāvoklis, merge-group bāze; ieplānotai/manuālai pārbaudei vispirms tiek izmantots checkout pirmais vecāks); nepieciešams mērījums izraisa drošu atteici | **Bloķējošs ar --ratchet**                        |
 
-### Darbs: `docs-sync-strict`
+### Uzdevums: `docs-sync-strict`
 
-Tiek palaists katrā PR uz `main`. Kļūmes gadījumā bloķē sapludināšanu.
+Tiek palaists dokumentācijas vai koda izmaiņām pieņemtos PR uz `main` vai `release/**`. Kļūmes gadījumā sapludināšana tiek bloķēta.  
+`quality.yml` uzdevums `docs-gates` arī palaiž `check:docs-all` šīm izmaiņām.
 
-| Skripts                        | Validē                                                                                                                                                                                      | Bloķējošs                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check:docs-all`               | Metavārte, kas secīgi palaiž tālāk norādītās 6 apakšvārtes                                                                                                                                  | Jā                         |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI versiju konsekvence; laidiena režīmā arī 66 `llm.txt` spoguļkopijas un tulkotās CHANGELOG sadaļas (PR režīmā: spoguļkopijas sakrīt)                                     | Jā                         |
-| ↳ `check:docs-counts`          | Skaitļi prozā (nodrošinātāju skaits, migrāciju skaits u. c.). Divi režīmi: `pr` funkciju PR, `release` citos gadījumos — skatiet tālāk sadaļu “Atvasinātās vērtības”                        | Jā                         |
-| ↳ `check:env-doc-sync`         | Katrs vides mainīgais `.env.example` failā ir dokumentēts dokumentācijas tabulā, un otrādi                                                                                                  | Jā                         |
-| ↳ `check:deprecated-versions`  | Dokumentācijā nav novecojušu versiju virkņu                                                                                                                                                 | Jā                         |
-| ↳ `check:doc-links`            | Iekšējās Markdown saites dokumentācijā norāda uz reāliem failiem (`[text]`/`(path)` formāts)                                                                                                | Jā                         |
-| ↳ `check:fabricated-docs`      | Dokumentācijā minētie maršruti, vides mainīgie, CLI komandas, āķu nosaukumi un failu ceļi eksistē kodbāzē. Stingra vārteja ar `--strict`; bez karoga kļūme ir nebloķējoša.                  | Jā (ar `--strict` CI vidē) |
-| `check:cli-i18n`               | CLI `t()` atslēgas eksistē failā `bin/cli/locales/en.json` (abi režīmi); pt-BR / zh-CN / zh-TW atbilstība `en.json` tikai laidiena režīmā                                                   | Jā                         |
-| `check:openapi-coverage`       | OpenAPI specifikācija aptver vismaz ratchetētu reālo maršrutu slieksni                                                                                                                      | Jā                         |
-| `check:openapi-security-tiers` | Drošības līmeņu anotācijas failā `openapi.yaml` atbilst `routeGuard.ts` klasifikācijām                                                                                                      | **Ieteikuma**              |
-| `check:openapi-routes`         | Katrs ceļš failā `openapi.yaml` atbilst reālam `route.ts` (halucināciju novēršana)                                                                                                          | Jā                         |
-| `check:docs-symbols`           | Katra `/api/...` atsauce failos `docs/**/*.md` atbilst reālam `route.ts` (halucināciju novēršana)                                                                                           | Jā                         |
-| `i18n translation drift`       | `docs/i18n/**` spoguļkopijas pret `.i18n-state.json` — PR gadījumā ieteikuma pārbaude (spoguļkopijas tiek atjauninātas tulkošanas plūsmā), stingra pārbaude push un nakts izpildes gadījumā | **Ieteikuma** PR gadījumā  |
+| Skripts                        | Validē                                                                                                                                                                            | Bloķēšana             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `check:docs-all`               | Metapārbaude, kas secīgi palaiž 6 tālāk norādītās apakšpārbaudes                                                                                                                  | Jā                    |
+| ↳ `check:docs-sync`            | CHANGELOG un OpenAPI versiju konsekvenci, stingrus `llm.txt` spoguļus, ja PR maina saknes failu, kā arī pilnas spoguļu pārbaudes laidiena režīmā                                  | Jā                    |
+| ↳ `check:docs-counts`          | Skaitļus tekstā (nodrošinātāju skaits, migrāciju skaits u. c.). Divi režīmi: `pr` funkciju PR, `release` citos gadījumos — skatiet sadaļu “Atvasinātās vērtības” tālāk            | Jā                    |
+| ↳ `check:env-doc-sync`         | Katrs `.env.example` vides mainīgais ir dokumentēts dokumentācijas tabulā, un otrādi                                                                                              | Jā                    |
+| ↳ `check:deprecated-versions`  | Atzīmē versijas, kas tieši attiecinātas uz OmniRoute (3.6.x un vecākas). Ignorē datumus.                                                                                          | Tikai ar `--strict`   |
+| ↳ `check:doc-links`            | Iekšējās Markdown saites dokumentācijā ved uz reāliem failiem (`[text]`/`(path)` formā)                                                                                           | Jā                    |
+| ↳ `check:fabricated-docs`      | Dokumentācijā norādītie maršruti, vides mainīgie, CLI komandas, hook nosaukumi un failu ceļi eksistē kodbāzē. Stingra pārbaude ar `--strict`; bez karoga tiek pieļauta neveiksme. | Jā (ar `--strict` CI) |
+| `check:cli-i18n`               | CLI `t()` atslēgas eksistē failā `bin/cli/locales/en.json` (abos režīmos); pt-BR / zh-CN / zh-TW atbilstība `en.json` tikai laidiena režīmā                                       | Jā                    |
+| `check:openapi-coverage`       | OpenAPI specifikācija aptver vismaz ratchet noteikto reālo maršrutu minimumu                                                                                                      | Jā                    |
+| `check:openapi-security-tiers` | Drošības līmeņu anotācijas failā `openapi.yaml` ir konsekventas ar `routeGuard.ts` klasifikācijām                                                                                 | **Ieteikums**         |
+| `check:openapi-routes`         | Katrs ceļš failā `openapi.yaml` atbilst reālam `route.ts` (halucināciju novēršana)                                                                                                | Jā                    |
+| `check:docs-symbols`           | Katra `/api/...` atsauce failos `docs/**/*.md` atbilst reālam `route.ts` (halucināciju novēršana)                                                                                 | Jā                    |
+| `i18n translation drift`       | `docs/i18n/**` spoguļi pret `.i18n-state.json` — PR tiek sniegts ieteikums (spoguļus atjaunina tulkošanas vilnis), push un nakts izpildes gadījumā pārbaude ir stingra            | **Ieteikums** PR      |
 
-#### Tulkojumu spoguļkopijas ir atvasināti faili (PR režīms pret laidiena režīmu)
+#### Tulkojumu spoguļi ir atvasināti faili (PR režīms pret laidiena režīmu)
 
-Funkciju PR izmaiņas tiek veiktas tikai angļu valodas avotos. `docs/i18n/<locale>/**` spoguļkopijas (tostarp 66
-`llm.txt` kopijas un tulkotie `CHANGELOG.md` faili) un `.i18n-state.json` tiek pārrakstīti vienā
-darbībā tulkošanas plūsmā (`docs/i18n-*` / `chore/i18n-*` zari, ieplānotais
-`i18n-mirror-refresh.yml`) un laidiena laikā (`npm run release:sync-changelog-i18n`). Tādēļ spoguļkopiju
-vārtes darbojas divos režīmos, ko nosaka `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`,
-pēc tam `OMNIROUTE_GATE_MODE`, pēc tam Actions notikums; lokālas izpildes gadījumā — `release`):
+Tulkošanas vilnis (`docs/i18n-*` / `chore/i18n-*`, tostarp plānotais
+`i18n-mirror-refresh.yml`) un laidiena atsvaidzināšana pārraksta tulkotos spoguļus un `.i18n-state.json`.
+Funkcionalitātes PR, kas maina saknes `llm.txt`, arī iesniedz tā mehāniskās kopijas. Spoguļu vārti
+savu režīmu nosaka, izmantojot `scripts/check/lib/gateMode.mjs` šādā secībā: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, pēc tam Actions notikums. Lokālās palaišanas pēc noklusējuma izmanto `release`.
 
-- `check:docs-sync` — izlaides režīmā palaiž visas pārbaudes. PR režīmā saglabā package.json/OpenAPI versiju,
-  saknes CHANGELOG virsrakstus un aizstātu dokumentu aizsargpārbaudi, kā arī izdrukā
-  `SKIP reason=pr-mode` `llm.txt` spoguļkopijām un tulkotajām CHANGELOG sadaļām —
-  ja vien PR neraksta spoguļkopijas: galvenā zars, kas `config/quality/derived-paths/*.json` failos deklarēts kā
-  `docs/i18n/**` saimes rakstītājs, palaiž abas pārbaudes striktā režīmā, un, ja diff bāzi
-  izdodas atrisināt, izmaiņa, kuras paša diffā rediģēts `docs/i18n/<locale>/llm.txt` vai `CHANGELOG.md`, palaiž
-  attiecīgo pārbaudi striktā režīmā. Diff bāzi nevar atrisināt depth-1 checkout režīmā (`docs-sync-strict`
-  darbā), tāpēc PR režīms palaiž arī vienu pārbaudi, kurai bāze nav vajadzīga: katrai
-  `llm.txt` spoguļkopijai ir jāeksistē, jāsaglabā tās `---` atdalītājs un jāietver vai nu saknes pamatteksts,
-  vai pamatteksts, kas kopīgs lielākajai daļai spoguļkopiju. Ja bāze ir mainījusies, visas spoguļkopijas kļūst
-  vienādi novecojušas, un pārbaude iziet veiksmīgi; manuāla vienas spoguļkopijas rediģēšana izraisa kļūmi.
-  Tulkotajiem `CHANGELOG.md` failiem depth-1 PR checkout režīmā šādas pārbaudes nav.
-- Pre-commit āķis palaiž `check-docs-sync.mjs --mode=pr`: commit tiek vērtēts pēc tā, ko tas dara.
-  Bez karoga lokāla palaišana notiek izlaides režīmā, un viens sapludināts PR, kas rediģē saknes `llm.txt`,
-  bloķētu katru nākamo commit uz šīs bāzes, līdz tiktu palaists vilnis. Tas pats noteikums attiecas uz jebkuru
-  režīmatkarīgu vārteju, ko palaiž Husky āķis: āķis padod `--mode=pr`, bet striktā sprieduma pienākums paliek
-  izlaides režīma palaišanām (izlaides PR, push uz `main`, vienkārša lokāla palaišana).
-- Spoguļsatura vienības testi (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+- `check:docs-sync` palaiž visas pārbaudes laidiena režīmā. PR režīmā tiek pārbaudītas package.json/OpenAPI
+  versijas, saknes CHANGELOG virsraksti un aizstātā dokumentācija. Galvenā zara, kas `config/quality/derived-paths/*.json`
+  deklarēts kā tulkošanas rakstītājs, izpilda abas spoguļu pārbaudes stingri. PR, kas rediģē
+  `llm.txt` vai tā kopijas, izpilda stingro `llm.txt` pārbaudi, bet PR, kas rediģē tulkotos CHANGELOG
+  spoguļus, izpilda stingro CHANGELOG pārbaudi. Abi dokumentācijas darbi izmanto Actions PR
+  sapludināšanas komita pirmo vecāku kā diff bāzi. Ja PR maina saknes `llm.txt`, palaidiet
+  `node scripts/i18n/sync-llm-mirrors.mjs` un iesniedziet tā izvadi kopā ar saknes izmaiņām. Citiem
+  PR konsekvences pārbaude pieļauj mantotu `llm.txt` novirzi, ja pastāv katrs spogulis,
+  tas saglabā savu `---` atdalītāju un satur vai nu saknes pamattekstu, vai pamattekstu, kas ir kopīgs lielākajai daļai spoguļu.
+- `check:pr-derived-paths` pieļauj šīs mehāniskās kopijas kopā ar saknes `llm.txt` izmaiņām, ja
+  iesniegtās kopijas atbilst kopētāja izvadei, kas iegūta no bāzes versijām, tostarp to lokalizāciju
+  galvenēm. Citi tulkojumi ievēro esošos atvasināto saimju noteikumus.
+- Pirmsiesniegšanas āķis palaiž `check-docs-sync.mjs --mode=pr`, jo vienkārša lokālā palaišana pēc noklusējuma
+  izmanto laidiena režīmu, kurā novecojis no bāzes mantots spogulis bloķētu katru nākamo komitu
+  līdz tulkošanas viļņa palaišanai. Tas pats noteikums attiecas uz jebkuru režīmu apzinošu vārtu palaišanu ar Husky
+  āķi, āķim nododot `--mode=pr`, bet laidiena režīma palaišanām nodrošinot stingro spriedumu.
+- Spoguļu satura vienību testi (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
   `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
-  `docs/*-locales`) — izlaides režīms pārbauda katru lokalizāciju. PR režīms pārbauda tikai tās spoguļkopijas, kas
-  saskaņā ar `.i18n-state.json` ir aktuālas attiecībā pret angļu valodas avotu (visa faila jaucējvērtība vai
-  reģistrētā tās sadaļas jaucējvērtība, kuru tests piesaista), bet novecojušās izlaiž, norādot iemeslu.
-  `target_hash` izcelsmes pārbaudes abos režīmos tiek veiktas katrai lokalizācijai. Aktualitāte tiek noteikta katrai `## `
-  sadaļai, ko jauc vienība `run-translation.mjs`; gara sadaļa (šī faila vārteju uzskaite veido aptuveni pusi no tā)
-  nozīmē, ka jebkura tās rediģēšana padara šīs spoguļkopijas novecojušas, un to PR režīma apgalvojumi tiek izlaisti
-  līdz nākamajam vilnim. Ja avots angļu valodā vairs nesatur enkuru, tiek izmantots visa faila salīdzinājums.
-- `i18n translation drift` — konsultatīva PR gadījumā, strikta push, nakts palaišanas un izlaides izveides
-  gadījumā, lai novecojusi spoguļkopija nevarētu nonākt izlaidumā.
+  `docs/*-locales`) — laidiena režīmā tiek apstiprināta katra lokalizācija. PR režīmā tiek apstiprināti tikai tie spoguļi, kas ir
+  aktuāli atbilstoši angļu avotam saskaņā ar `.i18n-state.json` (visa faila jaucējvērtība vai reģistrētā
+  tās sadaļas jaucējvērtība, kuru tests piesaista), bet novecojušie tiek izlaisti, norādot iemeslu.
+  `target_hash` izcelsmes pārbaudes abos režīmos tiek palaistas katrai lokalizācijai. Aktualitāte tiek noteikta katrai `## `
+  sadaļai; vienība `run-translation.mjs` aprēķina jaucējvērtību. Gara sadaļa (šī faila vārtu inventārs aizņem
+  aptuveni pusi no tā) nozīmē, ka jebkura tās rediģēšana padara šos spoguļus novecojušus, un to PR režīma
+  apgalvojumi tiek izlaisti līdz nākamajam vilnim. Ja angļu avotā vairs nav enkura, tiek izmantots visa faila salīdzinājums.
+- `i18n translation drift` — PR tiek sniegts kā informatīvs paziņojums, bet push, nakts izpildes
+  un laidiena izveides laikā tas ir stingrs, tāpēc novecojis spogulis nevar nonākt laidienā.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (eksportēts arī kā `syncLlmMirrors()`, ar `--dry-run`)
-pārraksta `llm.txt` spoguļkopijas; izlaides atsvaidzināšana, tulkošanas vilnis un ieplānotā
-`i18n-mirror-refresh.yml` palaišana to izpilda (atsvaidzināšana ar sauso palaišanu nosaka novecojušās `llm.txt`
-spoguļkopijas, jo novirzes pārskatā tās netiek uzskaitītas, un sinhronizē tās pirms `check:docs-all`).
+`scripts/i18n/sync-llm-mirrors.mjs` (pieejams arī kā `syncLlmMirrors()`, ar `--dry-run`)
+pārraksta `llm.txt` spoguļus PR, kas maina to avotu. Laidiena atsvaidzināšana,
+tulkošanas vilnis un plānotais `i18n-mirror-refresh.yml` arī to palaiž. Plānotā atsvaidzināšana
+ar sauso palaišanu nosaka mantotu novirzi un sinhronizē kopijas pirms `check:docs-all`.
 
-Divpadsmit README SVG faili, kas atrodas `docs/diagrams/`, tiek ģenerēti (`scripts/docs/gen-readme-<name>.mjs`;
-`npm run docs:readme-diagrams` ģenerē tos visus atkārtoti). Katram ir baitu salīdzināšanas vienības tests
-(`tests/unit/docs/readme-*-svg.test.ts`, darbs `test-unit`), kas izlaides režīmā neizdodas, ja commitā esošais fails
-ir novecojis; PR gadījumā `check:generated-artifacts` vērtē SVG, ko PR rediģē, bet bāzes novirze tiek atstāta
-izlaides atsvaidzināšanai (skatiet [Ģenerētie faili un atvasinātās bāzes vērtības, kas tiek ierakstītas izlaidē](#generated-files-and-derived-baselines-written-at-release)) — savukārt
-`check:docs-counts` nolasa kanoniskos skaitļus no to `<text>` mezgliem — tāpēc kontūru veidošanas solis saglabā katru
-kontūrā pārvērsto virkni failā kā neredzamu `<text>`. SVG kanonisko skaitļu pārbaude nolasa failus, kas uzskaitīti
+Divpadsmit README SVG faili mapē `docs/diagrams/` tiek ģenerēti (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` ģenerē tos visus no jauna). Katram ir baitu salīdzināšanas vienības tests
+(`tests/unit/docs/readme-*-svg.test.ts`, darbs `test-unit`), kas laidiena režīmā neizdodas, ja iesniegtais
+fails ir novecojis; PR gadījumā `check:generated-artifacts` novērtē SVG, ko PR rediģē, bet bāzes novirze
+tiek atstāta laidiena atsvaidzināšanai (skatiet [Ģenerētie faili un atvasinātās bāzes vērtības, kas tiek ierakstītas laidiena laikā](#generated-files-and-derived-baselines-written-at-release)) — savukārt
+`check:docs-counts` nolasa kanoniskos skaitļus no to `<text>` mezgliem — tāpēc kontūru veidošanas darbība
+saglabā katru kontūrā pārveidoto virkni failā kā neredzamu `<text>`. SVG kanonisko skaitļu pārbaude nolasa failus, kas uzskaitīti
 `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
 `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
 `tier-cascade.svg`, kā arī `public/images/tier-flow-dark.svg` un `tier-flow-light.svg`;
-apgalvojumi par free-forever, kataloga ierakstu, atkārtotu kopu un vērtēšanas faktoriem arī nolasa
-`promise-pillars.svg`, `free-tier-budget.svg` un `strategies-grid.svg`. Skaitļi, ko šie ģeneratori attēlo
-(providētāju kopskaits, MCP rīki, maršrutēšanas stratēģijas, free-forever providētāji u. c.), tiek iegūti no faktu
-momentuzņēmuma `docs/reference/derived-facts.json`, izmantojot `scripts/docs/readmeFacts.mjs`, nevis no literāļiem,
-tāpēc diagrammas atkārtota ģenerēšana jebkurā zarā reproducē commitā esošo failu.
-`free-tier-budget.svg` rindas iegūst no tā paša momentuzņēmuma (`code.freeTierBudget`, kataloga kopsavilkuma, ko
-reģistrē faktu pārbaude), tāpēc `FREE_MODEL_BUDGETS` izmaiņa sasniedz kartīti nākamajā atsvaidzināšanā, nevis padara CI sarkanu.
+apgalvojumi par free-forever, kataloga ierakstiem, recurring-pool un scoring-factors arī nolasa
+`promise-pillars.svg`, `free-tier-budget.svg` un `strategies-grid.svg`. Skaitļi, ko šie
+ģeneratori attēlo (pakalpojumu sniedzēju kopskaits, MCP rīki, maršrutēšanas stratēģijas, free-forever pakalpojumu sniedzēji, …), nāk
+no faktu momentuzņēmuma `docs/reference/derived-facts.json`, izmantojot
+`scripts/docs/readmeFacts.mjs`, nevis no literāļiem, tāpēc diagrammas atkārtota ģenerēšana jebkurā zarā
+atveido iesniegto failu. `free-tier-budget.svg` rindas veido no tā paša momentuzņēmuma
+(`code.freeTierBudget`, kataloga kopsavilkums, ko reģistrē faktu zonde), tāpēc izmaiņas
+`FREE_MODEL_BUDGETS` sasniedz kartīti nākamajā atsvaidzināšanā, nevis izraisa CI kļūmi.
 
-### Atvasinātās vērtības: `pr` un `release` vārtejas režīmi
+### Atvasinātās vērtības: `pr` un `release` vārtu režīmi
 
-Funkcijas PR nekad neieraksta vērtību, kas ir atkarīga no bāzes stāvokļa: providētāju, migrāciju,
-MCP rīku un stratēģiju skaitu, README SVG skaitļus vai faktu momentuzņēmumu. Viens solis pārrēķina tos visus,
-un `npm run release:refresh-derived` to palaiž izlaide un nakts atvasināto vērtību atsvaidzināšanas PR. Tāpēc
-**starp izlaidēm bāze pēc būtības atpaliek no aktuālā koda**, un vārteja vai tests, kas salīdzinātu koku ar aktuālo
-kodu, būtu sarkans katrā PR pēc tam, kad blakus PR pievienojis providētāju. Vārtejas, kas vērtē atvasinātās vērtības,
-tāpēc darbojas vienā no diviem režīmiem, ko nosaka `scripts/check/lib/gateMode.mjs` (tiek izmantota pirmā atbilstība):
+Funkcionalitātes PR nekad neieraksta vērtību, kas ir atkarīga no tā bāzes stāvokļa: pakalpojumu sniedzēju,
+migrāciju, MCP rīku un stratēģiju skaits, README SVG skaitļi, faktu momentuzņēmums. Viena darbība pārrēķina visas
+šīs vērtības — `npm run release:refresh-derived`; to palaiž laidiena process un nakts
+atvasināto vērtību atsvaidzināšanas PR. Tāpēc **starp laidieniem bāze pēc konstrukcijas atpaliek no aktīvā koda**, un vārti
+vai tests, kas salīdzinātu koku ar aktīvo kodu, kļūtu sarkans katrā PR pēc tam, kad blakus PR būtu pievienojis pakalpojumu sniedzēju. Vārti, kas novērtē atvasinātās vērtības, tāpēc darbojas vienā no diviem režīmiem,
+ko nosaka `scripts/check/lib/gateMode.mjs` (uzvar pirmā atbilstība):
 
 1. `--mode=pr|release` komandrindā;
 2. `OMNIROUTE_GATE_MODE` vides mainīgais (`pr` vai `release`);
-3. automātiski, pamatojoties uz GitHub Actions notikumu: `pull_request`, kura head nav `release/v*`,
+3. automātiski, no GitHub Actions notikuma: `pull_request`, kura head nav `release/v*`,
    `merge_group` vai push uz `omni-queue/**` → `pr`; viss pārējais (push, schedule,
-   dispatch, izlaides PR `release/v* → main`, jebkura lokāla palaišana) → `release`.
+   dispatch, laidiena PR `release/v* → main`, jebkura lokāla palaišana) → `release`.
 
-Ko `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) katrā režīmā atzīst par kļūmi:
+Ko `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) neiztur katrā režīmā:
 
-| Režīms    | Neizdodas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Nepieciešami aktuālie fakti |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `release` | Katra pārbaude veic stingru vienādības pārbaudi pret no koka apkopotajiem faktiem (tāda ir vārtejas sākotnējā darbība): novecojis skaits, versija, pārklājuma minimums vai SVG skaitlis ir STINGRA novirze                                                                                                                                                                                                                                                                                                                       | Jā                          |
-| `pr`      | Tikai izmaiņas, ko veica šis labojums, salīdzinot ar PR bāzi, izmantojot tos pašus apgalvojumu izgūšanas līdzekļus: (1) pārvaldīta vērtība, kas šai pārbaudei un failam bāzē nepastāvēja ("PR rediģēja pārvaldītu skaitli — atjaunojiet rindu atbilstoši bāzes tekstam"); (2) nepieciešams apgalvojums, kas bija bāzē, bet tika pazaudēts galvenajā zarā. Satura invarianti, kuriem fakti nav nepieciešami, tiek izpildīti tāpat kā `release` režīmā; tikai `release` režīmam paredzētās pārbaudes tiek uzskaitītas un izlaistas | Nē                          |
+| Režīms    | Neiztur                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Nepieciešami aktuālie fakti |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `release` | Katra pārbaude, stingra vienādība ar no koka apkopotajiem faktiem (tāda darbība, kāda vārtejai vienmēr bijusi): novecojis skaits, versija, pārklājuma slieksnis vai SVG skaitlis ir STINGRA novirze                                                                                                                                                                                                                                                                                    | Jā                          |
+| `pr`      | Tikai tas, ko izmaiņas izdarīja, salīdzinot ar PR bāzi, izmantojot tos pašus apgalvojumu ieguvējus: (1) pārvaldīta vērtība, kas šai pārbaudei un failam bāzē nepastāvēja ("PR rediģēja pārvaldītu skaitli — atjaunojiet rindu uz bāzes tekstu"); (2) nepieciešams apgalvojums, kas bija bāzē, bet galvenajā zarā tika zaudēts. Satura invarianti, kuriem fakti nav nepieciešami, darbojas tāpat kā laidiena režīmā; tikai laidienam paredzētās pārbaudes tiek uzskaitītas un izlaistas | Nē                          |
 
-Aģenta instrukciju faili vispār nesatur atvasinātus skaitļus: `AGENTS.md`, `llm.txt` (un tā
+Aģenta instrukciju faili vispār nesatur atvasinātos skaitļus: `AGENTS.md`, `llm.txt` (un tā
 `docs/i18n/*/llm.txt` kopijas), bs `AGENTS.md` atzars, `open-sse/services/AGENTS.md`,
-`src/shared/constants/agentSkills.ts`, `skills/README.md` un katrs `skills/*/SKILL.md` norāda uz
-avotu (piemēram, `ROUTING_STRATEGY_VALUES` failā `src/shared/constants/routingStrategies.ts`) un
-tā vietā uz `npm run facts`. Invariants "Nav atvasinātu skaitļu (aģenta instrukciju fails …)"
-abos režīmos neizdodas, ja tajā tiek atrasts skaits (nodrošinātāji, migrācijas, MCP rīki un tvērumi,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` un katrs `skills/*/SKILL.md` norāda
+uz avotu (piemēram, `ROUTING_STRATEGY_VALUES` failā `src/shared/constants/routingStrategies.ts`)
+un tā vietā uz `npm run facts`. Invariants "No derived counts (agent-instruction file …)" abos
+režīmos neiztur, ja tajā tiek atrasts skaits (nodrošinātāji, migrācijas, MCP rīki un tvērumi,
 maršrutēšanas stratēģijas, vērtēšanas faktori, režīmu pakotnes), tāpēc laidiena atsvaidzināšanai
 nekad nav jāpārraksta instrukciju fails.
 
-Režīmā `pr` rakstītāja zari var rediģēt pārvaldītās vērtības: `chore/derived-*` (nakts
-atsvaidzināšanas PR), `release/v*` un tulkošanas viļņi `docs/i18n-*` un `chore/i18n-*`
-(`scripts/check/lib/derivedClaimsDiff.mjs`). Rindas pakešu (`merge_group`, Mergify melnraksti,
-`omni-queue/**`) kandidāti netiek vērtēti atkārtoti: tie apkopo PR, kurus vārteja jau novērtēja
-pa vienam.
+`pr` režīmā rakstītāja zari drīkst rediģēt pārvaldītās vērtības: `chore/derived-*` (nakts
+atsvaidzināšanas PR), `release/v*` un tulkojumu viļņi `docs/i18n-*` un `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Rindas pakotnes (`merge_group`, Mergify melnraksti,
+`omni-queue/**`) netiek vērtētas atkārtoti: tās apkopo PR, kurus vārteja jau novērtēja pa vienam.
 
-Izejas kodi: `0` tīrs · `1` STINGRA novirze (vai nebūtiska novirze ar `--strict`) vai pārvaldītas
-vērtības pārkāpums · `2` infrastruktūras kļūme — koda faktus neizdevās apkopot (`tsx` pārbaude
-neizdevās vai iestājās taimauts; taimautu nosaka `OMNIROUTE_FACTS_TIMEOUT_MS`, noklusējums ir
-600000 ms) vai arī CI vidē neizdevās atrisināt PR izmaiņu bāzi. Izejas kods 2 nekad nenozīmē
-dokumentācijas neatbilstību: palaidiet darbu vēlreiz vai izlabojiet vidi.
+Izejas kodi: `0` tīrs · `1` STINGRA novirze (vai maiga novirze ar `--strict`) vai pārvaldītas
+vērtības pārkāpums · `2` infrastruktūras kļūme — koda faktus nevarēja apkopot (tsx zonde
+neizdevās vai iestājās noildze; noildzi nosaka `OMNIROUTE_FACTS_TIMEOUT_MS`, noklusējums
+600000 ms), vai arī CI vidē PR diff bāzi nevarēja atrisināt. Izejas kods 2 nekad nenozīmē
+dokumentācijas novirzi: palaidiet darbu vēlreiz vai izlabojiet vidi.
 
-Kur tiek palaists katrs režīms:
+Kur darbojas katrs režīms:
 
-| Kur                                                                                                      | Režīms                                                                                                                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Funkcijas PR — `ci.yml` uzdevums `docs-sync-strict`, `quality.yml` solis "Docs accuracy"                 | `pr` (automātiski); uzdevums nodod bāzi kā `BASE_SHA` un veic izrakstīšanu ar `fetch-depth: 2`                                                                                                                               |
-| `merge_group`, `omni-queue/**` kandidāti, pilns sapludināšanas vilciena vārtejas saraksts                | `pr`                                                                                                                                                                                                                         |
-| Laidiena PR (`release/v* → main`), nosūtījumi, ieplānotas un manuālas palaišanas                         | `release`                                                                                                                                                                                                                    |
-| Release-Green (`scripts/quality/validate-release-green.mjs`)                                             | HARD vienumi tiek palaisti ar `OMNIROUTE_GATE_MODE=pr` ("vai bāze salūza?"); DRIFT vienums `derived-refresh` izpilda `npm run release:refresh-derived -- --check` (stingrais skats, nekad neizveido sarkanu bāzes rezultātu) |
-| Laidiens (`/generate-release` 0a. un 1. fāze; prasmju sasaistes izmaiņas apstiprina atsevišķs īpašnieks) | `npm run release:refresh-derived` ieraksta atvasinātos failus; laidiena PR pašas pārbaudes pēc tam tiek palaistas `release` režīmā                                                                                           |
-| `nightly-derived-refresh.yml` (katru dienu, augstākais `release/vX.Y.Z`, izlaižot release-freeze laikā)  | `npm run release:refresh-derived -- --profile=nightly`; ja ir atšķirības, tas uztur ATVĒRTU VIENU PR no `chore/derived-refresh`; nekad nesapludina                                                                           |
+| Kur                                                                                                            | Režīms                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Funkcionalitātes PR — `ci.yml` uzdevums `docs-sync-strict`, `quality.yml` solis "Docs accuracy"                | `pr` (automātisks); uzdevums nodod bāzi kā `BASE_SHA` un veic checkout ar `fetch-depth: 2`                                                                                                                          |
+| `merge_group`, `omni-queue/**` kandidāti, sapludināšanas vilciena pilnais vārtu saraksts                       | `pr`                                                                                                                                                                                                                |
+| Izlaiduma PR (`release/v* → main`), push darbības, ieplānotās un manuālās palaišanas                           | `release`                                                                                                                                                                                                           |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                   | HARD vienumi tiek palaisti ar `OMNIROUTE_GATE_MODE=pr` ("vai bāze izraisīja kļūmi?"); DRIFT vienums `derived-refresh` palaiž `npm run release:refresh-derived -- --check` (stingrais skats, nekad neatver base-red) |
+| Release (`/generate-release` 0a. un 1. fāze; skill savienojums ir atsevišķas īpašnieka apstiprinātas izmaiņas) | `npm run release:refresh-derived` ieraksta atvasinātos failus; pēc tam izlaiduma PR paša pārbaudes tiek palaistas `release` režīmā                                                                                  |
+| `nightly-derived-refresh.yml` (katru dienu, augstākā `release/vX.Y.Z`, izlaiduma iesaldēšanas laikā izlaists)  | `npm run release:refresh-derived -- --profile=nightly`; ja ir atšķirības, tas atstāj ATVĒRTU VIENU PR no `chore/derived-refresh`; nekad neveic sapludināšanu                                                        |
 
 Komandas, kas to nodrošina:
 
 - `npm run facts` izdrukā katru atvasināto skaitli JSON formātā (`scripts/release/facts.mjs`).
-  `--key=code.mcpTools` izdrukā vienu vērtību, `--snapshot` nolasa apstiprināto momentuzņēmumu,
-  nevis aktuālo koku. Iziet ar kodu 2, ja faktus nevar iegūt.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) vienā piegājienā pārrēķina
-  atvasinātos failus šādā secībā (soļu identifikatori opcijai `--only=`): `provider-reference`
-  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (momentuzņēmums), `numbers` (skaitījumu vārtu
-  pārrakstīšanas plāns tiek piemērots dokumentācijai un pēc tam pārnests uz to
-  `docs/i18n/` spoguļiem), `readme-diagrams`, `skills` (ģenerētais `SKILL.md`),
-  `e2e-timings` (izlaists, līdz kokā būs `syncE2eTimings`), `ui-keys` (izņem atslēgas, kuras
-  `en.json` vairs nesatur, un ar `--rewritten-since=<ref>` — noklusējums `origin/main` — atkārtoti
-  ievieto angļu vērtības, kas pārrakstītas kopš pēdējās relīzes), `llm-mirrors` un `verify-generated`
-  (pēc ierakstīšanas `check:generated-artifacts` un `check:agent-skills-sync` relīzes režīmā ir
-  jāizpildās veiksmīgi; tiek izlaisti režīmā `--check` un tad, ja `--only` tos neietver;
-  kļūmes gadījumā iziet ar kodu 2). Solis `changelog` ir jāiespējo (`--with-changelog`) tikai
-  relīzes profilā. `--profile=nightly` nekad nemaina versijas apgalvojumu. Ar `-- --check` nekas
-  netiek ierakstīts, un tiek iziets ar kodu 1, ja kāds fails tiktu mainīts vai pārvaldītai vērtībai
-  būtu nepieciešama manuāla rediģēšana (tiek uzskaitīti abi gadījumi); infrastruktūras kļūmes
-  gadījumā iziet ar kodu 2. `--json` rezultātu izdrukā JSON formātā.
-- `docs/reference/derived-facts.json` ir faktu momentuzņēmums, ko izmantoja pēdējā atsvaidzināšana.
-  To raksta tikai atsvaidzināšanas process. README SVG ģeneratori to nolasa, un PR laikā vienības
-  testi salīdzina apstiprināto dokumentāciju un ģenerētos failus ar to — nekad ar aktuālo kodu.
-  Komplekta vienīgais salīdzinājums ar aktuālo kodu ir “relīzes atsvaidzināšana noslēdz ciklu”
-  failā `tests/unit/check-docs-counts-sync.test.ts`: izmantojot aktuālos faktus, atsvaidzināšanas
-  pārrakstīšanas plāna piemērošana atmiņā neatstāj nevienu STRICT novirzi, par kuru tas neziņo,
-  un atkārtota plānošana neko nemaina.
+  `--key=code.mcpTools` izdrukā vienu vērtību, `--snapshot` nolasa pievienoto momentuzņēmumu, nevis
+  aktuālo koku. Iziet ar kodu 2, ja faktus nevar iegūt.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) pārrēķina atvasinātos
+  failus vienā piegājienā šādā secībā (soļu ID parametram `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (momentuzņēmums), `docker-pulls`, `numbers`
+  (skaitu vārtu pārrakstīšanas plāns tiek lietots dokumentācijai un pēc tam pārnests uz to
+  `docs/i18n/` spoguļiem), `readme-diagrams`, `skills` (ģenerētais `SKILL.md`), `e2e-timings` (izlaists, līdz
+  kokā būs `syncE2eTimings`), `ui-keys` (dzēš atslēgas, kas no `en.json` izņemtas, un ar
+  `--rewritten-since=<ref>` — noklusējuma vērtība `origin/main` — atkārtoti ievieto rindā angļu vērtības, kas
+  pārrakstītas kopš pēdējā izlaiduma; vērtības tajā pašā palaišanas reizē tiek tulkotas ar vidē
+  vai `.env` konfigurēto aizmugursistēmu (`OMNIROUTE_TRANSLATION_*`, tiek nolasītas tikai šīs atslēgas)
+  vai Google dzini. Bez aizmugursistēmas tas nekad neieraksta `__MISSING__` marķierus: izlaiduma profils
+  neizdodas, nakts palaišana izlaiž atslēgas, bet `--allow-untranslated` tās ieraksta ar nolūku), `llm-mirrors` un `verify-generated` (pēc ierakstīšanas
+  `check:generated-artifacts` un `check:agent-skills-sync` izlaiduma režīmā ir jāizpildās veiksmīgi; izlaisti `--check` režīmā un tad, ja `--only`
+  to neiekļauj; kļūme nozīmē iziešanu ar kodu 2). `changelog` solis nav obligāts (`--with-changelog`, tikai izlaiduma profilā). `--profile=nightly`
+  nekad neaiztiek versijas apgalvojumu. Izmantojot `-- --check`, nekas netiek ierakstīts, un process iziet ar kodu 1, ja kāds fails
+  mainītos vai pārvaldītai vērtībai būtu nepieciešama manuāla rediģēšana (tiek uzskaitīti abi gadījumi); ar kodu 2 — infrastruktūras kļūmes gadījumā. `--json` izdrukā rezultātu JSON formātā. `docker-pulls` solis saskaita
+  `diegosouzapw/omniroute` un `cheaperinference/omniroute` lejupielāžu skaitu Docker Hub un ieraksta
+  formatēto emblēmu failā `docs/badges/docker-pulls.json`. Šis solis tiek izlaists `--check` režīmā, un
+  atjaunināšana turpinās ar jebkuru esošo emblēmas failu neskartu, ja Docker Hub pieprasījums neizdodas.
+- `docs/reference/derived-facts.json` ir faktu momentuzņēmums, ko izmantoja pēdējā atjaunināšana. To raksta tikai
+  atjaunināšana. README SVG ģeneratori to nolasa, un PR laika vienības testi salīdzina
+  pievienoto dokumentāciju un ģenerētos failus ar to — nekad ar aktuālo kodu. Komplektā vienīgais
+  aktuālais salīdzinājums ir "izlaiduma atjaunināšana noslēdz ciklu" failā
+  `tests/unit/check-docs-counts-sync.test.ts`: ar aktuālajiem faktiem atjaunināšanas pārrakstīšanas plāns,
+  kas lietots atmiņā, neatstāj nevienu STRICT novirzi, par kuru tas neziņo, un atkārtota plānošana neko nemaina.
 
-Lai to reproducētu lokāli (lokāla palaišana pēc noklusējuma izmanto `release`):
+Lai atkārtotu lokāli (lokālā palaišana pēc noklusējuma izmanto `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: stingri, aktuālie fakti
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # pēc kā tiek vērtēts funkcionalitātes PR
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # ko izlaidums pārrakstītu
 ```
 
-Ja nav atrisināmas bāzes (nav `BASE_SHA`/`BASE_REF` un lokāla `origin/release/v<version>`), lokāla
-`pr` palaišana izdrukā brīdinājumu un izlaiž izmaiņu salīdzināšanu, nevis neizdodas.
+Bez atrisināmas bāzes (nav `BASE_SHA`/`BASE_REF`, nav lokāla `origin/release/v<version>`) lokāla
+`pr` palaišana izdrukā brīdinājumu un izlaiž atšķirību pārbaudi, nevis neizdodas.
 
-### Darbs: `i18n-ui-coverage`
+### Uzdevums: `i18n-ui-coverage`
 
-| Skripts                            | Validē                                                                                                                                                                                                        | Bloķējošs                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check-ui-keys-coverage` (iegults) | UI i18n atslēgu pārklājums ir ≥ 65%                                                                                                                                                                           | Jā (abos režīmos)         |
-| `check:ui-icu`                     | Katrs katra UI kataloga ziņojums tiek kompilēts ar `IntlMessageFormat`                                                                                                                                        | Jā (abos režīmos)         |
-| `check-ui-value-drift` (iegults)   | Pārrakstīta angļu **vērtība** neatstāj novecojušu tulkojumu                                                                                                                                                   | Jā (tikai relīzes režīmā) |
-| `check-new-key-coverage` (iegults) | **Jauna** angļu atslēga ir iztulkota katrā lokalē — `__MISSING__:` marķieris tiek noraidīts                                                                                                                   | Jā (tikai relīzes režīmā) |
-| `check-key-completeness` (iegults) | Katram UI katalogam (un ar `--catalog=cli` — katram CLI katalogam) ir tieši tāds pats atslēgu kopums kā tā `en.json`; `pr` režīmā katrs katalogs, ko PR mainīja, tiek salīdzināts ar sevi sapludināšanas bāzē | Jā (abos režīmos)         |
-| `check-translation-ratio`          | Reālo tulkojumu attiecība katrā lokalē (identiski angļu tekstam / vietturi / trūkstoši ieraksti ārpus atļauju saraksta) nedrīkst pārsniegt `config/quality/i18n-translation-baseline.json` + pielaidi         | Jā (tikai relīzes režīmā) |
+| Skripts                             | Validē                                                                                                                                                                                                                | Bloķējošs                   |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `check-ui-keys-coverage` (iekļauts) | UI i18n atslēgu pārklājums ir ≥ 65%                                                                                                                                                                                   | Jā (abi režīmi)             |
+| `check:ui-icu`                      | Katra UI kataloga katrs ziņojums tiek kompilēts ar `IntlMessageFormat`                                                                                                                                                | Jā (abi režīmi)             |
+| `check-ui-value-drift` (iekļauts)   | Pārrakstīta angļu **vērtība** neatstāj novecojušu tulkojumu                                                                                                                                                           | Jā (tikai izlaiduma režīmā) |
+| `check-new-key-coverage` (iekļauts) | **Jauna** angļu atslēga ir iztulkota katrā lokalizācijā — `__MISSING__:` marķieris tiek noraidīts                                                                                                                     | Jā (tikai izlaiduma režīmā) |
+| `check-key-completeness` (iekļauts) | Katram UI katalogam (un ar `--catalog=cli` — katram CLI katalogam) ir tieši tāds pats atslēgu kopums kā tā `en.json`; `pr` režīmā katrs katalogs, ko PR mainīja, tiek salīdzināts ar sevi sapludināšanas bāzē         | Jā (abi režīmi)             |
+| `check-translation-ratio`           | Reālo tulkojumu attiecība katrai lokalizācijai (identisks angļu tekstam / viettura teksts / trūkstošs teksts ārpus atļaušanas saraksta) nedrīkst pārsniegt `config/quality/i18n-translation-baseline.json` + pielaidi | Jā (tikai izlaiduma režīmā) |
 
-Nepieciešams `fetch-depth: 0` — vērtību noviržu vārti salīdzina `en.json` ar sapludināšanas bāzi.
+Nepieciešams `fetch-depth: 0` — vērtību izmaiņu pārbaude salīdzina `en.json` ar sapludināšanas bāzi.
 
-**Divi režīmi (kopš 2026-11-13).** Funkcionalitātes PR pievieno vai pārraksta atslēgas failā
-`en.json` (un `bin/cli/locales/en.json`) un neaizskar nevienu citu lokalizāciju;
-`check:pr-derived-paths` (`pr-test-policy` darbs, `config/quality/derived-paths/translation.json`
-saime) neizdodas funkcionalitātes PR, kas to dara. Pārējās lokalizācijas tiek pabeigtas reizi
-katrā relīzē ar `release:refresh-derived`, kas izsauc `syncUiKeys()` failā
-`scripts/i18n/sync-ui-keys.mjs` (pievieno trūkstošās atslēgas, izņem izņemtās, atzīmē pārrakstītas
-angļu valodas tulkojumus ar `rewrittenSinceRef`, iztulko), vai tulkošanas viļņa laikā.
-Vārti režīmu nolasa no `scripts/check/lib/gateMode.mjs`: `pr` režīmā (funkcionalitātes PR,
-`merge_group`, `omni-queue/**`) iepriekš minētie relīzes režīma vārti izdrukā `SKIP reason=pr-mode`
-un iziet ar kodu 0; `release` režīmā (relīzes PR, nosūtīšana uz `main`, `workflow_dispatch`,
-lokālas palaišanas) tie darbojas tikpat stingri kā iepriekš, un relīzes PR gadījumā izmaiņu
-jutīgie vārti saņem `BASE_REF=origin/main`, tādējādi pārbaudot katru cikla pievienoto vai
-pārrakstīto atslēgu. Funkcionalitātes PR rezultātu lokāli var priekšskatīt ar `--mode=pr`.
+**Divi režīmi (kopš 2026-11-13).** Funkcijas PR pievieno vai pārraksta atslēgas failā `en.json` (un
+`bin/cli/locales/en.json`) un neaiztiek nevienu citu lokalizāciju; `check:pr-derived-paths` (`pr-test-policy` uzdevums,
+`config/quality/derived-paths/translation.json` saime) noraida funkcijas PR, kas to dara. Pārējās lokalizācijas tiek pabeigtas reizi izlaidumā ar `release:refresh-derived`, kas izsauc
+`syncUiKeys()` failā `scripts/i18n/sync-ui-keys.mjs` (pievieno trūkstošās atslēgas, izņem dzēstās, pārrakstītās angļu valodas tulkojumus atzīmē ar `rewrittenSinceRef`, iztulko), vai ar tulkošanas vilni.
+Pārbaudes režīmu nolasa no `scripts/check/lib/gateMode.mjs`: `pr` režīmā (funkcijas PR,
+`merge_group`, `omni-queue/**`) iepriekš minētās izlaiduma režīma pārbaudes izvada `SKIP reason=pr-mode` un iziet ar kodu 0; `release` režīmā (izlaiduma PR, nosūtīšana uz `main`, `workflow_dispatch`, lokāla palaišana) tās darbojas stingri kā iepriekš, un izlaiduma PR gadījumā izmaiņu jutīgās pārbaudes saņem `BASE_REF=origin/main`, tādēļ vērtē katru cikla laikā pievienoto vai pārrakstīto atslēgu. Funkcijas PR spriedumu lokāli var priekšskatīt ar `--mode=pr`.
 
-PR, kas `pr` režīmā joprojām maina lokalizāciju katalogus (tulkošanas vilnis, laidiena atsvaidzināšana, tikai tulkojuma labojums), netiek izlaists: `check-key-completeness` katru mainīto katalogu salīdzina ar to pašu katalogu sapludināšanas bāzē (`scripts/i18n/lib/touched-catalogs.mjs`) un neizdodas, ja katalogs ir zaudējis atslēgu, `en.json` trūkst atslēgas, īsts tulkojums ir pārvērsts par `__MISSING__:` marķieri vai angļu tekstu, vai vērtība vairs neinterpolē angļu virknes vietturus/atzīmes, ja PR šo virkni nav mainījis. Katalogam, kas PR ir jauns, jāietver viss `en.json` atslēgu kopums. Tas attiecībā uz PR skartajiem katalogiem aptver to, ko redzētu attiecību un CLI paritātes vārti.
+PR, kas `pr` režīmā joprojām maina lokalizāciju katalogus (tulkošanas vilnis, izlaiduma atsvaidzināšana,
+tikai tulkojuma labojums), netiek izlaists: `check-key-completeness` katru mainīto katalogu vērtē pret tā paša kataloga versiju sapludināšanas bāzē (`scripts/i18n/lib/touched-catalogs.mjs`) un neizdodas, ja katalogs ir zaudējis atslēgu, kuras nav `en.json`, reāls tulkojums ir pārvērsts par `__MISSING__:` marķieri vai angļu tekstu, vai vērtība vairs neinterpolē angļu virknes vietturus/atzīmes, ko PR nav mainījis. PR jaunam katalogam jāietver viss `en.json` atslēgu kopums. Tas attiecībā uz PR mainītajiem katalogiem aptver to, ko redzētu attiecības un CLI atbilstības pārbaudes.
 
-Lokalizāciju paritātes vienības testi (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) seko tiem pašiem režīmiem, izmantojot `tests/_helpers/localeParityMode.ts`: `pr` režīmā tie izlaiž atslēgu paritātes apgalvojumus un atstāj laidiena atsvaidzināšanai vietturu paritāti tām atslēgām, kuru angļu teksts ir mainījies kopš sapludināšanas bāzes (visām atslēgām, ja vienības testa seklā izgūšana nevar to nolasīt). Šis palīgrīks ir **vienīgais** sankcionētais režīmatkarīgais izlaidums:
-`check:test-masking` uzskaita `.skip(` un `{ skip: true }`, bet ne aprēķināto `{ skip: "<reason>" }`, ko tas atgriež, tāpēc `tests/unit/locale-parity-mode.test.ts` fiksē to testu sarakstu, kuriem to atļauts izmantot — jauna testa pievienošana šim sarakstam ir pārskatāma izmaiņa.
+Lokalizāciju atbilstības vienības testi (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) seko tiem pašiem režīmiem, izmantojot `tests/_helpers/localeParityMode.ts`: `pr`
+režīmā tie izlaiž atslēgu atbilstības apgalvojumus un atstāj izlaiduma atsvaidzināšanai vietturu atbilstību
+tām atslēgām, kuru angļu teksts ir mainīts kopš sapludināšanas bāzes (katrai atslēgai, ja vien vienību testu uzdevuma seklais
+izgūšanas režīms to nevar nolasīt). Šis palīgrīks ir **vienīgā** sankcionētā no režīma atkarīgā izlaišana:
+`check:test-masking` uzskaita `.skip(` un `{ skip: true }`, bet ne aprēķināto
+`{ skip: "<reason>" }`, ko tas atgriež, tādēļ `tests/unit/locale-parity-mode.test.ts` fiksē to
+testu sarakstu, kuriem atļauts to izmantot — jauna testa pievienošana ir pārskatāma šī saraksta rediģēšana.
 
-#### `check-ui-value-drift` — novecojušu tulkojumu vārti
+#### `check-ui-value-drift` — novecojušu tulkojumu pārbaude
 
-Uztver vienīgo i18n regresiju, ko pārējie vārti strukturāli nespēj pamanīt: angļu vērtība tiek pārrakstīta, bet tulkojumi, kas atvasināti no _iepriekšējās_ angļu vērtības, paliek nemainīti, tāpēc lietotāji, kas nelieto angļu valodu, turpina lasīt pārliecinoši formulētu, nu jau nepareizu tekstu.
+Atklāj vienīgo i18n regresiju, ko citas pārbaudes strukturāli nespēj pamanīt: angļu vērtība
+tiek pārrakstīta, bet tulkojumi, kas atvasināti no _iepriekšējās_ angļu vērtības, paliek nemainīti, tādēļ
+lietotāji, kas neizmanto angļu valodu, turpina lasīt pārliecinoši formulētu, nu jau nepareizu tekstu.
 
-Tas tika ieviests reālai lietošanai. `oauthModal.googleOAuthWarning` tika pārrakstīts, kad tika pievienots Antigravity pieteikšanās palīgs (#5203); **39 no 43 lokalizācijām** saglabāja tekstu, kas operatoriem lika “nokopēt pilno URL un ielīmēt to tālāk” — plūsmu, ko šis nodrošinātājs nespēj pabeigt. Tas palika nepamanīts līdz #8463, jo:
+Šī pārbaude tika ieviesta darbībā. `oauthModal.googleOAuthWarning` tika pārrakstīts, kad tika pievienots Antigravity
+pieteikšanās palīgs (#5203); **39 no 43 lokalizācijām** saglabāja tekstu, kas operatoriem lika “nokopēt pilnu URL un ielīmēt to zemāk” — plūsma, ko šim pakalpojumu sniedzējam nav iespējams pabeigt. Tas palika
+nepamanīts līdz #8463, jo:
 
-- `sync-ui-keys` aizpilda tikai **trūkstošas** atslēgas, nekad ne tādas, kas ir **novecojušas**;
-- `check-ui-keys-coverage` uzskaita atslēgas _esamību_, tāpēc novecojis tulkojums tiek uzskatīts par aptvertu;
+- `sync-ui-keys` aizpilda tikai **trūkstošās** atslēgas, nekad ne novecojušās;
+- `check-ui-keys-coverage` skaita atslēgas _esamību_, tādēļ novecojis tulkojums tiek uzskatīts par aptvertu;
 - `check-translation-drift` izseko `docs/i18n/<locale>/**.md` dokumentācijas spoguļiem —
-  tas nekad nelasa `src/i18n/messages/*.json`. Tas darbojas darbā `docs-sync-strict`: PR gadījumā kā informatīvs, bet push un nakts izpildes gadījumā — stingri; tulkošanas vilnis atsvaidzina spoguļus, nevis funkcionalitātes PR.
+  tas nekad nelasa `src/i18n/messages/*.json`. Tas darbojas `docs-sync-strict` uzdevumā: PR gadījumā kā informatīvs,
+  nosūtīšanas un nakts palaišanas gadījumā — stingri; tulkošanas vilnis atsvaidzina spoguļus, nevis funkcijas PR.
 
-**Apzinās atšķirības, nevis balstās uz bāzlīniju.** Tas salīdzina `en.json` sapludināšanas bāzē ar darba koku; katrai atslēgai, kuras angļu vērtība ir mainījusies, jebkura lokalizācija, kurā joprojām ir neaiztikts tulkojums, tiek uzskatīta par novecojušu. Tas apzināti **iesaldē iepriekš pastāvošo parādu** — atšķirība nevar atklāt, no kuras vecās angļu vērtības ir radies ilgstoši pastāvošs tulkojums, tāpēc vārti vērtē tikai to, kam pieskaras pašreizējās izmaiņas. Alternatīva (bāzlīnija ar jaucējvērtību katrai atslēgai) prasītu aptuveni 600 KB lielu ģenerētu failu, kas ir 3× lielāks par lielāko esošo bāzlīniju un mainītos katrā i18n PR.
+**Atšķirību apzināšana, nevis balstīšana uz bāzlīniju.** Tas salīdzina `en.json` sapludināšanas bāzē ar
+darba koku; katrai atslēgai, kuras angļu vērtība ir mainījusies, jebkuras lokalizācijas
+nemainītais tulkojums ir novecojis. Tas apzināti **iesaldē iepriekš uzkrāto parādu** — atšķirība
+nevar atklāt, no kura agrākā angļu teksta radies ilgstoši pastāvošs tulkojums, tāpēc pārbaude
+vērtē tikai to, ko skar pašreizējās izmaiņas. Alternatīva (kontrolsumma katrai atslēgai
+bāzlīnijā) prasītu aptuveni 600 KB lielu ģenerētu failu — 3× lielāku par lielāko esošo
+bāzlīniju — un tas tiktu pārģenerēts katrā i18n PR.
 
-To var izpildīt divējādi:
+To var izpildīt divos veidos:
 
-1. atjaunināt skartos tulkojumus; vai
-2. iestatīt tos uz `__MISSING__:<new english>` — izpildlaiks pēc tam nodrošina laboto angļu tekstu (`src/i18n/request.ts::deepMergeFallback`, #7258), un atslēga tiek ievietota tulkošanas rindā.
+1. atjaunināt ietekmētos tulkojumus vai
+2. iestatīt tos uz `__MISSING__:<new english>` — izpildlaiks pēc tam nodrošina laboto angļu tekstu
+   (`src/i18n/request.ts::deepMergeFallback`, #7258), un atslēga tiek ievietota tulkošanas rindā.
 
-Ja virknes **nozīme** ir mainījusies, dodiet priekšroku **atslēgas pārdēvēšanai**: jauna atslēga nevar pārņemt novecojušu tulkojumu. Tā rīkojās #8463.
+Ja virknes **nozīme** ir mainījusies, dodiet priekšroku **atslēgas pārdēvēšanai**: jauna atslēga
+nevar mantot novecojušu tulkojumu. Tādu pieeju izmantoja #8463.
 
 ```bash
-npm run i18n:check-value-drift          # stingri (to palaiž CI)
-npm run i18n:check-value-drift:warn     # tikai ziņot
+npm run i18n:check-value-drift          # stingrais režīms (to palaiž CI)
+npm run i18n:check-value-drift:warn     # tikai ziņo
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Atgriež kodu 0 ar `SKIP reason=base-unresolved`, ja bāzes katalogu nevar nolasīt (sekla klonēšana bez bāzes atsauces), līdzīgi kā `check-openapi-breaking`. Tikai laidiena režīmā: funkcionalitātes PR pārraksta angļu tekstu un ar to apstājas; laidiena atsvaidzināšana atzīmē aiz sevis atstātos tulkojumus (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, izmantojot to pašu `findStaleTranslations`).
+Iziet ar kodu 0 un `SKIP reason=base-unresolved`, ja bāzes katalogu nevar nolasīt (sekla
+klonēšana bez bāzes atsauces), tādējādi atdarinot `check-openapi-breaking`. Tikai laidiena
+režīmā: funkcionalitātes PR pārraksta angļu tekstu un ar to apstājas; laidiena atjaunināšana
+atzīmē aiz sevis atstātos tulkojumus
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, izmantojot to pašu
+`findStaleTranslations`).
 
 ### Darbs: `i18n`
 
@@ -467,41 +640,79 @@ Pilna i18n validācijas matrica (viens darbs katrai lokalizācijai). Viss darbs 
 
 | Skripts                         | Validē                                   | Bloķējošs                                                |
 | ------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
-| `validate_translation.py quick` | Tulkojumu pilnīgumu katrai lokalizācijai | **Informatīvs** (`continue-on-error: true` visam darbam) |
+| `validate_translation.py quick` | Tulkojuma pilnīgumu katrai lokalizācijai | **Informatīvs** (`continue-on-error: true` visam darbam) |
 
 ### Darbs: `pr-test-policy`
 
-Darbojas tikai pull request gadījumā.
+Darbojas tikai pull request pieprasījumiem.
 
-| Skripts                | Validē                                                                                                                                                      | Bloķējošs |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `check:pr-test-policy` | PR, kas maina produkcijas kodu mapēs `src/`, `open-sse/`, `electron/` vai `bin/`, jāietver vai jāatjaunina testi (Stingrais noteikums #8)                   | Jā        |
-| `check:test-masking`   | Mainītie testa faili nesamazina kopējo apgalvojumu skaitu un nepievieno `assert.ok(true)` tautoloģijas                                                      | Jā        |
-| `check:pr-evidence`    | PR aprakstā ir norādīti testa/VPS pierādījumi par izmaiņām (Stingrais noteikums #18 tiek mehāniski īstenots, meklējot PR tekstā — trausli, skatiet Backlog) | Jā        |
+| Skripts                | Validē                                                                                                                               | Bloķējošs |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| `check:pr-test-policy` | PR, kas maina produkcijas kodu mapē `src/`, `open-sse/`, `electron/` vai `bin/`, jāiekļauj vai jāatjaunina testi (Hard Rule #8)      | Jā        |
+| `check:test-masking`   | Mainītie testu faili nesamazina kopējo `assert` skaitu un nepievieno tautoloģijas `assert.ok(true)`                                  | Jā        |
+| `check:pr-evidence`    | PR aprakstā ir norādes uz testa/VPS pierādījumiem par izmaiņām (īsteno Hard Rule #18, meklējot PR tekstā — trausli, skatiet Backlog) | Jā        |
 
 ### Darbs: `test-vitest`
 
 Darbojas pēc `build`. Kļūmes gadījumā bloķē sapludināšanu.
 
-| Komplektācija    | Validē                                                            | Bloķējošs                                                                                                              |
-| ---------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP serveri (110 rīki), autoCombo, kešatmiņu — vitest izpildītājs | Jā                                                                                                                     |
-| `test:vitest:ui` | UI komponentu testus — vitest izpildītājs                         | **Bloķējošs** — iepriekš pastāvošās kļūmes ir skaidri izslēgtas failā `vitest.config.ts`; jaunas kļūmes pārtrauc darbu |
+| Komplektācija    | Validē                                                             | Bloķējošs                                                                                                           |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP serveri (110 rīkus), autoCombo, kešatmiņu — vitest izpildītājs | Jā                                                                                                                  |
+| `test:vitest:ui` | UI komponentu testus — vitest izpildītājs                          | **Bloķējošs** — iepriekš pastāvošās kļūmes ir skaidri izslēgtas failā `vitest.config.ts`; jaunas kļūmes darbu aptur |
+
+### Darbs: `test-doc-pinned`
+
+Darbojas pull request pieprasījumam bez koda, kas maina dokumentus vai ziņojumu katalogus
+(`code != 'true'` un `docs == 'true'` vai `i18n == 'true'`). Kļūmes gadījumā bloķē sapludināšanu
+(ņemšanas nosacījums `pr-without-code`, kas atbilst darba `if` nosacījumam).
+
+Šāds PR izlaiž vienību, Vitest un integrācijas darbus, taču daži testi nolasa dokumentu vai
+katalogu kā failu (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Līdz 2026-11-28 tie darbojās tikai omni-queue paketē, kur
+dokumentācijas PR, kas salauza vienu testu, padarīja visu paketi sarkanu.
+
+| Skripts                                       | Darbība                                                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Uzskaita izsekojamos testu failus, kuros nosaukts mainīts dokuments vai katalogs, vai direktorija, kurā tas atrodas                            |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Palaiž šo sarakstu ar `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` un `test:vitest:ui` komandām, kas nolasītas no `package.json` |
+
+Mainītie faili tiek nolasīti no pull request sapludināšanas komita, salīdzinot pirmo vecāku ar
+sapludināšanu (`git diff --name-only --no-renames HEAD^1 HEAD`): tas parāda, ko PR maina virs bāzes
+stāvokļa, iekļaujot abus pārdēvēšanas ceļus. Darbs nenosauc nevienu notikuma SHA un neko
+neielādē; tas neizdodas, ja izrakstītais repozitorijs nav divu vecāku sapludināšana.
+
+Tests nosauc failu ar burtisku ceļu, importu (relatīvu vai izmantojot `@/` un
+`@omniroute/open-sse/` aizstājējus) vai veidni ar interpolāciju, kuras statiskais direktorijs
+tiek ņemts vērā (`docs/i18n/${locale}/...` nosauc `docs/i18n`). Tiek izsekots viens palīgu
+līmenis: netesta modulis mapē `tests/` vai `scripts/`, kurā nosaukts mainītais fails, piesaista
+katru testu, kas to importē vai nosauc tā ceļu. Atlase kļūdās piesardzības virzienā, palaižot
+testu. Fails, ko neapkopo neviens šī darba komplekts (e2e specifikācija, apakšpakotnes tests),
+tiek uzskaitīts darba kopsavilkumā un netiek palaists.
+
+Tukša atlase pārtrauc darbu, pirms tiek veikta instalēšana. Ja diffā ir kods, darbs izlaiž: vienību, Vitest un integrācijas darbi palaiž katru testu.
+
+Atlase joprojām nevar noteikt, tāpēc joprojām palaiž tikai paketē:
+
+- dokumentu, kas sasniegts, izmantojot divus vai vairākus palīgmoduļus (palīga palīgu);
+- dokumentu, ko nolasa skripts, kuru tests palaiž, nenorādot skripta ceļu kā literālu vērtību, vai modulis zem `src/` vai `open-sse/`, ko tests importē.
 
 ### Nakts darbplūsmas (ieplānotas, informatīvas)
 
-Tās tiek palaistas pēc cron grafika (un ar `workflow_dispatch`), nekad ne PR. Visas ir informatīvas.
+Tās darbojas pēc cron grafika (un `workflow_dispatch`), nekad netiek palaistas PR. Visas ir informatīvas.
 
-| Darbplūsma             | Validē                                                                                                                                                                     | Bloķējošs       |
+| Darbplūsma             | Validē                                                                                                                                                                     | Bloķējoša       |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `nightly-property`     | fast-check īpašību testus ar nejaušu sēklu + lielu palaišanas reižu skaitu                                                                                                 | **Informatīvs** |
-| `nightly-resilience`   | heap pieauguma vārteju, haosa kļūmju ievadīšanu, k6 slodzes/izturības testus                                                                                               | **Informatīvs** |
-| `nightly-llm-security` | promptfoo ievades aizsardzību (bloķēšanas režīmā) + garak zondes (tiek izlaistas bez nodrošinātāja noslēpuma)                                                              | **Informatīvs** |
-| `nightly-schemathesis` | OpenAPI līguma fuzzēšanu (schemathesis) pret aktīvu OmniRoute, izmantojot `docs/openapi.yaml` — atklāj specifikācijas pārkāpumus / neapstrādātas 500. kļūdas (8. fāze B.4) | **Informatīvs** |
-| `nightly-mutation`     | Stryker mutāciju testēšanas rezultātu ātro vienību testu posmā — izdzīvojušās mutācijas atklāj vājus apgalvojumus                                                          | **Informatīvs** |
-| `nightly-compat`       | Node dzinēja saderības matricu visos atbalstītajos `engines.node` diapazonos                                                                                               | **Informatīvs** |
+| `nightly-property`     | fast-check īpašību testus ar nejaušu sākumvērtību + lielu palaišanas reižu skaitu                                                                                          | **Informatīva** |
+| `nightly-resilience`   | heap pieauguma vārtus, haotisku kļūdu ievadīšanu, k6 slodzes/persistences testus                                                                                           | **Informatīva** |
+| `nightly-llm-security` | promptfoo injekciju aizsardzību (bloķēšanas režīmā) + garak zondes (izlaistas bez nodrošinātāja noslēpuma)                                                                 | **Informatīva** |
+| `nightly-schemathesis` | OpenAPI līguma fuzzēšanu (schemathesis) pret aktīvu OmniRoute, izmantojot `docs/openapi.yaml` — atklāj specifikācijas pārkāpumus / neapstrādātus 500. kļūdas (8. fāze B.4) | **Informatīva** |
+| `nightly-mutation`     | Stryker mutāciju testēšanas rezultātu ātrajā vienību testu posmā — izdzīvojušie mutanti atklāj vājus apgalvojumus                                                          | **Informatīva** |
+| `nightly-compat`       | Node dzinēja saderības matricu visos atbalstītajos `engines.node` diapazonos                                                                                               | **Informatīva** |
 
-Veiktspējas bāzlīnijas (heap, TTFB, būvēšanas laiks) tiek reģistrētas, nevis izmantotas kā vārteja: skatiet [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+Veiktspējas bāzlīnijas (heap, TTFB, būvēšanas laiks) tiek reģistrētas, nevis izmantotas kā vārti: skatiet [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+
+---
 
 ## Ātruma fāze (2026-08-30 → v4.0 LTS): katra bāzlīnija atvieglota par 20%
 
@@ -594,8 +805,11 @@ tāda pati apstrāde.
 ## Ratchet bāzlīnija (`quality-baseline.json`)
 
 Ratchet dzinējs (`scripts/quality/check-quality-ratchet.mjs`) nolasa `quality-baseline.json`
-un salīdzina to ar tikko apkopoto `quality-metrics.json`. Jebkura metrika, kas regresē
-vairāk par tai pieļaujamo epsilona vērtību, izraisa būvējuma kļūmi.
+un salīdzina to ar tikko apkopoto `quality-metrics.json`. Jebkurš metrikas rādītājs, kas
+pasliktinās vairāk par tā epsilon vērtību, izraisa būvējuma kļūmi. Failā `ci.yml` dzinējs darbojas
+divreiz ar nesaistītām bāzlīnijas daļām: `--only coverage.` darbībā `test-coverage` un
+`--except coverage.` darbībā `quality-gate` (skatiet
+[Coverage ratchet darbojas darbībā `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
 Pašlaik izsekojamās metrikas:
 
@@ -605,7 +819,7 @@ Pašlaik izsekojamās metrikas:
 | `coverage.statements` | `up`     | Priekšrakstu pārklājums nedrīkst samazināties |
 | `coverage.lines`      | `up`     | Rindu pārklājums nedrīkst samazināties        |
 | `coverage.functions`  | `up`     | Funkciju pārklājums nedrīkst samazināties     |
-| `coverage.branches`   | `up`     | Zaru pārklājums nedrīkst samazināties         |
+| `coverage.branches`   | `up`     | Atzaru pārklājums nedrīkst samazināties       |
 
 Lai atjauninātu bāzlīniju pēc reāla uzlabojuma:
 
@@ -614,62 +828,85 @@ npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Karodziņš `--update` ieraksta pašlaik izmērītās vērtības failā `quality-baseline.json`.
-Uzlabojuma uzkrāšana ir laidiena/naktsdarbu uzdevums, nevis funkcionalitātes PR uzdevums:
-`--require-tighten` (Fase 6A.5) neuzkrātu uzlabojumu uzskata par kļūmi tikai laidiena režīmā
-(push, schedule, laidiena PR un lokālie palaidieni). Funkcionalitātes PR (`pr` vārtejas režīmā)
-tas uzlabojumu parāda kā informāciju un veiksmīgi pabeidzas; regresija izraisa kļūmi abos režīmos.
-Ātruma fāzes laikā tas visur ir tikai informatīvs
-(`_policy.requireTighten: false`). Skatiet
+Karodziņš `--update` ieraksta pašreiz izmērītās vērtības failā `quality-baseline.json`.
+Uzlabojuma iekļaušana bāzlīnijā ir laidiena/naktsdarba uzdevums, nevis funkcionalitātes PR uzdevums:
+`--require-tighten` (6A.5. fāze) neiekļautu uzlabojumu atklāj tikai laidiena režīmā (push, plānotā
+palaišanā, laidiena PR un lokālajās palaišanās reizēs). Funkcionalitātes PR (`pr` vārtu režīmā)
+tas izvada uzlabojumu kā informāciju un turpina darbu; regresija izraisa kļūmi abos režīmos.
+Ātruma fāzes laikā tas visur ir tikai informatīvs (`_policy.requireTighten: false`). Skatiet
 [Ģenerētie faili un atvasinātās bāzlīnijas, kas tiek ierakstītas laidiena laikā](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: atsvaidzināšanas biežums un manuālais aktivizētājs
+### CodeQL ratchet: atsvaidzināšanas biežums un manuāls palaidējs
 
-`check:codeql-ratchet` nolasa **repozitorija stāvokli, kas tiek atsvaidzināts pēc grafika, nevis katram PR.**
-`gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` ziņo
-`state: configured`, `schedule: weekly`: GitHub noklusējuma iestatījumu skenēšana, nevis katram
-push veicama analīze. Sekas: pēc tāda PR sapludināšanas, kas NOVĒRŠ brīdinājumus, ratchet
-turpina nolasīt veco, lielāko skaitu līdz nākamajai ieplānotajai skenēšanai — tāpēc tas ziņo par
-regresiju katrā atvērtajā PR, tostarp paša labojošā PR turpmākajos atjauninājumos, līdz skenēšana
-panāk aktuālo stāvokli.
+**Tvērums.** Pull request laikā (`CODEQL_RATCHET_SCOPE: auto` failā `ci.yml` → `quality-gate` un
+`quality.yml` → `lint-guard`) vārti vērtē to, ko ievieš PR: atvērtos CodeQL brīdinājumus no paša
+PR analīzes (`refs/pull/N/head`, galotnes komitā), kuru brīdinājuma numurs nav atvērts bāzes zarā.
+Kļūme rodas tikai tad, ja PR ievieš vismaz vienu brīdinājumu un bāzes skaits kopā ar ieviestajiem
+brīdinājumiem pārsniedz `metrics.codeqlAlerts.value`. Tas gaida līdz
+`CODEQL_RATCHET_WAIT_SECONDS` (900 abās darbplūsmās; `--wait` ir prioritārs pār to), ik pēc
+60 sekundēm aptaujājot galotnes analīzi. 5xx kļūme tiek atkārtota vienu reizi. Ja analīzes nav
+vai rodas cita API kļūda, tas pāriet uz tālāk aprakstīto laidiena tvērumu un par to paziņo žurnālā.
+Ja bāze jau pārsniedz slieksni, PR tvērums PR pārbaudē izvada `::warning` anotāciju
+("release over the CodeQL ceiling: N > M"), bet PR neizraisa kļūmi. PR rezultātu lokāli var
+atkārtot ar `node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+**Kur laidiena tvērums bloķē.** Laidiena tvērums salīdzina noklusējuma zara atvērtos brīdinājumus
+ar slieksni. Tas bloķē tikai nosūtīšanu uz `main`: `ci.yml` un `quality.yml` push laikā darbojas
+tikai `main` un `omni-queue/**` zariem, darbība omni-queue kandidātam izmanto
+`continue-on-error`, bet Release-Green to reģistrē kā DRIFT vienumu, kas nekad neatver base-red.
+Tādēļ pirms `main` laidiena pārsniegšana neko nebloķē: divi PR, kas katrs pievieno vienu
+brīdinājumu bāzei ar 5 brīdinājumiem, abi tiek apstiprināti, un laidiens sasniedz 7 bez sarkanas
+pārbaudes — tikai vēlākos PR tiek parādīts `::warning`. Izvēles
+`validate-release-green.mjs --codeql-hard` (pēc noklusējuma izslēgta; lēmumu pieņem īpašnieks)
+padara izmērītu skaitu virs sliekšņa par HARD, tādējādi atverot base-red problēmu, kas aiztur
+sapludināšanu. Izlaists mērījums paliek DRIFT statusā. Tā ieslēgšanai failā
+`nightly-release-green.yml` validācijas darbībai nepieciešamas arī `security-events: read` un
+`GH_TOKEN`. Bez tām ratchet izlaiž pārbaudi, un vienums ziņo "not measured".
+
+Laidiena tvērums nolasa **repozitorija stāvokli, kas tiek atsvaidzināts pēc grafika — nevis katram PR.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` ziņo
+`state: configured`, `schedule: weekly`: GitHub noklusējuma iestatījumu skenēšanu, nevis analīzi
+pēc katra push. Sekas: pēc PR, kas izlabo brīdinājumus, sapludināšanas laidiena tvērums turpina
+nolasīt veco, lielāko skaitu, līdz tiek palaista nākamā plānotā skenēšana. Atvērtie PR tiek
+vērtēti PR tvērumā, tāpēc novecojušais laidiena skaits tiem vairs neizraisa sarkanu statusu.
 
 **Manuāla atsvaidzināšana**: `gh workflow run codeql.yml --ref release/vX.Y.Z` atkārtoti palaiž
-analīzi un dažu minūšu laikā atkārtoti publicē brīdinājumus. Vispirms izlasiet `.github/workflows/codeql.yml`
-— tā galvenē ir paskaidrots, ka tā darbojas tikai ar `workflow_dispatch`, **jo tas konfliktē ar
-GitHub “default setup”** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). `push`/`pull_request`/
-`schedule` aktivizētāju atjaunošanai vispirms nepieciešama **īpašnieka darbība**: Settings → Code security →
-CodeQL: Default → Advanced. Nepievienojiet `schedule:` aktivizētāju bez šīs pārslēgšanas — tas
-tikai radīs kļūmīgus palaidienus.
+analīzi un dažu minūšu laikā publicē brīdinājumus. Vispirms izlasiet `.github/workflows/codeql.yml`
+— tā galvenē ir paskaidrots, ka darbplūsma darbojas tikai ar `workflow_dispatch` **jo tā konfliktē ar
+GitHub "default setup"** (`CodeQL analyses from advanced configurations cannot be processed when
+the default setup is enabled`). `push`/`pull_request`/
+`schedule` palaidēju atjaunošanai vispirms nepieciešama **īpašnieka darbība**: Settings → Code security →
+CodeQL: Default → Advanced. Nepievienojiet `schedule:` palaidēju bez šīs pārslēgšanas — tas
+tikai radīs kļūmīgas palaišanas.
 
 **Pēc skaita samazināšanās sašauriniet bāzlīniju** — `node scripts/check/check-codeql-ratchet.mjs
 --update` ieraksta jauno izmērīto skaitu failā `quality-baseline.json` →
-`metrics.codeqlAlerts.value`, lai ratchet klusējot nepieļautu regresiju līdz vecajiem
-griestiem. Darbības piemērs (2026-09-02/03): PR #12502 novērsa 7 reālus brīdinājumus
-(13 → 6 izmērīti atvērtie brīdinājumi); PR #12530 sašaurināja iesaldēto bāzlīniju no 11 → 6,
-lai tā atbilstu faktiskajam stāvoklim; pēc tam atlikušie 6 brīdinājumi ar atsevišķu pamatojumu
-tika noraidīti, samazinot atvērto brīdinājumu skaitu līdz 0.
+`metrics.codeqlAlerts.value`, lai ratchet klusi nepieļautu regresiju atpakaļ līdz vecajam slieksnim.
+Darba piemērs (2026-09-02/03): PR #12502 izlaboja 7 reālus brīdinājumus
+(13 → 6 izmērīti atvērtie); PR #12530 sašaurināja fiksēto bāzlīniju no 11 → 6, lai tā atbilstu;
+pēc tam atlikušie 6 tika noraidīti ar katram brīdinājumam pievienotu pamatojumu, līdz atvērto
+brīdinājumu skaits sasniedza 0.
 
-**Brīdinājumu noraidīšana ir operatora lēmums (Hard Rule #14)** — nekad nenoraidiet CodeQL brīdinājumu
-bez tehniskā pamatojuma ierakstīšanas noraidīšanas komentārā: `won't fix`, ja to pieprasa
-augšupējais protokols, `used in tests`, ja tas ir testa aprīkojums, `false positive`, ja tas ir
-sanitizētājs, ko CodeQL nespēj saskatīt (precedents: `docs/security/ERROR_SANITIZATION.md`).
+**Noraidīšana ir operatora lēmums (stingrais noteikums #14)** — nekad nenoraidiet CodeQL brīdinājumu
+bez tehniskā pamatojuma ierakstīšanas noraidīšanas komentārā: `won't fix` augšupējas protokola
+prasības gadījumā, `used in tests` testa fiktīva objekta gadījumā, `false positive`
+sanitizatoram, ko CodeQL nespēj saskatīt (precedents: `docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Testu atkārtošanas politika (WS5.4, v3.8.49)
+## Testēšanas atkārtošanas politika (WS5.4, v3.8.49)
 
-Atkārtošana tiek konfigurēta katram izpildītājam atsevišķi, nekad globāli — vispārēja atkārtošana pārvērš reālas regresijas
-neredzamās nestabilitātēs:
+Atkārtošana tiek piemērota katram palaidējam atsevišķi, nevis globāli visiem — vispārēja atkārtošana reālas regresijas pārvērš par neredzamām nejaušām kļūmēm:
 
-| Izpildītājs      | Politika                                                                                                                       | Kāpēc                                                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` tikai CI vidē ar `trace: on-first-retry`                                                                          | Pārlūkprogrammas/tīkla laika parametri ir patiesi nedeterministiski; viens atkārtojums ar trasējumu pārvērš nestabilitāti diagnosticējamā artefaktā |
-| Vitest           | NAV globālas atkārtošanas. Pierādīti nestabilam testam piešķir tiešu katra testa atkārtošanu (redzama izmaiņās, pārskatīta PR) | Nestabilo testu izolācijas saraksts tiek glabāts repozitorijā un nekad nav necaurredzams                                                            |
-| node:test (unit) | Atkārtošanas NAV nekad                                                                                                         | Nestabils vienībtests ir testa kļūda — izlabojiet to, nevis mēģiniet izpildīt vēlreiz                                                               |
+| Palaidējs        | Politika                                                                                                                                                     | Kāpēc                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` tikai CI vidē, ar `trace: on-first-retry`                                                                                                       | Pārlūkprogrammas/tīkla laiks patiešām nav deterministisks; atkārtošana ar trasējumu nejaušu kļūmi pārvērš diagnosticējamā artefaktā |
+| Vitest           | Globāla atkārtošana NAV atļauta. Pārbaudīti nejauši kļūdainam testam tiek iestatīta skaidri norādīta atkārtošana katram testam (redzama diff, pārskatīta PR) | Nodrošina, ka izolēto testu saraksts atrodas repozitorijā un nekad nav necaurredzams                                                |
+| node:test (unit) | Atkārtošana NEKAD nav atļauta                                                                                                                                | Nejauši kļūdains vienības tests ir kļūda testā — izlabojiet to, nevis palaidiet vēlreiz                                             |
 
-Mērķa SLO pēc nestabilitātes telemetrijas ieviešanas (WS5.2/5.3): <1% nestabilitātes līmenis katram testam
-(“labot nekavējoties” slieksnis), ≥95% sekmīgas izpildes līmenis katram konveijeram. Nozares atsauces vērtības —
-jāpārkalibrē atbilstoši mūsu pašu mērījumiem.
+Mērķa SLO, kad būs pieejama nejaušo kļūmju telemetrija (WS5.2/5.3): <1% nejaušo kļūmju īpatsvars katram testam
+(“labot nekavējoties” slieksnis), ≥95% sekmīgas izpildes īpatsvars katrā konveijerā. Nozares atsauces vērtības —
+pārkalibrēt, balstoties uz mūsu pašu mērījumiem.
 
 ## Laidiena līmeņa sprūdrata novirze (WS5.5, v3.8.49)
 
@@ -681,60 +918,68 @@ pamatojuma ierakstu. Nekad neuzveliet kombinācijas novirzi līdzstrādnieka PR 
 nemainiet bāzes līmeni katram PR atsevišķi (tas slēpj reālas regresijas). Vispirms nošķiriet cēloni: atveidojiet
 kļūdu pret tīro galotni pārbaudes darba kokā, pirms pieņemat, ka to izraisīja jūsu PR.
 
-## Ģenerētie faili un atvasinātās bāzlīnijas (ierakstītas laidiena laikā)
+## Ģenerētie faili un atvasinātās bāzlīnijas (ierakstītas laidiena izveides laikā)
 
-Plāns 2026-11-13 („atvasinātie skaitļi un teksti tiek atrisināti tikai laidiena laikā”): funkcijas PR maina
+Plāns 2026-11-13 (“atvasinātie skaitļi un teksti tiek atrisināti tikai laidiena izveides laikā”): funkcionalitātes PR maina
 **avotu** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, prasmju katalogu,
-bezmaksas līmeņa katalogu un jaunu e2e specifikāciju. Tas nepārrēķina no šī avota iegūtos failus
-un neieraksta izmērītu uzlabojumu bāzlīnijā. Šie faili tiek pārrakstīti vienreiz, veicot laidiena
-atsvaidzināšanu (`release:refresh-derived`) vai nakts atsvaidzināšanas PR. Pirms tam katrs saistītais
-PR ietvēra savu pārrēķināto kopiju, kas konfliktēja ar nākamo sapludināšanu (2026-11-13:
-30 no 321 atvērtā PR pārrakstīja `PROVIDER_REFERENCE.md`, bet 26–28 pārrakstīja README diagrammas).
+bezmaksas līmeņa katalogu un jaunu e2e specifikāciju. Tas neģenerē no šī avota aprēķinātos failus
+un neieskaita izmērītu uzlabojumu bāzlīnijā. Šie faili tiek pārrakstīti vienreiz, laidiena
+atsvaidzināšanas laikā (`release:refresh-derived`) vai nakts atsvaidzināšanas PR ietvaros. Pirms tam
+katram blakus esošajam PR bija sava atkārtoti ģenerētā kopija, kas konfliktēja ar nākamo sapludināšanu
+(2026-11-13: 30 no 321 atvērtā PR pārrakstīja `PROVIDER_REFERENCE.md`, bet 26–28 pārrakstīja README diagrammas).
 
-**Aizsargs.** `check:pr-derived-paths` (`pr-test-policy` darbs) neiztur funkcijas PR, kas maina
+**Aizsargs.** `check:pr-derived-paths` (darbs `pr-test-policy`) aptur funkcionalitātes PR, kas maina
 kādas saimes failu no `config/quality/derived-paths/`:
 
-| Saime       | Faili                                                                                                                                                                                | Pārraksta                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; divpadsmit ģenerētie README SVG; `skills/*/references/**`; `SKILL.md` faili, kuriem nav pielāgota bloka | `release:refresh-derived` (fakti), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                    | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                     |
+| Saime       | Faili                                                                                                                                                                                                                                                    | Pārraksta                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; divpadsmit ģenerētie README SVG; `skills/*/references/**`; `SKILL.md` faili, kuriem nav pielāgota bloka | `release:refresh-derived` (fakti, docker-pulls), `node scripts/release/reach-facts.mjs` (nakts režīmā), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                        | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                          |
 
-Rakstītāji (`release/v*`, `chore/derived-*` un `chore/bank-ratchet-*` bāzlīnijām) ir atbrīvoti no šī
-ierobežojuma; tāpat arī PR, kas maina tikai vienu saimi kopā ar tās pavadošajiem failiem
-(`generated` gadījumā — ģeneratoru skriptiem, to testiem, aģenta prasmju ievadēm —
-`src/shared/constants/agentSkills.ts`, manuāli rakstīto `skills/**` dokumentāciju,
-`docs/openapi.yaml` — un `changelog.d/**`), piemēram, varoņa izkārtojuma izmaiņu kopā ar
-pārrēķināto SVG vai prasmju labojumu, kura tests nolasa pārrēķinātos `SKILL.md` failus.
-`SKILL.md` fails ar manuāli rakstītu `<!-- skill:custom-start -->` bloku nav šajā saimē:
-tā pielāgoto bloku drīkst rediģēt blakus funkcijas izmaiņām.
+Rakstītāji (`release/v*`, `chore/derived-*` un bāzlīnijām `chore/bank-ratchet-*`) ir atbrīvoti no šī
+ierobežojuma; tāpat arī PR, kas maina tikai vienu saimi kopā ar tās pavadoņiem (saimei `generated`:
+ģeneratoru skriptiem, to testiem, aģentu prasmju ievades datiem — `src/shared/constants/agentSkills.ts`,
+manuāli rakstītajai `skills/**` dokumentācijai, `docs/openapi.yaml` — un `changelog.d/**`), piemēram,
+varoņa izkārtojuma izmaiņa kopā ar tās atkārtoti ģenerēto SVG vai prasmju labojums, kura tests nolasa
+atkārtoti ģenerētos `SKILL.md` failus. `SKILL.md`, kurā ir manuāli rakstīts
+`<!-- skill:custom-start -->` bloks, nav šīs saimes daļa: tā pielāgotais bloks paliek rediģējams blakus funkcionalitātei.
 
-**Pārbaudes katram vārtu režīmam** (`scripts/check/lib/gateMode.mjs`; palīgs
+Bāreņu tīrīšana arī netiek vērtēta pēc saimēm: PR drīkst dzēst `docs/i18n/<locale>/<doc>`, ja sapludināšanas
+bāze saturēja šo spoguli un `<doc>` vairs nepastāv PR gala stāvoklī, kā arī drīkst rediģēt
+`.i18n-state.json` tikai tādēļ, lai no `sources` izņemtu šādus dokumentus. Aizsargs uzskaita šos
+failus sadaļā `orphan-cleanup`. Dokumenta spoguļa dzēšana, ja pats dokuments joprojām pastāv, joprojām
+ir pārkāpums: neviens cits konveijers šo stāvokli neizseko, un `llm.txt` un `CHANGELOG.md` spoguļiem ir
+savi rakstītāji.
+
+**Pārbaudes atbilstoši vārtu režīmam** (`scripts/check/lib/gateMode.mjs`; palīgmodulis
 `scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Pārbaude                                                                         | `release` (push, grafiks, laidiena PR, lokāli)                                   | `pr` (funkcijas PR, rindas pakete)                                                                                                                                                                                 |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check:agent-skills-sync`                                                        | Katrai prasmei jāatbilst ģeneratora izvadei                                      | Tikai tām prasmēm, kuru ģenerēto tekstu (ārpus pielāgotā bloka) vai `references/` maina PR; citādi `SKIP reason=pr-mode`                                                                                           |
-| `check:generated-artifacts` (README SVG + e2e laiki; nepieciešama pilna vēsture) | Katram SVG jāatbilst tā ģeneratoram; katrai specifikācijai jābūt laika ierakstam | Tikai tos artefaktus, kurus maina PR; pārējiem `SKIP reason=pr-mode`; ja nav diff bāzes → tiek vērtēts katrs artefakts (drošības nolūkā neveiksmīgs rezultāts)                                                     |
-| README SVG baitu salīdzināšanas testi (`tests/unit/docs/readme-*-svg.test.ts`)   | Katrs SVG                                                                        | Tikai tas SVG, kuru maina PR, ja bāzi izdodas atrisināt; `test-unit` seklajā PR izrakstā bāzes nav, tāpēc tests tiek izlaists ar `SKIP reason=base-unresolved`, bet `check:generated-artifacts` veic salīdzināšanu |
-| e2e laiku pilnīgums (`tests/unit/balance-e2e-shards.test.ts`)                    | Katrai specifikācijai jābūt ierakstam                                            | Tāds pats noteikums kā SVG testiem (jauna specifikācija tiek palaista ar mediānas svaru)                                                                                                                           |
-| `check-quality-ratchet.mjs --require-tighten`                                    | Neierakstīts uzlabojums izraisa kļūmi (izņemot `_policy`)                        | Uzlabojums tiek ziņots, bet nekad neizraisa kļūmi; regresija joprojām izraisa kļūmi                                                                                                                                |
+| Pārbaude                                                                    | `release` (push, schedule, release PR, local)                                                  | `pr` (feature PR, queue batch)                                                                                                                                                                                         |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | katram skill jābūt vienādam ar ģeneratora izvadi                                               | tikai tie skill, kuru ģenerēto tekstu (ārpus pielāgotā bloka) vai `references/` PR modificē; pretējā gadījumā `SKIP reason=pr-mode`                                                                                    |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | katram SVG jābūt vienādam ar tā ģeneratora izvadi; katrai specifikācijai jābūt laika ierakstam | tikai tos artefaktus, kurus PR modificē; pārējiem `SKIP reason=pr-mode`; ja nav diff bāzes → tiek vērtēts katrs artefakts (fail-closed)                                                                                |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | katrs SVG                                                                                      | tikai to SVG, kuru PR modificē, ja bāze tiek atrisināta; `test-unit` seklajam PR checkout nav bāzes, tāpēc tur tests tiek izlaists ar `SKIP reason=base-unresolved`, un salīdzināšanu veic `check:generated-artifacts` |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | katrai specifikācijai jābūt ierakstam                                                          | tāds pats noteikums kā SVG testiem (jauna specifikācija tiek palaista ar mediāno svaru)                                                                                                                                |
+| `check-quality-ratchet.mjs --require-tighten`                               | neiegrāmatots uzlabojums izraisa kļūmi (izņemot `_policy`)                                     | par uzlabojumu tiek ziņots, bet tas nekad neizraisa kļūmi; regresija joprojām izraisa kļūmi                                                                                                                            |
 
-Release režīms saglabā tos pašus pārbaudes rezultātus, izejas kodus un ziņojumus, kas šīm pārbaudēm bija pirms sadalīšanas; tiek pievienota ne vairāk kā viena rinda, kurā norādīts noteiktais režīms (`[agent-skills-sync] mode=release (auto: local run)`).
-Testi tiek izlaisti, izmantojot node:test opciju `{ skip: releaseOnlyUnlessTouched(...) }`, ko
-`check:test-masking` uzskaita tikai pārskata blokā (tā nav ne `.skip(`, ne `{ skip: true }`, tāpēc
-tā netiek uzskatīta par stingru izlaišanu). `check:generated-artifacts` tiek palaista tur, kur bāzi var
-noteikt: darbā `lint` (`fetch-depth: 0`), uzreiz pēc `check:agent-skills-sync`. Lokāli
-`npm run check:generated-artifacts -- --mode=pr` parāda, ko šis solis pārbauda PR gadījumā. `check:docs-counts`
-nodrošinātāju kopskaita savstarpējā pārbaude (“Provider reference total (doc vs live modules)”) ir daļa no
-skaitīšanas pārbaudes un seko tās pašas režīmiem.
+Izlaides režīms saglabā šo pārbaužu iepriekšējos spriedumus, izejas kodus un ziņojumus pēc
+sadalīšanas; maksimāli tiek pievienota viena rinda, kurā nosaukts atrisinātais režīms
+(`[agent-skills-sync] mode=release (auto: local run)`). Testi tiek izlaisti, izmantojot node:test
+opciju `{ skip: releaseOnlyUnlessTouched(...) }`, ko `check:test-masking` uzskaita tikai pārskata
+blokā (tas nav ne `.skip(`, ne `{ skip: true }`, tāpēc netiek uzskatīts par stingru izlaišanu).
+`check:generated-artifacts` darbojas tur, kur bāze ir atrisināma: darbā `lint` (`fetch-depth: 0`),
+uzreiz pēc `check:agent-skills-sync`. Lokāli
+`npm run check:generated-artifacts -- --mode=pr` parāda, ko šis solis vērtē PR gadījumā. `check:docs-counts`
+nodrošinātāju kopskaita savstarpējā pārbaude ("Provider reference total (doc vs live modules)") ir
+daļa no skaitījumu vārtejas un seko šīs vārtejas režīmiem.
 
-Tīši nav iekļauti nevienā grupā: cilvēku noteiktie politikas faili (`gate-manifest.json`, atļauto saraksti,
-`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) un ierobežojumi, kuru
-rediģēšana līdzdarbā ar kodu var būt nepieciešama funkcionalitātes PR (`quality-baseline.json` metrikas
-ieraksti, tipa pārbaudes, failu izmēra un sarežģītības bāzes, `eslint-suppressions.json` — pirmsiesniegšanas
-ESLint palaišana to saīsina, kad PR novērš iesaldētu pārkāpumu). Arī `src/i18n/routeNamespaces.generated.json`
-tiek ģenerēts, bet paliek funkcionalitātes PR: lietotne to importē izpildlaikā, tāpēc tas nevar gaidīt
-atsvaidzināšanu.
+Apzināti neietilpst nevienā grupā: cilvēku noteiktie politikas faili (`gate-manifest.json`, atļauto
+vērtību saraksti, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`)
+un griesti, kas funkcionalitātes PR var būt jārediģē kopā ar kodu
+(`quality-baseline.json` metriku ieraksti, tipa pārbaudes/faila izmēra/sarežģītības bāzes,
+`eslint-suppressions.json` — to pirmskomitēšanas ESLint palaišana saīsina, kad PR novērš iesaldētu
+pārkāpumu). Arī `src/i18n/routeNamespaces.generated.json` ir ģenerēts, taču funkcionalitātes PR tas
+paliek: lietotne to importē izpildlaikā, tāpēc tas nevar gaidīt atsvaidzināšanu.
 
 ## Sprūdrata samazinājumu uzkrāšana — lejupvērstais virziens (#8584)
 
@@ -844,42 +1089,56 @@ savienojuma kļūdu un nekad nepārtrauc sesijas.
 
 ---
 
-## Racionalizācijas neizpildīto darbu saraksts (ROI pārskats — 9. fāze, 3. vilnis)
+## Racionalizācijas neizskatīto darbu saraksts (ROI pārskats — 9. fāze, 3. vilnis)
 
 Šis inventārs tika saskaņots ar `ci.yml` 2026-06-17 (iepriekšējā versijā nebija iekļauti
 `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
 `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
 `check:codeql-ratchet`, `check:pr-evidence`). Saskaņotās kopas ROI pārskatā
-tika identificēti šādi racionalizācijas kandidāti. **Apvienojumi ir mehāniskas CI
-izmaiņas; pārslēgšanas/noņemšanas ir politikas lēmumi, kas atstāti operatora ziņā.** Nekas no tālāk minētā vēl nav piemērots.
+tika identificēti šādi racionalizācijas kandidāti. **Apvienošanas ir mehāniskas CI
+izmaiņas; ieslēgšana/izslēgšana un noņemšana ir politikas lēmumi, kas paliek operatora ziņā.** Nekas no tālāk minētā vēl nav piemērots.
 
-**Arī iepriekš nedokumentēti** (informatīvi, ar zemu signāla līmeni): `docs-lint` darbs
-(markdownlint + Vale, visam darbam `continue-on-error`) un atsevišķās skeneru darbplūsmas
+**Arī iepriekš nedokumentēts** (informatīvs, ar zemu signāla līmeni): `docs-lint` darbs
+(markdownlint + Vale, visam darbam iestatīts `continue-on-error`) un atsevišķās skeneru darbplūsmas
 `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` atrodas
-`quality-baseline.json`, taču nav sasaistīts ar bloķējošu sliekšņa pārbaudi `ci.yml` — metrika
-pašlaik nav izmantota.
+`quality-baseline.json`, taču `ci.yml` tas nav savienots ar bloķējošu sliekšņa pārbaudi — metrika
+pašlaik ir bāreņmetrika.
 
-### Apvienošana / dublikātu novēršana (mehāniski, ar zemāku risku)
+### Apvienošana / dublikātu novēršana (mehāniski, zemāks risks)
 
 Katrs kandidāts tika pārbaudīts pret aktīvo vārtu stāvokli 2026-06-17 (uzticies, bet pārbaudi);
-vairāki “acīmredzami” apvienojumi izrādījās slēpjam parādus, un tie **nav tīri aizstājami**.
+vairākas “acīmredzamas” apvienošanas izrādījās slēpjam tehnisko parādu un **nav tīri aizvietojamas.
 
-- **`check:docs-sync` darbojas divreiz** — atsevišķi `lint` darbā un vēlreiz `check:docs-all` iekšienē (`docs-sync-strict`), kā arī husky pirmskomitēšanas āķī. ✅ **PABEIGTS** — atsevišķais `lint` izsaukums noņemts.
-- **CVE skenēšana** — ❌ **NAV tīri apvienojama.** `audit:deps` bloķē kritiskus ieteikumus un nepilnīgus auditus visos piecos bloķēšanas failos, savukārt saskaņā ar pašreizējo politiku par augsta līmeņa ieteikumiem ziņo kā par brīdinājumiem; `check:vuln-ratchet` (osv) neizdodas tikai tad, ja salīdzinājumā ar repozitorijā iekļauto bāzlīniju ir regresija, un, ja tas ir nepieciešams, noraida trūkstošus mērījumus. Atšķirīga semantika — `audit:deps` noņemšana zaudētu absolūto kritisko vārtu pārbaudi un neatkarīgos pakotņu audita apliecinājumus. Saglabāt abus.
-- **Ciklu noteikšana** — ✅ **PABEIGTS** (#15159 G-01/G-02). Iepriekšējā teksta versija šeit sauca `check:cycles` par “zaļajiem, atlasītajiem” vārtiem un pamatoja tā saglabāšanu kā bloķējošu, jo `check:circular-deps` (dpdm) ziņoja par 91 ciklu. Šis zaļais statuss bija **kļūdaini zaļš**: `check:cycles` skenēja 5 apakšdirektorijas (450 failus), atpazina tikai statiskus `import|export … from` un izmeta visus `@/` un `@omniroute/open-sse/` specifikatorus, tāpēc nespēja pamanīt dinamiskās importēšanas un aliasu ciklus, kas dominēja repozitorijā. Labots: vārti tagad šķērso `src` + `open-sse` (5023 failus), apkopo specifikatorus no TypeScript AST (tādējādi `import("…")` tiek ņemts vērā, bet tipa pozīcijā esošais `typeof import("…")` netiek ņemts vērā) un atrisina tsconfig `paths`. Tiek atrasti **14** cikli, nevis 0. Tā kā 14 iepriekš pastāvošus ciklus vārtu PR ietvaros nevar novērst, `check:cycles` tagad ir **sliekšņa pārbaude** (`--ratchet`, griesti `metrics.cycles.value = 14` failā `quality-baseline.json`, `direction: down`) — tā bloķē jebkādu _regresiju_, un skaits var tikai samazināties. CI palaiž `npm run check:cycles:ratchet`. Samazināšanas darbi tiek veikti kopā ar **A-01**. `check:circular-deps` (dpdm) paliek informatīvs kā plašāks otrais viedoklis.
-- **Sarežģītība** — ✅ **PABEIGTS** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): viena ESLint caurskate, skaitīšana pēc ruleId, lai ciklomātiskās sarežģītības + maksimālo rindu un kognitīvās sarežģītības bāzlīnijas paliktu neatkarīgas; atsevišķās `check:complexity` / `check:cognitive-complexity` pārbaudes paliek lokālai `--update` izmantošanai.
-- **`/api` pret halucinācijām** — ✅ **PABEIGTS** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): viena FS inventarizācija `src/app/api`, openapi-routes + docs-symbols joprojām ziņo neatkarīgi; atsevišķās pārbaudes paliek lokālai palaišanai.
-- **`check:node-runtime` darbojas 11 darbos** — ⚠️ **zems ROI.** Katrs izmanto atsevišķu izpildītāju, un pārbaude ilgst mazāk nekā 1 sekundi; kopējais ietaupījums ir aptuveni 10 sekundes, zaudējot lētu katra darba aizsargmehānismu. Nav vērts radīt šādas izmaiņas.
-- **`typecheck:noimplicit:core` CI lint darbā** — ✅ **noņemts no lint darba** (bija informatīvs ar `continue-on-error`); bloķējošo tipu virsmu nodrošina `typecheck:core` + `check:type-coverage`. Lokālais skripts saglabāts.
+- **`check:docs-sync` darbojas divreiz** — atsevišķi `lint` darbā un vēlreiz `check:docs-all` iekšienē (`docs-sync-strict`) un husky pirmskomita āķī. ✅ **PABEIGTS** — atsevišķais `lint` izsaukums noņemts.
+- **CVE skenēšana** — ❌ **NAV tīra apvienošana.** `audit:deps` bloķē augstas un kritiskas konsultācijas (izpildēs, kas nav PR, un tajos pieprasījumos, kuros mainīts atkarību manifests) un nepilnīgus auditus visos piecos bloķēšanas failos. `check:vuln-ratchet` (osv) neizdodas, ja salīdzinājumā ar repozitorijā reģistrēto bāzlīniju ir _regresija_, kā arī noraida trūkstošus mērījumus, kad tie ir nepieciešami. Saglabāt abus, lai paturētu fiksēto npm smaguma slieksni, neatkarīgus pakotņu audita apliecinājumus un OSV bāzlīnijas pārbaudi.
 
-### Pārslēgt / izlemt (operatora politika)
+### Izņēmumi atkarību drošības konsultācijām
 
-- `check:openapi-security-tiers` (informatīvs) — ❌ **nav tīri pārslēdzams.** Tas iziet ar kodu 0, bet brīdina, ka vairākām `traffic-inspector` maršrutētām zem `LOCAL_ONLY_API_PREFIXES` trūkst anotācijas `x-loopback-only: true`. Tās ieviešanai vispirms jāpievieno šīs anotācijas `openapi.yaml`.
-- `typecheck:noimplicit:core` (informatīvs) — lielā mērā pārklāts ar bloķējošo `check:type-coverage` sliekšņa pārbaudi. Pārslēgt uz sliekšņa pārbaudi vai noņemt lieko otro `tsc` caurlaidi.
-- `test:vitest:ui` (tagad **bloķējošs**) — iepriekš pastāvošās kļūmes ir skaidri izslēgtas `vitest.config.ts` ar `// #8618` izsekošanas komentāriem; jaunas kļūmes izraisa darba neizdošanos.
-- `check:secrets` (gitleaks, bloķējoša sliekšņa pārbaude, iesaldēta pie 3 dokumentētiem viltus pozitīviem rezultātiem) — iekļaut atļauto sarakstā visus 3, lai sasniegtu 0, vai pazemināt uz informatīvu. Pārklājas ar GitHub sākotnējo noslēpumu skenēšanu + `check:public-creds`.
-- `check:pr-evidence` (bloķējošs, meklē tekstu PR pamattekstā) — augsts viltus pozitīvu rezultātu risks; ja to noņem, vājinās Hard Rule #18 izpilde, tāpēc šis ir patiess politikas lēmums.
-- `semgrep` (atsevišķs informatīvs) — pārklājas ar CodeQL OWASP grupu pārbaudēs; sasaistīt tā bāzlīniju ar sliekšņa pārbaudi vai noņemt.
+`config/quality/dependency-audit-exceptions.json` satur konsultācijas, kuras `audit:deps` un
+`check:vuln-ratchet` atliek, kamēr labojumu nevar ieviest (`scripts/lib/dependency-audit-exceptions.mjs`).
+Ierakstā ir norādīta viena pakotne, kuras versija ir zem norādītās, GHSA ID, uz kuriem tas attiecas, izstrādes
+atkarības, kurām atļauts to pieprasīt, `expiresAt`, uzskaites uzdevums un iemesls. Ieraksts ir spēkā tikai tad, ja:
+
+- katra attiecīgās pakotnes kopija, kas šajā bloķēšanas failā ir zem labojuma versijas, ir `dev: true` un to pieprasa tikai uzskaitītās izstrādes atkarības (ražošanas ceļš izraisa vārtu neizdošanos);
+- konsultācija ir uzskaitīta un nav kritiska (jauna vai kritiska konsultācija joprojām bloķē);
+- tai nav beidzies termiņš un jaunākie laidieni sadaļā `retireWhenLatest` vēl nav atkarīgi no labotās galvenās versijas.
+
+Ieraksta pievienošana vai pagarināšana ir īpašnieka lēmums. Pašreizējais ieraksts: `tar`, kura versija ir zem 8.0.0 (#21921).
+
+- **Ciklu noteikšana** — ✅ **PABEIGTS** (#15159 G-01/G-02). Vecajā tekstā `check:cycles` tika saukts par “zaļajiem, atlasītajiem” vārtiem, un to bija pamats saglabāt kā bloķējošu, jo `check:circular-deps` (dpdm) ziņoja par 91 ciklu. Šis zaļais statuss bija **nepatiesi zaļš**: `check:cycles` pārbaudīja 5 apakšdirektorijas (450 failus), atpazina tikai statiskas `import|export … from` konstrukcijas un izmeta visus `@/` un `@omniroute/open-sse/` specifikatorus, tāpēc nespēja ieraudzīt dinamiskās importēšanas un aizstājvārdu ciklus, kas dominēja repozitorijā. Labots: vārti tagad izstaigā `src` + `open-sse` (5023 failus), apkopo specifikatorus no TypeScript AST (tādējādi `import("…")` tiek ieskaitīts, bet tipa pozīcijā esošs `typeof import("…")` netiek) un atrisina tsconfig `paths`. Tas atrod **14** ciklus, nevis 0. Tā kā 14 iepriekš pastāvošus ciklus nevar novērst vārtu PR, `check:cycles` tagad ir **sliekšņa pārbaude** (`--ratchet`, griesti `metrics.cycles.value = 14` failā `quality-baseline.json`, `direction: down`) — tā bloķē jebkuru _regresiju_, un skaits var tikai samazināties. CI izpilda `npm run check:cycles:ratchet`. Samazināšana notiek kopā ar **A-01**. `check:circular-deps` (dpdm) paliek kā informatīvs otrais viedoklis.
+- **Sarežģītība** — ✅ **PABEIGTS** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): viena ESLint caurskate, skaitīšana pēc ruleId, lai ciklomātiskās sarežģītības + maksimālā rindu skaita un kognitīvās sarežģītības bāzlīnijas paliktu neatkarīgas; atsevišķie `check:complexity` / `check:cognitive-complexity` paliek lokālai `--update` izmantošanai.
+- **`/api` halucināciju novēršana** — ✅ **PABEIGTS** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): viens FS inventārs no `src/app/api`, openapi-routes + docs-symbols joprojām ziņo neatkarīgi; atsevišķie pārbaudes rīki paliek lokālām izpildēm.
+- **`check:node-runtime` darbojas 11 darbos** — ⚠️ **zems ROI.** Katrs ir atsevišķs izpildītājs, un pārbaude ilgst mazāk nekā 1 s; kopējais ietaupījums ir aptuveni 10 s, taču tiktu zaudēts lēts katra darba aizsargmehānisms. Izmaiņu veikšana nav tā vērta.
+- **`typecheck:noimplicit:core` CI lint darbā** — ✅ **noņemts no lint darba** (bija informatīvs ar `continue-on-error`); bloķējošo tipu virsmu veido `typecheck:core` + `check:type-coverage`. Lokālais skripts saglabāts.
+
+### Ieslēgt / izlemt (operatora politika)
+
+- `check:openapi-security-tiers` (informatīvs) — ❌ **To nevar tīri ieslēgt.** Tas iziet ar kodu 0, bet brīdina, ka vairākām `traffic-inspector` maršrutēm zem `LOCAL_ONLY_API_PREFIXES` trūkst anotācijas `x-loopback-only: true`. Lai to ieviestu, šīs anotācijas vispirms jāpievieno `openapi.yaml`.
+- `typecheck:noimplicit:core` (informatīvs) — lielā mērā aizstāts ar bloķējošo `check:type-coverage` sliekšņa pārbaudi. Pārveidot par sliekšņa pārbaudi vai noņemt lieko otro `tsc` caurlaidi.
+- `test:vitest:ui` (tagad **bloķējošs**) — iepriekš pastāvošās kļūmes ir skaidri izslēgtas `vitest.config.ts`, izmantojot uzskaites komentārus `// #8618`; jaunas kļūmes izraisa darba neizdošanos.
+- `check:secrets` (gitleaks, bloķējoša sliekšņa pārbaude, iesaldēta pie 3 dokumentētiem viltus pozitīviem rezultātiem) — iekļaut atļauto sarakstā visus 3, lai sasniegtu 0, vai pazemināt uz informatīvu pārbaudi. Pārklājas ar GitHub iebūvēto noslēpumu skenēšanu + `check:public-creds`.
+- `check:pr-evidence` (bloķējoša, meklē PR pamatteksta prozā) — augsts viltus pozitīvu rezultātu risks; ja to noņem, tiek vājināta Hard Rule #18 ievērošanas kontrole, tāpēc šis ir patiess politikas lēmums.
+- `semgrep` (atsevišķs informatīvs rīks) — pārklājas ar CodeQL OWASP grupu pārbaudēs; savienot tā bāzlīniju ar sliekšņa pārbaudi vai noņemt.
 
 ## Saistītā dokumentācija
 

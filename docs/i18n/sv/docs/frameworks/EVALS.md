@@ -4,19 +4,17 @@
 
 ---
 
-> **Sanningskälla:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Senast uppdaterad:** 2026-06-28 — v3.8.40
+> **Sanningens källa:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute levereras med ett generiskt utvärderingsramverk som du kan använda för att prestandatesta routningskonfigurationer, enskilda leverantörer/modeller eller de medföljande sviterna med referenstestfall ("golden set").
-Använd det för att verifiera routningsändringar, validera nya leverantörer och införa kvalitetsgrindar för versioner innan de lanseras i produktionstrafiken.
+OmniRoute levererar ett generiskt utvärderingsramverk som du kan använda för att benchmarka routingkonfigurationer, enstaka providers/models eller de medföljande "golden set"-sviterna. Använd den för att verifiera ruttändringar, validera nya leverantörer och gate-releaser innan du marknadsför dem till produktionstrafik.
 
-Ramverket är implementerat som:
+Ramverket implementeras som:
 
-- En ren körmotor (`src/lib/evals/evalRunner.ts`) som registrerar inbyggda sviter i minnet, utvärderar utdata mot förväntade kriterier och sammanställer resultatkort.
-- Ett beständighetslager (`src/lib/db/evals.ts`) för anpassade (användardefinierade) sviter och historiska körningar i SQLite.
-- Ett orkestreringslager (`src/lib/evals/runtime.ts`) som kör varje testfall genom att skicka verkliga anrop till `POST /v1/chat/completions`, registrerar latens och utdata samt sparar körningen.
-- REST-slutpunkter under `/api/evals/*` (endast med hanteringsautentisering).
-- En instrumentpanelsvy på `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- En ren löpare (`src/lib/evals/evalRunner.ts`) som registrerar inbyggda sviter i minnet, utvärderar utdata mot förväntade kriterier och samlar styrkort.
+- Ett persistenslager (`src/lib/db/evals.ts`) för anpassade (användardefinierade) sviter och historiska körningar i SQLite.
+- Ett orkestreringslager (`src/lib/evals/runtime.ts`) som exekverar varje fall genom att skicka riktiga anrop till `POST /v1/chat/completions`, fångar latens och utdata och fortsätter att köra.
+- REST slutpunkter under `/api/evals/*` (endast management-auth).
+- En instrumentpanelsyta vid `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Begrepp
 

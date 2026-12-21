@@ -501,12 +501,12 @@ export function hasPartialRetainedTeamUsage(teamId: string, start: string, reset
 export function advanceTeamBudgetWindow(team: Team, nowMs = Date.now()): Team {
   if (!team.maxBudgetUsd || !team.budgetDuration || !team.budgetResetAt) return team;
   const durationMs = BUDGET_DURATION_MS[team.budgetDuration];
-  let resetAtMs = Date.parse(team.budgetResetAt);
+  const resetAtMs = Date.parse(team.budgetResetAt);
   if (!Number.isFinite(resetAtMs)) throw new Error("Team budget reset metadata is invalid");
-  if (resetAtMs > nowMs) return team;
-  const elapsedWindows = Math.floor((nowMs - resetAtMs) / durationMs) + 1;
-  resetAtMs += elapsedWindows * durationMs;
-  const nextReset = new Date(resetAtMs).toISOString();
+  // Move by whole windows in either direction to keep the existing reset cadence.
+  const windowsToShift = Math.floor((nowMs - resetAtMs) / durationMs) + 1;
+  if (windowsToShift === 0) return team;
+  const nextReset = new Date(resetAtMs + windowsToShift * durationMs).toISOString();
   const updatedAt = new Date(nowMs).toISOString();
   const result = getDbInstance()
     .prepare(

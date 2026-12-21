@@ -88,10 +88,12 @@ describe("Cursor per-model usage table on the Quota card", () => {
   });
 
   it("keeps the card exactly as before when the aggregate call failed (no rows)", () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-01-01T00:00:00.000Z") });
+    // The card includes a live "resetsIn" countdown. A minute boundary
+    // between renders must not fail a comparison of the model-usage UI.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-11T12:00:00Z"));
     try {
       const withoutRows = renderCard({}).innerHTML;
-      vi.setSystemTime(new Date("2026-01-01T00:01:00.000Z"));
       expect(renderCard({ cursorModelUsage: undefined }).innerHTML).toBe(withoutRows);
       expect(renderCard({ cursorModelUsage: [] }).innerHTML).toBe(withoutRows);
       expect(renderCard({ cursorModelUsage: "garbage" }).innerHTML).toBe(withoutRows);

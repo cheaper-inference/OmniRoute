@@ -4,9 +4,7 @@
 
 ---
 
-ეს დოკუმენტი აღწერს იმპლემენტაციის გადაწყვეტილებას
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854)-ისთვის. საჯარო პროდუქტები
-წარმოდგენილია პროვაიდერთა ოთხი ოჯახის სახით. რეგიონი კავშირის მონაცემია და არა ცალკე პროდუქტი.
+ეს დოკუმენტი აღრიცხავს [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) ს განხორციელების გადაწყვეტილებას. საჯარო პროდუქტები წარმოდგენილია როგორც ოთხი მიმწოდებელი ოჯახი. რეგიონი არის კავშირის მონაცემები და არა ცალკეული პროდუქტი.
 
 ## გადაწყვეტილება
 
@@ -27,17 +25,16 @@ DashScope-თან თავსებად გაშვების დრო�
 ინტერფეისის მეშვეობით. Alibaba-სა და Qwen Cloud Token Plan-ის პროდუქტები იყენებენ endpoint-ების
 განსხვავებულ ოჯახებს, ამიტომ ოთხივე პროდუქტი რჩება პროვაიდერის ცალკეულ ID-ებად.
 
-## Endpoint-ების მატრიცა
+## ბოლო წერტილის მატრიცა
 
-| პროვაიდერის ოჯახი       | `global-sg`                                                              | `china-beijing`                                                      | გაცვლის ფორმატი |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
+| პროვაიდერის ოჯახი       | `global-sg`                                                              | `china-beijing`                                                      | მავთულის ფორმატი |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic        |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI           |
 
-API გასაღები და endpoint ერთსა და იმავე პროდუქტსა და რეგიონს უნდა ეკუთვნოდეს. რეგიონის არჩევა
-ცვლის წინასწარ განსაზღვრულ endpoint-ს, რომელსაც ვალიდაცია და ჩვეულებრივი მოთხოვნები იყენებს.
+API გასაღები და საბოლოო წერტილი უნდა ეკუთვნოდეს იმავე პროდუქტს და რეგიონს. რეგიონის არჩევა ცვლის წინასწარ დაყენებულ საბოლოო წერტილს, რომელიც გამოიყენება ვალიდაციისა და ნორმალური მოთხოვნებით.
 
 ## კავშირის კონტრაქტი
 

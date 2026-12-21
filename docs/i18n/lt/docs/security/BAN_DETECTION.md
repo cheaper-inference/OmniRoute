@@ -22,9 +22,9 @@ taip pat `open-sse/services/errorClassifier.ts`, kuriame apibrėžta negalutinė
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ir ją
 naudojanti 403 atsakymo apdorojimo šaka.
 
-## Integruotieji raktažodžiai
+## Integruoti raktiniai žodžiai
 
-Šios 7 poeilutės taikomos visada (neatsižvelgiant į didžiąsias ir mažąsias raides), kad ir koks būtų pasirinktinis sąrašas:
+Šios 7 poeilutės visada taikomos (neskiriamos didžiosios ir mažosios raidės), neatsižvelgiant į pasirinktinį sąrašą:
 
 ```
 account_deactivated
@@ -36,74 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Šis sąrašas keičiasi paslaugų teikėjams keičiant blokavimo formuluotes. Autoritetinga
-> kopija yra `ACCOUNT_DEACTIVATED_SIGNALS`, esanti `open-sse/services/accountFallback.ts`;
-> pirmiau pateiktą bloką laikykite momentine kopija.
+> Šis sąrašas tobulinamas, kai paslaugų teikėjai keičia savo draudimo formuluotę. Autoritetinga kopija yra `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; traktuokite aukščiau esantį bloką kaip momentinį vaizdą.
 
-### Ne blokavimas: operatoriaus išsprendžiami patvirtinimo raginimai
+### Ne draudimas: operatoriaus reikalaujami patvirtinimo raginimai
 
-`verify your account to continue` **anksčiau buvo** pirmiau pateiktame sąraše. Tai nėra
-blokavimo signalas ir dabar jis yra `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, kuris
-klasifikuojamas kaip atkuriama `PROJECT_ROUTE_ERROR`, užuot visam laikui nutraukus ryšį.
+`verify your account to continue`** būdavo** aukščiau esančiame sąraše. Tai nėra uždraudimo signalas ir dabar gyvena `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, kuris klasifikuojamas kaip atkuriamas `PROJECT_ROUTE_ERROR` o ne nutraukia ryšį.
 
-Google Cloud Code / Antigravity jį grąžina kaip `403 VALIDATION_REQUIRED`. Jis yra
-**laikinas ir pasireiškia sveikose, visą kvotą turinčiose paskyrose** — tai nustatyta
-veikiančiame diegime (2026-09-25, `proxy_logs`): vienas Antigravity ryšys per 10 minučių
-grąžino 33 tokias 403 klaidas ir liko `active`, o lygiagretus ryšys, turėjęs 100 % savo
-kvotos visuose 17 langų, buvo visam laikui užblokuotas dėl **vienos** tokios klaidos.
-Vienintelis skirtumas buvo tas, kuri užklausa atsitiktinai buvo aptarnauta.
+Google Cloud Code / Antigravity grąžina jį kaip `403 VALIDATION_REQUIRED`. Tai yra** trumpalaikiai ir suveikia sveikos, visiškai kvotos sąskaitos** — išmatuotas naudojant tiesioginį diegimą (2026-09-25, `proxy_logs`): vienas Antigravity ryšys per 10 minučių grąžino 33 iš šių 403 ir liko `active`, o brolis ryšys, turintis 100 % savo kvotos visuose 17 langų, buvo visam laikui uždraustas** viengungis** vienas. Vienintelis skirtumas buvo tas, kuris bandymas buvo įteiktas.
 
-Šis skirtumas svarbus, nes galutinis atitikmuo yra `permanent: true` (1 metų atvėsimo
-laikotarpis, automatiškai niekada neatkuriamas), o operatorius patvirtinimo raginimą
-pašalina naršyklėje. Palikus šią frazę blokavimo sąraše, atkuriama cloud-code 403 šaka,
-esanti `classifyProviderError`, taip pat tapo nepasiekiama šiai formuluotei, nes
-`accountDeactivated` įvertinama pirmiausia — todėl Gemini Code Assist projektų maršrutų
-atkūrimas, pridėtas
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) ir
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452), niekada negalėjo būti vykdomas.
+Skirtumas yra svarbus, nes terminalo atitiktis yra `permanent: true` (1 metų atšalimas, niekada automatiškai neatsinaujina), o operatorius išvalo patvirtinimo raginimą naršyklėje. Išlaikius frazę draudimų sąraše, atkuriamoji debesies kodo 403 šaka `classifyProviderError` buvo nepasiekiama šiai formuluotei, nes `accountDeactivated` įvertinamas pirmiausia — todėl projekto maršruto atkūrimas, pridėtas prie Gemini Code Assist [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) ir [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) niekada negalėjo būti paleistas.
 
-Trys gretimos, **atskiros** signalų lentelės _nėra_ užblokavimo raktažodžių aptikimo dalis:
+Trys gretimi,** atskiras** signalų lentelės _nėra_ uždraustų raktinių žodžių aptikimo dalis:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — išeikvotos atsiskaitymo lėšos / kvota (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → galutinė būsena `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **negalutinė būsena**; prieigos rakto atnaujinimas gali ją atkurti.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **negalutinė būsena**; operatorius turi
-  iš naujo patvirtinti paskyrą išorinėje sistemoje. Yra `open-sse/services/errorClassifier.ts`
-  (kitos dvi yra `accountFallback.ts`). Žr. pirmiau pateiktą skyrių.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota išeikvotas (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminalas `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** neterminalus** ; žetono atnaujinimas gali atkurti.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** neterminalus** ; operatorius turi iš naujo patvirtinti paskyrą prieš srovę. Gyvena `open-sse/services/errorClassifier.ts` (kiti du gyvena `accountFallback.ts`). Žr. aukščiau esantį skyrių.
 
-Pastaba: dažnos laikinos frazės, tokios kaip **`rate limit`** / `429`, apdorojamos
-užklausų dažnio ribojimo / ryšio atvėsimo mechanizmo ir **nėra** blokavimo signalai.
+Pastaba: įprastos trumpalaikės frazės, pvz**`rate limit`** / `429` yra tvarkomi greičio ribojimo / ryšio aušinimo keliu ir yra** ne** draudimo signalai.
 
-## Aptikimo eiga
+## Aptikimo srautas
 
 ```
-aukštesniojo lygio paslaugų teikėjo klaidos atsakymas
-  → turinys konvertuojamas į eilutę ir mažąsias raides
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [poeilutės atitiktis]
-  → atitiktis?
-      → ryšio testStatus = "banned"      (visam laikui — 1 metų atvėsimo laikotarpis, automatiškai niekada neatkuriamas)
-      → jei nustatymas `autoDisableBannedAccounts` įjungtas, o `autoDisableBannedScope`
-        apima šį ryšį (`all` arba `subscription`, kai naudojamas OAuth / slapukas / sesija)
-        → taip pat isActive = false. Iš anksto apmokėti API raktai lieka aktyvūs, kai taikymo sritis yra
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → renkant paskyrą ryšys praleidžiamas (bendrosios QUOTA_BLOCKING būsenos)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Atitiktis nustatoma atliekant **poeilutės paiešką neatsižvelgiant į raidžių dydį** atsakymo **turinyje**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Nuolatinė galutinė būsena `banned` nustatoma aptikus blokavimo signalą atsakymo turinyje esant **bet kokiai
-  HTTP būsenai** (per `markAccountUnavailable` → `checkFallbackError`). Siauresnė
-  žyma **`deactivated`** (`isActive=false`, kai ryšys neturi
-  atsarginių API raktų) įrašoma vidiniame `chatCore.ts` kelyje, kai gaunama **HTTP 401 / 403**
-  (klasifikuojama per `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Atkreipkite dėmesį, kad
-  `markAccountUnavailable()` kelias tam pačiam `ACCOUNT_DEACTIVATED` signalui įrašo _kitą_
-  galutinę būseną — **`expired`** — (per
-  `resolveTerminalConnectionStatus`), todėl tas pats blokavimas gali būti pateikiamas kaip
-  `deactivated` arba `expired`, priklausomai nuo to, kuris kelias apdorojo atsakymą. (Senesniame
-  kodo komentare sakoma „kai 401 atsakymo turinyje yra šios eilutės“ — tai
-  nevisiškai atspindi dabartinę elgseną.)
-- Ryšys, kurio būsena yra `banned`, neįtraukiamas į pasirinkimą visur, kur filtruojamos galutinės būsenos
-  (`isTerminalConnectionStatus`, bendrosios `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Rungtynės yra a** didžiųjų ir mažųjų raidžių poeilutė** ieškokite atsakymo** kūno** (`isAccountDeactivated`, `accountFallback.ts`).
+- Nuolatinis `banned` terminalas paleidžia uždraustą signalą esant bet kokiai HTTP būsenai** išskyrus 408, 429 ir 5xx** (trumpalaikė būsena, kurioje cituojama tik uždraudimo frazė, nėra draudimas), per `markAccountUnavailable` → `checkFallbackError`. Kuo siauresnis**`deactivated`** etiketė (`isActive=false` kai ryšys neturi atsarginių API klavišų) parašyta eilutiniu `chatCore.ts` keliu**HTTP 401/403** (klasifikuota per `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Atkreipkite dėmesį, kad `markAccountUnavailable()` kelias įrašo _skirtingą_ terminalo būseną —**`expired`** — tam pačiam `ACCOUNT_DEACTIVATED` signalui (per `resolveTerminalConnectionStatus`), todėl tas pats draudimas gali būti rodomas kaip `deactivated` arba `expired` priklausomai nuo to, kuris kelias apdorojo atsakymą. (Senesnio kodo komentare sakoma, kad „kai 401 korpuse yra šios eilutės“ — kuris nepakankamai įvertina dabartinį elgesį.)
+- `banned` ryšys neįtraukiamas į pasirinkimą visur, kur filtruojamos terminalų būsenos (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Taikymo sritis — kurie teikėjai tikrinami
 

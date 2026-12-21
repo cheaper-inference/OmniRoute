@@ -4,21 +4,20 @@
 
 ---
 
-> **Patiesais avots:** `src/lib/agentSkills/` (katalogs, ģenerators, parsētāji) + direktorijs `skills/` (SKILL.md faili)
-> **Pēdējoreiz atjaunināts:** 2026-08-02 — v3.8.50
+> **Patiesības avots:** `src/lib/agentSkills/` (katalogs, ģenerators, parseri) + `skills/` direktorijs (SKILL.md faili)
 
-Agentu prasmes ir strukturēti SKILL.md faili, kas ārējiem aģentiem, MCP klientiem un A2A orķestratoriem māca izmantot OmniRoute REST API un CLI. Atšķirībā no [Omni prasmēm](./SKILLS.md) (kas ir LLM rīku definīcijas, kuras tiek izpildītas OmniRoute iekšienē), Agentu prasmes ir _dokumentācijas katalogs_ — statisks markdown saturs, ko var tieši ievadīt aģenta kontekstā.
+Aģenta prasmes ir strukturēti SKILL.md faili, kas ārējiem aģentiem, MCP klientiem un A2A orķestrantiem māca izmantot OmniRouteREST API un CLI. Atšķirībā no [Omni Skills](./SKILLS.md) (kas ir LLM rīku definīcijas, kas tiek izpildītas OmniRoute iekšienē), aģenta prasmes ir _dokumentācijas katalogs_ — statiska atzīme, ko var ievadīt tieši aģenta kontekstā.
 
 ---
 
 ## Pārskats
 
-Katalogā ir **45 Agentu prasmes** (23 REST API + 21 CLI + 1 konfigurācijas darbplūsma). Katrai prasmei ir:
+Katalogs satur** 45 Aģenta prasmes** (23 REST API + 21 CLI + 1 konfigurācijas darbplūsma). Katrai prasmei ir:
 
-- **Kanoniskais ID** (`omni-auth`, `cli-serve` utt.)
-- **SKILL.md** fails direktorijā `skills/{id}/SKILL.md` ar YAML priekšdaļu (`name`, `description`) + bagātīgi formatētu markdown pamatdaļu
-- **REST galapunkti** (API prasmēm) vai **CLI apakškomandas** (CLI prasmēm), kas iegūtas no OpenAPI specifikācijas un CLI reģistra
-- **GitHub neapstrādātā satura URL** tiešai ielādei: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanoniskais ID** (`omni-auth`, `cli-serve` utt.)
+- A**SKILL.md** `skills/{id}/SKILL.md` fails ar YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST galapunkti** (API prasmes) vai**CLI apakškomandas** (CLI prasmes), kas iegūti no OpenAPI spec un CLI reģistra
+- A**GitHub neapstrādāts URL** tiešraidei: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ Protokola informāciju skatiet [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Kā ārējie aģenti izmanto prasmes
+## Kā ārējie aģenti patērē prasmes
 
 ### 1. Atklāšana, izmantojot REST
 
 ```bash
-# Iegūt pilno katalogu
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Iegūt SKILL.md konteksta ievietošanai
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Atklāšana, izmantojot MCP
 
 ```typescript
-// Claude Desktop / Cursor MCP klientā:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill masīvs, kurā katram elementam ir rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Atklāšana, izmantojot A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table ir markdown tabula ar visu 45 prasmju ID un rawUrl kolonnām
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Tieša neapstrādātā satura iegūšana no GitHub (serveris nav nepieciešams)
+### 4. Tieša GitHub neapstrādāta ielāde (nav nepieciešams serveris)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## Pārklājuma API
+## Pārklājums API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

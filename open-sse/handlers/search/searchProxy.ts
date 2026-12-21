@@ -10,12 +10,13 @@
 
 import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { formatSearchProviderFailure } from "./providerFailure.ts";
 import { fetchWithCheckedRedirects, isRegistryEndpoint } from "./redirectGuard.ts";
 import type { SearchUrlGuard } from "./baseUrl.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { lockBorrowedSearchKey } from "./borrowedKeyLock.ts";
-import { isSubscriptionQuotaText } from "../../services/quotaTextCooldowns.ts";
+import { isSubscriptionQuotaForStatus } from "../../services/quotaTextCooldowns.ts";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import type { SearchResult } from "../search.ts";
 import {
@@ -29,6 +30,9 @@ import {
 export function saveSearchCallLog(entry: Record<string, unknown>): Promise<void> {
   return saveCallLog(entry);
 }
+
+/** A search page is small (SearXNG about 1 MiB); a larger body is a fault or an attack. */
+const SEARCH_MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 export const SEARCH_COOLDOWN_STATUSES = new Set([
   HTTP_STATUS.PAYMENT_REQUIRED,
@@ -49,7 +53,9 @@ export function shouldCoolDownSearchConnection(status: number, errorText: string
   if (SEARCH_COOLDOWN_STATUSES.has(status)) return true;
   const lower = errorText.toLowerCase();
   if (SEARCH_CREDIT_EXHAUSTION_PHRASES.some((phrase) => lower.includes(phrase))) return true;
-  return isSubscriptionQuotaText(lower);
+  // A 400 can quote the caller's query back: plan/usage-limit wording counts on 400
+  // only with a structured quota code (same status contract as LLM fallback).
+  return isSubscriptionQuotaForStatus(status, null, errorText);
 }
 
 /** Post-dispatch state cleanup shared by JSON and SSE search providers. */
@@ -280,10 +286,10 @@ export async function executeProviderFetch(
         { guard: p.guard }
       )
     );
-    clearTimeout(timer);
-
+    // The timer also bounds the body read; the catch below clears it on failure.
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES);
+      clearTimeout(timer);
       if (log) {
         log.error("SEARCH", `${config.id} error ${response.status}: ${errorText.slice(0, 200)}`);
       }
@@ -320,14 +326,23 @@ export async function executeProviderFetch(
       };
     }
 
-    const data = await response.json();
+    const data = JSON.parse(await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES));
+    clearTimeout(timer);
     const normalized = normalize(config.id, data, query, searchType);
     const results = normalized.results.slice(0, maxResults);
     const duration = Date.now() - startTime;
+    const usage = resolveSearchUsage(
+      config,
+      data,
+      costTrusted,
+      log,
+      computeSearchCostUsd(config, init.body, normalized.results.length)
+    );
 
-    logCall({
+    void logCall({
       status: 200,
       duration,
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       responseBody: { results_count: results.length, cached: false },
     });
@@ -346,13 +361,7 @@ export async function executeProviderFetch(
         query,
         results,
         answer: null,
-        usage: resolveSearchUsage(
-          config,
-          data,
-          costTrusted,
-          log,
-          computeSearchCostUsd(config, init.body, normalized.results.length)
-        ),
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,

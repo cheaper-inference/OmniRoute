@@ -6,11 +6,15 @@
 replicaCount: 1
 
 image:
-  repository: diegosouzapw/omniroute
+  repository: cheaperinference/omniroute
   # Pin a real SemVer (or a digest) for anything you care about. `latest` only
   # moves when a stable release promotes it, so it silently lags merged fixes.
   tag: "latest"
-  pullPolicy: IfNotPresent
+  # Always while `tag` is mutable: IfNotPresent lets a node keep serving a
+  # cached `latest` after the tag moves. Set this back to IfNotPresent once you
+  # pin an immutable tag or digest above — at that point it cannot go stale and
+  # Always only costs a registry round-trip per pod start.
+  pullPolicy: Always
 
 imagePullSecrets: []
 nameOverride: ""
@@ -79,8 +83,8 @@ secrets:
 config:
   dataDir: /app/data
   logLevel: info
-  # Turn this on before exposing /v1/* outside the cluster.
-  requireApiKey: false
+  # Require an API key on /v1/* even when Ingress is disabled.
+  requireApiKey: true
   # Comma-separated origins allowed to open the dashboard live WebSocket.
   liveWsAllowedOrigins: "http://localhost:20128,http://127.0.0.1:20128"
   # Graceful-shutdown budget for the in-flight SSE drain only — the WAL

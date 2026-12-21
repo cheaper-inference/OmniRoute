@@ -13,122 +13,108 @@ aprėptimi ir suderinimo veiksmais.
 
 ---
 
-## Kūrimo aplinka
+## Kūrimo sąranka
 
-### Būtinosios sąlygos
+### Būtinos sąlygos
 
 - **Node.js** `>=22.22.2 <23` arba `>=24.0.0 <27` (rekomenduojama: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows su Node 24:** naudokite dabartinį 24 LTS pataisų leidimą (bent 24.20.0).
-> Ankstesni leidimai gali nutraukti procesą po sėkmingų testų, kai `--test-force-exit` uždaro
-> procesą. Node [Windows libuv pataisa](https://github.com/nodejs/node/pull/61999) išsprendžia
-> šią vykdymo laiko avariją; testų tvirtinimus ir vykdyklės išėjimo patikras palikite įjungtas.
-
-> **npm v11+ naudotojams (Node 24+):** po `npm install` patikrinkite, ar savieji moduliai buvo įdiegti:
-> `node -e "require('better-sqlite3')"`. Jei komanda baigiama klaida `MODULE_NOT_FOUND`,
-> paleiskite `npm approve-scripts better-sqlite3 && npm install`. Žr.
-> [Trikčių šalinimas](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows su 24 mazgu:** naudokite dabartinį 24 LTS pataisos leidimą (bent 24.20.0). Ankstesni leidimai gali nutrūkti po sėkmingų bandymų, kai `--test-force-exit` uždaro procesą. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) sprendžia šią vykdymo laiko gedimą; palikite įjungtus bandymo teiginius ir bėgiko išėjimo patikras.
 
 - **Git**
 
-### Klonavimas ir diegimas
+### Klonuoti ir įdiegti
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Diegimui naudokite kasą su savo priklausomybės medžiu. Kad atitiktumėte CI npm versiją, naudokite [config/ci/toolchain.json](config/ci/toolchain.json) esantį kaištį.
+
+`setup:dev` paruošia užrakintą Bun vykdomąjį failą, patikrina įdiegtas vietines vykdymo vietas, sinchronizuoja `.env` ir įdiegia Husky kabliukus. Prieš paleisdami integravimo rinkinį vietoje, paruoškite vykdomąjį failą OpenCode.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Aplinkos kintamieji
 
-```bash
-# Sukurkite .env failą iš šablono
-cp .env.example .env
+Paleiskite `npm run env:sync`, kad sukurtumėte `.env` iš šablono arba pridėtumėte trūkstamus įrašus. Jis generuoja mašinos ID druską naujai aplinkai ir išsaugo esamas vertybes. Serveris pateikia JWT ir API raktų paslaptis pirmą kartą paleidžiant.
 
-# Sugeneruokite reikalingas paslaptis
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Pagrindiniai plėtros kintamieji:
 
-Pagrindiniai kūrimo aplinkos kintamieji:
+| Kintamasis             | Plėtros numatytoji vertė  | Aprašymas                         |
+| ---------------------- | ------------------------- | --------------------------------- |
+| `PORT`                 | `20128`                   | Serverio prievadas                |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Bazinė URL priekinei daliai       |
+| `JWT_SECRET`           | (sugeneruota paleidžiant) | JWT pasirašymo paslaptis          |
+| `INITIAL_PASSWORD`     | `CHANGEME`                | Pirmasis prisijungimo slaptažodis |
+| `APP_LOG_LEVEL`        | `info`                    | Žurnalo žodiškumo lygis           |
 
-| Kintamasis             | Numatytoji kūrimo reikšmė | Aprašymas                        |
-| ---------------------- | ------------------------- | -------------------------------- |
-| `PORT`                 | `20128`                   | Serverio prievadas               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Frontend bazinis URL             |
-| `JWT_SECRET`           | (sugeneruokite aukščiau)  | JWT pasirašymo paslaptis         |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | Pirmojo prisijungimo slaptažodis |
-| `APP_LOG_LEVEL`        | `info`                    | Žurnalo išsamumo lygis           |
+### Prietaisų skydelio nustatymai
 
-### Valdymo skydelio nustatymai
+Prietaisų skydelyje pateikiami funkcijų, kurias taip pat galima konfigūruoti naudojant aplinkos kintamuosius, UI perjungikliai:
 
-Valdymo skydelyje pateikiami funkcijų jungikliai, kuriuos taip pat galima konfigūruoti naudojant aplinkos kintamuosius:
+| Vietos nustatymas     | Perjungti                 | Aprašymas                                |
+| --------------------- | ------------------------- | ---------------------------------------- |
+| Nustatymai → Advanced | Derinimo režimas          | Įgalinti derinimo užklausų žurnalus (UI) |
+| Nustatymai → General  | Šoninės juostos matomumas | Show/hide šoninės juostos sekcijos       |
 
-| Nustatymo vieta           | Jungiklis                 | Aprašymas                               |
-| ------------------------- | ------------------------- | --------------------------------------- |
-| Nustatymai → Išplėstiniai | Derinimo režimas          | Įjungti derinimo užklausų žurnalus (UI) |
-| Nustatymai → Bendrieji    | Šoninės juostos matomumas | Rodyti / slėpti šoninės juostos skiltis |
+Šie nustatymai saugomi duomenų bazėje ir išlieka paleidžiant iš naujo, o nustačius nepaisydami env var numatytųjų parametrų.
 
-Šie nustatymai saugomi duomenų bazėje ir išlieka po paleidimo iš naujo, kai yra nustatyti, todėl pakeičia numatytąsias aplinkos kintamųjų reikšmes.
-
-### Paleidimas vietoje
+### Bėgimas vietoje
 
 ```bash
-# Kūrimo režimas (automatinis perkrovimas)
+# Development mode (hot reload)
 npm run dev
 
-# Produkcinis kūrimas
-npm run build    # next build → .build/next/ ir assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Spartus tik backend / API kompiliavimas pagalbininkų pakeitimams
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Leidimo kūrimas (švarus kūrimas + HEAD žymuo — būtina diegimui)
-npm run build:release   # rm -rf .build dist ir build + įrašo dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Dažniausiai naudojama prievado konfigūracija
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Pagalbininkų kūrimas atlieka tik kompiliavimo patikrą: jis nesurinkia autonominio
-platinimo paketo ir nesukuria pasirinktinių savųjų pakavimo išteklių. Kai reikia
-patikrinti paruoštą platinti paketą, naudokite įprastą produkcinį kūrimą.
+Bendraautorio versija atlieka tik kompiliavimo patvirtinimą: ji nesurenka atskiro platinimo ir nekuria pasirenkamų savosios pakuotės išteklių. Naudokite įprastą gamybos versiją, kai reikia patvirtinti siunčiamą paketą.
 
-### Kūrimo išvesties struktūra
+### Sukurkite išvesties išdėstymą
 
-| Katalogas | Turinys                                                                              | Sekamas |
-| --------- | ------------------------------------------------------------------------------------ | ------- |
-| `src/`    | Programos šaltinis (TypeScript / TSX)                                                | Taip    |
-| `.build/` | Tarpiniai failai — `next build` išvestis (`gitignored`, `distDir = .build/next`)     | Ne      |
-| `dist/`   | Paruoštas platinti paketas — surinktas naudojant `assembleStandalone` (`gitignored`) | Ne      |
+| Katalogas | Turinys                                                                | Stebimi |
+| --------- | ---------------------------------------------------------------------- | ------- |
+| `src/`    | Programos šaltinis (TypeScript / TSX)                                  | Taip    |
+| `.build/` | Tarpiniai — `next build` išvestis (gitignore, `distDir = .build/next`) | Nr      |
+| `dist/`   | Siunčiamas — paketas, surinktas `assembleStandalone` (gitignoruotas)   | Nr      |
 
-Kūrimo konvejeris vykdomas vienu etapu:
+Nutiesiamas dujotiekis vienu praėjimu:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js išvestis)
-  └─ assembleStandalone()                 (autonominio paketo + statinių + viešų + savųjų išteklių kopijavimas)
-       └─ išvestis: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` papildomai pirmiausia išvalo abu katalogus ir įrašo
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kaip diegimo vientisumo žymenį.
+`npm run build:release` papildomai pirmiausia išvalo abu katalogus ir įrašo `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kaip diegimo vientisumo kontrolinį.
 
-`npm run build:contributor` naudoja tik backend skirtą kūrimo profilį. Kūrimo metu
-jis laikinai pakeičia valdymo skydelio UI failus, išsaugo API maršrutų apdorotuvus
-ir po kūrimo atkuria pradinius failus. Pakeitimams, kurie turi įtakos valdymo
-skydelio UI, arba visai leidimo patikrai naudokite `npm run build`; pagalbininkų
-profilis nėra leidimo kūrimo pakaitalas.
+`npm run build:contributor` naudoja tik backend kūrimo profilį. Kuriant jis laikinai išjungia prietaisų skydelio UI failus, išlaiko API maršrutų tvarkykles ir atkuria originalius failus po kūrimo. Naudokite `npm run build` pakeitimams, turintiems įtakos prietaisų skydeliui UI, arba visiškam leidimo patvirtinimui; bendraautorio profilis nepakeičia leidimo versijos.
 
-> **VPS diegimo pastaba:** nuotolinis atvaizdo katalogas `/usr/lib/node_modules/omniroute/app/`
-> lieka nepakeistas. Diegimo įgūdžiai į jį per `rsync` sinchronizuoja `dist/` turinį.
-> Pakeistas tik saugykloje esantis kūrimo išvesties kelias (`app/` → `dist/`).
+> **VPS deploy pastaba:** nuotolinio vaizdo katalogas `/usr/lib/node_modules/omniroute/app/` nepakitęs. Diegimo įgūdžiai į jį sinchronizuoja `dist/` turinį. Perkeltas tik in-repo kūrimo išvesties kelias (`app/` → `dist/`).
 
-Numatytieji URL:
+Numatytasis URLs:
 
-- **Valdymo skydelis**: `http://localhost:20128/dashboard`
+- **Prietaisų skydelis** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -178,89 +164,85 @@ Sritys (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## Testų vykdymas
+## Vykdomi bandymai
 
 ```bash
-# Visi testai (modulių + vitest + ekosistemos + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Vienas testo failas (įtaisytasis Node.js testų vykdiklis — jį naudoja dauguma testų)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Tik jūsų pakeitimo paveikti modulių testai (tas pats TIA parinkiklis kaip ir CI patikroje, #8084)
-npm run test:scoped            # paskutinio patvirtinimo (arba darbinio medžio) pakeitimai
-npm run test:scoped:staged     # tik paruošti pakeitimai — patogu naudoti prieš patvirtinimą
-npm run test:scoped:full       # pirmiausia iš naujo sukuria importų grafiko žemėlapį (pridėjus ar perkėlus failus)
-# Išėjimo kodas 1 + "run the full suite" reiškia, kad pasikeitė centrinis failas (tsconfig, package.json, …) arba
-# nesusietas šaltinio failas — parinkiklis saugiai nutraukia darbą ir niekada tyliai nepraleidžia testų.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP serveris, autoCombo, podėlis)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E testai (reikalingas Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protokolų klientų E2E testai (MCP transportai, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ekosistemos suderinamumo testai
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Aprėpties slenkstis: 60 % sakinių / eilučių / funkcijų / šakų
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Kodo analizė + formatavimo patikra
+# Lint + format check
 npm run lint
 npm run check
 
-# Sąlyginiu būdu vykdomas realių išorinių paslaugų derinio bazinis testas (reikalinga VPS prieiga + tikrų teikėjų kreditai)
-# Kreipiasi į TIKRUS teikėjus — šiek tiek kainuoja. NIEKADA nevykdomas CI. Jei sąlyga neįvykdyta, korektiškai praleidžiamas.
-# Reikalinga: ssh root@192.168.0.15 prieiga (iš VPS paimama tik skaitoma DB momentinė kopija).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# 3 etapo VPS tiesioginis bazinis testas — paprasti Node ESM scenarijai, tiesiogiai kreipiasi į veikiantį .15 serverį.
-# Reikalinga: ssh root@192.168.0.15 prieiga (deriniai sukuriami ir pašalinami per SSH sqlite).
-# Kreipiasi į TIKRUS teikėjus (nedidelė kaina). Sukuria ir pašalina tik __live_test__* derinius. NIEKADA nevykdomas CI.
-# .15 serveryje nustatyta REQUIRE_API_KEY=false, todėl API rakto nereikia, tačiau, jei nustatyti, naudojami COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY.
-npm run test:combo:live:vps              # 7 HTTP scenarijai (prioritetinis / ciklinis / svertinis / kainos / sintezės / automatinis + būklė)
-npm run test:combo:live:vps:failover     # prideda realų perjungimo tarp teikėjų scenarijų (iš viso 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Pastabos apie aprėptį:
+Aprėpties pastabos:
 
-- `npm run test:coverage` matuoja pagrindinio modulių testų rinkinio šaltinio kodo aprėptį, neįtraukia `tests/**` ir įtraukia `open-sse/**`
-- Ištraukimo užklausose turi būti išlaikytas **60%+** sakinių / eilučių / funkcijų / šakų aprėpties slenkstis
-- Jei PR pakeičia gamybinį kodą kataloguose `src/`, `open-sse/`, `electron/` arba `bin/`, toje pačioje PR turi būti pridėti arba atnaujinti automatiniai testai
-- `npm run coverage:report` išveda naujausio aprėpties vykdymo išsamią kiekvieno failo ataskaitą
-- `npm run test:coverage:legacy` išsaugo ankstesnę metriką istoriniam palyginimui
-- Etapinis aprėpties gerinimo planas pateiktas `docs/ops/COVERAGE_PLAN.md`
+- `npm run test:coverage` išvalo `coverage/` prieš paleisdamas `c8`. Jis matuoja pagrindinio įrenginio testavimo rinkinio šaltinio aprėptį, neįtraukia `tests/**` ir apima `open-sse/**`.
+- Ištraukimo užklausos turi išlaikyti aprėpties vartus** 60%+** statements/lines/functions/branches
+- Jei PR pakeičia gamybos kodą `src/`, `open-sse/`, `electron/` arba `bin/`, jis turi pridėti arba atnaujinti automatinius testus tame pačiame PR
+- `npm run coverage:report` spausdina išsamią ataskaitą po failo iš naujausios aprėpties paleidimo
+- `npm run test:coverage:legacy` išsaugo senesnę metriką istoriniam palyginimui
+- Žr. `docs/ops/COVERAGE_PLAN.md` laipsniško aprėpties tobulinimo planą
 
 ### Ištraukimo užklausos reikalavimai
 
-Prieš atidarydami PR, vadovaukitės
-[rekomenduojama indėlio teikimo eiga](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), kad atliktumėte tikslinį
-pakeistos dalies patikrinimo ciklą. Už visą modulių testų rinkinį (4 CI dalys), Vitest, **60%+** aprėpties slenkstį ir
-gamybinį komponavimą atsakinga CI — jų vykdymas vietoje nesuteikia jokios papildomos informacijos, kurios
-dar nepateiks PR patikros, o mažesnio pajėgumo įrenginiuose tai gali visiškai apkrauti sistemą (#8084):
+Prieš atidarydami PR, naudokite [indėlio auksinį kelią,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kad paleistumėte sufokusuotą ciklą tam, ką pakeitėte. Visas komplektas (4 CI skeveldros), Vitest,** 60%+** aprėpties vartai, o už gamybinę versiją atsako CI— jų vykdymas vietoje neprideda jokio signalo, PR patikrinimai dar neduos jums, o mažesniuose įrenginiuose ji gali prisotinti pagrindinį kompiuterį (#8084):
 
-- Vykdykite jūsų pakeitimą tikrinančius testų failus: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Vykdykite `npm run lint`
-- Pasikeitus gamybiniam kodui, toje pačioje PR pridėkite arba atnaujinkite automatinius testus
-- `node:test` failuose kiekvieną aukščiausio lygio `await` (pvz., `await import(...)`) pateikite prieš pirmąjį `test()` / `describe()`: naudojant `--test-force-exit`, po jo užregistruoti testai gali tyliai likti neįvykdyti (#18045; tai užtikrina `npm run check:test-tla-order`)
-- Pasikeitus gamybiniam kodui, PR apraše nurodykite pakeistus arba pridėtus testų failus
-- Kai CI sukonfigūruotos projekto paslaptys, patikrinkite PR SonarQube rezultatą
+- Paleiskite bandomuosius failus, apimančius jūsų pakeitimą: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Paleisti `npm run lint`
+- Įtraukite arba atnaujinkite automatinius testus į tą patį PR, kai pasikeičia gamybos kodas
+- `node:test` failuose kiekvieną aukščiausio lygio `await` (pvz., `await import(...)`) įdėkite prieš pirmąjį `test()` / `describe()`: po `--test-force-exit` testai, užregistruoti po jo, negali tyliai paleisti (#18045; vykdoma `npm run check:test-tla-order`)
+- Pakeitus gamybos kodą įtraukite pakeistus arba pridėtus bandomuosius failus į PR aprašą
+- Patikrinkite SonarQube rezultatą PR, kai projekto paslaptys sukonfigūruotos CI
 
-Dabartinė testų būsena: **122 modulių testų failai**, apimantys:
+Dabartinė bandymo būsena:** 122 vienetų testo failai** danga:
 
-- Teikėjų transformavimo priemones ir formatų konvertavimą
-- Užklausų dažnio ribojimą, grandinės pertraukiklį ir atsparumą
-- Semantinį podėlį, idempotentiškumą ir eigos stebėjimą
-- Duomenų bazės operacijas ir schemą (21 DB modulis)
-- OAuth eigas ir tapatybės nustatymą
-- API galinių taškų validavimą (Zod v4)
-- MCP serverio įrankius ir aprėpties taikymą
-- Atminties ir įgūdžių sistemas
+- Tiekėjo vertėjai ir formatų konvertavimas
+- Greičio ribojimas, grandinės pertraukiklis ir atsparumas
+- Semantinė talpykla, idempotencija, progreso sekimas
+- Duomenų bazės operacijos ir schema (21 DB modulis)
+- OAuth srautai ir autentifikavimas
+- API galutinio taško patvirtinimas (Zod v4)
+- MCP serverio įrankiai ir apimties vykdymas
+- Atminties ir įgūdžių sistemos
 
 ---
 
@@ -406,6 +388,32 @@ Parašykite vienetinius testus kataloge `tests/unit/`, kurie apimtų bent:
 
 ---
 
+## Pataisykite nemokamą planą per 10 minučių
+
+1. Atidarykite oficialų teikėjo puslapį. Nukopijuokite sakinį arba JSON lauką, kuriame rodomas pakeitimas.
+2. Raskite `open-sse/config/freeModelCatalog.data.ts` eilutę. Jei reikia, atnaujinkite `monthlyTokens`, `freeType` arba IDs. Atnaujinkite `// evidence:` komentarą naudodami URL, datą ir citatą. Nustatykite `FREE_CATALOG_CURATED_AT` į datą, kai patikrinote šaltinį.
+3. Eilutei, kuri vis dar suteikia nemokamą prieigą, paleiskite pagalbinę priemonę naudodami atnaujintą teikėją ir modelį IDs bei oficialų šaltinį URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Pridėkite JSON prie `evidence` masyvo `config/quality/free-catalog-evidence.json`, pakeisdami bet kurį tos eilutės įrašą. Užpildykite kiekvieną `TODO` šaltinio ištrauka, jei prašoma, santrauka, apribojimais ir savo vardu arba GitHub rankena. Pašalinkite seną eilutės raktą iš `debt` jei yra. Pašalinkite pasenusius modelio IDs įrašus, kurie buvo pašalinti, pervardyti arba pažymėti `discontinued`.
+
+4. Tame pačiame PR atnaujinkite teikėjo zondą `scripts/quality/catalog-drift/manifest.json`. Atnaujinkite numatomą frazę arba JSON tvirtinimą, `excerpt.sha256_16` ir `backs`, jei taikoma. Pridėkite zondą, jei teikėjas jo neturi. Naudokite viešą GET puslapiui arba API teikėjo domene. Jei šiandieninis šaltinis prieštarauja katalogui ir pataisymas turi palaukti, nekeiskite `backs` kad jį paslėptumėte. Pasakykite tai numeryje ir PR aprašyme. Jei zondas vis tiek aptinka tą patį pakeitimą, kai problema bus baigta, detektorius komentuoja, kad zondas vis dar mato seną bazinę liniją.
+5. Atlikite abu patikrinimus.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Atidarykite PR ir pridėkite `Closes #<issue>` prie jo aprašymo.
+
+[Praneškite apie nemokamo plano pakeitimą](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Kai įjungtas problemų rašymas, kasdienis detektorius atveria `catalog-drift` problemas, kurias gali pastebėti bet kas.
+
+---
+
 ## Ištraukite užklausų kontrolinį sąrašą
 
 - [ ] Testai išlaikyti (`npm test`)
@@ -437,8 +445,8 @@ Tada naudokite `/deploy-vps-*-cc` įgūdžius, kurie per rsync nukopijuoja `dist
 
 ## Pagalbos gavimas
 
-- **Architektūra**: žr. [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API žinynas**: žr. [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Saugumo dokumentacija**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Eksploatavimo dokumentacija**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problemos**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Architektūra** : Žiūrėkite [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API nuoroda** : Žr. [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Saugumo dokumentai** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Operacijų dokumentai** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Problemos** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

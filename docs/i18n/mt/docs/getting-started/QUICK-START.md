@@ -10,9 +10,9 @@
 
 ## Pass 1: Installa OmniRoute
 
-Agħżel il-metodu li tippreferi:
+Agħżel il-metodu preferut tiegħek:
 
-### Għażla A: npm (Rakkomandata)
+### Għażla A: npm (Rakkomandat)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Għażla B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` hija l-ogħla verżjoni SemVer stabbli **ppubblikata**. Din **ma** ssegwix il-fergħa `main` ta' git. Uża `diegosouzapw/omniroute:X.Y.Z` bħala verżjoni fissa għal GitOps. Ara [Tags tal-Immaġni / Kanali tar-Rilaxx](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` hija l-oghla** ippubblikat** SemVer stabbli . Jagħmel** le** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` għal GitOps. Ara [Tikketti tal-Immaġni/Kanali tar-Rilaxx](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Għażla C: Mill-Kodiċi Sors
+### Għażla Ċ: Mis-Sors
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,21 +67,21 @@ Għandek tara lista tal-mudelli mqabbdin tiegħek.
 
 ---
 
-## Pass 5: Orjenta l-IDE jew is-CLI Tiegħek Lejn OmniRoute
+## Pass 5: Ippunta IDE jew CLI tiegħek għal OmniRoute
 
 Fl-għodda IDE jew CLI tiegħek, issettja:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Dak kollox! L-IDE tiegħek issa juża OmniRoute b'għażla awtomatika tal-fornitur.
+Dak hu! IDE tiegħek issa juża OmniRoute b'għażla awtomatika tal-fornitur.
 
-### Eżempju ta' IDE: VSCode/Continue.dev
+### IDE Eżempju: VSCode/Continue.dev
 
-1. F'VSCode, installa l-estensjoni [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+1. VSCode, installa l-estensjoni [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 2. Aġġorna `~/.continue/config.yaml` tiegħek biex iżżid il-linji li ġejjin:
 
 ```
@@ -92,39 +92,38 @@ Dak kollox! L-IDE tiegħek issa juża OmniRoute b'għażla awtomatika tal-fornit
     apiKey: <YOUR_KEY>
 ```
 
-3. Fil-pannell taċ-chat ta' Continue.dev, agħżel `OmniRoute - Auto` u tibda tagħmel talbiet lil OmniRoute.
-4. (Fakultattiv) Eżerċizzju għall-qarrej — itlob lill-IDE tiegħek jaġġorna `config.yaml` bil-konfigurazzjonijiet l-oħra kollha mibnija minn qabel 😊
+3. Fil-pane taċ-chat Continue.dev, agħżel `OmniRoute - Auto` u tagħmel talbiet lil OmniRoute.
+4. (Mhux obbligatorju) Eżerċizzju għall-qarrej - agħmel li IDE tiegħek taġġorna l- `config.yaml` bil-konfigurazzjonijiet l-oħra kollha mibnijin minn qabel 😊
 
-### Eżempju ta' CLI: Codex CLI
+### CLI Eżempju: Codex CLI
 
-1. Fis-sistema operattiva tiegħek, issettja l-varjabbli tal-ambjent b'mod permanenti.
-   Għal macOS/Linux (żidha ma' `~/.bashrc` jew `~/.zshrc` tiegħek):
+1. Fis-sistema operattiva tiegħek, issettja l-varjabbli ambjentali b'mod persistenti. Għal macOS/Linux (żid `~/.bashrc` jew `~/.zshrc` tiegħek):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Għal Windows (Command Prompt):
+Għal Windows (Prompt tal-Kmand):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Issa ejja nniedu Codex, iżda kkonfigurat għal OmniRoute. Ħaddem:
+2. Issa ejja nniedu Codex, iżda kkonfigurat għal OmniRoute. Mexxi:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Tista' tagħmel dan manwalment permezz ta' `codex` u parametri tal-linja tal-kmand biex tispeċifika l-endpoint u ċ-ċavetta tal-API, iżda bil-kmand ta' hawn fuq, OmniRoute jieħu ħsieb kollox għalik.
+Tista 'tagħmel dan manwalment permezz `codex` u parametri tal-linja tal-kmand biex tispeċifika endpoint u api key, iżda bil-kmand ta 'hawn fuq, OmniRoute jieħu ħsieb kollox għalik.
 
-L-istess tnedija bi kmand wieħed taħdem għal CLIs oħra permezz tal-launcher ġeneriku — `omniroute run <target>` jappoġġja `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, u `gemini` (ara [Integrazzjonijiet tas-CLI](../guides/CLI-INTEGRATIONS.md)).
+L-istess tnedija ta' kmand wieħed jaħdem għal CLIs oħra permezz tal-lanċjar ġeneriku — `omniroute run <target>` jappoġġja `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, u `gemini` (ara [Integrazzjonijiet CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Is-CLI issa għandu jkun qed jibgħat it-talbiet lil OmniRoute.
+3. Iż CLI għandha tkun qed tibgħat it-talbiet liż OmniRoute issa.
 
-### Ikkonferma li l-għodda tiegħek qed tidderieġi t-talbiet lejn OmniRoute
+### Ikkonferma li l-għodda tiegħek qed titwassal lejn OmniRoute
 
-Tista' tara d-dettalji tat-talba billi tikklikkja [Monitoraġġ/Logs](http://localhost:20128/dashboard/logs) mill-sidebar tax-xellug. Meta tikklikkja fuqhom tara aktar dettalji. Barra minn hekk, tista' tara liema informazzjoni tintbagħat mill-harness favorit tiegħek. Dan huwa utli għal skopijiet edukattivi u ta' debugging.
+Tista' tara d-dettalji tat-talba billi tikklikkja [Monitoring/Logs](http://localhost:20128/dashboard/logs) mill-istrixxa tal-ġenb tax-xellug. Meta tikklikkja turi aktar dettalji. Bħala nota sekondarji, tista 'tara x'informazzjoni tintbagħat mill-arness favorit tiegħek. Dan huwa ta' għajnuna minn perspettiva edukattiva u ta' debugging.
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute awtomatikament jaqbeż lill-fornituri li ma jaħdmux u jipprova lil da
 
 ---
 
-## Għandek Bżonn l-Għajnuna?
+## Bżonn Għajnuna?
 
-- **[Soluzzjoni tal-Problemi](../guides/TROUBLESHOOTING.md)** — Problemi komuni u soluzzjonijiet
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Appoġġ mill-komunità
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Irrapporta bugs
+- **[Issolvi l-problemi](../guides/TROUBLESHOOTING.md)** — Kwistjonijiet u soluzzjonijiet komuni
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Appoġġ tal-Komunità
+- **[GitHub Kwistjonijiet](https://github.com/cheaper-inference/OmniRoute/issues)** — Irrapporta bugs

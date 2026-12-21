@@ -15,447 +15,656 @@ replikációs tervét lásd a
 
 ---
 
-## Gate-készlet és végrehajtási profilok
+## Gate-leltár és végrehajtási profilok
 
-### Jelöltfelvétel
+### Jelöltek felvétele
 
-A CI és a Quality Gates munkafolyamatok egy-egy stabil eredményt bocsátanak ki: `Gate / CI` és
-`Gate / Quality`. A verziózott felvételi szabályzat minden upstream-feladatot kötelezőként vagy
-tájékoztató jellegűként sorol fel. Az alkalmazandó kötelező feladatnak sikeresnek kell lennie:
-a hiányzó, megszakított, kihagyott, függőben lévő és ismeretlen eredmények nem állapíthatnak meg PASS
-állapotot. Egy érvényes, csak dokumentációt vagy csak katalógust érintő besorolás alkalmazhatatlanná
-tehet egy kódsávot; egy vázlatos PR nem elfogadott jelölt. A `hotfix` címke nem engedi el a bizonyítékot.
+A CI és a Quality Gates munkafolyamatok egyaránt stabil eredményt adnak: `Gate / CI` és
+`Gate / Quality`. A verziózott felvételi szabályzat minden upstream feladatot kötelezőként
+vagy tájékoztató jellegűként sorol fel. Egy alkalmazandó kötelező feladatnak sikeresen le
+kell futnia: a hiányzó, megszakított, kihagyott, függőben lévő és ismeretlen eredmények nem
+alapozhatnak meg PASS állapotot. Érvényes, csak dokumentációt vagy csak katalógust érintő
+besorolás alkalmazhatatlanná tehet egy kódsávot; egy kódot nem tartalmazó PR-nak ehelyett a
+`test-doc-pinned` feladatot kell teljesítenie (`pr-without-code` feltétel); egy vázlatos PR
+nem elfogadott jelölt. A `hotfix` címke nem mentesít a bizonyítékok alól.
 
-Mindkét munkafolyamat lefedi a main/release ágakba irányuló PR-eket, a `main` ágra történő pushokat, a manuális
-indítást és a merge-group eseményeket. A push, a dispatch és a merge-group a teljes kiválasztást futtatja. A
-`release/**` ágra történő pushok nem indítják el ezeket (2026-10-18): minden változtatás már lefutott a mátrixon
-a PR-jában, az egyesített kombináció pedig a Release-Green feladata (`docs/ops/RUNNER_BOX.md` → Hosted lane).
-A forkok és a merge groupok hosted runnereket használnak azokhoz a feladatokhoz, amelyek egyébként
-self-hosted runnereket választanának; a bevezetés előtt ellenőrizni kell a megfelelő hosted kapacitást.
+Mindkét munkafolyamat a main/release ágakra irányuló PR-eket, a `main` ágra történő
+pushokat, a kézi indítást és a merge-group eseményeket fedi le. A push, a diszpécselés és
+a merge-group a teljes kiválasztást futtatja. A `release/**` ágra történő pushok nem indítják
+el őket (2026-10-18): minden módosítás már lefutott a mátrixon a saját PR-ján, az egyesített
+kombináció pedig a Release-Green feladata (`docs/ops/RUNNER_BOX.md` → Hosted lane).
+A forkok és a merge groupok hosztolt futtatókat használnak azokhoz a feladatokhoz, amelyek
+egyébként saját üzemeltetésű futtatókat választanának; a bevezetés előtt ellenőrizni kell
+a megfelelő hosztolt kapacitás rendelkezésre állását.
 
-Egy szokásos PR a gyors kiválasztást futtatja. A felvételi szabályzat `full-code` és `full-code-e2e` sávjai
-(E2E, integráció, csomagartifact, Electron smoke, Bun SQLite, ökoszisztéma- és protokollkliensek) csak egy
-Mergify-sorozat vázlatán vagy teljes futtatáskor futnak:
-`gh workflow run ci.yml --ref <branch>`.
+Egy szokásos PR a gyors kiválasztást futtatja. A felvételi szabályzat `full-code` sávjai
+(csomag-artefaktum, Electron smoke, Bun SQLite, ökoszisztéma- és protokollkliensek) csak
+Mergify várólistavázlaton vagy teljes futtatáskor futnak:
+`gh workflow run ci.yml --ref <branch>`. Az integrációs csomag (`test-integration`, két
+szegmens) 2026-11-28-án kikerült ezekből a sávokból, és minden kódot tartalmazó, kész PR-en
+lefut: amíg csak az omni-queue kötegben futott, egy integrációs tesztet elrontó PR önmagában
+zöld, a kötegben pedig piros volt.
 
-Minden JSON-nyugta azonosítja a checkoutolt SHA-t, a munkafolyamat-futtatást és a próbálkozást.
-A CLI elutasítja a checkout- és esemény-SHA eltérését. A munkafolyamat-tesztek a szabályzatbeli tagságot
-az eredményfeladat `needs` listájához kötik, így egy új vagy eltávolított sáv nem tűnhet el észrevétlenül.
-A nyugták a saját munkafolyamatukat fedik le, nem a közzétételt, a telepítést vagy egy meglévő tájékoztató
-szkenner belső működését. Mindkét ellenőrzési név aktiválása az ág szabályaiban külön adminisztratív
-módosítás; e feladatok hozzáadása önmagában nem védi az ágat.
+A böngészős E2E (`test-e2e`, kilenc szegmens, `e2e-surface` feltétel) ugyanezen okból
+2026-11-29-én került ki belőlük: a #21442 megváltoztatott egy irányítópulti modális ablakot,
+a saját CI-ján kihagyta az E2E-t, és az omni-queue kötegben megbuktatott egy specifikációt.
+A teljes futtatás továbbra is lefuttatja minden olyan, kódot tartalmazó eltérésre, amely nem
+csak teszteket érint. Egy kész PR lefuttatja, és a `Gate / CI` megköveteli, ha az eltérés
+érinti az E2E-felületet; a többi PR kihagyja. A felület egyetlen osztályozókimenet,
+az `e2eSurface` (`touchesE2eSurface()` a `scripts/quality/classify-pr-changes.mjs`
+fájlban), amelyet mind a feladat `if` feltétele, mind a felvételi feltétel beolvas. Azt
+olvassa ki, hogy a PR mit módosít az alaptipp tetején: a futtatás által kijelentkeztetett
+merge commit fájljait az első szülőjéhez viszonyítva
+(`scripts/quality/pr-merge-files.mjs`, `--e2e-surface-from` kapcsolóval átadva). A többi
+jelző a `base.sha..head.sha` tartományt olvassa, és egy, az alapjához képest lemaradt PR
+esetében ez a különbség fordított sorrendben azt is felsorolja, amit az alap az elágazási
+pont óta módosított (#21344, 103 committel lemaradva: 333 fájl 8-cal szemben). Ha a merge
+commit listája nem olvasható, az `e2eSurface` értéke `true`. A felület:
 
-### Merge-sor
+- az interfész: az `ui` módosítási tartomány (`src/app/(dashboard)/**` és
+  `src/shared/components/**`), a `src/app/**` fennmaradó része a `src/app/api/**` és az
+  útvonalkezelők nélkül (az irányítópulton kívüli oldalak, az elrendezések, a `globals.css`,
+  a hibaoldalak), valamint a szállított `packages/ui-kit/**`; minden esetben a tesztek és
+  dokumentumok nélkül;
+- a minden oldal által érintett bejegyzések: `src/proxy.ts` és `src/server/authz/**`
+  (az authz-folyamat minden oldalhoz eldönti a hozzáférést, beleértve a `/login` felé vezető
+  utat is), `next.config.*`, `postcss.config.*`, `package-lock.json` (a `next`, a `react`
+  vagy a `@playwright/test` frissítése megváltoztatja az alkalmazást vagy a csomag saját
+  futtatóját), `src/i18n/request.ts` és `src/i18n/routeNamespaces.generated.json`, a
+  tesztek és dokumentumok nélkül;
+- a csomag saját fájljai: `tests/e2e/**`, az ott található `*.test.*` fájlok nélkül
+  (az `ecosystem`, a `protocol-clients` és a `system-failover` más feladatokhoz tartozik;
+  a Playwright `testMatch` értéke `**/*.spec.ts`, ezért a specifikációk és az általuk
+  importált, mellettük lévő modulok számítanak), `playwright.config.*`,
+  `scripts/quality/balance-e2e-shards.mjs`, `config/quality/e2e-timings.json` és
+  `scripts/dev/run-next-playwright.mjs` (a szerver, amelyet a Playwright elindít).
 
-A `queue` címke a PR-t a Mergify sorába küldi (`.mergify.yml`). A Mergify vázlatos PR-t nyit egy
-`mergify/merge-queue/` ágon, a CI ott a teljes kiválasztást futtatja, az eredeti PR pedig akkor kerül
-egyesítésre, amikor a `Gate / CI`, a `Gate / Quality` és a
+Szándékosan kimaradnak, hogy az ilyen PR-ok továbbra is először az omni-queue kötegben
+teljesítsék az E2E-specifikációkat:
+
+- önmagában a `package.json`: a szkriptjei gyakran változnak, és nem módosítják az
+  alkalmazást (egy függőségfrissítés a `package-lock.json` fájlt is módosítja, ami számít);
+- `public/**`: statikus fájlok, amelyeket a szerver változatlanul szolgál ki;
+- `src/i18n/messages/**`: a csak katalógust érintő eltérés nem kód, ezért az E2E-feladat által
+  igényelt build nem fut le rá, a fordítási hullám pedig a kiadáshoz tartozik;
+- a megadott útvonalakon kívüli megosztott hookok és tárolók: importgráf nélkül egyetlen
+  útvonal-előtag sem határolja el őket;
+- backendkód: `src/app/api/**` és minden Next útvonalkezelő
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) a `src/app/**` egyéb részeiben, például
+  `src/app/a2a/route.ts` és `src/app/healthz/route.ts`. A
+  `src/app/(dashboard)/**` alatti kezelő továbbra is az `ui` tartományba tartozik.
+
+Azok a PR-ok, amelyeknek a `Gate / CI` előtt le kell futtatniuk a kilenc szegmenst e feltétel
+miatt, a felületen lévő funkció-PR-okon kívül:
+
+- a `main` ágra irányuló kiadási PR, amint kikerül a vázlat állapotból: a merge commitja a
+  teljes ciklust tartalmazza;
+- a szinkronizáló PR-ok (`main` a következő `release/vX.Y.Z` ágba), amelyeknek az egyesítése
+  egy interfészfájlt vagy a fenti bejegyzések egyikét hozza;
+- a `chore/derived-refresh` ágból származó robot-PR, amikor módosítja a
+  `config/quality/e2e-timings.json` fájlt.
+
+Minden JSON-bizonylat azonosítja a kijelentkeztetett SHA-t, a munkafolyamat-futtatást és a
+próbálkozást. A CLI elutasítja a checkout-/esemény-SHA eltérését. A munkafolyamat tesztjei a
+szabályzati tagságot az eredményfeladat `needs` listájához kötik, így egy új vagy eltávolított
+sáv nem tűnhet el csendben. A bizonylatok a saját munkafolyamatukat fedik le, nem a
+közzétételt, a telepítést vagy egy meglévő tájékoztató szkenner belső működését. Mindkét
+ellenőrzési név aktiválása az ágak szabályaiban külön adminisztratív módosítás; e feladatok
+hozzáadása önmagában nem védi az ágat.
+
+### Egyesítési várólista
+
+> **2026-11-19: a Mergify merge queue megszűnt** (tulajdonosi döntés). A `.mergify.yml` többé
+> nem definiál queue-t, és elutasítja a pull requestet összevonó vagy átíró Mergify-parancsokat.
+> A kiadási PR-eket kézzel vonjuk össze a „Require green gates on the active release”
+> tárházi szabálykészlet alatt (`Gate / CI` + `Gate / Quality`), amíg az omni-queue éles módban
+> nem fut, ezt követően pedig az omni-queue-n keresztül ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)).
+> A lent ismertetett, Mergify-piszkozatokat kezelő munkafolyamat továbbra is megtalálható a
+> `ci.yml` és a `quality.yml` fájlban, de többé nem nyílik Mergify-piszkozat.
+
+A `queue` címke elküld egy PR-t a Mergify queue-jába (`.mergify.yml`). A Mergify piszkozat PR-t
+nyit egy `mergify/merge-queue/` ágon, ott a CI lefuttatja a teljes kiválasztást, az eredeti PR
+pedig akkor kerül összevonásra, amikor a `Gate / CI`, a `Gate / Quality` és a
 `Merge integrity (changelog + generated skills)` sikeres.
 
-A Mergify a sor összefoglalóját a vázlat leírásába írja, és más alkalmazások is szerkeszthetik azt.
-Egy ilyen vázlat `pull_request` `edited` eseménye saját konkurenciacsoportot kap
-(`-queue-edit-<run_id>`), így nem törölheti a vázlat tényleges futtatását, és kihagyja a gate-et és a
-mátrixot. Csak a `Merge integrity` fut tovább. A kihagyott gate-feladat más ellenőrzési nevet visel,
-mert a Mergify a kihagyott `Gate / CI` eredményt sikertelen ellenőrzésként értelmezi, és kiveszi a PR-t a sorból.
-
-A sorból való kivétel után egy push nem mindig teszi vissza a PR-t a sorba. Írj rá megjegyzést:
+Dequeue után egy push nem mindig helyezi vissza a PR-t a queue-ba. Kommenteld rá:
 `@mergifyio queue`.
 
-### A megőrzött bizonyítékok az elfogadási reduktorban
+### PR-cím-/törzsszöveg-módosítások és újracélzások
+
+A `ci.yml`, a `quality.yml` és az `api-route-typecheck.yml` a `pull_request` `edited`
+eseményére figyel, amelyet a GitHub két különböző dolog esetén küld:
+
+- **Alapág módosítása** (újracélzás, ahogy minden kiadás-fagyasztáskor). Az esemény tartalmazza a
+  `changes.base` értéket. A futtatás az új alapon ellenőrzi a headet, pontosan úgy, mint egy
+  `synchronize` esetén, a megosztott konkurenciacsoportban, így megszakítja a régi alapon futó,
+  elavult futtatást.
+- **Cím- vagy törzsszöveg-módosítás** (`changes.title` vagy `changes.body`, `changes.base`
+  nélkül). A botok pull requestenként több ilyet is végrehajtanak: a Mergify a queue
+  összefoglalóját írja a piszkozataiba, a CodeRabbit a saját összefoglalóját, a Blacksmith
+  alkalmazás pedig a láblécét. Az ilyen futtatás saját konkurenciacsoportot kap
+  (`-metadata-edit-<run_id>`), így nem tudja megszakítani ugyanazon a headen futó valódi
+  futtatást, és minden job ki van hagyva, beleértve a `Merge integrity` jobot is. A futtatás
+  eredménye `skipped`.
+
+Az az `edited` esemény, amely egyik módosítást sem nevezi meg, mindent lefuttat.
+
+A kihagyott job neve a ki nem értékelt `name:` kifejezésből származik, ezért minden olyan jobnak,
+amelynek ellenőrzését egy fogyasztó név alapján olvassa (`Gate / CI`, `Gate / Quality`,
+`Merge integrity (changelog + generated skills)`, `API Route Typecheck`), kifejezésalapú neve
+van. Egy szerkesztési futtatás kihagyott jobja így soha nem veszi fel a szükséges nevet, és a
+valódi futtatás ellenőrzése marad a legújabb ezen a néven az ág szabályai, a Mergify és az
+omni-queue számára. A szükséges nevű kihagyott ellenőrzést az ág szabályai sikeresnek, a
+Mergify pedig sikertelennek olvasná, ami miatt a Mergify egy esetben dequeue-olta a #18961-et
+(2026-11-04). Az omni-queue nem engedi, hogy egy `skipped` eredménnyel zárult futtatás felülírja
+az adott headen lévő valódi futtatásokat
+([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+A szerződést a `tests/unit/ci-mergify-candidate.test.mjs` és a
+`tests/unit/merge-queue/workflows.test.mjs` rögzíti.
+
+### Megőrzött bizonyítékok az elfogadási reduktorban
 
 A `scripts/quality/validate-release-acceptance.mjs` egy megadott tervet és annak
-manifestjeit redukálja; nem állapítja meg, hogy a terv lefedi-e a teljes kiadási folyamatot.
-A jelentései kifejezetten `releaseAcceptance: false` értéket állítanak be, még akkor is, ha a terv
-`VERIFIED` állapotú. A `release-acceptance.yml` munkafolyamat továbbra is árnyék-fixture-öket használ,
-nem valódi build-, csomag-, boot- vagy előléptetési nyugtákat.
+manifesztumait redukálja; nem állapítja meg, hogy a terv lefedi-e a teljes kiadási folyamatot.
+A jelentései kifejezetten `releaseAcceptance: false` értéket állítanak be akkor is, ha a terv
+`VERIFIED`. A `release-acceptance.yml` munkafolyamat továbbra is árnyék-fixture-öket használ,
+nem valódi build-, csomagolási, indítási vagy promóciós igazolásokat.
 
-A CLI a megőrzött bizonyítékok ellenőrzéséhez megköveteli a `--evidence-root` kapcsolót. A fájlok feloldása
-`<evidence-root>/<artifact_id>/<member>` formában történik, és SHA-256 szerint lesznek hashelve. Bizonyíték
-nélküli PASS-rekord, hiányzó vagy megváltozott fájl, nem biztonságos elérési út vagy szimbolikus hivatkozás
-megakadályozza az ellenőrzést. A hiányzó fájlok nem egyenértékűek az üres, sikeres naplókkal. A meglévő
-SHA-/futtatás-/próbálkozás-ellenőrzések továbbra is függetlenek: az egyező bájtok nem mentenek meg egy
-elavult nyugtát. A fájl integritása nem bizonyítja a végrehajtás hitelességét vagy az artifact előléptetését.
+A CLI az `--evidence-root` kapcsolót igényli a megőrzött bizonyítékok ellenőrzéséhez. A fájlok
+feloldása `<evidence-root>/<artifact_id>/<member>` formában történik, majd SHA-256-tal
+kerülnek hash-elésre. Bizonyíték nélküli PASS-rekord, hiányzó vagy módosított fájl, nem
+biztonságos útvonal vagy szimbolikus hivatkozás megakadályozza az ellenőrzést. A hiányzó fájlok
+nem egyenértékűek az üres, sikeres naplókkal. A meglévő SHA-/futtatás-/kísérlet-ellenőrzések
+továbbra is függetlenek: az egyező bájtok nem menthetnek meg egy elavult igazolást. A fájl
+integritása nem bizonyítja a végrehajtás hitelességét vagy az artifact promócióját.
 
-### Statikus szkennelési készlet
+### Statikus vizsgálati leltár
 
-A verziózott npm-alias-készlet és a statikus szkennelés tagsága a
-`config/quality/gate-manifest.json` fájlban található. Futtasd a `npm run check:gate-manifest` parancsot a
-szkriptnevek és a pontos parancsok `package.json` fájlhoz viszonyított ellenőrzéséhez; a hozzáadások, eltávolítások
-és parancseltérések meghiúsítják mind a helyi hookot, mind a CI változásbesorolási feladatait.
-Egy alias nem munkafolyamat-feladat, mátrixpéldány vagy teszteset: ezeket a számokat nem szabad egymással
+A verziókezelt npm-alias-leltár és a statikus vizsgálat tagsága a
+`config/quality/gate-manifest.json` fájlban található. Futtasd a
+`npm run check:gate-manifest` parancsot a szkriptnevek és a `package.json` fájllal szembeni
+pontos parancsok ellenőrzéséhez; a hozzáadások, eltávolítások és a parancsok eltérése mind a
+helyi hookot, mind a CI módosítás-osztályozási jobjait sikertelenné teszi. Egy alias nem
+munkafolyamat-job, mátrixpéldány vagy teszteset: ezeket a számokat nem szabad egymással
 felcserélhetőként bemutatni.
 
-Használd a `npm run quality:scan -- --list` vagy a `npm run quality:scan:fast -- --list` parancsot a
-kiválasztott aliasok végrehajtás nélküli megtekintéséhez. A futtató az npm-belépési pontot hívja meg, így
-megmarad annak futtatókörnyezete, beleértve a konfigurált Bunt is. A manifest az ezeken a profilokon kívüli
-aliasokat külön meghívottként rögzíti, és a karbantartási parancsok tiltottak a csak olvasható szkennelési
+A kiválasztott aliasok végrehajtás nélküli megtekintéséhez használd a
+`npm run quality:scan -- --list` vagy a `npm run quality:scan:fast -- --list` parancsot. A
+futtató az npm belépési pontját hívja meg, így megmarad annak futtatókörnyezete (beleértve a
+Bunt is, ahol konfigurálva van). A manifeszt az ezeken a profilokon kívüli aliasokat külön
+meghívottként rögzíti, a karbantartási parancsok pedig tiltottak az írásvédett vizsgálati
 profilokban.
 
-Ezek a profilok kizárólag a statikus szkennelést fedik le. Nem tanúsítják a termékteszteket, a lefedettséget,
-a csomagolást, a külső ellenőrzéseket vagy egy jelölt teljes kiadási elfogadását. A munkafolyamat-felvétele a
-kapcsolt `config/quality/admission-policy.json` és `scripts/quality/admission-verdict.mjs` fájlokat használja.
-A Release-observer-profilok különállók; az alkalmazandó ellenőrzéseiket és nyugtáikat egymástól függetlenül
-vizsgáld meg. A teljes observer statikus parancsai a
-`config/quality/release-green-static-profile.json` fájlban vannak deklarálva, beleértve az
-`audit:deps` parancsot, a mutation-test kiválasztását és a fordítási ellenőrzéseket. A betöltő a npm-parancsokat
-a package.json fájljához és a modellezett CI-/Quality-deklarációkhoz viszonyítva ellenőrzi; az eltérést
-elutasítja ahelyett, hogy a shell-tokeneket argumentumként hajtaná végre. A kötelező szkenner SKIP/INCOMPLETE
-kimenete nem állapíthat meg PASS állapotot. A profil rögzíti a külső kizárásait, és nem helyettesíti a hosted
-lefedettséget, a tesztmátrixokat, valamint a csomag- vagy telepítési bizonyítékokat. Az alábbi prózai
-készlet hivatkozási alap, nem bizonyíték arra, hogy egy gate ténylegesen lefutott.
+Ezek a profilok csak a statikus vizsgálatra terjednek ki. Nem tanúsítják a termékteszteket, a
+lefedettséget, a csomagolást, a külső ellenőrzéseket vagy egy jelölt teljes kiadási elfogadását.
+A munkafolyamatok engedélyezése a kapcsolódó `config/quality/admission-policy.json` és a
+`scripts/quality/admission-verdict.mjs` használatával történik. A kiadásmegfigyelő-profilok
+különállók; az alkalmazható ellenőrzéseiket és igazolásaikat egymástól függetlenül kell
+megvizsgálni. A teljes megfigyelő statikus parancsait a
+`config/quality/release-green-static-profile.json` deklarálja, beleértve az `audit:deps`
+parancsot, a mutációs tesztek kiválasztását és a fordítási ellenőrzéseket. A betöltő a
+`package.json` alapján ellenőrzi az npm-parancsokat, valamint a CI/Quality modellezett
+deklarációit; eltérés esetén elutasítja azokat, ahelyett hogy shell-tokeneket hajtana végre
+argumentumként. A szükséges scanner által kiadott SKIP/INCOMPLETE kimenet nem állapíthat meg
+PASS eredményt. A profil rögzíti a külső kizárásait, és nem helyettesíti a hosztolt
+lefedettséget, a tesztmátrixokat, a csomag- vagy telepítési bizonyítékokat. Az alábbi szöveges
+leltár referencia, nem bizonyíték arra, hogy egy gate ténylegesen lefutott.
 
-A szkriptek a `scripts/check/` (szabályzat-gate-ek) és a `scripts/quality/` (ratchet-motor) alatt találhatók.
-A CI igazságforrása a `.github/workflows/ci.yml`.
+A szkriptek a `scripts/check/` (szabályzati gate-ek) és a `scripts/quality/` (ratchet-motor)
+alatt találhatók. A CI forrásigazsága a `.github/workflows/ci.yml`.
 
-### Kiadási PR gyorsút (`quality.yml`)
+### Kiadási PR gyorsútvonal (`quality.yml`)
 
-A `.github/workflows/quality.yml` kiegészíti a CI-t a main/release PR-ek, a `main` ágra történő pushok,
-a dispatch és a merge groupok esetében. A PR-ek elérési útszűrt gyors ellenőrzéseket használnak.
-A véglegesen letiltott duplikált buildet eltávolították; a valódi build-, csomag- és bootellenőrzések
-továbbra is a CI-ben maradnak. Az egységtesztcsomag és a vitest csak a CI-ben fut
-(`Unit Tests (N/8)` és `Vitest`).
+`.github/workflows/quality.yml` kiegészíti a CI-t a main/release PR-ek, a `main` ágra irányuló
+pushok, a dispatch és az egyesítési csoportok esetében. A PR-ek útvonal alapján szűrt gyors
+ellenőrzéseket használnak. A véglegesen letiltott duplikált build eltávolításra került; a
+valódi build-, csomagolási- és rendszerindítási ellenőrzések továbbra is a CI-ban maradnak.
+Az egységtesztcsomag és a vitest csak a CI-ban fut (`Unit Tests (N/16)` és `Vitest`).
 
-| Feladat                                          | Hatókör                                                                                                                                                     | Blokkoló                      |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `Docs Gates (fast-path)`                         | Dokumentációs és kód-PR-ek; API-dokumentációs hivatkozások és docs-all                                                                                      | Igen                          |
-| `Fast Quality Gates`                             | Kód-PR-ek; statikus ellenőrzések, típusellenőrzés, irányítópult-típusellenőrzés, érintett egységtesztek, elfelejtett testvértesztek (tájékoztató jelleggel) |
-| `No new ESLint warnings`                         | Kód-PR-ek; az elnyomásokat figyelembe vevő lint-ellenőrzés                                                                                                  | Igen, a forkokat is beleértve |
-| `Merge integrity (changelog + generated skills)` | Nem piszkozatként létrehozott PR-ek; változásnapló és a generált skillek szinkronizálása                                                                    | Igen, a forkokat is beleértve |
+| Feladat                                          | Hatókör                                                                                                                                                    | Blokkoló               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `Docs Gates (fast-path)`                         | Dokumentációs-/kód PR-ek; API-dokumentációs hivatkozások és docs-all                                                                                       | Igen                   |
+| `Fast Quality Gates`                             | Kód PR-ek; a ci.yml által nem futtatott statikus ellenőrzések, új kódra vonatkozó ratchetek, TS7-ratchet, elfelejtett testvértesztek (tájékoztató jellegű) | Igen                   |
+| `Impacted unit tests (TIA shadow)`               | Kód PR-ek; a módosítás által érintett egységtesztek, a #8084 bizonyítékaként (a `Gate / Quality` hatókörén kívül)                                          | Nem                    |
+| `Merge integrity (changelog + generated skills)` | Nem piszkozat PR-ek; változásnapló és generált skill-szinkronizálás                                                                                        | Igen, forkok esetén is |
 
-#### Az elfelejtett testvértesztekről szóló jelentés
+#### Az elfelejtett testvértesztek jelentése
 
-A `npm run check:forgotten-sibling-tests` a `Fast Quality Gates` tájékoztató jellegű lépéseként fut, és újra felhasználja a tesztek hatástérképét létrehozó importfeloldót.
-Minden módosított éles modulfájl esetében determinisztikusan jelenti a
-`changed module/symbol -> static consumer -> candidate sibling test` láncokat, ha a jelölt
-teszt hiányzik a pull request diffjéből. A Markdown-összefoglalót és a JSON-eredményt
-`forgotten-sibling-tests` munkafolyamat-összetevőként megőrizzük a későbbi blokkoló bevezetés előtti
-kalibrációhoz.
+A `npm run check:forgotten-sibling-tests` a `Fast Quality Gates` egyik tájékoztató jellegű
+lépéseként fut, és újra felhasználja a tesztek hatáselemzési térképe mögött álló
+importfeloldót.
+Minden módosított éles modulhoz determinisztikus
+`changed module/symbol -> static consumer -> candidate sibling test` láncokat jelent, amikor a jelölt
+teszt hiányzik a pull request diffjéből. A Markdown-összefoglaló és a JSON-eredmény a
+`forgotten-sibling-tests` workflow-artefaktumaként megmarad a blokkoló bevezetés előtti
+kalibráláshoz.
 
-A barrel-újraexportok és a dinamikus importok csak feloldási diagnosztikát jelentenek; soha nem hoznak létre
-blokkoló találatot. Az ellenőrzött kivételek a
-`config/quality/forgotten-sibling-allowlist.json` fájlban találhatók. Minden bejegyzésnek meg kell neveznie a fogyasztót és a jelölt
-tesztet, konkrét indoklást kell tartalmaznia, valamint egy GitHub-issue-ra vagy pull requestre kell hivatkoznia. A hibásan formázott bejegyzések alapértelmezés szerint sikertelenek. A kivételek nem tilthatják le a törölt jelölt tesztet vagy egy olyan diffet, amely `.skip`/`.todo` elemet ad hozzá;
-az állítások gyengítése és az egyéb maszkolás továbbra is a függetlenül blokkoló
-`check:test-masking` kapu hatáskörébe tartozik.
+A barrel-újrakiexportálások és a dinamikus importok csak feloldási diagnosztikát jelentenek;
+soha nem hoznak létre blokkoló megállapítást. Az átnézett kivételek a
+`config/quality/forgotten-sibling-allowlist.json` fájlban találhatók. Minden bejegyzésnek meg kell neveznie
+a fogyasztót és a jelölt tesztet, konkrét indoklást kell adnia, valamint egy GitHub-issue-ra vagy
+pull requestre kell hivatkoznia. A hibás formátumú bejegyzések biztonságos alapértelmezéssel
+sikert okoznak. A kivételek nem tilthatják le a törölt jelölt tesztet, illetve azt a diffet,
+amely `.skip`/`.todo` elemet ad hozzá; az állítások gyengítését és az egyéb elfedéseket továbbra is
+a külön blokkoló `check:test-masking` gate kezeli.
 
 ### Feladat: `lint`
 
-Minden `main` ágra irányuló PR-en fut. Sikertelenség esetén blokkolja az egyesítést.
+Kódmódosításokat tartalmazó, a `main` vagy `release/**` ágra engedélyezett PR-ek esetén fut.
+Sikertelenség esetén blokkolja az egyesítést.
 
-| Szkript (`npm run ...`)           | Ellenőrzi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Blokkoló                                    |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `check:node-runtime`              | A Node.js verziója a támogatott tartományon belül van-e                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Igen                                        |
-| `check:cycles`                    | Körkörös importok az összes `src/` + `open-sse/` alatt (AST-alapú, a tsconfig `paths` feloldásával). A Bare mindig 1-es kóddal lép ki, ha bármilyen ciklus létezik (a #15281 óta hibabiztos működés), és felsorolja az SCC-ket. A `check:cycles:ratchet` (ezt futtatja a CI) blokkol, ha a ciklusok száma meghaladja a `quality-baseline.json` fájlban szereplő `metrics.cycles` felső korlátot — jelenleg 14, `direction: down`, így csak csökkenhet (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Igen (fokozatosan szigorodó korlát)         |
-| `check:boundary`                  | Az `open-sse → src` csatolás: az engine-ből az alkalmazásba irányuló egyedi fájlról fájlra történő importok (`scripts/quality/measure-boundary.mjs`; az él lista a v4 core/module-split helyreállítási teendőlistája). A Bare tájékoztató jelentést készít (ugyanaz, mint a `quality:boundary`). A `check:boundary:ratchet` (ezt futtatja a CI, és a `quality.yml` gyors kapuinak fokozatos korlátellenőrzési ciklusában is szerepel) blokkol, ha a darabszám meghaladja a `quality-baseline.json` fájlban szereplő `metrics.boundaryOpenSseToSrc` felső korlátot — a mért 771 értékkel inicializálva, `direction: down`; a `--update` csak csökkentheti; PR-ek esetén az alaphoz viszonyítva (`--base-ref`, lásd alább)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Igen (fokozatosan szigorodó korlát)         |
-| `check:route-validation:t06`      | Zod-sémák minden útvonalon jelen vannak (Tier 6 szabályzat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Igen                                        |
-| `check:any-budget:t11`            | Az `@ts-expect-error // any` darabszáma nem haladja meg a keretet (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Igen                                        |
-| `check:provider-consistency`      | A `providers.ts` minden szolgáltatójához tartozik megfelelő bejegyzés a `providerRegistry.ts` fájlban (és fordítva, az engedélyezési listán belül)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Igen                                        |
-| `check:model-lifecycle`           | A három kézzel karbantartott útválasztási tábla összhangban marad a verziókezelt életciklus-pillanatképpel (#11503): a `FITNESS_TABLE` (`taskFitness.ts`) nem pontoz olyan visszavont azonosítót, amelyet a `REGISTRY` útválasztani tud; minden `BUILT_IN_ALIASES` cél megtalálható a `REGISTRY` elemei között, és hiányzik a visszavont azonosítók pillanatképéből; minden, a `REGISTRY` elemei között még szereplő visszavont azonosító továbbításra kerül, vagy szerepel az `allowedRetiredInCatalog` listában; továbbá a `DEFAULT_DEGRADATION_MAP` egyetlen forrása vagy célja sem szerepel visszavontként a pillanatképben. Ez nem bizonyítja, hogy egy modellt jelenleg kiszolgál egy aktív upstream. Offline működésű — összehasonlítja az adatokat a `config/quality/model-lifecycle.json` fájllal, amelyet kézzel frissít az `npm run quality:refresh-model-lifecycle` (hálózat; nincs bekötve a CI-ba). Az `allowedRetiredInCatalog` egy leépítési fokozatos szigorítás: csak nyomonkövetési feladattal együtt adj hozzá bejegyzést.                                                                                                                                                                        | Igen                                        |
-| `check:fetch-targets`             | A kliensoldali `src/` könyvtárban található minden `fetch("/api/...")` egy valódi `route.ts` fájlra oldódik fel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Igen                                        |
-| `check:deps`                      | A tároló minden `package.json` fájljában szereplő, `npm install` paranccsal telepíthető összes függőség megtalálható a `dependency-allowlist.json` fájlban; az új, verziórögzítés nélküli vagy slopsquattingolt csomagok jelölve vannak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Igen                                        |
-| `audit:deps`                      | Mind az öt független lockfájl npm auditja (gyökér, Electron, OpenCode v1/v2 bővítmények és szolgáltató). A kritikus tanácsok blokkolják a folyamatot; a magas súlyosságú tanácsok továbbra is látható figyelmeztetésként jelennek meg. A hiányzó vagy sikertelen auditok NEM TELJESEK, és blokkolják a folyamatot; a hatókörönkénti lock-hash-ek és jelentések megőrzésre kerülnek.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Igen                                        |
-| `check:lockfile`                  | A `package-lock.json` integritása — https-regisztrációs adatbázis, integritási hashek, hostfelülírások nélkül                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Igen                                        |
-| `check:licenses`                  | SPDX-licencengedélyezési lista éles környezeti függőségekhez                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Igen                                        |
-| `check:tracked-artifacts`         | Nincsenek buildartefaktumok / commitolt `node_modules` szimbolikus hivatkozások (a husky pre-commit folyamatában is fut; a pre-push szándékosan korlátozott — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Igen                                        |
-| `check:ai-attribution`            | Nincs AI-/bot-eredetű `Co-Authored-By` trailer vagy AI-generálásra utaló lábléc a PR commitjaiban, címében vagy törzsében — Hard Rule #16 (a `quality.yml` gyors ellenőrzési ciklusában a PR→`release/**` esetén — az esemény payloadját olvassa be, PR-eken kívül nem végez műveletet —, valamint csak PR-ekre érvényes lépésként a `ci.yml` lintelésében a PR→`main` esetén; továbbá a husky `commit-msg` hookban; emberi társszerzők engedélyezettek; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `check:vitest-exclusions`         | Minden Vitest-kizárás megnevez egy követési issue-t, és szerepel a `config/quality/vitest-exclusions.json` fájlban (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Igen                                        |
-| `check:file-size`                 | A forrásfájlok (`.ts`/`.tsx` a `src/`, `open-sse/`, `electron/`, `bin/` könyvtárakban) a `cap` értéken belül maradnak, a tesztfájlok (`*.test.ts(x)`) pedig a `testCap` értéken belül; a `file-size-baseline.json` fájlban rögzített (`frozen` / `testFrozen`) fájlok mérete nem nőhet a rögzített érték fölé                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Igen                                        |
-| `check:error-helper`              | A végrehajtókban/kezelőkben lévő hibaválaszok a `buildErrorBody()` / `sanitizeErrorMessage()` függvényeket használják (Hard Rule #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Igen                                        |
-| `check:migration-numbering`       | A migrációs SQL-fájlok egymást követő számozásúak, nincsenek kihagyások vagy duplikátumok                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Igen                                        |
-| `check:public-creds`              | Nincsenek literális OAuth `client_id`/`client_secret` vagy Firebase Web-kulcsok a `publicCreds.ts` fájlon kívül (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Igen                                        |
-| `check:db-rules`                  | Nincs nyers SQL az `src/lib/db/` moduljain kívül; nincsenek barrel-importok a `localDb.ts` fájlból (Hard Rules #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Igen                                        |
-| `check:known-symbols`             | A diszpécsertáblákban regisztrált szolgáltatói végrehajtók, útválasztási stratégiák és fordítók megfelelnek a lemezen található fájloknak — nincsenek árva vagy deklarálatlan szimbólumok                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Igen                                        |
-| `check:route-guard-membership`    | Minden gyermekfolyamatot létrehozó útvonalat az `isLocalOnlyPath()` függvény osztályoz (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Igen                                        |
-| `check:test-discovery`            | A tárházban található minden `*.test.ts` / `*.spec.ts` fájlt legalább egy tesztfuttató összegyűjt (szigorítási szabály: a `test-discovery-baseline.json` fájlban található árva fájlok listája csak szűkülhet)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Igen                                        |
-| `check:test-tla-order`            | A `tests/unit` alatt egyetlen `node:test` fájl sem regisztrál tesztet, ér el egy felső szintű `await` kifejezést, majd regisztrál további teszteket (#18045; szigorítási szabály: a `test-tla-order-allowlist.json` fájl csak szűkülhet)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Igen                                        |
-| `check:agent-skills-sync`         | A generált agent-skills-összetevők megegyeznek a forráskatalógussal (nincs eltérés). A kiadási mód minden képességet ellenőriz; egy funkciós PR (`pr` mód) csak azokat a képességeket ellenőrzi, amelyek generált szövegét módosítja — lásd: [Generált fájlok és származtatott alapvonalak (kiadáskor írva)](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `check:provider-asset-provenance` | A szolgáltatói logókhoz/erőforrásokhoz rögzített eredetinformációs bejegyzés tartozik                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `lint:json`                       | A JSON-konfigurációs fájlok feldolgozhatók, és megfelelnek a tárház lintelési szabályainak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `typecheck:core`                  | Hibamentes TypeScript-fordítás (csak tájékoztató jellegű figyelmeztetések)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Igen                                        |
-| `typecheck:noimplicit:core`       | Szigorú `noImplicitAny` — előretekintő; számos, már meglévő hívási helyhez továbbra is típusannotáció szükséges                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | **Tájékoztató** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | A `tsc` hatóköre a `src/app/(dashboard)/**` (#7033) — a `typecheck:core` válogatott, 27 fájlból álló engedélyezési listája egyetlen dashboard TSX-fájlt sem tartalmaz, és a `next build` sem végez rajta típusellenőrzést (`next.config.mjs` a `ignoreBuildErrors: true` beállítást adja meg), így az árva azonosítókhoz kapcsolódó regressziók (#6625/#6909) láthatatlanok maradtak a CI számára. A különbségeket fájlonkénti/TS-kódonkénti, befagyasztott számú alapértékhez hasonlítja (`config/quality/dashboard-typecheck-baseline.json`, ugyanazzal az elavult-kényszerítési mintával, mint a `check:known-symbols`) — csak az alapértékben szereplő számon felüli ÚJ hibák miatt bukik el az ellenőrzés; a szám az alapértékhez képest a `--update` kapcsolóval csökkenthető, ha egy már meglévő hibát kijavítottak.                                                                                                                                                                                                                                                                                                                                                                                           | Igen                                        |
-| `check:build-typecheck`           | A teljes alkalmazás éles környezetre szánt típusellenőrzése a `tsconfig.build.json` konfiguráción keresztül (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), amelyet a `typecheck:core` 27 fájlból álló engedélyezési listája és a dashboard-ellenőrzés nem fed le. A különbségeket a `config/quality/build-typecheck-baseline.json` fájlhoz hasonlítja; új vagy növekedett fájlonkénti, kódonkénti darabszám esetén meghiúsul, csökkenő darabszámnál pedig a szám csökkentését kéri. A `--update` megtagadja a végrehajtást, ha a futtatás új vagy növekedett párt tartalmaz, kivéve, ha a `--force-regressions` kapcsolót is megadják; továbbá megtagadja az újonnan elnémított fájlt, kivéve, ha a `--force-nocheck` kapcsolót is megadják. Így az alapérték kiterjesztése a sikeres futtatás érdekében és egy végleges elnémítás engedélyezése két különálló, tudatos művelet. A puszta `--force` kapcsolót elutasítja. Ezenfelül a build hatókörében a `@ts-nocheck` használatát is ellenőrzi a `config/quality/ts-nocheck-baseline.json` alapján, mert az ezt használó fájl egyáltalán nem jelent diagnosztikai üzeneteket, és egyébként láthatatlan maradna minden ellenőrzés számára. | Igen                                        |
+| Parancsfájl (`npm run ...`)       | Ellenőrzések                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Blokkoló                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `check:node-runtime`              | A Node.js-verzió a támogatott tartományon belül van                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Igen                                                |
+| `check:cycles`                    | Körkörös importálások az összes `src/` + `open-sse/` könyvtárban (AST-alapú, a tsconfig `paths` feloldásával). A puszta futtatás mindig 1-es kóddal lép ki, ha bármilyen ciklus létezik (a #15281 óta fail-closed), és felsorolja az SCC-ket. A `check:cycles:ratchet` (ezt futtatja a CI) blokkol, ha a darabszám meghaladja a `quality-baseline.json` fájlban található `metrics.cycles` küszöbértéket — jelenleg 14, `direction: down`, ezért csak csökkenhet (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Igen (ratchet)                                      |
+| `check:boundary`                  | `open-sse → src` csatolás: az engine-ből az alkalmazásba irányuló egyedi fájl-fájl importálások (`scripts/quality/measure-boundary.mjs`; az él-lista a v4 core/module-split helyreállítási teendőlistája). A puszta futtatás tájékoztató jelentést készít (ugyanaz, mint a `quality:boundary`). A `check:boundary:ratchet` (ezt futtatja a CI, és a `quality.yml` gyors kapuinak ratchet ciklusában is szerepel) blokkol, ha a darabszám meghaladja a `quality-baseline.json` fájlban található `metrics.boundaryOpenSseToSrc` küszöbértéket — a mért 771 értékkel lett inicializálva, `direction: down`; a `--update` csak csökkentheti; PR-ek esetén az alaphoz viszonyítva (`--base-ref`, lásd alább)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Igen (ratchet)                                      |
+| `check:route-validation:t06`      | A Zod-sémák minden útvonalon jelen vannak (6. szintű szabályzat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Igen                                                |
+| `check:any-budget:t11`            | Az `@ts-expect-error // any` darabszáma nem haladja meg a keretet (11. szintű catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Igen                                                |
+| `check:provider-consistency`      | A `providers.ts` minden szolgáltatójához tartozik megfelelő bejegyzés a `providerRegistry.ts` fájlban (és fordítva, az engedélyezési listán belül)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Igen                                                |
+| `check:model-lifecycle`           | A három kézzel karbantartott útválasztási tábla konzisztens marad a verziókövetésbe bekerült életciklus-pillanatképpel (#11503): a `FITNESS_TABLE` (`taskFitness.ts`) nem pontoz olyan visszavont azonosítót, amelyet a `REGISTRY` képes útválasztani; minden `BUILT_IN_ALIASES` cél megtalálható a `REGISTRY` táblában, és hiányzik a visszavont azonosítók pillanatképéből; minden, a `REGISTRY` táblában még szereplő visszavont azonosító továbbításra kerül, vagy szerepel az `allowedRetiredInCatalog` listában; továbbá a `DEFAULT_DEGRADATION_MAP` egyetlen forrása vagy célja sem szerepel visszavontként ebben a pillanatképben. Ez nem bizonyítja, hogy egy modellt jelenleg egy aktív upstream szolgáltatja ki. Offline módú — összehasonlítást végez a `config/quality/model-lifecycle.json` fájllal, amelyet kézzel frissít a `npm run quality:refresh-model-lifecycle` parancs (hálózat szükséges; nincs bekötve a CI-ba). Az `allowedRetiredInCatalog` egy fokozatos csökkentést kikényszerítő ratchet: csak nyomonkövetési feladattal együtt adj hozzá bejegyzést.                                                                                                                                                                                      | Igen                                                |
+| `check:fetch-targets`             | A kliensoldali `src/` könyvtárban lévő minden `fetch("/api/...")` egy valódi `route.ts` fájlra oldódik fel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Igen                                                |
+| `check:deps`                      | A tároló minden `package.json` fájljában szereplő, `npm install` paranccsal telepíthető összes függőség megtalálható a `dependency-allowlist.json` fájlban; az új, verzióhoz nem kötött vagy slopsquattinggal létrehozott csomagok jelölve vannak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Igen                                                |
+| `audit:deps`                      | Az npm audit mind az öt független zárolási fájlt ellenőrzi (gyökér, Electron, OpenCode 1-es/2-es verziójú bővítmények és szolgáltató). A magas és kritikus súlyosságú biztonsági tanácsok blokkolják a lekéréses kérelmet, ha az érinti ezen gyökerek valamelyikének `package.json` vagy `package-lock.json` fájlját, valamint minden nem PR-futtatást (az éjszakai Release-Green base-red állapotot nyit meg); a többi lekéréses kérelem figyelmeztetést kap. A `config/quality/dependency-audit-exceptions.json` fájlban szereplő, felülvizsgált és lejáró kivételek (megosztva a `check:vuln-ratchet` ellenőrzéssel) lefedhetik a fejlesztéskor használt csomagok felsorolt, nem kritikus tanácsait; lásd alább a „Függőségi biztonsági tanácsokra vonatkozó kivételek” című részt. A hiányzó vagy sikertelen auditok INCOMPLETE állapotúak és blokkolják a folyamatot. A hatókörönkénti zárolási hash-eket és jelentéseket megőrizzük.                                                                                                                                                                                                                                                                                                                               | Igen                                                |
+| `check:lockfile`                  | A `package-lock.json` integritása — HTTPS-regisztrációs adatbázis, integritási kivonatok, gazdagép-felülírások nélkül                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Igen                                                |
+| `check:licenses`                  | SPDX-licencengedélyezési lista éles függőségekhez                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Igen                                                |
+| `check:tracked-artifacts`         | Nincsenek buildelési artefaktumok / véglegesített `node_modules`-szimbolikus hivatkozások (a husky pre-commit során is lefut; a pre-push szándékosan korlátozott — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Igen                                                |
+| `check:ai-attribution`            | Nincs AI-/bot-eredetű `Co-Authored-By` záradék vagy AI-generálási lábléc a PR véglegesítéseiben, címében vagy törzsében — Szigorú szabály #16 (a `quality.yml` gyorsellenőrzési ciklusában a PR→`release/**` esetén — az esemény hasznos adatait olvassa, PR-eken kívül nem végez műveletet —, valamint a `ci.yml` lintelésében egy kizárólag PR-ekre vonatkozó lépésként a PR→`main` esetén; továbbá a husky `commit-msg` hookban; emberi társszerzők engedélyezettek; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `check:vitest-exclusions`         | Minden Vitest-kizárás megnevez egy követési problémát, és szerepel a `config/quality/vitest-exclusions.json` fájlban (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Igen                                                |
+| `check:file-size`                 | A forrásfájlok (`.ts`/`.tsx` a `src/`, `open-sse/`, `electron/`, `bin/` könyvtárakban) a `cap` értékén belül maradnak, a tesztfájlok (`*.test.ts(x)`) pedig a `testCap` értékén belül; a `file-size-baseline.json` fájlban rögzített (`frozen` / `testFrozen`) fájlok mérete nem nőhet a rögzített méret fölé                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Igen                                                |
+| `check:error-helper`              | Az executors/handlers egységekben az error response-ok a `buildErrorBody()` / `sanitizeErrorMessage()` függvényeket használják (Hard Rule #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Igen                                                |
+| `check:migration-numbering`       | A migrációs fájlok neve: a régi `001`–`241` sorozat rögzített, az új fájlok pedig `YYYYMMDDHHMMSS_<description>.sql` formátumúak. A PR alapjához képest elutasítja a törölt migrációt, a kompatibilitási bejegyzés nélküli átnevezést, valamint a nem megfelelő sorrendű vagy módosított migrációt, amelynek végső sémája nem kommutál. A husky pre-commit hookban is lefut, amikor a commit egy fájlt készít elő a `src/lib/db/migrations/` alatt (csak a neveket, a duplikációkat és a rögzített sorozatot ellenőrzi; az alappal való összehasonlítás továbbra is a CI feladata — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `check:public-creds`              | A `publicCreds.ts` fájlon kívül nem lehetnek szó szerinti OAuth `client_id`/`client_secret` értékek vagy Firebase Web-kulcsok (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Igen                                                |
+| `check:db-rules`                  | A `src/lib/db/` modulokon kívül nem lehet nyers SQL; a `localDb.ts` fájlból nem lehet barrel-importokat használni (Hard Rules #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Igen                                                |
+| `check:known-symbols`             | A diszpécsertáblákban regisztrált szolgáltatói végrehajtók, útválasztási stratégiák és fordítók megfelelnek a lemezen található fájloknak — nincsenek árva vagy nem deklarált szimbólumok                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Igen                                                |
+| `check:route-guard-membership`    | Minden olyan útvonalat, amely gyermekfolyamatot indít, az `isLocalOnlyPath()` alapján kell osztályozni (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Igen                                                |
+| `check:test-discovery`            | A repóban található minden `*.test.ts` / `*.spec.ts` fájlt legalább egy tesztfuttató összegyűjt (ratchet: a `test-discovery-baseline.json` árva fájljainak listája csak rövidülhet)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Igen                                                |
+| `check:test-tla-order`            | A `tests/unit` alatt egyetlen `node:test` fájl sem regisztrál tesztet, ér el egy felső szintű `await` kifejezést, majd regisztrál további teszteket (#18045; ratchet: a `test-tla-order-allowlist.json` csak rövidülhet)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Igen                                                |
+| `check:agent-skills-sync`         | A generált agent-skills-összetevők megfelelnek a forráskatalógusnak (nincs eltérés). A kiadási mód minden skillt ellenőriz; egy funkció PR-je (`pr` mód) csak azokat a skilleket ellenőrzi, amelyek generált szövegét módosítja — lásd: [Generált fájlok és származtatott alapvonalak](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `check:provider-asset-provenance` | A szolgáltatói logókhoz/eszközökhöz rögzített eredetinformációs bejegyzés tartozik                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `lint:json`                       | A JSON-konfigurációs fájlok feldolgozhatók, és megfelelnek a repó lintelési szabályainak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `typecheck:core`                  | TypeScript-fordítás hibák nélkül (csak tájékoztató jellegű figyelmeztetések)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Igen                                                |
+| `typecheck:noimplicit:core`       | Szigorú `noImplicitAny` — előretekintő; sok korábban meglévő hívási helyhez még annotációkra van szükség                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | **Tájékoztató jellegű** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | A `tsc` hatóköre az `src/app/(dashboard)/**` könyvtárra korlátozódik (#7033) — a `typecheck:core` válogatott, 27 fájlból álló engedélyezési listája nem tartalmaz egyetlen dashboard TSX-fájlt sem, és a `next build` sem végez típusellenőrzést (`next.config.mjs` a `ignoreBuildErrors: true` beállítást adja meg), ezért az árván maradt azonosítókhoz kapcsolódó regressziók (#6625/#6909) láthatatlanok maradtak a CI számára. A rendszer összeveti az eredményeket a fájlonkénti és TS-kódonkénti darabszám fagyasztott alapszintjével (`config/quality/dashboard-typecheck-baseline.json`, ugyanazzal az elavult állapotot kikényszerítő mintával, mint a `check:known-symbols` esetében) — csak az alapszinthez képest megjelenő ÚJ hibák miatt hiúsul meg az ellenőrzés; a szám `--update` kapcsolóval csökkenthető, amikor egy korábban meglévő hiba javításra került.                                                                                                                                                                                                                                                                                                                                                                                         | Igen                                                |
+| `check:build-typecheck`           | A teljes alkalmazás éles környezethez tartozó típusellenőrzése a `tsconfig.build.json` fájlon keresztül (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), amelyre a `typecheck:core` 27 fájlból álló engedélyezési listája és a dashboard-ellenőrzés nem terjed ki. Az eredményt összeveti a `config/quality/build-typecheck-baseline.json` fájllal; új vagy megemelkedett fájlonkénti, illetve kódonkénti darabszám esetén az ellenőrzés meghiúsul, alacsonyabb darabszám esetén pedig a rendszer kéri az alapszint csökkentését. Az `--update` kapcsoló megtagadja a frissítést, ha a futtatás új vagy megemelkedett párost tartalmaz, kivéve, ha átadták a `--force-regressions` kapcsolót, és megtagadja az újonnan elnémított fájlt is, kivéve, ha átadták a `--force-nocheck` kapcsolót; így az alapszint bővítése a sikeres futtatás érdekében és egy végleges elnémítás engedélyezése két különálló, tudatos művelet. A puszta `--force` kapcsolót a rendszer elutasítja. Emellett a build hatókörében ellenőrzi az `@ts-nocheck` használatát a `config/quality/ts-nocheck-baseline.json` alapján, mivel az ezt használó fájl egyáltalán nem jelent diagnosztikai üzeneteket, és egyébként láthatatlan maradna minden ellenőrzés számára. | Igen                                                |
 
-#### Két típusellenőrző program eltérő választ ad
+#### A két típusellenőrzési program eltérő válaszokat ad
 
-A `typecheck:core` és a `check:build-typecheck` eltérő programokat fordít le
-eltérő beállítások mellett, ezért ugyanaz a fájl az egyikben hibamentes, a másikban
-pedig tele lehet hibákkal.
+A `typecheck:core` és a `check:build-typecheck` különböző programokat fordít eltérő
+beállításokkal, ezért ugyanaz a fájl az egyikben hibamentes, a másikban pedig tele lehet
+hibákkal.
 
 A `tsconfig.build.json` a `"strict": false` beállítást adja meg, ezért a
-`noImplicitAny` ki van kapcsolva. A core konfiguráció egy válogatott, 27 fájlból álló
-engedélyezési listát fordít szigorúbb beállításokkal, és minden bejegyzés importgráfját
-követi, így azokat a fájlokat is ellenőrzi, amelyek soha nem jelennek meg a buildprogramban.
+`noImplicitAny` ki van kapcsolva. A core konfiguráció szigorúbb beállításokkal fordítja
+a válogatott, 27 fájlból álló engedélyezési listát, és követi az egyes bejegyzések
+importgráfját, így azokat a fájlokat is ellenőrzi, amelyek soha nem jelennek meg a build
+programjában.
 
-A következmény fontos annak megítélésekor, hogy egy fájl típusosan rendben van-e: a
-**`check:build-typecheck` alatti nulla diagnosztikai üzenet nem jelent nullát**. A
-`@ts-nocheck` eltávolítása 26 fájlból azt mutatta, hogy közülük 23 hibamentes a buildprogramban;
-ezek közül tizenhatban körülbelül 120 implicit-any hiba jelent meg a szigorúbb programban.
-Mielőtt egy fájlt hibamentesnek nyilvánítana, mindkettőt ellenőrizze.
+Ennek fontos következménye van annak megítélésekor, hogy egy fájl típusosan rendben van-e:
+a **nulla diagnosztikai üzenet a `check:build-typecheck` alatt nem jelenti azt, hogy nulla**.
+Az `@ts-nocheck` eltávolítása 26 fájlból azt mutatta, hogy közülük 23 hibamentes a build
+programjában; ezek közül tizenhatban körülbelül 120 implicit-any hiba jelent meg a
+szigorú programban. Mielőtt egy fájlt hibamentesnek nyilvánítana, ellenőrizze mindkettőt.
 
 ### Feladat: `quality-gate`
 
-A `test-coverage` után fut le. Sikertelen futás esetén blokkolja az egyesítést.
+A `lint` után fut (beolvassa a lint-feladat ESLint-jelentését), a unit-tesztelési részekkel és
+a `test-coverage` feladattal párhuzamosan: nem várja meg a lefedettségvizsgálatot. Hiba esetén
+blokkolja az összeolvasztást.
 
-| Script                       | Ellenőrzi                                                                                                                                                                                                      | Blokkoló               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `quality:collect`            | Létrehozza a `quality-metrics.json` fájlt (ESLint-figyelmeztetések száma, az egyes shardok egyesített jelentéséből származó lefedettség)                                                                       | Igen (a ratchet előtt) |
-| `quality:ratchet`            | A `quality-baseline.json` minden metrikája nem romlott (ESLint-figyelmeztetések ≤ baseline; lefedettség ≥ baseline)                                                                                            | Igen                   |
-| `check:duplication`          | A kódduplikáció (jscpd@4) nem haladja meg a `quality-baseline.json` fájlban szereplő baseline-értéket                                                                                                          | Igen                   |
-| `check:complexity`           | A fájlszintű ciklomatikus komplexitás nem haladja meg a korlátot (az ESLint beépített `complexity` szabálya + `max-lines-per-function`)                                                                        | Igen                   |
-| `check:cognitive-complexity` | Kognitív komplexitási ratchet (`eslint-plugin-sonarjs`) — külön ESLint-futtatás; a CI mindkettőt egyetlen, egyesített `check:complexity-ratchets` lépésként futtatja                                           | Igen                   |
-| `check:dead-code`            | A nem használt exportok / fájlok ratchetje (knip) nem romlott a baseline-hoz képest                                                                                                                            | Igen                   |
-| `check:compression-budget`   | Tömörítési benchmark költségkerete — motoronként a tokenmegtakarítási minimumok nem romolhatnak                                                                                                                | Igen                   |
-| `check:type-coverage`        | A típusokkal ellátott kód arányának ratchetje (`type-coverage`) nem romlott; nagyrészt magában foglalja a `typecheck:noimplicit:core` ellenőrzést                                                              | Igen                   |
-| `check:codeql-ratchet`       | A nyitott CodeQL-riasztások száma nem romlott (a `gh api` használatával olvassa be; token nélkül szabályosan kihagyja) — a frissítési ütemezést és a kézi aktiválást lásd alább, a „CodeQL ratchet” szakaszban | Igen                   |
-| `check:type-scale-ratchet`   | Kit-típusméretezés: a 12 px alatti méretek és a `font-bold` értéke a `src/` könyvtárban csak csökkenhet (`typeScaleSubFloorSizes`, `typeScaleFontBold`); a pre-commit hookban is szerepel                      | Igen                   |
+| Script                       | Érvényesít                                                                                                                                                                                                          | Blokkoló                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `quality:collect`            | Kibocsátja a `quality-metrics.json` fájlt (az ESLint figyelmeztetéseinek/hibáinak száma a lint-feladat jelentéséből, OpenAPI- és i18n-felületi lefedettség; ebben a feladatban nincs lefedettségi jelentés)         | Igen (a ratchet előfeltétele) |
+| `quality:ratchet`            | A `quality-baseline.json` minden, a `coverage.*` kivételével értéke nem romlott (`--allow-missing --except coverage.`; az ESLint-figyelmeztetések száma ≤ az alapérték)                                             | Igen                          |
+| `check:duplication`          | A kódduplikáció (jscpd@4) nem haladja meg a `quality-baseline.json` alapértékét                                                                                                                                     | Igen                          |
+| `check:complexity`           | A fájlszintű ciklomatikus komplexitás nem haladja meg a korlátot (a core ESLint `complexity` szabálya + `max-lines-per-function`)                                                                                   | Igen                          |
+| `check:cognitive-complexity` | A kognitív komplexitás ratchetje (`eslint-plugin-sonarjs`) — külön ESLint-futtatás; a CI mindkettőt egyetlen `check:complexity-ratchets` lépésként egyesítve futtatja                                               | Igen                          |
+| `check:dead-code`            | A nem használt exportok/fájlok ratchetje (knip) nem romlik az alapértékhez képest                                                                                                                                   | Igen                          |
+| `check:compression-budget`   | Tömörítési benchmark-költségkeret — motoronként a tokenmegtakarítási minimumok nem romolhatnak                                                                                                                      | Igen                          |
+| `check:type-coverage`        | A típussal ellátottság százalékos ratchetje (`type-coverage`) nem romlik; nagyrészt magában foglalja a `typecheck:noimplicit:core` ellenőrzést                                                                      | Igen                          |
+| `check:codeql-ratchet`       | A nyitott CodeQL-riasztások száma nem romlik (a lekérdezés a `gh api` használatával történik; token nélkül szabályosan kihagyja) — a frissítési ütemezést és a kézi indítást lásd alább, a „CodeQL ratchet” részben | Igen                          |
+| `check:type-scale-ratchet`   | Kit-típusméretezés: a 12 px alatti méretek és a `font-bold` értéke az `src/` alatt csak csökkenhet (`typeScaleSubFloorSizes`, `typeScaleFontBold`); az előzetes commit-hookban is érvényesül                        | Igen                          |
+
+#### A lefedettségi ratchet a `test-coverage` feladatban fut
+
+A `quality-baseline.json` `coverage.*` metrikáit a `quality-gate` nem értékeli. A
+`test-coverage` feladat („Lefedettség”) maga értékeli őket, közvetlenül az egyesített jelentést
+(`coverage/coverage-summary.json`) létrehozó lépés után:
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- A `--only <prefix>` a prefixszel kezdődő nevű metrikákat tartja meg, az `--except <prefix>`
+  minden más metrikát tart meg (`scripts/quality/lib/metric-filter.mjs`). A `--only coverage.`
+  használatakor a gyűjtő csak a lefedettségi összesítőt olvassa be, semmi mást: nincs ESLint-bejárás
+  és nincs lint-artefaktum, így a `test-coverage` nem függ a `lint` feladattól.
+- A `test-coverage` feladatban futó ellenőrzés szigorú: nincs benne `--allow-missing`, ezért ha a
+  jelentés nem tartalmazza az alapérték valamely `coverage.*` metrikáját, a feladat meghiúsul. Ha egy
+  szűrő egyetlen alapérték-metrikát sem választ ki (például elgépelés van a prefixben), a folyamat
+  2-es kóddal lép ki ahelyett, hogy nulla metrikával sikeres lenne.
+- Az alapérték minden metrikáját pontosan a két feladat egyike értékeli;
+  a `tests/unit/build/quality-ratchet-coverage-split.test.mjs` beolvassa az alapértéket és a `ci.yml`
+  fájlt, majd meghiúsul, ha a két szelet átfed, vagy egy metrika kimarad.
+
+Miért lett felosztva: a `quality-gate` korábban a `test-coverage` befejezésére várt, hogy csak a
+lefedettségi összesítőt olvassa be, így a teljes feladat a CI kritikus útvonalának végére került, az
+`--allow-missing` pedig a hiányzó lefedettségi jelentést kihagyott lefedettségi ratchetté alakította.
+A determinisztikus ratchetek most azt futtatják, ami éppen történik az egységteszt-shardokban vagy a
+lefedettségi feladatban. A lefedettség romlása a `test-coverage` feladatot („Lefedettség” ellenőrzés)
+hiúsítja meg, nem többé a „Minőségi ratchet” feladatot.
+
+#### Egységteszt-lefedettség: shardonként egyesítve
+
+Minden `test-unit` shard egyesíti a saját nyers V8-lefedettségét, a `test-coverage` pedig a 16
+eredményt egyesíti abba a jelentésbe, amely alapján a döntés megszületik. Minden eseménykor (pull
+request, push, omni-queue-jelölt, `merge_group`, dispatch):
+
+- minden shard nyers V8-lefedettséggel futtatja a tesztcsomagot, lezárja azt (`prepare-v8-coverage.mjs pack`),
+  a lezárt artefaktumot egy részleges összesítésbe egyesíti (`prepare-v8-coverage.mjs merge-shard`,
+  az átvétellel, az ellenőrzéssel és az egyesítéssel, amelyet a `prepare` használ), majd
+  `coverage-partial-<attempt>-<shard>` néven feltölti. A részleges artefaktum tartalmazza a forrásául
+  szolgáló lezárt nyers manifesztet (`pack-manifest.json`, bájtról bájtra). A sikeres shard nem tölt
+  fel mást; a sikertelen shard továbbra is feltölti a nyers fájljait
+  `failed-unit-coverage-<attempt>-<shard>` néven;
+- a `test-coverage` a `select-v8-coverage.mjs <receipt> 16 partial` paranccsal választja ki minden
+  shard előállítóját (a shard legutóbbi, sikeres kísérletét, amelynél a csomagolási, egyesítési és
+  feltöltési lépések is befejeződtek: ezt a nyers artefaktumok által követett szabályt a saját
+  `v8-shard-partial-provenance-v1` átvételi szabályzata határozza meg), letölti ezt a 16 részleges
+  artefaktumot artefaktumazonosító alapján, egyesíti őket (`prepare-v8-coverage.mjs combine`), majd
+  a küszöbértékekkel és a fenti lefedettségi ratchettel létrehozza a c8-jelentést.
+
+Zártan hibázik. A `combine` leállítja a feladatot, mielőtt a c8 elindulna, ha egy partial hiányzik, másik próbálkozáshoz, futtatáshoz vagy candidate-hez tartozik, módosították (a csomagolt vagy nyers hash-e megváltozott), egy partial nevét viselő nyers artefaktum, nem az, amelyet a nyugta kiválasztott, a többitől eltérő checkout-gyökér alatt lett egyesítve, vagy a hordozott lezárt jegyzéktől eltérő nyers bemeneteket, bájtokat vagy candidate-forrásokat állít. A `prepare` és a `merge-shard` elutasítja a nyers artefaktum nevét viselő partialt, és minden várt shardnak instrumentált lefedettséget kell hoznia. A lezárt jegyzékkel végzett ellenőrzés deklaratív: azt bizonyítja, hogy a partial és az általa hordozott jegyzék megegyezik, nem pedig azt, hogy a partial ezekből a nyers fájlokból készült, így egy olyan partial, amelyet meghamisítottak, majd egyező jegyzékkel ismét lezártak, átmegy az ellenőrzésen, ahogy korábban egy meghamisított nyers artefaktum is átment. A `tests/unit/build/v8-shard-partials.test.mjs` és a
+`tests/unit/build/v8-partial-selection.test.mjs` rögzíti az elutasításokat;
+a `tests/unit/build/ci-coverage-per-shard.test.mjs` rögzíti a munkafolyamatot, és végponttól végpontig futtatja a lépéseit.
+
+A valódi futtatásokon mérve (46251359087 és 46277472990): egy partial 25–29 MB, míg a shard nyers
+artefaktuma 2,6–2,8 GB volt. Egy shard 40–70 másodperccel tovább fut: a `merge-shard` 55–90 másodpercet vesz igénybe, az általa kiváltott nyers feltöltés pedig 15–26 másodpercig tartott. A leglassabb, beágyazott egyesítéssel mért shard 27,8 percig futott, ami körülbelül 7 perccel kevesebb a `test-unit` minden eseményre érvényes, 35 perces korlátjánál. Az egyesítési lépésnek két időkorlátja van, így egy beragadt egyesítés meghiúsítja a lépést, a shard pedig továbbra is megőrzi a nyers fájljait: a parancs a feladat shelljén belül a `timeout --kill-after=30s 300` alatt fut, a lépés 6 perces `timeout-minutes` értéke pedig megmarad a futtatóügynök biztonsági tartalékának. Önmagában az ügynök korlátja nem lépett életbe, amikor a b156 candidate 3. shardja beragadt (142010779551 feladat, 30 perccel később, a feladat korlátjánál törölve). A heap mérete V8-izolátumonként 2048 MB: a fő szál és legfeljebb 4 ellenőrzőszál a futtató 16 GB-ján belül marad, miközben az egyenként engedélyezett 8192 MB összesen 40 GB-ot jelentett. Az idő a `test-coverage` során térül meg: ez már nem tölti le a nyers artefaktumokat (126–259 másodperc; 21,8 GB helyett 211 MB partial), nem szabadítja fel előzetesen a futtató lemezét (52–147 másodperc; egy hosztolt futtatón 87 GB szabad hely volt a lépés indulása előtt), és nem hajtja végre a nyers egyesítést, amelynél az egyesítés + jelentés + kapu 711–764 másodpercig tartott; a `combine` 26–29 másodpercig futott.
+
+**Egy változás a számokban.** A shardonkénti egyesítés minden nyers bemenet teljes egyesítésével megegyezik a végrehajtásszámban minden függvény minden eltolásánál (azon a futtatáson 87 079 függvényt hasonlítottak össze, és egyiknél sem volt eltérő szám), és ugyanez igaz az utasításokra, sorokra és függvényekre is, amelyek azonosak voltak. Abban viszont nem egyezik meg, hogyan ágyazódnak egymásba a szomszédos tartományok: az egyesítési könyvtár minden lépésben összevonja az azonos számú szomszédos tartományokat, ezért a beágyazás attól a sorrendtől függ, amelyben a minták találkoznak, a c8 pedig tartományonként egy ágat számol. Azon a futtatáson a shardonkénti egyesítés 1360-nal több lefedett ágat, összesen pedig 1359-cel több ágat számolt: a 84,86% 84,93% lett (+0,07 százalékpont). Ez a módszer egyszeri eltolódása, nem zaj: ugyanazon bemenetek teljes egyesítésének átrendezése egy 159 nyers fájlból álló mintán legfeljebb 5-tel változtatta meg az ágak számát a 10 838-ból. A lefedettségi ratchet emiatt nem mozdul el: a `coverage.branches` (65,08-as alappont, felfelé mutató irány) csak csökkenéskor hibázik, a `--require-tighten` tájékoztató jellegű, miközben `_policy.requireTighten` értéke `false` (a sebességi szakasz). Az alappontot a kiadás újraméri, nem ez a változás.
+
+**Hogyan született a váltásról szóló döntés.** A váltásig a shardonkénti egyesítés árnyékban futott a pull requestekben, a teljes egyesítés mellett, és a `scripts/ci/compare-v8-coverage-shadow.mjs` hasonlította össze a kettőt (`coverage-shadow-compare` artefaktum, 14 napos megőrzéssel). Az `acceptable` feltétele az is volt, hogy az ágak összesített száma a mért sorrendi zajon (a referencia 0,05%-án) belül maradjon, amit a fenti beágyazási különbség szükségszerűen meghalad, ezért a váltás kritériuma az `equivalent`: azonos bemenetek, szkriptek, függvények és forrástérképek, azonos szám minden eltolásnál, valamint azonos utasítások, sorok és függvények. A teljes egyesítés
+(`prepare`, amelyet a `select-v8-coverage.mjs` továbbra is kiszolgál, ha nincs megadva kind) és az összehasonlítás helyi használatra megmarad: ugyanazokat a lezárt nyers artefaktumokat mindkét módon egyesíti, majd összehasonlítja.
+
+**Ismert korlát.** Egy partial nem hordoz transzformációs bizonyítékot, ezért a `combine` nem tudja az egyik shard forrásra vonatkozó elrendezését a másikéra vetíteni: eleve elutasítja a különböző checkout-gyökerek alatt egyesített partialokat (`partial-checkout-roots-differ`). A hosztolt futtatók egyetlen útvonal alatt végzik a checkoutot, ezért az ottani shardok soha nem különböznek. Az a repository-változó, amely egy pull request teszt-shardjait a saját üzemeltetésű slotokhoz küldi (2026-10-28 óta ki van kapcsolva), különböző útvonalak alatt futtatja azokat: bekapcsolva minden ilyen pull request Coverage feladata meghiúsul ezzel az elutasítással, amíg a partialok nem hordozzák ezt a bizonyítékot (`docs/ops/RUNNER_BOX.md`).
+
+Egy eset ismerten megváltoztatja a végrehajtásszámokat: egy függvényszintű minta (blokk részletei nélkül), amely számot hordoz. A V8 csak akkor jelent blokk részletei nélküli függvényeket, ha azok soha nem futottak le, és 171 ezer valódi függvénymintában egyetlen számmal rendelkező sem jelent meg; az inkrementális egyesítés megtartaná az első két ilyen minta számát, így az eredmény attól függne, mely minták találkoznak először.
 
 ### Feladat: `quality-extended`
 
-Vegyes feladat, feladatszintű `continue-on-error` nélkül: az a lépés, amely a `--ratchet` kapcsolót adja át, a `quality-baseline.json` fájlhoz képest mért romlás esetén sikertelenné teszi a feladatot.
-Csak a `check:circular-deps` és a szkenner telepítési lépése tanácsadó jellegű (lépésszintű `continue-on-error: true`).
-A külső szkennerek telepítése `gh release download` használatával történik; a `check:secrets` önmagát kihagyja (0-s kilépési kóddal), ha a gitleaks hiányzik, míg a
-`check:vuln-ratchet`, a `check:workflows` és a `check:openapi-breaking` hibával zár, ha a mérés hiányzik.
+Vegyes feladat, feladatszintű `continue-on-error` nélkül: egy olyan lépés, amely átadja a `--ratchet` értéket, meghiúsítja a feladatot, ha mért regressziót talál a `quality-baseline.json` fájlhoz képest. Csak a `check:circular-deps` és a scanner telepítési lépése tanácsadó jellegű (lépésszintű `continue-on-error: true`). A külső scannerek telepítése a `gh release download` használatával történik; a `check:secrets` önmagát kihagyja (0-s kilépési kóddal), ha a gitleaks hiányzik, míg a `check:vuln-ratchet`, a `check:workflows` és a `check:openapi-breaking` zártan hibázik, ha hiányzik a mérésük.
 
-| Script                   | Ellenőrzi                                                                                                                                                                                                                                                       | Blokkolás                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `check:circular-deps`    | Nincsenek körkörös függőségek (dpdm)                                                                                                                                                                                                                            | **Tanácsadó jellegű**                                    |
-| `check:bundle-size`      | A csomag mérete nem haladja meg a korlátot; a nem mérhető méret is hibát eredményez                                                                                                                                                                             | **Blokkoló a --ratchet használatakor**                   |
-| `check:secrets`          | Titkok keresése (gitleaks) — kihagyja, ha a bináris fájl hiányzik                                                                                                                                                                                               | **Blokkoló a --ratchet használatakor**                   |
-| `check:vuln-ratchet`     | A függőségek sérülékenységei (osv-scanner) nem romolhatnak — a `--ratchet` INCOMPLETE állapotként (2-es kilépési kóddal) hibát jelez, ha a mérés hiányzik                                                                                                       | **Blokkoló a --ratchet használatakor**                   |
-| `check:workflows`        | Munkafolyamatok lintelése (actionlint + zizmor); a hiányzó/hibás szkennerek, az érvénytelen jelentések vagy a hiányzó ratchet-baseline INCOMPLETE állapotként hibát jeleznek. Az érvényes találatok a kiválasztott strict/advisory/ratchet szabályzatot követik | Futtatása kötelező; a zizmor ratchetje blokkoló a CI-ban |
-| `check:openapi-breaking` | A nyilvános API-szerződés a rögzített esemény-commitokhoz képest (PR merge-base, push előtti állapot, merge-group base; ütemezett/kézi futtatáskor az első szülő checkoutja); a kötelező mérés hibával zár                                                      | **Blokkoló a --ratchet használatakor**                   |
+| Script                   | Ellenőrzi                                                                                                                                                                                                                                                                  | Blokkoló                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `check:circular-deps`    | Nincsenek körkörös függőségek (dpdm)                                                                                                                                                                                                                                       | **Tájékoztató jellegű**                              |
+| `check:bundle-size`      | A csomag mérete nem haladja meg a korlátot; a nem mérhető méret szintén hibát okoz                                                                                                                                                                                         | **Blokkoló a --ratchet használatával**               |
+| `check:secrets`          | Titkok keresése (gitleaks) — kihagyja, ha a bináris nem érhető el                                                                                                                                                                                                          | **Blokkoló a --ratchet használatával**               |
+| `check:vuln-ratchet`     | A függőségek sérülékenységei (osv-scanner) nem romlanak — a `--ratchet` mérés hiányában INCOMPLETE állapotú hibát jelez (2-es kilépési kód)                                                                                                                                | **Blokkoló a --ratchet használatával**               |
+| `check:workflows`        | Munkafolyamatok lintelése (actionlint + zizmor); a hiányzó vagy hibás vizsgálók, az érvénytelen jelentések vagy a hiányzó ratchet-alapvonal INCOMPLETE állapotú hibát okoznak. Az érvényes találatok a kiválasztott szigorú/tájékoztató jellegű/ratchet-házirendet követik | Futtatása kötelező; a zizmor ratchet CI-ben blokkoló |
+| `check:openapi-breaking` | A nyilvános API-szerződés ellenőrzése a rögzített esemény-commitokkal szemben (PR merge-base, push előtti állapot, merge-group alap; ütemezett/kézi futtatáskor az első szülő checkoutja); a kötelező mérés sikertelen, ha nem állapítható meg                             | **Blokkoló a --ratchet használatával**               |
 
 ### Feladat: `docs-sync-strict`
 
-Minden `main` ágba irányuló PR-en lefut. Hiba esetén blokkolja a merge-elést.
+A `main` vagy `release/**` ágra bekerült PR-ek dokumentációs vagy kódmódosításai esetén fut le. Sikertelenség esetén blokkolja az egyesítést.  
+A `quality.yml` fájlban található `docs-gates` feladat szintén lefuttatja a `check:docs-all` ellenőrzést ezekre a módosításokra.
 
-| Script                         | Validálja                                                                                                                                                                                                        | Blokkoló                                 |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `check:docs-all`               | Meta-ellenőrzés, amely egymás után futtatja az alábbi 6 al-ellenőrzést                                                                                                                                           | Igen                                     |
-| ↳ `check:docs-sync`            | A CHANGELOG / OpenAPI verziókonzisztenciáját; release módban továbbá a 66 `llm.txt` tükrözést és a lefordított CHANGELOG-szakaszokat is (PR módban: a tükrözések egyeznek)                                       | Igen                                     |
-| ↳ `check:docs-counts`          | A prózában szereplő számokat (szolgáltatók száma, migrációk száma stb.). Két mód: `pr` feature PR-eknél, `release` egyébként — lásd alább a „Származtatott értékek” részt                                        | Igen                                     |
-| ↳ `check:env-doc-sync`         | A `.env.example` minden környezeti változója szerepel egy dokumentációs táblázatban, és fordítva                                                                                                                 | Igen                                     |
-| ↳ `check:deprecated-versions`  | Nincsenek elavult verziósztringek a dokumentációban                                                                                                                                                              | Igen                                     |
-| ↳ `check:doc-links`            | A dokumentáció belső markdown-hivatkozásai valódi fájlokra mutatnak (`[text]`/`(path)` formában)                                                                                                                 | Igen                                     |
-| ↳ `check:fabricated-docs`      | A dokumentációban hivatkozott útvonalak, környezeti változók, CLI-parancsok, hooknevek és fájlútvonalak léteznek a kódbázisban. A `--strict` használatával szigorú ellenőrzés; a jelző nélkül nem blokkoló hiba. | Igen (CI-ben a `--strict` használatával) |
-| `check:cli-i18n`               | A CLI `t()` kulcsai léteznek a `bin/cli/locales/en.json` fájlban (mindkét módban); release módban a pt-BR / zh-CN / zh-TW egyezése az `en.json` fájllal is ellenőrzött                                           | Igen                                     |
-| `check:openapi-coverage`       | Az OpenAPI-specifikáció a valódi útvonalak legalább egy fokozatosan emelt minimumát lefedi                                                                                                                       | Igen                                     |
-| `check:openapi-security-tiers` | Az `openapi.yaml` biztonsági szintjeinek annotációi összhangban vannak a `routeGuard.ts` besorolásaival                                                                                                          | **Tájékoztató jellegű**                  |
-| `check:openapi-routes`         | Az `openapi.yaml` minden útvonala valódi `route.ts` fájlra oldódik fel (hallucinációk elleni védelem)                                                                                                            | Igen                                     |
-| `check:docs-symbols`           | A `docs/**/*.md` minden `/api/...` hivatkozása valódi `route.ts` fájlra oldódik fel (hallucinációk elleni védelem)                                                                                               | Igen                                     |
-| `i18n translation drift`       | A `docs/i18n/**` tükrözései és a `.i18n-state.json` közötti eltérés — PR-ek esetén tájékoztató jellegű (a tükrözéseket a fordítási hullám frissíti), push és nightly esetén szigorú                              | PR-ek esetén **tájékoztató jellegű**     |
+| Szkript                        | Ellenőrzi                                                                                                                                                                                                       | Blokkoló                               |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `check:docs-all`               | Meta-ellenőrzés, amely egymás után lefuttatja az alábbi 6 al-ellenőrzést                                                                                                                                        | Igen                                   |
+| ↳ `check:docs-sync`            | A CHANGELOG és az OpenAPI-verzió konzisztenciáját, a szigorú `llm.txt` tükrözéseket, ha a PR a gyökeret módosítja, valamint a teljes tükörellenőrzéseket kiadási módban                                         | Igen                                   |
+| ↳ `check:docs-counts`          | A prózában szereplő darabszámokat (szolgáltatók száma, migrációk száma stb.). Két módja van: `pr` a funkció-PR-ekben, `release` egyéb esetekben — lásd alább a „Származtatott értékek” című részt               | Igen                                   |
+| ↳ `check:env-doc-sync`         | A `.env.example` minden környezeti változója szerepel egy dokumentációs táblázatban, és fordítva                                                                                                                | Igen                                   |
+| ↳ `check:deprecated-versions`  | Az OmniRoute-hoz kifejezetten hozzárendelt verziókat jelzi (3.6.x és korábbiak). A dátumokat figyelmen kívül hagyja.                                                                                            | Csak `--strict` esetén                 |
+| ↳ `check:doc-links`            | A dokumentáció belső Markdown-hivatkozásai valódi fájlokra mutatnak (`[text]`/`(path)` formátum)                                                                                                                | Igen                                   |
+| ↳ `check:fabricated-docs`      | A dokumentációban hivatkozott útvonalak, környezeti változók, CLI-parancsok, hooknevek és fájlútvonalak léteznek a kódbázisban. A `--strict` kapcsolóval kemény ellenőrzés; a kapcsoló nélkül lágy hibát jelez. | Igen (CI-ben a `--strict` kapcsolóval) |
+| `check:cli-i18n`               | A CLI `t()` kulcsai léteznek a `bin/cli/locales/en.json` fájlban (mindkét módban); a pt-BR / zh-CN / zh-TW egyezése az `en.json` fájllal csak kiadási módban                                                    | Igen                                   |
+| `check:openapi-coverage`       | Az OpenAPI-specifikáció a valódi útvonalak legalább a ratchet által meghatározott alsó küszöbét lefedi                                                                                                          | Igen                                   |
+| `check:openapi-security-tiers` | Az `openapi.yaml` biztonsági szintjeire vonatkozó annotációk konzisztensek a `routeGuard.ts` besorolásaival                                                                                                     | **Tájékoztató jellegű**                |
+| `check:openapi-routes`         | Az `openapi.yaml` minden útvonala valódi `route.ts` fájlra oldódik fel (hallucinációk elleni védelem)                                                                                                           | Igen                                   |
+| `check:docs-symbols`           | A `docs/**/*.md` minden `/api/...` hivatkozása valódi `route.ts` fájlra oldódik fel (hallucinációk elleni védelem)                                                                                              | Igen                                   |
+| `i18n translation drift`       | A `docs/i18n/**` tükrözései a `.i18n-state.json` fájlhoz képest — PR-ekben tájékoztató jellegű (a tükrözéseket a fordítási hullám frissíti), push esetén és éjszakai futtatáskor szigorú                        | **PR-ekben tájékoztató jellegű**       |
 
-#### A fordítási tükrözések származtatott fájlok (PR mód és release mód)
+#### A fordítási tükrözések származtatott fájlok (PR-mód és kiadási mód)
 
-Egy feature PR csak az angol forrásokat módosítja. A `docs/i18n/<locale>/**` tükrözéseket (beleértve a 66
-`llm.txt` másolatot és a lefordított `CHANGELOG.md` fájlokat), valamint a `.i18n-state.json` fájlt
-egy lépésben írja újra a fordítási hullám (`docs/i18n-*` / `chore/i18n-*` ágak, az ütemezett
-`i18n-mirror-refresh.yml`), illetve a kiadás (`npm run release:sync-changelog-i18n`). A tükrözés-ellenőrzések
-ezért két módban futnak, amelyeket a `scripts/check/lib/gateMode.mjs` határoz meg (`--mode=pr|release`,
-majd az `OMNIROUTE_GATE_MODE`, végül az Actions-esemény alapján; helyi futtatás esetén `release`):
+A fordítási hullám (`docs/i18n-*` / `chore/i18n-*`, beleértve az ütemezett
+`i18n-mirror-refresh.yml` fájlt is) és a kiadási frissítés újraírja a lefordított tükröket és a `.i18n-state.json` fájlt.
+A gyökérszintű `llm.txt` fájlt módosító funkció-PR-ek a mechanikusan előállított másolatait is
+beküldik. A tükörkapuk a módjukat a `scripts/check/lib/gateMode.mjs` fájlon keresztül, ebben a sorrendben
+oldják fel: `--mode=pr|release`, `OMNIROUTE_GATE_MODE`, majd az Actions-esemény. A helyi futtatások alapértelmezett módja a `release`.
 
-- `check:docs-sync` — a kiadási mód minden ellenőrzést lefuttat. PR-módban megtartja a package.json/OpenAPI-verziót,
-  a gyökér CHANGELOG címsorait és a superseded-docs védelmet, továbbá kiírja a
-  `SKIP reason=pr-mode` üzenetet az `llm.txt` tükörmásolataihoz és a lefordított CHANGELOG-szakaszokhoz —
-  kivéve, ha a PR tükröket ír: egy olyan head ág, amely a `docs/i18n/**` család írójaként van deklarálva a
-  `config/quality/derived-paths/*.json` fájlokban, mindkét ellenőrzést szigorúan lefuttatja, és amikor a diff alapja
-  feloldható, egy olyan módosítás, amelynek saját diffje a `docs/i18n/<locale>/llm.txt` vagy a `CHANGELOG.md` fájlt
-  szerkeszti, az adott ellenőrzést szigorúan lefuttatja. A diff alapja depth-1 checkout esetén nem oldható fel (a
-  `docs-sync-strict` jobban), ezért PR-módban egy olyan, alapot nem igénylő ellenőrzés is lefut: minden
-  `llm.txt` tükörnek léteznie kell, meg kell őriznie a `---` elválasztót, és vagy a gyökér törzsét, vagy a legtöbb
-  tükörben közös törzset kell tartalmaznia. Ha az alap megváltozott, az összes tükör egyformán elavult marad, és az
-  ellenőrzés sikeres; egyetlen tükör kézi szerkesztése hibát okoz. A lefordított `CHANGELOG.md` fájlokhoz nincs ilyen
-  ellenőrzés depth-1 PR checkout esetén.
-- A pre-commit hook a `check-docs-sync.mjs --mode=pr` parancsot futtatja: egy commitot az alapján ítél meg, amit ténylegesen
-  végrehajt. A flag nélkül egy helyi futtatás kiadási módot használna, és egyetlen, a gyökér `llm.txt` fájlt módosító
-  összevont PR minden későbbi commitot blokkolna azon az alapon, amíg le nem fut a hullám. Ugyanez a szabály vonatkozik
-  minden olyan módérzékeny kapura, amelyet egy Husky hook futtat: a hook átadja a `--mode=pr` flaget, a szigorú
-  eredmény pedig a kiadási módú futtatásoknál marad (a kiadási PR-nél, a `main` ágra történő pushoknál és egy egyszerű
-  helyi futtatásnál).
-- A tükörtartalom egységtesztjei (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
-  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — kiadási módban minden
-  locale-t ellenőriznek. PR-módban csak azokat a tükröket ellenőrzik, amelyek az `.i18n-state.json` alapján aktuálisak
-  az angol forrással (a teljes fájl hash-e vagy a teszt által rögzített szakasz rögzített szakasz-hash-e), az elavultakat
-  pedig indoklással kihagyják. A `target_hash` eredetiség-ellenőrzései mindkét módban minden locale-ra lefutnak. Az
-  aktualitás `## ` szakaszonként értendő, a `run-translation.mjs` egység hash-el; egy hosszú szakasz (ennek a fájlnak
-  a kapuinventára körülbelül a felét teszi ki) azt jelenti, hogy a benne végzett bármely módosítás elavulttá teszi ezeket
-  a tükröket, és a PR-módú ellenőrzéseik a következő hullámig kihagyásra kerülnek. Ha az angol forrás már nem tartalmaz
-  egy horgonyt, az ellenőrzés visszaesik a teljes fájl összehasonlítására.
-- `i18n translation drift` — PR-ekben tájékoztató jellegű, push, nightly és kiadási levágás esetén szigorú, így egy
-  elavult tükör nem kerülhet kiadásra.
+- A `check:docs-sync` minden ellenőrzést release módban futtat. A PR mód a package.json/OpenAPI
+  verziókat, a gyökérszintű CHANGELOG címsorait és a felülírt dokumentumokat ellenőrzi. Ha a
+  `config/quality/derived-paths/*.json` fájlban egy head-ág fordítási íróként van deklarálva,
+  mindkét tükörellenőrzést szigorúan futtatja. Az `llm.txt` fájlt vagy annak másolatait módosító
+  PR futtatja a szigorú `llm.txt`-ellenőrzést, a lefordított CHANGELOG-tükröket módosító PR pedig
+  a szigorú CHANGELOG-ellenőrzést. Mindkét dokumentációs feladat az Actions PR merge commitjának
+  első szülőjét használja diff-alapként. Amikor egy PR módosítja a gyökérszintű `llm.txt` fájlt,
+  futtasd a `node scripts/i18n/sync-llm-mirrors.mjs` parancsot, és a kimenetét a gyökérszintű
+  módosítással együtt commitold. A többi PR esetében a konzisztencia-ellenőrzés eltűri az
+  örökölt `llm.txt`-eltérést, ha minden tükör létezik, megtartja a `---` elválasztót, és vagy a
+  gyökérszintű törzset, vagy a legtöbb tükörben közös törzset tartalmazza.
+- A `check:pr-derived-paths` engedélyezi ezeket a mechanikus másolatokat a gyökérszintű `llm.txt`
+  módosítása mellett, ha a commitolt másolatok megegyeznek az alapverziókból előállított másoló
+  kimenetével, beleértve a területi beállítások fejléceit is. A többi fordításra a meglévő
+  származtatottcsalád-szabályok vonatkoznak.
+- A pre-commit hook a `check-docs-sync.mjs --mode=pr` parancsot futtatja, mert egy egyszerű helyi
+  futtatás alapértelmezés szerint release módban működik, ahol az alapból örökölt elavult tükör
+  minden további commitot blokkolna a fordítási hullám futásáig. Ugyanez a szabály érvényes a
+  Husky hook által futtatott minden módérzékeny kapura is: a hook `--mode=pr` kapcsolót ad át,
+  a release módú futtatások pedig a szigorú eredményt szolgáltatják.
+- A tükörtartalomra vonatkozó egységtesztek (`tests/_helpers/mirrorFreshness.ts`:
+  `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`,
+  `cli-env-quality-docs-mirrors`, `docs/*-locales`) — release módban minden területi beállítást
+  ellenőriznek. PR módban csak azokat a tükröket ellenőrzik, amelyek a `.i18n-state.json` szerint
+  aktuálisak az angol forrással (a teljes fájl hash-e, vagy a teszt által rögzített szakasz
+  rögzített szakasz-hash-e alapján), az elavultakat pedig indoklással kihagyják. A
+  `target_hash` eredetiség-ellenőrzései mindkét módban minden területi beállításra lefutnak. A
+  frissesség szakaszonként értendő a `## ` fejlécek szerint, az egységhez tartozó
+  `run-translation.mjs` pedig hash-t számít; egy hosszú szakasz (ennek a fájlnak a kapulistája
+  körülbelül a felét teszi ki) azt jelenti, hogy a benne végzett bármely módosítás elavulttá teszi
+  ezeket a tükröket, és a PR módú ellenőrzéseik a következő hullámig kihagyják őket. Ha egy
+  horgony már nem szerepel az angol forrásban, a rendszer a teljes fájl összehasonlítására tér át.
+- Az `i18n translation drift` — PR-ekben tájékoztató jellegű, push, éjszakai és kiadási vágási
+  futtatások során szigorú, így elavult tükör nem kerülhet kiadásba.
 
-A `scripts/i18n/sync-llm-mirrors.mjs` (amely `syncLlmMirrors()` néven is exportálva van, `--dry-run` támogatással)
-újraírja az `llm.txt` tükröket; a kiadási frissítés, a fordítási hullám és az ütemezett
-`i18n-mirror-refresh.yml` futtatja (a frissítés dry run használatával észleli az elavult `llm.txt` tükröket, mivel
-az eltérésjelentés nem sorolja fel őket, majd szinkronizálja őket a `check:docs-all` előtt).
+A `scripts/i18n/sync-llm-mirrors.mjs` (amely `syncLlmMirrors()` néven is exportálható, és támogatja a
+`--dry-run` kapcsolót) újraírja az `llm.txt` tükröket abban a PR-ben, amely módosítja a forrásukat.
+A kiadási frissítés, a fordítási hullám és az ütemezett `i18n-mirror-refresh.yml` is futtatja.
+Az ütemezett frissítés száraz futtatással észleli az örökölt eltérést, majd a
+`check:docs-all` előtt szinkronizálja a másolatokat.
 
 A `docs/diagrams/` alatti tizenkét README SVG generált fájl
-(`scripts/docs/gen-readme-<name>.mjs`; az `npm run docs:readme-diagrams` mindet újragenerálja). Mindegyikhez tartozik
-egy bájt-összehasonlító egységteszt (`tests/unit/docs/readme-*-svg.test.ts`, `test-unit` job), amely kiadási módban
-hibát jelez, ha a commitolt fájl elavult; PR esetén a `check:generated-artifacts` a PR által módosított SVG-t ítéli meg,
-az alap eltérését pedig a kiadási frissítésre hagyja (lásd: [Generált fájlok és a kiadáskor írt származtatott alapvonalak](#generated-files-and-derived-baselines-written-at-release)) — a `check:docs-counts` pedig a kanonikus számokat a
-`<text>` csomópontjaikból olvassa ki — ezért a körvonalazási lépés minden körvonalazott karakterláncot láthatatlan
-`<text>` elemként tart meg a fájlban. Az SVG-k kanonikus számokat ellenőrző része az
-`SVG_DIAGRAM_FILES` listában szereplő fájlokat olvassa (`scripts/check/check-docs-counts-sync.mjs`):
-`docs/diagrams/readme-hero.svg`,
+(`scripts/docs/gen-readme-<name>.mjs`; az `npm run docs:readme-diagrams` mindegyiket újragenerálja).
+Mindegyikhez tartozik egy bájtonkénti összehasonlítást végző egységteszt
+(`tests/unit/docs/readme-*-svg.test.ts`, `test-unit` feladat), amely release módban meghiúsul,
+ha a commitolt fájl elavult; PR-ben a `check:generated-artifacts` a PR által módosított SVG-t
+bírálja el, az alap ág eltérését pedig a kiadási frissítésre hagyja (lásd:
+[Generált fájlok és kiadáskor írt származtatott alapvonalak](#generated-files-and-derived-baselines-written-at-release)) — a `check:docs-counts` pedig a kanonikus számokat a `<text>` csomópontjaikból olvassa — ezért a körvonalazási lépés minden körvonalazott karakterláncot láthatatlan `<text>` elemként tart meg a fájlban. Az SVG kanonikus számokat ellenőrző vizsgálata az
+`SVG_DIAGRAM_FILES` fájlban felsorolt fájlokat olvassa
+(`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
 `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
-`tier-cascade.svg`, továbbá `public/images/tier-flow-dark.svg` és `tier-flow-light.svg`; a
-free-forever, catalog-entry, recurring-pool és scoring-factors állítások a
-`promise-pillars.svg`, `free-tier-budget.svg` és `strategies-grid.svg` fájlokat is olvassák. A generátorok által
-megjelenített számok (szolgáltatók száma, MCP-eszközök, routing stratégiák, free-forever szolgáltatók stb.) a
-`scripts/docs/readmeFacts.mjs` által a `docs/reference/derived-facts.json` tény-pillanatképből származnak, nem
-literálokból, így egy diagram bármely ágon történő újragenerálása reprodukálja a commitolt fájlt.
-A `free-tier-budget.svg` ugyanebből a pillanatképből (`code.freeTierBudget`, a tényfeltárás által rögzített
-katalógus-összefoglalóból) rajzolja ki a sorait, ezért a `FREE_MODEL_BUDGETS` módosítása a következő frissítéskor
-eljut a kártyához, ahelyett hogy pirosra váltaná a CI-t.
+`tier-cascade.svg`, továbbá `public/images/tier-flow-dark.svg` és
+`tier-flow-light.svg`; a free-forever, catalog-entry, recurring-pool és scoring-factors állítások
+a `promise-pillars.svg`, `free-tier-budget.svg` és `strategies-grid.svg` fájlokat is olvassák. Az
+ezen generátorok által kirajzolt számok (szolgáltatók száma, MCP-eszközök, routingstratégiák,
+free-forever szolgáltatók stb.) a tények pillanatképéből, a
+`scripts/docs/readmeFacts.mjs` közvetítésével a `docs/reference/derived-facts.json` fájlból
+származnak, nem literálokból, így egy diagram újragenerálása bármely ágon reprodukálja a commitolt
+fájlt. A `free-tier-budget.svg` sorait szintén ugyanebből a pillanatképből rajzolja
+(`code.freeTierBudget`, a tényvizsgálat által rögzített katalógus-összegzés), ezért a
+`FREE_MODEL_BUDGETS` módosítása a következő frissítéskor eljut a kártyára, ahelyett hogy a CI
+pirosra váltana.
 
 ### Származtatott értékek: a `pr` és `release` kapumódok
 
-Egy feature PR soha nem ír olyan értéket, amely az alap állapotától függ: a szolgáltatók, migrációk,
-MCP-eszközök és stratégiák száma, a README SVG-k számai, valamint a tény-pillanatkép. Egy lépés mindet újraszámolja,
-az `npm run release:refresh-derived` parancs, amelyet a kiadás és a nightly derived-refresh PR futtat. Ezért
-**kiadások között az alap szándékosan le van maradva az élő kódhoz képest**, és egy olyan kapu vagy teszt, amely a fát
-az élő kóddal hasonlítaná össze, minden olyan PR-nél hibás lenne, amelyben egy testvér új szolgáltatót adott hozzá.
-A származtatott értékeket elbíráló kapuk ezért két mód egyikében futnak, amelyeket a
-`scripts/check/lib/gateMode.mjs` old fel (az első találat érvényes):
+Egy funkció-PR soha nem ír olyan értéket, amely az alap ág állapotától függ: a szolgáltatók,
+migrációk, MCP-eszközök és stratégiák száma, a README SVG-k számai, valamint a tények
+pillanatképe. Egyetlen lépés újraszámítja mindegyiket, az `npm run release:refresh-derived`,
+amelyet a kiadás és az éjszakai származtatottfrissítés-PR futtat. Ezért **a kiadások között az alap
+ág szándékosan le van maradva az élő kódhoz képest**, és egy olyan kapu vagy teszt, amely a fát az
+élő kóddal hasonlítaná össze, minden olyan PR-en piros lenne, amely egy testvér-PR szolgáltatót
+adott hozzá. A származtatott értékeket elbíráló kapuk ezért a
+`scripts/check/lib/gateMode.mjs` által feloldott két mód egyikében futnak (az első találat nyer):
 
 1. `--mode=pr|release` a parancssorban;
 2. az `OMNIROUTE_GATE_MODE` környezeti változó (`pr` vagy `release`);
-3. automatikusan, a GitHub Actions eseményből: egy olyan `pull_request`, amelynek headje nem `release/v*`,
+3. automatikusan, a GitHub Actions eseményből: egy olyan `pull_request`, amelynek head ága nem `release/v*`,
    egy `merge_group`, vagy egy `omni-queue/**` ágra történő push → `pr`; minden más (push, schedule,
-   dispatch, a `release/v* → main` kiadási PR, valamint minden helyi futtatás) → `release`.
+   dispatch, a `release/v* → main` kiadási PR, bármely helyi futtatás) → `release`.
 
-Amit a `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) hibásnak jelez az egyes módokban:
+Mit jelez hibaként a `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) az egyes módokban:
 
-| Mód       | Mi okoz hibát                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Szükség van az élő tényadatokra |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `release` | Minden ellenőrzés, szigorú egyenlőség a fából összegyűjtött tényadatokkal (a kapu mindig is így működött): egy elavult szám, verzió, lefedettségi minimum vagy SVG-szám SZIGORÚ eltérésnek számít                                                                                                                                                                                                                                                                                                                                        | Igen                            |
-| `pr`      | Csak a változtatás által okozott eltérés, a PR alapjához viszonyítva, ugyanazokkal az állításkinyerőkkel: (1) olyan kezelt érték, amely az adott ellenőrzéshez és fájlhoz nem létezett az alapban („A PR módosított egy kezelt számot — állítsd vissza a sort az alap szövegére”); (2) egy kötelező állítás, amelyet az alap tartalmazott, de a fej elveszített. A tényadatokat nem igénylő tartalmi invariánsok a kiadási módban megszokott módon futnak; a csak kiadásra vonatkozó ellenőrzések fel vannak sorolva és ki vannak hagyva | Nem                             |
+| Mód       | Hibát jelez                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Az aktuális tények szükségesek |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `release` | Minden ellenőrzés, szigorú egyezés a fából összegyűjtött tényekkel (a kapu mindig is így működött): az elavult szám, verzió, lefedettségi küszöbérték vagy SVG-szám STRICT eltérés                                                                                                                                                                                                                                                                                                                                                               | Igen                           |
+| `pr`      | Csak azt, amit a módosítás végzett, a PR alapjához képest összehasonlítva, ugyanazokkal az állításkinyerőkkel: (1) egy kezelt érték, amely az alapban nem létezett az adott ellenőrzéshez és fájlhoz („A PR módosított egy kezelt számot — állítsd vissza a sort az alap szövegére”); (2) egy kötelező állítás, amelyet az alap tartalmazott, de a head elveszített. Az aktuális tényeket nem igénylő tartalmi invariánsok ugyanúgy futnak, mint `release` módban; a csak kiadásra vonatkozó ellenőrzések fel vannak sorolva és ki vannak hagyva | Nem                            |
 
-Az ügynökutasítás-fájlok egyáltalán nem tartalmaznak levezetett számot: az `AGENTS.md`, az
-`llm.txt` (és annak `docs/i18n/*/llm.txt` másolatai), a bs `AGENTS.md` forkja, az
-`open-sse/services/AGENTS.md`, a `src/shared/constants/agentSkills.ts`, a
-`skills/README.md` és minden `skills/*/SKILL.md` a forrásra (például a
-`src/shared/constants/routingStrategies.ts` fájlban található `ROUTING_STRATEGY_VALUES` értékre) és az
-`npm run facts` parancsra hivatkozik. A „Nincsenek levezetett számok (ügynökutasítás-fájl …)” invariáns mindkét módban hibát jelez egy szám esetén
-(szolgáltatók, migrációk, MCP-eszközök és hatókörök, útválasztási stratégiák, pontozási tényezők,
-módcsomagok), ezért a kiadási frissítésnek soha nem kell átírnia egy utasításfájlt.
+Az ügynökutasítás-fájlok egyáltalán nem tartalmaznak származtatott számot: az `AGENTS.md`, az `llm.txt` (és annak
+`docs/i18n/*/llm.txt` másolatai), a bs `AGENTS.md`-elágazás, az `open-sse/services/AGENTS.md`,
+a `src/shared/constants/agentSkills.ts`, a `skills/README.md` és minden `skills/*/SKILL.md` a forrásra (például a
+`src/shared/constants/routingStrategies.ts` fájlban található `ROUTING_STRATEGY_VALUES` értékre), valamint az
+`npm run facts` parancsra hivatkozik. A „Ne legyenek származtatott számok (ügynökutasítás-fájl …)” invariáns mindkét módban hibát jelez az ilyen fájlokban található szám esetén (szolgáltatók, migrációk, MCP-eszközök és hatókörök, útválasztási stratégiák, pontozási tényezők, módcsomagok), így a kiadási frissítésnek soha nem kell átírnia egy utasításfájlt.
 
-`pr` módban a módosítást létrehozó ágak szerkeszthetik a kezelt értékeket: `chore/derived-*`
-(az éjszakai frissítési PR), `release/v*`, valamint a fordítási hullámok `docs/i18n-*` és
-`chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). A várólista-kötegeket
-(`merge_group`, Mergify-piszkozatok, `omni-queue/**`) nem ellenőrizzük újra: olyan PR-okat összesítenek,
-amelyeket a kapu már egyenként elbírált.
+`pr` módban az írási ágak módosíthatják a kezelt értékeket: `chore/derived-*` (az éjszakai frissítési PR),
+`release/v*`, valamint a fordítási hullámok `docs/i18n-*` és `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). A várakozási sor kötegeit (`merge_group`, Mergify-vázlatok,
+`omni-queue/**`) nem ellenőrizzük újra: olyan PR-okat összesítenek, amelyeket a kapu már egyenként ellenőrzött.
 
-Kilépési kódok: `0` tiszta · `1` SZIGORÚ eltérés (vagy `--strict` kapcsolóval soft eltérés), illetve kezeltérték-sértés · `2` infrastruktúra — a kód tényadatait nem sikerült összegyűjteni (az tsx-próba sikertelen volt vagy időtúllépés történt; az időkorlátot az `OMNIROUTE_FACTS_TIMEOUT_MS`, alapértelmezés szerint 600000 ms, adja meg), vagy CI-ben nem sikerült feloldani a PR eltérésének alapját. A 2-es kilépési kód soha nem dokumentációs eltérés: futtasd újra a feladatot, vagy javítsd a környezetet.
+Kilépési kódok: `0` tiszta · `1` STRICT eltérés (vagy `--strict` kapcsolóval engedélyezett eltérés), illetve kezeltérték-sértés · `2` infrastruktúra — a kódból nem sikerült összegyűjteni a tényeket (az tsx-próba sikertelen volt vagy időtúllépés történt; az időkorlátot az `OMNIROUTE_FACTS_TIMEOUT_MS` határozza meg, alapértelmezés szerint 600000 ms), vagy CI-ben nem sikerült feloldani a PR diff-alapját. A 2-es kilépési kód soha nem dokumentációs eltérés: futtasd újra a feladatot, vagy javítsd a környezetet.
 
 Hol fut az egyes módokban:
 
-| Hol                                                                                                              | Mód                                                                                                                                                                                                                                             |
-| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Funkciós PR — a `ci.yml` `docs-sync-strict` feladata, a `quality.yml` „Docs accuracy” lépése                     | `pr` (automatikus); a feladat az alapot `BASE_SHA` értékként adja át, és `fetch-depth: 2` beállítással végzi a checkoutot                                                                                                                       |
-| `merge_group`, `omni-queue/**` jelöltek, a merge train teljes kapulistája                                        | `pr`                                                                                                                                                                                                                                            |
-| Kiadási PR (`release/v* → main`), pushok, ütemezett és kézi futtatások                                           | `release`                                                                                                                                                                                                                                       |
-| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                     | A HARD elemek `OMNIROUTE_GATE_MODE=pr` beállítással futnak („az alap okozta a hibát?”); a DRIFT elem, a `derived-refresh`, az `npm run release:refresh-derived -- --check` parancsot futtatja (szigorú nézet, soha nem nyit base-red állapotot) |
-| Release (`/generate-release` 0a. és 1. fázisa; a skill bekötése külön, tulajdonos által jóváhagyott változtatás) | Az `npm run release:refresh-derived` parancs írja a levezetett fájlokat; a kiadási PR saját ellenőrzései ezután `release` módban futnak                                                                                                         |
-| `nightly-derived-refresh.yml` (naponta, a legmagasabb `release/vX.Y.Z` értékkel, release-freeze alatt kihagyva)  | `npm run release:refresh-derived -- --profile=nightly`; eltérés esetén egyetlen nyitott PR-t tart fenn a `chore/derived-refresh` ágról; soha nem egyesít                                                                                        |
+| Hol                                                                                                            | Mód                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Feature PR — `ci.yml` job `docs-sync-strict`, `quality.yml` lépés: "Docs accuracy"                             | `pr` (automatikus); a job az alapot `BASE_SHA` értékeként adja át, és `fetch-depth: 2` beállítással checkoutolja                                                                                                                           |
+| `merge_group`, `omni-queue/**` jelöltek, a merge train teljes kapulistája                                      | `pr`                                                                                                                                                                                                                                       |
+| Release PR (`release/v* → main`), pushok, ütemezett és manuális futtatások                                     | `release`                                                                                                                                                                                                                                  |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                   | A HARD elemek `OMNIROUTE_GATE_MODE=pr` beállítással futnak ("megtörte az alapot?"); a DRIFT elem, a `derived-refresh`, a `npm run release:refresh-derived -- --check` parancsot futtatja (szigorú nézet, soha nem nyit base-red állapotot) |
+| Release (`/generate-release` 0a. és 1. fázisa; a skill bekötése külön, tulajdonos által jóváhagyott módosítás) | A `npm run release:refresh-derived` írja a származtatott fájlokat; a release PR saját ellenőrzései ezután `release` módban futnak                                                                                                          |
+| `nightly-derived-refresh.yml` (naponta, a legmagasabb `release/vX.Y.Z`, release-freeze alatt kihagyva)         | `npm run release:refresh-derived -- --profile=nightly`; eltérés esetén egyetlen nyitott PR-t tart fenn a `chore/derived-refresh` ágról; soha nem mergel                                                                                    |
 
 A mögötte álló parancsok:
 
-- Az `npm run facts` minden levezetett számot JSON-ként ír ki (`scripts/release/facts.mjs`).
-  A `--key=code.mcpTools` egyetlen értéket ír ki, a `--snapshot` pedig a véglegesített pillanatképet
-  olvassa az aktuális fa helyett. A kilépési kód 2, ha a tények nem gyűjthetők össze.
-- Az `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) egyetlen futtatásban,
-  az alábbi sorrendben számítja újra a levezetett fájlokat (a `--only=` lépésazonosítói):
-  `provider-reference`
-  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (a pillanatkép), `numbers` (a számlálási kapu
-  átírási tervének alkalmazása a dokumentációra, majd továbbvezetése a
-  `docs/i18n/` tükrökre), `readme-diagrams`, `skills` (generált `SKILL.md`),
-  `e2e-timings` (kihagyva mindaddig, amíg a fa nem tartalmazza a `syncE2eTimings` elemet),
-  `ui-keys` (eltávolítja az `en.json` által elhagyott kulcsokat, és a
-  `--rewritten-since=<ref>` használatakor — alapértelmezés szerint `origin/main` — újra sorba állítja
-  az utolsó kiadás óta átírt angol értékeket), `llm-mirrors` és `verify-generated` (írás után
-  release módban a `check:generated-artifacts` és a `check:agent-skills-sync` ellenőrzéseknek
-  sikeresnek kell lenniük; `--check` esetén, illetve akkor, ha a `--only` kihagyja ezt a lépést,
-  kimarad; a hiba kilépési kódja 2). A `changelog` lépés opcionális (`--with-changelog`, csak
-  release profil esetén). A `--profile=nightly` soha nem módosít verzióra vonatkozó állítást.
-  A `-- --check` nem ír semmit, és 1-es kóddal lép ki, ha bármely fájl módosulna, vagy valamely
-  kezelt érték kézi szerkesztést igényel (mindkettőt felsorolja); az infrastruktúra hibája esetén
-  a kilépési kód 2. A `--json` az eredményt JSON-ként írja ki.
-- A `docs/reference/derived-facts.json` az utolsó frissítés során használt tények pillanatképe.
-  Csak a frissítés írja ezt a fájlt. A README SVG-generátorai ezt olvassák, a PR-időben futó
-  egységtesztek pedig az ezzel vetik össze a véglegesített dokumentációt és a generált fájlokat —
-  soha nem az aktuális kóddal. A tesztcsomag egyetlen aktuális összehasonlítása a
-  „a kiadási frissítés lezárja a ciklust” a `tests/unit/check-docs-counts-sync.test.ts` fájlban:
-  az aktuális tényekkel a frissítés memóriában alkalmazott átírási terve nem hagy jelentetlen
-  STRICT eltérést, az újratervezés pedig semmit sem módosít.
+- A `npm run facts` minden származtatott számot JSON-ként ír ki (`scripts/release/facts.mjs`).
+  A `--key=code.mcpTools` egyetlen értéket ír ki, a `--snapshot` pedig az éles fa helyett a commitolt pillanatképet olvassa be. 2-es kilépési kódot ad vissza, ha a tények nem gyűjthetők be.
+- A `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) egyetlen menetben, a következő sorrendben számítja újra a származtatott
+  fájlokat (a `--only=` lépésazonosítói): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (a pillanatkép), `docker-pulls`, `numbers`
+  (a counts kapu újraírási terve alkalmazva a dokumentációra, majd továbbvezetve azok `docs/i18n/`
+  tükörfájljaira), `readme-diagrams`, `skills` (generált `SKILL.md`), `e2e-timings` (kihagyva addig, amíg a fa
+  nem tartalmazza a `syncE2eTimings` elemet), `ui-keys` (eltávolítja az `en.json` által elhagyott kulcsokat, és a
+  `--rewritten-since=<ref>` beállítással — alapértelmezés szerint `origin/main` — újra sorba állítja a legutóbbi
+  kiadás óta átírt angol értékeket; az értékeket ugyanebben a futásban fordítja a környezetben vagy a `.env` fájlban
+  konfigurált backend (`OMNIROUTE_TRANSLATION_*`, csak ezeket a kulcsokat olvassa), illetve a Google-motor. Backend
+  nélkül soha nem ír `__MISSING__` jelölőket: a release profil meghiúsul, az éjszakai futás kihagyja a kulcsokat,
+  a `--allow-untranslated` pedig szándékosan kiírja őket), `llm-mirrors` és `verify-generated` (írás után a
+  `check:generated-artifacts` és a `check:agent-skills-sync` ellenőrzéseknek release módban sikeresnek kell lenniük;
+  `--check` esetén és akkor, ha a `--only` kihagyja, kimarad; hiba esetén 2-es kilépési kód). A
+  `changelog` lépés opt-in (`--with-changelog`, csak release profil esetén). A `--profile=nightly`
+  soha nem módosít verzióra vonatkozó állítást. A `-- --check` beállítással nem ír semmit, és 1-es kilépési kódot ad,
+  ha bármely fájl módosulna, vagy ha egy kezelt érték manuális szerkesztést igényel (mindkettőt felsorolja); 2-es
+  kilépési kódot ad infrastruktúrahiba esetén. A `--json` az eredményt JSON-ként írja ki. A `docker-pulls` lépés
+  összegzi a `diegosouzapw/omniroute` és a `cheaperinference/omniroute` Docker Hubon elért letöltésszámait, és a
+  formázott jelvényt a `docs/badges/docker-pulls.json` fájlba írja. A lépés `--check` esetén kimarad, és a
+  frissítés változatlanul folytatódik a meglévő jelvényfájllal, ha egy Docker Hub-kérés sikertelen.
+- A `docs/reference/derived-facts.json` a legutóbbi frissítés által használt tények pillanatképe. Csak
+  a frissítés írja. A README SVG-generátorai ezt olvassák, a PR-időben futó egységtesztek pedig az
+  ebből származó commitolt dokumentációt és generált fájlokat hasonlítják össze — soha nem az éles kóddal.
+  A csomag egyetlen éles összehasonlítása a „a release-frissítés lezárja a ciklust” a
+  `tests/unit/check-docs-counts-sync.test.ts` fájlban: az éles tényekkel a frissítés memóriában alkalmazott
+  újraírási terve nem hagy olyan STRICT eltérést, amelyet nem jelent, az újratervezés pedig nem módosít semmit.
 
-Helyi reprodukáláshoz (a helyi futtatás alapértelmezett profilja a `release`):
+Helyi reprodukáláshoz (a helyi futtatás alapértelmezés szerint `release` módot használ):
 
 ```bash
-npm run check:docs-counts                                       # release: szigorú, aktuális tények
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # amit egy funkció-PR esetén elbírálnak
+npm run check:docs-counts                                       # release: szigorú, éles tények
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # ezt ítélik meg egy feature PR esetén
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # amit a kiadás átírna
+npm run release:refresh-derived -- --check                       # ezt írná újra a release
 ```
 
-Feloldható alap nélkül (nincs `BASE_SHA`/`BASE_REF`, és nincs helyi
-`origin/release/v<version>`) a helyi `pr` futtatás figyelmeztetést ír ki, és sikertelen leállás
-helyett kihagyja a különbségvizsgálatot.
+Feloldható alap nélkül (nincs `BASE_SHA`/`BASE_REF`, és nincs helyi `origin/release/v<version>`) egy helyi
+`pr` futtatás figyelmeztetést ír ki, és a meghiúsulás helyett kihagyja az eltérés vizsgálatát.
 
-### Feladat: `i18n-ui-coverage`
+### Job: `i18n-ui-coverage`
 
-| Szkript                               | Ellenőrzés                                                                                                                                                                                                                                        | Blokkoló                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check-ui-keys-coverage` (beágyazott) | A felhasználói felület i18n-kulcsainak lefedettsége ≥ 65%                                                                                                                                                                                         | Igen (mindkét módban)      |
-| `check:ui-icu`                        | Minden felhasználói felületi katalógus minden üzenete lefordítható az `IntlMessageFormat` segítségével                                                                                                                                            | Igen (mindkét módban)      |
-| `check-ui-value-drift` (beágyazott)   | Az átírt angol **érték** nem hagy maga után elavult fordítást                                                                                                                                                                                     | Igen (csak release módban) |
-| `check-new-key-coverage` (beágyazott) | Az új angol kulcs minden területi beállításban le van fordítva — a `__MISSING__:` jelölő elutasításra kerül                                                                                                                                       | Igen (csak release módban) |
-| `check-key-completeness` (beágyazott) | Minden felhasználói felületi katalógus (és `--catalog=cli` esetén minden CLI-katalógus) pontosan az `en.json` kulcskészletét tartalmazza; `pr` módban minden katalógus a PR által az egyesítési alapon megváltoztatott saját változataihoz képest | Igen (mindkét módban)      |
-| `check-translation-ratio`             | Területi beállításonként a valódi fordítási arány (az angollal azonos / helyőrző / hiányzó, engedélyezési listán kívüli elemek) nem haladhatja meg a `config/quality/i18n-translation-baseline.json` + ráhagyás értékét                           | Igen (csak release módban) |
+| Script                            | Validates                                                                                                                                                                                                                                  | Blocking                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `check-ui-keys-coverage` (inline) | A UI i18n-kulcsok lefedettsége ≥ 65%                                                                                                                                                                                                       | Igen (mindkét módban)      |
+| `check:ui-icu`                    | Minden UI-katalógus minden üzenete lefordítható az `IntlMessageFormat` segítségével                                                                                                                                                        | Igen (mindkét módban)      |
+| `check-ui-value-drift` (inline)   | Egy átírt angol **érték** nem hagy maga után elavult fordítást                                                                                                                                                                             | Igen (csak kiadási módban) |
+| `check-new-key-coverage` (inline) | Egy **új** angol kulcs minden területi beállításnál le van fordítva — a `__MISSING__:` jelölőt elutasítja                                                                                                                                  | Igen (csak kiadási módban) |
+| `check-key-completeness` (inline) | Minden UI-katalógus (és `--catalog=cli` esetén minden CLI-katalógus) pontosan az `en.json` kulcskészletét tartalmazza; `pr` módban minden katalógus önmagához képest a merge base-en                                                       | Igen (mindkét módban)      |
+| `check-translation-ratio`         | Területi beállításonként a valódi fordítások aránya (az angollal azonos / helyőrzőt tartalmazó / hiányzó, az engedélyezési listán kívüli elemek) nem haladhatja meg a `config/quality/i18n-translation-baseline.json` + tűréshatár értékét | Igen (csak kiadási módban) |
 
-`fetch-depth: 0` szükséges — az értékeltérés-ellenőrzés az `en.json` fájlt az egyesítési alappal
-veti össze.
+`fetch-depth: 0` szükséges — az értékeltérés-ellenőrzés az `en.json` fájlt a merge base-hez képest hasonlítja össze.
 
-**Két mód (2026-11-13 óta).** Egy funkció-PR kulcsokat ad hozzá vagy ír át az `en.json` fájlban
-(és a `bin/cli/locales/en.json` fájlban), és más területi beállításhoz tartozó fájlt nem módosít;
-a `check:pr-derived-paths` (a `pr-test-policy` feladat, a
-`config/quality/derived-paths/translation.json` családja) meghiúsítja az ezt tevő funkció-PR-t.
-A többi területi beállítás egyszer kiadásonként készül el a
+**Két mód (2026-11-13 óta).** Egy feature PR kulcsokat ad hozzá vagy ír át az `en.json` fájlban (valamint a
+`bin/cli/locales/en.json` fájlban), és egyetlen másik területi beállítást sem módosít; a
+`check:pr-derived-paths` (a `pr-test-policy` job, a `config/quality/derived-paths/translation.json` család)
+meghiúsítja az ezt megtevő feature PR-t. A többi területi beállítás frissítése kiadásonként egyszer történik a
 `release:refresh-derived` segítségével, amely meghívja a `syncUiKeys()` függvényt a
-`scripts/i18n/sync-ui-keys.mjs` fájlban (hiányzó kulcsok hozzáadása, elhagyott kulcsok törlése,
-az átírt angol szövegek fordításainak megjelölése a `rewrittenSinceRef` használatával, fordítás),
-vagy egy fordítási hullám részeként. A kapuk a módot a `scripts/check/lib/gateMode.mjs` fájlból
-olvassák: `pr` módban (funkció-PR-ek, `merge_group`, `omni-queue/**`) a fenti release-módú kapuk
-`SKIP reason=pr-mode` üzenetet írnak ki, és 0-s kóddal lépnek ki; `release` módban (a kiadási PR,
-a `main` ágra irányuló pushok, `workflow_dispatch`, helyi futtatások) ugyanolyan szigorúak, mint
-korábban, a kiadási PR-en pedig a különbségérzékeny kapuk `BASE_REF=origin/main` értéket kapnak,
-így minden, a ciklus által hozzáadott vagy átírt kulcsot elbírálnak. A funkció-PR helyi eredményét a
-`--mode=pr` használatával tekintheted meg.
+`scripts/i18n/sync-ui-keys.mjs` fájlban (hiányzó kulcsok hozzáadása, törölt kulcsok eltávolítása, az átírt angol
+szövegek fordításainak `rewrittenSinceRef` jelölése, fordítás), vagy egy fordítási hullám keretében.
+Az ellenőrzések a módot a `scripts/check/lib/gateMode.mjs` fájlból olvassák ki: `pr` módban (feature PR-ek,
+`merge_group`, `omni-queue/**`) a fent említett kiadási módú ellenőrzések kiírják a `SKIP reason=pr-mode` üzenetet,
+majd 0-s kódot adnak vissza; `release` módban (a kiadási PR, a `main` ágra küldött pushok,
+`workflow_dispatch`, helyi futtatások) a korábbiakhoz hasonlóan szigorúak, a kiadási PR-en pedig a különbségérzékeny
+ellenőrzésekhez `BASE_REF=origin/main` tartozik, így minden, a ciklusban hozzáadott vagy átírt kulcsot elbírálnak.
+A feature PR eredményének előnézete helyben a `--mode=pr` kapcsolóval tekinthető meg.
 
-Egy olyan PR, amely `pr` módban továbbra is módosítja a locale-katalógusokat (fordítási hullám, kiadási frissítés, csak fordítást érintő javítás), nincs kihagyva: a `check-key-completeness` minden módosított katalógust összevet ugyanazzal a katalógussal a merge base-nél (`scripts/i18n/lib/touched-catalogs.mjs`), és hibát jelez, ha a katalógusból hiányzik egy kulcs, ha az `en.json` nem tartalmaz egy kulcsot, ha egy valódi fordítás `__MISSING__:` jelölővé vagy az angol szöveggé vált, illetve ha egy érték már nem interpolálja egy olyan angol szöveg helyőrzőit/címkéit, amelyet a PR nem módosított. A PR-ban újonnan megjelenő katalógusnak az `en.json` teljes kulcskészletét tartalmaznia kell. Ez lefedi a PR által érintett katalógusok esetében azt, amit az arány- és CLI-paritási kapuk látnának.
+Egy olyan PR, amely `pr` módban továbbra is módosít területi beállításokat tartalmazó katalógusokat (fordítási hullám,
+kiadási frissítés, csak fordítást érintő javítás), nem kerül kihagyásra: a `check-key-completeness` minden módosított
+katalógust a merge base-en található ugyanazon katalógushoz viszonyítva bírál el
+(`scripts/i18n/lib/touched-catalogs.mjs`), és meghiúsul, ha a katalógus elveszített egy kulcsot, az `en.json` nem
+tartalmaz egy kulcsot, egy valódi fordítás `__MISSING__:` jelölővé vagy angol szöveggé változott, vagy egy olyan
+érték már nem interpolálja egy, a PR által nem érintett angol szöveg helyőrzőit/címkéit. A PR-ban újonnan létrehozott
+katalógusnak a teljes `en.json` kulcskészletét tartalmaznia kell. Ez lefedi a PR által módosított katalógusok esetén
+azt, amit az arány- és a CLI-paritási ellenőrzések látnának.
 
-A locale-paritási egységtesztek (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) ugyanazokat a módokat követik a `tests/_helpers/localeParityMode.ts` fájlon keresztül: `pr` módban kihagyják a kulcsparitási állításokat, és a kiadási frissítésre hagyják azoknak a kulcsoknak a helyőrző-paritását, amelyek angol változata a merge base óta módosult (minden kulcs esetében, ha az egységtesztelési feladat sekély klónja nem tudja beolvasni ezt). Ez a segéd az **egyetlen** engedélyezett módfüggő kihagyás: a `check:test-masking` a `.skip(` és a `{ skip: true }` előfordulásait számolja, de az általa visszaadott számított `{ skip: "<reason>" }` értéket nem, ezért a `tests/unit/locale-parity-mode.test.ts` rögzíti az ezt használni jogosult tesztek listáját — egy új teszt hozzáadása a listához felülvizsgált módosításnak minősül.
+A területi beállítások paritásának egységtesztjei (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) ugyanazokat a módokat követik a `tests/_helpers/localeParityMode.ts` segítségével:
+`pr` módban kihagyják a kulcsparitásra vonatkozó állításokat, és a kiadási frissítésre hagyják az olyan kulcsok
+helyőrző-paritását, amelyek angol szövege megváltozott a merge base óta (minden kulcsét, ha az egységtesztelési job
+sekély klónja nem tudja azt kiolvasni). Ez a segédfüggvény az **egyetlen** engedélyezett, módfüggő kihagyás:
+a `check:test-masking` a `.skip(` és a `{ skip: true }` előfordulásait számolja, de az általa visszaadott
+számított `{ skip: "<reason>" }` értéket nem, ezért a `tests/unit/locale-parity-mode.test.ts` rögzíti az ezt használni
+engedélyezett tesztek listáját — egy új elem hozzáadása a lista felülvizsgált módosítása.
 
-#### `check-ui-value-drift` — elavult fordításokat ellenőrző kapu
+#### `check-ui-value-drift` — elavult fordítások ellenőrzése
 
-Azt az egyetlen i18n-regressziót észleli, amelyet a többi kapu strukturálisan nem láthat: egy angol értéket átírnak, a korábbi angol szövegből származó fordítások pedig változatlanok maradnak, így a nem angol nyelvű felhasználók továbbra is magabiztos hangvételű, de immár hibás szöveget olvasnak.
+Az egyetlen olyan i18n-regressziót észleli, amelyet a többi ellenőrzés szerkezetileg nem képes felismerni: egy angol értéket
+átírnak, a korábbi angol szövegből származtatott fordítások pedig elavultak maradnak, így a nem angol nyelvű felhasználók
+továbbra is magabiztos hangvételű, de immár hibás szöveget olvasnak.
 
-Ez élesben is előfordult. Az `oauthModal.googleOAuthWarning` szövegét átírták, amikor bekerült az Antigravity bejelentkezési segédje (#5203); a **43 locale közül 39** továbbra is azt közölte a kezelőkkel, hogy „másolják ki a teljes URL-t, és illesszék be alább” — ez a folyamat ennél a szolgáltatónál nem hajtható végre. A probléma egészen a #8463-ig észrevétlen maradt, mert:
+Ez ténylegesen élesben került bevezetésre. Az `oauthModal.googleOAuthWarning` szövegét átírták, amikor bekerült az
+Antigravity bejelentkezési segédje (#5203); **43 területi beállításból 39** továbbra is azt közölte a kezelőkkel, hogy
+„másolja ki a teljes URL-t, és illessze be alább” — ez a folyamat ennél a szolgáltatónál nem hajtható végre. Ez a
+#8463-ig észrevétlen maradt, mert:
 
-- a `sync-ui-keys` csak a **hiányzó** kulcsokat tölti vissza, az **elavultakat** soha;
-- a `check-ui-keys-coverage` a kulcs _jelenlétét_ számolja, így egy elavult fordítás lefedettnek számít;
-- a `check-translation-drift` a `docs/i18n/<locale>/**.md` dokumentációs tükröket követi — a `src/i18n/messages/*.json` fájlokat soha nem olvassa. A `docs-sync-strict` feladatban fut: PR-ok esetében tájékoztató jellegű, push és éjszakai futtatás esetén szigorú; a fordítási hullám frissíti a tükröket, nem pedig a funkciót bevezető PR.
+- a `sync-ui-keys` csak a **hiányzó** kulcsokat pótolja, az **elavultakat** soha;
+- a `check-ui-keys-coverage` a kulcs _jelenlétét_ számolja, ezért egy elavult fordítás lefedettnek számít;
+- a `check-translation-drift` a `docs/i18n/<locale>/**.md` dokumentációs tükröket követi —
+  soha nem olvassa az `src/i18n/messages/*.json` fájlokat. A `docs-sync-strict` jobban fut: PR-eken tájékoztató jellegű,
+  push és nightly futtatáskor szigorú; a fordítási hullám a tükröket frissíti, nem a feature PR-t.
 
-**A különbségeket figyeli, nem egy alapállapothoz viszonyít.** A merge base-nél lévő `en.json` fájlt hasonlítja össze a munkafával; minden olyan kulcs esetében, amelynek az angol értéke megváltozott, minden olyan locale fordítása elavultnak számít, amelyet nem érintett a módosítás. Ez szándékosan **befagyasztja a korábbról örökölt tartozást** — egy diffből nem deríthető ki, hogy egy régóta fennálló fordítás melyik régi angol szövegből származott, ezért a kapu csak az aktuális módosítás által érintett részt értékeli. Az alternatíva (kulcsonkénti hash-alapú baseline) egy körülbelül 600 KB-os generált fájlt igényelne, amely háromszor nagyobb a jelenlegi legnagyobb baseline-nál, és minden i18n PR során változna.
+**Difftudatos, nem baseline-alapú.** Az egyesítési bázisnál lévő `en.json` fájlt hasonlítja össze a
+munkafával; minden olyan kulcs esetén, amelynek angol értéke megváltozott, az a locale, amely még
+érintetlen fordítást tartalmaz, elavult. Ez szándékosan **befagyasztja a korábban meglévő tartozást** — egy
+diffből nem derülhet ki, hogy egy régi fordítás melyik korábbi angol szövegből származott, ezért az ellenőrzés
+csak azt vizsgálja, amit az aktuális módosítás érint. Az alternatíva (kulcsonkénti hash-alapú baseline) egy
+körülbelül 600 KB-os generált fájl árán lenne megvalósítható, amely a legnagyobb meglévő baseline méretének
+háromszorosa, és minden i18n PR során változna.
 
-Két módon teljesíthető:
+Kétféleképpen teljesíthető:
 
 1. frissítsd az érintett fordításokat, vagy
-2. állítsd őket `__MISSING__:<new english>` értékre — a futtatókörnyezet ezután a javított angol szöveget szolgálja ki (`src/i18n/request.ts::deepMergeFallback`, #7258), a kulcs pedig fordításra váróként kerül a sorba.
+2. állítsd őket `__MISSING__:<new english>` értékre — a futtatókörnyezet ekkor a javított angol szöveget szolgálja ki
+   (`src/i18n/request.ts::deepMergeFallback`, #7258), a kulcs pedig fordításra váróként lesz sorba állítva.
 
-Ha a szöveg **jelentése** megváltozott, inkább **nevezd át a kulcsot**: egy új kulcs nem örökölhet elavult fordítást. Ezt a mintát követte a #8463.
+Ha a szöveg **jelentése** megváltozott, inkább **nevezd át a kulcsot**: egy új kulcs nem örökölhet elavult
+fordítást. Ezt a mintát használta a #8463.
 
 ```bash
 npm run i18n:check-value-drift          # szigorú (ezt futtatja a CI)
@@ -463,49 +672,93 @@ npm run i18n:check-value-drift:warn     # csak jelentés
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-A folyamat 0-s kilépési kóddal fejeződik be, és `SKIP reason=base-unresolved` értéket ad vissza, ha az alapul szolgáló katalógus nem olvasható (a sekély klón nem tartalmazza a base ref-et), a `check-openapi-breaking` működését követve. Csak kiadási módban: egy funkciót bevezető PR átírja az angol szöveget, majd megáll; a kiadási frissítés megjelöli a hátrahagyott fordításokat (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, ugyanazt a `findStaleTranslations` függvényt használva).
+A folyamat 0-val lép ki, és `SKIP reason=base-unresolved` értéket ad vissza, amikor az alap-katalógus nem olvasható
+(az alap-referencia nélküli sekély klón esetén), a `check-openapi-breaking` működését követve. Csak kiadási módban:
+egy feature PR átírja az angol szöveget, majd megáll; a kiadás frissítése megjelöli az utána hátrahagyott fordításokat
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, ugyanazt a `findStaleTranslations` függvényt
+használva).
 
 ### Feladat: `i18n`
 
-Teljes i18n-ellenőrzési mátrix (locale-onként egy feladat). A teljes feladat tájékoztató jellegű.
+Teljes i18n-validációs mátrix (locale-onként egy feladat). A teljes feladat csak tájékoztató jellegű.
 
-| Script                          | Ellenőrzés tárgya                 | Blokkoló                                                       |
-| ------------------------------- | --------------------------------- | -------------------------------------------------------------- |
-| `validate_translation.py quick` | Fordítás teljessége locale-onként | **Tájékoztató** (`continue-on-error: true` az egész feladaton) |
+| Szkript                         | Ellenőrzés                          | Blokkoló                                                       |
+| ------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
+| `validate_translation.py quick` | A fordítás teljessége locale-onként | **Tájékoztató** (`continue-on-error: true` a teljes feladaton) |
 
 ### Feladat: `pr-test-policy`
 
 Csak pull requestek esetén fut.
 
-| Script                 | Ellenőrzés tárgya                                                                                                                                                            | Blokkoló |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `check:pr-test-policy` | Azoknak a PR-oknak, amelyek éles kódot módosítanak a `src/`, `open-sse/`, `electron/` vagy `bin/` könyvtárban, teszteket kell tartalmazniuk vagy frissíteniük (Hard Rule #8) | Igen     |
-| `check:test-masking`   | A módosított tesztfájlok nem csökkentik az állítások nettó számát, és nem adnak hozzá `assert.ok(true)` tautológiákat                                                        | Igen     |
-| `check:pr-evidence`    | A PR törzse tesztelési/VPS-bizonyítékot hivatkozik a módosításhoz (a Hard Rule #18 szabályt a PR szövegének keresésével gépesíti — törékeny, lásd a Backlogot)               | Igen     |
+| Szkript                | Ellenőrzés                                                                                                                                                                      | Blokkoló |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `check:pr-test-policy` | Azoknak a PR-eknek, amelyek éles kódot módosítanak a `src/`, `open-sse/`, `electron/` vagy `bin/` könyvtárban, teszteket is tartalmazniuk vagy frissíteniük kell (Hard Rule #8) | Igen     |
+| `check:test-masking`   | A módosított tesztfájlok nem csökkentik az assertelések nettó számát, és nem adnak hozzá `assert.ok(true)` tautológiákat                                                        | Igen     |
+| `check:pr-evidence`    | A PR leírása tesztelési/VPS-bizonyítékot hivatkozik a módosításhoz (a Hard Rule #18 szabályt a PR szövegének grepelésével valósítja meg — törékeny, lásd a Backlogot)           | Igen     |
 
 ### Feladat: `test-vitest`
 
-A `build` után fut. Sikertelenség esetén blokkolja a merge-elést.
+A `build` után fut. Sikertelenség esetén blokkolja az egyesítést.
 
-| Tesztcsomag      | Ellenőrzi                                                         | Blokkoló                                                                                                                           |
-| ---------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP-szerver (110 eszköz), autoCombo, gyorsítótár — vitest-futtató | Igen                                                                                                                               |
-| `test:vitest:ui` | UI-komponens tesztjei — vitest-futtató                            | **Blokkoló** — a már meglévő hibák kifejezetten ki vannak zárva a `vitest.config.ts` fájlban; az új hibák meghiúsítják a feladatot |
+| Tesztcsomag      | Ellenőrzés                                                        | Blokkoló                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP-szerver (110 eszköz), autoCombo, gyorsítótár — vitest-futtató | Igen                                                                                                                                    |
+| `test:vitest:ui` | UI-komponensek tesztjei — vitest-futtató                          | **Blokkoló** — a korábban meglévő hibák kifejezetten ki vannak zárva a `vitest.config.ts` fájlban; az új hibák meghiúsítják a feladatot |
+
+### Feladat: `test-doc-pinned`
+
+Olyan pull request esetén fut, amely nem tartalmaz kódot, hanem dokumentumokat vagy üzenetkatalógusokat módosít
+(`code != 'true'` és `docs == 'true'` vagy `i18n == 'true'`). Sikertelenség esetén blokkolja az egyesítést
+(a `pr-without-code` felvételi feltétel tükrözi a feladat `if` feltételét).
+
+Az ilyen PR kihagyja az egység-, Vitest- és integrációs feladatokat, egyes tesztek azonban fájlként olvasnak be
+egy dokumentumot vagy katalógust (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). 2026-11-28-ig ezek csak az omni-queue kötegben futottak, ahol egy hibát okozó
+docs PR az egész köteget pirosra állította.
+
+| Szkript                                       | Művelet                                                                                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Felsorolja azokat a követett tesztfájlokat, amelyek egy módosított dokumentum vagy katalógus nevét, illetve az azt tartalmazó könyvtárat említik    |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | A listát a `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` és `test:vitest:ui` parancsaival futtatja, a `package.json` fájlból beolvasva |
+
+A módosított fájlokat a pull request egyesítési commitjából olvassa be, az első szülőt hasonlítva az egyesítéshez
+(`git diff --name-only --no-renames HEAD^1 HEAD`): azt, amit a PR az alap legfrissebb állapotához képest módosít,
+az átnevezés mindkét útvonalával együtt. A feladat nem nevezi meg az esemény SHA-ját, és nem tölt le semmit;
+sikertelen, ha a checkout nem két szülővel rendelkező egyesítési commit.
+
+Egy teszt fájlt nevezhet meg útvonalliterállal, importtal (relatív módon vagy a `@/` és
+`@omniroute/open-sse/` aliasokon keresztül), illetve interpolációt tartalmazó template-tel, amelynek statikus
+könyvtárrésze számít (`docs/i18n/${locale}/...` a `docs/i18n` könyvtárat nevezi meg). A segédprogramok egy szintjét
+követi: egy `tests/` vagy `scripts/` alatti, nem tesztmodul, amely megnevezi a módosított fájlt, rögzít minden olyan
+tesztet, amely importálja vagy az útvonalát megnevezi. A kiválasztás inkább túl sok teszt futtatása felé téved.
+Azokat a fájlokat, amelyeket a feladat egyik tesztcsomagja sem gyűjt össze (például egy e2e-specifikációt vagy
+egy alcsomag tesztjét), a feladat összefoglalója felsorolja, de nem futtatja.
+
+Az üres kijelölés minden telepítés előtt befejezi a feladatot. Ha a diff kódot tartalmaz, a feladat kihagyja: az
+egységteszt-, Vitest- és integrációs feladatok minden tesztet lefuttatnak.
+
+A kijelölés továbbra sem látja a következőket, ezért ezek továbbra is csak a kötegelt futásban futnak:
+
+- egy dokumentumot, amelyet két vagy több segédmodulon keresztül érnek el (egy segédmodul segédmodulján keresztül);
+- egy dokumentumot, amelyet egy teszt által elindított szkript olvas be anélkül, hogy a teszt a szkript elérési útját literálként megadná,
+  vagy egy olyan modult, amelyet a teszt a `src/` vagy az `open-sse/` alatt importál.
 
 ### Éjszakai munkafolyamatok (ütemezett, tájékoztató jellegű)
 
-Ezek cron-ütemezés szerint (valamint `workflow_dispatch` használatával) futnak, PR-eken soha. Mindegyik tájékoztató jellegű.
+Ezek cron-ütemezés szerint (és `workflow_dispatch` esetén) futnak, PR-okon soha. Mindegyik tájékoztató jellegű.
 
-| Munkafolyamat          | Ellenőrzi                                                                                                                                                                                   | Blokkoló                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `nightly-property`     | fast-check tulajdonságtesztek véletlenszerű seed értékkel és magas futtatásszámmal                                                                                                          | **Tájékoztató jellegű** |
-| `nightly-resilience`   | heap-növekedési kapu, kaotikus hiba-injektálás, k6 terheléses és tartóssági teszt                                                                                                           | **Tájékoztató jellegű** |
-| `nightly-llm-security` | promptfoo injekcióvédelmi ellenőrzés (blokkolási módban) + garak próbák (provider-titok nélkül kihagyva)                                                                                    | **Tájékoztató jellegű** |
-| `nightly-schemathesis` | OpenAPI-szerződés fuzz tesztelése (schemathesis) egy élő OmniRoute-tal a `docs/openapi.yaml` használatával — felfedi a specifikáció megsértéseit / kezeletlen 500-as hibákat (8. fázis B.4) | **Tájékoztató jellegű** |
-| `nightly-mutation`     | Stryker mutációtesztelési pontszám a gyors egységteszt-sávon — a túlélő mutánsok gyenge állításokat jeleznek                                                                                | **Tájékoztató jellegű** |
-| `nightly-compat`       | Node-motor kompatibilitási mátrix a támogatott `engines.node` tartományok között                                                                                                            | **Tájékoztató jellegű** |
+| Munkafolyamat          | Ellenőrzés                                                                                                                                                                                  | Blokkoló        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `nightly-property`     | fast-check tulajdonságtesztek véletlenszerű seed értékkel + magas futásszámmal                                                                                                              | **Tájékoztató** |
+| `nightly-resilience`   | heap-növekedési kapu, kaotikus hibabefecskendezés, k6 terheléses/tartóssági teszt                                                                                                           | **Tájékoztató** |
+| `nightly-llm-security` | promptfoo befecskendezés elleni védelem (blokkoló mód) + garak próbák (provider secret nélkül kihagyva)                                                                                     | **Tájékoztató** |
+| `nightly-schemathesis` | OpenAPI-szerződés fuzz tesztelése (schemathesis) egy élő OmniRoute-tal a `docs/openapi.yaml` használatával — felfedi a specifikáció megsértéseit / nem kezelt 500-as hibákat (8. fázis B.4) | **Tájékoztató** |
+| `nightly-mutation`     | Stryker mutációtesztelési pontszám a gyors egységteszt-sávon — a túlélő mutánsok gyenge ellenőrzéseket jeleznek                                                                             | **Tájékoztató** |
+| `nightly-compat`       | Node motor-kompatibilitási mátrix a támogatott `engines.node` tartományok között                                                                                                            | **Tájékoztató** |
 
-A teljesítményre vonatkozó alapértékek (heap, TTFB, összeállítási idő) rögzítésre kerülnek, de nem képeznek kaput: lásd: [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+A teljesítmény-alapértékeket (heap, TTFB, buildelési idő) rögzítjük, de nem használjuk kapuként: lásd: [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+
+---
 
 ## Sebességi fázis (2026-08-30 → v4.0 LTS): minden alapérték 20%-kal lazítva
 
@@ -604,23 +857,26 @@ jelöltek.
    `cap` értéke ismét legyen 1000 (vagy 800), a lefedettségi minimumok nőjenek +5-tel, a
    modularizált csomagok esetében pedig a holt exportok száma legyen 0.
 
-## Ratchet-alapvonal (`quality-baseline.json`)
+## Ratchet-alap (`quality-baseline.json`)
 
 A ratchetmotor (`scripts/quality/check-quality-ratchet.mjs`) beolvassa a `quality-baseline.json` fájlt,
-és összehasonlítja a frissen összegyűjtött `quality-metrics.json` fájllal. Minden olyan metrika, amely az epszilonon
-túl romlik, meghiúsítja a buildet.
+és összehasonlítja a frissen összegyűjtött `quality-metrics.json` fájllal. Bármely metrika, amely az
+epsilonértékén túl romlik, meghiúsítja a buildet. A `ci.yml` fájlban a motor kétszer fut le, az alap
+egymást nem átfedő szeletein: `--only coverage.` a `test-coverage` lépésben, illetve
+`--except coverage.` a `quality-gate` lépésben (lásd:
+[A lefedettségi ratchet a `test-coverage` lépésben fut](#the-coverage-ratchet-runs-in-test-coverage)).
 
 Jelenleg követett metrikák:
 
-| Metrika               | Irány  | Jelentés                                      |
-| --------------------- | ------ | --------------------------------------------- |
-| `eslintWarnings`      | `down` | Az ESLint figyelmeztetéseinek száma nem nőhet |
-| `coverage.statements` | `up`   | Az utasításlefedettség nem csökkenhet         |
-| `coverage.lines`      | `up`   | A sorlefedettség nem csökkenhet               |
-| `coverage.functions`  | `up`   | A függvénylefedettség nem csökkenhet          |
-| `coverage.branches`   | `up`   | Az elágazáslefedettség nem csökkenhet         |
+| Metrika               | Irány  | Jelentés                                   |
+| --------------------- | ------ | ------------------------------------------ |
+| `eslintWarnings`      | `down` | Az ESLint-figyelmeztetések száma nem nőhet |
+| `coverage.statements` | `up`   | Az utasításlefedettség nem csökkenhet      |
+| `coverage.lines`      | `up`   | A sorlefedettség nem csökkenhet            |
+| `coverage.functions`  | `up`   | A függvénylefedettség nem csökkenhet       |
+| `coverage.branches`   | `up`   | Az áglefedettség nem csökkenhet            |
 
-Az alapvonal frissítése valódi javulás után:
+Valódi javulás után az alap frissítéséhez:
 
 ```bash
 npm run quality:ratchet -- --update
@@ -628,57 +884,92 @@ git add quality-baseline.json
 ```
 
 A `--update` jelző az aktuálisan mért értékeket a `quality-baseline.json` fájlba írja.
-Egy javulás rögzítése kiadási/éjszakai feladat, nem egy funkciót érintő PR feladata: a `--require-tighten`
-(6A.5. fázis) csak kiadási módban jelez hibát a nem rögzített javulás miatt (push, ütemezés, a kiadási PR,
-helyi futtatások). Egy funkciót érintő PR-ben (`pr` kapumódban) információként jeleníti meg a javulást, és
-sikeresen lefut; a regresszió mindkét módban hibát jelez. A sebességfokozási szakaszban mindenhol csak tájékoztató jellegű
+Egy javulás rögzítése kiadási/éjszakai munka, nem pedig egy funkciót megvalósító PR feladata:
+a `--require-tighten` (6A.5. fázis) csak kiadási módban (push, ütemezés, a kiadási PR,
+helyi futtatások) hiúsítja meg a nem rögzített javulást. Egy funkciót megvalósító PR-ben
+(`pr` kapumód) információként jeleníti meg a javulást, és sikeres marad; a visszalépés
+mindkét módban hibát okoz. A sebességfázis alatt mindenhol csak tájékoztató jellegű
 (`_policy.requireTighten: false`). Lásd:
-[Generált fájlok és származtatott alapvonalak](#generated-files-and-derived-baselines-written-at-release).
+[Generált fájlok és származtatott alapok](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL-ratchet: frissítési gyakoriság és manuális trigger
+### CodeQL-ratchet: frissítési ütemezés és manuális aktiválás
 
-A `check:codeql-ratchet` **ütemezés szerint frissített repóállapotot olvas — nem PR-enként.**
-A `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` a következőt jelenti:
-`state: configured`, `schedule: weekly`: ez a GitHub alapértelmezett beállítású vizsgálata, nem pushonkénti
-elemzés. Következmény: miután egy, a riasztásokat **JAVÍTÓ** PR egyesül, a ratchet a következő ütemezett vizsgálatig továbbra is
-a régi, magasabb számot olvassa — így minden nyitott PR-ben regressziót jelez, beleértve a javító PR saját utókövetéseit is, amíg a
-vizsgálat utol nem éri a változásokat.
+**Hatókör.** Egy pull request esetén (`CODEQL_RATCHET_SCOPE: auto` a `ci.yml` → `quality-gate`,
+valamint a `quality.yml` → `lint-guard` fájlban) a kapu azt vizsgálja, amit a PR bevezet:
+a PR saját elemzésének nyitott CodeQL-riasztásait (`refs/pull/N/head`, a HEAD commitnál),
+amelyek riasztási száma nem nyitott meg az alapágon. Csak akkor hiúsul meg, ha a PR legalább
+egy riasztást vezet be, és az alapszám, valamint a bevezetett riasztások összege meghaladja a
+`metrics.codeqlAlerts.value` értékét. A fejág elemzésére legfeljebb
+`CODEQL_RATCHET_WAIT_SECONDS` ideig vár (mindkét munkafolyamatban 900; a `--wait` felülírja),
+60 másodpercenként lekérdezve azt. Az 5xx hibát egyszer újrapróbálja. Elemzés hiányában vagy
+más API-hiba esetén az alábbi kiadási hatókörre vált, és ezt jelzi a naplóban. Ha az alapág
+már meghaladja a plafont, a PR-hatókör egy `::warning` megjegyzést ("release over the CodeQL ceiling: N > M")
+jelenít meg a PR-ellenőrzésben, de nem hiúsítja meg a PR-t. PR-eredmény helyi reprodukálásához:
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Manuális frissítés**: a `gh workflow run codeql.yml --ref release/vX.Y.Z` újrafuttatja az
-elemzést, és perceken belül újra közzéteszi a riasztásokat. Először olvasd el a `.github/workflows/codeql.yml` fájlt —
-a fejlécében szerepel, hogy az csak `workflow_dispatch` módon fut, **mert ütközik a GitHub „default setup” beállításával**
-(`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). A `push`/`pull_request`/
-`schedule` triggerek visszaállításához először **tulajdonosi művelet szükséges**: Settings → Code security →
-CodeQL: Default → Advanced. Ne adj hozzá `schedule:` triggert ennek a kapcsolónak a beállítása nélkül — ez csak hibás futásokat eredményez.
+**Ahol a kiadási hatókör blokkol.** A kiadási hatókör az alapág nyitott riasztásait számolja
+a plafonhoz viszonyítva. Csak a `main` ágra irányuló pushok esetén blokkol: a `ci.yml` és
+a `quality.yml` push esetén csak a `main` és az `omni-queue/**` ágakon fut, az adott lépés
+`continue-on-error` értékű egy omni-queue-jelölt esetén, a Release-Green pedig DRIFT-elemként
+rögzíti, amely soha nem nyit base-red állapotot. Ezért a `main` előtt a plafont meghaladó
+kiadás semmit nem blokkol: két PR, amelyek egyenként egy riasztást adnak egy 5-ös alapszinthez,
+mindkettő sikeres lesz, és a kiadás 7-es értékkel, piros ellenőrzés nélkül, csak a későbbi PR-eken
+megjelenő `::warning` megjegyzéssel folytatódik. Az opcionálisan bekapcsolható
+`validate-release-green.mjs --codeql-hard` (alapértelmezés szerint ki van kapcsolva; a
+tulajdonos döntése) a plafont meghaladó mért értéket HARD állapotúvá teszi, így megnyitja a
+base-red problémát, amely visszatartja az egyesítéseket. A kihagyott mérés DRIFT állapotban
+marad. A bekapcsolásához a `nightly-release-green.yml` fájlban a validálási lépéshez
+`security-events: read` és `GH_TOKEN` is szükséges. Ezek nélkül a ratchet kihagyja a mérést,
+és az elem „not measured” állapotot jelez.
 
-**Szigorítsd az alapvonalat, miután a szám csökkent** — a `node scripts/check/check-codeql-ratchet.mjs
---update` az új mért számot a `quality-baseline.json` →
-`metrics.codeqlAlerts.value` mezőjébe írja, így a ratchet nem engedi csendben visszanőni a regressziót
-a régi felső határig. Működő példa (2026-09-02/03): a #12502 PR 7 valódi riasztást javított
-(13 → 6 mért nyitott riasztás); a #12530 PR a befagyasztott alapvonalat 11 → 6 értékre szigorította, hogy megfeleljen;
-a fennmaradó 6 riasztást ezután riasztásonkénti indoklással 0 nyitott riasztásra utasították el.
+A kiadási hatókör a **tároló állapotát olvassa, ütemezés szerint frissítve — nem PR-enként.**
+A `gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` ezt jelenti:
+`state: configured`, `schedule: weekly`: ez a GitHub alapértelmezett beállítású vizsgálata,
+nem pedig pushonként végzett elemzés. Következmény: miután egy riasztásokat JAVÍTÓ PR
+egyesül, a kiadási hatókör továbbra is a régi, magasabb számot olvassa a következő ütemezett
+vizsgálat lefutásáig. A nyitott PR-eket a PR-hatókör értékeli, így az elavult kiadási szám
+már nem állítja őket piros állapotba.
 
-**Az elutasításokról az üzemeltető dönt (Hard Rule #14)** — soha ne utasíts el CodeQL-riasztást
-anélkül, hogy az elutasítási megjegyzésben rögzítenéd a technikai indoklást: `won't fix` upstream-protokollkövetelmény esetén,
-`used in tests` tesztelési fixture esetén, `false positive` pedig olyan szanitizáló esetén, amelyet a CodeQL nem képes észlelni
-(irányadó példa: `docs/security/ERROR_SANITIZATION.md`).
+**Manuális frissítés**: a `gh workflow run codeql.yml --ref release/vX.Y.Z` újra lefuttatja
+az elemzést, és perceken belül újra közzéteszi a riasztásokat. Először olvasd el a
+`.github/workflows/codeql.yml` fájlt — a fejléc elmagyarázza, hogy az csak
+`workflow_dispatch` eseményre reagál, **mert ütközik a GitHub „default setup” beállításával**
+(`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`).
+A `push`/`pull_request`/`schedule` eseményindítók visszaállításához előbb **tulajdonosi
+művelet szükséges**: Settings → Code security → CodeQL: Default → Advanced. Ne adj hozzá
+`schedule:` eseményindítót ennek a kapcsolónak az aktiválása nélkül — csak sikertelen
+futtatásokat fog eredményezni.
+
+**Szigorítsd az alapot a szám csökkenése után** — a
+`node scripts/check/check-codeql-ratchet.mjs --update` az új mért számot a
+`quality-baseline.json` → `metrics.codeqlAlerts.value` mezőjébe írja, így a ratchet nem
+engedélyezi csendben a visszaromlást a régi plafonig. Működő példa (2026-09-02/03):
+a #12502 PR 7 valódi riasztást javított (13 → 6 mért nyitott riasztás); a #12530 PR a
+rögzített alapot 11 → 6 értékre szigorította az egyezés érdekében; a fennmaradó 6 riasztást
+ezután riasztásonkénti indoklással elutasították, így 0 nyitott maradt.
+
+**Az elutasításokról az operátor dönt (Hard Rule #14)** — soha ne utasíts el CodeQL-riasztást
+anélkül, hogy az elutasítás megjegyzésében rögzítenéd a technikai indoklást: `won't fix` egy
+upstream protokollkövetelmény esetén, `used in tests` teszt fixture esetén, `false positive`
+pedig olyan szanitizáló esetén, amelyet a CodeQL nem képes felismerni (példa:
+`docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
 ## Teszt-újrapróbálkozási szabályzat (WS5.4, v3.8.49)
 
-Az újrapróbálkozás futtatónként történik, soha nem globálisan — az általános újrapróbálkozás a valódi regressziókat
-láthatatlan, időszakos hibákká alakítja:
+Az újrapróbálkozás futtatónként történik, soha nem globális, mindenre érvényes szabályként — az általános újrapróbálkozás a valódi regressziókat
+láthatatlan flake-ekké alakítja:
 
-| Futtató          | Szabályzat                                                                                                                                                          | Indok                                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` csak CI-ben, `trace: on-first-retry` beállítással                                                                                                      | A böngésző és a hálózat időzítése valóban nem determinisztikus; egyetlen, nyomkövetéssel végzett újrapróbálkozás diagnosztizálható műtermékké alakítja az időszakos hibát |
-| Vitest           | NINCS globális újrapróbálkozás. Egy bizonyítottan időszakosan hibás teszt explicit, tesztszintű újrapróbálkozást kap (látható a diffben, felülvizsgálandó a PR-ben) | A karanténlistát a repóban tartja, soha nem átláthatatlanul                                                                                                               |
-| node:test (unit) | SOHA nincs újrapróbálkozás                                                                                                                                          | Az időszakosan hibás egységteszt a teszt hibája — javítsd ki, ne futtasd újra szerencsepróbaként                                                                          |
+| Futtató          | Szabály                                                                                                                                                  | Indok                                                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | CI-ban csak `retries: 2`, `trace: on-first-retry` beállítással                                                                                           | A böngésző- és hálózati időzítés valóban nem determinisztikus; a trace-szel kiegészített újrapróbálkozás minden flake-et diagnosztizálható artefaktummá alakít |
+| Vitest           | NINCS globális újrapróbálkozás. Egy bizonyítottan flake-elő teszt explicit, tesztenkénti újrapróbálkozást kap (a diffben látható, PR-ban felülvizsgálva) | A karanténlista a repóban marad, soha nem válik átláthatatlanná                                                                                                |
+| node:test (unit) | SOHA nincs újrapróbálkozás                                                                                                                               | A flake-elő unit teszt hiba a tesztben — javítsd, ne futtasd újra                                                                                              |
 
-Cél-SLO-k az időszakos hibák telemetriájának elkészülte után (WS5.2/5.3): tesztenként <1%-os időszakos hibaarány
-(„azonnal javítandó” küszöb), folyamatonként ≥95%-os sikerességi arány. Iparági referenciaértékek —
-a saját méréseink alapján újrakalibrálandók.
+A célul kitűzött SLO-k, amint a flake-telemetria elérhetővé válik (WS5.2/5.3): tesztenként <1%-os flake-arány
+(„azonnal javítandó” küszöb), pipeline-onként ≥95%-os sikerességi arány. Iparági referenciaértékek —
+kalibráld újra őket a saját méréseink alapján.
 
 ## Kiadásszintű racsni-eltérés (WS5.5, v3.8.49)
 
@@ -689,59 +980,50 @@ indoklási bejegyzéssel állítható be. A kombinációs eltérést soha ne há
 állíts be új alapértéket PR-enként (ez elrejti a valódi regressziókat). Először különítsd el az okot: reprodukáld a
 hibát a tiszta csúcson egy vizsgálati worktree-ben, mielőtt azt feltételeznéd, hogy a te PR-ed okozta.
 
-## Generált fájlok és származtatott alapvonalak (kiadáskor írva)
+## Generált fájlok és származtatott alapértékek (kiadáskor készülnek)
 
-Terv 2026-11-13 („a származtatott számok és szövegek csak kiadáskor kerülnek feloldásra”): egy funkciós PR módosítja a
-**forrást** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, a skillkatalógust, az
-ingyenes szint katalógusát és egy új e2e-specifikációt. Nem generálja újra az ebből a forrásból
-számított fájlokat, és nem könyvel el egy mért javulást egy alapvonalba. Ezeket egyszer írja át a
-kiadási frissítés (`release:refresh-derived`) vagy egy éjszakai frissítési PR. Ezt megelőzően minden
-testvér-PR magával vitte a saját újragenerált példányát, ami összeütközött a következő összevonással
-(2026-11-13: a 321 nyitott PR-ból 30 átírta a `PROVIDER_REFERENCE.md` fájlt, 26–28 pedig a README-diagramokat).
+Terv 2026-11-13-ra („a származtatott számok és szövegek csak kiadáskor kerülnek feloldásra”): egy funkciót megvalósító PR módosítja a
+**forrást** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, a készségkatalógust, az ingyenes csomag katalógusát és egy új e2e-specifikációt. Nem generálja újra az ebből a forrásból számított fájlokat, és nem rögzít mért javulást egy alapértékben. Ezeket egyszer, a kiadás frissítése (`release:refresh-derived`) vagy egy éjszakai frissítési PR írja át. Ezt megelőzően minden testvér-PR a saját újragenerált példányát tartalmazta, ami összeütközött a következő egyesítéssel (2026-11-13: a 321 nyitott PR közül 30 újraírta a `PROVIDER_REFERENCE.md` fájlt, 26–28 pedig a README-diagramokat).
 
-**A védelem.** A `check:pr-derived-paths` (`pr-test-policy` feladat) meghiúsítja azt a funkciós PR-t, amely a
-`config/quality/derived-paths/` valamelyik családjába tartozó fájlt érint:
+**A védelem.** A `check:pr-derived-paths` (a `pr-test-policy` feladat) meghiúsítja azt a funkciót megvalósító PR-t, amely a `config/quality/derived-paths/` valamelyik családjába tartozó fájlt érint:
 
-| Család      | Fájlok                                                                                                                                                                                    | Átírja                                                                                                                    |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; a tizenkét generált README SVG; `skills/*/references/**`; az egyéni blokkot nem tartalmazó `SKILL.md` fájlok | `release:refresh-derived` (tények), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                         | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                      |
+| Család      | Fájlok                                                                                                                                                                                                                                                        | Újraírja                                                                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; a tizenkét generált README SVG; `skills/*/references/**`; az egyéni blokkot nem tartalmazó `SKILL.md` fájlok | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                             | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
 
-Az írók (`release/v*`, `chore/derived-*` és az alapvonalak esetében `chore/bank-ratchet-*`) mentesülnek; ugyanígy
-az a PR is, amely csak egy családot és annak kísérőit módosítja (`generated` esetén: a generátorszkripteket,
-azok tesztjeit, az agent-skill bemeneteket — `src/shared/constants/agentSkills.ts`, a kézzel írt `skills/**`
-dokumentumokat, `docs/openapi.yaml` fájlt — és a `changelog.d/**` fájlokat), például egy hőskép-elrendezés
-módosítását a hozzá újragenerált SVG-vel együtt, vagy egy olyan skilljavítást, amelynek tesztje az újragenerált
-`SKILL.md` fájlokat olvassa. Az olyan `SKILL.md`, amely kézzel írt `<!-- skill:custom-start -->` blokkot
-tartalmaz, nem tartozik a családba: az egyéni blokk egy funkció mellett továbbra is szerkeszthető.
+Az írók (`release/v*`, `chore/derived-*` és az alapértékek esetén `chore/bank-ratchet-*`) kivételek; ugyanígy kivétel az a PR is, amely csak az egyik családot és annak kísérőit módosítja (a `generated` esetén: a generátorszkripteket, azok tesztjeit, az ügynökkészség bemeneteit — `src/shared/constants/agentSkills.ts`, a kézzel írt `skills/**` dokumentációt, `docs/openapi.yaml` — és a `changelog.d/**` fájlokat), például egy hősszekció-elrendezés módosítása az újragenerált SVG-vel együtt, vagy egy készség javítása, amelynek tesztje az újragenerált `SKILL.md` fájlokat olvassa. Az a `SKILL.md`, amely kézzel írt `<!-- skill:custom-start -->` blokkot tartalmaz, nem tartozik a családba: az egyéni blokk továbbra is szerkeszthető a funkció mellett.
+
+Az árván maradt fájlok tisztítását sem a családok alapján bírálják el: egy PR törölheti a `docs/i18n/<locale>/<doc>` fájlt, ha az egyesítési alapban az adott tükör létezett, a `<doc>` pedig már nem létezik a PR fejében; továbbá a `.i18n-state.json` fájl csak úgy módosítható, hogy az ilyen dokumentumokat eltávolítsa a `sources` listából. A védelem ezeket a fájlokat az `orphan-cleanup` alatt sorolja fel. Egy továbbra is létező dokumentum tükrének törlése továbbra is szabálysértés: ezt az állapotot más folyamat nem követi nyomon, az `llm.txt` és a `CHANGELOG.md` tükrözéseinek pedig saját íróik vannak.
 
 **Az ellenőrzések kapumódonként** (`scripts/check/lib/gateMode.mjs`; segéd:
 `scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Ellenőrzés                                                                            | `release` (push, ütemezés, kiadási PR, helyi futtatás)                                                    | `pr` (funkciós PR, várólistás köteg)                                                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                             | minden skillnek meg kell egyeznie a generátor kimenetével                                                 | csak azok a skillek, amelyek generált szövegét (az egyéni blokkon kívül) vagy `references/` könyvtárát a PR módosítja; egyébként `SKIP reason=pr-mode`                                                                                              |
-| `check:generated-artifacts` (README SVG-k + e2e-időzítések; teljes előzményt igényel) | minden SVG-nek meg kell egyeznie a generátorával; minden specnek kell rendelkeznie időzítési bejegyzéssel | csak a PR által módosított artefaktumok; a többi `SKIP reason=pr-mode`; diff-alap nélkül → minden artefaktum elbírálásra kerül (zárt hibamód)                                                                                                       |
-| README SVG bájt-összehasonlító tesztek (`tests/unit/docs/readme-*-svg.test.ts`)       | minden SVG                                                                                                | csak a PR által módosított SVG, amikor az alap feloldható; a `test-unit` sekély PR-checkoutja nem tartalmaz alapot, ezért ott a teszt `SKIP reason=base-unresolved` értékkel kihagyja, és az összehasonlításért a `check:generated-artifacts` felel |
-| e2e-időzítések teljessége (`tests/unit/balance-e2e-shards.test.ts`)                   | minden specnek van bejegyzése                                                                             | ugyanaz a szabály, mint az SVG-teszteknél (egy új spec a medián súllyal fut)                                                                                                                                                                        |
-| `check-quality-ratchet.mjs --require-tighten`                                         | a nem bankolt javulás hibát okoz (kivéve `_policy`)                                                       | a javulást jelenti, de soha nem okoz hibát; a visszaesés továbbra is hibát okoz                                                                                                                                                                     |
+| Ellenőrzés                                                                             | `release` (push, ütemezés, release PR, helyi futtatás)                                                     | `pr` (funkciós PR, kötegelt sorfeldolgozás)                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `check:agent-skills-sync`                                                              | minden skillnek egyeznie kell a generátor kimenetével                                                      | csak azok a skillek, amelyek generált szövegét (az egyéni blokkon kívül) vagy a `references/` könyvtárát módosítja a PR; egyébként `SKIP reason=pr-mode`                                                                                         |
+| `check:generated-artifacts` (README SVG-k + e2e-időzítések; teljes előzmény szükséges) | minden SVG-nek egyeznie kell a generátor kimenetével; minden spechez kell tartoznia időzítési bejegyzésnek | csak a PR által módosított artifactok; a többi esetén `SKIP reason=pr-mode`; diff-alap nélkül → minden artifact elbírálásra kerül (hibára záró)                                                                                                  |
+| README SVG bájtösszehasonlító tesztek (`tests/unit/docs/readme-*-svg.test.ts`)         | minden SVG                                                                                                 | csak a PR által módosított SVG, ha az alap feloldható; a `test-unit` sekély PR-checkoutjában nincs alap, ezért a teszt ott `SKIP reason=base-unresolved` értékkel kihagyásra kerül, és az összehasonlításért a `check:generated-artifacts` felel |
+| e2e-időzítések teljessége (`tests/unit/balance-e2e-shards.test.ts`)                    | minden spechez kell tartoznia bejegyzésnek                                                                 | ugyanaz a szabály, mint az SVG-teszteknél (egy új spec medián súllyal fut)                                                                                                                                                                       |
+| `check-quality-ratchet.mjs --require-tighten`                                          | a bankba nem helyezett javulás hibát jelez (kivéve `_policy`)                                              | a javulás jelentésre kerül, de soha nem okoz hibát; a regresszió továbbra is hibát jelez                                                                                                                                                         |
 
-A release mód megtartja az ellenőrzések felosztás előtti verdictjeit, kilépési kódjait és üzeneteit; legfeljebb
-egy sor kerül hozzá, amely megnevezi a feloldott módot (`[agent-skills-sync] mode=release (auto: local run)`).
-A tesztek a node:test `{ skip: releaseOnlyUnlessTouched(...) }` beállításán keresztül maradnak ki, amelyet
-a `check:test-masking` csak jelentésként felsorolt blokkban jelenít meg (ez sem `.skip(`, sem `{ skip: true }`, ezért
-nem számít kényszerített kihagyásnak). A `check:generated-artifacts` ott fut, ahol az alap feloldható: a
-`lint` feladatban (`fetch-depth: 0`), közvetlenül a `check:agent-skills-sync` után. Helyileg a
-`npm run check:generated-artifacts -- --mode=pr` megmutatja, mit ellenőriz ez a lépés egy PR esetén. A `check:docs-counts`
-„Provider reference total (doc vs live modules)” ellenőrzése a számlálási kapu része, és ennek a kapunak a saját módjait követi.
+A release mód megtartja az ellenőrzések felosztás előtti ítéleteit, kilépési kódjait és üzeneteit;
+legfeljebb egy sor kerül hozzáadásra, amely megnevezi a feloldott módot (`[agent-skills-sync] mode=release (auto: local run)`).
+A tesztek a node:test `{ skip: releaseOnlyUnlessTouched(...) }` beállításán keresztül kerülnek kihagyásra,
+amelyet a `check:test-masking` csak jelentési célú blokkban listáz (ez sem `.skip(`, sem `{ skip: true }`,
+ezért nem számít kemény kihagyásnak). A `check:generated-artifacts` ott fut, ahol az alap feloldható:
+a `lint` feladatban (`fetch-depth: 0`), közvetlenül a `check:agent-skills-sync` után. Helyileg a
+`npm run check:generated-artifacts -- --mode=pr` megmutatja, hogy ez a lépés mit bírál el egy PR-ben. A
+`check:docs-counts` szolgáltatói összesítésének ellenőrzése („Szolgáltatói hivatkozások összesen (dokumentáció és élő modulok között)”)
+a számlálási kapu része, és ennek a kapunak a saját módjait követi.
 
-Szándékosan nem tartoznak családhoz: az emberek által meghatározott szabályzatfájlok (`gate-manifest.json`, az engedélyezési listák,
-`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`), valamint azok a korlátok, amelyeket egy
-feature PR-nek a kóddal együtt kellhet módosítania (`quality-baseline.json` metrikabejegyzései, a
-typecheck/fájlméret/komplexitás alapértékei, `eslint-suppressions.json` — ezeket a pre-commit
-ESLint-futtatás megtisztítja, amikor egy PR kijavít egy rögzített szabálysértést). Az
-`src/i18n/routeNamespaces.generated.json` szintén generált, de a feature PR-ekben marad: az alkalmazás futásidőben importálja,
-ezért nem várhat egy frissítésig.
+Szándékosan nem tartoznak családba: emberek által meghatározott szabályzati fájlok
+(`gate-manifest.json`, az engedélyezési listák, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`),
+valamint azok a korlátok, amelyeket egy funkciós PR-nek a kóddal együtt kell esetleg módosítania
+(`quality-baseline.json` metrikabejegyzései, a typecheck-, fájlméret- és komplexitási alapértékek,
+`eslint-suppressions.json` — a pre-commit ESLint-futtatás megtisztítja, amikor egy PR egy rögzített szabálysértést javít).
+A `src/i18n/routeNamespaces.generated.json` szintén generált, de a funkciós PR-ekben marad: az alkalmazás futásidőben importálja,
+ezért nem várhat egy frissítésre.
 
 ## A racsnik csökkenéseinek elkönyvelése — a lefelé mutató irány (#8584)
 
@@ -849,42 +1131,58 @@ kapcsolódási hibát naplóz, és soha nem szakítja meg a munkameneteket.
 
 ## Racionalizálási backlog (ROI-felülvizsgálat — 9. fázis, 3. hullám)
 
-Ezt a leltárt 2026-06-17-én egyeztettük a következővel: `ci.yml` (az előző verzió nem tartalmazta ezeket:
-`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
-`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
-`check:codeql-ratchet`, `check:pr-evidence`). Az egyeztetett készleten végzett ROI-felülvizsgálat
-a következő racionalizálási jelölteket azonosította. **Az összevonások mechanikus CI-módosítások; a
-váltások/elhagyások az üzemeltető számára fenntartott szabályzati döntések.** Az alábbiak közül
-még semmi nincs alkalmazva.
+Ezt a leltárt 2026-06-17-én egyeztettük a következővel: `ci.yml` (az előző verzióból hiányzott
+az `audit:deps`, a `check:tracked-artifacts`, a `check:lockfile`, a `check:licenses`,
+a `check:dead-code`, a `check:cognitive-complexity`, a `check:type-coverage`,
+a `check:codeql-ratchet` és a `check:pr-evidence`). Az egyeztetett halmaz ROI-felülvizsgálata
+az alábbi racionalizálási jelölteket azonosította. **Az összevonások mechanikus CI-módosítások; a
+váltások/elhagyások az üzemeltetőnek fenntartott szabályzatdöntések.** Az alábbiak közül még
+semmi nincs alkalmazva.
 
-**A fentieken kívül dokumentálatlan** (tanácsadó jellegű, alacsony jel-zaj arányú): a `docs-lint` job
-(markdownlint + Vale, a teljes job `continue-on-error` beállítással), valamint az önálló
-`semgrep.yml` / `codeql.yml` / `scorecard.yml` szkenner-munkafolyamatok.
-A `semgrepFindings: 0` szerepel a `quality-baseline.json` fájlban, de nincs blokkoló ratchet-re
-kötve a `ci.yml` fájlban — a metrika jelenleg árva.
+**A fentieken kívül dokumentálatlan** (tájékoztató jellegű, alacsony jel-zaj arányú): a
+`docs-lint` feladat (markdownlint + Vale, a teljes feladatban `continue-on-error`) és az önálló
+szkenner-munkafolyamatok: `semgrep.yml` / `codeql.yml` / `scorecard.yml`. A `semgrepFindings: 0`
+szerepel a `quality-baseline.json` fájlban, de nincs blokkoló ratchethez kapcsolva a `ci.yml`-ben —
+a metrika jelenleg árva.
 
 ### Összevonás / deduplikáció (mechanikus, kisebb kockázat)
 
-Minden jelöltet ellenőriztünk az éles kapuállapot ellen 2026-06-17-én (bizalom, de ellenőrzés);
-több „nyilvánvaló” összevonásról kiderült, hogy adósságot rejt, ezért ezek **nem** tiszta,
-közvetlenül behelyettesíthető összevonások.
+Minden jelöltet 2026-06-17-én ellenőriztünk az éles kapuállapottal szemben (bizalom, de ellenőrzés);
+több „nyilvánvaló” összevonásról kiderült, hogy technikai adósságot rejt, ezért ezek **nem tiszta
+cserék**.
 
-- **A `check:docs-sync` kétszer fut** — önállóan a `lint` jobban, majd ismét a `check:docs-all` részeként (`docs-sync-strict`) és a husky pre-commit hookban. ✅ **KÉSZ** — az önálló `lint`-meghívást eltávolítottuk.
-- **CVE-szkennelés** — ❌ **NEM tiszta összevonás.** Az `audit:deps` mind az öt lockfile esetében blokkolja a kritikus advisory-kat és a hiányos auditokat, miközben a jelenlegi szabályzat szerint a magas súlyosságú advisory-kat figyelmeztetésként jelenti; a `check:vuln-ratchet` (osv) csak a beadott baseline-hoz viszonyított _regresszió_ esetén hibázik, és szükség esetén elutasítja a hiányzó méréseket. Eltérő szemantikákról van szó — az `audit:deps` elhagyásával elveszne az abszolút kritikus kapu és a független csomagaudit-bizonylatok. Mindkettőt meg kell tartani.
-- **Ciklusészlelés** — ✅ **KÉSZ** (#15159 G-01/G-02). A régi szöveg itt a `check:cycles` ellenőrzést „zöld, kurált” kapuként írta le, és azt indokolta, hogy blokkolóként maradjon meg, mivel a `check:circular-deps` (dpdm) 91 ciklust jelzett. Ez a zöld állapot **téves zöld volt**: a `check:cycles` 5 alkönyvtárat (450 fájlt) vizsgált, csak a statikus `import|export … from` mintára illeszkedett, és minden `@/` és `@omniroute/open-sse/` specifikátort eldobott, így nem láthatta a repozitóriumban domináló dinamikus import- és aliasciklusokat. Javítva: a kapu most az `src` + `open-sse` területet járja be (5023 fájl), a specifikátorokat a TypeScript AST-ből gyűjti össze (így az `import("…")` beleszámít, a típuspozícióban szereplő `typeof import("…")` viszont nem), és feloldja a tsconfig `paths` beállításait. **14** ciklust talál, nem 0-t. Mivel 14 már meglévő ciklus nem javítható egy kapu-PR-ben, a `check:cycles` most **ratchet** (`--ratchet`, a `quality-baseline.json` fájlban a `metrics.cycles.value = 14` felső korláttal, `direction: down` iránnyal) — regresszió esetén blokkol, a szám pedig csak csökkenhet. A CI a `npm run check:cycles:ratchet` parancsot futtatja. A leépítés az **A-01** feladattal együtt történik. A `check:circular-deps` (dpdm) megmarad tanácsadó jellegű, szélesebb körű második véleményként.
-- **Komplexitás** — ✅ **KÉSZ** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): egyetlen ESLint-bejárás, `ruleId` szerinti számlálással, így a ciklomatikus és a max-lines, valamint a kognitív baseline-ok egymástól függetlenek maradnak; az egyes `check:complexity` / `check:cognitive-complexity` ellenőrzések megmaradnak a helyi `--update` futtatásokhoz.
-- **`/api` hallucinációellenőrzés** — ✅ **KÉSZ** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): egyetlen FS-leltár az `src/app/api` területéről, az openapi-routes és a docs-symbols továbbra is külön jelentenek; az egyes ellenőrzések megmaradnak a helyi futtatásokhoz.
-- **A `check:node-runtime` 11 jobban fut** — ⚠️ **alacsony ROI.** Mindegyik külön futtatót használ, az ellenőrzés pedig <1s; a teljes megtakarítás ~10s lenne, cserébe elveszne az olcsó, jobonkénti védőellenőrzés. Nem éri meg a változtatással járó munkát.
-- **`typecheck:noimplicit:core` a CI lintben** — ✅ **eltávolítva a lint jobból** (tanácsadó jellegű volt, `continue-on-error` beállítással); a blokkoló típusfelületet a `typecheck:core` + `check:type-coverage` biztosítja. A helyi script megmaradt.
+- **A `check:docs-sync` kétszer fut** — önállóan a `lint` feladatban, majd ismét a `check:docs-all` részeként (`docs-sync-strict`) és a husky pre-commit hookban. ✅ **KÉSZ** — az önálló `lint`-meghívás eltávolítva.
+- **CVE-szkennelés** — ❌ **NEM tiszta összevonás.** Az `audit:deps` blokkolja a magas és kritikus súlyosságú tanácsokat (nem PR-futtatásokon, valamint azokon a pull requesteken, amelyek függőségi jegyzékfájlt módosítanak), továbbá a hiányos auditokat mind az öt lockfile esetében. A `check:vuln-ratchet` (osv) meghiúsul a commitolt alapértékhez viszonyított _regresszió_ esetén, és szükség esetén elutasítja a hiányzó méréseket. Mindkettőt meg kell tartani a rögzített npm-súlyossági küszöb, a független csomagaudit-bizonylatok és az OSV-alapérték ellenőrzésének megőrzéséhez.
+
+### Függőségi tanácsadási kivételek
+
+A `config/quality/dependency-audit-exceptions.json` tartalmazza azokat a tanácsokat, amelyeket az
+`audit:deps` és a `check:vuln-ratchet` félretesz, amíg a javítás nem telepíthető
+(`scripts/lib/dependency-audit-exceptions.mjs`).
+Egy bejegyzés egy adott verzió alatti csomagot, az általa lefedett GHSA-azonosítókat, az azt
+igényelni engedélyezett fejlesztési szülőket, egy `expiresAt` értéket, egy követési hibajegyet és
+az indokot nevezi meg. Egy bejegyzés csak addig érvényes, amíg:
+
+- az adott lockfile-ban a javítást tartalmazó verzió alatti csomag minden példánya `dev: true`, és csak a felsorolt fejlesztési szülők igénylik (egy éles útvonal a kapu sikertelenségét okozza);
+- a tanács szerepel a listán és nem kritikus (egy új vagy kritikus tanács továbbra is blokkol);
+- még nem járt le, és a `retireWhenLatest` alatt felsorolt legújabb kiadások még nem függnek a javított főverziótól.
+
+Egy bejegyzés hozzáadása vagy meghosszabbítása a tulajdonos döntése. Jelenlegi bejegyzés: `tar` 8.0.0 alatti verziói (#21921).
+
+- **Ciklusészlelés** — ✅ **KÉSZ** (#15159 G-01/G-02). A korábbi szöveg itt a `check:cycles` ellenőrzést „zöld, kurált” kapunak nevezte, és azt indokolta, hogy blokkolóként maradjon meg, mivel a `check:circular-deps` (dpdm) 91 ciklust jelentett. Ez a zöld állapot **hamis zöld volt**: a `check:cycles` 5 alkönyvtárat (450 fájlt) vizsgált, csak a statikus `import|export … from` mintára illeszkedett, és minden `@/` és `@omniroute/open-sse/` specifikációt eldobott, így nem láthatta a repozitóriumot uraló dinamikus import- és aliasciklusokat. Javítva: a kapu most az `src` + `open-sse` útvonalat járja be (5023 fájl), a TypeScript AST-ből gyűjti a specifikációkat (így az `import("…")` beleszámít, a típuspozícióban lévő `typeof import("…")` viszont nem), és feloldja a tsconfig `paths` értékeit. 0 helyett **14** ciklust talál. Mivel 14 előzetesen létező ciklus nem javítható egy kapu-PR-ben, a `check:cycles` most egy **ratchet** (`--ratchet`, a `quality-baseline.json` fájlban a `metrics.cycles.value = 14` felső korlátjával, `direction: down`) — minden _regressziót_ blokkol, és a szám csak csökkenhet. A CI a `npm run check:cycles:ratchet` parancsot futtatja. A leépítés az **A-01** feladattal együtt halad. A `check:circular-deps` (dpdm) megmarad tájékoztató jellegű, szélesebb körű második véleményként.
+- **Komplexitás** — ✅ **KÉSZ** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): egyetlen ESLint-bejárás, szabályazonosítónkénti számlálással, így a ciklomatikus és a maximális sorszámú, valamint a kognitív alapértékek egymástól függetlenek maradnak; az egyes `check:complexity` / `check:cognitive-complexity` ellenőrzések megmaradnak a helyi `--update` futtatásokhoz.
+- **`/api` hallucinációellenes ellenőrzés** — ✅ **KÉSZ** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): egyetlen FS-leltár az `src/app/api` útvonalról, az openapi-routes és a docs-symbols továbbra is függetlenül jelentenek; az egyes ellenőrzések megmaradnak a helyi futtatásokhoz.
+- **A `check:node-runtime` 11 feladatban fut** — ⚠️ **alacsony ROI.** Mindegyik külön futtatót használ, az ellenőrzés pedig <1 s; a teljes megtakarítás ~10 s, cserébe elveszítenénk az olcsó feladatonkénti védelmet. A vele járó változtatás nem éri meg.
+- **`typecheck:noimplicit:core` a CI lintben** — ✅ **eltávolítva a lint feladatból** (korábban tájékoztató jellegű `continue-on-error` volt); a blokkoló típusfelületet a `typecheck:core` + `check:type-coverage` adja. A helyi szkript megmaradt.
 
 ### Váltás / döntés (üzemeltetői szabályzat)
 
-- `check:openapi-security-tiers` (tanácsadó jellegű) — ❌ **Nem váltható át tisztán.** 0-val lép ki, de figyelmeztet arra, hogy a `LOCAL_ONLY_API_PREFIXES` alatt található több `traffic-inspector` útvonalról hiányzik az `x-loopback-only: true` annotáció. A kikényszerítéshez először hozzá kell adni ezeket az annotációkat az `openapi.yaml` fájlhoz.
-- `typecheck:noimplicit:core` (tanácsadó jellegű) — nagyrészt kiváltja a blokkoló `check:type-coverage` ratchet. Váltsuk ratchet-re, vagy hagyjuk el a redundáns második `tsc`-futtatást.
-- `test:vitest:ui` (jelenleg **blokkoló**) — a már meglévő hibákat a `vitest.config.ts` fájlban kifejezetten kizárják a `// #8618` nyomonkövetési megjegyzések; az új hibák meghiúsítják a jobot.
-- `check:secrets` (gitleaks, 3 dokumentált téves pozitív eredménynél befagyasztott, blokkoló ratchet) — engedélyezési listára kell venni a 3 elemet, hogy elérjük a 0-t, vagy tanácsadó jellegűvé kell lefokozni. Átfedésben van a GitHub natív titokszkennelésével + `check:public-creds`.
-- `check:pr-evidence` (blokkoló, a PR-törzs prózájában keres) — magas tévespozitív-kockázat; elhagyása gyengítené a Hard Rule #18 kikényszerítését, ezért ez valódi szabályzati döntés.
-- `semgrep` (önálló, tanácsadó jellegű) — átfedésben van a CodeQL-lel az OWASP-családok tekintetében; a baseline-ját ratchet-re kell kötni, vagy el kell hagyni.
+- `check:openapi-security-tiers` (tájékoztató jellegű) — ❌ **Nem váltható át tisztán.** 0 értékkel lép ki, de figyelmeztet arra, hogy több `traffic-inspector` útvonal a `LOCAL_ONLY_API_PREFIXES` alatt nem rendelkezik `x-loopback-only: true` annotációval. A kikényszerítéshez előbb hozzá kell adni ezeket az annotációkat az `openapi.yaml` fájlhoz.
+- `typecheck:noimplicit:core` (tájékoztató jellegű) — nagyrészt kiváltja a blokkoló `check:type-coverage` ratchet. Váltsuk ratchetre, vagy hagyjuk el a redundáns második `tsc`-futtatást.
+- `test:vitest:ui` (most **blokkoló**) — az előzetesen meglévő hibák explicit módon ki vannak zárva a `vitest.config.ts` fájlban található `// #8618` követési megjegyzésekkel; az új hibák meghiúsítják a feladatot.
+- `check:secrets` (gitleaks, 3 dokumentált hamis pozitív találatnál befagyasztott blokkoló ratchet) — engedélyezzük a 3 találatot, hogy elérjük a 0 értéket, vagy minősítsük vissza tájékoztató jellegűre. Átfedésben van a GitHub natív titokszkennelésével és a `check:public-creds` ellenőrzéssel.
+- `check:pr-evidence` (blokkoló, a PR-törzs prózájában keres) — magas a hamis pozitív találatok kockázata; az elhagyása gyengíti a Hard Rule #18 kikényszerítését, ezért ez valódi szabályzatdöntés.
+- `semgrep` (önálló, tájékoztató jellegű) — átfedésben van a CodeQL-lel az OWASP-családok tekintetében; kapcsoljuk az alapértékét egy ratchet-hez, vagy hagyjuk el.
 
 ## Kapcsolódó dokumentáció
 

@@ -14,12 +14,10 @@
 import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
 import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
 import { ensureCacheControlOnLastUserMessage } from "../../services/claudeCodeConstraints.ts";
-import {
-  acceptsInlineToolAdditions,
-  hoistDeferredToolsForTarget,
-} from "../../translator/helpers/claudeDeferredTools.ts";
+import { hoistDeferredToolsForTarget } from "../../translator/helpers/claudeDeferredTools.ts";
 import {
   disableManualThinkingWithoutFinalBlock,
+  dropIncompatibleClaudeThinking,
   ensurePassthroughCacheBreakpoints,
   splitMisplacedToolResults,
   type ClaudeRequestBody,
@@ -31,6 +29,7 @@ import { normalizeAdvisorToolModels } from "./claudeAdvisorTool.ts";
 import {
   extractSystemRoleMessages,
   hoistLeadingTextSystemMessages,
+  liftSystemRoleMessages,
   relocateDirectiveOnlyMessages,
 } from "./claudeSystemRole.ts";
 import type { ClaudeMessage } from "./claudeMessageTypes.ts";
@@ -41,8 +40,9 @@ const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
 
 // Claude Code's billing line rotates every turn. A non-Claude target cannot use it, and it breaks
 // that target's prompt-cache prefix. Replace the system value; never mutate the client's array.
-// shortcut: Anthropic-shape means provider claude/anthropic/anthropic-compatible-* or a "claude"
-// model name; a custom host that proxies real Claude under another name keeps losing the line.
+// shortcut: the line stays for provider claude/anthropic or a "claude" model name, so an
+// anthropic-compatible-* target keeps it only for a Claude model; a custom host that proxies
+// real Claude under another name keeps losing the line.
 function dropBillingLine(body: Record<string, unknown>): void {
   const { system } = body;
   if (typeof system === "string") {
@@ -79,18 +79,41 @@ type ClaudePassthroughBodyInput = {
 };
 
 /**
- * Anthropic-native upstreams only: third-party Claude-shape providers have their own (or no)
- * caching semantics. A connection's cache override is the operator's opt-out.
+ * Anthropic-native upstreams only (OAuth `claude`, API-key `anthropic`, `anthropic-compatible-*`):
+ * third-party Claude-shape providers have their own (or no) caching semantics. A connection's
+ * cache override is the operator's opt-out.
  */
 function acceptsInjectedCacheBreakpoints(
   provider: string,
   connectionCacheOverride: ConnectionCacheOverride | null | undefined
 ): boolean {
-  if (provider !== "claude" && !provider.startsWith("anthropic-compatible-")) return false;
+  if (
+    provider !== "claude" &&
+    provider !== "anthropic" &&
+    !provider.startsWith("anthropic-compatible-")
+  ) {
+    return false;
+  }
   return (
     connectionCacheOverride?.supportsPromptCaching !== false &&
     connectionCacheOverride?.cacheControlPassthrough !== "strip"
   );
+}
+
+/** Apply documented API system-turn ordering without changing the existing OAuth policy. */
+function normalizeSemanticSystemRoles(
+  payload: Record<string, unknown>,
+  provider: string,
+  model: string
+): void {
+  if (provider === "anthropic") {
+    liftSystemRoleMessages(payload, { provider, sourceFormat: FORMATS.CLAUDE, model });
+  } else if (provider === "claude" && shouldUseMidConversationSystem(payload, model)) {
+    hoistLeadingTextSystemMessages(payload);
+    relocateDirectiveOnlyMessages(payload);
+  } else {
+    extractSystemRoleMessages(payload);
+  }
 }
 
 export function buildClaudePassthroughBody({
@@ -117,12 +140,15 @@ export function buildClaudePassthroughBody({
     provider
   );
   translatedBody._disableToolPrefix = true;
-
-  if (!acceptsInlineToolAdditions(provider) && !/claude/i.test(effectiveModel)) {
-    dropBillingLine(translatedBody);
-  }
+  // A combo replays the caller's body on its next step, and the rewrites below (system-role
+  // hoisting re-anchors cache_control onto a preceding block) write into blocks: copy them first.
+  detachClaudeCodeRewriteTargets(translatedBody);
+  dropIncompatibleClaudeThinking(translatedBody, provider, effectiveModel);
 
   const isFirstPartyAnthropic = provider === "claude" || provider === "anthropic";
+  if (!isFirstPartyAnthropic && !/claude/i.test(effectiveModel)) {
+    dropBillingLine(translatedBody);
+  }
   // Sanitize historical thinking-block signatures for first-party Anthropic (OAuth + API key).
   // Only Anthropic's first-party API validates these signatures (token-bound); third-party
   // Claude-shape providers do not. See redactPassthroughThinkingSignatures + issue #2454.
@@ -144,22 +170,10 @@ export function buildClaudePassthroughBody({
 
   // Legacy models reject role:"system" messages. Supported models accept
   // them behind a beta, and hoisting them breaks the prompt cache prefix.
-  // Only the native `claude` dispatch sends that beta (selectBetaFlags); the
-  // `anthropic` API-key dispatch does not, so it always hoists.
+  // The native OAuth policy remains unchanged. The regular API has a separate
+  // documented, model-and-shape-scoped policy for plain text system turns.
   if (isClaudeCodeSemanticPassthrough) {
-    if (provider !== "claude" || !shouldUseMidConversationSystem(translatedBody, effectiveModel)) {
-      extractSystemRoleMessages(translatedBody);
-    } else {
-      // The mid-conversation-system path keeps system-role messages inside
-      // messages[], but a directive-only message (content: [] +
-      // output_config) at messages[0] is rejected by Anthropic. Move it past
-      // the first real turn; Anthropic accepts the form at any other position.
-      // A text-bearing system message at messages[0] (e.g. the Output Styles
-      // injection) is rejected there too: hoist the leading run into the
-      // top-level `system` parameter first.
-      hoistLeadingTextSystemMessages(translatedBody);
-      relocateDirectiveOnlyMessages(translatedBody);
-    }
+    normalizeSemanticSystemRoles(translatedBody, provider, effectiveModel);
     if (Array.isArray(translatedBody.messages)) {
       translatedBody.messages = splitMisplacedToolResults(
         translatedBody.messages as ClaudeMessage[]
@@ -182,10 +196,8 @@ export function buildClaudePassthroughBody({
     // breakpoints through pure passthrough, re-billing the full prefix
     // every turn (678M uncached prompt tokens/week observed). Inject the
     // standard breakpoints ONLY when the body carries none anywhere —
-    // a client that manages its own markers stays byte-untouched. A combo
-    // replays the caller's body on its next step, so write into copies only.
+    // a client that manages its own markers stays byte-untouched.
     if (acceptsInjectedCacheBreakpoints(provider, connectionCacheOverride)) {
-      detachClaudeCodeRewriteTargets(translatedBody);
       ensurePassthroughCacheBreakpoints(translatedBody as ClaudeRequestBody, provider);
     }
   }

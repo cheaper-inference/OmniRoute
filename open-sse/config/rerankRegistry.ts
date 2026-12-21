@@ -97,6 +97,16 @@ export const RERANK_PROVIDERS = {
     ],
   },
 
+  // AssetFeed rerank is Cohere-compatible ({model,query,documents,top_n} -> {results:[{index,
+  // relevance_score}]}, no `meta`). The upstream model id keeps its vendor prefix.
+  assetfeed: {
+    id: "assetfeed",
+    baseUrl: "https://api.assetfeed.com/api/v1/models/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "assetfeed/assetfeed-rerank-v1", name: "AssetFeed Rerank v1" }],
+  },
+
   // OpenRouter exposes a separate, Cohere-compatible POST /api/v1/rerank endpoint
   // (not surfaced by its live /v1/models feed, which contains 0 rerank ids — confirmed
   // by direct curl). Model IDs keep their vendor slash (e.g. "cohere/rerank-4-pro");
@@ -131,6 +141,15 @@ export const RERANK_PROVIDERS = {
     ],
   },
 
+  // FlexAI rerank is Cohere-shaped (POST /v1/rerank, {model,query,documents,top_n} → {results}).
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Qwen3-Reranker-8B", name: "Qwen3 Reranker 8B" }],
+  },
+
   // NaN.Builders rerank is Cohere-compatible (POST /v1/rerank, {model,query,documents,top_n});
   // the upstream exposes a single model id, literally "rerank".
   nan: {
@@ -161,7 +180,14 @@ function normalizeProviderScopedModelId(providerId, modelId) {
     return providerScopedModelId;
   }
 
-  return modelId.startsWith(`${providerId}/`) ? modelId.slice(providerId.length + 1) : modelId;
+  if (modelId.startsWith(`${resolvedProvider}/`)) {
+    const unprefixedModelId = modelId.slice(resolvedProvider.length + 1);
+    if (provider?.models.some((model) => model.id === unprefixedModelId)) {
+      return unprefixedModelId;
+    }
+  }
+
+  return modelId;
 }
 
 function toProviderScopedModelId(providerId, modelId) {

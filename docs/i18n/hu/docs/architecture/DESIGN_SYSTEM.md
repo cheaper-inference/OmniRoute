@@ -18,101 +18,213 @@
 
 ## 1. Hol találhatók a dolgok
 
-- **Kit.** A `packages/ui-kit/src` bájtonkénti másolata az upstream `src/` könyvtárának a
-  `packages/ui-kit/UPSTREAM.md` fájlban rögzített commitnál (amely a licencengedélyt is rögzíti); a `PATCHES.md` felsorolja a helyi javításokat (nincsenek). Forrásként kerül felhasználásra, build nélkül: a `next.config.mjs` transpile-olja, a `tsconfig.json` pedig leképezi az `@omniroute/ui-kit` → `packages/ui-kit/src` és az `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` útvonalakat (`vitest.config.ts` és `vitest.mcp.config.ts` ugyanilyen aliast tartalmaz). Egy kitkomponenst az alútvonalán importálj (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), soha ne az `@omniroute/ui-kit` barrelön keresztül: a barrel minden komponenst (beleértve a dátumválasztót is) behúz minden importálóba. A kit stíluslapja a `src/app/globals.css` fájlon keresztül kerül be (`@import "../../packages/ui-kit/src/ci-styles.css"`, a teljes stíluslap: a `ci-ui.css` magja és minden mintacsalád).
-- **Tokenek.** A `packages/ui-kit/src/ci-tokens.css` deklarálja a `--ci-*` tokeneket; a `src/app/globals.css` összekapcsolja őket a régi OmniRoute-nevekkel (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`), így a meglévő `var(--color-*)` olvasások és a Tailwind-segédelemek továbbra is működnek. Az új kód a Tailwind-segédelemeket (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) vagy a kit osztályait használja — hexadecimális értéket soha (`tests/unit/design-kit-bridge.test.ts` érvényesíti az összekapcsolást). A `text-primary` a `--text-color-primary` révén a `--color-primary-ink` értékre oldódik fel, ezért az elsődleges szöveg olvasható marad, miközben a `bg-primary`/`border-primary` megtartja a kiemelő felületet: Editions alatt ez a kit `--ci-color-accent-active` értéke (világos módban a mély réz `#99562f`, sötét módban a réz kiemelőszín); Classic alatt világos módban a lime-800, sötét módban pedig a lime kiemelőszín. A diagramok sorozatai a `--color-chart-1` … `--color-chart-8` értékeket használják, amelyek mindegyikéhez tartozik egy szövegbiztos `--color-chart-N-ink` és egy átlátszatlan `--color-chart-N-subtle` chipárnyalat, a kit sorozati sorrendjében (`ciChartSeriesOrder`) hozzárendelve.
-- **Témák.** A `<html className="ci-theme">` (`src/app/layout.tsx`) a dokumentumot a kit témájába kapcsolja. A beállítás `light`, `dark` vagy `system` lehet (`THEME_CONFIG.defaultTheme = "system"` a `src/shared/constants/appConfig.ts` fájlban; a `system` a `prefers-color-scheme` értékét követi). Az `src/store/themeStore.ts` fájlban található `applyTheme()` (amelynek megfelelője a `THEME_BOOT_SCRIPT`, a `src/app/layout.tsx` fájlba beágyazva, és a hydration előtt fut le) együtt állítja be a `data-theme="dark"|"light"` értéket, valamint kapcsolja be vagy ki a `.dark` osztályt a `<html>` elemen. A kit sötét tokenkészlete a `data-theme="dark"` alapján működik (`packages/ui-kit/src/ci-tokens.css`); az OmniRoute saját sötét felülírásai (a `globals.css` `.dark` blokkja) és a régi Tailwind `dark:` segédelemek a `.dark` osztályra támaszkodnak. Nincsenek kiemelőszín-előbeállítások: a kiemelőszín mindig a kitből származik, egy régebbi buildből megmaradt előbeállítást pedig az áruház betöltésekor eldob a rendszer.
-- **Paletták.** Kettő van, mindkettő a kitből (`src/shared/constants/appearancePalette.ts`): az alapértelmezett `editions` és a `classic`. Az Editions a kit `data-ci-appearance="editions"` attribútuma a `<html>` elemen, amelyet a `ci-ui.css` által importált `ci-editions.css` a `data-theme` értékével együtt használ; a Classic esetén az attribútum hiányzik. A gyökér-elrendezés szerveroldalon rendereli az attribútumot, így a semmit sem tároló (vagy JavaScript nélküli) látogató minden felületen — a dashboardon, a bejelentkezésnél, a `/status` oldalon, a hibaoldalakon, a `/docs` oldalon és a PWA-ban — Editions megjelenést kap. A választás a témával együtt ugyanabban a `theme` áruházban marad meg (`palette`, `setPalette()`, `applyPalette()` az `src/store/themeStore.ts` fájlban), és a festés előtt a `THEME_BOOT_SCRIPT` alkalmazza (`src/shared/utils/themeBootScript.ts`, az elrendezés `<head>` elemébe beágyazva); ez csak akkor távolítja el az attribútumot, ha a tárolt paletta `"classic"`; a gyökér-elrendezésen kívül eső `src/app/global-error.tsx` ugyanebből az áruházból alkalmazza. Ne helyezd a `data-ci-appearance` attribútumot más elemre: a kit a `html:root:has([data-ci-appearance="editions"])` szelektorral illeszti, ezért egyetlen leszármazott az egész dokumentumot átkapcsolná. Az Editions `data-ci-editions-variant="landing"` változata marketingoldalakhoz való, nem a dashboardhoz. Böngészőfelület: a szerver az alapértelmezett Editions értéket rendereli a `viewport.themeColor` mezőben (a `prefers-color-scheme` értékeihez egy-egy címkével) és a webes manifestben — a `PWA_THEME_COLORS` a `src/shared/constants/pwaThemeColors.ts` fájlban az Editions `--ci-color-background` értékének egyetlen tükre (`#f3f1e9` / `#11120f`), amelyet a `tests/unit/pwa-theme-colors.test.ts` a `ci-editions.css` fájlhoz rögzít. Az élő `<meta name="theme-color">` ezután a tárolt palettát és módot követi: a `THEME_BOOT_SCRIPT` a festés előtt átírja a címkéket, a témaáruház műveletei pedig minden módosításkor megteszik ezt (`resolveThemeColor()` / `applyThemeColor()` az `src/shared/utils/themeColorMeta.ts` fájlban, a kit `ciTokens` értékéből kiolvasott `CLASSIC_PAGE_BACKGROUND` használatával). A kifejezetten beállított világos vagy sötét téma minden címkét az adott módra állít; a `system` sémánként egy színt tart meg. A manifest Editions marad: telepítésenként egyszer kerül lekérésre, a beállítás figyelembevétele nélkül. A Monaco egy próbafelületről olvassa ki a színeit (`monacoKitTheme.ts`); Editions alatt a próba olvasása egy szinkron futás erejéig átfordítja a gyökér `data-theme` értékét, mert a kit az Editions világos/sötét módját a gyökérből oldja fel.
-- **Komponensek (adapterek).** Az `src/shared/components/index.tsx` megőrzi az OmniRoute komponens-API-t (ugyanazok a nevek, default exportok és propok), a mögötte lévő primitívek pedig a kit adapterei: űrlapok (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), átfedések és visszajelzések (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), struktúra (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) és táblázatok (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Egy adapter az alútvonalán importálja a kitkomponenst, és leképezi rá a régi propokat — például a `Button variant="primary"` a kit `default` gombja (`--ci-button-primary-*`: világos módban az inverz felület, sötét módban pedig a kiemelőszín a hozzá tartozó `--ci-color-accent-foreground` szövegszínnel), a `danger` a `destructive`, a `warning` pedig a kit `warning` gombja. A `Badge` állapotváltozatai kitárnyalatok, a `<option>` gyerekeket tartalmazó `Select` pedig a kit `NativeSelect` komponensét rendereli.
-  Két adapter elérési útvonal alapján, nem az indexből kerül importálásra: az `InteractiveTableRow`
-  (`src/shared/components/InteractiveTableRow.tsx`), egy kitbeli `TableRow`, amely az `onActivate` és
-  `selected` propokat fogadja, valamint kezeli a Tab, Enter és Space billentyűket, illetve a `CodePreview`
-  (`src/shared/components/CodePreview.tsx`), a kit kódblokkja, amelynek másolási címkéi le vannak fordítva.
-  A `tests/unit/ui/adapters/*.test.tsx` minden adaptert rögzít.
-- **Shell.** A `src/app/(dashboard)/layout.tsx` a `DashboardLayout` komponenst rendereli, amely a
-  `src/shared/components/layouts/DashboardShell.tsx` komponenst rendereli: a kitből származó `SidebarProvider` / `Sidebar` /
-  `SidebarInset` elemeket (`packages/ui-kit/src/sidebar.tsx`), az OmniRoute navigációs logikájával a
-  `src/shared/components/Sidebar.tsx` fájlban. A `#main-content` elemre ugró „Tartalomra ugrás” hivatkozás az első fókuszálható
-  elem. A `src/shared/components/Header.tsx` tartalmazza a kitből származó `SidebarTrigger` elemet (a shell egyetlen oldalsávváltó
-  vezérlőjét), a Keak `ProductSwitcher` komponenst és a parancspaletta megnyitóját; az útvonal címét csak akkor jeleníti meg,
-  ha a `#main-content` elemen belül nincs kitből származó `PageHeader` (`.ci-page-header`) csatolva, így a saját
-  `PageHeader` komponenst használó oldalnak egyetlen `h1` eleme van. A `src/shared/components/CommandPalette.tsx` egy kitből
-  származó `Dialog`.
-- **Ikonok.** A `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) a nevet (a képernyők által használt
-  Material Symbols szókészletet) az `ICON_MAP` (`src/shared/constants/iconMap.ts`) segítségével egy Lucide-glyphez rendeli.
-  A Material Symbols betűkészlete és csomagja eltávolításra került: a térképről hiányzó név semleges helyőrző-glyph-et
-  (`data-icon-missing="true"`) jelenít meg, és production környezeten kívül konzolfigyelmeztetést naplóz.
-  Az `npm run gen:icon-map` kilistázza a használatban lévő, de a térképről hiányzó neveket
-  (`tests/unit/icon-map-coverage.test.ts` minden olyan név esetén hibát jelez, amelyhez nem tartozik Lucide-ikon;
-  `tests/unit/icon-map-object-values.test.ts` a keresési objektumokban tárolt neveket fedi le);
-  a `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` az
-  egyező `<span className="material-symbols-outlined">` elemeket `<Icon>` elemekké írja át.
-- **Arculat.** A `src/shared/components/OmniRouteLogo.tsx` a kit elemeit burkolja: az alapértelmezett export, az
-  `OmniRouteLogo` a `ProductIcon product="omniroute" variant="glyph"` elemet rendereli (beágyazott SVG, `basePath`-biztos),
-  az `OmniRouteLockup` pedig a `ProductLockup product="omniroute"` elemet rendereli („Keak OmniRoute” akadálymentes névvel),
-  illetve white-label operátorok esetén a saját `name`/`logoSrc` értéküket használja. A termékváltó célhelyei a
-  `src/shared/constants/keakProducts.ts` fájlban találhatók (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Az önálló képernyők —
-  `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
-  `src/app/offline/page.tsx`, `src/app/not-found.tsx` és `src/shared/components/ErrorPageScaffold.tsx` —
-  a lockupot jelenítik meg; ezt a `tests/unit/brand-pages-static.test.ts` ellenőrzi.
+- **Készlet.** A `packages/ui-kit/src` bájtról bájtra megegyezik a rögzített commitban található upstream `src/` könyvtárral, amelyet a
+  `packages/ui-kit/UPSTREAM.md` jelöl (ez a licencengedélyt is rögzíti); a `PATCHES.md` felsorolja a helyi
+  javításokat (nincsenek). Forrásként használjuk, build nélkül: a `next.config.mjs` transpile-olja, a
+  `tsconfig.json` pedig az `@omniroute/ui-kit` → `packages/ui-kit/src`, illetve az
+  `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` leképezést adja meg (a `vitest.config.ts` és a
+  `vitest.mcp.config.ts` ugyanezt az aliast tartalmazza). A készlet komponensét az alútvonalán importáld
+  (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), soha ne az `@omniroute/ui-kit` barrelből:
+  a barrel minden komponenst (beleértve a dátumválasztót is) behúz minden importálóba. A készlet stíluslapja a
+  `src/app/globals.css` fájlon keresztül kerül be
+  (`@import "../../packages/ui-kit/src/ci-styles.css"`, a teljes stíluslap: a `ci-ui.css` magja, valamint
+  minden mintacsalád).
+- **Tokenek.** A `packages/ui-kit/src/ci-tokens.css` deklarálja a `--ci-*` tokeneket; a `src/app/globals.css`
+  ezeket a régi OmniRoute-nevekre (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
+  `--table-*`, `--orch-status-*`, `--color-fd-*`) képezi le, így a meglévő `var(--color-*)` olvasások és a
+  Tailwind-segé dosztályok továbbra is működnek. Az új kód a Tailwind-segé dosztályait
+  (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…)
+  vagy a készlet osztályait használja — hexadecimális értéket soha
+  (`tests/unit/design-kit-bridge.test.ts` ellenőrzi a hidat). A `text-primary` a
+  `--text-color-primary` értéken keresztül a `--color-primary-ink` értékre oldódik fel, így az elsődleges
+  szöveg olvasható marad, miközben a `bg-primary`/`border-primary` megtartja a kiemelőfelületet:
+  Editions alatt ez a készlet `--ci-color-accent-active` értéke (világos módban a mély rézszínű
+  `#99562f`, sötét módban a rézszínű kiemelőszín); Classic alatt világos módban a lime-800, sötét módban
+  pedig a lime kiemelőszíne. A diagramsorozatok a `--color-chart-1` … `--color-chart-8` változókat használják,
+  amelyek mindegyikéhez tartozik egy szövegbiztos `--color-chart-N-ink` és egy átlátszatlan
+  `--color-chart-N-subtle` chipárnyalat; hozzárendelésük a készlet sorozati sorrendjében történik
+  (`ciChartSeriesOrder`).
+- **Témák.** A `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) a dokumentumot a készlet
+  témájába és a készlet görgetősávjaiba (`--ci-scrollbar-*` tokenek) helyezi
+  (`globals.css` nem tartalmaz saját görgetősáv-szabályt, és egyetlen elem sem állíthatja be a
+  `scrollbar-width` vagy `scrollbar-color` értékét, mert ez Chromiumban és Safariban eldobná a készlet
+  stílusát; mindkettőt védi a `tests/unit/design-kit-bridge.test.ts`). A beállítás értéke `light`, `dark` vagy
+  `system` (`THEME_CONFIG.defaultTheme = "system"` a `src/shared/constants/appConfig.ts` fájlban;
+  a `system` a `prefers-color-scheme` értékét követi). Az `applyTheme()` a
+  `src/store/themeStore.ts` fájlban (a `THEME_BOOT_SCRIPT` tükrözi, amelyet a `src/app/layout.tsx` beágyazva,
+  hidratálás előtt futtat) együtt állítja be a `data-theme="dark"|"light"` értéket, és kapcsolja a `.dark`
+  osztályt a `<html>` elemen. A készlet sötét tokenkészlete a `data-theme="dark"` értékre épül
+  (`packages/ui-kit/src/ci-tokens.css`); az OmniRoute saját sötét felülírásai (`globals.css` `.dark` blokkja)
+  és a régi Tailwind `dark:` segédosztályai a `.dark` osztályra épülnek. Nincsenek kiemelőszín-előbeállítások:
+  a kiemelőszín mindig a készletből származik, és a régebbi buildből megmaradt előbeállítás törlődik az áruház
+  betöltésekor.
+- **Paletták.** Kettő van, mindkettő a készletből (`src/shared/constants/appearancePalette.ts`):
+  `editions`, az alapértelmezett, és `classic`. Az Editions a készlet
+  `data-ci-appearance="editions"` attribútuma a `<html>` elemen, amelyet a `ci-editions.css`
+  (a `ci-ui.css` importálja) a `data-theme` értékével együtt alkalmaz; a Classic az attribútum hiányát jelenti.
+  A gyökér-elrendezés szerveroldalon rendereli az attribútumot, így a semmit sem tároló (vagy JavaScript
+  nélküli) látogató minden felületen Editions megjelenést kap — a vezérlőpulton, a bejelentkezési oldalon,
+  a `/status` oldalon, a hibaoldalakon, a `/docs` oldalon és a PWA-ban. A választás a témával együtt,
+  ugyanabban a `theme` áruházban marad meg (`palette`, `setPalette()`, `applyPalette()` a
+  `src/store/themeStore.ts` fájlban), és a festés előtt a `THEME_BOOT_SCRIPT` alkalmazza
+  (`src/shared/utils/themeBootScript.ts`, az elrendezés `<head>` részébe beágyazva): csak akkor távolítja el az
+  attribútumot, ha a tárolt paletta `"classic"`; a gyökér-elrendezésen kívül eső
+  `src/app/global-error.tsx` ugyanebből az áruházból alkalmazza. A `data-ci-appearance` attribútumot ne helyezd
+  más elemre: a készlet a `html:root:has([data-ci-appearance="editions"])` szelektorral illeszti, ezért már
+  egyetlen leszármazott is az egész dokumentumot átváltaná. Az Editions
+  `data-ci-editions-variant="landing"` változata marketingoldalakhoz való, nem a vezérlőpulthoz.
+  Böngészőfelület: a szerver az alapértelmezett Editions értéket rendereli a `viewport.themeColor` mezőben
+  (a `prefers-color-scheme` értékenként egy taget) és a webes manifestben —
+  a `src/shared/constants/pwaThemeColors.ts` fájlban található `PWA_THEME_COLORS` az Editions
+  `--ci-color-background` értékének egyetlen tükre
+  (`#f3f1e9` / `#11120f`), amelyet a `tests/unit/pwa-theme-colors.test.ts` a `ci-editions.css` fájlhoz
+  rögzít. Az élő `<meta name="theme-color">` ezután a tárolt palettát és módot követi:
+  a `THEME_BOOT_SCRIPT` a festés előtt átírja a tageket, a témaáruház műveletei pedig minden változáskor
+  megteszik ezt (`resolveThemeColor()` / `applyThemeColor()` a
+  `src/shared/utils/themeColorMeta.ts` fájlban, a `CLASSIC_PAGE_BACKGROUND` értékét a készlet
+  `ciTokens` értékéből olvasva). Egy explicit világos/sötét téma minden taget az adott módra állít; a `system`
+  mód sémánként egy színt tart meg. A manifest Editions marad: telepítésenként egyszer töltődik le,
+  beállítás nélkül. A Monaco egy próbán keresztül olvassa ki a színeit (`monacoKitTheme.ts`);
+  Editions alatt a próba kiolvasása egy szinkron futás erejéig megfordítja a gyökér `data-theme` értékét,
+  mert a készlet az Editions világos/sötét módját a gyökérből oldja fel.
+- **Komponensek (adapterek).** A `src/shared/components/index.tsx` megtartja az OmniRoute komponens-API-t
+  (ugyanazok a nevek, alapértelmezett exportok és propok), a mögötte lévő primitívek pedig a készlet adapterei:
+  űrlapok (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), rétegek és
+  visszajelzések (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
+  struktúra (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) és táblázatok
+  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Egy adapter a készlet
+  komponensét alútvonalon importálja, és a régi propokat képezi le rá — például a `Button variant="primary"`
+  a készlet `default` gombja (`--ci-button-primary-*`: világos módban az inverz felület, sötét módban a
+  kiemelőszín a hozzá tartozó `--ci-color-accent-foreground` tintával), a `danger` a `destructive`, a
+  `warning` pedig a készlet `warning` gombja. A `Badge` állapotváltozatai készlettónusok, a `<option>` gyerekeket
+  tartalmazó `Select` pedig a készlet `NativeSelect` komponensét rendereli.
+  Egy adaptert útvonal alapján importálunk, nem az indexből: a `CodePreview`
+  (`src/shared/components/CodePreview.tsx`) a készlet kódblokkja, lefordított másolási címkékkel.
+  A kattintható táblázatsornak nincs adaptere: ez a készlet `TableRow` komponense `onActivate` és `selected`
+  értékekkel. A `tests/unit/ui/adapters/*.test.tsx` minden adaptert rögzít.
+- **Keret.** A `src/app/(dashboard)/layout.tsx` a `DashboardLayout` komponenst jeleníti meg, amely a keretet
+  `KitLabelsProvider` szolgáltatóba burkolja (a kit szövegei minden képernyőn egyszer vannak beállítva: a
+  tábla állandó görgetősávját megnevező lefordított mondat), és megjeleníti a
+  `src/shared/components/layouts/DashboardShell.tsx` komponenst: a kit
+  `SidebarProvider` / `Sidebar` / `SidebarInset` komponenseit
+  (`packages/ui-kit/src/sidebar.tsx`), az OmniRoute navigációs logikájával a
+  `src/shared/components/Sidebar.tsx` fájlban. A `#main-content` elemre mutató „Ugrás a tartalomra” hivatkozás
+  az első fókuszálható elem. A `src/shared/components/Header.tsx` tartalmazza a kit
+  `SidebarTrigger` komponensét (a keret egyetlen oldalsávváltóját), a Keak `ProductSwitcher` komponenst és a
+  parancspaletta megnyitóját; az útvonal címét csak akkor jeleníti meg, ha a
+  `#main-content` elemen belül nincs kit-beli `PageHeader` (`.ci-page-header`) csatlakoztatva, így a saját
+  `PageHeader` komponenssel rendelkező oldalon egyetlen `h1` található. A
+  `src/shared/components/CommandPalette.tsx` egy kit-beli `Dialog`.
+
+- **Ikonok.** Az `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) az `ICON_MAP`
+  (`src/shared/constants/iconMap.ts`) segítségével egy Lucide-jelet rendel a névhez (a képernyők által használt
+  Material Symbols szókészletből). A Material Symbols betűkészlet és csomag már nincs jelen: a térképen nem
+  szereplő név semleges helyőrzőjelet jelenít meg (`data-icon-missing="true"`), és éles környezeten kívül
+  konzolfigyelmeztetést naplóz. Az `npm run gen:icon-map` kiírja a használatban lévő, de a térképről hiányzó
+  neveket (a `tests/unit/icon-map-coverage.test.ts` minden olyan névnél hibát jelez, amelyhez nincs Lucide-ikon;
+  a `tests/unit/icon-map-object-values.test.ts` a keresési objektumokban tárolt neveket fedi le);
+  a `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` átírja a
+  szó szerinti `<span className="material-symbols-outlined">` elemeket `<Icon>` elemekre.
+
+- **Márka.** A `src/shared/components/OmniRouteLogo.tsx` a kitet burkolja: az alapértelmezett export, az
+  `OmniRouteLogo`, a `ProductIcon product="omniroute" variant="glyph"` komponenst jeleníti meg (beágyazott,
+  `basePath`-biztos SVG-ként), az `OmniRouteLockup` pedig a
+  `ProductLockup product="omniroute"` komponenst jeleníti meg („Keak OmniRoute” hozzáférhető névvel), illetve
+  white-label szolgáltatók esetén a saját `name`/`logoSrc` értéküket. A termékváltó célhelyei a
+  `src/shared/constants/keakProducts.ts` fájlban találhatók
+  (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Az önálló képernyők — `src/app/login/page.tsx`,
+  `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`, `src/app/offline/page.tsx`,
+  `src/app/not-found.tsx` és a `src/shared/components/ErrorPageScaffold.tsx` — a lockupot jelenítik meg;
+  ezt a `tests/unit/brand-pages-static.test.ts` ellenőrzi.
 
 ## 2. Szabályok
 
-1. Mindig tokeneket, soha ne literálokat használj. A szándékosan megtartott kivételek: a mindig sötét konzolterminál és a
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), a kit állapotpalettájának feloldott hexadecimális tükre azon
-   hívók számára, amelyeknek literális hexadecimális értékre van szükségük. A kategorikus paletták többé nem kivételek:
-   a kit nyolc diagramtokenjére (`--color-chart-1..8`, valamint `-ink`/`-subtle`) épülnek, a kit sorozatainak sorrendjében,
-   a `src/shared/utils/categoricalPalette.ts` fájlon, illetve az útválasztási stratégiák esetén a
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` fájlon keresztül; a ReactFlow-élek és az
-   orchestration canvas a tématudatos `--orch-status-*` változókat olvassák
+1. Tokenek, soha nem literálok. Szándékosan megtartott kivételek: a mindig sötét konzolterminál és
+   a `STATUS_HEX` (`src/shared/constants/statusColors.ts`), a kit állapotpalettájának feloldott hexadecimális
+   tükre azoknak a hívóknak, amelyeknek literális hexadecimális értékre van szükségük. A kategóriaalapú
+   paletták többé nem kivételek: a kit nyolc diagramtokenjére (`--color-chart-1..8`, valamint
+   `-ink`/`-subtle`) támaszkodnak, a kit sorozatainak sorrendjében, a
+   `src/shared/utils/categoricalPalette.ts` fájlon, illetve az útválasztási stratégiák esetén a
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` fájlon keresztül; a ReactFlow élei és az
+   orchestration vászon a témát figyelembe vevő `--orch-status-*` változókat olvassák
    (`src/shared/components/flow/edgeStyles.ts`).
 2. Soha ne módosítsd kézzel a `packages/ui-kit/src` tartalmát: szinkronizáld a
-   `scripts/dev/sync-ui-kit.sh <commit>` használatával; a
-   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) előzetes commit-ellenőrzés meghiúsul minden olyan bájtnál,
-   amely eltér a rögzített upstream commit tartalmától (figyelmeztetéssel kihagyja az ellenőrzést, ha az upstream klón,
-   a `UI_KIT_CLONE` vagy az `_references/cheaper-inference-ui-kit` hiányzik). Ha a kitből hiányzik valami,
-   kerüld meg a problémát az adapterben vagy a képernyőn, és kérd az upstreamtől.
-3. A kit szöveges alapértékei angolul vannak (`label = "Loading"`, `loadingLabel = "Loading table"`…) — amikor egy kitkomponens
-   szöveget jelenít meg, add át a `useTranslations(...)` által biztosított lefordított karakterláncokat.
-4. A Tailwind segédosztályai elsőbbséget élveznek a kit komponensosztályaival szemben (a kit a
-   `@layer theme, base, components, utilities` deklarációt használja, szabályai pedig a `components` rétegben vannak) —
-   a térközhöz és az elrendezéshez segédosztályokat használj, ne a kit komponenseinek újraszínezésére. A tipográfia kivétel:
-   a `packages/ui-kit/src/ci-typography.css` minden rétegen kívül kerül importálásra, ezért a tagokra vonatkozó szabályai
-   felülírják a segédosztályokat. A súly-, `tracking-*` és `leading-*` osztályoknak nincs hatásuk a `h1`–`h6` elemekre,
-   a súly- és `tracking-*` osztályoknak nincs hatásuk a táblázatcellákra, a súlyosztálynak pedig nincs hatása a gombokra
-   (a `tests/unit/dead-typography-classes.test.ts` ezeket ott elutasítja); a `font-mono` nincs hatással a
-   `th`, `td`, `button`, `input` és `textarea` elemekre. A méret-, szín- és `uppercase` segédosztályok továbbra is érvényesülnek.
-5. Címsorok: az oldal- és szekciócímekhez `.ci-heading` használatos; a `.ci-dashboard-display` csak nagy méretű, ritkán
-   elhelyezett megjelenítési szövegekhez használható, például a hibaoldal állapotkódjához. Mindkettő Switzert használ.
-6. A `tests/unit/dashboard-kit-sweep.test.ts` őrzi a kit használatát: a `src/app` vagy a `src/shared/components` alatt nem lehet
-   Material ligatúrákat tartalmazó span; a dashboard fában (`src/app/(dashboard)` és `src/shared/components`) nem lehet nyers
-   `<select>`, `<textarea>` vagy `<table>`, és nem lehet kézzel készített `role="dialog"` sem a felsorolt kivételeken kívül
-   (a `Select` adapter natív ága, `RequestLoggerDetail`); minden ott található nyers `<button>` vagy `<input>` elemhez legfeljebb
-   3 sorral fölötte egy `kit-exception:` szöveget (az indoklással) tartalmazó megjegyzés szükséges; a paletta színárnyalatai és a
-   `dark:` variánsok csak a teszt által felsorolt fájlokban szerepelhetnek.
-7. Pull request előtt ellenőrizd mindkét témát és a 390 px-es nézetablakot (képernyőképekkel); a
-   `tests/e2e/a11y.spec.ts` az axe-et futtatja.
-8. Egy színsegédosztálynak az `@theme` blokk valamely tokenjét kell megneveznie a `src/app/globals.css` fájlban: az ott nem
-   szereplő név (`text-text`, `bg-bg-muted`, `text-danger`…) nem generál CSS-t, és az elem megtartja az örökölt színét
+   `scripts/dev/sync-ui-kit.sh <commit>` paranccsal; a pre-commit kapu, a
+   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`), minden olyan bájtnál hibát jelez, amely
+   eltér a rögzített upstream commitól (figyelmeztetéssel kihagyja az ellenőrzést, ha hiányzik az
+   upstream klón, a `UI_KIT_CLONE` vagy az `_references/cheaper-inference-ui-kit`). Ha a kitből
+   hiányzik valami, kerüld meg az adapterben vagy a képernyőn, és kérd az upstreamben a hozzáadását.
+3. A kit szöveges alapértékei angolul vannak (`label = "Loading"`, `loadingLabel = "Loading table"`…)
+   — amikor egy kitkomponens szöveget jelenít meg, add át neki a `useTranslations(...)` által
+   biztosított lefordított karakterláncokat.
+4. A Tailwind segédosztályai elsőbbséget élveznek a kitkomponensek osztályaival szemben (a kit
+   deklarálja a `@layer theme, base, components, utilities` rétegeket, és szabályai a
+   `components` rétegben találhatók) — térközhöz és elrendezéshez használj segédosztályokat, ne a
+   kitkomponensek újraszínezésére. A tipográfia kivétel:
+   a `packages/ui-kit/src/ci-typography.css` minden rétegen kívül kerül importálásra, ezért a
+   tagek alapértelmezései felülírják a segédosztályokat. A súly-, `tracking-*` és `leading-*`
+   osztályoknak nincs hatásuk a `h1`–`h6` elemeken, a súly- és `tracking-*` osztályoknak nincs
+   hatásuk a táblázatcellákon, a súlyosztálynak pedig nincs hatása a gombokon
+   (a `tests/unit/dead-typography-classes.test.ts` ezeket ott elutasítja); a `font-mono` nincs
+   hatással a `th`, `td`, `button`, `input` és `textarea` elemeken. A méret-, szín- és
+   `uppercase` segédosztályok továbbra is érvényesülnek. A tagalapértelmezésekből kétféleképpen
+   lehet kilépni, és egyik sem teszi a segédosztályokat a súly vagy a betűköz beállításának
+   megfelelő módjává:
+   - A tagalapértelmezések kihagyják azt az elemet, amely kit-típusosztályt visel, így az osztály
+     bármely tagen ugyanúgy jelenik meg. A szereposztályok (`type-heading`, `type-body`,
+     `type-reading`, `type-control`, `type-data`, `type-caption`) szintén rétegen kívüliek, ezért a
+     segédosztályok mellettük továbbra is veszítenek. A `ci-eyebrow` `components`-szabály:
+     a `<h3 className="ci-eyebrow">` mostantól a szemöldöktípushoz jut, és rajta egy segédosztály
+     is érvényesül (az ellenőrzés nem jelez hibát), de részesítsd előnyben a szemöldök saját
+     `data-size` és `data-weight` attribútumait. A `ci-heading` nem jelent kilépési lehetőséget:
+     a címsor alapértelmezése továbbra is érvényesül.
+   - A `data-ci-type-roles="layered"` attribútum egy konténeren az alatta lévő összes elem
+     tagalapértelmezéseit az `@layer utilities.ci-type-roles` rétegbe helyezi, a gazdagép
+     segédosztályai alá. A dashboard nem állítja be: beállítása azt eredményezi, hogy az alatta
+     található minden súly-, tracking- és leading-segédosztály egyszerre érvényesül, ezért ezt a
+     szabályt és az ellenőrzést ugyanabban a módosításban kell felülvizsgálni (az ellenőrzés hibát
+     jelez, ha az attribútum a `src/` alatt jelenik meg).
+5. Címsorok: `.ci-heading` az oldal- és szekciócímekhez; `.ci-dashboard-display` csak nagy,
+   ritka megjelenítési szövegekhez, például a hibaoldal állapotkódjához. Mindkettő Switzert használ.
+6. A `tests/unit/dashboard-kit-sweep.test.ts` ellenőrzi a kit használatát: nincs Material ligatúra-span
+   a `src/app` vagy a `src/shared/components` alatt; a dashboard fában
+   (`src/app/(dashboard)` és `src/shared/components`) nincs nyers `<select>`, `<textarea>` vagy
+   `<table>`, és nincs kézzel készített `role="dialog"` a felsorolt kivételeken kívül
+   (a `Select` adapter natív ága, `RequestLoggerDetail`); minden ott található nyers `<button>` vagy
+   `<input>` fölött legfeljebb 3 sorral korábban egy, a `kit-exception:` szöveget (az indoklással)
+   tartalmazó megjegyzésnek kell lennie; a palettaárnyalatok és a `dark:` variánsok csak a teszt
+   által felsorolt fájlokban szerepelhetnek.
+7. PR előtt ellenőrizd mindkét témát és a 390 px-es nézetet (képernyőképekkel);
+   a `tests/e2e/a11y.spec.ts` az axe-et futtatja.
+8. A színsegédosztálynak az `@theme` blokk valamely tokenjét kell megneveznie a
+   `src/app/globals.css` fájlban: a nem szereplő név (`text-text`, `bg-bg-muted`, `text-danger`…)
+   nem generál CSS-t, és az elem megtartja az örökölt színt
    (`tests/unit/theme-color-classes.test.ts`). Nincs `card` osztály: használd a `Card` adaptert
-   (`tests/unit/no-bare-card-class.test.ts`). A diagram színével megjelenített szöveghez `text-chart-N-ink` használatos;
-   a `text-chart-N` ikonokhoz és vonásokhoz való (`tests/unit/chart-ink-for-text.test.ts`). Az áttetsző színt `color-mix`
-   használatával kell létrehozni, soha nem egy hexadecimális alfával egy olyan értékhez fűzve, amely `var()` lehet
-   (`tests/unit/color-alpha-concatenation.test.ts`).
-9. Táblázatok: minden kit `Table` átadja a `scrollLabel` értékét, a görgetési régió nevét, valamint a
-   `scrollbarLabel` értékét, amikor tartós görgetősávot jelenít meg
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). A kattintható sor egy `InteractiveTableRow`, amelyhez
-   `onActivate` tartozik; soha ne használj `<TableRow onClick>` elemet
-   (`tests/unit/table-row-click-needs-keyboard.test.ts`). A kártyán belüli vagy bármely szegélyezett dobozban lévő táblázat
-   elhagyja a saját keretét a `containerClassName="rounded-none border-0"` beállítással
+   (`tests/unit/no-bare-card-class.test.ts`). Diagram-színű szöveghez `text-chart-N-ink` kell;
+   a `text-chart-N` ikonokhoz és vonásokhoz való
+   (`tests/unit/chart-ink-for-text.test.ts`). Az áttetsző színt `color-mix` használatával kell
+   létrehozni, soha nem egy hexadecimális alfának olyan értékhez való hozzáfűzésével, amely
+   `var()` lehet (`tests/unit/color-alpha-concatenation.test.ts`).
+9. Táblázatok: minden kitbeli `Table` átadja a `scrollLabel` értéket, a görgetési régió nevét,
+   valamint a `scrollbarLabel` értéket, amikor tartós görgetősávot rajzol
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). A kattintható sor a kit
+   `<TableRow onActivate>` eleme (tabulátorral elérhető, kattintásra, Enterre és Space-re működik;
+   a soron belüli vezérlő, a belőle megnyitott portál és a szövegkijelölést lezáró kattintás nem
+   aktiválja), a kiválasztott sorhoz pedig `selected` tartozik; soha ne használj csak mutatóeszközre
+   épülő `<TableRow onClick>` elemet
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). A kártyán belüli vagy bármely szegélyezett
+   dobozban lévő táblázat elhagyja a saját keretét: `variant="plain"` a kit `Table` vagy
+   `DataTableShell` elemén, `framed={false}` a `DataTable` adapteren
+   (`containerClassName="rounded-none border-0"` a régebbi, továbbra is elfogadott írásmód)
    (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. A mennyiséget megjelenítő sáv a kit `Progress` komponense, vagy `role="progressbar"` attribútummal rendelkezik, valamint
-    névvel és értékkel, ha a kit sávja nem tudja ezeket megjeleníteni
-    (`tests/unit/progress-bars-have-semantics.test.ts`). A menük, felugró ablakok és eszköztippek a kitből származnak
-    (`Popover`, `SearchableSelect`, a `Tooltip` adapter), nem pedig helyi állapottal megnyitott, abszolút pozicionált panelből
+10. A mennyiséget megjelenítő sáv a kit `Progress` eleme, vagy `role="progressbar"` attribútumot
+    visel névvel és értékkel, ha a kitbeli sáv nem tudja ezeket megjeleníteni
+    (`tests/unit/progress-bars-have-semantics.test.ts`). A menük, a felugró ablakok és az eszköztippek
+    a kitből származnak (`Popover`, `SearchableSelect`, a `Tooltip` adapter), nem pedig helyi
+    állapot által megnyitott, abszolút pozicionált panelből
     (`tests/unit/hand-positioned-overlays.test.ts`).
-11. Az `Input` adapteren a `className` a mező burkolóját formázza; a vezérlőhöz szánt osztályt az `inputClassName` értékébe kell tenni
-    (`tests/unit/input-adapter-classname-destination.test.ts`).
+11. Az `Input` adapteren a `className` a mező burkolóelemének stílusát szabályozza; a vezérlőhöz szánt osztály az
+    `inputClassName` értékébe kerül (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. Képernyő hozzáadása
 

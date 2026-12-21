@@ -4,7 +4,9 @@ import { useTranslations } from "next-intl";
 import { DataTableShell } from "@omniroute/ui-kit/data-table-shell";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@omniroute/ui-kit/table";
 import { TableLoadingState } from "@omniroute/ui-kit/table-loading";
-import { Button, EmptyState, Input, Select } from "@/shared/components";
+import { Button, EmptyState, Input, NumberInput, Pager, Select } from "@/shared/components";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { fieldNumber, fieldText } from "../numberFieldText";
 import SourceToggleBar, {
   type SourceId,
   ALL_SOURCE_IDS,
@@ -21,7 +23,26 @@ type FreePoolStats = {
 };
 
 const PER_PAGE = 50;
-const MAX_VISIBLE_PAGES = 7;
+
+function freePoolParams(
+  disabledSources: ReadonlySet<SourceId>,
+  filterProtocol: string,
+  filterCountry: string,
+  minQuality: string,
+  page: number
+) {
+  const params = new URLSearchParams();
+  const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
+  if (enabledSources.length < ALL_SOURCE_IDS.length) {
+    params.set("sources", enabledSources.join(","));
+  }
+  if (filterProtocol) params.set("protocol", filterProtocol);
+  if (filterCountry) params.set("country", filterCountry);
+  if (minQuality) params.set("minQuality", minQuality);
+  params.set("limit", String(PER_PAGE));
+  params.set("offset", String((page - 1) * PER_PAGE));
+  return params;
+}
 
 export default function FreePoolTab() {
   const t = useTranslations("settings");
@@ -42,6 +63,7 @@ export default function FreePoolTab() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [addingIds, setAddingIds] = useState<Set<string>>(new Set());
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
+  const { schedule, clear } = useResetTimeout();
   // #5595: per-source sync errors so a "Total: 0" result is never silent.
   const [syncErrors, setSyncErrors] = useState<Record<string, string[]> | null>(null);
   // Pagination state
@@ -68,42 +90,52 @@ export default function FreePoolTab() {
     setPage(1);
   };
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
-      if (enabledSources.length < ALL_SOURCE_IDS.length) {
-        params.set("sources", enabledSources.join(","));
-      }
-      if (filterProtocol) params.set("protocol", filterProtocol);
-      if (filterCountry) params.set("country", filterCountry);
-      if (minQuality) params.set("minQuality", minQuality);
-      params.set("limit", String(PER_PAGE));
-      params.set("offset", String((page - 1) * PER_PAGE));
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
 
-      const [proxiesRes, statsRes] = await Promise.all([
-        fetch(`/api/settings/free-proxies?${params.toString()}`),
-        fetch("/api/settings/free-proxies/stats"),
-      ]);
-      if (proxiesRes.ok) {
-        const body = await proxiesRes.json();
-        const payload = body?.data ?? body;
-        setProxies(payload.proxies ?? payload.items ?? []);
-        setTotal(payload.total ?? 0);
+  const loadData = useCallback(
+    async (signal: AbortSignal) => {
+      const options = { cache: "no-store", signal } as const;
+      setLoading(true);
+      try {
+        const params = freePoolParams(
+          disabledSources,
+          filterProtocol,
+          filterCountry,
+          minQuality,
+          page
+        );
+        const [proxiesRes, statsRes] = await Promise.all([
+          fetch(`/api/settings/free-proxies?${params.toString()}`, options),
+          fetch("/api/settings/free-proxies/stats", options),
+        ]);
+        if (proxiesRes.ok) {
+          const body = await proxiesRes.json();
+          if (signal.aborted) return;
+          const payload = body?.data ?? body;
+          setProxies(payload.proxies ?? payload.items ?? []);
+          setTotal(payload.total ?? 0);
+        }
+        if (statsRes.ok) {
+          const data = await statsRes.json();
+          if (signal.aborted) return;
+          setStats(data.stats || null);
+        }
+      } catch {
+        // Keep the last successful page if the request was cancelled or unavailable.
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-      if (statsRes.ok) {
-        const data = await statsRes.json();
-        setStats(data.stats || null);
-      }
-    } catch {}
-    setLoading(false);
-  }, [disabledSources, filterProtocol, filterCountry, minQuality, page]);
+    },
+    [disabledSources, filterProtocol, filterCountry, minQuality, page]
+  );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- async data fetch on filter change
-    loadData();
-  }, [loadData]);
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the current filters after a write
+    void loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData, revision]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -130,7 +162,7 @@ export default function FreePoolTab() {
       } else if (!res.ok) {
         setSyncErrors(data?.errors ?? null);
       }
-      await loadData();
+      refresh();
     } catch {}
     setSyncing(false);
   };
@@ -145,18 +177,22 @@ export default function FreePoolTab() {
       const res = await fetch(`/api/settings/free-proxies/${id}/add-to-pool`, {
         method: "POST",
       });
-      if (res.ok) {
-        const body = await res.json();
-        if (body.ok !== true) return;
-        // Optimistic: remove from local list since it's now in pool
-        setProxies((prev) => prev.filter((p) => p.id !== id));
-      }
-    } catch {}
-    setAddingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
+      if (!res.ok || (await res.json()).success !== true) return;
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      refresh();
+    } catch {
+      // Keep the row available for a retry if the write could not be confirmed.
+    } finally {
+      setAddingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   };
 
   const handleToggleSource = (source: SourceId) => {
@@ -180,6 +216,7 @@ export default function FreePoolTab() {
 
   const handleBulkAdd = async (ids: string[]) => {
     if (!ids.length) return;
+    clear();
     setBulkProgress(t("proxyFreePoolTesting"));
     try {
       const res = await fetch("/api/settings/free-proxies/bulk-add-to-pool", {
@@ -194,44 +231,14 @@ export default function FreePoolTab() {
           failed: data.failed ?? 0,
         })
       );
-      await loadData();
+      refresh();
       setSelected(new Set());
     } catch {}
-    setTimeout(() => setBulkProgress(null), 4000);
+    schedule(() => setBulkProgress(null), 4000);
   };
 
   const notInPoolProxies = proxies.filter((p) => !p.inPool);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
-
-  // Build visible page range around current page
-  const buildPageRange = (): (number | "ellipsis")[] => {
-    if (totalPages <= MAX_VISIBLE_PAGES) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-    const pages: (number | "ellipsis")[] = [];
-    const half = Math.floor(MAX_VISIBLE_PAGES / 2);
-    let start = Math.max(1, page - half);
-    let end = Math.min(totalPages, page + half);
-
-    // Adjust if near start/end
-    if (page - half < 1) {
-      end = Math.min(totalPages, MAX_VISIBLE_PAGES);
-    }
-    if (page + half > totalPages) {
-      start = Math.max(1, totalPages - MAX_VISIBLE_PAGES + 1);
-    }
-
-    if (start > 1) {
-      pages.push(1);
-      if (start > 2) pages.push("ellipsis");
-    }
-    for (let i = start; i <= end; i++) pages.push(i);
-    if (end < totalPages) {
-      if (end < totalPages - 1) pages.push("ellipsis");
-      pages.push(totalPages);
-    }
-    return pages;
-  };
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -280,11 +287,10 @@ export default function FreePoolTab() {
               className="w-32"
               aria-label={translateOrFallback("proxyFreePoolFilterCountry", "Filter by country")}
             />
-            <Input
-              type="number"
+            <NumberInput
               placeholder={translateOrFallback("proxyFreePoolMinQualityPlaceholder", "Min quality")}
-              value={minQuality}
-              onChange={(e) => setMinQuality(e.target.value)}
+              value={fieldNumber(minQuality)}
+              onValueChange={(value) => setMinQuality(fieldText(value))}
               min={0}
               max={100}
               className="w-32"
@@ -308,49 +314,12 @@ export default function FreePoolTab() {
         }
         pagination={
           totalPages > 1 ? (
-            <nav
-              aria-label={tc("pagination")}
-              className="flex flex-wrap items-center justify-center gap-1 p-2"
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                icon="chevron_left"
-                onClick={() => handlePageChange(page - 1)}
-                disabled={page <= 1}
-                aria-label={tc("previousPage")}
-              />
-              {buildPageRange().map((p, i) =>
-                p === "ellipsis" ? (
-                  <span
-                    key={`ellipsis-${i}`}
-                    aria-hidden="true"
-                    className="px-1 text-text-muted text-xs"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <Button
-                    key={p}
-                    size="sm"
-                    variant={p === page ? "primary" : "ghost"}
-                    aria-current={p === page ? "page" : undefined}
-                    className="min-w-8 px-2 text-xs"
-                    onClick={() => handlePageChange(p)}
-                  >
-                    {p}
-                  </Button>
-                )
-              )}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                icon="chevron_right"
-                onClick={() => handlePageChange(page + 1)}
-                disabled={page >= totalPages}
-                aria-label={tc("nextPage")}
-              />
-            </nav>
+            <Pager
+              className="p-2"
+              page={page}
+              pageCount={totalPages}
+              onPageChange={handlePageChange}
+            />
           ) : undefined
         }
       >

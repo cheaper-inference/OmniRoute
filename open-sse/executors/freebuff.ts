@@ -15,6 +15,10 @@ const MODEL_TO_AGENT: Record<string, string> = {
   "meta/muse-spark-1.2-contributor": "base2-free-muse-spark",
 };
 
+const FREEBUFF_CHAT_USER_AGENT =
+  "ai-sdk/openai-compatible/0.0.0-test/codebuff ai-sdk/provider-utils/3.0.25 runtime/browser";
+const FREEBUFF_SSE_GZIP_RECOVERY_HEADER = "x-freebuff-sse-gzip-recovery";
+
 function generateClientSessionId(): string {
   const alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
   let out = "";
@@ -162,8 +166,9 @@ export class FreebuffExecutor extends BaseExecutor {
     const completionHeaders = {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
-      "User-Agent": "ai-sdk/openai-compatible/1.0.25/codebuff",
+      "User-Agent": FREEBUFF_CHAT_USER_AGENT,
       Accept: "application/json, text/event-stream",
+      [FREEBUFF_SSE_GZIP_RECOVERY_HEADER]: "1",
       "x-freebuff-instance-id": instanceId,
       ...(runId ? { "x-codebuff-run-id": runId } : {}),
       "x-codebuff-agent-id": agentId,

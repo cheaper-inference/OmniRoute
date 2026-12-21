@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute OpenAI Codexን ለመጠቀም **ሁለት** መንገዶችን ያቀርባል፦
+OmniRoute ያጋልጣል** ሁለት** OpenAI Codex ለመጠቀም መንገዶች:
 
-| አቅራቢ                   | ከOpenAI ጋር የሚገናኝበት መንገድ                                                                                                                              | የአጠቃቀም ገደብ                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **`codex`**            | የChatGPT/OpenAI OAuth ቶከንዎን በቀጥታ ወደ Responses API ደግሞ ይልካል                                                                                           | **አዎ** — ይፋዊው ክፍለ-ጊዜ ለፕሮክሲ/ራውተር አጠቃቀም ፈቃድ የለውም |
-| **`codex-app-server`** | የ**Codex CLI የራሱን `codex app-server`** በJSON-RPC/WebSocket ያንቀሳቅሳል፤ CLIው ልክ እንደ በይነተገናኝ `codex` ክፍለ-ጊዜ የራሱን OAuth (`~/.codex/auth.json`) ይዞ በራሱ ያድሳል | **አይ** — OmniRoute ቶከንን ወደ API በፍጹም ደግሞ አይልክም  |
+| አቅራቢ                   | ከ OpenAI ጋር እንዴት እንደሚናገር                                                                                                                           | የአጠቃቀም ማስጠንቀቂያ                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **`codex`**            | የእርስዎን ChatGPT/OpenAI OAuth ማስመሰያ በቀጥታ ወደ ምላሾች API ያጫውታል።                                                                                          | **አዎ** — ይፋዊው ክፍለ ጊዜ ለ proxy/router አጠቃቀም አልተፈቀደለትም። |
+| **`codex-app-server`** | ይነዳል።**Codex CLI የራሱ `codex app-server`** JSON-RPC/WebSocket በላይ; CLI የራሱን OAuth (`~/.codex/auth.json`) በራሱ በራሱ ያድሳል ልክ እንደ መስተጋብራዊ `codex` ክፍለ ጊዜ | **አይ** — OmniRoute ቶከንን ወደ API በጭራሽ አይደግፍም።          |
 
-`codex-app-server` ቶከንን ደግሞ ስለማይልክ፣ የክፍለ-ጊዜ ድጋሚ-መላክ
-የአጠቃቀም ገደቡ አይመለከተውም። ነገር ግን፣ **በተዋቀረው app-server
-URL ላይ ሊደረስበት የሚችል Codex CLI** ያስፈልገዋል፣ እና CLIው **በመለያ መግባት** አለበት።
+`codex-app-server` መቼም ቢሆን ማስመሰያ ስለማይሰጥ፣ የክፍለ-ጊዜ-ድጋሚ አጫውት አጠቃቀም ማስጠንቀቂያ አይሸከምም። እሱ ያስፈልገዋል ሀ**Codex CLI በተቀናበረው መተግበሪያ-አገልጋይ URL ሊደረስ ይችላል።** , እና ያ CLI መሆን አለበት** ገብቷል** .
 
 ---
 
 ## 1. አርክቴክቸር
 
 ```
-┌─ OmniRoute መተግበሪያ ──────────────┐        ┌─ codex-app-server የጎን ኮንቴይነር ─────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ የችሎታ ቶከን)                  │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  OpenAI OAuthን በራሱ ያስተዳድራል       │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, ራስ-ሰር ዕድሳት) │
-        │ ይጋራል (compose volumes)           └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → የWS ችሎታ ቶከን (ሁለቱም ይሰቅሉታል)
-  codex-appserver-home    → ~/.codex (auth.json በዳሽቦርዱ ይጻፋል፣
-                             በጎን ኮንቴይነሩ codex app-server ይነበባል)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- የጎን ኮንቴይነሩ ከችሎታ ቶከን ጀርባ **በውስጣዊው compose አውታረ መረብ ላይ ብቻ**
-  (`ws://codex-app-server:1456`) ጥያቄዎችን ይቀበላል። ለአስተናጋጁ ወይም ለበይነመረብ
-  **ፈጽሞ** አይጋለጥም።
-- Codex CLI በ`omniroute:base` ውስጥ አስቀድሞ ተካትቷል፤ ስለዚህ የጎን ኮንቴይነሩን
-  ሲያስኬዱ በአስተናጋጁ ወይም በተጠቃሚው ማሽን ላይ codexን መጫን አያስፈልግም።
+- የጎን መኪናው ያዳምጣል** ብቻ** በውስጣዊ የአጻጻፍ አውታረ መረብ (`ws://codex-app-server:1456`) ከችሎታ ማስመሰያ በስተጀርባ። ነው።** በፍጹም** በአስተናጋጁ ወይም በይነመረብ ላይ ታትሟል።
+- የጎን መኪናው ከ `runner-cli-no-docker` ዒላማ የተገነባውን `omniroute:cli-no-docker` ይጠቀማል, እሱም Codex CLI ያካትታል.
 
 ## 2. ማስነሳት
 
@@ -51,21 +46,13 @@ docker compose --profile base --profile codex-app-server up -d
 `codex-appserver-token` volume)፣ መተግበሪያውም ተመሳሳዩን ቶከን
 በ`OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE` ያነባል። ቶከኑን በእጅ ማገናኘት አያስፈልግም።
 
-## 3. መገናኘት + በመለያ መግባት
+## 3. + መግቢያን ያገናኙ
 
-1. በዳሽቦርዱ ውስጥ ለ**OpenAI Codex (App-Server)** ግንኙነት ያክሉ። ምንም API
-   ቁልፍ ወይም ቶከን አያስፈልግም (ማረጋገጫ የማይፈልግ አቅራቢ ነው — ማረጋገጫውን የጎን ኮንቴይነሩ ይይዛል)።
-2. የጎን ኮንቴይነሩ Codex CLI **እስካሁን በመለያ ካልገባ**፣ የግንኙነት ጤና
-   ምርመራው _"እየሰራ ነው፣ ነገር ግን በመለያ አልገባም"_ ብሎ ያሳያል (ቀይ የማረጋገጫ ስህተት አይደለም)።
-   **በChatGPT ይግቡ**ን ይጠቀሙ፦ ይህ መደበኛውን Codex device-OAuth በአሳሽዎ
-   ውስጥ ያስኬዳል፣ ከዚያም በ**ማረጋገጫውን ተግብር** አማካኝነት `~/.codex/auth.json`ን ወደ የጋራ volume
-   ይጽፋል (ያው አንድ መግቢያ ለ`codex` እና ለ`codex-app-server`
-   አቅራቢዎች ያገለግላል)።
-3. በመለያ ከገቡ በኋላ፣ የጤና ምርመራው አረንጓዴ ይሆናል (`/readyz`ን **እና**
-   `account/read`ን ያረጋግጣል — ማለትም አገልግሎቱ መነሳቱን _እና_ ማረጋገጫ ማግኘቱን) እና መስራት ይጀምራል።
+1. በዳሽቦርዱ ውስጥ፣ ለ ግንኙነት ያክሉ**OpenAI Codex (መተግበሪያ-አገልጋይ)** . ምንም API ቁልፍ ወይም ማስመሰያ አያስፈልግም (የማይታወቅ አገልግሎት አቅራቢ — የጎን መኪናው ማረጋገጫ ነው)።
+2. የ sidecar's Codex CLI ከሆነ** እስካሁን አልገባም።** የግንኙነቱ የጤና ፍተሻ _"እየሮጠ ግን አልገባም"_ (የቀይ ማረጋገጫ ስህተት አይደለም) ዘግቧል። ተጠቀም** በ ChatGPT ይግቡ** ይህ በአሳሽዎ ውስጥ መደበኛውን Codex መሳሪያ-OAuth ያስኬዳል እና `~/.codex/auth.json` በተጋራው ድምጽ ይጽፋል።** ማረጋገጫ ያመልክቱ** (ተመሳሳይ መግቢያ ሁለቱንም `codex` እና `codex-app-server` አቅራቢዎችን ያገለግላል)።
+3. አንዴ ከገቡ በኋላ፣ የጤና ምርመራው አረንጓዴ ይሆናል (ሁለቱንም `/readyz` ያረጋግጣል** እና** `account/read` — ማለትም ወደላይ _እና_ የተረጋገጠ) እና ስራውን ያዞራል።
 
-ዳሽቦርዱ በትክክል እየሰራ ያለ `~/.codex/auth.json`ን ፈጽሞ አይተካም — የሚጽፈው
-ፋይሉ ከሌለ ወይም ቶከኑ ጊዜው ካለፈበት ብቻ ነው (ምትኬ ሁልጊዜ ይወሰዳል)።
+ዳሽቦርዱ ጤናማ ነባር `~/.codex/auth.json` — በጭራሽ አይዘጋውም የሚጽፈው ፋይሉ በማይኖርበት ጊዜ ወይም ምልክቱ ባለበት ጊዜ ብቻ ነው (ምትኬ ሁል ጊዜ ይወሰዳል)።
 
 ## 4. የማሰማሪያ ሁኔታዎች
 

@@ -4,10 +4,10 @@
 
 ---
 
-Omaniku toiming. Rakendage menüüs Settings → Branches → Add rule või:
+Omaniku tegevus. Taotlege menüüs Seaded → Filiaalid → Lisa reegel või:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Tõstab Scorecardi Branch-Protectioni skoori nullist kõrgemale. `enforce_admins:false` hoiab olemasoleva
-edasiliitmise töövoo toimivana; kui see on stabiilne, muutke väärtuseks `true`.
+Tõstab tulemuskaardi harukaitse 0-lt. `enforce_admins:false` hoiab olemasoleva edasi-liitmise voo toimivana; pingutage `true`, kui see on stabiilne.

@@ -96,52 +96,47 @@ Peringatan tersebut berasal dari rentang dependensi peer usang dalam paket pihak
 
 ---
 
-## Peringatan npm install-scripts Diblokir (instalasi global)
+## npm install-scripts Peringatan yang Diblokir (instalasi global)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Saat menjalankan `npm install -g omniroute`, versi npm yang lebih baru (v11+ dan v12+) secara default memblokir skrip siklus hidup paket dan menampilkan peringatan install-scripts:
-
-```
-npm warn install-scripts 7 paket memiliki skrip instalasi yang diblokir karena tidak tercakup oleh allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Apakah peringatan ini dapat diabaikan?
-
-**Sebagian, tetapi menjalankan aplikasi tanpa skrip tidak disarankan.** OmniRoute menyertakan mekanisme fallback yang aman: jika binding native `better-sqlite3` tidak dapat dimuat dari bundel mandiri, aplikasi akan beralih melalui driver alternatif seperti `node:sqlite` atau `sql.js` (lihat [Resolusi Runtime SQLite](../ops/SQLITE_RUNTIME.md)). Server akan tetap berjalan, tetapi penggunaan fallback WASM seperti `sql.js` akan menonaktifkan mode WAL (Write-Ahead Logging) SQLite serta meningkatkan overhead memori dan sinkronisasi disk.
-
-### Skrip mana yang benar-benar diperlukan?
-
-Tidak semua skrip yang diblokir penting untuk menjalankan OmniRoute:
-
-- **Esensial (`omniroute`, `better-sqlite3`):** OmniRoute berjalan dari bundel aplikasi mandiri Next.js (`dist/`). Selama instalasi, npm mengunduh atau mengompilasi driver SQLite native khusus host di `node_modules/better-sqlite3/` tingkat teratas. Skrip `postinstall` OmniRoute (`scripts/build/postinstall.mjs`) kemudian memverifikasi dan menyalin biner khusus host tersebut ke `dist/node_modules/` agar server mandiri dapat mengaksesnya. Jika skrip postinstall `omniroute` diblokir, langkah penyalinan ini akan dilewati.
-- **Opsional/transitif (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Paket-paket ini merupakan alat bantu build, alat pemantau, atau utilitas keychain sistem. Mengizinkannya akan mencegah peringatan build, tetapi paket-paket tersebut tidak diperlukan untuk fungsionalitas perutean inti.
-- **Dikecualikan (`onnxruntime-node`):** Dependensi opsional untuk embedding AI lokal dan **tidak** diperlukan agar OmniRoute dapat berjalan. Skrip postinstall-nya mengunduh aset CUDA berukuran sekitar 300MB dari NuGet; jangan sertakan paket ini dalam daftar izin kecuali Anda memang bermaksud menggunakan akselerasi ONNX lokal pada perangkat keras yang didukung.
-
-### Perbaikan yang disarankan
-
-Untuk mengizinkan skrip instalasi yang diperlukan selama instalasi global dan menghilangkan peringatan, gunakan `--allow-scripts` untuk OmniRoute dan dependensi native-nya:
+Versi npm yang lebih baru dapat memperingatkan tentang kait ketergantungan yang diblokir. Instal dengan opsi platform diaktifkan dan kait siklus hidup diblokir.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Sebagai alternatif, untuk mengonfigurasi ini secara permanen bagi semua instalasi global pada akun pengguna Anda:
+`better-sqlite3.serverReady` dalam keluaran diagnostik melaporkan apakah server dapat memuat `better-sqlite3` dari npm install, membuka `:memory:`, dan menyelesaikan kueri. Paket yang diterbitkan menyelesaikan ketergantungan dari `node_modules` konsumen. Pengikatan wreq yang cocok hadir sebagai platform opsional.
+
+### Kredensial yang ada di rantai kunci sistem
+
+Jika Anda sudah menggunakan gantungan kunci untuk kredensial CLI, siapkan pengikatan `keytar@7.9.0` yang diinstal sebelum menggunakan konteks tersebut:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Verifikasi instalasi Anda
-
-Setelah instalasi, jalankan alat diagnostik bawaan untuk memastikan bahwa binding native dan lingkungan runtime berfungsi dengan baik:
+Operasi kompatibilitas eksplisit ini dapat mengambil prebuild keytar dari GitHub di luar pemeriksaan integritas paket npm. Jika prebuild tidak tersedia, keytar hook dapat menggunakan toolchain lokal. Pada npm 12, Anda dapat memilih versi yang telah ditinjau saja selama instalasi global.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Waktu proses ONNX CPU opsional
+
+Paket ONNX menyertakan binari CPU -nya. Pada rilis npm lama dengan siklus hidup diaktifkan, Linux x64 ONNX hook dapat mencoba mengunduh CUDA dari NuGet. npm dapat menghilangkan rantai ketergantungan opsional tersebut jika pengait gagal. Instal ulang dengan `--ignore-scripts --include=optional` untuk menggunakan runtime CPU yang dikemas. Jika Anda perlu menguji dengan siklus hidup lama yang aktif, atur variabel lingkungan `ONNXRUNTIME_NODE_INSTALL=skip` sebelum menjalankan npm.
+
+ONNX Runtime 1.30.0 memiliki pengikatan CPU untuk Linux glibc dan Windows di x64 dan arm64, dan macOS di arm64. Intel macOS, Linux musl, dan Android/Termux berada di luar kumpulan biner CPU tersebut. kompresi LLMLingua gagal dibuka jika runtime opsionalnya tidak tersedia. Server inti dan wreq dapat beroperasi secara independen.
+
+### Dari checkout sumber
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Checkout memblokir kait siklus hidup secara default. `setup:dev` menyiapkan alat pengembang yang telah ditinjau, memvalidasi dependensi asli, menyinkronkan `.env` dari `.env.example`, dan menginstal kait Git.
 
 ---
 
@@ -189,79 +184,45 @@ menyertakannya.
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG mengarantina `README.md` dengan `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantina `README.md` dengan `MD:HttpRequest-inf[Susp]`
 
-**Ini adalah positif palsu. Tidak ada yang terinfeksi, dan tidak diperlukan tindakan apa pun.**
+**Ini adalah positif palsu. Tidak ada yang terinfeksi, dan tidak ada tindakan yang diperlukan.**
 
-Avast dan AVG menjalankan heuristik yang menandai file teks biasa/Markdown yang berisi banyak
-tautan yang tampak seperti permintaan HTTP. `README.md` milik OmniRoute disertakan di dalam paket npm (file ini
-tercantum di `package.json` → `files`), sehingga pada instalasi global file tersebut ditempatkan di
-`node_modules/omniroute/README.md` — dan berisi sekitar 15 contoh `http://localhost:20128/...` (endpoint
-HTTP/SSE MCP, URL `.well-known` A2A, dan cuplikan `curl`). Kepadatan tautan tersebut
-cukup untuk memicu heuristik.
+Avast dan AVG menjalankan heuristik yang menandai file plain-text/Markdown yang berisi banyak tautan yang tampak seperti permintaan HTTP. OmniRoute `README.md` dikirimkan di dalam paket npm (terdaftar di `package.json` → `files`), sehingga mendarat di `node_modules/omniroute/README.md` pada instalasi global — dan berisi ~ 15 contoh `http://localhost:20128/...` (titik akhir MCP HTTP/SSE, A2A `.well-known` URL, dan cuplikan `curl` ). Kepadatan tautan itu cukup untuk membuat heuristik tersandung.
 
-Jika masalah ini baru muncul belakangan: jenis file tersebut tidak berubah. README memperluas
-tabel endpoint-nya (HTTP MCP + SSE + A2A ditambahkan) dan menambahkan lebih banyak contoh `curl`, sehingga
-melewati ambang batas.
+Jika ini baru saja dimulai: jenis file tidak berubah. README mengembangkan tabel titik akhirnya (MCP HTTP + SSE + A2A ditambahkan) dan lebih banyak contoh `curl`, yang mendorongnya melewati ambang batas.
 
-File tersebut hanyalah dokumentasi pasif tanpa konten yang dapat dieksekusi. Anda dapat memulihkannya
-dari karantina dengan aman.
+File ini adalah dokumentasi inert tanpa konten yang dapat dieksekusi. Anda dapat memulihkannya dengan aman dari karantina.
 
-**Yang harus dilakukan:**
+**Apa yang harus dilakukan:**
 
-1. **Hentikan notifikasi** — kecualikan direktori instalasi di antivirus Anda
-   (Avast: Settings → Exceptions), dengan menambahkan jalur `node_modules` global Anda dan/atau
-   direktori data OmniRoute (`~/.omniroute/`).
-2. **Laporkan positif palsu tersebut** — <https://www.avast.com/false-positive-file-form.php>,
-   dengan melampirkan `README.md` yang dikarantina. Inilah perbaikan yang membantu semua orang, karena
-   heuristik vendor bereaksi berlebihan terhadap file teks.
+1. **Hentikan notifikasi** — mengecualikan direktori instalasi di antivirus Anda (Avast: Pengaturan → Pengecualian), menambahkan jalur `node_modules` global Anda and/or direktori data OmniRoute (`~/.omniroute/`).
+2. **Laporkan positif palsu** — <https://www.avast.com/false-positive-file-form.php>, melampirkan `README.md` yang dikarantina. Ini adalah perbaikan yang membantu semua orang, karena ini adalah heuristik vendor yang bereaksi berlebihan terhadap file teks.
 
-**Mengapa kami tidak "memperbaiki" ini dari sisi kami:** semua contoh menggunakan `http://localhost`, dan
-localhost tidak dapat menggunakan `https` tanpa kerumitan sertifikat yang ditandatangani sendiri. Mengubah dokumentasi secara tidak wajar untuk
-menghindari heuristik satu vendor akan merugikan setiap pembaca hanya demi mengakomodasi bug pemindai.
+**Mengapa kami tidak "memperbaiki" ini di pihak kami:** semua contohnya adalah `http://localhost`, dan localhost tidak dapat menjadi `https` tanpa gesekan sertifikat yang ditandatangani sendiri. Menghancurkan dokumen untuk menghindari heuristik satu vendor akan merugikan setiap pembaca untuk mengatasi bug pemindai.
 
 ### Kaspersky menandai aplikasi Desktop sebagai `PDM:Trojan.Win32.Generic`
 
-**Ini adalah positif palsu dari heuristik perilaku. Tidak ada yang terinfeksi.** Prefiks
-`PDM:` milik Kaspersky berarti keputusan tersebut berasal dari Proactive Defense Module (System Watcher),
-yang menilai apa yang _dilakukan_ penginstal, bukan mencocokkannya dengan malware yang dikenal. Ketika
-terpicu, Kaspersky "mengembalikan" seluruh instalasi — menghapus file yang telah
-ditulis — sehingga aplikasi menjadi rusak atau hilang.
+**Ini adalah kesalahan positif dari heuristik perilaku. Tidak ada yang terinfeksi.** Awalan `PDM:` Kaspersky berarti keputusan tersebut berasal dari Modul Pertahanan Proaktif (System Watcher), yang menilai apa yang dilakukan penginstal, bukan mencocokkannya dengan malware yang diketahui. Saat diaktifkan, Kaspersky "memutar kembali" seluruh instalasi — menghapus file yang sudah ditulis — sehingga aplikasi akhirnya rusak atau hilang.
 
-File yang ditandainya merupakan bagian standar dari dependensi sumber terbuka yang dideklarasikan dan dibundel dengan
-aplikasi desktop, misalnya:
+File yang ditandai adalah bagian stok dari dependensi sumber terbuka yang dinyatakan dan digabungkan dengan aplikasi desktop, misalnya:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` dan
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), pustaka otomatisasi browser
-  yang digunakan untuk login penyedia dalam aplikasi dan chat berbasis browser.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — binding native `wreq-js` yang versinya dikunci dan digunakan untuk HTTP dengan sidik jari browser pada penyedia
-  berbasis cookie web (`<arch>` adalah `x64` atau `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` dan `workerProcessEntry.js` — [Playwright](https://playwright.dev), pustaka otomatisasi browser yang digunakan untuk login penyedia dalam aplikasi dan obrolan yang didukung browser.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — pengikatan asli `wreq-js` yang disematkan yang digunakan untuk HTTP sidik jari browser pada penyedia cookie web (`<arch>` adalah `x64` atau `arm64`).
 
-**Mengapa ini terpicu:** penginstal Windows **belum ditandatangani secara digital**, sehingga penginstal NSIS
-yang tidak ditandatangani tidak memiliki reputasi dan heuristik perilaku berjalan dengan tingkat agresivitas maksimum. Jika
-digabungkan dengan DLL native yang dibundel dan ratusan file `.js` yang ditulis di bawah
-`%LOCALAPPDATA%\Programs\OmniRoute` (termasuk direktori paket dengan akhiran hash dari build
-standalone Next.js), kondisi tersebut cukup untuk memicu heuristik. Penandatanganan kode telah direncanakan;
-hingga diterapkan, rilis baru dapat kembali mengalami hal ini.
+**Mengapa terjadi kebakaran:** pemasang Windows adalah** belum ditandatangani kodenya** , jadi penginstal NSIS yang tidak ditandatangani tidak memiliki reputasi dan heuristik perilaku dijalankan dengan agresi maksimum. Dikombinasikan dengan paket DLL asli dan ratusan file `.js` yang ditulis di bawah `%LOCALAPPDATA%\Programs\OmniRoute` (termasuk direktori paket dengan akhiran hash dari versi mandiri Next.js ), itu cukup untuk membuat heuristik tersandung. Penandatanganan kode direncanakan; hingga dirilis, rilis baru dapat mengulangi hal ini.
 
-**Yang harus dilakukan:**
+**Apa yang harus dilakukan:**
 
-1. **Verifikasi unduhan Anda terlebih dahulu** (untuk memastikan file tidak dimodifikasi). Setiap rilis menyediakan
-   `latest.yml`, yang bidang `sha512`-nya (base64) mencakup penginstal
-   `OmniRoute.Setup.<version>.exe`. Di PowerShell, dari folder yang berisi penginstal:
+1. **Verifikasi unduhan Anda terlebih dahulu** (mengesampingkan file yang dirusak). Setiap rilis menerbitkan `latest.yml`, yang bidang `sha512` (base64) mencakup penginstal `OmniRoute.Setup.<version>.exe`. Di PowerShell, dari folder yang berisi penginstal:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Output harus cocok dengan `latest.yml` → `sha512`. Jika tidak cocok, hapus file tersebut dan
-   unduh ulang hanya dari [halaman rilis GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Pulihkan + kecualikan** — pulihkan item yang dikembalikan dari karantina dan tambahkan pengecualian
-   untuk `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   lalu instal ulang.
-3. **Laporkan positif palsu tersebut** — <https://opentip.kaspersky.com/>. Laporan FP yang
-   dikirimkan pengguna benar-benar mempercepat proses penambahan ke daftar aman.
+   Outputnya harus cocok `latest.yml` → `sha512`. Jika tidak, hapus file dan unduh ulang hanya dari [halaman rilis GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Pulihkan + kecualikan** — memulihkan item yang dibatalkan dari karantina dan menambahkan pengecualian untuk `%LOCALAPPDATA%\Programs\OmniRoute` (Pengaturan Kaspersky → → Ancaman dan Pengecualian), lalu instal ulang.
+3. **Laporkan positif palsu** — <https://opentip.kaspersky.com/>. Laporan FP yang dikirimkan pengguna benar-benar mempercepat proses pemberian izin.
 
 ---
 
@@ -269,84 +230,57 @@ hingga diterapkan, rilis baru dapat kembali mengalami hal ini.
 
 <a name="nodejs-compatibility"></a>
 
-### Halaman login mengalami crash atau menampilkan kesalahan "Module self-registration"
+### Halaman login mogok atau menampilkan kesalahan "Modul registrasi mandiri".
 
-**Penyebab:** Anda menjalankan versi Node.js di luar batas minimum runtime aman yang disetujui OmniRoute. Kasus yang paling umum adalah menjalankan versi patch Node 22 atau 24 yang lebih lama dan berada di bawah batas minimum keamanan dengan patch yang diwajibkan OmniRoute.
+**Menyebabkan:** Anda menjalankan versi Node.js di luar runtime floor aman yang disetujui OmniRoute. Kasus paling umum adalah menjalankan level patch Node 22 atau 24 lama yang berada di bawah tingkat keamanan patch yang dibutuhkan OmniRoute.
 
 **Gejala:**
 
-- Halaman login menampilkan layar kosong atau kesalahan server
-- Konsol menampilkan `Error: Module did not self-register` atau kesalahan native binding serupa
-- Halaman login menampilkan **banner peringatan berwarna oranye** dengan versi Node Anda jika runtime berada di luar kebijakan aman yang didukung
+- Halaman login menunjukkan layar kosong atau kesalahan server
+- Konsol menampilkan `Error: Module did not self-register` atau kesalahan pengikatan asli serupa
+- Halaman login menunjukkan** spanduk peringatan oranye** dengan versi Node Anda jika runtime berada di luar kebijakan aman yang didukung
 
-**Perbaikan:**
+**Memperbaiki:**
 
 1. Instal rilis Node.js LTS yang didukung (disarankan: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Verifikasi versi Anda: `node --version` harus menampilkan `v24.0.0` atau yang lebih baru pada lini LTS 24.x
+2. Verifikasi versi Anda: `node --version` akan menampilkan `v24.0.0` atau yang lebih baru di baris 24.x LTS
 3. Instal ulang OmniRoute: `npm install -g omniroute`
 4. Mulai ulang: `omniroute`
 
-> **Versi aman yang didukung:** `>=22.22.2 <23` atau `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) dan Node.js 26 didukung sepenuhnya.
+> **Versi aman yang didukung:** `>=22.22.2 <23` atau `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) dan Node.js 26 didukung penuh.
 
-### npm v11+: `better-sqlite3` tidak terinstal (Cannot find module)
+### npm v11 +: `better-sqlite3` tidak diinstal (Tidak dapat menemukan modul)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Penyebab:** npm v11 (disertakan bersama Node.js 24+) secara default memblokir skrip instalasi untuk dependensi
-opsional. Karena `better-sqlite3` tercantum dalam `optionalDependencies`
-dan memerlukan kompilasi native (`node-gyp rebuild`), npm melewatinya tanpa pemberitahuan.
+Paket opsional dapat hilang jika instalasi menghilangkan dependensi opsional. Prebuild yang dapat digunakan hadir dalam paket `better-sqlite3` untuk platform dan arsitektur yang didukung.
 
-**Gejala:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server mengalami crash saat dimulai dengan `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` menampilkan "No such file or directory"
-- `npm ls better-sqlite3` menampilkan `(empty)`
+Jika paket yang diharapkan telah diinstal dan kueri aslinya gagal, hentikan server dan jalankan `omniroute runtime repair`. Ini menjalankan build sumber yang ditinjau di dalam paket SQLite yang diinstal dan memeriksa pengikatan yang dihasilkan. Pembuatan sumber memerlukan akses tulis ke paket tersebut, rantai alat C ++, dan header Node.js. Di Termux, instal alat pembangunan lokal (`pkg install python clang make`) sebelum meminta perbaikan.
 
-**Perbaikan:**
+OmniRoute dapat kembali ke driver SQLite lain yang tersedia. Lihat [Resolusi Waktu Proses SQLite](../ops/SQLITE_RUNTIME.md) untuk perintah fallback.
 
-1. Setujui skrip instalasi dan instal ulang:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Atau instal paket bawaan secara manual:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Verifikasi bahwa paket berfungsi: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice bukan file mach-o yang valid"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Penyebab:** Setelah menjalankan `npm install -g omniroute` secara global, binary native `better-sqlite3` di dalam paket mungkin telah dikompilasi untuk arsitektur atau ABI Node.js yang berbeda dari yang berjalan secara lokal. Hal ini umum terjadi di macOS (baik Apple Silicon maupun Intel) ketika binary bawaan tidak cocok dengan lingkungan Anda.
-
-**Gejala:**
-
-- Server langsung gagal saat dimulai dengan kesalahan `dlopen`
-- Kesalahan memuat `slice is not valid mach-o file`
-- Contoh lengkap:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Perbaikan — kompilasi ulang untuk lingkungan lokal Anda (tidak perlu menurunkan versi Node.js):**
+Pengikatan dari arsitektur CPU yang berbeda bisa gagal dengan `slice is not valid mach-o file`. Gunakan arsitektur Node.js yang sama untuk instalasi dan servis. Di Apple Silicon, periksa `process.arch` sebelum menginstal ulang.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Catatan:** Tindakan ini mengompilasi ulang native binding terhadap versi Node.js dan arsitektur CPU lokal Anda, sehingga mengatasi ketidakcocokan binary. Rentang runtime yang didukung secara resmi adalah **`>=22.22.2 <23` atau `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` dalam `src/shared/utils/nodeRuntimeSupport.ts`, diselaraskan dengan bidang `engines` pada `package.json`). Node.js 24.x LTS (Krypton) dan Node.js 26 didukung sepenuhnya dengan `better-sqlite3` v12.x.
+Jika paket SQLite yang diharapkan ada dan pengikatan masih gagal dalam kuerinya, instal Alat Baris Perintah Xcode dan jalankan `omniroute runtime repair`.
 
 ---
 
@@ -470,7 +404,7 @@ lihat [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Perbaikan permanen:** Bind ke IPv4 secara eksplisit dengan menggunakan `-p 127.0.0.1:20128:20128` dalam perintah `docker run` Anda:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Ini memaksa binding IPv4 dan juga mencegah proxy terekspos pada semua antarmuka host.
 
@@ -879,10 +813,10 @@ Gejala lebih lanjut:
 
 ---
 
-## Masih Mengalami Kendala?
+## Masih Terjebak?
 
-- **GitHub Issues**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arsitektur**: Lihat [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) untuk detail internal
-- **Referensi API**: Lihat [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) untuk semua endpoint
-- **Dasbor Kesehatan**: Periksa **Dashboard → Health** untuk mengetahui status sistem secara real-time
-- **Penerjemah**: Gunakan **Dashboard → Translator** untuk men-debug masalah format
+- **Masalah GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arsitektur** : Lihat [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) untuk detail internal
+- **Referensi API** : Lihat [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) untuk semua titik akhir
+- **Dasbor Kesehatan** : Memeriksa** Dasbor → Kesehatan** untuk status sistem waktu nyata
+- **Penterjemah** : Menggunakan** Dasbor → Penerjemah** untuk men-debug masalah format

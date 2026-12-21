@@ -58,7 +58,7 @@ test("#6670 freetheai has provider metadata with free-tier info", () => {
   assert.equal(meta.id, "freetheai");
   assert.equal(meta.name, "FreeTheAi");
   assert.equal(meta.website, "https://freetheai.org");
-  assert.equal(meta.hasFree, true);
+  assert.equal(meta.hasFree, false);
   assert.equal(typeof meta.freeNote, "string");
   assert.ok((meta.freeNote as string).length > 0);
 });

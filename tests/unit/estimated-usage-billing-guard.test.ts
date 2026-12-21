@@ -49,6 +49,25 @@ function jsonCompletion(usage: Record<string, unknown>): Response {
   );
 }
 
+// A 2xx JSON reply whose body has no `usage` object at all.
+function jsonCompletionNoUsage(): Response {
+  return new Response(
+    JSON.stringify({
+      id: "chatcmpl-estimated",
+      object: "chat.completion",
+      model: MODEL,
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content: "hello from the model" },
+          finish_reason: "stop",
+        },
+      ],
+    }),
+    { status: 200, headers: { "content-type": "application/json" } }
+  );
+}
+
 function sseCompletion(events: unknown[]): Response {
   const body = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") + "data: [DONE]\n\n";
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
@@ -61,7 +80,12 @@ const textChunk = (content: string, finish: string | null = null) => ({
   choices: [{ index: 0, delta: { content }, finish_reason: finish }],
 });
 
-async function runChat(apiKeyId: string, stream: boolean, response: () => Response) {
+async function runChat(
+  apiKeyId: string,
+  stream: boolean,
+  response: () => Response,
+  endpoint = "/v1/chat/completions"
+) {
   globalThis.fetch = (async () => response()) as typeof fetch;
   const body = { model: MODEL, stream, messages: [{ role: "user", content: "hello there" }] };
   const result = (await handleChatCore({
@@ -69,7 +93,7 @@ async function runChat(apiKeyId: string, stream: boolean, response: () => Respon
     modelInfo: { provider: "openai", model: MODEL, extendedContext: false },
     credentials: { apiKey: "sk-test-estimated" },
     clientRawRequest: {
-      endpoint: "/v1/chat/completions",
+      endpoint,
       body,
       headers: new Headers({ accept: stream ? "text/event-stream" : "application/json" }),
     },
@@ -104,6 +128,22 @@ async function spend(apiKeyId: string): Promise<number> {
   return total;
 }
 
+type UsageRow = { tokens_input: number; tokens_output: number; success: number };
+
+async function usageRows(apiKeyId: string): Promise<UsageRow[]> {
+  const deadline = Date.now() + 5_000;
+  for (;;) {
+    const rows = core
+      .getDbInstance()
+      .prepare(
+        "SELECT tokens_input, tokens_output, success FROM usage_history WHERE api_key_id = ?"
+      )
+      .all(apiKeyId) as UsageRow[];
+    if (rows.length > 0 || Date.now() > deadline) return rows;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
 function usageEstimatedMeta(entry: unknown): unknown {
   const responseBody = (entry as { responseBody?: { _omniroute?: Record<string, unknown> } })
     ?.responseBody;
@@ -123,6 +163,7 @@ test("extraction preserves serializable field evidence and estimates through cop
   assert.deepStrictEqual(estimated, { ...tokenFields, usage_evidence: evidence, estimated: true });
   assert.deepStrictEqual(reported, {
     ...tokenFields,
+    total_tokens: USAGE.total_tokens,
     usage_evidence: {
       input: { source: "reported" },
       output: { source: "reported" },
@@ -159,6 +200,27 @@ test("non-streaming provider-reported usage carries no estimated marker", async 
   assert.ok((await spend("key-json-reported")) > 0);
   const entry = await persistedLog("key-json-reported");
   assert.equal(usageEstimatedMeta(entry), undefined);
+});
+
+test("non-streaming body with no usage persists the estimate to usage_history and the call log", async () => {
+  const clientText = await runChat("key-json-no-usage", false, jsonCompletionNoUsage);
+  assert.match(clientText, /hello from the model/);
+  const rows = await usageRows("key-json-no-usage");
+  assert.equal(rows.length, 1, "one usage_history row, so per-key USD limits see the spend");
+  assert.ok(rows[0].tokens_input > 0);
+  assert.ok(rows[0].tokens_output > 0);
+  const entry = await persistedLog("key-json-no-usage");
+  assert.ok((entry?.tokens?.out ?? 0) > 0);
+  assert.equal(usageEstimatedMeta(entry), true);
+  assert.doesNotMatch(clientText, /usageEstimated/);
+});
+
+test("non-streaming provider-reported usage is persisted as reported, not replaced by an estimate", async () => {
+  await runChat("key-json-reported-row", false, () => jsonCompletion({ ...USAGE }));
+  const rows = await usageRows("key-json-reported-row");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].tokens_input, USAGE.prompt_tokens);
+  assert.equal(rows[0].tokens_output, USAGE.completion_tokens);
 });
 
 test("a stream without upstream usage is billed on the estimate and marked in the call log", async () => {
@@ -211,4 +273,28 @@ test("a stream with provider-reported usage carries no estimated marker", async 
   const entry = await persistedLog("key-sse-reported");
   assert.equal(entry?.tokens?.in, USAGE.prompt_tokens);
   assert.equal(usageEstimatedMeta(entry), undefined);
+});
+
+test("a translated stream persists the upstream Chat total in the call-log response", async () => {
+  const wire = await runChat(
+    "key-sse-translated-total",
+    true,
+    () =>
+      sseCompletion([
+        textChunk("hello from the model"),
+        textChunk("", "stop"),
+        {
+          ...textChunk(""),
+          choices: [],
+          usage: { prompt_tokens: 100, completion_tokens: 7, total_tokens: 113 },
+        },
+      ]),
+    "/v1/messages"
+  );
+  assert.match(wire, /event: content_block_delta/);
+  const entry = await persistedLog("key-sse-translated-total");
+  assert.equal(entry?.tokens?.in, 100);
+  assert.equal(entry?.tokens?.out, 7);
+  const responseBody = entry?.responseBody as { usage?: { total_tokens?: number } } | undefined;
+  assert.equal(responseBody?.usage?.total_tokens, 113);
 });

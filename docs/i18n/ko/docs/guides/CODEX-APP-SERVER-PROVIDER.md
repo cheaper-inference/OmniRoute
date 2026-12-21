@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute는 OpenAI Codex를 사용하는 **두 가지** 방법을 제공합니다.
+OmniRoute 노출** 둘** OpenAI Codex 사용하는 방법:
 
-| 제공자                 | OpenAI와 통신하는 방식                                                                                                                                                         | 사용 시 주의 사항                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| **`codex`**            | ChatGPT/OpenAI OAuth 토큰을 Responses API에 직접 재전송합니다                                                                                                                  | **있음** — 공식 세션은 프록시/라우터 용도로 승인되지 않았습니다 |
-| **`codex-app-server`** | JSON-RPC/WebSocket을 통해 **Codex CLI 자체의 `codex app-server`**를 구동합니다. CLI는 대화형 `codex` 세션과 똑같이 자체 OAuth(`~/.codex/auth.json`)를 관리하고 자동 갱신합니다 | **없음** — OmniRoute는 API에 토큰을 재전송하지 않습니다         |
+| 공급자                 | OpenAI 와 대화하는 방법                                                                                                                                                    | 사용상의 주의사항                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **`codex`**            | ChatGPT/OpenAI OAuth 토큰을 응답 API 에 직접 재생합니다.                                                                                                                   | **예** — 공식 세션은 proxy/router 사용에 대해 승인되지 않았습니다. |
+| **`codex-app-server`** | 드라이브**Codex CLI 자신의 `codex app-server`** JSON-RPC/WebSocket 이상; CLI 는 대화형 `codex` 세션과 똑같이 OAuth (`~/.codex/auth.json`)를 소유하고 자체 새로 고침합니다. | **아니요** — OmniRoute API 에 토큰을 다시 재생하지 않습니다.       |
 
-`codex-app-server`는 토큰을 재전송하지 않으므로 세션 재전송과 관련된
-사용상 주의 사항이 적용되지 않습니다. 단, **구성된 app-server URL에서
-Codex CLI에 접근할 수 있어야** 하며 해당 CLI가 **로그인된 상태**여야 합니다.
+`codex-app-server` 토큰을 재생하지 않기 때문에 세션 재생 사용에 대한 주의 사항을 전달하지 않습니다. 그것은 필요합니다** 구성된 앱 서버 URL 에서 Codex CLI 에 연결할 수 있습니다.** , 그리고 그 CLI 다음과 같아야 합니다** 로그인됨** .
 
 ---
 
-## 1. 아키텍처
+## 1. 건축
 
 ```
-┌─ OmniRoute 앱 ──────────────────┐        ┌─ codex-app-server 사이드카 ─────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ 기능 토큰)                   │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  OpenAI OAuth 자체 관리             │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, 자동 갱신)    │
-        │ 공유(compose 볼륨)                 └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS 기능 토큰(양쪽 모두 마운트)
-  codex-appserver-home    → ~/.codex(대시보드가 auth.json을 작성하고,
-                             사이드카의 codex app-server가 읽음)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- 사이드카는 기능 토큰으로 보호되는 내부 compose 네트워크
-  (`ws://codex-app-server:1456`)에서만 수신 대기합니다. 호스트나 인터넷에
-  **절대로** 게시되지 않습니다.
-- Codex CLI는 `omniroute:base`에 포함되어 있으므로 사이드카를 실행할 때
-  호스트나 사용자 머신에 codex를 설치할 필요가 없습니다.
+- 사이드카가 듣는다** 오직** 기능 토큰 뒤에 있는 내부 작성 네트워크(`ws://codex-app-server:1456`)에 있습니다. 그것은** 절대** 호스트나 인터넷에 게시됩니다.
+- 사이드카는 Codex CLI 포함하는 `runner-cli-no-docker` 대상에서 구축된 `omniroute:cli-no-docker` 사용합니다.
 
 ## 2. 실행하기
 
@@ -52,22 +47,13 @@ docker compose --profile base --profile codex-app-server up -d
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`을 통해 동일한 토큰을 읽습니다.
 토큰을 수동으로 연결할 필요가 없습니다.
 
-## 3. 연결 및 로그인
+## 3. + 로그인 연결
 
-1. 대시보드에서 **OpenAI Codex (App-Server)** 연결을 추가합니다. API
-   키나 토큰은 필요하지 않습니다(인증이 필요 없는 제공자이며 사이드카가 인증을 관리합니다).
-2. 사이드카의 Codex CLI에 **아직 로그인하지 않았다면**, 연결 상태 확인에
-   빨간색 인증 오류 대신 *"실행 중이지만 로그인되지 않음"*이 표시됩니다.
-   **ChatGPT로 로그인**을 사용하세요. 그러면 브라우저에서 표준 Codex
-   기기 OAuth가 실행된 후 **인증 적용**을 통해 공유 볼륨에
-   `~/.codex/auth.json`을 기록합니다(한 번의 로그인으로 `codex`와
-   `codex-app-server` 제공자 모두를 사용할 수 있습니다).
-3. 로그인하면 상태 확인이 정상으로 바뀌고(`/readyz`와
-   `account/read`를 모두 확인하므로, 실행 중인지와 인증되었는지를 모두 검증함)
-   작업을 처리하기 시작합니다.
+1. 대시보드에서 다음에 대한 연결을 추가합니다.**OpenAI Codex (앱 서버)** . API 키나 토큰은 필요하지 않습니다(사이드카가 인증을 소유하는 인증 없는 공급자 — 입니다).
+2. 사이드카의 Codex CLI 다음과 같은 경우** 아직 로그인하지 않았습니다** , 연결 상태 확인에서 _"실행 중이지만 로그인되지 않음"_(빨간색 인증 오류 아님)을 보고합니다. 사용** ChatGPT 로 로그인** : 이것은 브라우저에서 표준 Codex 장치-OAuth를 실행한 다음 다음을 통해 공유 볼륨에 `~/.codex/auth.json` 씁니다.** 인증 적용** (동일한 로그인으로 `codex` 및 `codex-app-server` 공급자 모두에 서비스를 제공합니다).
+3. 로그인하면 상태 확인이 녹색으로 변합니다(Zqa와 `/readyz` 모두 확인합니다).** 그리고** `account/read` — 즉, _그리고_ 인증됨) 작업을 시작합니다.
 
-대시보드는 정상적인 기존 `~/.codex/auth.json`을 절대로 덮어쓰지 않습니다.
-파일이 없거나 토큰이 오래된 경우에만 기록하며, 항상 백업을 생성합니다.
+대시보드는 파일이 없거나 해당 토큰이 오래되었을 때만 작성하는 정상적인 기존 `~/.codex/auth.json` — 손상시키지 않습니다(항상 백업이 수행됨).
 
 ## 4. 배포 시나리오
 

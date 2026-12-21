@@ -1,0 +1,1 @@
+- **feat(providers):** Add QwenWork and QwenWork Enterprise. (thanks @jerviscui)

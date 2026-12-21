@@ -77,13 +77,26 @@ function cursorContextLimit(entry: Record<string, unknown>): number | undefined 
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
-function cursorEffortValues(entry: Record<string, unknown>): string[] | undefined {
+const CURSOR_EFFORT_PARAMETER_IDS: ReadonlySet<string> = new Set([
+  "effort",
+  "reasoning",
+  "reasoning_effort",
+]);
+
+// Cursor names the effort control per model (Claude Opus 5.5: `effort`, GPT: `reasoning`,
+// Claude Sonnet 5.5 and Grok 4.7: `reasoning_effort`) and rejects the wrong id.
+function cursorEffortParameter(
+  entry: Record<string, unknown>
+): { id: string; values: string[] } | undefined {
   const definitions = entry.parameterDefinitions ?? entry.parameter_definitions;
   if (!Array.isArray(definitions)) return undefined;
   const efforts = new Set<string>();
+  let parameterId: string | undefined;
   for (const value of definitions) {
     const definition = asRecord(value);
-    if (definition?.id !== "effort" && definition?.id !== "reasoning") continue;
+    if (typeof definition?.id !== "string" || !CURSOR_EFFORT_PARAMETER_IDS.has(definition.id)) {
+      continue;
+    }
     const parameterType = asRecord(definition.parameterType ?? definition.parameter_type);
     const enumerated = asRecord(parameterType?.enumParameter ?? parameterType?.enum_parameter);
     if (!Array.isArray(enumerated?.values)) continue;
@@ -94,10 +107,11 @@ function cursorEffortValues(entry: Record<string, unknown>): string[] | undefine
       }
       if (typeof option?.value === "string" && option.value.trim()) {
         efforts.add(option.value.trim());
+        parameterId ??= definition.id;
       }
     }
   }
-  return efforts.size > 0 ? [...efforts] : undefined;
+  return parameterId && efforts.size > 0 ? { id: parameterId, values: [...efforts] } : undefined;
 }
 
 function normalizeModelCandidate(item: unknown): CursorAgentModelEntry | null {
@@ -111,13 +125,13 @@ function normalizeModelCandidate(item: unknown): CursorAgentModelEntry | null {
   const id = pickModelId(entry);
   if (!id) return null;
   const contextLength = cursorContextLimit(entry);
-  const supportedThinkingEfforts = cursorEffortValues(entry);
+  const effort = cursorEffortParameter(entry);
   return {
     id,
     name: pickModelName(entry, id),
     owned_by: "cursor",
     ...(contextLength ? { contextLength } : {}),
-    ...(supportedThinkingEfforts ? { supportedThinkingEfforts } : {}),
+    ...(effort ? { supportedThinkingEfforts: effort.values, effortParameterId: effort.id } : {}),
   };
 }
 

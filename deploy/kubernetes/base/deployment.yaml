@@ -33,6 +33,12 @@ spec:
       # WAL into the next boot. The budget is a ceiling, not a delay: a healthy
       # pod still exits in ~45s.
       terminationGracePeriodSeconds: 300
+      # OmniRoute never calls the Kubernetes API, so the default ServiceAccount
+      # token has no use here and mounting it only widens what a compromised
+      # process can reach. The Helm chart already sets this on its own
+      # ServiceAccount; the Kustomize base defines no ServiceAccount at all and
+      # runs under `default`, so it has to be set on the pod.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         # 1000 = the `node` user in the published image.
@@ -43,8 +49,18 @@ spec:
           type: RuntimeDefault
       containers:
         - name: omniroute
-          image: diegosouzapw/omniroute:latest
-          imagePullPolicy: IfNotPresent
+          image: cheaperinference/omniroute:latest
+          # Always, because the tag above is mutable. With IfNotPresent a node
+          # that already has a `latest` layer cached keeps running it after the
+          # tag moves, so two nodes — or the same node after an eviction — can
+          # serve different builds and neither matches the release you think
+          # you deployed.
+          #
+          # Pin a real tag or a digest for anything you care about (see
+          # docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md "Upgrades"); an immutable
+          # reference is the actual fix, and then IfNotPresent is correct again
+          # because the reference can no longer move.
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 20128

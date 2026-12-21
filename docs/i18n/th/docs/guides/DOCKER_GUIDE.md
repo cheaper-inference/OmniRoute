@@ -8,32 +8,29 @@
 
 ## สารบัญ
 
-- [เรียกใช้งานอย่างรวดเร็ว](#quick-run)
-- [ใช้งานร่วมกับไฟล์สภาพแวดล้อม](#with-environment-file)
-- [Docker Compose](#docker-compose)
-- [โปรไฟล์ที่พร้อมใช้งาน](#available-profiles)
-- [การกำหนดค่าเครื่องมือ CLI บนโฮสต์เมื่อ OmniRoute ทำงานใน Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis Sidecar](#redis-sidecar)
-- [Compose สำหรับระบบใช้งานจริง](#production-compose)
-- [สเตจของ Dockerfile](#dockerfile-stages)
+- [วิ่งด่วน](#quick-run)
+- [ด้วยไฟล์สิ่งแวดล้อม](#with-environment-file)
+- [Docker เขียน](#docker-compose)
+- [โปรไฟล์ที่มีอยู่](#available-profiles)
+- [การแข็งตัวของภาชนะ](#container-hardening)
+- [การกำหนดค่าเครื่องมือโฮสต์ CLI เมื่อ OmniRoute ทำงานใน Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis ไซด์คาร์](#redis-sidecar)
+- [การผลิต](#production-compose)
+- [ขั้นตอน Dockerfile](#dockerfile-stages)
 - [ตัวแปรสภาพแวดล้อมที่สำคัญ](#critical-environment-variables)
-- [Docker Compose พร้อม Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
-- [แท็กอิมเมจ](#image-tags)
+- [Docker เขียนด้วยแคดดี้ (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare อุโมงค์ด่วน](#cloudflare-quick-tunnel)
+- [แท็กรูปภาพ](#image-tags)
 - [การอัปเดตแดชบอร์ดใน Docker](#dashboard-updates-in-docker)
-- [ความพร้อมใช้งาน: SQLite เริ่มต้นรองรับเรพลิกาเดียว](#availability-default-sqlite-is-single-replica)
-- [ข้อผิดพลาดตามภูมิภาคของ Gemini ภายใน Docker](#gemini-regional-errors-inside-docker)
+- [ความพร้อมใช้งาน: SQLite เริ่มต้นเป็นแบบจำลองเดี่ยว](#availability-default-sqlite-is-single-replica)
+- [ข้อผิดพลาดระดับภูมิภาคของ Gemini ภายใน Docker](#gemini-regional-errors-inside-docker)
 - [หมายเหตุสำคัญ](#important-notes)
 
 ---
 
-## เรียกใช้งานอย่างรวดเร็ว
+## วิ่งด่วน
 
-> **โฮสต์ด้วยตนเองด้วยคำสั่งเดียวใช่ไหม?** โปรดดู
-> [คู่มือการโฮสต์ด้วยตนเอง](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (อิมเมจที่เผยแพร่แล้ว +
-> Redis, รับการเชื่อมต่อผ่าน loopback เท่านั้น, ไม่ต้องเลือกโปรไฟล์) ส่วนการเรียกใช้งานอย่างรวดเร็วด้านล่างนี้เป็น
-> แนวทางแบบคอนเทนเนอร์เดียวสำหรับผู้ใช้ที่เรียกใช้ Redis ที่อื่นอยู่แล้ว
+> **โฮสต์ตัวเองในคำสั่งเดียว?** ดู [คู่มือการโฮสต์ด้วยตนเอง](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (รูปภาพที่เผยแพร่ + Redis, ย้อนกลับเท่านั้น ไม่มีตัวเลือกโปรไฟล์) การเรียกใช้ด่วนด้านล่างเป็นเส้นทางคอนเทนเนอร์เดียวสำหรับผู้ใช้ที่เรียกใช้ Redis ที่อื่นอยู่แล้ว
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## ใช้งานร่วมกับไฟล์สภาพแวดล้อม
+## ด้วยไฟล์สิ่งแวดล้อม
 
 ```bash
-# คัดลอกและแก้ไข .env ก่อน
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute มาพร้อมโปรไฟล์ Compose สำหรับ�
 | `web`                | `omniroute-web`  | ผู้ให้บริการที่ใช้เว็บเซสชันและต้องมีเบราว์เซอร์: `gemini-web`, `claude-web`, `claude-turnstile` (บิลด์ `runner-web` ซึ่งรวม Chromium ไว้แล้ว)   | `docker compose --profile web up -d`         |
 
 > สามารถใช้หลายโปรไฟล์ร่วมกันได้: `docker compose --profile cli --profile cliproxyapi up -d`
+
+## การแข็งตัวของภาชนะ
+
+บริการแอป `base`, `web`, `cli` และ `host` ใน `docker-compose.yml` ใช้ `cap_drop: [ALL]` และตัวเลือกความปลอดภัย `no-new-privileges:true` อิมเมจทำงานในฐานะผู้ใช้ที่ไม่ใช่รูท `node` และฟังบนพอร์ตสูง ดังนั้นจึงไม่จำเป็นต้องมีความสามารถ Linux ตัวเลือกความปลอดภัยป้องกันไม่ให้กระบวนการได้รับสิทธิพิเศษผ่านไบนารี setuid
+
+เฉพาะโปรไฟล์ `cli` เท่านั้นที่จะเมานต์ซ็อกเก็ต Docker สำหรับตัวอัพเดตอัตโนมัติ ดู [Escape Hatch: กำหนด CLIs ของคอนเทนเนอร์เอง](#escape-hatch-configure-the-containers-own-clis-use-sparingly) เพื่อความปลอดภัย
+
+ระบบไฟล์รูทยังคงสามารถเขียนได้ตามค่าเริ่มต้น โปรไฟล์ `cli` เขียนการกำหนดค่า CLI และแคชในโฮมไดเร็กทอรีของคอนเทนเนอร์ โปรไฟล์ `web` เก็บสถานะเซสชัน Chromium และรันไทม์ Next.js สามารถเขียนแคชภายนอก `/app/data` ได้
+
+หากต้องการลองใช้ระบบไฟล์รูทแบบอ่านอย่างเดียวด้วยโปรไฟล์ `base` ให้บันทึกเป็น `docker-compose.override.yml` ถัดจาก `docker-compose.yml` เขียนจะอ่านการแทนที่โดยอัตโนมัติ
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+การเมานต์ `/app/data` ที่มีอยู่ยังคงสามารถเขียนได้ ทดสอบภาระงานของคุณก่อนที่จะใช้การลบล้างนี้ในการใช้งานจริง เนื่องจากอาจจำเป็นต้องเขียนไปยังเส้นทางอื่น
 
 ## การกำหนดค่าเครื่องมือ CLI บนโฮสต์เมื่อ OmniRoute ทำงานใน Docker
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 สแต็กสำหรับระบบใช้งานจริงทำงานควบคู่กับ compose สำหรับการพัฒนาได้ (ใช้ชื่อคอนเทนเนอร์ พอร์ต และโวลุ่มที่แตกต่างกัน) คุณจึงสามารถพัฒนาและปรับปรุงภายในเครื่องต่อไปได้ ขณะที่ระบบใช้งานจริงยังคงทำงานอยู่
 
-## สเตจของ Dockerfile
+## ขั้นตอน Dockerfile
 
-รีโพซิทอรีนี้มาพร้อม Dockerfile แบบหลายสเตจ (`Dockerfile`) โดยมีสี่สเตจให้เลือกใช้ โปรดเลือก `target` ที่เหมาะกับกรณีใช้งานของคุณ
+พื้นที่เก็บข้อมูลจัดส่ง Dockerfile แบบหลายขั้นตอน (`Dockerfile`) มีการเปิดเผยสี่ขั้นตอน เลือก `target` ที่เหมาะสมสำหรับกรณีการใช้งานของคุณ
 
-| สเตจ          | อิมเมจพื้นฐาน         | วัตถุประสงค์                                                                                                                                                                                                                                                                                |
-| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | ติดตั้งแพ็กเกจที่ต้องใช้ (`npm ci --legacy-peer-deps`) และเรียกใช้ `npm run build` (ค่าเริ่มต้นใช้ Turbopack — ดูหัวข้อทรัพยากรขณะบิลด์ด้านล่าง)                                                                                                                                            |
-| `runner-base` | `node:26-trixie-slim` | รันไทม์สำหรับโปรดักชันพร้อมเอาต์พุตแบบ standalone ของ Next.js **ไม่มี CLI ของผู้ให้บริการรวมอยู่ด้วย**                                                                                                                                                                                      |
-| `runner-cli`  | `runner-base`         | เพิ่ม `git`, `docker.io`, `docker-compose` และ CLI แบบ global ได้แก่ `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw` **เลือกสเตจนี้สำหรับเวิร์กโฟลว์แบบเอเจนต์**                                                                                                          |
-| `runner-web`  | `runner-base`         | เพิ่ม Playwright + เบราว์เซอร์ Chromium (`--with-deps`) สำหรับผู้ให้บริการเซสชันเว็บ ได้แก่ `gemini-web`, `claude-web`, `claude-turnstile` **เลือกสเตจนี้เมื่อคุณใช้ผู้ให้บริการเหล่านั้น** — อิมเมจธรรมดาจะล้มเหลวเมื่อมีคำขอหากไม่มีส่วนนี้ (ดูหมายเหตุ `-web` ในหัวข้อช่องทางการเผยแพร่) |
+| เวที          | ภาพฐาน                | วัตถุประสงค์                                                                                                                                                                                                                                                                          |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | ติดตั้ง deps (`npm ci --legacy-peer-deps`) และรัน `npm run build` (Turbopack โดยค่าเริ่มต้น — ดูทรัพยากรเวลาสร้างด้านล่าง)                                                                                                                                                            |
+| `runner-base` | `node:26-trixie-slim` | รันไทม์การผลิตที่มีเอาต์พุต Next.js แบบสแตนด์อโลน** ไม่มีผู้ให้บริการ CLIs รวมอยู่ด้วย**                                                                                                                                                                                              |
+| `runner-cli`  | `runner-base`         | เพิ่ม `git`, `docker.io`, `docker-compose` และ global CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`** เลือกสิ่งนี้สำหรับเวิร์กโฟลว์ตัวแทน**                                                                                                                 |
+| `runner-web`  | `runner-base`         | เพิ่ม Playwright + เบราว์เซอร์ Chromium (`--with-deps`) สำหรับผู้ให้บริการเว็บเซสชัน: `gemini-web`, `claude-web`, `claude-turnstile`** เลือกตัวเลือกนี้เมื่อคุณใช้ผู้ให้บริการเหล่านั้น** — รูปภาพธรรมดาจะล้มเหลวตามเวลาที่ร้องขอหากไม่มีมัน (ดูหมายเหตุ `-web` ใต้ Release Channels) |
 
-บิลด์ target ที่ระบุด้วยตนเอง:
+สร้างเป้าหมายเฉพาะด้วยตนเอง:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### ทรัพยากรขณะบิลด์
+### ทรัพยากรเวลาสร้าง
 
-อาร์กิวเมนต์สำหรับการบิลด์สามรายการควบคุมต้นทุนทรัพยากรของสเตจ `builder` โดยมีผลเฉพาะขณะบิลด์เท่านั้น —
-`OMNIROUTE_MEMORY_MB` (ด้านล่าง) เป็นตัวปรับแยกต่างหากสำหรับรันไทม์
+อาร์กิวเมนต์บิวด์สามรายการควบคุมค่าใช้จ่ายของสเตจ `builder` เป็นเวลา build-time เท่านั้น — `OMNIROUTE_MEMORY_MB` (ด้านล่าง) เป็นปุ่มควบคุมรันไทม์แยกต่างหาก
 
-| อาร์กิวเมนต์สำหรับการบิลด์  | ค่าเริ่มต้น | ผล                                                                                       |
-| --------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`         | `0` บิลด์ด้วย webpack: ใช้หน่วยความจำสูงสุดน้อยกว่า แต่ช้ากว่า `1` เลือกใช้ Turbopack    |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | ขีดจำกัดฮีปของ V8 (`--max-old-space-size`) สำหรับ `next build` ที่ถูกสร้างเป็นโปรเซสใหม่ |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`         | ป้อนค่าให้ `CIRCLE_NODE_TOTAL`; Next คำนวณ `workers = N - 1` สำหรับการรวบรวมข้อมูลหน้า   |
+| สร้างเรื่อง                 | ค่าเริ่มต้น | ผล                                                                                 |
+| --------------------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`         | `0` สร้างด้วย webpack: หน่วยความจำสูงสุดต่ำลง, ช้าลง `1` เลือกใช้ Turbopack        |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | V8 ฮีปเพดาน (`--max-old-space-size`) สำหรับ `next build` ที่เกิด                   |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`         | ฟีด `CIRCLE_NODE_TOTAL`; ถัดไปได้มาจาก `workers = N - 1` สำหรับการรวบรวมข้อมูลหน้า |
 
-`OMNIROUTE_BUILD_WORKERS` คือตัวที่ควรเพิ่มเมื่อใช้เครื่องบิลด์ขนาดใหญ่ และเป็นตัวที่ควร
-สงสัยเมื่อการบิลด์บนระบบที่มีทรัพยากรจำกัดล้มเหลว **หลังจาก** `✓ Compiled successfully` แล้ว worker
-สำหรับข้อมูลหน้าแต่ละตัวเป็นโปรเซสแยกกัน และ `next build` ตัวแม่เองก็เช่นกัน
-การจำลองปัญหาบน VPS จริง (issue #7518) วัดค่า RSS สูงสุดของแต่ละโปรเซสได้ที่
-~4.5 GB โดยไม่ขึ้นกับแฟล็กฮีป `NODE_OPTIONS` (Turbopack คอมไพล์โดยใช้
-หน่วยความจำ native/Rust ที่อยู่นอกฮีป V8) ค่าเริ่มต้น `2` (→ 1 worker รวมทั้งหมด 2
-โปรเซส) ถูกกำหนดให้เหมาะกับ runner ที่โฮสต์โดย GitHub ซึ่งมีหน่วยความจำ 16 GB / 4 vCPU และใช้โดย
-ไปป์ไลน์การเผยแพร่ เมื่อกำหนดเป็น `8` (→ 7 workers) runner ดังกล่าวมีหน่วยความจำไม่เพียงพอ และ
-buildkit ทำขั้นตอนนั้นล้มเหลวด้วย `ResourceExhausted: ... cannot allocate memory`;
-แม้แต่ `3` (→ 2 workers) ก็ยังไม่พอดี เมื่อวัด RSS ต่อโปรเซสโดยตรง
-แทนการอนุมาน `tests/unit/docker-build-memory-budget.test.ts`
-จะคำนวณเทียบกับค่าที่วัดได้ และล้มเหลวหากตัวปรับใดตัวปรับหนึ่ง
-มีขนาดเกินความสามารถของ runner
+`OMNIROUTE_BUILD_WORKERS` เป็นคนหนึ่งที่เลี้ยงดูผู้สร้างรายใหญ่และเป็นคนหนึ่งที่น่าสงสัยเมื่อบิลด์ที่มีข้อจำกัดตาย** หลังจาก** `✓ Compiled successfully`. ผู้ปฏิบัติงานข้อมูลเพจแต่ละคนมีกระบวนการของตัวเอง และ `next build` ระดับบนสุดเองก็เช่นกัน การทำสำเนา VPS แบบสด (ปัญหา #7518) วัด RSS สูงสุดของกระบวนการแต่ละกระบวนการที่ ~ 4.5 GB โดยไม่ขึ้นอยู่กับแฟล็กฮีป `NODE_OPTIONS` (Turbopack คอมไพล์ในหน่วยความจำ native/Rust ภายนอกฮีป V8) ค่าเริ่มต้นของ `2` (ผู้ปฏิบัติงาน → 1 คน, รวม 2 กระบวนการ) มีขนาดสำหรับ 16 GB / 4 vCPU GitHub ที่โฮสต์รันเนอร์ที่ไปป์ไลน์การเผยแพร่ใช้ ที่ `8` (คนงาน → 7 คน) ที่นักวิ่งมีหน่วยความจำไม่เพียงพอและ buildkit ล้มเหลวในขั้นตอนด้วย `ResourceExhausted: ... cannot allocate memory`; `3` (คนงาน → 2 คน) ยังคงไม่พอดีเมื่อมีการวัด RSS ต่อกระบวนการโดยตรงแทนที่จะอนุมาน `tests/unit/docker-build-memory-budget.test.ts` คำนวณเลขคณิตเทียบกับตัวเลขที่วัดได้ และจะล้มเหลวหากปุ่มใดปุ่มหนึ่งเกินตัวรันเนอร์
 
-Turbopack คอมไพล์โดยใช้หน่วยความจำ native ของ Rust ที่อยู่ **นอก** ฮีป V8 ดังนั้น
-`OMNIROUTE_BUILD_MEMORY_MB` จึงไม่สามารถจำกัดหน่วยความจำส่วนนี้ได้ บนโฮสต์ที่มีขีดจำกัดหน่วยความจำ
-การบิลด์จะถูก OOM killer ส่ง SIGKILL โดยไม่มีข้อความแสดงข้อผิดพลาดเลย — กระบวนการจะ
-หยุดกลาง `Creating an optimized production build` ไปเฉย ๆ ซึ่งดูคล้ายกับค้าง
-มากกว่าหน่วยความจำไม่เพียงพอ ด้วยเหตุนี้ `Dockerfile` จึงใช้ webpack เป็นค่าเริ่มต้น
-(`OMNIROUTE_USE_TURBOPACK=0`) ซึ่งต่างจาก `npm run dev` / `npm run build` ที่
-โค้ดใช้ Turbopack เป็นค่าเริ่มต้น: การเรียก `docker build .` โดยไม่ส่งอาร์กิวเมนต์สำหรับการบิลด์ (ซึ่งเป็นสิ่งที่
-Railway และโฮสต์แบบคลิกเดียวอื่น ๆ เรียกใช้) ต้องไม่ล้มเหลวอย่างเงียบ ๆ บนเครื่องบิลด์
-ที่จำกัดหน่วยความจำ อิมเมจที่เผยแพร่แล้วส่ง `OMNIROUTE_USE_TURBOPACK=0`
-อย่างชัดเจนใน `docker-publish.yml` อยู่แล้ว บนเครื่องบิลด์ที่มี RAM มากเพียงพอ ให้เลือกใช้
-Turbopack เพื่อให้บิลด์ได้เร็วขึ้น:
+Turbopack คอมไพล์ในหน่วยความจำ Rust ดั้งเดิมที่ยังมีชีวิตอยู่** ข้างนอก** ฮีป V8 ดังนั้น `OMNIROUTE_BUILD_MEMORY_MB` จึงไม่ผูกมัน บนโฮสต์ที่มีเพดานหน่วยความจำ บิลด์นั้น SIGKILLed โดย OOM killer โดยไม่มีข้อความแสดงข้อผิดพลาดเลย — มันหยุดกลางคัน `Creating an optimized production build` ซึ่งอ่านเหมือนหยุดทำงานแทนที่จะเป็นหน่วยความจำไม่เพียงพอ นั่นคือสาเหตุที่ `Dockerfile` ตั้งค่าเริ่มต้นเป็น webpack (`OMNIROUTE_USE_TURBOPACK=0`) ซึ่งต่างจาก `npm run dev` / `npm run build` โดยที่ Turbopack เป็นค่าเริ่มต้นของโค้ด: `docker build .` เปล่าที่ไม่มี args บิลด์ (สิ่งที่ Railway และโฮสต์คลิกเดียวอื่น ๆ ทำงาน) จะต้องไม่ตายอย่างเงียบ ๆ บนตัวสร้างที่ต่อยอดหน่วยความจำ รูปภาพที่เผยแพร่ผ่าน `OMNIROUTE_USE_TURBOPACK=0` อย่างชัดเจนใน `docker-publish.yml` แล้ว สำหรับตัวสร้างที่มี RAM มากมาย ให้เลือก Turbopack เพื่อการสร้างที่เร็วขึ้น:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-มีการเปิดใช้ `webpackBuildWorker` ดังนั้น `next build` จึงเรียกทั้งโปรเซสตัวแม่ **และ** โปรเซส worker
-โดยแต่ละโปรเซสจะใช้ `OMNIROUTE_BUILD_MEMORY_MB` แยกกัน กำหนดขีดจำกัดของคอนเทนเนอร์
-ให้สูงกว่าค่านี้ประมาณสองเท่า ไม่ใช่หนึ่งเท่า
+`webpackBuildWorker` ถูกเปิดใช้งาน ดังนั้น `next build` จึงรันพาเรนต์** และ** กระบวนการของผู้ปฏิบัติงานและแต่ละรายการจะให้เกียรติ `OMNIROUTE_BUILD_MEMORY_MB` แยกกัน ปรับขนาดเพดานตู้คอนเทนเนอร์ให้สูงกว่าค่าดังกล่าวประมาณสองเท่า ไม่ใช่ครั้งเดียว
 
-ค่าที่วัดได้จากโค้ดชุดนี้ (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+วัดบนต้นไม้นี้ (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Bundler   | ขีดจำกัดของคอนเทนเนอร์ | ผลลัพธ์                                      |
-| --------- | ---------------------- | -------------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB         | ถูก OOM-killed ทั้งสองค่าโดยไม่มีข้อความใด ๆ |
-| webpack   | 8 GiB                  | worker สำหรับการบิลด์ถูก SIGKILL             |
-| webpack   | 12 GiB                 | สำเร็จ โดยมีการใช้งานสูงสุดที่ 11.1 GiB      |
+| บันเดิล   | เพดานตู้คอนเทนเนอร์ | ผลลัพธ์                      |
+| --------- | ------------------- | ---------------------------- |
+| Turbopack | 8 GiB / 16 GiB      | OOM ฆ่าทั้งคู่อย่างเงียบๆ    |
+| เว็บแพ็ก  | 8 GiB               | คนงานก่อสร้าง SIGKILLed      |
+| เว็บแพ็ก  | 12 GiB              | สำเร็จ โดยสูงสุดที่ 11.1 GiB |
 
-### ค่าเริ่มต้นขณะรันไทม์
+### ค่าเริ่มต้นรันไทม์
 
-ค่าเริ่มต้นที่ส่งออกโดย `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+ค่าเริ่มต้นที่ส่งออกโดย `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`
 
-ลักษณะการทำงานของหน่วยความจำใน Docker:
+พฤติกรรมหน่วยความจำใน Docker:
 
-- อิมเมจกำหนด `OMNIROUTE_MEMORY_MB=1024` และสร้างค่า `NODE_OPTIONS=--max-old-space-size=1024` จากตัวแปรนี้
-- โปรเซสเซิร์ฟเวอร์จริงเริ่มทำงานโดย standalone launcher ซึ่งอ่าน `OMNIROUTE_MEMORY_MB` และเพิ่ม `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`
-- Node ใช้ค่า `--max-old-space-size` ค่าสุดท้ายเมื่อระบุซ้ำ ดังนั้นการกำหนด `OMNIROUTE_MEMORY_MB` จึงควบคุมขีดจำกัด heap ที่มีผลจริงใน Docker
-- เนื่องจากอิมเมจกำหนดค่านี้ไว้เสมอ fallback ของ launcher ที่ปรับเทียบตาม RAM จึงไม่ถูกนำมาใช้ภายใต้ Docker ให้เพิ่มค่านี้อย่างชัดเจนตามเวิร์กโหลด (ตารางด้านล่าง) ค่า `2048` ยังน้อยเกินไปสำหรับ `/v1/responses` ของ coding agent
+- รูปภาพตั้งค่า `OMNIROUTE_MEMORY_MB=1024` และได้รับ `NODE_OPTIONS=--max-old-space-size=1024` จากรูปภาพนั้น
+- กระบวนการเซิร์ฟเวอร์จริงเริ่มต้นโดยตัวเรียกใช้งานแบบสแตนด์อโลน ซึ่งจะอ่าน `OMNIROUTE_MEMORY_MB` และต่อท้าย `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`
+- โหนดใช้ค่า `--max-old-space-size` ที่ทำซ้ำครั้งล่าสุด ดังนั้นการตั้งค่า `OMNIROUTE_MEMORY_MB` จะควบคุมขีดจำกัดฮีป Docker ที่มีประสิทธิผล
+- เนื่องจากรูปภาพจะตั้งค่าไว้เสมอ ดังนั้นทางเลือกสำรองที่ปรับเทียบ RAM ของตัวเรียกใช้งานจึงไม่มีผลภายใต้ Docker เพิ่มอย่างชัดเจนสำหรับภาระงาน (ตารางด้านล่าง) `2048` ยังเล็กเกินไปสำหรับ coding-agent `/v1/responses`
 
-### RAM ขณะรันไทม์สำหรับ coding agent
+### รันไทม์ RAM สำหรับเอเจนต์การเขียนโค้ด
 
-ค่าเริ่มต้น Docker ที่ 1 GiB เป็นเพียงค่าขั้นต่ำสำหรับแดชบอร์ด/แชตเบา ๆ ไม่ใช่ขนาดสำหรับการใช้งานจริงในระบบ production เนื้อหา `POST /v1/responses` ขนาดยาว (หลายร้อยข้อความ เครื่องมือหลายสิบรายการ) จะเก็บกราฟในหน่วยความจำหลายชุดไว้ระหว่างการบีบอัด คำขอที่ซ้อนทับกันสองรายการ ขนาดประมาณ ~3 MiB / ~750k-token ต่อรายการ ทำให้ V8 หยุดทำงานเมื่อ old-space อยู่ที่ **12 GiB** (`FATAL ERROR: Reached heap limit`) และยังทำให้เกิด cgroup OOM ที่ 16 GiB ด้วย ดู [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849)
+ค่าเริ่มต้น 1 GiB Docker คือ dashboard/light-chat floor ไม่ใช่ขนาดการใช้งานจริง เนื้อความ `POST /v1/responses` แบบยาว (ข้อความหลายร้อยข้อความ เครื่องมือนับสิบ) จะเก็บกราฟในหน่วยความจำหลายกราฟระหว่างการบีบอัด คำขอ ~ 3 MiB / ~ 750k-token สองรายการที่ทับซ้อนกันได้ยกเลิก V8 ที่** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) และยังตี 16 GiB cgroup OOM ดูที่ [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849)
 
-กำหนดขนาด **cgroup `--memory` ให้สูงกว่า heap** — native buffer, SQLite และข้อมูลชั่วคราวระหว่างการบีบอัดอยู่นอก V8
+ขนาด** cgroup `--memory` เหนือฮีป** บัฟเฟอร์เนทีฟ —, SQLite และตัวกลางการบีบอัดอยู่นอก V8
 
-| เวิร์กโหลด                                | `OMNIROUTE_MEMORY_MB`         | คอนเทนเนอร์ / cgroup              | หมายเหตุ                                                                                                                    |
-| ----------------------------------------- | ----------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| แดชบอร์ด, แชตเบา ๆ หนึ่งรายการ            | `1024` (ค่าเริ่มต้นของอิมเมจ) | ≥2 GiB                            |                                                                                                                             |
-| coding agent หนึ่งตัว (Claude/Codex/Grok) | `8192`                        | ≥10 GiB                           | `/v1/responses` แบบเซสชันเดียวโดยทั่วไป                                                                                     |
-| `/v1/responses` แบบยาวสองรายการพร้อมกัน   | `10240`–`12288`               | ≥12–16 GiB                        | ตรวจพบว่า V8 หยุดทำงานเมื่อ heap อยู่ที่ประมาณ ~12 GiB                                                                      |
-| บริบทยาวตั้งแต่สามรายการขึ้นไปพร้อมกัน    | อย่ารันในโปรเซสเดียว          | เรียงลำดับการประมวลผล / เพิ่ม RAM | ค่าเริ่มต้นของการควบคุมงานหนักอนุญาตให้ทำงานพร้อมกัน 1 รายการ การเพิ่มค่านี้โดยไม่เพิ่ม RAM จะทำให้เกิดการหยุดทำงานอีกครั้ง |
+| ภาระงาน                                           | `OMNIROUTE_MEMORY_MB`      | คอนเทนเนอร์/ซีกรุ๊ป             | หมายเหตุ                                                                                                         |
+| ------------------------------------------------- | -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| แดชบอร์ด แชทแสงเดียว                              | `1024` (ค่าเริ่มต้นของภาพ) | ≥2 GiB                          |                                                                                                                  |
+| เอเจนต์การเข้ารหัสหนึ่งรายการ (Claude/Codex/Grok) | `8192`                     | ≥10 GiB                         | `/v1/responses` เซสชันเดียวทั่วไป                                                                                |
+| `/v1/responses` ยาวสองตัวพร้อมกัน                 | `10240`–`12288`            | ≥12–16 GiB                      | วัด V8 ยกเลิกที่ ~ 12 GiB ฮีป                                                                                    |
+| บริบทขนาดยาวสาม + เกิดขึ้นพร้อมกัน                | ไม่ได้อยู่ในกระบวนการเดียว | ทำให้เป็นอนุกรม / เพิ่มเติม RAM | การรับเข้ารุ่นเฮฟวี่เวทเริ่มต้นคือ 1 ครั้งในเที่ยวบิน การเลี้ยงดูโดยไม่มี RAM จะเป็นการรื้อฟื้นการยกเลิกอีกครั้ง |
 
-เมื่อไม่ได้กำหนด `OMNIROUTE_MEMORY_MB` การใช้ `omniroute serve` บน bare metal จะปรับเทียบเป็นประมาณ 35% ของ RAM (โดยจำกัดไว้ที่ `[512, 4096]`) แต่ Docker กำหนดค่าเป็น `1024` เสมอ ดังนั้นการปรับเทียบนี้จึงไม่ทำงานในอิมเมจอย่างเป็นทางการ
+`omniroute serve` บนโลหะเปลือยจะปรับเทียบ ~ 35% ของ RAM (clamped `[512, 4096]`) เมื่อ `OMNIROUTE_MEMORY_MB` เป็น** ไม่ได้ตั้งค่า** . Docker จะตั้งค่า `1024` ไว้เสมอ ดังนั้นการปรับเทียบจะไม่ทำงานในอิมเมจอย่างเป็นทางการ
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## ตัวแปรสภาพแวดล้อมที่สำคัญ
@@ -364,22 +360,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 | `PROD_DASHBOARD_PORT`         | พอร์ตแดชบอร์ดฝั่งโฮสต์สำหรับ `docker-compose.prod.yml`                                                                                                                                                                                                                   | `20130`                  |
 | `CLIPROXYAPI_PORT`            | พอร์ตฝั่งโฮสต์สำหรับไซด์คาร์ `cliproxyapi`                                                                                                                                                                                                                               | `8317`                   |
 
-## Reverse Proxy บนพาธย่อย (Traefik / nginx)
+## Reverse Proxy บนเส้นทางย่อย (Traefik / nginx)
 
-`basePath` ของ Next.js ถูกคอมไพล์รวมไว้ในบันเดิล standalone โดย OmniRoute จะบันทึกค่าที่ฝังไว้
-ลงในไฟล์ sentinel ที่รากของแอป (เขียนระหว่าง `npm run build` และอ่านโดย
-`scripts/docker/ensure-docker-base-path.mjs`) แล้วเปรียบเทียบกับ
-`OMNIROUTE_BASE_PATH` เมื่อคอนเทนเนอร์เริ่มทำงาน หากค่าแตกต่างกันและอิมเมจถูก
-บิลด์มาสำหรับรากของโดเมน entrypoint จะเขียน manifests ของ standalone ใหม่ รวมถึง
-ลิเทอรัล `basePath`/`assetPrefix` ที่ฝังไว้ (Next 16 เรนเดอร์ URL ของแอสเซต SSR จาก
-`assetPrefix` เพียงอย่างเดียว — patcher จึงคัดลอกพาธย่อยไปยังค่านี้ด้วย), URL แอสเซต
-`/_next/static` ที่ฝังไว้ (client-reference manifests, การนำเข้าสื่อ, หน้าแสดงข้อผิดพลาด
-ที่ prerender ไว้) และ shim `process.env` ฝั่งไคลเอนต์ ก่อนที่ `node dev/run-standalone.mjs`
-จะทำงาน
+Next.js `basePath` ถูกคอมไพล์เป็นบันเดิลแบบสแตนด์อโลน OmniRoute บันทึกค่าอบในไฟล์ Sentinel ที่รูทของแอป (เขียนระหว่าง `npm run build`; อ่านโดย `scripts/docker/ensure-docker-base-path.mjs`) และเปรียบเทียบกับ `OMNIROUTE_BASE_PATH` เมื่อคอนเทนเนอร์เริ่มทำงาน เมื่อพวกมันแตกต่างและอิมเมจถูกสร้างขึ้นสำหรับรูทโดเมน จุดเข้าใช้งานจะเขียนรายการสแตนด์อโลนใหม่ ค่าตัวอักษร `basePath`/`assetPrefix` ที่ฝังไว้ (16 ถัดไปจะเรนเดอร์สินทรัพย์ SSR URLs จาก `assetPrefix` เพียงอย่างเดียว — ตัวแก้ไขจะสะท้อนเส้นทางย่อยลงไป) สินทรัพย์ `/_next/static` ที่อบแล้ว URLs (รายการอ้างอิงไคลเอนต์ การนำเข้าสื่อ หน้าแสดงข้อผิดพลาดที่แสดงผลล่วงหน้า) และไคลเอ็นต์ `process.env` shim ก่อน `node dev/run-standalone.mjs` ทำงาน
 
-### การบิลด์ด้วย Compose (แนะนำ)
+### เขียนบิลด์ (แนะนำ)
 
-ตั้งค่าตัวแปรทั้งสองใน `.env` จากนั้นบิลด์ใหม่เพื่อให้อิมเมจและรันไทม์ใช้ค่าตรงกัน:
+ตั้งค่าตัวแปรทั้งสองใน `.env` จากนั้นสร้างใหม่เพื่อให้อิมเมจและรันไทม์เห็นด้วย:
 
 ```bash
 # .env
@@ -391,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` ส่งต่อ `OMNIROUTE_BASE_PATH` ทั้งในรูปแบบ Docker build-arg และ
-ตัวแปรสภาพแวดล้อมขณะรันไทม์
+`docker-compose.yml` ส่งต่อ `OMNIROUTE_BASE_PATH` เป็น Docker build-arg และเป็นตัวแปรสภาพแวดล้อมรันไทม์
 
-### อิมเมจรากที่บิลด์ไว้ล่วงหน้า + พาธย่อยขณะรันไทม์
+### เส้นทางย่อยรันไทม์รูทอิมเมจ + ที่สร้างไว้ล่วงหน้า
 
-อิมเมจ `diegosouzapw/omniroute:*` ที่เผยแพร่ถูกบิลด์มาสำหรับรากของโดเมน แต่คุณยังคง
-ตั้งค่า `OMNIROUTE_BASE_PATH` ขณะรันไทม์ได้ โดยคอนเทนเนอร์จะแพตช์บันเดิลหนึ่งครั้งเมื่อเริ่มทำงาน
-ให้ใช้ร่วมกับ public origin ที่ตรงกัน:
+อิมเมจ `cheaperinference/omniroute:*` ที่เผยแพร่ถูกสร้างขึ้นสำหรับรูทโดเมน คุณยังคงสามารถตั้งค่า `OMNIROUTE_BASE_PATH` ขณะรันไทม์ได้ คอนเทนเนอร์จะแพตช์บันเดิลหนึ่งครั้งเมื่อเริ่มต้น จับคู่กับแหล่งที่มาสาธารณะที่ตรงกัน:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-กำหนดค่า reverse proxy ให้ส่งต่อพาธภายนอกแบบ **เต็มพาธ** (อย่าตัด
-prefix ออก) Traefik ควรกำหนดเส้นทาง `PathPrefix(`/omniroute`)` ไปยังคอนเทนเนอร์โดยไม่ใช้
-`StripPrefix` เพื่อให้ Next.js ได้รับ `/omniroute/...` และให้บริการแอสเซตจาก
-`/omniroute/_next/...`
+กำหนดค่าพร็อกซีย้อนกลับเพื่อส่งต่อ** เต็ม** เส้นทางภายนอก (อย่าตัดคำนำหน้า) Traefik ควรกำหนดเส้นทาง `PathPrefix(`/omniroute `)` ไปยังคอนเทนเนอร์โดยไม่มี `StripPrefix` ดังนั้น Next.js ได้รับ `/omniroute/...` และให้บริการสินทรัพย์จาก `/omniroute/_next/...`
 
-Docker healthcheck จะตรวจสอบ endpoint สำหรับวงจรชีวิตแบบเบา `/healthz` ซึ่งมี
-`OMNIROUTE_BASE_PATH` ที่ใช้งานอยู่เป็น prefix ส่วน `/api/monitoring/health` ยังคงพร้อมใช้งานสำหรับ
-การวินิจฉัยโดยผู้ใช้หรือแดชบอร์ด หากต้องการให้ HEALTHCHECK ของคอนเทนเนอร์กลับไปตรวจสอบ endpoint นี้
-(ตัวอย่างเช่น เพื่อบังคับใช้การตรวจสอบสุขภาพเชิงลึก) ให้ตั้งค่า `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`
-พาธดังกล่าวเป็นการตรวจสอบแบบ **เชิงลึก** (ฐานข้อมูล + สรุปการมอนิเตอร์) — เหมาะสำหรับ
-`HEALTHCHECK` ของ Docker ที่ทำงานไม่บ่อย หากคุณเลือกกลับมาใช้ แต่ **ไม่** เหมาะสำหรับช่วงเวลา
-ของ `livenessProbe` ใน Kubernetes
+การตรวจสอบสุขภาพ Docker จะตรวจสอบจุดสิ้นสุดวงจรการใช้งาน `/healthz` แบบไลท์เวทที่นำหน้าด้วย `OMNIROUTE_BASE_PATH` ที่ใช้งานอยู่ `/api/monitoring/health` ยังคงพร้อมใช้งานสำหรับการวินิจฉัย human/dashboard หากต้องการชี้คอนเทนเนอร์ HEALTHCHECK กลับไป (เช่น สำหรับการบังคับใช้ด้านสุขภาพเชิงลึก) ให้ตั้งค่า `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` เส้นทางนั้นคือก** ลึก** ตรวจสอบ (DB สรุปการตรวจสอบ + ) — เหมาะสำหรับ `HEALTHCHECK` ที่ไม่บ่อยนักของ Docker หากคุณเลือกกลับเข้ามา แต่** ไม่** สำหรับช่วงเวลา Kubernetes `livenessProbe`
 
-สำหรับ orchestrator (Kubernetes, Nomad ฯลฯ):
+สำหรับผู้เรียบเรียง (Kubernetes, Nomad ฯลฯ):
 
-| Probe           | ควรใช้                                                               | หลีกเลี่ยง                                                   |
-| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Liveness        | HTTP `GET /livez` หรือ TCP บนพอร์ตหลัก (`PORT`, ค่าเริ่มต้น `20128`) | ใช้ `/api/monitoring/health` เป็น liveness                   |
-| Readiness       | HTTP `GET /healthz`                                                  | timeout ที่สั้นจนมองว่า event loop ที่กำลังยุ่งนั้นหยุดทำงาน |
-| Deep / blackbox | `/api/monitoring/health`                                             | —                                                            |
+| โพรบ            | ชอบมากกว่า                                                           | หลีกเลี่ยง                                                      |
+| --------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| ความมีชีวิตชีวา | HTTP `GET /livez` หรือ TCP บนพอร์ตหลัก (`PORT`, ค่าเริ่มต้น `20128`) | `/api/monitoring/health` เป็นความมีชีวิตชีวา                    |
+| ความพร้อม       | HTTP `GET /healthz`                                                  | การหมดเวลาที่เข้มงวดซึ่งถือว่าเหตุการณ์ลูปไม่ว่างถือว่าไม่ทำงาน |
+| ลึก/กล่องดำ     | `/api/monitoring/health`                                             | —                                                               |
 
-`/healthz` รายงานวงจรชีวิตของโปรเซส (`ok` / `starting` / `stopping`) ส่วน `/livez`
-ตรวจสอบเพียงว่าโปรเซสยังทำงานอยู่ (ส่งคืน 200 เมื่อใดก็ตามที่ handler สามารถทำงานได้ โดยไม่รอ
-readiness) ทั้งสองยังคงทำงานบน event loop ของ Node เดียวกับการจัดการคำขอ ดังนั้น
-งาน catalog หรือการบีบอัดที่ใช้ CPU สูงอาจทำให้การตอบสนองล่าช้าได้ — ยุ่ง ≠ หยุดทำงาน ควรใช้ TCP
-สำหรับ liveness หาก HTTP probe หมดเวลา ดูคำแนะนำฉบับเต็มเกี่ยวกับ probe:
-[คู่มือการมอนิเตอร์ — คำแนะนำสำหรับ probe ของ Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` รายงานวงจรชีวิตของกระบวนการ (`ok` / `starting` / `stopping`) `/livez` เป็นแบบกระบวนการเท่านั้น (200 เมื่อใดก็ตามที่ตัวจัดการสามารถรันได้ โดยจะไม่รอความพร้อม) ทั้งสองยังคงทำงานบน Node event loop เดียวกันกับการจัดการคำขอ ดังนั้นแค็ตตาล็อกที่เชื่อมโยงกับ CPU หรืองานการบีบอัดอาจทำให้ — busy ≠ dead ล่าช้าได้ ต้องการความมีชีวิตชีวา TCP หากโพรบ HTTP หมดเวลา คำแนะนำเกี่ยวกับโพรบแบบเต็ม: [คู่มือการตรวจสอบ — คำแนะนำเกี่ยวกับโพรบ Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)
 
-## Docker Compose พร้อม Caddy (HTTPS Auto-TLS)
+## Docker เขียนด้วยแคดดี้ (HTTPS Auto-TLS)
 
-สามารถเปิดให้เข้าถึง OmniRoute ได้อย่างปลอดภัยโดยใช้การจัดเตรียม SSL อัตโนมัติของ Caddy โปรดตรวจสอบว่า DNS A record ของโดเมนชี้ไปยัง IP ของเซิร์ฟเวอร์ของคุณ
+OmniRoute สามารถเปิดเผยได้อย่างปลอดภัยโดยใช้การจัดเตรียม SSL อัตโนมัติของ Caddy ตรวจสอบให้แน่ใจว่าระเบียน DNS A ของโดเมนของคุณชี้ไปที่ IP ของเซิร์ฟเวอร์ของคุณ
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Origin ที่เบราว์เซอร์เข้าถึงสำหรับ OAuth callback, ลิงก์แดชบอร์ด และ URL สาธารณะที่สร้างขึ้น
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # URL ภายในระหว่างเซิร์ฟเวอร์สำหรับงานตามกำหนดเวลา / การเรียกข้อมูลกลับมายังตัวเอง
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -470,11 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy จะตั้งค่า forwarding header มาตรฐานสำหรับคอนเทนเนอร์ upstream OmniRoute ใช้
-`NEXT_PUBLIC_BASE_URL` เป็น origin สาธารณะหลักสำหรับ OAuth callback และลิงก์สาธารณะที่สร้างขึ้น
-ส่วนการเขียนข้อมูลในแดชบอร์ดที่ผ่านการยืนยันตัวตนจะใช้คำขอแบบ same-origin พร้อมการป้องกัน CSRF
-ที่ผูกกับเซสชัน เปิดใช้ `OMNIROUTE_TRUST_PROXY` เฉพาะสำหรับการติดตั้งใช้งานขั้นสูงที่คุณตั้งใจ
-ให้ OmniRoute ระบุ origin สาธารณะจาก forwarded header ที่เชื่อถือได้แทนการกำหนดค่าโดยตรงเท่านั้น
+แคดดี้ตั้งค่าส่วนหัวการส่งต่อมาตรฐานสำหรับคอนเทนเนอร์อัปสตรีม OmniRoute ใช้ `NEXT_PUBLIC_BASE_URL` เป็นแหล่งสาธารณะที่เป็นที่ยอมรับสำหรับการโทรกลับ OAuth และสร้างลิงก์สาธารณะ การเขียนแดชบอร์ดที่ได้รับการรับรองความถูกต้องใช้คำขอที่มีต้นกำเนิดเดียวกันบวกกับการป้องกัน CSRF ที่ผูกกับเซสชัน เปิดใช้งาน `OMNIROUTE_TRUST_PROXY` สำหรับการปรับใช้ขั้นสูงโดยเจตนาที่คุณต้องการให้ OmniRoute รับต้นทางสาธารณะจากส่วนหัวที่ส่งต่อที่เชื่อถือได้ แทนที่จะเป็นการกำหนดค่าที่ชัดเจน
 
 ## Cloudflare Quick Tunnel
 
@@ -491,49 +457,51 @@ Caddy จะตั้งค่า forwarding header มาตรฐานสำ�
 - อิมเมจ Docker มี root CA ของระบบรวมอยู่ด้วย และส่งต่อให้ `cloudflared` แบบมีการจัดการ ซึ่งช่วยหลีกเลี่ยงความล้มเหลวในการตรวจสอบความน่าเชื่อถือของ TLS เมื่อ tunnel เริ่มทำงานภายในคอนเทนเนอร์
 - ตั้งค่า `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` หากคุณต้องการให้ OmniRoute ใช้ไบนารีที่มีอยู่แล้วแทนการดาวน์โหลดใหม่
 
-## แท็กอิมเมจ
+## แท็กรูปภาพ
 
-| อิมเมจ                   | แท็ก     | ขนาด   | คำอธิบาย                                                                 |
-| ------------------------ | -------- | ------ | ------------------------------------------------------------------------ |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | SemVer เสถียรที่ **เผยแพร่แล้ว** และมีเวอร์ชันสูงสุด (ไม่ใช่ git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | ปักหมุดแท็กประเภทนี้สำหรับ GitOps                                        |
+| ภาพ                          | แท็ก     | ขนาด    | คำอธิบาย                                                   |
+| ---------------------------- | -------- | ------- | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | สูงสุด** ที่ตีพิมพ์** SemVer ที่เสถียร (ไม่ใช่ git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | ปักหมุดคลาสแท็กนี้สำหรับ GitOps                            |
 
-manifest แบบหลายแพลตฟอร์ม: `linux/amd64` + `linux/arm64` แบบเนทีฟ (Apple Silicon, AWS Graviton, Raspberry Pi) Docker จะเลือกสถาปัตยกรรมที่ตรงกันโดยอัตโนมัติ ให้ส่ง `--platform linux/amd64` หากคุณจำเป็นต้องบังคับใช้การจำลอง AMD64 บนโฮสต์ ARM
+อิมเมจเดียวกันนี้ได้รับการเผยแพร่ไปยังที่เก็บสามแห่ง โดยมีข้อมูลสรุปต่อสถาปัตยกรรมที่เหมือนกัน: `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference Organization ตั้งแต่ 3.8.53 เป็นต้นไป), `ghcr.io/cheaper-inference/omniroute` และ Legacy `diegosouzapw/omniroute` ซึ่งเก็บประวัติการดึงและยังคงได้รับทุกรีลีส การปรับใช้ `diegosouzapw/omniroute` ที่มีอยู่จะอัปเดตอยู่เสมอ การเปลี่ยนชื่อรูปภาพเป็นทางเลือก ช่องทางก่อนเผยแพร่ `:next` / `:next-web` ด้านล่างเผยแพร่เฉพาะ `diegosouzapw/omniroute` และ GHCR เท่านั้น
+
+รายการหลายแพลตฟอร์ม: `linux/amd64` + `linux/arm64` Native (Apple Silicon, AWS Graviton, Raspberry Pi) Docker เลือกสถาปัตยกรรมที่ตรงกันโดยอัตโนมัติ ส่งผ่าน `--platform linux/amd64` หากคุณต้องการบังคับการจำลอง AMD64 บนโฮสต์ ARM
 
 ### ช่องทางการเผยแพร่
 
-OmniRoute เผยแพร่ช่องทาง Docker แยกกันสำหรับรุ่นเสถียร การทดสอบ release branch ที่ใช้งานอยู่ และรุ่นสำหรับการพัฒนา
+OmniRoute เผยแพร่ช่องทาง Docker แยกต่างหากสำหรับการเผยแพร่ที่เสถียร การทดสอบสาขาการเผยแพร่ที่ใช้งานอยู่ และบิลด์การพัฒนา
 
-| ช่องทาง                         | แหล่งที่มา                                           | ความสามารถในการเปลี่ยนแปลง             | การใช้งานที่แนะนำ                                                                                                    |
-| ------------------------------- | ---------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | รุ่นที่ลงนาม/กำหนดเวอร์ชันแล้ว                       | เปลี่ยนแปลงไม่ได้                      | การติดตั้งใช้งานจริงที่ปักหมุดรุ่นเฉพาะ                                                                              |
-| `:latest` / `:latest-web`       | SemVer เสถียรที่ **เผยแพร่แล้ว** และมีเวอร์ชันสูงสุด | ตัวชี้รุ่นเสถียรที่เปลี่ยนแปลงได้      | ติดตามรุ่นเสถียร **หลังจาก** งานเผยแพร่ SemVer — **ไม่** ติดตาม `main` หรือ commit ของ `release/v*` ที่ยังไม่เผยแพร่ |
-| `:next` / `:next-web`           | branch `release/v*` เริ่มต้นในปัจจุบัน               | ตัวชี้รุ่นก่อนเผยแพร่ที่เปลี่ยนแปลงได้ | ทดสอบการแก้ไขที่รวมอยู่ใน release branch ที่ใช้งานอยู่แล้ว แต่ยังไม่ได้รวมอยู่ในรุ่นเสถียร                           |
-| `:main` / `:main-web`           | branch `main`                                        | ตัวชี้รุ่นพัฒนาที่เปลี่ยนแปลงได้       | สำหรับการพัฒนาและการทดสอบการผสานรวมเท่านั้น                                                                          |
+| ช่อง                            | แหล่งที่มา                         | ความไม่แน่นอน                 | แนะนำให้ใช้                                                                                                                   |
+| ------------------------------- | ---------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | ปล่อย Signed/versioned             | ไม่เปลี่ยนรูป                 | การใช้งานจริงที่ปักหมุดการเผยแพร่ที่แน่นอน                                                                                    |
+| `:latest` / `:latest-web`       | สูงสุด** ที่ตีพิมพ์** มี SemVer    | ตัวชี้ที่เสถียรไม่แน่นอน      | ติดตามการเปิดตัวที่มีเสถียรภาพ** หลังจาก** SemVer เผยแพร่งาน — ทำ** ไม่** ติดตาม `main` หรือ `release/v*` ที่ยังไม่ได้เผยแพร่ |
+| `:next` / `:next-web`           | สาขา `release/v*` เริ่มต้นปัจจุบัน | ตัวชี้ก่อนเผยแพร่ที่ไม่แน่นอน | การทดสอบการแก้ไขที่ลงสู่สาขารุ่นที่ใช้งานอยู่แต่ยังไม่อยู่ในรุ่นเสถียร                                                        |
+| `:main` / `:main-web`           | สาขา `main`                        | ตัวชี้การพัฒนาที่ไม่แน่นอน    | การทดสอบการพัฒนาและบูรณาการเท่านั้น                                                                                           |
 
 #### ผู้ให้บริการเซสชันเว็บ: อิมเมจ `-web`
 
-ทุกช่องทางข้างต้นมีแท็ก `-web` ควบคู่กัน (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`) ซึ่งสร้างจาก stage `runner-web` — เป็นอิมเมจเดียวกันที่เพิ่ม Playwright และเบราว์เซอร์ Chromium อิมเมจปกติจะจัดส่งมา **โดยไม่มี** Chromium ส่วน `gemini-web`, `claude-web` และ `claude-turnstile` จำเป็นต้องใช้ Chromium
+ทุกช่องด้านบนจะเพิ่มเป็นสองเท่าของแท็ก `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`) สร้างขึ้นจากระยะ `runner-web` — รูปภาพเดียวกันบวก Playwright และเบราว์เซอร์ Chromium ภาพธรรมดาจัดส่ง** ปราศจาก** โครเมียม; `gemini-web`, `claude-web` และ `claude-turnstile` ต้องการมัน
 
-ความล้มเหลวจะเกิดขึ้นภายหลัง ไม่ใช่ระหว่างการเริ่มต้นระบบ: ผู้ให้บริการเหล่านั้นจะแสดงรายการโมเดลและแสดงสถานะว่าเชื่อมต่อแล้วในแดชบอร์ด และจะล้มเหลวเฉพาะเมื่อส่งคำขอครั้งแรก โดยแสดงข้อความ
+ความล้มเหลวถูกเลื่อนออกไป ไม่ใช่เวลาเริ่มต้น: ผู้ให้บริการเหล่านั้นแสดงรายการโมเดลของตนและแสดงว่าเชื่อมต่อในแดชบอร์ด และมีเพียงคำขอแรกเท่านั้นที่ล้มเหลวด้วย
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-หากคุณใช้ผู้ให้บริการเหล่านั้น ให้ดึงแท็ก `-web` ของช่องทางที่คุณใช้งานอยู่แล้ว — ไม่จำเป็นต้องเปลี่ยนแปลงอย่างอื่น สำหรับการติดตั้งผ่าน npm/CLI (ไม่ได้ใช้อิมเมจ Docker) ส่วนประกอบที่ขาดหายไปในลักษณะเดียวกันคือไบนารีของเบราว์เซอร์: ให้เรียกใช้ `npx playwright install chromium` บนโฮสต์
+หากคุณใช้ผู้ให้บริการเหล่านั้น ให้ดึงแท็ก `-web` ของช่องที่คุณใช้งาน — อยู่แล้ว ไม่มีอะไรเปลี่ยนแปลงอีก ในการติดตั้ง npm/CLI (ไม่มีอิมเมจ Docker ) ส่วนที่ขาดหายไปเทียบเท่าคือไบนารีของเบราว์เซอร์: รัน `npx playwright install chromium` บนโฮสต์
 
-#### การใช้ช่องทางรุ่นก่อนเผยแพร่
+#### การใช้ช่องทางก่อนเผยแพร่
 
-ช่องทาง `next` จะถูกสร้างใหม่ทุกครั้งที่มีการ push ไปยัง branch เริ่มต้น `release/v*` ปัจจุบัน และเผยแพร่สำหรับทั้ง AMD64 และ ARM64 โดย branch บำรุงรักษารุ่นเก่าจะไม่สามารถเขียนทับช่องทางนี้ได้ ช่องทางนี้มี image ที่สามารถ pull ได้สำหรับการแก้ไขที่ merge เข้า branch รุ่นที่ใช้งานอยู่แล้ว ก่อนที่จะสร้าง tag stable ถัดไป
+ช่อง `next` จะถูกสร้างขึ้นใหม่ทุกครั้งที่กดไปที่สาขา `release/v*` เริ่มต้นปัจจุบัน และเผยแพร่สำหรับทั้ง AMD64 และ ARM64 สาขาการบำรุงรักษาที่เก่ากว่าไม่สามารถเขียนทับได้ ช่องทางนี้จัดเตรียมอิมเมจที่ดึงได้สำหรับการแก้ไขที่รวมเข้ากับสาขาการเผยแพร่ที่ใช้งานอยู่ก่อนที่จะตัดแท็กที่เสถียรถัดไป
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-สำหรับ Docker Compose ให้ override tag ของ image ที่ profile ที่เลือกใช้งาน จากนั้น pull และสร้าง service ขึ้นใหม่:
+สำหรับ Docker Compose ให้แทนที่แท็กรูปภาพที่ใช้โดยโปรไฟล์ที่เลือก จากนั้นดึงและสร้างบริการใหม่:
 
 ```yaml
 services:
@@ -548,30 +516,30 @@ docker compose up -d
 
 #### ความปลอดภัยและการย้อนกลับ
 
-`next` เป็นช่องทาง pre-release แบบเปลี่ยนแปลงได้ โดยอาจเปลี่ยนแปลงเมื่อมีการ push ใดๆ ไปยัง branch รุ่นที่ใช้งานอยู่ และ **ไม่รองรับการใช้งานในระบบ production** ให้ตรึง image digest ขณะประเมิน build ที่เฉพาะเจาะจง:
+`next` เป็นช่องก่อนเผยแพร่แบบลอยตัว มันอาจจะเปลี่ยนแปลงเมื่อมีการพุชไปยังสาขาการเผยแพร่ที่ใช้งานอยู่และเป็น** ไม่รองรับการใช้งานจริง** . ปักหมุดการแยกย่อยรูปภาพขณะประเมินบิวด์เฉพาะ:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-ก่อนทดสอบ ให้สำรองข้อมูล volume ของ OmniRoute หรือไดเรกทอรีข้อมูลที่ bind mount ไว้ หากต้องการย้อนกลับ ให้กู้คืนเวอร์ชัน stable หรือ digest ที่ใช้ก่อนหน้านี้ แล้วสร้าง container ขึ้นใหม่:
+ก่อนการทดสอบ ให้สำรองข้อมูลวอลุ่มข้อมูล OmniRoute หรือไดเร็กทอรีข้อมูลที่ผูกไว้ หากต้องการย้อนกลับ ให้กู้คืนเวอร์ชันเสถียรที่ใช้ก่อนหน้านี้หรือแยกย่อยและสร้างคอนเทนเนอร์ใหม่:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-build จาก release branch จะไม่มีทางเปลี่ยน `latest` ได้ มีเพียงเวอร์ชัน stable ที่เป็นไปตาม semantic version และมีคุณสมบัติตรงตามเงื่อนไขเท่านั้นที่สามารถเลื่อนตัวชี้ stable ได้ image ของ `next` ยังคงผ่านการตรวจสอบ release image และด่านบล็อกช่องโหว่ระดับ CRITICAL
+build-branch release ไม่สามารถย้าย `latest`; เฉพาะเวอร์ชันความหมายที่เสถียรที่มีสิทธิ์เท่านั้นที่สามารถเลื่อนระดับตัวชี้ที่เสถียรได้ อิมเมจ `next` ยังคงการตรวจสอบอิมเมจที่ปล่อยออกมาและบล็อกเกตช่องโหว่ที่สำคัญ
 
-**`latest` ไม่ใช่การรับประกันความเป็นปัจจุบันเมื่อเทียบกับ git** การแก้ไขที่ merge เข้า `main` หรือ branch `release/v*` ที่ใช้งานอยู่ **จะยังไม่อยู่ใน** `:latest` จนกว่าจะมีการเผยแพร่ image ที่เป็น SemVer แบบ stable และงานเผยแพร่เลื่อน `:latest` ให้ชี้ไปยัง image นั้น (มี digest เดียวกับ SemVer ดังกล่าว) หาก `latest` ดูเหมือนไม่เปลี่ยนแปลง ขณะที่ GitHub แสดงการแก้ไขแล้ว ให้ pull `:next` เพื่อทดสอบ release branch หรือรอ tag SemVer
+**`latest` ไม่ใช่การรับประกันสกุลเงินสำหรับ git** การแก้ไขแบบรวมบน `main` หรือสาขา `release/v*` ที่ใช้งานอยู่คือ** ไม่** ใน `:latest` จนกระทั่งมีการเผยแพร่อิมเมจ SemVer ที่เสถียรและงานการเผยแพร่จะเลื่อนระดับ `:latest` (สรุปแบบเดียวกับนั้น SemVer) หาก `latest` ดูหยุดนิ่งในขณะที่ GitHub แสดงการแก้ไขแล้ว ให้ดึง `:next` เพื่อทดสอบ release Branch หรือรอแท็ก SemVer
 
-| สิ่งที่คุณต้องการ                                                | ให้ใช้                            |
-| ---------------------------------------------------------------- | --------------------------------- |
-| GitOps / production ที่ต้องไม่มีการเปลี่ยนแปลงโดยไม่ตั้งใจ       | ตรึง `:X.Y.Z` (หรือ image digest) |
-| ติดตาม stable ที่เผยแพร่แล้วและยอมรับการสร้างใหม่ในแต่ละ release | `:latest`                         |
-| ทดสอบ commit ของ `release/v*` ที่ยังไม่เผยแพร่                   | `:next` (ไม่ใช่ production)       |
-| ทดสอบ `main`                                                     | `:main` (ไม่ใช่ production)       |
+| คุณต้องการ                                                 | ใช้                               |
+| ---------------------------------------------------------- | --------------------------------- |
+| GitOps /โปรดักชั่นที่ต้องไม่ดริฟท์                         | ปักหมุด `:X.Y.Z` (หรือสรุปรูปภาพ) |
+| ติดตามคอกม้าที่เผยแพร่แล้วและยอมรับการสร้างใหม่ในแต่ละรุ่น | `:latest`                         |
+| ทดสอบการคอมมิต `release/v*` ที่ยังไม่เผยแพร่               | `:next` (ไม่ใช่การใช้งานจริง)     |
+| ทดสอบ `main`                                               | `:main` (ไม่ใช่การใช้งานจริง)     |
 
 ## การอัปเดตแดชบอร์ดใน Docker
 
@@ -648,11 +616,11 @@ sudo systemctl enable --now omniroute-update.path
 
 หุ้น Docker / Kubernetes OmniRoute คือ** หนึ่งกระบวนการโหนด + ตัวเขียน SQLite หนึ่งตัว** . มีความพร้อมใช้งานสูง** ไม่รองรับ** บนโทโพโลยีนั้น
 
-| ข้อจำกัด                                | ผลที่ตามมา                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| นักเขียนคนเดียว                         | ทำ** ไม่** รันหลายเรพลิกากับไฟล์ SQLite เดียวกัน นั่นทำให้ DB เสียหาย                                                                                                                                                                                                                                        |
-| สร้างใหม่ / รีสตาร์ท / HEALTHCHECK kill | **ไฟดับเต็ม** ของ SSE บนเครื่องบิน เซสชันแดชบอร์ด และสถานะในหน่วยความจำ ลูกค้าที่เชื่อมต่อทุกรายลดลง คำขอใหม่ระหว่างหน้าต่างจุดสิ้นสุดว่างเปล่าจะได้รับพร็อกซีแบบย้อนกลับ**`502 Bad Gateway: Unknown error`** ไม่ใช่ OmniRoute JSON — ลูกค้าไม่สามารถแยกความแตกต่างนี้จากความล้มเหลวของผู้ให้บริการ (#11015) |
-| ลูปเหตุการณ์เดียวกันกับ `/healthz`      | แค็ตตาล็อกที่ไม่ว่างหรือการบีบอัดอาจทำให้โพรบล่าช้าได้ หมดเวลาสั้น ๆ จากนั้นรีสตาร์ท** เท่านั้น** แบบจำลอง                                                                                                                                                                                                   |
+| ข้อจำกัด                                | ผลที่ตามมา                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| นักเขียนคนเดียว                         | ทำ** ไม่** รันหลายเรพลิกากับไฟล์ SQLite เดียวกัน นั่นทำให้ DB เสียหาย                                                                                                                                                                                                                             |
+| สร้างใหม่ / รีสตาร์ท / HEALTHCHECK kill | **ไฟดับเต็ม** ของ SSE ในเที่ยวบิน เซสชันแดชบอร์ด และสถานะในหน่วยความจำ ลูกค้าที่เชื่อมต่อทุกรายลดลง คำขอใหม่ระหว่างหน้าต่างจุดสิ้นสุดว่างเปล่าจะได้รับพร็อกซีแบบย้อนกลับ**`502 Bad Gateway: Unknown error`** ไม่ใช่ OmniRoute JSON — ไม่สามารถแยกแยะสิ่งนี้จากความล้มเหลวของผู้ให้บริการ (#11015) |
+| ลูปเหตุการณ์เดียวกันกับ `/healthz`      | แค็ตตาล็อกที่ไม่ว่างหรือการบีบอัดอาจทำให้โพรบล่าช้าได้ หมดเวลาสั้น ๆ จากนั้นรีสตาร์ท** เท่านั้น** แบบจำลอง                                                                                                                                                                                        |
 
 **โพรบเมทริกซ์** (ดู [คำแนะนำโพรบ Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) เพิ่มเติม):
 
@@ -662,9 +630,9 @@ sudo systemctl enable --now omniroute-update.path
 | ความพร้อม       | HTTP `GET /healthz`                                           | การหมดเวลาที่เข้มงวดซึ่งถือว่าเหตุการณ์ลูปไม่ว่างถือว่าไม่ทำงาน |
 | ลึก / มนุษย์    | `/api/monitoring/health`                                      | ความมีชีวิตชีวาของ kubelet อัตโนมัติ                            |
 
-**การอัพเกรด:** คาดว่าทุกเซสชันจะลดลง ระบายลูกค้าถ้าคุณทำได้ ไม่มีการอัปเดตแบบกลิ้งในค่าเริ่มต้น SQLite นอกจากนี้การเขียน `restart: unless-stopped` บวก Docker `HEALTHCHECK` จะแทนที่กระบวนการเดียวเมื่อคอนเทนเนอร์ไม่แข็งแรง — รัศมีการระเบิดเท่ากัน
+**การอัพเกรด:** คาดว่าทุกเซสชันจะลดลง ระบายลูกค้าถ้าคุณทำได้ ไม่มีการอัปเดตแบบกลิ้งในค่าเริ่มต้น SQLite เขียน `restart: unless-stopped` บวก Docker `HEALTHCHECK` จะแทนที่กระบวนการเดียวเมื่อคอนเทนเนอร์มีรัศมีการระเบิดที่ไม่แข็งแรง — เท่ากัน
 
-Manifest สำเร็จรูปและแผนภูมิ Helm อยู่ใน `deploy/kubernetes/` และ `deploy/helm/omniroute/` — ดู [คู่มือการปรับใช้ Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
+ไฟล์ Manifest สำเร็จรูปและแผนภูมิ Helm อยู่ใน `deploy/kubernetes/` และ `deploy/helm/omniroute/` — โปรดดู [คู่มือการปรับใช้ Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 
 ตัวอย่าง Kubernetes สำหรับ a** แบบจำลองเดียว** (จำเป็นต้องสร้างใหม่ อย่าเพิ่ม `replicas` กับไฟล์ SQLite ไฟล์เดียว):
 
@@ -693,9 +661,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep ให้ kube วางจุดสิ้นสุดบริการก่อน SIGTERM ดังนั้น** ใหม่** การจราจรหยุดเข้าสู่กระบวนการที่กำลังจะตาย `/v1/responses` SSE ในเที่ยวบินใช้งานจนหมดจนถึง `SHUTDOWN_TIMEOUT_MS` (ค่าเริ่มต้น 30 วินาที) ผ่านสัญญาเช่าแบบเฮฟวี่เวท (#11015) คำขอใหม่ที่ยังคงเข้าถึงกระบวนการได้รับ `503` + `Retry-After: 5` สร้างช่องว่างจุดสิ้นสุดที่ว่างเปล่าใหม่จนกว่าการทดแทนจะพร้อมยังคงเกิดปัญหาขัดข้องอย่างหนัก นั่นคือโทโพโลยี SQLite ไม่ใช่การกำหนดค่าโพรบที่ผิดพลาด
+`preStop` sleep อนุญาตให้ kube วางจุดสิ้นสุดบริการก่อน SIGTERM ดังนั้น** ใหม่** การจราจรหยุดเข้าสู่กระบวนการที่กำลังจะตาย ในเที่ยวบิน `/v1/responses` SSE ถูกระบายออกจนถึง `SHUTDOWN_TIMEOUT_MS` (ค่าเริ่มต้น 30 วินาที) ผ่านสัญญาเช่าการรับเข้าแบบเฮฟวี่เวท (#11015) คำขอใหม่ที่ยังคงเข้าถึงกระบวนการได้รับ `503` + `Retry-After: 5` สร้างช่องว่างจุดสิ้นสุดที่ว่างเปล่าใหม่จนกว่าการแทนที่จะพร้อม ยังคงเป็น — ที่หยุดทำงานอย่างหนักซึ่งเป็นโทโพโลยี SQLite ไม่ใช่การกำหนดค่าโพรบที่ผิดพลาด
 
-Postgres ภายนอก / HA ตัวเขียนหลายตัวคือ** ไม่** เส้นทางหุ้นที่จัดทำเป็นเอกสาร หากคุณต้องการ HA ให้เก็บเรพลิกาเดียวหรือรันโทโพโลยีที่โปรเจ็กต์ได้ทดสอบและจัดทำเอกสารแยกต่างหาก งาน Postgres/MySQL อยู่ใน [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) จนกว่าจะถึงลำนั้น วิธีเดียวที่จะคูณได้** ใหญ่** ความจุ `/v1/responses` คือกระบวนการอิสระ N กระบวนการ (ส่วนถัดไป) ไม่ใช่ `replicas > 1` ในหนึ่งวอลุ่ม
+Postgres ภายนอก / HA ตัวเขียนหลายตัวคือ** ไม่** เส้นทางหุ้นที่จัดทำเป็นเอกสาร หากคุณต้องการ HA ให้เก็บเรพลิกาเดียวหรือรันโทโพโลยีที่โปรเจ็กต์ได้ทดสอบและจัดทำเอกสารแยกต่างหาก งาน Postgres/MySQL อาศัยอยู่ใน [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) จนกว่าจะถึงลำนั้น วิธีเดียวที่จะคูณได้** ใหญ่** ความจุ `/v1/responses` คือกระบวนการอิสระ N กระบวนการ (ส่วนถัดไป) ไม่ใช่ `replicas > 1` ในหนึ่งวอลุ่ม
 
 ## การขยายขนาด: ไม่มีกระบวนการที่เป็นอิสระ
 
@@ -705,25 +673,25 @@ Postgres ภายนอก / HA ตัวเขียนหลายตัว�
 
 อินสแตนซ์แบบพาสซีฟจะอ่านการเชื่อมต่ออีกครั้งเมื่อจำเป็นต้องรีเฟรช และใช้เฉพาะโทเค็นการเข้าถึงอื่นที่ยังไม่หมดอายุเท่านั้น มิฉะนั้นการรีเฟรชจะถูกปิดใช้งานโดยไม่หมดอายุหรือปิดใช้งานการเชื่อมต่อ หรือนับความล้มเหลวของตัวรีเฟรชเบรกเกอร์ ความล้มเหลวในการรับรองความถูกต้องอัปสตรีมจริงยังคงใช้การบัญชีความล้มเหลวตามปกติ คูลดาวน์แบบเอ็กซ์โพเนนเชียล และข้อผิดพลาดไคลเอ็นต์ปกติ การปิดใช้งานบัญชียังคงเป็นแบบถาวร ซิงโครไนซ์โทเค็นที่หมุนเวียนของเจ้าของก่อนที่โทเค็นการเข้าถึงจะหมดอายุ (โอกาสในการรีเฟรชเชิงรุกเริ่มต้นคือห้านาที) หรือนำเข้าไฟล์การรับรองความถูกต้อง Codex อีกครั้ง การนำเข้าแบบพาสซีฟจะจัดเก็บโทเค็นที่ให้มาโดยไม่มีการตรวจสอบความถูกต้องที่จุดสิ้นสุดโทเค็น การรีเฟรช dashboard/API ด้วยตนเองส่งคืน `409 refresh_disabled`; การเข้าสู่ระบบ OAuth ใหม่ไม่เปลี่ยนแปลง ดู [การอ้างอิงสภาพแวดล้อม](../reference/ENVIRONMENT.md#passive-codex-token-refresh)
 
-กระบวนการโหนดหนึ่งคือ** ฮีป V8 หนึ่งอัน** . ~ 3 MiB / ~ 750k-token coding-agent `POST /v1/responses` (RTK + Caveman) ที่ทับซ้อนกันสองตัวจะยกเลิกฮีปนั้นที่ ~ 12 Gi (`FATAL ERROR: Reached heap limit`) และสามารถ OOM a 16 Gi cgroup ได้ ดู [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). การวัดนั้นก็คือก** งบประมาณหน่วยความจำ** คำเตือน ไม่ใช่ product hard-max ของ long `/v1/responses` สองตัวพร้อมกัน การรับแชทรุ่นเฮฟวี่เวทถูกควบคุมโดยงบประมาณไบต์นำเข้าที่ได้รับอัตโนมัติ (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) ที่มีขนาดจากเพดาน V8/cgroup เดียวกันนั้น — แทนที่มันขึ้นไปข้างบน (หรือการตั้งค่าขีดจำกัดจำนวนคำขอ `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` แบบเดิม) ในกระบวนการที่มีขนาดอยู่แล้วจะรื้อฟื้นการยกเลิกอีกครั้ง แชทขนาดเล็ก `/healthz`, `/v1/models` และ MCP คือ** ไม่** ในหมวกใบนั้น
+กระบวนการโหนดหนึ่งคือ** ฮีป V8 หนึ่งอัน** . ~ 3 MiB / ~ 750k-token coding-agent `POST /v1/responses` (RTK + Caveman) ที่ทับซ้อนกันสองตัวจะยกเลิกฮีปนั้นที่ ~ 12 Gi (`FATAL ERROR: Reached heap limit`) และสามารถ OOM a 16 Gi cgroup ได้ ดู [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). การวัดนั้นก็คือก** หน่วยความจำงบประมาณ** คำเตือน ไม่ใช่ product hard-max ของ long `/v1/responses` สองตัวพร้อมกัน การรับแชทรุ่นเฮฟวี่เวทถูกควบคุมโดยงบประมาณไบต์นำเข้าที่ได้รับอัตโนมัติ (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) ที่มีขนาดจากเพดาน V8/cgroup เดียวกันนั้น — แทนที่มันขึ้นไปด้านบน (หรือการตั้งค่าขีดจำกัดจำนวนคำขอ `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ดั้งเดิม) ในกระบวนการที่มีขนาดอยู่แล้วจะรื้อฟื้นการยกเลิกอีกครั้ง แชทขนาดเล็ก `/healthz`, `/v1/models` และ MCP คือ** ไม่** ในหมวกใบนั้น
 
 ### หนึ่งกระบวนการ: `/v1/responses` ยาวมากกว่าสองรายการ
 
-ก** สุขภาพดี** กระบวนการ (ฮีปด้านล่าง `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, ค่าเริ่มต้น `0.75`)** อาจ** เรียกใช้ `POST /v1/responses` แบบยาวพร้อมกันมากกว่าสองตัว เมื่องบประมาณไบต์บนเที่ยวบินทั่วทั้งกระบวนการ (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) ยังคงมีที่ว่าง เนื้อหาที่หรือสูงกว่า `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (ค่าเริ่มต้น 256 KiB) ใช้การเช่ารุ่นเฮฟวี่เวทเดียวกันกับคำขอที่มีโครงสร้างจำนวนมาก และใช้ [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` Escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) เดียวกัน ไคลเอ็นต์ SSE แบบยาวพร้อมกันหลายสิบรายการ (ตัวดำเนินการมักต้องการ 40–50) คือ** งบประมาณหน่วยความจำ** คำถาม — ขนาดฮีป + primary/headroom slots + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — ไม่ใช่ขีดจำกัดผลิตภัณฑ์ "สูงสุด 2" ที่ยาก ฮีปที่ถูกกดดันยังคงหายไปด้วย `503` ที่ลองใหม่ได้ ดังนั้น #7849 จึงไม่ส่งคืน
+ก** สุขภาพดี** กระบวนการ (ฮีปด้านล่าง `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, ค่าเริ่มต้น `0.75`)** อาจ** รัน `POST /v1/responses` แบบยาวพร้อมกันมากกว่าสองตัวเมื่องบประมาณไบต์บนเที่ยวบินทั่วทั้งกระบวนการ (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) ยังคงมีที่ว่าง เนื้อหาที่หรือสูงกว่า `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (ค่าเริ่มต้น 256 KiB) ใช้การเช่ารุ่นเฮฟวี่เวทเดียวกันกับคำขอที่มีโครงสร้างจำนวนมาก และใช้ [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` Escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) เดียวกัน ไคลเอ็นต์ SSE แบบยาวพร้อมกันหลายสิบรายการ (ตัวดำเนินการมักต้องการ 40–50) คือ** หน่วยความจำงบประมาณ** คำถาม — ขนาดฮีป + primary/headroom สล็อต + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — ไม่ใช่ขีดจำกัดผลิตภัณฑ์ "สูงสุด 2" ที่ยาก ฮีปที่ถูกกดดันยังคงหายไปพร้อมกับ `503` ที่ลองใหม่ได้ ดังนั้น #7849 จึงไม่ส่งคืน
 
 ถึง** ทวีคูณฮีป** (พื้นที่เก่า V8 อิสระ)** วันนี้** : :
 
-| ทำ                                                                                                                                       | อย่า                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| วิ่ง** ยัง containers/pods** แต่ละอันมีของมัน** เป็นเจ้าของ** `DATA_DIR` /ปริมาตร                                                        | ตั้งค่า `replicas > 1` กับไฟล์ SQLite หนึ่งไฟล์                   |
-| ขนาดใหญ่ในเที่ยวบิน + ที่ดี-headroom จากงบประมาณฮีป / บน-ไบต์; 1–2 เป็นค่าเริ่มต้นแบบอนุรักษ์นิยม #7849 ไม่ใช่ค่าสูงสุดของผลิตภัณฑ์ฮาร์ด | ให้หนึ่งกระบวนการ 8 × RAM และจำนวนสูงสุดที่ไม่จำกัด               |
-| ทางเลือก: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` สำหรับ** เคาน์เตอร์โควต้าที่ใช้ร่วมกัน**                                  | ปฏิบัติต่อ Redis เหมือนกับ SQLite ที่ใช้ร่วมกัน — ไม่ใช่          |
-| ทำซ้ำความลับของผู้ให้บริการลงในแต่ละอินสแตนซ์ (หรือยอมรับแดชบอร์ดที่แบ่งพาร์ติชัน)                                                       | คาดว่าจะมีหนึ่งแดชบอร์ด / บันทึกการโทรหนึ่งรายการระหว่างอินสแตนซ์ |
-| ด้านหน้ามีโหลดบาลานเซอร์ เหนียวด้วยคีย์ API หรือเซสชันก็เพียงพอแล้ว                                                                      | จำเป็นต้องมีมิดเดิลแวร์ที่ทราบขนาดเฉพาะผู้จำหน่าย                 |
+| ทำ                                                                                                                                                  | อย่า                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| วิ่ง** ยัง containers/pods** แต่ละอันมีของมัน** เป็นเจ้าของ** `DATA_DIR` /ปริมาตร                                                                   | ตั้งค่า `replicas > 1` กับไฟล์ SQLite หนึ่งไฟล์                   |
+| ขนาดหนักในเที่ยวบิน + ส่วนหัวที่แข็งแรงจากงบประมาณฮีป / ไบต์บนเครื่องบิน 1–2 เป็นค่าเริ่มต้น #7849 แบบอนุรักษ์นิยม ไม่ใช่ค่าสูงสุดของผลิตภัณฑ์ฮาร์ด | ให้หนึ่งกระบวนการ 8 × RAM และจำนวนสูงสุดที่ไม่จำกัด               |
+| ทางเลือก: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` สำหรับ** เคาน์เตอร์โควต้าที่ใช้ร่วมกัน**                                             | ปฏิบัติต่อ Redis เหมือนกับ SQLite ที่ใช้ร่วมกัน — ไม่ใช่          |
+| ทำซ้ำความลับของผู้ให้บริการลงในแต่ละอินสแตนซ์ (หรือยอมรับแดชบอร์ดที่แบ่งพาร์ติชัน)                                                                  | คาดว่าจะมีหนึ่งแดชบอร์ด / บันทึกการโทรหนึ่งรายการระหว่างอินสแตนซ์ |
+| ด้านหน้ามีโหลดบาลานเซอร์ เหนียวด้วยคีย์ API หรือเซสชันก็เพียงพอแล้ว                                                                                 | จำเป็นต้องมีมิดเดิลแวร์ที่ทราบขนาดเฉพาะผู้จำหน่าย                 |
 
-ความสัมพันธ์ระหว่างเซสชันต่อบัญชียังสามารถแชร์ผ่าน Redis: ตั้ง `OMNIROUTE_SESSION_AFFINITY_STORE=redis` และ `REDIS_URL` ในแต่ละกระบวนการ โดยมีการตั้ง `REDIS_KEY_PREFIX` เดียวกันและค่าบวก `sessionAffinityTtlMs` พินจะแก้ไขข้อมูลประจำตัวบัญชีการใช้งานที่แฮชให้กับการเชื่อมต่อภายในที่มีสิทธิ์ของแต่ละกระบวนการ ดังนั้นบัญชี OAuth ที่มีข้อมูลเมตาของข้อมูลประจำตัวที่ตรงกันไม่จำเป็นต้องมีการเชื่อมต่อที่ตรงกัน IDs ข้อมูลระบุตัวตนของบัญชีที่ทราบจะมีความสำคัญเหนือกว่า IDs ในพื้นที่ที่ขัดแย้งกันในการแก้ไขพินและการขับไล่ที่มีการป้องกัน บันทึกที่ไม่มีตัวตน (หรือการขับไล่ผู้โทรที่ไม่มีตัวตน) จะรักษา ID guard ดั้งเดิมไว้ บัญชีที่ไม่มีข้อมูลระบุตัวตนการใช้งานที่เสถียรยังคงต้องมีการจับคู่ IDs ข้อผิดพลาด Redis หรือการเรียกที่เกิน 100 ms ถอยกลับไปเป็น SQLite ในเครื่อง ร้านค้าความสัมพันธ์ Redis แต่ละแห่งจะจำกัดการดำเนินการคงค้างไว้ที่ 8 ข้าม Redis ทันทีเมื่อเต็ม และปล่อยช่องเฉพาะเมื่องานพื้นฐานเสร็จสิ้น ไม่ใช่เมื่อถึงกำหนดเวลาของผู้โทร ในระหว่างที่ Redis หยุดทำงาน ไม่มีความจริงร่วมกัน: แต่ละอินสแตนซ์จะถอยกลับไปยังความสัมพันธ์เฉพาะที่ของตัวเอง เซสชันอาจปักหมุดใหม่หนึ่งครั้งต่ออินสแตนซ์ และอินสแตนซ์อาจแยกจากกัน ความเหนียวจะกลับมาบรรจบกันอีกครั้งผ่าน Redis เมื่อมันฟื้นตัว การหมดเวลาเกี่ยวข้องกับการรอ ไม่ใช่การส่ง EVAL ซึ่งอาจเกิดขึ้นหลังจากทางเลือกอื่น การเขียนการกำหนดเส้นทางจะเปรียบเทียบค่าที่แน่นอนที่สังเกตได้จากการตัดสินใจในการกำหนดเส้นทาง ไม่ใช่การอ่านเวลาการเปลี่ยนแปลงครั้งใหม่ การสังเกตที่พลาดหรือการสังเกตทางเลือก SQLite จะถูกเปรียบเทียบว่าเป็นคีย์ Redis ที่ขาดหายไป พินที่ล้าสมัยจะถูกแทนที่ด้วย CAS เดียว ดังนั้นคำสั่งที่ล่าช้าจะไม่สามารถแทนที่หรือลบพินที่ใหม่กว่าและแตกต่างออกไปได้ Redis อ่านค่าส่งคืนแบบอะตอมมิกและเซิร์ฟเวอร์ที่เหลือ TTL; ค่าบวก PTTL (หรือไม่มีการหมดอายุ) จะเป็นตัวกำหนดความมีชีวิตชีวา ไม่ใช่การประทับเวลา JSON ของผู้เขียนหรือนาฬิกาของผู้อ่าน สแน็ปช็อตในเครื่องจะแมปที่เหลือ TTL ถึงกำหนดเวลาท้องถิ่น คีย์ JSON ที่มีอยู่ยังคงสามารถอ่านได้ และไบต์ดิบของคีย์เหล่านั้นจะถูกเก็บไว้สำหรับ CASRedis เป็นแหล่งความจริงเพียงแห่งเดียวในขณะที่มันตอบ การแชร์การอัป การแตะ และการลบที่ได้รับการยืนยันจะเป็นการลบรายการในเครื่อง ไม่ต้องติดตั้งหรือรีเฟรช SQLite บนเส้นทาง Redis เก็บเฉพาะการตัดสินใจทางเลือกของอินสแตนซ์นี้จากข้อผิดพลาด Redis การหมดเวลา หรือความอิ่มตัวของการรับเข้า โดยมีขอบเขต TTL เหมือนเมื่อก่อน พินท้องถิ่นที่ขาดหายไปจากการหยุดทำงานในภายหลังทำให้ต้องเสียค่าเลือกใหม่หนึ่งครั้ง (พลาดแคชพร้อมท์หนึ่งครั้ง) ไม่ใช่บัญชีที่ผิดหรือถูกเพิกถอน การเพิกถอนที่ถูกปฏิเสธจะส่งคืนผู้ชนะที่แชร์และ TTL ที่เหลือแบบอะตอมมิก: การเลือกแบบปกติจะตรวจสอบกำหนดเวลาท้องถิ่นที่แมปไว้อีกครั้ง และใช้ผู้ชนะที่มีสิทธิ์ที่ยังมีชีวิตอยู่ แตะการใช้งานและการบันทึกสำหรับบัญชีนั้นโดยไม่ต้องเขียนที่ใช้ร่วมกันอีกครั้ง หากไม่พร้อมใช้งาน การเลือกจะคงผู้สมัครในพื้นที่ ปล่อยพินที่แชร์ไว้ไม่เปลี่ยนแปลง และส่งข้อความแก้ไขข้อบกพร่องหนึ่งข้อความ CAS ที่ถูกปฏิเสธไม่ได้เขียน SQLite; ข้อผิดพลาด Redis การหมดเวลา หรือความอิ่มตัวของการรับเข้าจะใช้การดำเนินการในเครื่องที่มีอยู่แทน หากการตอบกลับของการเปลี่ยนแปลงที่ส่งมาถึงหลังจากการหมดเวลา (ยอมรับ ปฏิเสธ หรือเกิดข้อผิดพลาด) การเปรียบเทียบและลบค่าซีเรียลไลซ์ที่แน่นอนแบบซิงโครนัสจะลบเฉพาะแถวทางเลือกของการหมดเวลาการหมดเวลาที่เหมือนกันของไบต์เท่านั้น ไม่มีการรอระหว่างการเปรียบเทียบและการลบ การเขียนการหยุดทำงานที่ใหม่กว่าจะยังคงอยู่ การไล่ออกที่มีการป้องกันจะลบ PIN ในเครื่องของบัญชีที่ล้มเหลวแม้ว่าจะปิด Redis แล้วก็ตาม และจะล้างอีกครั้งหลังจากยืนยันการไล่ออกที่แชร์แล้ว การตอบกลับที่แชร์ไว้ก่อนหน้านี้ไม่สามารถกู้คืน PIN ในเครื่องที่ถูกไล่ออกได้ เนื่องจากความสำเร็จที่แชร์ไม่เคยเขียน SQLite ทางเลือกสำรองของการหยุดทำงานในภายหลังสามารถ repin บัญชีได้ การเขียนที่ใช้ร่วมกันที่ยอมรับในภายหลังมีอยู่ใน Redis เท่านั้น Redis misses ไม่ปรึกษาสถานะทางเลือกในเครื่อง เมื่อปิดไดรเวอร์ พินที่เลือกใหม่จะยังคงรูปทรง SQLite JSON แบบสี่ฟิลด์แบบเดิมไว้ เฉพาะการกำหนดเส้นทาง Redis เท่านั้นที่เพิ่มข้อมูลระบุตัวตนของบัญชีที่แฮช พินที่ดึงมาล่วงหน้าจะถูกตรวจสอบอีกครั้งที่ขอบเขตการหมดอายุ การเลือกการไม่เช่า Redis จะอ่านร้านค้าซ้ำ แต่การวางแผนการเช่าแบบซิงโครนัสยังคงสามารถใช้พินที่ถูกขับออกระหว่างการดึงข้อมูลล่วงหน้าและการวางแผน (หน้าต่างความพยายามที่ดีที่สุดที่ยอมรับได้) ข้อตกลงการเช่าไม่สามารถสลับบัญชีได้หลังจากการอ้างสิทธิ์แบบถาวร: เมื่อถูกปฏิเสธ การเพิกถอนจะเก็บผู้สมัครที่อ้างสิทธิ์สำหรับคำขอนั้นเท่านั้น และทำให้ผู้ชนะที่ใช้ร่วมกันไม่ถูกแตะต้อง ดังนั้นข้อตกลงข้ามอินสแตนซ์จึงถูกผูกไว้บนเส้นทางนั้น ตารางที่เหลือยังคงมีผลอยู่: สิ่งนี้ไม่แชร์ความเหนียวของเซสชันคอมโบ, การหมุน Codex แบบเนทีฟ, เซมาฟอร์ของบัญชี, การล็อกเอาต์, ขีดจำกัดการใช้จ่าย, การกำหนดค่า หรือบันทึกการโทร
+ความสัมพันธ์ระหว่างเซสชันต่อบัญชียังสามารถแชร์ผ่าน Redis: ตั้ง `OMNIROUTE_SESSION_AFFINITY_STORE=redis` และ `REDIS_URL` ในแต่ละกระบวนการ โดยมีการตั้ง `REDIS_KEY_PREFIX` เดียวกันและค่าบวก `sessionAffinityTtlMs` พินจะแก้ไขข้อมูลประจำตัวบัญชีการใช้งานที่แฮชให้กับการเชื่อมต่อภายในที่มีสิทธิ์ของแต่ละกระบวนการ ดังนั้นบัญชี OAuth ที่มีข้อมูลเมตาของข้อมูลประจำตัวที่ตรงกันไม่จำเป็นต้องมีการเชื่อมต่อที่ตรงกัน IDs ข้อมูลระบุตัวตนของบัญชีที่ทราบจะมีความสำคัญเหนือกว่า IDs ในพื้นที่ที่ขัดแย้งกันในการแก้ไขพินและการขับไล่ที่มีการป้องกัน บันทึกที่ไม่มีตัวตน (หรือการขับไล่ผู้โทรที่ไม่มีตัวตน) จะรักษา ID guard ดั้งเดิมไว้ บัญชีที่ไม่มีข้อมูลระบุตัวตนการใช้งานที่เสถียรยังคงต้องมีการจับคู่ IDs ข้อผิดพลาด Redis หรือการเรียกที่เกิน 100 ms ถอยกลับไปเป็น SQLite ในเครื่อง ร้านค้าความสัมพันธ์ Redis แต่ละแห่งจะจำกัดการดำเนินการคงค้างไว้ที่ 8 ข้าม Redis ทันทีเมื่อเต็ม และปล่อยช่องเฉพาะเมื่องานพื้นฐานเสร็จสิ้น ไม่ใช่เมื่อถึงกำหนดเวลาของผู้โทร ในระหว่างที่ Redis หยุดทำงาน ไม่มีความจริงร่วมกัน: แต่ละอินสแตนซ์จะถอยกลับไปยังความสัมพันธ์เฉพาะที่ของตัวเอง เซสชันอาจปักหมุดใหม่หนึ่งครั้งต่ออินสแตนซ์ และอินสแตนซ์อาจแยกจากกัน ความเหนียวจะกลับมาบรรจบกันอีกครั้งผ่าน Redis เมื่อมันฟื้นตัว การหมดเวลาเกี่ยวข้องกับการรอ ไม่ใช่การส่ง EVAL ซึ่งอาจเกิดขึ้นหลังจากทางเลือกอื่น การเขียนการกำหนดเส้นทางจะเปรียบเทียบค่าที่แน่นอนที่สังเกตได้จากการตัดสินใจในการกำหนดเส้นทาง ไม่ใช่การอ่านเวลาการเปลี่ยนแปลงครั้งใหม่ การสังเกตที่พลาดหรือการสังเกตทางเลือก SQLite จะถูกเปรียบเทียบว่าเป็นคีย์ Redis ที่ขาดหายไป พินที่ล้าสมัยจะถูกแทนที่ด้วย CAS เดียว ดังนั้นคำสั่งที่ล่าช้าจะไม่สามารถแทนที่หรือลบพินที่ใหม่กว่าและแตกต่างออกไปได้ Redis อ่านค่าส่งคืนแบบอะตอมมิกและเซิร์ฟเวอร์ที่เหลือ TTL; ค่าบวก PTTL (หรือไม่มีการหมดอายุ) จะเป็นตัวกำหนดความมีชีวิตชีวา ไม่ใช่การประทับเวลา JSON ของผู้เขียนหรือนาฬิกาของผู้อ่าน สแน็ปช็อตในเครื่องจะแมปที่เหลือ TTL ถึงกำหนดเวลาท้องถิ่น คีย์ JSON ที่มีอยู่ยังคงสามารถอ่านได้ และไบต์ดิบของคีย์เหล่านั้นจะถูกเก็บไว้สำหรับ CASRedis เป็นแหล่งความจริงเพียงแหล่งเดียวในขณะที่มันตอบ การแชร์การอัป การแตะ และการลบที่ได้รับการยืนยันจะเป็นการลบรายการในเครื่อง ไม่ต้องติดตั้งหรือรีเฟรช SQLite บนเส้นทาง Redis เก็บเฉพาะการตัดสินใจทางเลือกของอินสแตนซ์นี้จากข้อผิดพลาด Redis การหมดเวลา หรือความอิ่มตัวของการรับเข้า โดยมีขอบเขต TTL เหมือนเมื่อก่อน พินท้องถิ่นที่ขาดหายไปจากการหยุดทำงานในภายหลังทำให้ต้องเสียค่าเลือกใหม่หนึ่งครั้ง (พลาดแคชพร้อมท์หนึ่งครั้ง) ไม่ใช่บัญชีที่ผิดหรือถูกเพิกถอน การเพิกถอนที่ถูกปฏิเสธจะส่งคืนผู้ชนะที่แชร์และ TTL ที่เหลือแบบอะตอมมิก: การเลือกแบบปกติจะตรวจสอบกำหนดเวลาท้องถิ่นที่แมปไว้อีกครั้ง และใช้ผู้ชนะที่มีสิทธิ์ที่ยังมีชีวิตอยู่ แตะการใช้งานและการบันทึกสำหรับบัญชีนั้นโดยไม่ต้องเขียนที่ใช้ร่วมกันอีกครั้ง หากไม่พร้อมใช้งาน การเลือกจะคงผู้สมัครในพื้นที่ ปล่อยพินที่แชร์ไว้ไม่เปลี่ยนแปลง และส่งข้อความแก้ไขข้อบกพร่องหนึ่งข้อความ CAS ที่ถูกปฏิเสธไม่ได้เขียน SQLite; ข้อผิดพลาด Redis การหมดเวลา หรือความอิ่มตัวของการรับเข้าจะใช้การดำเนินการในเครื่องที่มีอยู่แทน หากการตอบกลับของการเปลี่ยนแปลงที่ส่งมาถึงหลังจากการหมดเวลา (ยอมรับ ปฏิเสธ หรือเกิดข้อผิดพลาด) การเปรียบเทียบและลบค่าซีเรียลไลซ์ที่แน่นอนแบบซิงโครนัสจะลบเฉพาะแถวทางเลือกของการหมดเวลาการหมดเวลาที่เหมือนกันของไบต์เท่านั้น ไม่มีการรอระหว่างการเปรียบเทียบและการลบ การเขียนการหยุดทำงานที่ใหม่กว่าจะยังคงอยู่ การไล่ออกที่มีการป้องกันจะลบ PIN ในเครื่องของบัญชีที่ล้มเหลวแม้ว่าจะปิด Redis แล้วก็ตาม และจะล้างอีกครั้งหลังจากยืนยันการไล่ออกที่แชร์แล้ว การตอบกลับที่แชร์ไว้ก่อนหน้านี้ไม่สามารถกู้คืน PIN ในเครื่องที่ถูกไล่ออกได้ เนื่องจากความสำเร็จที่แชร์ไม่เคยเขียน SQLite ทางเลือกสำรองของการหยุดทำงานในภายหลังสามารถ repin บัญชีได้ การเขียนที่ใช้ร่วมกันที่ยอมรับในภายหลังมีอยู่ใน Redis เท่านั้น Redis misses ไม่ปรึกษาสถานะทางเลือกในเครื่อง เมื่อปิดไดรเวอร์ พินที่เลือกใหม่จะยังคงรูปทรง SQLite JSON แบบสี่ฟิลด์แบบเดิมไว้ เฉพาะการกำหนดเส้นทาง Redis เท่านั้นที่เพิ่มข้อมูลระบุตัวตนของบัญชีที่แฮช พินที่ดึงมาล่วงหน้าจะถูกตรวจสอบอีกครั้งที่ขอบเขตการหมดอายุ การเลือกการไม่เช่า Redis จะอ่านร้านค้าซ้ำ แต่การวางแผนการเช่าแบบซิงโครนัสยังคงสามารถใช้พินที่ถูกขับออกระหว่างการดึงข้อมูลล่วงหน้าและการวางแผน (หน้าต่างความพยายามที่ดีที่สุดที่ยอมรับได้) ข้อตกลงการเช่าไม่สามารถสลับบัญชีได้หลังจากการอ้างสิทธิ์แบบถาวร: เมื่อถูกปฏิเสธ การเพิกถอนจะเก็บผู้สมัครที่อ้างสิทธิ์สำหรับคำขอนั้นเท่านั้น และทำให้ผู้ชนะที่ใช้ร่วมกันไม่ถูกแตะต้อง ดังนั้นข้อตกลงข้ามอินสแตนซ์จึงถูกผูกไว้บนเส้นทางนั้น ตารางที่เหลือยังคงมีผลอยู่: สิ่งนี้ไม่แชร์ความเหนียวของเซสชันคอมโบ, การหมุน Codex แบบเนทีฟ, เซมาฟอร์ของบัญชี, การล็อกเอาต์, ขีดจำกัดการใช้จ่าย, การกำหนดค่า หรือบันทึกการโทร
 
-ฮาร์ดแวร์: `/v1/responses` ยาวพร้อมกันต่ออินสแตนซ์คือ a** งบประมาณหน่วยความจำ** คำถาม (ฮีป + บนเที่ยวบิน-ไบต์ / #10110) `N` อิสระ `DATA_DIR` ยังคงทวีคูณฮีป: โฮสต์ RAM ต้องครอบคลุม `N × cgroup` ไม่ใช่ "หนึ่ง 16 Gi pod ที่มี N = 8" ไม่เคย `replicas > 1` ในไฟล์ SQLite ไฟล์เดียว
+ฮาร์ดแวร์: `/v1/responses` ยาวพร้อมกันต่ออินสแตนซ์คือ a** หน่วยความจำงบประมาณ** คำถาม (ฮีป + บนเที่ยวบิน-ไบต์ / #10110) `N` อิสระ `DATA_DIR` ยังคงทวีคูณฮีป: โฮสต์ RAM ต้องครอบคลุม `N × cgroup` ไม่ใช่ "หนึ่ง 16 Gi pod ที่มี N = 8" ไม่เคย `replicas > 1` ในไฟล์ SQLite ไฟล์เดียว
 
 เขียนภาพร่าง (สองฮีป สองเล่ม — ไม่ใช่ `deploy.replicas: 2`):
 
@@ -752,55 +720,32 @@ volumes:
   omniroute-b-data:
 ```
 
-ความหนาแน่นในกระบวนการ (การบีบอัดออกจาก HTTP isolate) คือ [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023) คลัสเตอร์โลจิคัลหนึ่งคลัสเตอร์ในสถานะคงทนที่ใช้ร่วมกันคือ [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
+ความหนาแน่นในกระบวนการ (การบีบอัดออกจาก HTTP isolate) คือ [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023) คลัสเตอร์โลจิคัลหนึ่งคลัสเตอร์ในสถานะคงทนที่ใช้ร่วมกันคือ [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
 
-## ข้อผิดพลาดด้านภูมิภาคของ Gemini ภายใน Docker
+## ข้อผิดพลาดระดับภูมิภาคของ Gemini ภายใน Docker
 
-Google AI Studio / Gemini API อาจส่งคืน HTTP 400 พร้อม FAILED_PRECONDITION และ
-`User location is not supported for the API use.` การส่งคำขอจากโฮสต์ได้สำเร็จ
-ไม่ได้ยืนยันว่าคอนเทนเนอร์ใช้เส้นทางขาออกเดียวกัน ลำดับ DNS,
-การเชื่อมต่อ IPv4/IPv6, การกำหนดเส้นทาง VPN และพร็อกซีที่กำหนดไว้อาจแตกต่างกัน โปรดตรวจสอบ
-[ภูมิภาคที่ Google รองรับ](https://ai.google.dev/gemini-api/docs/available-regions)
-รวมถึงเส้นทางการเชื่อมต่อจริง ข้อผิดพลาดนี้เพียงอย่างเดียวไม่ได้บ่งชี้ว่า API key ไม่ถูกต้อง
+Google AI Studio / Gemini API สามารถส่งคืน HTTP 400 ด้วย FAILED_PRECONDITION และ `User location is not supported for the API use.` คำขอที่สำเร็จบนโฮสต์ไม่ได้พิสูจน์ว่าคอนเทนเนอร์ใช้เส้นทางขาออกเดียวกัน การสั่งซื้อ DNS, การเชื่อมต่อ IPv4/IPv6, การกำหนดเส้นทาง VPN และพร็อกซีที่กำหนดค่าอาจแตกต่างกัน ตรวจสอบ [ภูมิภาคที่รองรับของ Google](https://ai.google.dev/gemini-api/docs/available-regions) รวมถึงเส้นทางการเชื่อมต่อจริง ข้อผิดพลาดนี้เพียงอย่างเดียวไม่ได้ระบุคีย์ API ที่ไม่ถูกต้อง
 
-### ควรใช้พร็อกซีเฉพาะการเชื่อมต่อ
+### ต้องการพร็อกซีเฉพาะการเชื่อมต่อ
 
-ใช้ [การกำหนดค่าพร็อกซีแยกตามการเชื่อมต่อ](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-ของ OmniRoute สำหรับการเชื่อมต่อ Gemini ที่ได้รับผลกระทบ จากนั้นทำ **Test Connection** ซ้ำ
-และส่งคำขอขนาดเล็กโดยใช้โมเดลเดียวกัน วิธีนี้จำกัดการเปลี่ยนแปลงการกำหนดเส้นทางไว้เฉพาะการเชื่อมต่อนั้น
-ตรวจสอบว่าคอนเทนเนอร์สามารถเข้าถึงพร็อกซีได้ และการเชื่อมต่อเลือกใช้พร็อกซีนั้นจริง
-การเปลี่ยนเส้นทางไม่ได้รับประกันว่าจะผ่านเงื่อนไขด้านภูมิภาคของผู้ให้บริการต้นทาง
+ใช้ [การกำหนดค่าพร็อกซีต่อการเชื่อมต่อ](../ops/PROXY_GUIDE.md#4-level-proxy-system) ของ OmniRoute สำหรับการเชื่อมต่อ Gemini ที่ได้รับผลกระทบ จากนั้นทำซ้ำ** ทดสอบการเชื่อมต่อ** และขอเล็กๆ น้อยๆ กับรุ่นเดียวกัน ซึ่งจะทำให้การเปลี่ยนแปลงการกำหนดเส้นทางจำกัดขอบเขตการเชื่อมต่อนั้น ตรวจสอบว่าพร็อกซีสามารถเข้าถึงได้จากคอนเทนเนอร์ และการเชื่อมต่อเลือกพร็อกซีนั้นจริงๆ การเปลี่ยนเส้นทางไม่รับประกันสิทธิ์ของภูมิภาคต้นทาง
 
-### เปรียบเทียบระบบเครือข่ายของโฮสต์และคอนเทนเนอร์
+### เปรียบเทียบเครือข่ายโฮสต์และคอนเทนเนอร์
 
-ใช้ key, โมเดล และคำขอเดียวกันเมื่อเปรียบเทียบผลลัพธ์ที่ผ่านการยืนยันตัวตน และอย่า
-วางข้อมูลรับรอง รหัสผ่านพร็อกซี หรือ authorization header แบบเต็มลงใน issue
-ขั้นแรก ให้ตรวจสอบว่า resolver ของระบบปฏิบัติการเสนอ address family ใดบ้าง โดยใช้คำสั่งเดียวกัน
-บนโฮสต์และภายในคอนเทนเนอร์:
+รักษาคีย์ รุ่น และคำขอให้เหมือนกันเมื่อเปรียบเทียบผลลัพธ์ที่ผ่านการรับรองความถูกต้อง อย่าวางข้อมูลประจำตัว รหัสผ่านพร็อกซี หรือส่วนหัวการให้สิทธิ์ที่สมบูรณ์ลงในปัญหา ขั้นแรกให้ตรวจสอบว่าตระกูลที่อยู่ใดที่ตัวแก้ไข OS นำเสนอ โดยใช้คำสั่งเดียวกันบนโฮสต์และภายในคอนเทนเนอร์:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-แทนที่ `omniroute` ด้วยบริการที่คุณใช้งาน (เช่น `omniroute-web`) คำสั่งเหล่านี้
-จะแสดง address family โดยไม่เปิดเผยข้อมูลรับรองหรือที่อยู่ IP ค่า `6` ที่ส่งคืนมา
-แสดงเพียงว่ามีผลลัพธ์ DNS แบบ IPv6 เท่านั้น แต่ **ไม่ได้** ยืนยันว่ามีเส้นทาง IPv6 ที่ใช้งานได้หรือเข้าถึง API ได้
-ในกรณีที่ติดตั้ง `curl` ไว้ ให้เปรียบเทียบ `curl -4 -I https://generativelanguage.googleapis.com`
-กับ `curl -6 -I https://generativelanguage.googleapis.com` ในทั้งสองสภาพแวดล้อม
-การได้รับการตอบกลับ HTTP ยืนยันการเชื่อมต่อสำหรับการทดสอบนั้น แม้ว่าจะเป็นข้อผิดพลาด
-จากการไม่ได้ยืนยันตัวตนก็ตาม มีเพียงคำขอไปยังโมเดลที่ผ่านการยืนยันตัวตนเท่านั้นที่ใช้ทดสอบสิทธิ์การใช้งาน Gemini ได้
+แทนที่ `omniroute` ด้วยบริการที่คุณเรียกใช้ (เช่น `omniroute-web`) คำสั่งเหล่านี้จะพิมพ์ตระกูลที่อยู่โดยไม่มีข้อมูลประจำตัวหรือที่อยู่ IP `6` ที่ส่งคืนจะแสดงเฉพาะผลลัพธ์ IPv6 DNS เท่านั้น: เป็นเช่นนั้น** ไม่** พิสูจน์เส้นทาง IPv6 ที่ใช้งานได้หรือการเข้าถึง API ตำแหน่งที่ติดตั้ง `curl` ให้เปรียบเทียบ `curl -4 -I https://generativelanguage.googleapis.com` กับ `curl -6 -I https://generativelanguage.googleapis.com` ในทั้งสองสภาพแวดล้อม การตอบสนอง HTTP พิสูจน์การเชื่อมต่อสำหรับโพรบนั้น แม้ว่าจะเป็นข้อผิดพลาดที่ไม่ได้รับอนุญาตก็ตาม เฉพาะคำขอโมเดลที่ผ่านการรับรองความถูกต้องเท่านั้นที่ทดสอบคุณสมบัติ Gemini
 
-### ทางเลือกระดับโฮสต์: IPv6 ที่ใช้งานได้และนโยบาย resolver
+### ทางเลือกระดับโฮสต์: นโยบาย IPv6 และตัวแก้ไขการทำงาน
 
-ผู้รายงาน [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) สามารถกู้คืน
-การเข้าถึงในสภาพแวดล้อมของตนได้ด้วยการเปิดใช้งาน IPv6 ของคอนเทนเนอร์และเปลี่ยนการเลือกที่อยู่
-ของ glibc โปรดถือว่านี่เป็นทางเลือกเฉพาะสภาพแวดล้อม ตรวจสอบว่า IPv6 ของโฮสต์ใช้งานได้
-รวมถึง egress/การกำหนดเส้นทางของคอนเทนเนอร์และกฎไฟร์วอลล์ ก่อนปรับการตั้งค่าของ resolver
-การมีที่อยู่ ULA แบบส่วนตัวเพียงอย่างเดียวไม่ได้ยืนยันว่ามีการเชื่อมต่อ IPv6 สาธารณะ
+ผู้รายงานของ [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) คืนค่าการเข้าถึงในสภาพแวดล้อมของตนโดยเปิดใช้งานคอนเทนเนอร์ IPv6 และเปลี่ยนการเลือกที่อยู่ glibc ปฏิบัติต่อสิ่งนี้เป็นทางเลือกเฉพาะสภาพแวดล้อม ยืนยันกฎของโฮสต์ที่ทำงาน IPv6, คอนเทนเนอร์ egress/routing และไฟร์วอลล์ ก่อนที่จะปรับการกำหนดค่าตามความชอบของรีโซลเวอร์ ที่อยู่ ULA ส่วนตัวโดยตัวมันเองไม่ได้สร้างการเชื่อมต่อ IPv6 สาธารณะ
 
-สำหรับบริการที่เชื่อมต่อกับเครือข่ายเริ่มต้นของ Compose อยู่แล้ว ส่วนย่อยนี้จะเปิดใช้งาน
-IPv6 บนเครือข่ายดังกล่าว โดยให้คงการตั้งค่าที่เหลือของบริการ พอร์ต volume และการกำหนดค่าไว้:
+สำหรับบริการที่เชื่อมต่อกับเครือข่ายเริ่มต้นของ Compose แล้ว ส่วนนี้จะเปิดใช้งาน IPv6 บนเครือข่ายนั้น รักษาบริการ พอร์ต วอลุ่ม และการกำหนดค่าที่เหลือของคุณไว้:
 
 ```yaml
 networks:
@@ -808,30 +753,13 @@ networks:
     enable_ipv6: true
 ```
 
-สำหรับเครือข่ายที่มีชื่อ ให้เปิดใช้งานบนเครือข่ายที่บริการเชื่อมต่ออยู่จริง Docker สามารถ
-จัดสรร subnet แบบ ULA ได้ โปรดเลือก subnet ที่ระบุอย่างชัดเจนและไม่ทับซ้อนกันเฉพาะเมื่อเครือข่าย
-ของคุณต้องใช้เท่านั้น ดู [ระบบเครือข่าย IPv6 ของ Docker](https://docs.docker.com/engine/daemon/ipv6/)
-และ [ตัวเลือกเครือข่ายของ Compose](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6)
+สำหรับเครือข่ายที่มีชื่อ ให้เปิดใช้งานบนเครือข่ายที่บริการเข้าร่วมจริง Docker สามารถจัดสรรซับเน็ต ULA ได้ เลือกเครือข่ายย่อยที่ชัดเจนและไม่ทับซ้อนกันเมื่อเครือข่ายของคุณต้องการเท่านั้น ดูตัวเลือก [เครือข่าย Docker IPv6](https://docs.docker.com/engine/daemon/ipv6/) และ [เขียนเครือข่าย](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6)
 
-บน **อิมเมจที่ใช้ glibc** ไฟล์ `/etc/gai.conf` สามารถเปลี่ยนการเลือกที่อยู่ได้ Dockerfile
-ของ repository ปัจจุบันใช้ Debian ส่วนอิมเมจแบบกำหนดเองที่ใช้ musl ไม่รองรับกลไกเดียวกันนี้
-การปรับเปลี่ยนที่มีการรายงานจะเปลี่ยน label ของ ULA จาก `label fc00::/7 6` เป็น
-`label fc00::/7 1` ให้เริ่มจากตารางนโยบายฉบับเต็มของอิมเมจและคงรายการอื่นไว้:
-การเพิ่มรายการ `label` หรือ `precedence` จะแทนที่ตารางเริ่มต้นนั้น ดังนั้นไฟล์ที่มี
-เฉพาะบรรทัดที่เปลี่ยนแปลงจึงไม่เพียงพอ
-[เอกสารอ้างอิงการกำหนดค่า glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-อธิบายลักษณะการทำงานดังกล่าว ให้ bind-mount ไฟล์ที่ตรวจสอบแล้วแบบอ่านอย่างเดียวไว้ที่ `/etc/gai.conf`
-และสร้างบริการขึ้นใหม่เพื่อใช้การเปลี่ยนแปลง
+บน** รูปภาพที่ใช้ glibc** , `/etc/gai.conf` สามารถเปลี่ยนการเลือกที่อยู่ได้ Dockerfile ที่เก็บปัจจุบันใช้ Debian; รูปภาพที่ใช้ Musl แบบกำหนดเองไม่ได้ใช้กลไกนี้ร่วมกัน การปรับปรุงที่รายงานจะเปลี่ยนป้ายกำกับ ULA จาก `label fc00::/7 6` เป็น `label fc00::/7 1` เริ่มจากตารางนโยบายที่สมบูรณ์ของรูปภาพและคงรายการอื่นๆ ไว้: การเพิ่มรายการ `label` หรือ `precedence` จะแทนที่ตารางเริ่มต้นนั้น ดังนั้นไฟล์ที่มีเฉพาะบรรทัดที่เปลี่ยนแปลงจึงไม่เพียงพอ [การอ้างอิงการกำหนดค่า glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf) จะบันทึกความหมายเหล่านั้น ผูกไฟล์ที่ตรวจสอบแล้วแบบอ่านอย่างเดียวที่ `/etc/gai.conf` และสร้างบริการขึ้นใหม่เพื่อใช้งาน
 
-การดำเนินการนี้จะเปลี่ยนการเลือกที่อยู่ของระบบปฏิบัติการสำหรับ **ทราฟฟิกขาออกทั้งหมดในคอนเทนเนอร์นั้น**
-แต่ไม่ได้บังคับให้ทุกแอปพลิเคชันเลือก IPv6 เนื่องจากลำดับ DNS และการเลือกการเชื่อมต่อ
-ของ Node ก็มีผลเช่นกัน โดยเฉพาะอย่างยิ่ง `--dns-result-order=ipv4first` จะให้ความสำคัญกับ IPv4
-และไม่ใช่วิธีแก้ไขสำหรับความล้มเหลวที่เกิดขึ้นเฉพาะกับ IPv4 ดู [การจัดลำดับ DNS ของ Node](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder)
+สิ่งนี้จะเปลี่ยนการเลือกที่อยู่ OS สำหรับ** การรับส่งข้อมูลขาออกทั้งหมดในคอนเทนเนอร์นั้น** . ไม่ได้บังคับให้ทุกแอปพลิเคชันเลือก IPv6: ลำดับ DNS ของโหนดและการเลือกการเชื่อมต่อก็มีความสำคัญเช่นกัน โดยเฉพาะอย่างยิ่ง `--dns-result-order=ipv4first` ชอบ IPv4 และไม่ใช่วิธีการแก้ไขสำหรับความล้มเหลวของ IPv4-only ดู [การสั่งซื้อโหนด DNS](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder)
 
-ทดสอบ Gemini และผู้ให้บริการรายอื่นของคุณอีกครั้งหลังจากมีการเปลี่ยนแปลงระดับโฮสต์
-หากต้องการย้อนกลับ ให้ถอด mount ของ `gai.conf` แบบกำหนดเอง คืนค่าการกำหนดค่าเครือข่ายเดิม
-และสร้างบริการ/เครือข่ายที่ได้รับผลกระทบขึ้นใหม่ในช่วงเวลาบำรุงรักษา การสร้างเครือข่ายใหม่
-อาจรบกวนคอนเทนเนอร์อื่นที่เชื่อมต่ออยู่ อย่าลบ volume ข้อมูลถาวร
+ทดสอบ Gemini และผู้ให้บริการรายอื่นของคุณอีกครั้งหลังจากการเปลี่ยนแปลงระดับโฮสต์ หากต้องการย้อนกลับ ให้ลบการติดตั้ง `gai.conf` แบบกำหนดเอง คืนค่าการกำหนดค่าเครือข่ายก่อนหน้า และสร้าง service/network ที่ได้รับผลกระทบขึ้นใหม่ในระหว่างช่วงเวลาการบำรุงรักษา การสร้างเครือข่ายขึ้นใหม่สามารถขัดจังหวะคอนเทนเนอร์อื่นที่เชื่อมต่ออยู่ได้ อย่าลบวอลุ่มข้อมูลถาวร
 
 ## หมายเหตุสำคัญ
 

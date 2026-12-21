@@ -16,172 +16,173 @@
 > Inter-ը՝ կիրիլիցայի, հունարենի և վիետնամերենի համար, իսկ միայն `html[dir="rtl"]`-ի ներքո՝ Vazirmatn-ը արաբական գրի համար։
 > Յուրաքանչյուր պատկերակ Lucide-ի գրանշան է։
 
-## 1. Որտեղ են գտնվում տարրերը
+## 1. Որտեղ են գտնվում տարբեր բաները
 
-- **Կիտ։** `packages/ui-kit/src`-ը upstream `src/`-ի բայթ առ բայթ պատճենն է այն commit-ի դրությամբ, որը նշված է
-  `packages/ui-kit/UPSTREAM.md`-ում (այստեղ նաև գրանցված է լիցենզիայի թույլտվությունը)․ `PATCHES.md`-ը թվարկում է տեղային
-  patches-ը (ոչ մեկը)։ Այն օգտագործվում է որպես աղբյուր՝ առանց build-ի․ `next.config.mjs`-ը transpile է անում այն, իսկ
+- **Կոմպլեկտ։** `packages/ui-kit/src`-ը commit-ում ամրագրված upstream `src/`-ի բայթ առ բայթ պատճենն է, որը նշված է
+  `packages/ui-kit/UPSTREAM.md`-ում (այստեղ նաև գրանցված է լիցենզիայի թույլտվությունը), իսկ `PATCHES.md`-ը թվարկում է տեղային
+  patch-երը (չկան)։ Այն օգտագործվում է որպես սկզբնաղբյուր՝ առանց build-ի․ `next.config.mjs`-ը transpile է անում այն, իսկ
   `tsconfig.json`-ը քարտեզագրում է `@omniroute/ui-kit` → `packages/ui-kit/src` և `@omniroute/ui-kit/*` →
-  `packages/ui-kit/src/*` (`vitest.config.ts` և `vitest.mcp.config.ts`-ը պահում են նույն alias-ը)։ Կիտային
-  component-ը ներմուծեք դրա ենթուղով (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), երբեք
-  `@omniroute/ui-kit` barrel-ի միջոցով․ barrel-ը յուրաքանչյուր importer-ի մեջ ներբեռնում է բոլոր component-ները
-  (ներառյալ date picker-ը)։ Կիտի stylesheet-ը ներմուծվում է `src/app/globals.css`-ի միջոցով
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, ամբողջական sheet-ը՝ core `ci-ui.css`-ը և pattern-ների
-  բոլոր ընտանիքները)։
-- **Թոքեններ։** `packages/ui-kit/src/ci-tokens.css`-ը հայտարարում է `--ci-*` թոքենները․ `src/app/globals.css`-ը
-  դրանք կապում է OmniRoute-ի ժառանգական անուններին (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
+  `packages/ui-kit/src/*` (`vitest.config.ts` և `vitest.mcp.config.ts`-ը պարունակում են նույն alias-ը)։ Կոմպլեկտի
+  բաղադրիչը ներմուծեք դրա ենթաուղով (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), երբեք ոչ
+  `@omniroute/ui-kit` barrel-ի միջոցով․ barrel-ը յուրաքանչյուր importer-ի մեջ ներմուծում է բոլոր բաղադրիչները
+  (այդ թվում՝ date picker-ը)։ Կոմպլեկտի stylesheet-ը ներմուծվում է `src/app/globals.css`-ի միջոցով
+  (`@import "../../packages/ui-kit/src/ci-styles.css"`՝ ամբողջական stylesheet-ը՝ հիմնական `ci-ui.css`-ը և յուրաքանչյուր
+  pattern family)։
+- **Թոքեններ։** `packages/ui-kit/src/ci-tokens.css`-ը հայտարարում է `--ci-*` թոքենները, իսկ `src/app/globals.css`-ը
+  դրանք կապում է OmniRoute-ի հին անուններին (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
   `--table-*`, `--orch-status-*`, `--color-fd-*`), որպեսզի առկա `var(--color-*)` ընթերցումները և Tailwind-ի
-  utilities-ը շարունակեն աշխատել։ Նոր կոդը օգտագործում է Tailwind-ի utilities-ը (`bg-surface`, `text-text-muted`,
-  `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) կամ կիտային class-երը՝ երբեք hex արժեք
-  (`tests/unit/design-kit-bridge.test.ts`-ը պարտադրում է bridge-ը)։ `text-primary`-ը `--text-color-primary`-ի
-  միջոցով լուծվում է որպես `--color-primary-ink`, ուստի primary տեքստը մնում է ընթեռնելի, մինչդեռ
-  `bg-primary`/`border-primary`-ը պահպանում են accent մակերեսը․ Editions-ի դեպքում դա կիտի
-  `--ci-color-accent-active`-ն է (բաց թեմայում՝ խորը պղնձագույն `#99562f`, մուգում՝ պղնձագույն accent-ը),
-  իսկ Classic-ի դեպքում՝ բաց թեմայում lime-800-ը, մուգում՝ lime accent-ը։ Chart շարքերն օգտագործում են
+  utility-ները շարունակեն աշխատել։ Նոր կոդը օգտագործում է Tailwind-ի utility-ները (`bg-surface`, `text-text-muted`,
+  `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) կամ կոմպլեկտի class-երը՝ երբեք hex արժեք
+  (`tests/unit/design-kit-bridge.test.ts`-ը պարտադրում է bridge-ը)։ `text-primary`-ը `--text-color-primary`-ի միջոցով
+  լուծվում է որպես `--color-primary-ink`, այնպես որ հիմնական տեքստը մնում է ընթեռնելի, իսկ
+  `bg-primary`/`border-primary`-ը պահպանում են accent մակերեսը․ Editions-ի դեպքում դա կոմպլեկտի
+  `--ci-color-accent-active`-ն է (բաց ռեժիմում խորը պղնձագույն `#99562f`, մուգում՝ պղնձագույն accent-ը), իսկ Classic-ի
+  դեպքում՝ բաց ռեժիմում lime-800-ը և մուգում՝ lime accent-ը։ Գրաֆիկների շարքերը օգտագործում են
   `--color-chart-1` … `--color-chart-8`, որոնցից յուրաքանչյուրն ունի տեքստի համար անվտանգ
-  `--color-chart-N-ink` և անթափանց `--color-chart-N-subtle` chip-ի երանգ, որոնք նշանակվում են կիտի
-  series-ի հերթականությամբ (`ciChartSeriesOrder`)։
-- **Թեմաներ։** `<html className="ci-theme">` (`src/app/layout.tsx`)-ը փաստաթուղթը միացնում է կիտի թեմային։
-  Նախընտրությունը `light`, `dark` կամ `system` է (`THEME_CONFIG.defaultTheme = "system"`՝
-  `src/shared/constants/appConfig.ts`-ում)․ `system`-ը հետևում է `prefers-color-scheme`-ին։
-  `src/store/themeStore.ts`-ի `applyTheme()`-ը (որի արտացոլումն է `THEME_BOOT_SCRIPT`-ը, որը ներառված է
-  `src/app/layout.tsx`-ում և գործարկվում է hydration-ից առաջ) միաժամանակ սահմանում է
-  `data-theme="dark"|"light"` և միացնում `.dark` class-ը `<html>`-ի վրա։ Կիտի մուգ թոքենների հավաքածուն
-  հիմնված է `data-theme="dark"`-ի վրա (`packages/ui-kit/src/ci-tokens.css`), իսկ OmniRoute-ի սեփական մուգ
-  override-ները (`globals.css`-ի `.dark` block-ը) և ժառանգական Tailwind-ի `dark:` utilities-ը հիմնված են
-  `.dark` class-ի վրա։ Accent գույնի preset-ներ չկան․ accent-ը միշտ գալիս է կիտից, իսկ հին build-ից պահպանված
-  preset-ը հեռացվում է store-ի բեռնման ժամանակ։
-- **Պալիտրաներ։** Երկու պալիտրա կա, երկուսն էլ կիտից (`src/shared/constants/appearancePalette.ts`)՝ `editions`-ը,
-  որը լռելյայնն է, և `classic`-ը։ Editions-ը `<html>`-ի վրա կիտի `data-ci-appearance="editions"` attribute-ն է,
-  որը `ci-editions.css`-ը (`ci-ui.css`-ի միջոցով ներմուծված) համադրում է `data-theme`-ի հետ․ Classic-ը
-  attribute-ի բացակայությունն է։ Root layout-ը server-render է անում attribute-ը, ուստի ոչինչ չպահպանած
-  (կամ JS չունեցող) այցելուն Editions-ը ստանում է բոլոր մակերեսներում՝ dashboard-ում, login-ում, `/status`-ում,
-  error էջերում, `/docs`-ում և PWA-ում։ Ընտրությունը պահպանվում է theme-ի կողքին նույն `theme` store-ում
-  (`palette`, `setPalette()`, `applyPalette()`՝ `src/store/themeStore.ts`-ում) և paint-ից առաջ կիրառվում է
-  `THEME_BOOT_SCRIPT`-ի միջոցով (`src/shared/utils/themeBootScript.ts`, որը layout-ի `<head>`-ում inline է),
-  որը attribute-ը հեռացնում է միայն այն դեպքում, երբ պահպանված palette-ը `"classic"` է․ `src/app/global-error.tsx`-ը,
-  գտնվելով root layout-ից դուրս, այն կիրառում է նույն store-ից։ `data-ci-appearance`-ը մի դրեք որևէ այլ element-ի վրա․
-  կիտը դրան համապատասխանեցնում է `html:root:has([data-ci-appearance="editions"])` selector-ը, ուստի մեկ
-  descendant-ն ամբողջ փաստաթուղթը կփոխի։ Editions-ի `data-ci-editions-variant="landing"` variant-ը նախատեսված է
-  marketing էջերի, ոչ թե dashboard-ի համար։ Browser chrome-ի համար server-ը լռելյայն՝ Editions-ը, render է անում
-  `viewport.themeColor`-ում (`prefers-color-scheme`-ի յուրաքանչյուր արժեքի համար մեկ tag) և web manifest-ում․
-  `src/shared/constants/pwaThemeColors.ts`-ի `PWA_THEME_COLORS`-ը Editions-ի
-  `--ci-color-background`-ի միակ mirror-ն է (`#f3f1e9` / `#11120f`), որը pin է արված `ci-editions.css`-ին
-  `tests/unit/pwa-theme-colors.test.ts`-ի միջոցով։ Ակտիվ `<meta name="theme-color">`-ը այնուհետև հետևում է
-  պահպանված palette-ին և mode-ին․ `THEME_BOOT_SCRIPT`-ը tag-երը վերագրում է paint-ից առաջ, իսկ theme store-ի
-  actions-ը դա անում են յուրաքանչյուր փոփոխության ժամանակ (`resolveThemeColor()` /
-  `applyThemeColor()`՝ `src/shared/utils/themeColorMeta.ts`-ում, `CLASSIC_PAGE_BACKGROUND`-ը կարդալով
-  կիտի `ciTokens`-ից)։ Բացահայտ light/dark theme-ը յուրաքանչյուր tag սահմանում է այդ mode-ին, իսկ `system`-ը
-  պահում է մեկ գույն յուրաքանչյուր scheme-ի համար։ Manifest-ը մնում է Editions․ այն fetch է արվում մեկ անգամ
-  յուրաքանչյուր install-ի համար՝ առանց նախընտրության։ Monaco-ն իր գույները կարդում է probe-ից
-  (`monacoKitTheme.ts`)․ Editions-ի դեպքում probe-ի ընթերցումը մեկ synchronous pass-ի համար փոխում է root-ի
-  `data-theme`-ը, քանի որ կիտը Editions-ի light/dark-ը որոշում է root-ից։
-- **Բաղադրիչներ (adapters)։** `src/shared/components/index.tsx`-ը պահպանում է OmniRoute-ի component API-ն
-  (նույն անունները, default exports-ը և props-ը), իսկ դրա տակ գտնվող primitives-ը կիտի վրա կառուցված adapters են․
-  ձևեր (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlay-ներ և feedback
-  (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
-  կառուցվածք (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) և աղյուսակներ
-  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`)։ Adapter-ը ներմուծում է կիտի
-  component-ը ենթուղով և ժառանգական props-ը քարտեզագրում դրա վրա․ օրինակ՝ `Button variant="primary"`-ը կիտի
-  `default` button-ն է (`--ci-button-primary-*`՝ բաց թեմայում inverse մակերեսը, մուգում՝ accent-ը՝ իր
-  `--ci-color-accent-foreground` ink-ով), `danger`-ը `destructive`-ն է, իսկ `warning`-ը կիտի `warning`
-  button-ն է։ `Badge`-ի status variant-ները կիտի tone-երն են, իսկ `<option>` children-ով `Select`-ը render է անում
-  կիտի `NativeSelect`-ը։
-  Երկու adapter ներմուծվում են path-ով, ոչ թե index-ից՝
-  `InteractiveTableRow`
-  (`src/shared/components/InteractiveTableRow.tsx`), կիտի `TableRow`, որը ընդունում է `onActivate` և
-  `selected` և արձագանքում է Tab, Enter ու Space ստեղներին, և
-  `CodePreview`
-  (`src/shared/components/CodePreview.tsx`), կիտի code block-ը՝ իր copy labels-ները թարգմանված։
-  `tests/unit/ui/adapters/*.test.tsx`-ը pin է անում յուրաքանչյուր adapter-ը։
-- **Shell.** `src/app/(dashboard)/layout.tsx`-ը ցուցադրում է `DashboardLayout`-ը, որն էլ ցուցադրում է
-  `src/shared/components/layouts/DashboardShell.tsx`-ը՝ kit-ի `SidebarProvider` / `Sidebar` /
-  `SidebarInset`-ով (`packages/ui-kit/src/sidebar.tsx`), իսկ OmniRoute-ի նավիգացիայի տրամաբանությունը գտնվում է
-  `src/shared/components/Sidebar.tsx`-ում։ `#main-content`-ին տանող «անցնել բովանդակությանը» հղումը առաջին ֆոկուսավորվող
-  տարրն է։ `src/shared/components/Header.tsx`-ը պարունակում է kit-ի `SidebarTrigger`-ը (shell-ի միակ sidebar-ի
-  փոխարկիչը), Keak-ի `ProductSwitcher`-ը և հրամանների վահանակը բացող տարրը․ այն երթուղու վերնագիրը ցուցադրում է միայն
-  այն ժամանակ, երբ `#main-content`-ի ներսում kit-ի `PageHeader` (`.ci-page-header`) տեղադրված չէ, այնպես որ սեփական
+  `--color-chart-N-ink` և անթափանց `--color-chart-N-subtle` chip-ի երանգ, որոնք նշանակվում են կոմպլեկտի շարքերի
+  հերթականությամբ (`ciChartSeriesOrder`)։
+- **Թեմաներ։** `<html className="ci-theme ci-scrollbars">`-ը (`src/app/layout.tsx`) փաստաթուղթը միացնում է կոմպլեկտի
+  թեմային և կոմպլեկտի scrollbar-ներին (`--ci-scrollbar-*` թոքեններ․ `globals.css`-ը սեփական scrollbar կանոն չունի,
+  և որևէ տարր չպետք է սահմանի `scrollbar-width` կամ `scrollbar-color`, քանի որ դա Chromium-ում և Safari-ում կհեռացնի
+  կոմպլեկտի ոճավորումը․ երկու դեպքն էլ վերահսկում է `tests/unit/design-kit-bridge.test.ts`-ը)։ Նախապատվությունը
+  `light`, `dark` կամ `system` է (`THEME_CONFIG.defaultTheme = "system"`՝ `src/shared/constants/appConfig.ts`-ում․
+  `system`-ը հետևում է `prefers-color-scheme`-ին)։ `src/store/themeStore.ts`-ի `applyTheme()`-ը
+  (`THEME_BOOT_SCRIPT`-ի կողմից կրկնօրինակված, որը ներդրված է `src/app/layout.tsx`-ում և աշխատում է hydration-ից առաջ)
+  սահմանում է `data-theme="dark"|"light"` և միաժամանակ միացնում կամ անջատում է `<html>`-ի `.dark` class-ը։
+  Կոմպլեկտի մուգ թոքենների հավաքածուն հիմնված է `data-theme="dark"`-ի վրա
+  (`packages/ui-kit/src/ci-tokens.css`), իսկ OmniRoute-ի սեփական մուգ override-ները (`globals.css`-ի `.dark` block-ը)
+  և Tailwind-ի հին `dark:` utility-ները՝ `.dark` class-ի վրա։ Accent գույնի նախադրված տարբերակներ չկան․ accent-ը
+  միշտ գալիս է կոմպլեկտից, իսկ հին build-ից պահպանված preset-ը հեռացվում է store-ի բեռնման ժամանակ։
+- **Գունապնակներ։** Երկու գունապնակ կա, երկուսն էլ կոմպլեկտից (`src/shared/constants/appearancePalette.ts`)՝
+  լռելյայն `editions`-ը և `classic`-ը։ Editions-ը `<html>`-ի վրա կոմպլեկտի
+  `data-ci-appearance="editions"` attribute-ն է, որը `ci-editions.css`-ը (`ci-ui.css`-ի միջոցով ներմուծված)
+  համադրում է `data-theme`-ի հետ։ Classic-ը attribute-ի բացակայությունն է։ Root layout-ը attribute-ը render է անում
+  server-side, ուստի ոչինչ չպահպանած (կամ JS չունեցող) այցելուն յուրաքանչյուր մակերեսում՝ dashboard-ում, login-ում,
+  `/status`-ում, error pages-ում, `/docs`-ում և PWA-ում, ստանում է Editions։ Ընտրությունը պահպանվում է theme-ի կողքին՝
+  նույն `theme` store-ում (`palette`, `setPalette()`, `applyPalette()`՝ `src/store/themeStore.ts`-ում) և paint-ից
+  առաջ կիրառվում է `THEME_BOOT_SCRIPT`-ի միջոցով (`src/shared/utils/themeBootScript.ts`, որը layout-ի `<head>`-ում
+  ներդրված է). այն attribute-ը հեռացնում է միայն այն դեպքում, երբ պահպանված palette-ը `"classic"` է։
+  `src/app/global-error.tsx`-ը, որը root layout-ից դուրս է, այն կիրառում է նույն store-ից։ `data-ci-appearance`-ը
+  մի դրեք որևէ այլ տարրի վրա․ կոմպլեկտը այն համադրում է `html:root:has([data-ci-appearance="editions"])`-ի միջոցով,
+  ուստի մեկ descendant-ն ամբողջ փաստաթուղթը կփոխի։ Editions-ի `data-ci-editions-variant="landing"` տարբերակը
+  նախատեսված է marketing pages-ի, ոչ թե dashboard-ի համար։
+  Բրաուզերի chrome-ը server-side render է անում լռելյայն՝ Editions-ը, `viewport.themeColor`-ում
+  (`prefers-color-scheme`-ի համար մեկ tag) և web manifest-ում՝ `PWA_THEME_COLORS`-ը
+  `src/shared/constants/pwaThemeColors.ts`-ում, Editions-ի `--ci-color-background`-ի
+  (`#f3f1e9` / `#11120f`) միակ mirror-ը, որը `tests/unit/pwa-theme-colors.test.ts`-ը կապում է `ci-editions.css`-ին։
+  Ակտիվ `<meta name="theme-color">`-ը այնուհետև հետևում է պահպանված palette-ին և mode-ին․ `THEME_BOOT_SCRIPT`-ը
+  վերաշարադրում է tag-երը paint-ից առաջ, իսկ theme store-ի գործողությունները դա անում են յուրաքանչյուր փոփոխության
+  ժամանակ (`resolveThemeColor()` / `applyThemeColor()`՝ `src/shared/utils/themeColorMeta.ts`-ում,
+  `CLASSIC_PAGE_BACKGROUND`-ը կարդալով կոմպլեկտի `ciTokens`-ից)։ Բացահայտ light/dark theme-ը յուրաքանչյուր tag
+  սահմանում է համապատասխան mode-ի վրա, իսկ `system`-ը պահում է մեկ գույն յուրաքանչյուր scheme-ի համար։ Manifest-ը
+  մնում է Editions․ այն բեռնվում է մեկ անգամ յուրաքանչյուր տեղադրման համար՝ առանց նախապատվության։ Monaco-ն իր գույները
+  կարդում է probe-ից (`monacoKitTheme.ts`)․ Editions-ի դեպքում probe-ի ընթերցումը մեկ synchronous pass-ի համար
+  փոխում է root-ի `data-theme`-ը, քանի որ կոմպլեկտը Editions-ի light/dark-ը լուծում է root-ից։
+- **Բաղադրիչներ (ադապտերներ)։** `src/shared/components/index.tsx`-ը պահպանում է OmniRoute-ի բաղադրիչների API-ն
+  (նույն անունները, default export-երը և props-երը), իսկ դրա հիմքում եղած primitive-ները կոմպլեկտի վրա հիմնված
+  ադապտերներ են՝ forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays և
+  feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
+  structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) և tables
+  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`)։ Ադապտերը կոմպլեկտի բաղադրիչը
+  ներմուծում է ենթաուղով և հին props-երը քարտեզագրում է դրա վրա․ օրինակ՝ `Button variant="primary"`-ը կոմպլեկտի
+  `default` button-ն է (`--ci-button-primary-*`՝ բաց ռեժիմում հակադարձ մակերեսը, մուգում՝ accent-ը իր
+  `--ci-color-accent-foreground` ink-ով), `danger`-ը `destructive` է, իսկ `warning`-ը՝ կոմպլեկտի `warning` button-ը։
+  `Badge`-ի status variant-ները կոմպլեկտի tone-ներն են, իսկ `<option>` children-ով `Select`-ը render է անում կոմպլեկտի
+  `NativeSelect`-ը։
+  Մեկ ադապտեր ներմուծվում է path-ով, ոչ թե index-ից՝ `CodePreview`
+  (`src/shared/components/CodePreview.tsx`)՝ կոմպլեկտի code block-ը՝ թարգմանված copy label-ներով։
+  Սեղմվող table row-ը ադապտեր չունի․ դա կոմպլեկտի `TableRow`-ն է՝ `onActivate` և `selected` հատկություններով։
+  `tests/unit/ui/adapters/*.test.tsx`-ը ամրագրում է յուրաքանչյուր ադապտեր։
+- **Shell։** `src/app/(dashboard)/layout.tsx`-ը մատուցում է `DashboardLayout`-ը, որը shell-ը փաթեթավորում է
+  `KitLabelsProvider`-ում (kit-ի տեքստերը մեկ անգամ սահմանվում են յուրաքանչյուր էկրանի համար․ թարգմանված նախադասությունը, որը անվանում է
+  աղյուսակի մշտական ոլորման գոտին) և մատուցում է
+  `src/shared/components/layouts/DashboardShell.tsx`-ը․ kit-ի `SidebarProvider` / `Sidebar` /
+  `SidebarInset`-ը (`packages/ui-kit/src/sidebar.tsx`)՝ OmniRoute-ի նավիգացիոն տրամաբանությամբ
+  `src/shared/components/Sidebar.tsx`-ում։ `#main-content`-ին անցնելու հղումը առաջին ֆոկուսավորվող
+  տարրն է։ `src/shared/components/Header.tsx`-ը պարունակում է kit-ի `SidebarTrigger`-ը (shell-ի միակ
+  sidebar-ի փոխարկիչը), Keak-ի `ProductSwitcher`-ը և հրամանների վահանակը բացող տարրը․ այն ցուցադրում է երթուղու վերնագիրը միայն այն ժամանակ,
+  երբ `#main-content`-ի ներսում kit-ի որևէ `PageHeader` (`.ci-page-header`) մոնտաժված չէ, ուստի սեփական
   `PageHeader` ունեցող էջն ունի մեկ `h1`։ `src/shared/components/CommandPalette.tsx`-ը kit-ի `Dialog` է։
-- **Icons.** `<Icon name="material_name">`-ը (`src/shared/components/Icon.tsx`) լուծում է անունը (էկրանների կողմից
-  օգտագործվող Material Symbols-ի բառապաշարը) `ICON_MAP`-ի (`src/shared/constants/iconMap.ts`) միջոցով՝ այն
-  համապատասխանեցնելով Lucide-ի glyph-ին։ Material Symbols-ի տառատեսակն ու փաթեթը հեռացված են․ քարտեզում բացակայող
-  անունը ցուցադրում է չեզոք տեղապահ glyph (`data-icon-missing="true"`) և production-ից դուրս գրանցում է console-ի
-  նախազգուշացում։ `npm run gen:icon-map`-ը տպում է օգտագործվող, բայց քարտեզում բացակայող անունները
+- **Պատկերակներ։** `<Icon name="material_name">`-ը (`src/shared/components/Icon.tsx`) անունը (Material Symbols-ի
+  բառապաշարը, որն օգտագործում են էկրանները) `ICON_MAP`-ի (`src/shared/constants/iconMap.ts`) միջոցով փոխակերպում է Lucide-ի պատկերակի։ Material Symbols-ի տառատեսակն ու փաթեթը հեռացված են․ քարտեզում բացակայող անունը ցուցադրում է չեզոք փոխարինող պատկերակ (`data-icon-missing="true"`) և production-ից դուրս գրանցում է console-ի նախազգուշացում։ `npm run gen:icon-map`-ը տպում է օգտագործվող, սակայն քարտեզում բացակայող անունները
   (`tests/unit/icon-map-coverage.test.ts`-ը ձախողվում է Lucide-ի պատկերակ չունեցող ցանկացած անվան դեպքում,
   իսկ `tests/unit/icon-map-object-values.test.ts`-ը ստուգում է lookup օբյեկտներում պահվող անունները)․
   `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]`-ը բառացի
-  `<span className="material-symbols-outlined">` span-երը վերագրում է `<Icon>`-ի։
-- **Brand.** `src/shared/components/OmniRouteLogo.tsx`-ը փաթեթավորում է kit-ը․ լռելյայն արտահանումը՝ `OmniRouteLogo`,
-  ցուցադրում է `ProductIcon product="omniroute" variant="glyph"` (ներկառուցված SVG, անվտանգ `basePath`-ի
-  համար), իսկ `OmniRouteLockup`-ը ցուցադրում է `ProductLockup product="omniroute"` (հասանելիության անունը՝
-  «Keak OmniRoute») կամ, white-label օպերատորների դեպքում, նրանց սեփական `name`/`logoSrc`-ը։ Արտադրանքի փոխարկիչի
-  ուղղությունները գտնվում են `src/shared/constants/keakProducts.ts`-ում (`KEAK_PRODUCT_LINKS`,
-  `KEAK_ACTIVE_PRODUCT`)։ Ինքնուրույն էկրանները՝ `src/app/login/page.tsx`, `src/app/status/page.tsx`,
-  `src/app/maintenance/page.tsx`, `src/app/offline/page.tsx`, `src/app/not-found.tsx` և
-  `src/shared/components/ErrorPageScaffold.tsx`, ցուցադրում են lockup-ը․ `tests/unit/brand-pages-static.test.ts`-ը
-  ապահովում է դրա առկայությունը։
+  `<span className="material-symbols-outlined">` span-ները վերագրում է `<Icon>`-ի։
+- **Բրենդ։** `src/shared/components/OmniRouteLogo.tsx`-ը փաթեթավորում է kit-ը․ լռելյայն արտահանվող `OmniRouteLogo`-ը
+  մատուցում է `ProductIcon product="omniroute" variant="glyph"` (ներկառուցված SVG, անվտանգ `basePath`-ի համար),
+  իսկ `OmniRouteLockup`-ը մատուցում է `ProductLockup product="omniroute"` (մատչելի անվանումը՝ «Keak OmniRoute») կամ, white-label օպերատորների համար, նրանց սեփական `name`/`logoSrc`-ը։ Product-switcher-ի ուղղությունները գտնվում են
+  `src/shared/constants/keakProducts.ts`-ում (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`)։ Ինքնուրույն
+  էկրանները՝ `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` և `src/shared/components/ErrorPageScaffold.tsx`
+  — ցուցադրում են lockup-ը․ `tests/unit/brand-pages-static.test.ts`-ը վերահսկում է դա։
 
 ## 2. Կանոններ
 
-1. Միայն թոքեններ, երբեք՝ լիտերալներ։ Նպատակային կերպով պահպանվող բացառություններն են միշտ մուգ կոնսոլի տերմինալը և
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), kit-ի կարգավիճակի պալիտրայի լուծված hex-արտացոլիչը՝
-   այն կանչողների համար, որոնց անհրաժեշտ է լիտերալ hex։ Կատեգորիական պալիտրաներն այլևս բացառություն չեն․
-   դրանք օգտագործում են kit-ի ութ գծապատկերային թոքենները (`--color-chart-1..8`, ինչպես նաև `-ink`/`-subtle`)՝
-   kit-ի շարքերի հերթականությամբ, `src/shared/utils/categoricalPalette.ts`-ի միջոցով, իսկ երթուղավորման
-   ռազմավարությունների համար՝ `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`-ի միջոցով։
-   ReactFlow-ի կողերը և orchestration canvas-ը կարդում են թեմային համապատասխան `--orch-status-*` փոփոխականները
-   (`src/shared/components/flow/edgeStyles.ts`)։
-2. Երբեք ձեռքով մի փոփոխեք `packages/ui-kit/src`-ը․ համաժամացրեք `scripts/dev/sync-ui-kit.sh <commit>`-ով․
-   pre-commit դարպասը՝ `npm run check:ui-kit-snapshot` (`.husky/pre-commit`), ձախողվում է pinned upstream
-   commit-ից տարբերվող ցանկացած բայթի դեպքում (այն բաց է թողնում ստուգումը նախազգուշացմամբ, երբ upstream
-   clone-ը՝ `UI_KIT_CLONE` կամ `_references/cheaper-inference-ui-kit`, բացակայում է)։ Երբ kit-ում ինչ-որ բան չկա,
-   շրջանցեք դա adapter-ում կամ էկրանին և խնդրեք upstream-ին ավելացնել այն։
-3. Kit-ի տեքստային լռելյայն արժեքներն անգլերեն են (`label = "Loading"`, `loadingLabel = "Loading table"`…)․
-   ամեն անգամ, երբ kit-ի բաղադրիչը տեքստ է ցուցադրում, փոխանցեք թարգմանված տողեր `useTranslations(...)`-ից։
-4. Tailwind-ի utility-ներն առավելություն ունեն kit-ի բաղադրիչների դասերի նկատմամբ (kit-ը հայտարարում է
-   `@layer theme, base, components, utilities`, իսկ դրա կանոնները գտնվում են `components`-ում)․
-   օգտագործեք utility-ներ տարածության և դասավորության համար, ոչ թե kit-ի բաղադրիչները վերագունավորելու։
-   Տպագրությունն այս կանոնի բացառությունն է․ `packages/ui-kit/src/ci-typography.css`-ը ներմուծվում է
-   որևէ layer-ից դուրս, ուստի դրա tag-երի կանոնները գերազանցում են utility-ներին։ Weight, `tracking-*` և
-   `leading-*` դասերը ազդեցություն չունեն `h1`–`h6`-ի վրա, weight-ը և `tracking-*`-ը ազդեցություն չունեն
-   աղյուսակի բջիջների վրա, իսկ weight-ը ազդեցություն չունի կոճակների վրա
-   (`tests/unit/dead-typography-classes.test.ts`-ը մերժում է դրանք այդտեղ)․ `font-mono`-ն ազդեցություն չունի
-   `th`, `td`, `button`, `input` և `textarea` տարրերի վրա։ Չափի, գույնի և `uppercase` utility-ները շարունակում
-   են կիրառվել։
-5. Վերնագրեր․ էջերի և բաժինների վերնագրերի համար օգտագործեք `.ci-heading`, իսկ `.ci-dashboard-display`-ը՝
-   միայն մեծ, նոսր դասավորված ցուցադրական տեքստի համար, օրինակ՝ սխալի էջի կարգավիճակի կոդի։ Երկուսն էլ
-   օգտագործում են Switzer։
-6. `tests/unit/dashboard-kit-sweep.test.ts`-ը վերահսկում է kit-ի կիրառումը․ `src/app`-ի կամ
-   `src/shared/components`-ի ներքո Material ligature span չի թույլատրվում․ dashboard-ի ծառում
-   (`src/app/(dashboard)` և `src/shared/components`) չեն թույլատրվում raw `<select>`, `<textarea>` կամ `<table>`,
-   ինչպես նաև ձեռքով ստեղծված `role="dialog"`՝ նշված բացառություններից դուրս
-   (`Select` adapter-ի native branch-ը, `RequestLoggerDetail`)․ այնտեղ յուրաքանչյուր raw `<button>` կամ
-   `<input>` պետք է ունենա `kit-exception:` պարունակող մեկնաբանություն (պատճառով), որը դրանից վերև ավարտվում է
-   առավելագույնը 3 տողում․ պալիտրայի երանգները և `dark:` տարբերակները թույլատրվում են միայն այն ֆայլերում,
-   որոնք թվարկում է թեստը։
-7. PR-ից առաջ ստուգեք երկու թեմաներն էլ և 390 px viewport-ը (սքրինշոթներ)․ `tests/e2e/a11y.spec.ts`-ը
-   գործարկում է axe-ը։
-8. Գույնի utility-ն պետք է անվանի `@theme` block-ի թոքենը `src/app/globals.css`-ում․ այնտեղ չլինող անունը
-   (`text-text`, `bg-bg-muted`, `text-danger`…) CSS չի ստեղծում, և տարրը պահպանում է ժառանգված գույնը
+1. Միշտ օգտագործել թոքեններ, ոչ երբեք՝ լիտերալներ։ Նպատակային կերպով պահպանված բացառություններն են՝ մշտապես մուգ կոնսոլային տերմինալը և
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`)՝ kit-ի կարգավիճակի գունապնակի լուծված hex-ի արտացոլումը այն կանչողների համար,
+   որոնց անհրաժեշտ է լիտերալ hex։ Կատեգորիական գունապնակներն այլևս բացառություն չեն․ դրանք հիմնված են kit-ի ութ գծապատկերային
+   թոքենների վրա (`--color-chart-1..8`, ինչպես նաև `-ink`/`-subtle`)՝ kit-ի շարքերի հերթականությամբ, `src/shared/utils/categoricalPalette.ts`-ի
+   միջոցով, իսկ երթուղավորման ռազմավարությունների համար՝
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`-ի միջոցով։ ReactFlow-ի կողերը և orchestration canvas-ը կարդում են թեմայից
+   կախված `--orch-status-*` փոփոխականները (`src/shared/components/flow/edgeStyles.ts`)։
+2. Երբեք ձեռքով մի փոփոխեք `packages/ui-kit/src`-ը․ համաժամացրեք `scripts/dev/sync-ui-kit.sh <commit>`-ի միջոցով։ Նախնական commit-ի
+   ստուգման դարպասը՝ `npm run check:ui-kit-snapshot` (`.husky/pre-commit`), ձախողվում է, երբ որևէ բայթ տարբերվում է ամրագրված upstream commit-ից
+   (այն զգուշացմամբ բաց է թողնում ստուգումը, երբ upstream clone-ը՝ `UI_KIT_CLONE` կամ `_references/cheaper-inference-ui-kit`, բացակայում է)։
+   Երբ kit-ում ինչ-որ բան չկա, լուծեք խնդիրը adapter-ում կամ էկրանում և դիմեք upstream-ին՝ այն ավելացնելու համար։
+3. Kit-ի տեքստային կանխադրված արժեքները անգլերեն են (`label = "Loading"`, `loadingLabel = "Loading table"`…)․ kit-ի որևէ բաղադրիչի
+   կողմից տեքստ ցուցադրելիս միշտ փոխանցեք թարգմանված տողերը `useTranslations(...)`-ից։
+4. Tailwind-ի utility-ները գերակայում են kit-ի բաղադրիչների դասերից (kit-ը հայտարարում է
+   `@layer theme, base, components, utilities`, իսկ դրա կանոնները գտնվում են `components`-ում)․ տարածության և դասավորության համար
+   օգտագործեք utility-ներ, բայց ոչ kit-ի բաղադրիչների գույնը փոխելու նպատակով։ Տպագրությունը բացառություն է․
+   `packages/ui-kit/src/ci-typography.css`-ը ներմուծվում է որևէ layer-ից դուրս, ուստի դրա tag-ի կանխադրված արժեքները գերակայում են
+   utility-ներին։ Weight-ի, `tracking-*` և `leading-*` դասերը ազդեցություն չունեն `h1`–`h6`-ի վրա, weight-ը և
+   `tracking-*`-ը ազդեցություն չունեն աղյուսակի բջիջների վրա, իսկ weight-ը ազդեցություն չունի կոճակների վրա
+   (`tests/unit/dead-typography-classes.test.ts`-ը մերժում է դրանք այդ վայրերում)․ `font-mono`-ն ազդեցություն չունի
+   `th`, `td`, `button`, `input` և `textarea` տարրերի վրա։ Չափի, գույնի և `uppercase`-ի utility-ները շարունակում են կիրառվել։
+   Tag-ի կանխադրված արժեքներից դուրս գալու երկու եղանակ կա, և դրանցից ոչ մեկը utility-ն weight-ը կամ tracking-ը սահմանելու միջոց չի դարձնում․
+   - Kit-ի type դաս կրող տարրը բաց է թողնվում tag-ի կանխադրված արժեքների կողմից, ուստի դասը նույն կերպ է կարդացվում ցանկացած tag-ի վրա։
+     Դերի դասերը (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`, `type-caption`) նույնպես unlayered են,
+     ուստի utility-ները դրանց կողքին շարունակում են պարտվել։ `ci-eyebrow`-ը `components`-ի կանոն է․ `<h3 className="ci-eyebrow">`-ն
+     այժմ ստանում է eyebrow-ի type-ը, և դրա վրա utility-ն կիրառվում է (guard-ը այն չի նշում), սակայն նախընտրելի է օգտագործել eyebrow-ի
+     սեփական `data-size` և `data-weight` արժեքները։ `ci-heading`-ը դուրս գալու եղանակ չէ․ heading-ի կանխադրված արժեքը դեռ կիրառվում է։
+   - Կոնտեյների վրա `data-ci-type-roles="layered"`-ը դրա տակ գտնվող ամեն ինչի tag-ի կանխադրված արժեքները տեղափոխում է
+     `@layer utilities.ci-type-roles`՝ host utility-ներից ցածր։ Dashboard-ը այն չի սահմանում․ դրա սահմանումը ստիպում է, որ դրա տակ գտնվող
+     weight-ի, tracking-ի և leading-ի յուրաքանչյուր utility միանգամից կիրառվի, ուստի նույն փոփոխության շրջանակում պետք է վերանայել այս կանոնը
+     և guard-ը (guard-ը ձախողվում է, երբ ատրիբուտը հայտնվում է `src/`-ի տակ)։
+5. Վերնագրեր․ էջերի և բաժինների վերնագրերի համար օգտագործեք `.ci-heading`․ `.ci-dashboard-display`-ը՝ միայն մեծ, նոսր
+   display տեքստի համար, օրինակ՝ error-page-ի կարգավիճակի կոդի։ Երկուսն էլ օգտագործում են Switzer։
+6. `tests/unit/dashboard-kit-sweep.test.ts`-ը վերահսկում է kit-ի ընդունումը․ `src/app`-ի կամ `src/shared/components`-ի տակ չպետք է լինի Material ligature span․
+   dashboard-ի ծառում (`src/app/(dashboard)` և `src/shared/components`) չպետք է լինեն raw `<select>`, `<textarea>` կամ `<table>`, ինչպես նաև
+   ձեռքով գրված `role="dialog"`՝ թվարկված բացառություններից դուրս (The `Select` adapter-ի native branch-ը,
+   `RequestLoggerDetail`)․ այնտեղ յուրաքանչյուր raw `<button>` կամ `<input>` պետք է ունենա `kit-exception:` պարունակող մեկնաբանություն
+   (պատճառով), որը պետք է գտնվի դրանից առավելագույնը 3 տող վերևում․ գունապնակի երանգները և
+   `dark:` տարբերակները թույլատրվում են միայն այն ֆայլերում, որոնք թվարկում է թեստը։
+7. Pull request-ից առաջ ստուգեք երկու թեմաներն էլ և 390 px viewport-ը (սքրինշոթներ)․ `tests/e2e/a11y.spec.ts`-ը գործարկում է
+   axe-ը։
+8. Գույնի utility-ն պետք է անվանի `src/app/globals.css`-ի `@theme` բլոկի թոքենը․ այնտեղ չգտնվող անունը
+   (`text-text`, `bg-bg-muted`, `text-danger`…) CSS չի գեներացնում, և տարրը պահպանում է ժառանգված գույնը
    (`tests/unit/theme-color-classes.test.ts`)։ `card` դաս գոյություն չունի․ օգտագործեք `Card` adapter-ը
-   (`tests/unit/no-bare-card-class.test.ts`)։ Գծապատկերի գույնով տեքստի համար օգտագործեք `text-chart-N-ink`,
-   իսկ `text-chart-N`-ը նախատեսված է պատկերակների և stroke-երի համար
-   (`tests/unit/chart-ink-for-text.test.ts`)։ Թափանցիկ գույնը կառուցվում է `color-mix`-ով, երբեք ոչ թե
-   hex alpha-ն արժեքին կցելով, որը կարող է լինել `var()`
+   (`tests/unit/no-bare-card-class.test.ts`)։ Գծապատկերի գույնով տեքստի համար օգտագործեք `text-chart-N-ink`․
+   `text-chart-N`-ը նախատեսված է պատկերակների և գծերի համար
+   (`tests/unit/chart-ink-for-text.test.ts`)։ Թափանցիկ գույնը կառուցվում է `color-mix`-ով, երբեք ոչ թե hex alpha-ն
+   `var()` լինել հնարավոր արժեքին կցելով
    (`tests/unit/color-alpha-concatenation.test.ts`)։
-9. Աղյուսակներ․ յուրաքանչյուր kit `Table` պետք է փոխանցի `scrollLabel`-ը՝ իր scroll region-ի անունը, և
-   `scrollbarLabel`-ը, երբ այն ցուցադրում է մշտական scrollbar
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`)։ Սեղմվող տողը պետք է լինի `InteractiveTableRow`՝
-   `onActivate`-ով, և երբեք `<TableRow onClick>` (`tests/unit/table-row-click-needs-keyboard.test.ts`)։
-   Card-ի կամ ցանկացած եզրագծված շրջանակի ներսում գտնվող աղյուսակը հեռացնում է իր սեփական շրջանակը
-   `containerClassName="rounded-none border-0"`-ով
+9. Աղյուսակներ․ յուրաքանչյուր kit `Table` պետք է փոխանցի `scrollLabel`՝ իր scroll region-ի անվանումը, և
+   `scrollbarLabel`, երբ այն ցուցադրում է մշտական scrollbar
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`)։ Սեղմվող տողը kit-ի `<TableRow onActivate>`-ն է
+   (tab stop, click, Enter և Space․ տողի ներսում գտնվող control-ը, դրանից բացվող portal-ը և տեքստի ընտրությունն ավարտող click-ը
+   չեն ակտիվացնում այն), իսկ ընտրված տողի համար պետք է օգտագործել `selected`․ երբեք մի օգտագործեք միայն pointer-ի վրա հիմնված
+   `<TableRow onClick>`
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`)։ Card-ի ներսում կամ որևէ եզրագծված տուփի ներսում գտնվող աղյուսակը
+   հանում է իր սեփական շրջանակը․ kit `Table`-ի կամ `DataTableShell`-ի վրա օգտագործեք `variant="plain"`, իսկ
+   `DataTable` adapter-ի վրա՝ `framed={false}` (`containerClassName="rounded-none border-0"`-ը հին գրությունն է, որը դեռ ընդունվում է)
    (`tests/unit/datatable-not-framed-inside-card.test.ts`)։
-10. Քանակ ցուցադրող գոտին պետք է լինի kit-ի `Progress`-ը կամ ունենա `role="progressbar"`՝ անվամբ և արժեքով,
-    երբ kit-ի գոտին չի կարող դրանք ցուցադրել (`tests/unit/progress-bars-have-semantics.test.ts`)։
-    Menu-ները, popover-ները և tooltip-ները պետք է ստացվեն kit-ից (`Popover`, `SearchableSelect`,
-    `Tooltip` adapter), ոչ թե local state-ով բացվող բացարձակ դիրքավորված panel-ից
+10. Քանակ ցուցադրող գոտին kit-ի `Progress`-ն է, կամ պետք է ունենա `role="progressbar"`՝ անվանումով և արժեքով, երբ kit-ի գոտին չի կարող
+    դրանք ցուցադրել (`tests/unit/progress-bars-have-semantics.test.ts`)։ Menus-ը, popovers-ը և tooltips-ը պետք է գան kit-ից
+    (`Popover`, `SearchableSelect`, `Tooltip` adapter), ոչ թե տեղային state-ով բացվող բացարձակ դիրքավորված panel-ից
     (`tests/unit/hand-positioned-overlays.test.ts`)։
-11. `Input` adapter-ում `className`-ը ոճավորում է դաշտի wrapper-ը․ control-ի համար նախատեսված դասը պետք է դրվի
+11. `Input` ադապտերի `className`-ը ոճավորում է դաշտի փաթեթավորիչը․ կառավարման տարրի համար նախատեսված դասը տեղադրվում է
     `inputClassName`-ում (`tests/unit/input-adapter-classname-destination.test.ts`)։
 
 ## 3. Էկրանի ավելացում

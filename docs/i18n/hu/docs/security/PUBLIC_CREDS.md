@@ -4,28 +4,24 @@
 
 ---
 
-> **Hiteles forrás:** `open-sse/utils/publicCreds.ts`
-> **Tesztek:** `tests/unit/publicCreds.test.ts`
-> **Utolsó frissítés:** 2026-08-07 — v3.8.50
-> **Célközönség:** Olyan szolgáltatókat integráló mérnökök, amelyek nyilvános OAuth client_id / client_secret / Firebase Web API-kulcsokat szállítanak nyilvános CLI-eszközeikben.
-> **Állapot:** **KÖTELEZŐ** minden olyan új kód esetében, amely upstream azonosítókat ágyaz be.
+> **Az igazság forrása:** `open-sse/utils/publicCreds.ts`** Tesztek:** `tests/unit/publicCreds.test.ts`** Közönség:** A nyilvános OAuth client_id / client_secret / Firebase Web API kulcsokat nyilvános CLIs jükben integráló mérnökök .** Állapot:****MANDATORY** minden új kódhoz, amely upstream azonosítókat ágyaz be.
 
-## Miért létezik ez?
+## Miért létezik ez
 
-- [OAuth 2.0 natív alkalmazásokhoz (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — A telepített alkalmazások OAuth client_id / client_secret értékei nyilvánosak; a tényleges biztonságot a PKCE biztosítja.
-- [Firebase API-kulcsok](https://firebase.google.com/docs/projects/api-keys) — A webes kliensazonosítók kialakításuknál fogva nyilvánosak.
+- [OAuth 2.0 natív alkalmazásokhoz (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret a telepített alkalmazásokhoz nyilvános; PKCE biztosítja a tényleges biztonságot.
+- [A Firebase API kulcsai](https://firebase.google.com/docs/projects/api-keys) — webes kliens-azonosítók tervezésüknél fogva nyilvánosak.
 
-Az OmniRoute-nak be kell ágyaznia ezeket az értékeket, hogy azok a felhasználók is azonnal működő OAuth-folyamatot kapjanak, akik nem konfigurálnak `.env` fájlt. Beágyazott tartalékérték nélkül a Gemini / Antigravity szolgáltatók nem működnek azoknál a felhasználóknál, akik az „egyszerűen klónozd és futtasd” eljárást követik.
+OmniRoute be kell ágyaznia ezeket az értékeket, hogy `.env` nem konfiguráló felhasználók továbbra is működőképes OAuth folyamatot kapjanak. Beágyazott tartalék nélkül a Gemini / Antigravity szolgáltatók nem működnek minden olyan felhasználónál, aki a „csak klónozd és futtasd” útvonalat követi.
 
-Az olyan literális értékekre azonban, mint az `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`, illeszkedik a **GitHub Secret Scanning**, a **Semgrep** és más hasonló mintaellenőrző eszközök keresése. Minden kiadás téves pozitív találatok zajos áradatává válik, a push-védelem blokkolja a szabályos véglegesítéseket, az üzemeltetők pedig nem bíznak többé a riasztási adatfolyamban.
+Azonban a szó szerinti értékek, például `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` egyezik a következővel**GitHub titkos szkennelés** ,** Semgrep** , és hasonló mintaszkennerek. Minden kiadás hamis pozitív üzenetek zajos folyamává válik, a push védelem blokkolja a jogos commitokat, és a kezelők már nem bíznak a riasztási hírfolyamban.
 
-Az `open-sse/utils/publicCreds.ts` segédmodul egyszerre oldja meg mindkét korlátozást:
+A `open-sse/utils/publicCreds.ts` segítő egyszerre oldja meg mindkét kényszert:
 
-- A nyilvános azonosítót **XOR-maszkolt bájtsorozatként** ágyazza be (így a forrásban nincs a mintaellenőrzők által felismerhető minta).
-- Futásidőben dekódolja a `decodePublicCred` / `resolvePublicCred` használatával.
-- Felismeri azokat a nyers értékeket, amelyek már ismert előtagokat követnek (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), és változtatás nélkül továbbítja őket, így azoknak a felhasználóknak, akik meglévő `.env` fájljukban nyers értékeket használnak, **egyáltalán nincs szükségük migrációra**.
+- Beágyazza a nyilvános azonosítót a** XOR-maszkolt bájtsorozat** (nincs szkennerminta a forrásban).
+- Futás közben dekódolja `decodePublicCred` / `resolvePublicCred` keresztül .
+- Érzékeli a már jól ismert előtagokat (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) követő nyers értékeket, és változatlanul továbbítja őket, így a meglévő `.env` ben nyers értékekkel rendelkező felhasználók továbbra is** nulla migráció** .
 
-Ez **obfuszkáció, nem titkosítás.** A forráskódot elolvasva bárki visszaállíthatja az értéket — ez nem probléma, mert az érték kialakításánál fogva nyilvános. Az egyetlen cél a mintaellenőrzők reguláris kifejezéseivel való egyezések elkerülése.
+Ez van** homályosítás, nem titkosítás.** Bárki, aki elolvassa a forrást, visszaállíthatja a — értéket, ami rendben van, mert az érték tervezetten nyilvános. Az egyetlen cél az, hogy elkerüljük a szkenner regex egyezéseit.
 
 ## A kötelező minta
 

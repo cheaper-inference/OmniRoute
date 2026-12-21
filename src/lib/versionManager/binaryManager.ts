@@ -8,9 +8,16 @@ import { pipeline } from "stream/promises";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { getChecksums, getReleaseByVersion } from "./releaseChecker.ts";
+import { resolveDataDir } from "../dataPaths.ts";
 
 const execFileAsync = promisify(execFile);
-const DEFAULT_DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), ".omniroute");
+/**
+ * DATA_DIR made absolute (a relative value would break the managed symlink target),
+ * else the OS default data directory.
+ */
+export function getDefaultBinaryDataDir(): string {
+  return resolveDataDir();
+}
 
 type Platform = "linux" | "darwin" | "windows" | "freebsd";
 type Arch = "amd64" | "arm64";
@@ -30,10 +37,46 @@ function detectArch(): Arch {
   return "amd64";
 }
 
+/**
+ * #18809: CLIProxyAPI release assets name ARM builds `aarch64`
+ * (`CLIProxyAPI_8.0.69_linux_aarch64.tar.gz`) while `os.arch()` reports `arm64`.
+ * Older releases (v6.x) used `arm64`, so an ARM target tries the current name
+ * first and falls back to the legacy one. x64 assets have always been `amd64`.
+ *
+ * @param arch - Host architecture as reported by {@link getTargetPlatform}.
+ * @returns Release asset arch suffixes to try, in priority order.
+ */
+function releaseArchSuffixes(arch: Arch): string[] {
+  return arch === "arm64" ? ["aarch64", "arm64"] : [arch];
+}
+
+/**
+ * Release asset name template for a target, using the current upstream naming.
+ *
+ * @param platform - Target platform; defaults to the runtime platform.
+ * @param arch - Target architecture; defaults to the runtime architecture.
+ * @returns Asset name with a literal `{version}` placeholder.
+ */
 export function getAssetName(platform?: Platform, arch?: Arch): string {
   const plat = platform || detectPlatform();
   const arc = arch || detectArch();
-  return `CLIProxyAPI_{version}_${plat}_${arc}${plat === "windows" ? ".zip" : ".tar.gz"}`;
+  return `CLIProxyAPI_{version}_${plat}_${releaseArchSuffixes(arc)[0]}${plat === "windows" ? ".zip" : ".tar.gz"}`;
+}
+
+/**
+ * Candidate CLIProxyAPI release asset names for a version and target, in the
+ * order `downloadRelease` tries them.
+ *
+ * @param version - Release version without the leading `v` (e.g. `8.0.69`).
+ * @param platform - Target platform.
+ * @param arch - Target architecture.
+ * @returns Exact asset file names, current naming first.
+ */
+export function getReleaseAssetNames(version: string, platform: Platform, arch: Arch): string[] {
+  const ext = platform === "windows" ? ".zip" : ".tar.gz";
+  return releaseArchSuffixes(arch).map(
+    (suffix) => `CLIProxyAPI_${version}_${platform}_${suffix}${ext}`
+  );
 }
 
 export function getTargetPlatform(): { platform: Platform; arch: Arch } {
@@ -122,16 +165,48 @@ function managedBinaryName(): string {
   return os.platform() === "win32" ? "cliproxyapi.exe" : "cliproxyapi";
 }
 
-function findBinaryInDir(dir: string): string | null {
-  const candidates = ["cli-proxy-api", "cli-proxy-api.exe", "CLIProxyAPI", "CLIProxyAPI.exe"];
+/** The extracted CLIProxyAPI executable in `dir` or one wrapper folder below it. */
+export function findBinaryInDir(dir: string): string | null {
+  const candidates = [
+    "cli-proxy-api",
+    "cli-proxy-api.exe",
+    "CLIProxyAPI",
+    "CLIProxyAPI.exe",
+    "cliproxyapi",
+    "cliproxyapi.exe",
+  ];
   for (const name of candidates) {
-    if (fsSync.existsSync(path.join(/* turbopackIgnore: true */ dir, name))) {
-      return path.join(/* turbopackIgnore: true */ dir, name);
+    const candidatePath = path.join(/* turbopackIgnore: true */ dir, name);
+    if (fsSync.existsSync(candidatePath)) {
+      return candidatePath;
     }
   }
+  try {
+    const entries = fsSync.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        const subDir = path.join(/* turbopackIgnore: true */ dir, entry.name);
+        for (const name of candidates) {
+          const candidatePath = path.join(/* turbopackIgnore: true */ subDir, name);
+          if (fsSync.existsSync(candidatePath)) {
+            return candidatePath;
+          }
+        }
+      }
+    }
+  } catch {}
   return null;
 }
 
+/**
+ * Download, verify, and extract the CLIProxyAPI release asset for a target.
+ *
+ * @param version - Release version to install.
+ * @param targetDir - Directory that receives the `cliproxyapi-<version>` folder.
+ * @param signal - Optional abort signal for the download.
+ * @param target - Pre-detected platform/arch (see #10244/#10293).
+ * @returns Path to the extracted, executable binary.
+ */
 export async function downloadRelease(
   version: string,
   targetDir: string,
@@ -145,10 +220,16 @@ export async function downloadRelease(
   if (!release) throw new Error(`Version ${version} not found`);
 
   const { platform, arch } = target || getTargetPlatform();
-  const ext = platform === "windows" ? ".zip" : ".tar.gz";
-  const assetName = `CLIProxyAPI_${release.version}_${platform}_${arch}${ext}`;
-  const asset = release.assets.find((a) => a.name === assetName);
-  if (!asset) throw new Error(`No asset for ${platform}/${arch}`);
+  const candidates = getReleaseAssetNames(release.version, platform, arch);
+  let asset: { name: string; url: string } | undefined;
+  for (const name of candidates) {
+    asset = release.assets.find((a) => a.name === name);
+    if (asset) break;
+  }
+  if (!asset) {
+    throw new Error(`No asset for ${platform}/${arch} (tried ${candidates.join(", ")})`);
+  }
+  const assetName = asset.name;
 
   const versionDir = path.join(targetDir, `cliproxyapi-${version}`);
   await fs.mkdir(versionDir, { recursive: true });
@@ -187,7 +268,7 @@ export async function downloadRelease(
 }
 
 export async function installVersion(version: string, dataDir?: string): Promise<string> {
-  const dir = dataDir || DEFAULT_DATA_DIR;
+  const dir = dataDir || getDefaultBinaryDataDir();
   const binDir = path.join(dir, "bin");
   await fs.mkdir(binDir, { recursive: true });
 
@@ -212,7 +293,7 @@ export async function installVersion(version: string, dataDir?: string): Promise
 }
 
 export async function getCurrentBinaryPath(dataDir?: string): Promise<string | null> {
-  const dir = dataDir || DEFAULT_DATA_DIR;
+  const dir = dataDir || getDefaultBinaryDataDir();
   const symlinkPath = path.join(dir, "bin", managedBinaryName());
   try {
     const real = await fs.realpath(symlinkPath);
@@ -223,7 +304,7 @@ export async function getCurrentBinaryPath(dataDir?: string): Promise<string | n
 }
 
 export async function getInstalledVersions(dataDir?: string): Promise<string[]> {
-  const dir = dataDir || DEFAULT_DATA_DIR;
+  const dir = dataDir || getDefaultBinaryDataDir();
   const binDir = path.join(dir, "bin");
   try {
     const entries = await fs.readdir(binDir);
@@ -247,7 +328,7 @@ export async function rollbackVersion(dataDir?: string): Promise<string | null> 
   versions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
   const previous = versions[1];
 
-  const dir = dataDir || DEFAULT_DATA_DIR;
+  const dir = dataDir || getDefaultBinaryDataDir();
   const binDir = path.join(dir, "bin");
   const oldBinary = findBinaryInDir(path.join(binDir, `cliproxyapi-${previous}`));
   if (!oldBinary) return null;
@@ -270,7 +351,7 @@ export async function rollbackVersion(dataDir?: string): Promise<string | null> 
 }
 
 export async function removeVersion(version: string, dataDir?: string): Promise<boolean> {
-  const dir = dataDir || DEFAULT_DATA_DIR;
+  const dir = dataDir || getDefaultBinaryDataDir();
   const versionDir = path.join(dir, "bin", `cliproxyapi-${version}`);
   try {
     await fs.rm(versionDir, { recursive: true, force: true });

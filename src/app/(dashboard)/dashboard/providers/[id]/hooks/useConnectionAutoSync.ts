@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
@@ -27,7 +28,10 @@ export function useConnectionAutoSync(
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            providerSpecificData: { ...(existingPsd || {}), autoSync: enabled },
+            providerSpecificData: {
+              ...omitMediaServiceSettings(existingPsd || {}),
+              autoSync: enabled,
+            },
           }),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
