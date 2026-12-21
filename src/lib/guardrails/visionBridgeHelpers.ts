@@ -498,23 +498,14 @@ export async function callVisionModel(
     const currentModel = modelsToTry[attempt];
     const attemptStart = Date.now();
     try {
-      const { caption, cached } = await callVisionModelSingle(
+      return await describeVisionAttempt(
         imageDataUri,
-        {
-          ...config,
-          model: currentModel,
-          directCaptionCache:
-            attempt === 0 && currentModel === config.model ? config.directCaptionCache : undefined,
-        },
-        apiKey
+        config,
+        apiKey,
+        currentModel,
+        attempt,
+        attemptStart
       );
-      if (!cached) recordLatency(currentModel, Date.now() - attemptStart, true);
-      try {
-        config.onModelUsed?.(currentModel);
-      } catch {
-        // Observability callbacks must never turn a successful caption into a retry.
-      }
-      return caption;
     } catch (error) {
       recordLatency(currentModel, Date.now() - attemptStart, false);
       lastError = error instanceof Error ? error : new Error(String(error));
@@ -527,6 +518,30 @@ export async function callVisionModel(
 
   // All models failed
   throw lastError || new Error("All vision models failed");
+}
+
+async function describeVisionAttempt(
+  imageDataUri: string,
+  config: VisionModelConfig,
+  apiKey: string | undefined,
+  model: string,
+  attempt: number,
+  attemptStart: number
+): Promise<string> {
+  const directCaptionCache =
+    attempt === 0 && model === config.model ? config.directCaptionCache : undefined;
+  const { caption, cached } = await callVisionModelSingle(
+    imageDataUri,
+    { ...config, model, directCaptionCache },
+    apiKey
+  );
+  if (!cached) recordLatency(model, Date.now() - attemptStart, true);
+  try {
+    config.onModelUsed?.(model);
+  } catch {
+    // Observability callbacks must never turn a successful caption into a retry.
+  }
+  return caption;
 }
 
 /**

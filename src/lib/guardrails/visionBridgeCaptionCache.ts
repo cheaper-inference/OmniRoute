@@ -183,13 +183,14 @@ export function bindDirectOpenAICaptionCache(
     const key = bridgeCacheKey(image, prompt, model, { kind: "vision-direct-caption", version });
     return {
       get() {
-        const hit = cache.get(key);
+        const hit = cache.getEntry(key)?.value;
         if (hit !== undefined) onHit();
         return hit;
       },
       set(value: string) {
-        if (unrestrictedCaptionCaller(apiKeyInfo)?.keyHash === caller.keyHash)
-          cache.set(key, value);
+        if (unrestrictedCaptionCaller(apiKeyInfo)?.keyHash === caller.keyHash) {
+          cache.setEntry(key, { value });
+        }
       },
     };
   };
