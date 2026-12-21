@@ -3,13 +3,42 @@ import {
   isAccountUnavailable,
   isModelLocked,
 } from "@omniroute/open-sse/services/accountFallback.ts";
+import { getActiveAntigravityVerificationCooldown } from "@omniroute/open-sse/services/antigravityVerification.ts";
+import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
+import { isQuotaExhaustedForRequest } from "@/domain/quotaCache";
 import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
+import { evaluateQuotaLimitPolicy } from "@/sse/services/quotaLimitPolicy";
 
 type ConnectionRow = {
   id?: unknown;
   rateLimitedUntil?: string | null;
   testStatus?: string | null;
+  providerSpecificData?: unknown;
 };
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * The checks credential selection (getProviderCredentials in src/sse/services/auth.ts) applies
+ * to an Antigravity account for this model: an account it would skip is no failover target.
+ */
+function isSelectableSibling(id: string, row: ConnectionRow, model: string): boolean {
+  // Credential selection never picks an expired/banned/credits-exhausted account.
+  if (isTerminalConnectionStatus({ testStatus: row.testStatus ?? null })) return false;
+  if (isAccountUnavailable(row.rateLimitedUntil)) return false;
+  if (isModelLocked("antigravity", id, model)) return false;
+  const providerSpecificData = asRecord(row.providerSpecificData);
+  if (isModelExcludedByConnection(model, providerSpecificData)) return false;
+  if (getActiveAntigravityVerificationCooldown({ provider: "antigravity", providerSpecificData }))
+    return false;
+  if (evaluateQuotaLimitPolicy("antigravity", { id, providerSpecificData }, model).blocked)
+    return false;
+  return !isQuotaExhaustedForRequest(id, "antigravity", model, providerSpecificData);
+}
 
 export type AntigravityFailoverInput = {
   provider: string;
@@ -51,9 +80,6 @@ export async function hasAlternateAntigravityAccount(
     const id = typeof row.id === "string" ? row.id : "";
     if (!id || id === input.connectionId || excluded.has(id)) return false;
     if (allowed && !allowed.has(id)) return false;
-    // Credential selection never picks an expired/banned/credits-exhausted account.
-    if (isTerminalConnectionStatus({ testStatus: row.testStatus ?? null })) return false;
-    if (isAccountUnavailable(row.rateLimitedUntil)) return false;
-    return !isModelLocked("antigravity", id, input.model);
+    return isSelectableSibling(id, row, input.model);
   });
 }

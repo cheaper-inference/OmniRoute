@@ -24,10 +24,12 @@ const { clearAllModelLockouts, recordModelLockoutFailure } =
   await import("../../open-sse/services/accountFallback.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const core = await import("../../src/lib/db/core.ts");
+const quotaCache = await import("../../src/domain/quotaCache.ts");
 
 test.after(() => {
   clearAntigravityVersionCaches();
   clearAllModelLockouts();
+  quotaCache.__clearForTests();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -181,6 +183,95 @@ test("hasAlternateAntigravityAccount: only an eligible, different account counts
     await providersDb.updateProviderConnection(b.id, { testStatus });
     assert.equal(await hasAlternateAntigravityAccount(base), false, testStatus);
   }
+});
+
+test("hasAlternateAntigravityAccount: a sibling credential selection would reject does not count", async () => {
+  const model = "gemini-3.1-flash-lite";
+  const create = (name: string, providerSpecificData: Record<string, unknown> = {}) =>
+    providersDb.createProviderConnection({
+      provider: "antigravity",
+      authType: "oauth",
+      name,
+      email: `${name}@example.com`,
+      accessToken: `t-${name}`,
+      isActive: true,
+      providerSpecificData,
+    });
+  const current = await create("eligibility-current");
+  // A new sibling per case; the request is scoped to the current account and that sibling,
+  // so rows from other cases and tests cannot answer.
+  const check = async (
+    label: string,
+    providerSpecificData: Record<string, unknown>,
+    seedQuota?: (id: string) => void
+  ) => {
+    const sibling = await create(`eligibility-${label}`, providerSpecificData);
+    seedQuota?.(sibling.id);
+    return hasAlternateAntigravityAccount({
+      provider: "antigravity",
+      model,
+      connectionId: current.id,
+      excludedConnectionIds: [],
+      allowedConnections: [current.id, sibling.id],
+      pinned: false,
+    });
+  };
+
+  quotaCache.__clearForTests();
+  assert.equal(await check("eligible", {}), true, "eligible sibling");
+  // The sibling excludes the requested model.
+  assert.equal(await check("excluded", { excludedModels: [model] }), false, "model excluded");
+  // The sibling's own usage cutoff blocks it.
+  assert.equal(
+    await check(
+      "policy",
+      {
+        limitPolicy: { enabled: true, thresholdPercent: 90, windows: ["claude-opus-4-6-thinking"] },
+      },
+      (id) =>
+        quotaCache.setQuotaCache(id, "antigravity", {
+          "claude-opus-4-6-thinking": { remainingPercentage: 5, resetAt: null },
+        })
+    ),
+    false,
+    "quota policy blocked"
+  );
+  // The sibling has no quota left for the requested model.
+  assert.equal(
+    await check("exhausted", {}, (id) =>
+      quotaCache.setQuotaCache(id, "antigravity", {
+        [model]: { remainingPercentage: 0, resetAt: null },
+      })
+    ),
+    false,
+    "quota exhausted"
+  );
+  // The sibling waits on a Google account verification.
+  assert.equal(
+    await check("verification", {
+      verificationCooldownUntil: new Date(Date.now() + 60_000).toISOString(),
+    }),
+    false,
+    "verification cooldown"
+  );
+});
+
+test("with another account available, a 503 without the capacity reason keeps the same-account retry", async () => {
+  const unavailable = () =>
+    new Response(
+      JSON.stringify({
+        error: {
+          code: 503,
+          message: "The service is currently unavailable.",
+          status: "UNAVAILABLE",
+          details: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "0.01s" }],
+        },
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  const { status, calls } = await runWithUpstream([unavailable, okSSE], true);
+  assert.equal(status, 200);
+  assert.equal(calls, 2, "only a capacity 503 is handed back for another account");
 });
 
 test("same-account stream recovery never hands a 503 back for account failover", () => {

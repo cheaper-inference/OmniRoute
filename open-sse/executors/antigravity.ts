@@ -682,6 +682,18 @@ export const __test_stripTrailingAntigravityAssistantTurn = stripTrailingAntigra
 type AntigravityCreditsRetryState = { attempted: boolean };
 type AntigravityPhysicalSendCounter = { value: number };
 
+/**
+ * True when an Antigravity 503 body names MODEL_CAPACITY_EXHAUSTED. Reads a clone, so the
+ * caller's response stays readable, and keeps only this boolean.
+ */
+async function isModelCapacityExhaustedResponse(response: Response): Promise<boolean> {
+  try {
+    return (await response.clone().text()).includes('"MODEL_CAPACITY_EXHAUSTED"');
+  } catch {
+    return false;
+  }
+}
+
 export type AntigravityExecuteInput = ExecuteInput & {
   /** Internal scheduler request: one attempt using the included Gemini quota. */
   quotaAutoPing?: boolean;
@@ -1745,11 +1757,14 @@ export class AntigravityExecutor extends BaseExecutor {
 
     let retryMs: number | null = null;
     let budget429Spent = false;
-    // Google answers 503 when it has no capacity for the model on this account. Another
-    // account usually still has capacity, so when one is available the caller switches to it
-    // instead of this account waiting out Google's retry delay (up to 60s, 3 times).
+    // Google answers 503 MODEL_CAPACITY_EXHAUSTED when it has no capacity for the model on this
+    // account. Another account usually still has capacity, so when one is available the caller
+    // switches to it instead of this account waiting out Google's retry delay (up to 60s, 3
+    // times). Any other 503 keeps the same-account retry.
     const failOverToAnotherAccount =
-      ctx.accountFailoverAvailable && response.status === HTTP_STATUS.SERVICE_UNAVAILABLE;
+      ctx.accountFailoverAvailable &&
+      response.status === HTTP_STATUS.SERVICE_UNAVAILABLE &&
+      (await isModelCapacityExhaustedResponse(response));
 
     if (failOverToAnotherAccount) {
       log.warn(
