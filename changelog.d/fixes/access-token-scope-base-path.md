@@ -1,0 +1,1 @@
+- **fix(api):** With `OMNIROUTE_BASE_PATH` set, the central check now infers the scope a CLI access token needs from the application route, as it does at the root, instead of from the prefixed URL.
