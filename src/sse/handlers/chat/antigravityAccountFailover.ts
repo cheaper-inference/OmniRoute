@@ -1,4 +1,4 @@
-import { getProviderConnections } from "@/lib/db/providers";
+import { getCachedProviderConnections } from "@/lib/db/readCache";
 import {
   isAccountUnavailable,
   isModelLocked,
@@ -50,7 +50,7 @@ export type AntigravityFailoverInput = {
   excludedConnectionIds: Iterable<string>;
   /** API-key scope: only these accounts may serve the request (empty/null = all). */
   allowedConnections?: string[] | null;
-  /** The request is pinned to one account (forced connection or a session owner). */
+  /** The request is held to one account (forced connection, session owner or managed lease). */
   pinned: boolean;
 };
 
@@ -78,7 +78,7 @@ export async function hasAlternateAntigravityAccount(
       : null;
   let rows: unknown[];
   try {
-    rows = await getProviderConnections({ provider: "antigravity", isActive: true });
+    rows = await getCachedProviderConnections({ provider: "antigravity", isActive: true });
   } catch {
     return false;
   }

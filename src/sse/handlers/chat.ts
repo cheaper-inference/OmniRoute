@@ -2841,7 +2841,7 @@ async function handleSingleModelChat(
         connectionId: credentials.connectionId,
         excludedConnectionIds,
         allowedConnections: effectiveAllowedConnections,
-        pinned: hasForcedConnection || Boolean(museOwner),
+        pinned: hasForcedConnection || Boolean(museOwner) || Boolean(runtimeOptions.managedLease),
       });
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
       try {

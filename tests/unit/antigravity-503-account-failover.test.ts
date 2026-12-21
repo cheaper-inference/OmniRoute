@@ -26,6 +26,7 @@ const { clearAllModelLockouts, recordModelLockoutFailure } =
 const providersDb = await import("../../src/lib/db/providers.ts");
 const core = await import("../../src/lib/db/core.ts");
 const quotaCache = await import("../../src/domain/quotaCache.ts");
+const readCache = await import("../../src/lib/db/readCache.ts");
 
 test.after(() => {
   clearAntigravityVersionCaches();
@@ -286,6 +287,66 @@ test("hasAlternateAntigravityAccount: a sibling credential selection would rejec
     false,
     "verification cooldown"
   );
+});
+
+test("hasAlternateAntigravityAccount: with the flag off, no connection row is read", async () => {
+  const create = (name: string) =>
+    providersDb.createProviderConnection({
+      provider: "antigravity",
+      authType: "oauth",
+      name,
+      email: `${name}@example.com`,
+      accessToken: `t-${name}`,
+      isActive: true,
+    });
+  const current = await create("reads-current");
+  const sibling = await create("reads-sibling");
+  const input = {
+    provider: "antigravity",
+    model: "gemini-3.1-flash-lite",
+    connectionId: current.id,
+    excludedConnectionIds: [] as string[],
+    allowedConnections: [current.id, sibling.id],
+    pinned: false,
+  };
+  // Count SQLite statements that read provider_connections; drop the read caches first so a
+  // lookup cannot be served from memory.
+  const db = core.getDbInstance() as unknown as { prepare: (sql: string) => unknown };
+  const originalPrepare = db.prepare;
+  let connectionReads = 0;
+  db.prepare = function (sql: string) {
+    if (/FROM provider_connections/i.test(sql)) connectionReads += 1;
+    return originalPrepare.call(this, sql);
+  };
+  try {
+    process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED = "false";
+    readCache.invalidateDbCache("connections");
+    const flagOff = await hasAlternateAntigravityAccount(input);
+    assert.equal(connectionReads, 0, "flag off: no connection read");
+    assert.equal(flagOff, false);
+    // Control: the same call with the flag on does read, so the counter sees the lookup.
+    process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED = "true";
+    readCache.invalidateDbCache("connections");
+    assert.equal(await hasAlternateAntigravityAccount(input), true);
+    assert.ok(connectionReads > 0, "flag on: the lookup reads connections");
+  } finally {
+    db.prepare = originalPrepare;
+    process.env.ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED = "true";
+  }
+});
+
+test("chat.ts treats a managed-lease request as pinned for the Antigravity failover lookup", () => {
+  // A managed lease holds one account for the request (the lease fence refuses any other), so
+  // it must never get accountFailoverAvailable.
+  const source = fs.readFileSync(
+    path.join(import.meta.dirname, "../../src/sse/handlers/chat.ts"),
+    "utf8"
+  );
+  const call = source.indexOf("hasAlternateAntigravityAccount({");
+  assert.ok(call > 0, "chat.ts calls hasAlternateAntigravityAccount");
+  const args = source.slice(call, source.indexOf("});", call));
+  const pinned = args.slice(args.indexOf("pinned:"));
+  assert.match(pinned, /runtimeOptions\.managedLease/);
 });
 
 test("with another account available, a 503 without the capacity reason keeps the same-account retry", async () => {
