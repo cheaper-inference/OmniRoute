@@ -70,6 +70,50 @@ test("downloadRelease rejects a tar member escaping the version directory (#2370
   }
 });
 
+test("downloadRelease keeps an installed version and removes staging files when validation fails (#23705)", async () => {
+  const root = makeTempDir("omni-binary-staging-");
+  const binDir = path.join(root, "bin");
+  const version = "9.9.6";
+  const versionDir = path.join(binDir, `cliproxyapi-${version}`);
+  fs.mkdirSync(versionDir, { recursive: true });
+  fs.writeFileSync(path.join(versionDir, "cli-proxy-api"), "installed-binary");
+  const archive = buildTarGz([{ name: "../escaped.txt", content: "escaped" }]);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.includes("/releases/tags/")) {
+      return releaseResponse(version, `CLIProxyAPI_${version}_linux_amd64.tar.gz`);
+    }
+    if (url.endsWith("checksums.txt")) return new Response("", { status: 404 });
+    return new Response(archive, { status: 200 });
+  }) as typeof fetch;
+
+  try {
+    await assert.rejects(
+      () =>
+        binaryManager.downloadRelease(version, binDir, undefined, {
+          platform: "linux",
+          arch: "amd64",
+        }),
+      /Unsafe archive member .* escapes the extraction directory/
+    );
+    assert.equal(
+      fs.readFileSync(path.join(versionDir, "cli-proxy-api"), "utf8"),
+      "installed-binary",
+      "an already installed copy must survive a rejected download"
+    );
+    assert.deepEqual(
+      fs.readdirSync(binDir),
+      [`cliproxyapi-${version}`],
+      "staging and backup directories must be cleaned up"
+    );
+    assert.equal(fs.existsSync(path.join(binDir, "escaped.txt")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test(
   "downloadRelease rejects Windows zip members escaping the version directory (#23705)",
   {

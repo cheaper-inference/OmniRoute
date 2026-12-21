@@ -175,6 +175,32 @@ export function findBinaryInDir(dir: string): string | null {
  * @param target - Pre-detected platform/arch (see #10244/#10293).
  * @returns Path to the extracted, executable binary.
  */
+async function publishStagedVersionDir(stagingDir: string, versionDir: string): Promise<void> {
+  const parentDir = path.dirname(versionDir);
+  const baseName = path.basename(versionDir);
+  const backupDir = path.join(parentDir, `.${baseName}-old-${process.pid}-${Date.now()}`);
+  let movedExisting = false;
+  try {
+    await fs.rename(versionDir, backupDir);
+    movedExisting = true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+
+  try {
+    await fs.rename(stagingDir, versionDir);
+  } catch (error) {
+    if (movedExisting) {
+      await fs.rename(backupDir, versionDir).catch(() => {});
+    }
+    throw error;
+  }
+
+  if (movedExisting) {
+    await fs.rm(backupDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 export async function downloadRelease(
   version: string,
   targetDir: string,
@@ -200,44 +226,48 @@ export async function downloadRelease(
   const assetName = asset.name;
 
   const versionDir = path.join(targetDir, `cliproxyapi-${version}`);
-  await fs.mkdir(versionDir, { recursive: true });
-
-  const archivePath = path.join(versionDir, assetName);
-  await downloadFile(asset.url, archivePath, signal);
-
-  const checksums = await getChecksums(version);
-  if (checksums.size > 0) {
-    const expected = checksums.get(assetName);
-    if (expected) {
-      const valid = await verifyChecksum(archivePath, expected);
-      if (!valid) {
-        await fs.unlink(archivePath);
-        throw new Error(`SHA256 checksum mismatch for ${assetName}`);
-      }
-    }
-  }
+  await fs.mkdir(targetDir, { recursive: true });
+  const stagingDir = await fs.mkdtemp(path.join(targetDir, ".cliproxyapi-staging-"));
 
   try {
+    const archivePath = path.join(stagingDir, assetName);
+    await downloadFile(asset.url, archivePath, signal);
+
+    const checksums = await getChecksums(version);
+    if (checksums.size > 0) {
+      const expected = checksums.get(assetName);
+      if (expected) {
+        const valid = await verifyChecksum(archivePath, expected);
+        if (!valid) {
+          throw new Error(`SHA256 checksum mismatch for ${assetName}`);
+        }
+      }
+    }
+
     if (platform === "windows") {
       // Already inside the `platform === "windows"` branch of the single value
       // detected above (or threaded in via `target`) — pass the corresponding
       // NodeJS.Platform literal directly rather than calling os.platform() again.
-      await extractZip(archivePath, versionDir, "win32");
+      await extractZip(archivePath, stagingDir, "win32");
     } else {
-      await extractTarGz(archivePath, versionDir);
+      await extractTarGz(archivePath, stagingDir);
     }
-  } catch (error) {
+
     await fs.unlink(archivePath).catch(() => {});
+
+    const stagedBinary = findBinaryInDir(stagingDir);
+    if (!stagedBinary) throw new Error(`Binary not found in extracted archive`);
+
+    await fs.chmod(stagedBinary, 0o755);
+    const relativeBinary = path.relative(stagingDir, stagedBinary);
+    // Only publish the version directory after extraction and validation pass,
+    // so a rejected archive cannot leave a partial binary for rollback to pick.
+    await publishStagedVersionDir(stagingDir, versionDir);
+    return path.join(versionDir, relativeBinary);
+  } catch (error) {
+    await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
     throw error;
   }
-
-  await fs.unlink(archivePath).catch(() => {});
-
-  const binary = findBinaryInDir(versionDir);
-  if (!binary) throw new Error(`Binary not found in extracted archive`);
-
-  await fs.chmod(binary, 0o755);
-  return binary;
 }
 
 export async function installVersion(version: string, dataDir?: string): Promise<string> {

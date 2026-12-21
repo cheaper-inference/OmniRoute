@@ -14,7 +14,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Readable } from "node:stream";
-import { createGunzip } from "node:zlib";
+import { createGunzip, type Gunzip } from "node:zlib";
 
 const execFileAsync = promisify(execFile);
 const MAX_LISTING_BUFFER = 32 * 1024 * 1024;
@@ -129,14 +129,18 @@ export async function validateExtractedTree(rootDir: string): Promise<void> {
 
 class TarStream {
   private readonly source: Readable;
-  private readonly gunzip: Readable;
+  private readonly gunzip: Gunzip;
   private readonly iterator: AsyncIterator<Buffer>;
   private pending: Buffer = Buffer.alloc(0);
   private ended = false;
 
   constructor(archivePath: string) {
     this.source = createReadStream(archivePath);
-    this.gunzip = this.source.pipe(createGunzip());
+    this.gunzip = createGunzip();
+    // pipe() does not forward source errors; without this an unreadable archive
+    // raises an unhandled stream error instead of rejecting the extraction.
+    this.source.on("error", (error) => this.gunzip.destroy(error));
+    this.source.pipe(this.gunzip);
     this.iterator = (this.gunzip as AsyncIterable<Buffer>)[Symbol.asyncIterator]();
   }
 
@@ -439,8 +443,23 @@ async function listZipMembers(
 export async function extractTarGzSafely(archivePath: string, destDir: string): Promise<void> {
   const members = await listTarMembers(archivePath);
   validateArchiveMembers(members, destDir, archivePath);
-  await execFileAsync("tar", ["xzf", archivePath, "-C", destDir]);
+  try {
+    await execFileAsync("tar", ["xzf", archivePath, "-C", destDir]);
+  } catch (error) {
+    await cleanupExtractedLinks(destDir);
+    throw error;
+  }
   await validateExtractedTree(destDir);
+}
+
+/** Removes any link a failed extractor already created, without masking its error. */
+async function cleanupExtractedLinks(destDir: string): Promise<void> {
+  try {
+    await validateExtractedTree(destDir);
+  } catch {
+    // The sweep removes every symlink before it throws; the extractor error is
+    // the one the caller needs to see.
+  }
 }
 
 /**
@@ -455,6 +474,11 @@ export async function extractZipSafely(
   const members = await listZipMembers(archivePath, platform);
   validateArchiveMembers(members, destDir, archivePath);
   const { command, args } = buildExtractZipCommand(platform, archivePath, destDir);
-  await execFileAsync(command, args);
+  try {
+    await execFileAsync(command, args);
+  } catch (error) {
+    await cleanupExtractedLinks(destDir);
+    throw error;
+  }
   await validateExtractedTree(destDir);
 }

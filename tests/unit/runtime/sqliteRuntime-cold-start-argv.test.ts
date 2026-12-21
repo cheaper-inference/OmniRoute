@@ -19,12 +19,16 @@ test(
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "omni-sqlite-argv-"));
     const pwned = path.join(root, "pwned");
     const argvLog = path.join(root, "npm-argv.txt");
+    const cwdLog = path.join(root, "npm-cwd.txt");
     const fakeBin = path.join(root, "bin");
     const homeDir = path.join(root, `home$(touch ${pwned})`);
     fs.mkdirSync(fakeBin, { recursive: true });
     fs.mkdirSync(homeDir, { recursive: true });
     const fakeNpm = path.join(fakeBin, "npm");
-    fs.writeFileSync(fakeNpm, '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_NPM_ARGV"\n');
+    fs.writeFileSync(
+      fakeNpm,
+      '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_NPM_ARGV"\nprintf \'%s\' "$PWD" > "$OMNI_TEST_NPM_CWD"\n'
+    );
     fs.chmodSync(fakeNpm, 0o755);
 
     try {
@@ -41,6 +45,7 @@ test(
             HOME: homeDir,
             PATH: `${fakeBin}:${process.env.PATH || ""}`,
             OMNI_TEST_NPM_ARGV: argvLog,
+            OMNI_TEST_NPM_CWD: cwdLog,
           },
           stdio: ["ignore", "pipe", "pipe"],
           encoding: "utf8",
@@ -48,6 +53,11 @@ test(
       );
 
       assert.equal(fs.existsSync(pwned), false, "shell metacharacters in HOME must not execute");
+      assert.equal(
+        fs.readFileSync(cwdLog, "utf8"),
+        path.join(homeDir, ".omniroute", "runtime"),
+        "npm must run inside the runtime directory"
+      );
       const args = fs.readFileSync(argvLog, "utf8").trim().split("\n");
       assert.deepEqual(args, [
         "install",
@@ -68,6 +78,10 @@ test("Windows cold-start install keeps the runtime path out of the shell command
   const windows = sqliteRuntime.buildRuntimeInstallInvocation("win32");
   assert.equal(windows.options.shell, true);
   assert.ok(windows.options.env.npm_config_prefix.endsWith(path.join(".omniroute", "runtime")));
+  assert.ok(
+    windows.options.cwd.endsWith(path.join(".omniroute", "runtime")),
+    "Windows install must run from RUNTIME_DIR so npm does not modify the caller project"
+  );
   assert.equal(windows.command.includes(".omniroute"), false);
   assert.deepEqual(windows.args, []);
 
@@ -76,6 +90,7 @@ test("Windows cold-start install keeps the runtime path out of the shell command
   const prefixAt = posix.args.indexOf("--prefix");
   assert.ok(prefixAt >= 0);
   assert.ok(posix.args[prefixAt + 1].endsWith(path.join(".omniroute", "runtime")));
+  assert.ok(posix.options.cwd.endsWith(path.join(".omniroute", "runtime")));
 });
 
 test("sqliteRuntime install uses execFileSync with an argument array, never execSync", () => {

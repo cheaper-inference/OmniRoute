@@ -8,6 +8,23 @@ import { buildTarGz } from "../helpers/tarGzFixture.ts";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-binmgr-test-"));
 const originalDataDir = process.env.DATA_DIR;
+
+function fakePowerShellScript(logEnvVar: string): string {
+  return `#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+if (process.env.${logEnvVar}) fs.writeFileSync(process.env.${logEnvVar}, args.join("\\n"));
+if (args.some((arg) => arg.includes("Expand-Archive"))) {
+  const match = /-DestinationPath '([^']*)'/.exec(args.join(" "));
+  if (match) {
+    fs.mkdirSync(match[1], { recursive: true });
+    fs.writeFileSync(path.join(match[1], "cli-proxy-api"), "installed-binary");
+  }
+}
+`;
+}
+
 process.env.DATA_DIR = tmpDir;
 
 afterEach(() => {
@@ -174,8 +191,7 @@ describe("binaryManager", () => {
       fs.mkdirSync(fakePowerShellDir, { recursive: true });
       fs.writeFileSync(
         path.join(fakePowerShellDir, "powershell"),
-        '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_COMMAND_LOG"\n' +
-          'mkdir -p "$OMNI_TEST_EXTRACT_DIR"\nprintf \'installed-binary\' > "$OMNI_TEST_EXTRACT_DIR/cli-proxy-api"\n'
+        fakePowerShellScript("OMNI_TEST_COMMAND_LOG")
       );
       fs.chmodSync(path.join(fakePowerShellDir, "powershell"), 0o755);
       process.env.PATH = `${fakePowerShellDir}:${originalPath || ""}`;
@@ -280,8 +296,7 @@ describe("binaryManager", () => {
       fs.mkdirSync(fakePowerShellDir, { recursive: true });
       fs.writeFileSync(
         path.join(fakePowerShellDir, "powershell"),
-        '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_COMMAND_LOG_PT"\n' +
-          'mkdir -p "$OMNI_TEST_EXTRACT_DIR_PT"\nprintf \'installed-binary\' > "$OMNI_TEST_EXTRACT_DIR_PT/cli-proxy-api"\n'
+        fakePowerShellScript("OMNI_TEST_COMMAND_LOG_PT")
       );
       fs.chmodSync(path.join(fakePowerShellDir, "powershell"), 0o755);
       process.env.PATH = `${fakePowerShellDir}:${originalPath || ""}`;

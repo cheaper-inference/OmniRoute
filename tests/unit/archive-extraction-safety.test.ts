@@ -405,6 +405,66 @@ test(
   }
 );
 
+test("extractTarGzSafely rejects an unreadable archive instead of leaking an unhandled stream error (#23705)", async () => {
+  const root = makeTempDir("omni-tar-unreadable-");
+  const dest = path.join(root, "extract");
+  fs.mkdirSync(dest);
+  try {
+    await assert.rejects(
+      () => extractTarGzSafely(path.join(root, "missing.tar.gz"), dest),
+      /ENOENT/
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test(
+  "extractZipSafely removes links left by a failing extractor (#23705)",
+  {
+    skip: process.platform === "win32",
+  },
+  async () => {
+    const root = makeTempDir("omni-zip-failing-extractor-");
+    const dest = path.join(root, "extract");
+    fs.mkdirSync(dest);
+    const outside = path.join(root, "outside-binary");
+    fs.writeFileSync(outside, "outside");
+    const fakePowerShellDir = path.join(root, "fake-powershell");
+    fs.mkdirSync(fakePowerShellDir);
+    fs.writeFileSync(
+      path.join(fakePowerShellDir, "powershell"),
+      '#!/bin/sh\ncase "$*" in\n' +
+        '  *OpenRead*) printf "%s\\n" "a" "cli-proxy-api"; exit 0 ;;\n' +
+        "  *Expand-Archive*)\n" +
+        '    mkdir -p "$OMNI_TEST_ZIP_DEST/sub"\n' +
+        '    ln -s sub/.. "$OMNI_TEST_ZIP_DEST/a"\n' +
+        '    ln -s a/../outside-binary "$OMNI_TEST_ZIP_DEST/cli-proxy-api"\n' +
+        "    exit 81 ;;\n" +
+        "esac\nexit 1\n"
+    );
+    fs.chmodSync(path.join(fakePowerShellDir, "powershell"), 0o755);
+    const originalPath = process.env.PATH;
+    process.env.PATH = `${fakePowerShellDir}:${originalPath || ""}`;
+    process.env.OMNI_TEST_ZIP_DEST = dest;
+    try {
+      const archive = path.join(root, "release.zip");
+      fs.writeFileSync(archive, "not-a-real-zip");
+      await assert.rejects(() => extractZipSafely(archive, dest, "win32"), /Command failed/);
+      assert.equal(fs.lstatSync(path.join(dest, "a"), { throwIfNoEntry: false }), undefined);
+      assert.equal(
+        fs.lstatSync(path.join(dest, "cli-proxy-api"), { throwIfNoEntry: false }),
+        undefined
+      );
+      assert.equal(fs.readFileSync(outside, "utf8"), "outside");
+    } finally {
+      process.env.PATH = originalPath;
+      delete process.env.OMNI_TEST_ZIP_DEST;
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
+
 test(
   "extractZipSafely removes symlinks produced by the extractor and rejects them (#23705)",
   {

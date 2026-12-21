@@ -143,8 +143,10 @@ export function buildRuntimeInstallInvocation(platform = process.platform) {
   const npm = platform === "win32" ? "npm.cmd" : "npm";
   // On Windows npm is a .cmd wrapper that Node 24 refuses to spawn without a
   // shell, so the prefix travels via npm's documented `npm_config_prefix` env
-  // form instead of argv; every argv token stays a static literal. Off Windows
-  // there is no shell and the prefix is a normal argv element (#23705).
+  // form instead of argv; every argv token stays a static literal. `cwd` also
+  // points at RUNTIME_DIR because npm's local install destination follows the
+  // working project, not npm_config_prefix. Off Windows there is no shell and
+  // the prefix is a normal argv element (#23705).
   const args =
     platform === "win32"
       ? ["install", BETTER_SQLITE3_VERSION, "--no-audit", "--no-fund", "--silent"]
@@ -163,7 +165,7 @@ export function buildRuntimeInstallInvocation(platform = process.platform) {
   });
   const env =
     platform === "win32" ? { ...process.env, npm_config_prefix: RUNTIME_DIR } : process.env;
-  return { command, args: commandArgs, options: { ...execOptions, env } };
+  return { command, args: commandArgs, options: { ...execOptions, cwd: RUNTIME_DIR, env } };
 }
 
 export async function installRuntime() {
