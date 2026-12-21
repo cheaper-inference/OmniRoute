@@ -31,7 +31,11 @@ import {
 import { isCooldownRetrySkipRefusalsEnabled } from "./cooldownAwareRetry.ts";
 import { isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
 import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
-import { isRequestScopedMisalignmentRefusal } from "@omniroute/open-sse/utils/providerSafety.ts";
+import {
+  isOpenRouterGuardrailCode,
+  isOpenRouterGuardrailRefusalBody,
+  isRequestScopedMisalignmentRefusal,
+} from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
 import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import {
@@ -3209,7 +3213,11 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: 0 };
 
     // A concurrent cooldown or terminal-state write must not turn this refusal into rotation.
-    if (isRequestScopedMisalignmentRefusal({ status, code: options.structuredError?.code })) {
+    if (
+      isRequestScopedMisalignmentRefusal({ status, code: options.structuredError?.code }) ||
+      isOpenRouterGuardrailCode(status, options.structuredError?.code) ||
+      isOpenRouterGuardrailRefusalBody(status, options.upstreamErrorBody)
+    ) {
       return { shouldFallback: false, cooldownMs: 0 };
     }
 

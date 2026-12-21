@@ -116,6 +116,13 @@ const MIGRATED_FILES = [
   // The apply plan fingerprint covers the generated config and the current config file, which can
   // hold an API key.
   "src/app/api/cli-tools/apply/route.ts",
+  // Responses WebSocket bridge: the bridge-secret comparison digest, the session id of a
+  // cookie without a jti and the keyed PII principal.
+  "src/app/api/internal/codex-responses-ws/route.ts",
+  // Session stickiness: the first-message key and its combo-scoped form.
+  "open-sse/services/combo/sessionStickiness.ts",
+  // The short suffix of a namespaced tool name that exceeds the Chat length limit.
+  "open-sse/translator/request/openai-responses/namespaceFlatten.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {

@@ -171,8 +171,8 @@ test("a bad-key 400 read by the execution pipeline still parks the connection", 
   assert.equal(testStatus, "expired");
 });
 
-// The pipeline reports the request it sent where an upstream error has no body. That request is not
-// the upstream's answer, whatever its fields are.
+// An upstream error with no body is reported with no body. The request that was sent is never read
+// in its place, whatever its fields are.
 const SENT = {
   contents: [{ role: "user", parts: [{ text: "hi" }] }],
   ...geminiError("field of the request", "API_KEY_INVALID"),
@@ -204,8 +204,7 @@ type ChatCoreFailure = {
 };
 
 test("a 400 with no body is not read from the request, through the chat handler", async () => {
-  // The same check on a whole request in the provider's own format: the body the handler reports
-  // must still be known as the request by the time the account is judged.
+  // The same check on a whole request in the provider's own format, through the chat handler.
   const model = "gemini-4-neon";
   const quiet = { debug() {}, info() {}, warn() {}, error() {} };
   const originalFetch = globalThis.fetch;
