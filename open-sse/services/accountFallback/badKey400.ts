@@ -62,11 +62,17 @@ function isXaiBadKey(fields: JsonObject): boolean {
   );
 }
 
-const BAD_KEY_400: ReadonlyMap<string, (fields: JsonObject) => boolean> = new Map([
-  ["xai", isXaiBadKey],
-  ["xai-oauth", isXaiBadKey],
-  ["gemini", isGeminiBadKey],
-]);
+function badKeyMatcherFor(provider: string): ((fields: JsonObject) => boolean) | null {
+  switch (provider) {
+    case "xai":
+    case "xai-oauth":
+      return isXaiBadKey;
+    case "gemini":
+      return isGeminiBadKey;
+    default:
+      return null;
+  }
+}
 
 export function isBadKey400(
   provider: string | null | undefined,
@@ -75,7 +81,7 @@ export function isBadKey400(
   errorText?: unknown
 ): boolean {
   if (status !== 400 || !provider) return false;
-  const matches = BAD_KEY_400.get(provider);
+  const matches = badKeyMatcherFor(provider);
   if (!matches || isRequestStandIn(upstreamBody)) return false;
   const parsedBody = upstreamBody !== null && typeof upstreamBody === "object";
   const fields = upstreamErrorFields(parsedBody ? upstreamBody : errorText);
