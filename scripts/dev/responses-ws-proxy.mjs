@@ -395,12 +395,17 @@ export function writeHttpError(socket, status, body, headers = {}) {
   socket.end(bodyBuffer);
 }
 
+/** The bearer rule of extractWsTokenFromRequest (src/lib/ws/handshake.ts), kept identical. */
+function hasBearerToken(header) {
+  return header.trim().toLowerCase().startsWith("bearer ") && header.slice(7).trim().length > 0;
+}
+
 function getAuthHeaders(requestUrl, requestHeaders, forwarding) {
   const headers = {};
   const header = isText(requestHeaders.authorization) ? requestHeaders.authorization : null;
   // Same order as the upgrade handshake (extractWsTokenFromRequest): a bearer header
   // first, then the query key, so prepare authenticates with the key the upgrade accepted.
-  if (header && /^bearer\s+\S/i.test(header.trim())) {
+  if (header && hasBearerToken(header)) {
     headers.authorization = header;
   } else {
     const url = new URL(requestUrl, "http://omniroute.local");

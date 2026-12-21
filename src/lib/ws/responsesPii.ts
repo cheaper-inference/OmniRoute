@@ -425,10 +425,11 @@ export class ResponseOwner {
    */
   private unscopedTerminal(frame: FrameIds, terminal: boolean): Turn | null {
     if (!terminal || frame.rid || frame.item || frame.stream || !this.turns.size) return null;
+    const live = [...this.turns];
+    if (live.length === 1) return live[0];
     // With masking off every turn is unmasked: the frame passes through as before.
-    if ([...this.turns].every((t) => t.unmaskedLegacy)) return null;
-    if (this.turns.size > 1) throw new PiiWsError();
-    return this.turns.values().next().value ?? null;
+    if (live.every((t) => t.unmaskedLegacy)) return null;
+    throw new PiiWsError();
   }
 
   /** Identity and per-turn uniqueness the lane transform depends on. */

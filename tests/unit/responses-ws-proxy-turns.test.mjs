@@ -106,7 +106,7 @@ function plainPrepared(body) {
  */
 async function startBridge({
   reversible = () => false,
-  plain = false,
+  plain = false, // or a function of the prepare count
   lease,
   headers,
   query = "api_key=local-token",
@@ -122,7 +122,8 @@ async function startBridge({
     if (body.action === "prepare") {
       prepares += 1;
       // `plain`: masking is off, so the internal route answers without a PII result.
-      if (plain) return json(res, 200, plainPrepared(body));
+      const isPlain = typeof plain === "function" ? plain(prepares) : plain;
+      if (isPlain) return json(res, 200, plainPrepared(body));
       return json(res, 200, prepared(body, { reversible: reversible(prepares) }));
     }
     if (body.action === "log") return json(res, 200, { ok: true });
@@ -422,4 +423,88 @@ test("with masking off, a frame whose item another turn owns is forwarded", asyn
     bridge.events.find((event) => event.type === "response.completed")
   );
   assert.equal(completed.response.id, "resp_2");
+});
+
+test("with masking off, an unscoped upstream error settles the lone turn", async () => {
+  const bridge = await startBridge({ plain: true });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "error",
+    error: { code: "server_error", message: "upstream failed" },
+  });
+  const log = await waitFor(() => bridge.internal.find((entry) => entry.action === "log"));
+  assert.equal(log.clientRequest.input[0].content, "first");
+  assert.equal(log.success, false);
+  const forwarded = await waitFor(() => bridge.events.find((event) => event.type === "error"));
+  assert.equal(forwarded.error.code, "server_error");
+});
+
+test("with mixed turns, the turn a frame belongs to decides between forward and drop", async () => {
+  // The first turn runs with masking off, the second with masking on.
+  const bridge = await startBridge({ plain: (count) => count === 1 });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.output_item.added",
+    response_id: "resp_1",
+    output_index: 0,
+    item: { id: "msg_1", type: "message", role: "assistant", content: [] },
+  });
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_2", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.output_item.added",
+    response_id: "resp_2",
+    output_index: 0,
+    item: { id: "msg_2", type: "message", role: "assistant", content: [] },
+  });
+  const completed = (rid, item) => ({
+    type: "response.completed",
+    response: {
+      id: rid,
+      status: "completed",
+      output: [{ id: item, type: "message", role: "assistant", content: [] }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    },
+  });
+  // The masked turn names the unmasked turn's item: dropped.
+  bridge.upstream.emit(completed("resp_2", "msg_1"));
+  // The unmasked turn names the masked turn's item: forwarded as before.
+  bridge.upstream.emit(completed("resp_1", "msg_2"));
+  await waitFor(() =>
+    bridge.events.some(
+      (event) => event.type === "response.completed" && event.response.id === "resp_1"
+    )
+  );
+  assert.equal(
+    bridge.events.some(
+      (event) => event.type === "response.completed" && event.response.id === "resp_2"
+    ),
+    false
+  );
+});
+
+test("prepare uses the query key when the bearer scheme is followed by a tab", async () => {
+  const queryKey = ["key", "A"].join("-");
+  const headerKey = ["key", "B"].join("-");
+  const bridge = await startBridge({
+    headers: { authorization: "Bearer\t" + headerKey },
+    query: "api_key=" + queryKey,
+  });
+  bridge.create("hello");
+  const prepare = await waitFor(() => bridge.internal.find((entry) => entry.action === "prepare"));
+  assert.equal(prepare.headers.authorization, "Bearer " + queryKey);
 });
