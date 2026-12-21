@@ -8,7 +8,11 @@ import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProvi
 import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
 import { hasTerminalConnectionStatus } from "./visionBridgeCredentials";
 import { usesCanonicalVisionCaptionLoopback, type VisionCaptionRoute } from "./visionBridgeHelpers";
-import { inferUnrestrictedCaptionKeyScope } from "./visionBridgeKeyScope";
+import {
+  inferUnrestrictedCaptionKeyScope,
+  unrestrictedCaptionCaller,
+} from "./visionBridgeKeyScope";
+import { bridgeCacheKey, type BridgeCacheStore } from "./modalityBridge/bridgeCache";
 import type { VisionBridgeKeyScope } from "./visionBridgeKeyScope";
 
 const processKey = randomBytes(32);
@@ -158,6 +162,37 @@ export async function resolveVisionCaptionCacheBinding(
   } catch {
     return null;
   }
+}
+
+export function bindDirectOpenAICaptionCache(
+  cache: BridgeCacheStore,
+  apiKeyInfo: Record<string, unknown> | null | undefined,
+  image: string,
+  prompt: string,
+  model: string,
+  target: string,
+  onHit: () => void
+) {
+  const caller = unrestrictedCaptionCaller(apiKeyInfo);
+  if (!caller || !model.startsWith("openai/") || !/^data:image\//i.test(image)) return undefined;
+  return (providerKey: string) => {
+    const version = opaqueTokenFingerprint(
+      JSON.stringify([caller.apiKeyId, caller.keyHash, providerKey, target]),
+      { key: processKey }
+    );
+    const key = bridgeCacheKey(image, prompt, model, { kind: "vision-direct-caption", version });
+    return {
+      get() {
+        const hit = cache.get(key);
+        if (hit !== undefined) onHit();
+        return hit;
+      },
+      set(value: string) {
+        if (unrestrictedCaptionCaller(apiKeyInfo)?.keyHash === caller.keyHash)
+          cache.set(key, value);
+      },
+    };
+  };
 }
 
 export function confirmsScopedCaptionRoute(

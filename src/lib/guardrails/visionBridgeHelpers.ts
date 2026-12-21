@@ -397,6 +397,11 @@ export interface VisionModelConfig {
   onModelUsed?: (model: string) => void;
   /** Routing receipt from the authenticated loopback only; never returned to callers. */
   onCaptionRoute?: (route: VisionCaptionRoute) => void;
+  /** Optional cache binding for the successful primary request over the stock direct transport. */
+  directCaptionCache?: (providerKey: string) => {
+    get(): string | undefined;
+    set(value: string): void;
+  };
   /**
    * Caller API-key scope. Model selection is limited to what the key may use,
    * and the describe call goes through the OmniRoute self-loop carrying the key
@@ -493,18 +498,23 @@ export async function callVisionModel(
     const currentModel = modelsToTry[attempt];
     const attemptStart = Date.now();
     try {
-      const result = await callVisionModelSingle(
+      const { caption, cached } = await callVisionModelSingle(
         imageDataUri,
-        { ...config, model: currentModel },
+        {
+          ...config,
+          model: currentModel,
+          directCaptionCache:
+            attempt === 0 && currentModel === config.model ? config.directCaptionCache : undefined,
+        },
         apiKey
       );
-      recordLatency(currentModel, Date.now() - attemptStart, true);
+      if (!cached) recordLatency(currentModel, Date.now() - attemptStart, true);
       try {
         config.onModelUsed?.(currentModel);
       } catch {
         // Observability callbacks must never turn a successful caption into a retry.
       }
-      return result;
+      return caption;
     } catch (error) {
       recordLatency(currentModel, Date.now() - attemptStart, false);
       lastError = error instanceof Error ? error : new Error(String(error));
@@ -733,7 +743,7 @@ async function callVisionModelSingle(
   imageDataUri: string,
   config: VisionModelConfig,
   apiKey?: string
-): Promise<string> {
+): Promise<{ caption: string; cached?: boolean }> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), config.timeoutMs);
   const signal = config.signal
@@ -758,6 +768,8 @@ async function callVisionModelSingle(
   const isAnthropic = !routeThroughOmniRoute && config.model.startsWith("anthropic/");
   const requiresBase64 = isAnthropic || isClaudeWireFormatModel(config.model);
   let authenticatedLoopback = false;
+  let directEntry: ReturnType<NonNullable<VisionModelConfig["directCaptionCache"]>> | undefined;
+  const directEndpoint = "https://api.openai.com/v1/chat/completions";
 
   try {
     // Extract model name from provider/model format
@@ -887,7 +899,26 @@ async function callVisionModelSingle(
         if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
       }
 
-      response = await fetchImpl(`${baseUrl}/chat/completions`, {
+      const endpoint = `${baseUrl}/chat/completions`;
+      if (
+        config.directCaptionCache &&
+        !routeThroughOmniRoute &&
+        !apiKey &&
+        config.model.startsWith("openai/") &&
+        endpoint === directEndpoint &&
+        bearer &&
+        /^data:image\//i.test(imageDataUri) &&
+        !signal.aborted
+      ) {
+        directEntry = config.directCaptionCache(bearer);
+        const cached = directEntry.get();
+        if (cached !== undefined) {
+          clearTimeout(timeoutId);
+          return { caption: cached, cached: true };
+        }
+      }
+
+      response = await fetchImpl(endpoint, {
         method: "POST",
         signal,
         headers,
@@ -971,13 +1002,21 @@ async function callVisionModelSingle(
         throw new Error("Vision API returned empty or invalid response");
       }
 
-      return content.trim();
+      return { caption: content.trim() };
     } else {
       // OpenAI-compatible response format. Falls back to reasoning_content when
       // content is null — reasoning models (e.g. xiaomi/mimo-v2.5) can exhaust
       // max_tokens on chain-of-thought and return content: null with the full
       // analysis in reasoning_content.
       const caption = extractOpenAICompatibleContent(data);
+      if (
+        directEntry &&
+        !response.redirected &&
+        response.url === directEndpoint &&
+        !signal.aborted
+      ) {
+        directEntry.set(caption);
+      }
       if (authenticatedLoopback && config.onCaptionRoute) {
         const connectionId = response.headers.get("x-omniroute-selected-connection-id");
         const provider = response.headers.get(OMNIROUTE_RESPONSE_HEADERS.provider);
@@ -1000,7 +1039,7 @@ async function callVisionModelSingle(
           }
         }
       }
-      return caption;
+      return { caption };
     }
   } catch (error) {
     clearTimeout(timeoutId);

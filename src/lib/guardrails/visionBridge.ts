@@ -41,6 +41,7 @@ import { bridgeCacheKey, getSharedBridgeCacheFor } from "./modalityBridge/bridge
 import {
   confirmsScopedCaptionRoute,
   resolveVisionCaptionCacheBinding,
+  bindDirectOpenAICaptionCache,
 } from "./visionBridgeCaptionCache";
 import { recordBridgeUse } from "./modalityBridge/bridgeStats";
 import {
@@ -766,6 +767,10 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         : null;
 
     // Keep failure short-circuit, exact input order and partial-success behavior.
+    const directCache =
+      runtime.cacheEnabled && bareResolvedTargetModel && !keyScope && !captionBinding
+        ? getSharedBridgeCacheFor(runtime)
+        : null;
     const describeItems = limitedParts.map((imagePart, index) => {
       let key: string | null = null;
       if (cache && !bareResolvedTargetModel) {
@@ -782,12 +787,29 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         });
       }
       const cached = key && cache ? cache.get(key) : undefined;
-      return { index, imagePart, key, cached };
+      return { index, imagePart, key, cached, directHit: false };
     });
     const results = await runBoundedVisionDescriptions(describeItems, {
       concurrency: this.deps.describeConcurrency ?? DEFAULT_VISION_DESCRIBE_CONCURRENCY,
-      describeUncached: async ({ imagePart, key }) => {
-        if (!key || !cache) return callVision(imagePart.imageUrl, describeConfig);
+      describeUncached: async (item) => {
+        const { imagePart, key } = item;
+        if (!key || !cache) {
+          const directCaptionCache =
+            directCache && bareResolvedTargetModel && !context.signal?.aborted
+              ? bindDirectOpenAICaptionCache(
+                  directCache,
+                  context.apiKeyInfo,
+                  imagePart.imageUrl,
+                  composedPrompt,
+                  describeModel,
+                  bareResolvedTargetModel,
+                  () => {
+                    item.directHit = true;
+                  }
+                )
+              : undefined;
+          return callVision(imagePart.imageUrl, { ...describeConfig, directCaptionCache });
+        }
         if (!scopedIdentity) {
           const description = await callVision(imagePart.imageUrl, describeConfig);
           cache.set(key, description);
@@ -810,8 +832,8 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         }
         return description;
       },
-      formatResult: ({ index }, description, cacheHit) => {
-        recordBridgeUse("vision", { cacheHit });
+      formatResult: ({ index, directHit }, description, cacheHit) => {
+        recordBridgeUse("vision", { cacheHit: cacheHit || directHit });
         const capped =
           runtime.maxChars > 0 && description.length > runtime.maxChars
             ? description.slice(0, runtime.maxChars) + "…"

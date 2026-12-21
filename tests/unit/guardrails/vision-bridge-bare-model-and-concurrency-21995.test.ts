@@ -497,6 +497,128 @@ test("#23654: an unpinned API key can reuse a verified caption on its single loo
   assert.equal(calls[9].keyScope, undefined);
 });
 
+test("#23654: the default direct describe reuses only the same authenticated caller's caption", async (t) => {
+  resetDbState();
+  const { callVisionModel } = await import("../../../src/lib/guardrails/visionBridgeHelpers.ts");
+  const controls = [
+    "VISION_BRIDGE_BASE_URL",
+    "VISION_BRIDGE_API_KEY",
+    "OPENAI_API_URL",
+    "OPENAI_API_KEY",
+  ];
+  const previousEnv = controls.map((name) => [name, process.env[name]] as const);
+  for (const name of controls) delete process.env[name];
+  process.env.OPENAI_API_KEY = "fixture-direct-openai";
+  t.after(() => {
+    for (const [name, value] of previousEnv) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  const alias = "direct-caption-23654";
+  await setModelAlias(alias, "openai/text-only-direct-caption-23654");
+  core
+    .getDbInstance()
+    .prepare(
+      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+    )
+    .run(
+      "openai",
+      JSON.stringify([
+        { id: "text-only-direct-caption-23654", name: "Text-only fixture", supportsVision: false },
+      ])
+    );
+  invalidateDbCache();
+  const makeKey = async (name: string) => {
+    const key = await createApiKey(name, "fixture-machine");
+    const info = await getApiKeyMetadata(key.key);
+    assert.ok(info?.keyHash);
+    return info as unknown as Record<string, unknown>;
+  };
+  const key = await makeKey("direct-caption");
+  const other = await makeKey("direct-caption-other");
+  const settings = {
+    ...baseSettings(),
+    modalityBridgeVisionMode: "describe",
+    modalityBridgeVisionModel: "openai/gpt-4o-mini",
+    modalityBridgeVisionTaskAware: true,
+    modalityBridgeCacheEnabled: true,
+  };
+  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
+  cache.clear();
+  t.after(() => cache.clear());
+  let calls = 0;
+  let redirected = false;
+  const fetchImpl: typeof fetch = async (url) => {
+    calls++;
+    const response = Response.json({ choices: [{ message: { content: "Fixture caption" } }] });
+    Object.defineProperties(response, {
+      url: { value: String(url) },
+      redirected: { value: redirected },
+    });
+    return response;
+  };
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => settings,
+      resolveComboVisionDecision: async () => "not-combo",
+      hasUsableCredentials: async () => true,
+      callVisionModel: (image, config) =>
+        callVisionModel(
+          image,
+          { ...config, fetchImpl },
+          undefined,
+          { maxFallbackAttempts: 1 },
+          {
+            hasUsableCredentials: async () => true,
+          }
+        ),
+    },
+  });
+  async function run(apiKeyInfo?: Record<string, unknown>, focus = "Read the title") {
+    const result = await guardrail.preCall(
+      {
+        model: alias,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: focus },
+              { type: "image_url", image_url: { url: "data:image/png;base64,Zml4dHVyZQ==" } },
+            ],
+          },
+        ],
+      },
+      { model: alias, apiKeyInfo, log: silentLog() }
+    );
+    assert.ok(result.modifiedPayload);
+  }
+  await run(key);
+  await run(key);
+  assert.equal(calls, 1, "the default model reuses an unchanged caption for the same caller");
+  await run(other);
+  await run(other);
+  assert.equal(calls, 2, "a second caller has a separate entry");
+  await run();
+  await run();
+  assert.equal(calls, 4, "anonymous requests never share a caption");
+  await run(key, "Read the date");
+  await run(key, "Read the date");
+  assert.equal(calls, 5, "a changed task-aware prompt does not reuse the title caption");
+  process.env.OPENAI_API_KEY = "fixture-direct-openai-rotated";
+  await run(key);
+  assert.equal(calls, 6, "operator provider credential rotation invalidates the existing entry");
+  redirected = true;
+  await run(key, "Read the author");
+  await run(key, "Read the author");
+  assert.equal(calls, 8, "redirected results are not cached");
+  redirected = false;
+  process.env.VISION_BRIDGE_BASE_URL = "https://example.com/v1";
+  await run(key);
+  await run(key);
+  assert.equal(calls, 10, "a custom endpoint neither reads nor writes direct OpenAI entries");
+});
+
 test("#23641: a routed target on the forced bridge list is still described", async () => {
   resetDbState();
   const alias = "claude-opus-5-5";

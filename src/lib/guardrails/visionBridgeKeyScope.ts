@@ -183,6 +183,21 @@ export async function resolveVisionBridgeKeyScope(
   };
 }
 
+/** Direct, active caller whose authorization does not depend on restricted routing. */
+export function unrestrictedCaptionCaller(
+  apiKeyInfo: Record<string, unknown> | null | undefined
+): { apiKeyId: string; keyHash: string } | null {
+  const apiKeyId = typeof apiKeyInfo?.id === "string" ? apiKeyInfo.id : "";
+  if (!apiKeyInfo || !apiKeyId || apiKeyInfo.isActive !== true) return null;
+  const keyHash = getDirectCaptionKeyHash(apiKeyInfo, getRequiredApiKeyChildReference(apiKeyId));
+  return keyHash &&
+    !intersectAllowedConnectionIds(apiKeyInfo.allowedConnections, null) &&
+    stringList(apiKeyInfo.allowedQuotas).length === 0 &&
+    !isModelRestrictedKey(apiKeyInfo, apiKeyId)
+    ? { apiKeyId, keyHash }
+    : null;
+}
+
 /**
  * A direct authenticated key with no routing restrictions can acquire a caption identity
  * only when the configured loopback model has exactly one usable connection. This
@@ -192,18 +207,9 @@ export async function inferUnrestrictedCaptionKeyScope(
   apiKeyInfo: Record<string, unknown> | null | undefined,
   model: string
 ): Promise<VisionBridgeKeyScope | null> {
-  const apiKeyId = typeof apiKeyInfo?.id === "string" ? apiKeyInfo.id : "";
-  if (!apiKeyInfo || !apiKeyId || apiKeyInfo.isActive !== true) return null;
-  const keyHash = getDirectCaptionKeyHash(apiKeyInfo, getRequiredApiKeyChildReference(apiKeyId));
-  if (
-    !keyHash ||
-    intersectAllowedConnectionIds(apiKeyInfo.allowedConnections, null) ||
-    stringList(apiKeyInfo.allowedQuotas).length > 0 ||
-    isModelRestrictedKey(apiKeyInfo, apiKeyId)
-  ) {
-    return null;
-  }
-
+  const caller = unrestrictedCaptionCaller(apiKeyInfo);
+  if (!caller) return null;
+  const { apiKeyId, keyHash } = caller;
   const candidates = await getUsableConnectionsForModel(model);
   if (candidates?.length !== 1) return null;
   return {
