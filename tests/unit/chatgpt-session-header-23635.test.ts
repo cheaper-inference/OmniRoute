@@ -125,3 +125,62 @@ test("a session_id configured in Extra Upstream Headers still wins", async (t) =
   });
   assert.equal(sent, "configured-by-hand");
 });
+
+test("a client value longer than 200 characters or with control characters is not sent as is", async (t) => {
+  const derived = await upstreamSessionHeader(t, { body: turn("Hello") });
+  assert.ok(derived);
+  const tooLong = "a".repeat(201);
+  const rejected = [
+    tooLong,
+    `${SESSION}\r\nx-injected: 1`,
+    `${SESSION}\u0000`,
+    `${SESSION}\u0007bell`,
+    "has space",
+  ];
+  for (const value of rejected) {
+    const fromHeader = await upstreamSessionHeader(t, {
+      body: turn("Hello"),
+      clientHeaders: { "x-session-id": value },
+    });
+    assert.equal(fromHeader, derived, "an unusable client header falls back to the derived id");
+    const fromKey = await upstreamSessionHeader(t, {
+      body: { ...turn("Hello"), prompt_cache_key: value },
+    });
+    assert.equal(fromKey, derived, "an unusable prompt_cache_key falls back to the derived id");
+  }
+  const atLimit = "b".repeat(200);
+  const accepted = await upstreamSessionHeader(t, {
+    body: turn("Hello"),
+    clientHeaders: { "x-session-id": atLimit },
+  });
+  assert.equal(accepted, atLimit);
+  // Surrounding whitespace is trimmed before the check, so what goes out is the bare id.
+  const padded = await upstreamSessionHeader(t, {
+    body: turn("Hello"),
+    clientHeaders: { "x-session-id": `\t ${SESSION} \n` },
+  });
+  assert.equal(padded, SESSION);
+  assert.match(padded ?? "", /^[A-Za-z0-9._:-]{1,200}$/);
+});
+
+test("the session id stays out of the response the client receives", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        'event: response.completed\ndata: {"type":"response.completed","response":{"id":"r","status":"completed","output":[]}}\n\n',
+        { headers: { "content-type": "text/event-stream" } }
+      )
+  );
+  const result = await new ChatGptExecutor().execute({
+    model: "gpt-test",
+    stream: true,
+    body: turn("Hello"),
+    credentials: credentials(),
+    clientHeaders: { "x-session-id": SESSION },
+  });
+  const response = result instanceof Response ? result : result.response;
+  assert.equal(response.headers.get("session_id"), null);
+  assert.equal((await response.text()).includes(SESSION), false);
+});
