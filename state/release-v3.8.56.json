@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b589",
+    "batchId": "b590",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b589-40219eb84442",
-    "candidateSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
-    "baseSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
-    "treeSha": "2309038d722dd7a3dad1e1d4415b3dae4a08839d",
+    "candidateRef": "omni-queue/release-v3.8.56/b590-2f069694eebb",
+    "candidateSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
+    "baseSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+    "treeSha": "ac531e65f2dfd1d9af8dd8b8507c4435a37f7109",
     "prs": [
+      {
+        "n": 23164,
+        "head": "dc9d7faf149a12ea38eeab19324000397807d7d3",
+        "title": "fix(resilience): cool only the OpenCode Go account that hit its plan limit, until the stated reset",
+        "author": "RaviTharuma",
+        "labeledAt": "2026-12-21T15:08:00Z"
+      },
+      {
+        "n": 23703,
+        "head": "260fcb93c3e24e20ed27b78b62e60eb847233d93",
+        "title": "fix(providers): send a stable session_id for Sign in with ChatGPT requests",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-21T15:08:10Z"
+      },
+      {
+        "n": 23700,
+        "head": "7f675196c404085845cdfe5ba3797b7622584653",
+        "title": "fix(ws): answer a failed /v1/ws upgrade with a fixed message",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T15:13:54Z"
+      },
+      {
+        "n": 23706,
+        "head": "6d2be807c0ea327f704af8ba59d69c0161954aaf",
+        "title": "fix(providers): keep Cloudflare pages out of Poe Web errors and show N/A on edit",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T15:14:07Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T15:15:12.408Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
+    "chainPrs": [
       {
         "n": 22751,
         "head": "8cac306f29a284befc7cf574f3af5421a21f4513",
@@ -52,14 +87,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-21T14:27:31Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T14:29:42.191Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+      "ref": "omni-queue/release-v3.8.56/b589-40219eb84442",
+      "status": "green",
+      "startedAt": "2026-12-21T14:29:42.191Z",
+      "signatures": []
+    },
     {
       "baseSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
       "ref": "omni-queue/release-v3.8.56/b588-c2f5beb9e9d6",
@@ -122,71 +159,21 @@
       "status": "green",
       "startedAt": "2026-12-21T01:44:11.053Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
-      "ref": "omni-queue/release-v3.8.56/b579-d5598d220cac",
-      "status": "green",
-      "startedAt": "2026-12-21T01:11:15.272Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 590,
-    "ciRuns": 470,
-    "landedPrs": 1115,
-    "landedBatches": 421,
+    "batchSeq": 591,
+    "ciRuns": 471,
+    "landedPrs": 1121,
+    "landedBatches": 422,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T22:28:16.810Z",
-      "type": "batch-started",
-      "batchId": "b541",
-      "prs": [
-        22484
-      ],
-      "sha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
-      "detail": "1 PR(s) on 330ff6f92079; window 9; stacked on b540, compared with a3e510290dae",
-      "labeledAt": {
-        "22484": "2026-12-19T22:19:31Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50547800383"
-    },
-    {
-      "at": "2026-12-19T22:31:56.424Z",
-      "type": "checks-green",
-      "batchId": "b540",
-      "prs": [
-        20308
-      ],
-      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-      "detail": "green after re-running Gate / CI, Unit Tests (15/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50548245578"
-    },
-    {
-      "at": "2026-12-19T22:32:11.780Z",
-      "type": "land-blessed",
-      "batchId": "b540",
-      "prs": [
-        20308
-      ],
-      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50548245578"
-    },
     {
       "at": "2026-12-19T22:32:15.488Z",
       "type": "landed",
@@ -3010,9 +2997,56 @@
       ],
       "sha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50832144988"
+    },
+    {
+      "at": "2026-12-21T15:18:49.493Z",
+      "type": "land-blessed",
+      "batchId": "b589",
+      "prs": [
+        22751,
+        23702,
+        21532,
+        22951,
+        22944,
+        23707
+      ],
+      "sha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50832144988"
+    },
+    {
+      "at": "2026-12-21T15:18:52.732Z",
+      "type": "landed",
+      "batchId": "b589",
+      "prs": [
+        22751,
+        23702,
+        21532,
+        22951,
+        22944,
+        23707
+      ],
+      "sha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50832144988"
+    },
+    {
+      "at": "2026-12-21T15:19:49.755Z",
+      "type": "batch-started",
+      "batchId": "b591",
+      "prs": [
+        23708
+      ],
+      "sha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
+      "detail": "1 PR(s) on 2f069694eebb; window 9; stacked on b590, compared with c2f5beb9e9d6",
+      "labeledAt": {
+        "23708": "2026-12-21T15:17:40Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50832144988"
     }
   ],
-  "updatedAt": "2026-12-21T15:18:47.049Z",
+  "updatedAt": "2026-12-21T15:19:51.349Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3023,43 +3057,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T15:14:40.192Z",
+  "lastFullReadAt": "2026-12-21T15:19:11.401Z",
   "stack": [
     {
-      "batchId": "b590",
-      "candidateRef": "omni-queue/release-v3.8.56/b590-2f069694eebb",
-      "candidateSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
-      "baseSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+      "batchId": "b591",
+      "candidateRef": "omni-queue/release-v3.8.56/b591-6a45a7aaa2a0",
+      "candidateSha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
+      "baseSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
       "compareSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
-      "treeSha": "ac531e65f2dfd1d9af8dd8b8507c4435a37f7109",
+      "treeSha": "93fb7e39faacabca69c32bee1112b101cec2fb82",
       "prs": [
         {
-          "n": 23164,
-          "head": "dc9d7faf149a12ea38eeab19324000397807d7d3",
-          "title": "fix(resilience): cool only the OpenCode Go account that hit its plan limit, until the stated reset",
-          "author": "RaviTharuma",
-          "labeledAt": "2026-12-21T15:08:00Z"
-        },
-        {
-          "n": 23703,
-          "head": "260fcb93c3e24e20ed27b78b62e60eb847233d93",
-          "title": "fix(providers): send a stable session_id for Sign in with ChatGPT requests",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-21T15:08:10Z"
-        },
-        {
-          "n": 23700,
-          "head": "7f675196c404085845cdfe5ba3797b7622584653",
-          "title": "fix(ws): answer a failed /v1/ws upgrade with a fixed message",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T15:13:54Z"
-        },
-        {
-          "n": 23706,
-          "head": "6d2be807c0ea327f704af8ba59d69c0161954aaf",
-          "title": "fix(providers): keep Cloudflare pages out of Poe Web errors and show N/A on edit",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-21T15:14:07Z"
+          "n": 23708,
+          "head": "42c70292a3c813bac0207f468d5084e479dee507",
+          "title": "fix(dashboard): keep utilization lines visible when time labels repeat",
+          "author": "TonisOrmisson",
+          "labeledAt": "2026-12-21T15:17:40Z"
         }
       ],
       "chainPrs": [
@@ -3104,14 +3117,38 @@
           "title": "fix(providers): keep the Claude prompt prefix stable on GitHub Copilot",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-21T14:27:31Z"
+        },
+        {
+          "n": 23164,
+          "head": "dc9d7faf149a12ea38eeab19324000397807d7d3",
+          "title": "fix(resilience): cool only the OpenCode Go account that hit its plan limit, until the stated reset",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-21T15:08:00Z"
+        },
+        {
+          "n": 23703,
+          "head": "260fcb93c3e24e20ed27b78b62e60eb847233d93",
+          "title": "fix(providers): send a stable session_id for Sign in with ChatGPT requests",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-21T15:08:10Z"
+        },
+        {
+          "n": 23700,
+          "head": "7f675196c404085845cdfe5ba3797b7622584653",
+          "title": "fix(ws): answer a failed /v1/ws upgrade with a fixed message",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T15:13:54Z"
+        },
+        {
+          "n": 23706,
+          "head": "6d2be807c0ea327f704af8ba59d69c0161954aaf",
+          "title": "fix(providers): keep Cloudflare pages out of Poe Web errors and show N/A on edit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T15:14:07Z"
         }
       ],
-      "startedAt": "2026-12-21T15:15:12.408Z",
+      "startedAt": "2026-12-21T15:19:46.540Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T15:18:47.049Z"
-  }
+  ]
 }
