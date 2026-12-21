@@ -3,40 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b583",
+    "batchId": "b584",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b583-ffae566d15dc",
-    "candidateSha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
-    "baseSha": "d226e35154da2d22c60eeab50efad6701fa81024",
-    "treeSha": "90d67aaafcb0a325b15b5e01b407c117e8821c6d",
+    "candidateRef": "omni-queue/release-v3.8.56/b584-104f821b6e7f",
+    "candidateSha": "104f821b6e7f2c03c2350c80b29fdb43db43fd0e",
+    "baseSha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
+    "treeSha": "d031f00e317099947b1131ad69cf6ca0226eaa1a",
     "prs": [
       {
-        "n": 21644,
-        "head": "dda87bb817bd7e5db704e53685caaadced39deaf",
-        "title": "fix(usage): preserve trustworthy cache-read counts",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-21T04:45:38Z"
+        "n": 22843,
+        "head": "41afb7f6758441f3dd2c893a93db5ed01b57e455",
+        "title": "fix(providers): OpenCode v2 config, ZCode client pool and fast-fail, x-should-retry, bad-key 400, GPT-6.2 developer message (9 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-21T05:15:33Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T04:46:35.928Z",
+    "stage": "testing",
+    "startedAt": "2026-12-21T05:16:18.344Z",
     "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b583-ffae566d15dc",
-      "requestedAt": "2026-12-21T05:11:47.732Z",
-      "afterMs": 1797829880000,
-      "runIds": [
-        50730451135
-      ],
-      "jobs": [
-        "Gate / CI",
-        "E2E Tests (2/9)"
-      ]
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
+      "ref": "omni-queue/release-v3.8.56/b583-ffae566d15dc",
+      "status": "green",
+      "startedAt": "2026-12-21T04:46:35.928Z",
+      "signatures": []
+    },
     {
       "baseSha": "d226e35154da2d22c60eeab50efad6701fa81024",
       "ref": "omni-queue/release-v3.8.56/b582-d226e35154da",
@@ -99,65 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-20T20:32:59.974Z",
       "signatures": []
-    },
-    {
-      "baseSha": "331cbfed1d5551e1215819b231e392307fa0483c",
-      "ref": "omni-queue/release-v3.8.56/b573-331cbfed1d55",
-      "status": "green",
-      "startedAt": "2026-12-20T20:26:42.321Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 583,
-    "ciRuns": 463,
-    "landedPrs": 1108,
-    "landedBatches": 415,
+    "batchSeq": 584,
+    "ciRuns": 464,
+    "landedPrs": 1109,
+    "landedBatches": 416,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T20:28:04.616Z",
-      "type": "checks-green",
-      "batchId": "b534",
-      "prs": [
-        23507,
-        23504,
-        23373
-      ],
-      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535871830"
-    },
-    {
-      "at": "2026-12-19T20:28:26.940Z",
-      "type": "land-blessed",
-      "batchId": "b534",
-      "prs": [
-        23507,
-        23504,
-        23373
-      ],
-      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535871830"
-    },
-    {
-      "at": "2026-12-19T20:28:31.101Z",
-      "type": "landed",
-      "batchId": "b534",
-      "prs": [
-        23507,
-        23504,
-        23373
-      ],
-      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535871830"
-    },
     {
       "at": "2026-12-19T20:44:48.863Z",
       "type": "batch-started",
@@ -2976,9 +2926,46 @@
         "E2E Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
+    },
+    {
+      "at": "2026-12-21T05:15:46.037Z",
+      "type": "land-blessed",
+      "batchId": "b583",
+      "prs": [
+        21644
+      ],
+      "sha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
+    },
+    {
+      "at": "2026-12-21T05:15:49.099Z",
+      "type": "landed",
+      "batchId": "b583",
+      "prs": [
+        21644
+      ],
+      "sha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
+    },
+    {
+      "at": "2026-12-21T05:16:21.727Z",
+      "type": "batch-started",
+      "batchId": "b584",
+      "prs": [
+        22843
+      ],
+      "sha": "104f821b6e7f2c03c2350c80b29fdb43db43fd0e",
+      "detail": "1 PR(s) on ffae566d15dc; window 9",
+      "labeledAt": {
+        "22843": "2026-12-21T05:15:33Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
     }
   ],
-  "updatedAt": "2026-12-21T05:15:44.151Z",
+  "updatedAt": "2026-12-21T05:16:23.061Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2988,10 +2975,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T05:11:50.429Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T05:15:44.151Z"
   }
 }
