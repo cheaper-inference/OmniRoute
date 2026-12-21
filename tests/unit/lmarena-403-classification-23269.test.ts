@@ -22,6 +22,8 @@ import {
 const TEST_ARENA_MODEL_ID = "019e080d-c29d-7d9a-aa54-faed41da0763";
 const TOKEN_HINT_MESSAGE =
   "Arena API error: 403. If this persists, supply a browser reCAPTCHA v3 token via credentials.providerSpecificData.recaptchaV3Token (in addition to the session cookie).";
+const NEUTRAL_MESSAGE =
+  "Arena API error: 403. Arena refused the request. Possible causes: a stale session cookie, a model Arena has stopped serving, or a browser check Arena wants passed first. Paste a fresh Cookie header from arena.ai and pick a model from the current Arena list.";
 
 async function runArena403(upstreamText: string): Promise<{ status: number; text: string }> {
   __setTlsFetchOverrideForTesting(async () => ({
@@ -49,11 +51,11 @@ describe("LMArena 403 classification (#23269)", () => {
     const { status, text } = await runArena403('{"error":"forbidden","detail":"probe-7f3a"}');
 
     assert.equal(status, 403);
-    const error = JSON.parse(text).error;
-    assert.equal(error.code, "cloudflare_or_bot");
-    assert.doesNotMatch(error.message, /recaptcha/i);
-    assert.match(error.message, /cookie/i);
-    assert.match(error.message, /model/i);
+    assert.deepEqual(JSON.parse(text).error, {
+      message: NEUTRAL_MESSAGE,
+      type: "api_error",
+      code: "cloudflare_or_bot",
+    });
     assert.doesNotMatch(text, /probe-7f3a/);
   });
 
