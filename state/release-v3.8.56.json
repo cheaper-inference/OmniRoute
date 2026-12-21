@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b598",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b598-471196c7c8b0",
+    "candidateSha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
+    "baseSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
+    "treeSha": "b5a272d2a140f87e81a9e0f6c14ff491bb84030d",
+    "prs": [
+      {
+        "n": 21859,
+        "head": "f3a2713c40013b5e1ed6c449c3f2730f8483173d",
+        "title": "fix(providers): correct MiniMax M3 context and video capabilities",
+        "author": "octo-patch",
+        "labeledAt": "2026-12-21T20:12:59Z"
+      },
+      {
+        "n": 23722,
+        "head": "2ef622f4854f697e852758a02f87c99c9b6d7982",
+        "title": "fix(providers): route GitHub Copilot Claude web search through the fallback",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T20:13:11Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T20:25:21.022Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 597,
-    "ciRuns": 477,
+    "batchSeq": 598,
+    "ciRuns": 478,
     "landedPrs": 1145,
     "landedBatches": 430,
     "redBatches": 50,
@@ -88,23 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T01:31:48.468Z",
-      "type": "land-blessed",
-      "batchId": "b548",
-      "prs": [
-        23614,
-        19826,
-        21037,
-        23605,
-        22772,
-        20343,
-        23633
-      ],
-      "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565289117"
-    },
     {
       "at": "2026-12-20T01:31:51.514Z",
       "type": "landed",
@@ -2932,9 +2942,27 @@
       ],
       "sha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50886096370"
+    },
+    {
+      "at": "2026-12-21T20:25:24.742Z",
+      "type": "batch-started",
+      "batchId": "b598",
+      "prs": [
+        21859,
+        23722
+      ],
+      "sha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
+      "detail": "2 PR(s) on 801b3b5c1b7b; window 9",
+      "labeledAt": {
+        "21859": "2026-12-21T20:12:59Z",
+        "23722": "2026-12-21T20:13:11Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50891167594"
     }
   ],
-  "updatedAt": "2026-12-21T19:59:00.898Z",
+  "updatedAt": "2026-12-21T20:25:26.558Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
