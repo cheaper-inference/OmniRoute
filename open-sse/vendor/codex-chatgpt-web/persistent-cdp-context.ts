@@ -26,7 +26,14 @@ function puidUser(cookies: Cookie[]): string {
       cookie.name === "_puid" &&
       (cookie.domain === "chatgpt.com" || cookie.domain === ".chatgpt.com")
   )?.value;
-  const user = value ? decodeURIComponent(value).split(":")[0] : "";
+  if (!value) return "";
+  let user: string;
+  try {
+    user = decodeURIComponent(value).split(":")[0];
+  } catch {
+    // A malformed cookie names no user, so it never matches.
+    return "";
+  }
   return /^user-[A-Za-z0-9]+$/.test(user) ? user : "";
 }
 
@@ -53,12 +60,13 @@ function sameWorkspace(expected: Cookie[], actual: Cookie[]): boolean {
 }
 
 export function assertMatchingChatGptSession(expected: Cookie[], actual: Cookie[]): void {
-  const sameToken = sameSecret(sessionToken(expected), sessionToken(actual));
+  // An identical session token is accepted without reading any other cookie.
+  if (sameSecret(sessionToken(expected), sessionToken(actual))) return;
   const sameUser =
     Boolean(sessionToken(actual)) &&
     sameWorkspace(expected, actual) &&
     sameSecret(puidUser(expected), puidUser(actual));
-  if (!sameToken && !sameUser) {
+  if (!sameUser) {
     throw new Error(
       "ChatGPT dedicated browser account does not match this connection. Import the current session from that browser before retrying."
     );
