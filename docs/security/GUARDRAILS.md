@@ -178,8 +178,12 @@ The vision key hashes the serialized image reference, base prompt, and
 configured bridge model. It does not include the task-aware prompt or the
 model that actually answered, which can differ after a fallback. Failed
 descriptions are never cached. When a bare model resolves to a concrete
-provider/model and still needs captioning, the bridge makes a fresh description
-instead of reading or writing the shared cache.
+provider/model and still needs captioning, it does not use legacy entries.
+It reuses a caption only for the same embedded image, effective prompt, authenticated
+direct API key scope and verified model on a single authorized API-key connection.
+The internal describe response must confirm the selected account and model;
+fallback, unverified, remote-image and changed-context requests do not reuse
+such captions.
 
 Settings:
 

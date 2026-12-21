@@ -5,6 +5,7 @@ import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/medi
 import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
+import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
@@ -364,6 +365,12 @@ async function normalizeVisionImageInput(
   return normalizedImage;
 }
 
+export interface VisionCaptionRoute {
+  connectionId: string;
+  provider: string;
+  model: string;
+}
+
 export interface VisionModelConfig {
   model: string;
   prompt: string;
@@ -377,6 +384,8 @@ export interface VisionModelConfig {
   fetchImpl?: typeof fetch;
   /** Receives the actual successful model while the public return value remains a string. */
   onModelUsed?: (model: string) => void;
+  /** Routing receipt from the authenticated loopback only; never returned to callers. */
+  onCaptionRoute?: (route: VisionCaptionRoute) => void;
   /**
    * Caller API-key scope. Model selection is limited to what the key may use,
    * and the describe call goes through the OmniRoute self-loop carrying the key
@@ -737,6 +746,7 @@ async function callVisionModelSingle(
   const routeThroughOmniRoute = config.routeThroughOmniRoute === true || Boolean(config.keyScope);
   const isAnthropic = !routeThroughOmniRoute && config.model.startsWith("anthropic/");
   const requiresBase64 = isAnthropic || isClaudeWireFormatModel(config.model);
+  let authenticatedLoopback = false;
 
   try {
     // Extract model name from provider/model format
@@ -828,6 +838,7 @@ async function callVisionModelSingle(
         isOwnOmniRouteBaseUrl(baseUrl) && (useFullModelId || !resolvedApiKey)
           ? resolveSelfLoopBearer()
           : null;
+      authenticatedLoopback = Boolean(config.keyScope && selfLoopBearer);
       const bearer = selfLoopBearer ?? resolvedApiKey;
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -955,7 +966,30 @@ async function callVisionModelSingle(
       // content is null — reasoning models (e.g. xiaomi/mimo-v2.5) can exhaust
       // max_tokens on chain-of-thought and return content: null with the full
       // analysis in reasoning_content.
-      return extractOpenAICompatibleContent(data);
+      const caption = extractOpenAICompatibleContent(data);
+      if (authenticatedLoopback && config.onCaptionRoute) {
+        const connectionId = response.headers.get("x-omniroute-selected-connection-id");
+        const provider = response.headers.get(OMNIROUTE_RESPONSE_HEADERS.provider);
+        const model = response.headers.get(OMNIROUTE_RESPONSE_HEADERS.model);
+        if (
+          connectionId &&
+          provider &&
+          model &&
+          !response.redirected &&
+          !response.headers.has(OMNIROUTE_RESPONSE_HEADERS.emergencyFallback) &&
+          !response.headers.has(OMNIROUTE_RESPONSE_HEADERS.accountFallbacks) &&
+          !response.headers.has(OMNIROUTE_RESPONSE_HEADERS.fallbackAttempts) &&
+          response.headers.get(OMNIROUTE_RESPONSE_HEADERS.cacheHit) === "false" &&
+          response.headers.get(OMNIROUTE_RESPONSE_HEADERS.cache) === "MISS"
+        ) {
+          try {
+            config.onCaptionRoute({ connectionId, provider, model });
+          } catch {
+            // Optional cache telemetry must not turn a successful caption into a retry.
+          }
+        }
+      }
+      return caption;
     }
   } catch (error) {
     clearTimeout(timeoutId);

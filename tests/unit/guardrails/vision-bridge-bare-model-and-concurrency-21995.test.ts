@@ -9,15 +9,22 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vb-21995-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
+const ORIGINAL_API_KEY_SECRET = process.env.API_KEY_SECRET;
+process.env.API_KEY_SECRET ??= randomUUID();
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../../src/lib/db/core.ts");
+const { createProviderConnection, updateProviderConnection } =
+  await import("../../../src/lib/db/providers.ts");
+const { createApiKey, updateApiKeyPermissions, getApiKeyMetadata } =
+  await import("../../../src/lib/db/apiKeys.ts");
 const { setModelAlias } = await import("../../../src/lib/db/models.ts");
 const { invalidateDbCache } = await import("../../../src/lib/db/readCache.ts");
 const { resetSyncedVisionVerdictMemoForTests } =
@@ -42,6 +49,8 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (ORIGINAL_DATA_DIR === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = ORIGINAL_DATA_DIR;
+  if (ORIGINAL_API_KEY_SECRET === undefined) delete process.env.API_KEY_SECRET;
+  else process.env.API_KEY_SECRET = ORIGINAL_API_KEY_SECRET;
 });
 
 function resetDbState() {
@@ -245,6 +254,130 @@ test("#23641: an alias name cannot prove vision for an undeclared target", async
     [0, 0],
     "a resolved bare alias must neither read nor write the shared caption cache"
   );
+});
+
+test("#23654: captions are reused only with the same verified account and effective prompt", async () => {
+  resetDbState();
+  const alias = "bare-caption-scope-23654";
+  const target = "openai/undeclared-caption-target-23654";
+  const bridgeModel = "openai/gpt-4o";
+  await setModelAlias(alias, target);
+  const connection = await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "synthetic caption account",
+    apiKey: "fixture-only-vision-account",
+  });
+  invalidateDbCache();
+  async function makeKey(name: string) {
+    const key = await createApiKey(name, "fixture-machine");
+    await updateApiKeyPermissions(key.id, { allowedConnections: [connection.id] });
+    const info = await getApiKeyMetadata(key.key);
+    assert.ok(info?.keyHash);
+    return info as unknown as Record<string, unknown>;
+  }
+  const firstKey = await makeKey("first-fixture-key");
+  const secondKey = await makeKey("second-fixture-key");
+  const settings = {
+    ...baseSettings(),
+    modalityBridgeVisionMode: "describe",
+    modalityBridgeVisionModel: bridgeModel,
+    modalityBridgeVisionTaskAware: true,
+    modalityBridgeCacheEnabled: true,
+  };
+  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
+  cache.clear();
+  let calls = 0;
+  let reportRoute = true;
+  let reportedModel = "gpt-4o";
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => settings,
+      resolveComboVisionDecision: async () => "not-combo",
+      hasUsableCredentials: async () => true,
+      callVisionModel: async (_image, configuration) => {
+        calls++;
+        if (reportRoute) {
+          configuration.onCaptionRoute?.({
+            connectionId: connection.id,
+            provider: "openai",
+            model: reportedModel,
+          });
+        }
+        return "Synthetic caption";
+      },
+    },
+  });
+
+  const run = (
+    key: Record<string, unknown>,
+    prompt: string,
+    image = "data:image/png;base64,aW1hZ2UtZml4dHVyZQ==",
+    followUp?: string
+  ) =>
+    guardrail.preCall(
+      {
+        model: alias,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: { url: image } },
+            ],
+          },
+          ...(followUp ? [{ role: "user", content: followUp }] : []),
+        ],
+      },
+      {
+        model: alias,
+        apiKeyInfo: key,
+        log: silentLog(),
+      }
+    );
+
+  assert.equal((await run(firstKey, "Read the title")).block, false);
+  await run(firstKey, "Read the title");
+  assert.equal(calls, 1, "identical context captions once");
+  await run(firstKey, "Read the footnote");
+  assert.equal(calls, 2, "changed task focus gets a fresh caption");
+  await run(secondKey, "Read the title");
+  assert.equal(calls, 3, "another caller cannot reuse the entry");
+
+  await updateProviderConnection(connection.id, { apiKey: "fixture-only-rotated-vision-account" });
+  await run(firstKey, "Read the title");
+  assert.equal(calls, 4, "connection rotation invalidates existing captions");
+
+  reportRoute = false;
+  await run(firstKey, "Read the date");
+  await run(firstKey, "Read the date");
+  assert.equal(calls, 6, "a caption without a verified producer is never reused");
+
+  reportRoute = true;
+  reportedModel = "gpt-4o-mini";
+  await run(firstKey, "Read the date");
+  await run(firstKey, "Read the date");
+  assert.equal(calls, 8, "a different producer model is never reused");
+
+  reportedModel = "gpt-4o";
+  const remote = "https://example.com/mutable-caption-input.png";
+  await run(firstKey, "Read the title", remote);
+  await run(firstKey, "Read the title", remote);
+  assert.equal(calls, 10, "a mutable URL is not proof of unchanged image bytes");
+
+  settings.modalityBridgeVisionTaskAware = false;
+  await run(firstKey, "Read the title");
+  await run(firstKey, "Read the title", undefined, "Summarize it");
+  assert.equal(
+    calls,
+    11,
+    "a resent transcript reuses the caption if the effective prompt is unchanged"
+  );
+
+  await run({ ...firstKey, launchSession: { id: "fixture-launch-session" } }, "Read the title");
+  await run({ ...firstKey, keyHash: null }, "Read the title");
+  assert.equal(calls, 13, "a derived or unproven principal cannot read direct-key captions");
+  cache.clear();
 });
 
 test("#23641: a routed target on the forced bridge list is still described", async () => {

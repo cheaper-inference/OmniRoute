@@ -28,6 +28,8 @@ export interface VisionBridgeKeyScope {
   apiKeyId: string;
   /** Selection-cache partition (key id + the policy fields that narrow it). */
   cacheScope: string;
+  /** Direct caller and singleton connection eligible for a scoped caption receipt. */
+  captionBinding?: { connectionId: string; keyHash: string };
   /** Credential check narrowed to the models and connections the key may use. */
   hasUsableCredentials: (model: string) => Promise<boolean | null>;
 }
@@ -83,6 +85,31 @@ function isModelRestrictedKey(apiKeyInfo: Record<string, unknown>, apiKeyId: str
   return hasApiKeyModelRestrictions(apiKeyInfo) || carriesGroupModelRestrictions(apiKeyId);
 }
 
+function getCaptionBinding(
+  apiKeyInfo: Record<string, unknown>,
+  allowedConnections: string[] | null,
+  childReference: string | undefined
+): VisionBridgeKeyScope["captionBinding"] {
+  const { keyHash, launchSession, forcedModel, proxyId, accessSchedule, cacheDefaultMode } =
+    apiKeyInfo;
+  if (
+    childReference ||
+    launchSession ||
+    forcedModel ||
+    proxyId ||
+    accessSchedule ||
+    cacheDefaultMode === "bypass" ||
+    stringList(apiKeyInfo.allowedEndpoints).length > 0 ||
+    stringList(apiKeyInfo.ipAllowlist).length > 0 ||
+    allowedConnections?.length !== 1 ||
+    typeof keyHash !== "string" ||
+    keyHash.length === 0
+  ) {
+    return undefined;
+  }
+  return { connectionId: allowedConnections[0], keyHash };
+}
+
 /**
  * Resolve the Vision Bridge scope for the caller's key metadata
  * (`GuardrailContext.apiKeyInfo`). Native required-key calls also carry a
@@ -131,6 +158,7 @@ export async function resolveVisionBridgeKeyScope(
 
   return {
     apiKeyId: childReference ?? apiKeyId,
+    captionBinding: getCaptionBinding(apiKeyInfo, allowedConnections, childReference),
     cacheScope: `${apiKeyId}:${JSON.stringify([
       allowedConnections,
       allowedQuotas,

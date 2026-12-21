@@ -27,6 +27,7 @@ import {
   composeVisionPrompt,
   replaceImageParts,
   ensureBase64ImagesForClaudeWire,
+  type VisionCaptionRoute,
 } from "./visionBridgeHelpers";
 import { fetch as undiciFetch } from "undici";
 import { detectMediaParts } from "@omniroute/open-sse/utils/mediaParts";
@@ -37,6 +38,10 @@ import {
 import { resolveVisionBridgeRuntimeSettings } from "@/shared/constants/modalityBridgeDefaults";
 import { getBestVisionModel } from "./visionBridgeRouter";
 import { bridgeCacheKey, getSharedBridgeCacheFor } from "./modalityBridge/bridgeCache";
+import {
+  confirmsScopedCaptionRoute,
+  resolveScopedCaptionIdentity,
+} from "./visionBridgeCaptionCache";
 import { recordBridgeUse } from "./modalityBridge/bridgeStats";
 import {
   isProviderConnectionUsable,
@@ -282,16 +287,6 @@ function extractLastUserText(messages: unknown[]): string | undefined {
     }
   }
   return undefined;
-}
-
-function getVisionDescriptionCache(
-  runtime: ReturnType<typeof resolveVisionBridgeRuntimeSettings>,
-  resolvedBareTargetModel: string | null
-) {
-  // A resolved bare target can change caption routing. The shared cache does not
-  // capture the authorization or task context of the caption that it returns.
-  if (resolvedBareTargetModel) return null;
-  return runtime.cacheEnabled ? getSharedBridgeCacheFor(runtime) : null;
 }
 
 export interface VisionBridgeDependencies {
@@ -747,42 +742,65 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       ...(keyScope ? { keyScope } : {}),
     };
 
-    // Shared describe cache (sha256 of contentRef+prompt+model): the same image
-    // with the same prompt/model is described once per TTL. Failures are never
-    // cached — a throw inside the map happens before the cache write. The model
-    // component is the CONFIGURED bridge model (config.model — the bridge-config
-    // identity), not the model that actually produced the description:
-    // callVisionModel may fall back internally to another vision model, and
-    // keying by attempt would fragment the cache and leak router state into the
-    // key. Intentional and stable — do not "fix" this to key per attempt.
-    //
-    // The prompt component is the BASE prompt (`config.prompt`), deliberately
-    // NOT the task-aware composed prompt (`composedPrompt`): the composed
-    // prompt appends the LAST user text, which changes on every conversation
-    // turn. Zoo Code / Claude Code clients resend the FULL transcript each
-    // turn, so a text-only follow-up still carries the turn-1 image in the
-    // history — the bridge re-enters the describe path — but if the key
-    // changed with each new turn it would miss the cache and re-call the
-    // vision model (e.g. mimo-v2.5) for byte-identical images. Keying on the
-    // stable base prompt makes an unchanged history image reuse the cached
-    // description; a genuinely NEW image has a different contentRef and still
-    // misses. The task-aware prompt is what the vision model actually receives
-    // on the first describe, so no description quality is lost.
-    const cache = getVisionDescriptionCache(runtime, bareResolvedTargetModel);
+    // Preserve legacy entries for existing routes. Newly resolved aliases only
+    // reuse identical, embedded images with the entire effective prompt and a
+    // currently authorized account; never read or seed a legacy entry for them.
+    const resolveIdentity = () =>
+      resolveScopedCaptionIdentity(keyScope, describeModel, scopedCheckCreds);
+    const scopedIdentity =
+      runtime.cacheEnabled &&
+      !context.signal?.aborted &&
+      bareResolvedTargetModel &&
+      limitedParts.some((part) => /^data:image\//i.test(part.imageUrl))
+        ? await resolveIdentity()
+        : null;
+    const cache =
+      runtime.cacheEnabled && (!bareResolvedTargetModel || scopedIdentity)
+        ? getSharedBridgeCacheFor(runtime)
+        : null;
 
-    // Process images with bounded concurrency and fast-fail short-circuit on
-    // provider-wide 429/503/circuit-breaker failures (#21995), while preserving
-    // exact image ordering and fail-partial behavior for single-image errors.
+    // Keep failure short-circuit, exact input order and partial-success behavior.
     const describeItems = limitedParts.map((imagePart, index) => {
-      const key = cache ? bridgeCacheKey(imagePart.imageUrl, config.prompt, config.model) : null;
+      let key: string | null = null;
+      if (cache && !bareResolvedTargetModel) {
+        key = bridgeCacheKey(imagePart.imageUrl, config.prompt, config.model);
+      } else if (
+        cache &&
+        scopedIdentity &&
+        bareResolvedTargetModel &&
+        /^data:image\//i.test(imagePart.imageUrl)
+      ) {
+        key = bridgeCacheKey(imagePart.imageUrl, composedPrompt, bareResolvedTargetModel, {
+          kind: "vision-scoped-caption",
+          version: scopedIdentity.fingerprint,
+        });
+      }
       const cached = key && cache ? cache.get(key) : undefined;
       return { index, imagePart, key, cached };
     });
     const results = await runBoundedVisionDescriptions(describeItems, {
       concurrency: this.deps.describeConcurrency ?? DEFAULT_VISION_DESCRIBE_CONCURRENCY,
       describeUncached: async ({ imagePart, key }) => {
-        const description = await callVision(imagePart.imageUrl, describeConfig);
-        if (key && cache) cache.set(key, description);
+        if (!key || !cache) return callVision(imagePart.imageUrl, describeConfig);
+        if (!scopedIdentity) {
+          const description = await callVision(imagePart.imageUrl, describeConfig);
+          cache.set(key, description);
+          return description;
+        }
+        let actualRoute: VisionCaptionRoute | undefined;
+        const description = await callVision(imagePart.imageUrl, {
+          ...describeConfig,
+          onCaptionRoute: (route) => {
+            actualRoute = route;
+          },
+        });
+        if (
+          confirmsScopedCaptionRoute(scopedIdentity, actualRoute) &&
+          !context.signal?.aborted &&
+          (await resolveIdentity())?.fingerprint === scopedIdentity.fingerprint
+        ) {
+          cache.set(key, description);
+        }
         return description;
       },
       formatResult: ({ index }, description, cacheHit) => {

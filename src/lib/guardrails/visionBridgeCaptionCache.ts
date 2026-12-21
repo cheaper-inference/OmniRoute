@@ -1,0 +1,132 @@
+import { randomBytes } from "node:crypto";
+import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint";
+import type { ProviderConnectionRecord } from "@/lib/db/providers/lazyConnectionView";
+import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisable";
+import { getProviderAlias } from "@/shared/constants/providers";
+import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
+import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
+import { hasTerminalConnectionStatus } from "./visionBridgeCredentials";
+import type { VisionCaptionRoute } from "./visionBridgeHelpers";
+import type { VisionBridgeKeyScope } from "./visionBridgeKeyScope";
+
+const processKey = randomBytes(32);
+
+export type ScopedCaptionIdentity = VisionCaptionRoute & { fingerprint: string };
+
+function isEligibleCaptionConnection(
+  connection: ProviderConnectionRecord | null,
+  provider: string
+): connection is ProviderConnectionRecord {
+  return Boolean(
+    connection?.isActive &&
+    connection.provider === provider &&
+    connection.authType === "apikey" &&
+    connection.apiKey &&
+    !hasTerminalConnectionStatus(connection) &&
+    !isParkedTestStatus(connection.testStatus) &&
+    !isBanDisabled(connection) &&
+    !isOperatorDisabled(connection) &&
+    !["tos_violation", "account_deactivated"].includes(
+      String(connection.errorCode ?? "").toLowerCase()
+    ) &&
+    !(Date.parse(connection.rateLimitedUntil ?? "") > Date.now())
+  );
+}
+
+async function lookupCaptionConnection(
+  { connectionId, provider, model }: VisionCaptionRoute,
+  qualifiedModel: string,
+  canUseModel: (model: string) => Promise<boolean | null>
+): Promise<ProviderConnectionRecord | null> {
+  const [{ getProviderConnectionById }, combos, mappings, routing, leases, proxies] =
+    await Promise.all([
+      import("@/lib/db/providers"),
+      import("@/lib/db/combos"),
+      import("@/lib/db/modelComboMappings"),
+      import("@/sse/services/model"),
+      import("@/lib/db/exclusiveConnectionLeases"),
+      import("@/lib/db/upstreamProxy"),
+    ]);
+  if (
+    (await combos.getComboByNameInsensitive(qualifiedModel)) ||
+    (await mappings.resolveComboForModel(qualifiedModel)) ||
+    leases.isExclusiveConnectionActivelyLeased(connectionId)
+  ) {
+    return null;
+  }
+  const resolved = await routing.getModelInfo(qualifiedModel);
+  if (resolved?.provider !== provider || resolved?.model !== model) return null;
+  if (
+    (await canUseModel(qualifiedModel)) !== true ||
+    isModelLocked(provider, connectionId, model)
+  ) {
+    return null;
+  }
+  const proxy = await proxies.getUpstreamProxyConfig(provider);
+  if (proxy?.enabled && proxy.mode !== "native") return null;
+  const connection = await getProviderConnectionById(connectionId);
+  return isEligibleCaptionConnection(connection, provider) ? connection : null;
+}
+
+/**
+ * Only memoize a direct model behind one explicit, currently usable connection.
+ * The authenticated loopback must corroborate the selected account and model.
+ */
+export async function resolveScopedCaptionIdentity(
+  scope: VisionBridgeKeyScope | null,
+  qualifiedModel: string,
+  canUseModel: (model: string) => Promise<boolean | null>
+): Promise<ScopedCaptionIdentity | null> {
+  const binding = scope?.captionBinding;
+  const separator = qualifiedModel.indexOf("/");
+  if (!scope || !binding || separator < 1) return null;
+  const { connectionId } = binding;
+  const provider = qualifiedModel.slice(0, separator);
+  const model = qualifiedModel.slice(separator + 1);
+  if (
+    !model ||
+    provider === "auto" ||
+    provider === "combo" ||
+    isCompatibleProviderConnectionId(provider)
+  )
+    return null;
+
+  try {
+    const expectedRoute = { connectionId, provider, model };
+    const connection = await lookupCaptionConnection(expectedRoute, qualifiedModel, canUseModel);
+    if (!connection) return null;
+
+    // Account rotation/reconfiguration invalidates the entry. The process-local
+    // fingerprint never retains credential or provider settings in the cache.
+    const fingerprint = opaqueTokenFingerprint(
+      JSON.stringify([
+        scope.cacheScope,
+        binding.keyHash,
+        connectionId,
+        provider,
+        model,
+        connection.createdAt,
+        connection.apiKey,
+        connection.projectId,
+        connection.providerSpecificData,
+      ]),
+      { key: processKey }
+    );
+    return { connectionId, provider, model, fingerprint };
+  } catch {
+    // A cache failure must not interrupt the ordinary scoped describe path.
+    return null;
+  }
+}
+
+export function confirmsScopedCaptionRoute(
+  expected: ScopedCaptionIdentity,
+  actual: VisionCaptionRoute | undefined
+): boolean {
+  return (
+    actual?.connectionId === expected.connectionId &&
+    actual.provider === getProviderAlias(expected.provider) &&
+    actual.model === expected.model
+  );
+}
