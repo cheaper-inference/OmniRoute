@@ -548,3 +548,48 @@ for (const [label, call0] of [
     assert.equal(args.get(1), '{"ok":true}');
   });
 }
+
+const nested = (depth: number) => "[".repeat(depth) + "]".repeat(depth);
+
+test("#19247 guard: nesting past the tracked depth keeps the call held at the switch", async () => {
+  const call0 = nested(257);
+  const deltas = toolDeltas(
+    await runTransform(createCredentialSseTransform(), [
+      header(0, "a"),
+      argsDelta(0, call0),
+      header(1, "b", '{"ok":true}'),
+      chunk({}, "tool_calls"),
+      "data: [DONE]\n\n",
+    ])
+  );
+  // Longer than the redaction window, so its head streams early; the tail must still be held.
+  const firstCall1 = deltas.findIndex((delta) => delta.index === 1);
+  const early = deltas
+    .slice(0, firstCall1)
+    .filter((delta) => delta.index === 0)
+    .map((delta) => delta.function?.arguments ?? "")
+    .join("");
+  assert.ok(early.length < call0.length, "call 0 must not drain in full at the switch");
+  const args = argsByIndex(deltas);
+  assert.equal(args.get(0), call0);
+  assert.equal(args.get(1), '{"ok":true}');
+});
+
+test("#19247 guard: nesting at the tracked depth still counts as a complete call", async () => {
+  const call0 = nested(256);
+  const rebuilt = callsByIndexSwitch(
+    toolDeltas(
+      await runTransform(createCredentialSseTransform(), [
+        header(0, "a"),
+        argsDelta(0, call0),
+        header(1, "b", '{"ok":true}'),
+        chunk({}, "tool_calls"),
+        "data: [DONE]\n\n",
+      ])
+    )
+  );
+  assert.deepEqual(
+    rebuilt.map((call) => call.args),
+    [call0, '{"ok":true}']
+  );
+});

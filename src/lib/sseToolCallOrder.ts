@@ -49,6 +49,8 @@ const WHITESPACE = /\s/;
 const SCALAR_CHAR = /[0-9+\-.eEtrufalsn]/;
 const SCALAR = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)$/;
 const MAX_SCALAR_LENGTH = 64;
+// Deeper than any real tool call nests. It bounds the bracket stack for a stream of open brackets.
+const MAX_DEPTH = 256;
 // The stop-signal drain redacts everything after a private-key header that has no end marker
 // after it (streamingCredentialTransform.ts). The header here is at least as wide as that one
 // and the end marker is the same, so a call is never read as closed where that drain would not.
@@ -82,6 +84,16 @@ function feedScalar(progress: JsonProgress, ch: string): void {
   else progress.scalar += ch;
 }
 
+/** Nesting past MAX_DEPTH is not followed: the arguments count as not JSON and stay held. */
+function openContainer(progress: JsonProgress, ch: string): void {
+  if (progress.closers.length >= MAX_DEPTH) {
+    progress.broken = true;
+    return;
+  }
+  progress.closers.push(ch === "{" ? "}" : "]");
+  progress.started = true;
+}
+
 function closeContainer(progress: JsonProgress, ch: string): void {
   if (progress.closers.pop() !== ch) progress.broken = true;
   else if (progress.closers.length === 0) progress.done = true;
@@ -96,8 +108,7 @@ function feedStructure(progress: JsonProgress, ch: string): void {
   endScalar(progress);
   if (WHITESPACE.test(ch)) return;
   if (ch === "{" || ch === "[") {
-    progress.closers.push(ch === "{" ? "}" : "]");
-    progress.started = true;
+    openContainer(progress, ch);
   } else if (ch === "}" || ch === "]") {
     closeContainer(progress, ch);
   } else if (!progress.started || (ch !== '"' && ch !== ":" && ch !== ",")) {
@@ -140,6 +151,8 @@ function trackPem(progress: JsonProgress, text: string): void {
 }
 
 function feedJson(progress: JsonProgress, text: string): void {
+  // Arguments already marked as not JSON never drain early, so nothing more is tracked for them.
+  if (progress.broken) return;
   trackPem(progress, text);
   for (const ch of text) {
     if (progress.broken) return;
