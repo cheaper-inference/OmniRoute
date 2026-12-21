@@ -39,7 +39,6 @@ type Turn = {
   reversible: boolean;
   /** Whether masking was on when this turn was prepared. */
   masked: boolean;
-  unmaskedLegacy?: true;
 };
 
 /** Returned by route() when a frame names a response this owner already finished;
@@ -300,7 +299,6 @@ export class ResponseOwner {
       view: null,
       added: null,
       reversible: false,
-      unmaskedLegacy: true,
       masked: false,
       lanes: null,
       items: new Set(),
@@ -363,13 +361,14 @@ export class ResponseOwner {
       return;
     }
     const only = this.turns.values().next().value;
-    if (only?.unmaskedLegacy) only.first ??= Date.now();
+    if (only && !isMaskedTurn(only)) only.first ??= Date.now();
   }
 
   /** Attribute the event before advancing any buffer, clock or identifier. */
   route(event: Body, terminal: boolean, success: boolean, carriesOutput: boolean) {
     const frame = readFrameIds(event);
-    if (!frame) return null;
+    // Ids that disagree cannot be attributed; with a masked turn live the frame could be its.
+    if (!frame) return this.hasMaskedTurn() ? DROP_FRAME : null;
     if (this.closed) return null;
     // Any frame naming a response this owner already finished is dropped, whatever
     // its type: forwarding it raw would skip the detokenizer, and nothing more for
@@ -378,31 +377,45 @@ export class ResponseOwner {
     const turn =
       this.attribute(frame, event.type === "response.created", terminal) ??
       this.unscopedTerminal(frame, terminal);
-    if (!turn) {
-      this.trackUnlabelledOutput(frame, terminal, carriesOutput);
-      return null;
-    }
-    // The frame is this turn's but cannot be routed through its lanes: forwarding it
-    // would skip the detokenizer, so it is dropped like a late echo. When no turn the frame
-    // touches was masked there is nothing to detokenize, and it passes through as before.
+    if (!turn) return this.unattributed(frame, terminal, carriesOutput);
     if (!this.accepts(event, frame, turn)) {
-      return this.touchesMaskedTurn(frame, turn) ? DROP_FRAME : null;
+      return this.unaccepted(event, frame, turn, terminal, success);
     }
     this.track(turn, frame, carriesOutput);
     const tails = terminal ? drainTurn(turn) : [];
     const downstream = this.transform(event, frame.response, turn, terminal, tails);
     if (terminal) this.finish(turn, success);
-    return {
-      messages: [...tails, downstream],
-      history: terminal
-        ? {
-            turnId: turn.turnId,
-            started: turn.started,
-            first: turn.first,
-            ...turn.history,
-          }
-        : null,
-    };
+    return { messages: [...tails, downstream], history: terminal ? turnHistory(turn) : null };
+  }
+
+  /** A frame no live turn owns: dropped when it names a masked turn, otherwise raw. */
+  private unattributed(frame: FrameIds, terminal: boolean, carriesOutput: boolean) {
+    if (this.touchesMaskedTurn(frame, null)) return DROP_FRAME;
+    this.trackUnlabelledOutput(frame, terminal, carriesOutput);
+    return null;
+  }
+
+  /**
+   * The frame is this turn's but cannot be routed through its lanes: forwarding it would
+   * skip the detokenizer, so it is dropped like a late echo. When no turn the frame touches
+   * was masked there is nothing to detokenize: it passes through unchanged, and a terminal
+   * still closes its turn.
+   */
+  private unaccepted(
+    event: Body,
+    frame: FrameIds,
+    turn: Turn,
+    terminal: boolean,
+    success: boolean
+  ) {
+    if (this.touchesMaskedTurn(frame, turn)) return DROP_FRAME;
+    if (!terminal) return null;
+    this.finish(turn, success);
+    return { messages: [event], history: turnHistory(turn) };
+  }
+
+  private hasMaskedTurn(): boolean {
+    return [...this.turns].some(isMaskedTurn);
   }
 
   /** Which live turn, if any, this frame belongs to. */
@@ -432,13 +445,18 @@ export class ResponseOwner {
     if (!terminal || frame.rid || frame.item || frame.stream || !this.turns.size) return null;
     const live = [...this.turns];
     if (live.length === 1) return live[0];
-    // When no live turn was masked, the frame passes through as before.
-    if (!live.some(isMaskedTurn)) return null;
-    throw new PiiWsError();
+    if (live.some(isMaskedTurn)) throw new PiiWsError();
+    // No live turn was masked. The error settles the newest turn still waiting for its id,
+    // as the single-request path records it against the latest request. Older waiting turns
+    // are retired so the next turn can bind; turns that already have an id keep their own.
+    const waiting = live.filter((t) => !t.response);
+    const newest = waiting.at(-1);
+    for (const t of waiting) if (t !== newest) this.finish(t, false);
+    return newest ?? null;
   }
 
   /** Whether the frame's turn, or a turn owning a response or item it names, was masked. */
-  private touchesMaskedTurn(frame: FrameIds, turn: Turn): boolean {
+  private touchesMaskedTurn(frame: FrameIds, turn: Turn | null): boolean {
     const cited = new Set<string>();
     if (frame.item) cited.add(frame.item);
     if (Array.isArray(frame.response.output)) {
@@ -630,12 +648,16 @@ function buildTurn(
   };
 }
 
+function turnHistory(turn: Turn) {
+  return { turnId: turn.turnId, started: turn.started, first: turn.first, ...turn.history };
+}
+
 function isMaskedTurn(turn: Turn): boolean {
   return turn.masked || turn.lanes !== null;
 }
 
 function isLoneUnmaskedTurn(live: readonly Turn[]): boolean {
-  return live.length === 1 && live[0].unmaskedLegacy === true;
+  return live.length === 1 && !isMaskedTurn(live[0]);
 }
 
 function conflicts(turn: Turn, byItem?: Turn, byStream?: Turn): boolean {

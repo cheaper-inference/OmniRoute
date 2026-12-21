@@ -645,3 +645,231 @@ test("prepare skips a query key that is only spaces, like the upgrade", async ()
   const prepare = await waitFor(() => bridge.internal.find((entry) => entry.action === "prepare"));
   assert.equal(prepare.headers.authorization, "Bearer " + queryKey);
 });
+
+const logsOf = (bridge) => bridge.internal.filter((entry) => entry.action === "log");
+
+test("with masking off by default, an unscoped error with two pending turns leaves the next turn attributable", async () => {
+  const bridge = await startBridge({ piiEnabled: false });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "error",
+    error: { code: "server_error", message: "upstream failed" },
+  });
+  await waitFor(() => bridge.events.some((event) => event.type === "error"));
+  bridge.create("third");
+  await waitFor(() => bridge.sent.length === 3);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_3", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_3", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  const third = await waitFor(() =>
+    logsOf(bridge).find((entry) => entry.clientRequest.input[0].content === "third")
+  );
+  assert.equal(third.success, true);
+  // The unscoped error is recorded once, as a failure.
+  assert.equal(logsOf(bridge).filter((entry) => entry.success === false).length, 1);
+});
+
+test("with masking off by default, a forwarded terminal that names another turn's item settles its turn", async () => {
+  const bridge = await startBridge({ piiEnabled: false });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.output_item.added",
+    response_id: "resp_1",
+    output_index: 0,
+    item: { id: "msg_1", type: "message", role: "assistant", content: [] },
+  });
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_2", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: {
+      id: "resp_2",
+      status: "completed",
+      output: [{ id: "msg_1", type: "message", role: "assistant", content: [] }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    },
+  });
+  const second = await waitFor(() =>
+    logsOf(bridge).find((entry) => entry.clientRequest.input[0].content === "second")
+  );
+  assert.equal(second.success, true);
+});
+
+test("with masking off by default, repeated unscoped errors do not exhaust the turn capacity", async () => {
+  const bridge = await startBridge({ piiEnabled: false });
+  let closed = false;
+  bridge.ws.addEventListener("close", () => (closed = true), { once: true });
+  for (let round = 0; round < 20; round += 1) {
+    bridge.create(`a${round}`);
+    await waitFor(() => bridge.sent.length === round * 2 + 1);
+    bridge.create(`b${round}`);
+    await waitFor(() => bridge.sent.length === round * 2 + 2);
+    bridge.upstream.emit({
+      type: "error",
+      error: { code: "server_error", message: "upstream failed" },
+    });
+    await waitFor(
+      () => bridge.events.filter((event) => event.type === "error").length === round + 1
+    );
+  }
+  bridge.create("last");
+  await waitFor(() => bridge.sent.length === 41);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_last", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: {
+      id: "resp_last",
+      status: "completed",
+      usage: { input_tokens: 1, output_tokens: 1 },
+    },
+  });
+  const last = await waitFor(() =>
+    logsOf(bridge).find((entry) => entry.clientRequest.input[0].content === "last")
+  );
+  assert.equal(last.success, true);
+  assert.equal(closed, false);
+});
+
+test("with masking off by default, a lone turn answered only by its terminal is recorded", async () => {
+  const bridge = await startBridge({ piiEnabled: false });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  const log = await waitFor(() => logsOf(bridge)[0]);
+  assert.equal(log.clientRequest.input[0].content, "first");
+  assert.equal(log.success, true);
+});
+
+/** One live masked turn, resp_1 with item msg_1, then `frame`, then resp_1's terminal. */
+async function maskedTurnThen(frames, options = {}) {
+  const bridge = await startBridge(options);
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.output_item.added",
+    response_id: "resp_1",
+    output_index: 0,
+    item: { id: "msg_1", type: "message", role: "assistant", content: [] },
+  });
+  await frames(bridge);
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  await waitFor(() =>
+    bridge.events.some(
+      (event) => event.type === "response.completed" && event.response.id === "resp_1"
+    )
+  );
+  return bridge;
+}
+
+const delta = (fields, text) => ({
+  type: "response.output_text.delta",
+  output_index: 0,
+  content_index: 0,
+  delta: text,
+  ...fields,
+});
+const reached = (bridge, text) => bridge.events.some((event) => event.delta === text);
+
+test("an unattributed frame of an unmasked turn naming a masked turn's item by item_id is dropped", async () => {
+  const bridge = await maskedTurnThen(
+    async (bridge) => {
+      bridge.create("second");
+      await waitFor(() => bridge.sent.length === 2);
+      bridge.upstream.emit({
+        type: "response.created",
+        response: { id: "resp_2", status: "in_progress" },
+      });
+      bridge.upstream.emit(delta({ response_id: "resp_2", item_id: "msg_1" }, "cited-by-item"));
+    },
+    { piiEnabled: (count) => count === 1 }
+  );
+  assert.equal(reached(bridge, "cited-by-item"), false);
+});
+
+test("an unattributed frame with an unknown stream and a masked turn's response is dropped", async () => {
+  const bridge = await maskedTurnThen(async (bridge) => {
+    bridge.upstream.emit(
+      delta(
+        { response_id: "resp_1", item_id: "msg_1", stream_id: "stream_unknown" },
+        "unknown-stream"
+      )
+    );
+  });
+  assert.equal(reached(bridge, "unknown-stream"), false);
+});
+
+test("an unattributed frame naming a masked turn's item under another response id is dropped", async () => {
+  const bridge = await maskedTurnThen(async (bridge) => {
+    bridge.upstream.emit(delta({ response_id: "resp_other", item_id: "msg_1" }, "other-response"));
+  });
+  assert.equal(reached(bridge, "other-response"), false);
+});
+
+test("a frame whose ids disagree is dropped while a masked turn is live", async () => {
+  const bridge = await maskedTurnThen(async (bridge) => {
+    bridge.upstream.emit(
+      delta({ response_id: "resp_1", response: { id: "resp_2" } }, "ids-disagree")
+    );
+  });
+  assert.equal(reached(bridge, "ids-disagree"), false);
+});
+
+test("with masking off by default, an unscoped error keeps a turn that already has its id", async () => {
+  const bridge = await startBridge({ piiEnabled: false });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.create("third");
+  await waitFor(() => bridge.sent.length === 3);
+  bridge.upstream.emit({
+    type: "error",
+    error: { code: "server_error", message: "upstream failed" },
+  });
+  await waitFor(() => bridge.events.some((event) => event.type === "error"));
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  const first = await waitFor(() =>
+    logsOf(bridge).find((entry) => entry.clientRequest.input[0].content === "first")
+  );
+  assert.equal(first.success, true);
+  const failures = logsOf(bridge).filter((entry) => entry.success === false);
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].clientRequest.input[0].content, "third");
+});
