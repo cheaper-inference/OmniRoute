@@ -20,6 +20,7 @@ const { resolveSyncedModelIdAndEffort } = await import("../../src/sse/services/m
 const { convertGeminiToInternal } =
   await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
 const { attachReasoningRuleDirective } = await import("../../src/lib/reasoningRouting/policy.ts");
+const { captureDeferredClientRawBody } = await import("../../src/sse/handlers/chatAdmission.ts");
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -350,5 +351,56 @@ test("a thinking object in the routed body keeps reaching the provider", async (
       reasoning_effort: "none",
     });
     assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
+  }
+});
+
+test("the no-think/ alias on the Chat route drops a thinking object the client also sent", async () => {
+  // chat.ts captures the client fields before the alias rewrites the body, and chatAdmission
+  // restores them for clientRawRequest.body: the client body keeps its object, the routed one
+  // carries reasoning_effort "none" instead.
+  const sendAliased = async (provider: string, thinking: Record<string, unknown>) => {
+    const body: Record<string, unknown> = {
+      model: "no-think/" + MODEL,
+      messages: CHAT_MESSAGES,
+      max_tokens: 4000,
+      thinking,
+    };
+    const deferred = captureDeferredClientRawBody(body);
+    applyNoThinkingAlias(body, { claudeFormat: false });
+    const routed = normalizeReasoningRequest(body) as Record<string, unknown>;
+    const clientBody = deferred.withClientBody((restored) => structuredClone(restored)) as Record<
+      string,
+      unknown
+    >;
+    assert.deepEqual(clientBody.thinking, thinking);
+    const translated = await translateRequest(
+      FORMATS.OPENAI,
+      FORMATS.CLAUDE,
+      MODEL,
+      structuredClone({ ...routed, model: MODEL }),
+      false,
+      null,
+      provider
+    );
+    return prepareUpstreamBody({
+      translatedBody: translated,
+      modelToCall: MODEL,
+      provider,
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      originModel: MODEL,
+      rawBody: routed,
+      clientRawRequest: { body: clientBody, headers: new Headers() },
+    });
+  };
+  for (const thinking of [{ type: "enabled", budget_tokens: 2048 }, { type: "disabled" }]) {
+    for (const provider of ["cheaperinference", "agentrouter"]) {
+      const prepared = await sendAliased(provider, thinking);
+      assert.equal(Object.hasOwn(prepared, "thinking"), false, provider + " " + thinking.type);
+    }
+    for (const provider of ["anthropic", "kimi-coding-apikey"]) {
+      const prepared = await sendAliased(provider, thinking);
+      assert.deepEqual(prepared.thinking, { type: "disabled" }, provider + " " + thinking.type);
+    }
   }
 });

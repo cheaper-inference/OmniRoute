@@ -513,9 +513,10 @@ function canApplyCheaperInferenceVariantThinking(
 // (services/mimoThinking.ts). Every other provider receives no thinking field for that opt-out,
 // as before, whether the opt-out came from the client body, from the body the route derived from it
 // (the no-think/ alias, the /v1beta Gemini thinkingLevel) or from a reasoning rule whose target is
-// none. A thinking object (the client's, the /v1/messages alias, the classifier shim) is not
-// touched, unless a forced none rule cleared it, and neither is a disabled that comes with no
-// effort opt-out (a saved model default).
+// none. A thinking object in the routed body (the client's, the /v1/messages alias, the classifier
+// shim) is not touched, unless a forced none rule cleared it, and neither is a disabled that comes
+// with no effort opt-out (a saved model default). The Chat no-think/ alias replaces the client's
+// object there, so that object no longer counts.
 const THINKING_DISABLED_VERIFIED_PROVIDERS = new Set([
   "anthropic",
   "claude",
@@ -559,9 +560,11 @@ function clientRequestedEffortOptOut(
   const ruleMode = reasoningRuleOptOutMode(rawBody);
   // A forced none rule clears every reasoning control first, a thinking object included.
   if (ruleMode === "force") return true;
-  // A thinking object in either body (the client's, the /v1/messages no-think/ alias, the
-  // classifier shim) is what reaches the provider, as before.
-  if (hasThinkingObject(source) || hasThinkingObject(rawBody)) return false;
+  // A thinking object in the routed body (the client's, the /v1/messages no-think/ alias, the
+  // classifier shim) is what reaches the provider, as before. The Chat no-think/ alias replaces
+  // the client's object with reasoning_effort "none" there, so the client body alone does not
+  // keep the field.
+  if (hasThinkingObject(rawBody ?? source)) return false;
   if (ruleMode === "default") return true;
   // The routed body carries what the route derived from the client body: the Chat no-think/
   // alias and the /v1beta Gemini thinkingLevel both become reasoning_effort "none" there.
