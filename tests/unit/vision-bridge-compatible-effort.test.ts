@@ -398,3 +398,39 @@ test("the free-only catalog snapshot releases stale exhaustion without a configu
     else process.env[staleEnv] = originalStale;
   }
 });
+
+test("an effort suffix without a base in the node catalog keeps the default vision cascade", async () => {
+  const node = "openai-compatible-chat-effort-base-fixture";
+  await createProviderNode({
+    id: node,
+    prefix: "effort-base",
+    name: "Synthetic effort base",
+    type: "openai-compatible",
+    apiType: "chat",
+    baseUrl: "https://example.invalid/v1",
+  });
+  const connection = await createProviderConnection({
+    provider: node,
+    name: "Active",
+    authType: "none",
+    isActive: true,
+  });
+  assert.ok(typeof connection.id === "string");
+  const unrelated = { id: "vendor/plain", name: "Plain", supportsVision: false };
+  await replaceSyncedAvailableModelsForConnection(node, connection.id, [unrelated]);
+  // `qwen-vl` is a vision family by name; a trailing `-max` alone must not hide that.
+  assert.equal(
+    getResolvedModelCapabilities({ provider: node, model: "qwen-vl-max" }).supportsVision,
+    true
+  );
+  await replaceSyncedAvailableModelsForConnection(node, connection.id, [
+    unrelated,
+    { id: "qwen-vl", name: "Qwen VL", supportsVision: false, supportedThinkingEfforts: ["max"] },
+  ]);
+  // Once the node lists the base, its own text-only verdict wins over the name.
+  assert.equal(getCompatibleModelVision(node, "qwen-vl-max"), false);
+  assert.notEqual(
+    getResolvedModelCapabilities({ provider: node, model: "qwen-vl-max" }).supportsVision,
+    true
+  );
+});

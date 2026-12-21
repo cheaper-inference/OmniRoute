@@ -42,6 +42,7 @@ import {
   getProviderNodePrefixSync,
 } from "@/lib/db/providers/nodePrefix";
 import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
+import { getCompatibleVisionCatalog } from "@/lib/db/models/syncedAvailableModelVision";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
 import { resolveAdvertisedModalities } from "@/lib/claudeDocumentPdf";
@@ -100,7 +101,7 @@ export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
-import { getCompatibleVisionEvidence } from "@/lib/compatibleModelVision";
+import { getCompatibleVisionEvidence, scopeNodeModel } from "@/lib/compatibleModelVision";
 import { getInputModalities } from "@/lib/db/models/inputModalities";
 
 export { getInputModalities, isTextOnlyChatTransport, isVisionModelId };
@@ -987,6 +988,21 @@ export function getCompatibleModelVision(
   return evidence?.synced ?? null;
 }
 
+/** #22750: true only when this node's own catalog lists the model's effort-free base. */
+function nodeCatalogHasEffortBase(
+  node: string,
+  model: string,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean {
+  const base = stripKnownEffortSuffix(scopeNodeModel(node, model).scoped);
+  if (!base) return false;
+  const catalog = getCompatibleVisionCatalog(node, snapshot?.syncedAvailableModelVision);
+  for (const id of catalog?.keys() ?? []) {
+    if (scopeNodeModel(node, id).scoped === base) return true;
+  }
+  return false;
+}
+
 function resolveVisionSources(
   resolved: ReturnType<typeof resolveCapabilityInput>,
   lookupKey: string,
@@ -1001,7 +1017,9 @@ function resolveVisionSources(
     const owned = getCompatibleModelVision(node, rawModel ?? model, snapshot, persisted);
     // Keep ordinary catalog inference, but never let a generic effort stem
     // or a foreign custom row turn an unverified variant into a vision model.
-    return { owned: owned !== null || stripKnownEffortSuffix(model) ? owned : undefined };
+    // A suffix marks a variant only when this node's catalog lists its base (#22750).
+    const known = owned !== null || nodeCatalogHasEffortBase(node, rawModel ?? model, snapshot);
+    return { owned: known ? owned : undefined };
   }
   return standardVisionSources(resolved, lookupKey, persisted, snapshot);
 }
