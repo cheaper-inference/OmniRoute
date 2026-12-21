@@ -12,7 +12,7 @@ const RUNTIME_DIR = join(homedir(), ".omniroute", "runtime");
 // A caret range here made the lazy fallback resolve whatever the registry served
 // that day, outside the lockfile's integrity guarantees. The drift guard in
 // tests/unit/security-remediation-20998.test.mjs compares it to the lockfile.
-export const BETTER_SQLITE3_VERSION = "better-sqlite3@13.0.3";
+export const BETTER_SQLITE3_VERSION = "better-sqlite3@13.2.0";
 
 let resolvedCached = null;
 

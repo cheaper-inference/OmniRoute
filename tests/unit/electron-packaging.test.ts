@@ -46,7 +46,7 @@ test("electron build copies the standalone runtime AND its root node_modules int
     {
       from: "../.build/electron-standalone",
       to: "app",
-      filter: ["**/*", "node_modules/**/*"],
+      filter: ["**/*", "node_modules/**/*", "!.env", "!.env.*"],
     },
     {
       from: "../.build/electron-standalone/node_modules",

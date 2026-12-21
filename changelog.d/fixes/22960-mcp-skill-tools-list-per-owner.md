@@ -1,0 +1,1 @@
+- **fix(mcp):** `tools/list` now shows a skill tool only to the key that owns the skill; global skills are listed to every caller ([#22960](https://github.com/cheaper-inference/OmniRoute/pull/22960))

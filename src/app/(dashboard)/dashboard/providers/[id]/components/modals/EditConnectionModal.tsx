@@ -53,7 +53,7 @@ import {
   getProviderBaseUrlPlaceholder,
   isGlmProvider,
   parseRoutingTagsInput,
-  parseExcludedModelsInput,
+  parseExcludedModelsForEdit,
   formatRoutingTagsInput,
   formatExcludedModelsInput,
   getWebSessionCredentialLabel,
@@ -84,11 +84,21 @@ import {
   claudeConnectionFieldValues,
 } from "./claudeConnectionFieldValues";
 import { CodexConnectionFields } from "./CodexFingerprintFields";
-import { assignEditApiKeyProviderSpecificData } from "./connectionProviderSpecificData";
+import {
+  assignEditApiKeyProviderSpecificData,
+  assignMistralVibeConnectionData,
+} from "./connectionProviderSpecificData";
+import MistralVibeConnectionSection from "./MistralVibeConnectionSection";
+import { isMistralVibeTransportMode } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue } from "./m365Tier";
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import {
+  hasOpenAIFormatCacheControl,
+  withConnectionCacheControlPassthrough,
+} from "./connectionCacheControlPassthrough";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
@@ -210,6 +220,7 @@ export default function EditConnectionModal({
     keepMidConversationSystem: connectionProviderSpecificData?.keepMidConversationSystem === true,
     strictChatHistory: connectionProviderSpecificData?.strictChatHistory === true,
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
+    cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
     commandCodeZdrEnabled: connectionProviderSpecificData?.zdrEnabled === true,
     tunnelId: stringField(connectionProviderSpecificData?.tunnelId),
     runtimeKey: "",
@@ -217,6 +228,13 @@ export default function EditConnectionModal({
       stringField(connectionProviderSpecificData?.connectorName) ||
       CHATGPT_WEB_CODEX_CONNECTOR_NAME,
     m365Tier: normalizeM365TierValue(connectionProviderSpecificData?.tier) as M365TierValue,
+    vibeTransportMode: isMistralVibeTransportMode(connectionProviderSpecificData?.transportMode)
+      ? connectionProviderSpecificData.transportMode
+      : ("acp" as const),
+    vibeHttpCallSourceAttribution:
+      connectionProviderSpecificData?.httpCallSourceAttribution === true,
+    vibeAcpBinary: stringField(connectionProviderSpecificData?.acpBinary),
+    vibeHome: stringField(connectionProviderSpecificData?.vibeHome),
     peakHourProtection: { ...EMPTY_PEAK_HOUR_PROTECTION, windows: [] } as PeakHourProtectionConfig,
   });
   const [testing, setTesting] = useState(false);
@@ -321,12 +339,9 @@ export default function EditConnectionModal({
         : apiKeyOptional
           ? t("apiKeyOptionalHint")
           : t("leaveBlankKeepCurrentApiKey")));
-  // Modal-open form initialization from the loaded connection — applied as a
-  // render-phase adjustment guarded by the previously initialized connection
-  // (react.dev "adjusting state when a prop changes") instead of the former
-  // synchronous-setState effect. Remounting the 30+ field form per connection
-  // id stays out of scope (#11251 follow-up, #9985); closing clears the marker
-  // so the next open re-initializes again.
+  const initialPriority = connection?.priority || 1;
+  // Reset the draft during render when the connection or provider changes. Closing
+  // clears the marker so reopening resets the form without remounting (#11251, #9985).
   const [initializedFor, setInitializedFor] = useState<{
     connection: EditConnectionModalConnection;
     providerId: string;
@@ -366,7 +381,7 @@ export default function EditConnectionModal({
           : "";
       setFormData({
         name: connection.name || "",
-        priority: connection.priority || 1,
+        priority: initialPriority,
         maxConcurrent:
           connection.maxConcurrent !== null && connection.maxConcurrent !== undefined
             ? String(connection.maxConcurrent)
@@ -468,6 +483,9 @@ export default function EditConnectionModal({
           connection?.providerSpecificData?.keepMidConversationSystem === true,
         strictChatHistory: connection?.providerSpecificData?.strictChatHistory === true,
         importFreeModelsOnly: connection?.providerSpecificData?.importFreeModelsOnly === true,
+        cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(
+          connection.providerSpecificData
+        ),
         commandCodeZdrEnabled: connection.providerSpecificData?.zdrEnabled === true,
         tunnelId: stringField(connection.providerSpecificData?.tunnelId),
         runtimeKey: "",
@@ -476,6 +494,15 @@ export default function EditConnectionModal({
           CHATGPT_WEB_CODEX_CONNECTOR_NAME,
         m365Tier: normalizeM365TierValue(connection.providerSpecificData?.tier) as M365TierValue,
         m365RefreshToken: "",
+        vibeTransportMode: isMistralVibeTransportMode(
+          connection.providerSpecificData?.transportMode
+        )
+          ? connection.providerSpecificData.transportMode
+          : ("acp" as const),
+        vibeHttpCallSourceAttribution:
+          connection.providerSpecificData?.httpCallSourceAttribution === true,
+        vibeAcpBinary: stringField(connection.providerSpecificData?.acpBinary),
+        vibeHome: stringField(connection.providerSpecificData?.vibeHome),
         peakHourProtection: {
           ...EMPTY_PEAK_HOUR_PROTECTION,
           ...((connection.providerSpecificData?.peakHourProtection as PeakHourProtectionConfig) ||
@@ -615,6 +642,15 @@ export default function EditConnectionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      const savedTunnelId = stringField(connection?.providerSpecificData?.tunnelId).trim();
+      if (
+        isChatGptWebCodex &&
+        formData.tunnelId.trim() !== savedTunnelId &&
+        !formData.runtimeKey.trim()
+      ) {
+        setSaveError("Changing the Tunnel ID requires its matching new runtime key.");
+        return;
+      }
       const trimmedMaxConcurrent = formData.maxConcurrent.trim();
       const trimmedCloudCodeProjectId = formData.cloudCodeProjectId.trim();
       let parsedMaxConcurrent: number | null = null;
@@ -628,7 +664,10 @@ export default function EditConnectionModal({
       }
       const updates: any = {
         name: formData.name,
-        priority: formData.priority,
+        // A new API key can still show its insertion priority after the server renumbered it.
+        ...(connectionAuthType !== "apikey" || formData.priority !== initialPriority
+          ? { priority: formData.priority }
+          : {}),
         maxConcurrent: parsedMaxConcurrent,
         // Empty field = "follow the global default" → send undefined so the
         // stored per-connection override is cleared; 0 = explicit opt-out.
@@ -718,11 +757,19 @@ export default function EditConnectionModal({
         updates.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...(validationPsd || {}),
+          ...(isChatGptWebCodex
+            ? {
+                tunnelId: formData.tunnelId.trim(),
+                ...(formData.runtimeKey.trim() ? { runtimeKey: formData.runtimeKey.trim() } : {}),
+              }
+            : {}),
           ...(isCodex
             ? {
                 codexFingerprintMode: null,
                 codex_fingerprint_mode: null,
                 codexPromptCacheKeyScope: null,
+                openaiStoreEnabled:
+                  canStoreCodexResponses && formData.codexOpenaiStoreEnabled === true,
               }
             : {}),
         };
@@ -757,7 +804,7 @@ export default function EditConnectionModal({
           ...(connection.providerSpecificData || {}),
           tag: formData.tag.trim() || undefined,
           tags: parseRoutingTagsInput(formData.routingTags),
-          excludedModels: parseExcludedModelsInput(formData.excludedModels),
+          excludedModels: parseExcludedModelsForEdit(formData.excludedModels),
         };
         // zed-hosted is OAuth-only, so its optional billing portal link would
         // otherwise never reach the API-key branch above. The helper guards per
@@ -774,14 +821,16 @@ export default function EditConnectionModal({
               ? { serviceTier: formData.codexServiceTier }
               : {}),
           };
-          updates.providerSpecificData.openaiStoreEnabled =
-            formData.codexOpenaiStoreEnabled === true;
+          // Native Codex OAuth always sends store=false at request time; clear a
+          // stale opt-in so the connection does not keep advertising it.
+          updates.providerSpecificData.openaiStoreEnabled = false;
           updates.providerSpecificData.codexFingerprintMode = formData.codexFingerprintMode;
           updates.providerSpecificData.codexPromptCacheKeyScope = formData.codexPromptCacheKeyScope;
         }
         if (isAntigravityFamily) {
           updates.providerSpecificData.projectId = trimmedCloudCodeProjectId || null;
         }
+        assignMistralVibeConnectionData(provider, formData, updates.providerSpecificData);
       }
       if (isAntigravityFamily) {
         updates.providerSpecificData = {
@@ -832,8 +881,12 @@ export default function EditConnectionModal({
         } else {
           delete updates.providerSpecificData.preserveEncryptedReasoning;
         }
-        updates.providerSpecificData.openaiStoreEnabled =
-          formData.openaiResponsesStoreEnabled === true;
+        // Codex has a single credential-kind-specific writer in the branches
+        // above; do not let the generic responses field overwrite it.
+        if (!isCodex) {
+          updates.providerSpecificData.openaiStoreEnabled =
+            formData.openaiResponsesStoreEnabled === true;
+        }
       }
       const freeOnlyChanged =
         showFreeModelsToggle &&
@@ -847,6 +900,12 @@ export default function EditConnectionModal({
       }
       testModel.applyTo(updates.providerSpecificData);
       if (!credits.applyTo(updates.providerSpecificData)) return setSaveError(credits.error);
+      updates.providerSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        updates.providerSpecificData,
+        formData.cacheControlPassthroughEnabled,
+        connectionProviderSpecificData?.cache
+      );
       const error = (await onSave(updates)) as void | unknown;
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
@@ -863,6 +922,7 @@ export default function EditConnectionModal({
   };
   if (!connection) return null;
   const isOAuth = connection.authType === "oauth";
+  const canStoreCodexResponses = connection.authType === "apikey";
   const testErrorMeta =
     !testResult?.valid && testResult?.diagnosis?.type
       ? ERROR_TYPE_LABELS[testResult.diagnosis.type] || null
@@ -923,14 +983,15 @@ export default function EditConnectionModal({
       )}
     />
   ) : null;
-  const openaiResponsesStoreToggle = isResponsesConnection ? (
-    <Toggle
-      checked={formData.openaiResponsesStoreEnabled}
-      onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
-      label={t("openaiResponsesStoreLabel")}
-      description={t("openaiResponsesStoreDescription")}
-    />
-  ) : null;
+  const openaiResponsesStoreToggle =
+    isResponsesConnection && !isCodex ? (
+      <Toggle
+        checked={formData.openaiResponsesStoreEnabled}
+        onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
+        label={t("openaiResponsesStoreLabel")}
+        description={t("openaiResponsesStoreDescription")}
+      />
+    ) : null;
   return (
     <Modal isOpen={isOpen} title={t("editConnection")} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -972,6 +1033,7 @@ export default function EditConnectionModal({
             fingerprintMode={formData.codexFingerprintMode}
             promptCacheKeyScope={formData.codexPromptCacheKeyScope}
             openaiStoreEnabled={formData.codexOpenaiStoreEnabled}
+            showOpenaiStore={canStoreCodexResponses}
             allowPaidCredits={formData.allowPaidCredits}
             showFingerprintMode={isOAuth}
             onChange={(patch) => setFormData({ ...formData, ...patch })}
@@ -985,6 +1047,15 @@ export default function EditConnectionModal({
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
+        <MistralVibeConnectionSection
+          provider={provider}
+          providerSpecificData={connection?.providerSpecificData}
+          transportMode={formData.vibeTransportMode}
+          httpCallSourceAttribution={formData.vibeHttpCallSourceAttribution}
+          acpBinary={formData.vibeAcpBinary}
+          vibeHome={formData.vibeHome}
+          onChange={(patch) => setFormData({ ...formData, ...patch })}
+        />
         {(isCcCompatible || openRouterPreset.input) && (
           <Card.Section className="flex flex-col gap-4">
             {isCcCompatible && (
@@ -1010,6 +1081,13 @@ export default function EditConnectionModal({
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
           {strictChatHistoryToggle}
+          <CacheControlPassthroughField
+            provider={provider}
+            enabled={formData.cacheControlPassthroughEnabled}
+            onChange={(enabled) =>
+              setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })
+            }
+          />
           <CommandCodeZdrToggle
             provider={provider}
             checked={formData.commandCodeZdrEnabled}

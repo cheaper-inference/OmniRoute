@@ -3,12 +3,9 @@ import { toSafeMcpErrorMessage } from "../errorMessage.ts";
 // #15159 M-06: one shared hop. The private copy this replaced read OMNIROUTE_API_KEY and
 // the base URL at module load and hardcoded a 30s timeout.
 import { omniRouteFetch as apiFetch } from "../internalFetch.ts";
+import { resolveProviderId } from "../../../src/shared/constants/providers.ts";
 import { normalizeQuotaResponse } from "../../../src/shared/contracts/quota.ts";
-import {
-  getComboModelProvider,
-  getComboModelString,
-  getComboStepTarget,
-} from "../../../src/lib/combos/steps.ts";
+import { getComboModelProvider, getComboModelString } from "../../../src/lib/combos/steps.ts";
 import type { AutoRoutingStrategyValue } from "../../../src/shared/constants/routingStrategies.ts";
 import { rankBySpeed, DEFAULT_SPEED_WEIGHTS } from "../../services/autoCombo/speedRanking.ts";
 import type { SpeedCandidate } from "../../services/autoCombo/speedRanking.ts";
@@ -42,8 +39,7 @@ interface TelemetrySources {
   combos: JsonRecord[];
   breakers: JsonRecord[];
   providers: ReturnType<typeof normalizeQuotaResponse>["providers"];
-  analyticsByProvider: JsonRecord;
-  analyticsTop: JsonRecord;
+  latencyByModel: Map<string, JsonRecord>;
 }
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -68,14 +64,17 @@ function toNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 function getComboModels(combo: JsonRecord): ComboModel[] {
-  const directModels = toArrayOfRecords(combo.models);
-  const nestedModels = toArrayOfRecords(toRecord(combo.data).models);
-  const sourceModels = directModels.length > 0 ? directModels : nestedModels;
-  return sourceModels.map((model) => ({
-    provider: getComboModelProvider(model) || (getComboModelString(model) ? "unknown" : "combo"),
-    model: getComboModelString(model) || getComboStepTarget(model) || "",
-    inputCostPer1M: toNumber(model.inputCostPer1M, 3.0),
-  }));
+  const directModels = Array.isArray(combo.models) ? combo.models : [];
+  const nestedModels = toRecord(combo.data).models;
+  const sourceModels =
+    directModels.length > 0 ? directModels : Array.isArray(nestedModels) ? nestedModels : [];
+  return sourceModels.flatMap((step) => {
+    const provider = getComboModelProvider(step);
+    const model = getComboModelString(step);
+    return provider && model
+      ? [{ provider, model, inputCostPer1M: toNumber(toRecord(step).inputCostPer1M, 3.0) }]
+      : [];
+  });
 }
 function normalizeCombosResponse(raw: unknown): JsonRecord[] {
   if (Array.isArray(raw)) return raw.filter(isRecord);
@@ -88,20 +87,30 @@ function settledValue(result: PromiseSettledResult<unknown>): unknown {
 }
 
 async function fetchTelemetrySources(): Promise<TelemetrySources> {
-  const [combosRaw, healthRaw, quotaRaw, analyticsRaw] = await Promise.allSettled([
+  const [combosRaw, healthRaw, quotaRaw, latencyRaw] = await Promise.allSettled([
     apiFetch("/api/combos"),
     apiFetch("/api/monitoring/health"),
     apiFetch("/api/usage/quota"),
-    apiFetch("/api/usage/analytics?range=1d"),
+    apiFetch("/api/usage/model-latency-stats"),
   ]);
 
-  const analytics = toRecord(settledValue(analyticsRaw));
+  const latencyByModel = new Map<string, JsonRecord>();
+  for (const entry of toArrayOfRecords(toRecord(settledValue(latencyRaw)).entries)) {
+    const provider = toString(entry.provider);
+    const model = toString(entry.model);
+    if (!provider || !model) continue;
+    const canonical = resolveProviderId(provider);
+    const key = `${canonical}/${model}`;
+    // Prefer the canonical telemetry bucket if historical rows also use an alias.
+    if (provider === canonical || !latencyByModel.has(key)) {
+      latencyByModel.set(key, entry);
+    }
+  }
   return {
     combos: normalizeCombosResponse(settledValue(combosRaw)),
     breakers: toArrayOfRecords(toRecord(settledValue(healthRaw)).circuitBreakers),
     providers: normalizeQuotaResponse(settledValue(quotaRaw) ?? {}).providers,
-    analyticsByProvider: toRecord(toRecord(analytics.byProvider)),
-    analyticsTop: analytics,
+    latencyByModel,
   };
 }
 
@@ -119,34 +128,41 @@ function noCandidatesResult(error: string) {
   return { content: [{ type: "text" as const, text: JSON.stringify({ error }) }], isError: true };
 }
 
-function providerAnalytics(sources: TelemetrySources, provider: string) {
-  const perProvider = toRecord(sources.analyticsByProvider[provider]);
-  return perProvider.requests
-    ? perProvider
-    : toRecord(
-        sources.analyticsTop.byProvider && toRecord(sources.analyticsTop.byProvider)[provider]
-      );
+function resolveTelemetryModelId(model: string, provider: string): string {
+  const separator = model.indexOf("/");
+  return separator > 0 && resolveProviderId(model.slice(0, separator)) === provider
+    ? model.slice(separator + 1)
+    : model;
+}
+
+function readSpeedMetrics(latency: JsonRecord | undefined) {
+  const successRate = toNumber(latency?.successRate, NaN);
+  const errorRate = successRate >= 0 && successRate <= 1 ? 1 - successRate : 0;
+  return {
+    avgE2ELatencyMs: toNumber(latency?.avgE2ELatencyMs, NaN),
+    p95LatencyMs: toNumber(latency?.p95LatencyMs),
+    avgTokensPerSecond: toNumber(latency?.avgTokensPerSecond, NaN),
+    avgTtftMs: toNumber(latency?.avgTtftMs, NaN),
+    latencyStdDev: toNumber(latency?.latencyStdDev, NaN),
+    errorRate,
+    failureRate: errorRate,
+  };
 }
 
 function buildCandidate(model: ComboModel, sources: TelemetrySources): SpeedCandidate {
-  const cb = sources.breakers.find((breaker) => toString(breaker.provider) === model.provider);
-  const q = sources.providers.find((providerEntry) => providerEntry.provider === model.provider);
-  const analytics = providerAnalytics(sources, model.provider);
-  const cbState = toString(cb?.state, "CLOSED") as SpeedCandidate["circuitBreakerState"];
-  const p95 = toNumber(analytics.p95LatencyMs, NaN);
-  const errorRate = toNumber(analytics.errorRate, 0);
+  const provider = resolveProviderId(model.provider);
+  const modelId = resolveTelemetryModelId(model.model, provider);
+  const cb = sources.breakers.find(
+    (breaker) => resolveProviderId(toString(breaker.provider)) === provider
+  );
+  const q = sources.providers.find((entry) => resolveProviderId(entry.provider) === provider);
+  const latency = sources.latencyByModel.get(`${provider}/${modelId}`);
 
   return {
     provider: model.provider,
     model: model.model,
-    circuitBreakerState: cbState,
-    avgE2ELatencyMs: toNumber(analytics.avgLatencyMs, NaN),
-    p95LatencyMs: Number.isFinite(p95) ? p95 : 0,
-    avgTokensPerSecond: toNumber(analytics.avgTokensPerSecond ?? analytics.tps, NaN),
-    avgTtftMs: toNumber(analytics.avgTtftMs ?? analytics.ttftMs, NaN),
-    latencyStdDev: toNumber(analytics.latencyStdDev, NaN),
-    errorRate: Number.isFinite(errorRate) ? errorRate : 0,
-    failureRate: Number.isFinite(errorRate) ? errorRate : 0,
+    circuitBreakerState: toString(cb?.state, "CLOSED") as SpeedCandidate["circuitBreakerState"],
+    ...readSpeedMetrics(latency),
     quotaRemaining:
       q?.quotaUsed != null && q?.quotaTotal
         ? Math.max(0, 100 - (q.quotaUsed / q.quotaTotal) * 100)
@@ -219,10 +235,10 @@ async function applyWinnerToCombo(
 /**
  * Speed-optimized "pick the fastest reliable provider×model" tool.
  *
- * Composes live telemetry from `/api/combos/metrics` (per-combo per-model
- * avg latency + success rate), `/api/monitoring/health` (circuit-breaker
- * state), `/api/usage/quota` (quota remaining) and `/api/usage/analytics`
- * (per-provider p95 / errorRate) into SpeedCandidates, runs the same
+ * Uses `/api/combos` to select candidates, `/api/monitoring/health` for
+ * breaker state, `/api/usage/quota` for quota and
+ * `/api/usage/model-latency-stats` for per-provider/model speed and
+ * reliability. It runs the same
  * `rankBySpeed` engine that drives `LatencyStrategyImpl` and the latency-
  * optimized playground preview, and returns:
  *   - the top-ranked (fastest) provider×model pair,

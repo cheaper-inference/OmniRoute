@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ComponentProps } from "react";
 import Icon from "@/shared/components/Icon";
 import { Card, Button, Badge, Modal, Input, ModelSelectModal } from "@/shared/components";
 import Select from "@/shared/components/Select";
@@ -12,6 +12,8 @@ import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardizatio
 import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Notice from "@/shared/components/Notice";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 
 // Reasoning-effort override per Antigravity model row (ported from upstream
 // decolua/9router#2584). Empty value ("") means "Default" — preserve whatever
@@ -28,7 +30,21 @@ function getMappingEntry(mappings: Record<string, unknown>, alias: string) {
   return {};
 }
 
-export default function AntigravityToolCard({
+export default function AntigravityToolCard(props: ComponentProps<typeof AntigravityMitmCard>) {
+  const storeEdition = useStoreEdition();
+  if (!storeEdition) return <AntigravityMitmCard {...props} />;
+
+  return (
+    <Card padding="sm">
+      <h3 className="ci-heading" data-size="sm">
+        {props.tool.name}
+      </h3>
+      <StoreEditionNotice className="mt-2" />
+    </Card>
+  );
+}
+
+function AntigravityMitmCard({
   tool,
   isExpanded = false,
   onToggle = () => {},

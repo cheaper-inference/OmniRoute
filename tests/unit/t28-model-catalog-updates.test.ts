@@ -132,10 +132,12 @@ test("T28: vertex catalog includes partner models when vertex executor is availa
   assert.ok(vertexIds.includes("gemini-2.5-flash"));
   assert.ok(vertexIds.includes("gemini-2.5-flash-lite"));
   assert.ok(!vertexIds.includes("gemma-4-31b-it"));
-  assert.ok(vertexIds.includes("deepseek-ai/deepseek-v3.2-maas"));
-  assert.ok(vertexIds.includes("deepseek-ai/deepseek-v3.1-maas"));
-  assert.ok(vertexIds.includes("qwen/qwen3-next-80b-a3b-instruct-maas"));
-  assert.ok(vertexIds.includes("zai-org/glm-5-maas"));
+  // These MaaS endpoints were permanently deactivated on 2026-10-21:
+  // https://docs.cloud.google.com/gemini/platform/models/deprecations/open-models
+  assert.ok(!vertexIds.includes("deepseek-ai/deepseek-v3.2-maas"));
+  assert.ok(!vertexIds.includes("deepseek-ai/deepseek-v3.1-maas"));
+  assert.ok(!vertexIds.includes("qwen/qwen3-next-80b-a3b-instruct-maas"));
+  assert.ok(!vertexIds.includes("zai-org/glm-5-maas"));
   assert.ok(!vertexIds.includes("DeepSeek-V4-Flash"));
   assert.ok(!vertexIds.includes("DeepSeek-V4-Pro"));
   assert.ok(!vertexIds.includes("Qwen3.6-35B-A3B"));

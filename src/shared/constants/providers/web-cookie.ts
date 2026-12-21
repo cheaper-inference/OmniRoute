@@ -207,7 +207,7 @@ export const WEB_COOKIE_PROVIDERS = {
     subscriptionRisk: true,
     riskNoticeVariant: "webCookie",
     authHint:
-      "Paste your token cookie and email separated by a space: open DevTools → Application → Cookies → .innerai.com, copy the token value, then append a space and your Inner.ai login email. Example: eyJhbG... user@example.com",
+      "Paste your Inner.ai session token (JWT from DevTools → Network tab request header 'Authorization: Bearer eyJ...' or 'USER-TOKEN', or Cookies) and optional login email. Example: eyJhbG... user@example.com",
     toolCalling: "emulated",
   },
   "adapta-web": {
@@ -259,22 +259,6 @@ export const WEB_COOKIE_PROVIDERS = {
       "Log in to yuanbao.tencent.com, then paste the full Cookie header (DevTools → Network → any /api request → Request Headers → Cookie). It must contain hy_user and hy_token.",
     riskNoticeVariant: "webCookie",
   },
-  "tencent-aistudio-web": {
-    id: "tencent-aistudio-web",
-    serviceKinds: ["llm"],
-    alias: "tasw",
-    name: "Tencent AI Studio (Free)",
-    icon: "auto_awesome",
-    color: "#0052D9",
-    textIcon: "TAS",
-    website: "https://aistudio.tencent.ai",
-    hasFree: true,
-    freeNote:
-      "Free web session on Tencent AI Studio (aistudio.tencent.ai) — Direct chat with Hunyuan models (hy3-g, HunyuanDefault, Hunyuan3D). Cookie authentication.",
-    authHint:
-      "Log in to aistudio.tencent.ai, open DevTools -> Network, copy any request Cookie header containing session tokens.",
-    riskNoticeVariant: "webCookie",
-  },
   huggingchat: {
     id: "huggingchat",
     serviceKinds: ["llm"],
@@ -296,7 +280,7 @@ export const WEB_COOKIE_PROVIDERS = {
   "poe-web": {
     id: "poe-web",
     serviceKinds: ["llm"],
-    alias: "poe",
+    alias: "poe-web",
     name: "Poe Web (Subscription)",
     icon: "auto_awesome",
     color: "#6C3AED",

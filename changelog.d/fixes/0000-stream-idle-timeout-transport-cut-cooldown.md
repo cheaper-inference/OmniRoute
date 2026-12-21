@@ -1,0 +1,1 @@
+- **fix(resilience):** exclude OmniRoute-owned `stream_idle_timeout` cuts from tripping the provider circuit breaker and skip connection cooldown on post-commit `stream_pipeline_error` socket cuts

@@ -3,7 +3,10 @@ import {
   normalizeAntigravityClientProfile,
   type AntigravityClientProfile,
 } from "@/shared/constants/antigravityClientProfile";
-import { getAntigravityContentHeaders } from "./antigravityHeaders.ts";
+import {
+  getAntigravityContentHeaders,
+  getAntigravityOAuthUserAgent,
+} from "./antigravityHeaders.ts";
 import type { AntigravityCredentialsLike } from "./antigravityIdentity.ts";
 import {
   resolveAntigravityCliVersion,
@@ -43,6 +46,21 @@ export function getAntigravityClientProfile(
   return normalizeAntigravityClientProfile(fromProviderData);
 }
 
+/** The connection's stored `providerSpecificData.authMethod` (the agy login kind), if any. */
+export function storedAuthMethod(credentials?: AntigravityProfileCredentials | null): unknown {
+  return credentials?.providerSpecificData?.authMethod;
+}
+
+/** The OAuth/refresh User-Agent for a connection: its client profile and stored auth method. */
+export function getAntigravityCredentialsOAuthUserAgent(
+  credentials?: AntigravityProfileCredentials | null
+): string {
+  return getAntigravityOAuthUserAgent(
+    getAntigravityClientProfile(credentials),
+    storedAuthMethod(credentials)
+  );
+}
+
 export function resolveAntigravityClientVersion(
   profile: AntigravityClientProfile
 ): Promise<string> {
@@ -79,7 +97,11 @@ export function applyAntigravityClientProfileHeaders(
   credentials: AntigravityProfileCredentials | null | undefined
 ): AntigravityClientProfile {
   const profile = getAntigravityClientProfile(credentials);
-  const identityHeaders = getAntigravityContentHeaders(profile);
+  const identityHeaders = getAntigravityContentHeaders(
+    profile,
+    undefined,
+    storedAuthMethod(credentials)
+  );
 
   setHeaderCaseInsensitive(headers, "User-Agent", identityHeaders["User-Agent"]);
   for (const name of ABSENT_CONTENT_IDENTITY_HEADERS) {

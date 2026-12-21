@@ -1,0 +1,1 @@
+- **fix(sse):** Models that fall back to the generic 128,000-token context window are now exempt from local rejection and compaction based on that estimate, just like models with a passthrough placeholder. Explicit input caps and combo `context_length` settings still apply. ([#19882](https://github.com/cheaper-inference/OmniRoute/issues/19882))

@@ -600,6 +600,40 @@ test("Command Code executor honors body.model rewrite from payload rules", async
   assert.equal(posted.reasoning_effort, "max");
 });
 
+test("Command Code executor routes and translates with the same normalized wire model", async () => {
+  // Production ids arrive provider-prefixed (`cmd/<model>` or `cmd/<vendor>/<model>`,
+  // sometimes with the prefix repeated). Endpoint selection and body translation
+  // must agree on the same normalized wire id for every accepted shape.
+  const cases = [
+    ["cmd/claude-opus-5", "claude-opus-5", MESSAGES_URL],
+    ["cmd/cmd/claude-opus-5", "claude-opus-5", MESSAGES_URL],
+    ["cmd/moonshotai/Kimi-K2.5", "moonshotai/Kimi-K2.5", CHAT_URL],
+    ["command-code/cmd/gpt-5.6-luna", "gpt-5.6-luna", CHAT_URL],
+  ] as const;
+
+  for (const [model, expectedWireModel, expectedUrl] of cases) {
+    const calls = captureFetch({});
+    await (await getExecutor("command-code")).execute({
+      model,
+      stream: false,
+      credentials: { apiKey: "cc_test_key" },
+      body: {
+        model,
+        max_tokens: 32,
+        messages: [{ role: "user", content: "Hi" }],
+      },
+    });
+
+    assert.equal(calls[0].url, expectedUrl, model);
+    assert.equal(calls[0].body?.model, expectedWireModel, model);
+    assert.equal(
+      Boolean((calls[0].init.headers as Record<string, string>)?.["anthropic-version"]),
+      expectedUrl === MESSAGES_URL,
+      model
+    );
+  }
+});
+
 test("Command Code executor maps unsupported minimal reasoning_effort to low (upstream 400 regression)", async () => {
   const calls = captureFetch({});
   // `minimal` (a Muse Spark catalog tier) must be downgraded to `low` before
@@ -879,7 +913,7 @@ test("Command Code executor falls back to /alpha/generate on 403 (e.g. Go plan w
   assert.ok(calls[0].url.includes("/provider/v1/chat/completions"));
   assert.ok(calls[1].url.includes("/alpha/generate"));
   assert.equal(calls[1].headers["x-cli-environment"], "production");
-  assert.equal(calls[1].headers["x-command-code-version"], "1.88.0");
+  assert.equal(calls[1].headers["x-command-code-version"], "1.96.2");
   assert.equal((calls[1].body.config as Record<string, unknown>).environment, "external");
 
   assert.ok(url.includes("/alpha/generate"));

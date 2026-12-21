@@ -352,6 +352,62 @@ test("global settings changed after eviction replace stale pending configuration
   assert.equal(createdOptions[1].minTime, 31);
 });
 
+test("request queue settings refresh preserves existing per-connection overrides", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "nvidia",
+    authType: "apikey",
+    name: "nvidia-override-refresh",
+    apiKey: "test-key",
+    isActive: true,
+    rateLimitProtection: true,
+    rateLimitOverrides: { rpm: 60, maxConcurrent: 12, minTime: 100 },
+  });
+  const updates: Bottleneck.ConstructorOptions[] = [];
+  rateLimitManager.__setLimiterFactoryForTests((options) => {
+    const limiter = new Bottleneck(options);
+    const updateSettings = limiter.updateSettings.bind(limiter);
+    limiter.updateSettings = (settings) => {
+      updates.push({ ...settings });
+      return updateSettings(settings);
+    };
+    return limiter;
+  });
+  await rateLimitManager.initializeRateLimits();
+  assert.equal(
+    await rateLimitManager.withRateLimit("nvidia", connection.id, "model", async () => "ok"),
+    "ok"
+  );
+  updates.length = 0;
+
+  await rateLimitManager.applyRequestQueueSettings({
+    ...resilienceSettings.DEFAULT_RESILIENCE_SETTINGS.requestQueue,
+    requestsPerMinute: 30,
+    concurrentRequests: 6,
+    minTimeBetweenRequestsMs: 350,
+  });
+
+  const effective = Object.assign({}, ...updates);
+  assert.equal(effective.reservoir, 60);
+  assert.equal(effective.reservoirRefreshAmount, 60);
+  assert.equal(effective.maxConcurrent, 12);
+  assert.equal(effective.minTime, 100);
+
+  // Transfer imports update storage without invoking the provider PATCH refresh.
+  await providersDb.updateProviderConnection(connection.id, { rateLimitOverrides: {} });
+  updates.length = 0;
+  await rateLimitManager.applyRequestQueueSettings({
+    ...resilienceSettings.DEFAULT_RESILIENCE_SETTINGS.requestQueue,
+    requestsPerMinute: 30,
+    concurrentRequests: 6,
+    minTimeBetweenRequestsMs: 350,
+  });
+  const cleared = Object.assign({}, ...updates);
+  assert.equal(cleared.reservoir, 30);
+  assert.equal(cleared.reservoirRefreshAmount, 30);
+  assert.equal(cleared.maxConcurrent, 6);
+  assert.equal(cleared.minTime, 350);
+});
+
 test("connection overrides changed after eviction replace stale pending configuration", async () => {
   await rateLimitManager.applyRequestQueueSettings({
     ...resilienceSettings.DEFAULT_RESILIENCE_SETTINGS.requestQueue,

@@ -1,6 +1,7 @@
 import { execFile } from "child_process";
 import { promisify } from "util";
 import {
+  ensureCliLookupPaths,
   getCliToolCommandCandidates,
   getLookupEnv,
   locateCommandCandidate,
@@ -21,6 +22,7 @@ const BUNDLED_CATALOG_TIMEOUT_MS = 15_000;
 const BUNDLED_CATALOG_MAX_BUFFER = 16 * 1024 * 1024;
 
 async function runCodex(codexHome: string, args: string[], timeout: number): Promise<string> {
+  await ensureCliLookupPaths();
   const env = getLookupEnv();
   const commands = getCliToolCommandCandidates("codex");
   const hasEnvOverride = !!String(process.env.CLI_CODEX_BIN || "").trim();

@@ -185,7 +185,7 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     website: "https://www.ovhcloud.com",
     hasFree: true,
     freeNote:
-      "AI Endpoints answer anonymous requests on eligible models at 2 requests per minute per IP and per model; an API access key raises it to 400 per minute per project (OVHcloud docs, checked 2026-12-07).",
+      "AI Endpoints allow 1 request per model, per IP, per year without a key (measured 2026-12-10). Usage with an API access key is billed.",
   },
   heroku: {
     id: "heroku",
