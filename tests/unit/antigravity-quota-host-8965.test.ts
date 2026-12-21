@@ -143,7 +143,10 @@ test("#8965: quota reads use the runtime host (daily-cloudcode-pa), not cloudcod
     projectId: "test-project",
   };
 
-  const result = await getUsageForProvider(connection, { forceRefresh: true });
+  const result = await getUsageForProvider(connection, {
+    forceRefresh: true,
+    includeWeeklySummary: true,
+  });
   assert.ok(result && "quotas" in result, "should return quotas");
   const quotas = (result as UsageResult).quotas;
 
@@ -247,7 +250,10 @@ test("#8965 behavioral impact: live quota source + weekly bucket unreachable whe
     projectId: "test-project",
   };
 
-  const result = await getUsageForProvider(connection, { forceRefresh: true });
+  const result = await getUsageForProvider(connection, {
+    forceRefresh: true,
+    includeWeeklySummary: true,
+  });
   assert.ok(result && "quotas" in result, "should return quotas");
   const quotas = (result as UsageResult).quotas;
 
@@ -315,7 +321,7 @@ test("quota RPC and summary retain daily-to-regular fallback", async () => {
       projectId: "test-project",
       providerSpecificData: { clientProfile: "cli" },
     },
-    { forceRefresh: true }
+    { forceRefresh: true, includeWeeklySummary: true }
   );
   assert.ok(result && "quotas" in result);
   const quotas = (result as UsageResult).quotas;

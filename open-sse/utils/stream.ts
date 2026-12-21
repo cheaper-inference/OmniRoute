@@ -87,7 +87,10 @@ import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughF
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
 import { recordToolLatency } from "../services/toolLatencyTracker.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
-import { collectDeclaredToolNames } from "../translator/response/openai-responses/declaredToolName.ts";
+import {
+  collectClientToolChoiceToolNames,
+  collectDeclaredToolNames,
+} from "../translator/response/openai-responses/declaredToolName.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -140,7 +143,11 @@ import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
-import { isTerminalStreamPayload, markUpstreamDone } from "./streamTerminalHelpers.ts";
+import {
+  isTerminalStreamPayload,
+  markUpstreamDone,
+  TERMINAL_STREAM_EVENT_TYPES,
+} from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
@@ -230,6 +237,13 @@ type StreamOptions = {
   toolNameMap?: unknown;
   /** The CLIENT request's `tools[]`, the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
+  /**
+   * The CLIENT request's `tool_choice` (null when the client sent none). `body` may be the
+   * provider-shaped request, whose choice an adapter has translated, rewritten or dropped;
+   * textual tool-call promotion (#23658) must follow what the client asked for. Undefined
+   * means the caller does not know the client request, and `body.tool_choice` is read.
+   */
+  clientToolChoice?: unknown;
   model?: string | null;
   connectionId?: string | null;
   apiKeyInfo?: unknown;
@@ -272,6 +286,8 @@ type TranslateState = ReturnType<typeof initState> & {
   toolSchemas?: Map<string, Record<string, unknown>> | null;
   /** Every tool name the request declared (with or without a schema). */
   declaredToolNames?: Set<string> | null;
+  /** Tool names the request's `tool_choice` permits (empty for "none"); null when it does not restrict. */
+  toolChoiceToolNames?: Set<string> | null;
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
@@ -577,7 +593,15 @@ type ClaudeEmptyResponseLifecycle = {
 
 const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
 // Same set as CLEAN_EMPTY_STOP_REASONS in streamClaudeEmptyBody.ts (not exported there).
-const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+// `max_tokens` with no content block is a real answer too: a tiny budget spent on thinking
+// (Claude Code's `max_tokens: 1` probe) ends that way, and the non-streaming path already
+// returns it as a 200 Message.
+const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set([
+  "end_turn",
+  "stop_sequence",
+  "refusal",
+  "max_tokens",
+]);
 
 export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
   return {
@@ -999,6 +1023,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     reqLogger = null,
     toolNameMap = null,
     clientTools = null,
+    clientToolChoice,
     model = null,
     connectionId = null,
     apiKeyInfo = null,
@@ -1153,6 +1178,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             requestToolIdentityMap
           ),
           declaredToolNames: collectDeclaredToolNames(body),
+          toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
           requestToolIdentityMap,
@@ -1419,6 +1445,52 @@ export function createSSEStream(options: StreamOptions = {}) {
     passthroughEventPrefix.clear();
   };
 
+  /** A held textual-call header longer than this is prose, not a call: release it, never slide it. */
+  const MAX_HELD_TEXTUAL_CALL_CHARS = 64 * 1024;
+
+  // Send a held, unfinished textual-call header as plain text. Called before the terminal
+  // frame so the client never gets content after finish_reason / response.completed.
+  const releaseHeldTextualCallContent = (controller: TransformStreamDefaultController) => {
+    const held = passthroughBufferedTextualToolCallContent;
+    if (!held) return;
+    passthroughBufferedTextualToolCallContent = "";
+    // Same frame as the flush path: strict Responses clients correlate the delta by part identity.
+    const frame = clientExpectsResponsesStream
+      ? {
+          type: "response.output_text.delta",
+          item_id: passthroughResponsesId ? `msg_${passthroughResponsesId}_0` : "msg_0",
+          output_index: 0,
+          content_index: 0,
+          ...passthroughBufferedTextPart,
+          delta: held,
+        }
+      : buildSyntheticChatChunk(passthroughLastChatId, model, { content: held });
+    const output = `data: ${JSON.stringify(frame)}\n\n`;
+    reqLogger?.appendConvertedChunk?.(output);
+    forward(controller, encoder.encode(output));
+    passthroughAccumulatedContent = appendBoundedText(passthroughAccumulatedContent, held);
+  };
+
+  // A frame read in flush (the last line of the stream, without its blank line) can end the
+  // stream too: the held text goes out before it, as in the live loop.
+  const releaseHeldBeforeTailTerminal = (
+    controller: TransformStreamDefaultController,
+    payload: unknown
+  ) => {
+    if (!passthroughBufferedTextualToolCallContent) return;
+    const record = asRecord(payload);
+    const type = typeof record.type === "string" ? record.type : "";
+    const endsChoiceZero =
+      Array.isArray(record.choices) &&
+      record.choices.some((choice) => {
+        const entry = asRecord(choice);
+        return (Number(entry.index) || 0) === 0 && typeof entry.finish_reason === "string";
+      });
+    if ((type.startsWith("response.") && TERMINAL_STREAM_EVENT_TYPES.has(type)) || endsChoiceZero) {
+      releaseHeldTextualCallContent(controller);
+    }
+  };
+
   const applyTextualToolCallStreamingGuard = (parsed: Record<string, unknown>) => {
     const choice = Array.isArray((parsed as JsonRecord).choices)
       ? (((parsed as JsonRecord).choices as unknown[])[0] as JsonRecord | undefined)
@@ -1454,12 +1526,19 @@ export function createSSEStream(options: StreamOptions = {}) {
           textualToolCallConverted = true;
           passthroughBufferedTextualToolCallContent = "";
         } else if (parsedCandidate?.kind === "partial") {
-          passthroughBufferedTextualToolCallContent = appendBoundedText(
-            passthroughBufferedTextualToolCallContent,
-            incomingContent
-          );
           textualToolCallConverted = true;
-          delta.content = "";
+          if (bufferedCandidate.length > MAX_HELD_TEXTUAL_CALL_CHARS) {
+            // Too long to be a call: send every held character instead of sliding the head out.
+            delta.content = bufferedCandidate;
+            passthroughAccumulatedContent = appendBoundedText(
+              passthroughAccumulatedContent,
+              bufferedCandidate
+            );
+            passthroughBufferedTextualToolCallContent = "";
+          } else {
+            passthroughBufferedTextualToolCallContent = bufferedCandidate;
+            delta.content = "";
+          }
         } else {
           if (passthroughBufferedTextualToolCallContent) {
             delta.content = passthroughBufferedTextualToolCallContent + incomingContent;
@@ -2133,6 +2212,11 @@ export function createSSEStream(options: StreamOptions = {}) {
                   }
 
                   const commentaryGapClosed = passthroughCommentary.closeGap(parsed as JsonRecord);
+
+                  if (TERMINAL_STREAM_EVENT_TYPES.has(parsed.type as string)) {
+                    releaseHeldTextualCallContent(controller);
+                  }
+
                   const responsesIdsNormalized = normalizeResponsesSseIds(parsed as JsonRecord);
                   const parsedResponse =
                     parsed.response &&
@@ -2199,13 +2283,20 @@ export function createSSEStream(options: StreamOptions = {}) {
                         parsed.delta = "";
                         if (collectedToolCall) continue;
                       } else if (parsedCandidate?.kind === "partial") {
-                        if (!passthroughBufferedTextualToolCallContent)
-                          passthroughBufferedTextPart = pickResponsesTextPart(parsed);
-                        passthroughBufferedTextualToolCallContent = appendBoundedText(
-                          passthroughBufferedTextualToolCallContent,
-                          incomingDelta
-                        );
-                        parsed.delta = "";
+                        if (bufferedCandidate.length > MAX_HELD_TEXTUAL_CALL_CHARS) {
+                          // Too long to be a call: send every held character instead of sliding.
+                          parsed.delta = bufferedCandidate;
+                          passthroughAccumulatedContent = appendBoundedText(
+                            passthroughAccumulatedContent,
+                            bufferedCandidate
+                          );
+                          passthroughBufferedTextualToolCallContent = "";
+                        } else {
+                          if (!passthroughBufferedTextualToolCallContent)
+                            passthroughBufferedTextPart = pickResponsesTextPart(parsed);
+                          passthroughBufferedTextualToolCallContent = bufferedCandidate;
+                          parsed.delta = "";
+                        }
                         output = `data: ${JSON.stringify(parsed)}\n\n`;
                         injectedUsage = true;
                       } else {
@@ -2637,7 +2728,15 @@ export function createSSEStream(options: StreamOptions = {}) {
                   const restoredOpenAIToolName = restoreOpenAIToolNames(parsed, toolNameMap);
                   const idFixed = hadNonStringTopLevelId ? false : fixInvalidId(parsed);
 
-                  if (!projectedFailure && !hasValuableContent(parsed, FORMATS.OPENAI)) {
+                  // A same-format /v1/antigravity passthrough carries Cloud Code envelopes with no
+                  // top-level choices, so judge those as Antigravity; every other client keeps the
+                  // OpenAI gate. hasValuableContent does not unwrap the envelope: an event with empty
+                  // text can still carry usageMetadata or a thoughtSignature the client needs.
+                  const contentGateFormat =
+                    clientResponseFormat === FORMATS.ANTIGRAVITY
+                      ? FORMATS.ANTIGRAVITY
+                      : FORMATS.OPENAI;
+                  if (!projectedFailure && !hasValuableContent(parsed, contentGateFormat)) {
                     continue;
                   }
 
@@ -2817,6 +2916,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
                   // One choice's repeated finish is dropped. Siblings, their deltas, and usage stay.
                   // The raw reason is recorded before T18, and an incomplete reason is not replaced.
+                  const choiceZeroWasOpen = !passthroughFinishedChoices.has(0);
                   const adoptedFinishes = adoptFinishChoices(
                     parsed,
                     passthroughFinishedChoices,
@@ -2836,6 +2936,11 @@ export function createSSEStream(options: StreamOptions = {}) {
                         markToolFinish(sessionId);
                       } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                     }
+                  }
+                  // The guard holds text of choice 0 only: a sibling choice that ends first must
+                  // not turn an open call of choice 0 into plain text.
+                  if (choiceZeroWasOpen && passthroughFinishedChoices.has(0)) {
+                    releaseHeldTextualCallContent(controller);
                   }
                   if (adoptedFinishes.dropFrame) continue;
                   if (adoptedFinishes.changed) {
@@ -3262,6 +3367,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 clearPendingPassthroughEvent();
                 continue;
               }
+              releaseHeldBeforeTailTerminal(controller, tailPayload);
               if (processBufferedPassthroughLine(line, tailProcessorContext)) {
                 return;
               }
@@ -3283,6 +3389,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 output = "data: " + buffer.slice(5);
               }
               let bufferedPayload = parseSSELine(bufferedLine);
+              releaseHeldBeforeTailTerminal(controller, bufferedPayload);
               if (bufferedPayload) {
                 observeProviderPayload(bufferedPayload);
                 passthroughUnparsableDataTail = false;

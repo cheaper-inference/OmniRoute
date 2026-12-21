@@ -6,7 +6,7 @@ import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { withChatAdmission } from "@/shared/middleware/withChatAdmission";
 import { requireJsonContentType } from "@/shared/middleware/requireJsonContentType";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { withAnthropicErrorType } from "@/shared/utils/anthropicErrorEnvelope";
+import { toAnthropicErrorResponse } from "@/shared/utils/anthropicErrorEnvelope";
 import {
   withEarlyStreamKeepalive,
   ANTHROPIC_PING_FRAME,
@@ -16,7 +16,7 @@ import {
   resolveJsonKeepaliveThresholdMs,
 } from "@omniroute/open-sse/utils/earlyJsonKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
-import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
+import { resolveMessagesKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
 import { resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
 import {
   getBifrostRoutingConfig,
@@ -206,10 +206,10 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
     const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(request.signal);
     return applyBifrostHeaders(
       await withEarlyStreamKeepalive(
-        handleChat(request, null, body, correlationId, streamSignal).then(withAnthropicErrorType),
+        handleChat(request, null, body, correlationId, streamSignal).then(toAnthropicErrorResponse),
         {
           signal: streamSignal,
-          thresholdMs: resolveKeepaliveThreshold(body?.model),
+          thresholdMs: resolveMessagesKeepaliveThreshold(body?.model, request.headers),
           keepaliveFrame: ANTHROPIC_PING_FRAME,
           correlationId,
           extraHeaders: { "X-Correlation-Id": correlationId },
@@ -242,9 +242,10 @@ async function respondNonStreaming(
   const state: { nativeFallback?: { header?: string }; dispatched?: Response } = {};
   const dispatch = async (): Promise<Response> => {
     const fastPath = await tryBifrostFastPath(request, body, bifrostConfig, relayBackend);
-    if (fastPath.response) return fastPath.response;
+    // A sidecar success is relayed as it is, unread; only its error statuses get the envelope.
+    if (fastPath.response) return toAnthropicErrorResponse(fastPath.response);
     state.nativeFallback = { header: fastPath.fallbackHeader };
-    const native = await withAnthropicErrorType(
+    const native = await toAnthropicErrorResponse(
       await handleChat(request, null, body, correlationId)
     );
     return applyBifrostHeaders(native, bifrostConfig, relayBackend, fastPath.fallbackHeader);
@@ -271,4 +272,11 @@ async function respondNonStreaming(
 // The outer admission wrapper still owns the route-level lease. On a stream deadline,
 // the synthetic SSE body closes, so its response lifecycle releases that lease while
 // handleChat receives the explicit streamSignal and tears provider work down directly.
-export const POST = withChatAdmission(withInjectionGuard(postHandler, { logger: null }));
+const guardedPost = withChatAdmission(withInjectionGuard(postHandler, { logger: null }));
+
+// Every error that leaves the route gets the Anthropic envelope here, including the
+// rejections made before the handler runs (Content-Type 415, auth, injection guard,
+// admission). Only error statuses are read: a 200 committed by the JSON or stream
+// keepalive passes through unread and keeps flowing.
+export const POST = async (request: Request, context: unknown): Promise<Response> =>
+  toAnthropicErrorResponse(await guardedPost(request, context));
