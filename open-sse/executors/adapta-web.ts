@@ -204,6 +204,8 @@ async function getSessionJwt(
 interface OpenAIMessage {
   role: string;
   content: unknown;
+  /** Optional, not part of the OpenAI format: the OmniRoute model id that wrote this assistant turn. */
+  model?: unknown;
 }
 
 interface AdaptaPart {
@@ -232,11 +234,7 @@ function extractText(content: unknown): string {
 }
 
 /** Build the final Adapta messages array, injecting system prompt into first user message. */
-export function buildAdaptaMessages(
-  messages: OpenAIMessage[],
-  modelKey: string,
-  chatId: string
-): AdaptaMessage[] {
+export function buildAdaptaMessages(messages: OpenAIMessage[], chatId: string): AdaptaMessage[] {
   let systemText = "";
   const rest: OpenAIMessage[] = [];
 
@@ -260,11 +258,23 @@ export function buildAdaptaMessages(
     const id = crypto.randomUUID();
 
     if (msg.role === "assistant") {
+      // The OpenAI history does not say which model wrote each turn. Use the turn's own
+      // `model` when the client sends a known one; otherwise leave metadata.model out instead
+      // of crediting the turn to the model of the current request.
+      const turnModel = typeof msg.model === "string" ? msg.model.trim() : "";
+      const turnModelKey = Object.hasOwn(MODEL_KEY_MAP, turnModel)
+        ? MODEL_KEY_MAP[turnModel]
+        : undefined;
       adapted.push({
         id,
         role: "assistant",
         parts: [{ type: "text", text }],
-        metadata: { model: modelKey, chatId, messageId: id, isPaused: false },
+        metadata: {
+          ...(turnModelKey ? { model: turnModelKey } : {}),
+          chatId,
+          messageId: id,
+          isPaused: false,
+        },
         state: "done",
       });
       continue;
@@ -440,7 +450,7 @@ export class AdaptaWebExecutor extends BaseExecutor {
     // 2. Build Adapta request body
     const modelKey = MODEL_KEY_MAP[model] ?? DEFAULT_MODEL_KEY;
     const chatId = crypto.randomUUID();
-    const adaptaMessages = buildAdaptaMessages(effectiveMessages, modelKey, chatId);
+    const adaptaMessages = buildAdaptaMessages(effectiveMessages, chatId);
 
     if (adaptaMessages.length === 0) {
       return {
