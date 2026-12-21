@@ -60,3 +60,17 @@ it("shows N/A, not Invalid, when Save re-checks an unsupported cookie", async ()
   expect(await screen.findByText("N/A")).toBeTruthy();
   expect(screen.queryByText("Invalid")).toBeNull();
 });
+
+// #23002 (407): the edit dialog also dropped the new cookie on Save when the check was
+// unsupported. The add dialog saves an unchecked credential as-is in that case (#5565).
+it("saves the new cookie when Save re-checks an unsupported cookie, as the add dialog does", async () => {
+  const { validateCalls, onSave } = renderPoeWebEdit();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  });
+  expect(validateCalls).toHaveLength(1);
+  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(onSave).toHaveBeenCalledWith(
+    expect.objectContaining({ apiKey: "p-b=test-cookie-value", testStatus: "active" })
+  );
+});

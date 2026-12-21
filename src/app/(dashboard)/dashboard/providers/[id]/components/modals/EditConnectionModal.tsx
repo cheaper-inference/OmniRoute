@@ -709,6 +709,8 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
+        // #23002: with no live validator the credential is saved as-is, as the add dialog does.
+        let isUnsupported = false;
         if (!isValid) {
           try {
             setValidating(true);
@@ -720,6 +722,7 @@ export default function EditConnectionModal({
             });
             const data = await res.json();
             isValid = !!data.valid;
+            isUnsupported = !!data.unsupported;
             warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
             setValidationResult(validationResultState(data));
             if (
@@ -736,7 +739,7 @@ export default function EditConnectionModal({
             setValidating(false);
           }
         }
-        if (isValid) {
+        if (isValid || isUnsupported) {
           updates.apiKey = isChatGptWebCodex
             ? JSON.stringify({
                 version: 1,
