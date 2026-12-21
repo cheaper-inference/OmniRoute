@@ -160,6 +160,40 @@ test("model-sync 409 remains model telemetry and cannot mutate API-key health", 
   removeConnectionHealth(connectionId);
 });
 
+test("a passing probe commits recovery when only the connection name changes in flight", async (t) => {
+  const connection = await createConnection({
+    name: "before-probe-rename",
+    primary: WARNING_HEALTH,
+  });
+  const successfulProbe = globalThis.fetch;
+  const keyId = `${connection.id}:primary`;
+  syncHealthFromDB(connection.id, { primary: WARNING_HEALTH });
+  setCredentialHealth(connection.id, "openai", "error", "Rejected", "upstream_auth_error");
+  const fetch = t.mock.method(globalThis, "fetch", async (...args: Parameters<typeof fetch>) => {
+    await providersDb.updateProviderConnection(connection.id, { name: "during-probe-rename" });
+    return successfulProbe(...args);
+  });
+
+  try {
+    const result = await testSingleConnection(connection.id);
+
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(result.valid, true);
+    assert.notEqual(result.skipped, true);
+    const updated = await providersDb.getProviderConnectionById(connection.id);
+    assert.equal(updated.name, "during-probe-rename");
+    assert.ok(updated.lastTested);
+    assert.equal(updated.lastTested, result.testedAt);
+    const primary = updated.providerSpecificData.apiKeyHealth.primary;
+    assert.equal(primary.status, "active");
+    assert.equal(primary.failures, 0);
+    assert.deepEqual(getAllKeyHealth()[keyId], primary);
+    assert.equal(isCredentialHealthy(connection.id), true);
+  } finally {
+    removeConnectionHealth(connection.id);
+  }
+});
+
 test("a passing probe cannot recover a primary key rejected while it was in flight", async () => {
   const connection = await createConnection({ name: "late-rejection", primary: WARNING_HEALTH });
   const successfulProbe = globalThis.fetch;
