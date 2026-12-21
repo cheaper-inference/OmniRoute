@@ -113,7 +113,7 @@ test("AUTO: reasoning_effort none or off reaches an OpenAI-format provider in th
         null,
         "deepseek"
       );
-      assert.equal(result.reasoning_effort, effort.trim().toLowerCase(), effort);
+      assert.equal(result.reasoning_effort, "none", effort);
     }
   });
 });

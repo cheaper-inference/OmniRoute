@@ -585,7 +585,7 @@ function stripForAutoMode(
 ) {
   const stripped = stripThinkingConfig(processed);
   if (routedProvider !== undefined && !acceptsThinkingDisabled(routedProvider)) return stripped;
-  return preserveThinkingOptOut(processed, stripped, claudeToClaude);
+  return preserveThinkingOptOut(processed, stripped, claudeToClaude, routedProvider !== undefined);
 }
 
 /**
@@ -597,8 +597,16 @@ function stripForAutoMode(
  * A Claude-to-Claude body is not translated, and a Messages body has no reasoning_effort:
  * there the effort opt-out goes out as `thinking: {type: "disabled"}`, the form the Chat route
  * gets from openai-to-claude (normalizeThinkingForModel() drops it for a model that rejects it).
+ * Any other body gets the effort back as none when a provider in the list is routed: none is the
+ * value services/deepseekThinking.ts reads as thinking off, and the Responses lane sends no
+ * reasoning summary for it. A call that names no route keeps the client's value.
  */
-function preserveThinkingOptOut(original: unknown, stripped: unknown, claudeToClaude: boolean) {
+function preserveThinkingOptOut(
+  original: unknown,
+  stripped: unknown,
+  claudeToClaude: boolean,
+  routed: boolean
+) {
   const src = toRecord(original);
   const thinking = toRecord(src.thinking);
   const effort = effortOptOut(src);
@@ -607,7 +615,7 @@ function preserveThinkingOptOut(original: unknown, stripped: unknown, claudeToCl
   if (thinking.type === "disabled" || (effort && claudeToClaude)) {
     result.thinking = { type: "disabled" };
   }
-  if (effort && !claudeToClaude) result.reasoning_effort = effort;
+  if (effort && !claudeToClaude) result.reasoning_effort = routed ? "none" : effort;
   return result;
 }
 

@@ -307,7 +307,7 @@ test("AUTO: a provider in the list still receives the opt-out", async () => {
         "deepseek-chat",
         chat({ reasoning_effort: effort })
       );
-      assert.equal(prepared.reasoning_effort, effort, `deepseek ${effort}`);
+      assert.equal(prepared.reasoning_effort, "none", `deepseek ${effort}`);
     }
   });
 });
