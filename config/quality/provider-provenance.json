@@ -1936,7 +1936,8 @@
     "dagon",
     "wavespeed",
     "mistral-vibe",
-    "deepseek-search"
+    "deepseek-search",
+    "fluence"
   ],
   "factsByProvider": {
     "nutrient": {
