@@ -1,0 +1,1 @@
+- **fix(api):** The cloud-agent v1 API (`POST /api/v1/agents/credentials`, `POST /api/v1/agents/tasks`, `POST /api/v1/agents/tasks/{id}`) answers 400 "Invalid JSON body", with its CORS headers, instead of a 500 when the request body is not valid JSON, so a client mistake no longer reads as a server failure ([#22397](https://github.com/cheaper-inference/OmniRoute/pull/22397))

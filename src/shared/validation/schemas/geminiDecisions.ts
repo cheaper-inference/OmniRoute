@@ -2,6 +2,12 @@
 import { z } from "zod";
 import { parseAndValidatePublicUrl } from "@/shared/network/outboundUrlGuard";
 
+/** Operator opt-in for the native Gemini Decisions endpoint and its catalog. */
+export function isGeminiDecisionsEnabled(): boolean {
+  const value = process.env.GEMINI_DECISIONS_ENABLED;
+  return value === "true" || value === "1" || value === "yes";
+}
+
 export const GEMINI_DECISION_MODEL = "gemini-decision-1";
 export const GEMINI_DECISION_PUBLIC_MODEL = "gemini/gemini-decision-1";
 export const MAX_DECISIONS_REQUEST_BYTES = 145 * 1024 * 1024;

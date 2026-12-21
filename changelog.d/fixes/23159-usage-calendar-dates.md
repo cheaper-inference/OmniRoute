@@ -1,0 +1,1 @@
+- **fix(dashboard):** The Usage page no longer crashes when a usage timestamp cannot be read. Calendar charts skip undated entries instead of treating them as Sunday ([#23159](https://github.com/cheaper-inference/OmniRoute/pull/23159)).

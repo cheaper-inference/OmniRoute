@@ -248,7 +248,44 @@ test("GET /v1/systemone/models answers a list envelope and honours the endpoint 
   assert.equal(refused.status, 403);
 });
 
-test("Gemini aliases use the native Gemini workflow, never the OpenAI transport", async () => {
+function setGeminiDecisionsFlag(t: import("node:test").TestContext, value?: string) {
+  const previous = process.env.GEMINI_DECISIONS_ENABLED;
+  if (value === undefined) delete process.env.GEMINI_DECISIONS_ENABLED;
+  else process.env.GEMINI_DECISIONS_ENABLED = value;
+  t.after(() => {
+    if (previous === undefined) delete process.env.GEMINI_DECISIONS_ENABLED;
+    else process.env.GEMINI_DECISIONS_ENABLED = previous;
+  });
+}
+
+test("Gemini Decisions is disabled by default in dispatch and discovery", async (t) => {
+  setGeminiDecisionsFlag(t);
+  const key = await apiKeysDb.createApiKey("gemini-disabled", "machine-18838");
+  apiKeysDb.clearApiKeyCaches();
+  let calls = 0;
+  const handlers = createDecisionsRouteHandlers({
+    geminiWorkflow: async () => {
+      calls++;
+      return Response.json({});
+    },
+  });
+  const rows = [
+    { id: "gemini/gemini-decision-1", owned_by: "gemini", type: "decisions" },
+    { id: "openai/gpt-6-luna", owned_by: "openai", type: "decisions" },
+  ];
+  for (const model of ["gemini/gemini-decision-1", "gemini-decision-1"]) {
+    const response = await handlers.POST(postRequest({
+      model, input: "Test", questions: { one: { type: "noul", instructions: "Check" } },
+    }, key.key));
+    assert.equal(response.status, 404);
+  }
+  assert.equal(calls, 0);
+  assert.deepEqual(catalog.buildDecisionCatalogRows(rows).map((row) => row.id), ["openai/gpt-6-luna"]);
+  assert.deepEqual(catalog.buildDecisionCatalogRows(rows, true).map((row) => row.id), ["openai/gpt-6-luna"]);
+});
+
+test("Gemini aliases use the native Gemini workflow, never the OpenAI transport", async (t) => {
+  setGeminiDecisionsFlag(t, "true");
   const key = await apiKeysDb.createApiKey("gemini-native-decisions", "machine-18838");
   apiKeysDb.clearApiKeyCaches();
   const geminiCalls: string[] = [];
@@ -283,7 +320,8 @@ test("Gemini aliases use the native Gemini workflow, never the OpenAI transport"
   assert.equal(openAiCalls, 0);
 });
 
-test("Gemini route enforces canonical model and endpoint restrictions", async () => {
+test("Gemini route enforces canonical model and endpoint restrictions", async (t) => {
+  setGeminiDecisionsFlag(t, "true");
   const modelRestricted = await apiKeysDb.createApiKey("gemini-denied-model", "machine-18838", [], {
     allowedModels: ["openai/*"],
   });
@@ -317,7 +355,8 @@ test("OpenAI retains its 4 MiB actual body cap without Content-Length", async ()
   assert.equal(auth.length, 0);
 });
 
-test("decision catalogs distinguish Gemini, OpenAI and System One wire formats", () => {
+test("decision catalogs distinguish Gemini, OpenAI and System One wire formats", (t) => {
+  setGeminiDecisionsFlag(t, "true");
   const rows = [
     { id: "gemini/gemini-decision-1", owned_by: "gemini", type: "decisions" },
     { id: "gemini-decision-1", owned_by: "gemini", type: "decisions" },

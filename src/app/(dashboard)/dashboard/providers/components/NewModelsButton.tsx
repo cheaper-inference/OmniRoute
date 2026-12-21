@@ -251,7 +251,7 @@ export default function NewModelsButton() {
           ) : undefined
         }
       >
-        <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto">
+        <div className="space-y-3">
           <NewModelsModalBody
             groups={groups}
             loading={loading}

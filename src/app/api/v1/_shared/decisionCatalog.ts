@@ -21,6 +21,7 @@ import { isSystemOneCatalogModel } from "@/app/api/v1/_shared/systemOneRoute";
 import {
   GEMINI_DECISION_MODEL,
   GEMINI_DECISION_PUBLIC_MODEL,
+  isGeminiDecisionsEnabled,
 } from "@/shared/validation/schemas/geminiDecisions";
 
 type CatalogRow = Record<string, unknown>;
@@ -53,7 +54,7 @@ export function buildDecisionCatalogRows(
   for (const row of projectOpenAiDecisionRows(rows)) {
     merged.set(row.id as string, row);
   }
-  if (rows.some(isGeminiDecisionRow)) {
+  if (isGeminiDecisionsEnabled() && rows.some(isGeminiDecisionRow)) {
     merged.set(GEMINI_DECISION_PUBLIC_MODEL, {
       id: GEMINI_DECISION_PUBLIC_MODEL,
       object: "model",

@@ -6,7 +6,7 @@ import {
 } from "../../open-sse/utils/opencodeHeaders.ts";
 import { OpencodeExecutor } from "../../open-sse/executors/opencode.ts";
 
-const defaults = { userAgent: "opencode/1.18.31", client: "desktop", project: "global" };
+const defaults = { userAgent: "opencode/1.19.6", client: "desktop", project: "global" };
 const body = { model: "big-pickle", messages: [{ role: "user", content: "same prompt" }] };
 
 function session(headers: Record<string, string>) {

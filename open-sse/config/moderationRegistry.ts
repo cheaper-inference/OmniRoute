@@ -43,6 +43,14 @@ export const MODERATION_PROVIDERS: Record<string, ModerationProvider> = {
     authHeader: "bearer",
     models: [{ id: "mistral-moderation-latest", name: "Mistral Moderation" }],
   },
+  // FlexAI takes OpenAI's request shape; `categories` carries Llama Guard's own codes (S1-S14).
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/moderations",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Llama-Guard-4-12B", name: "Llama Guard 4 12B" }],
+  },
 };
 
 /**

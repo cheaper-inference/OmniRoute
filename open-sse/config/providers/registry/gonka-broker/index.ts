@@ -7,6 +7,8 @@ export const gonkaBrokerProvider = buildOpenAiCompatibleRegistryEntry({
   alias: "gonka-broker",
   baseUrl: `${API_ROOT}/chat/completions`,
   modelsUrl: `${API_ROOT}/models`,
+  // The public model list returns 200 even with an invalid Bearer token; /test-auth checks the key.
+  testKeyModelsUrl: "https://proxy.gonkabroker.com/test-auth",
   passthroughModels: true,
   models: [
     { id: "MiniMaxAI/MiniMax-M2.7", name: "MiniMax-M2.7" },

@@ -12,6 +12,7 @@
  */
 
 import { isMarkedLocalProcessPressureResponse } from "../utils/localPressureResponse.ts";
+import { isNoReplayResponse } from "../utils/noReplayResponse.ts";
 
 export const TRANSIENT_BACKEND_STATUS_CODES: ReadonlySet<number> = new Set([502, 503, 504]);
 
@@ -184,6 +185,8 @@ export async function runWithTransientBackendRetry<T extends ResponseLike>(
       if (!isResponseStatusRetryable(result.status)) return result;
       // A shed made by this process's own resource-pressure guard would only be shed again.
       if (isMarkedLocalProcessPressureResponse(result as unknown as Response)) return result;
+      // The endpoint may already have performed the requested operation.
+      if (isNoReplayResponse(result)) return result;
       // Exhausted: return the last result rather than throwing
       if (attempt >= maxAttempts) return result;
       const delayMs = decorrelatedDelay();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenu,
@@ -71,6 +71,7 @@ export default function ProxyRegistryManager({
   showCloudflareRelay = false,
   onOpenVercelRelay,
   onOpenDenoRelay,
+  registryRevision = 0,
   onOpenCloudflareRelay,
 }: ProxyRegistryManagerProps = {}) {
   const t = useTranslations("proxyRegistry");
@@ -131,41 +132,39 @@ export default function ProxyRegistryManager({
 
   const editingId = useMemo(() => form.id || "", [form.id]);
 
-  const loadHealth = useCallback(() => loadProxyHealth(setHealthById), []);
-  const loadAllUsage = useCallback(
-    (proxyIds: string[]) => loadAllProxyUsage(proxyIds, setUsageById),
-    []
-  );
+  const activeLoad = useRef<AbortController | null>(null);
+  const loadFailure = t("errorLoadFailed");
 
   const load = useCallback(async () => {
+    activeLoad.current?.abort();
+    const controller = new AbortController();
+    activeLoad.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/settings/proxies");
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data?.error?.message || t("errorLoadFailed"));
-        setItems([]);
+      const res = await fetch("/api/settings/proxies", { cache: "no-store", signal });
+      const data = await res.json();
+      if (signal.aborted) return;
+      if (!res.ok || !Array.isArray(data?.items)) {
+        setError(data?.error?.message || loadFailure);
         return;
       }
-      const stats = data?.relayProbeStats;
+      const stats = data.relayProbeStats;
       if (stats && typeof stats.tested === "number" && typeof stats.alive === "number") {
         setRelayTested(stats.tested);
         setRelayAlive(stats.alive);
       }
-      const loaded: ProxyItem[] = Array.isArray(data?.items) ? data.items : [];
+      const loaded: ProxyItem[] = data.items;
       setItems(loaded);
-      const ids = loaded.map((p) => p.id).filter(Boolean);
-      void loadHealth();
-      void loadAllUsage(ids);
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(msg || t("errorLoadFailed"));
-      setItems([]);
+      void loadProxyHealth(setHealthById, signal);
+      void loadAllProxyUsage(loaded.map((p) => p.id).filter(Boolean), setUsageById, signal);
+    } catch {
+      if (!signal.aborted) setError(loadFailure);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [loadHealth, loadAllUsage, t]);
+  }, [loadFailure]);
 
   const visibleItems = useMemo(
     () =>
@@ -203,7 +202,8 @@ export default function ProxyRegistryManager({
 
   useEffect(() => {
     void load();
-  }, [load]);
+    return () => activeLoad.current?.abort();
+  }, [load, registryRevision]);
 
   useEffect(() => {
     if (items.length > 0 && !bulkProxyId) {
@@ -226,14 +226,15 @@ export default function ProxyRegistryManager({
       username: "",
       password: "",
       region: item.region || "",
-      notes: item.notes || "",
+      notes: item.relayInfo?.isRelay ? (item.relayInfo.userNotes ?? "") : item.notes || "",
       status: item.status || "active",
       family: item.family || "auto",
     });
     setModalOpen(true);
   };
 
-  const loadUsage = (proxyId: string) => loadProxyUsage(proxyId, setUsageById);
+  const loadUsage = (proxyId: string) =>
+    loadProxyUsage(proxyId, setUsageById, activeLoad.current?.signal);
 
   const handleTestProxy = async (item: ProxyItem) => {
     if (testingId) return;

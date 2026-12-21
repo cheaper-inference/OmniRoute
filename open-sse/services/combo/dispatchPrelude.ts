@@ -12,6 +12,7 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { isModelLocked } from "../accountFallback.ts";
@@ -57,6 +58,7 @@ import {
   rrCounters,
 } from "./rrState.ts";
 import { executeRuntimeUnitCombo } from "./runtimeUnits.ts";
+import { resolveOccupancySessionKey } from "./promptCacheAffinity.ts";
 import { orderJevRuntimeUnits } from "./jevRuntimeUnits.ts";
 import type { JevResilienceSettings } from "./jevBlockChecker.ts";
 import {
@@ -140,8 +142,6 @@ function buildBaseOptions(a: PreludeBaseOptionArgs): HandleComboChatOptions {
     requestHeaders: a.requestHeaders,
   };
 }
-
-const TERMINAL_PIN_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * Pure decision: should a context-cache pin be DROPPED because its provider has
@@ -1164,6 +1164,7 @@ async function orderRuntimeUnitsForStrategy(
   }
   const jevOrdering = await orderJevRuntimeUnits({
     units: executeModeUnits,
+    occupancySessionKey: resolveOccupancySessionKey(args.relayOptions),
     body,
     comboName: combo.name,
     config,

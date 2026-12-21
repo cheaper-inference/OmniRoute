@@ -31,6 +31,7 @@ import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   GEMINI_DECISION_MODEL,
   GEMINI_DECISION_PUBLIC_MODEL,
+  isGeminiDecisionsEnabled,
   MAX_DECISIONS_REQUEST_BYTES as MAX_GEMINI_DECISIONS_REQUEST_BYTES,
 } from "@/shared/validation/schemas/geminiDecisions";
 import { dispatchGeminiDecision } from "./geminiDecisionsRoute";
@@ -108,21 +109,26 @@ export interface DecisionsRouteDeps {
 async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<Response> {
   const authFailure = await enforceClientApiRouteAuth(request);
   if (authFailure) return authFailure;
+  const geminiEnabled = isGeminiDecisionsEnabled();
+  const readLimit = geminiEnabled ? MAX_GEMINI_DECISIONS_REQUEST_BYTES : MAX_DECISIONS_REQUEST_BYTES;
   const declared = Number(request.headers.get("content-length"));
-  if (declared > MAX_GEMINI_DECISIONS_REQUEST_BYTES) {
+  if (declared > readLimit) {
     await request.body?.cancel().catch(() => {});
-    return tooLargeResponse(MAX_GEMINI_DECISIONS_REQUEST_BYTES);
+    return tooLargeResponse(readLimit);
   }
   let read: Awaited<ReturnType<typeof readBoundedJsonWithSize>>;
   try {
-    read = await readBoundedJsonWithSize(request, MAX_GEMINI_DECISIONS_REQUEST_BYTES);
+    read = await readBoundedJsonWithSize(request, readLimit);
   } catch (error) {
     if (error instanceof Error && error.message === "oversized") {
-      return tooLargeResponse(MAX_GEMINI_DECISIONS_REQUEST_BYTES);
+      return tooLargeResponse(readLimit);
     }
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
   }
   const gemini = isGeminiModel(read.body);
+  if (gemini && !geminiEnabled) {
+    return errorResponse(404, "Native Gemini Decisions is disabled");
+  }
   const limit = gemini ? MAX_GEMINI_DECISIONS_REQUEST_BYTES : MAX_DECISIONS_REQUEST_BYTES;
   if (declared > limit || read.bytes > limit) return tooLargeResponse(limit);
   const injectionFailure = checkInjection(request, read.body);
@@ -145,7 +151,8 @@ async function postOpenAiDecision(
   if (!model) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
-      `Unknown Decisions model: ${body.model}. POST /v1/decisions serves "openai/gpt-6-luna" and "gemini/gemini-decision-1"; ` +
+      `Unknown Decisions model: ${body.model}. POST /v1/decisions serves "openai/gpt-6-luna"` +
+        (isGeminiDecisionsEnabled() ? ' and "gemini/gemini-decision-1"; ' : "; ") +
         `System One models (typesafe/…, jev-*, openrouter/…) use POST /v1/systemone.`
     );
   }

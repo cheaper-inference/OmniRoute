@@ -1,0 +1,1 @@
+- **fix(auggie):** The Auggie CLI executor decodes the CLI's stdout as a stream, so a multi-byte UTF-8 character (accented letters, CJK, emoji) whose bytes land in two pipe reads reaches the client intact instead of as U+FFFD replacement characters, streamed or not ([#22402](https://github.com/cheaper-inference/OmniRoute/pull/22402))

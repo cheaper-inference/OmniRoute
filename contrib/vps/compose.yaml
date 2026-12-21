@@ -2,7 +2,7 @@ name: omniroute-vps
 
 services:
   redis:
-    image: docker.io/library/redis:8.6.5-alpine
+    image: docker.io/library/redis:8.8.5-alpine
     restart: unless-stopped
     command: ["redis-server", "--save", "60", "1", "--appendonly", "yes", "--loglevel", "warning"]
     volumes:

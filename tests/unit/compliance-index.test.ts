@@ -395,3 +395,96 @@ test("cleanupExpiredLogs never splits a day between the boot pass and the next r
     .get() as { n: number };
   assert.equal(summary.n, 2, "both requests of the split day stay in the summary");
 });
+
+test("cleanupExpiredLogs deletes 25,000+ stale proxy_logs rows in 10k batches and yields event loop", async () => {
+  compliance.initAuditLog();
+  const db = core.getDbInstance();
+  const oldCallTs = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+  const freshTs = new Date().toISOString();
+
+  const insertProxy = db.prepare(
+    "INSERT INTO proxy_logs (id, timestamp, status, proxy_type) VALUES (?, ?, ?, ?)"
+  );
+  db.transaction(() => {
+    for (let i = 0; i < 25_000; i++) {
+      insertProxy.run(`proxy-stale-${i}`, oldCallTs, "ok", "http");
+    }
+    insertProxy.run("proxy-fresh-keep", freshTs, "ok", "http");
+  })();
+
+  const observedStaleCounts: number[] = [];
+  let cleanupDone = false;
+  const countStale = () =>
+    (
+      db
+        .prepare("SELECT COUNT(*) as cnt FROM proxy_logs WHERE id LIKE 'proxy-stale-%'")
+        .get() as { cnt: number }
+    ).cnt;
+
+  const pollBetweenBatches = () => {
+    if (cleanupDone) return;
+    observedStaleCounts.push(countStale());
+    setImmediate(pollBetweenBatches);
+  };
+  setImmediate(pollBetweenBatches);
+
+  try {
+    const result = await compliance.cleanupExpiredLogs();
+    cleanupDone = true;
+    assert.equal(result.deletedProxyLogs, 25_000);
+    const remaining = (db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs").get() as { cnt: number })
+      .cnt;
+    assert.equal(remaining, 1);
+    assert.ok(
+      observedStaleCounts.some((cnt) => cnt > 0 && cnt < 25_000),
+      `expected intermediate stale row counts between 10k batches, got [${observedStaleCounts.join(", ")}]`
+    );
+  } finally {
+    cleanupDone = true;
+  }
+});
+
+test("cleanupExpiredLogs preserves partial batch deletion counts when a later batch fails", async () => {
+  compliance.initAuditLog();
+  const db = core.getDbInstance();
+  db.prepare("DELETE FROM proxy_logs").run();
+  const oldCallTs = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+
+  const insertProxy = db.prepare(
+    "INSERT INTO proxy_logs (id, timestamp, status, proxy_type) VALUES (?, ?, ?, ?)"
+  );
+  db.transaction(() => {
+    for (let i = 0; i < 15_000; i++) {
+      insertProxy.run(`proxy-partial-${i}`, oldCallTs, "ok", "http");
+    }
+  })();
+
+  db.exec(`
+    CREATE TRIGGER fail_second_proxy_batch
+    BEFORE DELETE ON proxy_logs
+    WHEN (SELECT COUNT(*) FROM proxy_logs) <= 5000
+    BEGIN
+      SELECT RAISE(ABORT, 'simulated second batch failure');
+    END;
+  `);
+
+  try {
+    const result = await compliance.cleanupExpiredLogs();
+    assert.equal(result.deletedProxyLogs, 10_000);
+    const remaining = (db.prepare("SELECT COUNT(*) as cnt FROM proxy_logs").get() as { cnt: number })
+      .cnt;
+    assert.equal(remaining, 5_000);
+
+    const auditRow = db
+      .prepare(
+        "SELECT details FROM audit_log WHERE action = 'compliance.cleanup' ORDER BY id DESC LIMIT 1"
+      )
+      .get() as { details: string } | undefined;
+    assert.ok(auditRow, "compliance.cleanup audit event must be recorded");
+    const details = JSON.parse(auditRow.details) as { deletedProxyLogs: number };
+    assert.equal(details.deletedProxyLogs, 10_000);
+  } finally {
+    db.exec("DROP TRIGGER IF EXISTS fail_second_proxy_batch");
+    db.prepare("DELETE FROM proxy_logs").run();
+  }
+});
