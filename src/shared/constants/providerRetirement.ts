@@ -10,6 +10,10 @@ export const RUNTIME_RETIRED_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "qwen-web",
   "qw",
   "logfare",
+  "tencent-aistudio-web",
+  "tasw",
+  "tinycms-web",
+  "tcw",
 ]);
 export const RUNTIME_PROVIDER_RETIRED_ERROR_CODE = "PROVIDER_RETIRED";
 export const RUNTIME_PROVIDER_RETIRED_MESSAGE = "Provider is retired and unavailable.";

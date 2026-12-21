@@ -48,6 +48,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
   isClientAbortError,
@@ -59,6 +60,7 @@ import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
   shouldSkipIntraRetryFor429,
+  upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
 import type { PoolConfig } from "../services/sessionPool/types.ts";
 import type { Session } from "../services/sessionPool/session.ts";
@@ -175,6 +177,10 @@ import type { ProviderCredentials, StrictValidationDispatch } from "./base/valid
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import {
+  applyBetaRejectionRecovery,
+  stripLearnedRejectedBetas,
+} from "./base/betaRejectionRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
@@ -184,7 +190,12 @@ import {
   applyFieldDowngradeRecovery,
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
+import { applyHistoryRecovery, reapplyDroppedHistory } from "./base/historyRecovery.ts";
 import { applyAdvisorUndecryptableRecovery } from "./base/advisorRecovery.ts";
+import {
+  applyClaudeFeatureRecovery,
+  reapplyDroppedClaudeFeatures,
+} from "./base/claudeFeatureRecovery.ts";
 import { stripRedactThinkingBetaForVisibleThinking } from "./base/redactThinkingBeta.ts";
 
 function parseSerializedBody(bodyString: string): unknown {
@@ -962,7 +973,9 @@ export class BaseExecutor {
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
+    const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
       if (signal?.aborted) {
@@ -974,6 +987,9 @@ export class BaseExecutor {
         activeCredentials
       );
       const url = this.buildUrlForBody(model, body, stream, urlIndex, requestCredentials);
+      // Log lines and diagnostics print this one: a credential in the query (a Vertex Express
+      // ?key=, a signed URL) is redacted, while the request itself still goes to `url`.
+      const logUrl = redactUrlQuerySecrets(url);
       const headers = this.buildHeaders(
         requestCredentials,
         stream,
@@ -1061,14 +1077,22 @@ export class BaseExecutor {
       if (advisorResultsReplaced) {
         transformedBody = replaceRedactedAdvisorResults(transformedBody).body;
       }
+      transformedBody = reapplyDroppedClaudeFeatures(
+        transformedBody,
+        droppedClaudeFeatures
+      ) as typeof transformedBody;
       // Fields an upstream already rejected with a 400 in this execute() stay stripped
       // on a re-run or fallback URL; strippedFields blocks a second strip-and-retry.
       // Applied again after the Claude block below, which can re-add a stripped field.
       reapplyStrippedFields(transformedBody, strippedFields);
+      transformedBody = reapplyDroppedHistory(
+        transformedBody,
+        droppedHistory
+      ) as typeof transformedBody;
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
-      if (this.provider === "codex") {
+      if (this.provider === "codex" || this.provider === "chatgpt") {
         applyCodexCacheSessionHeader(headers, transformedBody, requestCredentials);
       }
 
@@ -1108,7 +1132,7 @@ export class BaseExecutor {
           if (timeoutController) {
             timeoutId = setTimeout(() => {
               const timeoutError = new Error(
-                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${requestUrl}`
+                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${redactUrlQuerySecrets(requestUrl)}`
               );
               timeoutError.name = "TimeoutError";
               timeoutController.abort(timeoutError);
@@ -1625,6 +1649,12 @@ export class BaseExecutor {
           connectionOptedIn: ccRequestDefaults.redactThinking === true,
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
+        // A schema removal names the tool as it was sent; the tool-name normalisation above has
+        // just renamed the fresh body's tools, so the removals are replayed once more.
+        transformedBody = reapplyDroppedClaudeFeatures(
+          transformedBody,
+          droppedClaudeFeatures
+        ) as typeof transformedBody;
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
@@ -1715,6 +1745,8 @@ export class BaseExecutor {
             });
           }
         }
+        // A beta this connection's upstream already refused is left out from the start.
+        stripLearnedRejectedBetas(finalHeaders, this.provider, requestCredentials?.connectionId);
         copilotIdentity.pin(finalHeaders);
         const fetchOptions: FetchWithDispatcherOptions = {
           method: "POST",
@@ -1740,7 +1772,7 @@ export class BaseExecutor {
 
         // WAF burst guard for agentrouter.org's content filter — see wafRateLimit.ts.
         if (this.provider === "agentrouter") {
-          await gateOutboundRequest(`agentrouter:${url}`);
+          await gateOutboundRequest(`agentrouter:${logUrl}`);
         }
 
         let response = await fetchWithStartTimeout(url, fetchOptions);
@@ -1757,6 +1789,19 @@ export class BaseExecutor {
           fetchWithStartTimeout,
         }));
         fetchOptions.headers = finalHeaders; // later recoveries reuse fetchOptions
+
+        // 400 "Unexpected value(s) `X` for the `anthropic-beta` header": resend once without that beta.
+        response = await applyBetaRejectionRecovery({
+          response,
+          url,
+          provider: this.provider,
+          connectionId: requestCredentials?.connectionId,
+          headers: finalHeaders,
+          clientBeta: clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"],
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          log,
+        });
 
         // Context Editing 400-fallback for Claude-compatible relays.
         if (
@@ -1777,7 +1822,7 @@ export class BaseExecutor {
             }
             log?.debug?.(
               "CONTEXT_EDITING",
-              `Upstream 400 rejected context_management on ${url} — retrying without it`
+              `Upstream 400 rejected context_management on ${logUrl} — retrying without it`
             );
             response = await fetchWithStartTimeout(url, { ...fetchOptions, body: retryBody });
           }
@@ -1813,7 +1858,7 @@ export class BaseExecutor {
               }
               log?.info?.(
                 "THINKING_BUDGET",
-                `Upstream 400 rejected thinking_budget on ${url} — clamped to ${upstreamMax} and retrying (learned for ${this.provider}/${model})`
+                `Upstream 400 rejected thinking_budget on ${logUrl} — clamped to ${upstreamMax} and retrying (learned for ${this.provider}/${model})`
               );
               response = await fetchWithStartTimeout(url, { ...fetchOptions, body: retryBody });
             }
@@ -1922,6 +1967,20 @@ export class BaseExecutor {
           log,
         });
 
+        const historyRetry = await applyHistoryRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedHistory,
+          log,
+        });
+        response = historyRetry.response;
+        transformedBody = historyRetry.body as typeof transformedBody;
+
         if (!advisorResultsReplaced) {
           const advisorRecovery = await applyAdvisorUndecryptableRecovery({
             response,
@@ -1938,6 +1997,21 @@ export class BaseExecutor {
             response = advisorRecovery.response;
           }
         }
+
+        const claudeFeatureRetry = await applyClaudeFeatureRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedClaudeFeatures,
+          skipUpstreamRetry,
+          log,
+        });
+        response = claudeFeatureRetry.response;
+        transformedBody = claudeFeatureRetry.body as typeof transformedBody;
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly
         // session-limit reset and retry the SAME account instead of surfacing the 429
@@ -1974,7 +2048,7 @@ export class BaseExecutor {
             );
             log?.debug?.(
               "WAF_RETRY",
-              `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
+              `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${wafBackoff}ms`
             );
             // Release the discarded body in parallel with the backoff, as the 429 retry does.
             void response.body?.cancel().catch(() => undefined);
@@ -1992,6 +2066,7 @@ export class BaseExecutor {
           !skipUpstreamRetry &&
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
+          !upstreamDeclinesRetry(response) &&
           !(await shouldSkipIntraRetryFor429(response))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
@@ -2007,7 +2082,7 @@ export class BaseExecutor {
               : BaseExecutor.jitterRetryDelayMs(BaseExecutor.RETRY_CONFIG.delayMs);
           log?.debug?.(
             "RETRY",
-            `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
+            `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
           // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
           void response.body?.cancel().catch(() => undefined);
@@ -2018,11 +2093,15 @@ export class BaseExecutor {
 
         // T07: Handle 401 authentication errors — log and continue to fallback
         if (response.status === 401 && credentials.connectionId && credentials.apiKey) {
-          log?.warn?.("AUTH", `401 on ${url} - API key may be invalid`);
+          log?.warn?.("AUTH", `401 on ${logUrl} - API key may be invalid`);
         }
 
-        if (!skipUpstreamRetry && this.shouldRetry(response.status, urlIndex)) {
-          log?.debug?.("RETRY", `${response.status} on ${url}, trying fallback ${urlIndex + 1}`);
+        if (
+          !skipUpstreamRetry &&
+          !upstreamDeclinesRetry(response) &&
+          this.shouldRetry(response.status, urlIndex)
+        ) {
+          log?.debug?.("RETRY", `${response.status} on ${logUrl}, trying fallback ${urlIndex + 1}`);
           lastStatus = response.status;
           continue;
         }
@@ -2067,11 +2146,11 @@ export class BaseExecutor {
         }
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
-          log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);
+          log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${logUrl}`);
         }
         lastError = err;
         if (!skipUpstreamRetry && urlIndex + 1 < fallbackCount) {
-          log?.debug?.("RETRY", `Error on ${url}, trying fallback ${urlIndex + 1}`);
+          log?.debug?.("RETRY", `Error on ${logUrl}, trying fallback ${urlIndex + 1}`);
           continue;
         }
         throw err;

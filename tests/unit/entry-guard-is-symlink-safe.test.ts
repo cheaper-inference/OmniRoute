@@ -122,26 +122,9 @@ function fingerprint({ file, guard }: GuardOffender): string {
   return createHash("sha256").update(file).update("\0").update(guard).digest("hex");
 }
 
-// FIXME(#20678): Remaining pre-existing guards, verified against release/v3.8.56
-// at 6712946e4b585ac646bbef0c4b7562cf6dc6b739. Each allowance is for exactly
-// one matching file + guard, not for new guards added to the same file. Remove
-// the entry when the respective guard is migrated.
-const INHERITED_GUARD_FINGERPRINTS = [
-  "dd80c654e1577c2bce986fa24b635273a071c79678a1e83c091fc7867634c101", // scripts/ad-hoc/migrate-feature-flags-to-files.mjs
-  "527ce91dd48fb0dd208d2cda9fe3c595b88223a315bd04ead3e146776e963c00", // scripts/build/electron-store-build.mjs
-  "9ae1f120c7a32e6a286a9c432a0969bf5a92c70a9a63245ae000a27c8584f95b", // scripts/build/generate-appx-tiles.mjs
-  "f9d046a93ddce4795c48a623b2243dbb444d2fdd3730693cb4a86841e6f5329c", // scripts/ci/compare-v8-coverage-shadow.mjs
-  "b0b64128bf8c7babfdc7cf761dab9ba9792d5453a3247fe3a7ae2b789f4a05cb", // scripts/ci/digitalocean-marketplace.mjs
-  "4746defdd43ceb3b54426607c8f166de11818566aa834eacfb55b6377a7adba6", // scripts/ci/docker-candidate-smoke.mjs
-  "78c0287e2e2123f8baf9fa54a1dafb4df2675fcb9b0f1d6662533a1d20593c45", // scripts/ci/release-green-suite-matrix.mjs
-  "8d47ec3c66ba3e530f5375da22bd16b949ecedd3bdfe53cec975bdcd256e8293", // scripts/ci/run-tests-with-retry.mjs
-  "2d107fa0397a47db4d7d36dae9ccef62b7f3335b87bcb2a05194bf5c2be64023", // scripts/i18n/check-wrong-text.mjs
-  "8a23a716998e350eebad9f922ea68369118a9d9fdfc3eefb0748c9fb4f0bf646", // scripts/ops/actions-queue-guard.mjs
-  "16d13384c48ea07f66466c19100bde1b63a844445ff8dadb808ab1ec6fcdb17c", // scripts/quality/pr-merge-files.mjs
-  "e8cb5deeda80cb78e54ad6b30853f07d70e7d8982848fc8f261f6f5bbecdfbff", // scripts/quality/run-doc-pinned-tests.mjs
-  "966ebe8e6027df645559fa48754a8af4c018c4afbc50b8d3da09a54eab86e208", // scripts/quality/select-doc-pinned-tests.mjs
-  "ea795e368c4448c0452461fae43d2b94f57eeb2fa11231756bb38edb303a1718", // scripts/release/radar-export-target.mjs
-];
+// Every guard that predates this test now uses the form above (#20617). Keep
+// the list empty: a new script takes the guard, it does not earn an allowance.
+const INHERITED_GUARD_FINGERPRINTS: string[] = [];
 
 function newOffenders(guards: GuardOffender[], inherited: Iterable<string>) {
   const remaining = new Set(inherited);

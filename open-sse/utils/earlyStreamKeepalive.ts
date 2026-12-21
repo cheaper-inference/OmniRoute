@@ -78,8 +78,11 @@ const STREAM_FAILED_MESSAGE =
 // 1784465227489-a2cbc0 / 1784457764961-73 territory: a client that gives up with no
 // visible reason). See OPENAI_CHAT_ERROR_FRAME / OPENAI_RESPONSES_ERROR_FRAME below
 // for the per-format-correct alternatives.
+// The top-level `type: "error"` is the Anthropic envelope; without it the SDK cannot read
+// the frame as an error event.
 const ERROR_FRAME = ENCODER.encode(
   `event: error\ndata: ${JSON.stringify({
+    type: "error",
     error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
   })}\n\n`
 );
@@ -774,9 +777,17 @@ export async function withEarlyStreamKeepalive(
               // Last four forwarded bytes. A finished SSE event ends in \n\n (or \r\n\r\n).
               const tail = [0, 0, 0, 0];
               const noteTail = (value: Uint8Array) => {
-                for (let i = 0; i < value.byteLength; i++) {
-                  tail.copyWithin(0, 1);
-                  tail[3] = value[i];
+                const len = value.byteLength;
+                if (len >= 4) {
+                  tail[0] = value[len - 4];
+                  tail[1] = value[len - 3];
+                  tail[2] = value[len - 2];
+                  tail[3] = value[len - 1];
+                } else {
+                  for (let i = 0; i < len; i++) {
+                    tail.copyWithin(0, 1);
+                    tail[3] = value[i];
+                  }
                 }
               };
               const endedOnEventBoundary = () => {

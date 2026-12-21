@@ -222,28 +222,28 @@ export function translateNonStreamingClientResponse(
   // Capture reasoning_content from non-streaming responses with tool_calls
   // so it can be replayed on subsequent turns.
   try {
-    const cacheResponse = translatedResponse?.choices?.[0]
-      ? translatedResponse
-      : needsTranslation(responsePayloadFormat, FORMATS.OPENAI)
-        ? translateNonStreamingResponse(
-            responseBody,
-            responsePayloadFormat,
-            FORMATS.OPENAI,
-            responseToolNameMap,
-            responseToolSchemas,
-            undefined,
-            undefined,
-            { signatureNamespace: input.signatureNamespace ?? null }
-          )
-        : responseBody;
-    const firstChoice = cacheResponse?.choices?.[0];
-    const msg = firstChoice?.message;
-    // Prefer explicit historyMessages (parent: translatedBody.messages). Do not
-    // overload requestBody — Responses-shaped finalBody has `input`, not `messages`.
-    const historyMessages = Array.isArray(input.historyMessages)
-      ? input.historyMessages
-      : (finalBody as { messages?: unknown[] } | null | undefined)?.messages;
     if (requiresReasoningReplay({ provider, model: canonicalReasoningModel })) {
+      const cacheResponse = translatedResponse?.choices?.[0]
+        ? translatedResponse
+        : needsTranslation(responsePayloadFormat, FORMATS.OPENAI)
+          ? translateNonStreamingResponse(
+              responseBody,
+              responsePayloadFormat,
+              FORMATS.OPENAI,
+              responseToolNameMap,
+              responseToolSchemas,
+              undefined,
+              undefined,
+              { signatureNamespace: input.signatureNamespace ?? null }
+            )
+          : responseBody;
+      const firstChoice = cacheResponse?.choices?.[0];
+      const msg = firstChoice?.message;
+      // Prefer explicit historyMessages (parent: translatedBody.messages). Do not
+      // overload requestBody — Responses-shaped finalBody has `input`, not `messages`.
+      const historyMessages = Array.isArray(input.historyMessages)
+        ? input.historyMessages
+        : (finalBody as { messages?: unknown[] } | null | undefined)?.messages;
       cacheReasoningFromAssistantMessage(msg, provider, canonicalReasoningModel, {
         scope: reasoningCacheScope,
         historyMessages: Array.isArray(historyMessages) ? historyMessages : [],

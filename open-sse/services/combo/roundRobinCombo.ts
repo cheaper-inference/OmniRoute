@@ -10,6 +10,7 @@ import {
   isModelLocked,
   recordProviderSuccess,
 } from "../accountFallback.ts";
+import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import {
   errorResponse,
   unavailableResponse,
@@ -1367,7 +1368,10 @@ export async function handleRoundRobinCombo({
             !isTokenLimitBreach &&
             !scopedFailure &&
             TRANSIENT_FOR_SEMAPHORE.includes(result.status) &&
-            targetCooldownMs > 0
+            targetCooldownMs > 0 &&
+            // Persisted on the one account it belongs to; the step gate is shared by all accounts.
+            getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)
+              ?.scope !== "connection"
           ) {
             semaphore.markRateLimited(semaphoreKey, targetCooldownMs);
             log.warn(

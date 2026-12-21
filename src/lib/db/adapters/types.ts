@@ -58,7 +58,12 @@ export interface SqliteAdapter {
   backup(destination: string): Promise<void>;
 
   checkpoint(mode?: string): void;
-  /** Persist buffered adapters synchronously; failure must reach the caller. */
+  /**
+   * Persist buffered adapters synchronously. Write and rename failures must
+   * reach the caller. The sql.js adapter logs a post-rename directory fsync
+   * failure instead, because the new image is already published, and retries
+   * that fsync on the next flush() or checkpoint().
+   */
   flush?(): void;
   /** Fecha o handle. Só o adaptador construído por `createNodeSqliteAdapter`
    *  faz checkpoint antes de fechar; nele, `checkpoint: false` pula esse

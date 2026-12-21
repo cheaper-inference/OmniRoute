@@ -1,0 +1,1 @@
+- **fix(providers):** Gemini Web decides each attachment URL's download limit from the first bytes of the body: a video keeps the 2 GiB limit, and anything else stops at the 100 MiB file limit while it streams ([#23690](https://github.com/cheaper-inference/OmniRoute/pull/23690))

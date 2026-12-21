@@ -72,6 +72,7 @@ const ROUTE_LIMITS: BodySizeRule[] = [
   { prefix: "/api/v1/chat/completions", limit: MAX_BODY_BYTES_LLM_API, savedLimitWins: true },
   { prefix: "/api/v1/responses", limit: MAX_BODY_BYTES_LLM_API, savedLimitWins: true },
   { prefix: "/api/v1/messages", limit: MAX_BODY_BYTES_LLM_API, savedLimitWins: true },
+  { prefix: "/api/v1/completions", limit: MAX_BODY_BYTES_LLM_API, savedLimitWins: true },
   // Gemini-native routes carry the same base64 file payloads as chat (gemini-cli sends up to 20 MB).
   { prefix: "/api/v1beta", limit: MAX_BODY_BYTES_LLM_API, savedLimitWins: true },
   { prefix: "/api/v1/images", limit: MAX_BODY_BYTES_MEDIA },

@@ -1,0 +1,1 @@
+- **fix(providers):** The `KIRO_TOOL_CALL_REPAIR_ENABLED` description in the dashboard and in `docs/reference/FEATURE_FLAGS.md` now says that non-streaming Kiro requests are repaired even after text, and that streaming responses are repaired only before any output reaches the client (#18303).
