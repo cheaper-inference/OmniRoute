@@ -613,10 +613,16 @@ export function openaiResponsesToOpenAIRequest(
       }
 
       // Add tool result immediately
-      const toolCallId = claimToolCallId(item.call_id);
       const outputText = toolOutputContentToString(item.output);
       const itemName = toString(item.name).trim();
-      if (!toolCallId.trim() && itemName === "send_message_to_thread" && outputText.trim()) {
+      // Check the raw call_id before claimToolCallId: an empty id claims the oldest pending
+      // call, which would turn the handoff into that call's output. A missing output gives
+      // undefined here (JSON.stringify(undefined)), hence the fallback.
+      if (
+        !toString(item.call_id).trim() &&
+        itemName === "send_message_to_thread" &&
+        (outputText ?? "").trim()
+      ) {
         // #23329: Codex Desktop Dot records cross-thread handoffs as a standalone
         // `function_call_output` named `send_message_to_thread` with no `call_id` and no
         // matching `function_call`. Preserve this recognized handoff as labelled user context
@@ -631,6 +637,7 @@ export function openaiResponsesToOpenAIRequest(
         }
         continue;
       }
+      const toolCallId = claimToolCallId(item.call_id);
       messages.push({
         role: "tool",
         tool_call_id: toolCallId,
