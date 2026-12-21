@@ -7,8 +7,15 @@ import { getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
 import { getCachedProviderNodes, getCachedSettings } from "@/lib/db/readCache";
 
+import {
+  applyCodexThinkingMetadata,
+  splitCodexGptReasoningSelector,
+} from "@/shared/reasoning/codexEfforts";
 import { getSyncedAutoAliases } from "@/lib/providerModels/syncedAutoAliases.ts";
-import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  getActiveSyncedCatalog,
+  type ActiveSyncedCatalog,
+} from "@/lib/db/models/activeSyncedCatalog";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
 import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
@@ -24,19 +31,16 @@ import {
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
-import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import {
   ANTIGRAVITY_MODEL_ALIASES,
   getAntigravityOffCatalogLiveIds,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
-import {
-  claudeEffortLevelsFor,
-  shouldExposeClaudeEffortVariants,
-} from "@omniroute/open-sse/utils/claudeEffortVariants.ts";
-import { getRegisteredProviderEffortBaseModelId } from "@omniroute/open-sse/utils/registeredEffortVariants.ts";
+import { liveCatalogAdmitsModel } from "@/lib/providers/liveCatalogAdmission";
 import { canGrandfatherProviderPrefix } from "@/lib/providers/providerPrefixCollision";
 import { getReservedProviderPrefixes } from "@/shared/constants/reservedProviderPrefixes";
 import { getProviderByAlias } from "@/shared/constants/providers";
+import { resolveBuiltInAliasPrefix } from "@/lib/providerModels/modelIdNormalization";
+import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { isDisableThinkingLevelVariantsEnabled } from "@/shared/utils/featureFlags";
 import {
   assertMicrosoftDesignerWebProviderAvailable,
@@ -177,7 +181,11 @@ function resolveRegistryModelIdAndEffort(
   }
 
   const selector =
-    providerId === "openai" || providerId === "codex" ? splitGpt62ReasoningSelector(modelId) : null;
+    providerId === "codex"
+      ? splitCodexGptReasoningSelector(modelId)
+      : providerId === "openai"
+        ? splitGpt62ReasoningSelector(modelId)
+        : null;
   const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
     if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
@@ -259,14 +267,52 @@ export function resolveSyncedModelIdAndEffort(
   return { modelId, effort: null };
 }
 
-function findCustomModelMeta(models: unknown, modelId: string): any {
-  if (!Array.isArray(models)) return undefined;
+function findNormalizedCustomModelMeta(
+  models: unknown[],
+  modelId: string,
+  builtInAlias: string
+): any {
+  const normalizedTarget = collapseProviderPrefix(modelId, [builtInAlias]);
+  const normalizedTargetLower = normalizedTarget.toLowerCase();
   return (
+    models.find(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        collapseProviderPrefix(model.id, [builtInAlias]) === normalizedTarget
+    ) ??
+    models.find(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        collapseProviderPrefix(model.id, [builtInAlias]).toLowerCase() === normalizedTargetLower
+    )
+  );
+}
+
+function findCustomModelMeta(models: unknown, modelId: string, builtInAlias?: string | null): any {
+  if (!Array.isArray(models)) return undefined;
+  const exact =
     models.find((model: any) => model.id === modelId) ??
     models.find(
       (model: any) =>
         typeof model.id === "string" && model.id.toLowerCase() === modelId.toLowerCase()
-    )
+    );
+  if (exact || !builtInAlias) return exact;
+  return findNormalizedCustomModelMeta(models, modelId, builtInAlias);
+}
+
+function findCompatOverrideMeta(
+  compatOverrides: unknown,
+  resolvedModelId: string,
+  modelId: string,
+  builtInAlias: string | null
+): any {
+  if (!Array.isArray(compatOverrides)) return undefined;
+  const exact = compatOverrides.find((m) => m.id === resolvedModelId || m.id === modelId);
+  if (exact || !builtInAlias) return exact;
+  const normalizedTarget = collapseProviderPrefix(resolvedModelId, [builtInAlias]);
+  return compatOverrides.find(
+    (m) =>
+      typeof m?.id === "string" && collapseProviderPrefix(m.id, [builtInAlias]) === normalizedTarget
   );
 }
 
@@ -418,10 +464,10 @@ function applyInferredTargetFormat(
 
 /**
  * #14393: some live/synced catalogs expose an upstream model id that itself
- * contains a "/" (e.g. logfare's "logfare/auto"). parseModel() unconditionally
+ * contains a "/" (e.g. "helixmind/auto"). parseModel() unconditionally
  * splits the client-addressed model string on the FIRST "/", so a request
- * literally addressed as "logfare/auto" is split into provider "logfare" +
- * model "auto", which never matches the real synced row id "logfare/auto".
+ * literally addressed as "helixmind/auto" is split into provider "helixmind" +
+ * model "auto", which never matches the real synced row id "helixmind/auto".
  *
  * Try the primary (already-split) synced-catalog match first. When it misses
  * and the caller supplied the pre-split original address, retry the SAME
@@ -452,27 +498,86 @@ function resolveSyncedMatch(
   return { match: undefined, modelId: resolvedModelId };
 }
 
-function resolveGeneratedClaudeEffortVariant(
+function resolveRuntimeModelIdAndEffort(
   providerId: string,
-  resolvedModelId: string,
-  syncedModels: SyncedAvailableModel[]
-): { baseModelId: string; level: string; liveBase: SyncedAvailableModel } | null {
-  const suffixStart = resolvedModelId.lastIndexOf("-");
-  if (suffixStart <= 0) return null;
+  modelId: string,
+  syncedModels: SyncedAvailableModel[],
+  customModels: unknown,
+  builtInAlias: string | null
+) {
+  // Declared effort suffixes fold even when the live catalog lists the full id
+  // as its own SKU. An explicit custom model of the same id still wins.
+  const customMatch = findCustomModelMeta(customModels, modelId, builtInAlias);
+  const foldedDespiteLiveCatalog = customMatch
+    ? null
+    : registryFoldDespiteLiveCatalog(providerId, modelId);
+  if (foldedDespiteLiveCatalog) return foldedDespiteLiveCatalog;
 
-  const baseModelId = resolvedModelId.slice(0, suffixStart);
-  const level = resolvedModelId.slice(suffixStart + 1);
-  const liveBase = syncedModels.find((model) => model.id === baseModelId);
-  const bareBase = baseModelId.slice(baseModelId.lastIndexOf("/") + 1);
+  const resolution = resolveSyncedModelIdAndEffort(providerId, modelId, syncedModels);
+  // Keep literal custom or synced ids and their format metadata (#9485).
   if (
-    liveBase &&
-    shouldExposeClaudeEffortVariants({ id: `${providerId}/${baseModelId}` }) &&
-    claudeEffortLevelsFor(providerId, bareBase).includes(level) &&
-    !isDisableThinkingLevelVariantsEnabled()
+    !resolution.effort &&
+    resolution.modelId === modelId &&
+    !customMatch &&
+    !findSyncedModelMeta(syncedModels, modelId)
   ) {
-    return { baseModelId, level, liveBase };
+    return resolveRegistryModelIdAndEffort(providerId, modelId);
   }
-  return null;
+  return resolution;
+}
+
+function resolveRuntimeCatalogModel(
+  providerId: string,
+  modelId: string,
+  originalModelId: string | undefined,
+  liveCatalog: ActiveSyncedCatalog,
+  customModels: unknown,
+  builtInAlias: string | null
+) {
+  const syncedModels = liveCatalog.models;
+
+  let { modelId: resolvedModelId, effort } = resolveRuntimeModelIdAndEffort(
+    providerId,
+    modelId,
+    syncedModels,
+    customModels,
+    builtInAlias
+  );
+  // Custom models remain explicit operator overrides even when live discovery
+  // is authoritative for the provider.
+  let customMatch = findCustomModelMeta(customModels, resolvedModelId, builtInAlias);
+  const syncedResolution = resolveSyncedMatch(
+    providerId,
+    modelId,
+    resolvedModelId,
+    originalModelId,
+    syncedModels
+  );
+  resolvedModelId = syncedResolution.modelId;
+  let syncedMatch = syncedResolution.match;
+  const findCatalogRow = (id: string) => syncedModels.find((model) => model.id === id);
+  const available = liveCatalogAdmitsModel(
+    {
+      providerId,
+      modelId,
+      resolvedModelId,
+      resolvedThinkingEffort: effort,
+      authoritative: liveCatalog.authoritative,
+      catalogContains: (id) => findCatalogRow(id) !== undefined,
+      customMatch: Boolean(customMatch),
+      syncedMatch: Boolean(syncedMatch),
+      supportedInApi: syncedMatch?.supportedInApi === true,
+      catalogSupportsInApi: (id) => findCatalogRow(id)?.supportedInApi === true,
+      disableThinkingLevelVariants: isDisableThinkingLevelVariantsEnabled,
+    },
+    (baseModelId, level) => {
+      resolvedModelId = baseModelId;
+      effort = level;
+      syncedMatch = findCatalogRow(baseModelId);
+      customMatch = findCustomModelMeta(customModels, baseModelId, builtInAlias);
+    }
+  );
+  return { resolvedModelId, effort, customMatch, syncedMatch, available };
 }
 
 async function lookupModelMeta(
@@ -500,100 +605,48 @@ async function lookupModelMeta(
         getNoAuthHydrationProviderIds(providerId).flatMap((id) => getModelCompatOverrides(id))
       ),
     ]);
-    const syncedModels = liveCatalog.models;
-
-    // A declared effort suffix folds even when the live catalog lists that
-    // full id as its own SKU. An operator custom model of the same id still
-    // wins: it is an explicit override, not a catalog accident.
-    const foldedDespiteLiveCatalog = findCustomModelMeta(customModels, modelId)
-      ? null
-      : registryFoldDespiteLiveCatalog(providerId, modelId);
-    let { modelId: resolvedModelId, effort } = foldedDespiteLiveCatalog
-      ? foldedDespiteLiveCatalog
-      : resolveSyncedModelIdAndEffort(providerId, modelId, syncedModels);
-    // Short-circuit registry suffix resolution when the raw id is already a direct
-    // custom or synced model — otherwise a model literally named
-    // `deepseek-v4-flash-low` gets rewritten to `deepseek-v4-flash` + effort `low`
-    // and its custom/synced metadata (apiFormat/targetFormat) is dropped (#9485 review).
-    if (
-      !effort &&
-      resolvedModelId === modelId &&
-      !findCustomModelMeta(customModels, modelId) &&
-      !findSyncedModelMeta(syncedModels, modelId)
-    ) {
-      const registryResolution = resolveRegistryModelIdAndEffort(providerId, modelId);
-      resolvedModelId = registryResolution.modelId;
-      effort = registryResolution.effort;
-    }
-    // Custom models remain explicit operator overrides even when live discovery
-    // is authoritative for the provider.
-    let customMatch = findCustomModelMeta(customModels, resolvedModelId);
-    const syncedResolution = resolveSyncedMatch(
-      providerId,
-      modelId,
-      resolvedModelId,
-      originalModelId,
-      syncedModels
-    );
-    resolvedModelId = syncedResolution.modelId;
-    let syncedMatch = syncedResolution.match;
-    const effortBaseModelId = getRegisteredProviderEffortBaseModelId(providerId, modelId);
-
-    const liveBackedEffortVariant =
-      effortBaseModelId !== null && syncedModels.some((model) => model.id === effortBaseModelId);
-
-    let available =
-      !liveCatalog.authoritative || Boolean(customMatch || syncedMatch || liveBackedEffortVariant);
-
-    // The catalog can generate Claude tiers even when the live row declares none.
-    // Only try those tiers after the existing literal and declared tier lookups miss.
-    const generatedVariant =
-      !available && !effort
-        ? resolveGeneratedClaudeEffortVariant(providerId, resolvedModelId, syncedModels)
-        : null;
-    if (generatedVariant) {
-      const { baseModelId, level, liveBase } = generatedVariant;
-      resolvedModelId = baseModelId;
-      effort = level;
-      syncedMatch = liveBase;
-      customMatch = findCustomModelMeta(customModels, baseModelId);
-      available = true;
-    }
+    const builtInAlias = resolveBuiltInAliasPrefix(providerId);
+    const { resolvedModelId, effort, customMatch, syncedMatch, available } =
+      resolveRuntimeCatalogModel(
+        providerId,
+        modelId,
+        originalModelId,
+        liveCatalog,
+        customModels,
+        builtInAlias
+      );
 
     const registryMatch = findRegistryModel(providerId, resolvedModelId);
-    const compatOverrideMatch = Array.isArray(compatOverrides)
-      ? compatOverrides.find((m) => m.id === resolvedModelId || m.id === modelId)
-      : undefined;
+    const compatOverrideMatch = findCompatOverrideMeta(
+      compatOverrides,
+      resolvedModelId,
+      modelId,
+      builtInAlias
+    );
     const metadata = buildRuntimeModelMeta(
       customMatch,
       syncedMatch,
       registryMatch,
       compatOverrideMatch
     );
+    applyCodexThinkingMetadata(metadata, providerId, resolvedModelId, Boolean(syncedMatch));
     if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
-    const chatAvailable = isChatAvailable(available, providerId, resolvedModelId, syncedMatch);
-    return { modelId: resolvedModelId, metadata, available: chatAvailable };
+    return { modelId: resolvedModelId, metadata, available };
   } catch {
-    return { modelId, metadata: {}, available: isChatAvailable(true, providerId, modelId) };
+    return {
+      modelId,
+      metadata: {},
+      available: liveCatalogAdmitsModel({
+        providerId,
+        modelId,
+        authoritative: false,
+        catalogContains: () => false,
+        customMatch: false,
+      }),
+    };
   }
-}
-
-/** A batch-only Cheaper Inference id is not routable for chat (KEA-9952). */
-function isChatAvailable(
-  available: boolean,
-  providerId: string,
-  modelId: string,
-  syncedMatch?: { supportedInApi?: boolean } | null
-): boolean {
-  return (
-    available &&
-    !isUnverifiedCheaperInferenceBatchVariant(providerId, {
-      id: modelId,
-      supportedInApi: syncedMatch?.supportedInApi,
-    })
-  );
 }
 
 /**

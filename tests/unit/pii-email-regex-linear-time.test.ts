@@ -140,3 +140,54 @@ test("request email redaction matches the same text as before", () => {
 test("a glued address past the 64-character bound is not redacted", () => {
   assertRedacts(PAST_BOUND);
 });
+
+test("response sanitizePII scales linearly on 40k/10k inputs with and without @", async () => {
+  const prev = process.env.PII_RESPONSE_SANITIZATION;
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    const { sanitizePII } = await import("../../src/lib/piiSanitizer.ts");
+    const smallNoAt = SHAPES["ab-ab-"](SMALL);
+    const largeNoAt = SHAPES["ab-ab-"](LARGE);
+    const smallWithAt = withAt(SHAPES["a.a.a."])(SMALL);
+    const largeWithAt = withAt(SHAPES["a.a.a."])(LARGE);
+    const smallAfterMatch = "alice@example.com+" + smallWithAt;
+    const largeAfterMatch = "alice@example.com+" + largeWithAt;
+
+    sanitizePII(smallNoAt);
+    sanitizePII(largeNoAt);
+    sanitizePII(smallWithAt);
+    sanitizePII(largeWithAt);
+    sanitizePII(smallAfterMatch);
+    sanitizePII(largeAfterMatch);
+
+    const measureRatio = (small: string, large: string) => {
+      let bestSmall = Infinity;
+      let bestLarge = Infinity;
+      for (let i = 0; i < 7; i++) {
+        const s0 = process.cpuUsage();
+        sanitizePII(small);
+        const uSmall = process.cpuUsage(s0);
+        bestSmall = Math.min(bestSmall, (uSmall.user + uSmall.system) / 1000);
+
+        const s1 = process.cpuUsage();
+        sanitizePII(large);
+        const uLarge = process.cpuUsage(s1);
+        bestLarge = Math.min(bestLarge, (uLarge.user + uLarge.system) / 1000);
+      }
+      return bestLarge / Math.max(bestSmall, FLOOR_MS);
+    };
+
+    const ratioNoAt = measureRatio(smallNoAt, largeNoAt);
+    const ratioWithAt = measureRatio(smallWithAt, largeWithAt);
+    const ratioAfterMatch = measureRatio(smallAfterMatch, largeAfterMatch);
+    assert.ok(ratioNoAt < MAX_RATIO, `40k/10k non-@ CPU ratio ${ratioNoAt.toFixed(1)} (linear is about 4)`);
+    assert.ok(ratioWithAt < MAX_RATIO, `40k/10k @ CPU ratio ${ratioWithAt.toFixed(1)} (linear is about 4)`);
+    assert.ok(
+      ratioAfterMatch < MAX_RATIO,
+      `40k/10k post-match @ CPU ratio ${ratioAfterMatch.toFixed(1)} (linear is about 4)`
+    );
+  } finally {
+    if (prev !== undefined) process.env.PII_RESPONSE_SANITIZATION = prev;
+    else delete process.env.PII_RESPONSE_SANITIZATION;
+  }
+});

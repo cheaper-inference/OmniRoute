@@ -1,0 +1,1 @@
+- **fix(resilience):** A connection's declared `providerSpecificData.timeoutMs` now raises the stream readiness / content-stall budget instead of only its ceiling, so slow self-hosted targets with long prefill are no longer cut off at the adaptive budget (#21744)

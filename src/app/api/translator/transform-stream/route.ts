@@ -6,6 +6,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 const transformStreamSchema = z.object({
   rawSse: z.string().min(1).max(100_000),
+  tools: z.array(z.record(z.string(), z.unknown())).max(256).optional(),
 });
 
 export async function POST(request) {
@@ -32,7 +33,10 @@ export async function POST(request) {
   }
 
   try {
-    const transformed = await transformChatCompletionSseToResponses(validation.data.rawSse);
+    const transformed = await transformChatCompletionSseToResponses(
+      validation.data.rawSse,
+      validation.data.tools
+    );
     return NextResponse.json({ success: true, transformed });
   } catch (error) {
     return NextResponse.json(

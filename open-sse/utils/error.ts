@@ -24,7 +24,11 @@ import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { resolveRetryAfterInstant } from "./retryAfterInstant.ts";
 import { readCappedUpstreamRetryAfterMs } from "../services/upstreamRetryAfter.ts";
-import { parseAntigravityRetryTime, parseProseRetryDelayMs } from "./proseRetryDelay.ts";
+import {
+  parseAntigravityRetryTime,
+  parseProseRetryDelayMs,
+  parseTryAgainInMs,
+} from "./proseRetryDelay.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import {
   NonStreamingResponseTooLargeError,
@@ -601,6 +605,11 @@ function deriveRetryAfterMs(
     }
   }
 
+  // #20533: SAP and OpenAI-style "Try again in 42 seconds" (a number is required; ms, s or min).
+  if (response.status === 429 && !retryAfterMs) {
+    retryAfterMs = parseTryAgainInMs(messageStr);
+  }
+
   if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {
     retryAfterMs = MAX_RETRY_MS;
   }
@@ -656,7 +665,7 @@ export async function parseUpstreamError(
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
       const fields = readJsonUpstreamErrorFields(json, response, provider);
       message = fields.message;
-      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode, json);
       errorType = fields.errorType;
       if (isOpenRouterGuardrailRefusalBody(response.status, json)) {
         errorCode = OPENROUTER_GUARDRAIL_CODE;

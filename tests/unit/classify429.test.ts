@@ -531,3 +531,65 @@ test("classify429: a compound Go-style RetryInfo.retryDelay is read as its full 
     assert.equal(classify429({ status: 429, body }), expected, retryDelay);
   }
 });
+
+// #22816: SenseNova's Token Plan exhaustion answers 429 with "token plan entitlement
+// exhausted". None of the earlier patterns matched it, so the key got a short
+// rate-limit backoff and a combo walked through every dead key before failing over.
+test("classify429: SenseNova 'token plan entitlement exhausted' is quota_exhausted (#22816)", () => {
+  const body = "token plan entitlement exhausted";
+  assert.equal(looksLikeQuotaExhausted(body), true);
+  assert.equal(classify429({ status: 429, body }), "quota_exhausted");
+  // Structured bodies carrying the same message classify the same way.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: { error: { message: "token plan entitlement exhausted" } },
+    }),
+    "quota_exhausted"
+  );
+});
+
+test("classify429: entitlement exhaustion beats a sub-hour retry hint (#22816)", () => {
+  // SenseNova attaches "please retry in Ns" to the spent-plan 429; the hint must
+  // not downgrade it to the short rate_limit cooldown.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: "token plan entitlement exhausted, please retry in 5s",
+    }),
+    "quota_exhausted"
+  );
+  // Structured bodies carrying both the phrase and a short hint do the same.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: { error: { message: "token plan entitlement exhausted, please retry in 5s" } },
+    }),
+    "quota_exhausted"
+  );
+  // Per-minute quota messages with a sub-hour hint (#9504) keep their rate_limit.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: "Insufficient quota: requests per minute limit reached, please retry in 5s",
+    }),
+    "rate_limit"
+  );
+});
+
+test("classify429: a plain SenseNova 429 without the entitlement phrase stays rate_limit (#22816)", () => {
+  assert.equal(
+    classify429({
+      status: 429,
+      body: "Requests rate limit exceeded, please try again later",
+    }),
+    "rate_limit"
+  );
+  assert.equal(
+    classify429({
+      status: 429,
+      body: "Too many requests, please retry after 8s",
+    }),
+    "rate_limit"
+  );
+});

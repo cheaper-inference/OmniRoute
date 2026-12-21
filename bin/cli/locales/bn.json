@@ -184,7 +184,9 @@
     "quota": {
       "description": "প্রোভাইডারের কোটা ব্যবহার দেখান",
       "provider": "প্রোভাইডার ID অনুযায়ী ফিল্টার করুন",
-      "check": "একটি নতুন অনুরোধের জন্য কোটা উপলভ্য কি না তা দেখান"
+      "check": "একটি নতুন অনুরোধের জন্য কোটা উপলভ্য কি না তা দেখান",
+      "subscriptionWindows": "ক্যাশে সাবস্ক্রিপশন Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} পুনরায় সেট করুন)"
     },
     "agy": {
       "description": "স্থানীয়ভাবে সাইন ইন করা Antigravity CLI অ্যাকাউন্টের জন্য কোটা দেখান",

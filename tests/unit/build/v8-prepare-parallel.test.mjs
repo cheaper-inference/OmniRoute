@@ -527,6 +527,57 @@ test("a worker that dies fails the preparation instead of skipping its input", p
   assert.equal(JSON.parse(all.message.slice(all.message.indexOf("{"))).rawInput, rawName(0));
 });
 
+test(
+  "a failing fold asks its workers to stop and lets an input in flight finish",
+  posix,
+  async () => {
+    // Ending a thread with terminate() while it gunzips an input can abort the whole process
+    // (Node 24: CompressionStream::Close "close before init" during the worker's cleanup).
+    const directory = await tampered([
+      { position: 9, bytes: Buffer.from('{"result": [', "utf8"), attest: ["packed", "raw"] },
+    ]);
+    const stops = [];
+    // Inputs 10 and 11 are still being verified when the fold fails at input 9.
+    await failure(
+      optionsFor(directory, {
+        workers: 3,
+        verification: {
+          faults: { delayMs: { 10: 400, 11: 400 } },
+          onStop: (stop) => stops.push(stop),
+        },
+      })
+    );
+    assert.equal(stops.length, 3, JSON.stringify(stops));
+    assert.ok(
+      stops.every(({ forced }) => forced === false),
+      JSON.stringify(stops)
+    );
+    assert.ok(
+      stops.some(({ busy }) => busy),
+      "a worker was still verifying an input when the pool closed"
+    );
+  }
+);
+
+test("a worker that does not stop on request is ended after the stop deadline", posix, async () => {
+  const stops = [];
+  const error = await failure(
+    optionsFor(fixture.directory, {
+      workers: 2,
+      verification: {
+        // Long enough for the threads to start on a busy machine, as for the worker that never answers.
+        stallMs: 8_000,
+        stopMs: 300,
+        faults: { holdAt: 7 },
+        onStop: (stop) => stops.push(stop),
+      },
+    })
+  );
+  assert.match(error.message, /^V8_EVIDENCE_INCOMPLETE:verification-worker-stalled /);
+  assert.equal(stops.length, 2, JSON.stringify(stops));
+  assert.equal(stops.filter(({ forced }) => forced).length, 1, JSON.stringify(stops));
+});
+
 test("V8_PREPARE_WORKERS selects the serial path from the command line", posix, async () => {
   const run = (workers) => {
     const outputDirectory = join(fixture.dir, "cli-" + ++sequence);

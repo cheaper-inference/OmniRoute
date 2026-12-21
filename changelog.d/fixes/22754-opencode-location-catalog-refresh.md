@@ -1,0 +1,1 @@
+- **fix(providers):** Refresh OmniRoute catalogs independently in each loaded OpenCode location and retry reloads that did not publish the new models or combos. ([#22754](https://github.com/cheaper-inference/OmniRoute/pull/22754)) — thanks @fabioKoruja00

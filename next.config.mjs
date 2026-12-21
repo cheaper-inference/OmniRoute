@@ -25,6 +25,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const LOCALE_MESSAGES_JSON = /[\\/]src[\\/]i18n[\\/]messages[\\/][^\\/]+\.json$/;
 const distDir = process.env.NEXT_DIST_DIR || ".build/next";
 const projectRoot = dirname(fileURLToPath(import.meta.url));
+// Source-mode boot resolves the native sidecar relative to this config file.
+globalThis[Symbol.for("omniroute.appRoot")] = projectRoot;
 const scriptSrc =
   process.env.NODE_ENV === "development"
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com"

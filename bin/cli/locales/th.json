@@ -184,7 +184,9 @@
     "quota": {
       "description": "แสดงการใช้โควตาของผู้ให้บริการ",
       "provider": "กรองตาม ID ผู้ให้บริการ",
-      "check": "แสดงว่ามีโควตาสำหรับคำขอใหม่หรือไม่"
+      "check": "แสดงว่ามีโควตาสำหรับคำขอใหม่หรือไม่",
+      "subscriptionWindows": "การสมัครสมาชิกแคช Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (รีเซ็ต {resetAt})"
     },
     "agy": {
       "description": "แสดงโควต้าสำหรับบัญชี Antigravity CLI ที่ลงชื่อเข้าใช้ในเครื่อง",

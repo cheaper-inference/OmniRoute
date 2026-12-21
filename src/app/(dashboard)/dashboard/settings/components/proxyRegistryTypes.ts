@@ -11,6 +11,8 @@ export interface RelayInfo {
   isRelay: boolean;
   authMissing: boolean;
   repairMode: RelayRepairMode;
+  authState?: string;
+  userNotes?: string;
 }
 
 export interface ProxyItem {
