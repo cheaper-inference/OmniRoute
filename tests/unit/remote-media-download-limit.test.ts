@@ -118,6 +118,23 @@ test("Gemini Web refuses a declared length above the file limit right after the 
   assert.ok(served.pulled() < 2 * MiB, `pulled ${served.pulled()} bytes`);
 });
 
+test("Gemini Web still accepts a content-encoded body whose declared length is above the file limit", async () => {
+  // fetch() hands over the decoded body, while content-length counts the encoded bytes.
+  const served = serve(PDF_HEAD, MiB, {
+    "content-encoding": "gzip",
+    "content-length": String(MAX_GEMINI_WEB_FILE_BYTES + 50 * MiB),
+    "content-type": "application/pdf",
+  });
+  const [pdf] = await resolveGeminiWebAttachments(
+    [{ ref: "https://cdn.example.test/report.pdf" }],
+    {
+      fetchRemoteMedia: viaFetcher(served),
+    }
+  );
+  assert.equal(pdf.mimeType, "application/pdf");
+  assert.equal(pdf.data.length, MiB);
+});
+
 test("Gemini Web cuts a document URL sent in file_data at the file limit while it streams", async () => {
   const url = "https://cdn.example.test/report";
   const sources = extractGeminiWebAttachments([

@@ -135,6 +135,12 @@ function declaredContentLength(response: Response): number | null {
   return value !== null && Number.isFinite(value) ? value : null;
 }
 
+/** A content-encoded body is read decoded, so its declared length only counts the encoded bytes. */
+function decodedContentLength(response: Response, contentLength: number | null): number | null {
+  const encoding = response.headers.get("content-encoding")?.trim().toLowerCase();
+  return !encoding || encoding === "identity" ? contentLength : null;
+}
+
 function byteLimitError(maxBytes: number): Error {
   return new Error(`Remote media exceeds ${maxBytes} byte limit`);
 }
@@ -174,7 +180,11 @@ async function readResponseBuffer(
   if (contentLength !== null && contentLength > maxBytes) {
     throw byteLimitError(maxBytes);
   }
-  const limit = createBodyLimit(maxBytes, resolveMaxBytes, contentLength);
+  const limit = createBodyLimit(
+    maxBytes,
+    resolveMaxBytes,
+    decodedContentLength(response, contentLength)
+  );
 
   if (!response.body) {
     const buffer = Buffer.from(await response.arrayBuffer());
