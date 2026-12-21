@@ -709,7 +709,7 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
-        // #23002: with no live validator the credential is saved as-is, as the add dialog does.
+        // #23002: an unsupported check (no validator, or an inconclusive probe) saves the credential as-is, as the add dialog does.
         let isUnsupported = false;
         if (!isValid) {
           try {
