@@ -41,6 +41,7 @@ import {
   _resetCasGuardStats,
   casGuardShouldSkipPersist,
 } from "./tokenRefresh/casGuard.ts";
+import { runAsLateRefreshWrite } from "./tokenRefresh/lateWrite.ts";
 import {
   isProviderBlocked,
   getCircuitBreakerStatus,
@@ -55,6 +56,7 @@ import { refreshMuseCodeToken } from "./tokenRefresh/providers/museCode.ts";
 import { refreshGitLabDuoToken } from "./tokenRefresh/providers/gitlabDuo.ts";
 import { refreshClaudeOAuthToken } from "./tokenRefresh/providers/claudeOAuth.ts";
 import { refreshGoogleToken } from "./tokenRefresh/providers/google.ts";
+import { refreshGoogleAiUltraToken } from "./googleAiUltraAuth.ts";
 import { selectGoogleRefreshClient } from "./tokenRefresh/googleClientBinding.ts";
 import {
   ensureAntigravityProjectAssigned,
@@ -381,6 +383,16 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
       };
     }
 
+    case "google-ai-ultra-hermes": {
+      // Hermes' Google AI Ultra sign-in: Bearer inference, DPoP on the token
+      // endpoint, refresh tokens rotated per call. Google overrides the
+      // client pair from the Portal, so the request comes from the shared
+      // module rather than the generic form post above.
+      return refreshGoogleAiUltraToken(credentials, log, (input, init) =>
+        runCommittedWithProxyContext(proxyConfig, () => fetch(input, init))
+      );
+    }
+
     case "gemini":
     case "antigravity":
     case "agy": {
@@ -554,6 +566,7 @@ export function supportsTokenRefresh(provider) {
     "chatgpt",
     "copilot-m365-web",
     "gemini",
+    "google-ai-ultra-hermes",
     "antigravity",
     "agy",
     "claude",
@@ -631,6 +644,41 @@ export async function getAccessToken(
   if (lacksQwenworkEnterpriseHost(provider, credentials)) return null;
 
   const connectionId = credentials.connectionId;
+  const activeCasGuard = effectiveOnPersist ? getActiveCasGuard() : undefined;
+  const persistLateResult = effectiveOnPersist
+    ? async (result) => {
+        const token = result as { accessToken?: string } | null;
+        if (!token?.accessToken) return;
+        // The token the late refresh sent: a stale in-memory token is swapped for
+        // the stored one before the request, so read it once the result is in.
+        const presentedRefreshToken = credentials.refreshToken;
+        if (typeof presentedRefreshToken !== "string" || !presentedRefreshToken) return;
+        await runWithCasGuard(activeCasGuard, async () => {
+          if (await casGuardShouldSkipPersist(log)) return;
+          try {
+            await runAsLateRefreshWrite(
+              {
+                presentedRefreshToken,
+                ...(typeof connectionId === "string" && connectionId ? { connectionId } : {}),
+              },
+              () => effectiveOnPersist(result)
+            );
+          } catch (persistErr) {
+            const { sanitizeErrorMessage } = await import("../utils/error.ts");
+            const context = connectionId ? provider + "/" + connectionId : provider;
+            const layer = connectionId ? "" : "Layer 2 ";
+            const errorMessage = sanitizeErrorMessage(
+              persistErr instanceof Error ? persistErr : new Error(String(persistErr))
+            );
+            log?.error?.(
+              "TOKEN_REFRESH",
+              layer + "onPersist callback failed for " + context + ": " + errorMessage
+            );
+            throw persistErr;
+          }
+        });
+      }
+    : undefined;
 
   // ── Layer 1: per-connection mutex ──────────────────────────────────────────
   if (connectionId && typeof connectionId === "string") {
@@ -656,7 +704,8 @@ export async function getAccessToken(
         provider,
         credentials,
         log,
-        proxyConfig
+        proxyConfig,
+        persistLateResult
       );
       // The refresh helpers return one of nine shapes; name the token once.
       const token = result as { accessToken?: string } | null;
@@ -718,7 +767,13 @@ export async function getAccessToken(
   // the legacy `connectionId`-less path would silently swallow the callback,
   // leaving DB rows out of sync with rotated tokens (Codex/OpenAI). We still
   // resolve the promise to all waiters with the refreshed credentials.
-  const refreshPromise = _getAccessTokenWithStalenessCheck(provider, credentials, log, proxyConfig)
+  const refreshPromise = _getAccessTokenWithStalenessCheck(
+    provider,
+    credentials,
+    log,
+    proxyConfig,
+    persistLateResult
+  )
     .then(async (result) => {
       // The refresh helpers return one of nine shapes; name the token once.
       const token = result as { accessToken?: string } | null;
@@ -761,11 +816,19 @@ export async function getAccessToken(
  * while Layer 2 consumes it; checking only before the wait still POSTs the
  * consumed token and burns the family (Claude/Anthropic, Auth0 Codex).
  */
-async function _getAccessTokenWithStalenessCheck(provider, credentials, log, proxyConfig) {
+async function _getAccessTokenWithStalenessCheck(
+  provider,
+  credentials,
+  log,
+  proxyConfig,
+  onLateResult
+) {
   return serializeRefresh(
     provider,
     () => _refreshWithFreshCredentials(provider, credentials, log, proxyConfig),
-    log
+    log,
+    onLateResult,
+    typeof credentials?.connectionId === "string" ? credentials.connectionId : undefined
   );
 }
 
@@ -795,8 +858,9 @@ function skipRejectedRefresh(key: string, provider: string, log) {
 function rememberRejectedRefresh(key: string, provider: string, result) {
   const reason = result?.code ?? result?.error;
   if (!isUnrecoverableRefreshError(result) || !REJECTED_TOKEN_CODES.has(reason)) return;
-  // Claude and Kimi Coding keep the token on purpose: their invalid_grant can be a race or a
-  // provider mistake, and the health check retries it within a bounded budget.
+  // Claude, Kimi Coding and Google AI Ultra keep the token on purpose: their error can be a
+  // race, a provider mistake or our own client settings, and the health check retries it
+  // within a bounded budget.
   if (preservesRefreshTokenOnUnrecoverable(provider)) return;
   rejectedRefreshTokens.delete(key);
   if (rejectedRefreshTokens.size >= REJECTED_REFRESH_MAX) {

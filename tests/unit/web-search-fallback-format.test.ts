@@ -208,6 +208,56 @@ test("bypass predicate: still true for Claude -> Claude on a real Claude provide
   );
 });
 
+// #20121: GitHub Copilot serves its claude-* models through an Anthropic-format
+// /v1/messages endpoint (registry/github messagesUrl), but that endpoint does not run
+// Anthropic's typed web_search server tool. The Claude -> Claude bypass must not apply
+// there: the built-in tool has to become the omniroute_web_search function fallback.
+test("bypass predicate: false for Claude -> Claude on GitHub Copilot (#20121)", () => {
+  assert.equal(
+    supportsNativeWebSearchFallbackBypass({
+      provider: "github",
+      sourceFormat: "claude",
+      targetFormat: "claude",
+      nativeCodexPassthrough: false,
+    }),
+    false
+  );
+});
+
+test("bypass predicate: a per-model rule can still keep native search on GitHub Copilot (#20121)", () => {
+  assert.equal(
+    supportsNativeWebSearchFallbackBypass({
+      provider: "github",
+      sourceFormat: "claude",
+      targetFormat: "claude",
+      nativeCodexPassthrough: false,
+      interceptSearchOverride: false,
+    }),
+    true
+  );
+});
+
+test("GitHub Copilot Claude -> Claude: web_search_20250305 becomes the flat omniroute_web_search tool (#20121)", () => {
+  const { body, fallback } = prepareWebSearchFallbackBody(
+    { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }] },
+    {
+      provider: "github",
+      sourceFormat: "claude",
+      targetFormat: "claude",
+      nativeCodexPassthrough: false,
+    }
+  );
+
+  assert.equal(fallback.enabled, true);
+  assert.equal(fallback.toolName, OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME);
+  assert.equal(fallback.convertedToolCount, 1);
+  assert.equal(body.tools.length, 1);
+  const injected = body.tools[0] as Record<string, unknown>;
+  assert.equal(injected.name, OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME);
+  assert.ok(injected.input_schema, "Anthropic tool must carry input_schema");
+  assert.equal(injected.type, undefined, "the native server-tool type must not reach Copilot");
+});
+
 test("bypass predicate: false for standard OpenAI -> OpenAI", () => {
   assert.equal(
     supportsNativeWebSearchFallbackBypass({

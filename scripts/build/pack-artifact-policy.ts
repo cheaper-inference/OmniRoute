@@ -82,6 +82,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // tests/unit/pack-artifact-server-ws-closure.test.ts.
   "systemd-notify.mjs",
   "responses-ws-proxy.mjs",
+  "responses-pii.mjs",
+  // Emitted by assembleStandalone; the loader imports it instead of esbuild.
+  "responses-pii.bundle.mjs",
   "bin/chatgpt-web-codex-mcp.mjs",
   "scripts/dev/sync-env.mjs",
   "scripts/dev/tls-options.mjs",
@@ -237,7 +240,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/packs/optionalPackManifest.mjs",
   "scripts/build/sync-env.mjs",
   "scripts/dev/responses-ws-proxy.mjs",
-  // Imported by scripts/dev/responses-ws-proxy.mjs.
+  // Imported by scripts/dev/responses-ws-proxy.mjs (esbuild entry for the PII layer).
+  "scripts/dev/responses-pii.mjs",
   "scripts/dev/peer-stamp.mjs",
   "scripts/dev/sync-env.mjs",
   // #5361: imported at runtime by bin/cli/commands/serve.mjs + the standalone
@@ -284,6 +288,9 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "dist/server.js",
   "dist/server-ws.mjs",
   "dist/responses-ws-proxy.mjs",
+  // Imported by dist/responses-ws-proxy.mjs (PII layer loader) — closure test.
+  "dist/responses-pii.mjs",
+  "dist/responses-pii.bundle.mjs",
   "dist/peer-stamp.mjs",
   "dist/main-server-timeouts.mjs",
   // server-ws.mjs import (sd_notify helper) — enforced by the closure test.

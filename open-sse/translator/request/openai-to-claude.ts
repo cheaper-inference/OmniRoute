@@ -18,7 +18,10 @@ import {
 import { fitThinkingToMaxTokens } from "./openai-to-claude/thinkingBudget.ts";
 import { claudeThinkingFromOpenAIRequest } from "./openai-to-claude/thinkingConfig.ts";
 import { enforceToolResultAdjacency } from "./openai-to-claude/toolResultAdjacency.ts";
-import { unwrapOpenAIToolDefinition } from "./openai-to-claude/unwrapToolDefinition.ts";
+import {
+  declaresNamedOpenAITool,
+  unwrapOpenAIToolDefinition,
+} from "./openai-to-claude/unwrapToolDefinition.ts";
 import { resolveToolResultId } from "./openai-to-claude/sanitizeToolResultId.ts";
 import {
   openAiImagePartToClaudeBlock,
@@ -268,12 +271,13 @@ export function openaiToClaudeRequest(
     }
   }
 
-  // Forced tools and extended thinking cannot be combined on Claude-compatible APIs.
+  // Forced tools and extended thinking cannot be combined on Claude-compatible APIs. A request
+  // that declares no tool sends no `tool_choice` (it is dropped below), so it forces nothing.
   const requestedToolChoice = extractAllowedTools(body.tool_choice);
   const thinkingToolChoice = requestedToolChoice
     ? convertAllowedToolsChoice(requestedToolChoice)
     : convertOpenAIToolChoice(body.tool_choice);
-  const forcedType = thinkingToolChoice?.type;
+  const forcedType = declaresNamedOpenAITool(body.tools) ? thinkingToolChoice?.type : undefined;
   if (!isKimiCoding && forcedType && !["auto", "none"].includes(forcedType)) delete result.thinking;
 
   // Fit thinking budget within the model's output cap and ensure
@@ -591,7 +595,9 @@ export function openaiToClaudeRequest(
       }
     }
     if (stubNames.size > 0) {
-      result.tools = [...stubNames].map((name) => ({
+      // Sorted, not first-appearance: the tools block is the first cached block, and a client that
+      // compacts old turns or sends a side call with a shorter history reorders first appearances.
+      result.tools = [...stubNames].sort().map((name) => ({
         name,
         description: "Called earlier in this conversation; not available now.",
         input_schema: { type: "object", properties: {} },
@@ -599,6 +605,8 @@ export function openaiToClaudeRequest(
       result.tool_choice = { type: "none" };
     }
   }
+  // Anthropic answers 400 to a `tool_choice` on a request that declares no tool.
+  if (!result.tools?.length) delete result.tool_choice;
 
   // response_format: inject JSON structured output instruction into system prompt.
   // Claude doesn't natively support response_format, so we insert a system-level instruction.

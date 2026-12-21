@@ -292,7 +292,7 @@ function reconcileLimitersWithOverrides(): void {
     const updates = buildOverrideUpdates(overrides);
     if (Object.keys(updates).length === 0) continue;
     for (const [key, limiter] of limiters)
-      if (key.includes(connectionId)) updateLimiterSettings(limiter, updates);
+      if (key.split(":", 2)[1] === connectionId) updateLimiterSettings(limiter, updates);
   }
 }
 
@@ -471,8 +471,10 @@ export async function applyRequestQueueSettings(nextSettings: RequestQueueSettin
   const connections = await getCachedProviderConnections();
   // Also discard any snapshot created while the asynchronous DB read yielded.
   preservedReplacementSettings.clear();
+  loadOverrideMap(connectionRateLimitOverrides, connections as Array<Record<string, unknown>>);
   reconcileEnabledConnections(connections as unknown[], currentRequestQueueSettings);
   updateAllLimiterSettings();
+  reconcileLimitersWithOverrides();
 }
 
 /**

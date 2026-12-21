@@ -31,6 +31,7 @@ test("explicit OpenAI reasoning_effort uses Cursor ModelParameter for the model 
   for (const [modelId, effort, parameterId] of [
     ["grok-4.7", "low", "reasoning_effort"],
     ["claude-sonnet-5-5", "high", "reasoning_effort"],
+    ["claude-haiku-5-5", "high", "reasoning_effort"],
     ["claude-opus-5", "xhigh", "effort"],
     ["gpt-5.6-sol", "high", "reasoning"],
   ]) {
@@ -74,7 +75,7 @@ test("an effort encoded in the model ID wins over an explicit conflicting effort
   );
 });
 
-test("auto routing and non-effort model families do not receive invented parameters", () => {
+test("auto and Composer ignore client reasoning effort", () => {
   assert.deepEqual(
     requestedModel(
       encodeAgentRunRequest({ modelId: "auto", userText: "hi", reasoningEffort: "low" })
@@ -85,7 +86,7 @@ test("auto routing and non-effort model families do not receive invented paramet
     requestedModel(
       encodeAgentRunRequest({ modelId: "composer-2.5", userText: "hi", reasoningEffort: "max" })
     ),
-    { modelId: "composer-2.5", parameters: [] }
+    { modelId: "composer-2.5", parameters: [{ id: "fast", value: "false" }] }
   );
 });
 

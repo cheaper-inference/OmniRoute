@@ -10,7 +10,12 @@ import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import {
+  isApiKeyCategoryProvider,
+  isUnrecognized403Terminal,
+} from "./accountFallback/forbidden403Scope.ts";
 import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
@@ -636,10 +641,20 @@ export function classifyProviderError(
   statusCode: number,
   responseBody: unknown,
   provider?: string | null,
-  upstreamErrorBody?: unknown
+  upstreamErrorBody?: unknown,
+  /**
+   * Structured error the caller holds (code/type, upstream body). Read by the credit check and,
+   * for its upstream body, by the bad-key 400 check.
+   */
+  creditStructured?: unknown
 ): ProviderErrorType | null {
   const bodyStr = responseBodyToString(responseBody);
-  const creditsExhausted = isCreditsExhaustedForStatus(statusCode, provider, bodyStr);
+  const creditsExhausted = isCreditsExhaustedForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).
@@ -872,24 +887,18 @@ export function classifyProviderError(
     // an OAuth 403 keeps the existing handling, which for an unrecognised body
     // is the terminal FORBIDDEN class. The category is read once for this gate
     // and the short-circuit below.
-    const isApiKeyProvider = !!provider && getProviderCategory(provider) === "apikey";
+    const isApiKeyProvider = isApiKeyCategoryProvider(provider);
     if (isApiKeyProvider && isClientAllowlistRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
-    if (isApiKeyProvider) {
-      return null;
-    }
-    // No-credential ("authType: none") providers — free, stateless per-request
-    // token proxies — have no real account/credential
-    // to revoke. An unrecognized 403 from these is a transient upstream
-    // rate-limit/blocklist signal, not an account ban: keep it recoverable so
-    // the connection cooldown/retry layer handles it instead of a permanent
-    // "banned" state on the first unmatched 403. (#6315, #6345)
-    if (provider && getRegistryEntry(provider)?.authType === "none") {
-      return null;
-    }
-    return PROVIDER_ERROR_TYPES.FORBIDDEN;
+    // API-key providers, and no-credential ("authType: none") providers — free,
+    // stateless per-request token proxies with no real account/credential to
+    // revoke — keep an unrecognized 403 recoverable (null) so the connection
+    // cooldown/retry layer handles it instead of a permanent "banned" state on the
+    // first unmatched 403 (#6315, #6345). The credit-text gate reads the same
+    // predicate (forbidden403Scope.ts).
+    return isUnrecognized403Terminal(provider) ? PROVIDER_ERROR_TYPES.FORBIDDEN : null;
   }
   if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {
     return PROVIDER_ERROR_TYPES.SERVER_ERROR;
@@ -905,6 +914,12 @@ export function classifyProviderError(
   }
 
   if (statusCode === 400) {
+    // A caller without the fourth argument may still hold the upstream body in its structured error.
+    const errorBody =
+      upstreamErrorBody ?? (creditStructured as { upstreamBody?: unknown } | null)?.upstreamBody;
+    if (isBadKey400(provider, statusCode, errorBody, bodyStr)) {
+      return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+    }
     if (isContextOverflow(bodyStr)) {
       return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
     }
@@ -951,6 +966,10 @@ export function classifyProviderError(
 //     topic is long and/or the phrase is a small fraction of it, so it is
 //     never misclassified.
 const FAKE_SUCCESS_BODY_ALLOWLIST = new Set(["pollinations", "perplexity-web"]);
+// A short 200 body that is only "Payment Required" is a disguised 402. The phrase is
+// not a free-text credit signal in error bodies (creditExhaustionSignals.ts), so it
+// is listed here, for this short-body detector only.
+const FAKE_SUCCESS_CREDIT_SIGNALS = [...CREDITS_EXHAUSTED_SIGNALS, "payment required"];
 
 /** Exported for tests; not meant as a general-purpose provider predicate. */
 export function isFakeSuccessBodyAllowlistedProvider(provider?: string | null): boolean {
@@ -995,7 +1014,9 @@ export function classifyFakeSuccessBody(
   if (!text || text.length > FAKE_SUCCESS_MAX_CONTENT_LENGTH) return null;
 
   const lower = text.toLowerCase();
-  if (matchedSignalCoverage(lower, CREDITS_EXHAUSTED_SIGNALS) >= FAKE_SUCCESS_MIN_SIGNAL_COVERAGE) {
+  if (
+    matchedSignalCoverage(lower, FAKE_SUCCESS_CREDIT_SIGNALS) >= FAKE_SUCCESS_MIN_SIGNAL_COVERAGE
+  ) {
     return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
   }
   if (

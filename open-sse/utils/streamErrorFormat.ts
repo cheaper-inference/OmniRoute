@@ -463,7 +463,7 @@ const ANTHROPIC_ERROR_TYPES = new Set([
 ]);
 
 /** Map a stream failure onto Anthropic's error-type vocabulary (status table per the API docs). */
-function toAnthropicErrorType(type: unknown, status: number): string {
+export function toAnthropicErrorType(type: unknown, status: number): string {
   if (typeof type === "string" && ANTHROPIC_ERROR_TYPES.has(type)) return type;
   if (status === 400) return "invalid_request_error";
   if (status === 401) return "authentication_error";

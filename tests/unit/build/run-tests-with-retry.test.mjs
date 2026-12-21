@@ -440,8 +440,41 @@ test(
       assert.match(result.stderr, new RegExp(`\\[test-retry\\] /proc/${child}/${section}:\\n.+`));
     }
     assert.match(result.stderr, /\n(?:Name:\s+node|unreadable: [A-Z]+)\n/);
+    assert.match(
+      result.stderr,
+      new RegExp(`\\[test-retry\\] thread tid=${child} comm="[^"\\n]+" wchan=\\S+\\n`)
+    );
   }
 );
+
+test("procEvidence names every thread and its wait, and a zombie by its stat line", async (t) => {
+  const { procEvidence } = await helpers();
+  const root = mkdtempSync(join(tmpdir(), "proc-evidence-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (path, text) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  put("16008/task/16008/comm", "MainThread\n");
+  put("16008/task/16008/wchan", "futex_do_wait");
+  put("16008/task/16010/comm", "node (hooks)\n");
+  put("16008/task/16010/wchan", "0");
+  put("16008/task/9/comm", "V8Worker\n");
+  put("16017/stat", "16017 (esbuild) Z 16008 16008 2445 0 -1 4194308\n");
+
+  assert.deepEqual(procEvidence(16008, { root }), [
+    'thread tid=9 comm="V8Worker" wchan=unreadable: ENOENT',
+    'thread tid=16008 comm="MainThread" wchan="futex_do_wait"',
+    'thread tid=16010 comm="node (hooks)" wchan="0"',
+  ]);
+  assert.deepEqual(procEvidence(16017, { zombie: true, root }), [
+    `${root}/16017/stat: "16017 (esbuild) Z 16008 16008 2445 0 -1 4194308"`,
+  ]);
+  assert.deepEqual(procEvidence(404, { root }), [`${root}/404/task: unreadable: ENOENT`]);
+  assert.deepEqual(procEvidence(404, { zombie: true, root }), [
+    `${root}/404/stat: unreadable: ENOENT`,
+  ]);
+});
 
 test(
   "the default silence limit allows 60 quiet seconds and forwards every byte",

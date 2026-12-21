@@ -159,10 +159,15 @@ export async function executeComboRefUnit(args: {
     childComboName: childCombo.name,
   });
   if (childNesting instanceof Response) return childNesting;
+  const checkAvailability = args.baseOptions.isModelAvailable;
   return args.runCombo({
     ...args.baseOptions,
     body: args.body,
     combo: childCombo,
+    // Deeper execute-mode children may supply their own scope; forward it unchanged.
+    isModelAvailable:
+      checkAvailability &&
+      ((model, target, scope = childCombo) => checkAvailability(model, target, scope)),
     nesting: childNesting,
   });
 }
@@ -252,6 +257,9 @@ export async function executeRuntimeUnitCombo(args: {
     : args.handleSingleModel;
   let encounteredTransportReadFailure = false;
   const startTime = Date.now();
+  const comboTimeoutMs =
+    Number(args.config.comboTimeoutMs) > 0 ? Number(args.config.comboTimeoutMs) : 0;
+  const isComboTimedOut = () => comboTimeoutMs > 0 && Date.now() - startTime >= comboTimeoutMs;
   const effectiveStrategy = args.effectiveComboStrategy ?? args.strategy;
   const { honorsFallbackOnlyTargets } = getStrategyTraits(effectiveStrategy);
   let lastResponse: Response | null = null;
@@ -331,6 +339,14 @@ export async function executeRuntimeUnitCombo(args: {
     }
 
     for (let retry = 0; retry <= maxRetries; retry += 1) {
+      if (isComboTimedOut()) {
+        args.log.warn(
+          "COMBO",
+          `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) before ${unitDisplayName(unit)}`
+        );
+        const timeoutRes = lastResponse || errorResponse(504, "Combo timeout exceeded");
+        return { response: finalFailure(timeoutRes), unit };
+      }
       if (args.signal?.aborted) {
         if (preContentTransportRecovery)
           return { response: errorResponse(499, "Client disconnected"), unit };
@@ -354,6 +370,17 @@ export async function executeRuntimeUnitCombo(args: {
           if (args.signal?.aborted)
             return { response: errorResponse(499, "Client disconnected"), unit };
         } else await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        // The retry wait can outlast the parent budget: re-check it before dispatching (#23109).
+        if (isComboTimedOut()) {
+          // The retry is not dispatched, so it gives back the attempt counted above.
+          args.nesting.attemptBudget.count -= 1;
+          args.log.warn(
+            "COMBO",
+            `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) while waiting to retry ${unitDisplayName(unit)}`
+          );
+          const timeoutRes = lastResponse || errorResponse(504, "Combo timeout exceeded");
+          return { response: finalFailure(timeoutRes), unit };
+        }
       }
       attemptedUnits.push({
         provider: unit.kind === "model" ? unit.provider : "combo-ref",

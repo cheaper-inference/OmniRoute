@@ -68,10 +68,14 @@ const baseOpts = {
 describe("catalog provider template", () => {
   it("writes provider api package/url plus integrationID", async () => {
     const draft = fakeDraft();
-    await publishCatalog(draft, baseOpts, {
-      fetcher: async () => [],
-      combosFetcher: async () => [],
-    });
+    await publishCatalog(
+      draft,
+      { ...baseOpts },
+      {
+        fetcher: async () => [],
+        combosFetcher: async () => [],
+      }
+    );
     const p = draft.providers.get("omniroute");
     assert.ok(p);
     assert.equal(p?.name, "OmniRoute");
@@ -85,19 +89,23 @@ describe("catalog provider template", () => {
 
   it("publishes stub models with mapped fields, counts them", async () => {
     const draft = fakeDraft();
-    const res = await publishCatalog(draft, baseOpts, {
-      fetcher: async () => [
-        {
-          id: "gpt-x",
-          context_length: 128000,
-          max_output_tokens: 4096,
-          input_modalities: ["text", "image"],
-          capabilities: { tool_calling: true, reasoning: true },
-        },
-        { id: "plain" },
-      ],
-      combosFetcher: async () => [],
-    });
+    const res = await publishCatalog(
+      draft,
+      { ...baseOpts },
+      {
+        fetcher: async () => [
+          {
+            id: "gpt-x",
+            context_length: 128000,
+            max_output_tokens: 4096,
+            input_modalities: ["text", "image"],
+            capabilities: { tool_calling: true, reasoning: true },
+          },
+          { id: "plain" },
+        ],
+        combosFetcher: async () => [],
+      }
+    );
     assert.deepEqual(res, { models: 2, combos: 0 });
     const m = draft.models.get("omniroute/gpt-x");
     assert.ok(m);
@@ -155,12 +163,16 @@ describe("catalog fail-open", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => {
-          throw new Error("boom 500");
-        },
-        combosFetcher: async () => [],
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => {
+            throw new Error("boom 500");
+          },
+          combosFetcher: async () => [],
+        }
+      );
       assert.deepEqual(res, { models: 0, combos: 0 });
     } finally {
       console.warn = origWarn;
@@ -178,13 +190,17 @@ describe("catalog fail-open", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => [{ id: "m1" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => {
-          throw Object.assign(new Error("Not Found"), { status: 404 });
-        },
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "m1" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => {
+            throw Object.assign(new Error("Not Found"), { status: 404 });
+          },
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 0 });
     } finally {
       console.warn = origWarn;
@@ -206,15 +222,19 @@ describe("catalog fail-open", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => [{ id: "m1" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => {
-          throw new Error(
-            "[omniroute-v2] GET https://gw.example.com/api/combos failed: 403 Forbidden"
-          );
-        },
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "m1" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => {
+            throw new Error(
+              "[omniroute-v2] GET https://gw.example.com/api/combos failed: 403 Forbidden"
+            );
+          },
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 0 });
     } finally {
       console.warn = origWarn;
@@ -236,15 +256,19 @@ describe("catalog fail-open", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => [{ id: "m1" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => {
-          throw new Error(
-            "[omniroute-v2] GET https://gw.example.com/api/combos failed: 500 Internal Server Error"
-          );
-        },
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "m1" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => {
+            throw new Error(
+              "[omniroute-v2] GET https://gw.example.com/api/combos failed: 500 Internal Server Error"
+            );
+          },
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 0 });
     } finally {
       console.warn = origWarn;
@@ -266,15 +290,19 @@ describe("catalog fail-open", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => [{ id: "m1" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => {
-          const err = new Error("This operation was aborted");
-          err.name = "AbortError";
-          throw err;
-        },
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "m1" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => {
+            const err = new Error("This operation was aborted");
+            err.name = "AbortError";
+            throw err;
+          },
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 0 });
     } finally {
       console.warn = origWarn;
@@ -287,6 +315,33 @@ describe("catalog fail-open", () => {
     assert.ok(warns.some((w) => /catalog refresh:/.test(w)));
     assert.ok(draft.models.has("omniroute/m1"));
   });
+
+  it("identical consecutive summaries after a combos failure are emitted once per options instance", async () => {
+    const draft = fakeDraft();
+    const warns: string[] = [];
+    const origWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warns.push(String(args[0]));
+    };
+    const opts = { ...baseOpts };
+    const fetchers = {
+      fetcher: async () => [{ id: "m1" }],
+      enrichmentFetcher: async () => new Map(),
+      combosFetcher: async () => {
+        throw Object.assign(new Error("Not Found"), { status: 404 });
+      },
+    };
+    try {
+      const first = await publishCatalog(draft, opts, fetchers);
+      const second = await publishCatalog(draft, opts, fetchers);
+      assert.deepEqual(first, { models: 1, combos: 0 });
+      assert.deepEqual(second, { models: 1, combos: 0 });
+    } finally {
+      console.warn = origWarn;
+    }
+    assert.equal(warns.filter((w) => /catalog refresh:/.test(w)).length, 1);
+    assert.equal(warns.filter((w) => /combos fetch failed/.test(w)).length, 2);
+  });
 });
 
 describe("catalog combo vs combo", () => {
@@ -298,22 +353,26 @@ describe("catalog combo vs combo", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => [{ id: "dupe" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => [
-          {
-            id: "dupe",
-            name: "Dupe Combo",
-            models: [{ kind: "model", model: "dupe" }],
-          },
-          {
-            id: "dupe",
-            name: "Dupe Combo Again",
-            models: [{ kind: "model", model: "dupe" }],
-          },
-        ],
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "dupe" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => [
+            {
+              id: "dupe",
+              name: "Dupe Combo",
+              models: [{ kind: "model", model: "dupe" }],
+            },
+            {
+              id: "dupe",
+              name: "Dupe Combo Again",
+              models: [{ kind: "model", model: "dupe" }],
+            },
+          ],
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 2 });
     } finally {
       console.warn = origWarn;
@@ -345,17 +404,21 @@ describe("catalog model bare vs combo", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: async () => [{ id: "dupe" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => [
-          {
-            id: "dupe",
-            name: "Dupe Combo",
-            models: [{ kind: "model", model: "dupe" }],
-          },
-        ],
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "dupe" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => [
+            {
+              id: "dupe",
+              name: "Dupe Combo",
+              models: [{ kind: "model", model: "dupe" }],
+            },
+          ],
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 1 });
     } finally {
       console.warn = origWarn;
