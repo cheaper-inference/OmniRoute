@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { isComboRequestScopedFailure } =
+const { isComboRequestScopedFailure, isContextOverflowFailure } =
   await import("../../open-sse/services/combo/comboPredicates.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 
@@ -69,3 +69,54 @@ test("#21507: 413 response in combo cleanly falls over to next candidate target"
   const data = await result.json();
   assert.equal(data.choices[0].message.content, "Success from larger model");
 });
+
+// A protected priority target (fallbackOnlyOnQuotaExhaustion) stops the combo on a
+// non-quota failure; a 413 that is not a context overflow is request-scoped and must
+// still fall over. The 502 row is the control: same setup, the protected stop holds.
+for (const [status, message, advances] of [
+  [413, "Request entity too large", true],
+  [502, "Bad gateway", false],
+] as const) {
+  test(`#21507: protected priority target ${advances ? "falls over" : "stops"} on HTTP ${status}`, async () => {
+    assert.equal(isContextOverflowFailure(message), false);
+    const combo = {
+      name: `combo-${status}-protected-21507`,
+      strategy: "priority",
+      models: [
+        {
+          kind: "model" as const,
+          model: "openai/primary",
+          providerId: "openai",
+          fallbackOnlyOnQuotaExhaustion: true,
+        },
+        { kind: "model" as const, model: "anthropic/backup", providerId: "anthropic" },
+      ],
+      config: { maxRetries: 0, retryDelayMs: 0 },
+    };
+    const calls: string[] = [];
+    const result = await handleComboChat({
+      body: {},
+      combo,
+      allCombos: [combo],
+      settings: null,
+      log: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
+      isModelAvailable: async () => true,
+      handleSingleModel: async (_body: unknown, modelStr: string): Promise<Response> => {
+        calls.push(modelStr);
+        if (modelStr === "openai/primary") {
+          return Response.json({ error: { message } }, { status });
+        }
+        return Response.json({ model: modelStr });
+      },
+    });
+
+    if (advances) {
+      assert.deepEqual(calls, ["openai/primary", "anthropic/backup"]);
+      assert.equal(result.status, 200);
+      assert.deepEqual(await result.json(), { model: "anthropic/backup" });
+    } else {
+      assert.deepEqual(calls, ["openai/primary"]);
+      assert.equal(result.status, status);
+    }
+  });
+}
