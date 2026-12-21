@@ -71,8 +71,8 @@ const CATEGORY_PREDICATES: Record<CallLogCategory, Predicate> = {
   rerank: [eq("request_type", "rerank"), eq("path", "/v1/rerank"), like("path", "%/rerank")],
   search: [eq("request_type", "search"), eq("path", "/v1/search"), like("path", "%/search")],
   images: [like("path", "%/images/%")],
-  videos: [like("path", "%/videos/%")],
-  music: [like("path", "%/music/%")],
+  videos: [eq("path", "/v1/videos"), like("path", "%/videos/%")],
+  music: [eq("path", "/v1/music"), like("path", "%/music/%")],
   chat: [
     like("path", "%/chat/completions"),
     like("path", "%/api/chat"),
