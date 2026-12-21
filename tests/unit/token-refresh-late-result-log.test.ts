@@ -70,8 +70,12 @@ test("a refresh that fails after the lane timeout logs the connection id and no 
   setRefreshLaneMaxMsForTest(50);
   const presented = fixtureToken("presented");
   const connectionId = "conn-late-failure";
-  const warnings: unknown[][] = [];
-  const log = { warn: (...args: unknown[]) => void warnings.push(args), error() {} };
+  // Two parameters, like the health check's log: anything after the message is dropped.
+  const warnings: string[][] = [];
+  const log = {
+    warn: (tag: string, msg: string) => void warnings.push([tag, msg]),
+    error() {},
+  };
   let failLate!: () => void;
   const result = await serializeRefresh(
     "claude",
@@ -92,5 +96,6 @@ test("a refresh that fails after the lane timeout logs the connection id and no 
   assert.equal(warnings.length, 1, "the late failure logs one line");
   const line = JSON.stringify(warnings[0]);
   assert.ok(line.includes(connectionId), "the line names the connection");
+  assert.ok(line.includes("(Error)"), "the line names the error type");
   assert.ok(!line.includes(presented), "the line carries no token value");
 });

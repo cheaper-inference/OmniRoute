@@ -152,10 +152,11 @@ export async function serializeRefresh<T>(
           (error) => {
             // Before the timeout the race hands this rejection to the caller.
             if (!timedOut) return;
+            // Everything in the message: a log with only (tag, msg) still prints it.
+            const reason = error instanceof Error ? error.name : typeof error;
             log?.warn?.(
               "TOKEN_REFRESH",
-              "Late refresh failed after the rotation-lane timeout; nothing was saved",
-              { provider, connectionId, reason: error instanceof Error ? error.name : typeof error }
+              `Late refresh for ${provider}/${connectionId ?? "unknown"} failed after the rotation-lane timeout (${reason}); nothing was saved`
             );
           }
         )
