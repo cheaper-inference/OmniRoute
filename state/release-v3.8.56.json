@@ -2,7 +2,62 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b589",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b589-40219eb84442",
+    "candidateSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+    "baseSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
+    "treeSha": "2309038d722dd7a3dad1e1d4415b3dae4a08839d",
+    "prs": [
+      {
+        "n": 22751,
+        "head": "8cac306f29a284befc7cf574f3af5421a21f4513",
+        "title": "fix(sse): preserve native vision for node-owned effort variants",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-21T14:26:20Z"
+      },
+      {
+        "n": 23702,
+        "head": "59ae91553cbd679e85db2332470c22da8c092624",
+        "title": "fix(resilience): list a walled account's credits in last-resort banked-reset mode",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T14:26:31Z"
+      },
+      {
+        "n": 21532,
+        "head": "e0abfdfbb4987e068418307c62af59760e114f60",
+        "title": "fix(combo): treat HTTP 413 as a request-scoped failure so combos fail over",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-21T14:26:42Z"
+      },
+      {
+        "n": 22951,
+        "head": "6901db092ff1ff75a1fa22faa6f400cbcd2d4212",
+        "title": "fix(sse): keep OpenRouter guardrail refusals scoped to the request",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-21T14:26:56Z"
+      },
+      {
+        "n": 22944,
+        "head": "4e573206812b1736659c8689d102631828810378",
+        "title": "fix(resilience): treat the Chinese ModelScope account-state 403 texts as connection-level",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-21T14:27:08Z"
+      },
+      {
+        "n": 23707,
+        "head": "61cf8ac880f88202f1ceb56a4d055b7bdda8ff4b",
+        "title": "fix(providers): keep the Claude prompt prefix stable on GitHub Copilot",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T14:27:31Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T14:29:42.191Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
@@ -79,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 588,
-    "ciRuns": 468,
+    "batchSeq": 589,
+    "ciRuns": 469,
     "landedPrs": 1115,
     "landedBatches": 421,
     "redBatches": 50,
@@ -88,22 +143,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T21:52:10.551Z",
-      "type": "batch-started",
-      "batchId": "b540",
-      "prs": [
-        20308
-      ],
-      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-      "detail": "1 PR(s) on a3e510290dae; window 9",
-      "labeledAt": {
-        "20308": "2026-12-19T21:45:25Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50544175516"
-    },
     {
       "at": "2026-12-19T22:13:56.215Z",
       "type": "checks-red",
@@ -2940,9 +2979,35 @@
       ],
       "sha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50818212348"
+    },
+    {
+      "at": "2026-12-21T14:29:45.699Z",
+      "type": "batch-started",
+      "batchId": "b589",
+      "prs": [
+        22751,
+        23702,
+        21532,
+        22951,
+        22944,
+        23707
+      ],
+      "sha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+      "detail": "6 PR(s) on c2f5beb9e9d6; window 9",
+      "labeledAt": {
+        "21532": "2026-12-21T14:26:42Z",
+        "22751": "2026-12-21T14:26:20Z",
+        "22944": "2026-12-21T14:27:08Z",
+        "22951": "2026-12-21T14:26:56Z",
+        "23702": "2026-12-21T14:26:31Z",
+        "23707": "2026-12-21T14:27:31Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50822473168"
     }
   ],
-  "updatedAt": "2026-12-21T14:07:57.690Z",
+  "updatedAt": "2026-12-21T14:29:47.414Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
