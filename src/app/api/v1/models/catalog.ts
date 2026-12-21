@@ -33,17 +33,11 @@ import { getAllModerationModels } from "@omniroute/open-sse/config/moderationReg
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
 import {
-  SUBQ_SYSTEMONE_MODEL,
-  SUBQ_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
-import {
-  TYPESAFE_SYSTEMONE_MODELS,
-  TYPESAFE_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/systemOneRegistry.ts";
-import {
-  NACE_SYSTEMONE_MODELS,
-  NACE_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
+  appendDecisionsCatalogModels,
+  filterGeminiDecisionsForKeyScope,
+  getGeminiDecisionsEligibility,
+  type GeminiDecisionEligibilityEntry,
+} from "./decisionsCatalog";
 import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
@@ -108,6 +102,7 @@ import { classifyModelSupportedEndpoints } from "@/shared/constants/modelSupport
 import {
   getModelsCatalogPrefixMode,
   isModelsDevEffortTiersEnabled,
+  isSystemOneGeminiBackendEnabled,
 } from "@/shared/utils/featureFlags";
 import {
   isProviderNodePrefixReserved,
@@ -458,6 +453,7 @@ type CatalogBase = CatalogBuildContext & {
   autoRowCount: number;
   modelsWithoutShadowing: Array<Record<string, unknown>> | undefined;
   qoderImageEligibility: Array<{ id: string; modelIds: string[] }>;
+  geminiDecisionsEligibility: GeminiDecisionEligibilityEntry[];
 };
 
 async function loadCatalogConnections(
@@ -478,11 +474,12 @@ async function loadCatalogConnections(
   // Catalog contexts and their callbacks can outlive this build. Keep only routing inputs.
   const connections = withEnvApiKeyCatalogConnections(activeConnections, dashboardConnections).map(
     (connection) => {
-      const { id, provider } = connection;
+      const { id, provider, authType } = connection;
       const alias = providerIdToAlias[provider] || provider;
       return {
         id,
         provider,
+        authType,
         providerSpecificData: {
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
         },
@@ -2052,31 +2049,16 @@ async function prepareCatalogBuild(
     });
   }
 
-  const nativeDecisionsModels = [
-    { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
-    ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
-    // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
-    ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
-      provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,
-      ...model,
-    })),
-  ];
-  for (const { provider, id: model, name } of nativeDecisionsModels) {
-    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
-    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
-    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
-    models.push({
-      id: `${provider}/${model}`,
-      object: "model",
-      created: timestamp,
-      owned_by: provider,
-      root: model,
-      name,
-      type: "decisions",
-      api_format: "systemone",
-      supported_endpoints: ["decisions"],
-    });
-  }
+  const storedGeminiApiKeyConnections = appendDecisionsCatalogModels({
+    connections,
+    models,
+    timestamp,
+    isProviderActive,
+    providerSupportsModel,
+    isModelHiddenBulk,
+    shouldHidePaid,
+    shouldHideByExposure,
+  });
 
   // Add custom models (user-defined)
   try {
@@ -2569,6 +2551,10 @@ async function prepareCatalogBuild(
     modelsWithoutShadowing,
     // Key scope has always checked the full listing ID, while the registry loop checks the raw ID.
     qoderImageEligibility: getQoderImageEligibility(qoderImageConnections, models),
+    geminiDecisionsEligibility: getGeminiDecisionsEligibility(
+      storedGeminiApiKeyConnections,
+      models
+    ),
   };
 }
 
@@ -2636,6 +2622,7 @@ function getSharedCatalogBase(
     visibility.hideNoThinkVariants,
     revealHidden,
     visibility.leanCatalog,
+    isSystemOneGeminiBackendEnabled(),
   ]);
   const cached = catalogBaseCache.get(cacheKey);
   if (cached) {
@@ -2770,12 +2757,13 @@ async function applyCatalogKeyScope(
       allowedIds.includes(id) ? modelIds : []
     )
   );
-  return finalModels.filter(
+  const afterQoder = finalModels.filter(
     (model) =>
       model.owned_by !== "qoder" ||
       model.type !== "image" ||
       (typeof model.id === "string" && eligibleQoderImageIds.has(model.id))
   );
+  return filterGeminiDecisionsForKeyScope(afterQoder, allowedIds, base.geminiDecisionsEligibility);
 }
 
 function createDefaultContextFallback({

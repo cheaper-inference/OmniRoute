@@ -230,7 +230,7 @@ import { resolveAutoRoutingState } from "./autoRouting";
 import {
   getChatEndpointMismatch,
   getRedirectComboPolicy,
-  isChatImageOnlyModel,
+  getSpecialtyOnlyChatRejection,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
@@ -855,15 +855,14 @@ async function handleAdmittedChat(
     });
   }
 
-  if (await isChatImageOnlyModel(modelStr)) {
-    log.warn("CHAT", `Rejecting image-generation model on chat endpoint: ${modelStr}`);
+  const specialtyPathname = new URL(request.url).pathname;
+  const specialtyRejection = await getSpecialtyOnlyChatRejection(modelStr, specialtyPathname);
+  if (specialtyRejection) {
+    log.warn("CHAT", specialtyRejection.logMessage);
     return logHandlerRejection(
-      errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `Model '${modelStr}' is an image-generation model and cannot be used on /v1/chat/completions. Use POST /v1/images/generations instead.`
-      ),
+      errorResponse(HTTP_STATUS.BAD_REQUEST, specialtyRejection.errorMessage),
       {
-        path: new URL(request.url).pathname,
+        path: specialtyPathname,
         model: modelStr,
         requestBody: body ?? null,
         apiKeyId: null,
