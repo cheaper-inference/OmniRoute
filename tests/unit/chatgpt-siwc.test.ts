@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -839,23 +839,26 @@ test("catalog respects account visibility/order; same-email registrations remain
 
 // #23635: without a per-conversation session the Responses API assigns a fresh prompt cache
 // key on every request, so multi-turn conversations never reuse the cached prefix.
+/**
+ * Runs one streaming ChatGPT request through `execute()` against a mocked `fetch`.
+ * @param t - Test context that owns the `fetch` mock.
+ * @param body - Client request body.
+ * @param providerSpecificData - Extra connection data merged after the plan scope.
+ * @returns The headers and parsed JSON body sent upstream.
+ */
 async function captureChatGptRequest(
-  t: { mock: { method: (...args: never[]) => unknown } },
+  t: TestContext,
   body: Record<string, unknown>,
   providerSpecificData: Record<string, unknown> = {}
 ) {
   const sent: { headers: Headers; body: Record<string, unknown> }[] = [];
-  (t.mock.method as (o: object, m: string, f: unknown) => unknown)(
-    globalThis,
-    "fetch",
-    async (_url: string, init: RequestInit) => {
-      sent.push({ headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
-      return new Response(
-        'event: response.completed\ndata: {"type":"response.completed","response":{"id":"resp_test","status":"completed","output":[]}}\n\n',
-        { headers: { "content-type": "text/event-stream" } }
-      );
-    }
-  );
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    sent.push({ headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
+    return new Response(
+      'event: response.completed\ndata: {"type":"response.completed","response":{"id":"resp_test","status":"completed","output":[]}}\n\n',
+      { headers: { "content-type": "text/event-stream" } }
+    );
+  });
   const result = await new ChatGptExecutor().execute({
     model: "live-model",
     stream: true,
@@ -872,6 +875,11 @@ async function captureChatGptRequest(
   return sent[0];
 }
 
+/**
+ * Builds a Responses body for one conversation turn, alternating user and assistant messages.
+ * @param texts - Message texts in conversation order, starting with the user.
+ * @returns A request body with fixed instructions.
+ */
 const turn = (...texts: string[]) => ({
   instructions: "You are a document assistant.",
   input: texts.map((text, i) => ({ role: i % 2 ? "assistant" : "user", content: text })),

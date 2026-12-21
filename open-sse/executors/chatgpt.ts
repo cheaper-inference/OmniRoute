@@ -105,6 +105,16 @@ export class ChatGptExecutor extends BaseExecutor {
     };
   }
 
+  /**
+   * Builds the public Responses payload and gives it a per-conversation `prompt_cache_key`.
+   * A client key is kept; otherwise one is derived from the turn-1 anchor (#23635), and the
+   * base executor repeats it as the `session_id` header.
+   * @param model - Upstream model id.
+   * @param body - Client request body.
+   * @param _stream - Unused; ChatGPT requests always stream.
+   * @param credentials - Connection credentials that scope the derived key per account.
+   * @returns The request body sent upstream.
+   */
   transformRequest(
     model: string,
     body: unknown,
@@ -112,9 +122,7 @@ export class ChatGptExecutor extends BaseExecutor {
     credentials?: ProviderCredentials | null
   ) {
     const request = prepareChatGptRequest(model, body);
-    // #23635: without a per-conversation key the Responses API picks a new one per request,
-    // so later turns never hit the prompt cache. Derive one from the turn-1 anchor; the base
-    // executor repeats it as the session_id header (applyCodexCacheSessionHeader).
+    // Without a stable key the Responses API picks a new one per request and later turns miss the cache.
     const clientKey = request.prompt_cache_key;
     if (typeof clientKey !== "string" || !clientKey.trim()) {
       const derived = deriveCodexConversationCacheKey(request, credentials);
