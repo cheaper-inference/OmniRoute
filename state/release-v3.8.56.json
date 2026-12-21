@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 584,
-    "ciRuns": 464,
+    "batchSeq": 585,
+    "ciRuns": 465,
     "landedPrs": 1109,
     "landedBatches": 416,
     "redBatches": 50,
@@ -108,22 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T20:44:48.863Z",
-      "type": "batch-started",
-      "batchId": "b536",
-      "prs": [
-        23608
-      ],
-      "sha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
-      "detail": "1 PR(s) on e054d6946a62; window 9; stacked on b535, compared with bc44ce827dbf",
-      "labeledAt": {
-        "23608": "2026-12-19T20:43:33Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50537469786"
-    },
     {
       "at": "2026-12-19T20:47:42.731Z",
       "type": "checks-green",
@@ -2963,9 +2947,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
+    },
+    {
+      "at": "2026-12-21T05:36:55.914Z",
+      "type": "batch-started",
+      "batchId": "b585",
+      "prs": [
+        18668
+      ],
+      "sha": "4f140e06286efb7f484da297c689d408fefa5ebd",
+      "detail": "1 PR(s) on 104f821b6e7f; window 9; stacked on b584, compared with ffae566d15dc",
+      "labeledAt": {
+        "18668": "2026-12-21T05:24:29Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50736433781"
     }
   ],
-  "updatedAt": "2026-12-21T05:22:39.569Z",
+  "updatedAt": "2026-12-21T05:36:57.342Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2976,5 +2976,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T05:22:34.649Z"
+  "lastFullReadAt": "2026-12-21T05:36:14.527Z",
+  "stack": [
+    {
+      "batchId": "b585",
+      "candidateRef": "omni-queue/release-v3.8.56/b585-4f140e06286e",
+      "candidateSha": "4f140e06286efb7f484da297c689d408fefa5ebd",
+      "baseSha": "104f821b6e7f2c03c2350c80b29fdb43db43fd0e",
+      "compareSha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
+      "treeSha": "37f6c417f03c14e47484cbbe867ae033b2441585",
+      "prs": [
+        {
+          "n": 18668,
+          "head": "d2b7400dd5306c6eb63e77376bfe8f92899bc919",
+          "title": "fix(combo): replace the recursive cooldown re-dispatch with a loop",
+          "author": "nguyencongbaongoc",
+          "labeledAt": "2026-12-21T05:24:29Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22843,
+          "head": "41afb7f6758441f3dd2c893a93db5ed01b57e455",
+          "title": "fix(providers): OpenCode v2 config, ZCode client pool and fast-fail, x-should-retry, bad-key 400, GPT-6.2 developer message (9 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-21T05:15:33Z"
+        }
+      ],
+      "startedAt": "2026-12-21T05:36:50.128Z",
+      "status": "testing"
+    }
+  ]
 }
