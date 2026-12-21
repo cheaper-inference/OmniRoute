@@ -395,7 +395,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15891: after a successful refresh, getRefreshRecoveryUpdate() re-reads the row's
     // rateLimitedUntil so it does not clear an active cooldown's diagnostics — a state
     // read, not connection selection or dispatch, class C like its siblings (3 -> 4).
-    "src/lib/tokenHealthCheck.ts": 4,
+    // #20809: the compare-and-swap guard re-reads the row's stored refresh token right
+    // before the refresh write, to skip it when another refresh already rotated the
+    // token. A state read, not connection selection or dispatch, class C (4 -> 5).
+    "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
