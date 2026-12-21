@@ -107,6 +107,28 @@ export function getAllSystemOneModels() {
 }
 
 /**
+ * Alibaba DashScope decision models (System One protocol). The upstream is the
+ * workspace's OpenAI-compatible surface — the general `dashscope.aliyuncs.com`
+ * host or a dedicated `ws-….maas.aliyuncs.com` business space — rewritten to
+ * `…/compatible-mode/v1/systemone`. The URL therefore comes from the `alibaba`
+ * connection's base URL (falling back to the general host), while the model id
+ * only travels in the JSON body.
+ */
+export const ALIBABA_SYSTEMONE_PROVIDER_ID = "alibaba";
+const ALIBABA_SYSTEMONE_PREFIXES = ["alibaba/", "dashscope/"];
+/**
+ * DashScope decision model ids documented today (`decision-model` stable,
+ * `decision-model-preview`). Allow-listed because the id is forwarded verbatim
+ * as the request body `model`; unknown ids are rejected instead of proxied.
+ */
+export const ALIBABA_SYSTEMONE_MODELS: ReadonlySet<string> = new Set([
+  "decision-model",
+  "decision-model-preview",
+]);
+/** Model ids travel only inside the JSON body; keep them to a conservative charset. */
+const ALIBABA_SYSTEMONE_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+
+/**
  * Liquid AI's native decisions API (d1, d1.2, d1.2-ultra), on the same System One wire
  * as TypeSafe. The key comes from the `liquid` connection; the model id only travels
  * in the JSON body.
@@ -125,6 +147,7 @@ const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   NACE_SYSTEMONE_PROVIDER_ID,
   ...LUNAROUTE_SYSTEM_ONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
+  ...ALIBABA_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
 ]);
 
 export function isSystemOneBuiltinPrefix(prefix: string): boolean {
@@ -141,6 +164,7 @@ export type SystemOneBackend =
   | "liquid"
   | "nace"
   | "custom"
+  | "alibaba"
   | "lunaroute";
 
 export interface SystemOneTarget {
@@ -168,6 +192,19 @@ function resolveCloudflareTarget(model: string): SystemOneTarget | null | undefi
     backend: "cloudflare",
     provider: CLOUDFLARE_SYSTEMONE_PROVIDER_ID,
     upstreamModel,
+    upstreamUrl: "",
+  };
+}
+
+function resolveAlibabaTarget(model: string): SystemOneTarget | null | undefined {
+  const prefix = ALIBABA_SYSTEMONE_PREFIXES.find((p) => model.startsWith(p));
+  if (!prefix) return undefined;
+  const id = model.slice(prefix.length);
+  if (!ALIBABA_SYSTEMONE_MODEL_ID.test(id) || !ALIBABA_SYSTEMONE_MODELS.has(id)) return null;
+  return {
+    backend: "alibaba",
+    provider: ALIBABA_SYSTEMONE_PROVIDER_ID,
+    upstreamModel: id,
     upstreamUrl: "",
   };
 }
@@ -234,6 +271,8 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   }
   const cloudflare = resolveCloudflareTarget(trimmed);
   if (cloudflare !== undefined) return cloudflare;
+  const alibaba = resolveAlibabaTarget(trimmed);
+  if (alibaba !== undefined) return alibaba;
   const ollamaLocal = resolveOllamaLocalTarget(trimmed);
   if (ollamaLocal !== undefined) return ollamaLocal;
   const lunaroutePrefix = LUNAROUTE_SYSTEM_ONE_PREFIXES.find((p) => trimmed.startsWith(p));

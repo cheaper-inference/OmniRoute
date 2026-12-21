@@ -149,9 +149,6 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   huggingchat: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()),
   hc: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()), // Alias
   "yuanbao-web": () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()),
-  "tencent-aistudio-web": () =>
-    import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()),
-  tasw: () => import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()), // Alias
   ybw: () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()), // Alias
   "notrack-web": () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()),
   ntw: () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()), // Alias
@@ -212,6 +209,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   chatplayground: () => import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor()),
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
+  "google-ai-ultra-hermes": () =>
+    import("./googleAiUltra.ts").then((m) => new m.GoogleAiUltraExecutor()),
   "inf-code": () => import("./inf-code.ts").then((m) => new m.InfCodeExecutor("inf-code")),
 };
 

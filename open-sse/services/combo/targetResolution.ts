@@ -663,6 +663,14 @@ async function resolveContinuitySticky(
 }
 
 /**
+ * Context-fit tiering keeps the strategy order among the targets that fit: Auto
+ * keeps its score order (#19257) and priority keeps the saved order (#22071).
+ */
+function keepsStrategyOrderInContextTiering(strategy: string): boolean {
+  return strategy === "priority" || getStrategyTraits(strategy).ordering === "auto";
+}
+
+/**
  * Continuity + eligibility filters: cache-strategy affinity, session stickiness,
  * eval-score ordering, request compatibility and per-combo context requirements.
  *
@@ -729,7 +737,7 @@ async function applyContinuityFilters(
   const compatibility = resolveTargetRequestCompatibility(orderedTargets, body, log, undefined, {
     failOpen: isEnabledInConfigOrSettings(config, settings, "compatFilterFailOpen"),
     ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
-    preserveStrategyOrder: getStrategyTraits(deps.strategy).ordering === "auto",
+    preserveStrategyOrder: keepsStrategyOrderInContextTiering(deps.strategy),
   });
   orderedTargets = applyTargetFilter(orderedTargets, compatibility.targets, jevOwnsOrder);
   // #6238: keep the targets the compat pre-filter rejected so the dispatch loop

@@ -40,13 +40,18 @@ const vibeConfigSchema = z.object({
   model: z.string().trim().min(1),
 });
 
-async function readOptionalFile(filePath: string): Promise<string> {
+/** `null` when the file does not exist, so a rollback can remove what it created. */
+async function readIfPresent(filePath: string): Promise<string | null> {
   try {
     return await fs.readFile(filePath, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
+}
+
+async function readOptionalFile(filePath: string): Promise<string> {
+  return (await readIfPresent(filePath)) ?? "";
 }
 
 async function writeAtomic(filePath: string, content: string): Promise<void> {
@@ -59,6 +64,53 @@ async function writeAtomic(filePath: string, content: string): Promise<void> {
   } catch (error) {
     await fs.unlink(tempPath).catch(() => undefined);
     throw error;
+  }
+}
+
+type FileChange = { filePath: string; previous: string | null; next: string };
+
+/**
+ * Replace every file or none. `config.toml` names the endpoint and `.env` holds
+ * its key, so a failure half-way puts the files already replaced back as they
+ * were: an endpoint must never stay behind with another endpoint's key, or none.
+ */
+async function commitFiles(changes: FileChange[]): Promise<void> {
+  const replaced: FileChange[] = [];
+  try {
+    for (const change of changes) {
+      await writeAtomic(change.filePath, change.next);
+      replaced.push(change);
+    }
+  } catch (error) {
+    for (const { filePath, previous } of replaced.reverse()) {
+      try {
+        if (previous === null) await fs.rm(filePath, { force: true });
+        else await writeAtomic(filePath, previous);
+      } catch (rollbackError) {
+        logger.error({ err: rollbackError }, "Failed to roll back a Mistral Vibe config file");
+      }
+    }
+    throw error;
+  }
+}
+
+// One writer per Vibe home. Apply and Reset read both files, back one up and
+// replace both; interleaved, two requests pair one's endpoint with the other's key.
+const vibeHomeQueues = new Map<string, Promise<void>>();
+
+async function withVibeHomeLock<T>(home: string, operation: () => Promise<T>): Promise<T> {
+  const previous = vibeHomeQueues.get(home) ?? Promise.resolve();
+  let release: () => void = () => undefined;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vibeHomeQueues.set(home, current);
+  await previous;
+  try {
+    return await operation();
+  } finally {
+    release();
+    if (vibeHomeQueues.get(home) === current) vibeHomeQueues.delete(home);
   }
 }
 
@@ -130,21 +182,25 @@ export async function POST(request: Request): Promise<Response> {
     if (writeError) return writeError;
 
     const apiKey = await resolveApiKey(validation.data.keyId, validation.data.apiKey);
-    const [currentToml, currentEnv] = await Promise.all([
-      readOptionalFile(configPath),
-      readOptionalFile(envPath),
-    ]);
-    const nextToml = applyMistralVibeConfig(currentToml, {
-      baseUrl: normalizeBaseUrl(validation.data.baseUrl),
-      model: validation.data.model,
-      apiKeyEnvVar: MISTRAL_VIBE_API_KEY_ENV_VAR,
-    });
-    const nextEnv = upsertVibeEnvKey(currentEnv, MISTRAL_VIBE_API_KEY_ENV_VAR, apiKey);
+    await withVibeHomeLock(path.dirname(configPath), async () => {
+      const [currentToml, currentEnv] = await Promise.all([
+        readIfPresent(configPath),
+        readIfPresent(envPath),
+      ]);
+      const nextToml = applyMistralVibeConfig(currentToml ?? "", {
+        baseUrl: normalizeBaseUrl(validation.data.baseUrl),
+        model: validation.data.model,
+        apiKeyEnvVar: MISTRAL_VIBE_API_KEY_ENV_VAR,
+      });
+      const nextEnv = upsertVibeEnvKey(currentEnv ?? "", MISTRAL_VIBE_API_KEY_ENV_VAR, apiKey);
 
-    await fs.mkdir(path.dirname(configPath), { recursive: true });
-    await createBackup(MISTRAL_VIBE_TOOL_ID, configPath);
-    await writeAtomic(configPath, nextToml);
-    await writeAtomic(envPath, nextEnv);
+      await fs.mkdir(path.dirname(configPath), { recursive: true });
+      await createBackup(MISTRAL_VIBE_TOOL_ID, configPath);
+      await commitFiles([
+        { filePath: configPath, previous: currentToml, next: nextToml },
+        { filePath: envPath, previous: currentEnv, next: nextEnv },
+      ]);
+    });
 
     try {
       saveCliToolLastConfigured(MISTRAL_VIBE_TOOL_ID);
@@ -175,20 +231,32 @@ export async function DELETE(request: Request): Promise<Response> {
     const writeError = guardCliConfigWrite(configPath, { toolLabel: "Mistral Vibe" });
     if (writeError) return writeError;
 
-    const [currentToml, currentEnv] = await Promise.all([
-      readOptionalFile(configPath),
-      readOptionalFile(envPath),
-    ]);
-    if (!currentToml && !currentEnv) {
+    const hadConfig = await withVibeHomeLock(path.dirname(configPath), async () => {
+      const [currentToml, currentEnv] = await Promise.all([
+        readIfPresent(configPath),
+        readIfPresent(envPath),
+      ]);
+      const changes: FileChange[] = [];
+      if (currentToml) {
+        await createBackup(MISTRAL_VIBE_TOOL_ID, configPath);
+        changes.push({
+          filePath: configPath,
+          previous: currentToml,
+          next: resetMistralVibeConfig(currentToml),
+        });
+      }
+      if (currentEnv) {
+        changes.push({
+          filePath: envPath,
+          previous: currentEnv,
+          next: removeVibeEnvKey(currentEnv, MISTRAL_VIBE_API_KEY_ENV_VAR),
+        });
+      }
+      await commitFiles(changes);
+      return changes.length > 0;
+    });
+    if (!hadConfig) {
       return NextResponse.json({ success: true, message: "No config file to reset" });
-    }
-
-    if (currentToml) {
-      await createBackup(MISTRAL_VIBE_TOOL_ID, configPath);
-      await writeAtomic(configPath, resetMistralVibeConfig(currentToml));
-    }
-    if (currentEnv) {
-      await writeAtomic(envPath, removeVibeEnvKey(currentEnv, MISTRAL_VIBE_API_KEY_ENV_VAR));
     }
 
     try {

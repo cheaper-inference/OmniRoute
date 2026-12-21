@@ -1,3 +1,4 @@
+import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
 import {
   releaseRecoveredAccountGate,
   syncCodexQuotaObservation,
@@ -36,6 +37,9 @@ import {
   getProviderLimitsSyncSpacingMs,
 } from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
+import { skipsIdleSweep } from "./providerLimits/idleAntigravitySweep";
+import type { LimitsReadOptions } from "./providerLimits/readOptions";
+import { isNetworkFailureMessage, isUsageAuthError } from "./providerLimits/usageErrorMessages";
 import {
   registerCodexQuotaRecoveryRefresh,
   runCodexQuotaRefresh,
@@ -95,6 +99,7 @@ import {
   sanitizeUsageQuotasForProvider,
 } from "./providerLimits/quotaNormalize";
 import { getCachedLiveModelIds, refreshLiveModelIds } from "./providerLimits/liveModelIds";
+import { resyncKiroCatalogOnPlanChange } from "./providerLimits/kiroPlanResync";
 import { normalizeExcludedModelPatterns } from "@/domain/connectionModelRules";
 import { hasArgonDecision, resolveArgonEligibility } from "./providerLimits/argonOverride";
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
@@ -115,6 +120,8 @@ export { shouldAttemptRotatingRefresh } from "./providerLimits/credentialRefresh
 export { getProviderLimitsConcurrency };
 import { usageUnavailableMessage } from "./providerLimits/usageUnavailableMessage";
 export { usageUnavailableMessage };
+import { prepareAntigravityLockRecovery } from "./providerLimits/antigravityFamilyLockRecovery";
+export { clearRecoveredAntigravityFamilyLocks } from "./providerLimits/antigravityFamilyLockRecovery";
 type JsonRecord = Record<string, unknown>;
 type SyncSource = "manual" | "scheduled";
 
@@ -325,30 +332,6 @@ export async function refreshAndUpdateCredentials(
   return refreshAndUpdateCredentialsWithResolver(connection, getCredentialRefreshExecutor, opts);
 }
 
-function isUsageAuthError(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  const m = message.toLowerCase();
-  return (
-    m.includes("token expired") ||
-    m.includes("unauthorized") ||
-    m.includes("re-authenticate") ||
-    m.includes("access denied") ||
-    m.includes("invalidated") ||
-    m.includes("401")
-  );
-}
-
-function isNetworkFailureMessage(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  return (
-    message.includes("fetch failed") ||
-    message.includes("ECONNREFUSED") ||
-    message.includes("ETIMEDOUT") ||
-    message.includes("Proxy unreachable") ||
-    message.includes("UND_ERR_CONNECT_TIMEOUT")
-  );
-}
-
 function isAccountScopedProxyResolution(proxyInfo: unknown): boolean {
   if (!isRecord(proxyInfo)) return false;
   if (!proxyInfo.proxy) return false;
@@ -396,13 +379,6 @@ export function quotaPathShouldMarkExpired(
 
   return true;
 }
-
-const TERMINAL_STATUSES_FOR_QUOTA_RECOVERY = new Set([
-  "credits_exhausted",
-  "banned",
-  "expired",
-  "deactivated",
-]);
 
 function isTerminalStatusForQuotaRecovery(testStatus: string | null | undefined): boolean {
   if (!testStatus) return false;
@@ -1190,8 +1166,10 @@ async function fetchLiveProviderLimitsWithOptions(
   connectionId: string,
   options: {
     forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
     allowRotatingRefresh?: boolean;
     includeResetCredits?: boolean;
+    includeWeeklySummary?: boolean;
     readStartedAt?: string;
   } = {}
 ): Promise<{
@@ -1225,6 +1203,9 @@ async function fetchLiveProviderLimitsWithOptions(
     };
   }
 
+  const antigravityLocks = prepareAntigravityLockRecovery(connection, options);
+  options = antigravityLocks.options;
+
   if (connection.authType !== "oauth") {
     // L3: route the API-key usage/quota fetch through the connection's proxy context,
     // mirroring the OAuth branch below (proxyInfo?.proxy ?? null). Without this, API-key
@@ -1257,6 +1238,7 @@ async function fetchLiveProviderLimitsWithOptions(
     connection = await syncClaudeExtraUsageStateIfNeeded(connection, usage);
     connection = await syncClaudeBootstrapIfNeeded(connection, usage);
     connection = await syncAntigravitySubscriptionIfNeeded(connection, usage);
+    connection = await antigravityLocks.clearRecovered(connection, usage);
     connection = await maybeClearRecoveredQuotaState(connection, usage);
     return { connection, usage };
   }
@@ -1432,6 +1414,7 @@ async function fetchLiveProviderLimitsWithOptions(
     connection = await syncClaudeExtraUsageStateIfNeeded(connection, result.usage);
     connection = await syncClaudeBootstrapIfNeeded(connection, result.usage);
     connection = await syncAntigravitySubscriptionIfNeeded(connection, result.usage);
+    connection = await antigravityLocks.clearRecovered(connection, result.usage);
     // Observations remain valid across a newer same-owner failure; recovery does not.
     connection = await runWithCodexConnectionFence(
       codexFence,
@@ -1455,7 +1438,7 @@ async function fetchLiveProviderLimitsWithOptions(
 export function fetchAndPersistProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
+  opts: LimitsReadOptions = {}
 ) {
   return runCodexQuotaRefresh(connectionId, () =>
     persistLiveProviderLimits(connectionId, source, opts)
@@ -1465,7 +1448,7 @@ export function fetchAndPersistProviderLimits(
 async function persistLiveProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
+  opts: LimitsReadOptions = {}
 ): Promise<{
   connection: ProviderConnectionLike;
   usage: JsonRecord;
@@ -1479,6 +1462,7 @@ async function persistLiveProviderLimits(
       forceRefresh: source === "manual",
       allowRotatingRefresh: opts.allowRotatingRefresh,
       includeResetCredits: opts.includeResetCredits,
+      includeWeeklySummary: opts.includeWeeklySummary,
       readStartedAt,
     });
   return runWithCodexConnectionFence(codexFence ?? null, () => {
@@ -1514,6 +1498,7 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   const { usage, codexFence, appServerBinding, appServerAccountKey } =
     await fetchLiveProviderLimitsWithOptions(connection.id, {
       forceRefresh,
+      includeWeeklySummary: source === "manual",
     });
   const nextCache = toProviderLimitsCacheEntry(
     usage,
@@ -1521,6 +1506,12 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
     cacheReadObservedAt(connection, usage, readStartedAt)
   );
   const cache = mergeProviderLimitsCacheEntry(connection.provider, nextCache, existingCache);
+  resyncKiroCatalogOnPlanChange(
+    connection.provider,
+    connection.id,
+    existingCache?.plan,
+    cache.plan
+  );
   return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
@@ -1563,10 +1554,14 @@ export async function syncAllProviderLimits(
     concurrency = getProviderLimitsConcurrency(),
     connectionIds,
   } = options;
+  // The scheduled sweep leaves banned accounts alone: each poll of a banned org adds one
+  // more upstream rejection. Manual syncs and per-card reads still poll them live; a usage
+  // read never lifts the ban itself (maybeClearRecoveredQuotaState keeps terminal statuses).
+  const skipBanned = source === "scheduled";
   const connections = filterConnectionsById(
     await getActiveSupportedUsageConnections(),
     connectionIds
-  );
+  ).filter((c) => !(skipBanned && c.testStatus === "banned") && !skipsIdleSweep(c, source));
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};

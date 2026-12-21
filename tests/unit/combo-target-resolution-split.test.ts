@@ -500,12 +500,13 @@ test("Jev returns cooldown diagnostics when every candidate has an open breaker"
   }
 });
 
-// #19257: Auto's fitting head must survive the compat filter even when an
-// undersized target is in the pool and a later fitting target has an override;
-// declared strategies keep the #13870 override-first tiering.
+// #19257 / #22071: the fitting head of Auto (score order) and of priority (saved
+// order) must survive the compat filter even when an undersized target is in the
+// pool and a later fitting target has an override. Other declared strategies keep
+// the #13870 override-first tiering.
 for (const [strategy, expectedHead] of [
   ["auto", "unit-19257-g/flash"],
-  ["priority", "unit-19257-c/luna"],
+  ["priority", "unit-19257-g/flash"],
 ] as const) {
   test(`#19257 ${strategy} pipeline puts ${expectedHead} first with an undersized tail target`, async () => {
     saveModelsDevCapabilities({

@@ -500,7 +500,7 @@
   },
   "open-sse/services/usage.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/services/usage/glm.ts": {
@@ -520,7 +520,7 @@
   },
   "open-sse/transformer/responsesTransformer.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/translator/helpers/schemaCoercion.ts": {
@@ -858,11 +858,6 @@
       "count": 1
     }
   },
-  "src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/providers/[id]/models/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 9
@@ -919,11 +914,6 @@
     }
   },
   "src/app/api/v1/audio/speech/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/v1/embeddings/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }

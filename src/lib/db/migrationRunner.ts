@@ -374,8 +374,8 @@ function getAppliedRecords(db: SqliteAdapter): Array<{ version: string; name: st
 /**
  * Reopen a narrowly selected migration when the table it creates is physically absent.
  *
- * Historical databases can carry `074_discovery_results` or the rehomed
- * `081_inspector_custom_hosts` in the ledger without the table itself (for example after a
+ * Historical databases can carry `073_per_model_token_limits`, `074_discovery_results` or the
+ * rehomed `081_inspector_custom_hosts` in the ledger without the table itself (for example after a
  * version-slot collision or an incomplete manual recovery). Treating either marker as
  * authoritative leaves an incomplete schema. A same-named view does not count as the table;
  * replaying the owning migration fails closed instead of silently advancing.
@@ -384,6 +384,8 @@ function getAppliedRecords(db: SqliteAdapter): Array<{ version: string; name: st
  * column/rebuild migrations continue to use targeted idempotency checks elsewhere.
  */
 const REQUIRED_PHYSICAL_MIGRATIONS = [
+  // The old 073 guard recorded 073 without its tables; 196 then failed on every start.
+  { version: "073", name: "per_model_token_limits", tableName: "api_key_token_limits" },
   { version: "074", name: "discovery_results", tableName: "discovery_results" },
   { version: "081", name: "inspector_custom_hosts", tableName: "inspector_custom_hosts" },
 ] as const;
@@ -611,12 +613,6 @@ function isSchemaAlreadyApplied(
         hasColumn(db, "version_manager", "provider_expose") &&
         hasColumn(db, "version_manager", "last_sync_at")
       );
-    case "073":
-      // Plan 21 D27 fix: guard memory_vec migration. Without this case, an
-      // unmarked re-run of 073_memory_vec.sql would have its ALTER TABLE fail
-      // mid-file and skip the CREATE INDEX that follows, leaving the index
-      // missing on DBs that re-execute the script after a partial first run.
-      return hasColumn(db, "memories", "needs_reindex");
     case "085":
       // Retroactive guard for quota_pools migration renumbered from 077 → 085
       // (077 collided with 077_api_key_stream_default_mode). DBs that already

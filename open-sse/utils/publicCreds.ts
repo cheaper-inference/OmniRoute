@@ -222,6 +222,12 @@ const EMBEDDED_DEFAULTS = {
   // InfCode (Token Infinity) — public OAuth client id (PKCE browser flow, no
   // secret). Verified from the official Tokfinity.infcode VSIX extension.
   infcode_id: [6, 3, 8, 10, 29, 11, 16],
+  // Google AI Ultra (Hermes desktop client — public OAuth client ID).
+  google_ai_ultra_id: [
+    92, 91, 92, 88, 66, 88, 64, 71, 84, 24, 73, 67, 79, 90, 0, 14, 27, 79, 80, 5, 85, 86, 29, 1, 94,
+    17, 17, 12, 74, 69, 69, 6, 84, 14, 18, 95, 69, 83, 90, 6, 93, 95, 68, 91, 31, 90, 4, 93, 0, 6,
+    76, 11, 6, 12, 74, 26, 84, 26, 30, 11, 27, 17, 0, 27, 0, 0, 67, 4, 91, 1, 3, 4,
+  ],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

@@ -20,6 +20,7 @@ import {
 } from "../config/errorConfig.ts";
 import {
   getCodeBuddyBadRequestMatch,
+  shouldAbortFallbackOnCodeBuddyRestriction,
   getOpencodeModelUnavailableMatch,
   getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
@@ -93,6 +94,7 @@ import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
@@ -193,6 +195,7 @@ import {
 export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimit429.ts";
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
 import {
   declaredUpstreamResetAt,
@@ -200,14 +203,19 @@ import {
   upstreamResetAtField,
 } from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
-import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
+  CREDITS_EXHAUSTED_SIGNALS,
+  isFreeQuotaExhausted403,
+} from "./accountFallback/creditExhaustionSignals.ts";
+import {
+  isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
 } from "./accountFallback/creditsExhaustedForStatus.ts";
 export { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import { isMistralAmbiguous401 } from "./accountFallback/mistralAmbiguousAuth.ts";
 import { parseClineTryAgainInMs } from "./accountFallback/clineTryAgainIn.ts";
+import { parseTryAgainInMs } from "../utils/proseRetryDelay.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { boundedMap } from "@/lib/quota/boundedMap";
 // #16797: providerErrorRules.ts stays free of src/ imports; its opt-in flags
@@ -602,9 +610,10 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\binvalid.*message.*format/i,
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
-  // Assistant prefill rejected: the body must end with a user turn (request shape).
+  // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
   /\bdoes\s+not\s+support\s+assistant\s+message\s+prefill\b/i,
   /\bconversation\s+must\s+end\s+with\s+a\s+user\s+message\b/i,
+  /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
   /function.*name.*(?:blank|empty|missing)/i,
@@ -2003,6 +2012,11 @@ export function parseDetailedRetryFromErrorText(
   const clineMs = parseClineTryAgainInMs(msg, provider, MAX_PROVIDER_COOLDOWN_MS);
   if (clineMs !== null) return bodyHint(clineMs);
 
+  // #20533: any provider's "Try again in 42 seconds" (SAP, OpenAI-style 429s). A number is
+  // required, so a vague "try again in a moment" never matches; capped like "Please retry in Ns".
+  const tryAgainMs = parseTryAgainInMs(msg);
+  if (tryAgainMs !== null) return bodyHint(Math.min(tryAgainMs, MAX_SHORT_RETRY_HINT_MS));
+
   const countdownMs = parseRelativeCountdownProseMs(msg);
   if (countdownMs !== undefined) return bodyHint(countdownMs);
 
@@ -2670,6 +2684,19 @@ export function checkFallbackError(
       };
     }
 
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) must halt
+    // retries, sibling account rotation, and combo fallback immediately.
+    if (
+      shouldAbortFallbackOnCodeBuddyRestriction(provider, status, errorStr, structuredError?.code)
+    ) {
+      return {
+        shouldFallback: false,
+        cooldownMs: 0,
+        reason: RateLimitReason.AUTH_ERROR,
+        permanent: true,
+      };
+    }
+
     // DashScope unpaid account (400 Arrearage / 403 AccessDenied.Unpurchased): park the key as
     // credits_exhausted instead of retrying a dead key every few seconds.
     if (
@@ -2745,19 +2772,42 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
+      // The reset date in the body only sets the cooldown for Anthropic accounts; every other
+      // provider keeps the fixed credit cooldown below (COOLDOWN_MS.paymentRequired).
+      const resetHintMs = isAnthropicCreditProvider(provider)
+        ? parseIsoDateTimeResetMs(errorStr, MAX_PROVIDER_COOLDOWN_MS, Date.now(), provider)
+        : null;
+      const recoverableUsageLimit =
+        status === 400 &&
+        resetHintMs !== null &&
+        isAnthropicCreditProvider(provider) &&
+        isAnthropicUsageLimitWithReset(errorStr);
+      // A free-quota 403 locks only the model: nothing shows the quota belongs to the account.
+      // Unanchored credit text stays this quota cooldown: parking needs the anchor.
+      const connectionCreditExhausted =
+        !recoverableUsageLimit &&
+        !isFreeQuotaExhausted403(status, provider, errorStr) &&
+        isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
+        (!isPassthroughCreditScope(provider) ||
+          isMoonshotAccountBalanceExhausted(errorStr) ||
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
       return {
         shouldFallback: true,
-        cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
+        cooldownMs: resetHintMs ?? COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown unless reset date supplied
         reason: RateLimitReason.QUOTA_EXHAUSTED,
-        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
-        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        ...(!isPassthroughCreditScope(provider) ||
-        isMoonshotAccountBalanceExhausted(errorStr) ||
-        (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr))
-          ? { creditsExhausted: true }
+        ...(resetHintMs
+          ? {
+              usedUpstreamRetryHint: true,
+              retryHintSource: "body_iso_reset" as const,
+              quotaResetHintMs: resetHintMs,
+            }
           : {}),
+        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
+        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted,
+        // except self-recovering usage limits that advertise a reset date.
+        ...(connectionCreditExhausted ? { creditsExhausted: true } : {}),
       };
     }
 
@@ -2819,7 +2869,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&
@@ -3108,6 +3158,11 @@ export function checkFallbackError(
 
   // 400/422 — context overflow / malformed or rejected request shape / model access denied
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
+    // xAI / Gemini bad key: the 400 is an auth failure, handled like a 401 (rotate, no cooldown).
+    // It is read from the upstream error's fields; errorStr counts only when it is that body as JSON.
+    if (isBadKey400(provider, status, structuredError?.upstreamBody, errorStr)) {
+      return { shouldFallback: true, cooldownMs: 0, reason: RateLimitReason.AUTH_ERROR };
+    }
     const modelUnavailable = getOpencodeModelUnavailableMatch(provider, status, headers, errorStr);
     if (modelUnavailable) return ruleScopedResult(modelUnavailable);
     const codebuddyBlocked = getCodeBuddyBadRequestMatch(

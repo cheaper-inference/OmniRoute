@@ -387,14 +387,32 @@ function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string 
   return cheaperInferenceTargetFormat(alias, bareModelId);
 }
 
+/**
+ * Copilot (github / ghe-copilot) ids served only on /responses, whatever the catalog says:
+ * the codex ids (9router#102) and the MAI Code family (#18825), which Copilot rejects on
+ * /chat/completions with 400 no_available_model_endpoints even when /models lists that endpoint.
+ */
+export const COPILOT_RESPONSES_ONLY_MODEL_ID = /codex|^mai-code-/i;
+
+const COMMAND_CODE_OWN_PREFIXES = /^(?:(?:command-code|cmd)\/)+/i;
+
+/**
+ * Strip the provider prefix: "openai/gpt-5.6-luna" → "gpt-5.6-luna". Command Code ids can
+ * arrive with the own prefix repeated or in another case (`cmd/cmd/claude-opus-5`,
+ * `CMD/claude-opus-5`). The executor strips all of them (normalizeCommandCodeWireModel) to
+ * pick the endpoint, so the body format must too.
+ */
+function stripTargetFormatPrefix(aliasOrId: string, alias: string, modelId: string): string {
+  if (alias === "cmd") return modelId.replace(COMMAND_CODE_OWN_PREFIXES, "");
+  const prefix = [`${aliasOrId}/`, `${alias}/`].find((value) => modelId.startsWith(value));
+  return prefix ? modelId.slice(prefix.length) : modelId;
+}
+
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
   // Accept either the public alias ("cmd") or the raw provider id ("command-code"),
   // mirroring getProviderModels (same pattern as #2798/#3870).
   const alias = PROVIDER_ID_TO_ALIAS[aliasOrId] || aliasOrId;
-  // Strip provider prefix if present: "openai/gpt-5.6-luna" → "gpt-5.6-luna"
-  const prefixes = [`${aliasOrId}/`, `${alias}/`];
-  const prefix = prefixes.find((value) => modelId.startsWith(value));
-  const bareModelId = prefix ? modelId.slice(prefix.length) : modelId;
+  const bareModelId = stripTargetFormatPrefix(aliasOrId, alias, modelId);
   const found = PROVIDER_MODELS[alias]?.find((m) => m.id === bareModelId);
   const curatedFormat = digitalOceanTargetFormat(alias, bareModelId) ?? found?.targetFormat;
   if (curatedFormat) return curatedFormat;
@@ -442,12 +460,12 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   ) {
     return "openai-responses";
   }
-  // The gh executors send any *codex* id to /responses (9router#102);
-  // keep the body in Responses shape too, or an uncatalogued codex id goes out as
-  // a chat-completions body on the Responses endpoint.
+  // The gh executors send any *codex* or mai-code-* id to /responses (9router#102, #18825);
+  // keep the body in Responses shape too, or an uncatalogued id of either family goes out
+  // as a chat-completions body on the Responses endpoint.
   if (
     (alias === "gh" || alias === "ghe-copilot") &&
-    /codex/i.test(bareModelId) &&
+    COPILOT_RESPONSES_ONLY_MODEL_ID.test(bareModelId) &&
     !/gemini/i.test(bareModelId)
   ) {
     return "openai-responses";

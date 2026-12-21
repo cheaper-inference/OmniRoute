@@ -1,3 +1,4 @@
+import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -887,7 +888,49 @@ export class CodexExecutor extends BaseExecutor {
       };
     }
 
-    if (isCodexAppServerRequired(nextInput.credentials)) {
+    const appServerRequired = isCodexAppServerRequired(nextInput.credentials);
+    if (persistentIntent.active && !appServerRequired) {
+      const invariantFailure = validateSharedPersistentInvariants(persistentIntent);
+      const failure = invariantFailure ?? {
+        ok: false as const,
+        status: 400,
+        code: "persistent_unsupported_transport" as const,
+        message: `Codex OAuth HTTP/WebSocket does not support Persistent mode; use an eligible OpenAI Responses connection or codex-app-server >= ${CODEX_APP_SERVER_MIN_PERSISTENT_VERSION}.`,
+      };
+      return {
+        response: Response.json(
+          buildErrorBody(failure.status, failure.message, undefined, { code: failure.code }),
+          { status: failure.status }
+        ),
+        url: "",
+        headers: {},
+        transformedBody: nextInput.body,
+      };
+    }
+
+    if (isAstraRequest(nextInput.model)) {
+      const selected = nextInput.credentials.astraCatalog;
+      if (selected?.status === "available" && selected.revalidate)
+        selected.status = await selected.revalidate(nextInput.credentials.connectionId);
+      const reason = validateAstraRequest(
+        nextInput,
+        appServerRequired,
+        getApiKeyCodexServiceTier(nextInput.credentials),
+        getCodexRequestDefaults(nextInput.credentials.providerSpecificData).reasoningEffort,
+        scopeCodexServiceTierDefault(
+          getCodexRequestDefaults(nextInput.credentials.providerSpecificData).serviceTier,
+          nextInput.model
+        )
+      );
+      if (reason)
+        return {
+          response: Response.json(buildErrorBody(400, reason), { status: 400 }),
+          url: "",
+          headers: {},
+          transformedBody: null,
+        };
+    }
+    if (appServerRequired) {
       // The app-server adapter does not forward service tiers. Never silently
       // ignore an API-key override (especially a cost-controlling Standard mode).
       if (getApiKeyCodexServiceTier(nextInput.credentials)) {
@@ -910,25 +953,6 @@ export class CodexExecutor extends BaseExecutor {
         });
       }
       return this.appServer.execute(nextInput);
-    }
-
-    if (persistentIntent.active) {
-      const invariantFailure = validateSharedPersistentInvariants(persistentIntent);
-      const failure = invariantFailure ?? {
-        ok: false as const,
-        status: 400,
-        code: "persistent_unsupported_transport" as const,
-        message: `Codex OAuth HTTP/WebSocket does not support Persistent mode; use an eligible OpenAI Responses connection or codex-app-server >= ${CODEX_APP_SERVER_MIN_PERSISTENT_VERSION}.`,
-      };
-      return {
-        response: Response.json(
-          buildErrorBody(failure.status, failure.message, undefined, { code: failure.code }),
-          { status: failure.status }
-        ),
-        url: "",
-        headers: {},
-        transformedBody: nextInput.body,
-      };
     }
 
     try {
@@ -1040,7 +1064,8 @@ export class CodexExecutor extends BaseExecutor {
       nextInput.credentials
     )) as Record<string, unknown>;
     applyCodexCacheSessionHeader(headers, transformedBody, nextInput.credentials);
-    transformedBody.model = getCodexUpstreamModel(transformedBody.model || nextInput.model);
+    // transformRequest has resolved the catalog ID. Preserve literal suffixed IDs.
+    transformedBody.model ||= getCodexUpstreamModel(nextInput.model);
     delete transformedBody.stream;
     delete transformedBody.stream_options;
 
@@ -1551,8 +1576,9 @@ export class CodexExecutor extends BaseExecutor {
 
     // Store: regular Codex Responses rejects store=true with
     // "Store must be set to false", while /responses/compact rejects the
-    // store field entirely. Default regular requests to false unless the
-    // provider explicitly opts in (e.g. API-key accounts that support persistence).
+    // store field entirely. Native Codex OAuth accounts always get
+    // store=false; the opt-in is only meaningful for API-key Codex accounts
+    // that support persistence.
     // Ref: sub2api openai_codex_transform.go line 75-80
     const explicitStoreSetting =
       credentials?.providerSpecificData &&
@@ -1560,12 +1586,16 @@ export class CodexExecutor extends BaseExecutor {
       !Array.isArray(credentials.providerSpecificData)
         ? credentials.providerSpecificData.openaiStoreEnabled
         : undefined;
+    const oauthCodexCredentials = Boolean(credentials?.accessToken);
+    const canUseStoreOptIn = Boolean(credentials?.apiKey) && !oauthCodexCredentials;
     if (isCompactRequest) {
       delete body.store;
-    } else if (explicitStoreSetting === true) {
+    } else if (explicitStoreSetting === true && canUseStoreOptIn) {
       body.store = true;
     } else {
-      // backend rejects store=true ("Store must be set to false"), so default to false.
+      // The native Codex backend rejects store=true ("Store must be set to
+      // false"); an OAuth connection can carry a persisted opt-in from an
+      // imported or previously-edited profile, so ignore it here.
       body.store = false;
     }
 

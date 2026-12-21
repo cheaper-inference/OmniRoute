@@ -8,7 +8,7 @@
 import {
   DEFAULT_VIBE_ACP_BINARY,
   isAllowedVibeAcpBinaryName,
-  isMistralVibeTransportMode,
+  readMistralVibeTransportMode,
   type MistralVibeTransportMode,
 } from "../../config/mistralVibe.ts";
 import { resolveVibeAcpBinary } from "../../services/mistralVibeBinary.ts";
@@ -35,8 +35,7 @@ export interface VibeAcpTurnOptions {
 export function resolveVibeTransportMode(
   credentials?: ProviderCredentials
 ): MistralVibeTransportMode {
-  const mode = credentials?.providerSpecificData?.transportMode;
-  return isMistralVibeTransportMode(mode) ? mode : "acp";
+  return readMistralVibeTransportMode(credentials?.providerSpecificData);
 }
 
 type OpenAIMessage = { role?: unknown; content?: unknown };
@@ -77,6 +76,69 @@ export function buildVibePromptText(body: unknown): string {
     else lines.push(`[User]\n${text}`);
   }
   return lines.join("\n\n") || "(empty)";
+}
+
+/** What an OpenAI chat body carries that the single text prompt of ACP cannot. */
+export interface VibeAcpDroppedInput {
+  /** Image content parts. */
+  images: number;
+  /** Any other non-text content part: audio, file, video. */
+  otherParts: number;
+  /** Entries of the request's `tools` array. */
+  tools: number;
+  /** The request set `tool_choice`. */
+  toolChoice: boolean;
+  /** Tool calls the assistant made earlier in the conversation. */
+  toolCalls: number;
+}
+
+function countDroppedParts(content: unknown, dropped: VibeAcpDroppedInput): void {
+  if (!Array.isArray(content)) return;
+  for (const part of content) {
+    const type = part && typeof part === "object" ? (part as Record<string, unknown>).type : null;
+    if (typeof type !== "string" || type === "text") continue;
+    if (type.includes("image")) dropped.images += 1;
+    else dropped.otherParts += 1;
+  }
+}
+
+/**
+ * Count what `buildVibePromptText` leaves out of the prompt. Counts only: the
+ * result is logged, so it must never hold a URL, a tool name or any text.
+ */
+export function countVibeAcpDroppedInput(body: unknown): VibeAcpDroppedInput {
+  const record =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+  const dropped: VibeAcpDroppedInput = {
+    images: 0,
+    otherParts: 0,
+    tools: Array.isArray(record.tools) ? record.tools.length : 0,
+    toolChoice: record.tool_choice !== undefined && record.tool_choice !== null,
+    toolCalls: 0,
+  };
+  const messages = Array.isArray(record.messages) ? record.messages : [];
+  for (const message of messages) {
+    if (!message || typeof message !== "object") continue;
+    const { content, tool_calls: toolCalls } = message as Record<string, unknown>;
+    countDroppedParts(content, dropped);
+    if (Array.isArray(toolCalls)) dropped.toolCalls += toolCalls.length;
+  }
+  return dropped;
+}
+
+/** The counts as one log fragment, or null when the prompt carries the whole request. */
+export function describeVibeAcpDroppedInput(dropped: VibeAcpDroppedInput): string | null {
+  const counts: Array<[string, number]> = [
+    ["images", dropped.images],
+    ["other_parts", dropped.otherParts],
+    ["tools", dropped.tools],
+    ["tool_choice", dropped.toolChoice ? 1 : 0],
+    ["tool_calls", dropped.toolCalls],
+  ];
+  const present = counts.filter(([, count]) => count > 0);
+  return present.length ? present.map(([name, count]) => `${name}=${count}`).join(" ") : null;
 }
 
 /**

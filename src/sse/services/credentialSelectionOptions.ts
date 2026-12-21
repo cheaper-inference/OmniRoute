@@ -33,6 +33,7 @@ export interface ModelAvailabilitySelectionHooks {
 
 export interface CredentialSelectionOptions {
   serviceKind?: ConnectionMediaKind;
+  codexClientVersion?: string;
   modelAvailability?: ModelAvailabilitySelectionHooks;
   /** Provenance of the effective allowlist; does not alter authorization. */
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];
@@ -59,6 +60,8 @@ export interface CredentialSelectionOptions {
   explicitConnectionPin?: boolean;
   /** forcedConnectionId came from a combo's per-account expansion: fresh-session admission applies. */
   comboExpandedConnection?: boolean;
+  /** Configured combo pin opted into fresh-session admission, without releasing the pin. */
+  comboPinnedSessionAdmission?: boolean;
   /** The combo's session stickiness bound this conversation to forcedConnectionId. */
   comboStickyConnection?: boolean;
   excludeConnectionIds?: string[] | null;

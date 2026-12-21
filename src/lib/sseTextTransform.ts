@@ -322,6 +322,37 @@ export function checkIfStopSignal(json: any): boolean {
   return false;
 }
 
+/**
+ * True when a frame is a Chat Completions chunk carrying a `choices[].finish_reason`.
+ *
+ * That ends one choice, not the stream: upstreams can still send text for it (or for another
+ * choice) before `[DONE]` (#23281).
+ *
+ * @param json - A parsed SSE data payload.
+ * @returns Whether the frame is a Chat Completions finish chunk.
+ */
+export function isChatCompletionsFinish(json: unknown): boolean {
+  if (!json || typeof json !== "object") return false;
+  const frame = json as { type?: unknown; choices?: unknown };
+  if (typeof frame.type === "string" || !Array.isArray(frame.choices)) return false;
+  return frame.choices.some(
+    (choice: unknown) => !!(choice as { finish_reason?: unknown } | null)?.finish_reason
+  );
+}
+
+/**
+ * Stop-signal check for `createSseTextTransform`, honouring `deferChatFinishDrain`.
+ *
+ * @param json - A parsed SSE data payload.
+ * @param deferChatFinish - When true, a Chat Completions `finish_reason` is not a stop, so
+ *   held tails keep their holdback and drain at `[DONE]` or the end of the stream instead.
+ * @returns Whether the frame should be processed and drained as a stop signal.
+ */
+function isStreamStopSignal(json: unknown, deferChatFinish: boolean): boolean {
+  if (deferChatFinish && isChatCompletionsFinish(json)) return false;
+  return checkIfStopSignal(json);
+}
+
 export function checkIfSnapshot(json: any): boolean {
   if (!json || typeof json !== "object") return false;
   if (typeof json.type === "string") {
@@ -349,8 +380,17 @@ export function createSseTextTransform(
   ) => string,
   onFlush?: (lastJson: any, isJsonStream?: boolean, lastContentJson?: any) => any,
   onCancel?: () => void,
-  opts?: { processToolArgs?: boolean; releaseResponsesLane?: (index: string) => void }
+  opts?: {
+    processToolArgs?: boolean;
+    releaseResponsesLane?: (index: string) => void;
+    /**
+     * Do not treat a Chat Completions `finish_reason` as a stop: no `isStopSignal` for the
+     * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
+     */
+    deferChatFinishDrain?: boolean;
+  }
 ): TransformStream {
+  const deferChatFinish = opts?.deferChatFinishDrain === true;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8");
   let lineBuffer = "";
@@ -453,7 +493,7 @@ export function createSseTextTransform(
 
           let matched = false;
 
-          const isStopSignal = checkIfStopSignal(json);
+          const isStopSignal = isStreamStopSignal(json, deferChatFinish);
           const isSnapshot = checkIfSnapshot(json);
 
           // Recursively sanitize string properties, skipping recognized system metadata
