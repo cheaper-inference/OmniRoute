@@ -67,7 +67,11 @@ import {
   getSelectableModelAliases,
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
-import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  getAllActiveSyncedModels,
+  type ActiveSyncedCatalog,
+} from "@/lib/db/models/activeSyncedCatalog";
+import { isAliasTargetMissingFromLiveCatalog } from "./catalogAliasTargets";
 import { getCachedRawProviderConnections, getCachedProviderNodes } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
@@ -134,10 +138,7 @@ import {
   getTokenLimit,
   hasContextLengthEnvOverride,
 } from "@omniroute/open-sse/services/contextManager";
-import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
-import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveCatalogSsoRequest } from "./catalogSsoRequest";
 import type { ComboModelStep } from "@/lib/combos/steps";
 import {
   type CustomModelEntry,
@@ -306,23 +307,6 @@ function contextFallbackModelId(model: any): string | undefined {
     model.root ||
     (typeof model.id === "string" ? model.id.split("/").pop() : undefined)
   );
-}
-
-async function resolveCatalogSsoRequest(request: Request): Promise<Request | Response> {
-  if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) !== "sso_user") return request;
-  // Recheck the bearer and stamped identity before using the shadow key. The
-  // raw OIDC JWT has no API-key metadata and would expose an unfiltered list.
-  const authRejection = await enforceClientApiRouteAuth(request);
-  if (authRejection) return authRejection;
-  const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
-  const shadowSecret = oid ? getSsoShadowSecret(oid) : null;
-  if (!shadowSecret) return errorResponse(401, "Invalid API key");
-  const headers = new Headers(request.headers);
-  headers.set("authorization", `Bearer ${shadowSecret}`);
-  headers.delete("x-api-key");
-  headers.delete(AUTHZ_HEADER_AUTH_KIND);
-  headers.delete(AUTHZ_HEADER_AUTH_ID);
-  return new Request(request, { headers });
 }
 
 /**
@@ -2383,6 +2367,8 @@ async function prepareCatalogBuild(
   try {
     const modelAliases = await getSelectableModelAliases();
     const aliasBacked = extractAliasBackedModels(modelAliases);
+    // One synced-catalog read per provider for the stale-target check below.
+    const aliasTargetCatalogs = new Map<string, Promise<ActiveSyncedCatalog>>();
     for (const { providerKey, modelId } of aliasBacked) {
       await maybeYieldCatalogBuild();
       const canonicalProviderId = resolveCanonicalProviderId(providerKey);
@@ -2449,6 +2435,20 @@ async function prepareCatalogBuild(
         (bareModelId !== modelId && shouldHideByExposure(canonicalProviderId, bareModelId))
       )
         continue;
+      // Last: it reads the provider's synced catalog, so run it only for rows that would
+      // otherwise be emitted. Same live-catalog check dispatch applies: skip built-in
+      // provider targets a fresh synced catalog no longer lists (e.g. retired models).
+      // Custom nodes keep their explicitly aliased ids.
+      if (
+        !nodePrefix &&
+        (await isAliasTargetMissingFromLiveCatalog(
+          canonicalProviderId,
+          modelId,
+          aliasTargetCatalogs
+        ))
+      ) {
+        continue;
+      }
 
       const aliasId = `${alias}/${bareModelId}`;
       const rawPrefixedId = `${providerKey}/${modelId}`;
