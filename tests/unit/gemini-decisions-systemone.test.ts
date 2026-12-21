@@ -286,21 +286,32 @@ test("supports Gemini multimodal parts, structured state, choices[] shorthand, a
     },
   ]);
 
-  // Direct Decisions typed content block arrays are also accepted verbatim after validation.
-  const directBlocks = buildGeminiDecisionRequest("gemini-decision-2", {
-    state: [
-      { type: "text", text: "Voice note and photo" },
-      { type: "audio", mime_type: "audio/mp3", uri: "files/clip_01" },
-      { type: "video", mime_type: "video/mp4", data: "ZmFrZXZpZGVv" },
-    ],
+  // Typed content blocks inside state.parts are validated and preserve text-block whitespace.
+  const typedBlocks = buildGeminiDecisionRequest("gemini-decision-2", {
+    state: {
+      parts: [
+        { text: "Invoice " },
+        { type: "text", text: "  line1\nline2  " },
+        { type: "audio", mime_type: "audio/mp3", uri: "files/clip_01" },
+        { type: "video", mime_type: "video/mp4", data: "ZmFrZXZpZGVv" },
+      ],
+    },
     questions: { q: { type: "noul", instructions: "ok?" } },
   });
-  assert.ok("url" in directBlocks);
-  assert.deepEqual(directBlocks.body.input, [
-    { type: "text", text: "Voice note and photo" },
+  assert.ok("url" in typedBlocks);
+  assert.deepEqual(typedBlocks.body.input, [
+    { type: "text", text: "Invoice " },
+    { type: "text", text: "  line1\nline2  " },
     { type: "audio", mime_type: "audio/mp3", uri: "files/clip_01" },
     { type: "video", mime_type: "video/mp4", data: "ZmFrZXZpZGVv" },
   ]);
+
+  // Blank-only text parts are still rejected with 400.
+  const blankText = buildGeminiDecisionRequest("gemini-decision-2", {
+    state: { parts: [{ text: "   \n\t  " }] },
+    questions: { q: { type: "noul", instructions: "ok?" } },
+  });
+  assert.ok("status" in blankText && blankText.status === 400);
   assert.deepEqual(built.body.questions, {
     damaged: { type: "noul", instructions: "Is damage visible?" },
     action: {

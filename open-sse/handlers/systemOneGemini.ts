@@ -75,13 +75,17 @@ function mimeToDecisionBlockType(mimeType: string): MediaBlockType | null {
   return null;
 }
 
+function nonBlankText(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
 function normalizeTypedContentBlock(
   item: Record<string, unknown>,
   label: string
 ): CheckResult<Record<string, unknown>> {
   const blockType = item.type;
   if (blockType === "text") {
-    const text = nonEmpty(item.text);
+    const text = nonBlankText(item.text);
     return text
       ? { ok: true, value: { type: "text", text } }
       : { ok: false, message: `${label} (text) requires non-empty text` };
@@ -163,40 +167,15 @@ function normalizeGeminiPart(raw: unknown, label: string): CheckResult<Record<st
   const file = asRecord(item.file_data ?? item.fileData);
   if (file) return normalizeFilePart(file, label);
 
-  const text = nonEmpty(item.text);
+  const text = nonBlankText(item.text);
   if (text) return { ok: true, value: { type: "text", text } };
   return { ok: false, message: `${label} must provide text, inline_data, or file_data` };
 }
 
-function normalizeContentBlockArray(
-  rawBlocks: unknown[],
-  labelPrefix: string,
-  normalizer: (raw: unknown, label: string) => CheckResult<Record<string, unknown>>
-): CheckResult<Record<string, unknown>[]> {
-  if (rawBlocks.length === 0) {
-    return { ok: false, message: `${labelPrefix} must contain at least one item` };
-  }
-  const blocks: Record<string, unknown>[] = [];
-  for (let i = 0; i < rawBlocks.length; i++) {
-    const normalized = normalizer(rawBlocks[i], `${labelPrefix}[${i}]`);
-    if (normalized.ok === false) return normalized;
-    blocks.push(normalized.value);
-  }
-  return { ok: true, value: blocks };
-}
-
 function buildGeminiInput(state: unknown): CheckResult<unknown> {
   if (typeof state === "string") return { ok: true, value: state };
-  if (Array.isArray(state)) {
-    return normalizeContentBlockArray(state, "state", (raw, label) => {
-      const item = asRecord(raw);
-      return item
-        ? normalizeTypedContentBlock(item, label)
-        : { ok: false, message: `${label} must be an object` };
-    });
-  }
   const record = asRecord(state);
-  if (!record) return { ok: false, message: "state must be a string, array, or object" };
+  if (!record) return { ok: false, message: "state must be a string or object" };
 
   if (Array.isArray(record.parts)) {
     const extraKeys = Object.keys(record).filter((key) => key !== "parts");
@@ -206,7 +185,16 @@ function buildGeminiInput(state: unknown): CheckResult<unknown> {
         message: `state with parts cannot include extra top-level keys (${extraKeys.join(", ")})`,
       };
     }
-    return normalizeContentBlockArray(record.parts, "state.parts", normalizeGeminiPart);
+    if (record.parts.length === 0) {
+      return { ok: false, message: "state.parts must contain at least one item" };
+    }
+    const blocks: Record<string, unknown>[] = [];
+    for (let i = 0; i < record.parts.length; i++) {
+      const normalized = normalizeGeminiPart(record.parts[i], `state.parts[${i}]`);
+      if (normalized.ok === false) return normalized;
+      blocks.push(normalized.value);
+    }
+    return { ok: true, value: blocks };
   }
 
   return { ok: true, value: JSON.stringify(record) };
