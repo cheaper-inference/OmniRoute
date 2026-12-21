@@ -1,1 +1,1 @@
-- **fix(routing):** Honor no-replay responses at global fallback so a failed business request is not sent to a second model.
+- **fix(routing):** Respect no-replay responses before global fallback and transient retries ([#23667](https://github.com/cheaper-inference/OmniRoute/pull/23667)) — thanks @xiaoyaner0201

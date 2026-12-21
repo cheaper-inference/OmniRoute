@@ -18,6 +18,33 @@ test.after(async () => {
   await harness.cleanup();
 });
 
+test("a custom JSON global fallback returning 502 receives exactly one request", async () => {
+  await seedConnection("openai");
+  await seedConnection("claude", { providerSpecificData: { apiType: "custom-json" } });
+  const model = "no-replay-at-fallback";
+  await combosDb.createCombo({
+    name: model,
+    strategy: "priority",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  });
+  await settingsDb.updateSettings({ globalFallbackModel: "claude/claude-sonnet-4.6" });
+  const attempts: string[] = [];
+  globalThis.fetch = async (_url, init) => {
+    const target = JSON.parse(String(init?.body)).model;
+    attempts.push(target);
+    return Response.json(
+      { error: { message: "Endpoint unavailable", type: "server_error" } },
+      { status: target === "gpt-4.1" ? 503 : 502 }
+    );
+  };
+  const response = await handleChat(
+    buildRequest({ body: { model, stream: false, messages: [{ role: "user", content: model }] } })
+  );
+  assert.deepEqual(attempts, ["gpt-4.1", "claude-sonnet-4.6"]);
+  assert.equal(response.status, 503, "a failed fallback leaves the original combo error intact");
+});
+
 for (const status of [502, 503]) {
   for (const marked of [true, false]) {
     test(`global fallback ${marked ? "stops on a no-replay" : "accepts an ordinary"} ${status}`, async () => {
