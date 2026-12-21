@@ -514,7 +514,8 @@ function canApplyCheaperInferenceVariantThinking(
 // (the no-think/ alias, the /v1beta Gemini thinkingLevel) or from a reasoning rule whose target is
 // none. A disabled thinking object in the routed body (the client's, the /v1/messages alias, the
 // classifier shim) is not touched, unless a forced none rule cleared it, and neither is a disabled
-// that comes with no effort opt-out (a saved model default) or from the operator's custom budget.
+// that a saved model default adds after the translation (with or without an effort opt-out) or
+// that comes from the operator's custom budget.
 // The Chat no-think/ alias replaces the client's object there, so that object no longer counts,
 // and an enabled object does not count either: when the disabled comes with one, operator AUTO
 // mode stripped it and kept only the opt-out.
@@ -567,13 +568,17 @@ function clientRequestedEffortOptOut(
   );
 }
 
-function dropUnverifiedEffortOptOut(body: Body, opts: PrepareUpstreamBodyOptions): Body {
+function dropUnverifiedEffortOptOut(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  translatedDisabled: boolean
+): Body {
   const { provider, rawBody } = opts;
   if (!provider || acceptsThinkingDisabled(provider)) return body;
   // A custom operator budget sets the thinking field itself, so its disabled is the operator's.
   if (getThinkingBudgetConfig().mode === ThinkingMode.CUSTOM) return body;
-  const thinking = body?.thinking as Record<string, unknown> | undefined;
-  if (!thinking || typeof thinking !== "object" || thinking.type !== "disabled") return body;
+  // Only a disabled the translation produced is the opt-out's: a saved model default's stays.
+  if (!translatedDisabled || !hasDisabledThinkingObject(body)) return body;
   const source = (opts.clientRawRequest?.body as Body | undefined) ?? rawBody;
   if (!source || typeof source !== "object") return body;
   if (!clientRequestedEffortOptOut(source, rawBody, provider)) return body;
@@ -618,7 +623,9 @@ function buildAdaptiveEffortContext(
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
-  const translatedBody = applySavedModelRequestDefaults(opts, applyAttemptModelModifiers(opts));
+  const modifiedBody = applyAttemptModelModifiers(opts);
+  const translatedDisabled = hasDisabledThinkingObject(modifiedBody);
+  const translatedBody = applySavedModelRequestDefaults(opts, modifiedBody);
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =
@@ -651,7 +658,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
-  bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts);
+  bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
