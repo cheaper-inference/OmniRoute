@@ -24,6 +24,36 @@ function asJsonRecord(value: unknown): JsonRecord | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
 }
 
+// Measurement only: Claude→Kiro drops historical assistant thinking blocks on translation,
+// redacted ones included.
+// Do not rewrite the request or discount similarly named fields inside tool arguments.
+const KIRO_DISCARDED_BLOCK_TYPES = new Set<unknown>(["thinking", "redacted_thinking"]);
+
+export function contextMessagesForEstimate(messages: unknown, omitKiroThinking: boolean): unknown {
+  if (!omitKiroThinking || !Array.isArray(messages)) return messages;
+  return messages.map((message) => {
+    if (message?.role !== "assistant" || !Array.isArray(message.content)) return message;
+    return {
+      ...message,
+      content: message.content.filter(
+        (block: unknown) => !KIRO_DISCARDED_BLOCK_TYPES.has(asJsonRecord(block)?.type)
+      ),
+    };
+  });
+}
+
+/**
+ * The body the context estimate measures. Claude→Kiro gets a shallow copy whose `messages`
+ * leave out what contextMessagesForEstimate() drops. Every other pair gets the same object back.
+ */
+export function bodyForContextEstimate<T extends JsonRecord | null | undefined>(
+  requestBody: T,
+  omitKiroThinking: boolean
+): T {
+  if (!omitKiroThinking || !requestBody || !Array.isArray(requestBody.messages)) return requestBody;
+  return { ...requestBody, messages: contextMessagesForEstimate(requestBody.messages, true) } as T;
+}
+
 export type FinalInputTokenBreakdown = {
   messages: number;
   tools: number;

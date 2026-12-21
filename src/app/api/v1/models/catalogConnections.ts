@@ -23,11 +23,12 @@ export async function loadCatalogConnections(
   // Catalog contexts and their callbacks can outlive this build. Keep only routing inputs.
   const connections = withEnvApiKeyCatalogConnections(activeConnections, dashboardConnections).map(
     (connection) => {
-      const { id, provider } = connection;
+      const { id, provider, authType } = connection;
       const alias = providerIdToAlias[provider] || provider;
       return {
         id,
         provider,
+        authType,
         providerSpecificData: {
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
         },

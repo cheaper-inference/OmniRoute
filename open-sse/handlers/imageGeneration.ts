@@ -88,6 +88,7 @@ import * as geminiInline from "./imageGeneration/providers/geminiInline.ts";
 import { handleAlibabaImageGeneration } from "./imageGeneration/providers/alibabaImage.ts";
 import { handleAiHordeImageGeneration } from "./imageGeneration/providers/aihorde.ts";
 import { handleCodexImagesApi } from "./imageGeneration/providers/codexImages.ts";
+import { MAX_CODEX_IMAGES_PER_REQUEST } from "./imageGeneration/providers/codexImagesTransport.ts";
 import { handleZenmuxImageGeneration } from "./imageGeneration/providers/zenmux.ts";
 import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage.ts";
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
@@ -2808,6 +2809,17 @@ async function handleCodexImageGeneration({
 
   const requestedCount =
     Number.isInteger(body.n) && (body.n as number) > 0 ? (body.n as number) : 1;
+  // Same limit and answer as the dedicated Codex Images path: each image is one upstream call.
+  if (requestedCount > MAX_CODEX_IMAGES_PER_REQUEST) {
+    return saveImageErrorResult({
+      provider,
+      model,
+      status: 400,
+      startTime,
+      error: `n must be between 1 and ${MAX_CODEX_IMAGES_PER_REQUEST} for Codex image generation`,
+      path: logPath,
+    });
+  }
   if (log && requestedCount > 1) {
     log.warn(
       "IMAGE",

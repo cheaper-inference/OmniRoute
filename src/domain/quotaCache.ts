@@ -50,6 +50,7 @@ import {
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import { selectAntigravityQuotaWindowNames } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { isClaudeExtraUsageBypassingQuota } from "./claudeExtraUsageCap";
+import { omitDisplayOnlyQuotas } from "@omniroute/open-sse/services/usage/quota.ts";
 import { filterCodexQuotaWindows } from "@omniroute/open-sse/services/codexQuotaWindowPolicy.ts";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
@@ -303,7 +304,7 @@ function normalizeQuotas(rawQuotas: Record<string, unknown>): Record<string, Quo
 }
 
 export function normalizeConnectionQuotas(rawQuotas: Record<string, unknown>, provider: string) {
-  const quotas = normalizeQuotas(rawQuotas);
+  const quotas = normalizeQuotas(omitDisplayOnlyQuotas(rawQuotas));
   // Preserve unknown aggregate headroom through snapshots; raw usage retains the plan fraction.
   if (hasOllamaPurchasedCredits({ quotas: rawQuotas }, provider)) {
     for (const quota of Object.values(quotas)) quota.fractionReported = false;
@@ -825,9 +826,10 @@ function setQuotaCacheInner(
   rawModelQuotas: Record<string, unknown>,
   options: { complete?: boolean; observedAt?: number }
 ) {
-  // Display-only Codex windows (reserve pool) must never drive routing/exhaustion.
-  const rawQuotas =
-    provider === "codex" ? omitCodexDisplayOnlyQuotas(reportedQuotas) : reportedQuotas;
+  // Display-only rows (Codex reserve pool, Kilo coding plans) must never drive routing/exhaustion.
+  const rawQuotas = omitDisplayOnlyQuotas(
+    provider === "codex" ? omitCodexDisplayOnlyQuotas(reportedQuotas) : reportedQuotas
+  );
   const quotas = normalizeConnectionQuotas(rawQuotas, provider);
   const modelQuotas = normalizeQuotas(rawModelQuotas);
   // #4438 — capture the prior entry BEFORE overwriting the cache so we can skip
