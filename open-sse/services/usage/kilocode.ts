@@ -192,29 +192,32 @@ function extractTrpcData(value: unknown): unknown {
   return result?.data ?? null;
 }
 
+/** Parse a single subscription entry from codingPlans.listSubscriptions.
+ * Returns null for non-active or malformed entries. */
+function parseCodingPlanSubscriptionEntry(raw: unknown): CodingPlanSubscription | null {
+  const sub = toRecord(raw);
+  if (typeof sub.id !== "string" || !sub.id) return null;
+  if (sub.status !== "active") return null;
+  return {
+    id: sub.id,
+    planId: typeof sub.planId === "string" ? sub.planId : "",
+    planName: typeof sub.planName === "string" ? sub.planName : "Coding Plan",
+    providerId: typeof sub.providerId === "string" ? sub.providerId : "",
+    providerName: typeof sub.providerName === "string" ? sub.providerName : "",
+    status: typeof sub.status === "string" ? sub.status : "unknown",
+    canQueryUsage: sub.canQueryUsage === true,
+    currentPeriodEnd: typeof sub.currentPeriodEnd === "string" ? sub.currentPeriodEnd : null,
+  };
+}
+
 /** Parse coding plan subscriptions from the tRPC response.
  * Returns only active subscriptions that support usage querying. */
 export function parseCodingPlanSubscriptions(value: unknown): CodingPlanSubscription[] {
   const data = extractTrpcData(value);
   if (!Array.isArray(data)) return [];
-
-  const subscriptions: CodingPlanSubscription[] = [];
-  for (const entry of data) {
-    const sub = toRecord(entry);
-    if (typeof sub.id !== "string" || !sub.id) continue;
-    if (sub.status !== "active") continue;
-    subscriptions.push({
-      id: sub.id,
-      planId: typeof sub.planId === "string" ? sub.planId : "",
-      planName: typeof sub.planName === "string" ? sub.planName : "Coding Plan",
-      providerId: typeof sub.providerId === "string" ? sub.providerId : "",
-      providerName: typeof sub.providerName === "string" ? sub.providerName : "",
-      status: typeof sub.status === "string" ? sub.status : "unknown",
-      canQueryUsage: sub.canQueryUsage === true,
-      currentPeriodEnd: typeof sub.currentPeriodEnd === "string" ? sub.currentPeriodEnd : null,
-    });
-  }
-  return subscriptions;
+  return data
+    .map(parseCodingPlanSubscriptionEntry)
+    .filter((s): s is CodingPlanSubscription => s !== null);
 }
 
 /** Fetch the list of coding plan subscriptions. Returns empty array on failure. */
@@ -238,6 +241,25 @@ export async function fetchCodingPlanSubscriptions(
   }
 }
 
+/** Parse a single window entry from codingPlans.getUsage. Returns null if invalid. */
+function parseCodingPlanWindow(raw: unknown): CodingPlanWindow | null {
+  const win = toRecord(raw);
+  if (typeof win.id !== "string" || !win.id) return null;
+  const pct = toNumber(win.remainingPercent, Number.NaN);
+  if (!Number.isFinite(pct)) return null;
+  const periodRecord = toRecord(win.period);
+  const period =
+    typeof periodRecord?.unit === "string"
+      ? { unit: periodRecord.unit, value: toNumber(periodRecord.value, 1) }
+      : undefined;
+  return {
+    id: win.id,
+    remainingPercent: Math.max(0, Math.min(100, pct)),
+    resetsAt: parseResetTime(typeof win.resetsAt === "string" ? win.resetsAt : null),
+    period,
+  };
+}
+
 /** Parse coding plan usage windows from the tRPC response. */
 export function parseCodingPlanUsage(
   value: unknown,
@@ -249,24 +271,9 @@ export function parseCodingPlanUsage(
   const sub = toRecord(data?.subscription);
   if (!sub || !Array.isArray(sub.windows)) return null;
 
-  const windows: CodingPlanWindow[] = [];
-  for (const w of sub.windows) {
-    const win = toRecord(w);
-    if (typeof win.id !== "string" || !win.id) continue;
-    const pct = toNumber(win.remainingPercent, Number.NaN);
-    if (!Number.isFinite(pct)) continue;
-    windows.push({
-      id: win.id,
-      remainingPercent: Math.max(0, Math.min(100, pct)),
-      resetsAt: parseResetTime(typeof win.resetsAt === "string" ? win.resetsAt : null),
-      period: toRecord(win.period)?.unit
-        ? {
-            unit: String(toRecord(win.period).unit),
-            value: toNumber(toRecord(win.period).value, 1),
-          }
-        : undefined,
-    });
-  }
+  const windows = sub.windows
+    .map(parseCodingPlanWindow)
+    .filter((w): w is CodingPlanWindow => w !== null);
 
   if (windows.length === 0) return null;
   return { subscriptionId, planName, providerName, windows };
@@ -306,11 +313,10 @@ export async function fetchAllCodingPlanUsage(token: string): Promise<CodingPlan
     queryable.map((s) => fetchCodingPlanUsage(token, s.id, s.planName, s.providerName))
   );
 
-  const usage: CodingPlanUsage[] = [];
-  for (const r of results) {
-    if (r.status === "fulfilled" && r.value !== null) usage.push(r.value);
-  }
-  return usage;
+  return results
+    .filter((r): r is PromiseFulfilledResult<CodingPlanUsage> => r.status === "fulfilled")
+    .map((r) => r.value)
+    .filter((v): v is CodingPlanUsage => v !== null);
 }
 
 /** Build normalized usage response from successful balance fetch. */
@@ -440,6 +446,29 @@ async function fetchBalance(token: string): Promise<number> {
   return balance;
 }
 
+/** Format a window period as a compact label: "5h", "1w", "1mo". */
+function periodLabel(window: CodingPlanWindow): string {
+  if (!window.period) return window.id;
+  const { unit, value } = window.period;
+  const suffix = unit === "hour" ? "h" : unit === "week" ? "w" : unit === "month" ? "mo" : unit;
+  return `${value}${suffix}`;
+}
+
+/** Build a single quota entry from a coding plan window. */
+function codingPlanWindowQuota(plan: CodingPlanUsage, window: CodingPlanWindow): UsageQuota {
+  const pct = window.remainingPercent;
+  return {
+    used: 100 - pct,
+    total: 100,
+    remaining: pct,
+    remainingPercentage: pct,
+    resetAt: window.resetsAt,
+    unlimited: false,
+    fractionReported: true,
+    displayName: `${plan.planName} (${periodLabel(window)})`,
+  };
+}
+
 /**
  * Build quota entries from coding plan usage windows.
  * Each window becomes a quota entry keyed as `codingPlan_<providerId>_<windowId>`.
@@ -451,40 +480,46 @@ export function buildCodingPlanUsageResult(usage: CodingPlanUsage[]): {
   quotas: Record<string, UsageQuota>;
 } {
   const quotas: Record<string, UsageQuota> = {};
-
-  /** Format a window period as a compact label: "5h", "1w", "1mo". */
-  function periodLabel(window: CodingPlanWindow): string {
-    if (!window.period) return window.id;
-    const { unit, value } = window.period;
-    const suffix = unit === "hour" ? "h" : unit === "week" ? "w" : unit === "month" ? "mo" : unit;
-    return `${value}${suffix}`;
-  }
-
   for (const plan of usage) {
     const prefix = `codingPlan_${plan.providerName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     for (const window of plan.windows) {
-      const key = `${prefix}_${window.id}`;
-      const pct = window.remainingPercent;
-      quotas[key] = {
-        used: 100 - pct,
-        total: 100,
-        remaining: pct,
-        remainingPercentage: pct,
-        resetAt: window.resetsAt,
-        unlimited: false,
-        fractionReported: true,
-        displayName: `${plan.planName} (${periodLabel(window)})`,
-      };
+      quotas[`${prefix}_${window.id}`] = codingPlanWindowQuota(plan, window);
     }
   }
-
-  return {
-    plan: "Kilo Code",
-    quotas,
-  };
+  return { plan: "Kilo Code", quotas };
 }
 
-/** Fetch and normalize Kilo Code balance + Kilo Pass usage for connection. */
+/** Validate the connection token. Returns an error message or null if valid. */
+function validateKilocodeToken(
+  connection: Record<string, unknown> | undefined,
+  token: string | null
+): string | null {
+  if (connection?.["apiKey"] !== undefined && !token) {
+    return "Kilo Code balance uses Kilo Code OAuth account; separate API key not supported.";
+  }
+  if (!token) {
+    return "Kilo Code balance not available. Add Kilo Code account view usage.";
+  }
+  if (isAnonymousToken(token)) {
+    return "Kilo Code balance only available authenticated accounts. Free anonymous usage balance.";
+  }
+  return null;
+}
+
+/** Merge quota entries from all successful fetches into a single record. */
+function mergeUsageQuotas(
+  balance: number | null,
+  pass: KiloPassState | null,
+  codingPlans: CodingPlanUsage[]
+): Record<string, UsageQuota> {
+  const quotas: Record<string, UsageQuota> = {};
+  if (balance !== null) Object.assign(quotas, buildKilocodeUsageResult(balance).quotas);
+  if (pass !== null) Object.assign(quotas, buildKiloPassUsageResult(pass).quotas);
+  if (codingPlans.length > 0) Object.assign(quotas, buildCodingPlanUsageResult(codingPlans).quotas);
+  return quotas;
+}
+
+/** Fetch and normalize Kilo Code balance + Kilo Pass + Coding Plans usage. */
 export async function getKilocodeUsage(
   _connectionId: string | undefined,
   connection?: Record<string, unknown>
@@ -492,24 +527,9 @@ export async function getKilocodeUsage(
   { plan: string; quotas: Record<string, UsageQuota> } | { plan: string; message: string }
 > {
   const token = connection ? readAccessToken(connection) : null;
-  if (connection?.["apiKey"] !== undefined && !token) {
-    return {
-      plan: "Kilo Code",
-      message: "Kilo Code balance uses Kilo Code OAuth account; separate API key not supported.",
-    };
-  }
-  if (!token) {
-    return {
-      plan: "Kilo Code",
-      message: "Kilo Code balance not available. Add Kilo Code account view usage.",
-    };
-  }
-  if (isAnonymousToken(token)) {
-    return {
-      plan: "Kilo Code",
-      message:
-        "Kilo Code balance only available authenticated accounts. Free anonymous usage balance.",
-    };
+  const tokenError = validateKilocodeToken(connection, token);
+  if (tokenError !== null || !token) {
+    return { plan: "Kilo Code", message: tokenError ?? "Kilo Code usage unavailable." };
   }
 
   // All requests share one usage fetch but fail independently.
@@ -522,11 +542,7 @@ export async function getKilocodeUsage(
   const balance = balanceSettled.status === "fulfilled" ? balanceSettled.value : null;
   const pass = passSettled.status === "fulfilled" ? passSettled.value : null;
   const codingPlans = codingPlansSettled.status === "fulfilled" ? codingPlansSettled.value : [];
-
-  const quotas: Record<string, UsageQuota> = {};
-  if (balance !== null) Object.assign(quotas, buildKilocodeUsageResult(balance).quotas);
-  if (pass !== null) Object.assign(quotas, buildKiloPassUsageResult(pass).quotas);
-  if (codingPlans.length > 0) Object.assign(quotas, buildCodingPlanUsageResult(codingPlans).quotas);
+  const quotas = mergeUsageQuotas(balance, pass, codingPlans);
 
   if (Object.keys(quotas).length > 0) {
     return { plan: "Kilo Code", quotas };
