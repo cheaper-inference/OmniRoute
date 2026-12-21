@@ -64,6 +64,20 @@ test("#22524 a healthy GraphQL response still validates", async () => {
   assert.deepEqual(result, { valid: true, error: null });
 });
 
+test("#22524 a 5xx with a GraphQL error body still reports Meta AI as unavailable", async () => {
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ errors: [{ message: "Internal server error" }] }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  const result = await validateMuseSparkWebProvider({ apiKey: COOKIE });
+
+  assert.equal(result.valid, false);
+  assert.match(result.error ?? "", /unavailable \(500\)/);
+  assert.doesNotMatch(result.error ?? "", /ecto_1_sess/);
+});
+
 test("#22524 a missing Playwright Chromium is reported as an install problem", async () => {
   globalThis.fetch = async () =>
     new Response(JSON.stringify({ data: { heisenberg: {} } }), {

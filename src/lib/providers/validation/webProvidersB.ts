@@ -125,7 +125,7 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
     // `ecto_1_sess`, missing conversation, upstream refusal). Treating that as healthy made
     // the connection test pass while every chat then failed before the WebSocket opened
     // (#22524). The executor already fails on this same shape.
-    if (collectMetaAiGraphqlErrors(responseText).length > 0) {
+    if (response.ok && collectMetaAiGraphqlErrors(responseText).length > 0) {
       return {
         valid: false,
         error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
