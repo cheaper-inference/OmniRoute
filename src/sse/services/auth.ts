@@ -3842,7 +3842,7 @@ export async function markAccountUnavailable(
         "AUTH",
         `Alibaba free-tier drain for ${provider}:${model} — model permanently removed from routing (billingMode=free)`
       );
-      return { shouldFallback: true, cooldownMs: 0 };
+      return { shouldFallback: !options.suppressFallback, cooldownMs: 0 };
     }
     // Same persisted reason the agentrouter 403 model-scope branch hard-codes
     // ("forbidden"): the lock key is the getModelLockKey tuple shared with the

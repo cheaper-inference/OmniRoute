@@ -6,6 +6,8 @@
  *      reset reader, including the ones whose provider has a naive +08:00 reset zone.
  *   3. A 403 "free quota has been exhausted" locks only the model, never the connection, on
  *      siliconflow, siliconflow-cn and alibaba: nothing in it shows the quota is the account's.
+ *   4. The Alibaba free-tier drain records the drained model and honours suppressFallback,
+ *      like the generic model lockout it now runs ahead of.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -219,6 +221,53 @@ test("#21440 a free-quota 403 locks only the model on siliconflow, siliconflow-c
         connId,
         `${provider}: the connection still serves a sibling model`
       );
+    }
+  } finally {
+    core.resetDbInstance();
+  }
+});
+
+test("#21440 the Alibaba free-tier drain honours suppressFallback and still records the drained model", async () => {
+  const model = "qwen3-coder-plus";
+  const drain403 =
+    "Your free quota has been exhausted for this model. Upgrade to a paid plan to continue.";
+  try {
+    for (const suppressFallback of [true, false]) {
+      const conn = await providersDb.createProviderConnection({
+        provider: "alibaba",
+        authType: "apikey",
+        name: `alibaba free drain suppress=${suppressFallback}`,
+        apiKey: `sk-alibaba-free-drain-${suppressFallback}`,
+        isActive: true,
+        providerSpecificData: { alibabaBillingMode: "free" },
+      });
+      const connId = (conn as { id: string }).id;
+
+      const markResult = await markAccountUnavailable(
+        connId,
+        403,
+        drain403,
+        "alibaba",
+        model,
+        null,
+        {
+          suppressFallback,
+        }
+      );
+      assert.equal(
+        markResult.shouldFallback,
+        !suppressFallback,
+        `suppressFallback=${suppressFallback}: ${JSON.stringify(markResult)}`
+      );
+
+      const after = await providersDb.getProviderConnectionById(connId);
+      const drained = ((after?.providerSpecificData as Record<string, unknown>) ?? {})
+        .alibabaFreeDrainedModels;
+      assert.ok(
+        Array.isArray(drained) && drained.includes(model),
+        `suppressFallback=${suppressFallback}: the drained model is recorded`
+      );
+      assert.equal(after?.lastErrorType, "free_quota_exhausted");
     }
   } finally {
     core.resetDbInstance();
