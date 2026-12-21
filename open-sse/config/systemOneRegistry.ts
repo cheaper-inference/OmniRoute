@@ -233,6 +233,21 @@ function resolveLiquidTarget(model: string): SystemOneTarget | null | undefined 
   };
 }
 
+function resolveLunaRouteTarget(trimmed: string): SystemOneTarget | null | undefined {
+  const lunaroutePrefix = LUNAROUTE_SYSTEM_ONE_PREFIXES.find((p) => trimmed.startsWith(p));
+  if (lunaroutePrefix) {
+    const upstreamModel = trimmed.slice(lunaroutePrefix.length);
+    if (!LUNAROUTE_SYSTEM_ONE_MODELS.some((model) => model.id === upstreamModel)) return null;
+    return {
+      backend: "lunaroute",
+      provider: LUNAROUTE_SYSTEM_ONE_PROVIDER_ID,
+      upstreamModel,
+      upstreamUrl: LUNAROUTE_SYSTEM_ONE_URL,
+    };
+  }
+  return undefined;
+}
+
 /**
  * Resolve the request model to a backend. Pure — unit-tested directly.
  *
@@ -275,17 +290,8 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   if (alibaba !== undefined) return alibaba;
   const ollamaLocal = resolveOllamaLocalTarget(trimmed);
   if (ollamaLocal !== undefined) return ollamaLocal;
-  const lunaroutePrefix = LUNAROUTE_SYSTEM_ONE_PREFIXES.find((p) => trimmed.startsWith(p));
-  if (lunaroutePrefix) {
-    const upstreamModel = trimmed.slice(lunaroutePrefix.length);
-    if (!LUNAROUTE_SYSTEM_ONE_MODELS.some((model) => model.id === upstreamModel)) return null;
-    return {
-      backend: "lunaroute",
-      provider: LUNAROUTE_SYSTEM_ONE_PROVIDER_ID,
-      upstreamModel,
-      upstreamUrl: LUNAROUTE_SYSTEM_ONE_URL,
-    };
-  }
+  const lunaroute = resolveLunaRouteTarget(trimmed);
+  if (lunaroute !== undefined) return lunaroute;
   if (trimmed === `${SUBQ_SYSTEMONE_PROVIDER_ID}/${SUBQ_SYSTEMONE_MODEL.id}`) {
     return {
       backend: "subq",
