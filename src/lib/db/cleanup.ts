@@ -10,6 +10,8 @@ import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
+import { invalidateConnectionSpeedCache } from "./readCache";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
@@ -81,6 +83,10 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
   } catch (err: unknown) {
     console.error("[Cleanup] Error cleaning quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
   return result;
@@ -848,6 +854,10 @@ export async function purgeQuotaSnapshots(): Promise<CleanupResult> {
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
   return result;
@@ -1169,6 +1179,7 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     });
 
     runReset();
+    invalidateConnectionSpeedCache();
   } catch (err: unknown) {
     // SQLite rolled back every target; do not report attempted deletions or touch their files.
     for (const target of RESET_TARGETS) (result[target.resultKey] as number) = 0;

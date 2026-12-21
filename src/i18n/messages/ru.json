@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Только зарегистрированные чтения из кэша, уже включённые в общий объём входных данных.",
     "title": "Аналитика",
     "usageAnalyticsTitle": "Аналитика использования",
+    "reportTimedOut": "Отчет об использовании загружался слишком долго. Он повторит попытку автоматически.",
     "tokenDisplayCompact": "Компактно",
     "tokenDisplayExact": "Точно",
     "tokenDisplayMode": "Режим отображения токенов",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Ключ API создан",
     "keyCreatedSuccess": "Ключ успешно создан!",
     "keyCreatedNote": "Скопируйте и сохраните этот ключ сейчас — он больше не будет отображаться.",
+    "keyCreatedNoteRevealable": "Скопируйте этот ключ сейчас. Вы также можете просмотреть или скопировать его позже из списка ключей.",
     "done": "Готово",
     "savePermissions": "Сохранить разрешения",
     "endpointRestrictions": "Разрешённые конечные точки",
@@ -6246,6 +6248,7 @@
     "securityDesc": "Установите пароль для защиты вашей панели управления или пропустите этот шаг.",
     "securityDescSkipWarning": "⚠️ Без пароля вы не сможете добавлять провайдеров во время настройки. Их можно добавить позже на панели управления после установки пароля.",
     "passwordAlreadySet": "Пароль панели управления уже задан. Его можно изменить позже в настройках.",
+    "passwordIsDefaultNotice": "Вы вошли в систему с известным паролем по умолчанию (CHANGEME), который может угадать каждый. Выберите свой собственный прямо сейчас.",
     "providerDesc": "Подключите своего первого поставщика искусственного интеллекта. Вы можете добавить больше позже.",
     "providerRequiresPassword": "Чтобы добавлять провайдеров, сначала необходимо установить пароль. Вернитесь к этапу настройки безопасности и установите пароль либо добавьте провайдеров позже на панели управления.",
     "apiKeyRequired": "Ключ API (обязательно)",
@@ -6638,6 +6641,10 @@
     "batchDeactivateSuccess": "Деактивировано {count} подключений",
     "batchUpdatePartial": "{count} обновлено, {skipped} пропущено (больше не существуют)",
     "batchUpdateNone": "Ни одно подключение не было обновлено (возможно, они больше не существуют)",
+    "connectionActivationBlocked": "Соединение остается отключенным, поскольку активация была заблокирована.",
+    "batchUpdateBlocked": "{count} обновлен, {blocked} заблокирован, {missing} больше не существует.",
+    "batchUpdateInterrupted": "Пакетная обработка остановлена: {count} обновлена, {blocked} заблокирована, {missing} больше не существует в подтвержденных пакетах. {reason}",
+    "batchUpdateStatusUnconfirmed": "Статус соединения не подтвержден, поскольку обновление не удалось.",
     "batchRetestLimit": "Повторно тестировать до {max} подключений одновременно",
     "noConnectionsToTest": "Нет подходящих подключений для тестирования",
     "batchDeleteConfirmTitle": "Удалить подключения",
@@ -7558,6 +7565,7 @@
     "snowflakeBaseUrlHint": "Подсказка по базовому URL Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Решения",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16077,6 +16085,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Автоочистка Batch и файлов",
         "description": "Позволяет процедуре автоматической очистки удалять терминальные (completed/failed/cancelled/expired) задачи Batch API старше OMNIROUTE_BATCH_RETENTION_DAYS вместе с их построчными чекпоинтами и удалять BLOB-содержимое загруженных файлов с истекшим expires_at. По умолчанию выключено: все существующие установки сохраняют эти данные точно так же, как и раньше, пока оператор явно не включит эту опцию. Вызываемый оператором маршрут DELETE /api/v1/batches/delete-completed работает независимо в любом случае — это отдельный, безусловный контракт публичного API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Антигравитация OAuth PKCE",
+        "description": "Отправьте запрос кода PKCE (S256) при входе в браузер Antigravity и agy, а также соответствующий верификатор кода в запросе токена. По умолчанию выключено: при входе не отправляется ни запрос, ни верификатор, как и раньше, поскольку более ранний вход, сочетающий PKCE с областью openid, останавливал экран согласия Google для клиента настольного компьютера. Включите его, чтобы попробовать PKCE с текущими областями; если экран согласия зависает, выключите его снова."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Аренда аккаунта Antigravity",

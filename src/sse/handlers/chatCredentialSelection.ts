@@ -51,8 +51,10 @@ export function selectChatCredentials({
   return getProviderCredentialsWithQuotaPreflight(provider, null, allowedConnections, model, {
     ...options,
     excludeConnectionIds: Array.from(excluded),
-    ...(ownerConnectionId || effectiveForcedId
-      ? { forcedConnectionId: ownerConnectionId || effectiveForcedId }
+    ...(ownerConnectionId ||
+    effectiveForcedId ||
+    (options.comboPinnedSessionAdmission && !options.lease)
+      ? { forcedConnectionId: ownerConnectionId || effectiveForcedId || forcedConnectionId }
       : {}),
   });
 }

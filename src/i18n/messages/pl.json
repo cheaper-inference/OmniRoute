@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Tylko zgłoszone odczyty z pamięci podręcznej, już uwzględnione w łącznej liczbie danych wejściowych.",
     "title": "Analityka",
     "usageAnalyticsTitle": "Analityka użycia",
+    "reportTimedOut": "Wczytanie raportu użytkowania trwało zbyt długo. Spróbuje automatycznie.",
     "tokenDisplayCompact": "Kompaktowy",
     "tokenDisplayExact": "Dokładny",
     "tokenDisplayMode": "Tryb wyświetlania tokenów",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Utworzono klucz API",
     "keyCreatedSuccess": "Klucz został pomyślnie utworzony!",
     "keyCreatedNote": "Skopiuj i zapisz ten klucz teraz — nie zostanie on ponownie pokazany.",
+    "keyCreatedNoteRevealable": "Skopiuj teraz ten klucz. Możesz także wyświetlić lub skopiować go później z listy kluczy.",
     "done": "Gotowe",
     "savePermissions": "Zapisz uprawnienia",
     "endpointRestrictions": "Dozwolone endpoints",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Ustaw hasło, aby zabezpieczyć dashboard, lub pomiń na razie.",
     "securityDescSkipWarning": "⚠️ Bez hasła nie będzie można dodać dostawców podczas konfiguracji. Można ich dodać później z poziomu panelu po ustawieniu hasła.",
     "passwordAlreadySet": "Hasło do panelu jest już ustawione. Możesz je później zmienić w Ustawieniach.",
+    "passwordIsDefaultNotice": "Zalogowałeś się przy użyciu dobrze znanego domyślnego hasła (CHANGEME), które każdy może odgadnąć. Wybierz teraz swój własny.",
     "providerDesc": "Połącz pierwszego AI provider. Więcej można dodać później.",
     "providerRequiresPassword": "Aby dodać dostawców, należy najpierw ustawić hasło. Wróć do kroku zabezpieczeń i ustaw hasło albo dodaj dostawców później z poziomu panelu.",
     "apiKeyRequired": "Klucz API (wymagany)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Dezaktywowano {count} połączeń",
     "batchUpdatePartial": "{count} zaktualizowano, {skipped} pominięto (już nie istnieją)",
     "batchUpdateNone": "Nie zaktualizowano żadnych połączeń (mogą już nie istnieć)",
+    "connectionActivationBlocked": "Połączenie pozostaje wyłączone, ponieważ aktywacja została zablokowana.",
+    "batchUpdateBlocked": "{count} zaktualizowany, {blocked} zablokowany, {missing} już nie istnieje.",
+    "batchUpdateInterrupted": "Partia zatrzymana: {count} zaktualizowana, {blocked} zablokowana, {missing} nie istnieje już w potwierdzonych partiach. {reason}",
+    "batchUpdateStatusUnconfirmed": "Stan połączenia nie został potwierdzony, ponieważ odświeżanie nie powiodło się.",
     "batchRetestLimit": "Ponów test maksymalnie {max} połączeń jednocześnie",
     "noConnectionsToTest": "Brak pasujących połączeń do przetestowania",
     "batchDeleteConfirmTitle": "Usuń połączenia",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Wskazówka bazowego URL Snowflake",
     "supportedEndpointAudio": "Dźwięk",
     "supportedEndpointChat": "Czat",
+    "supportedEndpointDecisions": "Decyzje",
     "supportedEndpointEmbeddings": "Osadzenia",
     "supportedEndpointImages": "Obrazy",
     "supportedEndpointsLabel": "Obsługiwane endpoints",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatyczne czyszczenie zadań wsadowych i plików",
         "description": "Zezwala procesowi automatycznego czyszczenia na usuwanie zadań Batch API w stanie terminalnym (completed/failed/cancelled/expired) starszych niż OMNIROUTE_BATCH_RETENTION_DAYS wraz z ich punktami kontrolnymi dla poszczególnych wierszy oraz czyszczenie zawartości BLOB przesłanych plików, których expires_at minęło. Domyślnie wyłączone: każda istniejąca instalacja zachowuje te dane dokładnie tak jak dotychczas, dopóki operator nie włączy tej opcji. Trasa DELETE /api/v1/batches/delete-completed wywoływana przez operatora pozostaje nienaruszona w obu przypadkach — jest to odrębny, bezwarunkowy kontrakt publicznego API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antygrawitacja OAuth PKCE",
+        "description": "Wyślij wyzwanie dotyczące kodu PKCE (S256) podczas logowania do przeglądarki Antigravity i Agy oraz weryfikator pasującego kodu w żądaniu tokenu. Domyślnie wyłączone: logowanie nie wysyła żadnego wezwania ani weryfikatora, dokładnie tak jak poprzednio, ponieważ wcześniejsze logowanie, które łączyło PKCE z zakresem openid, blokowało ekran zgody Google dla klienta stacjonarnego. Włącz go, aby wypróbować PKCE z bieżącymi zakresami; jeśli ekran zgody zgaśnie, wyłącz go ponownie."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Dzierżawa konta Antigravity",

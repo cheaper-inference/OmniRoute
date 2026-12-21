@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "केवळ नोंदवलेले कॅश रीड्स, जे एकूण इनपुटमध्ये आधीच समाविष्ट आहेत.",
     "title": "विश्लेषण",
     "usageAnalyticsTitle": "वापर विश्लेषण",
+    "reportTimedOut": "वापर अहवाल लोड होण्यासाठी खूप वेळ लागला. तो आपोआप पुन्हा प्रयत्न करेल.",
     "tokenDisplayCompact": "संक्षिप्त",
     "tokenDisplayExact": "अचूक",
     "tokenDisplayMode": "टोकन प्रदर्शन मोड",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API की तयार झाली",
     "keyCreatedSuccess": "की यशस्वीपणे तयार झाली!",
     "keyCreatedNote": "ही की आत्ताच कॉपी करून सुरक्षित ठेवा — ती पुन्हा दाखवली जाणार नाही.",
+    "keyCreatedNoteRevealable": "आता ही की कॉपी करा. तुम्ही की सूचीमधून नंतर ते पाहू किंवा कॉपी देखील करू शकता.",
     "done": "पूर्ण झाले",
     "savePermissions": "परवानग्या जतन करा",
     "endpointRestrictions": "अनुमत एंडपॉइंट्स",
@@ -6247,6 +6249,7 @@
     "securityDesc": "तुमचा डॅशबोर्ड सुरक्षित ठेवण्यासाठी पासवर्ड सेट करा किंवा आत्तासाठी वगळा.",
     "securityDescSkipWarning": "⚠️ पासवर्डशिवाय, सेटअपदरम्यान तुम्हाला प्रदाते जोडता येणार नाहीत. पासवर्ड सेट केल्यानंतर तुम्ही त्यांना नंतर डॅशबोर्डवरून जोडू शकता.",
     "passwordAlreadySet": "डॅशबोर्ड पासवर्ड आधीच सेट केलेला आहे. तुम्ही तो नंतर सेटिंग्जमध्ये बदलू शकता.",
+    "passwordIsDefaultNotice": "तुम्ही सुप्रसिद्ध डीफॉल्ट पासवर्ड (CHANGEME) ने साइन इन केले आहे, ज्याचा कोणीही अंदाज लावू शकतो. आता आपले स्वतःचे निवडा.",
     "providerDesc": "तुमचा पहिला AI प्रदाता कनेक्ट करा. तुम्ही नंतर आणखी प्रदाते जोडू शकता.",
     "providerRequiresPassword": "प्रदाते जोडण्यासाठी तुम्हाला आधी पासवर्ड सेट करणे आवश्यक आहे. कृपया सुरक्षा चरणावर परत जाऊन पासवर्ड सेट करा किंवा नंतर डॅशबोर्डवरून प्रदाते जोडा.",
     "apiKeyRequired": "API की (आवश्यक)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} कनेक्शन निष्क्रिय केले",
     "batchUpdatePartial": "{count} अपडेट केले, {skipped} वगळले (आता अस्तित्वात नाहीत)",
     "batchUpdateNone": "कोणतेही कनेक्शन्स अपडेट केले गेले नाहीत (ते कदाचित आता अस्तित्वात नसतील)",
+    "connectionActivationBlocked": "सक्रियकरण अवरोधित केल्यामुळे कनेक्शन अक्षम राहिले आहे.",
+    "batchUpdateBlocked": "{count} अद्यतनित, {blocked} अवरोधित, {missing} यापुढे अस्तित्वात नाही.",
+    "batchUpdateInterrupted": "बॅच थांबली: {count} अद्यतनित, {blocked} अवरोधित, {missing} यापुढे पुष्टी केलेल्या बॅचमध्ये अस्तित्वात नाही. {reason}",
+    "batchUpdateStatusUnconfirmed": "रिफ्रेश अयशस्वी झाल्यामुळे कनेक्शन स्थितीची पुष्टी झालेली नाही.",
     "batchRetestLimit": "एका वेळी जास्तीत जास्त {max} कनेक्शन्सची पुन्हा चाचणी करा",
     "noConnectionsToTest": "चाचणी करण्यासाठी कोणतेही जुळणारे कनेक्शन्स नाहीत",
     "batchDeleteConfirmTitle": "कनेक्शन्स हटवा",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake बेस URL सूचना",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "निर्णय",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "बॅच आणि फाइल ऑटो-क्लिनअप",
         "description": "स्वयंचलित क्लिनअप स्वीपला OMNIROUTE_BATCH_RETENTION_DAYS पेक्षा जुने टर्मिनल (completed/failed/cancelled/expired) Batch API जॉब्स त्यांच्या प्रति-ओळ चेकपॉईंट्ससह हटवू द्या, आणि अपलोड केलेल्या फाइल्सचा त्यांच्या स्वतःच्या expires_at नंतरचा BLOB कंटेंट साफ करू द्या. बाय डीफॉल्ट बंद: ऑपरेटरने निवड करेपर्यंत प्रत्येक विद्यमान इन्स्टॉल हा डेटा पूर्वीप्रमाणेच तंतोतंत ठेवतो. ऑपरेटरद्वारे ट्रिगर केलेला DELETE /api/v1/batches/delete-completed मार्ग कोणत्याही प्रकारे प्रभावित होत नाही -- तो एक स्वतंत्र, बिनशर्त सार्वजनिक API करार आहे."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "अँटिग्रॅविटी OAuth PKCE",
+        "description": "Antigravity आणि agy ब्राउझर साइन-इन मध्ये PKCE (S256) कोड आव्हान पाठवा आणि टोकन विनंतीमध्ये जुळणारा कोड पडताळणारा. डीफॉल्टनुसार बंद: साइन-इन कोणतेही आव्हान आणि कोणतेही सत्यापनकर्ता पाठवत नाही, अगदी पूर्वीप्रमाणेच, कारण पूर्वीचे साइन-इन ज्याने PKCE openid स्कोपसह एकत्रित केले होते त्यामुळे डेस्कटॉप क्लायंटसाठी Google संमती स्क्रीन थांबली. वर्तमान स्कोपसह PKCE वापरून पाहण्यासाठी ते चालू करा; संमती स्क्रीन थांबल्यास, ते पुन्हा बंद करा."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity अकाउंट लीज",

@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "నివేదించిన క్యాష్ రీడ్లు మాత్రమే, ఇవి ఇప్పటికే మొత్తం ఇన్పుట్లో చేర్చబడ్డాయి.",
     "title": "విశ్లేషణలు",
     "usageAnalyticsTitle": "వినియోగ విశ్లేషణలు",
+    "reportTimedOut": "వినియోగ నివేదిక లోడ్ కావడానికి చాలా సమయం పట్టింది. ఇది స్వయంచాలకంగా మళ్లీ ప్రయత్నిస్తుంది.",
     "tokenDisplayCompact": "సంక్షిప్తం",
     "tokenDisplayExact": "ఖచ్చితం",
     "tokenDisplayMode": "టోకెన్ ప్రదర్శన మోడ్",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API కీ సృష్టించబడింది",
     "keyCreatedSuccess": "కీ విజయవంతంగా సృష్టించబడింది!",
     "keyCreatedNote": "ఈ కీని ఇప్పుడే కాపీ చేసి నిల్వ చేయండి — ఇది మళ్లీ చూపబడదు.",
+    "keyCreatedNoteRevealable": "ఈ కీని ఇప్పుడు కాపీ చేయండి. మీరు కీ జాబితా నుండి తర్వాత వీక్షించవచ్చు లేదా కాపీ చేయవచ్చు.",
     "done": "పూర్తయింది",
     "savePermissions": "అనుమతులను సేవ్ చేయండి",
     "endpointRestrictions": "అనుమతించబడిన ఎండ్పాయింట్లు",
@@ -6247,6 +6249,7 @@
     "securityDesc": "మీ డ్యాష్బోర్డ్ను రక్షించడానికి పాస్వర్డ్ను సెట్ చేయండి లేదా ప్రస్తుతానికి దాటవేయండి.",
     "securityDescSkipWarning": "⚠️ పాస్వర్డ్ లేకుండా, సెటప్ సమయంలో మీరు ప్రొవైడర్లను జోడించలేరు. పాస్వర్డ్ను సెట్ చేసిన తర్వాత డ్యాష్బోర్డ్ నుండి వాటిని జోడించవచ్చు.",
     "passwordAlreadySet": "డాష్‌బోర్డ్ పాస్‌వర్డ్ ఇప్పటికే సెట్ చేయబడింది. మీరు దానిని తర్వాత సెట్టింగ్‌లలో మార్చవచ్చు.",
+    "passwordIsDefaultNotice": "మీరు బాగా తెలిసిన డిఫాల్ట్ పాస్వర్డ్ (CHANGEME)తో సైన్ ఇన్ చేసారు, దీనిని ఎవరైనా ఊహించగలరు. ఇప్పుడు మీ స్వంతంగా ఎంచుకోండి.",
     "providerDesc": "మీ మొదటి AI ప్రొవైడర్ను కనెక్ట్ చేయండి. తర్వాత మరిన్ని జోడించవచ్చు.",
     "providerRequiresPassword": "ప్రొవైడర్లను జోడించడానికి మీరు ముందుగా పాస్వర్డ్ను సెట్ చేయాలి. దయచేసి భద్రతా దశకు తిరిగి వెళ్లి పాస్వర్డ్ను సెట్ చేయండి లేదా తర్వాత డ్యాష్బోర్డ్ నుండి ప్రొవైడర్లను జోడించండి.",
     "apiKeyRequired": "API కీ (తప్పనిసరి)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} కనెక్షన్(లు) డీయాక్టివేట్ చేయబడ్డాయి",
     "batchUpdatePartial": "{count} అప్‌డేట్ చేయబడ్డాయి, {skipped} దాటవేయబడ్డాయి (ఇకపై ఉనికిలో లేవు)",
     "batchUpdateNone": "ఏ కనెక్షన్‌లు అప్‌డేట్ చేయబడలేదు (అవి ఇకపై ఉనికిలో ఉండకపోవచ్చు)",
+    "connectionActivationBlocked": "యాక్టివేషన్ బ్లాక్ చేయబడినందున కనెక్షన్ నిలిపివేయబడింది.",
+    "batchUpdateBlocked": "{count} నవీకరించబడింది, {blocked} నిరోధించబడింది, {missing} ఉనికిలో లేదు.",
+    "batchUpdateInterrupted": "బ్యాచ్ నిలిపివేయబడింది: {count} నవీకరించబడింది, {blocked} బ్లాక్ చేయబడింది, ధృవీకరించబడిన బ్యాచ్లలో {missing} ఉనికిలో లేదు. {reason}",
+    "batchUpdateStatusUnconfirmed": "రిఫ్రెష్ విఫలమైనందున కనెక్షన్ స్థితి నిర్ధారించబడలేదు.",
     "batchRetestLimit": "ఒకేసారి గరిష్టంగా {max} కనెక్షన్‌లను మళ్లీ పరీక్షించండి",
     "noConnectionsToTest": "పరీక్షించడానికి సరిపోలే కనెక్షన్‌లు ఏవీ లేవు",
     "batchDeleteConfirmTitle": "కనెక్షన్‌లను తొలగించండి",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake బేస్ URL సూచన",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "నిర్ణయాలు",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "బ్యాచ్ & ఫైల్ ఆటో-క్లీనప్",
         "description": "OMNIROUTE_BATCH_RETENTION_DAYS కంటే పాతవైన, ముగిసిన స్థితిలోని (completed/failed/cancelled/expired) Batch API జాబ్‌లను వాటి పంక్తి-వారీ చెక్‌పాయింట్‌లతో సహా తొలగించడానికి, మరియు తమ expires_at దాటిన అప్‌లోడ్ చేసిన ఫైళ్ల BLOB కంటెంట్‌ను ఖాళీ చేయడానికి ఆటోమేటిక్ క్లీనప్‌ను అనుమతించండి. డిఫాల్ట్‌గా ఆఫ్: ఆపరేటర్ ఎంచుకునే వరకు ఇప్పటికే ఉన్న ప్రతి ఇన్‌స్టాల్ ఈ డేటాను మునుపటిలాగే ఉంచుతుంది. ఆపరేటర్ ప్రారంభించే DELETE /api/v1/batches/delete-completed రూట్‌పై ఏ విధంగానూ ప్రభావం ఉండదు -- అది విడిగా ఉన్న, షరతులు లేని పబ్లిక్ API ఒప్పందం."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "యాంటీగ్రావిటీ OAuth PKCE",
+        "description": "యాంటీగ్రావిటీ మరియు ఏజీ బ్రౌజర్ సైన్-ఇన్లో PKCE (S256) కోడ్ సవాలును మరియు టోకెన్ అభ్యర్థనలో సరిపోలే కోడ్ వెరిఫైయర్ను పంపండి. డిఫాల్ట్గా ఆఫ్: సైన్-ఇన్ సవాల్ని పంపదు మరియు ధృవీకరణను పంపదు, ఎందుకంటే PKCE openid స్కోప్తో కలిపి చేసిన మునుపటి సైన్-ఇన్ డెస్క్టాప్ క్లయింట్ కోసం Google సమ్మతి స్క్రీన్ను నిలిపివేసింది. ప్రస్తుత స్కోప్లతో PKCE ప్రయత్నించడానికి దాన్ని ఆన్ చేయండి; సమ్మతి స్క్రీన్ నిలిచిపోయినట్లయితే, దాన్ని మళ్లీ ఆఫ్ చేయండి."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ఖాతా లీజ్",

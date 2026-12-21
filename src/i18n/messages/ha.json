@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Karantawar ma’ajiya da aka bayar da rahoto kawai, waɗanda tuni aka haɗa cikin jimillar shigarwa.",
     "title": "Nazari",
     "usageAnalyticsTitle": "Nazarin Amfani",
+    "reportTimedOut": "Rahoton amfani ya ɗauki tsayi da yawa don ɗauka. Zai sake gwadawa ta atomatik.",
     "tokenDisplayCompact": "Takaitacce",
     "tokenDisplayExact": "Daidai",
     "tokenDisplayMode": "Yanayin nuna tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "An Ƙirƙiri Maɓallin API",
     "keyCreatedSuccess": "An ƙirƙiri maɓalli cikin nasara!",
     "keyCreatedNote": "Kwafi kuma adana wannan maɓalli yanzu — ba za a sake nuna shi ba.",
+    "keyCreatedNoteRevealable": "Kwafi wannan maɓallin yanzu. Hakanan zaka iya duba ko kwafi shi daga baya daga jerin maɓalli.",
     "done": "An gama",
     "savePermissions": "Ajiye Izini",
     "endpointRestrictions": "Endpoints da Aka Yarda da Su",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Saita kalmar sirri don kare dashboard ɗinka, ko ka tsallake a yanzu.",
     "securityDescSkipWarning": "⚠️ Ba tare da kalmar sirri ba, ba za ka iya ƙara masu samarwa yayin saitawa ba. Za ka iya ƙara su daga baya daga dashboard bayan ka saita kalmar sirri.",
     "passwordAlreadySet": "An riga an saita kalmar sirri ta dashboard. Kuna iya canza ta daga baya a Saituna.",
+    "passwordIsDefaultNotice": "Kun shiga tare da sanannen tsoho kalmar sirri (CHANGEME), wanda kowa zai iya tsammani. Zabi naka yanzu.",
     "providerDesc": "Haɗa mai samar da AI naka na farko. Za ka iya ƙara wasu daga baya.",
     "providerRequiresPassword": "Kana buƙatar fara saita kalmar sirri kafin ka ƙara masu samarwa. Da fatan za ka koma matakin tsaro ka saita kalmar sirri, ko ka ƙara masu samarwa daga baya daga dashboard.",
     "apiKeyRequired": "Maɓallin API (dole)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "An kashe haɗi {count}",
     "batchUpdatePartial": "An sabunta {count}, an tsallake {skipped} (ba sa nan kuma)",
     "batchUpdateNone": "Ba a sabunta wani haɗi ba (wataƙila ba sa nan kuma)",
+    "connectionActivationBlocked": "Haɗin ya kasance a kashe saboda an katange kunnawa.",
+    "batchUpdateBlocked": "{count} updated, {blocked} an katange, {missing} ba ya wanzu.",
+    "batchUpdateInterrupted": "An dakatar da tsari: an sabunta {count}, an katange {blocked}, {missing} ba ya wanzu a cikin batches da aka tabbatar. {reason}",
+    "batchUpdateStatusUnconfirmed": "Ba a tabbatar da matsayin haɗin kai ba saboda an kasa wartsakewa.",
     "batchRetestLimit": "Sake gwada haɗi har guda {max} a lokaci guda",
     "noConnectionsToTest": "Babu haɗin da suka dace da za a gwada",
     "batchDeleteConfirmTitle": "Goge haɗi",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Alamar Taimako ta Snowflake Base Url",
     "supportedEndpointAudio": "Sauti",
     "supportedEndpointChat": "Tattaunawa",
+    "supportedEndpointDecisions": "Yanke shawara",
     "supportedEndpointEmbeddings": "Wakilcin bayanai",
     "supportedEndpointImages": "Hotuna",
     "supportedEndpointsLabel": "Wuraren ƙarshen da ake tallafawa",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Tsaftace Batch & Fayil Ta Atomatik",
         "description": "Bada damar sharan tsaftacewa ta atomatik ta goge ayyukan Batch API na ƙarshe (completed/failed/cancelled/expired) waɗanda suka wuce OMNIROUTE_BATCH_RETENTION_DAYS, tare da shingayen binciken layinsu, da kuma share abin da ke cikin BLOB na fayilolin da aka ɗora waɗanda suka wuce expires_at nasu. A kashe ta asali: kowane shigarwa da ke akwai yana ajiye wannan bayani daidai kamar dā har sai mai sarrafawa ya zaɓa. Hanyar DELETE /api/v1/batches/delete-completed da mai sarrafawa ke tayarwa ba ta shafu ta kowace hanya ba -- yarjejeniya ce ta API ta jama'a ta daban kuma marar sharaɗi."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Aika ƙalubalen lambar PKCE (S256) a cikin Antigravity da sa hannun mai bincike agy, da madaidaicin lambar tabbatarwa a cikin buƙatun alamar. Kashe ta tsohuwa: shiga ba ta aika wani ƙalubale kuma babu mai tabbatarwa, kamar yadda yake a da, saboda shigar da ta gabata wacce ta haɗa PKCE tare da buɗewa ta dakatar da allon amincewar Google na abokin ciniki na tebur. Kunna shi don gwada PKCE tare da iyakoki na yanzu; idan allon yarda ya tsaya, sake kashe shi."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Hayar Asusun Antigravity",

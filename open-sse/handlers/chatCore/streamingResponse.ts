@@ -77,6 +77,7 @@ import {
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
 } from "../../config/constants.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
+import { isCodeBuddyProviderFamily } from "../../config/providerErrorRules.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
@@ -240,6 +241,18 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     upstreamStream,
     reportSignatureFailure,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      ));
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
     hasApiKeyMetadata: Boolean(apiKeyInfo),
@@ -261,6 +274,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
   effectiveServiceTier = deps.effectiveServiceTier;
   finalBody = deps.finalBody;
   pipelineRecovered = deps.pipelineRecovered;
+  let pipelineAuthRefreshAttempted = false;
   void effectiveServiceTier;
   providerHeaders = deps.providerHeaders;
   providerResponse = deps.providerResponse;
@@ -417,6 +431,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     });
 
     pipelineRecovered = true;
+    pipelineAuthRefreshAttempted = pipelineOutcome.authRefreshAttempted === true;
     currentModel = pipelineOutcome.model;
     upstreamDiagnostic = pipelineOutcome.upstreamDiagnostic;
     upstreamHttpSelection = pipelineOutcome.upstreamHttpSelection ?? null;
@@ -481,14 +496,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       // fail-open: saturation signal is best-effort
     }
   } catch (error) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
     if (managedLeaseFenceCode)
@@ -767,6 +775,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     // The primary pipeline already refreshed through the applicable ownership and admission checks.
     !(pipelineRecovered && (provider === "codex" || isKimiCoding(provider))) &&
     !pipelineRefreshedAuth &&
+    // #22504: a CodeBuddy refresh the pipeline already attempted never runs a second time here.
+    !(pipelineAuthRefreshAttempted && isCodeBuddyProviderFamily(provider)) &&
     !(await shouldIsolateProbeFailures()) &&
     !(await shouldSkipCredentialRefresh(provider, providerResponse))
   ) {
@@ -833,14 +843,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           carry,
         };
       }
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       if (
         isDeadlineAbortReason(refreshSignal.reason) ||
         isComboPerModelTimeoutAbort(refreshSignal)
@@ -1040,14 +1043,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
 
   // Check provider response - return error info for fallback handling
   providerFailure: if (!providerResponse.ok) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
 
     let statusCode = providerResponse.status;
     let message = "";
@@ -1268,26 +1264,33 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
 
     const finishHttpFailure = async (errorCode: string) => {
       await captureQuotaFailureForCallLog(provider, statusCode, upstreamErrorBody);
+      const captured = providerRequestCapture.latest();
       persistAttemptLogs({
         upstreamHttpSelection,
         status: statusCode,
         error: safeErrMsg,
-        providerRequest: providerRequestCapture.latest()?.body,
+        providerRequest: captured?.body,
+        providerRequestCaptured: captured != null,
         providerResponse: persistedProviderErrorBody,
         clientResponse: buildErrorBody(statusCode, errMsg),
         cacheSource: "upstream",
       });
       persistFailureUsage(statusCode, errorCode);
       return {
-        response: createErrorResult(
-          statusCode,
-          errMsg,
-          retryAfterMs,
-          upstreamErrorCode,
-          upstreamErrorType,
-          upstreamErrorBody,
-          { passthrough: sourceFormat === FORMATS.CLAUDE }
-        ),
+        response: {
+          ...createErrorResult(
+            statusCode,
+            errMsg,
+            retryAfterMs,
+            upstreamErrorCode,
+            upstreamErrorType,
+            upstreamErrorBody,
+            { passthrough: sourceFormat === FORMATS.CLAUDE }
+          ),
+          // Raw headers for the Claude quota-scope decision only (see claudeScopeHeaders.ts). Not
+          // `upstreamHeaders`: the custom-node replay policy reads that one as an upstream answer.
+          rawUpstreamHeaders: providerResponse.headers,
+        },
         carry: {
           upstreamHttpSelection,
           translatedBody,

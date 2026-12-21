@@ -82,8 +82,9 @@ test("T40: OpenCode config generator includes endpoint and selected API key", ()
   assert.equal(mergedConfig.provider.omniroute.options.apiKey, "sk_test_opencode");
 });
 
-test("T40: OpenCode config document uses current provider schema", () => {
+test("T40: OpenCode 1.x config document uses current provider schema (v1 block plus the v2 entry)", () => {
   const configDocument = buildOpenCodeConfigDocument({
+    opencodeVersion: "1.18.30",
     baseUrl: "http://localhost:20128/v1/",
     apiKey: "sk_test_opencode",
     models: ["cc/claude-sonnet-4-20250514", "gg/gemini-2.5-pro"],
@@ -110,11 +111,27 @@ test("T40: OpenCode config document uses current provider schema", () => {
     configDocument.provider.omniroute.models["gg/gemini-2.5-pro"].name,
     "Gemini 2.5 Pro"
   );
-  // v2 provider schema is dual-written alongside the v1 block.
+  // v2 provider schema is dual-written alongside the v1 block for a 1.x install.
   assert.equal(
     configDocument.providers.omniroute.package,
     "@opencode-ai/ai/providers/openai-compatible"
   );
+});
+
+test("T40: OpenCode 2.x config document is the v2 providers block only, in the new package scope", () => {
+  const configDocument = buildOpenCodeConfigDocument({
+    opencodeVersion: "2.4.5",
+    baseUrl: "http://localhost:20128/v1/",
+    apiKey: "{env:OMNIROUTE_API_KEY}",
+    models: ["cc/claude-sonnet-4-20250514"],
+  });
+
+  assert.equal(configDocument.provider, undefined);
+  assert.equal(
+    configDocument.providers.omniroute.package,
+    "@opencode/ai/providers/openai-compatible"
+  );
+  assert.equal(configDocument.providers.omniroute.settings.baseURL, "http://localhost:20128/v1");
 });
 
 test("T40: OpenCode explicit multi-model selection overrides fallback defaults", () => {

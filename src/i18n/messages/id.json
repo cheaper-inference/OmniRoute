@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Hanya pembacaan cache yang dilaporkan, sudah termasuk dalam total input.",
     "title": "Analisis",
     "usageAnalyticsTitle": "Analisis Penggunaan",
+    "reportTimedOut": "Laporan penggunaan memerlukan waktu terlalu lama untuk dimuat. Ini akan mencoba lagi secara otomatis.",
     "tokenDisplayCompact": "Ringkas",
     "tokenDisplayExact": "Persis",
     "tokenDisplayMode": "Mode Tampilan Token",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Kunci API Dibuat",
     "keyCreatedSuccess": "Kunci berhasil dibuat!",
     "keyCreatedNote": "Salin dan simpan kunci ini sekarang — kunci ini tidak akan ditampilkan lagi.",
+    "keyCreatedNoteRevealable": "Salin kunci ini sekarang. Anda juga dapat melihat atau menyalinnya nanti dari daftar kunci.",
     "done": "Selesai",
     "savePermissions": "Simpan Izin",
     "endpointRestrictions": "Endpoint yang Diizinkan",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Tetapkan kata sandi untuk melindungi dasbor Anda, atau lewati saja sekarang.",
     "securityDescSkipWarning": "⚠️ Tanpa kata sandi, Anda tidak akan dapat menambahkan penyedia selama penyiapan. Anda dapat menambahkannya nanti dari dasbor setelah menetapkan kata sandi.",
     "passwordAlreadySet": "Kata sandi dasbor sudah diatur. Anda dapat mengubahnya nanti di Pengaturan.",
+    "passwordIsDefaultNotice": "Anda masuk dengan kata sandi default yang terkenal (CHANGEME), yang dapat ditebak siapa pun. Pilih sendiri sekarang.",
     "providerDesc": "Hubungkan penyedia AI pertama Anda. Anda dapat menambahkan lebih banyak lagi nanti.",
     "providerRequiresPassword": "Anda harus menetapkan kata sandi terlebih dahulu untuk menambahkan penyedia. Silakan kembali ke langkah keamanan dan tetapkan kata sandi, atau tambahkan penyedia nanti dari dasbor.",
     "apiKeyRequired": "Kunci API (wajib)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} koneksi dinonaktifkan",
     "batchUpdatePartial": "{count} diperbarui, {skipped} dilewati (sudah tidak ada)",
     "batchUpdateNone": "Tidak ada koneksi yang diperbarui (mungkin sudah tidak ada)",
+    "connectionActivationBlocked": "Koneksi tetap dinonaktifkan karena aktivasi diblokir.",
+    "batchUpdateBlocked": "{count} diperbarui, {blocked} diblokir, {missing} tidak ada lagi.",
+    "batchUpdateInterrupted": "Batch dihentikan: {count} diperbarui, {blocked} diblokir, {missing} tidak lagi ada dalam batch yang dikonfirmasi. {reason}",
+    "batchUpdateStatusUnconfirmed": "Status koneksi tidak dikonfirmasi karena penyegaran gagal.",
     "batchRetestLimit": "Uji ulang hingga {max} koneksi sekaligus",
     "noConnectionsToTest": "Tidak ada koneksi yang cocok untuk diuji",
     "batchDeleteConfirmTitle": "Hapus koneksi",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Petunjuk URL Dasar Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Keputusan",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Pembersihan Otomatis Batch & File",
         "description": "Izinkan proses pembersihan otomatis menghapus tugas Batch API berstatus terminal (completed/failed/cancelled/expired) yang lebih lama dari OMNIROUTE_BATCH_RETENTION_DAYS, beserta checkpoint per barisnya, dan membersihkan konten BLOB dari file terunggah yang telah melewati expires_at masing-masing. Nonaktif secara default: setiap instalasi yang ada mempertahankan data ini persis seperti sebelumnya hingga operator memilih untuk mengaktifkannya. Rute DELETE /api/v1/batches/delete-completed yang dipicu operator tidak terpengaruh dalam hal apa pun -- ini merupakan kontrak API publik terpisah yang bersifat tanpa syarat."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitasi OAuth PKCE",
+        "description": "Kirim tantangan kode PKCE (S256) di login browser Antigravity dan agy, dan pemverifikasi kode yang cocok dalam permintaan token. Dinonaktifkan secara default: proses masuk tidak mengirimkan tantangan dan verifikasi, persis seperti sebelumnya, karena proses masuk sebelumnya yang menggabungkan PKCE dengan cakupan openid menghentikan layar persetujuan Google untuk klien desktop. Aktifkan untuk mencoba PKCE dengan cakupan saat ini; jika layar persetujuan terhenti, matikan lagi."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease Akun Antigravity",

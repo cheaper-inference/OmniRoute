@@ -339,7 +339,10 @@ export async function POST(request: Request) {
 
   // Enforce API key policies. GHSA-3w2r: provider credentials (and the
   // fallback walk) stay inside the key's connection scope, as in chat.
-  const scope = await enforceApiKeyPolicyWithScope(request, body.model || "web-fetch");
+  // A model is always run as a stored combo (runWebEndpointCombo looks it up by name).
+  const scope = await enforceApiKeyPolicyWithScope(request, body.model || "web-fetch", {
+    comboRouting: body.model ? "exact" : "none",
+  });
   if (scope.rejection) return scope.rejection;
 
   if (body.model) {

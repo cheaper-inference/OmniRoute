@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Csak a jelentett gyorsítótár-olvasások; ezek már szerepelnek a teljes bemeneti mennyiségben.",
     "title": "Analitika",
     "usageAnalyticsTitle": "Használati elemzések",
+    "reportTimedOut": "A használati jelentés betöltése túl sokáig tartott. Automatikusan újra próbálkozik.",
     "tokenDisplayCompact": "Tömör",
     "tokenDisplayExact": "Pontos",
     "tokenDisplayMode": "Tokenmegjelenítési mód",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API-kulcs létrehozva",
     "keyCreatedSuccess": "A kulcs sikeresen létrehozva!",
     "keyCreatedNote": "Másolja ki és tárolja ezt a kulcsot most – többé nem jelenik meg.",
+    "keyCreatedNoteRevealable": "Másolja ki ezt a kulcsot most. Később is megtekintheti vagy másolhatja a kulcslistából.",
     "done": "Kész",
     "savePermissions": "Engedélyek mentése",
     "endpointRestrictions": "Engedélyezett végpontok",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Állítson be jelszót az irányítópult védelméhez, vagy most hagyja ki.",
     "securityDescSkipWarning": "⚠️ Jelszó nélkül a beállítás során nem tud szolgáltatókat hozzáadni. Később, a jelszó beállítása után az irányítópulton adhatja hozzá őket.",
     "passwordAlreadySet": "Az irányítópult jelszava már be van állítva. Később a Beállításokban módosíthatja.",
+    "passwordIsDefaultNotice": "Ön a jól ismert alapértelmezett jelszóval (CHANGEME) jelentkezett be, amelyet bárki kitalálhat. Válassza ki a sajátját most.",
     "providerDesc": "Csatlakoztassa első AI-szolgáltatóját. Később továbbiakat is hozzáadhat.",
     "providerRequiresPassword": "Szolgáltatók hozzáadásához először be kell állítania egy jelszót. Lépjen vissza a biztonsági lépéshez, és állítson be egy jelszót, vagy később adjon hozzá szolgáltatókat az irányítópulton.",
     "apiKeyRequired": "API-kulcs (kötelező)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} kapcsolat deaktiválva",
     "batchUpdatePartial": "{count} frissítve, {skipped} kihagyva (már nem létezik)",
     "batchUpdateNone": "Egyetlen kapcsolat sem frissült (lehet, hogy már nem léteznek)",
+    "connectionActivationBlocked": "A kapcsolat továbbra is le van tiltva, mert az aktiválást blokkolták.",
+    "batchUpdateBlocked": "{count} frissítve, {blocked} blokkolva, {missing} már nem létezik.",
+    "batchUpdateInterrupted": "A köteg leállítva: {count} frissítve, {blocked} blokkolva, {missing} már nem létezik a megerősített kötegekben. {reason}",
+    "batchUpdateStatusUnconfirmed": "A kapcsolat állapota nincs megerősítve, mert a frissítés nem sikerült.",
     "batchRetestLimit": "Egyszerre legfeljebb {max} kapcsolat újratesztelése",
     "noConnectionsToTest": "Nincs tesztelhető egyező kapcsolat",
     "batchDeleteConfirmTitle": "Kapcsolatok törlése",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake alap-URL súgója",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Döntések",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch és fájl automatikus tisztítás",
         "description": "Engedélyezi az automatikus karbantartási folyamatnak, hogy törölje az OMNIROUTE_BATCH_RETENTION_DAYS értéknél régebbi végállapotú (completed/failed/cancelled/expired) Batch API feladatokat a soronkénti ellenőrzőpontjaikkal együtt, valamint kiürítse a feltöltött fájlok BLOB tartalmát a saját expires_at idejük lejárta után. Alapértelmezés szerint ki van kapcsolva: minden meglévő telepítés a korábbiaknak megfelelően megőrzi ezeket az adatokat, amíg egy operátor be nem kapcsolja ezt a funkciót. Az operátor által indított DELETE /api/v1/batches/delete-completed útvonalat ez sehogy sem érinti – az egy különálló, feltétel nélküli nyilvános API-szerződés."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitáció OAuth PKCE",
+        "description": "Küldjön PKCE (S256) kódfelhívást az Antigravity és agy böngészőbejelentkezésben, és a megfelelő kódellenőrzőt a token kérésben. Alapértelmezés szerint kikapcsolva: a bejelentkezés nem küld kihívást és ellenőrzőt, pontosan úgy, mint korábban, mert egy korábbi bejelentkezés, amely PKCE és a nyílt hatókört kombinálta, leállította az asztali kliens Google bejelentési képernyőjét. Kapcsolja be PKCE kipróbálásához az aktuális hatókörökkel; ha a beleegyezési képernyő leáll, kapcsolja ki újra."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity fiókbérlet",

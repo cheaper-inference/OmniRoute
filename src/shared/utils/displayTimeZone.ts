@@ -1,5 +1,7 @@
 const DAY_MS = 86_400_000;
-const dateKeyFormatters = new Map<string, Intl.DateTimeFormat>();
+type CalendarFormatter = { formatter: Intl.DateTimeFormat; isoOrder: boolean };
+const dateKeyFormatters = new Map<string, CalendarFormatter>();
+const ISO_DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Accept named IANA zones, including aliases and UTC. */
 export function resolveDisplayTimeZone(value: string): string | undefined {
@@ -11,8 +13,16 @@ export function resolveDisplayTimeZone(value: string): string | undefined {
   }
 }
 
-function createCalendarFormatter(timeZone?: string) {
-  return new Intl.DateTimeFormat("en-CA", {
+function dateKeyFromParts(formatter: Intl.DateTimeFormat, date: Date): string {
+  const parts = formatter.formatToParts(date);
+  const year = parts.find((part) => part.type === "year")?.value.padStart(4, "0");
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+  return `${year}-${month}-${day}`;
+}
+
+function createCalendarFormatter(timeZone?: string): CalendarFormatter {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     calendar: "gregory",
     numberingSystem: "latn",
@@ -20,9 +30,14 @@ function createCalendarFormatter(timeZone?: string) {
     month: "2-digit",
     day: "2-digit",
   });
+  // Some ICU builds use a different locale layout. Probe each cached formatter
+  // with an unambiguous date, rather than assuming en-CA always means ISO.
+  const probe = new Date("2006-11-23T12:00:00.000Z");
+  const isoOrder = Boolean(timeZone) && formatter.format(probe) === dateKeyFromParts(formatter, probe);
+  return { formatter, isoOrder };
 }
 
-function getCalendarFormatter(timeZone?: string) {
+function getCalendarFormatter(timeZone?: string): CalendarFormatter {
   if (!timeZone) return createCalendarFormatter();
   const cached = dateKeyFormatters.get(timeZone);
   if (cached) return cached;
@@ -34,11 +49,14 @@ function getCalendarFormatter(timeZone?: string) {
 }
 
 export function dateKeyInTimeZone(date: Date, timeZone?: string): string {
-  const parts = getCalendarFormatter(timeZone).formatToParts(date);
-  const year = parts.find((part) => part.type === "year")?.value.padStart(4, "0");
-  const month = parts.find((part) => part.type === "month")?.value;
-  const day = parts.find((part) => part.type === "day")?.value;
-  return `${year}-${month}-${day}`;
+  const { formatter, isoOrder } = getCalendarFormatter(timeZone);
+  if (isoOrder) {
+    // Intl still resolves DST, offsets and calendar boundaries. Avoid allocating
+    // parts for every SQLite row when the native formatter emits the exact key.
+    const formatted = formatter.format(date);
+    if (ISO_DATE_KEY.test(formatted)) return formatted;
+  }
+  return dateKeyFromParts(formatter, date);
 }
 
 export function shiftDateKey(dateKey: string, days: number): string {

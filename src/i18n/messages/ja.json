@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "報告されたキャッシュ読み取りのみ。入力合計にはすでに含まれています。",
     "title": "分析",
     "usageAnalyticsTitle": "使用状況分析",
+    "reportTimedOut": "使用状況レポートの読み込みに時間がかかりすぎました。自動的に再試行されます。",
     "tokenDisplayCompact": "コンパクト",
     "tokenDisplayExact": "正確",
     "tokenDisplayMode": "トークン表示モード",
@@ -2815,6 +2816,7 @@
     "keyCreated": "APIキーが作成されました",
     "keyCreatedSuccess": "キーが正常に作成されました。",
     "keyCreatedNote": "このキーをコピーして保存してください。再度表示されなくなります。",
+    "keyCreatedNoteRevealable": "このキーを今すぐコピーしてください。後でキーリストから表示またはコピーすることもできます。",
     "done": "完了",
     "savePermissions": "権限の保存",
     "endpointRestrictions": "許可されたエンドポイント",
@@ -6247,6 +6249,7 @@
     "securityDesc": "ダッシュボードを保護するためにパスワードを設定するか、今はスキップしてください。",
     "securityDescSkipWarning": "⚠️ パスワードを設定しない場合、セットアップ中にプロバイダーを追加できません。パスワードを設定した後、ダッシュボードから追加できます。",
     "passwordAlreadySet": "ダッシュボードのパスワードは既に設定されています。後から設定で変更できます。",
+    "passwordIsDefaultNotice": "誰もが推測できる既知のデフォルト パスワード (CHANGEME) を使用してサインインしました。今すぐ自分のものを選んでください。",
     "providerDesc": "初めての AI プロバイダーに接続します。後でさらに追加することもできます。",
     "providerRequiresPassword": "プロバイダーを追加するには、まずパスワードを設定する必要があります。セキュリティの手順に戻ってパスワードを設定するか、後でダッシュボードからプロバイダーを追加してください。",
     "apiKeyRequired": "APIキー(必須)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count}件の接続を無効化しました",
     "batchUpdatePartial": "{count}件更新、{skipped}件スキップ（存在しません）",
     "batchUpdateNone": "更新された接続はありません（すでに存在しない可能性があります）",
+    "connectionActivationBlocked": "アクティベーションがブロックされたため、接続は無効のままです。",
+    "batchUpdateBlocked": "{count}は更新され、 {blocked}ブロックされ、 {missing}は存在しません。",
+    "batchUpdateInterrupted": "バッチが停止しました: {count}が更新され、 {blocked}ブロックされ、確認されたバッチには{missing}存在しなくなりました。 {reason}",
+    "batchUpdateStatusUnconfirmed": "リフレッシュに失敗したため、接続状態が確認できません。",
     "batchRetestLimit": "一度に最大{max}件の接続を再テスト",
     "noConnectionsToTest": "テスト対象の一致する接続がありません",
     "batchDeleteConfirmTitle": "接続を削除",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "SnowflakeベースURLのヒント",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "決定",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16077,6 +16085,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "バッチとファイルの自動クリーンアップ",
         "description": "自動クリーンアップスイープにより、OMNIROUTE_BATCH_RETENTION_DAYSより古い終端状態（completed/failed/cancelled/expired）のBatch APIジョブを行ごとのチェックポイントとともに削除し、expires_atを過ぎたアップロードファイルのBLOBコンテンツを消去します。デフォルトは無効：オペレーターがオプトインするまで、既存のすべての環境はこのデータを従来とまったく同様に保持します。オペレーターによってトリガーされる DELETE /api/v1/batches/delete-completed ルートにはいずれの場合も影響しません。これは独立した無条件の公開APIコントラクトです。"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "反重力OAuth PKCE",
+        "description": "Antigravity および agy ブラウザーのサインインでPKCE (S256) コード チャレンジを送信し、トークン要求で一致するコード ベリファイアーを送信します。デフォルトでオフ: PKCEと openid スコープを組み合わせた以前のサインインにより、デスクトップ クライアントのGoogle同意画面が停止したため、サインインは以前とまったく同じようにチャレンジも検証者も送信しません。現在のスコープでPKCE試行するには、これをオンにします。同意画面が停止した場合は、再度オフにします。"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravityアカウントのリース",

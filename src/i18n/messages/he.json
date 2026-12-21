@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "קריאות מדווחות מהמטמון בלבד, שכבר נכללות בסך הקלט.",
     "title": "אנליטיקס",
     "usageAnalyticsTitle": "ניתוח נתוני שימוש",
+    "reportTimedOut": "דוח השימוש ארך זמן רב מדי לטעון. זה ינסה שוב אוטומטית.",
     "tokenDisplayCompact": "מקוצר",
     "tokenDisplayExact": "מדויק",
     "tokenDisplayMode": "מצב תצוגת טוקנים",
@@ -2815,6 +2816,7 @@
     "keyCreated": "מפתח API נוצר",
     "keyCreatedSuccess": "מפתח נוצר בהצלחה!",
     "keyCreatedNote": "העתק ואחסן את המפתח הזה עכשיו - הוא לא יוצג שוב.",
+    "keyCreatedNoteRevealable": "העתק את המפתח הזה עכשיו. תוכל גם להציג או להעתיק אותו מאוחר יותר מרשימת המפתחות.",
     "done": "בוצע",
     "savePermissions": "שמור הרשאות",
     "endpointRestrictions": "נקודות קצה מורשות",
@@ -6247,6 +6249,7 @@
     "securityDesc": "הגדר סיסמה כדי להגן על לוח המחוונים שלך, או דלג לעת עתה.",
     "securityDescSkipWarning": "⚠️ ללא סיסמה, לא תהיה לך אפשרות להוסיף ספקים במהלך ההגדרה. ניתן להוסיף אותם מאוחר יותר מלוח הבקרה לאחר הגדרת סיסמה.",
     "passwordAlreadySet": "כבר הוגדרה סיסמה ללוח הבקרה. אפשר לשנות אותה מאוחר יותר בהגדרות.",
+    "passwordIsDefaultNotice": "נכנסת עם סיסמת ברירת המחדל הידועה (CHANGEME), שכל אחד יכול לנחש. בחר בעצמך עכשיו.",
     "providerDesc": "חבר את ספק הבינה המלאכותית הראשון שלך. תוכל להוסיף עוד מאוחר יותר.",
     "providerRequiresPassword": "כדי להוסיף ספקים, תחילה יש להגדיר סיסמה. נא לחזור לשלב האבטחה ולהגדיר סיסמה, או להוסיף ספקים מאוחר יותר מלוח הבקרה.",
     "apiKeyRequired": "מפתח API (נדרש)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "הושבתו {count} חיבורים",
     "batchUpdatePartial": "{count} עודכנו, {skipped} דולגו (כבר לא קיימים)",
     "batchUpdateNone": "לא עודכנו חיבורים (ייתכן שהם כבר לא קיימים)",
+    "connectionActivationBlocked": "החיבור נשאר מושבת מכיוון שההפעלה נחסמה.",
+    "batchUpdateBlocked": "{count} עודכן, {blocked} חסום, {missing} כבר לא קיים.",
+    "batchUpdateInterrupted": "אצווה עצרה: {count} עודכנה, {blocked} חסומה, {missing} כבר לא קיימת באצוות מאושרות. {reason}",
+    "batchUpdateStatusUnconfirmed": "סטטוס החיבור לא אושר מכיוון שהרענון נכשל.",
     "batchRetestLimit": "בדוק שוב עד {max} חיבורים בו-זמנית",
     "noConnectionsToTest": "אין חיבורים תואמים לבדיקה",
     "batchDeleteConfirmTitle": "מחק חיבורים",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "רמז לכתובת ה-URL הבסיסית של Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "החלטות",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "ניקוי אוטומטי של מקבצים וקבצים",
         "description": "מאפשר לסריקת הניקוי האוטומטית למחוק משימות Batch API במצב סופי (completed/failed/cancelled/expired) שישנות יותר מ-OMNIROUTE_BATCH_RETENTION_DAYS, יחד עם נקודות הביקורת (checkpoints) לכל שורה שלהן, ולרוקן את תוכן ה-BLOB של קבצים שהועלו שעברו את ה-expires_at שלהם. מושבת כברירת מחדל: כל התקנה קיימת שומרת נתונים אלה בדיוק כפי שהיה קודם עד שמפעיל יבחר להפעיל זאת. נתיב ה-DELETE /api/v1/batches/delete-completed שמופעל על ידי מפעיל אינו מושפע בכל מקרה -- מדובר בחוזה API ציבורי נפרד וללא תנאים."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "אנטי כבידה OAuth PKCE",
+        "description": "שלח אתגר קוד PKCE (S256) בכניסה לדפדפן Antigravity ו-agy, ואת מאמת הקוד התואם בבקשת האסימון. כבוי כברירת מחדל: הכניסה לא שולחת אתגר ולא מאמת, בדיוק כמו קודם, מכיוון שכניסה מוקדמת יותר ששילבה PKCE עם היקף ה-openid עיכבה את מסך ההסכמה של Google עבור לקוח שולחן העבודה. הפעל אותו כדי לנסות PKCE עם ההיקפים הנוכחיים; אם מסך ההסכמה נתקע, כבה אותו שוב."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "חכירת חשבון Antigravity",

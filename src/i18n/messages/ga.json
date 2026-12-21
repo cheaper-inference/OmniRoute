@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Léamha tuairiscithe ón taisce amháin, atá san áireamh cheana féin san ionchur iomlán.",
     "title": "Anailísíocht",
     "usageAnalyticsTitle": "Anailísíocht Úsáide",
+    "reportTimedOut": "Ghlac an tuarascáil úsáide ró-fhada le luchtú. Bainfidh sé triail eile as go huathoibríoch.",
     "tokenDisplayCompact": "Dlúth",
     "tokenDisplayExact": "Beacht",
     "tokenDisplayMode": "Mód taispeána comharthaí",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Eochair API Cruthaithe",
     "keyCreatedSuccess": "Cruthaíodh an eochair go rathúil!",
     "keyCreatedNote": "Cóipeáil agus stóráil an eochair seo anois — ní thaispeánfar arís í.",
+    "keyCreatedNoteRevealable": "Cóipeáil an eochair seo anois. Is féidir leat é a fheiceáil nó a chóipeáil níos déanaí ón liosta eochair freisin.",
     "done": "Déanta",
     "savePermissions": "Sábháil Ceadanna",
     "endpointRestrictions": "Críochphointí Ceadaithe",
@@ -6246,6 +6248,7 @@
     "securityDesc": "Socraigh pasfhocal chun do dheais a chosaint, nó fág ar lár é anois.",
     "securityDescSkipWarning": "⚠️ Gan pasfhocal, ní bheidh tú in ann soláthraithe a chur leis le linn an tsocraithe. Is féidir leat iad a chur leis níos déanaí ón ndeais tar éis pasfhocal a shocrú.",
     "passwordAlreadySet": "Tá pasfhocal an phainéil socraithe cheana féin. Is féidir leat é a athrú níos déanaí sna Socruithe.",
+    "passwordIsDefaultNotice": "Shínigh tú isteach leis an bpasfhocal réamhshocraithe aitheanta (CHANGEME), ar féidir le duine ar bith a mheas. Roghnaigh do chuid féin anois.",
     "providerDesc": "Ceangail do chéad sholáthraí AI. Is féidir leat níos mó a chur leis níos déanaí.",
     "providerRequiresPassword": "Caithfidh tú pasfhocal a shocrú ar dtús chun soláthraithe a chur leis. Téigh ar ais go dtí an chéim slándála agus socraigh pasfhocal, nó cuir soláthraithe leis níos déanaí ón ndeais.",
     "apiKeyRequired": "Eochair API (riachtanach)",
@@ -6638,6 +6641,10 @@
     "batchDeactivateSuccess": "Díghníomhachtaíodh {count} nasc",
     "batchUpdatePartial": "{count} nuashonraithe, {skipped} fágtha ar lár (níl siad ann a thuilleadh)",
     "batchUpdateNone": "Níor nuashonraíodh aon nasc (b'fhéidir nach bhfuil siad ann a thuilleadh)",
+    "connectionActivationBlocked": "Tá an ceangal fós díchumasaithe toisc gur cuireadh bac ar ghníomhachtú.",
+    "batchUpdateBlocked": "{count} nuashonraithe, bac ar {blocked}, níl {missing} ann a thuilleadh.",
+    "batchUpdateInterrupted": "Stopadh an bhaisc: nuashonraíodh {count}, cuireadh bac ar {blocked}, níl {missing} ann a thuilleadh i mbaisceanna deimhnithe. {reason}",
+    "batchUpdateStatusUnconfirmed": "Níl stádas an naisc deimhnithe toisc gur theip ar an athnuachan.",
     "batchRetestLimit": "Atástáil suas le {max} nasc ag an am",
     "noConnectionsToTest": "Níl aon nasc meaitseála le tástáil",
     "batchDeleteConfirmTitle": "Scrios naisc",
@@ -7558,6 +7565,7 @@
     "snowflakeBaseUrlHint": "Leid maidir le bun-URL Snowflake",
     "supportedEndpointAudio": "Fuaim",
     "supportedEndpointChat": "Comhrá",
+    "supportedEndpointDecisions": "Cinntí",
     "supportedEndpointEmbeddings": "Leabuithe",
     "supportedEndpointImages": "Íomhánna",
     "supportedEndpointsLabel": "Críochphointí tacaithe",
@@ -16077,6 +16085,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Uathghlanadh Baisceanna & Comhad",
         "description": "Lig don scanadh glanta uathoibríoch poist theirminéil (críochnaithe/teipthe/cealaithe/imithe in éag) de chuid Batch API atá níos sine ná OMNIROUTE_BATCH_RETENTION_DAYS a scriosadh, mar aon lena seicphointí in aghaidh na líne, agus ábhar BLOB na gcomhad uaslódáilte atá thar a expires_at féin a ghlanadh. Díchumasaithe de réir réamhshocraithe: coinníonn gach suiteáil atá ann cheana na sonraí seo díreach mar a bhí roimhe seo go dtí go roghnaíonn oibreoir é. Ní dhéantar difear don bhealach DELETE /api/v1/batches/delete-completed a thionscnaíonn an t-oibreoir ar cheachtar bealach -- is conradh API poiblí ar leith, neamhchoinníollach é."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Seol dúshlán cód PKCE (S256) i síniú isteach an bhrabhsálaí Antigravity agus agy, agus an fíoraitheoir cód meaitseála san iarratas ar chomharthaí. As de réir réamhshocraithe: ní chuireann an síniú isteach aon dúshlán agus ní fíoraitheoir ar bith, díreach mar a bhí roimhe seo, toisc gur chuir síniú isteach níos luaithe a chomhcheangail PKCE le scóip openid stop leis an scáileán toilithe Google don chliant deisce. Cas air chun PKCE a thriail leis na scóip reatha; má stopann an scáileán toilithe, cas as arís é."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Léas Cuntais Antigravity",

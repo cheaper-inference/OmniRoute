@@ -785,10 +785,13 @@ export function createResponsesApiTransformStream(
         for (const msg of messages) {
           if (!msg.trim()) continue;
 
-          const dataMatch = msg.match(/^data:\s*(.+)$/m);
-          if (!dataMatch) continue;
-
-          const dataStr = dataMatch[1].trim();
+          const dataStr = msg
+            .split("\n")
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5))
+            .join("\n")
+            .trim();
+          if (!dataStr) continue;
           if (dataStr === "[DONE]") {
             // Items are already closed once completion was deferred for trailing usage.
             if (state.awaitingTrailingUsage && !state.completedSent) sendCompleted(controller);

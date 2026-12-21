@@ -1,0 +1,1 @@
+- **fix(api):** `/api/combos` now drops hidden members and non-routable seats from `computed_context_length`, ensuring consistency with `/v1/models`. ([#22103](https://github.com/cheaper-inference/OmniRoute/issues/22103))

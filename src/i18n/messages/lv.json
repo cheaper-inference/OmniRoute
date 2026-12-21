@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Tikai ziņotie kešatmiņas lasījumi, kas jau ir iekļauti kopējā ievades apjomā.",
     "title": "Analītika",
     "usageAnalyticsTitle": "Lietojuma analītika",
+    "reportTimedOut": "Lietojuma pārskata ielāde bija pārāk ilga. Tas automātiski mēģinās vēlreiz.",
     "tokenDisplayCompact": "Kompakts",
     "tokenDisplayExact": "Precīzs",
     "tokenDisplayMode": "Tokenu attēlošanas režīms",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API atslēga izveidota",
     "keyCreatedSuccess": "Atslēga veiksmīgi izveidota!",
     "keyCreatedNote": "Kopējiet un saglabājiet šo atslēgu tagad — tā vairs netiks rādīta.",
+    "keyCreatedNoteRevealable": "Kopējiet šo atslēgu tūlīt. Varat arī skatīt vai kopēt to vēlāk no atslēgu saraksta.",
     "done": "Gatavs",
     "savePermissions": "Saglabāt atļaujas",
     "endpointRestrictions": "Atļautie galapunkti",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Iestatiet paroli, lai aizsargātu savu informācijas paneli, vai izlaidiet šo soli.",
     "securityDescSkipWarning": "⚠️ Ja parole nav iestatīta, iestatīšanas laikā nevarēsiet pievienot pakalpojumu sniedzējus. Varat tos pievienot vēlāk informācijas panelī pēc paroles iestatīšanas.",
     "passwordAlreadySet": "Paneļa parole jau ir iestatīta. Vēlāk to varat mainīt iestatījumos.",
+    "passwordIsDefaultNotice": "Jūs pierakstījāties ar labi zināmo noklusējuma paroli (CHANGEME), kuru ikviens var uzminēt. Izvēlieties savu tagad.",
     "providerDesc": "Pievienojiet savu pirmo AI pakalpojumu sniedzēju. Vēlāk varēsiet pievienot vairāk.",
     "providerRequiresPassword": "Lai pievienotu pakalpojumu sniedzējus, vispirms jāiestata parole. Lūdzu, atgriezieties drošības solī un iestatiet paroli vai pievienojiet pakalpojumu sniedzējus vēlāk informācijas panelī.",
     "apiKeyRequired": "API atslēga (obligāta)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktivizēto savienojumu skaits: {count}",
     "batchUpdatePartial": "Atjaunināto savienojumu skaits: {count}; izlaisto savienojumu skaits: {skipped} (tie vairs nepastāv)",
     "batchUpdateNone": "Neviens savienojums netika atjaunināts (iespējams, tie vairs nepastāv)",
+    "connectionActivationBlocked": "Savienojums joprojām ir atspējots, jo aktivizēšana tika bloķēta.",
+    "batchUpdateBlocked": "{count} atjaunināts, {blocked} bloķēts, {missing} vairs nepastāv.",
+    "batchUpdateInterrupted": "Partija apturēta: {count} atjaunināts, {blocked} bloķēts, {missing} vairs nepastāv apstiprinātajās partijās. {reason}",
+    "batchUpdateStatusUnconfirmed": "Savienojuma statuss nav apstiprināts, jo atsvaidzināšana neizdevās.",
     "batchRetestLimit": "Vienlaikus atkārtoti testējiet ne vairāk kā {max} savienojumus",
     "noConnectionsToTest": "Nav neviena atbilstoša savienojuma, ko testēt",
     "batchDeleteConfirmTitle": "Dzēst savienojumus",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake bāzes URL norāde",
     "supportedEndpointAudio": "Audio",
     "supportedEndpointChat": "Tērzēšana",
+    "supportedEndpointDecisions": "Lēmumi",
     "supportedEndpointEmbeddings": "Iegultie vektori",
     "supportedEndpointImages": "Attēli",
     "supportedEndpointsLabel": "Atbalstītie galapunkti",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Pakešu un failu automātiskā tīrīšana",
         "description": "Ļauj automātiskās tīrīšanas procesam dzēst gala statusa (completed/failed/cancelled/expired) Batch API uzdevumus, kas ir vecāki par OMNIROUTE_BATCH_RETENTION_DAYS, kopā ar to katras rindiņas kontrolpunktiem, kā arī notīrīt augšupielādēto failu BLOB saturu pēc to expires_at termiņa beigām. Pēc noklusējuma izslēgts: visas esošās instalācijas saglabā šos datus tieši tāpat kā iepriekš, līdz operators to iespējo. Operatora izsaukto DELETE /api/v1/batches/delete-completed maršrutu tas nekādi neietekmē — tas ir atsevišķs, beznosacījumu publiskā API līgums."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitācija OAuth PKCE",
+        "description": "Nosūtiet PKCE (S256) koda izaicinājumu pārlūkprogrammas Antigravity un agy pierakstīšanās laikā un atbilstošā koda verificētāju pilnvaras pieprasījumā. Izslēgts pēc noklusējuma: pierakstīšanās nenosūta nekādu izaicinājumu un verificētāju, tieši tāpat kā iepriekš, jo iepriekšējā pierakstīšanās, kas apvienoja PKCE ar atvērto tvērumu, apturēja Google piekrišanas ekrānu darbvirsmas klientam. Ieslēdziet to, lai izmēģinātu PKCE ar pašreizējiem tvērumiem; ja piekrišanas ekrāns apstājas, izslēdziet to vēlreiz."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity konta noma",

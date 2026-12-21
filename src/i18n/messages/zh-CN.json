@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "仅包含已报告的缓存读取，且已计入输入总量。",
     "title": "分析",
     "usageAnalyticsTitle": "用量分析",
+    "reportTimedOut": "使用情况报告加载时间过长。它会自动重试。",
     "tokenDisplayCompact": "紧凑",
     "tokenDisplayExact": "精确",
     "tokenDisplayMode": "Token 显示模式",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API 密钥已创建",
     "keyCreatedSuccess": "密钥创建成功！",
     "keyCreatedNote": "请立即复制并保存此密钥，它不会再次显示。",
+    "keyCreatedNoteRevealable": "立即复制此密钥。您还可以稍后从密钥列表中查看或复制它。",
     "done": "完成",
     "savePermissions": "保存权限",
     "endpointRestrictions": "允许的端点",
@@ -6247,6 +6249,7 @@
     "securityDesc": "设置密码以保护您的仪表板，或暂时跳过。",
     "securityDescSkipWarning": "⚠️ 如果未设置密码，你将无法在设置过程中添加提供者。设置密码后，你可以稍后从仪表板添加提供者。",
     "passwordAlreadySet": "已设置仪表板密码。你可以稍后在设置中更改。",
+    "passwordIsDefaultNotice": "您使用众所周知的默认密码 (CHANGEME) 登录，任何人都可以猜到该密码。现在就选择你自己的吧。",
     "providerDesc": "连接你的第一个 AI 提供者。你之后还可以继续添加。",
     "providerRequiresPassword": "你需要先设置密码才能添加提供者。请返回安全设置步骤并设置密码，或稍后从仪表板添加提供者。",
     "apiKeyRequired": "API 密钥（必填）",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "已停用 {count} 个连接",
     "batchUpdatePartial": "已更新 {count} 个，已跳过 {skipped} 个（不再存在）",
     "batchUpdateNone": "未更新任何连接（它们可能已不再存在）",
+    "connectionActivationBlocked": "由于激活被阻止，连接保持禁用状态。",
+    "batchUpdateBlocked": "{count}更新了， {blocked}被屏蔽了， {missing}不再存在了。",
+    "batchUpdateInterrupted": "批次停止： {count}更新， {blocked}封锁， {missing}在已确认的批次中不再存在。 {reason}",
+    "batchUpdateStatusUnconfirmed": "由于刷新失败，未确认连接状态。",
     "batchRetestLimit": "一次最多重新测试 {max} 个连接",
     "noConnectionsToTest": "没有匹配的连接可供测试",
     "batchDeleteConfirmTitle": "删除连接",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake Cortex 服务的 Base URL。",
     "supportedEndpointAudio": "音频",
     "supportedEndpointChat": "聊天",
+    "supportedEndpointDecisions": "决定",
     "supportedEndpointEmbeddings": "嵌入",
     "supportedEndpointImages": "图像",
     "supportedEndpointsLabel": "支持的端点",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch 与文件自动清理",
         "description": "让自动清理扫描删除早于 OMNIROUTE_BATCH_RETENTION_DAYS 的终态（已完成/失败/取消/过期）Batch API 作业及其逐行检查点，并清除超过各自 expires_at 的上传文件 BLOB 内容。默认关闭：在运维开启前，每个现有部署完全保持这些数据不变。运维触发的 DELETE /api/v1/batches/delete-completed 路由两种情况下都不受影响——它是独立、无条件的公开 API 契约。"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "反重力OAuth PKCE",
+        "description": "在 Antigravity 和 agy 浏览器登录中发送PKCE (S256) 代码质询，并在令牌请求中发送匹配代码验证程序。默认情况下关闭：登录不发送质询，也不发送验证程序，与以前一样，因为将PKCE与 openid 范围相结合的早期登录会停止桌面客户端的Google同意屏幕。打开它以在当前范围内尝试PKCE ；如果同意屏幕停止，请再次将其关闭。"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 账户租用",

@@ -22,7 +22,6 @@ delete process.env.ROUTER_API_KEY;
 
 const { createMcpServer } = await import("../../open-sse/mcp-server/server.ts");
 const { skillRegistry } = await import("../../src/lib/skills/registry.ts");
-const { skillExecutor } = await import("../../src/lib/skills/executor.ts");
 const { closeAuditDb } = await import("../../open-sse/mcp-server/audit.ts");
 const coreDb = await import("../../src/lib/db/core.ts");
 
@@ -55,6 +54,9 @@ mutableRegistry.list = () => [{ name: "owner_probe", description: "owner probe",
 
 const server = createMcpServer();
 const dynamicHandler = getRegisteredHandler(server, "skill_owner_probe");
+
+// Keep the test itself from loading the executor before server creation.
+const { skillExecutor } = await import("../../src/lib/skills/executor.ts");
 
 let capturedOwner: unknown;
 const mutableExecutor = skillExecutor as unknown as {

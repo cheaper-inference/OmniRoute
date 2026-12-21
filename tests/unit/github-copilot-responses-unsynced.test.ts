@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-// Copilot ships Responses-only GPT ids (gpt-6-luna, gpt-6.1-sol, gpt-5.5, ...) before the
+// Copilot ships Responses-only GPT ids (gpt-6.2-sol, gpt-6.1-sol, gpt-5.5, ...) before the
 // static seed knows them and before a live /models sync has run. Without a format hint the
 // request goes out as a Chat Completions body to /chat/completions and Copilot answers 400
 // ("... use /v1/responses"). Explicit sources (custom > compat > synced > static) must still win.
@@ -65,7 +65,8 @@ async function resolveRouting(model: string) {
 
 test("unsynced Responses-only GPT ids route to /responses with a Responses body", async () => {
   for (const model of [
-    "gpt-6-luna",
+    // gpt-6-luna left this list when #18825 put it in the curated catalog.
+    "gpt-6.2-sol",
     "gpt-6-sol",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
@@ -138,14 +139,14 @@ test("a synced chat-capable row wins over the heuristic", async () => {
   });
   const rows = parseGitHubCopilotModels({
     data: [
-      { id: "gpt-6-luna", supported_endpoints: ["/chat/completions"] },
+      { id: "gpt-6.2-sol", supported_endpoints: ["/chat/completions"] },
       { id: "gpt-6.1-sol", supported_endpoints: ["/responses"] },
       { id: "gpt-6.1-terra" },
     ],
   });
   await persistDiscoveredModels("github", connection.id, rows);
 
-  const chatRow = await resolveRouting("gpt-6-luna");
+  const chatRow = await resolveRouting("gpt-6.2-sol");
   assert.equal(chatRow.infoTargetFormat, undefined);
   assert.equal(chatRow.targetFormat, "openai");
   assert.equal(chatRow.url, CHAT_URL);
