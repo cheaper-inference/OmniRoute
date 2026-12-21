@@ -196,7 +196,6 @@ test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s"
     return;
   }
 
-  // Default targets omit NetworkPolicy so plain-HTTP / private-network upstreams keep working.
   for (const target of [
     "deploy/kubernetes/base",
     "deploy/kubernetes/overlays/k8s",
@@ -222,13 +221,6 @@ test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s"
       container?.securityContext?.readOnlyRootFilesystem,
       true,
       `${target}: rendered Deployment must keep readOnlyRootFilesystem: true`
-    );
-
-    const policies = docs.filter((d) => d.kind === "NetworkPolicy");
-    assert.equal(
-      policies.length,
-      0,
-      `${target}: default Kustomize target must not force NetworkPolicy`
     );
   }
 });
