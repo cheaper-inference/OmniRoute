@@ -1,0 +1,283 @@
+/**
+ * #19247: with credential redaction on, parallel tool calls must keep each call's header and
+ * arguments together on the wire (h0, a0, h1, a1). A client that opens a new call whenever the
+ * tool_call index changes (Cursor) otherwise rebuilds 2 calls as 4. Masking must not weaken:
+ * a secret split across deltas, or across interleaved calls, stays redacted.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-test-tool-order-19247-"));
+process.env.DATA_DIR = tmpDir;
+
+const { createCredentialSseTransform } =
+  await import("../../src/lib/streamingCredentialTransform.ts");
+
+test.after(() => {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+type ToolCallDelta = {
+  index: number;
+  id?: string;
+  type?: string;
+  function?: { name?: string; arguments?: string };
+};
+
+const OPENAI_KEY = "sk-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv";
+const AWS_KEY = "AKIAIOSFODNN7EXAMPLE";
+
+async function runTransform(transform: TransformStream, inputChunks: string[]): Promise<string> {
+  const writer = transform.writable.getWriter();
+  const reader = transform.readable.getReader();
+  const writePromise = (async () => {
+    for (const chunk of inputChunks) await writer.write(new TextEncoder().encode(chunk));
+    await writer.close();
+  })();
+  const out: string[] = [];
+  for (let res = await reader.read(); !res.done; res = await reader.read()) {
+    out.push(new TextDecoder().decode(res.value));
+  }
+  await writePromise;
+  return out.join("");
+}
+
+function chunk(delta: Record<string, unknown>, finishReason: string | null = null): string {
+  return `data: ${JSON.stringify({
+    id: "chatcmpl-19247",
+    object: "chat.completion.chunk",
+    model: "kilo-auto",
+    choices: [{ index: 0, delta, finish_reason: finishReason }],
+  })}\n\n`;
+}
+
+const header = (index: number, name: string, args = "") =>
+  chunk({
+    tool_calls: [
+      { index, id: `call_${index}`, type: "function", function: { name, arguments: args } },
+    ],
+  });
+const argsDelta = (index: number, args: string) =>
+  chunk({ tool_calls: [{ index, function: { arguments: args } }] });
+
+function toolDeltas(output: string): ToolCallDelta[] {
+  const deltas: ToolCallDelta[] = [];
+  for (const line of output.split("\n")) {
+    if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+    const event = JSON.parse(line.slice(6));
+    for (const choice of event.choices ?? []) {
+      for (const call of choice.delta?.tool_calls ?? []) deltas.push(call);
+    }
+  }
+  return deltas;
+}
+
+/** A client that opens a new call whenever the index changes (the Cursor behavior). */
+function callsByIndexSwitch(deltas: ToolCallDelta[]) {
+  const calls: Array<{ index: number; id: string; name: string; args: string }> = [];
+  for (const delta of deltas) {
+    const last = calls[calls.length - 1];
+    if (!last || last.index !== delta.index) {
+      calls.push({ index: delta.index, id: "", name: "", args: "" });
+    }
+    const current = calls[calls.length - 1];
+    if (delta.id) current.id = delta.id;
+    if (delta.function?.name) current.name = delta.function.name;
+    current.args += delta.function?.arguments ?? "";
+  }
+  return calls;
+}
+
+/** The OpenAI SDK accumulator: arguments joined per index. */
+function argsByIndex(deltas: ToolCallDelta[]): Map<number, string> {
+  const args = new Map<number, string>();
+  for (const delta of deltas) {
+    args.set(delta.index, (args.get(delta.index) ?? "") + (delta.function?.arguments ?? ""));
+  }
+  return args;
+}
+
+const isEmptyContinuation = (delta: ToolCallDelta) =>
+  !delta.id && !delta.function?.name && (delta.function?.arguments ?? "") === "";
+
+function parallelTurn(calls: Array<{ name: string; args: string }>): string[] {
+  const frames: string[] = [chunk({ role: "assistant", content: "" })];
+  calls.forEach((call, index) => {
+    frames.push(header(index, call.name));
+    frames.push(argsDelta(index, call.args));
+  });
+  frames.push(chunk({}, "tool_calls"), "data: [DONE]\n\n");
+  return frames;
+}
+
+test("#19247: two parallel calls reach an index-switch client as two calls", async () => {
+  const calls = [
+    { name: "read_file", args: JSON.stringify({ path: "src/a.ts" }) },
+    { name: "read_file", args: JSON.stringify({ path: "src/b.ts" }) },
+  ];
+  const deltas = toolDeltas(
+    await runTransform(createCredentialSseTransform(), parallelTurn(calls))
+  );
+
+  const rebuilt = callsByIndexSwitch(deltas);
+  assert.equal(rebuilt.length, 2, `expected 2 calls, got ${JSON.stringify(rebuilt)}`);
+  rebuilt.forEach((call, index) => {
+    assert.equal(call.id, `call_${index}`);
+    assert.equal(call.name, calls[index].name);
+    assert.equal(call.args, calls[index].args);
+  });
+  assert.deepEqual(deltas.filter(isEmptyContinuation), [], "no empty continuation deltas");
+});
+
+test("#19247: three parallel calls stay three calls", async () => {
+  const calls = [0, 1, 2].map((n) => ({
+    name: "grep",
+    args: JSON.stringify({ pattern: `p${n}` }),
+  }));
+  const deltas = toolDeltas(
+    await runTransform(createCredentialSseTransform(), parallelTurn(calls))
+  );
+  const rebuilt = callsByIndexSwitch(deltas);
+  assert.equal(rebuilt.length, 3, `expected 3 calls, got ${JSON.stringify(rebuilt)}`);
+  assert.deepEqual(
+    rebuilt.map((call) => call.args),
+    calls.map((call) => call.args)
+  );
+});
+
+test("#19247: two complete calls in one chunk stay contiguous", async () => {
+  const a = JSON.stringify({ action: "add", content: "cats sleep a lot" });
+  const b = JSON.stringify({ goal: "write a CLI" });
+  const deltas = toolDeltas(
+    await runTransform(createCredentialSseTransform(), [
+      chunk({
+        tool_calls: [
+          { index: 0, id: "call_0", type: "function", function: { name: "memory", arguments: a } },
+          {
+            index: 1,
+            id: "call_1",
+            type: "function",
+            function: { name: "delegate", arguments: b },
+          },
+        ],
+      }),
+      chunk({}, "tool_calls"),
+      "data: [DONE]\n\n",
+    ])
+  );
+  const rebuilt = callsByIndexSwitch(deltas);
+  assert.deepEqual(
+    rebuilt.map((call) => [call.id, call.name, call.args]),
+    [
+      ["call_0", "memory", a],
+      ["call_1", "delegate", b],
+    ]
+  );
+});
+
+test("#19247 masking: a secret split across two argument deltas of one call stays redacted", async () => {
+  const half = Math.floor(OPENAI_KEY.length / 2);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "deploy"),
+    argsDelta(0, `{"token":"${OPENAI_KEY.slice(0, half)}`),
+    argsDelta(0, `${OPENAI_KEY.slice(half)}"}`),
+    header(1, "status", JSON.stringify({ ok: true })),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(OPENAI_KEY.slice(0, 12)), "no clear key prefix on the wire");
+  assert.ok(!output.includes(OPENAI_KEY.slice(half)), "no clear key suffix on the wire");
+  const args = argsByIndex(toolDeltas(output));
+  assert.match(args.get(0) ?? "", /\[REDACTED:openai/);
+  assert.equal(args.get(1), JSON.stringify({ ok: true }));
+});
+
+test("#19247 masking: a secret split across interleaved calls stays redacted", async () => {
+  const half = Math.floor(OPENAI_KEY.length / 2);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "deploy"),
+    argsDelta(0, `{"token":"${OPENAI_KEY.slice(0, half)}`),
+    header(1, "status"),
+    argsDelta(1, '{"ok":'),
+    argsDelta(0, `${OPENAI_KEY.slice(half)}"}`),
+    argsDelta(1, "true}"),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(OPENAI_KEY.slice(0, 12)), "no clear key prefix on the wire");
+  assert.ok(!output.includes(OPENAI_KEY.slice(half)), "no clear key suffix on the wire");
+  const args = argsByIndex(toolDeltas(output));
+  assert.match(args.get(0) ?? "", /\[REDACTED:openai/);
+  assert.equal(args.get(1), '{"ok":true}');
+});
+
+test("#19247 masking: a secret in call 0 is redacted when call 1 starts", async () => {
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "aws"),
+    argsDelta(0, JSON.stringify({ key: AWS_KEY })),
+    header(1, "aws"),
+    argsDelta(1, JSON.stringify({ key: `second ${AWS_KEY}` })),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(AWS_KEY), "raw AWS key must not reach the client");
+  const args = argsByIndex(toolDeltas(output));
+  assert.match(args.get(0) ?? "", /\[REDACTED:aws\]/);
+  assert.match(args.get(1) ?? "", /\[REDACTED:aws\]/);
+});
+
+test("#19247 masking: a long call with a secret split at its end stays redacted at the switch", async () => {
+  const filler = "lorem ipsum dolor ".repeat(80);
+  const half = Math.floor(OPENAI_KEY.length / 2);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "write_file"),
+    argsDelta(0, `{"path":"notes.md","content":"${filler}`),
+    argsDelta(0, `token ${OPENAI_KEY.slice(0, half)}`),
+    argsDelta(0, `${OPENAI_KEY.slice(half)} end"}`),
+    header(1, "status", JSON.stringify({ ok: true })),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(OPENAI_KEY.slice(0, 12)), "no clear key prefix on the wire");
+  assert.ok(!output.includes(OPENAI_KEY.slice(half)), "no clear key suffix on the wire");
+  const rebuilt = callsByIndexSwitch(toolDeltas(output));
+  assert.equal(rebuilt.length, 2);
+  assert.match(rebuilt[0].args, /\[REDACTED:openai/);
+  assert.ok(rebuilt[0].args.startsWith(`{"path":"notes.md","content":"${filler}`));
+});
+
+test("#19247 masking: an unclosed private key in a completed call is redacted at the switch", async () => {
+  const body = "MIIEowIBAAKCAQEA" + "q".repeat(64);
+  const pem = `-----BEGIN RSA PRIVATE KEY-----\n${body}`;
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "save"),
+    argsDelta(0, JSON.stringify({ key: pem })),
+    header(1, "status", JSON.stringify({ ok: true })),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(body), "the key body must not reach the client");
+  const args = argsByIndex(toolDeltas(output));
+  assert.match(args.get(0) ?? "", /\[REDACTED:private_key\]/);
+});
+
+test("#19247: interleaved upstream deltas still accumulate correctly by index", async () => {
+  const deltas = toolDeltas(
+    await runTransform(createCredentialSseTransform(), [
+      header(0, "a"),
+      header(1, "b"),
+      argsDelta(0, '{"x":'),
+      argsDelta(1, '{"y":'),
+      argsDelta(0, "1}"),
+      argsDelta(1, "2}"),
+      chunk({}, "tool_calls"),
+      "data: [DONE]\n\n",
+    ])
+  );
+  const args = argsByIndex(deltas);
+  assert.equal(args.get(0), '{"x":1}');
+  assert.equal(args.get(1), '{"y":2}');
+});

@@ -1,0 +1,1 @@
+- **fix(api):** With credential redaction on, streamed parallel tool calls keep each call's header and arguments together and no longer send empty argument deltas, so clients that open a new call whenever the index changes no longer rebuild extra calls ([#19247](https://github.com/cheaper-inference/OmniRoute/issues/19247)).
