@@ -9,10 +9,17 @@ process.env.DATA_DIR = dataDir;
 process.env.API_KEY_SECRET ||= "dispatch-health-fixture-secret";
 
 const db = await import("../../src/lib/db/core.ts");
-const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
-  await import("../../src/lib/db/providers.ts");
+const {
+  createProviderConnection,
+  getProviderConnectionById,
+  updateProviderConnection,
+  isCurrentApiKeyFailure,
+} = await import("../../src/lib/db/providers.ts");
 const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
 const { getAllKeyHealth } = await import("../../open-sse/services/apiKeyRotator.ts");
+
+const { bindApiKeyFailureFence, runWithApiKeyFailureFence } =
+  await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
 
 const beforeFetch = globalThis.fetch;
 test.afterEach(() => {
@@ -23,7 +30,7 @@ test.after(() => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-function chat(prompt: string): Promise<Response> {
+function chat(prompt: string, stream = false): Promise<Response> {
   return POST(
     new Request("http://localhost/v1/chat/completions", {
       method: "POST",
@@ -31,7 +38,7 @@ function chat(prompt: string): Promise<Response> {
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
         messages: [{ role: "user", content: prompt }],
-        stream: false,
+        stream,
       }),
     })
   );
@@ -67,22 +74,34 @@ async function readKey(id: string) {
   return { stored: stored?.primary, volatile: getAllKeyHealth()[`${id}:primary`] };
 }
 
-test("a dispatched rejection does not mutate the replacement key's persisted or volatile health", async () => {
-  const id = await createAccount("sk-fixture-before");
-  globalThis.fetch = async (_url, init) => {
-    assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer sk-fixture-before");
-    await updateProviderConnection(id, { apiKey: "sk-fixture-after" });
-    return refused();
-  };
+for (const [stream, status] of [
+  [false, 401],
+  [true, 401],
+  [false, 403],
+  [true, 403],
+] as const) {
+  test(`a dispatched ${status} does not mutate replacement key or account health (stream=${stream})`, async () => {
+    const id = await createAccount("sk-fixture-before");
+    globalThis.fetch = async (_url, init) => {
+      assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer sk-fixture-before");
+      await updateProviderConnection(id, { apiKey: "sk-fixture-after" });
+      return Response.json({ error: { message: "Invalid API key" } }, { status });
+    };
 
-  try {
-    assert.equal((await chat("dispatch with replaced key")).status, 401);
-    assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
-    assert.equal((await getProviderConnectionById(id))?.apiKey, "sk-fixture-after");
-  } finally {
-    await updateProviderConnection(id, { isActive: false });
-  }
-});
+    try {
+      assert.equal((await chat("dispatch with replaced key", stream)).status, status);
+      assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+      const current = await getProviderConnectionById(id);
+      assert.equal(current?.apiKey, "sk-fixture-after");
+      assert.equal(current?.testStatus, "active");
+      assert.equal(current?.isActive, true);
+      assert.equal(current?.lastErrorType ?? null, null);
+      assert.equal(current?.rateLimitedUntil ?? null, null);
+    } finally {
+      await updateProviderConnection(id, { isActive: false });
+    }
+  });
+}
 
 test("the current key's rejection still writes its health, despite an unrelated row change", async () => {
   const id = await createAccount("sk-fixture-current");
@@ -97,7 +116,9 @@ test("the current key's rejection still writes its health, despite an unrelated 
     const { stored, volatile } = await readKey(id);
     assert.equal(stored?.failures, 1);
     assert.equal(volatile?.failures, 1);
-    assert.equal((await getProviderConnectionById(id))?.name, "renamed-fixture");
+    const current = await getProviderConnectionById(id);
+    assert.equal(current?.name, "renamed-fixture");
+    assert.equal(current?.testStatus, "expired");
   } finally {
     await updateProviderConnection(id, { isActive: false });
   }
@@ -230,6 +251,29 @@ test("a newer valid no-op blocks a late rejection without creating a health reco
     assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
   } finally {
     await older;
+    await updateProviderConnection(id, { isActive: false });
+  }
+});
+
+test("the account write checks the dispatched key again inside the transaction", async () => {
+  const id = await createAccount("sk-fixture-before-write");
+  const response = refused();
+  bindApiKeyFailureFence(response, {
+    connectionId: id,
+    provider: "openai",
+    keyId: "primary",
+    material: "sk-fixture-before-write",
+  });
+  try {
+    await runWithApiKeyFailureFence(response, async () => {
+      assert.equal(await isCurrentApiKeyFailure(id), true);
+      await runWithApiKeyFailureFence(new Response(null), () =>
+        updateProviderConnection(id, { apiKey: "sk-fixture-replaced-before-write" })
+      );
+      assert.equal(await updateProviderConnection(id, { testStatus: "expired" }), null);
+    });
+    assert.equal((await getProviderConnectionById(id))?.testStatus, "active");
+  } finally {
     await updateProviderConnection(id, { isActive: false });
   }
 });

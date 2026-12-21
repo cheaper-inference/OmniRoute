@@ -36,6 +36,7 @@ import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
 import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
 import { mergeDispatchedApiKeyHealth } from "@/lib/db/providers/providerSpecificDataMerge";
+import { bindApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { selectedApiKeyMaterial } from "@/shared/utils/selectedApiKeyMaterial";
 
 type KeyHealthLog = {
@@ -279,6 +280,35 @@ function dispatchedVerdict(
 }
 
 /** Record only the response belonging to this native API-key dispatch. */
+export function bindDispatchedApiKeyFailure(
+  response: Response,
+  dispatch: ApiKeyDispatch,
+  creds: Record<string, unknown>,
+  transport?: string
+): void {
+  if (
+    dispatch.sequence === 0 ||
+    transport === "cliproxyapi" ||
+    transport === "dario" ||
+    (response.status !== 401 && response.status !== 403)
+  )
+    return;
+  const psd = creds.providerSpecificData as Record<string, unknown> | undefined;
+  const keyId = typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary";
+  const material = selectedApiKeyMaterial(
+    dispatch.apiKey,
+    { extraApiKeys: dispatch.extras },
+    keyId
+  );
+  if (material)
+    bindApiKeyFailureFence(response, {
+      connectionId: dispatch.connectionId,
+      provider: typeof creds.provider === "string" ? creds.provider : undefined,
+      keyId,
+      material,
+    });
+}
+
 export function recordDispatchedKeyHealth(
   dispatch: ApiKeyDispatch,
   status: number,

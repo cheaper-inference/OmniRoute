@@ -101,12 +101,15 @@ import {
 } from "../../services/combo/nonStreamFirstOutput.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import {
+  bindDispatchedApiKeyFailure,
   captureApiKeyDispatch,
   markApiKeyDispatch,
   recordDispatchedKeyHealth,
   type ApiKeyDispatch,
 } from "./keyHealth.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
+
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -301,6 +304,7 @@ export async function executeProviderRequest(
     failureDetail = "",
     dispatch?: ApiKeyDispatch
   ) => {
+    if (dispatch) bindDispatchedApiKeyFailure(response, dispatch, creds, transport);
     if (!isCodexResponseCurrent(response, response.ok)) return;
     runWithCodexResponseFence(
       response,
@@ -979,9 +983,12 @@ export async function executeProviderRequest(
           rawResult.response,
           inheritCodexResponseFence(
             rawResult.response,
-            inheritEmptyTurnPolicy(
+            inheritApiKeyFailureFence(
               rawResult.response,
-              new Response(payload, { status, statusText, headers: responseHeaders })
+              inheritEmptyTurnPolicy(
+                rawResult.response,
+                new Response(payload, { status, statusText, headers: responseHeaders })
+              )
             )
           )
         ),
@@ -1024,6 +1031,7 @@ export async function executeProviderRequest(
       log?.debug?.("DEDUP", `Joined in-flight request hash=${dedupHash}`);
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
+    inheritApiKeyFailureFence(dedupResult.result.response, result.response);
     if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
     inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
     return result;

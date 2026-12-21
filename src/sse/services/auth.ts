@@ -65,6 +65,7 @@ import {
   updateProviderConnection,
   mergeConnectionProviderSpecificData,
   getProviderConnectionById,
+  isCurrentApiKeyFailure,
   resetConnectionBackoff,
   touchConnectionLastUsed,
   clearConnectionErrorIfUnchanged,
@@ -3209,6 +3210,8 @@ export async function markAccountUnavailable(
 
   try {
     await currentMutex;
+    if (!(await isCurrentApiKeyFailure(connectionId)))
+      return { shouldFallback: true, cooldownMs: 0 };
     if (provider === "codex" && !mayWriteCodexConnection(connectionId))
       return { shouldFallback: true, cooldownMs: 0 };
 

@@ -1,3 +1,4 @@
+import { runWithApiKeyFailureFence } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
@@ -3606,29 +3607,31 @@ async function handleSingleModelChat(
       const { shouldFallback, cooldownMs } = skipConnectionDisable
         ? { shouldFallback: false, cooldownMs: 0 }
         : await runWithCodexResponseFence(result.response, () =>
-            markAccountUnavailable(
-              servedConnectionId,
-              result.status,
-              errorStr,
-              provider,
-              model,
-              providerProfile,
-              buildExhaustionOptions(runtimeOptions.correlationId ?? null, {
-                persistUnavailableState: !(
-                  isCombo &&
-                  result.status === 429 &&
-                  (failureKind === "rate_limit" || failureKind === "transient")
-                ),
-                isCombo,
-                headers: result.response.headers,
-                quotaScopeHeaders: upstreamScopeHeaders,
-                isAvalancheRisk: avalancheRisk?.isAvalancheRisk ?? false,
-                avalancheCooldownMs: avalancheRisk?.suggestedCooldownMs,
-                suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,
-                structuredError: { code: result.errorCode, type: result.errorType },
-                upstreamErrorBody: result.upstreamErrorBody,
-                callerHeaders: clientRawRequest?.headers ?? null,
-              })
+            runWithApiKeyFailureFence(result.response, () =>
+              markAccountUnavailable(
+                servedConnectionId,
+                result.status,
+                errorStr,
+                provider,
+                model,
+                providerProfile,
+                buildExhaustionOptions(runtimeOptions.correlationId ?? null, {
+                  persistUnavailableState: !(
+                    isCombo &&
+                    result.status === 429 &&
+                    (failureKind === "rate_limit" || failureKind === "transient")
+                  ),
+                  isCombo,
+                  headers: result.response.headers,
+                  quotaScopeHeaders: upstreamScopeHeaders,
+                  isAvalancheRisk: avalancheRisk?.isAvalancheRisk ?? false,
+                  avalancheCooldownMs: avalancheRisk?.suggestedCooldownMs,
+                  suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,
+                  structuredError: { code: result.errorCode, type: result.errorType },
+                  upstreamErrorBody: result.upstreamErrorBody,
+                  callerHeaders: clientRawRequest?.headers ?? null,
+                })
+              )
             )
           );
 

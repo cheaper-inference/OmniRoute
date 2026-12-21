@@ -1,3 +1,7 @@
+import {
+  apiKeyFailureFenceFor,
+  matchesApiKeyFailureFence,
+} from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 /**
  * db/providers.js — Provider connections and nodes CRUD.
  */
@@ -1274,6 +1278,12 @@ function storedProviderSpecificDataDiffers(
   );
 }
 
+/** Fast stale-result check; the write transaction repeats it against the row it updates. */
+export async function isCurrentApiKeyFailure(id: string): Promise<boolean> {
+  const key = apiKeyFailureFenceFor(id);
+  return !key || matchesApiKeyFailureFence(key, await getProviderConnectionById(id));
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1299,6 +1309,8 @@ export async function updateProviderConnection(
     }
 
     const existingCamel = toRecord(rowToCamel(existing));
+    const key = apiKeyFailureFenceFor(id);
+    if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
