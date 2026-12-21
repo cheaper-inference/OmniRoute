@@ -147,9 +147,21 @@ export async function museAdmissionTarget<
 ): Promise<T | null | undefined> {
   if (provider !== "muse-code" || !target) return target;
   if (target.expandedConnection !== true && target.pinnedSessionAdmission !== true) return target;
-  return (await museSessionIsOwned({ ...args, forcedConnectionId: target.connectionId }))
-    ? { ...target, expandedConnection: false, pinnedSessionAdmission: false }
-    : target;
+  try {
+    if (!(await museSessionIsOwned({ ...args, forcedConnectionId: target.connectionId })))
+      return target;
+  } catch (error) {
+    // A missing session ID is a request error, not an unavailable target. Use the
+    // original forced-pin preflight and let claimMuseOwner return its normal 400
+    // before inference. Do not suppress unrelated ownership or storage failures.
+    if (
+      !target.pinnedSessionAdmission ||
+      !(error instanceof MuseOwnershipError) ||
+      error.status !== 400
+    )
+      throw error;
+  }
+  return { ...target, expandedConnection: false, pinnedSessionAdmission: false };
 }
 
 /**
