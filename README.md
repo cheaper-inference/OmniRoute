@@ -4,11 +4,11 @@
 
 **Created by [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 540 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 540 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included"/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 541 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 541 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included"/>
 
 <br/>
 
-**~11.8B\* free tokens a month. 540 providers, 78 with free access. 311 distinct free models.**
+**~11.8B\* free tokens a month. 541 providers, 78 with free access. 311 distinct free models.**
 
 OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` API, along with your paid keys and any custom OpenAI-compatible or Anthropic endpoint endpoint. It picks a route for each request and moves to the next provider when one hits its limit. It tracks every quota, so you know what is left, and prompt compression makes each quota last longer. All of it is free and open source.
 
@@ -197,7 +197,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 540 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 540 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 59 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 129 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 541 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 541 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 59 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 129 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -340,7 +340,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 540 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 541 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -682,11 +682,11 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 <a id="ai-providers"></a>
 
-## 540 AI Providers, 78 With Free Access
+## 541 AI Providers, 78 With Free Access
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 540 registered providers. 140+ flagged with a free offer. 78 with free access: 75 with an API key, 1 without a key, 2 through a tool account and 0 through a web chat. 369 catalog rows with free access, 311 distinct free models, 40 recurring or keyless providers, and 34 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 541 registered providers. 140+ flagged with a free offer. 78 with free access: 75 with an API key, 1 without a key, 2 through a tool account and 0 through a web chat. 369 catalog rows with free access, 311 distinct free models, 40 recurring or keyless providers, and 34 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 255 of the providers, 3,335 provider/model pairs, 1,614 distinct raw model IDs.</sub>
 
@@ -721,7 +721,7 @@ Each number counts something different. None of them is added to another.
   </tr>
 </table>
 
-<sub>18 of 540 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 of 541 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -807,15 +807,15 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-19.
+Collected on 2026-12-20.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   249,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,607,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   750,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
-| Discord members                    |      2,574 | Members of the project's Discord server                                                              |
-| Telegram members                   |      2,400 | Members of the project's Telegram group                                                              |
+| npm downloads, last 30 days        |   259,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,629,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   758,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,578 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,410 | Members of the project's Telegram group                                                              |
 | WhatsApp followers                 |        378 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
@@ -1348,12 +1348,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,459 |     17,028,174 |
-| Instagram                                     |       663 |     18,032,775 |
-| TikTok                                        |       797 |     13,208,059 |
-| **Total**                                     | **3,919** | **48,269,008** |
+| YouTube                                       |     2,473 |     17,122,075 |
+| Instagram                                     |       665 |     18,047,111 |
+| TikTok                                        |       803 |     13,328,868 |
+| **Total**                                     | **3,941** | **48,498,054** |
 
-Snapshot of 2026-12-19: **3,919 unique videos** (YouTube 2,459 · TikTok 797 · Instagram 663), **48,269,008 known views**, **2,403 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-20: **3,941 unique videos** (YouTube 2,473 · TikTok 803 · Instagram 665), **48,498,054 known views**, **2,415 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
