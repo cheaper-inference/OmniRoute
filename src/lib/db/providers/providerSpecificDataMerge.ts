@@ -1,7 +1,8 @@
 import { getDbInstance } from "../core";
-import { encryptConnectionFields } from "../encryption";
+import { decryptConnectionFields, encryptConnectionFields } from "../encryption";
 import { invalidateDbCache } from "../readCache";
 import { parseProviderSpecificData } from "../webSessionDedup";
+import { selectedApiKeyMaterial } from "@/shared/utils/selectedApiKeyMaterial";
 import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 
 interface StatementLike<TRow = unknown> {
@@ -31,6 +32,21 @@ export async function mergeConnectionProviderSpecificData(
   mergeInTransaction(id, patch, null);
 }
 
+type KeySlot = { keyId: string; material: string; provider: unknown };
+
+/**
+ * Apply a request outcome only if the stored API-key slot still identifies the
+ * credential sent by that request. This comparison and the write share a row.
+ * Return whether that credential was current even when no disk write was needed.
+ */
+export function mergeDispatchedApiKeyHealth(
+  id: string,
+  slot: KeySlot,
+  patch: (current: Record<string, unknown>) => Record<string, unknown> | null
+): boolean {
+  return mergeInTransaction(id, patch, null, slot);
+}
+
 /**
  * Write a runtime-discovered project id to the `project_id` column and to
  * `providerSpecificData.projectId` in ONE update, inside the same transaction that
@@ -45,23 +61,43 @@ function mergeInTransaction(
   patch:
     | Record<string, unknown>
     | ((current: Record<string, unknown>) => Record<string, unknown> | null),
-  projectIdColumn: string | null
-): void {
+  projectIdColumn: string | null,
+  slot?: KeySlot
+): boolean {
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
   // UPDATE must observe the same row version (codex account-state precedent).
-  db.transaction(() => {
+  return db.transaction(() => {
     const row = db
-      .prepare("SELECT provider_specific_data FROM provider_connections WHERE id = ?")
+      .prepare<{
+        provider_specific_data?: unknown;
+        api_key?: string;
+        auth_type?: string;
+        provider?: string;
+      }>(
+        slot
+          ? "SELECT provider_specific_data, api_key, auth_type, provider FROM provider_connections WHERE id = ?"
+          : "SELECT provider_specific_data FROM provider_connections WHERE id = ?"
+      )
       .get(id);
-    if (!row) return;
+    if (!row) return false;
 
-    const existing =
-      parseProviderSpecificData(
-        (row as { provider_specific_data?: unknown }).provider_specific_data
-      ) ?? {};
+    const existing = parseProviderSpecificData(row.provider_specific_data) ?? {};
+    if (slot) {
+      if (
+        row.auth_type !== "apikey" ||
+        (typeof slot.provider === "string" && row.provider !== slot.provider)
+      )
+        return false;
+      const creds = decryptConnectionFields({
+        apiKey: row.api_key,
+        providerSpecificData: existing,
+      });
+      const material = selectedApiKeyMaterial(creds.apiKey, creds.providerSpecificData, slot.keyId);
+      if (material !== slot.material) return false;
+    }
     const changes = typeof patch === "function" ? patch(existing) : patch;
-    if (!changes) return;
+    if (!changes) return true;
     // Runtime patches can carry a full metadata snapshot. Media switches are
     // written by the operator against the current row in updateProviderConnection.
     const merged = { ...existing, ...omitMediaServiceSettings(changes) };
@@ -79,5 +115,6 @@ function mergeInTransaction(
       ).run(JSON.stringify(stored), projectIdColumn, new Date().toISOString(), id);
     }
     invalidateDbCache("connections", id, { skipModelCatalog: true });
+    return true;
   })();
 }

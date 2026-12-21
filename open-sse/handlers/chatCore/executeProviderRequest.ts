@@ -100,6 +100,12 @@ import {
   observeUpstreamFirstOutput,
 } from "../../services/combo/nonStreamFirstOutput.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import {
+  captureApiKeyDispatch,
+  markApiKeyDispatch,
+  recordDispatchedKeyHealth,
+  type ApiKeyDispatch,
+} from "./keyHealth.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
 export type ChatCoreExecutorResult = {
@@ -292,23 +298,33 @@ export async function executeProviderRequest(
     response: Response,
     creds: Record<string, unknown>,
     transport?: string,
-    failureDetail = ""
+    failureDetail = "",
+    dispatch?: ApiKeyDispatch
   ) => {
     if (!isCodexResponseCurrent(response, response.ok)) return;
     runWithCodexResponseFence(
       response,
-      () =>
-        recordKeyHealthStatus(
-          response.status,
-          creds,
-          transport,
-          failureDetail,
+      () => {
+        const retryAfterMs =
           response.status === HTTP_STATUS.RATE_LIMITED
             ? retryAfterHeaderMaxMs === undefined
               ? parseRetryAfterMs(response.headers.get("retry-after"))
               : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
-            : null
-        ),
+            : null;
+        if (dispatch) {
+          recordDispatchedKeyHealth(
+            dispatch,
+            response.status,
+            creds,
+            log,
+            transport,
+            failureDetail,
+            retryAfterMs
+          );
+        } else {
+          recordKeyHealthStatus(response.status, creds, transport, failureDetail, retryAfterMs);
+        }
+      },
       response.ok
     );
   };
@@ -361,6 +377,7 @@ export async function executeProviderRequest(
     });
 
     let releaseRawResultAccountSemaphore = () => {};
+    let resultKeyHealthDispatch: ApiKeyDispatch | undefined;
     try {
       const rawResult: ChatCoreExecutorResult = await (async () => {
         let attempts = 0;
@@ -373,6 +390,7 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          let keyHealthDispatch: ApiKeyDispatch | undefined;
           if (
             deps.automaticOpenAIResponses &&
             !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
@@ -449,7 +467,7 @@ export async function executeProviderRequest(
             accountQueuePolicy && configuredWait === 0
               ? accountQueuePolicy.maxWaitMs
               : configuredWait;
-          const accountDispatchQueue = (startedAt: number) => {
+          const accountDispatchQueue = (startedAt: number, onDispatch = noteUpstreamDispatch) => {
             if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
               return undefined;
             }
@@ -457,7 +475,7 @@ export async function executeProviderRequest(
               deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
               maxQueueSize:
                 resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
-              onDispatch: noteUpstreamDispatch,
+              onDispatch,
               canDispatch: () => {
                 assertManagedLeaseFence(attemptConnectionId);
                 return canDispatchQueuedAccount(
@@ -527,8 +545,13 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      const accountQueue = accountDispatchQueue(gateStartedAt);
-                      if (!accountQueue) noteUpstreamDispatch();
+                      keyHealthDispatch = captureApiKeyDispatch(execCreds);
+                      const onDispatch = () => {
+                        noteUpstreamDispatch();
+                        markApiKeyDispatch(keyHealthDispatch);
+                      };
+                      const accountQueue = accountDispatchQueue(gateStartedAt, onDispatch);
+                      if (!accountQueue) onDispatch();
                       return executor.execute({
                         ...(accountQueue && { accountQueue }),
                         model: modelToCall,
@@ -655,7 +678,13 @@ export async function executeProviderRequest(
               const failureDetail = res.response.ok
                 ? ""
                 : await readResponseTextWithinCap(res.response.clone()).catch(() => "");
-              recordResponseKeyHealth(res.response, execCreds, res.transport, failureDetail);
+              recordResponseKeyHealth(
+                res.response,
+                execCreds,
+                res.transport,
+                failureDetail,
+                keyHealthDispatch
+              );
             }
 
             if (isModelScope() && res.response.status === 429 && attempts < maxAttempts - 1) {
@@ -873,6 +902,7 @@ export async function executeProviderRequest(
               };
             }
 
+            resultKeyHealthDispatch = keyHealthDispatch;
             return {
               ...res,
               _executionCredentials: execCreds,
@@ -936,7 +966,8 @@ export async function executeProviderRequest(
           rawResult.response,
           rawResult._executionCredentials,
           rawResult.transport,
-          status >= 400 ? payload : ""
+          status >= 400 ? payload : "",
+          resultKeyHealthDispatch
         );
       }
       releaseRawResultAccountSemaphore();
