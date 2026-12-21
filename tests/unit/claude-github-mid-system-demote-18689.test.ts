@@ -6,10 +6,11 @@
  * every such turn into the top-level `system` for the `github` provider, so `system` — the head
  * of the prompt — grew on every request and the cached history after it never matched again.
  *
- * The `github` passthrough now keeps `system` as the client sent it and moves each later system
- * turn into the adjacent user turn, after its tool_result blocks (never between a tool_use and its
- * tool_result). The first tests assert the FINAL body handed to fetch; the last ones pin the
- * placement rules on normalizeClaudeUpstreamMessages directly.
+ * The `github` passthrough still hoists the leading system run, and now moves each later system or
+ * developer turn into the adjacent user turn, after its tool_result blocks (never between a tool_use
+ * and its tool_result). A turn with no user turn next to it is still hoisted. The first tests assert
+ * the FINAL body handed to fetch; the last ones pin the placement rules on
+ * normalizeClaudeUpstreamMessages directly.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -276,3 +277,52 @@ test("guard: the caller's message objects are not mutated (combos replay the bod
   assert.deepEqual(user, before);
   assert.notEqual(payload.messages[1], user);
 });
+
+test("a developer turn mid-conversation is demoted like a system turn", () => {
+  const payload: Body = {
+    system: "BASE",
+    messages: [
+      { role: "user", content: "go" },
+      { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Bash", input: {} }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "ok" }] },
+      { role: "developer", content: [{ type: "text", text: "note E" }] },
+      { role: "assistant", content: "done" },
+    ],
+  };
+  normalizeClaudeUpstreamMessages(payload, GITHUB_ROUTE);
+  assert.deepEqual(
+    payload.messages.map((m) => m.role),
+    ["user", "assistant", "user", "assistant"]
+  );
+  assert.deepEqual(payload.messages[2].content, [
+    { type: "tool_result", tool_use_id: "t1", content: "ok" },
+    { type: "text", text: "note E" },
+  ]);
+  assert.equal(payload.system, "BASE");
+});
+
+// Negative control: passes before and after the fix. Only `github` demotes; `ghe-copilot` is
+// left out on purpose, and any other provider on the same claude → claude path keeps the hoist.
+for (const provider of ["ghe-copilot", "openrouter"]) {
+  test(`negative: provider ${provider} keeps the legacy hoist of a mid-conversation system turn`, () => {
+    const payload: Body = {
+      system: "BASE",
+      messages: [
+        { role: "user", content: "go" },
+        { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Bash", input: {} }] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "ok" }] },
+        { role: "system", content: "note F" },
+        { role: "assistant", content: "done" },
+      ],
+    };
+    normalizeClaudeUpstreamMessages(payload, { ...GITHUB_ROUTE, provider });
+    assert.deepEqual(
+      payload.messages.map((m) => m.role),
+      ["user", "assistant", "user", "assistant"]
+    );
+    assert.deepEqual(payload.messages[2].content, [
+      { type: "tool_result", tool_use_id: "t1", content: "ok" },
+    ]);
+    assert.deepEqual(systemTexts(payload.system), ["BASE", "note F"]);
+  });
+}

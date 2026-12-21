@@ -107,23 +107,6 @@ export function relocateHoistedCacheBoundary(
   return "kept";
 }
 
-/**
- * Directive payload (message-level output_config, as emitted by Claude Code clients): the message
- * itself leaves messages[], so fold its output configuration into the top-level parameter instead
- * of silently dropping it — whatever shape the content had. An explicit top-level output_config
- * wins, and among several directive messages the first one wins.
- */
-function foldDirectiveOutputConfig(
-  payload: Record<string, unknown>,
-  message: Record<string, unknown>
-): void {
-  if (payload.output_config != null) return;
-  const config = message.output_config;
-  if (config != null && typeof config === "object" && !Array.isArray(config)) {
-    payload.output_config = config;
-  }
-}
-
 export function extractSystemRoleMessages(payload: Record<string, unknown>): void {
   if (!Array.isArray(payload.messages)) return;
   // The payload is a shallow copy of the client body (combo legs share its messages): relocating a
@@ -165,7 +148,21 @@ export function extractSystemRoleMessages(payload: Record<string, unknown>): voi
         }
       }
     }
-    foldDirectiveOutputConfig(payload, sm as Record<string, unknown>);
+    // Directive payload (message-level output_config, as emitted by Claude
+    // Code clients): the message itself is lifted away, so fold its output
+    // configuration into the top-level parameter instead of silently dropping
+    // it — whatever shape the content had. An explicit top-level output_config
+    // wins, and among several directive messages the first one wins.
+    if (payload.output_config == null) {
+      const directive = sm as Record<string, unknown>;
+      if (
+        directive.output_config != null &&
+        typeof directive.output_config === "object" &&
+        !Array.isArray(directive.output_config)
+      ) {
+        payload.output_config = directive.output_config;
+      }
+    }
   }
   if (extraBlocks.length > 0) {
     const existingSystem = payload.system;
@@ -311,7 +308,7 @@ function placeSystemTurn(
   placed: ChatMessage[],
   waiting: WaitingSystemTurn[]
 ): void {
-  foldDirectiveOutputConfig(payload, message);
+  foldDirective(payload, message);
   const blocks = systemTurnTextBlocks(message.content);
   if (blocks.length === 0) return;
   const previous = placed[placed.length - 1];
