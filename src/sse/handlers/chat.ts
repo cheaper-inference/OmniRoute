@@ -2835,8 +2835,6 @@ async function handleSingleModelChat(
         (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
-      // Antigravity: when another account could take this request, a 503 (no Google capacity
-      // for the model on this account) goes straight to that account instead of waiting.
       const accountFailoverAvailable = await hasAlternateAntigravityAccount({
         provider,
         model: effectiveModel,

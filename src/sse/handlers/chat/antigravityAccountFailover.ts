@@ -54,6 +54,10 @@ export type AntigravityFailoverInput = {
 };
 
 /**
+ * Called by chat.ts before each Antigravity attempt: when another account could take this
+ * request, a 503 (no Google capacity for the model on this account) goes straight to that
+ * account instead of waiting.
+ *
  * True when another Antigravity account could take this request right now. The executor
  * then returns a 503 (Google has no capacity for the model on this account) immediately,
  * so chat.ts moves to that account instead of waiting out Google's retry delay. False
