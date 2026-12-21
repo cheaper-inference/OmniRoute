@@ -266,8 +266,6 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "worker_threads Worker for the in-repo LLMLingua ONNX worker; fixed script.",
   "src/lib/services/portProbe.ts":
     "spawn() of fixed listener lookups (lsof -nP -t -iTCP:<port> -sTCP:LISTEN, ss -tlnp, netstat), no shell; the only input is a numeric port; reached by /api/headroom/status through headroom/process.ts (#21630, owner-approved 2026-12-02).",
-  "src/lib/versionManager/archiveSafety.ts":
-    "execFile() with argv arrays for the downloaded-release extractors (tar xzf, unzip listing/extraction, PowerShell Expand-Archive/ZipFile); no shell, and every path is an internal version-manager staging path. Extracted from binaryManager.ts so route import graphs see it as fixed-argv process plumbing (#23705).",
 };
 
 const G09_BASELINE =
@@ -309,6 +307,9 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
   "src/lib/skills/containerProvider.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/skills/sandbox.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/tailscaleTunnel.ts": `${G09_BASELINE} (child_process)`,
+  // #23705 moved the release extractors' execFile() calls here from binaryManager.ts,
+  // so this entry carries binaryManager.ts's frozen G-09 debt; it is not an approval.
+  "src/lib/versionManager/archiveSafety.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/vncSession/service.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/cert/install.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/dns/dnsConfig.ts": `${G09_BASELINE} (child_process)`,
