@@ -15,6 +15,14 @@ const { clearAntigravityProjectCache } =
 const { seedAntigravityIdeVersionCache, seedAntigravityCliVersionCache } =
   await import("../../open-sse/services/antigravityVersion.ts");
 
+const { ANTIGRAVITY_RUNTIME_BASE_URLS } =
+  await import("../../open-sse/config/antigravityUpstream.ts");
+
+// Exact host names of the Antigravity runtime endpoints the fake fetch answers for.
+const ANTIGRAVITY_HOSTS = new Set(
+  ANTIGRAVITY_RUNTIME_BASE_URLS.map((baseUrl) => new URL(baseUrl).hostname)
+);
+
 const TOKEN_A = "fake-capacity-account-a-token";
 const TOKEN_B = "fake-capacity-account-b-token";
 
@@ -82,7 +90,7 @@ test("a capacity 503 on account A sends the next model call with account B's cre
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (url.hostname.endsWith("cloudcode-pa.googleapis.com")) {
+    if (ANTIGRAVITY_HOSTS.has(url.hostname)) {
       if (!/:(stream)?generateContent$/i.test(url.pathname)) {
         return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -167,7 +175,7 @@ test("a 503 without the capacity reason keeps the same-account transport retry w
     globalThis.fetch = async (input, init) => {
       const request = input instanceof Request ? input : new Request(input, init);
       const url = new URL(request.url);
-      if (!url.hostname.endsWith("cloudcode-pa.googleapis.com")) {
+      if (!ANTIGRAVITY_HOSTS.has(url.hostname)) {
         return new Response("{}", { status: 404, headers: { "Content-Type": "application/json" } });
       }
       if (!/:(stream)?generateContent$/i.test(url.pathname)) {
@@ -219,7 +227,7 @@ test("with ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED off, a capacity 503 sta
   globalThis.fetch = async (input, init) => {
     const request = input instanceof Request ? input : new Request(input, init);
     const url = new URL(request.url);
-    if (!url.hostname.endsWith("cloudcode-pa.googleapis.com")) {
+    if (!ANTIGRAVITY_HOSTS.has(url.hostname)) {
       return new Response("{}", { status: 404, headers: { "Content-Type": "application/json" } });
     }
     if (!/:(stream)?generateContent$/i.test(url.pathname)) {
