@@ -76,10 +76,7 @@ describe("#6343: v0-vercel-web credential detection (alias collision)", () => {
   });
 
   it("v0-vercel and v0-vercel-web are the only two AI_PROVIDERS entries with alias 'v0'", async () => {
-    // Guards against a future re-introduction of the exact collision this bug fixed
-    // (see AI_PROVIDERS scan in the plan-file / triage). Deliberately scoped to the
-    // "v0" alias only — other pre-existing alias collisions (e.g. poe / poe-web) are
-    // out of scope for #6343 and are not asserted here.
+    // Guards against a future re-introduction of the v0 alias collision fixed in #6343.
     const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
     const idsWithV0Alias = Object.values(AI_PROVIDERS)
       .filter((p: { alias?: string; id: string }) => p.alias === "v0")

@@ -13,7 +13,7 @@ const { calculateCostDetailed } = await import("../../src/lib/usage/costCalculat
 const { getDefaultPricing } = await import("../../src/shared/constants/pricing.ts");
 const { ANTIGRAVITY_SHARED_MODELS } =
   await import("../../open-sse/config/antigravitySharedModels.ts");
-const { CLAUDE_OPUS_5_5_PRICING, CLAUDE_SONNET_5_PRICING } =
+const { CLAUDE_OPUS_5_5_PRICING, CLAUDE_SONNET_5_5_PRICING } =
   await import("../../src/shared/constants/pricing/shared-tiers.ts");
 
 test.after(() => {
@@ -181,7 +181,7 @@ for (const provider of ["ag", "antigravity", "agy"] as const) {
     });
     for (const tier of ["low", "medium", "high"]) {
       assert.deepEqual(rows[`claude-opus-5-5-${tier}`], CLAUDE_OPUS_5_5_PRICING);
-      assert.deepEqual(rows[`claude-sonnet-5-5-${tier}`], CLAUDE_SONNET_5_PRICING);
+      assert.deepEqual(rows[`claude-sonnet-5-5-${tier}`], CLAUDE_SONNET_5_5_PRICING);
     }
   });
 

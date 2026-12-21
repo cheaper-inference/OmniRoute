@@ -38,11 +38,13 @@ export function resolveProviderName(
  * Fetches /api/provider-nodes once per mount and returns a stable Map.
  * Returns an empty Map while loading or on error — callers degrade gracefully
  * because `resolveProviderName` falls back to the de-UUIDed id.
+ * Pass `enabled = false` to skip the request when no custom provider is shown.
  */
-export function useProviderNodeMap(): Map<string, ProviderNodeEntry> {
+export function useProviderNodeMap(enabled = true): Map<string, ProviderNodeEntry> {
   const [nodeMap, setNodeMap] = useState<Map<string, ProviderNodeEntry>>(new Map());
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     fetch("/api/provider-nodes")
       .then((r) => (r.ok ? r.json() : null))
@@ -62,7 +64,7 @@ export function useProviderNodeMap(): Map<string, ProviderNodeEntry> {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   return nodeMap;
 }

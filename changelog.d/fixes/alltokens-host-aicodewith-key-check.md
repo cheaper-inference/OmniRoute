@@ -1,0 +1,1 @@
+- **Providers:** AllTokens now uses its documented host, `alltokens.cc/v1`. The old `api.alltokens.cc` host has no DNS record, so every AllTokens request failed. AI Code With keys are checked against the authenticated balance endpoint instead of the public model list, which accepted any key.

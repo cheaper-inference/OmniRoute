@@ -13,8 +13,7 @@
 //
 // buildBudgetCardCopy() returns every string the card draws, formatted exactly as drawn: it is
 // both the drawn text and what the outlining step shapes (or, for the code roles, subsets).
-import fs from "node:fs";
-import { fileURLToPath } from "node:url";
+import fs, { realpathSync } from "node:fs";
 import {
   computePublicFreeHeadline,
   FREE_MODEL_BUDGETS,
@@ -258,7 +257,7 @@ export async function renderBudgetCard(input) {
   return outlineSvg(svg);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const outIdx = process.argv.indexOf("--out");
   if (outIdx >= 0 && !process.argv[outIdx + 1]) throw new Error("--out requires a path");
   const out = outIdx >= 0 ? process.argv[outIdx + 1] : "docs/screenshots/free-tier-budget-card.svg";

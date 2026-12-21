@@ -1,0 +1,1 @@
+- **feat(providers):** add API-key chat support for TeamoRouter, Uncensored Chat, Lightning AI, and Apito. Lightning AI requires manual setup and model selection.

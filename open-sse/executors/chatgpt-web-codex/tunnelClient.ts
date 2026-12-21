@@ -117,9 +117,13 @@ export function tunnelClientPaths() {
   };
 }
 
-function safeDetail(value: unknown): string {
+function safeDetail(value: unknown, secrets: string[] = []): string {
   const text = typeof value === "string" ? value : JSON.stringify(value);
-  return String(text || "")
+  let detail = String(text || "");
+  for (const secret of secrets) {
+    if (secret) detail = detail.split(secret).join("[redacted]");
+  }
+  return detail
     .replace(/tunnel_[a-f0-9]{32}/g, "[tunnel-id]")
     .replace(/(?:sk-|rt_|rk_)[A-Za-z0-9_-]{8,}/g, "[redacted-key]")
     .replace(/runtime-key-[A-Fa-f0-9]+/g, "runtime-key-[redacted]")
@@ -312,8 +316,11 @@ function validateRuntimeConfig(config: TunnelRuntimeConfig) {
   if (!/^tunnel_[a-f0-9]{32}$/.test(config.tunnelId)) {
     throw new Error("Tunnel ID must be tunnel_ followed by 32 lowercase hexadecimal characters");
   }
-  if (!config.runtimeKey.trim() || config.runtimeKey.length > 64 * 1024) {
-    throw new Error("Tunnel Runtime-Key is missing or too large");
+  if (!config.runtimeKey.trim()) {
+    throw new Error("Tunnel runtime key is missing. Enter the key that matches the configured Tunnel ID.");
+  }
+  if (config.runtimeKey.length > 64 * 1024) {
+    throw new Error("Tunnel runtime key is too large.");
   }
   for (const value of [
     config.alias ?? "omniroute-chatgpt-web-codex",
@@ -369,14 +376,18 @@ export async function startTunnelRuntime(config: TunnelRuntimeConfig): Promise<C
   );
 }
 
-export function parseTunnelRuntimeStatus(output: string, exitStatus = 0): TunnelRuntimeStatus {
+export function parseTunnelRuntimeStatus(
+  output: string,
+  exitStatus = 0,
+  secrets: string[] = []
+): TunnelRuntimeStatus {
   if (exitStatus !== 0) {
     return {
       ok: false,
       processRunning: false,
       healthy: false,
       ready: false,
-      detail: safeDetail(output),
+      detail: safeDetail(output, secrets),
     };
   }
   try {
@@ -401,7 +412,9 @@ export function parseTunnelRuntimeStatus(output: string, exitStatus = 0): Tunnel
         ? "process_running=true healthy=true ready=true"
         : safeDetail(
             `process_running=${processRunning}; healthy=${healthy}; ready=${ready}` +
-              (state ? `; state=${state}` : "")
+              (state ? `; state=${state}` : "") +
+              statusFailureDetail(parsed),
+            secrets
           ),
     };
   } catch {
@@ -410,9 +423,17 @@ export function parseTunnelRuntimeStatus(output: string, exitStatus = 0): Tunnel
       processRunning: false,
       healthy: false,
       ready: false,
-      detail: `tunnel-client returned non-JSON status: ${safeDetail(output)}`,
+      detail: `tunnel-client returned non-JSON status: ${safeDetail(output, secrets)}`,
     };
   }
+}
+
+function statusFailureDetail(parsed: Record<string, unknown>): string {
+  for (const key of ["error", "reason", "detail", "last_error", "message"]) {
+    const value = parsed[key];
+    if (typeof value === "string" && value.trim()) return `; ${key}=${value.trim()}`;
+  }
+  return "";
 }
 
 export function buildTunnelRuntimeStatusArgs(alias: string): string[] {
@@ -424,7 +445,8 @@ export function buildTunnelRuntimeStopArgs(alias: string): string[] {
 }
 
 export async function getTunnelRuntimeStatus(
-  config: Pick<TunnelRuntimeConfig, "alias" | "profile">
+  config: Pick<TunnelRuntimeConfig, "alias" | "profile"> &
+    Partial<Pick<TunnelRuntimeConfig, "runtimeKey">>
 ): Promise<TunnelRuntimeStatus> {
   const binary = await ensureTunnelClientInstalled();
   const alias = config.alias ?? "omniroute-chatgpt-web-codex";
@@ -432,7 +454,11 @@ export async function getTunnelRuntimeStatus(
     encoding: "utf8",
     timeout: 5_000,
   });
-  return parseTunnelRuntimeStatus(String(result.stdout || result.stderr || ""), result.status ?? 1);
+  return parseTunnelRuntimeStatus(
+    String(result.stdout || result.stderr || ""),
+    result.status ?? 1,
+    config.runtimeKey ? [config.runtimeKey] : []
+  );
 }
 
 const connectedRuntimes = new Map<string, Promise<void>>();
@@ -443,6 +469,7 @@ function runtimeIdentity(config: TunnelRuntimeConfig): string {
     .update(
       JSON.stringify({
         tunnelId: config.tunnelId,
+        runtimeKey: createHash("sha256").update(config.runtimeKey).digest("hex"),
         alias: config.alias ?? "omniroute-chatgpt-web-codex",
         profile: config.profile ?? "omniroute",
         brokerSocketPath: config.brokerSocketPath,
@@ -451,44 +478,79 @@ function runtimeIdentity(config: TunnelRuntimeConfig): string {
     .digest("hex");
 }
 
+export type TunnelRuntimeReadinessDependencies = {
+  start?: (config: TunnelRuntimeConfig) => Promise<ChildProcess>;
+  status?: (config: TunnelRuntimeConfig) => Promise<TunnelRuntimeStatus>;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+};
+
 export function ensureTunnelRuntimeReady(
   config: TunnelRuntimeConfig,
-  timeoutMs = 30_000
+  timeoutMs = 30_000,
+  dependencies: TunnelRuntimeReadinessDependencies = {}
 ): Promise<void> {
+  validateRuntimeConfig(config);
   const identity = runtimeIdentity(config);
   const existing = connectedRuntimes.get(identity);
   if (existing) return existing;
+  const start = dependencies.start ?? startTunnelRuntime;
+  const getStatus = dependencies.status ?? getTunnelRuntimeStatus;
+  const now = dependencies.now ?? Date.now;
+  const sleep = dependencies.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const connecting = (async () => {
-    const child = await startTunnelRuntime(config);
+    const child = await start(config);
     await new Promise<void>((resolve, reject) => {
       let stderr = "";
+      let stdout = "";
       const timer = setTimeout(() => {
         child.kill("SIGTERM");
-        reject(new Error("Tunnel runtime startup timed out"));
+        reject(
+          new Error(
+            `Tunnel-client startup timed out after ${timeoutMs} ms. Check the tunnel-client installation, network access, and that the Tunnel ID and runtime key match.`
+          )
+        );
       }, timeoutMs);
       child.stderr?.on("data", (chunk) => {
         stderr = `${stderr}${String(chunk)}`.slice(-4_096);
       });
+      child.stdout?.on("data", (chunk) => {
+        stdout = `${stdout}${String(chunk)}`.slice(-4_096);
+      });
       child.once("error", (error) => {
         clearTimeout(timer);
-        reject(error);
+        const code = (error as NodeJS.ErrnoException).code;
+        reject(
+          new Error(
+            `Could not launch tunnel-client${code ? ` (${code})` : ""}. Check the installed binary and permissions.`
+          )
+        );
       });
       child.once("exit", (code, signal) => {
         clearTimeout(timer);
         if (code === 0 && !signal) resolve();
-        else
+        else {
+          const detail = safeDetail(`${stderr}\n${stdout}`, [config.runtimeKey]);
           reject(
-            new Error(`Tunnel runtime startup failed (${code ?? signal}): ${safeDetail(stderr)}`)
+            new Error(
+              `Tunnel-client could not start the runtime (${code ?? signal}). ${detail || "Check the Tunnel ID/runtime key pair and tunnel-client configuration."}`
+            )
           );
+        }
       });
     });
-    const deadline = Date.now() + timeoutMs;
-    let status = await getTunnelRuntimeStatus(config);
-    while (!status.ok && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      status = await getTunnelRuntimeStatus(config);
+    const deadline = now() + timeoutMs;
+    let status = await getStatus(config);
+    while (!status.ok && now() < deadline) {
+      await sleep(250);
+      status = await getStatus(config);
     }
-    if (!status.ok) throw new Error(`Tunnel runtime is not ready: ${status.detail}`);
+    if (!status.ok) {
+      const detail = safeDetail(status.detail, [config.runtimeKey]);
+      throw new Error(
+        `Tunnel runtime did not become ready within ${timeoutMs} ms. Confirm the saved Tunnel ID and runtime key belong together, then check tunnel-client network access. Last status: ${detail}`
+      );
+    }
   })();
   connectedRuntimes.set(identity, connecting);
   void connecting.catch(() => connectedRuntimes.delete(identity));

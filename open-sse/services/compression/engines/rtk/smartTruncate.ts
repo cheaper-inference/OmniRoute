@@ -11,10 +11,10 @@ export interface SmartTruncateOptions {
  * `read_many_files`, MCP `read_multiple_files`) or by our own concatenators: `--- path ---`,
  * `=== path ===`, `<file path="…">`. A bare `---` (frontmatter, markdown rule) deliberately does
  * NOT match, and a single header is never enough to split — a normal single-file read must never
- * be reshaped by this path.
+ * be reshaped by this path. `.*` already spans the blanks before the closing marker; a separate
+ * `[ \t]*` there competed with it and made a long run of tabs quadratic.
  */
-const FILE_HEADER_RE =
-  /^(?:-{3}[ \t]+\S.*?[ \t]*-{3}|={3}[ \t]+\S.*?[ \t]*={3}|<file[ \t][^>]*>)[ \t]*$/;
+const FILE_HEADER_RE = /^(?:-{3}[ \t]+\S.*-{3}|={3}[ \t]+\S.*={3}|<file[ \t][^>]*>)[ \t]*$/;
 
 /** Split a concatenated multi-file result into segments; `null` when it is not one. */
 export function splitFileSegments(text: string): string[][] | null {

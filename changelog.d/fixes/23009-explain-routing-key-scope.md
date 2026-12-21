@@ -1,0 +1,1 @@
+- **fix(api):** `GET /api/v1/explain/routing` returns to an ordinary API key only the routing events of its own requests. A `manage`-scope key and a dashboard session still get all events. An unknown or revoked key gets 401 ([#23009](https://github.com/cheaper-inference/OmniRoute/pull/23009))

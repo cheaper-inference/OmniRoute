@@ -150,6 +150,7 @@ const HOVER_ONLY_KEPT: Array<{ file: string; marker: string; reason: string }> =
       ["DroidToolCard.tsx", "removeModel(id)"],
       ["GrokBuildToolCard.tsx", 'setModel("")'],
       ["GrokBuildToolCard.tsx", "[type]: undefined"],
+      ["MistralVibeToolCard.tsx", 'onModelChange("")'],
       ["OpenClawToolCard.tsx", 'setSelectedModel("")'],
     ] as const
   ).map(([name, marker]) => ({
