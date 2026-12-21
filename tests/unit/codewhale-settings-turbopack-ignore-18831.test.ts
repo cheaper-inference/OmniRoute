@@ -1,11 +1,12 @@
 /**
  * /api/cli-tools/codewhale-settings — Turbopack tracing marks (#18831).
  *
- * The route builds its config paths from process.env.HOME and reads them at
+ * The route builds its config paths from the CLI config home and reads them at
  * runtime. Without `/* turbopackIgnore: true *\/` on those expressions, the
  * Turbopack file tracer tries to resolve them during `next build`. The marks
- * only exist at build time, so the second half pins that the resolved paths
- * did not move: HOME when it is set, a literal "~" segment when it is not.
+ * only exist at build time, so the second half pins where the legacy
+ * ~/.deepseek path resolves: under getCliConfigHome(), like the primary path,
+ * including when HOME is unset (the usual case on Windows).
  *
  * Runs against a throwaway HOME + DATA_DIR, never the real `~/.codewhale`.
  */
@@ -82,15 +83,16 @@ test.after(() => {
   fs.rmSync(TEST_ROOT, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("every HOME-based path.join carries the mark on its first argument", () => {
+test("every config-home path.join carries the mark on its first argument", () => {
   const source = fs.readFileSync(ROUTE_FILE, "utf8");
-  const joins = [...source.matchAll(/path\.join\(([^)]*process\.env\.HOME[^)]*)\)/g)];
+  const joins = [...source.matchAll(/path\.join\(([^\n]*getCliConfigHome\(\)[^\n]*)\)/g)];
 
   assert.equal(joins.length, 2, "expected the primary and the legacy config path");
   for (const [, args] of joins) {
     assert.match(args, IGNORE_MARK);
-    assert.ok(args.replace(IGNORE_MARK, "").startsWith("process.env.HOME"), args);
+    assert.ok(args.replace(IGNORE_MARK, "").startsWith("getCliConfigHome()"), args);
   }
+  assert.doesNotMatch(source, /process\.env\.HOME/);
 });
 
 test("the runtime config read carries the mark on its path argument", () => {
@@ -109,7 +111,7 @@ test("the legacy config path resolves under HOME when HOME is set", async () => 
   assert.equal(fs.existsSync(legacyPath), false);
 });
 
-test('the legacy config path falls back to a literal "~" segment when HOME is unset', async () => {
+test("the legacy config path stays under the home directory when HOME is unset", async () => {
   const homeLegacyPath = writeLegacyConfig(TEST_HOME);
   const tildeLegacyPath = writeLegacyConfig(path.join(TEST_CWD, "~"));
 
@@ -122,6 +124,22 @@ test('the legacy config path falls back to a literal "~" segment when HOME is un
     process.env.HOME = TEST_HOME;
   }
 
-  assert.equal(fs.existsSync(tildeLegacyPath), false);
+  assert.equal(fs.existsSync(homeLegacyPath), false);
+  assert.equal(fs.existsSync(tildeLegacyPath), true, 'a "~" folder in the cwd must be left alone');
+});
+
+test("the legacy config path follows CLI_CONFIG_HOME like the primary path", async () => {
+  const configHome = path.join(TEST_HOME, "cli-config-home");
+  const homeLegacyPath = writeLegacyConfig(TEST_HOME);
+  const configHomeLegacyPath = writeLegacyConfig(configHome);
+
+  process.env.CLI_CONFIG_HOME = configHome;
+  try {
+    await deleteSettings();
+  } finally {
+    delete process.env.CLI_CONFIG_HOME;
+  }
+
+  assert.equal(fs.existsSync(configHomeLegacyPath), false);
   assert.equal(fs.existsSync(homeLegacyPath), true);
 });
