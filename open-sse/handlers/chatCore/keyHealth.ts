@@ -36,7 +36,11 @@ import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
 import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
 import { mergeDispatchedApiKeyHealth } from "@/lib/db/providers/providerSpecificDataMerge";
-import { bindApiKeyFailureFence } from "./apiKeyFailureFence.ts";
+import {
+  apiKeyDispatchWatermark,
+  bindApiKeyFailureFence,
+  noteSettledApiKeyDispatch,
+} from "./apiKeyFailureFence.ts";
 import { selectedApiKeyMaterial } from "@/shared/utils/selectedApiKeyMaterial";
 
 type KeyHealthLog = {
@@ -206,12 +210,6 @@ export interface ApiKeyDispatch {
 }
 
 let nextDispatchSequence = 0;
-const latestSettledDispatch = new Map<string, number>();
-const MAX_TRACKED_DISPATCH_SLOTS = 10_000;
-// If an ordering watermark is evicted, drop older responses rather than accepting
-// them without knowing whether the slot has already recorded a newer verdict.
-let evictedThroughSequence = 0;
-
 /** Bind the candidate key material before the executor can refresh or mutate it. */
 export function captureApiKeyDispatch(creds: Record<string, unknown>): ApiKeyDispatch | undefined {
   if (creds.authType !== "apikey" || typeof creds.connectionId !== "string") return undefined;
@@ -305,6 +303,7 @@ export function bindDispatchedApiKeyFailure(
       connectionId: dispatch.connectionId,
       provider: typeof creds.provider === "string" ? creds.provider : undefined,
       keyId,
+      sequence: dispatch.sequence,
       material,
     });
 }
@@ -331,12 +330,7 @@ export function recordDispatchedKeyHealth(
     keyId
   );
   if (!material) return;
-  const scopedKey = `${connectionId}:${keyId}`;
-  if (
-    dispatch.sequence <= evictedThroughSequence ||
-    dispatch.sequence <= (latestSettledDispatch.get(scopedKey) ?? 0)
-  )
-    return;
+  if (dispatch.sequence <= apiKeyDispatchWatermark(connectionId, keyId)) return;
 
   let staged: KeyHealth | undefined;
   let mergeResult: ReturnType<typeof mergeDispatchedApiKeyHealth>;
@@ -368,18 +362,7 @@ export function recordDispatchedKeyHealth(
   }
   // An unchanged verdict still supersedes older responses in this process.
   // Only the credential match and DB merge are shared across processes.
-  latestSettledDispatch.delete(scopedKey);
-  latestSettledDispatch.set(scopedKey, dispatch.sequence);
-  if (latestSettledDispatch.size > MAX_TRACKED_DISPATCH_SLOTS) {
-    const oldest = latestSettledDispatch.keys().next().value;
-    if (oldest !== undefined) {
-      evictedThroughSequence = Math.max(
-        evictedThroughSequence,
-        latestSettledDispatch.get(oldest) ?? 0
-      );
-      latestSettledDispatch.delete(oldest);
-    }
-  }
+  noteSettledApiKeyDispatch(connectionId, keyId, dispatch.sequence);
   if (mergeResult !== "written" || !staged) return;
   trackConnectionExtraKeys(
     connectionId,

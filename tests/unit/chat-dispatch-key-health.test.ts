@@ -20,6 +20,8 @@ const { getAllKeyHealth } = await import("../../open-sse/services/apiKeyRotator.
 
 const { bindApiKeyFailureFence, runWithApiKeyFailureFence } =
   await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
+const { captureApiKeyDispatch, markApiKeyDispatch } =
+  await import("../../open-sse/handlers/chatCore/keyHealth.ts");
 
 const beforeFetch = globalThis.fetch;
 test.afterEach(() => {
@@ -249,6 +251,16 @@ test("a newer valid no-op blocks a late rejection without creating a health reco
     }
     assert.equal((await older).status, 401);
     assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+    const account = await getProviderConnectionById(id);
+    assert.equal(account?.testStatus, "active");
+    assert.equal(account?.isActive, true);
+    assert.equal(account?.lastError ?? null, null);
+    assert.equal(account?.lastErrorAt ?? null, null);
+    assert.equal(account?.lastErrorType ?? null, null);
+    assert.equal(account?.errorCode ?? null, null);
+    assert.equal(account?.lastErrorSource ?? null, null);
+    assert.equal(account?.rateLimitedUntil ?? null, null);
+    assert.equal(account?.backoffLevel ?? 0, 0);
   } finally {
     await older;
     await updateProviderConnection(id, { isActive: false });
@@ -258,11 +270,15 @@ test("a newer valid no-op blocks a late rejection without creating a health reco
 test("the account write checks the dispatched key again inside the transaction", async () => {
   const id = await createAccount("sk-fixture-before-write");
   const response = refused();
+  const dispatch = captureApiKeyDispatch({ authType: "apikey", connectionId: id });
+  assert.ok(dispatch);
+  markApiKeyDispatch(dispatch);
   bindApiKeyFailureFence(response, {
     connectionId: id,
     provider: "openai",
     keyId: "primary",
     material: "sk-fixture-before-write",
+    sequence: dispatch.sequence,
   });
   try {
     await runWithApiKeyFailureFence(response, async () => {
@@ -273,6 +289,43 @@ test("the account write checks the dispatched key again inside the transaction",
       assert.equal(await updateProviderConnection(id, { testStatus: "expired" }), null);
     });
     assert.equal((await getProviderConnectionById(id))?.testStatus, "active");
+  } finally {
+    await updateProviderConnection(id, { isActive: false });
+  }
+});
+
+test("the account transaction rejects a rejection superseded after its preliminary check", async () => {
+  const material = "sk-fixture-order-before-write";
+  const id = await createAccount(material);
+  const response = refused();
+  const dispatch = captureApiKeyDispatch({
+    authType: "apikey",
+    connectionId: id,
+    apiKey: material,
+  });
+  assert.ok(dispatch);
+  markApiKeyDispatch(dispatch);
+  bindApiKeyFailureFence(response, {
+    connectionId: id,
+    provider: "openai",
+    keyId: "primary",
+    sequence: dispatch.sequence,
+    material,
+  });
+  globalThis.fetch = async () => completed();
+  try {
+    await runWithApiKeyFailureFence(response, async () => {
+      assert.equal(await isCurrentApiKeyFailure(id), true);
+      const success = await runWithApiKeyFailureFence(new Response(null), () =>
+        chat("newer success after account preflight")
+      );
+      assert.equal(success.status, 200);
+      assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+      assert.equal(await isCurrentApiKeyFailure(id), false);
+      assert.equal(await updateProviderConnection(id, { testStatus: "expired" }), null);
+    });
+    assert.equal((await getProviderConnectionById(id))?.testStatus, "active");
+    assert.equal((await getProviderConnectionById(id))?.apiKey, material);
   } finally {
     await updateProviderConnection(id, { isActive: false });
   }

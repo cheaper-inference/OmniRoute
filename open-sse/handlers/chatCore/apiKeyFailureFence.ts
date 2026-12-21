@@ -5,6 +5,7 @@ interface DispatchedKey {
   readonly connectionId: string;
   readonly provider: string | undefined;
   readonly keyId: string;
+  readonly sequence: number;
   readonly material: string;
 }
 
@@ -18,6 +19,39 @@ type CredentialRow = {
 /** A server-side fence: never serialize credential material into a response. */
 const responses = new WeakMap<Response, DispatchedKey>();
 const writes = new AsyncLocalStorage<DispatchedKey | null>();
+
+// One bounded process-local watermark for both key and account writes. Keep it
+// separate from the rotator entries so replacing or evicting health cannot reset order.
+const latestSettledDispatch = new Map<string, number>();
+const MAX_TRACKED_DISPATCH_SLOTS = 10_000;
+let evictedThroughSequence = 0;
+
+export function apiKeyDispatchWatermark(connectionId: string, keyId: string): number {
+  return Math.max(
+    evictedThroughSequence,
+    latestSettledDispatch.get(`${connectionId}:${keyId}`) ?? 0
+  );
+}
+
+export function noteSettledApiKeyDispatch(
+  connectionId: string,
+  keyId: string,
+  sequence: number
+): void {
+  const scopedKey = `${connectionId}:${keyId}`;
+  latestSettledDispatch.delete(scopedKey);
+  latestSettledDispatch.set(scopedKey, sequence);
+  if (latestSettledDispatch.size <= MAX_TRACKED_DISPATCH_SLOTS) return;
+  const oldest = latestSettledDispatch.keys().next().value;
+  if (oldest !== undefined) {
+    // Responses older than an evicted watermark cannot prove their order.
+    evictedThroughSequence = Math.max(
+      evictedThroughSequence,
+      latestSettledDispatch.get(oldest) ?? 0
+    );
+    latestSettledDispatch.delete(oldest);
+  }
+}
 
 export function bindApiKeyFailureFence(response: Response, key: DispatchedKey): void {
   responses.set(response, Object.freeze(key));
@@ -39,6 +73,9 @@ export function apiKeyFailureFenceFor(id: string): DispatchedKey | undefined {
 }
 
 export function matchesApiKeyFailureFence(key: DispatchedKey, row: CredentialRow | null): boolean {
+  // This response can itself have advanced the per-key watermark; only a
+  // strictly later settlement invalidates its subsequent account write.
+  if (key.sequence < apiKeyDispatchWatermark(key.connectionId, key.keyId)) return false;
   if (!row || row.authType !== "apikey" || (key.provider && row.provider !== key.provider))
     return false;
   const data = row.providerSpecificData as Record<string, unknown> | undefined;
