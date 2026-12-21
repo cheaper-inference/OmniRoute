@@ -7,7 +7,7 @@ import { STREAM_IDLE_TIMEOUT_MS } from "../config/constants.ts";
  *
  * This is the idle watchdog's limit only. With the default settings the HTTP body timeout
  * (FETCH_BODY_TIMEOUT_MS, 10 minutes) ends a silent stream first, so the 15 minutes take effect
- * only when the operator raises that timeout above 15 minutes.
+ * only when the operator raises that timeout above 15 minutes or sets it to 0.
  */
 export const DEEPSEEK_STREAM_IDLE_TIMEOUT_MS = 15 * 60_000;
 
