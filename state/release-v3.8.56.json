@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b587",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b587-088c0567cf33",
+    "candidateSha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
+    "baseSha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
+    "treeSha": "c7a6971ba459f42d9a2f89013602bdb682f5feac",
+    "prs": [
+      {
+        "n": 23691,
+        "head": "98e36d0f2f2fb648f733984908b660b7d4082c98",
+        "title": "fix(oauth): serialize Google AI Ultra refreshes on their own rotation lane",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T11:48:41Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T11:49:40.579Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 586,
-    "ciRuns": 466,
+    "batchSeq": 587,
+    "ciRuns": 467,
     "landedPrs": 1112,
     "landedBatches": 419,
     "redBatches": 50,
@@ -88,17 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T21:25:13.437Z",
-      "type": "landed",
-      "batchId": "b537",
-      "prs": [
-        23358,
-        23599
-      ],
-      "sha": "deb776625545467521ed5ecb708fd220a91d2d69",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50541566109"
-    },
     {
       "at": "2026-12-19T21:25:51.237Z",
       "type": "batch-started",
@@ -2930,9 +2939,25 @@
       ],
       "sha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50745069507"
+    },
+    {
+      "at": "2026-12-21T11:49:44.396Z",
+      "type": "batch-started",
+      "batchId": "b587",
+      "prs": [
+        23691
+      ],
+      "sha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
+      "detail": "1 PR(s) on 58f77542f032; window 9",
+      "labeledAt": {
+        "23691": "2026-12-21T11:48:41Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50793975335"
     }
   ],
-  "updatedAt": "2026-12-21T06:43:07.835Z",
+  "updatedAt": "2026-12-21T11:49:46.075Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
