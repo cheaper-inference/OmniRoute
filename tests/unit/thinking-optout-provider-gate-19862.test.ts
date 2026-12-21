@@ -17,6 +17,9 @@ const { applyNoThinkingAlias } = await import("../../open-sse/utils/noThinkingAl
 const { normalizeReasoningRequest } =
   await import("../../src/shared/reasoning/effortStandardization.ts");
 const { resolveSyncedModelIdAndEffort } = await import("../../src/sse/services/model.ts");
+const { convertGeminiToInternal } =
+  await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
+const { attachReasoningRuleDirective } = await import("../../src/lib/reasoningRouting/policy.ts");
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -89,9 +92,10 @@ test("a thinking object the client sent itself still reaches an unverified provi
 async function sendThroughTranslator(
   provider: string,
   sourceFormat: string,
-  clientBody: Record<string, unknown>
+  clientBody: Record<string, unknown>,
+  routedBody: Record<string, unknown> = clientBody
 ) {
-  const working = structuredClone(clientBody);
+  const working = structuredClone(routedBody);
   applyNoThinkingAlias(working, { claudeFormat: false });
   const routed = normalizeReasoningRequest(working);
   const translatedBody = await translateRequest(
@@ -120,14 +124,28 @@ const CHAT_MESSAGES = [{ role: "user", content: "Hello" }];
 async function assertOptOutGate(
   sourceFormat: string,
   build: (provider: string) => Record<string, unknown>,
-  label: string
+  label: string,
+  route: (clientBody: Record<string, unknown>) => Record<string, unknown> = (clientBody) =>
+    clientBody
 ) {
   for (const provider of ["cheaperinference", "agentrouter"]) {
-    const prepared = await sendThroughTranslator(provider, sourceFormat, build(provider));
+    const clientBody = build(provider);
+    const prepared = await sendThroughTranslator(
+      provider,
+      sourceFormat,
+      clientBody,
+      route(clientBody)
+    );
     assert.equal(Object.hasOwn(prepared, "thinking"), false, label + " " + provider);
   }
   for (const provider of ["anthropic", "kimi-coding-apikey"]) {
-    const prepared = await sendThroughTranslator(provider, sourceFormat, build(provider));
+    const clientBody = build(provider);
+    const prepared = await sendThroughTranslator(
+      provider,
+      sourceFormat,
+      clientBody,
+      route(clientBody)
+    );
     assert.deepEqual(prepared.thinking, { type: "disabled" }, label + " " + provider);
   }
 }
@@ -237,5 +255,100 @@ test("a catalog opt-out variant adds no thinking and keeps temperature and max_t
     assert.equal(Object.hasOwn(prepared, "thinking"), false, suffix);
     assert.equal(prepared.temperature, 0.7, suffix);
     assert.equal(prepared.max_tokens, 2000, suffix);
+  }
+});
+
+test("the gate covers a /v1beta Gemini thinkingLevel opt-out", async () => {
+  // The /v1beta route converts the Gemini body and keeps the original one as the client body.
+  const toGemini = (thinkingConfig: Record<string, unknown>) => ({
+    contents: [{ role: "user", parts: [{ text: "Hello" }] }],
+    generationConfig: { maxOutputTokens: 2000, thinkingConfig },
+  });
+  for (const level of ["off", "disabled", "false", "none", " NONE ", false]) {
+    await assertOptOutGate(
+      FORMATS.OPENAI,
+      () => toGemini({ thinkingLevel: level }),
+      "gemini thinkingLevel " + JSON.stringify(level),
+      (geminiBody) => convertGeminiToInternal(structuredClone(geminiBody), MODEL, false)
+    );
+  }
+});
+
+function withReasoningRule(effortMode: string) {
+  return (clientBody: Record<string, unknown>) =>
+    attachReasoningRuleDirective(clientBody, {
+      rule: {
+        id: "rule-off",
+        name: "off",
+        scope: "connection",
+        effortMode,
+        budgetAction: "preserve",
+        budgetTokens: null,
+      },
+      sourceModel: MODEL,
+      targetModel: MODEL,
+      sourceEffort: null,
+      targetEffort: "none",
+      capability: "supported",
+      warnings: [],
+    } as unknown as Parameters<typeof attachReasoningRuleDirective>[1]);
+}
+
+test("the gate covers a reasoning rule whose target effort is none", async () => {
+  const chat = () => ({ model: MODEL, messages: CHAT_MESSAGES, max_tokens: 2000 });
+  await assertOptOutGate(FORMATS.OPENAI, chat, "force rule", withReasoningRule("force"));
+  await assertOptOutGate(FORMATS.OPENAI, chat, "default rule", withReasoningRule("default"));
+  // A forced rule clears the client's thinking object too, so that object does not keep it.
+  await assertOptOutGate(
+    FORMATS.OPENAI,
+    () => ({ ...chat(), thinking: { type: "enabled", budget_tokens: 2048 } }),
+    "force rule over a client thinking object",
+    withReasoningRule("force")
+  );
+});
+
+test("a default none rule keeps the thinking object the client sent", async () => {
+  for (const provider of ["cheaperinference", "agentrouter"]) {
+    const clientBody = {
+      model: MODEL,
+      messages: CHAT_MESSAGES,
+      max_tokens: 2000,
+      thinking: { type: "disabled" },
+    };
+    const prepared = await sendThroughTranslator(
+      provider,
+      FORMATS.OPENAI,
+      clientBody,
+      withReasoningRule("default")(clientBody)
+    );
+    assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
+  }
+});
+
+test("the gate covers a boolean thinking next to the effort opt-out", async () => {
+  for (const thinking of [false, true]) {
+    await assertOptOutGate(
+      FORMATS.OPENAI,
+      () => ({
+        model: MODEL,
+        messages: CHAT_MESSAGES,
+        max_tokens: 2000,
+        thinking,
+        reasoning_effort: "none",
+      }),
+      "thinking " + thinking
+    );
+  }
+});
+
+test("a thinking object in the routed body keeps reaching the provider", async () => {
+  for (const provider of ["cheaperinference", "agentrouter"]) {
+    const clientBody = { model: MODEL, messages: CHAT_MESSAGES, max_tokens: 2000 };
+    const prepared = await sendThroughTranslator(provider, FORMATS.OPENAI, clientBody, {
+      ...clientBody,
+      thinking: { type: "disabled" },
+      reasoning_effort: "none",
+    });
+    assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
   }
 });
