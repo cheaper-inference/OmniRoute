@@ -34,6 +34,18 @@ import {
   buildMetaAiValidationBody,
 } from "./metaAi";
 
+const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
+
+/** Value of an SSE `data:` line, or undefined when the line carries none. */
+function metaAiDataLineValue(line: string): string | undefined {
+  const text = line.trimStart();
+  if (!text.startsWith("data:")) return undefined;
+  const value = text.slice(5).trimStart();
+  // A value that contains a line terminator is not read as a frame.
+  if (LINE_TERMINATORS.some((terminator) => value.includes(terminator))) return undefined;
+  return value.trim() || undefined;
+}
+
 /**
  * GraphQL answers errors with HTTP 200. Meta AI returns the session rejection there (the
  * executor already parses this shape in `graphqlPost`), and the response may be plain JSON or
@@ -43,7 +55,7 @@ import {
 function metaAiResponseFrames(responseText: string): string[] {
   const frames = responseText
     .split(/\r?\n/)
-    .map((line) => /^\s*data:\s*(.+)$/.exec(line)?.[1]?.trim())
+    .map(metaAiDataLineValue)
     .filter((frame): frame is string => Boolean(frame));
   return [...new Set([responseText.trim(), ...frames])].filter(Boolean);
 }
