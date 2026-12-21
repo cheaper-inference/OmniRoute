@@ -11,6 +11,10 @@ test.after(() => cleanupTempDataDir(TEST_DATA_DIR));
 
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
+const { classifyProviderError, PROVIDER_ERROR_TYPES } =
+  await import("../../open-sse/services/errorClassifier.ts");
+const { runProviderExecutionPipeline } =
+  await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
 
 // What the chat handler passes on a failed attempt: the extracted upstream message as the error
 // text, and the parsed upstream body next to it.
@@ -33,7 +37,15 @@ const geminiError = (message: string, reason?: string) => ({
   },
 });
 
-async function failedAttempt(provider: string, name: string, message: string, body: unknown) {
+type StructuredError = { code?: string | null; type?: string | null };
+
+async function failedAttempt(
+  provider: string,
+  name: string,
+  message: string,
+  body: unknown,
+  structuredError: StructuredError = { code: undefined, type: undefined }
+) {
   const conn = (await providersDb.createProviderConnection({
     provider,
     authType: "apikey",
@@ -48,10 +60,7 @@ async function failedAttempt(provider: string, name: string, message: string, bo
     provider,
     "some-model",
     null,
-    {
-      structuredError: { code: undefined, type: undefined },
-      upstreamErrorBody: body,
-    }
+    { structuredError, upstreamErrorBody: body }
   );
   const after = await providersDb.getProviderConnectionById(conn.id);
   return { verdict, testStatus: after?.testStatus };
@@ -85,3 +94,100 @@ test("a 400 that only mentions a bad key in its text does not park the connectio
   );
   assert.notEqual(gemini.testStatus, "expired");
 });
+
+// One failed non-streaming attempt through the execution pipeline. The chat handler hands the
+// pipeline's error fields and the body it reports to markAccountUnavailable, as done below.
+type PipelineInput = Parameters<typeof runProviderExecutionPipeline>[0];
+
+async function pipelineError(provider: string, response: Response, sentBody: unknown) {
+  let credentials: Record<string, unknown> = { connectionId: "c1" };
+  const outcome = await runProviderExecutionPipeline({
+    policy: { allowAccountRotation: false, allowModelFallback: false },
+    target: {
+      provider,
+      requestedModel: "m",
+      sourceFormat: "openai",
+      targetFormat: "openai",
+      stream: false,
+    },
+    connection: {
+      initialConnectionId: "c1",
+      getCurrentConnectionId: () => "c1",
+      getCredentials: () => credentials,
+      replaceCredentials: (next: Record<string, unknown>) => {
+        credentials = next;
+      },
+      onCredentialsRefreshed: () => {},
+      assertManagedLeaseFence: () => {},
+    },
+    wire: {
+      body: { model: "m" },
+      currentModel: "m",
+      triedModels: new Set(["m"]),
+      setBodyAndModel: () => {},
+    },
+    state: {
+      updatePendingStage() {},
+      recordRateLimitHeaders() {},
+      recordRateLimitBody() {},
+      async writeTerminalStatus() {},
+      persistConnectionPatch() {},
+      setConnectionRateLimitedUntil() {},
+      lockModel() {},
+      async recordAntigravityQuotaState() {},
+      markAccountSemaphoreBlocked() {},
+      isolateProbeFailures: () => false,
+    },
+    sendProviderAttempt: async () => ({
+      response,
+      url: "https://upstream.test",
+      headers: {},
+      transformedBody: sentBody,
+    }),
+  } as unknown as PipelineInput);
+  assert.equal(outcome.kind, "error");
+  return (outcome as Extract<typeof outcome, { kind: "error" }>).result;
+}
+
+const parkAfterPipeline = (name: string, result: Awaited<ReturnType<typeof pipelineError>>) =>
+  failedAttempt("gemini", name, result.rawMessage ?? "", result.upstreamErrorBody, {
+    code: result.errorCode,
+    type: result.errorType,
+  });
+
+test("a bad-key 400 read by the execution pipeline still parks the connection", async () => {
+  const message = "API key expired. Please renew the API key.";
+  const result = await pipelineError(
+    "gemini",
+    new Response(JSON.stringify(geminiError(message, "API_KEY_INVALID")), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    }),
+    { contents: [] }
+  );
+  const { verdict, testStatus } = await parkAfterPipeline("gemini pipeline bad key", result);
+  assert.equal(verdict.shouldFallback, true);
+  assert.equal(testStatus, "expired");
+});
+
+// The pipeline reports the request it sent where an upstream error has no body. That request is not
+// the upstream's answer, whatever its fields are.
+const SENT = {
+  contents: [{ role: "user", parts: [{ text: "hi" }] }],
+  ...geminiError("field of the request", "API_KEY_INVALID"),
+};
+for (const [label, sentBody] of [
+  ["an object", SENT],
+  ["text", JSON.stringify(SENT)],
+] as const) {
+  test(`a 400 with no body is not read from the request that was sent (${label})`, async () => {
+    const result = await pipelineError("gemini", new Response("", { status: 400 }), sentBody);
+    assert.equal(result.status, 400);
+    const { testStatus } = await parkAfterPipeline(`gemini empty 400, ${label}`, result);
+    assert.notEqual(testStatus, "expired");
+    assert.notEqual(
+      classifyProviderError(400, result.rawMessage, "gemini", result.upstreamErrorBody),
+      PROVIDER_ERROR_TYPES.UNAUTHORIZED
+    );
+  });
+}

@@ -3135,7 +3135,7 @@ export function checkFallbackError(
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
     // xAI / Gemini bad key: the 400 is an auth failure, handled like a 401 (rotate, no cooldown).
     // It is read from the upstream error's fields; errorStr counts only when it is that body as JSON.
-    if (isBadKey400(provider, status, structuredError?.upstreamBody ?? errorStr)) {
+    if (isBadKey400(provider, status, structuredError?.upstreamBody, errorStr)) {
       return { shouldFallback: true, cooldownMs: 0, reason: RateLimitReason.AUTH_ERROR };
     }
     const modelUnavailable = getOpencodeModelUnavailableMatch(provider, status, headers, errorStr);

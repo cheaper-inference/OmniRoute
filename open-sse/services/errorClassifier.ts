@@ -917,7 +917,7 @@ export function classifyProviderError(
     // A caller without the fourth argument may still hold the upstream body in its structured error.
     const errorBody =
       upstreamErrorBody ?? (creditStructured as { upstreamBody?: unknown } | null)?.upstreamBody;
-    if (isBadKey400(provider, statusCode, errorBody ?? bodyStr)) {
+    if (isBadKey400(provider, statusCode, errorBody, bodyStr)) {
       return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
     }
     if (isContextOverflow(bodyStr)) {

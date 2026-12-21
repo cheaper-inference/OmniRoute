@@ -7,9 +7,13 @@
  * - xAI: the `error` field starts with "Incorrect API key provided". xAI sends no reason code.
  *
  * The wording is never searched for inside a text: a 400 that only mentions a bad key (a request
- * field echoed back, for instance) is not one. Callers pass the parsed upstream body or its JSON
- * text. A plain message with no fields never matches.
+ * field echoed back, for instance) is not one. Callers pass the parsed upstream body and the error
+ * text. The text is read, as JSON, only when there is no parsed body, and a plain message with no
+ * fields never matches. Only a body the upstream sent is read: the request the pipeline reports in
+ * place of an empty one is not.
  */
+import { isRequestStandIn } from "../../utils/requestStandIn.ts";
+
 type JsonObject = Record<string, unknown>;
 
 function asObject(value: unknown): JsonObject | null {
@@ -67,11 +71,13 @@ const BAD_KEY_400: ReadonlyMap<string, (fields: JsonObject) => boolean> = new Ma
 export function isBadKey400(
   provider: string | null | undefined,
   status: number,
-  upstreamBody: unknown
+  upstreamBody: unknown,
+  errorText?: unknown
 ): boolean {
   if (status !== 400 || !provider) return false;
   const matches = BAD_KEY_400.get(provider);
-  if (!matches) return false;
-  const fields = upstreamErrorFields(upstreamBody);
+  if (!matches || isRequestStandIn(upstreamBody)) return false;
+  const parsedBody = upstreamBody !== null && typeof upstreamBody === "object";
+  const fields = upstreamErrorFields(parsedBody ? upstreamBody : errorText);
   return fields !== null && matches(fields);
 }

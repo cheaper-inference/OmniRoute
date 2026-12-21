@@ -31,6 +31,7 @@ import {
 } from "../../services/modelFamilyFallback.ts";
 import { COOLDOWN_MS } from "../../config/errorConfig.ts";
 import { normalizeHeaders } from "../../utils/headers.ts";
+import { asRequestStandIn } from "../../utils/requestStandIn.ts";
 import { shouldSkipCredentialRefresh } from "./skipCredentialRefresh.ts";
 import { isCodeBuddyProviderFamily } from "../../config/providerErrorRules.ts";
 import {
@@ -344,7 +345,10 @@ async function readUpstreamError(
     message: details?.message.trim()
       ? details.message
       : attempt.response.statusText || "upstream error",
-    body: parsedBody === "" || parsedBody == null ? attempt.transformedBody : parsedBody,
+    body:
+      parsedBody === "" || parsedBody == null
+        ? asRequestStandIn(attempt.transformedBody)
+        : parsedBody,
     fields: readUpstreamErrorFields(details),
     retryAfterMs: details?.retryAfterMs ?? null,
     internalRetryAfterMs:
