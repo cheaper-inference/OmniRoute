@@ -69,9 +69,9 @@ import {
 } from "@/lib/db/models";
 import {
   getAllActiveSyncedModels,
-  reconcileProvidersWithActiveSyncedCatalog,
   type ActiveSyncedCatalog,
 } from "@/lib/db/models/activeSyncedCatalog";
+import { isAliasTargetMissingFromLiveCatalog } from "./catalogAliasTargets";
 import { getCachedRawProviderConnections, getCachedProviderNodes } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
@@ -138,10 +138,7 @@ import {
   getTokenLimit,
   hasContextLengthEnvOverride,
 } from "@omniroute/open-sse/services/contextManager";
-import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
-import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveCatalogSsoRequest } from "./catalogSsoRequest";
 import type { ComboModelStep } from "@/lib/combos/steps";
 import {
   type CustomModelEntry,
@@ -205,25 +202,6 @@ import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
-
-/**
- * True when the provider has a fresh, authoritative synced catalog that no longer
- * lists `modelId`. Fail-open: no catalog, a stale catalog (#12849) or a provider that
- * opts out of authoritative catalogs all keep the model listed. Reuses the call-time
- * reconcile so `/v1/models` never advertises an id dispatch would reject.
- */
-async function isAliasTargetMissingFromLiveCatalog(
-  providerId: string,
-  modelId: string,
-  catalogCache: Map<string, Promise<ActiveSyncedCatalog>>
-): Promise<boolean> {
-  const { excludedProviders } = await reconcileProvidersWithActiveSyncedCatalog(
-    [providerId],
-    modelId,
-    catalogCache
-  );
-  return excludedProviders.length > 0;
-}
 
 // Public API of this module is preserved after the catalog helper extraction:
 // `isVisionModelId` (vision-detection-consistency.test.ts) and
@@ -329,23 +307,6 @@ function contextFallbackModelId(model: any): string | undefined {
     model.root ||
     (typeof model.id === "string" ? model.id.split("/").pop() : undefined)
   );
-}
-
-async function resolveCatalogSsoRequest(request: Request): Promise<Request | Response> {
-  if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) !== "sso_user") return request;
-  // Recheck the bearer and stamped identity before using the shadow key. The
-  // raw OIDC JWT has no API-key metadata and would expose an unfiltered list.
-  const authRejection = await enforceClientApiRouteAuth(request);
-  if (authRejection) return authRejection;
-  const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
-  const shadowSecret = oid ? getSsoShadowSecret(oid) : null;
-  if (!shadowSecret) return errorResponse(401, "Invalid API key");
-  const headers = new Headers(request.headers);
-  headers.set("authorization", `Bearer ${shadowSecret}`);
-  headers.delete("x-api-key");
-  headers.delete(AUTHZ_HEADER_AUTH_KIND);
-  headers.delete(AUTHZ_HEADER_AUTH_ID);
-  return new Request(request, { headers });
 }
 
 /**
