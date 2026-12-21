@@ -1,0 +1,1 @@
+- **fix(translator):** An Antigravity request keeps a user follow-up beside a tool result as a user message, and gives a `contents` entry with no `role` the same role the Gemini translator gives it (user, or assistant when it only holds a function call or a thought). Both translators now share one role rule. ([#23242](https://github.com/cheaper-inference/OmniRoute/pull/23242))

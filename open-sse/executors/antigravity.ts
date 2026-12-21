@@ -10,10 +10,7 @@ import {
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS, HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { scrubProxyAndFingerprintHeaders } from "../services/antigravityHeaderScrub.ts";
-import {
-  getAntigravityContentHeaders,
-  getAntigravityOAuthUserAgent,
-} from "../services/antigravityHeaders.ts";
+import { getAntigravityContentHeaders } from "../services/antigravityHeaders.ts";
 import { classify429, decide429, type Decision } from "../services/antigravity429Engine.ts";
 import {
   buildAntigravityRefusalReplayResponse,
@@ -87,8 +84,11 @@ import {
 } from "./antigravity/proFallbackChain.ts";
 import {
   getAntigravityClientProfile,
+  getAntigravityCredentialsOAuthUserAgent,
   resolveAntigravityClientVersion,
+  storedAuthMethod,
 } from "../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 import {
   buildAntigravityEnvelopeIdentity,
   getAntigravityEnvelopeUserAgent,
@@ -276,6 +276,17 @@ export function markConnectionQuotaExhausted(
  * tests (the markdown / candidate-parts extraction branches). @internal
  */
 
+/** Gemini 4 rejects the MINIMAL thinking level ("Invalid Argument"); use low. */
+function downgradeGemini4MinimalThinking(
+  thinkingConfig: Record<string, unknown> | null,
+  modelId?: string | null
+): void {
+  if (!thinkingConfig) return;
+  if (typeof thinkingConfig.thinkingLevel !== "string") return;
+  if (thinkingConfig.thinkingLevel.trim().toUpperCase() !== "MINIMAL") return;
+  if (!/gemini-4/i.test(String(modelId || ""))) return;
+  thinkingConfig.thinkingLevel = "low";
+}
 function applyAntigravityGenerationDefaults(
   request: Record<string, unknown>,
   modelId?: string | null
@@ -298,6 +309,7 @@ function applyAntigravityGenerationDefaults(
       : null;
   const thinkingBudget = Number(thinkingConfig?.thinkingBudget);
   const maxOutputTokens = Number(generationConfig.maxOutputTokens);
+  downgradeGemini4MinimalThinking(thinkingConfig, modelId);
   if (
     Number.isFinite(thinkingBudget) &&
     thinkingBudget > 0 &&
@@ -740,6 +752,47 @@ type AntigravityAttemptOutcome =
   | { action: "return"; result: SsePassthroughResult }
   | { action: "retry"; sameUrl: boolean; lastStatus?: number };
 
+// Discover projectId if the stored value is empty. The initial OAuth exchange may have failed to
+// populate it (network timeout, account not yet onboarded to Gemini Code Assist). The runtime
+// transformRequest path already does this, but a proactive discovery here prevents 422 errors on
+// the next request when the per-token memoization cache is invalidated by the new access token.
+async function discoverProjectAfterRefresh(
+  credentials: AntigravityCredentials,
+  newAccessToken: string | undefined,
+  cliFetch: ReturnType<typeof createAntigravityCliFetch>,
+  clientProfile: ReturnType<typeof getAntigravityClientProfile>,
+  log?: ExecutorLog | null
+): Promise<string> {
+  let projectId = credentials.projectId?.trim() || "";
+  if (projectId === ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) projectId = "";
+  if (projectId || !newAccessToken) return projectId;
+  try {
+    const discovered = await ensureAntigravityProjectAssigned(
+      newAccessToken,
+      cliFetch,
+      clientProfile,
+      AbortSignal.timeout(8_000),
+      undefined,
+      storedAuthMethod(credentials)
+    );
+    if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
+      projectId = discovered;
+      await persistDiscoveredAntigravityProjectId(
+        credentials.connectionId,
+        discovered,
+        credentials.providerSpecificData
+      );
+      const okMsg = `Antigravity projectId discovered during refresh: ${discovered}`;
+      log?.info?.("TOKEN", okMsg);
+    }
+  } catch (discoveryError) {
+    // Best-effort: if discovery fails, the runtime path will retry on next request.
+    const msg = discoveryError instanceof Error ? discoveryError.message : String(discoveryError);
+    log?.warn?.("TOKEN", `Antigravity projectId discovery during refresh failed: ${msg}`);
+  }
+  return projectId;
+}
+
 export class AntigravityExecutor extends BaseExecutor {
   streamReadinessTimeoutMs?: number;
 
@@ -782,7 +835,11 @@ export class AntigravityExecutor extends BaseExecutor {
     // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
     // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
-      ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
+      ...getAntigravityContentHeaders(
+        clientProfile,
+        credentials.accessToken,
+        storedAuthMethod(credentials)
+      ),
     };
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
@@ -831,11 +888,14 @@ export class AntigravityExecutor extends BaseExecutor {
     // here — the helper memoizes per access-token, so this is a one-time round-trip.
     let requiresManualProject = false;
     if (!projectId && credentials?.accessToken) {
+      const clientProfile = getAntigravityClientProfile(credentials);
       const discovered = await ensureAntigravityProjectAssigned(
         credentials.accessToken,
-        fetch,
-        getAntigravityClientProfile(credentials),
-        signal
+        createAntigravityCliFetch(clientProfile, { provider: this.provider }),
+        clientProfile,
+        signal,
+        undefined,
+        storedAuthMethod(credentials)
       );
       if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discovered;
@@ -1088,12 +1148,14 @@ export class AntigravityExecutor extends BaseExecutor {
       if (this.config.clientId) bodyParams.client_id = this.config.clientId;
       if (this.config.clientSecret) bodyParams.client_secret = this.config.clientSecret;
 
-      const response = await fetch(OAUTH_ENDPOINTS.google.token, {
+      const clientProfile = getAntigravityClientProfile(credentials);
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: this.provider });
+      const response = await cliFetch(OAUTH_ENDPOINTS.google.token, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Accept: "application/json",
-          "User-Agent": getAntigravityOAuthUserAgent(getAntigravityClientProfile(credentials)),
+          "User-Agent": getAntigravityCredentialsOAuthUserAgent(credentials),
         },
         body: new URLSearchParams(bodyParams),
       });
@@ -1118,38 +1180,13 @@ export class AntigravityExecutor extends BaseExecutor {
       const newAccessToken =
         typeof tokens.access_token === "string" ? tokens.access_token : undefined;
 
-      // Discover projectId if the stored value is empty. The initial OAuth exchange
-      // may have failed to populate it (network timeout, account not yet onboarded to
-      // Gemini Code Assist). The runtime transformRequest path already does this, but
-      // a proactive discovery here prevents 422 errors on the next request when the
-      // per-token memoization cache is invalidated by the new access token.
-      let projectId = credentials.projectId?.trim() || "";
-      if (projectId === ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) projectId = "";
-      if (!projectId && newAccessToken) {
-        try {
-          const discovered = await ensureAntigravityProjectAssigned(
-            newAccessToken,
-            fetch,
-            getAntigravityClientProfile(credentials),
-            AbortSignal.timeout(8_000)
-          );
-          if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
-            projectId = discovered;
-            await persistDiscoveredAntigravityProjectId(
-              credentials.connectionId,
-              discovered,
-              credentials.providerSpecificData
-            );
-            const okMsg = `Antigravity projectId discovered during refresh: ${discovered}`;
-            log?.info?.("TOKEN", okMsg);
-          }
-        } catch (discoveryError) {
-          // Best-effort: if discovery fails, the runtime path will retry on next request.
-          const msg =
-            discoveryError instanceof Error ? discoveryError.message : String(discoveryError);
-          log?.warn?.("TOKEN", `Antigravity projectId discovery during refresh failed: ${msg}`);
-        }
-      }
+      const projectId = await discoverProjectAfterRefresh(
+        credentials,
+        newAccessToken,
+        cliFetch,
+        clientProfile,
+        log
+      );
 
       return {
         accessToken: newAccessToken,

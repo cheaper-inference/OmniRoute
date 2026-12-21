@@ -1,0 +1,1 @@
+- **fix(sse):** the non-streaming leg rethrows the managed-lease fence errors (`LEASE_REQUIRED`, `LEASE_FENCE_STALE`, `LEASE_AUTHORIZATION_MISMATCH`, `LEASE_CONNECTION_MISMATCH`) so chatCore answers them with their `LEASE_*` code instead of a code-less 409. ([#23296](https://github.com/cheaper-inference/OmniRoute/pull/23296))

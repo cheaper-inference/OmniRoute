@@ -1,0 +1,1 @@
+- **fix(chatgpt-web):** JSON and SSE responses include `X-OmniRoute-Prompt-Compacted: true` when the adapter trims the prompt or omits messages, unless keepalive has already sent the headers ([#23184](https://github.com/cheaper-inference/OmniRoute/pull/23184)).

@@ -1,0 +1,1 @@
+- **fix(rerank):** NVIDIA rerank results now carry the text of each ranked document when documents are returned; NVIDIA answers with only `index` and `logit`, so the text is rebuilt from the request documents, as the DeepInfra, Voyage and Alibaba adapters already do ([#22398](https://github.com/cheaper-inference/OmniRoute/pull/22398))

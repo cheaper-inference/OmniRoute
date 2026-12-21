@@ -1,0 +1,1 @@
+- **feat(providers):** The fal image provider lists Meta Muse Image (`fal-ai/meta/muse-image/text-to-image`), and requests for it now reach fal's root `meta` namespace instead of a path under `fal-ai/` (#18727).

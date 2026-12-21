@@ -31,6 +31,7 @@ interface EmptyConnectionsPlaceholderProps {
   onOpenImportAgy?: () => void;
   onOpenImportGemini: () => void;
   onOpenImportGrokCli: () => void;
+  onOpenImportMistralVibe?: () => void;
   t: ProviderMessageTranslator;
 }
 
@@ -93,6 +94,7 @@ function EmptyConnectionsActions({
   onOpenImportClaude,
   onOpenImportAgy,
   onOpenImportGrokCli,
+  onOpenImportMistralVibe,
   t,
 }: EmptyConnectionsActionsProps) {
   return (
@@ -173,6 +175,17 @@ function EmptyConnectionsActions({
             >
               {typeof t.has === "function" && t.has("importAgyAuth")
                 ? t("importAgyAuth")
+                : "Import auth"}
+            </Button>
+          )}
+          {providerId === "mistral-vibe" && onOpenImportMistralVibe && (
+            <Button
+              variant="secondary"
+              icon="upload_file"
+              onClick={() => gateConnectionFlow(onOpenImportMistralVibe)}
+            >
+              {typeof t.has === "function" && t.has("importMistralVibeAuth")
+                ? t("importMistralVibeAuth")
                 : "Import auth"}
             </Button>
           )}

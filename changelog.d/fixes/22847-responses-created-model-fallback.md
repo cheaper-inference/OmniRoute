@@ -1,0 +1,1 @@
+- **fix(translator):** Responses streams built from Chat Completions chunks that name no model now carry the request model on `response.created`, `response.in_progress` and `response.completed`, so a client that validates the `model` field (for example the AI SDK) does not fail the stream. ([#22847](https://github.com/cheaper-inference/OmniRoute/pull/22847))

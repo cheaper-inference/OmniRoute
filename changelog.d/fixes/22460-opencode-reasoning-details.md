@@ -1,0 +1,1 @@
+- **fix(sse):** replayed assistant messages no longer forward `reasoning_details` to the opencode-go chat surface, which rejected the whole request with a 400 ("cannot preserve this message field across protocols") even for an empty array; `reasoning_content` is preserved and the original body stays reusable for another combo target (#22460)

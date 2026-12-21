@@ -90,12 +90,6 @@ export function writeSemanticCacheResponse(entry: {
     );
 }
 
-export function incrementSemanticCacheEntryHitCount(signature: string): void {
-  getDbInstance()
-    .prepare("UPDATE semantic_cache SET hit_count = hit_count + 1 WHERE signature = ?")
-    .run(signature);
-}
-
 const VALID_SORT_COLUMNS = ["created_at", "expires_at", "hit_count", "tokens_saved", "model"];
 
 /**

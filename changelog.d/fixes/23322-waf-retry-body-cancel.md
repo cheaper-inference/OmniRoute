@@ -1,0 +1,1 @@
+- **fix(sse):** the AgentRouter WAF retry (400 `content_blocked`) cancels the body of the answer it discards, as the 429 retry already does, instead of holding the socket until garbage collection. ([#23322](https://github.com/cheaper-inference/OmniRoute/pull/23322))

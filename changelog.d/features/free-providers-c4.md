@@ -1,0 +1,1 @@
+- **feat(providers):** add registry support for CompactifAI, Helicone (existing keys only), TheRouter, Hostinger AI Router, Inference APIs, Parasail, Prism Inference, OpenInfer, and SCX.ai.

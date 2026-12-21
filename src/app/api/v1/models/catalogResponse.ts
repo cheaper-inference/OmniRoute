@@ -52,6 +52,7 @@ import {
   isCatalogMirrorRefinementsEnabled,
 } from "@/shared/utils/featureFlags";
 import { maybeOmitCatalogModelName, withCatalogDisplayName } from "./catalogHelpers";
+import { labelCatalogModelNames } from "./catalogProviderLabel";
 import { applyCatalogPage, catalogJsonResponse, parseCatalogPage } from "./catalogPagination";
 import {
   applyLaunchView,
@@ -511,7 +512,8 @@ export async function finalizeCatalogResponse(
   finalModels: Array<Record<string, unknown>>,
   getContextFallback: (model: Record<string, unknown>) => number | undefined,
   headers: Record<string, string>,
-  enrichmentSnapshot?: CatalogEnrichmentSnapshot
+  enrichmentSnapshot?: CatalogEnrichmentSnapshot,
+  options: { providerInName?: boolean } = {}
 ): Promise<Response> {
   const apiKey = extractCatalogApiKey(request);
   let launchView: CatalogLaunchView | null = null;
@@ -569,7 +571,13 @@ export async function finalizeCatalogResponse(
     }
   }
   await yieldTurn();
-  const enrichedModels = disambiguateCatalogModelNames(enriched);
+  // The provider label already makes names unique per route, so #4516's
+  // `prefix/Name` qualifier would only double up on it.
+  // Labeling runs over the whole list (not per row) so OpenRouter rows whose
+  // vendor-stripped names would collide can keep their vendor prefix.
+  const enrichedModels = options.providerInName
+    ? labelCatalogModelNames(enriched)
+    : disambiguateCatalogModelNames(enriched);
   await yieldTurn();
   // A launch view is served in view order (applyCatalogPostFilters already ordered it).
   const orderedModels = launchView

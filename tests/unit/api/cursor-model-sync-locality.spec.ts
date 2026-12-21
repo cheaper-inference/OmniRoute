@@ -13,6 +13,23 @@ const processBoundary = vi.hoisted(() => ({
   }),
 }));
 
+// `getConsistentMachineId()` derives the raw machine identity with a platform
+// subprocess the first time a process asks for it (REG.exe on Windows, ioreg on
+// macOS). That is the server's own identity lookup, not a Cursor CLI grant, and it
+// is memoised process-wide -- but it is still a child process, so this locality
+// fixture stubs it: the spec's boundary contract is that the model-sync request
+// path itself never spawns, and without this stub the suite is green on Linux CI
+// and red on Windows/macOS purely because of which strategy wins.
+const machineIdBoundary = vi.hoisted(() => ({ id: "fixture-machine-id" }));
+vi.mock("@/shared/utils/machineId", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/utils/machineId")>();
+  return {
+    ...actual,
+    getConsistentMachineId: vi.fn(async () => machineIdBoundary.id),
+    resetMachineIdCache: vi.fn(() => {}),
+  };
+});
+
 vi.mock("node:child_process", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:child_process")>();
   const replacements = {

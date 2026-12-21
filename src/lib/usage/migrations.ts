@@ -12,6 +12,7 @@ import fs from "fs";
 import path from "path";
 import { ZipFile } from "yazl";
 import { getDbInstance, isCloud, isBuildPhase, DATA_DIR } from "../db/core";
+import { invalidateConnectionSpeedCache } from "../db/readCache";
 import { getLegacyDotDataDir, isSamePath } from "../dataPaths";
 import { getAppLogFilePath } from "../logEnv";
 import { protectPayloadForLog } from "../logPayloads";
@@ -386,6 +387,7 @@ export function migrateUsageJsonToSqlite() {
           }
         });
         tx();
+        invalidateConnectionSpeedCache();
         console.log(`[usageDb] ✓ Migrated ${history.length} usage entries`);
       }
 

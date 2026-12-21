@@ -1,0 +1,1 @@
+- **fix(sse):** A direct request whose upstream answers 404 now names the provider and model next to the upstream text, instead of a bare `Model not found` ([#23035](https://github.com/cheaper-inference/OmniRoute/pull/23035), closes #17289) — thanks @manjughosa for the report
