@@ -21,6 +21,8 @@ const { getModelInfoCore } = await import("../../open-sse/services/model.ts");
 const combosDb = await import("../../src/lib/db/combos.ts");
 const { handleLunaRouteImageEdit } =
   await import("../../open-sse/handlers/imageGeneration/providers/lunaroute.ts");
+const { OMNIROUTE_RESPONSE_HEADERS } = await import("../../src/shared/constants/headers.ts");
+const { getProviderAlias } = await import("../../src/shared/constants/providers.ts");
 
 const originalFetch = globalThis.fetch;
 
@@ -131,6 +133,13 @@ test("LunaRoute /v1/images/edits uploads source bytes before editing by image id
     })
   );
   assert.equal(response.status, 200);
+  assert.equal(
+    response.headers.get(OMNIROUTE_RESPONSE_HEADERS.provider),
+    getProviderAlias("lunaroute")
+  );
+  assert.equal(response.headers.get(OMNIROUTE_RESPONSE_HEADERS.model), "qwen-image-edit-2511");
+  assert.ok(response.headers.get(OMNIROUTE_RESPONSE_HEADERS.requestId));
+  assert.equal(response.headers.get("X-OmniRoute-Cost-Status"), "unknown");
   assert.equal((await response.json()).data[0].url, "https://images.example/edited.png");
   assertUploadThenEdit(calls);
 });

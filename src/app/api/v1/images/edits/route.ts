@@ -1350,7 +1350,7 @@ async function postHandler(request: Request, _context?: unknown) {
     );
     if (result.success === true) {
       await clearRecoveredProviderState(credentials);
-      return jsonResponse(result.data);
+      return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
     }
     return jsonResponse(
       toJsonErrorPayload(result.error, "Image edit provider error"),

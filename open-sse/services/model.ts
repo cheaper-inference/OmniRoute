@@ -309,16 +309,7 @@ function getInferredProvidersForModel(modelId: string, syncedProviders: string[]
     : syncedProviders;
   return Array.from(
     new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
-  ).filter((provider) => {
-    const entry = getRegistryEntry(provider);
-    return (
-      !entry?.manualRoutingOnly &&
-      !entry?.models.some(
-        (model) =>
-          model.requiresProviderPrefix && (model.id === modelId || model.aliases?.includes(modelId))
-      )
-    );
-  });
+  ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);
 }
 
 /** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */
