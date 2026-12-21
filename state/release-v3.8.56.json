@@ -2,102 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b591",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b591-6a45a7aaa2a0",
-    "candidateSha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
-    "baseSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
-    "treeSha": "93fb7e39faacabca69c32bee1112b101cec2fb82",
-    "prs": [
-      {
-        "n": 23708,
-        "head": "42c70292a3c813bac0207f468d5084e479dee507",
-        "title": "fix(dashboard): keep utilization lines visible when time labels repeat",
-        "author": "TonisOrmisson",
-        "labeledAt": "2026-12-21T15:17:40Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T15:19:46.540Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
-    "chainPrs": [
-      {
-        "n": 22751,
-        "head": "8cac306f29a284befc7cf574f3af5421a21f4513",
-        "title": "fix(sse): preserve native vision for node-owned effort variants",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-21T14:26:20Z"
-      },
-      {
-        "n": 23702,
-        "head": "59ae91553cbd679e85db2332470c22da8c092624",
-        "title": "fix(resilience): list a walled account's credits in last-resort banked-reset mode",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T14:26:31Z"
-      },
-      {
-        "n": 21532,
-        "head": "e0abfdfbb4987e068418307c62af59760e114f60",
-        "title": "fix(combo): treat HTTP 413 as a request-scoped failure so combos fail over",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-21T14:26:42Z"
-      },
-      {
-        "n": 22951,
-        "head": "6901db092ff1ff75a1fa22faa6f400cbcd2d4212",
-        "title": "fix(sse): keep OpenRouter guardrail refusals scoped to the request",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-21T14:26:56Z"
-      },
-      {
-        "n": 22944,
-        "head": "4e573206812b1736659c8689d102631828810378",
-        "title": "fix(resilience): treat the Chinese ModelScope account-state 403 texts as connection-level",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-21T14:27:08Z"
-      },
-      {
-        "n": 23707,
-        "head": "61cf8ac880f88202f1ceb56a4d055b7bdda8ff4b",
-        "title": "fix(providers): keep the Claude prompt prefix stable on GitHub Copilot",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T14:27:31Z"
-      },
-      {
-        "n": 23164,
-        "head": "dc9d7faf149a12ea38eeab19324000397807d7d3",
-        "title": "fix(resilience): cool only the OpenCode Go account that hit its plan limit, until the stated reset",
-        "author": "RaviTharuma",
-        "labeledAt": "2026-12-21T15:08:00Z"
-      },
-      {
-        "n": 23703,
-        "head": "260fcb93c3e24e20ed27b78b62e60eb847233d93",
-        "title": "fix(providers): send a stable session_id for Sign in with ChatGPT requests",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-21T15:08:10Z"
-      },
-      {
-        "n": 23700,
-        "head": "7f675196c404085845cdfe5ba3797b7622584653",
-        "title": "fix(ws): answer a failed /v1/ws upgrade with a fixed message",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T15:13:54Z"
-      },
-      {
-        "n": 23706,
-        "head": "6d2be807c0ea327f704af8ba59d69c0161954aaf",
-        "title": "fix(providers): keep Cloudflare pages out of Poe Web errors and show N/A on edit",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T15:14:07Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
+      "ref": "omni-queue/release-v3.8.56/b591-6a45a7aaa2a0",
+      "status": "green",
+      "startedAt": "2026-12-21T15:19:46.540Z",
+      "signatures": []
+    },
     {
       "baseSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
       "ref": "omni-queue/release-v3.8.56/b590-2f069694eebb",
@@ -160,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T03:43:41.263Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
-      "ref": "omni-queue/release-v3.8.56/b581-a56981c66c22",
-      "status": "green",
-      "startedAt": "2026-12-21T02:31:05.183Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -175,40 +81,13 @@
   "counters": {
     "batchSeq": 591,
     "ciRuns": 471,
-    "landedPrs": 1125,
-    "landedBatches": 423,
+    "landedPrs": 1126,
+    "landedBatches": 424,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T23:14:44.771Z",
-      "type": "checks-green",
-      "batchId": "b541",
-      "prs": [
-        22484
-      ],
-      "sha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
-      "detail": "green after re-running Gate / CI, Unit Tests (13/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50552453212"
-    },
-    {
-      "at": "2026-12-19T23:15:04.695Z",
-      "type": "land-blessed",
-      "batchId": "b541",
-      "prs": [
-        22484
-      ],
-      "sha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50552453212"
-    },
     {
       "at": "2026-12-19T23:15:07.082Z",
       "type": "landed",
@@ -3041,9 +2920,30 @@
       ],
       "sha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50837762209"
+    },
+    {
+      "at": "2026-12-21T15:46:36.835Z",
+      "type": "land-blessed",
+      "batchId": "b591",
+      "prs": [
+        23708
+      ],
+      "sha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50837762209"
+    },
+    {
+      "at": "2026-12-21T15:46:40.302Z",
+      "type": "landed",
+      "batchId": "b591",
+      "prs": [
+        23708
+      ],
+      "sha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50837762209"
     }
   ],
-  "updatedAt": "2026-12-21T15:46:34.722Z",
+  "updatedAt": "2026-12-21T15:46:47.701Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3053,10 +2953,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T15:43:12.918Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T15:46:34.722Z"
   }
 }
