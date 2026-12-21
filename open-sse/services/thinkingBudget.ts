@@ -523,13 +523,15 @@ function normalizeUnlessNativeGeminiLevel(
  * @param {object} [config] - Override config (defaults to stored config)
  * @param {string} [nativeGeminiModel] - Model id when the target reads a native Gemini level
  * @param {string} [routedProvider] - Provider the request is routed to ("" when unknown)
+ * @param {boolean} [claudeToClaude] - Claude-format body sent to a Claude-format target
  * @returns {object} Modified body
  */
 export function applyThinkingBudget(
   body: unknown,
   config: Partial<ThinkingBudgetConfig> | null = null,
   nativeGeminiModel?: string,
-  routedProvider?: string
+  routedProvider?: string,
+  claudeToClaude = false
 ) {
   const cfg = config || getConfig();
   if (!body || typeof body !== "object") return body;
@@ -550,7 +552,7 @@ export function applyThinkingBudget(
 
   switch (cfg.mode) {
     case ThinkingMode.AUTO:
-      return stripForAutoMode(processed, routedProvider);
+      return stripForAutoMode(processed, routedProvider, claudeToClaude);
 
     case ThinkingMode.PASSTHROUGH:
       return processed;
@@ -576,10 +578,14 @@ const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
  * translateRequest always names the route ("" when it has none), so every other provider gets the
  * plain strip, as before. A call that names no route keeps the opt-out.
  */
-function stripForAutoMode(processed: unknown, routedProvider: string | undefined) {
+function stripForAutoMode(
+  processed: unknown,
+  routedProvider: string | undefined,
+  claudeToClaude: boolean
+) {
   const stripped = stripThinkingConfig(processed);
   if (routedProvider !== undefined && !acceptsThinkingDisabled(routedProvider)) return stripped;
-  return preserveThinkingOptOut(processed, stripped);
+  return preserveThinkingOptOut(processed, stripped, claudeToClaude);
 }
 
 /**
@@ -588,25 +594,30 @@ function stripForAutoMode(processed: unknown, routedProvider: string | undefined
  * 5.5 on the OAuth lane) left with no thinking field keeps thinking, so stripping
  * `thinking:{type:"disabled"}` / `reasoning_effort:"none"` silently re-enables reasoning
  * (no-think/ alias and explicit disables both became no-ops). Re-attach only the opt-out.
+ * A Claude-to-Claude body is not translated, and a Messages body has no reasoning_effort:
+ * there the effort opt-out goes out as `thinking: {type: "disabled"}`, the form the Chat route
+ * gets from openai-to-claude (normalizeThinkingForModel() drops it for a model that rejects it).
  */
-function preserveThinkingOptOut(original: unknown, stripped: unknown) {
+function preserveThinkingOptOut(original: unknown, stripped: unknown, claudeToClaude: boolean) {
   const src = toRecord(original);
   const thinking = toRecord(src.thinking);
+  const effort = effortOptOut(src);
+  if (thinking.type !== "disabled" && !effort) return stripped;
+  const result: JsonRecord = { ...toRecord(stripped) };
+  if (thinking.type === "disabled" || (effort && claudeToClaude)) {
+    result.thinking = { type: "disabled" };
+  }
+  if (effort && !claudeToClaude) result.reasoning_effort = effort;
+  return result;
+}
+
+/** The none or off effort of `reasoning_effort`, or else of the Responses `reasoning.effort`. */
+function effortOptOut(src: JsonRecord): string {
   const effort =
     typeof src.reasoning_effort === "string" ? src.reasoning_effort.trim().toLowerCase() : "";
+  if (THINKING_OPT_OUT_EFFORTS.has(effort)) return effort;
   const reasoningEffort = getStringField(toRecord(src.reasoning), "effort").trim().toLowerCase();
-  if (
-    thinking.type !== "disabled" &&
-    !THINKING_OPT_OUT_EFFORTS.has(effort) &&
-    !THINKING_OPT_OUT_EFFORTS.has(reasoningEffort)
-  ) {
-    return stripped;
-  }
-  const result: JsonRecord = { ...toRecord(stripped) };
-  if (thinking.type === "disabled") result.thinking = { type: "disabled" };
-  if (THINKING_OPT_OUT_EFFORTS.has(effort)) result.reasoning_effort = effort;
-  else if (THINKING_OPT_OUT_EFFORTS.has(reasoningEffort)) result.reasoning_effort = reasoningEffort;
-  return result;
+  return THINKING_OPT_OUT_EFFORTS.has(reasoningEffort) ? reasoningEffort : "";
 }
 
 /**
