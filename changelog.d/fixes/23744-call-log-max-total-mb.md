@@ -1,0 +1,1 @@
+- **fix(sse):** Call log artifacts now have an optional total-bytes ceiling, `CALL_LOG_MAX_TOTAL_MB` (default 2048 MiB, `0` disables), pruning the oldest artifacts during rotation so 10,000 × 8 MiB files can no longer fill the disk ([#23744](https://github.com/cheaper-inference/OmniRoute/pull/23744)) — thanks @DavyMassoneto
