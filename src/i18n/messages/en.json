@@ -6974,6 +6974,7 @@
     "interceptionSectionHint": "Route this provider's native web_search / web_fetch tool calls through OmniRoute's own search and fetch endpoints instead of letting the provider run them natively. Off by default — existing behavior is unchanged.",
     "interceptSearchLabel": "Intercept web_search",
     "interceptSearchHint": "Rewrite native web_search tool calls to OmniRoute's /v1/search.",
+    "interceptSearchDefaultHint": "On by default: this provider does not run web_search itself, so its web_search tool calls go to OmniRoute's /v1/search unless a rule says otherwise.",
     "interceptFetchLabel": "Intercept web_fetch",
     "interceptFetchHint": "Rewrite native web_fetch tool calls to OmniRoute's /v1/web/fetch.",
     "interceptionLoadError": "Failed to load interception settings: {error}",
