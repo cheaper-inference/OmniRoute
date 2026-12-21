@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-21T04:45:38Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-21T04:46:35.928Z",
     "attempts": 0,
     "bisect": null,
@@ -33,7 +33,8 @@
         "Gate / CI",
         "E2E Tests (2/9)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -120,24 +121,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T20:21:50.200Z",
-      "type": "batch-started",
-      "batchId": "b535",
-      "prs": [
-        23592,
-        23379
-      ],
-      "sha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
-      "detail": "2 PR(s) on 06740b08f890; window 9; stacked on b534, compared with bc44ce827dbf",
-      "labeledAt": {
-        "23379": "2026-12-19T20:15:02Z",
-        "23592": "2026-12-19T20:14:48Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535169563"
-    },
     {
       "at": "2026-12-19T20:28:04.616Z",
       "type": "checks-green",
@@ -2977,9 +2960,25 @@
       "sha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
       "detail": "re-running the failed jobs of b583 once (Gate / CI, E2E Tests (2/9)) before dequeuing #21644",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733298643"
+    },
+    {
+      "at": "2026-12-21T05:15:26.017Z",
+      "type": "checks-green",
+      "batchId": "b583",
+      "prs": [
+        21644
+      ],
+      "sha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
+      "detail": "green after re-running Gate / CI, E2E Tests (2/9) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "E2E Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
     }
   ],
-  "updatedAt": "2026-12-21T05:11:55.358Z",
+  "updatedAt": "2026-12-21T05:15:44.151Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2990,5 +2989,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T05:11:50.429Z"
+  "lastFullReadAt": "2026-12-21T05:11:50.429Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-21T05:15:44.151Z"
+  }
 }
