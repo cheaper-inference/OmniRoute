@@ -1,0 +1,1 @@
+- **fix(sse):** Preserve Claude Messages continuations whose only output is a valid Web Search or Web Fetch result, rather than returning an empty-response error ([#23644](https://github.com/cheaper-inference/OmniRoute/pull/23644)) — thanks @fabioKoruja00

@@ -22,6 +22,11 @@ import {
   isUnsupportedThinkingError,
   REASONING_REQUEST_FIELDS,
 } from "../../config/providerFieldStrips.ts";
+import {
+  applyStrictToolsRecovery,
+  isStrictToolsRemoved,
+  withoutStrictTools,
+} from "./strictToolsRecovery.ts";
 
 type FieldDowngradeLog = {
   debug?: (tag: string, message: string) => void;
@@ -176,10 +181,12 @@ async function applyMessageFieldRecovery(
  * mutated, because combo fallback reuses the caller's message objects.
  */
 export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>): void {
-  if (strippedFields.size === 0 || !body || typeof body !== "object") return;
+  const strictRemoved = isStrictToolsRemoved(strippedFields);
+  if ((strippedFields.size === 0 && !strictRemoved) || !body || typeof body !== "object") return;
   const record = body as Record<string, unknown>;
   const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
   for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
+  if (strictRemoved) record.tools = withoutStrictTools(record.tools) ?? record.tools;
   if (msgFields.length > 0 && Array.isArray(record.messages)) {
     record.messages = record.messages.map((m) => {
       if (!m || typeof m !== "object") return m;
@@ -294,5 +301,12 @@ async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Pr
   if (topLevelRetry) return topLevelRetry;
   const thinkingRetry = await applyThinkingUnsupportedRecovery(params, record, errText);
   if (thinkingRetry) return thinkingRetry;
+  const strictToolsRetry = await applyStrictToolsRecovery(
+    params,
+    record,
+    errText,
+    urlForLog(params.url)
+  );
+  if (strictToolsRetry) return strictToolsRetry;
   return (await applyAutoLearnRecovery(params, record, errText)) ?? response;
 }

@@ -39,7 +39,8 @@ it("applies a saved display zone to both log timestamps and analytics requests",
   const select = screen.getByRole<HTMLInputElement>("combobox", { name: "Display time zone" });
   expect(select.value).toBe("");
   expect(fetchMock).toHaveBeenLastCalledWith(
-    `/api/usage/requests-by-provider-date?${new URLSearchParams({ timeZone: browserZone, range: "7d" })}`
+    `/api/usage/requests-by-provider-date?${new URLSearchParams({ timeZone: browserZone, range: "7d" })}`,
+    expect.objectContaining({ signal: expect.any(AbortSignal) })
   );
 
   fireEvent.change(select, { target: { value: selectedZone } });
@@ -49,7 +50,8 @@ it("applies a saved display zone to both log timestamps and analytics requests",
   );
   await waitFor(() => {
     expect(fetchMock).toHaveBeenLastCalledWith(
-      `/api/usage/requests-by-provider-date?${new URLSearchParams({ timeZone: selectedZone, range: "7d" })}`
+      `/api/usage/requests-by-provider-date?${new URLSearchParams({ timeZone: selectedZone, range: "7d" })}`,
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 
@@ -64,7 +66,8 @@ it("applies a saved display zone to both log timestamps and analytics requests",
   );
   await waitFor(() => {
     expect(fetchMock).toHaveBeenLastCalledWith(
-      `/api/usage/requests-by-provider-date?${new URLSearchParams({ timeZone: browserZone, range: "7d" })}`
+      `/api/usage/requests-by-provider-date?${new URLSearchParams({ timeZone: browserZone, range: "7d" })}`,
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 });

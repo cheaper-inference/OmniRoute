@@ -530,3 +530,31 @@ test("swapping credentials onto themselves is a no-op", () => {
   restore();
   assert.deepEqual(target, { connectionId: "conn-a", accessToken: "refreshed" });
 });
+
+test("hasUsableContentText rejects standalone tool rejection banners", () => {
+  const banners = [
+    "⚠ Could not execute tool call(s): unsupported format",
+    "⚠ Could not execute tool(s): invalid argument",
+    "Could not execute tool call(s): unsupported format",
+    "Could not execute tool(s): invalid argument",
+  ];
+
+  for (const banner of banners) {
+    assert.equal(hasUsableContentText(banner), false);
+  }
+});
+
+test("hasUsableContentText preserves normal assistant responses", () => {
+  assert.equal(hasUsableContentText("Normal answer."), true);
+});
+
+test("hasUsableContentText preserves quoted rejection banners", () => {
+  assert.equal(
+    hasUsableContentText("I saw the banner:\n⚠ Could not execute tool(s): invalid argument"),
+    true
+  );
+});
+
+test("hasUsableContentText rejects empty content", () => {
+  assert.equal(hasUsableContentText("   "), false);
+});

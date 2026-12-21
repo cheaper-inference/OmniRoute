@@ -192,6 +192,7 @@ function stripOpaqueFields(record: JsonRecord): void {
 }
 
 function stripChatReasoningDetails(details: unknown[], transport: ReasoningTransport): unknown[] {
+  if (transport === "none") return [];
   return details.flatMap((detail) => {
     const record = asRecord(detail);
     if (!record) return [detail];

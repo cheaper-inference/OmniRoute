@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("copilot-context-overflow");
@@ -118,11 +119,8 @@ test("a successful fallback wins over the Copilot context error", async () => {
     const host = new URL(String(url)).hostname;
     dispatched.push(host);
     if (host === "api.githubcopilot.com") return rejectCopilotRequest();
-    return new Response(
-      'data: {"id":"chatcmpl-fallback","object":"chat.completion.chunk","model":"gpt-4.1","choices":[{"index":0,"delta":{"content":"Fallback answered."},"finish_reason":null}]}\n\n' +
-        'data: {"id":"chatcmpl-fallback","object":"chat.completion.chunk","model":"gpt-4.1","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
-      { headers: { "Content-Type": "text/event-stream" } }
-    );
+    assert.equal(new URL(String(url)).pathname, "/v1/responses");
+    return nativeResponsesReply("gpt-4.1", "Fallback answered.", true);
   };
 
   const response = await postResponses(responsesRequest({ model: comboName }));

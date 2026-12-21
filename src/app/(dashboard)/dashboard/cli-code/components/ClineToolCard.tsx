@@ -15,6 +15,7 @@ import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
 import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Notice from "@/shared/components/Notice";
+import CodePreview from "@/shared/components/CodePreview";
 import { CardSection } from "@/shared/components/Card";
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
@@ -417,6 +418,28 @@ export default function ClineToolCard({
                       {message.text}
                     </Notice>
                   )}
+
+                  {/* Cline CLI 3.x reads its own providers.json: show its own command. */}
+                  {tool.guideSteps?.map((item) => (
+                    <CardSection key={item.step} className="flex flex-col gap-1">
+                      <p className="text-sm font-medium">
+                        {t(`guides.cline.steps.${item.step}.title`)}
+                      </p>
+                      <p className="text-xs text-text-muted">
+                        {t(`guides.cline.steps.${item.step}.desc`)}
+                      </p>
+                      <CodePreview
+                        showHeader={false}
+                        variant="surface"
+                        code={
+                          item.value?.replace(
+                            /\{\{baseUrl\}\}/g,
+                            getEffectiveBaseUrl().replace(/\/v1$/, "") + "/v1"
+                          ) ?? ""
+                        }
+                      />
+                    </CardSection>
+                  ))}
 
                   {/* Backups section */}
                   <div className="border-t border-border pt-3 mt-1">

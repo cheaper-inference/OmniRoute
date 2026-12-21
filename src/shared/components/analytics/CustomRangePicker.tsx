@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@omniroute/ui-kit/popover";
 import Button from "@/shared/components/Button";
@@ -18,28 +18,41 @@ interface CustomRangePickerProps {
   onApply: (start: string, end: string) => void;
 }
 
-function toLocalDatetime(iso: string, timeZone: string): string {
-  if (!iso) return "";
-  const date = new Date(iso);
+function toLocalDatetime(date: Date, timeZone: string): string {
   return Number.isFinite(date.getTime()) ? toDisplayDateTime(date, timeZone).slice(0, 16) : "";
 }
 
-function getPresetRange(preset: string, timeZone: string): { start: string; end: string } {
+function useRangeEndpoint(iso: string, timeZone: string) {
+  // Presets keep their exact instant. Only typed values follow the displayed wall clock.
+  const [value, setValue] = useState<string | Date>(() => new Date(iso));
+  if (typeof value !== "string") {
+    return { local: toLocalDatetime(value, timeZone), instant: value, setValue };
+  }
+
+  // The displayed minute can represent two instants during a fall-back overlap.
+  const original = new Date(iso);
+  const instant =
+    value === toLocalDatetime(original, timeZone) ? original : fromDisplayDateTime(value, timeZone);
+  return { local: value, instant, setValue };
+}
+
+function getPresetRange(preset: string, timeZone: string): { start: Date; end: Date } {
   // Treat the selected zone's wall clock as UTC for calendar arithmetic.
-  const wallNow = toDisplayDateTime(new Date(), timeZone);
+  let end = new Date();
+  const wallNow = toDisplayDateTime(end, timeZone);
   const start = new Date(`${wallNow}Z`);
-  const end = wallNow.slice(0, 16);
 
   switch (preset) {
     case "today":
       start.setUTCHours(0, 0, 0, 0);
       break;
-    case "yesterday":
+    case "yesterday": {
+      const midnight = fromDisplayDateTime(`${wallNow.slice(0, 10)}T00:00`, timeZone);
       start.setUTCDate(start.getUTCDate() - 1);
-      return {
-        start: `${start.toISOString().slice(0, 10)}T00:00`,
-        end: `${start.toISOString().slice(0, 10)}T23:59`,
-      };
+      start.setUTCHours(0, 0, 0, 0);
+      end = new Date(midnight.getTime() - 1);
+      break;
+    }
     case "thisWeek":
       start.setUTCDate(start.getUTCDate() - start.getUTCDay());
       start.setUTCHours(0, 0, 0, 0);
@@ -58,7 +71,7 @@ function getPresetRange(preset: string, timeZone: string): { start: string; end:
       start.setUTCDate(start.getUTCDate() - 7);
   }
 
-  return { start: start.toISOString().slice(0, 16), end };
+  return { start: fromDisplayDateTime(start.toISOString().slice(0, 16), timeZone), end };
 }
 
 /**
@@ -98,29 +111,18 @@ function RangeForm({
 }) {
   const t = useTranslations("analytics");
   const timeZone = useDisplayTimeZone();
-  const originalLocalStart = toLocalDatetime(start, timeZone);
-  const originalLocalEnd = toLocalDatetime(end, timeZone);
-  const [localStart, setLocalStart] = useState(originalLocalStart);
-  const [localEnd, setLocalEnd] = useState(originalLocalEnd);
-
-  // The displayed minute can represent two instants during a fall-back overlap.
-  const startInstant =
-    localStart === originalLocalStart ? new Date(start) : fromDisplayDateTime(localStart, timeZone);
-  const endInstant =
-    localEnd === originalLocalEnd ? new Date(end) : fromDisplayDateTime(localEnd, timeZone);
-  const isValid = startInstant <= endInstant;
+  const from = useRangeEndpoint(start, timeZone);
+  const to = useRangeEndpoint(end, timeZone);
+  const isValid = from.instant <= to.instant;
   const handleApply = () => {
-    if (isValid) onApply(startInstant.toISOString(), endInstant.toISOString());
+    if (isValid) onApply(from.instant.toISOString(), to.instant.toISOString());
   };
 
-  const handlePreset = useCallback(
-    (preset: string) => {
-      const { start: s, end: e } = getPresetRange(preset, timeZone);
-      setLocalStart(s);
-      setLocalEnd(e);
-    },
-    [timeZone]
-  );
+  const handlePreset = (preset: string) => {
+    const range = getPresetRange(preset, timeZone);
+    from.setValue(range.start);
+    to.setValue(range.end);
+  };
 
   const presets = [
     { key: "today", label: t("rangeToday") },
@@ -160,19 +162,19 @@ function RangeForm({
         <Input
           type="datetime-local"
           label={t("rangeStart")}
-          value={localStart}
-          onChange={(e) => setLocalStart(e.target.value)}
+          value={from.local}
+          onChange={(e) => from.setValue(e.target.value)}
         />
         <Input
           type="datetime-local"
           label={t("rangeEnd")}
-          value={localEnd}
-          onChange={(e) => setLocalEnd(e.target.value)}
+          value={to.local}
+          onChange={(e) => to.setValue(e.target.value)}
         />
       </div>
 
       {/* Validation hint */}
-      {localStart && localEnd && !isValid && (
+      {from.local && to.local && !isValid && (
         <p className="mt-1.5 text-xs text-error">{t("rangeErrorInvalid")}</p>
       )}
 

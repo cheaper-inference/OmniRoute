@@ -65,6 +65,11 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // Scoped ESM package survives pruning beneath a CommonJS standalone root.
   "src/lib/logExport/package.json",
   "src/lib/db/healthCheckWorker.js",
+  "src/lib/db/conversationCountWorker.js",
+  // ESM scope for the two db worker bundles above (same reason as logExport/package.json).
+  "src/lib/db/package.json",
+  "src/lib/db/cleanup/vacuumSnapshotWorker.js",
+  "src/lib/db/cleanup/package.json",
   "package.json",
   "peer-stamp.mjs",
   // #13636/#14064: server-ws.mjs imports ./httpClientAbortGuard.mjs (process crash
@@ -77,6 +82,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // tests/unit/pack-artifact-server-ws-closure.test.ts.
   "systemd-notify.mjs",
   "responses-ws-proxy.mjs",
+  "responses-pii.mjs",
+  // Emitted by assembleStandalone; the loader imports it instead of esbuild.
+  "responses-pii.bundle.mjs",
   "bin/chatgpt-web-codex-mcp.mjs",
   "scripts/dev/sync-env.mjs",
   "scripts/dev/tls-options.mjs",
@@ -232,7 +240,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/packs/optionalPackManifest.mjs",
   "scripts/build/sync-env.mjs",
   "scripts/dev/responses-ws-proxy.mjs",
-  // Imported by scripts/dev/responses-ws-proxy.mjs.
+  // Imported by scripts/dev/responses-ws-proxy.mjs (esbuild entry for the PII layer).
+  "scripts/dev/responses-pii.mjs",
   "scripts/dev/peer-stamp.mjs",
   "scripts/dev/sync-env.mjs",
   // #5361: imported at runtime by bin/cli/commands/serve.mjs + the standalone
@@ -270,11 +279,18 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // Unbundled destination helper also ships through package.json's src/lib/ prefix.
   "src/lib/logExport/destinations/otlpRequestHeaders.ts",
   "dist/src/lib/db/healthCheckWorker.js",
+  "dist/src/lib/db/conversationCountWorker.js",
+  "dist/src/lib/db/package.json",
+  "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
+  "dist/src/lib/db/cleanup/package.json",
   "dist/open-sse/vendor/codex-chatgpt-web/adapters/chatgpt-web/mcp-server.js",
   "dist/open-sse/services/compression/rules/en/filler.json",
   "dist/server.js",
   "dist/server-ws.mjs",
   "dist/responses-ws-proxy.mjs",
+  // Imported by dist/responses-ws-proxy.mjs (PII layer loader) — closure test.
+  "dist/responses-pii.mjs",
+  "dist/responses-pii.bundle.mjs",
   "dist/peer-stamp.mjs",
   "dist/main-server-timeouts.mjs",
   // server-ws.mjs import (sd_notify helper) — enforced by the closure test.

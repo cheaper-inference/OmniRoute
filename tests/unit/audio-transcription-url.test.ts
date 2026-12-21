@@ -88,6 +88,15 @@ test("URL input retains OpenAI-compatible provider routing and multipart field f
   }
 });
 
+test("a browser recording without a filename keeps its container and bytes", async () => {
+  const form = urlOnly();
+  form.set("file", new Blob(["recording"], { type: "audio/webm;codecs=opus" }));
+  const file = await resolveTranscriptionFile(form);
+  assert.equal(file.name, "audio.webm");
+  assert.equal(file.type, "audio/webm;codecs=opus");
+  assert.equal(await file.text(), "recording");
+});
+
 test("uploaded file takes precedence over URL without any remote fetch", async () => {
   const originalFetch = globalThis.fetch;
   setPinnedFetchTestOverride(async () => {

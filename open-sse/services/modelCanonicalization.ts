@@ -86,6 +86,21 @@ export function resolveProviderModelAlias(
   return aliases?.[modelId] || modelId;
 }
 
+/** Legacy aliases that resolve to one canonical model id under a provider. */
+export function getProviderModelAliasesForCanonicalId(
+  providerOrAlias: string | null | undefined,
+  canonicalModelId: string | null | undefined
+): string[] {
+  if (!canonicalModelId || typeof canonicalModelId !== "string") return [];
+  const providerId = resolveProviderAlias(providerOrAlias);
+  if (typeof providerId !== "string") return [];
+  const aliases = PROVIDER_MODEL_ALIASES[providerId];
+  if (!aliases) return [];
+  return Object.entries(aliases)
+    .filter(([, canonical]) => canonical === canonicalModelId)
+    .map(([alias]) => alias);
+}
+
 export function resolveCanonicalProviderModel(
   providerOrAlias: string | null | undefined,
   modelId: string | null | undefined

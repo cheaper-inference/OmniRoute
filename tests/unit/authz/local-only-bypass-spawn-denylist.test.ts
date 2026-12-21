@@ -65,6 +65,15 @@ const CODE_EXEC_ROUTES: ReadonlyArray<{ prefix: string; sample: string }> = [
   // Not a spawn: reads host-local Kiro credential files (kiro-cli SQLite, ~/.aws/sso/cache).
   // Held to the same never-bypassable bar so a manage-scoped key cannot read them remotely.
   { prefix: "/api/oauth/kiro/auto-import", sample: "/api/oauth/kiro/auto-import" },
+  { prefix: "/api/cli-tools/vibe-settings", sample: "/api/cli-tools/vibe-settings" },
+  {
+    prefix: "/api/oauth/mistral-vibe/auto-import",
+    sample: "/api/oauth/mistral-vibe/auto-import",
+  },
+  {
+    prefix: "/api/providers/mistral-vibe/runtime-status",
+    sample: "/api/providers/mistral-vibe/runtime-status",
+  },
 ];
 
 function schemaRejectsBypassPrefix(prefix: string): boolean {

@@ -121,6 +121,52 @@ function isRedactedSecret(value?: string | null) {
   return value === "***";
 }
 
+type ProxyTestRequest = {
+  proxy: { type: string; host: string; port: string; username?: string; password?: string };
+  proxyId?: string;
+};
+
+type ProxyTestTarget =
+  | { request: ProxyTestRequest }
+  | { errorKey: "errorSelectProxyFirst" | "errorProxyNotFound" | "errorRedactedCredentials" }
+  | null;
+
+/** A saved proxy is tested by id, so the server uses its stored credentials. */
+function savedProxyTestTarget(
+  savedProxies: ProxyRegistryItem[],
+  selectedProxyId?: string | null
+): ProxyTestTarget {
+  if (!selectedProxyId) return { errorKey: "errorSelectProxyFirst" };
+  const found = savedProxies.find((p) => p.id === selectedProxyId);
+  if (!found) return { errorKey: "errorProxyNotFound" };
+  return {
+    request: {
+      proxy: {
+        type: found.type || "http",
+        host: found.host || "",
+        port: String(found.port || 8080),
+      },
+      proxyId: selectedProxyId,
+    },
+  };
+}
+
+/**
+ * A hidden stored secret ("***") is never sent as the credential: the server tests with the
+ * stored one through the proxy id, or the user types it again.
+ */
+function customProxyTestTarget(
+  proxy: ProxyTestRequest["proxy"],
+  selectedProxyId?: string | null
+): ProxyTestTarget {
+  if (!proxy.host) return null;
+  if (!isRedactedSecret(proxy.username) && !isRedactedSecret(proxy.password)) {
+    return { request: { proxy } };
+  }
+  if (!selectedProxyId) return { errorKey: "errorRedactedCredentials" };
+  return { request: { proxy, proxyId: selectedProxyId } };
+}
+
 export default function ProxyConfigModal({
   isOpen,
   onClose,
@@ -403,6 +449,13 @@ export default function ProxyConfigModal({
           }
         }
 
+        // Only an update of this scope's own proxy can keep a hidden stored secret; a new
+        // proxy would be saved without it.
+        if (!safeExistingProxyId && (isRedactedSecret(username) || isRedactedSecret(password))) {
+          setFormError(t("errorRedactedCredentials"));
+          return;
+        }
+
         if (safeExistingProxyId) {
           const updatePayload: Record<string, unknown> = {
             id: safeExistingProxyId,
@@ -510,51 +563,29 @@ export default function ProxyConfigModal({
     setTesting(true);
     setTestResult(null);
     try {
-      let proxy: {
-        type: string;
-        host: string;
-        port: string;
-        username?: string;
-        password?: string;
-      } | null = null;
-      let testProxyId: string | null = null;
-
-      if (mode === "saved") {
-        if (!selectedProxyId) {
-          setFormError(t("errorSelectProxyFirst"));
-          setTesting(false);
-          return;
-        }
-        const found = savedProxies.find((p) => p.id === selectedProxyId);
-        if (!found) {
-          setFormError(t("errorProxyNotFound"));
-          setTesting(false);
-          return;
-        }
-        proxy = {
-          type: found.type || "http",
-          host: found.host || "",
-          port: String(found.port || 8080),
-        };
-        testProxyId = selectedProxyId;
-      } else {
-        if (!String(host || "").trim()) {
-          setTesting(false);
-          return;
-        }
-        proxy = {
-          type: proxyType,
-          host: String(host || "").trim(),
-          port: String(port || "").trim() || getDefaultPort(proxyType),
-          username: String(username || "").trim(),
-          password: String(password || "").trim(),
-        };
+      const target =
+        mode === "saved"
+          ? savedProxyTestTarget(savedProxies, selectedProxyId)
+          : customProxyTestTarget(
+              {
+                type: proxyType,
+                host: String(host || "").trim(),
+                port: String(port || "").trim() || getDefaultPort(proxyType),
+                username: String(username || "").trim(),
+                password: String(password || "").trim(),
+              },
+              selectedProxyId
+            );
+      if (!target) return;
+      if ("errorKey" in target) {
+        setFormError(t(target.errorKey));
+        return;
       }
 
       const res = await fetch("/api/settings/proxy/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(testProxyId ? { proxy, proxyId: testProxyId } : { proxy }),
+        body: JSON.stringify(target.request),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

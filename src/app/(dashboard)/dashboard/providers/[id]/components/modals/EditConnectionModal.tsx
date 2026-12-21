@@ -53,7 +53,7 @@ import {
   getProviderBaseUrlPlaceholder,
   isGlmProvider,
   parseRoutingTagsInput,
-  parseExcludedModelsInput,
+  parseExcludedModelsForEdit,
   formatRoutingTagsInput,
   formatExcludedModelsInput,
   getWebSessionCredentialLabel,
@@ -68,7 +68,9 @@ import {
   type CodexPromptCacheKeyScopeValue,
   getClaudeCodeCompatibleRequestDefaults,
   providerText,
+  validationBadgeProps,
   validationErrorMessage,
+  validationResultState,
   ERROR_TYPE_LABELS,
   formatTimeAgo,
 } from "../../providerPageHelpers";
@@ -84,7 +86,12 @@ import {
   claudeConnectionFieldValues,
 } from "./claudeConnectionFieldValues";
 import { CodexConnectionFields } from "./CodexFingerprintFields";
-import { assignEditApiKeyProviderSpecificData } from "./connectionProviderSpecificData";
+import {
+  assignEditApiKeyProviderSpecificData,
+  assignMistralVibeConnectionData,
+} from "./connectionProviderSpecificData";
+import MistralVibeConnectionSection from "./MistralVibeConnectionSection";
+import { isMistralVibeTransportMode } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue } from "./m365Tier";
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
@@ -223,12 +230,20 @@ export default function EditConnectionModal({
       stringField(connectionProviderSpecificData?.connectorName) ||
       CHATGPT_WEB_CODEX_CONNECTOR_NAME,
     m365Tier: normalizeM365TierValue(connectionProviderSpecificData?.tier) as M365TierValue,
+    vibeTransportMode: isMistralVibeTransportMode(connectionProviderSpecificData?.transportMode)
+      ? connectionProviderSpecificData.transportMode
+      : ("acp" as const),
+    vibeHttpCallSourceAttribution:
+      connectionProviderSpecificData?.httpCallSourceAttribution === true,
+    vibeAcpBinary: stringField(connectionProviderSpecificData?.acpBinary),
+    vibeHome: stringField(connectionProviderSpecificData?.vibeHome),
     peakHourProtection: { ...EMPTY_PEAK_HOUR_PROTECTION, windows: [] } as PeakHourProtectionConfig,
   });
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const validationBadge = validationResult ? validationBadgeProps(validationResult) : null;
   const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validatedProviderSpecificData, setValidatedProviderSpecificData] = useState<
     Record<string, unknown> | undefined
@@ -482,6 +497,15 @@ export default function EditConnectionModal({
           CHATGPT_WEB_CODEX_CONNECTOR_NAME,
         m365Tier: normalizeM365TierValue(connection.providerSpecificData?.tier) as M365TierValue,
         m365RefreshToken: "",
+        vibeTransportMode: isMistralVibeTransportMode(
+          connection.providerSpecificData?.transportMode
+        )
+          ? connection.providerSpecificData.transportMode
+          : ("acp" as const),
+        vibeHttpCallSourceAttribution:
+          connection.providerSpecificData?.httpCallSourceAttribution === true,
+        vibeAcpBinary: stringField(connection.providerSpecificData?.acpBinary),
+        vibeHome: stringField(connection.providerSpecificData?.vibeHome),
         peakHourProtection: {
           ...EMPTY_PEAK_HOUR_PROTECTION,
           ...((connection.providerSpecificData?.peakHourProtection as PeakHourProtectionConfig) ||
@@ -592,7 +616,7 @@ export default function EditConnectionModal({
         body: validateRequestBody(formData.apiKey),
       });
       const data = await res.json();
-      setValidationResult(data.valid ? "success" : "failed");
+      setValidationResult(validationResultState(data));
       applyValidationFeedback(data);
       if (
         data.valid &&
@@ -685,6 +709,8 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
+        // #23002: an unsupported check (no validator, or an inconclusive probe) saves the credential as-is, as the add dialog does.
+        let isUnsupported = false;
         if (!isValid) {
           try {
             setValidating(true);
@@ -696,8 +722,9 @@ export default function EditConnectionModal({
             });
             const data = await res.json();
             isValid = !!data.valid;
+            isUnsupported = !!data.unsupported;
             warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
-            setValidationResult(isValid ? "success" : "failed");
+            setValidationResult(validationResultState(data));
             if (
               isValid &&
               data.providerSpecificData &&
@@ -712,7 +739,7 @@ export default function EditConnectionModal({
             setValidating(false);
           }
         }
-        if (isValid) {
+        if (isValid || isUnsupported) {
           updates.apiKey = isChatGptWebCodex
             ? JSON.stringify({
                 version: 1,
@@ -747,6 +774,8 @@ export default function EditConnectionModal({
                 codexFingerprintMode: null,
                 codex_fingerprint_mode: null,
                 codexPromptCacheKeyScope: null,
+                openaiStoreEnabled:
+                  canStoreCodexResponses && formData.codexOpenaiStoreEnabled === true,
               }
             : {}),
         };
@@ -781,7 +810,7 @@ export default function EditConnectionModal({
           ...(connection.providerSpecificData || {}),
           tag: formData.tag.trim() || undefined,
           tags: parseRoutingTagsInput(formData.routingTags),
-          excludedModels: parseExcludedModelsInput(formData.excludedModels),
+          excludedModels: parseExcludedModelsForEdit(formData.excludedModels),
         };
         // zed-hosted is OAuth-only, so its optional billing portal link would
         // otherwise never reach the API-key branch above. The helper guards per
@@ -798,14 +827,16 @@ export default function EditConnectionModal({
               ? { serviceTier: formData.codexServiceTier }
               : {}),
           };
-          updates.providerSpecificData.openaiStoreEnabled =
-            formData.codexOpenaiStoreEnabled === true;
+          // Native Codex OAuth always sends store=false at request time; clear a
+          // stale opt-in so the connection does not keep advertising it.
+          updates.providerSpecificData.openaiStoreEnabled = false;
           updates.providerSpecificData.codexFingerprintMode = formData.codexFingerprintMode;
           updates.providerSpecificData.codexPromptCacheKeyScope = formData.codexPromptCacheKeyScope;
         }
         if (isAntigravityFamily) {
           updates.providerSpecificData.projectId = trimmedCloudCodeProjectId || null;
         }
+        assignMistralVibeConnectionData(provider, formData, updates.providerSpecificData);
       }
       if (isAntigravityFamily) {
         updates.providerSpecificData = {
@@ -856,8 +887,12 @@ export default function EditConnectionModal({
         } else {
           delete updates.providerSpecificData.preserveEncryptedReasoning;
         }
-        updates.providerSpecificData.openaiStoreEnabled =
-          formData.openaiResponsesStoreEnabled === true;
+        // Codex has a single credential-kind-specific writer in the branches
+        // above; do not let the generic responses field overwrite it.
+        if (!isCodex) {
+          updates.providerSpecificData.openaiStoreEnabled =
+            formData.openaiResponsesStoreEnabled === true;
+        }
       }
       const freeOnlyChanged =
         showFreeModelsToggle &&
@@ -893,6 +928,7 @@ export default function EditConnectionModal({
   };
   if (!connection) return null;
   const isOAuth = connection.authType === "oauth";
+  const canStoreCodexResponses = connection.authType === "apikey";
   const testErrorMeta =
     !testResult?.valid && testResult?.diagnosis?.type
       ? ERROR_TYPE_LABELS[testResult.diagnosis.type] || null
@@ -953,14 +989,15 @@ export default function EditConnectionModal({
       )}
     />
   ) : null;
-  const openaiResponsesStoreToggle = isResponsesConnection ? (
-    <Toggle
-      checked={formData.openaiResponsesStoreEnabled}
-      onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
-      label={t("openaiResponsesStoreLabel")}
-      description={t("openaiResponsesStoreDescription")}
-    />
-  ) : null;
+  const openaiResponsesStoreToggle =
+    isResponsesConnection && !isCodex ? (
+      <Toggle
+        checked={formData.openaiResponsesStoreEnabled}
+        onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
+        label={t("openaiResponsesStoreLabel")}
+        description={t("openaiResponsesStoreDescription")}
+      />
+    ) : null;
   return (
     <Modal isOpen={isOpen} title={t("editConnection")} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -1002,6 +1039,7 @@ export default function EditConnectionModal({
             fingerprintMode={formData.codexFingerprintMode}
             promptCacheKeyScope={formData.codexPromptCacheKeyScope}
             openaiStoreEnabled={formData.codexOpenaiStoreEnabled}
+            showOpenaiStore={canStoreCodexResponses}
             allowPaidCredits={formData.allowPaidCredits}
             showFingerprintMode={isOAuth}
             onChange={(patch) => setFormData({ ...formData, ...patch })}
@@ -1015,6 +1053,15 @@ export default function EditConnectionModal({
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
+        <MistralVibeConnectionSection
+          provider={provider}
+          providerSpecificData={connection?.providerSpecificData}
+          transportMode={formData.vibeTransportMode}
+          httpCallSourceAttribution={formData.vibeHttpCallSourceAttribution}
+          acpBinary={formData.vibeAcpBinary}
+          vibeHome={formData.vibeHome}
+          onChange={(patch) => setFormData({ ...formData, ...patch })}
+        />
         {(isCcCompatible || openRouterPreset.input) && (
           <Card.Section className="flex flex-col gap-4">
             {isCcCompatible && (
@@ -1348,9 +1395,9 @@ export default function EditConnectionModal({
                 />
               </>
             )}
-            {validationResult && (
-              <Badge variant={validationResult === "success" ? "success" : "error"}>
-                {validationResult === "success" ? t("valid") : t("invalid")}
+            {validationBadge && (
+              <Badge variant={validationBadge.variant}>
+                {providerText(t, validationBadge.labelKey, validationBadge.fallback)}
               </Badge>
             )}
             <Button

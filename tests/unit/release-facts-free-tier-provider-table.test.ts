@@ -266,7 +266,8 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // W15 adds the Nabh Cloud row: 83 → 84.
   // W23 adds the Merkium and Gonka Broker rows; neither adds a public pool: 84 → 86.
   // #23022 adds the Kilo Code row; its uncapped pool adds no public pool: 86 → 87.
-  assert.equal(rows.length, 87);
+  // Logfare shut down 2026-12-17 and its row leaves the catalog: 87 → 86.
+  assert.equal(rows.length, 86);
   assert.equal(budget.pools.length, 31);
   assert.equal(tildeRows.length, 31);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -324,6 +325,11 @@ test("the live table differs from the hand-maintained table only in the recorded
   );
   // W15 adds the Nabh Cloud row with access but no token allowance.
   const nabhCloud = { before: undefined, after: ["recurring", "not counted", "—", "caution", "1"] };
+  // #19940 adds three documented Gemini Flash IDs.
+  const gemini = {
+    before: ["uncapped", "uncapped\\*", "—", "caution", "4"],
+    after: ["uncapped", "uncapped\\*", "—", "caution", "7"],
+  };
   // W23 adds the Merkium and Gonka Broker rows.
   const w23 = {
     merkium: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "7"] },
@@ -340,15 +346,37 @@ test("the live table differs from the hand-maintained table only in the recorded
     },
     kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
   };
-  if (oldRows.size === 86) {
+  if (oldRows.size === 86 && oldRows.has("kilocode") && !oldRows.has("logfare")) {
+    // The latest derived table already includes #23022 and Logfare retirement.
+    assert.deepEqual(differences, { gemini });
+  } else if (oldRows.size === 87) {
+    // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
+    // Logfare shut down the same day, so its row is the only difference until the next refresh.
+    assert.deepEqual(differences, {
+      gemini,
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
+  } else if (oldRows.size === 86) {
     // A derived refresh wrote the generated table through the W23 rows.
-    assert.deepEqual(differences, pr23022);
+    // Logfare shut down 2026-12-17: its catalog row leaves, so the hand-written
+    // table (still carrying the row until the next derived refresh) differs by it.
+    assert.deepEqual(differences, {
+      gemini,
+      ...pr23022,
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
   } else if (oldRows.size === 84) {
     // The 2026-12-13 derived refresh wrote the generated table through the Nabh Cloud row.
-    assert.deepEqual(differences, { ...w23, ...pr23022 });
+    assert.deepEqual(differences, { gemini, ...w23, ...pr23022 });
   } else if (oldRows.size === 83) {
     // The release base's derived refresh includes the OVHcloud and AI Horde corrections.
-    assert.deepEqual(differences, { "nabh-cloud": nabhCloud, ...w23, ...pr23022 });
+    assert.deepEqual(differences, { gemini, "nabh-cloud": nabhCloud, ...w23, ...pr23022 });
   } else {
     // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
     // Antigravity roster (74 rows). W11 adds JamAI Base.
@@ -356,6 +384,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     // W11, Radar v2 plan 09 W01, W12, W16, W18 and the 2026-12-10 OVHcloud and AI Horde
     // corrections account for the differences from the refreshed table.
     assert.deepEqual(differences, {
+      gemini,
       // 2026-12-10: https://oai.endpoints.kepler.ai.cloud.ovh.net answers x-ratelimit-limit-year: 1.
       ovhcloud: { before: ["keyless", "—", "—", "ok", "5"], after: undefined },
       // 2026-12-10: https://aihorde.net/api/v2/status/models?type=text has no worker for Qwen Flash Next.

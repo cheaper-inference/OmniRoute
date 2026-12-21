@@ -55,7 +55,6 @@ import {
 import {
   validateMuseSparkWebProvider,
   validateAdaptaWebProvider,
-  validateTinyCmsWebProvider,
   validateClaudeWebProvider,
   validateGeminiWebProvider,
   validateCopilotM365WebProvider,
@@ -424,6 +423,8 @@ async function dispatchProviderValidation({
       validateImageProviderApiKey({ provider: "stability-ai", apiKey, providerSpecificData }),
     "black-forest-labs": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "black-forest-labs", apiKey, providerSpecificData }),
+    wavespeed: ({ apiKey, providerSpecificData }: any) =>
+      validateImageProviderApiKey({ provider: "wavespeed", apiKey, providerSpecificData }),
     recraft: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "recraft", apiKey, providerSpecificData }),
     topaz: ({ apiKey, providerSpecificData }: any) =>
@@ -529,7 +530,6 @@ async function dispatchProviderValidation({
     "muse-spark-web": validateMuseSparkWebProvider,
     "inner-ai": validateInnerAiProvider,
     "adapta-web": validateAdaptaWebProvider,
-    "tinycms-web": validateTinyCmsWebProvider,
     "claude-web": validateClaudeWebProvider,
     "gemini-web": validateGeminiWebProvider,
     "notion-web": validateNotionWebProvider,
@@ -662,6 +662,7 @@ async function dispatchProviderValidation({
         baseUrl,
         headers: {
           ...entry.headers,
+          ...(entry.extraHeaders || {}),
           ...(provider === "jamaibase"
             ? buildJamaiBaseProjectHeaders(providerSpecificData?.projectId)
             : {}),

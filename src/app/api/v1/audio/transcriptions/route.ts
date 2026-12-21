@@ -449,7 +449,7 @@ async function postTranscription(request: Request, strictAttempt?: StrictSttAtte
   )) return errorResponse(400, "Strict STT requires one file and an exact supported provider/model");
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, modelStr);
+  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
   if (strictAttempt && (!policy.apiKey || !policy.apiKeyInfo?.id)) {
     return errorResponse(401, "Strict STT requires an authenticated API key");

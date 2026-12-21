@@ -5,6 +5,8 @@
  * rather than inside it so the limits module stays under the file-size ratchet.
  */
 
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
+
 const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
 
 export function getProviderLimitsSyncIntervalMinutes(): number {
@@ -13,7 +15,34 @@ export function getProviderLimitsSyncIntervalMinutes(): number {
 }
 
 export function getProviderLimitsSyncIntervalMs(): number {
-  return getProviderLimitsSyncIntervalMinutes() * 60 * 1000;
+  // Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
+  return Math.min(getProviderLimitsSyncIntervalMinutes() * 60 * 1000, MAX_TIMER_TIMEOUT_MS);
+}
+
+/**
+ * API-key (non-OAuth) cadence. Unset or invalid values keep today's behaviour by
+ * following `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`; an operator opts in to a
+ * separate cadence by setting `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES`.
+ */
+export function getProviderLimitsApiKeySyncIntervalMinutes(): number {
+  const raw = Number.parseInt(process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES ?? "", 10);
+  return Number.isFinite(raw) && raw > 0 ? raw : getProviderLimitsSyncIntervalMinutes();
+}
+
+export function getProviderLimitsApiKeySyncIntervalMs(): number {
+  return getProviderLimitsApiKeySyncIntervalMinutes() * 60 * 1000;
+}
+
+export function getProviderLimitsConnectionSyncIntervalMs(connection: {
+  authType?: string | null;
+}): number {
+  return connection.authType === "oauth"
+    ? getProviderLimitsSyncIntervalMs()
+    : getProviderLimitsApiKeySyncIntervalMs();
+}
+
+export function getProviderLimitsSchedulerTickIntervalMs(): number {
+  return Math.min(getProviderLimitsSyncIntervalMs(), getProviderLimitsApiKeySyncIntervalMs());
 }
 
 /** Default gap (ms) inserted between two consecutive OAuth quota fetches. */
