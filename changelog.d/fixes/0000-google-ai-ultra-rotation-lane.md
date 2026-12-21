@@ -1,0 +1,1 @@
+- **fix(oauth):** Google AI Ultra (Hermes) connections refresh on their own rotation lane, so two sibling connections no longer send their rotating refresh tokens to Google at the same time.
