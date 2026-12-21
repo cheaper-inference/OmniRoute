@@ -51,10 +51,16 @@ export const adapta_webProvider: RegistryEntry = {
     },
     { id: "adapta-kimi-k2-7-code", name: "Kimi K2.7 Code (via Adapta)", toolCalling: false },
     { id: "adapta-kimi-k2-6", name: "Kimi K2.6 (via Adapta)", toolCalling: false },
-    { id: "adapta-minimax-m3", name: "MiniMax M3 (via Adapta)", toolCalling: false },
+    {
+      id: "adapta-minimax-m3",
+      name: "MiniMax M3 (via Adapta)",
+      supportsVision: true,
+      toolCalling: false,
+    },
     {
       id: "adapta-minimax-m3-1-flash",
       name: "MiniMax M3.1 Flash (via Adapta)",
+      supportsVision: true,
       toolCalling: false,
     },
     {
