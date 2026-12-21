@@ -58,6 +58,7 @@ import {
   isCodexResponseCurrent,
   runWithCodexResponseFence,
   StaleCodexOperationError,
+  type CodexConnectionFence,
 } from "../../services/codexAccount/fences.ts";
 import { invalidateQuotaCacheOnStatus } from "../../services/genericQuotaFetcher.ts";
 import {
@@ -230,6 +231,69 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   if (original) return original;
   modelAvailabilityRequestIds.set(ingress, traceId);
   return traceId;
+}
+
+// Failed retry bodies are discarded, so read them directly without teeing. Keep error
+// classification bounded independently of the normal response-body budget.
+const RETRY_HEALTH_ERROR_MAX_BYTES = 64 * 1024;
+const RETRY_HEALTH_ERROR_TIMEOUT_MS = 1_000;
+
+async function readStreamRetryFailureDetail(
+  response: Response,
+  signal: AbortSignal
+): Promise<string | null> {
+  try {
+    const raw = await readResponseTextWithinCap(
+      response,
+      RETRY_HEALTH_ERROR_MAX_BYTES,
+      AbortSignal.any([signal, AbortSignal.timeout(RETRY_HEALTH_ERROR_TIMEOUT_MS)])
+    );
+    // Classify provider wording, not unrelated hints or codes elsewhere in an error envelope.
+    const trimmed = raw.trimStart();
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return raw;
+    const body = JSON.parse(raw);
+    const detail = body?.error?.message ?? body?.message ?? body?.error;
+    return typeof detail === "string" ? detail : null;
+  } catch {
+    // Incomplete/oversized bodies are not enough to rule out a model-scoped error.
+    return null;
+  }
+}
+
+function isUnambiguousOAuthRetryFailure(
+  response: Response,
+  creds: Record<string, unknown>
+): boolean {
+  return Boolean(
+    creds.accessToken &&
+    !creds.apiKey &&
+    (response.status === HTTP_STATUS.UNAUTHORIZED || response.status === HTTP_STATUS.FORBIDDEN)
+  );
+}
+
+async function recordFencedStreamRetryFailure({
+  response,
+  fence,
+  creds,
+  signal,
+  assertLease,
+  record,
+}: {
+  response: Response;
+  fence: CodexConnectionFence | null;
+  creds: Record<string, unknown>;
+  signal: AbortSignal;
+  assertLease: () => void;
+  record: (detail: string) => void;
+}): Promise<void> {
+  // Only the Codex OAuth credential has a durable owner fence in this path.
+  if (!fence || !isUnambiguousOAuthRetryFailure(response, creds)) return;
+  if ((await shouldIsolateProbeFailures()) || !isCodexConnectionFenceCurrent(fence)) return;
+  const detail = await readStreamRetryFailureDetail(response, signal);
+  if (detail === null || signal.aborted || !isCodexConnectionFenceCurrent(fence)) return;
+  assertLease();
+  bindCodexResponseFence(response, fence);
+  record(detail);
 }
 
 export async function executeProviderRequest(
@@ -784,7 +848,20 @@ export async function executeProviderRequest(
                         : (retryRes.upstreamHttpSelection?.current ?? null);
                     return retryRes.response.body as ReadableStream<Uint8Array>;
                   }
-                  await retryRes.response.body?.cancel().catch(() => {});
+                  await recordFencedStreamRetryFailure({
+                    response: retryRes.response,
+                    fence: executionConnectionId ? ownerFence : null,
+                    creds: execCreds,
+                    signal: upstreamSignal,
+                    assertLease: () => assertManagedLeaseFence(attemptConnectionId),
+                    record: (detail) =>
+                      recordResponseKeyHealth(
+                        retryRes.response,
+                        execCreds,
+                        retryRes.transport,
+                        detail
+                      ),
+                  }).finally(() => retryRes.response.body?.cancel().catch(() => {}));
                   return null;
                 } catch {
                   return null;

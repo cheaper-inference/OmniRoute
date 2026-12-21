@@ -184,3 +184,86 @@ test("a delayed recovery refresh cannot overwrite a replacement owner", async ()
     "synthetic-new"
   );
 });
+
+for (const verdict of [
+  { status: 401, detail: "Invalid token", recordsFailure: true },
+  { status: 403, detail: "Invalid API key", recordsFailure: true },
+  { status: 403, detail: "Unsupported model", recordsFailure: false },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, replaceOwner: true },
+  { status: 403, detail: "Endpoint not enabled", hint: "Invalid API key", recordsFailure: false },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, isolatedProbe: true },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, replaceDuringRead: true },
+  { status: 403, detail: "Invalid API key", recordsFailure: false, oversizedBody: true },
+  { status: 429, detail: "", recordsFailure: false, modelRateLimit: true },
+]) {
+  test(`Codex stream retry attributes ${verdict.status} ${verdict.detail || "with Retry-After"}${verdict.replaceOwner ? " only to its original owner" : verdict.replaceDuringRead ? " after checking the owner again" : verdict.isolatedProbe ? " without updating a probe" : verdict.oversizedBody ? " without trusting an oversized error body" : ""}`, async () => {
+    const connection = await seed();
+    const { getAllKeyHealth, removeConnectionHealth } =
+      await import("../../open-sse/services/apiKeyRotator.ts");
+    const { recordKeyHealthStatus } = await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+    let sends = 0;
+    let cancelled = 0;
+    const deps = dependencies(connection, async () => {
+      if (++sends === 1) {
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new Error("terminated"));
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } }
+        );
+      }
+      if (verdict.replaceOwner) await replace(connection.id);
+      const error = JSON.stringify({ error: { message: verdict.detail }, hint: verdict.hint });
+      const body = verdict.modelRateLimit
+        ? new ReadableStream({ cancel: () => void cancelled++ })
+        : verdict.replaceDuringRead
+          ? new ReadableStream(
+              {
+                async pull(controller) {
+                  await replace(connection.id);
+                  controller.enqueue(encoder.encode(error));
+                  controller.close();
+                },
+              },
+              { highWaterMark: 0 }
+            )
+          : verdict.oversizedBody
+            ? error + " ".repeat(64 * 1024)
+            : error;
+      return new Response(body, {
+        status: verdict.status,
+        headers: { "retry-after": "600" },
+      });
+    });
+    deps.recordKeyHealthStatus = (status, creds, transport, detail, retryAfterMs) =>
+      recordKeyHealthStatus(status, creds, null, transport, detail, retryAfterMs);
+    try {
+      const request = async () => (await executeProviderRequest(deps, "gpt-5.5")).response.text();
+      const { runAsProbe } = await import("../../src/shared/utils/probeOrigin.ts");
+      const output = verdict.isolatedProbe
+        ? await runAsProbe(request, { isolateFailures: true })
+        : await request();
+      assert.equal(output, "", "preserves the existing unrecovered stream");
+      assert.equal(sends, 2, "the existing recovery path still sends exactly one retry");
+      const health = getAllKeyHealth()[`${connection.id}:primary`];
+      assert.equal(health?.failures ?? 0, Number(verdict.recordsFailure));
+      const stored = await providers.getProviderConnectionById(connection.id);
+      const keyHealth = (
+        stored?.providerSpecificData as
+          | {
+              apiKeyHealth?: { primary?: { failures?: number } };
+            }
+          | undefined
+      )?.apiKeyHealth;
+      assert.equal(keyHealth?.primary?.failures ?? 0, Number(verdict.recordsFailure));
+      if (verdict.modelRateLimit) {
+        assert.equal(cancelled, 1, "the retry error body is discarded without waiting for bytes");
+        assert.equal(health?.cooldownUntil ?? null, null, "a model-scoped 429 cannot cool a key");
+      }
+    } finally {
+      removeConnectionHealth(connection.id);
+    }
+  });
+}
