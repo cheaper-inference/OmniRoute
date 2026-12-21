@@ -2586,12 +2586,11 @@ export function checkFallbackError(
       skipProviderBreaker: true,
     };
   }
-  // Before the typed account cap and the generic quota texts: they know neither the stated reset nor the account scope.
   const goPlanLimit = getOpencodeGoPlanLimitMatch(provider, status, headers, errorStr);
   if (goPlanLimit) return ruleScopedResult(goPlanLimit);
   // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle. Order: an
   // operator rule for the error, the upstream's own retry hint, the weekly reset the body announces, then the
-  // subscription-quota window. A Go plan-limit text with a stated reset (typed GoUsageLimitError) is answered above.
+  // subscription-quota window. The Go plan-limit text is answered above: this branch knows neither its reset nor its scope.
   function typedAccountCapResult() {
     const operatorMatch = getOperatorErrorRuleMatch(
       provider,
