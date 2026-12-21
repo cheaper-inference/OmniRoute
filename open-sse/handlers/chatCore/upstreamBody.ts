@@ -538,6 +538,15 @@ function hasDisabledThinkingObject(body: Body | undefined): boolean {
   return !!thinking && typeof thinking === "object" && (thinking as Body).type === "disabled";
 }
 
+// A thinking level of none becomes that same disabled object (normalizeThinkingLevel in
+// services/thinkingBudget.ts, which reads thinkingLevel first and thinking_level after it).
+function requestsDisabledThinking(body: Body | undefined): boolean {
+  const level = body?.thinkingLevel || body?.thinking_level;
+  return (
+    hasDisabledThinkingObject(body) || (typeof level === "string" && level.toLowerCase() === "none")
+  );
+}
+
 // The reasoning-routing directive (src/lib/reasoningRouting/policy.ts) that translateRequest
 // applies: its target none becomes reasoning_effort "none" before the Claude mapping.
 function reasoningRuleOptOutMode(rawBody: Body | undefined): unknown {
@@ -558,7 +567,8 @@ function clientRequestedEffortOptOut(
   // alias, the classifier shim) is what reaches the provider, as before. The Chat no-think/ alias
   // replaces the client's object with reasoning_effort "none" there, so the client body alone
   // does not keep the field, and neither does an enabled object that operator AUTO mode stripped.
-  if (hasDisabledThinkingObject(rawBody ?? source)) return false;
+  // A thinking level of none counts as the disabled object it becomes.
+  if (requestsDisabledThinking(rawBody ?? source)) return false;
   if (ruleMode === "default") return true;
   // The routed body carries what the route derived from the client body: the Chat no-think/
   // alias and the /v1beta Gemini thinkingLevel both become reasoning_effort "none" there.
