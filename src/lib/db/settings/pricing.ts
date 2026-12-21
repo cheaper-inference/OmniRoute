@@ -63,9 +63,15 @@ function mergePricingLayers(layers: PricingByProvider[]): PricingByProvider {
       }
 
       for (const [model, pricing] of Object.entries(models)) {
-        mergedPricing[provider][model] = mergedPricing[provider][model]
-          ? { ...(mergedPricing[provider][model] || {}), ...toRecord(pricing) }
-          : pricing;
+        const previous = mergedPricing[provider][model];
+        const override = toRecord(pricing);
+        const merged = previous ? { ...previous, ...override } : pricing;
+        // A flat user or sync rate must not revert to Gemini list prices above 200k.
+        // Preserve explicitly supplied custom tiers and never mutate the shared defaults.
+        if (provider === "gemini" && previous?.long_context && !("long_context" in override)) {
+          delete merged.long_context;
+        }
+        mergedPricing[provider][model] = merged;
       }
     }
   }
