@@ -506,10 +506,15 @@ export interface ApplyStickinessOptions {
 
 /**
  * #22553: the conversation continues on this account, so fresh-session admission must not
- * treat it as new. Only per-request expanded targets are marked.
+ * treat it as new. Only admission-aware targets are marked.
  */
 function markStickyContinuation(target: ResolvedComboTarget): void {
-  if (target.expandedConnection === true) target.stickyConnection = true;
+  if (target.expandedConnection === true || target.pinnedSessionAdmission === true)
+    target.stickyConnection = true;
+}
+
+function canApplySessionStickiness(targets: ResolvedComboTarget[]): boolean {
+  return targets.length > 1 || targets[0]?.pinnedSessionAdmission === true;
 }
 
 /**
@@ -544,7 +549,7 @@ export async function applySessionStickiness(
   const noOp: ApplyStickinessResult = { targets: orderedTargets, messageHash: null, stuck: false };
 
   try {
-    if (orderedTargets.length <= 1) return noOp;
+    if (!canApplySessionStickiness(orderedTargets)) return noOp;
 
     const rawMessageHash = deriveMessageHash(messages);
     if (!rawMessageHash) return noOp;
