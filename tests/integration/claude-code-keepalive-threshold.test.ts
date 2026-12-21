@@ -12,6 +12,10 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cc-keepal
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.REQUIRE_API_KEY = "false";
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "test-cc-keepalive-secret";
+// The resolver reads this at request time; pin the default hold so an exported
+// override (0 restores the per-model threshold) cannot change the assertions below.
+const originalKeepaliveThreshold = process.env.CLAUDE_CODE_KEEPALIVE_THRESHOLD_MS;
+delete process.env.CLAUDE_CODE_KEEPALIVE_THRESHOLD_MS;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
@@ -64,6 +68,9 @@ test.after(async () => {
   BaseExecutor.RETRY_CONFIG.delayMs = originalRetryDelayMs;
   await waitForCallLogSaves(10_000);
   core.resetDbInstance();
+  if (originalKeepaliveThreshold === undefined)
+    delete process.env.CLAUDE_CODE_KEEPALIVE_THRESHOLD_MS;
+  else process.env.CLAUDE_CODE_KEEPALIVE_THRESHOLD_MS = originalKeepaliveThreshold;
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
