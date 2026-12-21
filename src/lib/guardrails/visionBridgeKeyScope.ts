@@ -21,7 +21,10 @@ import {
 } from "@/shared/utils/requiredApiKeyContext";
 import { hasApiKeyModelRestrictions } from "@/shared/utils/resolvedModelAccess";
 import { intersectAllowedConnectionIds } from "@/sse/handlers/chat/connectionConstraints.ts";
-import { hasUsableCredentialsForModel } from "./visionBridgeCredentials";
+import {
+  getUsableConnectionsForModel,
+  hasUsableCredentialsForModel,
+} from "./visionBridgeCredentials";
 
 export interface VisionBridgeKeyScope {
   /** Id of the caller's API key; the describe self-loop is scoped to it. */
@@ -85,11 +88,10 @@ function isModelRestrictedKey(apiKeyInfo: Record<string, unknown>, apiKeyId: str
   return hasApiKeyModelRestrictions(apiKeyInfo) || carriesGroupModelRestrictions(apiKeyId);
 }
 
-function getCaptionBinding(
+function getDirectCaptionKeyHash(
   apiKeyInfo: Record<string, unknown>,
-  allowedConnections: string[] | null,
   childReference: string | undefined
-): VisionBridgeKeyScope["captionBinding"] {
+): string | undefined {
   const { keyHash, launchSession, forcedModel, proxyId, accessSchedule, cacheDefaultMode } =
     apiKeyInfo;
   if (
@@ -101,13 +103,23 @@ function getCaptionBinding(
     cacheDefaultMode === "bypass" ||
     stringList(apiKeyInfo.allowedEndpoints).length > 0 ||
     stringList(apiKeyInfo.ipAllowlist).length > 0 ||
-    allowedConnections?.length !== 1 ||
     typeof keyHash !== "string" ||
     keyHash.length === 0
   ) {
     return undefined;
   }
-  return { connectionId: allowedConnections[0], keyHash };
+  return keyHash;
+}
+
+function getCaptionBinding(
+  apiKeyInfo: Record<string, unknown>,
+  allowedConnections: string[] | null,
+  childReference: string | undefined
+): VisionBridgeKeyScope["captionBinding"] {
+  const keyHash = getDirectCaptionKeyHash(apiKeyInfo, childReference);
+  return keyHash && allowedConnections?.length === 1
+    ? { connectionId: allowedConnections[0], keyHash }
+    : undefined;
 }
 
 /**
@@ -168,6 +180,37 @@ export async function resolveVisionBridgeKeyScope(
       apiKeyInfo.disableNonPublicModels === true,
     ])}`,
     hasUsableCredentials,
+  };
+}
+
+/**
+ * A direct authenticated key with no routing restrictions can acquire a caption identity
+ * only when the configured loopback model has exactly one usable connection. This
+ * never makes an anonymous request or a pool with multiple accounts cacheable.
+ */
+export async function inferUnrestrictedCaptionKeyScope(
+  apiKeyInfo: Record<string, unknown> | null | undefined,
+  model: string
+): Promise<VisionBridgeKeyScope | null> {
+  const apiKeyId = typeof apiKeyInfo?.id === "string" ? apiKeyInfo.id : "";
+  if (!apiKeyInfo || !apiKeyId || apiKeyInfo.isActive !== true) return null;
+  const keyHash = getDirectCaptionKeyHash(apiKeyInfo, getRequiredApiKeyChildReference(apiKeyId));
+  if (
+    !keyHash ||
+    intersectAllowedConnectionIds(apiKeyInfo.allowedConnections, null) ||
+    stringList(apiKeyInfo.allowedQuotas).length > 0 ||
+    isModelRestrictedKey(apiKeyInfo, apiKeyId)
+  ) {
+    return null;
+  }
+
+  const candidates = await getUsableConnectionsForModel(model);
+  if (candidates?.length !== 1) return null;
+  return {
+    apiKeyId,
+    captionBinding: { connectionId: candidates[0].id, keyHash },
+    cacheScope: `direct-caption:${apiKeyId}`,
+    hasUsableCredentials: hasUsableCredentialsForModel,
   };
 }
 

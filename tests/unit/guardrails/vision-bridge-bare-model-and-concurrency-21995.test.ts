@@ -380,6 +380,123 @@ test("#23654: captions are reused only with the same verified account and effect
   cache.clear();
 });
 
+test("#23654: an unpinned API key can reuse a verified caption on its single loopback account", async (t) => {
+  resetDbState();
+  const { getRuntimePorts } = await import("../../../src/lib/runtime/ports.ts");
+  const loopback = `http://localhost:${getRuntimePorts().port}/v1`;
+  const controls = ["VISION_BRIDGE_BASE_URL", "VISION_BRIDGE_API_KEY", "OPENAI_API_KEY"] as const;
+  const previousEnv = controls.map((name) => [name, process.env[name]] as const);
+  process.env.VISION_BRIDGE_BASE_URL = loopback;
+  delete process.env.VISION_BRIDGE_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  t.after(() => {
+    for (const [name, value] of previousEnv) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  const alias = "unpinned-caption-23654";
+  await setModelAlias(alias, "openai/undeclared-unpinned-23654");
+  const account = await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "fixture account one",
+    apiKey: "fixture-only-unpinned-one",
+  });
+  async function makeKey(name: string) {
+    const key = await createApiKey(name, "fixture-machine");
+    const info = await getApiKeyMetadata(key.key);
+    assert.ok(info?.keyHash);
+    return info as unknown as Record<string, unknown>;
+  }
+  const key = await makeKey("unpinned-caption-fixture");
+  const otherKey = await makeKey("other-caption-fixture");
+
+  const settings = {
+    ...baseSettings(),
+    modalityBridgeVisionMode: "describe",
+    modalityBridgeVisionModel: "openai/gpt-4o",
+    modalityBridgeVisionTaskAware: false,
+    modalityBridgeCacheEnabled: true,
+  };
+  const cache = getSharedBridgeCacheFor(resolveVisionBridgeRuntimeSettings(settings));
+  cache.clear();
+  t.after(() => cache.clear());
+  const calls: VisionModelConfig[] = [];
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => settings,
+      resolveComboVisionDecision: async () => "not-combo",
+      hasUsableCredentials: async () => true,
+      callVisionModel: async (_image, config) => {
+        calls.push(config);
+        config.onCaptionRoute?.({
+          provider: "openai",
+          model: "gpt-4o",
+          connectionId: account.id,
+        });
+        return "Fixture caption";
+      },
+    },
+  });
+  const run = (apiKeyInfo?: Record<string, unknown>) =>
+    guardrail.preCall(
+      {
+        model: alias,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url: "data:image/png;base64,Zml4dHVyZQ==" } },
+            ],
+          },
+        ],
+      },
+      { model: alias, apiKeyInfo, log: silentLog() }
+    );
+
+  await run(key);
+  await run(key);
+  assert.equal(calls.length, 1, "the same authenticated unpinned caller describes once");
+  assert.equal(calls[0].keyScope?.apiKeyId, key.id);
+
+  await run(otherKey);
+  await run(otherKey);
+  assert.equal(calls.length, 2, "another authenticated key gets its own caption");
+
+  await run();
+  await run();
+  assert.equal(calls.length, 4, "anonymous traffic cannot use keyed captions");
+  assert.equal(calls[3].keyScope, undefined);
+
+  process.env.VISION_BRIDGE_BASE_URL = "https://example.com/v1";
+  await run(key);
+  await run(key);
+  assert.equal(calls.length, 6, "an external endpoint cannot use loopback captions");
+  assert.equal(calls[5].keyScope, undefined);
+  process.env.VISION_BRIDGE_BASE_URL = loopback;
+
+  process.env.VISION_BRIDGE_API_KEY = "fixture-operator-key";
+  await run(key);
+  await run(key);
+  assert.equal(calls.length, 8, "an operator-keyed transport is not repurposed for caption reuse");
+  assert.equal(calls[7].keyScope, undefined);
+  delete process.env.VISION_BRIDGE_API_KEY;
+
+  await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "fixture account two",
+    apiKey: "fixture-only-unpinned-two",
+  });
+  invalidateDbCache();
+  await run(key);
+  await run(key);
+  assert.equal(calls.length, 10, "a second account prevents reuse of the formerly unique route");
+  assert.equal(calls[9].keyScope, undefined);
+});
+
 test("#23641: a routed target on the forced bridge list is still described", async () => {
   resetDbState();
   const alias = "claude-opus-5-5";

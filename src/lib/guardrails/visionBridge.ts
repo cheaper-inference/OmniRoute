@@ -40,7 +40,7 @@ import { getBestVisionModel } from "./visionBridgeRouter";
 import { bridgeCacheKey, getSharedBridgeCacheFor } from "./modalityBridge/bridgeCache";
 import {
   confirmsScopedCaptionRoute,
-  resolveScopedCaptionIdentity,
+  resolveVisionCaptionCacheBinding,
 } from "./visionBridgeCaptionCache";
 import { recordBridgeUse } from "./modalityBridge/bridgeStats";
 import {
@@ -745,15 +745,21 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // Preserve legacy entries for existing routes. Newly resolved aliases only
     // reuse identical, embedded images with the entire effective prompt and a
     // currently authorized account; never read or seed a legacy entry for them.
-    const resolveIdentity = () =>
-      resolveScopedCaptionIdentity(keyScope, describeModel, scopedCheckCreds);
-    const scopedIdentity =
+    const resolveCaptionBinding = () =>
+      resolveVisionCaptionCacheBinding(
+        keyScope,
+        context.apiKeyInfo,
+        describeModel,
+        scopedCheckCreds
+      );
+    const captionBinding =
       runtime.cacheEnabled &&
       !context.signal?.aborted &&
       bareResolvedTargetModel &&
       limitedParts.some((part) => /^data:image\//i.test(part.imageUrl))
-        ? await resolveIdentity()
+        ? await resolveCaptionBinding()
         : null;
+    const scopedIdentity = captionBinding?.identity;
     const cache =
       runtime.cacheEnabled && (!bareResolvedTargetModel || scopedIdentity)
         ? getSharedBridgeCacheFor(runtime)
@@ -790,6 +796,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         let actualRoute: VisionCaptionRoute | undefined;
         const description = await callVision(imagePart.imageUrl, {
           ...describeConfig,
+          keyScope: captionBinding?.scope,
           onCaptionRoute: (route) => {
             actualRoute = route;
           },
@@ -797,7 +804,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         if (
           confirmsScopedCaptionRoute(scopedIdentity, actualRoute) &&
           !context.signal?.aborted &&
-          (await resolveIdentity())?.fingerprint === scopedIdentity.fingerprint
+          (await resolveCaptionBinding())?.identity.fingerprint === scopedIdentity.fingerprint
         ) {
           cache.set(key, description);
         }

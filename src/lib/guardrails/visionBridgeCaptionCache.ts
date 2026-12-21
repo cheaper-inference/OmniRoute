@@ -7,7 +7,8 @@ import { getProviderAlias } from "@/shared/constants/providers";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
 import { hasTerminalConnectionStatus } from "./visionBridgeCredentials";
-import type { VisionCaptionRoute } from "./visionBridgeHelpers";
+import { usesCanonicalVisionCaptionLoopback, type VisionCaptionRoute } from "./visionBridgeHelpers";
+import { inferUnrestrictedCaptionKeyScope } from "./visionBridgeKeyScope";
 import type { VisionBridgeKeyScope } from "./visionBridgeKeyScope";
 
 const processKey = randomBytes(32);
@@ -116,6 +117,45 @@ export async function resolveScopedCaptionIdentity(
     return { connectionId, provider, model, fingerprint };
   } catch {
     // A cache failure must not interrupt the ordinary scoped describe path.
+    return null;
+  }
+}
+
+export async function resolveVisionCaptionCacheBinding(
+  scope: VisionBridgeKeyScope | null,
+  apiKeyInfo: Record<string, unknown> | null | undefined,
+  model: string,
+  canUseModel: (model: string) => Promise<boolean | null>
+): Promise<{ identity: ScopedCaptionIdentity; scope: VisionBridgeKeyScope } | null> {
+  try {
+    if (!scope) {
+      if (!apiKeyInfo || !usesCanonicalVisionCaptionLoopback(model)) return null;
+      // The unbound OpenAI loopback strips its provider prefix; other loopback
+      // providers keep it. Do not substitute a qualified route for a different
+      // unqualified route or a configured combo. The actual receipt must still match.
+      if (model.startsWith("openai/")) {
+        const [routing, combos, mappings] = await Promise.all([
+          import("@/sse/services/model"),
+          import("@/lib/db/combos"),
+          import("@/lib/db/modelComboMappings"),
+        ]);
+        const unqualified = model.slice("openai/".length);
+        const original = await routing.getModelInfo(unqualified);
+        if (
+          original?.provider !== "openai" ||
+          original.model !== unqualified ||
+          (await combos.getComboByNameInsensitive(unqualified)) ||
+          (await mappings.resolveComboForModel(unqualified))
+        ) {
+          return null;
+        }
+      }
+      scope = await inferUnrestrictedCaptionKeyScope(apiKeyInfo, model);
+    }
+    if (!scope) return null;
+    const identity = await resolveScopedCaptionIdentity(scope, model, canUseModel);
+    return identity ? { identity, scope } : null;
+  } catch {
     return null;
   }
 }

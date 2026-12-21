@@ -131,6 +131,17 @@ function isOwnOmniRouteBaseUrl(baseUrl: string): boolean {
   return [port, apiPort, dashboardPort].some((listenPort) => String(listenPort) === urlPort);
 }
 
+/** Do not replace a direct, custom, or operator-keyed caption transport to enable caching. */
+export function usesCanonicalVisionCaptionLoopback(model: string): boolean {
+  const { port } = getRuntimePorts();
+  return (
+    model.includes("/") &&
+    !model.startsWith("anthropic/") &&
+    resolveVisionBridgeBaseUrl(model) === `http://localhost:${port}/v1` &&
+    !resolveProviderApiKey(model)
+  );
+}
+
 export interface ImagePart {
   messageIndex: number;
   partIndex: number;
