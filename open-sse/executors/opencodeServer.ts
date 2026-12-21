@@ -496,6 +496,101 @@ function jsonResponse(payload: unknown): Response {
   });
 }
 
+function requestBodyOf(input: ExecuteInput): Record<string, unknown> {
+  return input.body && typeof input.body === "object" && !Array.isArray(input.body)
+    ? (input.body as Record<string, unknown>)
+    : {};
+}
+
+function unknownModelError(model: string, apiMajor: 1 | 2): Error {
+  return Object.assign(
+    new Error(
+      `[opencode-server] unknown model "${model}" (not in ${serverBaseUrl()}${
+        apiMajor === 2 ? "/api/model" : "/config/providers"
+      })`
+    ),
+    { status: 404 }
+  );
+}
+
+function joinSystemChunks(chunks: string[]): string {
+  return chunks.filter((chunk) => chunk && chunk.trim()).join("\n\n");
+}
+
+/**
+ * The turn body for the probed server generation. v1 accepts per-request
+ * system/tools overrides; v2 applies them at session creation/prompt time
+ * instead: deny-all permissions stop tool execution and the system/tool
+ * protocol is part of the prompt text.
+ */
+function buildTurnPayload(
+  apiMajor: 1 | 2,
+  body: Record<string, unknown>,
+  target: OpencodeServerModel,
+  normalized: NormalizedTools
+): unknown {
+  const { systemChunks, turns } = buildTurns(body);
+  const extraSystem = joinSystemChunks([
+    toolInstruction(normalized),
+    String(body.instructions || ""),
+  ]);
+  if (apiMajor === 2) return buildV2Prompt(body, extraSystem);
+  return {
+    model: { providerID: target.providerID, modelID: target.modelID },
+    system: joinSystemChunks([...systemChunks, extraSystem]) || null,
+    tools: {},
+    parts: buildParts(turns),
+  };
+}
+
+type BlockingTurnArgs = {
+  sessionID: string;
+  payload: unknown;
+  apiMajor: 1 | 2;
+  signal?: AbortSignal | null;
+  wireFormat: WireFormat;
+  id: string;
+  created: number;
+  model: string;
+  normalized: NormalizedTools;
+  toolMode: boolean;
+};
+
+// Blocking request: one turn, then either wire-format payload; the session is
+// always destroyed, even when the turn or the translation throws.
+async function blockingResponse(args: BlockingTurnArgs): Promise<Response> {
+  try {
+    const result = await runTurn({
+      sessionID: args.sessionID,
+      payload: args.payload,
+      apiMajor: args.apiMajor,
+      signal: args.signal,
+      wait: false,
+    });
+    const failure = failedTurn(result);
+    if (failure) return errorResponse(failure.status, failure.message);
+    const toolCalls = args.toolMode ? parseToolEnvelope(result.text, args.normalized.tools) : null;
+    const text = toolCalls ? "" : result.text;
+    const identity = { id: args.id, created: args.created, model: args.model };
+    if (args.wireFormat === "responses") {
+      return jsonResponse(
+        buildResponsesPayload({ ...identity, text, toolCalls, info: result.info })
+      );
+    }
+    return jsonResponse(
+      buildChatCompletion({
+        ...identity,
+        text,
+        reasoning: result.reasoning,
+        toolCalls,
+        info: result.info,
+      })
+    );
+  } finally {
+    await destroySession(args.apiMajor, args.sessionID);
+  }
+}
+
 export class OpencodeServerExecutor extends BaseExecutor {
   constructor() {
     super("opencode-server", PROVIDERS["opencode-server"] || { format: "openai" });
@@ -511,10 +606,7 @@ export class OpencodeServerExecutor extends BaseExecutor {
    * @executorRecoveryTest tests/unit/opencode-server-executor.test.ts
    */
   override async execute(input: ExecuteInput): Promise<{ response: Response }> {
-    const body =
-      input.body && typeof input.body === "object" && !Array.isArray(input.body)
-        ? (input.body as Record<string, unknown>)
-        : {};
+    const body = requestBodyOf(input);
     const wantsStream = input.stream === true || body.stream === true;
     const wireFormat = detectWireFormat(body, input.clientHeaders);
 
@@ -523,81 +615,31 @@ export class OpencodeServerExecutor extends BaseExecutor {
     const apiMajor = serverApiMajor;
     await loadCatalog(apiMajor);
     const target = resolveModel(input.model);
-    if (target.synthetic) {
-      throw Object.assign(
-        new Error(
-          `[opencode-server] unknown model "${input.model}" (not in ${serverBaseUrl()}${
-            apiMajor === 2 ? "/api/model" : "/config/providers"
-          })`
-        ),
-        { status: 404 }
-      );
-    }
+    if (target.synthetic) throw unknownModelError(input.model, apiMajor);
 
     const model = `opencode-server/${target.modelID}`;
     const created = Math.floor(Date.now() / 1000);
     const id = newId("chatcmpl-");
-    const { systemChunks, turns } = buildTurns(body);
     const normalized = normalizeTools(body);
-    const extraSystem = [toolInstruction(normalized), String(body.instructions || "")]
-      .filter((chunk) => chunk && chunk.trim())
-      .join("\n\n");
-    const system = [...systemChunks, extraSystem]
-      .filter((chunk) => chunk && chunk.trim())
-      .join("\n\n");
-
-    // v1 accepts per-request system/tools overrides; v2 applies them at session
-    // creation/prompt time instead: deny-all permissions stop tool execution and
-    // the system/tool protocol is part of the prompt text.
-    const payload =
-      apiMajor === 2
-        ? buildV2Prompt(body, extraSystem)
-        : {
-            model: { providerID: target.providerID, modelID: target.modelID },
-            system: system || null,
-            tools: {},
-            parts: buildParts(turns),
-          };
-
+    const payload = buildTurnPayload(apiMajor, body, target, normalized);
     const sessionID = await createSession(apiMajor, model, target);
     const toolMode = normalized.tools.length > 0 && normalized.choice !== "none";
 
     if (!wantsStream) {
-      try {
-        const result = await runTurn({
+      return {
+        response: await blockingResponse({
           sessionID,
           payload,
           apiMajor,
           signal: input.signal,
-          wait: false,
-        });
-        const failure = failedTurn(result);
-        if (failure) return { response: errorResponse(failure.status, failure.message) };
-        const toolCalls = toolMode ? parseToolEnvelope(result.text, normalized.tools) : null;
-        const text = toolCalls ? "" : result.text;
-        if (wireFormat === "responses") {
-          return {
-            response: jsonResponse(
-              buildResponsesPayload({ id, created, model, text, toolCalls, info: result.info })
-            ),
-          };
-        }
-        return {
-          response: jsonResponse(
-            buildChatCompletion({
-              id,
-              created,
-              model,
-              text,
-              reasoning: result.reasoning,
-              toolCalls,
-              info: result.info,
-            })
-          ),
-        };
-      } finally {
-        await destroySession(apiMajor, sessionID);
-      }
+          wireFormat,
+          id,
+          created,
+          model,
+          normalized,
+          toolMode,
+        }),
+      };
     }
 
     return this.streamResponse({
