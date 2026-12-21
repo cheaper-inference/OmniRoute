@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b580",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b580-3a73105d7376",
+    "candidateSha": "3a73105d737619bc0f8b5afa9421ceb97486f733",
+    "baseSha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
+    "treeSha": "4e3974f5188131bf95de64d796039d83e3f064f3",
+    "prs": [
+      {
+        "n": 21972,
+        "head": "d3fa42cafee87811da007b9c836651742d83fb25",
+        "title": "fix(compression): stabilize output styles on cached prompts",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-21T01:43:31Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T01:44:11.053Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 579,
-    "ciRuns": 459,
+    "batchSeq": 580,
+    "ciRuns": 460,
     "landedPrs": 1098,
     "landedBatches": 412,
     "redBatches": 49,
@@ -88,18 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T18:17:01.522Z",
-      "type": "land-blessed",
-      "batchId": "b530",
-      "prs": [
-        20537,
-        21413
-      ],
-      "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50522400655"
-    },
     {
       "at": "2026-12-19T18:17:05.141Z",
       "type": "landed",
@@ -2954,9 +2962,25 @@
       ],
       "sha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50708532729"
+    },
+    {
+      "at": "2026-12-21T01:44:15.860Z",
+      "type": "batch-started",
+      "batchId": "b580",
+      "prs": [
+        21972
+      ],
+      "sha": "3a73105d737619bc0f8b5afa9421ceb97486f733",
+      "detail": "1 PR(s) on d5598d220cac; window 9",
+      "labeledAt": {
+        "21972": "2026-12-21T01:43:31Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50709356337"
     }
   ],
-  "updatedAt": "2026-12-21T01:37:10.075Z",
+  "updatedAt": "2026-12-21T01:44:17.517Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
