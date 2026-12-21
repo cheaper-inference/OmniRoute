@@ -12,6 +12,21 @@ function reportedRemaining(window: JsonRecord): number | null {
   return typeof window.remainingPercentage === "number" ? window.remainingPercentage : null;
 }
 
+type WindowVerdict = "skip" | "spent" | "fail-open";
+
+/** Evaluate a single quota window for the still-exhausted check. */
+function evaluateWindow(window: unknown, nowMs: number): WindowVerdict {
+  if (!isRecord(window)) return "skip";
+  if (isDisplayOnlyQuota(window)) return "skip";
+  if (window.unlimited === true) return "fail-open";
+  const remaining = reportedRemaining(window);
+  if (remaining === null) return "skip";
+  if (remaining > 0) return "fail-open";
+  const resetMs = typeof window.resetAt === "string" ? Date.parse(window.resetAt) : Number.NaN;
+  if (!Number.isFinite(resetMs) || resetMs <= nowMs) return "fail-open";
+  return "spent";
+}
+
 /**
  * True when a quota poll shows every reported window spent and each spent window carries a
  * reset that is still ahead. Anything weaker fails open (returns false): no poll, a window
@@ -25,15 +40,9 @@ export function quotaStillExhausted(
   if (!isRecord(quotas)) return false;
   let spentWindows = 0;
   for (const window of Object.values(quotas)) {
-    if (!isRecord(window)) continue;
-    if (isDisplayOnlyQuota(window)) continue;
-    if (window.unlimited === true) return false;
-    const remaining = reportedRemaining(window);
-    if (remaining === null) continue;
-    if (remaining > 0) return false;
-    const resetMs = typeof window.resetAt === "string" ? Date.parse(window.resetAt) : Number.NaN;
-    if (!Number.isFinite(resetMs) || resetMs <= nowMs) return false;
-    spentWindows++;
+    const verdict = evaluateWindow(window, nowMs);
+    if (verdict === "fail-open") return false;
+    if (verdict === "spent") spentWindows++;
   }
   return spentWindows > 0;
 }
