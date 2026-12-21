@@ -118,6 +118,76 @@ for (const { name, window, retryAfterSeconds, expectedMs } of CASES) {
   });
 }
 
+// The live 429 body carries `type: "GoUsageLimitError"`, which is also a typed account cap.
+// The plan-limit check must answer first, or the stated reset and the account scope are lost.
+test("OpenCode Go typed plan-limit 429 (GoUsageLimitError) still cools only that account, until the stated reset", async () => {
+  const db = core.getDbInstance();
+  db.exec("DELETE FROM provider_connections");
+  db.exec("DELETE FROM proxy_logs");
+  const failing = await seedConnection();
+  const sibling = await seedConnection();
+
+  const before = Date.now();
+  const parsed = await parseUpstreamError(
+    new Response(
+      JSON.stringify({
+        error: {
+          type: "GoUsageLimitError",
+          message: planLimitText("monthly, resets in 9d 7h"),
+        },
+      }),
+      { status: 429 }
+    ),
+    "opencode-go"
+  );
+  const errorResult = createErrorResult(429, parsed.message, parsed.retryAfterMs);
+  const result = await auth.markAccountUnavailable(
+    failing,
+    429,
+    errorResult.rawMessage,
+    "opencode-go",
+    "model-x",
+    null,
+    {
+      headers: errorResult.response.headers,
+      structuredError: { type: "GoUsageLimitError" },
+    }
+  );
+  assert.equal(result.shouldFallback, true);
+
+  const a = await providersDb.getProviderConnectionById(failing);
+  const b = await providersDb.getProviderConnectionById(sibling);
+  const expectedMs = 9 * DAY_MS + 7 * HOUR_MS;
+  const cooledForMs = new Date(String(a!.rateLimitedUntil)).getTime() - before;
+  assert.ok(
+    Math.abs(cooledForMs - expectedMs) < MINUTE_MS,
+    `cooled for ${cooledForMs} ms, upstream said ${expectedMs} ms`
+  );
+  assert.equal(a!.lastError, "Account quota exhausted (opencode-go)");
+
+  assert.equal(b!.testStatus, "active", "the other account has its own plan limit");
+  assert.ok(!b!.rateLimitedUntil, "the other account must not be cooled down");
+});
+
+test("an OpenCode Go plan-limit reset beyond 30 days is capped at 30 days", async () => {
+  const db = core.getDbInstance();
+  db.exec("DELETE FROM provider_connections");
+  db.exec("DELETE FROM proxy_logs");
+  const failing = await seedConnection();
+
+  const before = Date.now();
+  const result = await failWith(failing, "monthly, resets in 99d 23h");
+  assert.equal(result.shouldFallback, true);
+
+  const a = await providersDb.getProviderConnectionById(failing);
+  const expectedMs = 30 * DAY_MS;
+  const cooledForMs = new Date(String(a!.rateLimitedUntil)).getTime() - before;
+  assert.ok(
+    Math.abs(cooledForMs - expectedMs) < MINUTE_MS,
+    `cooled for ${cooledForMs} ms, cap is ${expectedMs} ms`
+  );
+});
+
 test("the plan-limit text gets no connection scope on another provider", () => {
   const other = checkFallbackError(
     429,

@@ -1089,12 +1089,19 @@ export function getOpencodeModelUnavailableMatch(
 const GO_PLAN_LIMIT_RE =
   /opencode go usage limit reached \([^(),]{1,20}, resets in (?:(\d{1,2})d)? ?(?:(\d{1,2})h)? ?(?:(\d{1,2})m)? ?(?:(\d{1,2})s)?\)/i;
 
-/** The reset countdown of an OpenCode Go plan-limit message in ms, or null for other text. */
+// The regex accepts up to "99d"; a monthly window never needs more than 30 days.
+const MAX_GO_PLAN_LIMIT_RESET_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * The reset countdown of an OpenCode Go plan-limit message in ms, capped at 30 days, or null
+ * for other text.
+ */
 function parseGoPlanLimitResetMs(text: string): number | null {
   const match = GO_PLAN_LIMIT_RE.exec(text);
   if (!match) return null;
   const [days, hours, minutes, seconds] = match.slice(1).map((part) => Number(part ?? 0));
-  return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000 || null;
+  const ms = (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
+  return ms ? Math.min(ms, MAX_GO_PLAN_LIMIT_RESET_MS) : null;
 }
 
 /**
