@@ -49,6 +49,29 @@ test("rejects a different _puid user, or a matching user with no browser session
     );
   }
 });
+const account = (value: string) => ({ name: "_account", value, domain: ".chatgpt.com" });
+test("rejects a matching _puid user when _account names another workspace", () => {
+  assert.throws(
+    () =>
+      assertMatchingChatGptSession(
+        [cookie("old-token"), puid("user-AbC123"), account("personal")],
+        [cookie("rotated-token"), puid("user-AbC123"), account("team")]
+      ),
+    /does not match this connection/
+  );
+});
+test("accepts a matching _puid user when _account matches or only one side carries it", () => {
+  for (const [expectedAccount, actualAccount] of [
+    [[account("team")], [account("team")]],
+    [[account("team")], []],
+    [[], [account("team")]],
+  ]) {
+    assertMatchingChatGptSession(
+      [cookie("old-token"), puid("user-AbC123"), ...expectedAccount],
+      [cookie("rotated-token"), puid("user-AbC123"), ...actualAccount]
+    );
+  }
+});
 test("persistent connection reuses the authenticated context without injecting cookies", async () => {
   const context = { cookies: async () => [cookie("same")] } as unknown as BrowserContext;
   const browser = {

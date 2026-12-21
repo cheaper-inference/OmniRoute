@@ -36,10 +36,28 @@ function sameSecret(left: string, right: string): boolean {
   return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 }
 
+function accountCookie(cookies: Cookie[]): string | undefined {
+  return cookies.find(
+    (cookie) =>
+      cookie.name === "_account" &&
+      (cookie.domain === ".chatgpt.com" || cookie.domain === "chatgpt.com")
+  )?.value;
+}
+
+// `_puid` names the person, and one person can be signed in to several workspaces (personal and
+// team). When both sides carry `_account`, it must name the same workspace.
+function sameWorkspace(expected: Cookie[], actual: Cookie[]): boolean {
+  const left = accountCookie(expected);
+  const right = accountCookie(actual);
+  return !left || !right || left === right;
+}
+
 export function assertMatchingChatGptSession(expected: Cookie[], actual: Cookie[]): void {
   const sameToken = sameSecret(sessionToken(expected), sessionToken(actual));
   const sameUser =
-    Boolean(sessionToken(actual)) && sameSecret(puidUser(expected), puidUser(actual));
+    Boolean(sessionToken(actual)) &&
+    sameWorkspace(expected, actual) &&
+    sameSecret(puidUser(expected), puidUser(actual));
   if (!sameToken && !sameUser) {
     throw new Error(
       "ChatGPT dedicated browser account does not match this connection. Import the current session from that browser before retrying."
@@ -68,16 +86,10 @@ async function assertPersistentAccountMatches(
     const session = await response.json();
     return typeof session.user?.id === "string" ? session.user.id : null;
   });
-  const account = (cookies: Cookie[]) =>
-    cookies.find(
-      (cookie) =>
-        cookie.name === "_account" &&
-        (cookie.domain === ".chatgpt.com" || cookie.domain === "chatgpt.com")
-    )?.value;
   if (
     userId !== state.omnirouteUserId ||
-    !account(state.cookies) ||
-    account(state.cookies) !== account(currentCookies)
+    !accountCookie(state.cookies) ||
+    accountCookie(state.cookies) !== accountCookie(currentCookies)
   ) {
     throw new Error("ChatGPT dedicated browser account does not match this connection");
   }
