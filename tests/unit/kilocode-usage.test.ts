@@ -12,6 +12,9 @@ import {
   parseKiloPassState,
   buildKilocodeUsageResult,
   buildKiloPassUsageResult,
+  parseCodingPlansList,
+  parseCodingPlanUsage,
+  buildCodingPlanUsageResult,
 } from "../../open-sse/services/usage/kilocode.ts";
 
 const originalFetch = globalThis.fetch;
@@ -509,4 +512,176 @@ test("buildKiloPassUsageResult: usage exceeding pool clamps to 0", () => {
     nextBillingAt: null,
   });
   assert.equal(result.quotas.kiloPassRemaining.remaining, 0);
+});
+
+
+// BYOK Coding Plans (separate from Kilo Pass)
+
+const CODING_PLAN_LIST = [
+  {
+    result: {
+      data: {
+        json: {
+          subscriptions: [
+            {
+              id: "sub_byteplus_1",
+              planName: "Enterprise Coding Plan Lite",
+              providerName: "BytePlus",
+              status: "active",
+            },
+            {
+              id: "sub_canceled",
+              planName: "Canceled Plan",
+              providerName: "MiniMax",
+              status: "canceled",
+            },
+          ],
+        },
+      },
+    },
+  },
+];
+
+function codingPlanUsagePayload(): unknown {
+  return {
+    result: {
+      data: {
+        subscription: {
+          id: "sub_byteplus_1",
+          planName: "Enterprise Coding Plan Lite",
+          providerName: "BytePlus",
+          windows: [
+            {
+              id: "short_term",
+              remainingPercent: 99.84,
+              resetsAt: "2026-12-21T10:00:00.000Z",
+              period: { unit: "hour", value: 5 },
+            },
+            {
+              id: "weekly",
+              remainingPercent: 99.9,
+              resetsAt: "2026-12-28T00:00:00.000Z",
+              period: { unit: "week", value: 1 },
+            },
+            {
+              id: "monthly",
+              remainingPercent: 99.58,
+              resetsAt: "2027-01-01T00:00:00.000Z",
+              period: { unit: "month", value: 1 },
+            },
+          ],
+        },
+      },
+    },
+  };
+}
+
+test("parseCodingPlansList accepts batched and unbatched tRPC and skips inactive plans", () => {
+  const plans = parseCodingPlansList(CODING_PLAN_LIST);
+  assert.deepEqual(plans, [
+    {
+      id: "sub_byteplus_1",
+      planName: "Enterprise Coding Plan Lite",
+      providerName: "BytePlus",
+    },
+  ]);
+  assert.equal(parseCodingPlansList(CODING_PLAN_LIST[0]).length, 1);
+  assert.deepEqual(
+    parseCodingPlansList({ subscriptions: [{ id: "raw_sub", planName: "Raw", providerName: "Z.ai" }] }),
+    [{ id: "raw_sub", planName: "Raw", providerName: "Z.ai" }]
+  );
+});
+
+test("parseCodingPlanUsage parses dynamic windows and period labels", () => {
+  const windows = parseCodingPlanUsage(codingPlanUsagePayload());
+  assert.equal(windows.length, 3);
+  assert.deepEqual(
+    windows.map((w) => [w.id, w.remainingPercent, w.label]),
+    [
+      ["short_term", 99.84, "5h"],
+      ["weekly", 99.9, "1w"],
+      ["monthly", 99.58, "1mo"],
+    ]
+  );
+  assert.equal(windows[0]?.resetsAt, "2026-12-21T10:00:00.000Z");
+  const unbatched = {
+    result: { data: { subscription: codingPlanUsagePayload().result.data.subscription } },
+  };
+  assert.equal(parseCodingPlanUsage(unbatched).length, 3);
+  assert.equal(parseCodingPlanUsage(codingPlanUsagePayload()).length, 3);
+});
+
+test("buildCodingPlanUsageResult renders one quota per window with provider and plan context", () => {
+  const result = buildCodingPlanUsageResult([
+    {
+      plan: {
+        id: "sub_byteplus_1",
+        planName: "Enterprise Coding Plan Lite",
+        providerName: "BytePlus",
+      },
+      windows: parseCodingPlanUsage(codingPlanUsagePayload()),
+    },
+  ]);
+  assert.equal(result.plan, "Kilo Code");
+  const entries = Object.values(result.quotas);
+  assert.equal(entries.length, 3);
+  assert.equal(entries[0]?.displayName, "BytePlus Enterprise Coding Plan Lite · 5h");
+  assert.equal(entries[0]?.remaining, 99.84);
+  assert.equal(entries[0]?.used, 0.16);
+  assert.equal(entries[0]?.remainingPercentage, 99.84);
+});
+
+test("getKilocodeUsage falls back to Coding Plans when Kilo Pass is absent", async () => {
+  const calls: RecordedCall[] = [];
+  globalThis.fetch = async (url: unknown, init: unknown) => {
+    const u = String(url);
+    calls.push({ url: u, init: (init ?? {}) as RequestInit });
+    if (u.includes("/api/profile/balance")) return jsonResponse({ balance: 305.7 }, 200);
+    if (u.includes("/api/trpc/kiloPass.getState")) {
+      return jsonResponse([{ result: { data: { json: { subscription: null } } } }], 200);
+    }
+    if (u.includes("/api/trpc/codingPlans.listSubscriptions")) {
+      return jsonResponse(CODING_PLAN_LIST, 200);
+    }
+    if (u.includes("/api/trpc/codingPlans.getUsage")) {
+      return jsonResponse(codingPlanUsagePayload(), 200);
+    }
+    return jsonResponse({}, 404);
+  };
+
+  const usage = (await getKilocodeUsage("conn-coding", baseConnection)) as UsageResult;
+  assert.equal(usage.plan, "Kilo Code");
+  assert.equal(usage.quotas?.balance.remaining, 305.7);
+  const values = Object.values(usage.quotas ?? {});
+  const shorts = values.filter((q) => q.displayName?.includes("· 5h"));
+  assert.equal(shorts.length, 1);
+  assert.equal(shorts[0]?.remaining, 99.84);
+  assert.equal(values.filter((q) => q.displayName?.includes("· 1mo")).length, 1);
+
+  const usageCall = calls.find((c) => c.url.includes("/api/trpc/codingPlans.getUsage"));
+  assert.ok(usageCall);
+  const parsedUrl = new URL(usageCall!.url);
+  assert.deepEqual(JSON.parse(parsedUrl.searchParams.get("input") ?? "{}"), {
+    "0": { subscriptionId: "sub_byteplus_1" },
+  });
+  for (const call of calls) {
+    const headers = call.init.headers as Record<string, string>;
+    assert.equal(headers.Authorization, "Bearer oauth-token-123");
+    assert.equal(headers["X-KILOCODE-EDITORNAME"], "OmniRoute");
+  }
+});
+
+test("getKilocodeUsage keeps balance when Coding Plans lookup fails", async () => {
+  globalThis.fetch = async (url: unknown) => {
+    const u = String(url);
+    if (u.includes("/api/profile/balance")) return jsonResponse({ balance: 9.5 }, 200);
+    if (u.includes("/api/trpc/kiloPass.getState")) {
+      return jsonResponse([{ result: { data: { json: {} } } }], 200);
+    }
+    return jsonResponse({ error: "boom" }, 500);
+  };
+  const usage = (await getKilocodeUsage("conn-coding-err", baseConnection)) as UsageResult;
+  assert.equal(usage.quotas?.balance.remaining, 9.5);
+  assert.equal(usage.quotas?.kiloPassBase, undefined);
+  assert.equal(typeof usage.message, "undefined");
 });

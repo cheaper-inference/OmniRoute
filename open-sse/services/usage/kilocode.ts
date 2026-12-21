@@ -1,14 +1,16 @@
 /**
  * usage/kilocode.ts — Kilo Code balance + Kilo Pass usage fetcher (Provider Limits).
  *
- * Two independent upstream requests per usage fetch, both authenticated with the
- * existing kilocode OAuth access token (personal scope; no organization support):
+ * Upstream requests per usage fetch, all authenticated with the existing kilocode
+ * OAuth access token (personal scope; no organization support):
  * - GET {KILO_API_URL|https://api.kilo.ai}/api/profile/balance → personal USD balance
  * - GET {KILO_API_URL|https://api.kilo.ai}/api/trpc/kiloPass.getState?batch=1&input={"0":null}
  *   → Kilo Pass subscription state (official tRPC endpoint, Kilo-Org/kilocode contract)
+ * - When no active Kilo Pass exists, GET codingPlans.listSubscriptions and
+ *   codingPlans.getUsage for BYOK Coding Plan quota windows (separate product).
  *
- * The two requests fail independently: a Kilo Pass error never hides the personal
- * balance and vice versa. Only when both are unavailable does the dashboard fall
+ * The requests fail independently: coding plan or Kilo Pass errors never hide the
+ * personal balance. Only when all sources are unavailable does the dashboard fall
  * back to the existing { message } convention.
  */
 import type { UsageQuota } from "./quota.ts";
@@ -20,6 +22,8 @@ const KILO_API_BASE: string = process.env.KILO_API_URL || "https://api.kilo.ai";
 const BALANCE_PATH = "/api/profile/balance";
 const BALANCE_URL = `${KILO_API_BASE}${BALANCE_PATH}`;
 const PASS_PATH = "/api/trpc/kiloPass.getState";
+const CODING_PLANS_LIST_PATH = "/api/trpc/codingPlans.listSubscriptions";
+const CODING_PLANS_USAGE_PATH = "/api/trpc/codingPlans.getUsage";
 
 const KILO_EDITOR_NAME = "OmniRoute";
 const FETCH_TIMEOUT_MS = 8_000;
@@ -147,6 +151,176 @@ export async function fetchKiloPassState(token: string): Promise<KiloPassState |
   } catch {
     return null;
   }
+}
+
+/** A BYOK Coding Plan subscription (separate product from Kilo Pass). */
+export interface KiloCodingPlan {
+  id: string;
+  planName: string;
+  providerName: string;
+}
+
+export interface KiloCodingPlanWindow {
+  id: string;
+  remainingPercent: number;
+  resetsAt: string | null;
+  label: string;
+}
+
+function unwrapTrpcData(value: unknown): unknown {
+  const item = Array.isArray(value) ? value[0] : value;
+  const itemRecord = toRecord(item);
+  const resultRaw = itemRecord?.result;
+  if (!resultRaw || typeof resultRaw !== "object") return value;
+  const result = resultRaw as Record<string, unknown>;
+  const data = toRecord(result.data);
+  if (data && data.json !== undefined && data.json !== null && typeof data.json === "object") {
+    return data.json;
+  }
+  return result.data ?? value;
+}
+
+/** Parse codingPlans.listSubscriptions (batched or unbatched tRPC, or raw payload). */
+export function parseCodingPlansList(value: unknown): KiloCodingPlan[] {
+  const root = toRecord(unwrapTrpcData(value));
+  const rawList = Array.isArray(root?.subscriptions)
+    ? root.subscriptions
+    : Array.isArray(root?.plans)
+      ? root.plans
+      : Array.isArray(root)
+        ? root
+        : [];
+  const plans: KiloCodingPlan[] = [];
+  for (const raw of rawList) {
+    const entry = toRecord(raw);
+    const sub = entry && entry.subscription && typeof entry.subscription === "object"
+      ? toRecord(entry.subscription)
+      : entry;
+    if (!sub) continue;
+    const id = typeof sub.id === "string" ? sub.id.trim() : "";
+    if (!id) continue;
+    const status = typeof sub.status === "string" ? sub.status.toLowerCase() : "";
+    if (status && ["canceled", "cancelled", "expired", "inactive"].includes(status)) continue;
+    plans.push({
+      id,
+      planName: typeof sub.planName === "string" ? sub.planName : "",
+      providerName: typeof sub.providerName === "string" ? sub.providerName : "",
+    });
+  }
+  return plans;
+}
+
+function codingPlanPeriodLabel(period: unknown, fallback: string): string {
+  const p = toRecord(period);
+  const value = toNumber(p?.value, Number.NaN);
+  const unit = typeof p?.unit === "string" ? p.unit.toLowerCase() : "";
+  if (!Number.isFinite(value) || !unit) return fallback;
+  const suffix =
+    unit === "month" || unit === "months"
+      ? "mo"
+      : unit === "week" || unit === "weeks"
+        ? "w"
+        : unit === "day" || unit === "days"
+          ? "d"
+          : unit === "hour" || unit === "hours"
+            ? "h"
+            : unit === "minute" || unit === "minutes"
+              ? "m"
+              : unit;
+  return `${value}${suffix}`;
+}
+
+/** Parse codingPlans.getUsage windows (batched or unbatched tRPC, or raw payload). */
+export function parseCodingPlanUsage(value: unknown): KiloCodingPlanWindow[] {
+  const root = toRecord(unwrapTrpcData(value));
+  const sub = root && root.subscription && typeof root.subscription === "object"
+    ? toRecord(root.subscription)
+    : root;
+  const rawWindows = Array.isArray(sub?.windows) ? sub.windows : [];
+  const windows: KiloCodingPlanWindow[] = [];
+  for (const raw of rawWindows) {
+    const w = toRecord(raw);
+    if (!w) continue;
+    const id = typeof w.id === "string" && w.id.trim() ? w.id.trim() : "";
+    if (!id) continue;
+    const remaining = toNumber(w.remainingPercent, Number.NaN);
+    if (!Number.isFinite(remaining)) continue;
+    const resetsAt = parseResetTime(typeof w.resetsAt === "string" ? w.resetsAt : null);
+    windows.push({
+      id,
+      remainingPercent: Math.max(0, Math.min(100, remaining)),
+      resetsAt,
+      label: codingPlanPeriodLabel(w.period, id),
+    });
+  }
+  return windows;
+}
+
+/**
+ * Fetch BYOK Coding Plan subscriptions and their quota windows. Returns []
+ * on any failure; callers keep balance and Kilo Pass results independent.
+ */
+export async function fetchKiloCodingPlans(token: string): Promise<
+  Array<{ plan: KiloCodingPlan; windows: KiloCodingPlanWindow[] }>
+> {
+  try {
+    const listParams = new URLSearchParams({
+      batch: "1",
+      input: JSON.stringify({ "0": null }),
+    });
+    const listRes = await fetch(`${KILO_API_BASE}${CODING_PLANS_LIST_PATH}?${listParams}`, {
+      method: "GET",
+      headers: kiloHeaders(token),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!listRes.ok) return [];
+    const plans = parseCodingPlansList(await listRes.json());
+    if (plans.length === 0) return [];
+    const settled = await Promise.allSettled(
+      plans.map(async (plan) => {
+        const usageParams = new URLSearchParams({
+          batch: "1",
+          input: JSON.stringify({ "0": { subscriptionId: plan.id } }),
+        });
+        const usageRes = await fetch(`${KILO_API_BASE}${CODING_PLANS_USAGE_PATH}?${usageParams}`, {
+          method: "GET",
+          headers: kiloHeaders(token),
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        });
+        if (!usageRes.ok) return { plan, windows: [] as KiloCodingPlanWindow[] };
+        return { plan, windows: parseCodingPlanUsage(await usageRes.json()) };
+      })
+    );
+    return settled.flatMap((entry) =>
+      entry.status === "fulfilled" && entry.value.windows.length > 0 ? [entry.value] : []
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Build normalized quota entries for Coding Plan usage windows. */
+export function buildCodingPlanUsageResult(
+  entries: Array<{ plan: KiloCodingPlan; windows: KiloCodingPlanWindow[] }>
+): { plan: string; quotas: Record<string, UsageQuota> } {
+  const quotas: Record<string, UsageQuota> = {};
+  for (const { plan, windows } of entries) {
+    const planLabel = [plan.providerName, plan.planName].filter(Boolean).join(" ") || "Coding Plan";
+    for (const window of windows) {
+      const remaining = window.remainingPercent;
+      const key = `codingPlan_${plan.id}_${window.id}`.replace(/[^a-zA-Z0-9_]/g, "_");
+      quotas[key] = {
+        used: Math.max(0, Math.round((100 - remaining) * 100) / 100),
+        total: 100,
+        remaining,
+        remainingPercentage: remaining,
+        resetAt: window.resetsAt,
+        unlimited: false,
+        displayName: `${planLabel} · ${window.label}`,
+      };
+    }
+  }
+  return { plan: "Kilo Code", quotas };
 }
 
 /** Build normalized usage response from successful balance fetch. */
@@ -312,6 +486,11 @@ export async function getKilocodeUsage(
 
   const balance = balanceSettled.status === "fulfilled" ? balanceSettled.value : null;
   const pass = passSettled.status === "fulfilled" ? passSettled.value : null;
+  // Coding Plans are a separate product from Kilo Pass. Query them when no
+  // active Kilo Pass is present so BYOK subscribers still get quota windows.
+  const codingPlans = pass === null ? await fetchKiloCodingPlans(token) : [];
+  const codingQuotas =
+    codingPlans.length > 0 ? buildCodingPlanUsageResult(codingPlans).quotas : {};
 
   if (balance !== null && pass !== null) {
     return {
@@ -322,8 +501,17 @@ export async function getKilocodeUsage(
       },
     };
   }
-  if (balance !== null) return buildKilocodeUsageResult(balance);
+  if (balance !== null) {
+    return {
+      plan: "Kilo Code",
+      quotas: {
+        ...buildKilocodeUsageResult(balance).quotas,
+        ...codingQuotas,
+      },
+    };
+  }
   if (pass !== null) return buildKiloPassUsageResult(pass);
+  if (codingPlans.length > 0) return buildCodingPlanUsageResult(codingPlans);
 
   const balanceError =
     balanceSettled.status === "rejected" ? (balanceSettled.reason as Error).message : null;
