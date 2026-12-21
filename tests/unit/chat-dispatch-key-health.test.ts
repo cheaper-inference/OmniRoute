@@ -167,3 +167,69 @@ test("reordering a key pool mid-dispatch cannot update the credential that moved
     await updateProviderConnection(id, { isActive: false });
   }
 });
+
+test("first success with no record keeps both storage and memory unchanged", async () => {
+  const id = await createAccount("sk-fixture-first-success");
+  globalThis.fetch = async () => completed();
+  try {
+    assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+    assert.equal((await chat("first success without key history")).status, 200);
+    assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+  } finally {
+    await updateProviderConnection(id, { isActive: false });
+  }
+});
+
+test("repeated success against an active record preserves its stored and volatile counters", async () => {
+  const id = await createAccount("sk-fixture-active-success");
+  const active = {
+    status: "active",
+    failures: 0,
+    lastFailure: null,
+    lastSuccess: "2026-01-01T00:00:00.000Z",
+    totalRequests: 4,
+    totalFailures: 0,
+    cooldownUntil: null,
+  };
+  await updateProviderConnection(id, {
+    providerSpecificData: { apiKeyHealth: { primary: active } },
+  });
+  globalThis.fetch = async () => completed();
+  try {
+    for (const prompt of ["active key first success", "active key second success"]) {
+      assert.equal((await chat(prompt)).status, 200);
+      assert.deepEqual(await readKey(id), { stored: active, volatile: active });
+    }
+  } finally {
+    await updateProviderConnection(id, { isActive: false });
+  }
+});
+
+test("a newer valid no-op blocks a late rejection without creating a health record", async () => {
+  const id = await createAccount("sk-fixture-noop-order");
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  globalThis.fetch = async (_url, init) => {
+    if (String(init?.body).includes("older rejected result")) {
+      entered.resolve();
+      await release.promise;
+      return refused();
+    }
+    return completed();
+  };
+  const older = chat("older rejected result");
+  try {
+    try {
+      await entered.promise;
+      assert.equal((await chat("newer no-op success")).status, 200);
+      assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+    } finally {
+      release.resolve();
+    }
+    assert.equal((await older).status, 401);
+    assert.deepEqual(await readKey(id), { stored: undefined, volatile: undefined });
+  } finally {
+    await older;
+    await updateProviderConnection(id, { isActive: false });
+  }
+});

@@ -228,13 +228,45 @@ export function markApiKeyDispatch(dispatch: ApiKeyDispatch | undefined): void {
   if (dispatch && dispatch.sequence === 0) dispatch.sequence = ++nextDispatchSequence;
 }
 
+// A named endpoint/model limitation is not a verdict against the key itself.
+const TARGET_SCOPED_REJECTION =
+  /\b(?:for|on)\s+(?:(?:this|the|that)\s+)?(?:[a-z][\w-]*\s+){0,3}(?:endpoint|route|model|scope)\b|\bthe\s+selected\s+(?:endpoint|route|model)\b/i;
+
+/** Use explicit error wording, never routing hints, request IDs, or structured codes. */
+function dispatchScopeWording(detail: string): string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(detail);
+  } catch {
+    return detail;
+  }
+  if (typeof parsed === "string") return parsed;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "";
+  const root = parsed as Record<string, unknown>;
+  const fields = ["message", "detail", "reason", "description", "error_description"];
+  const fieldsFrom = (value: Record<string, unknown>) => fields.map((field) => value[field]);
+  const error = root.error;
+  const wording =
+    typeof error === "object" && error && !Array.isArray(error)
+      ? fieldsFrom(error as Record<string, unknown>)
+      : [error];
+  return [...wording, ...fieldsFrom(root)]
+    .filter((value): value is string => typeof value === "string")
+    .join("\n");
+}
+
 function dispatchedVerdict(
   status: number,
   failureDetail: string,
   provider: string,
   retryAfterMs?: number | null
 ): Parameters<typeof applyKeyHealthVerdict>[1] | undefined {
-  if (isCredentialFailure(status, failureDetail)) return "failure";
+  if (status === 401 || status === 403) {
+    const wording = dispatchScopeWording(failureDetail);
+    if (!TARGET_SCOPED_REJECTION.test(wording) && isCredentialFailure(status, wording))
+      return "failure";
+    return undefined;
+  }
   if (status >= 200 && status < 300) return "success";
   if (hasPerModelQuota(provider)) return undefined;
   if (status === 402) return "terminal";
@@ -277,8 +309,9 @@ export function recordDispatchedKeyHealth(
     return;
 
   let staged: KeyHealth | undefined;
+  let mergeResult: ReturnType<typeof mergeDispatchedApiKeyHealth>;
   try {
-    const accepted = mergeDispatchedApiKeyHealth(
+    mergeResult = mergeDispatchedApiKeyHealth(
       connectionId,
       { keyId, material, provider: creds.provider },
       (current) => {
@@ -295,7 +328,7 @@ export function recordDispatchedKeyHealth(
         return { apiKeyHealth: { ...health, [keyId]: staged } };
       }
     );
-    if (!accepted || !staged) return;
+    if (mergeResult === "stale") return;
   } catch (error) {
     log?.error?.(
       "DB",
@@ -303,6 +336,8 @@ export function recordDispatchedKeyHealth(
     );
     return;
   }
+  // An unchanged verdict still supersedes older responses in this process.
+  // Only the credential match and DB merge are shared across processes.
   latestSettledDispatch.delete(scopedKey);
   latestSettledDispatch.set(scopedKey, dispatch.sequence);
   if (latestSettledDispatch.size > MAX_TRACKED_DISPATCH_SLOTS) {
@@ -315,6 +350,7 @@ export function recordDispatchedKeyHealth(
       latestSettledDispatch.delete(oldest);
     }
   }
+  if (mergeResult !== "written" || !staged) return;
   trackConnectionExtraKeys(
     connectionId,
     dispatch.extras.filter((key): key is string => typeof key === "string")

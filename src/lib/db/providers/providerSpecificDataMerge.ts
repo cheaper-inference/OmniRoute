@@ -33,17 +33,18 @@ export async function mergeConnectionProviderSpecificData(
 }
 
 type KeySlot = { keyId: string; material: string; provider: unknown };
+export type DispatchHealthMerge = "stale" | "unchanged" | "written";
 
 /**
  * Apply a request outcome only if the stored API-key slot still identifies the
  * credential sent by that request. This comparison and the write share a row.
- * Return whether that credential was current even when no disk write was needed.
+ * Distinguish a stale credential, a valid no-op, and a committed write.
  */
 export function mergeDispatchedApiKeyHealth(
   id: string,
   slot: KeySlot,
   patch: (current: Record<string, unknown>) => Record<string, unknown> | null
-): boolean {
+): DispatchHealthMerge {
   return mergeInTransaction(id, patch, null, slot);
 }
 
@@ -63,7 +64,7 @@ function mergeInTransaction(
     | ((current: Record<string, unknown>) => Record<string, unknown> | null),
   projectIdColumn: string | null,
   slot?: KeySlot
-): boolean {
+): DispatchHealthMerge {
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
   // UPDATE must observe the same row version (codex account-state precedent).
@@ -80,7 +81,7 @@ function mergeInTransaction(
           : "SELECT provider_specific_data FROM provider_connections WHERE id = ?"
       )
       .get(id);
-    if (!row) return false;
+    if (!row) return "stale";
 
     const existing = parseProviderSpecificData(row.provider_specific_data) ?? {};
     if (slot) {
@@ -88,16 +89,16 @@ function mergeInTransaction(
         row.auth_type !== "apikey" ||
         (typeof slot.provider === "string" && row.provider !== slot.provider)
       )
-        return false;
+        return "stale";
       const creds = decryptConnectionFields({
         apiKey: row.api_key,
         providerSpecificData: existing,
       });
       const material = selectedApiKeyMaterial(creds.apiKey, creds.providerSpecificData, slot.keyId);
-      if (material !== slot.material) return false;
+      if (material !== slot.material) return "stale";
     }
     const changes = typeof patch === "function" ? patch(existing) : patch;
-    if (!changes) return true;
+    if (!changes) return "unchanged";
     // Runtime patches can carry a full metadata snapshot. Media switches are
     // written by the operator against the current row in updateProviderConnection.
     const merged = { ...existing, ...omitMediaServiceSettings(changes) };
@@ -115,6 +116,6 @@ function mergeInTransaction(
       ).run(JSON.stringify(stored), projectIdColumn, new Date().toISOString(), id);
     }
     invalidateDbCache("connections", id, { skipModelCatalog: true });
-    return true;
+    return "written";
   })();
 }
