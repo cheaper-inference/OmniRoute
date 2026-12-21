@@ -2299,8 +2299,8 @@ export function checkFallbackError(
       skipProviderBreaker: true,
     };
   }
-  // A policy refusal belongs to this input, even when relayed with a 403/5xx.
-  // Preserve the refusal; rotating accounts or cooling them down cannot repair it.
+  // A policy refusal (OpenRouter's guardrail too, via matchProviderSafetyStop) belongs to
+  // this input, even when relayed with a 403/5xx; rotating or cooling accounts cannot repair it.
   if (
     isContentPolicyRefusal(structuredError) ||
     isRequestScopedMisalignmentRefusal({ status, code: structuredError?.code })
