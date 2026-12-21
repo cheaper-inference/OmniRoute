@@ -24,15 +24,20 @@ function asJsonRecord(value: unknown): JsonRecord | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
 }
 
-// Measurement only: Claude→Kiro drops historical assistant thinking blocks on translation.
+// Measurement only: Claude→Kiro drops historical assistant thinking blocks on translation,
+// redacted ones included.
 // Do not rewrite the request or discount similarly named fields inside tool arguments.
+const KIRO_DISCARDED_BLOCK_TYPES = new Set<unknown>(["thinking", "redacted_thinking"]);
+
 export function contextMessagesForEstimate(messages: unknown, omitKiroThinking: boolean): unknown {
   if (!omitKiroThinking || !Array.isArray(messages)) return messages;
   return messages.map((message) => {
     if (message?.role !== "assistant" || !Array.isArray(message.content)) return message;
     return {
       ...message,
-      content: message.content.filter((block: unknown) => asJsonRecord(block)?.type !== "thinking"),
+      content: message.content.filter(
+        (block: unknown) => !KIRO_DISCARDED_BLOCK_TYPES.has(asJsonRecord(block)?.type)
+      ),
     };
   });
 }

@@ -20,15 +20,19 @@ const { updateCompressionSettings } = await import("../../src/lib/db/compression
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS: F } = await import("../../open-sse/translator/formats.ts");
+const { recordEstimatorCalibrationFromUsage, resetEstimatorCalibrationForTests } =
+  await import("../../open-sse/services/estimatorCalibration.ts");
 const execute = KiroExecutor.prototype.execute;
 const note = "nota ".repeat(2048);
-function fixture(kind: "none" | "thinking" | "text") {
+function fixture(kind: "none" | "thinking" | "redacted" | "text") {
   const extra =
     kind === "none"
       ? []
       : kind === "text"
         ? [{ type: "text", text: note }]
-        : [{ type: "thinking", thinking: note }];
+        : kind === "redacted"
+          ? [{ type: "redacted_thinking", data: note }]
+          : [{ type: "thinking", thinking: note }];
   return {
     model,
     stream: false,
@@ -69,7 +73,7 @@ test.after(() => {
   resetDbInstance();
   fs.rmSync(dir, { recursive: true, force: true });
 });
-for (const kind of ["none", "text", "thinking"] as const) {
+for (const kind of ["none", "text", "thinking", "redacted"] as const) {
   test(`Kiro: ${kind}`, async () => {
     calls.length = 0;
     const body = fixture(kind);
@@ -151,5 +155,157 @@ test("Kiro lite compression does not trigger another pass for discarded thinking
     );
   } finally {
     await updateCompressionSettings({ enabled: false, defaultMode: "off", autoTriggerTokens: 0 });
+  }
+});
+
+const reply = [
+  { type: "thinking", thinking: note },
+  { type: "text", text: "Recebido." },
+];
+const lastTurn = { role: "user", content: "Responda apenas OK." };
+async function send(body: Record<string, unknown>, credentials: Record<string, unknown> = {}) {
+  calls.length = 0;
+  const lines: string[] = [];
+  const result = await handleChatCore({
+    body,
+    modelInfo: { provider, model, extendedContext: false },
+    credentials: { accessToken: "offline-placeholder", ...credentials },
+    clientRawRequest: {
+      endpoint: "/v1/messages",
+      body: structuredClone(body),
+      headers: new Headers({ "content-type": "application/json" }),
+    },
+    isCombo: true,
+    comboName: name,
+    userAgent: "unit-test",
+    log: {
+      debug() {},
+      info(_tag: string, msg: string) {
+        lines.push(msg);
+      },
+      warn() {},
+      error() {},
+    },
+  } as never);
+  return { result, lines, sent: calls[0] ?? "" };
+}
+async function withReactiveCompaction(run: () => Promise<void>) {
+  await updateCompressionSettings({ enabled: true, defaultMode: "off", autoTriggerTokens: 0 });
+  try {
+    await run();
+  } finally {
+    await updateCompressionSettings({ enabled: false, defaultMode: "off", autoTriggerTokens: 0 });
+  }
+}
+
+test("Kiro: discarded thinking alone does not start proactive compaction", async () => {
+  await withReactiveCompaction(async () => {
+    const { result, lines, sent } = await send(fixture("thinking"));
+    assert.equal(result.response?.status, 200);
+    assert.ok(sent.includes("Recebido."));
+    assert.equal(
+      lines.some((line) => line.includes("Proactive compression triggered")),
+      false,
+      lines.filter((line) => line.includes("triggered")).join("; ")
+    );
+  });
+});
+
+test("Kiro: the last-resort pass measures its result without the discarded thinking", async () => {
+  await withReactiveCompaction(async () => {
+    // The messages stay under the proactive threshold. The system prompt takes the total over
+    // the window, so only the last-resort pass runs. It drops the old turn and keeps the reply.
+    const { result, lines, sent } = await send({
+      model,
+      stream: false,
+      max_tokens: 64,
+      system: "regra ".repeat(540),
+      messages: [
+        { role: "user", content: "velho ".repeat(860) },
+        { role: "assistant", content: reply },
+        lastTurn,
+      ],
+    });
+    assert.ok(
+      lines.some((line) => line.includes("Last-resort context compaction")),
+      "the last-resort pass must run"
+    );
+    assert.equal(result.response?.status, 200);
+    assert.equal(calls.length, 1);
+    assert.ok(sent.includes("Recebido."));
+    assert.equal(sent.includes("velho velho"), false);
+  });
+});
+
+test("Kiro: cache-stable compaction keeps a turn whose thinking Kiro discards", async () => {
+  await withReactiveCompaction(async () => {
+    // A connection marked as caching goes through the cache-stable branch, which only omits
+    // whole middle turns. The large visible turn has to go. The reply fits once its thinking
+    // is left out, so it stays.
+    const { result, lines, sent } = await send(
+      {
+        model,
+        stream: false,
+        max_tokens: 64,
+        messages: [
+          { role: "user", content: "Inicio." },
+          { role: "assistant", content: [{ type: "text", text: "meio ".repeat(2400) }] },
+          { role: "user", content: "Continue." },
+          { role: "assistant", content: reply },
+          lastTurn,
+        ],
+      },
+      { providerSpecificData: { cache: { supportsPromptCaching: true } } }
+    );
+    assert.ok(
+      lines.some((line) => line.includes("cache-stable prefix")),
+      "the cache-stable branch must run"
+    );
+    assert.equal(result.response?.status, 200);
+    assert.equal(calls.length, 1);
+    assert.ok(sent.includes("Recebido."), "the reply must survive the compaction");
+    assert.equal(sent.includes("meio meio"), false);
+  });
+});
+
+test("Kiro: a warmed calibration still rejects a request above the window", async () => {
+  const body = () => ({
+    model,
+    stream: false,
+    max_tokens: 64,
+    messages: [
+      { role: "user", content: "Teste de conectividade." },
+      {
+        role: "assistant",
+        content: [
+          { type: "thinking", thinking: note },
+          { type: "text", text: "visto ".repeat(1000) },
+        ],
+      },
+      lastTurn,
+    ],
+  });
+  resetEstimatorCalibrationForTests();
+  try {
+    // Cold: about 1,540 counted tokens against a 2,000 window, so the filter lets it through.
+    const cold = await send(body());
+    assert.equal(cold.result.response?.status, 200);
+    assert.equal(calls.length, 1);
+    // Warm: Kiro reported 1.6 times the estimate three times, enough for the factor to apply.
+    for (let i = 0; i < 3; i++) {
+      recordEstimatorCalibrationFromUsage({
+        provider,
+        model,
+        estimatedTokens: 1000,
+        usage: { prompt_tokens: 1600 },
+        toolsPresent: false,
+      });
+    }
+    const warm = await send(body());
+    assert.equal(warm.result.response?.status, 400);
+    assert.equal(calls.length, 0);
+    assert.match(String(warm.result.error), /prompt is too long/);
+  } finally {
+    resetEstimatorCalibrationForTests();
   }
 });
