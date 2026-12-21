@@ -188,6 +188,30 @@ test("Helm chart enforces readOnlyRootFilesystem: true and mounts emptyDir volum
   assert.match(deployTpl, /emptyDir:\s*\{\}/, "Helm Deployment must define emptyDir volumes");
 });
 
+test("k8s base Deployment and Helm chart point OMNIROUTE_PLUGINS_DIR under DATA_DIR (#21014)", () => {
+  const deploy = loadDoc("deploy/kubernetes/base/deployment.yaml");
+  const container = deploy.spec?.template?.spec?.containers?.[0];
+  assert.ok(container, "expected omniroute container");
+  const pluginsEnv = (container.env ?? []).find((e) => e.name === "OMNIROUTE_PLUGINS_DIR");
+  assert.equal(
+    pluginsEnv?.value,
+    "/app/data/plugins",
+    "k8s base Deployment must keep the plugin scanner and installer on the writable /app/data volume"
+  );
+
+  const deployTpl = read("deploy/helm/omniroute/templates/deployment.yaml");
+  assert.match(
+    deployTpl,
+    /- name: OMNIROUTE_PLUGINS_DIR/,
+    "Helm Deployment must set OMNIROUTE_PLUGINS_DIR"
+  );
+  assert.match(
+    deployTpl,
+    /printf "%s\/plugins" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/,
+    "Helm Deployment must derive OMNIROUTE_PLUGINS_DIR from config.dataDir"
+  );
+});
+
 // ── 3. Live kubectl kustomize render verification (base + both overlays) ─────
 
 test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s", (t) => {

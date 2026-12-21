@@ -62,6 +62,8 @@ spec:
               value: /tmp/npm-cache
             - name: OMNIROUTE_SKILLS_OUTPUT_DIR
               value: {{ printf "%s/skills" (.Values.config.dataDir | trimSuffix "/") | quote }}
+            - name: OMNIROUTE_PLUGINS_DIR
+              value: {{ printf "%s/plugins" (.Values.config.dataDir | trimSuffix "/") | quote }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

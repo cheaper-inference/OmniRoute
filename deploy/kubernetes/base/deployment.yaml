@@ -84,6 +84,11 @@ spec:
             # reads remain intact at /app/skills (#21014).
             - name: OMNIROUTE_SKILLS_OUTPUT_DIR
               value: /app/data/skills
+            # Keep the runtime plugin scanner and installer on the writable DATA_DIR volume:
+            # the home-derived default (~/.omniroute/plugins) sits on the read-only root
+            # filesystem.
+            - name: OMNIROUTE_PLUGINS_DIR
+              value: /app/data/plugins
           volumeMounts:
             - name: data
               mountPath: /app/data
