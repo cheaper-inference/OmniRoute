@@ -594,12 +594,12 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   ]),
   snowflake: buildModels(["llama3.1-70b", "llama3.3-70b", "deepseek-r1", "claude-3-5-sonnet"]),
   wandb: [
-    ...buildModels([
-      "openai/gpt-oss-120b",
-      "deepseek-ai/DeepSeek-V3.1",
-      "Qwen/Qwen4-35B-A3B",
-      "deepseek-ai/DeepSeek-V4.1-Flash",
-    ]),
+    ...buildModels(["openai/gpt-oss-120b", "deepseek-ai/DeepSeek-V3.1", "Qwen/Qwen4-35B-A3B"]),
+    {
+      id: "deepseek-ai/DeepSeek-V4.1-Flash",
+      name: "deepseek-ai/DeepSeek-V4.1-Flash",
+      requiresProviderPrefix: true,
+    },
     { id: "Qwen/Qwen3-Coder-480B-A35B-Instruct", name: "Qwen3 Coder 480B (legacy)" },
   ],
   volcengine: buildModels([
