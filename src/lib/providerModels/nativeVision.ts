@@ -6,7 +6,7 @@ import { registerNativeVisionCheck } from "@omniroute/open-sse/utils/registeredN
 import { getProviderNodeIdByPrefixSync } from "@/lib/db/providers/nodePrefix";
 import { isVisionBridgeForcedModel } from "@/shared/constants/visionBridgeDefaults";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
-import { hasOwnedCompatibleNodeVision } from "./visionOverrides";
+import { getCompatibleModelVision } from "@/lib/modelCapabilities";
 
 /** Require a concrete model that can receive images over its own transport. */
 export function supportsNativeVision(provider: string | null | undefined, model: string): boolean {
@@ -23,7 +23,7 @@ export function supportsNativeVision(provider: string | null | undefined, model:
     ? caps.provider
     : getProviderNodeIdByPrefixSync(caps.provider);
   return nodeId && isCompatibleProviderConnectionId(nodeId)
-    ? hasOwnedCompatibleNodeVision(nodeId, model, { includeCapabilityOverride: true })
+    ? getCompatibleModelVision(nodeId, model) === true
     : caps.supportsVision === true;
 }
 

@@ -471,6 +471,7 @@ test("CodexExecutor.transformRequest preserves store-enabled responses state whe
 
   const result = executor.transformRequest("gpt-5.3-codex", body, false, {
     requestEndpointPath: "/responses",
+    apiKey: "sk-codex-test",
     providerSpecificData: {
       openaiStoreEnabled: true,
       requestDefaults: { serviceTier: "priority" },
@@ -481,6 +482,107 @@ test("CodexExecutor.transformRequest preserves store-enabled responses state whe
   assert.equal(result.store, true);
   assert.equal(result.previous_response_id, "resp_prev_123");
 });
+
+test("CodexExecutor.transformRequest keeps store false when no credential class can opt in", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
+test("CodexExecutor.transformRequest ignores a persisted store opt-in on native OAuth credentials", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      accessToken: "oauth-access-token",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
+test("CodexExecutor.transformRequest keeps the store opt-in for API-key Codex credentials", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, true);
+});
+
+test("CodexExecutor.transformRequest keeps store false when apiKey and accessToken are both present", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
+      accessToken: "oauth-access-token",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
+test("CodexExecutor.transformRequest keeps store false for apiKey when the opt-in is not enabled", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
+      providerSpecificData: { openaiStoreEnabled: false },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
 test("CodexExecutor.transformRequest strips store from compact requests even when store is enabled", () => {
   const executor = new CodexExecutor();
   const body = {
@@ -637,6 +739,7 @@ test("CodexExecutor.transformRequest preserves orphan summaries when store is en
     false,
     {
       requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
       providerSpecificData: { openaiStoreEnabled: true },
     }
   );

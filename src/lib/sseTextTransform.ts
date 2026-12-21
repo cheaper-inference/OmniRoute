@@ -4,6 +4,7 @@ import { createResponsesSseText } from "./responsesSseText";
 import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
 import { createMetadataHold, type MetadataHold, type MetadataWindow } from "./sseMetadataHold";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
+import { createToolCallOrder } from "./sseToolCallOrder";
 
 export { escapePathSegment };
 export type { FieldCategory };
@@ -649,6 +650,11 @@ export function createSseTextTransform(
      * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
      */
     deferChatFinishDrain?: boolean;
+    /**
+     * Keep Chat Completions tool calls contiguous (#19247): drain a completed call when the
+     * choice moves to the next index and drop empty argument deltas. Needs processToolArgs.
+     */
+    contiguousToolCalls?: boolean;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -717,6 +723,10 @@ export function createSseTextTransform(
     hold.releaseAll((out) => controller.enqueue(encoder.encode(out)));
   };
   let responsesStream = false;
+  const toolCallOrder =
+    opts?.contiguousToolCalls === true && opts?.processToolArgs === true
+      ? createToolCallOrder()
+      : null;
   const emitResponses = (
     events: Record<string, unknown>[],
     controller: TransformStreamDefaultController
@@ -977,7 +987,11 @@ export function createSseTextTransform(
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
           } else {
+            const drainPoints = toolCallOrder?.plan(json) ?? [];
             sanitizeObject(json, 0, 0);
+            toolCallOrder?.apply(json, drainPoints, (lane) =>
+              processor("", "toolArgs", true, lane, false, "arguments")
+            );
           }
 
           if (!matched) {

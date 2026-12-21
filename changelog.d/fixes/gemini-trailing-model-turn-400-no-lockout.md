@@ -1,0 +1,1 @@
+- **fix(resilience):** Gemini/Vertex `400 Requests ending with a model turn are not supported` is now classified as a request-shape rejection (alongside Anthropic's assistant-prefill 400) instead of matching `MODEL_ACCESS_DENIED_PATTERNS` (`model ... not supported`) and locking a healthy model out of combos for 1 hour.

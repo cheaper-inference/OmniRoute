@@ -1,0 +1,1 @@
+- **fix(oauth):** Google AI Ultra (Hermes) connections refresh on their own rotation lane, so two sibling connections no longer send their rotating refresh tokens to Google at the same time. The health check keeps an Ultra refresh token after an unrecoverable refresh error and retries it within its retry budget.

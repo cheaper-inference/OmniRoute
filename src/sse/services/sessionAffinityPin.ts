@@ -280,7 +280,7 @@ export function formatSessionKeyForLog(sessionKey: string): string {
   return `${sessionKey.slice(0, 18)}...`;
 }
 
-function compareLruConnections(a: SessionAffinityConnection, b: SessionAffinityConnection): number {
+export function compareLruConnections(a: SessionAffinityConnection, b: SessionAffinityConnection): number {
   if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
   if (!a.lastUsedAt) return -1;
   if (!b.lastUsedAt) return 1;

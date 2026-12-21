@@ -19,7 +19,7 @@
 import { emit, selectedConnectionIdOf } from "./rrDashboardEvents.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
 import { isTruncatedStreamResponse } from "../../utils/truncatedStreamPolicy.ts";
-import { isReasoningHoldbackCut } from "./reasoningCheckpoint.ts";
+import { isReasoningHoldbackCut, isReasoningHoldbackOutputLimit } from "./reasoningCheckpoint.ts";
 import type { AttemptLoopDeps, AttemptLoopState } from "./attemptLoopTypes.ts";
 import type { ComboOutcomeKind } from "./comboErrorAggregation.ts";
 import { toRecordedTarget } from "./comboPredicates.ts";
@@ -27,6 +27,8 @@ import type { ResolvedComboTarget } from "./types.ts";
 
 export const TRUNCATED_STREAM_COMBO_REASON = "upstream stream cut before its terminal signal";
 export const REASONING_HOLDBACK_COMBO_REASON = "upstream ended before answering, after reasoning";
+export const REASONING_HOLDBACK_LENGTH_COMBO_REASON =
+  "upstream reached its output limit before answering, after reasoning";
 
 export type HeldTruncatedState = Pick<AttemptLoopState, "heldTruncatedResponse">;
 
@@ -99,19 +101,31 @@ export function recordHeldAttemptFailure(
   else holdAttemptResponse(state, result);
 }
 
+/** The attempt failure a reasoning-holdback abandonment records: a cut, or the output limit. */
+function holdbackCutFailure(result: Response): { reason: string; code: string; ended: string } {
+  if (isReasoningHoldbackOutputLimit(result)) {
+    return {
+      reason: REASONING_HOLDBACK_LENGTH_COMBO_REASON,
+      code: "reasoning_holdback_length",
+      ended: "reached its output limit",
+    };
+  }
+  return {
+    reason: REASONING_HOLDBACK_COMBO_REASON,
+    code: "reasoning_holdback_cut",
+    ended: "ended its stream",
+  };
+}
+
 /** Record the cut attempt as a retryable target failure and hold its partial result. */
 export function recordTruncatedStreamAttempt(opts: HeldAttemptFailure): void {
   if (isReasoningHoldbackCut(opts.result)) {
+    const { reason, code, ended } = holdbackCutFailure(opts.result);
     opts.deps.log.info(
       "COMBO",
-      `Model ${opts.modelStr} ended its stream after reasoning without answering — trying the next target`
+      `Model ${opts.modelStr} ${ended} after reasoning without answering — trying the next target`
     );
-    recordHeldAttemptFailure({
-      ...opts,
-      reason: REASONING_HOLDBACK_COMBO_REASON,
-      code: "reasoning_holdback_cut",
-      kind: "upstream",
-    });
+    recordHeldAttemptFailure({ ...opts, reason, code, kind: "upstream" });
     return;
   }
   opts.deps.log.warn(

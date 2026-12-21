@@ -15,8 +15,7 @@
  *  4. src/app/api/v1/models/catalogCache.ts — the same PR left two dangling statements
  *     referencing undeclared `inFlight` / `promise`, so every stale-while-revalidate
  *     read threw a ReferenceError at RUNTIME (this one the build never caught).
- *  5. open-sse/executors/tinycmsSigner.ts — generated wasm-bindgen glue kept a
- *     `new URL('wasm_signer_bg.wasm', import.meta.url)` default that no file backs.
+ *  5. (a generated wasm signer glue file; removed with the tinycms-web retirement, #23000)
  *  6. src/app/api/providers/[id]/models/conolDiscovery.ts — imported
  *     `getProviderOutboundGuard` from ./outboundUrlGuard, which does not export it (#8974).
  */
@@ -132,19 +131,5 @@ test("conolDiscovery resolves getProviderOutboundGuard from the policy module (#
     guardSource,
     /^\s*(import|export)[^\n]*from\s+["']@\//m,
     "outboundUrlGuard.ts must stay free of @/-aliased imports/re-exports (#7682)"
-  );
-});
-
-test("tinycmsSigner has no build-time-resolvable wasm sidecar URL (#8736/#10087)", () => {
-  const source = readFileSync(path.join(repoRoot, "open-sse/executors/tinycmsSigner.ts"), "utf8");
-
-  // The wasm binary ships inlined as WASM_BASE64; there is no wasm_signer_bg.wasm file.
-  // Turbopack statically resolves `new URL(<literal>, import.meta.url)`, so leaving the
-  // generated default in place fails `next build` with "Module not found".
-  assert.ok(source.includes("const WASM_BASE64 ="), "wasm binary must stay inlined");
-  assert.doesNotMatch(
-    source,
-    /new URL\(\s*['"]wasm_signer_bg\.wasm['"]/,
-    "generated wasm-bindgen sidecar URL must not survive — Turbopack resolves it at build time"
   );
 });

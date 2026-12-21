@@ -10,6 +10,7 @@
  * updates the DB, and logs the result.
  */
 
+import { BANNED_OR_EXPIRED_STATUSES as terminalStatuses } from "@/shared/utils/parkedStatus";
 import {
   getProviderConnections,
   getProviderConnectionById,
@@ -677,7 +678,7 @@ export async function checkConnection(conn: any) {
     conn.lastErrorType !== "account_deactivated" &&
     getExpiredRetryCount(conn) < EXPIRED_RETRY_MAX;
   // Skip only banned/expired. Combo pre-skip still hides exhausted rows.
-  const terminalStatuses = new Set(["banned", "expired"]);
+
   if (
     typeof conn.testStatus === "string" &&
     terminalStatuses.has(conn.testStatus.toLowerCase()) &&
@@ -1022,6 +1023,10 @@ export async function checkConnection(conn: any) {
     expiresAt: getEffectiveTokenExpiryIso(conn),
     providerSpecificData: conn.providerSpecificData,
   };
+  // The refresh token the refresh actually presents: when a newer token was stored
+  // after the sweep read this row, the refresh swaps it in before the request. The
+  // write checks below expect this one, read when they run, not the sweep's.
+  const presentedRefreshToken = () => credentials.refreshToken ?? null;
 
   const hideLogs = await shouldHideLogs();
   const { proxyConfig, blocked } = await resolveGuardedProxyConfig(conn.id, conn.provider);
@@ -1058,60 +1063,75 @@ export async function checkConnection(conn: any) {
   let result: RefreshResultShape | null;
   try {
     await waitForGoogleRefreshSlot(conn.provider);
-    result = await tokenRefresh.getAccessToken(
-      conn.provider,
-      credentials,
-      healthCheckLog,
-      proxyConfig,
-      async (refreshResult: RefreshResultShape) => {
-        const now = new Date().toISOString();
-        const updateData: ConnectionUpdate = {
-          accessToken: refreshResult.accessToken,
-          lastHealthCheckAt: now,
-          ...(await getRefreshRecoveryUpdate(conn.id)),
-          expiredRetryCount: null,
-          expiredRetryAt: null,
-        };
-        if (refreshResult.refreshToken) {
-          updateData.refreshToken = refreshResult.refreshToken;
-        }
-        if (refreshResult.expiresAt) {
-          updateData.expiresAt = refreshResult.expiresAt;
-          updateData.tokenExpiresAt = refreshResult.expiresAt;
-        } else if (refreshResult.expiresIn) {
-          const expiresAt = new Date(Date.now() + refreshResult.expiresIn * 1000).toISOString();
-          updateData.expiresAt = expiresAt;
-          updateData.tokenExpiresAt = expiresAt;
-        } else if (refreshResult.accessToken && refreshResult.expiresAt === null) {
-          updateData.expiresAt = null;
-          updateData.tokenExpiresAt = null;
-        }
-        // Merge new providerSpecificData and ALWAYS clear the refresh circuit
-        // breaker streak on a successful refresh.
-        const mergedProviderData = {
-          ...(conn.providerSpecificData || {}),
-          ...(refreshResult.providerSpecificData || {}),
-        };
-        const clearedProviderData = clearRefreshCircuit(mergedProviderData);
-        if (clearedProviderData !== undefined) {
-          updateData.providerSpecificData = clearedProviderData;
-        } else if (refreshResult.providerSpecificData) {
-          updateData.providerSpecificData = mergedProviderData;
-        }
-        try {
-          await updateProviderConnection(conn.id, updateData);
-        } catch (dbErr) {
-          // DB write failed after successful refresh - log but do not throw.
-          // The outer catch would misclassify this as a network error.
-          logWarn(
-            `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after successful refresh` +
-              ` (${dbErr instanceof Error ? dbErr.message : String(dbErr)}); token not persisted`
-          );
-          return;
-        }
-        // Mark as persisted AFTER the DB write succeeds.
-        persistedResult = refreshResult;
-      }
+    result = await tokenRefresh.runWithCasGuard(
+      {
+        get expectedRefreshToken() {
+          return presentedRefreshToken();
+        },
+        reread: async () => {
+          const current = await getProviderConnectionById(conn.id);
+          return current?.refreshToken ?? null;
+        },
+      },
+      () =>
+        tokenRefresh.getAccessToken(
+          conn.provider,
+          credentials,
+          healthCheckLog,
+          proxyConfig,
+          async (refreshResult: RefreshResultShape) => {
+            const now = new Date().toISOString();
+            const updateData: ConnectionUpdate = {
+              accessToken: refreshResult.accessToken,
+              lastHealthCheckAt: now,
+              ...(await getRefreshRecoveryUpdate(conn.id)),
+              expiredRetryCount: null,
+              expiredRetryAt: null,
+            };
+            if (refreshResult.refreshToken) {
+              updateData.refreshToken = refreshResult.refreshToken;
+            }
+            if (refreshResult.expiresAt) {
+              updateData.expiresAt = refreshResult.expiresAt;
+              updateData.tokenExpiresAt = refreshResult.expiresAt;
+            } else if (refreshResult.expiresIn) {
+              const expiresAt = new Date(Date.now() + refreshResult.expiresIn * 1000).toISOString();
+              updateData.expiresAt = expiresAt;
+              updateData.tokenExpiresAt = expiresAt;
+            } else if (refreshResult.accessToken && refreshResult.expiresAt === null) {
+              updateData.expiresAt = null;
+              updateData.tokenExpiresAt = null;
+            }
+            // Merge new providerSpecificData and ALWAYS clear the refresh circuit
+            // breaker streak on a successful refresh.
+            const mergedProviderData = {
+              ...(conn.providerSpecificData || {}),
+              ...(refreshResult.providerSpecificData || {}),
+            };
+            const clearedProviderData = clearRefreshCircuit(mergedProviderData);
+            if (clearedProviderData !== undefined) {
+              updateData.providerSpecificData = clearedProviderData;
+            } else if (refreshResult.providerSpecificData) {
+              updateData.providerSpecificData = mergedProviderData;
+            }
+            try {
+              const persistedConnection = await updateProviderConnection(conn.id, updateData, {
+                expectedRefreshToken: presentedRefreshToken(),
+              });
+              if (!persistedConnection) return;
+            } catch (dbErr) {
+              // DB write failed after successful refresh - log but do not throw.
+              // The outer catch would misclassify this as a network error.
+              logWarn(
+                `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after successful refresh` +
+                  ` (${dbErr instanceof Error ? dbErr.message : String(dbErr)}); token not persisted`
+              );
+              return;
+            }
+            // Mark as persisted AFTER the DB write succeeds.
+            persistedResult = refreshResult;
+          }
+        )
     );
   } catch (err) {
     // If onPersist already wrote a successful result, do not overwrite it.
@@ -1281,7 +1301,10 @@ export async function checkConnection(conn: any) {
         };
       }
 
-      await updateProviderConnection(conn.id, updateData);
+      const persistedConnection = await updateProviderConnection(conn.id, updateData, {
+        expectedRefreshToken: presentedRefreshToken(),
+      });
+      if (!persistedConnection) return;
     }
     log(`${LOG_PREFIX} ✓ ${conn.provider}/${getConnectionLogLabel(conn)} refreshed`);
 
