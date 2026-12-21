@@ -2,7 +2,62 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b579",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b579-d5598d220cac",
+    "candidateSha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
+    "baseSha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
+    "treeSha": "6da0ad72fab05d0e6de4ca2c75d443099fa7ef2b",
+    "prs": [
+      {
+        "n": 23687,
+        "head": "a9e5a7c2bb4b7f7251ccdf5225830aa4026de9f5",
+        "title": "fix(db): keep sql.js backup() working when the directory fsync after rename fails",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T01:01:49Z"
+      },
+      {
+        "n": 23173,
+        "head": "2979e4a9d963052126816c9d6216d5bf832e4c03",
+        "title": "fix(messages): return Anthropic error envelopes with real HTTP status on /v1/messages",
+        "author": "cfigueiroa",
+        "labeledAt": "2026-12-21T01:02:07Z"
+      },
+      {
+        "n": 23634,
+        "head": "f782788e3a1f11ea2995a3490a5550b17f90dc57",
+        "title": "fix(deps): raise the node-gyp undici floor to ^8.14.1",
+        "author": "htmldaemon",
+        "labeledAt": "2026-12-21T01:02:17Z"
+      },
+      {
+        "n": 23664,
+        "head": "43545160b2e443f839872e2bd02b5700905b3bca",
+        "title": "fix(api): convert textual tool calls on the Responses lane",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-21T01:02:25Z"
+      },
+      {
+        "n": 19883,
+        "head": "a732f9e37b395f5b501fca8b1208f5405eb25e1e",
+        "title": "perf(memory): bound lockout cache + lazy-load MCP tool module chains",
+        "author": "RayJW",
+        "labeledAt": "2026-12-21T01:02:36Z"
+      },
+      {
+        "n": 20171,
+        "head": "472df8831c167f58b324223c7995e031d2d462a4",
+        "title": "fix(cursor): preserve model speed and reasoning options",
+        "author": "MehranMazhar",
+        "labeledAt": "2026-12-21T01:02:46Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T01:11:15.272Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
@@ -79,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 578,
-    "ciRuns": 458,
+    "batchSeq": 579,
+    "ciRuns": 459,
     "landedPrs": 1092,
     "landedBatches": 411,
     "redBatches": 49,
@@ -88,16 +143,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T18:08:40.717Z",
-      "type": "checks-green",
-      "batchId": "b529",
-      "prs": [
-        20840
-      ],
-      "sha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50521528981"
-    },
     {
       "at": "2026-12-19T18:09:00.337Z",
       "type": "land-blessed",
@@ -2924,9 +2969,35 @@
       ],
       "sha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50697811477"
+    },
+    {
+      "at": "2026-12-21T01:11:18.567Z",
+      "type": "batch-started",
+      "batchId": "b579",
+      "prs": [
+        23687,
+        23173,
+        23634,
+        23664,
+        19883,
+        20171
+      ],
+      "sha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
+      "detail": "6 PR(s) on 3718984a0833; window 9",
+      "labeledAt": {
+        "19883": "2026-12-21T01:02:36Z",
+        "20171": "2026-12-21T01:02:46Z",
+        "23173": "2026-12-21T01:02:07Z",
+        "23634": "2026-12-21T01:02:17Z",
+        "23664": "2026-12-21T01:02:25Z",
+        "23687": "2026-12-21T01:01:49Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50705672840"
     }
   ],
-  "updatedAt": "2026-12-21T01:02:42.264Z",
+  "updatedAt": "2026-12-21T01:11:20.287Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
