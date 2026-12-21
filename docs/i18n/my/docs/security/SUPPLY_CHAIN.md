@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute သည် npm + Docker artifacts များကို ထုတ်ဝေပါသည်။ ဤ gates များသည် provenance, inventory (SBOM) နှင့် CVE scanning တို့ကို ပံ့ပိုးပေးပြီး၊ ၎င်းတို့အားလုံးသည် OSS ဖြစ်ကာ release workflows များတွင် ပေါင်းစပ်ထားပါသည်။ **Advisory-first** ချဉ်းကပ်ပုံ — ၎င်းတို့သည် ယခုပင် အစီရင်ခံပြီး ပထမဆုံး green release ပြီးနောက် ပိတ်ဆို့ရန် မြှင့်တင်ပါသည်။
+OmniRoute npm + Docker ရှေးဟောင်းပစ္စည်းများကို ထုတ်ဝေသည်။ ဤဂိတ်များသည် သက်သေပြချက်၊ စာရင်းဇယား (SBOM) နှင့် CVE စကင်န်ဖတ်ခြင်းတို့ကို ပံ့ပိုးပေးသည်၊ OSS အားလုံးသည် ထုတ်ဝေမှုလုပ်ငန်းစဉ်များတွင် ပလပ်ထိုးထားသည်။** အကြံပေး- ဦးစွာ** ကိုယ်ဟန်အနေအထား — သည် ယခုသတင်းပို့သည်၊ 1st အစိမ်းရောင်ထုတ်ဝေပြီးနောက်ပိတ်ဆို့ခြင်းသို့မြှင့်တင်ပါ။
 
-| Gate                  | Tool                                           | Where                         | Blocks?                    | Output                                          |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------- | :---------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | publish မအောင်မြင်မှသာ     | badge npmjs / `npm audit signatures`            |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | ထုတ်လုပ်မှု မအောင်မြင်မှသာ | Release asset + artifact                        |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | advisory                   | CycloneDX artifact                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | advisory                   | SARIF (HIGH+CRITICAL) → Security tab            |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blocking**               | ပြင်ဆင်နိုင်သော CRITICAL တွင် `exit-code: '1'`  |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blocking**               | `metrics.vulnCount` ကို ညှိသည် (direction:down) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | advisory                   | SARIF → Security + badge                        |
+| ဂိတ်                   | ကိရိယာ                                                                                       | ဘယ်မှာလဲ။                                       | လုပ်ကွက်များ?               | အထွက်                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------- | ----------------------------------------------------------- |
+| SLSA provenance (npm)  | `npm --provenance` (OIDC)                                                                    | `npm-publish.yml`                               | ထုတ်ဝေမှု အဆင်မပြေပါက၊      | တံဆိပ် npmjs/ `npm audit signatures`                        |
+| SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                   | `npm-publish.yml`                               | မျိုးဆက်ပျက်လျှင်သာ         | ပိုင်ဆိုင်မှု + လက်ရာကို ဖြန့်ချိပါ။                        |
+| SBOM ပုံ               | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (ပေါင်းစည်း)               | အကြံပေး                     | CycloneDX ရှေးဟောင်းပစ္စည်း                                 |
+| SBOM ရုပ်ပုံသက်သေ      | BuildKit မှတဆင့် `docker/build-push-action` (`sbom: generator=…`၊ ပင်ထိုးထားသော syft စကင်နာ) | `docker-publish.yml` (build, 4 မျိုးကွဲအားလုံး) | တည်ဆောက်မှု အဆင်မပြေလျှင်သာ | SPDX SBOM သည် registry ရှိ ပုံအညွှန်းနှင့် တွဲထားသည်။       |
+| သက်သေခံ ဓါတ်ပုံ        | BuildKit မှတဆင့် `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (build, 4 မျိုးကွဲအားလုံး) | တည်ဆောက်မှု အဆင်မပြေလျှင်သာ | SLSA provenance သည် registry ရှိ ပုံအညွှန်းနှင့် တွဲထားသည်။ |
+| ဉာဏ်စမ်း CVE (SARIF)   | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (ပေါင်းစည်း)               | အကြံပေး                     | SARIF (HIGH+CRITICAL) → လုံခြုံရေး တက်ဘ်                    |
+| ဉာဏ်စမ်း CRITICAL ဂိတ် | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (ပေါင်းစည်း)               | **ပိတ်ဆို့ခြင်း။**          | `exit-code: '1'` တွင် fixable CRITICAL                      |
+| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                               | `ci.yml` (`quality-extended`)                   | **ပိတ်ဆို့ခြင်း။**          | ratchets `metrics.vulnCount` (ဦးတည်ချက်-အောက်)              |
+| OpenSSF အမှတ်စာရင်း    | `ossf/scorecard-action`                                                                      | `scorecard.yml` (cron)                          | အကြံပေး                     | SARIF → လုံခြုံရေး + တံဆိပ်                                 |
 
-image CVE ratchet သည် `docker-publish.yml` တွင် **အဆင့်နှစ်ဆင့်** ကို အသုံးပြုသည်- SARIF အဆင့် (`HIGH,CRITICAL`, `exit-code: 0`) သည် HIGH+CRITICAL ကို Security tab တွင် ပိတ်ဆို့ခြင်းမရှိဘဲ မြင်သာစေပြီး၊ _CRITICAL gate_ အဆင့် (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) သည် **ပြင်ဆင်ချက်ရရှိနိုင်သော** CRITICAL CVE တစ်ခုတွင် release ကို မအောင်မြင်စေသည်။ `ignore-unfixed` သည် upstream patch မရှိသော base-image CVE အတွက် release ကို ပိတ်ဆို့ခြင်းမှ ကာကွယ်ပေးသည်။
+`audit:deps` နှင့် `check:vuln-ratchet` နှစ်ခုစလုံးသည် `config/quality/dependency-audit-exceptions.json` (dev-only paths၊ စာရင်းသွင်းထားသော နှင့် အရေးမပါသော အကြံပေးများသာ) တွင် သက်တမ်းကုန်ဆုံးနေသော ဝင်ရောက်မှုမှ အကျုံးဝင်သော အကြံပေးချက်များကို ကျော်သွားသည်။ `docs/architecture/QUALITY_GATES.md` → "မှီခိုမှု အကြံပေး ခြွင်းချက်" ကို ကြည့်ပါ။
+
+ပုံသည် CVE ratchet ကိုအသုံးပြုသည်။** နှစ်လှမ်း** `docker-publish.yml` တွင် SARIF အဆင့် (`HIGH,CRITICAL`, `exit-code: 0`) သည် ပိတ်ဆို့ခြင်းမရှိဘဲ လုံခြုံရေးတက်ဘ်တွင် HIGH+CRITICAL မြင်နိုင်စေသည်။ _CRITICAL gate_ အဆင့် (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) သည် CRITICAL CVE ပေါ်တွင် လွှတ်တင်ခြင်း မအောင်မြင်ပါ။** ပြုပြင်မှုတစ်ခုဖြင့် ရရှိနိုင်သည်။** . `ignore-unfixed` upstream patch မပါဘဲ base-image CVE အတွက် ထွက်ရှိမှုကို ပိတ်ဆို့ထားသည်။
+
+## ပုံသက်သေများကို စစ်ဆေးခြင်း
+
+သက်သေပြထားသည့် SPDX SBOM BuildKit မူရင်းဖြစ်သည့် နောက်ဆုံးပုံအဆင့်ကို အကျုံးဝင်သည်။ `merge` အလုပ်သည် `main` မှလွဲ၍ အခြားဗားရှင်းများအတွက် အလုပ်အသွားအလာလည်ပတ်သည့် artifact အဖြစ် CycloneDX SBOM ဖြည့်စွက်ရန်အတွက် `anchore/sbom-action` အသုံးပြုနေဆဲဖြစ်သည်။
+
+အတည်ပြုချက်များပါရှိသော ထုတ်ပြန်ထားသော ဗားရှင်းဖြင့် `<version>` အစားထိုးပြီး ဤအမိန့်များကို လုပ်ဆောင်ပါ။
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+တူညီသော command များသည် `-web`၊ `-bun`၊ နှင့် `-web-bun` tag ၏နောက်ဆက်တွဲများနှင့် `diegosouzapw/omniroute` ပုံနှင့် Docker Hub တွင်အလုပ်လုပ်သည်။
 
 ## ⚠️ CVE Variance (osv/Trivy gates များကို ပိတ်ဆို့ခြင်း)
 

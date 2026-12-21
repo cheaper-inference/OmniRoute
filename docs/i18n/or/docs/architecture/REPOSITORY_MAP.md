@@ -4,9 +4,9 @@
 
 ---
 
-> **କେଉଁଠାରେ ବାସ କରେ: ପ୍ରତ୍ୟେକ ଟ୍ରାକ୍ ହୋଇଥିବା ଶୀର୍ଷ-ସ୍ତରୀୟ ଡିରେକ୍ଟୋରୀ ଏବଂ ମୂଳ ଫାଇଲ୍, ଗୋଟିଏ ଧାଡି ଉଦ୍ଦେଶ୍ୟ ସହିତ।** ଶେଷ ଅଦ୍ୟତନ: 2026-11-13 (OmniRoute v3.8.54)
+> **କେଉଁଠାରେ ବାସ କରେ: ପ୍ରତ୍ୟେକ ଟ୍ରାକ୍ ହୋଇଥିବା ଶୀର୍ଷ-ସ୍ତରୀୟ ଡିରେକ୍ଟୋରୀ ଏବଂ ମୂଳ ଫାଇଲ୍, ଗୋଟିଏ ଧାଡି ଉଦ୍ଦେଶ୍ୟ ସହିତ।**
 >
-> କୋଡବେସ୍ ଚାରିପାଖରେ ଆପଣଙ୍କର ରାସ୍ତା ଖୋଜିବା ପାଇଁ ଏହି ମାନଚିତ୍ର ବ୍ୟବହାର କରନ୍ତୁ, ତାପରେ ଉତ୍ସର୍ଗୀକୃତ ଡକଗୁଡିକର ଲିଙ୍କଗୁଡିକ ଅନୁସରଣ କରନ୍ତୁ। ଉପରୋକ୍ତ ତାରିଖ ଉପରେ `git ls-files` ସହିତ ଫାଇଲ୍ ଗଣନା କରାଯାଇଥିଲା। ସେମାନେ ପ୍ରାୟ ପ୍ରତ୍ୟେକ ପ୍ରକାଶନ ସହିତ ପରିବର୍ତ୍ତନ କରନ୍ତି, ତେଣୁ ସେମାନଙ୍କୁ ବଡ଼ତାର ଆଦେଶ ଭାବରେ ବ୍ୟବହାର କରନ୍ତୁ।
+> କୋଡବେସ୍ ଚାରିପାଖରେ ଆପଣଙ୍କର ରାସ୍ତା ଖୋଜିବା ପାଇଁ ଏହି ମାନଚିତ୍ର ବ୍ୟବହାର କରନ୍ତୁ, ତାପରେ ଉତ୍ସର୍ଗୀକୃତ ଡକଗୁଡିକର ଲିଙ୍କଗୁଡିକ ଅନୁସରଣ କରନ୍ତୁ। ଫାଇଲ୍ ଗଣନା `git ls-files` ରୁ ଆସିଥାଏ ଏବଂ ପ୍ରାୟ ପ୍ରତ୍ୟେକ ପ୍ରକାଶନ ସହିତ ପରିବର୍ତ୍ତନ ହୁଏ। ସେମାନଙ୍କୁ ବଡ଼ତାର ଆଦେଶ ଭାବରେ ବ୍ୟବହାର କର।
 
 ## ଶୀର୍ଷ ସ୍ତରୀୟ ବୃକ୍ଷ।
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | ତ୍ରୁଟି ସୀମା ଏବଂ ଫଲବ୍ୟାକ୍।                                                                                                                                             |
 
 API ମାର୍ଗଗୁଡ଼ିକ `Route → CORS → Zod validation → optional auth → policy → handler` ଅନୁସରଣ କରେ; [ARCHITECTURE.md](ARCHITECTURE.md) ଏବଂ [API_REFERENCE.md](../reference/API_REFERENCE.md) ଦେଖନ୍ତୁ।
+
+ଡିଫଲ୍ଟ ଭାବରେ ରାଡାର ସ୍କ୍ରିନ୍ ଗୁଡିକ ଦୃଶ୍ୟମାନ ହୁଏ। ରାଡାର କିମ୍ବା ଫ୍ରି ଟାୟର୍ସ ସ୍କ୍ରିନରୁ ସମ୍ମତି ପରେ ଫିଡ୍ ସିଙ୍କ ଆରମ୍ଭ ହୁଏ। [ରାଡାର ଆକ୍ଟିଭେସନ୍](../frameworks/RADAR.md#flag-radar_enabled-default-off) ଦେଖନ୍ତୁ।
 
 ### `src/lib/` — ସର୍ଭର ଲାଇବ୍ରେରୀଗୁଡ଼ିକ।
 
@@ -454,24 +456,25 @@ scripts/
 | ସ୍କ୍ରିପ୍ଟ                                                           | ଉଦ୍ଦେଶ୍ୟ                                                                                            |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ରନର୍।                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ଷ୍ଟାଣ୍ଡାଲୋନ ନିର୍ମାଣ)                                                       |
+| `build/build-next-isolated.mjs`                                     | `npm run build` ଏବଂ `npm run build:fast` ରେ ଦେଶୀ ନିର୍ଭରଶୀଳତା ଯାଞ୍ଚ ପରେ Next.js ନିର୍ମାଣ କରେ।         |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` ରେ ସଫଳ ହେବା ପରେ ଷ୍ଟାଣ୍ଡାଲୋନ କର୍ମଚାରୀମାନଙ୍କୁ ବଣ୍ଡଲ କରନ୍ତୁ।                   |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` କୁ ଏକତ୍ର କରେ।                                                      |
 | `build/postinstall.mjs`                                             | npm `postinstall` ହୁକ୍।                                                                             |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                        |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ପୁନ ener ନିର୍ମାଣ)                          |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ସୃଷ୍ଟି କରେ)                               |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ପୁନ reg ନିର୍ମାଣ)                           |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ସୃଷ୍ଟି କରେ)                          |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ଡକସ୍ ଦର୍ପଣ)                                                                     |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                           |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` ଖଣ୍ଡଗୁଡ଼ିକୁ `CHANGELOG.md` ରେ ଫୋଲ୍ଡ କରନ୍ତୁ।                                          |
 | `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ଡକ ସଠିକତା ଗେଟ୍)                                                    |
 | `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (ଟ୍ରାକ ହୋଇଥିବା ମୂଳ `_*` ପଥଗୁଡ଼ିକୁ ଅବରୋଧ କରେ)                      |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` ( `config/quality/` ବିପକ୍ଷରେ ମେଟ୍ରିକ୍ ରାଞ୍ଚେଟ୍)                           |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` ( `config/quality/` ବିରୋଧରେ ମେଟ୍ରିକ୍ ରାଞ୍ଚେଟ୍)                            |
 | `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                  |
 | `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                              |
 | `dev/new-worktree.sh`                                               | ଏକ ପୃଥକ ବିକାଶ ୱାର୍କଟ୍ରି ସୃଷ୍ଟି କରେ — [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) ଦେଖନ୍ତୁ। |
 | `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` କୁ ଏକ ପିନ୍ ଅପଷ୍ଟ୍ରିମ୍ ପ୍ରତିଶ୍ରୁତି ସହିତ ସିଙ୍କ୍ କରନ୍ତୁ।                         |
 
-ଗେଟ୍ ଭଣ୍ଡାର ଏବଂ ନୀତି: [QUALITY_GATES.md](QUALITY_GATES.md)
+ଗେଟ୍ ଭଣ୍ଡାର ଏବଂ ନୀତି: [QUALITY_GATES.md](QUALITY_GATES.md) ।
 
 ## `config/` — ସଂସ୍କରଣ ବିନ୍ୟାସ ଏବଂ ଗେଟ୍ ସ୍ଥିତି।
 

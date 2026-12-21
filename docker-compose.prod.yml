@@ -29,7 +29,7 @@
 services:
   # ── Redis (Rate Limiter Backend) ──────────────────────────────────
   redis:
-    image: redis:8.6.5-alpine
+    image: redis:8.8.5-alpine
     container_name: omniroute-redis-prod
     restart: unless-stopped
     volumes:
@@ -89,7 +89,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 180s
 
   chatgpt-web-codex-browser:
     build:

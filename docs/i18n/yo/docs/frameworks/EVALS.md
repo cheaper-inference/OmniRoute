@@ -4,27 +4,17 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Ìgbà ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute ní ètò àgbékalẹ̀ àyẹ̀wò gbogbogbò kan tí o lè lò láti fi díwọ̀n àwọn
-àtòpọ̀ ìdarí-ọ̀nà, àwọn olùpèsè/àwòṣe kọ̀ọ̀kan, tàbí àwọn àkójọpọ̀ "golden set"
-tí a kó sínú rẹ̀. Lò ó láti ṣàrídájú àwọn ìyípadà ìdarí-ọ̀nà, fọwọ́sí àwọn
-olùpèsè tuntun, àti láti ṣàyẹ̀wò àwọn ìtújáde kí o tó gbé wọn lọ sí ìrìnnà
-iṣẹ́-gidi.
+OmniRoute gbe ilana igbelewọn jeneriki kan ti o le lo si awọn atunto ipa-ọna ala, providers/models ẹyọkan, tabi awọn suites “eto goolu” ti a dipọ. Lo o lati mọ daju awọn iyipada ipa-ọna, fọwọsi awọn olupese titun, ati awọn idasilẹ ẹnu-ọna ṣaaju igbega wọn si ijabọ iṣelọpọ.
 
-A ṣe àgbékalẹ̀ ètò náà gẹ́gẹ́ bí:
+Ilana ti wa ni imuse bi:
 
-- Ẹ̀rọ ìṣiṣẹ́ mímọ́ (`src/lib/evals/evalRunner.ts`) tó ń forúkọsílẹ̀ àwọn
-  àkójọpọ̀ inú-ètò sínú ìrántí, tó ń ṣàyẹ̀wò àwọn àbájáde ní ìbámu pẹ̀lú àwọn
-  àbáwọlé tí a retí, tí ó sì ń ṣàkójọpọ̀ àwọn káàdì ìwọ̀n.
-- Ìpele ìtọ́jú pípẹ́ (`src/lib/db/evals.ts`) fún àwọn àkójọpọ̀ àdáni
-  (tí olumulo ṣàlàyé) àti àwọn ìṣiṣẹ́ àtijọ́ nínú SQLite.
-- Ìpele ìṣètò-àkóso (`src/lib/evals/runtime.ts`) tó ń ṣiṣẹ́ ọ̀ràn kọ̀ọ̀kan nípa
-  fífi àwọn ìpè gidi ránṣẹ́ sí `POST /v1/chat/completions`, tó ń gba àkókò
-  ìdádúró àti àwọn àbájáde sílẹ̀, tí ó sì ń tọ́jú ìṣiṣẹ́ náà.
-- Àwọn ojú-ọ̀nà REST lábẹ́ `/api/evals/*` (ìfàṣẹsí ìṣàkóso nìkan).
-- Ojú ìdarí ní `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Isare mimọ (`src/lib/evals/evalRunner.ts`) ti o forukọsilẹ ni awọn suites ti a ṣe sinu iranti, ṣe iṣiro awọn abajade lodi si awọn ibeere ti a nireti, ati akojọpọ awọn kaadi Dimegilio.
+- Layer itẹramọṣẹ (`src/lib/db/evals.ts`) fun aṣa (alaye-olumulo) suites ati awọn ṣiṣe itan ni SQLite.
+- Layer orchestration (`src/lib/evals/runtime.ts`) ti o mu ọran kọọkan ṣiṣẹ nipa fifiranṣẹ awọn ipe gidi si `POST /v1/chat/completions`, gba idaduro ati awọn abajade jade, ti o si duro ni ṣiṣe.
+- REST endpoints labẹ `/api/evals/*` (isakoso-auth nikan).
+- Ilẹ dasibodu kan ni `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Àwọn Èròjà
 

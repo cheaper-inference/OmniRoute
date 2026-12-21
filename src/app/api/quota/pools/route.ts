@@ -15,8 +15,10 @@
 import { NextResponse } from "next/server";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { parseIntegerQueryParam } from "@/lib/api/queryIntegerParam";
 import { PoolCreateSchema } from "@/shared/schemas/quota";
 import { listPools, createPool, ensurePool } from "@/lib/db/quotaPools";
+import { withMemberBreakdown } from "@/lib/db/quotaMemberBreakdown";
 import { logAuditEvent, getAuditRequestContext } from "@/lib/compliance/index";
 
 export const dynamic = "force-dynamic";
@@ -27,10 +29,13 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const { searchParams } = new URL(request.url);
-    const limit = searchParams.has("limit") ? Number(searchParams.get("limit")) : undefined;
-    const offset = searchParams.has("offset") ? Number(searchParams.get("offset")) : 0;
-    const result = listPools(limit !== undefined ? { limit, offset } : undefined);
-    return NextResponse.json({ pools: result.items, total: result.total });
+    // A limit of 0 (or none) lists every pool, as before; only a value that is not an integer is refused.
+    const limit = parseIntegerQueryParam(searchParams, "limit", 0);
+    if (limit.ok === false) return limit.response;
+    const offset = parseIntegerQueryParam(searchParams, "offset", 0);
+    if (offset.ok === false) return offset.response;
+    const result = listPools({ limit: limit.value, offset: offset.value });
+    return NextResponse.json({ pools: withMemberBreakdown(result.items), total: result.total });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to list pools";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
@@ -61,6 +66,7 @@ export async function POST(request: Request): Promise<Response> {
         ensure,
         created: ensured?.created ?? true,
         updated: ensured?.updated ?? false,
+        borrowMode: pool.borrowMode,
       },
       ipAddress: ctx.ipAddress ?? undefined,
       requestId: ctx.requestId,

@@ -92,69 +92,69 @@
 
 ---
 
-## 第 3 部分 — 完整品質檢查點目錄（可移植）
+## 第 3 部分—品質檢查點完整目錄（便攜式）
 
-以下 12 個類別是可重複使用形式的「品質系統」。每個類別都列出要保護的**目標**、**我們使用的工具**，以及可在任何技術堆疊上重現的**工具無關等效方案**。
+以下 12 個類別是可重複使用形式的「品質系統」。每個都列出了**客觀的**（要保護什麼），**我們使用的工具**和**與工具無關的等價物**在任何堆疊上複製。
 
-### 1. 樣式與格式（確定性、快速）
+### 1. 樣式和格式（確定性、快速）
 
-- **OmniRoute：**透過 lint-staged（pre-commit）執行 Prettier + ESLint，採用 2 個空格／雙引號／100 欄。
-- **通用方案：**一個可自動修正的格式化工具 + 一個 linter，於 pre-commit 階段對已暫存的檔案執行。
+- **OmniRoute：** Prettier + ESLint透過 lint-staged（預先提交）、 2-spaces/double-quotes/100col.
+- **通用的：**一個可自動修復的格式化程式+一個 linter，在暫存檔案上的預提交中執行。
 
 ### 2. 類型
 
-- **OmniRoute：**`typecheck:core`（阻擋式）+ `typecheck:noimplicit:core`（建議式）+ `type-coverage` 棘輪門檻 92.17% + 每個檔案的 any 預算。
-- **通用方案：**在 CI 中執行嚴格類型檢查 + 採用棘輪機制的類型覆蓋率指標 + 每個檔案的 `any`／逃生艙預算。
+- **OmniRoute：** `typecheck:core` （阻止） + `typecheck:noimplicit:core` （諮詢） + `type-coverage`棘輪 92.17% +每個文件任何預算。
+- **通用的：** CI中嚴格的類型檢查+棘輪類型覆蓋度量+每個檔案`any`/escape-hatch 預算。
 
 ### 3. 測試（強度）
 
-- **OmniRoute：**2 個互不重疊的執行器（Node 原生 + vitest）、8 個分片、全域覆蓋率 60/60/60/60 + 約 76% 的棘輪門檻 + **關鍵模組的 8 個逐模組最低門檻** + 每晚屬性測試 + 每晚執行**突變測試**。
-- **通用方案：**測試執行器 + **絕對**覆蓋率最低門檻（防止歸零）+ 覆蓋率**棘輪機制**（防止退步）+ **高風險程式碼的逐模組最低門檻**（防止 Goodhart 定律效應）+ 對純邏輯進行屬性測試 + 每晚執行**突變測試**，將其作為衡量測試品質的真正指標。
+- **OmniRoute：** 2個不重疊的跑者（Node原生+ vitest），16個單位分片，全球覆蓋60/60/60/60 +棘輪~ 76% +**每個模組有 8 個樓層用於關鍵模組**+每晚屬性測試+**突變測試**每晚。
+- **通用的：**測試運行者+**絕對**覆蓋下限（防零） +覆蓋**棘輪**（反回歸） +**高風險代碼的每個模組樓層**（反古德哈特） +基於屬性的純邏輯+**突變測試**每晚作為測試品質的真正衡量標準。
 
-### 4. 測試政策（防作弊）
+### 4. 測試政策（反遊戲）
 
-- **OmniRoute：**`pr-test-policy`（正式環境程式碼必須有測試）、`check-test-masking`（阻擋被弱化的斷言）、`pr-evidence`（成功宣稱必須附上證據區塊）、`test-discovery`（每個測試都必須由某個執行器收集）。
-- **通用方案：**「新程式碼 ⇒ 新測試」閘門 + 移除斷言／恆真式偵測器 + 證據要求（TDD 或持續有效的測試）+ 確保沒有任何測試孤立於 glob 範圍之外。
+- **OmniRoute：** `pr-test-policy` （產品程式碼需要測試）， `check-test-masking` （阻止弱化斷言）， `pr-evidence` （成功聲明需要證據區塊）， `test-discovery` （運行者收集的每個測試）。
+- **通用的：** 「新程式碼⇒新測試」門+ assert-removed/tautology偵測器+證據要求（TDD或生活測試） +保證沒有測試在 glob 之外是孤立的。
 
-### 5. 複雜度與程式碼健康度（棘輪機制）
+### 5. 複雜性和程式碼健康（棘輪）
 
-- **OmniRoute：**ESLint 警告（3769↓）、jscpd 重複率（5.72%↓）、循環複雜度 + 最大行數複雜度（1800↓）、sonarjs 認知複雜度（753↓）、knip 無效程式碼／未使用匯出（339↓）、逐檔案大小（凍結、只能縮減）、循環相依性（自訂 Tarjan、阻擋式）。
-- **通用方案：**對每項健康度指標套用棘輪機制（警告、重複、循環**及**認知複雜度、無效程式碼、檔案大小、匯入循環）。方向永遠是「不得退步」。
+- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), per-file file-size (frozen, shrink-only), circular-deps (custom Tarjan, blocking).
+- **通用的：**棘輪每個健康指標（警告，重複，循環**和**認知複雜度、死程式碼、檔案大小、導入週期）。方向始終「不倒退」。
 
-### 6. 靜態安全性（SAST + 機密資訊）
+### 6.靜態安全（SAST +秘密）
 
-- **OmniRoute：**CodeQL（警示棘輪值 = 0）、gitleaks（`[extend] useDefault=true` — 至關重要！）、SonarQube、自訂安全規則（public-creds、error-helper、route-guard-membership、route-validation）。
-- **通用方案：**採用警示棘輪機制的 SAST（CodeQL/Sonar/semgrep）+ 具備**繼承式預設規則集**的機密資訊掃描器（覆寫預設值的自訂設定 = 形成盲區）+ 專案特定的 Hard Rule 安全閘門。
+- **OmniRoute：** CodeQL （棘輪警報= 0）、gitleaks（`[extend] useDefault=true` —關鍵！）、 SonarQube、自訂安全規則（公共信用、錯誤助手、路由保護成員資格、路由驗證）。
+- **通用的：** SAST (CodeQL/Sonar/semgrep) 帶有警報棘輪+秘密掃描器**繼承的預設規則集**（覆蓋預設=盲的自訂設定） +專案特定的硬規則安全閘。
 
-### 7. 供應鏈（相依套件）
+### 7.供應鏈（依賴關係）
 
-- **OmniRoute：**osv-scanner + npm-audit + Trivy + Dependabot（SCA）、license-checker（SPDX 允許清單）、lockfile-lint（HTTPS+sha512+registry）、`check-deps` 防 slopsquatting（允許清單 + 套件存在時間 ≥72h）。
-- **通用方案：**多來源 SCA + 授權條款允許清單 + lockfile 完整性檢查 + 具備套件存在時間／typosquatting 檢查的相依套件允許清單 + 分組更新機器人。
+- **OmniRoute：** osv-scanner + npm-audit + Trivy + Dependabot (SCA)、許可證檢查器 (SPDX名單)、lockfile-lint (HTTPS+ sha512 +登錄)、 `check-deps` anti ≥ slopsquatting (白+
+- **通用的：**多源SCA +許可證白名單+鎖定檔案完整性檢查+依賴性白名單，使用age/typosquatting檢查+分組更新機器人。
 
-### 8. 供應鏈（建置與發布）
+### 8.供應鏈（建置與發布）
 
-- **OmniRoute：**SBOM（CycloneDX + syft）、SLSA 溯源證明（`--provenance`）、OpenSSF Scorecard（每週）、工作流程強化（zizmor：artipacked→`persist-credentials:false`、快取污染、權杖權限）。
-- **通用方案：**發布時產生 SBOM + 經簽署的溯源證明（SLSA L2+）+ 排程執行 Scorecard + 強化所有工作流程（最小權限權杖、非推送者的 checkout 不保留憑證、actions 以 SHA 固定版本）。
+- **OmniRoute：** SBOM (CycloneDX + syft)、 SLSA出處 (`--provenance`)、 OpenSSF記分卡（每週）、工作流程強化（zizmor：artipacked → `persist-credentials:false`、快取中毒、令牌權限）。
+- **通用的：**發佈時產生SBOM +簽章來源 (SLSA L2 +) +計畫記分卡+強化所有工作流程（最小權限令牌、非推送結帳時沒有持久憑證、由SHA固定的操作）。
 
-### 9. 契約與 API
+### 9. 合約和API
 
-- **OmniRoute：**oasdiff（OpenAPI 破壞性變更）、schemathesis（每晚執行契約模糊測試）、openapi-coverage（已文件化路由百分比，棘輪值 38.3%）、openapi-security-tiers（規格與路由防護）。
-- **通用方案：**破壞性變更契約差異比對（oasdiff/buf）+ 根據規格進行屬性式模糊測試（schemathesis）+ 採用棘輪機制的文件覆蓋率 + 規格↔程式碼一致性。
+- **OmniRoute：** oasdiff（重大變更OpenAPI）、schemathesis（每晚合約模糊）、openapi-coverage（% 記錄的路由，棘輪 38.3%）、openapi-security-tiers（規格 vs 路由保護）。
+- **通用的：**重大變更合約差異 (oasdiff/buf) +基於屬性的模糊測試規範（架構） +棘輪文件涵蓋範圍+規範↔程式碼一致性。
 
-### 10. 文件與 i18n（防腐化）
+### 10. Docs & i18n（防腐）
 
-- **OmniRoute：**docs-sync（鏡像版本）、docs-counts-sync（文件與程式碼中的數值）、env-doc-sync、doc-links、fabricated-docs、cli-i18n、i18n-ui-coverage（`--threshold=65` + 棘輪值 80.1%）。
-- **通用方案：**同步文件與程式碼之間的版本／數值／環境變數（以閘門驗證，而非信任）+ 驗證內部連結 + 採用棘輪機制的 i18n 覆蓋率。
+- **OmniRoute：** docs-sync（鏡像版本）、docs-counts-sync（文件與程式碼中的數字）、env-doc-sync、doc-links、fabric-docs、 cli-i18n、 i18n-ui-coverage （`--threshold=65` +棘輪 80.1%）。
+- **通用的：**文件和程式碼之間同步versions/counts/env-vars （門，而不是信任） +驗證內部連結+加強 i18n 覆蓋範圍。
 
-### 11. 防幻覺／一致性（罕見類別）
+### 11.抗幻覺/一致性（罕見類別）
 
-- **OmniRoute：**known-symbols（字串分派 ⇒ 實際存在的符號）、provider-consistency、fetch-targets（用戶端 fetch ⇒ 真實路由）、docs-symbols、db-rules（Hard Rules #2/#5）、migration-numbering。
-- **通用方案：**針對每個「重複的真實來源」（registry、字串分派、跨層參照），建立能證明雙方相符的閘門。藉此捕捉類型檢查／測試無法發現的腐化。
+- **OmniRoute：**已知符號（字串調度⇒生活符號）、提供者一致性、取得目標（客戶端取得⇒真實路徑）、文件符號、資料庫規則（硬規則#2/#5）、遷移編號。
+- **通用的：**對於每個「重複的事實來源」（註冊表、字串調度、跨層引用），都有一個證明雙方匹配的門。抓住了typecheck/test沒有抓到的爛攤子。
 
-### 12. 韌性與領域（產品特定）
+### 12. 彈性和領域（特定於產品）
 
-- **OmniRoute：**chaos（故障注入）、heap-growth（記憶體洩漏）、k6（長時間負載測試）、promptfoo+garak（LLM 紅隊測試 OWASP LLM Top 10）、3 項韌性法則（斷路器／冷卻期／鎖定）。
-- **通用方案：**找出**你的**領域所面臨的失效模式，並為每一種模式設置閘門（即使只在每晚執行）。對 AI 應用程式：執行提示注入紅隊測試。對分散式系統：執行混沌測試 + 洩漏測試 + 長時間負載測試。
+- **OmniRoute：** Chaos（故障注入）、heap-growth（洩漏）、k6（soak）、promptfoo + garak（LLM red-team OWASP LLM Top 10）、3 個彈性法則（circuit-breaker/cooldown/lockout）。
+- **通用的：**識別故障模式**你的**每個域都有一個門（即使是夜間）。對於AI應用程式：注入 red-team。對於分散式系統：chaos + Leak + Soak。
 
 ---
 

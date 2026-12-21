@@ -4,9 +4,9 @@
 
 ---
 
-> **Quelle der Wahrheit:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Letzte Aktualisierung:** 28.06.2026 — v3.8.40
+> **Quelle der Wahrheit:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute erfasst den von Denkmodusmodellen erzeugten Assistenten- `reasoning_content` und gibt ihn transparent bei Multiturn-Anfragen wieder, wenn der Upstream-Anbieter dies benötigt. Dies eliminiert die HTTP 400-Fehler, die strenge Anbieter auslösen, wenn im Gesprächsverlauf eines Kunden die Argumentation des vorherigen Zugs fehlt.
+OmniRoute erfasst den von Denkmodusmodellen erzeugten Assistenten- `reasoning_content` und gibt ihn transparent bei Multiturn-Anfragen wieder, wenn der Upstream-Anbieter dies benötigt. Dies eliminiert die HTTP 400-Fehler, die strenge Anbieter auslösen, wenn im Gesprächsverlauf eines Kunden die Argumentation des vorherigen Zuges fehlt.
 
 ## Warum das existiert
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) gibt an den Anrufer gebundene undurchsichtige Argumentation (
 - Alle `muse-code` Anfragen umgehen Lese- und Schreibvorgänge im semantischen Cache, einschließlich Streaming-Schreibvorgängen, sodass zwischengespeicherte undurchsichtige Ausgaben keinen anderen Sitzungseigentümer erhalten können.
 
 Regressionswächter: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` und `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Fortsetzen eines Cut-Streams am nächsten Ziel (Opt-in)
+
+Eine Combo schreibt ein Streaming-Ziel fest, sobald sie eine Ausgabe erzeugt hat, sodass ein Schnitt, der später kommt, als Fehler beim Client ankommt. Bei aktivierten Kombos kann die Kombo selbst die Antwort bei ihrem nächsten Ziel fortsetzen. Dies ist unabhängig vom obigen Argumentationscache (es wird nie in ihn geschrieben) und von der Wiederherstellung auf demselben Ziel in `open-sse/services/streamRecovery.ts`.
+
+- **Aktivieren:** das Feature-Flag `COMBO_STREAM_CHECKPOINT_ENABLED` (Standard).** aus** ) und, in den Combos** eigen** config, `resumeStreamFromCheckpoint: true` plus ein nicht leeres `reasoningCheckpointProviders`. Die Standardeinstellungen → Combo gewähren niemals eines von beiden.
+- **Umfang:** eine Streaming-Single-Choice-Chat-Abschlussanfrage mit einem Nur-Text-Verlauf (keine Tools, Tool-Ergebnisse oder Medien), keiner gebundenen Sitzung oder angehefteten Modell, sequenziellem Versand (keine Absicherung, kein geschütztes Prioritätsziel) und einem späteren Ziel, dessen Anbieter aufgeführt ist. Alles andere behält das heutige Verhalten bei. Antworten, Nachrichten und native Gemini -Streams werden nicht fortgesetzt.
+- **Kontrollpunkt:** Während der Stream fließt, wird jedes vollständige Ereignis unverändert weitergeleitet und sein Text und seine einfache Begründung bleiben im Speicher (höchstens).** 64 KiB** , nie geloggt). Signierte, verschlüsselte oder versteckte Argumente markieren den Prüfpunkt als unvollständig und ein unvollständiger Prüfpunkt wird niemals weitergeleitet.
+- **Der Schnitt:** der `stream_error` Frame des Gateways, ein Transportfehler oder ein Body, der ohne Terminal endet. Dieser Fehler wird zurückgehalten, bis die Combo weiß, ob die Wiederaufnahme funktioniert hat. Ein Tool-Aufruf, eine Ablehnung, mehrere Auswahlmöglichkeiten, ein legitimes Terminal, eine Client-Trennung oder irgendein Frame, den die Combo nicht erkennt, beendet den Anspruch: Der Stream läuft unverändert weiter.
+- **Der Ersatz:** eine Entsendung zum nächsten aufgelisteten Ziel, das die normalen Tore der Combo zulassen, unter Verwendung eines Slots des gemeinsamen Versuchsbudgets und ohne Combo-, Familien- oder Transportwiederholung. Es erhält den gelieferten Text und die Begründung als zitierte nicht vertrauenswürdige Daten in einer führenden Systemnachricht (anmeldeinformationsförmige Zeichenfolgen redigiert) und eine genaue** Anker** : die letzten 64 Codepunkte des gelieferten Textes. Wenn kein Text geliefert wurde, antwortet der Ersatz einfach aus der Begründung.
+- **Die Naht:** die gesamte Ersetzung wird zuerst gelesen (höchstens).** 64 KiB** Und** 30 s** aus dem Schnitt) und muss über ein bekanntes Terminal (`stop` oder `length`), keinen Tool-Aufruf und eine einzige Auswahl verfügen. Wenn der Text übermittelt wurde, müssen seine ersten Zeichen genau dem Anker entsprechen (keine Unicode- oder Leerzeichen-Normalisierung); Das Echo wird einmal entfernt. Der Client empfängt dann nur die Wörter nach dem Anker, in der Identität (`id`, `model`, `created`) des Streams, den er bereits gelesen hat, einen Terminalblock, den Verwendungstrailer des Ersatzes, falls er einen gesendet hat, und ein einzelnes `[DONE]`. Die eigene Begründung des Ersatzmannes wird nicht weitergegeben.
+- **Wenn es nicht funktioniert:** Kein aufgeführtes Ziel, ein fehlender Anker, ein fehlerhafter oder überdimensionierter Ersatz oder ein unvollständiger Prüfpunkt. Der Client behält das Präfix, das er bereits hat, und erhält den ursprünglichen, bereits bereinigten Fehler.
+- **Vorrang:** Wenn die Wiederherstellung des gleichen Ziels den Schnitt bereits behoben hat, sieht die Combo keinen Schnitt und unternimmt nichts. Bei einem Schnitt kann die Combo fortgesetzt werden. Die Wiederaufnahme der Combo hat Vorrang vor der Mid-Stream-Fortsetzung mit demselben Ziel (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): Die Combo markiert den Versand mit einem internen Textfeld, das vor der Upstream-Anfrage entfernt wird, und der Upstream-Handler überspringt diese Fortsetzung (ein Wiederholungsversuch, bevor eine Ausgabe unbeeinflusst bleibt).
+- **Buchhaltung:** Jeder echte Versuch, einschließlich eines Ersatzes, der für den Kunden nichts bringt, wird über den normalen Einzelmodellpfad gesendet und als Kombinationsanforderung aufgezeichnet.
+
+Regressionswächter: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Siehe auch
 

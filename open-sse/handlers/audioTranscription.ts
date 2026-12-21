@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { audioErrorResponse, upstreamErrorResponse } from "../utils/audioResponse.ts";
 import { Buffer } from "node:buffer";
@@ -33,9 +34,14 @@ import {
   geminiLiveTranscribe,
 } from "../executors/geminiLiveTranscribe.ts";
 import { errorResponse } from "../utils/error.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { isJsonObject } from "../utils/kieTask.ts";
 import { handleOpenRouterTranscription } from "./openrouterTranscription.ts";
+import { handleMiniMaxTranscription } from "./minimaxTranscription.ts";
 import {
   buildCloudflareTranscriptionUrl,
   cloudflareNova3ToVerboseJson,
@@ -44,6 +50,7 @@ import {
   resolveCloudflareAccountId,
 } from "./cloudflareWorkersAiTranscription.ts";
 import { handleGrokTranscription } from "./grokMedia.ts";
+import { handleCodexTranscription, type RunCodexTranscription } from "./codexTranscription.ts";
 import { handleSyntxTranscription } from "./syntxAudio.ts";
 import {
   hasTranscriptionInput,
@@ -54,6 +61,9 @@ import {
 type TranscriptionCredentials = {
   apiKey?: string;
   accessToken?: string;
+  connectionId?: string;
+  refreshToken?: string;
+  expiresAt?: string | null;
   /** Account-scoped providers (Cloudflare Workers AI) read their account id here. */
   accountId?: string;
   providerSpecificData?: Record<string, unknown> | null;
@@ -125,6 +135,26 @@ function resolveAudioContentType(file: Blob & { name?: unknown }): string {
 function readFormString(formData: FormData | undefined, key: string): string {
   const value = formData?.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+const timestampGranularitySchema = z.enum(["word", "segment"]);
+
+function readOpenAiTimestampGranularities(formData: FormData): string[] {
+  if (formData.get("response_format") !== "verbose_json") return [];
+
+  const values = [
+    ...formData.getAll("timestamp_granularities[]"),
+    ...formData.getAll("timestamp_granularities"),
+  ];
+  const granularities = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    for (const part of value.split(",")) {
+      const parsed = timestampGranularitySchema.safeParse(part.trim().toLowerCase());
+      if (parsed.success) granularities.add(parsed.data);
+    }
+  }
+  return [...granularities];
 }
 
 /**
@@ -399,8 +429,9 @@ async function handleAssemblyAITranscription(providerConfig, file, modelId, toke
 async function handleGladiaTranscription(providerConfig, file, modelId, token) {
   const authHeaders = buildAuthHeaders(providerConfig, token);
 
-  // Step 1: Upload the audio file (multipart/form-data)
-  const { body: uploadBody, contentType: uploadCT } = await buildMultipartBody(file, {});
+  // Step 1: Upload the audio file (multipart/form-data). Gladia reads the file from the
+  // "audio" field; any other name is a 400 "Missing audio file".
+  const { body: uploadBody, contentType: uploadCT } = await buildMultipartBody(file, {}, "audio");
   const uploadRes = await fetch("https://api.gladia.io/v2/upload", {
     method: "POST",
     headers: { ...authHeaders, "Content-Type": uploadCT },
@@ -973,14 +1004,27 @@ async function pollSpeechmaticsJob(jobUrl, authHeaders) {
  * the requested transcription options. Streaming (real-time WebSocket) mode is
  * out of scope for v1 — this handler only implements batch (REST) transcription.
  */
-async function handleSpeechmaticsTranscription(providerConfig, file, modelId, token) {
+async function handleSpeechmaticsTranscription(
+  providerConfig,
+  file,
+  modelId,
+  token,
+  formData?: FormData
+) {
   const authHeaders = buildAuthHeaders(providerConfig, token);
   const baseUrl = providerConfig.baseUrl.replace(/\/$/, "");
 
-  // Step 1: submit the job — multipart body with "data_file" (audio) + "config" (JSON)
+  // Step 1: submit the job — multipart body with "data_file" (audio) + "config" (JSON).
+  // Speechmatics rejects a config without transcription_config.language; "auto" asks it
+  // to identify the language when the request names none.
+  const requestedLanguage = formData?.get("language");
+  const language =
+    typeof requestedLanguage === "string" && requestedLanguage.trim()
+      ? requestedLanguage.trim()
+      : "auto";
   const config = JSON.stringify({
     type: "transcription",
-    transcription_config: { operating_point: speechmaticsOperatingPoint(modelId) },
+    transcription_config: { language, operating_point: speechmaticsOperatingPoint(modelId) },
   });
   const { body, contentType } = await buildMultipartBody(file, { config }, "data_file");
 
@@ -1050,6 +1094,21 @@ function resolveTranscriptionToken(
   return credentials?.apiKey || credentials?.accessToken;
 }
 
+function validateTranscriptionInput(formData: FormData): string | Response {
+  const model = formData.get("model");
+  if (typeof model !== "string" || !model) {
+    return errorResponse(400, "model is required");
+  }
+  // Report unsafe syntax explicitly instead of treating it as an unknown provider.
+  if (hasUnsafeModelIdSyntax(model)) {
+    return errorResponse(400, "Invalid model ID");
+  }
+  if (!hasTranscriptionInput(formData)) {
+    return errorResponse(400, "file is required");
+  }
+  return model;
+}
+
 /**
  * Handle audio transcription request
  *
@@ -1065,6 +1124,7 @@ export async function handleAudioTranscription({
   resolvedModel = null,
   remoteMediaFetcher = null,
   signal = null,
+  runCodexAccounts,
 }: {
   formData: FormData;
   credentials?: TranscriptionCredentials | null;
@@ -1072,37 +1132,36 @@ export async function handleAudioTranscription({
   resolvedModel?: string | null;
   /** SSRF-hardened downloader for `url` input, injected by the API route. */
   remoteMediaFetcher?: RemoteMediaFetcher | null;
-  /** Client request abort signal; kills spawned helpers (Gemini Live ffmpeg) on disconnect. */
+  /** Client request abort signal; kills spawned helpers on disconnect. */
   signal?: AbortSignal | null;
+  runCodexAccounts?: RunCodexTranscription;
 }): Promise<Response> {
-  const model = formData.get("model");
-  if (typeof model !== "string" || !model) {
-    return errorResponse(400, "model is required");
-  }
-  // #15067 made the registry parser refuse unsafe ids (dot segments, encoded
-  // delimiters); name the real reason instead of "No transcription provider found".
-  if (hasUnsafeModelIdSyntax(model)) {
-    return errorResponse(400, "Invalid model ID");
-  }
-
-  // Preserve file-only behavior; URL-only audio is resolved after credentials.
-  if (!hasTranscriptionInput(formData)) {
-    return errorResponse(400, "file is required");
-  }
+  const model = validateTranscriptionInput(formData);
+  if (typeof model !== "string") return model;
 
   // Use pre-resolved provider/model from route handler if available (supports dynamic provider_nodes).
-  let providerConfig = resolvedProvider;
-  let modelId = resolvedModel;
-  if (!providerConfig) {
-    const parsed = parseTranscriptionModel(model);
-    providerConfig = parsed.provider ? getTranscriptionProvider(parsed.provider) : null;
-    modelId = parsed.model;
-  }
+  const [providerConfig, modelId] = resolveTranscriptionTarget(
+    model,
+    resolvedProvider,
+    resolvedModel
+  );
 
   if (!providerConfig) {
     return errorResponse(
       400,
       `No transcription provider found for model "${model}". Available: openai, openrouter, groq, deepgram, assemblyai, nvidia, huggingface, qwen, gladia, rev-ai, speechmatics, gemini`
+    );
+  }
+
+  if (providerConfig.format === "codex-stt") {
+    // The route's Codex account runner resolves the proxy separately for each attempt.
+    return handleCodexTranscription(
+      providerConfig,
+      formData,
+      modelId,
+      credentials ?? null,
+      signal,
+      runCodexAccounts
     );
   }
 
@@ -1119,9 +1178,36 @@ export async function handleAudioTranscription({
     remoteMediaFetcher ?? undefined
   );
   if ("response" in resolvedFile) return resolvedFile.response;
-  const file = resolvedFile.file;
 
+  return runWithAssignedConnectionProxy(
+    credentials?.connectionId,
+    () =>
+      transcribeAudio(
+        providerConfig,
+        modelId,
+        token,
+        resolvedFile.file,
+        formData,
+        credentials,
+        signal
+      ),
+    () => audioErrorResponse(ASSIGNED_PROXY_UNAVAILABLE.status, ASSIGNED_PROXY_UNAVAILABLE.error)
+  );
+}
+
+async function transcribeAudio(
+  providerConfig: AudioProvider,
+  modelId: string | null,
+  token: string | null | undefined,
+  file: Blob & { name?: unknown },
+  formData: FormData,
+  credentials: TranscriptionCredentials | null | undefined,
+  signal: AbortSignal | null
+): Promise<Response> {
   // Route to provider-specific handler
+  if (providerConfig.format === "minimax-asr") {
+    return handleMiniMaxTranscription(providerConfig, file, modelId, token, formData, signal);
+  }
   if (providerConfig.format === "gemini-live") {
     return handleGeminiLiveTranscription(
       providerConfig,
@@ -1207,7 +1293,7 @@ export async function handleAudioTranscription({
   }
 
   if (providerConfig.format === "speechmatics") {
-    return handleSpeechmaticsTranscription(providerConfig, file, modelId, token);
+    return handleSpeechmaticsTranscription(providerConfig, file, modelId, token, formData);
   }
 
   if (providerConfig.format === "openrouter-stt") {
@@ -1224,13 +1310,7 @@ export async function handleAudioTranscription({
 
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy
   const extraFields: Record<string, string> = {};
-  for (const key of [
-    "language",
-    "prompt",
-    "response_format",
-    "temperature",
-    "timestamp_granularities[]",
-  ]) {
+  for (const key of ["language", "prompt", "response_format", "temperature"]) {
     const val = formData.get(key);
     if (val !== null && val !== undefined) {
       extraFields[key] = String(val);
@@ -1240,6 +1320,7 @@ export async function handleAudioTranscription({
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId,
     ...extraFields,
+    "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 
   try {
@@ -1264,4 +1345,14 @@ export async function handleAudioTranscription({
     const error = err instanceof Error ? err : new Error(String(err));
     return audioErrorResponse(500, `Transcription request failed: ${error.message}`);
   }
+}
+
+function resolveTranscriptionTarget(
+  model: string,
+  provider: AudioProvider | null,
+  resolvedModel: string | null
+): [AudioProvider | null, string | null] {
+  if (provider) return [provider, resolvedModel];
+  const parsed = parseTranscriptionModel(model);
+  return [parsed.provider ? getTranscriptionProvider(parsed.provider) : null, parsed.model];
 }

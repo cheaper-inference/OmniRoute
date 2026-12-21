@@ -13,7 +13,7 @@ afterEach(() => setThinkingBudgetConfig(DEFAULT_THINKING_CONFIG));
 
 function request(complex = false): Record<string, unknown> {
   return {
-    model: "agnes-2.5-flash",
+    model: "agnes-3.0-flash",
     messages: Array.from({ length: complex ? 201 : 1 }, () => ({
       role: "user",
       content: "say pong",
@@ -88,7 +88,7 @@ test("explicit effort does not override strip, custom or passthrough mode policy
 });
 
 for (const explicit of [true, false]) {
-  test(`translator to executor sends ${explicit ? "explicit high" : "automatic max"} to Agnes`, async (t) => {
+  test(`translator to executor sends ${explicit ? "explicit high" : "automatic xhigh"} to Agnes`, async (t) => {
     setThinkingBudgetConfig({ mode: ThinkingMode.ADAPTIVE, effortLevel: "high" });
     const body = {
       ...request(true),
@@ -105,22 +105,22 @@ for (const explicit of [true, false]) {
     const translated = translateRequest(
       "openai",
       "openai",
-      "agnes-2.5-flash",
+      "agnes-3.0-flash",
       body,
       false,
       null,
       "agnes"
     );
     const result = await new DefaultExecutor("agnes").execute({
-      model: "agnes-2.5-flash",
+      model: "agnes-3.0-flash",
       body: translated,
       stream: false,
       credentials: { apiKey: "test-only-16662" },
     });
     assert.equal(result.response.status, 200);
     assert.ok(outbound, "the executor must dispatch through the mocked transport");
-    assert.equal(outbound.reasoning_effort, explicit ? "high" : "max");
-    assert.equal(outbound.model, "agnes-2.5-flash");
+    assert.equal(outbound.reasoning_effort, explicit ? "high" : "xhigh");
+    assert.equal(outbound.model, "agnes-3.0-flash");
   });
 }
 
@@ -160,7 +160,7 @@ for (const scenario of [
   {
     name: "provider capability normalization",
     source: "openai",
-    hint: { reasoning_effort: "xhigh" },
+    hint: { reasoning_effort: "ultra" },
     expected: "max",
   },
 ]) {
@@ -182,14 +182,14 @@ for (const scenario of [
     const translated = translateRequest(
       scenario.source,
       "openai",
-      "agnes-2.5-flash",
+      "agnes-3.0-flash",
       body,
       false,
       null,
       "agnes"
     );
     const result = await new DefaultExecutor("agnes").execute({
-      model: "agnes-2.5-flash",
+      model: "agnes-3.0-flash",
       body: translated,
       stream: false,
       credentials: { apiKey: "test-only-16662" },

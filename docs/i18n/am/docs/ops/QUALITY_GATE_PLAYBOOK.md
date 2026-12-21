@@ -93,71 +93,69 @@
 
 ---
 
-## ክፍል 3 — የጥራት ማረጋገጫ ነጥቦች የተሟላ ካታሎግ (በማንኛውም ስታክ ላይ የሚሠራ)
+## ክፍል 3 — የተሟላ የጥራት ማረጋገጫ ነጥቦች ካታሎግ (ተንቀሳቃሽ)
 
-ከታች ያሉት 12 ምድቦች እንደገና ጥቅም ላይ ሊውል በሚችል መልኩ የቀረበው "የጥራት ሥርዓት" ናቸው። እያንዳንዱ ምድብ
-**ዓላማውን** (ምንን መጠበቅ እንዳለበት)፣ **የምንጠቀምባቸውን መሣሪያዎች** እና በማንኛውም ስታክ ላይ ተመሳሳዩን ለመተግበር የሚያስችለውን **ከመሣሪያ ነፃ የሆነ አቻ አቀራረብ**
-ይዘረዝራል።
+ከታች ያሉት 12 ምድቦች በድጋሚ ጥቅም ላይ በሚውል መልኩ "የጥራት ስርዓት" ናቸው. እያንዳንዱ ይዘረዝራል** ዓላማ** (ምን መጠበቅ እንዳለበት)፣ የ** የምንጠቀምባቸው መሳሪያዎች** እና የ** መሳሪያ-አግኖስቲክ አቻ** በማንኛውም ቁልል ላይ ለመድገም.
 
-### 1. ቅጥ እና ቅርጸት (ውጤቱ የማይለዋወጥ፣ ፈጣን)
+### 1. ዘይቤ እና ቅርጸት (የሚወስን ፣ ፈጣን)
 
-- **OmniRoute:** Prettier + ESLint በ lint-staged (pre-commit) በኩል፣ 2-spaces/double-quotes/100col።
-- **አጠቃላይ:** በራስ-ሰር ሊያስተካክል የሚችል አንድ formatter + አንድ linter፣ በ staged files ላይ በ pre-commit የሚሠሩ።
+- **OmniRoute:** Prettier + ESLint በlint-staged (ቅድመ-ቁርጠኝነት)፣ 2-spaces/double-quotes/100col.
+- **አጠቃላይ፡** አንድ በራስ-የሚስተካከል ፎርማት + አንድ linter፣ በቅድመ-አደራደር ፋይሎች ላይ እየሄደ።
 
 ### 2. ዓይነቶች
 
-- **OmniRoute:** `typecheck:core` (አጋጅ) + `typecheck:noimplicit:core` (አማካሪ) + `type-coverage` ratchet 92.17% + የእያንዳንዱ ፋይል any-budget።
-- **አጠቃላይ:** በ CI ውስጥ ጥብቅ typecheck + ወደኋላ እንዳይመለስ የተገደበ type-coverage መለኪያ + የእያንዳንዱ ፋይል `any`/escape-hatch በጀት።
+- **OmniRoute:** `typecheck:core` (ማገድ) + `typecheck:noimplicit:core` (ምክር) + `type-coverage` ratchet 92.17% + በፋይል ማንኛውንም በጀት።
+- **አጠቃላይ፡** ጥብቅ የታይፕ ቼክ በ CI + ደረጃ የተሰጠው ዓይነት ሽፋን ሜትሪክ + በፋይል `any`/የማምለጫ-hatch በጀት።
 
 ### 3. ሙከራዎች (ጥንካሬ)
 
-- **OmniRoute:** 2 የማይደራረቡ runners (Node native + vitest)፣ 8 shards፣ አጠቃላይ coverage 60/60/60/60 + ratchet ~76% + **ለወሳኝ modules 8 የእያንዳንዱ module ዝቅተኛ ወሰኖች** + የምሽት property tests + የምሽት **mutation testing**።
-- **አጠቃላይ:** test runner(s) + **ፍጹም** coverage ዝቅተኛ ወሰን (ዜሮ እንዳይሆን) + coverage **ratchet** (ወደኋላ እንዳይመለስ) + **ከፍተኛ አደጋ ላለው ኮድ የእያንዳንዱ module ዝቅተኛ ወሰኖች** (የGoodhart ችግርን ለመከላከል) + ለንጹሕ logic property-based ሙከራ + የሙከራ ጥራት ትክክለኛ መለኪያ የሆነ የምሽት **mutation testing**።
+- **OmniRoute:** 2 ተደራራቢ ያልሆኑ ሯጮች (የኖድ ቤተኛ + vitest)፣ 16 ዩኒት ሻርዶች፣ ዓለም አቀፍ ሽፋን 60/60/60/60 + ratchet ~ 76% +** ለወሳኝ ሞጁሎች 8 በአንድ ሞጁል ወለሎች** + የምሽት ንብረት ሙከራዎች +** ሚውቴሽን ሙከራ** በምሽት.
+- **አጠቃላይ፡** የፈተና ሯጭ(ዎች) +** ፍጹም** የሽፋን ወለል (ፀረ-ዜሮ) + ሽፋን** አይጥ** (ፀረ-ሪግሬሽን) +** ለከፍተኛ አደጋ ኮድ በአንድ ሞዱል ወለሎች** (ፀረ-ጉድሃርት) + ንብረት ላይ የተመሰረተ ለንፁህ አመክንዮ +** ሚውቴሽን ሙከራ** የምሽት እንደ እውነተኛ የሙከራ ጥራት መለኪያ።
 
-### 4. የሙከራ ፖሊሲ (ሥርዓቱን እንዳይጭበረበር)
+### 4. የሙከራ ፖሊሲ (ፀረ-ጨዋታ)
 
-- **OmniRoute:** `pr-test-policy` (የምርት ኮድ ሙከራ ይፈልጋል)፣ `check-test-masking` (የተዳከሙ asserts ያግዳል)፣ `pr-evidence` (የስኬት መግለጫ የማስረጃ block ይፈልጋል)፣ `test-discovery` (እያንዳንዱ ሙከራ በ runner እንዲሰበሰብ ያደርጋል)።
-- **አጠቃላይ:** "አዲስ ኮድ ⇒ አዲስ ሙከራ" gate + assert-removed/tautology detector + የማስረጃ መስፈርት (TDD ወይም living test) + ከ globs ውጭ የተተወ ሙከራ እንዳይኖር ዋስትና።
+- **OmniRoute:** `pr-test-policy` (የፕሮድ ኮድ ፈተናን ይፈልጋል)፣ `check-test-masking` (የተዳከሙ ማስረጃዎችን ያግዳል)፣ `pr-evidence` (የስኬት ጥያቄ ማስረጃ ብሎክ ያስፈልገዋል)፣ `test-discovery` (እያንዳንዱ ሯጭ የሚሰበሰበው ሙከራ)።
+- **አጠቃላይ፡** "አዲስ ኮድ ⇒ አዲስ ፈተና" በር + assert-removed/tautology ማወቂያ + ማስረጃ መስፈርት (TDD ወይም ሕያው ፈተና) + ምንም ፈተና ከግሎብስ ውጭ ወላጅ አልባ አይደለም ዋስትና.
 
-### 5. ውስብስብነት እና የኮድ ጤንነት (ratchets)
+### 5. ውስብስብነት እና ኮድ ጤና (ራትቼስ)
 
-- **OmniRoute:** ESLint-warnings (3769↓)፣ jscpd duplication (5.72%↓)፣ cyclomatic+max-lines complexity (1800↓)፣ cognitive complexity sonarjs (753↓)፣ dead-code/unused-exports knip (339↓)፣ የእያንዳንዱ ፋይል file-size (የተቆለፈ፣ መቀነስ ብቻ)፣ circular-deps (ብጁ Tarjan፣ አጋጅ)።
-- **አጠቃላይ:** እያንዳንዱን የጤንነት መለኪያ ratchet ማድረግ (ማስጠንቀቂያዎች፣ ድግግሞሽ፣ cyclomatic **እና** cognitive complexity፣ dead code፣ file size፣ import cycles)። አቅጣጫው ሁልጊዜ "ወደኋላ አትመለስ" ነው።
+- **OmniRoute:** ESLint-ማስጠንቀቂያዎች (3769 ↓)፣ jscpd ብዜት (5.72%↓)፣ cyclomatic + max-line complexity (1800 ↓)፣ የግንዛቤ ውስብስብነት ሶናርጅስ (753 ↓)፣ dead-code/unused-exports knip (339 ↓)፣ በፋይል-ፍሪዘን፣ ሰርከስ-ፕስ (ማቀፊያ) ታርጃን, ማገድ).
+- **አጠቃላይ፡** እያንዳንዱን የጤና መለኪያ (ማስጠንቀቂያዎች፣ ማባዛት፣ ሳይክሎማቲክ) ያንሱ** እና** የእውቀት ውስብስብነት, የሞተ ኮድ, የፋይል መጠን, የማስመጣት ዑደቶች). አቅጣጫ ሁልጊዜ "ወደ ኋላ አትመለስ".
 
-### 6. የማይንቀሳቀስ ደኅንነት (SAST + ሚስጥሮች)
+### 6. የማይንቀሳቀስ ደህንነት (SAST + ሚስጥሮች)
 
-- **OmniRoute:** CodeQL (ratchet alerts = 0)፣ gitleaks (`[extend] useDefault=true` — ወሳኝ!)፣ SonarQube፣ ብጁ የደኅንነት ደንቦች (public-creds፣ error-helper፣ route-guard-membership፣ route-validation)።
-- **አጠቃላይ:** SAST (CodeQL/Sonar/semgrep) ከ alert ratchet ጋር + **የተወረሰ default ruleset** ያለው secrets scanner (default ን የሚተካ custom config = እውርነት) + ለፕሮጀክቱ የተለዩ Hard Rule የደኅንነት gates።
+- **OmniRoute:** CodeQL (ratchet ማንቂያዎች = 0)፣ gitleaks (`[extend] useDefault=true` — ወሳኝ!)፣ SonarQube፣ ብጁ የደህንነት ደንቦች (የህዝብ ክሬዲት፣ ስህተት-ረዳት፣ መስመር ጠባቂ-አባልነት፣ መስመር ማረጋገጫ)።
+- **አጠቃላይ፡** SAST (CodeQL/Sonar/semgrep) ከማንቂያ ratchet + ሚስጥሮች ስካነር ጋር** የወረሱት ነባሪ ደንቦች** (ነባሪው = ዓይነ ስውራን የሚሽረው ብጁ ውቅር) + ፕሮጀክት-ተኮር Hard Rule የደህንነት በሮች።
 
-### 7. የአቅርቦት ሰንሰለት (ጥገኞች)
+### 7. የአቅርቦት ሰንሰለት (ጥገኛዎች)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA)፣ license-checker (SPDX allowlist)፣ lockfile-lint (HTTPS+sha512+registry)፣ `check-deps` anti-slopsquatting (allowlist + ዕድሜ ≥72h)።
-- **አጠቃላይ:** ከብዙ ምንጮች የሚመጣ SCA + license allowlist + lockfile integrity check + የዕድሜ/typosquatting ማረጋገጫ ያለው dependency allowlist + ዝማኔዎችን በቡድን የሚያቀርብ bot።
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA)፣ የፍቃድ አራሚ (SPDX የተፈቀደ ዝርዝር)፣የሎክፋይል-ሊንት (HTTPS+ sha512 + መዝገብ ቤት)፣ `check-deps` ፀረ-ስሎፕስኳቲንግ (የተፈቀደለት + ዕድሜ ≥ 72h)።
+- **አጠቃላይ፡** ባለብዙ-ምንጭ SCA + የፍቃድ ዝርዝር + የመቆለፍ ፋይል ታማኝነት ያረጋግጡ + ጥገኝነት የፈቃድ ዝርዝር ከ age/typosquatting ቼክ + በቡድን የተደራጀ ማሻሻያ bot።
 
-### 8. የአቅርቦት ሰንሰለት (ግንባታ እና ልቀት)
+### 8. የአቅርቦት ሰንሰለት (ግንባታ እና መለቀቅ)
 
-- **OmniRoute:** SBOM (CycloneDX + syft)፣ SLSA provenance (`--provenance`)፣ OpenSSF Scorecard (በየሳምንቱ)፣ workflow ማጠናከር (zizmor: artipacked→`persist-credentials:false`፣ cache-poisoning፣ token-permissions)።
-- **አጠቃላይ:** በ publish ጊዜ SBOM ማመንጨት + የተፈረመ provenance (SLSA L2+) + በመርሐግብር የሚሠራ Scorecard + ሁሉንም workflows ማጠናከር (ዝቅተኛ-መብት tokens፣ non-pusher checkout ላይ የተቀመጡ credentials እንዳይኖሩ፣ actions በ SHA እንዲቆለፉ)።
+- **OmniRoute:** SBOM (CycloneDX + syft)፣ SLSA provenance (`--provenance`)፣ OpenSSF የውጤት ካርድ (በሳምንት)፣ የስራ ፍሰት ማጠንከር (ዚዝሞር፡ በተቀነባበረ → `persist-credentials:false`፣ መሸጎጫ መመረዝ፣ ማስመሰያ-ፍቃዶች)።
+- **አጠቃላይ፡** SBOM በማተም + የተፈረመ ፕሮቬንሽን (SLSA L2 +) + መርሐግብር የተያዘለት የውጤት ካርድ + ሁሉንም የሥራ ፍሰቶች ያጠናክራል (ዝቅተኛው ልዩ ልዩ ምልክቶች፣ የማይገፉ ቼክ መውጣት ላይ ቀጣይ ምስክርነቶች የሉም፣ ድርጊቶች በ SHA የተሰኩ)።
 
-### 9. ውሎች እና API
+### 9. ኮንትራቶች & API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI)፣ schemathesis (የምሽት contract fuzz)፣ openapi-coverage (% የተመዘገቡ routes፣ ratchet 38.3%)፣ openapi-security-tiers (spec ከ route-guard ጋር)።
-- **አጠቃላይ:** breaking-change contract diff (oasdiff/buf) + በ spec ላይ የሚደረግ property-based fuzz (schemathesis) + ወደኋላ እንዳይመለስ የተገደበ የሰነድ coverage + spec↔code ወጥነት።
+- **OmniRoute:** oasdiff (ሰበር-ለውጥ OpenAPI)፣ schemathesis (ኮንትራት fuzz የማታ)፣ openapi-ሽፋን (% በሰነድ የተደገፈ መስመሮች፣ ራትሼት 38.3%)፣ openapi-security-tiers (spec vs route-guard)።
+- **አጠቃላይ፡** ሰበር-ለውጥ ውል ልዩነት (oasdiff/buf) + ንብረት ላይ የተመሠረተ fuzz ከዝርዝር (መርሃግብር) + የተረጋገጠ የሰነድ ሽፋን + spec ↔ ኮድ ወጥነት።
 
-### 10. ሰነዶች እና i18n (እንዳያረጁ)
+### 10. ሰነዶች እና i18n (ፀረ-መበስበስ)
 
-- **OmniRoute:** docs-sync (የተንጸባረቁ versions)፣ docs-counts-sync (በሰነዶች ውስጥ ያሉ numbers ከ code ጋር)፣ env-doc-sync፣ doc-links፣ fabricated-docs፣ cli-i18n፣ i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)።
-- **አጠቃላይ:** versions/counts/env-vars በ docs እና code መካከል ማመሳሰል (gate እንጂ መተማመን አይደለም) + internal links ማረጋገጥ + ወደኋላ እንዳይመለስ የተገደበ i18n coverage።
+- **OmniRoute:** docs-sync (የተንጸባረቁ ስሪቶች)፣ ሰነዶች-ቆጠራዎች-አመሳስል (በሰነዶች vs ኮድ ውስጥ ያሉ ቁጥሮች)፣ env-doc-sync፣ doc-links፣ fabricated-docs፣ cli-i18n፣ i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)።
+- **አጠቃላይ፡** versions/counts/env-vars በሰነዶች እና በኮድ መካከል ያመሳስሉ (በር ፣ እምነት አይደለም) + የውስጥ አገናኞችን ያረጋግጣል + የ i18n ሽፋንን አረጋግጧል።
 
-### 11. ቅዠትን መከላከል / ወጥነት (እምብዛም የማይገኘው ምድብ)
+### 11. ፀረ-ቅዠት / ወጥነት (ብርቅዬ ምድብ)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ በእውን ያለ symbol)፣ provider-consistency፣ fetch-targets (client fetch ⇒ በእውን ያለ route)፣ docs-symbols፣ db-rules (Hard Rules #2/#5)፣ migration-numbering።
-- **አጠቃላይ:** ለእያንዳንዱ "የተደገመ የእውነት ምንጭ" (registry፣ string dispatch፣ cross-layer references)፣ ሁለቱ ወገኖች እንደሚዛመዱ የሚያረጋግጥ gate። typecheck/test የማይይዙትን መበላሸት ይይዛል።
+- **OmniRoute:** የታወቁ ምልክቶች (ሕብረቁምፊ መላኪያ ⇒ ሕያው ምልክት)፣ አቅራቢ-ወጥነት፣ አምጣ-ዒላማዎች (ደንበኛ ማምጣት ⇒ እውነተኛ መንገድ)፣ ሰነዶች-ምልክቶች፣ db-rules (ከባድ ሕጎች #2/#5)፣ ፍልሰት-ቁጥር።
+- **አጠቃላይ፡** ለእያንዳንዱ "የተባዛ የእውነት ምንጭ" (መዝገብ ቤት፣ ሕብረቁምፊ መላኪያ፣ ተሻጋሪ ማጣቀሻዎች)፣ ሁለቱም ወገኖች መመሳሰልን የሚያረጋግጥ በር። typecheck/test የማያደርገውን መበስበስ ይይዛል።
 
-### 12. የመቋቋም ችሎታ እና ዶሜይን (ለምርቱ የተለየ)
+### 12. የመቋቋም ችሎታ እና ጎራ (በምርት-ተኮር)
 
-- **OmniRoute:** chaos (fault-injection)፣ heap-growth (leak)፣ k6 (soak)፣ promptfoo+garak (LLM red-team OWASP LLM Top 10)፣ 3ቱ የመቋቋም ችሎታ ሕጎች (circuit-breaker/cooldown/lockout)።
-- **አጠቃላይ:** የ**እርስዎን** ዶሜይን የብልሽት ሁኔታዎች ለይተው ለእያንዳንዳቸው gate (የምሽት ቢሆንም እንኳ) ይኑርዎት። ለ AI apps፦ injection red-team። ለ distributed systems፦ chaos + leak + soak።
+- **OmniRoute:** ትርምስ (ስህተት-መርፌ)፣ ክምር-እድገት (ማፍሰሻ)፣ k6 (ሶክ)፣ Quickfoo + garak (LLM ቀይ-ቡድን OWASP LLM ከፍተኛ 10)፣ 3ቱ የመቋቋም ህጎች (circuit-breaker/cooldown/lockout)።
+- **አጠቃላይ፡** የ ውድቀት ሁነታዎችን መለየት** ያንተ** ጎራ እና ለእያንዳንዱ በር (በሌሊትም ቢሆን) ይኑሩ። ለ AI መተግበሪያዎች፡ መርፌ ቀይ ቡድን። ለተከፋፈሉ ስርዓቶች፡ ትርምስ + መፍሰስ + soak።
 
 ---
 

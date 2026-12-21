@@ -10,6 +10,7 @@
  * updates the DB, and logs the result.
  */
 
+import { BANNED_OR_EXPIRED_STATUSES as terminalStatuses } from "@/shared/utils/parkedStatus";
 import {
   getProviderConnections,
   getProviderConnectionById,
@@ -19,6 +20,7 @@ import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
 import * as tokenRefresh from "@omniroute/open-sse/services/tokenRefresh.ts";
+import { createProviderLimiter } from "@/lib/providerConcurrencyLimiter";
 import { ROTATION_LOCK_GROUP } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
@@ -38,6 +40,8 @@ import {
   isInRefreshBackoff,
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
+import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
+import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
 const LOG_PREFIX = "[HealthCheck]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
@@ -337,6 +341,15 @@ function getConfiguredBatchSize(): number {
   return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_BATCH_SIZE;
 }
 
+/**
+ * Opt-in cap on proactive refreshes in flight per provider (HEALTHCHECK_PER_PROVIDER_CONCURRENCY).
+ * 0 / unset / invalid = no cap, so the sweep keeps its batch concurrency.
+ */
+function getPerProviderConcurrency(): number {
+  const configured = parseInt(process.env.HEALTHCHECK_PER_PROVIDER_CONCURRENCY || "", 10);
+  return Number.isFinite(configured) && configured > 0 ? configured : 0;
+}
+
 function isEnvFlagEnabled(name: string): boolean {
   const value = process.env[name];
   if (!value) return false;
@@ -530,6 +543,7 @@ export async function sweep(): Promise<number> {
     // prevention intent (Issue #1220) while reducing total sweep time from
     // O(total × staggerMs) to O(total ÷ batchSize × staggerMs).
     const batchSize = Math.min(getConfiguredBatchSize(), total);
+    const runForProvider = createProviderLimiter(getPerProviderConcurrency());
     for (let offset = 0; offset < total; offset += batchSize) {
       const batchEnd = Math.min(offset + batchSize, total);
       const batch: Array<Promise<void>> = [];
@@ -537,9 +551,11 @@ export async function sweep(): Promise<number> {
       for (let i = offset; i < batchEnd; i++) {
         const conn = connections[i];
         batch.push(
-          checkConnection(conn).catch((err: Error) => {
-            logError(`${LOG_PREFIX} Error checking ${conn.name || conn.id}:`, err.message);
-          })
+          runForProvider(String(conn.provider || ""), () => checkConnection(conn)).catch(
+            (err: Error) => {
+              logError(`${LOG_PREFIX} Error checking ${conn.name || conn.id}:`, err.message);
+            }
+          )
         );
       }
 
@@ -584,6 +600,13 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   if (readStoredVerificationUrl(current?.providerSpecificData)) {
     return {};
   }
+  // Nor that a spent balance came back. Kiro answers a dry account with a 402 and the
+  // account is parked as credits_exhausted; resetting it here on the next sweep put it
+  // back in rotation for another 402 every hour until the monthly reset. It stays parked
+  // while the last quota poll still shows the balance spent and the reset still ahead.
+  if (current?.testStatus === "credits_exhausted" && isQuotaStillReportedExhausted(connectionId)) {
+    return {};
+  }
   return {
     testStatus: "active",
     lastError: null,
@@ -615,10 +638,16 @@ export async function checkConnection(conn: any) {
     return;
   }
   if (!conn.isActive) {
-    // #P0: allow expired connections with retry budget remaining to pass
-    // through so transient OAuth failures can self-heal instead of being
-    // permanently skipped. Exhausted retries stay terminal.
-    if (!(conn.testStatus === "expired" && getExpiredRetryCount(conn) < EXPIRED_RETRY_MAX)) {
+    // Inactive connections (e.g. disabled due to quota exhaustion, operator pause,
+    // or rate limit cooldown) must still keep their OAuth credentials refreshed as long as they
+    // have a usable refresh token and are not permanently banned. Otherwise, resting accounts
+    // lose their OAuth session and fail with `invalid_grant` (Refresh token consumed) when reactivated.
+    const isMaintainableOAuth =
+      conn.authType === "oauth" && Boolean(conn.refreshToken) && conn.testStatus !== "banned";
+    const isRetryableExpired =
+      conn.testStatus === "expired" && getExpiredRetryCount(conn) < EXPIRED_RETRY_MAX;
+
+    if (!isMaintainableOAuth && !isRetryableExpired) {
       return;
     }
   }
@@ -649,7 +678,7 @@ export async function checkConnection(conn: any) {
     conn.lastErrorType !== "account_deactivated" &&
     getExpiredRetryCount(conn) < EXPIRED_RETRY_MAX;
   // Skip only banned/expired. Combo pre-skip still hides exhausted rows.
-  const terminalStatuses = new Set(["banned", "expired"]);
+
   if (
     typeof conn.testStatus === "string" &&
     terminalStatuses.has(conn.testStatus.toLowerCase()) &&
@@ -814,6 +843,10 @@ export async function checkConnection(conn: any) {
           ...providerSpecificData,
           copilotToken: copilotResult.token,
           copilotTokenExpiresAt: copilotResult.expiresAt,
+          ...(copilotResult.endpoints?.api ? { copilotApiUrl: copilotResult.endpoints.api } : {}),
+          ...(copilotResult.endpoints?.proxy
+            ? { copilotProxyUrl: copilotResult.endpoints.proxy }
+            : {}),
         };
       }
 
@@ -990,6 +1023,10 @@ export async function checkConnection(conn: any) {
     expiresAt: getEffectiveTokenExpiryIso(conn),
     providerSpecificData: conn.providerSpecificData,
   };
+  // The refresh token the refresh actually presents: when a newer token was stored
+  // after the sweep read this row, the refresh swaps it in before the request. The
+  // write checks below expect this one, read when they run, not the sweep's.
+  const presentedRefreshToken = () => credentials.refreshToken ?? null;
 
   const hideLogs = await shouldHideLogs();
   const { proxyConfig, blocked } = await resolveGuardedProxyConfig(conn.id, conn.provider);
@@ -1025,60 +1062,76 @@ export async function checkConnection(conn: any) {
   let persistedResult: RefreshResultShape | null = null;
   let result: RefreshResultShape | null;
   try {
-    result = await tokenRefresh.getAccessToken(
-      conn.provider,
-      credentials,
-      healthCheckLog,
-      proxyConfig,
-      async (refreshResult: RefreshResultShape) => {
-        const now = new Date().toISOString();
-        const updateData: ConnectionUpdate = {
-          accessToken: refreshResult.accessToken,
-          lastHealthCheckAt: now,
-          ...(await getRefreshRecoveryUpdate(conn.id)),
-          expiredRetryCount: null,
-          expiredRetryAt: null,
-        };
-        if (refreshResult.refreshToken) {
-          updateData.refreshToken = refreshResult.refreshToken;
-        }
-        if (refreshResult.expiresAt) {
-          updateData.expiresAt = refreshResult.expiresAt;
-          updateData.tokenExpiresAt = refreshResult.expiresAt;
-        } else if (refreshResult.expiresIn) {
-          const expiresAt = new Date(Date.now() + refreshResult.expiresIn * 1000).toISOString();
-          updateData.expiresAt = expiresAt;
-          updateData.tokenExpiresAt = expiresAt;
-        } else if (refreshResult.accessToken && refreshResult.expiresAt === null) {
-          updateData.expiresAt = null;
-          updateData.tokenExpiresAt = null;
-        }
-        // Merge new providerSpecificData and ALWAYS clear the refresh circuit
-        // breaker streak on a successful refresh.
-        const mergedProviderData = {
-          ...(conn.providerSpecificData || {}),
-          ...(refreshResult.providerSpecificData || {}),
-        };
-        const clearedProviderData = clearRefreshCircuit(mergedProviderData);
-        if (clearedProviderData !== undefined) {
-          updateData.providerSpecificData = clearedProviderData;
-        } else if (refreshResult.providerSpecificData) {
-          updateData.providerSpecificData = mergedProviderData;
-        }
-        try {
-          await updateProviderConnection(conn.id, updateData);
-        } catch (dbErr) {
-          // DB write failed after successful refresh - log but do not throw.
-          // The outer catch would misclassify this as a network error.
-          logWarn(
-            `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after successful refresh` +
-              ` (${dbErr instanceof Error ? dbErr.message : String(dbErr)}); token not persisted`
-          );
-          return;
-        }
-        // Mark as persisted AFTER the DB write succeeds.
-        persistedResult = refreshResult;
-      }
+    await waitForGoogleRefreshSlot(conn.provider);
+    result = await tokenRefresh.runWithCasGuard(
+      {
+        get expectedRefreshToken() {
+          return presentedRefreshToken();
+        },
+        reread: async () => {
+          const current = await getProviderConnectionById(conn.id);
+          return current?.refreshToken ?? null;
+        },
+      },
+      () =>
+        tokenRefresh.getAccessToken(
+          conn.provider,
+          credentials,
+          healthCheckLog,
+          proxyConfig,
+          async (refreshResult: RefreshResultShape) => {
+            const now = new Date().toISOString();
+            const updateData: ConnectionUpdate = {
+              accessToken: refreshResult.accessToken,
+              lastHealthCheckAt: now,
+              ...(await getRefreshRecoveryUpdate(conn.id)),
+              expiredRetryCount: null,
+              expiredRetryAt: null,
+            };
+            if (refreshResult.refreshToken) {
+              updateData.refreshToken = refreshResult.refreshToken;
+            }
+            if (refreshResult.expiresAt) {
+              updateData.expiresAt = refreshResult.expiresAt;
+              updateData.tokenExpiresAt = refreshResult.expiresAt;
+            } else if (refreshResult.expiresIn) {
+              const expiresAt = new Date(Date.now() + refreshResult.expiresIn * 1000).toISOString();
+              updateData.expiresAt = expiresAt;
+              updateData.tokenExpiresAt = expiresAt;
+            } else if (refreshResult.accessToken && refreshResult.expiresAt === null) {
+              updateData.expiresAt = null;
+              updateData.tokenExpiresAt = null;
+            }
+            // Merge new providerSpecificData and ALWAYS clear the refresh circuit
+            // breaker streak on a successful refresh.
+            const mergedProviderData = {
+              ...(conn.providerSpecificData || {}),
+              ...(refreshResult.providerSpecificData || {}),
+            };
+            const clearedProviderData = clearRefreshCircuit(mergedProviderData);
+            if (clearedProviderData !== undefined) {
+              updateData.providerSpecificData = clearedProviderData;
+            } else if (refreshResult.providerSpecificData) {
+              updateData.providerSpecificData = mergedProviderData;
+            }
+            try {
+              const persistedConnection = await updateProviderConnection(conn.id, updateData, {
+                expectedRefreshToken: presentedRefreshToken(),
+              });
+              if (!persistedConnection) return;
+            } catch (dbErr) {
+              // DB write failed after successful refresh - log but do not throw.
+              // The outer catch would misclassify this as a network error.
+              logWarn(
+                `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after successful refresh` +
+                  ` (${dbErr instanceof Error ? dbErr.message : String(dbErr)}); token not persisted`
+              );
+              return;
+            }
+            // Mark as persisted AFTER the DB write succeeds.
+            persistedResult = refreshResult;
+          }
+        )
     );
   } catch (err) {
     // If onPersist already wrote a successful result, do not overwrite it.
@@ -1248,7 +1301,10 @@ export async function checkConnection(conn: any) {
         };
       }
 
-      await updateProviderConnection(conn.id, updateData);
+      const persistedConnection = await updateProviderConnection(conn.id, updateData, {
+        expectedRefreshToken: presentedRefreshToken(),
+      });
+      if (!persistedConnection) return;
     }
     log(`${LOG_PREFIX} ✓ ${conn.provider}/${getConnectionLogLabel(conn)} refreshed`);
 

@@ -15,304 +15,697 @@ nke otu sistemụ ahụ na-adabereghị na ngwá ọrụ ọ bụla, lee
 
 ---
 
-## Ihe ndekọ ọnụ ụzọ ámá na profaịlụ mmebe
+## Ndepụta Gate na profaịlụ mmezu
 
-### Nbanye onye ochichi
+### Ịnabata onye ga-abụ candidate
 
-CI na Ogo Gates na-arụ ọrụ nke ọ bụla na-ewepụta mkpebi siri ike: `Gate / CI` na `Gate / Quality`. Amụma nnabata mbiputere ha na-edepụta ọrụ ọ bụla dị elu dị ka achọrọ ma ọ bụ ndụmọdụ. Ọrụ achọrọ ga-agarịrị nke ọma: efu, kagbuo, wụsara, echere na nsonaazụ amabeghị enweghị ike ịmepụta PASS. Docs ziri ezi ma ọ bụ naanị katalọgụ nwere ike ime ka ụzọ koodu ghara ịdị irè; a draft PR abụghị onye anabatara. Ihe akara `hotfix` anaghị ahapụ ihe akaebe.
+Usoro ọrụ CI na Quality Gates nke ọ bụla na-ewepụta mkpebi kwụsiri ike: `Gate / CI` na
+`Gate / Quality`. Iwu nnabata ha nwere ụdị nsụgharị na-edepụta ọrụ upstream ọ bụla dị ka nke achọrọ ma ọ bụ nke ndụmọdụ. Ọrụ achọrọ nke metụtara ga-aga nke ọma: nsonaazụ efu,
+kagbuo, gafere, na-echere na nke a na-amaghị enweghị ike iguzobe PASS. Nhazi ziri ezi nke naanị-docs ma ọ bụ naanị-catalog nwere ike ime ka code lane ghara ịdị mkpa;
+PR na-enweghị code ga-akwụ ụgwọ maka ọrụ `test-doc-pinned` (ọnọdụ `pr-without-code`) kama;
+draft PR abụghị candidate a nabatara. Label `hotfix` anaghị ewepụ ihe akaebe.
 
-Usoro ọrụ abụọ a na-ekpuchi PRs n'ime alaka main/release, na-akwali na `main`, izipu akwụkwọ ntuziaka na mmemme otu. Pịa, zipu ma jikọta otu na-eme nhọrọ zuru oke. Nkwanye na `release/**` anaghị ebido ha (2026-10-18): mgbanwe ọ bụla agbagoro matriks na PR ya yana ngwakọta jikọtara ọnụ bụ ọrụ mwepụta-Green (`docs/ops/RUNNER_BOX.md` → Hosted lane). Forks na ndị otu jikọtara ọnụ na-eji ndị ọgba ọsọ akwadoro maka ọrụ na-ahọrọ ndị na-agba ọsọ nke onwe; A ga-enyocharịrị ikike nnabata zuru oke tupu ibugharị.
+Usoro ọrụ abụọ ahụ na-ekpuchi PR ndị na-abanye na alaka main/release, pushes gaa na
+`main`, manual dispatch na ihe omume merge-group. Push, dispatch na merge-group na-eme nhọrọ zuru ezu. Push ndị gara na `release/**` anaghị ebido ha (2026-10-18): mgbanwe ọ bụla agalalarị matrix na PR ya, njikọta e jikọtara ọnụ bụ ọrụ Release-Green
+(`docs/ops/RUNNER_BOX.md` → Hosted lane). Forks na merge groups na-eji hosted runners maka ọrụ ndị ga-ahọrọ self-hosted
+runners; a ghaghị ịchọpụta na hosted capacity zuru ezu tupu rollout.
 
-PR nkịtị na-agba ọsọ ngwa ngwa. Ụzọ `full-code` na `full-code-e2e` nke iwu nnabata (E2E, ntinye, ihe ngwugwu, Electron anwụrụ ọkụ, Bun SQLite, gburugburu ebe obibi na ndị ahịa protocol) na-agba ọsọ naanị na Mergify kwụ n'ahịrị ma ọ bụ na-agba ọsọ: `gh workflow run ci.yml --ref <branch>`.
+PR nkịtị na-eme nhọrọ ngwa ngwa. Lanes `full-code` nke iwu nnabata (package artifact, Electron smoke, Bun SQLite, ecosystem na protocol clients) na-agba naanị na Mergify queue draft ma ọ bụ na run zuru ezu:
+`gh workflow run ci.yml --ref <branch>`. Integration suite (`test-integration`, shards abụọ) hapụrụ lanes ndị ahụ na 2026-11-28 ma na-agba na code PR ọ bụla dị njikere: mgbe ọ na-agba naanị na omni-queue batch, PR nke mebiri integration test na-adị green n'onwe ya ma red na batch.
 
-Nnata JSON ọ bụla na-achọpụta SHA enyochagoro, ịgba ọsọ na mbọ. CLI ahụ na-ajụ ndakọrịta checkout/event SHA. Nnwale usoro ọrụ na-ejikọ ndị otu amụma na listi `needs` ọrụ mkpebi ka ụzọ ọhụrụ ma ọ bụ wepụrụ enweghị ike ịpụ n'obere. Nnata ndị ahụ na-ekpuchi usoro ọrụ nke ha, ọ bụghị mbipụta, ntinye, ma ọ bụ ihe ntinye nke nyocha ndụmọdụ dị adị. Ịkwalite aha nlele abụọ na iwu alaka bụ mgbanwe nhazi dị iche; ịgbakwunye ọrụ ndị a anaghị echebe alaka ụlọ ọrụ.
+Browser E2E (`test-e2e`, shards itoolu, ọnọdụ `e2e-surface`) hapụrụ ha na 2026-11-29 n'ihi otu ihe ahụ: #21442 gbanwere dashboard modal, tụfuo E2E na CI nke ya ma daa spec na omni-queue batch. Run zuru ezu ka na-agba ya maka diff ọ bụla nwere code nke na-abụghị tests-only.
+PR dị njikere na-agba ya, `Gate / CI` na-achọkwa ya, mgbe diff metụrụ E2E surface; PR ndị ọzọ na-atụfu ya. Surface bụ otu classifier output, `e2eSurface`
+(`touchesE2eSurface()` dị na `scripts/quality/classify-pr-changes.mjs`), nke ma job's
+`if` ma admission condition na-agụ. Ọ na-agụ ihe PR gbanwere n'elu base tip: faịlụ nke merge commit nke run na-enyocha, megide first parent ya
+(`scripts/quality/pr-merge-files.mjs`, nke a gafere na `--e2e-surface-from`). Flags ndị ọzọ na-agụ
+`base.sha..head.sha`, na PR dị n'azụ base ya, diff ahụ na-edekwa, n'usoro tụgharịrị, ihe base gbanwere kemgbe branch point (#21344, commits 103 n'azụ: faịlụ 333 megide 8). Mgbe enweghị ike ịgụ ndepụta merge
+commit, `e2eSurface` bụ `true`. Surface ahụ bụ:
 
-### Jikota kwụ n'ahịrị
+- interface ahụ: ngalaba mgbanwe `ui` (`src/app/(dashboard)/**` na
+  `src/shared/components/**`), akụkụ fọdụrụ nke `src/app/**` na-enweghị `src/app/api/**` na-enweghị route handlers (pages ndị dị n'èzí dashboard, layouts, `globals.css`, error
+  pages) na vendored kit `packages/ui-kit/**`, n'ọnọdụ nke ọ bụla na-enweghị tests na
+  documents;
+- entries ndị page ọ bụla na-agafe: `src/proxy.ts` na `src/server/authz/**` (authz
+  pipeline na-ekpebi ohere ịbanye na page ọ bụla, tinyere ụzọ gaa `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (mmelite nke `next`, `react` ma ọ bụ `@playwright/test`
+  na-agbanwe app ma ọ bụ runner nke suite n'onwe ya), `src/i18n/request.ts` na
+  `src/i18n/routeNamespaces.generated.json`, na-enweghị tests na documents ha;
+- faịlụ nke suite n'onwe ya: `tests/e2e/**` na-enweghị faịlụ `*.test.*` dị ebe ahụ (`ecosystem`,
+  `protocol-clients` na `system-failover` bụ nke ọrụ ndị ọzọ; Playwright's `testMatch` bụ
+  `**/*.spec.ts`, ya mere ihe a na-agụ bụ specs na modules dị n'akụkụ ha ndị ha na-import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` na `scripts/dev/run-next-playwright.mjs` (server nke Playwright na-ebido).
 
-Ihe akara `queue` na-eziga PR na kwụ n'ahịrị Mergify (`.mergify.yml`). Mergify na-emepe akwụkwọ PR na ngalaba `mergify/merge-queue/`, CI na-eme nhọrọ n'uju ebe ahụ, yana PR izizi jikọtara mgbe `Gate / CI`, `Gate / Quality` na `Merge integrity (changelog + generated skills)` gafere.
+A hapụrụ ihe ndị a n'ebumnobi, ka PR dị otú ahụ ka buru ụzọ zute E2E specs na omni-queue batch:
 
-Mergify na-ede nchịkọta kwụ n'ahịrị ya n'ime nkọwapụta nke a, ngwa ndị ọzọ nwekwara ike dezie ya. Ihe omume `pull_request` `edited` na ụdị akwụkwọ a na-ewe otu concurrency nke ya (`-queue-edit-<run_id>`) ya mere ọ nweghị ike ịkagbu ezigbo ọsọ nke ihe ahụ, ọ na-amapụkwa ọnụ ụzọ ámá na matriks. Naanị `Merge integrity` ka na-agba ọsọ. Ọrụ ọnụ ụzọ ámá amafere na-ebu aha nlele dị iche, n'ihi na Mergify na-agụ `Gate / CI` awụsara dị ka nlele dara ada wee dequeues PR.
+- `package.json` naanị ya: scripts ya na-agbanwe ugboro ugboro ma ghara ịgbanwe app (mmelite dependency
+  na-agbanwekwa `package-lock.json`, nke a na-agụ);
+- `public/**`: faịlụ static nke server na-eje ozi otú ha dị;
+- `src/i18n/messages/**`: diff naanị-catalog abụghị code, ya mere build E2E job chọrọ anaghị agba
+  maka ya, translation wave sokwa na release;
+- shared hooks na stores dị n'èzí paths ndị ahụ: ọ dịghị path prefix na-ekewa ha na-enweghị import
+  graph;
+- backend code: `src/app/api/**` na Next route handler ọ bụla
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) n'ebe ọzọ n'okpuru `src/app/**`, dịka `src/app/a2a/route.ts`
+  na `src/app/healthz/route.ts`. Handler dị n'okpuru `src/app/(dashboard)/**` ka na-adị na
+  ngalaba `ui`.
 
-Mgbe dequeue gasịrị, ọ bụghị mgbe niile ka ọ na-achọ PR. Kwuo `@mergifyio queue` na ya.
+PR ndị ga-akwụ ụgwọ maka shards itoolu tupu `Gate / CI` n'ihi ọnọdụ a, tinyere feature PR ndị dị na
+surface:
 
-### Ihe akaebe echekwabara na mbelata nnabata
+- release PR gaa na `main`, ozugbo ọ hapụrụ draft: merge commit ya na-ebu cycle niile;
+- sync-back PRs (`main` banye na `release/vX.Y.Z` na-esote) nke merge ya na-eweta interface
+  file ma ọ bụ otu n'ime entries ndị dị n'elu;
+- robot PR sitere na `chore/derived-refresh` mgbe ọ gbanwere `config/quality/e2e-timings.json`.
 
-`scripts/quality/validate-release-acceptance.mjs` na-ebelata atụmatụ enyere na ngosipụta ya; ọ naghị egosi na atụmatụ ahụ na-ekpuchi pipeline ntọhapụ zuru oke. Akụkọ ya doziri `releaseAcceptance: false` n'ụzọ doro anya, ọbụlagodi mgbe atụmatụ ahụ bụ `VERIFIED`. Usoro ọrụ `release-acceptance.yml` ka na-eji nrụnye onyinyo, ọ bụghị ezigbo ihe nrụpụta, ngwugwu, buut ma ọ bụ nnata nkwalite.
+Receipt JSON ọ bụla na-akọwapụta SHA a nyochara, workflow run na attempt.
+CLI na-ajụ checkout/event SHA mismatch. Workflow tests na-ejikọta membership policy
+na ndepụta `needs` nke verdict job ka lane ọhụrụ ma ọ bụ ewepụrụ ghara ịla n'iyi n'enweghị onye hụrụ ya. Receipts ndị ahụ na-ekpuchi workflow nke ha, ọ bụghị publication, deployment, ma ọ bụ ime nke scanner ndụmọdụ dị adị. Ịgbalite check names abụọ ahụ na branch rules bụ mgbanwe nchịkwa dị iche; ịgbakwunye ọrụ ndị a n'onwe ya anaghị echebe branch.
 
-CLI chọrọ `--evidence-root` iji nyochaa ihe akaebe edobere. A na-edozi faịlụ dị ka `<evidence-root>/<artifact_id>/<member>` na hashed ka SHA-256. Ndekọ PASS na-enweghị ihe akaebe, faịlụ efu ma ọ bụ gbanwere, ụzọ adịghị mma ma ọ bụ symlink na-egbochi nkwenye. Faịlụ na-efu efu abaghị na ndekọ ndekọ na-aga nke ọma. Nlebanya SHA/run/attempt dị ugbu a na-anọọrọ onwe ya: bytes dakọtara enweghị ike ịzọpụta nnata ochie. Iguzosi ike n'ezi ihe faịlụ abụghị ihe akaebe nke izi ezi ogbugbu ma ọ bụ nkwalite arịa.
+### Merge queue
 
-### Ndepụta ngwaahịa static
+> **2026-11-19: a kwụsịrị Mergify merge queue** (mkpebi onye nwe ya). `.mergify.yml` enweghịzi
+> queue ma na-ajụ iwu Mergify ndị na-eme merge ma ọ bụ rewrite pull request.
+> A na-eme merge Release PRs n’aka mmadụ n’okpuru repository ruleset "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) ruo mgbe omni-queue ga-agba ọsọ na live mode, ma site na omni-queue
+> mgbe nke ahụ gasịrị ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Njikwa workflow nke Mergify drafts a kọwara n’okpuru ka dị na `ci.yml` na `quality.yml`, mana a naghịzi emepe Mergify draft ọ bụla.
 
-Ndepụta npm-alias mbiputere na ndị otu static-scan bi na `config/quality/gate-manifest.json`. Gbaa `npm run check:gate-manifest` iji kwado aha edemede yana iwu kpọmkwem megide `package.json`; mgbakwunye, mwepụ na ịkpagharị iwu dara ma nko mpaghara yana ọrụ mgbanwe mgbanwe na CI. Utu aha abụghị ọrụ na-arụ ọrụ, ihe atụ matriks ma ọ bụ ikpe ule: Agaghị egosi ọnụọgụ ndị a ka mgbanwe.
+Akara `queue` na-eziga PR na Mergify queue (`.mergify.yml`). Mergify na-emepe draft PR na
+alaka `mergify/merge-queue/`, CI na-agba nhọrọ zuru ezu n’ebe ahụ, original PR na-eme
+merge mgbe `Gate / CI`, `Gate / Quality` na `Merge integrity (changelog + generated skills)` gafere.
 
-Jiri `npm run quality:scan -- --list` ma ọ bụ `npm run quality:scan:fast -- --list` nyochaa utu aha ahọpụtara na-emezughị ha. Onye na-agba ọsọ na-akpọ ntinye npm, ya mere, a na-echekwa oge ya (gụnyere Bun ebe ahaziri). Ihe ngosi a na-edekọ utu aha na-abụghị profaịlụ ndị ahụ dị ka akpọọpụtara iche, yana iwu mmezi ka amachibidoro na profaịlụ nyocha naanị ọgụgụ.
+Mgbe e wepụrụ ya na queue, push anaghị etinye PR ahụ na queue ọzọ mgbe niile. Dee okwu `@mergifyio queue` na ya.
 
-Profaịlụ ndị a na-ekpuchi naanị nyocha static. Ha anaghị akwado nnwale ngwaahịa, mkpuchi, nkwakọ ngwaahịa, nlele mpụga ma ọ bụ nnabata ntọhapụ zuru oke nke onye anamachọihe. Ntinye usoro ọrụ na-eji `config/quality/admission-policy.json` na `scripts/quality/admission-verdict.mjs` jikọtara ya. Profaịlụ ndị ntọhapụ-nleba anya ka dị iche; nyochaa akwụkwọ ndenye ego na nnata ha nwere onwe ha. Ekwuwapụtara iwu kwụ ọtọ nke onye nleba anya na `config/quality/release-green-static-profile.json`, gụnyere `audit:deps`, nhọrọ nnwale mutation na nlele ntụgharị asụsụ. Onye na-ebu ibu na-akwado iwu npm megide package.json na nkwuwapụta CI/Quality emebere; ọ na-ajụ ịkpagharị kama ime ihe ngosi shei dị ka arụmụka. Ihe nyocha SKIP/INCOMPLETE achọrọ enweghị ike ịmepụta PASS. Profaịlụ na-edekọ mwepu ya na mpụga na anaghị edochi mkpuchi akwadoro, matrices nwale, ngwugwu ma ọ bụ ihe akaebe mbugharị. Ndepụta prose dị n'okpuru bụ ntụaka, ọ bụghị ihe akaebe na ọnụ ụzọ ámá na-agba ọsọ n'ezie.
+### Mgbanwe aha/body PR na retargets
 
-Ederede na-ebi n'okpuru `scripts/check/` (ọnụ ụzọ amụma) na `scripts/quality/` (njin ratchet). CI iyi nke eziokwu bu `.github/workflows/ci.yml`.
+`ci.yml`, `quality.yml` na `api-route-typecheck.yml` na-ege ntị na `pull_request` `edited`
+event, nke GitHub na-ezipụ maka ihe abụọ dị iche iche:
 
-### Hapụ PR ụzọ ọsọ ọsọ (`quality.yml`)
+- **Mgbanwe base** (retarget, dịka n’oge release-freeze ọ bụla). Event ahụ na-ebu
+  `changes.base`. Run ahụ na-enyocha head na base ọhụrụ ya kpọmkwem dịka `synchronize`, n’ime
+  shared concurrency group, ya mere ọ na-akagbu run ochie dị na base ochie.
+- **Mgbanwe title ma ọ bụ body** (`changes.title` ma ọ bụ `changes.body`, na-enweghị `changes.base`). Bots na-eme
+  ọtụtụ n’ime ndị a maka pull request ọ bụla: Mergify na-ede nchịkọta queue ya n’ime drafts ya, CodeRabbit na-ede
+  nchịkọta ya, Blacksmith app na-etinye footer ya. Run dị otú ahụ na-ewere concurrency group nke ya
+  (`-metadata-edit-<run_id>`), ya mere ọ gaghị akagbu ezigbo run dị na head ahụ, a na-amapụkwa job
+  niile, gụnyere `Merge integrity`. Run ahụ na-akwụsị na ọnọdụ `skipped`.
 
-`.github/workflows/quality.yml` na-emeju CI na main/release PRs, na-akwali na `main`, zipu na jikọta otu. PRs jiri nleba anya ngwa ngwa emechara ụzọ. E wepụrụ ihe nrụpụta oyiri nwere nkwarụ na-adịgide adịgide; ezigbo nlele build/package/boot na-anọgide na CI. Ụlọ otu na vitest na-agba naanị na CI (`Unit Tests (N/8)` na `Vitest`).
+`edited` event nke na-akpọghị mgbanwe ọ bụla na-agba ihe niile.
 
-| Job                                              | Oke                                                                                                              | Mgbochi           |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs na docs-niile                                                                       | Ee                |
-| `Fast Quality Gates`                             | Koodu PRs; ndenye ego static, typecheck, typecheck dashboard, ule nkeji emetụtara, ule nwanne echefuru (ndụmọdụ) |
-| `No new ESLint warnings`                         | Koodu PRs; suppressions-mara lint nche                                                                           | Ee, gụnyere ndụdụ |
-| `Merge integrity (changelog + generated skills)` | Ihe na-abụghị nke PRs; Changelog na mekọrịta nka nka                                                             | Ee, gụnyere ndụdụ |
+A na-akpọ skipped job site na `name:` expression ya a na-evaluatabeghị, ya mere job ọ bụla nke check ya
+consumer na-agụ site n’aha (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) nwere expression name. Skipped job nke edit run anaghị ewere aha achọrọ ahụ,
+ya mere check nke ezigbo run na-anọgide bụrụ nke kachasị ọhụrụ nwere aha ahụ maka branch rules,
+Mergify na omni-queue. Skipped check nwere aha achọrọ ahụ ga-agụ dị ka passed nye branch rules ma dị ka
+failed nye Mergify, nke mere ka #18961 pụọ na queue n’otu oge (2026-11-04).
+omni-queue anaghị ekwe ka run nke kwụsịrị na `skipped` dochie ezigbo runs
+dị na head ahụ ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+A na-akwado nkwekọrịta a site na `tests/unit/ci-mergify-candidate.test.mjs` na
+`tests/unit/merge-queue/workflows.test.mjs`.
 
-#### Akọ ule nwanne echefuru echefu
+### Ihe akaebe echekwara na acceptance reducer
 
-`npm run check:forgotten-sibling-tests` na-agba ọsọ dị ka nzọụkwụ ndụmọdụ nke `Fast Quality Gates` ma na-ejigharị ihe ndozi mbubata n'azụ maapụ mmetụta nnwale. Maka modul mmepụta ọ bụla gbanwere, ọ na-akọ ụgbụ `changed module/symbol -> static consumer -> candidate sibling test` deterministic mgbe ule nwa akwukwo anọghị na ihe dị iche iche nke arịrịọ. A na-edobe nchịkọta Markdown na nsonaazụ JSON dị ka ihe na-arụ ọrụ `forgotten-sibling-tests` maka mmezi tupu mwepụta ọ bụla.
+`scripts/quality/validate-release-acceptance.mjs` na-ebelata plan e nyere ya na
+manifests ya; ọ naghị egosi na plan ahụ kpuchiri release pipeline zuru ezu.
+Reports ya na-edobe `releaseAcceptance: false` n’ụzọ doro anya, ọbụna mgbe plan ahụ bụ
+`VERIFIED`. `release-acceptance.yml` workflow ka na-eji shadow fixtures, ọ bụghị
+ezigbo build, package, boot ma ọ bụ promotion receipts.
 
-Mbupu nke gbọmgbọm na mbubata ike bụ naanị nchọpụta mkpebi; ha anaghị emepụta nchọpụta mgbochi. Mwepu enyochala na-ebi na `config/quality/forgotten-sibling-allowlist.json`. Ntinye ọ bụla ga-enwerịrị aha ule nke ndị ahịa na ndị na-achọ akwụkwọ, nye otu ebumnuche, wee jikọta okwu GitHub ma ọ bụ dọpụta arịrịọ. Ndenye emejọrọ emechie. Ewezuga enweghị ike ịkwụsị ule nwa akwukwo ehichapụ ma ọ bụ ihe dị iche na-agbakwunye `.skip`/`.todo`; nkwuputa na-adighi ike na ihe mkpuchi ndị ọzọ ka bụ nke ọnụ ụzọ `check:test-masking` na-egbochi onwe ya.
+CLI chọrọ `--evidence-root` iji nyochaa ihe akaebe echekwara. A na-achọta faịlụ dịka `<evidence-root>/<artifact_id>/<member>` ma na-hash ha dịka SHA-256. PASS record na-enweghị evidence, faịlụ na-efu ma ọ bụ gbanwere, unsafe path ma ọ bụ symlink na-egbochi verification. Faịlụ na-efu abụghị otu ihe na logs efu nke gara nke ọma. Nyocha SHA/run/attempt ndị dị adị ka nọọrọ onwe ha: bytes dakọtara enweghị ike ịzọpụta receipt ochie. File integrity abụghị ihe akaebe nke execution authenticity ma ọ bụ artifact promotion.
 
-### Job: `lint`
+### Static scan inventory
 
-Na-agba ọsọ na PR ọ bụla ruo `main`. Ihe mgbochi jikọtara na ọdịda.
+Versioned npm-alias inventory na static-scan membership dị na
+`config/quality/gate-manifest.json`. Gbaa `npm run check:gate-manifest` iji nyochaa aha script na iwu ziri ezi
+megide `package.json`; mgbakwunye, mwepụ na command drift na-eme ka local hook na change-classification jobs dị na CI daa.
+Alias abụghị workflow job, matrix instance ma ọ bụ test case: a gaghị eweta ọnụ ọgụgụ ndị a dịka ihe ndị a ga-agbanwegharị n’etiti ha.
 
-| Ederede (`npm run ...`)           | Na-akwado                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Mgbochi                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `check:node-runtime`              | ụdị Node.js dị n'ime oke akwadoro                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ee                                      |
-| `check:cycles`                    | Mbubata okirikiri gafee `src/` + `open-sse/` niile (dabere AST, tsconfig `paths` kpebiri). Obere na-apụ 1 mgbe okirikiri ọ bụla dị (mechiri emechiri kemgbe #15281) wee depụta SCCs. `check:cycles:ratchet` (ihe CI na-agba) na-egbochi mgbe ọnụ ọgụgụ karịrị `metrics.cycles` uko ụlọ na `quality-baseline.json` — ugbu a 14, `direction: down`, ya mere ọ nwere ike ịda naanị (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ee (oke)                                |
-| `check:boundary`                  | njikọ `open-sse → src` : mbubata faịlụ-na-faịlụ pụrụ iche sitere na injin n'ime ngwa (`scripts/quality/measure-boundary.mjs`; ndepụta akụkụ bụ v4 core/module-split remediation backlog). Akụkọ ndụmọdụ bare = (nke dị ka `quality:boundary`). `check:boundary:ratchet` (ihe CI na-agba, nakwa na `quality.yml` ngwa ngwa-ọnụ ụzọ ratchet loop) blocks mgbe ọnụ ọgụgụ karịrị `metrics.boundaryOpenSseToSrc` uko ụlọ na `quality-baseline.json` — mkpụrụ na tụrụ 771, `direction: down`; `--update` na-eweda ya ala; onye ikwu na PRs (`--base-ref`, lee n'okpuru)                                                                                                                                                                                                                                                                                                                                                                 | Ee (oke)                                |
-| `check:route-validation:t06`      | Zod schemas dị na ụzọ niile (Amụma Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ee                                      |
-| `check:any-budget:t11`            | Ọnụọgụ `@ts-expect-error // any` anaghị agafe mmefu ego (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ee                                      |
-| `check:provider-consistency`      | Onye ọ bụla na-eweta na `providers.ts` nwere ntinye dabara na `providerRegistry.ts` (na nke ọzọ, n'ime ndepụta ikike)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                      |
-| `check:model-lifecycle`           | Tebụl ụzọ ụzọ atọ a na-ejigide aka na-adabere na foto okirikiri ndụ enyochara (#11503): `FITNESS_TABLE` (`taskFitness.ts`) enweghị id lara ezumike nká nke `REGISTRY` nwere ike ịga; ebumnuche `BUILT_IN_ALIASES` ọ bụla dị na `REGISTRY` ma anọghị na foto-id ezumike nka; a na-ebuga ma ọ bụ depụta aha id ọ bụla lara ezumike nka na `REGISTRY` na `allowedRetiredInCatalog`; na enweghị ebe `DEFAULT_DEGRADATION_MAP` ma ọ bụ ebumnuche pụtara lara ezumike nka na foto ahụ. Nke a anaghị egosi na ihe nlereanya na-arụ ọrụ ugbu a site na mgbasa ozi dị n'elu. — na-anọghị n'ịntanetị tụnyere `config/quality/model-lifecycle.json`, ejiri aka `npm run quality:refresh-model-lifecycle` nweta ume ọhụrụ (netwọk; ọ bụghị wired n'ime CI). `allowedRetiredInCatalog` bụ ratchet na-agba ọkụ: tinye ntinye naanị yana okwu nsochi.                                                                                            | Ee                                      |
-| `check:fetch-targets`             | `fetch("/api/...")` ọ bụla dị n'akụkụ `src/` na-ekpebi na ezi `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ee                                      |
-| `check:deps`                      | All `npm install` -able deps gafee `package.json` ọ bụla na repo dị na `dependency-allowlist.json`; Mpempe akwụkwọ ọhụrụ ewepụrụghị atụdo ma ọ bụ steepụ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ee                                      |
-| `audit:deps`                      | npm nyocha nke faịlụ mkpọchi nọọrọ onwe ya ise (mgbọrọgwụ, Electron, OpenCode plugins v1/v2 na onye na-eweta). Ndụmọdụ dị egwu gbochie; elu ndụmọdụ na-anọgide anya ịdọ aka ná ntị. Missing/failed nyocha bụ INCOMPLETE na ngọngọ; A na-edobe hashes mkpọchi ọ bụla na akụkọ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                      |
-| `check:lockfile`                  | `package-lock.json` iguzosi ike n'ezi ihe — https ndekọ, iguzosi ike n'ezi ihe hashes, enweghị onye ọbịa na-agbagha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                      |
-| `check:licenses`                  | ndepụta ikike ikike SPDX maka ndabere mmepụta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                      |
-| `check:tracked-artifacts`         | Ọ nweghị ihe arụrụ arụ / rụpụtara `node_modules` symlinks (na-agbakwa na husky pre-commit; pre-push bụ ụma mara ìhè — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ee                                      |
-| `check:ai-attribution`            | Ọ dịghị AI/bot `Co-Authored-By` ụgbọala na-adọkpụ ma ọ bụ AI-ọgbọ footer na PR na-eme, aha ma ọ bụ ahụ — Hard Rule #16 (na `quality.yml` fast-gates loop maka PR→ `release/**` — na-agụ ihe omume ugwo, enweghị-op kwụsịrị PRs — na PR-naanị nzọụkwụ na `ci.yml` lint maka PR→ `main`; kwekwa ka coop `commit-msg` mmadụ; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `check:vitest-exclusions`         | Mwepu Vitest ọ bụla na-akpọ okwu nsochi wee pụta na `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee                                      |
-| `check:file-size`                 | Isi mmalite faịlụ (`.ts`/`.tsx` na `src/`, `open-sse/`, `electron/`, `bin/`) nọrọ n'ime `cap` na nwalee faịlụ (`*.test.ts(x)`) n'ime `testCap`; Faịlụ kpọnwụrụ akpọnwụ na `file-size-baseline.json` (`frozen` / `testFrozen`) agaghị eto karịa ogo edekọnyere ha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                      |
-| `check:error-helper`              | Nzaghachi mperi na executors/handlers jiri `buildErrorBody()` / `sanitizeErrorMessage()` (Iwu siri ike #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ee                                      |
-| `check:migration-numbering`       | Aha faịlụ mbugharị: usoro `001`–`241` ochie akpọnwụwo ma faịlụ ọhụrụ bụ `YYYYMMDDHHMMSS_<description>.sql`. Megide ntọala PR ọ jụrụ mbugharị ewepụrụ, nke akpọgharịrị aha na-enweghị ntinye ndakọrịta, yana enweghị usoro ma ọ bụ dezie nke atụmatụ ikpeazụ ya anaghị aga.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `check:public-creds`              | Enweghị igodo OAuth `client_id`/`client_secret` ma ọ bụ Firebase webụ na mpụga `publicCreds.ts` (Iwu siri ike #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ee                                      |
-| `check:db-rules`                  | Ọ dịghị raw SQL n'èzí `src/lib/db/` modul; enweghị gbọmgbọm-ebubata site na `localDb.ts` (Iwu siri ike #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                      |
-| `check:known-symbols`             | Ndị na-enye ihe omume, usoro ụzọ na ndị ntụgharị edebanyere aha na tebụl izipu ha dakọtara na faịlụ dị na diski — enweghị akara nna ma ọ bụ nke akpọpụtabeghị.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ee                                      |
-| `check:route-guard-membership`    | Ụzọ ọ bụla na-ebute usoro nwatakịrị bụ nke `isLocalOnlyPath()` (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                      |
-| `check:test-discovery`            | A na-anakọta faịlụ `*.test.ts` / `*.spec.ts` ọ bụla dị na repo ma ọ dịkarịa ala otu onye na-agba ọsọ ule (ratchet: ndepụta ụmụ mgbei na `test-discovery-baseline.json` nwere ike ịdalata)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ee                                      |
-| `check:test-tla-order`            | Enweghị faịlụ `node:test` n'okpuru `tests/unit` debanyere ule, daa ọkwa `await` dị elu, wee debanye aha karịa (#18045; ratchet: `test-tla-order-allowlist.json` nwere ike ịdaba naanị)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ee                                      |
-| `check:agent-skills-sync`         | Ihe arịa ụlọ ọrụ emepụtara na-adakọbara katalọgụ isi mmalite ha (enweghị mkpagharị). Ụdị mwepụta na-enyocha nkà ọ bụla; njiri mara PR (ụdị `pr` ) na-enyocha naanị nka nke ederede emepụtara ọ na-edezi — hụ [faịlụ ndị emepụtara na usoro ntọala ewepụtara.](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `check:provider-asset-provenance` | Onye na-enye logos/assets na-ebu ntinye akwụkwọ ndekọ aha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `lint:json`                       | JSON config faịlụ tụgharịa ma mejuo iwu repo lint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `typecheck:core`                  | mkpokọta TypeScript na-enweghị njehie (ịdọ aka ná ntị ndụmọdụ naanị)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee                                      |
-| `typecheck:noimplicit:core`       | `noImplicitAny` siri ike — na-ele anya; ọtụtụ saịtị oku dị adị ka chọrọ nkọwa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | **Ndụmọdụ** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-file allowlist anaghị agụnye TSX dashboard ọ bụla, `next build` anaghịkwa pịnye ya ma ọ bụ (`next.config.mjs` setịpụrụ `ignoreBuildErrors: true`), yabụ nhụghachị nwa mgbei ebe ahụ (#6625/#6909) adịghị ahụ CI. Ọdịiche megide akara ngụgụ per-file/per-TS-code oyi kpọnwụrụ (`config/quality/dashboard-typecheck-baseline.json`, otu ụkpụrụ mmebe iwu siri ike dị ka `check:known-symbols`) — naanị njehie NEW gafere ọnụ ọgụgụ ntọala dabara adaba n'ọnụ ụzọ ámá; were `--update` gbatuo mgbe emeziri mperi dị adịbu.                                                                                                                                                                                                                                                                                                                         | Ee                                      |
-| `check:build-typecheck`           | Ụdị mmepụta ngwa-ngwa niile nlele `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), ndepụta ikike faịlụ 27 nke elu `typecheck:core` na ọnụ ụzọ dashboard anaghị ekpuchi. Ndịiche megide `config/quality/build-typecheck-baseline.json`; Ọhụrụ ma ọ bụ welitere kwa-- (faịlụ, koodu) ọnụ ada ada, ọnụ ọgụgụ dị ala na-arịọ gị ka ị wepụta. `--update` jụrụ mgbe ọsọ ahụ nwere ụzọ ọhụrụ ma ọ bụ welitere ọ gwụla ma agafere `--force-regressions`, ma jụ faịlụ agbachiri agbachi ọhụrụ ọ gwụla ma agafere `--force-nocheck`, yabụ ịgbasa ntọala ahụ iji nweta akwụkwọ ndụ akwụkwọ ndụ na inye ịgbachi nkịtị na-adịgide adịgide bụ omume abụọ kpachara anya. Ajuru `--force` efu. Na-enyochakwa ebe ihe nrụpụta maka `@ts-nocheck` megide `config/quality/ts-nocheck-baseline.json`, n'ihi na faịlụ na-eji ya akọpụtaghị nchọpụta ọ bụla ma ọ bụrụ na ọ gaghị ahụ ya n'ọnụ ụzọ ọ bụla. | Ee                                      |
+Jiri `npm run quality:scan -- --list` ma ọ bụ `npm run quality:scan:fast -- --list`
+iji nyochaa aliases ahọpụtara na-enweghị ịgba ha. Runner na-akpọ npm entrypoint, ya mere runtime ya (gụnyere Bun ebe a haziri ya) na-adịgide.
+Manifest ahụ na-edekọ aliases ndị dị n’èzí profiles ndị ahụ dịka ndị a na-akpọ iche, a machibidokwara maintenance commands na read-only scan profiles.
 
-#### Mmemme typecheck abụọ na-aza n'ụzọ dị iche
+Profiles ndị a na-ekpuchi naanị static scan. Ha anaghị akwado product tests,
+coverage, packaging, external checks ma ọ bụ release acceptance zuru ezu nke candidate.
+Workflow admission na-eji `config/quality/admission-policy.json` ejikọtara na ya na `scripts/quality/admission-verdict.mjs`.
+Release-observer profiles ka dị iche; nyochaa checks na receipts ndị metụtara ha n’onwe ha. Static
+commands zuru ezu nke observer dị na `config/quality/release-green-static-profile.json`, gụnyere
+`audit:deps`, mutation-test selection na translation checks. Loader na-enyocha npm
+commands megide package.json na CI/Quality declarations ndị a modeled; ọ na-ajụ drift kama ịgba shell tokens dịka arguments.
+SKIP/INCOMPLETE output nke scanner achọrọ enweghị ike igosi PASS. Profile ahụ na-edekọ external exclusions ya ma ọ naghị dochie hosted coverage, test matrices, package ma ọ bụ deployment evidence. Inventory prose dị n’okpuru bụ ntụaka, ọ bụghị ihe akaebe na gate agbarala n’ezie.
 
-`typecheck:core` na `check:build-typecheck` na-achịkọta mmemme dị iche iche n'okpuru nhọrọ dị iche iche, na otu faịlụ ahụ nwere ike ịdị ọcha na otu ma jupụta na njehie na nke ọzọ.
+Scripts dị n’okpuru `scripts/check/` (policy gates) na `scripts/quality/` (ratchet engine).
+Ebe eziokwu nke CI bụ `.github/workflows/ci.yml`.
 
-`tsconfig.build.json` na-esetịpụ `"strict": false`, yabụ `noImplicitAny` agbanyụrụ. Nhazi isi na-achịkọta ndepụta ikike faịlụ 27 curated nwere nhọrọ siri ike ma na-eso eserese mbubata ọ bụla, yabụ faịlụ ndị na-apụtaghị na mmemme ihe nrụpụta ka na-enyocha ebe ahụ.
+### Release PR fast-path (`quality.yml`)
 
-Ihe ga-esi na ya pụta dị mkpa mgbe a na-ekpe ikpe ma pịnyere faịlụ:** Nchọpụta efu n'okpuru `check:build-typecheck` apụtaghị efu** . Ịwepụ `@ts-nocheck` site na faịlụ 26 gosiri 23 n'ime ha dị ọcha na mmemme mmepụta ihe; iri na isii n'ime ndị ahụ pụtara ihe dị ka 120 n'ezoghị ọnụ - njehie ọ bụla na nke siri ike. Lelee ha abụọ tupu ịkpọ faịlụ dị ọcha.
+`.github/workflows/quality.yml` na-akwado CI na PR ndị dị na main/release, pushes na `main`,
+dispatch na merge groups. PR na-eji nlele ngwa ngwa nke a họpụtara site n'ụzọ. E wepụrụ build abụọ
+nke agbanyụrụ kpamkpam; nlele build/package/boot n'ezie ka dị na CI.
+Test suite unit na vitest na-agba naanị na CI (`Unit Tests (N/16)` na `Vitest`).
+
+| Ọrụ                                              | Oke                                                                                                                                   | Na-egbochi        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `Docs Gates (fast-path)`                         | PR docs/code; ntụaka API docs na docs-all                                                                                             | Ee                |
+| `Fast Quality Gates`                             | PR code; nlele static ndị ọrụ ci.yml na-adịghị agba, mmụba njikwa koodu ọhụrụ, njikwa TS7, na nlele sibling tests echefuru (advisory) | Ee                |
+| `Impacted unit tests (TIA shadow)`               | PR code; unit tests mgbanwe ahụ metụtara, dị ka ihe akaebe maka #8084 (n'èzí `Gate / Quality`)                                        | Mba               |
+| `Merge integrity (changelog + generated skills)` | PR ndị na-abụghị draft; njikọ changelog na generated skill sync                                                                       | Ee, gụnyere forks |
+
+#### Akụkọ sibling tests echefuru
+
+`npm run check:forgotten-sibling-tests` na-agba dị ka nzọụkwụ advisory nke `Fast Quality Gates` ma na-eji
+import resolver dị n'azụ test-impact map ọzọ.
+Maka module production ọ bụla gbanwere, ọ na-akọ chain ndị nwere usoro doro anya
+`changed module/symbol -> static consumer -> candidate sibling test` mgbe candidate
+test ahụ na-adịghị na pull-request diff. A na-echekwa nchịkọta Markdown na nsonaazụ JSON dị ka
+workflow artifact `forgotten-sibling-tests` maka calibration tupu ewebata blocking rollout ọ bụla.
+
+Barrel re-exports na dynamic imports bụ naanị nyocha resolution; ha anaghị emepụta
+finding na-egbochi. Ewezuga ndị a nyochara dị na
+`config/quality/forgotten-sibling-allowlist.json`. Entry ọ bụla ga-akpọ aha consumer na candidate
+test, nye ihe kpatara doro anya, ma jikọta GitHub issue ma ọ bụ pull request. Entry ndị na-adịghị
+n'ụdị ziri ezi na-eme ka nlele daa n'ụzọ mechiri emechi. Ewezuga enweghị ike izochi candidate test
+e kpochapụrụ ma ọ bụ diff nke na-agbakwunye `.skip`/`.todo`;
+ime ka assertions ghara isi ike na ụzọ masking ndị ọzọ ka bụ ọrụ nke gate
+`check:test-masking` nke na-egbochi onwe ya.
+
+### Ọrụ: `lint`
+
+Ọ na-agba maka mgbanwe code dị na PR ndị a nabatara na `main` ma ọ bụ `release/**`. Ọ na-egbochi merge ma ọ bụrụ na ọ daa.
+
+| Akwụkwọ script (`npm run ...`)    | Ihe ọ na-enyocha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Na-egbochi                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `check:node-runtime`              | Ụdị Node.js dị n'ime oke ndị akwadoro                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                      |
+| `check:cycles`                    | Mbubata na-agbagharị n’etiti `src/` + `open-sse/` niile (dabere na AST, a doziela `tsconfig` `paths`). Bare na-apụ na 1 mgbe ọ bụla okirikiri ọ bụla dị (fail-closed kemgbe #15281), ma depụta SCC ndị ahụ. `check:cycles:ratchet` (nke CI na-agba) na-egbochi mgbe ọnụ ọgụgụ ahụ gafere oke `metrics.cycles` dị na `quality-baseline.json` — ugbu a ọ bụ 14, `direction: down`, ya mere ọ nwere ike naanị ịbelata (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee (ratchet)                            |
+| `check:boundary`                  | Njikọ `open-sse → src`: mbubata pụrụ iche sitere na faịlụ gaa na faịlụ site na engine banye na app (`scripts/quality/measure-boundary.mjs`; ndepụta edge ahụ bụ ndepụta ọrụ ndozi v4 core/module-split). Bare = akụkọ ndụmọdụ (otu ihe ahụ na `quality:boundary`). `check:boundary:ratchet` (nke CI na-agba, ma dịkwa na loop ratchet fast-gates nke `quality.yml`) na-egbochi mgbe ọnụ ọgụgụ ahụ gafere oke `metrics.boundaryOpenSseToSrc` dị na `quality-baseline.json` — a malitere ya na 771 a tụrụ; `direction: down`; `--update` na-ebelata ya naanị; na PRs, ọ dabere na base (`--base-ref`, lee n’okpuru)                                                                                                                                                                                                                                                                                                                                                                                 | Ee (ratchet)                            |
+| `check:route-validation:t06`      | A schema Zod dị na route niile (amụma Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                      |
+| `check:any-budget:t11`            | Ọnụ ọgụgụ `@ts-expect-error // any` anaghị agafe mmefu e kenyere (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ee                                      |
+| `check:provider-consistency`      | Onye na-enye ọrụ ọ bụla dị na `providers.ts` nwere ntinye kwekọrọ na `providerRegistry.ts` (na nke ọzọ, n'ime allowlist)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ee                                      |
+| `check:model-lifecycle`           | Tebụl ntụgharị atọ a na-edobe aka na-adị n'otu n'usoro na snapshot lifecycle e debanyere (#11503): `FITNESS_TABLE` (`taskFitness.ts`) anaghị enye id lara ezumike nka ọ bụla akara nke `REGISTRY` nwere ike iji tụgharịa; ebumnuche `BUILT_IN_ALIASES` ọ bụla dị na `REGISTRY` ma ọ naghị adị na snapshot nke id ndị lara ezumike nka; id ọ bụla lara ezumike nka nke ka dị na `REGISTRY` na-eziga n'ihu ma ọ bụ edepụtara na `allowedRetiredInCatalog`; na isi iyi ma ọ bụ ebumnuche ọ bụla nke `DEFAULT_DEGRADATION_MAP` apụtaghị dị ka nke lara ezumike nka na snapshot ahụ. Nke a anaghị egosi na upstream dị ndụ na-enye model ugbu a. Ọ naghị achọ njikọ — ọ na-atụnyere `config/quality/model-lifecycle.json`, nke a na-emegharị aka site na `npm run quality:refresh-model-lifecycle` (netwọk; ejikọtaghị ya na CI). `allowedRetiredInCatalog` bụ ratchet mbelata ụgwọ fọdụrụ: tinye ntinye naanị mgbe e nwere okwu nsuso.                                                                | Ee                                      |
+| `check:fetch-targets`             | `fetch("/api/...")` ọ bụla dị na `src/` nke akụkụ client na-eduga na `route.ts` dị adị                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ee                                      |
+| `check:deps`                      | Dependencies niile a pụrụ itinye site na `npm install` n'ofe `package.json` niile dị na repo dị na `dependency-allowlist.json`; a na-akpọpụta packages ọhụrụ na-enweghị pin ma ọ bụ ndị a slopsquat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                      |
+| `audit:deps`                      | npm audit nke lockfile ise nọọrọ onwe ha niile (root, Electron, OpenCode plugins v1/v2 na provider). Ndụmọdụ nchekwa dị elu na nke dị oke egwu na-egbochi pull request nke na-agbanwe `package.json` ma ọ bụ `package-lock.json` nke root ndị ahụ, yana run ọ bụla na-abụghị PR (nightly Release-Green na-emepe base-red); pull request ndị ọzọ na-enweta ịdọ aka ná ntị. Ewezuga ndị a nyochara ma nwee oge ngafe, dị na `config/quality/dependency-audit-exceptions.json` (nke ya na `check:vuln-ratchet` na-ekekọrịta), nwere ike kpuchie ndụmọdụ ndị edepụtara na ndị na-adịghị oke egwu nke package naanị maka dev; lee "Ewezuga ndụmọdụ dependency" n'okpuru. Audit ndị na-efu ma ọ bụ dara bụ INCOMPLETE ma na-egbochi. A na-echekwa hash lock na akụkọ maka scope nke ọ bụla.                                                                                                                                                                                                             | Ee                                      |
+| `check:lockfile`                  | Iguzosi ike nke `package-lock.json` — ndekọ https, hashes iguzosi ike, enweghị mgbanwe nnabata host                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                      |
+| `check:licenses`                  | Ndepụta ikike SPDX ndị a kwadoro maka dependencies mmepụta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ee                                      |
+| `check:tracked-artifacts`         | Enweghị build artifacts / symlinks `node_modules` ndị e commitara (ọ na-agbakwa na husky pre-commit; pre-push dị mfe n’ụma — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                      |
+| `check:ai-attribution`            | Enweghị AI/bot trailer `Co-Authored-By` ma ọ bụ footer mmepụta AI na commit PR, aha ma ọ bụ ahụ ya — Iwu siri ike #16 (n’ime loop fast-gates nke `quality.yml` maka PR→`release/**` — ọ na-agụ event payload, ọ naghị arụ ọrụ n’èzí PRs — yana nzọụkwụ naanị PR dị na `ci.yml` lint maka PR→`main`; nakwa hook husky `commit-msg`; a na-ahapụ ndị mmadụ ịbụ co-authors; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `check:vitest-exclusions`         | Mwepụ Vitest ọ bụla ga-akpọrịrị issue nsuso ma pụtakwa na `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ee                                      |
+| `check:file-size`                 | Faịlụ isi mmalite (`.ts`/`.tsx` dị na `src/`, `open-sse/`, `electron/`, `bin/`) ga-anọrịrị n’ime `cap`, faịlụ ule (`*.test.ts(x)`) dịkwa n’ime `testCap`; faịlụ ndị a kpochiri na `file-size-baseline.json` (`frozen` / `testFrozen`) agaghị eto karịa nha e dekọrọ maka ha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ee                                      |
+| `check:error-helper`              | Nzaghachi njehie dị n’ime executors/handlers na-eji `buildErrorBody()` / `sanitizeErrorMessage()` (Iwu Siri Ike #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee                                      |
+| `check:migration-numbering`       | Aha faịlụ migration: usoro ochie `001`–`241` akpọchiela, faịlụ ọhụrụ bụ `YYYYMMDDHHMMSS_<description>.sql`. N’ịtụnyere PR base, ọ na-ajụ migration e wepụrụ, nke a gbanwere aha na-enweghị ntinye ndakọrịta, yana nke na-esoghị n’usoro ma ọ bụ nke e dezigharịrị nke schema ikpeazụ ya na-adabaghị n’usoro mgbanwe. Ọ na-agbakwa n’ime husky pre-commit hook mgbe commit ahụ tinyere faịlụ dị n’okpuru `src/lib/db/migrations/` (aha, ndị megharịrị aha, na usoro akpọchiri naanị; ntụnyere ya na base na-anọgide na CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:public-creds`              | Enweghị OAuth `client_id`/`client_secret` nkịtị ma ọ bụ igodo Web Firebase n’èzí `publicCreds.ts` (Iwu Siri Ike #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee                                      |
+| `check:db-rules`                  | Enweghị raw SQL n’èzí modul `src/lib/db/`; enweghị barrel-imports sitere na `localDb.ts` (Iwu Siri Ike #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                      |
+| `check:known-symbols`             | Executors ndị na-enye ọrụ, atụmatụ routing, na translators ndị e debanyere n’ime dispatch tables ha kwekọrọ na faịlụ ndị dị na diski — enweghị symbols ndị fọdụrụ n’enweghị onye jiri ha ma ọ bụ ndị a na-ekwupụtaghị                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                      |
+| `check:route-guard-membership`    | Route ọ bụla na-emepụta child process ka e kewaa ya site na `isLocalOnlyPath()` (Iwu Siri Ike #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ee                                      |
+| `check:test-discovery`            | A na-anakọta faịlụ `*.test.ts` / `*.spec.ts` niile dị na repo site n’aka opekata mpe otu onye na-agba ule (ratchet: ndepụta orphan dị na `test-discovery-baseline.json` nwere ike ịbelata naanị)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                      |
+| `check:test-tla-order`            | Ọ dịghị faịlụ `node:test` dị n’okpuru `tests/unit` na-edebanye ule, rute na `await` dị n’ọkwa kacha elu, wee debanye ule ndị ọzọ (#18045; ratchet: `test-tla-order-allowlist.json` nwere ike ịbelata naanị)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ee                                      |
+| `check:agent-skills-sync`         | Arịa agent-skills ndị e mepụtara dabara na katalọgụ isi mmalite ha (enweghị drift). Ụdị mwepụta na-enyocha skill niile; PR feature (`pr` mode) na-enyocha naanị skill ndị ederede ha e mepụtara na-agbanwe — lee [Faịlụ ndị e mepụtara na derived baselines](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `check:provider-asset-provenance` | Akara ngosi/akụrụngwa provider nwere ntinye provenance e dekọrọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `lint:json`                       | Faịlụ nhazi JSON na-agafe parsing ma na-emezu iwu lint nke repo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `typecheck:core`                  | Nchịkọta TypeScript na-enweghị njehie (ịdọ aka ná ntị ndụmọdụ naanị)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee                                      |
+| `typecheck:noimplicit:core`       | `noImplicitAny` siri ike — na-ele anya n’ọdịnihu; ọtụtụ ebe a na-akpọ ya site na mbụ ka chọrọ annotations                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | **Ndụmọdụ** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` metụtara naanị `src/app/(dashboard)/**` (#7033) — ndepụta faịlụ 27 ahọpụtara nke `typecheck:core` anaghị etinye TSX dashboard ọ bụla, `next build` kwa anaghị enyocha ụdị ya (`next.config.mjs` na-edobe `ignoreBuildErrors: true`), ya mere regressions nke orphaned-identifier nọ ebe ahụ (#6625/#6909) anaghị apụta na CI. Ọ na-atụnyere mgbanwe na baseline a kpọchiri akpọchi nke ọnụọgụ kwa-faịlụ/koodu-TS (`config/quality/dashboard-typecheck-baseline.json`, otu ụkpụrụ stale-enforcement ahụ dị na `check:known-symbols`) — naanị njehie ỌHỤRỤ gafere ọnụọgụ dị na baseline na-eme ka gate daa; jiri `--update` belata ya mgbe emeziri njehie dịbu adị.                                                                                                                                                                                                                                                                                                                           | Ee                                      |
+| `check:build-typecheck`           | Nyocha ụdị nke mmepụta nke ngwa dum n’elu `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), nke ndepụta faịlụ 27 nke `typecheck:core` na gate dashboard na-adịghị ekpuchi. Ọ na-atụnyere mgbanwe na `config/quality/build-typecheck-baseline.json`; ọnụọgụ ọhụrụ ma ọ bụ nke gbagoro kwa-(faịlụ, koodu) na-eme ka gate daa, ebe ọnụọgụ belatara na-arịọ ka ị belata baseline. `--update` na-ajụ mgbe run ahụ nwere ụzọ ọhụrụ ma ọ bụ nke gbagoro, belụsọ ma enyere `--force-regressions`, ma ọ na-ajụkwa faịlụ a mechiri nyocha ya ọhụrụ belụsọ ma enyere `--force-nocheck`; ya mere ịgbasa baseline iji mee ka ọ bụrụ green na inye silence na-adịgide adịgide bụ omume abụọ dị iche iche a kpachapụrụ anya mee. A na-ajụ `--force` naanị ya. Ọ na-enyochakwa scope build maka `@ts-nocheck` megide `config/quality/ts-nocheck-baseline.json`, n’ihi na faịlụ na-eji ya anaghị akọ diagnostic ọ bụla ma ọlị, nke ga-eme ka gate niile ghara ịhụ ya. | Ee                                      |
+
+#### Mmemme typecheck abụọ na-aza n’ụzọ dị iche
+
+`typecheck:core` na `check:build-typecheck` na-achịkọta mmemme dị iche iche n’okpuru
+nhọrọ dị iche iche, otu faịlụ ahụ nwekwara ike ịdị ọcha n’otu ma jupụta na njehie n’ọzọ.
+
+`tsconfig.build.json` na-edobe `"strict": false`, ya mere `noImplicitAny` na-apụ. Nhazi core
+na-achịkọta ndepụta faịlụ 27 ahọpụtara nwere nhọrọ siri ike karịa ma na-eso import graph nke
+ntinye ọ bụla, ya mere a ka na-enyocha faịlụ ndị na-apụtaghị na build program n’ebe ahụ.
+
+Ihe si na ya pụta dị mkpa mgbe a na-ekpebi ma faịlụ nwere ụdị: **diagnostics efu
+n’okpuru `check:build-typecheck` apụtaghị efu**. Iwepụ `@ts-nocheck` na
+faịlụ 26 gosiri na 23 n’ime ha dị ọcha na build program; iri na isii n’ime ndị ahụ
+gosipụtara ihe dịka njehie implicit-any 120 n’ime nke siri ike. Lelee ha abụọ tupu ịkpọ faịlụ
+ọcha.
 
 ### Job: `quality-gate`
 
-Na-agba ọsọ mgbe `test-coverage`. Ihe mgbochi jikọtara na ọdịda.
+Ọ na-agba mgbe `lint` gachara (ọ na-agụ akụkọ ESLint nke lint job), n’otu oge na unit shards na
+`test-coverage`: ọ naghị echere coverage. Ọ na-egbochi merge mgbe ọ dara.
 
-| Ederede                      | Na-akwado                                                                                                                                                                           | Mgbochi                  |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `quality:collect`            | Emits `quality-metrics.json` (ọnụọgụ ịdọ aka na ntị ESLint, mkpuchi sitere na mkpesa shard jikọtara ọnụ)                                                                            | Ee (oke elu nke ratchet) |
-| `quality:ratchet`            | Metric ọ bụla dị na `quality-baseline.json` enwebeghị azụ azụ (ESLint ịdọ aka ná ntị ≤ ndabere; mkpuchi ≥ ndabere)                                                                  | Ee                       |
-| `check:duplication`          | Ntugharị koodu (jscpd@4) agaghị agafe akara n'usoro na `quality-baseline.json`                                                                                                      | Ee                       |
-| `check:complexity`           | Mgbagwoju cyclomatic nke ọkwa faịlụ anaghị agafe okpu (isi ESLint `complexity` + `max-lines-per-function`)                                                                          | Ee                       |
-| `check:cognitive-complexity` | Nghọta mgbagwoju anya ratchet (`eslint-plugin-sonarjs`) — iche ESLint ngafe; CI na-agbakọta ha abụọ dị ka otu nzọụkwụ `check:complexity-ratchets`                                   | Ee                       |
-| `check:dead-code`            | Mbupụ / faịlụ ratchet (knip) ejighi ya anaghị alaghachi azụ vs ntọala ntọala                                                                                                        | Ee                       |
-| `check:compression-budget`   | Mgbakọ benchmark mmefu ego — kwa-engine token-nchekwa ala ala agaghị alaghachi azụ                                                                                                  | Ee                       |
-| `check:type-coverage`        | ratchet pịnyere pasentị (`type-coverage`) anaghị alaghachi azụ; nke ukwuu na-erubere `typecheck:noimplicit:core`                                                                    | Ee                       |
-| `check:codeql-ratchet`       | Mepee ọnụ ọgụgụ njikere CodeQL anaghị alaghachi azụ (na-agụ site na `gh api`; mma-ịwụ elu na-enweghị akara) — ume ọhụrụ cadence na akwụkwọ ntuziaka: lee "CodeQL ratchet" n'okpuru. | Ee                       |
-| `check:type-scale-ratchet`   | Ụdị ngwa ngwa: nha n'okpuru 12 px na `font-bold` na `src/` naanị gbadaa (`typeScaleSubFloorSizes`, `typeScaleFontBold`); nakwa n'ime nko tupu emee                                  | Ee                       |
+| Script                       | Ihe ọ na-enyocha                                                                                                                                                                      | Na-egbochi         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `quality:collect`            | Na-ewepụta `quality-metrics.json` (ọnụọgụ ịdọ aka ná ntị/mperi ESLint sitere na akụkọ ọrụ lint, mkpuchi OpenAPI na i18n UI; enweghị akụkọ mkpuchi n’ọrụ a)                            | Ee (n’elu ratchet) |
+| `quality:ratchet`            | Metric ọ bụla dị na `quality-baseline.json` ewezuga `coverage.*` adịghị ala azụ (`--allow-missing --except coverage.`; ịdọ aka ná ntị ESLint ≤ baseline)                              | Ee                 |
+| `check:duplication`          | Nmegharị koodu (jscpd@4) anaghị akarị baseline dị na `quality-baseline.json`                                                                                                          | Ee                 |
+| `check:complexity`           | Mgbagwoju anya cyclomatic nke ọkwa faịlụ anaghị akarị oke (ESLint `complexity` nke isi + `max-lines-per-function`)                                                                    | Ee                 |
+| `check:cognitive-complexity` | Ratchet mgbagwoju anya nghọta (`eslint-plugin-sonarjs`) — ngafe ESLint dị iche; CI na-agba ha abụọ jikọtara ọnụ dịka nzọụkwụ `check:complexity-ratchets`                              | Ee                 |
+| `check:dead-code`            | Ratchet nke exports / faịlụ a na-ejighị (knip) anaghị ala azụ ma e jiri ya tụnyere baseline                                                                                           | Ee                 |
+| `check:compression-budget`   | Mmefu ego benchmark mkpakọ — ala token-savings maka engine ọ bụla agaghị ala azụ                                                                                                      | Ee                 |
+| `check:type-coverage`        | Ratchet pasent koodu nwere ụdị (`type-coverage`) anaghị ala azụ; ọ na-anọchi ọtụtụ akụkụ nke `typecheck:noimplicit:core`                                                              | Ee                 |
+| `check:codeql-ratchet`       | Ọnụọgụ ịdọ aka ná ntị CodeQL mepere emepe anaghị ala azụ (na-agụ ya site na `gh api`; ọ na-amapụ nwayọọ ma token adịghị) — oge mmeghari na trigger aka: lee "CodeQL ratchet" n’okpuru | Ee                 |
+| `check:type-scale-ratchet`   | Ọ̀tụ̀tụ̀ ụdị Kit: nha ndị dị n’okpuru 12 px na `font-bold` dị naanị na `src/` na-ebelata (`typeScaleSubFloorSizes`, `typeScaleFontBold`); ọ dịkwa na pre-commit hook                     | Ee                 |
+
+#### Ratchet mkpuchi na-agba n’ime `test-coverage`
+
+A naghị ekpebi metric `coverage.*` nke `quality-baseline.json` n’ime `quality-gate`. Ọrụ
+`test-coverage` ("Coverage") n’onwe ya na-ekpebi ha, ozugbo n’azụ nzọụkwụ na-ewulite akụkọ jikọtara ọnụ
+(`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` na-edobe metric ndị aha ha ji prefix ahụ malite, `--except <prefix>`
+  na-edobe metric ndị ọzọ niile (`scripts/quality/lib/metric-filter.mjs`). Site na `--only coverage.`
+  onye na-achịkọta na-agụ naanị nchịkọta mkpuchi, ọ dịghị ihe ọzọ: enweghị njem ESLint na enweghị ihe nrụpụta lint, ya mere `test-coverage` anaghị adabere na `lint`.
+- Ọsọ dị na `test-coverage` siri ike: ọ nweghị `--allow-missing`, ya mere metric `coverage.*` nke
+  baseline nke akụkọ ahụ enweghị ga-eme ka ọrụ ahụ daa. Filter họpụtara enweghị metric baseline
+  (mmejọ dị na prefix) na-apụ na 2 kama ịga nke ọma na metric efu.
+- A na-ekpebi metric baseline ọ bụla site n’otu n’ime ọrụ abụọ ahụ kpọmkwem;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` na-agụ baseline na `ci.yml`, ma
+  daa mgbe akụkụ abụọ ahụ kpuchiri onwe ha ma ọ bụ hapụ metric ọ bụla n’èzí.
+
+Ihe kpatara nkewa ahụ: `quality-gate` na-echerebu `test-coverage` naanị iji gụọ nchịkọta
+mkpuchi, nke tinyere ọrụ ahụ dum na njedebe nke ụzọ dị mkpa CI, ebe `--allow-missing`
+na-eme ka akụkọ mkpuchi na-adịghị adị ghọọ ratchet mkpuchi a gafere. Ratchet ndị a na-ekpebi ugbu a
+na-agba n’agbanyeghị ihe mere na unit shards ma ọ bụ n’ọrụ mkpuchi. Mmejọ mkpuchi na-eme ka
+ọrụ `test-coverage` daa (lee "Coverage"), ọ bụghịzi "Quality Ratchet".
+
+#### Mkpuchi unit: a na-ejikọta ya site na shard
+
+Shard `test-unit` nke ọ bụla na-akpakọta mkpuchi V8 raw nke ya, `test-coverage` na-akpakọta
+nsonaazụ 16 ahụ n’ime akụkọ na-ekpebi. N’ihe omume ọ bụla (pull request, push, onye na-asọ mpi omni-queue,
+`merge_group`, dispatch):
+
+- shard nke ọ bụla na-agba suite ahụ na mkpuchi V8 raw, mechie ya (`prepare-v8-coverage.mjs pack`),
+  na-akpakọta artifact mechiri emechi n’ime nchịkọta akụkụ (`prepare-v8-coverage.mjs merge-shard`,
+  ya na admission, verification na fold `prepare` na-eji) ma bulite ya dịka
+  `coverage-partial-<attempt>-<shard>`. Akụkụ ahụ na-ebu manifest raw mechiri emechi e si na ya mepụta ya
+  (`pack-manifest.json`, byte maka byte). Shard akwụkwọ ndụ akwụkwọ ndụ anaghị ebulite ihe ọzọ; shard
+  uhie ka na-ebulite faịlụ raw ya dịka `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` na-ahọrọ onye mepụtara shard ọ bụla site na `select-v8-coverage.mjs <receipt> 16
+partial` (attempt kacha ọhụrụ nke shard ahụ, nke gara nke ọma, nke emechara nzọụkwụ packaging, merge na upload:
+  iwu ahụ artifact raw ndị ahụ gbasoro, n’okpuru amụma receipt nke ya
+  `v8-shard-partial-provenance-v1`), na-ebudata akụkụ 16 ndị ahụ site na artifact id, na-akpakọta ha
+  (`prepare-v8-coverage.mjs combine`) ma na-emepụta akụkọ c8 site na thresholds na ratchet mkpuchi dị n’elu.
+
+Ọ na-emechi n'ụzọ nchekwa. `combine` na-akwụsị ọrụ ahụ tupu c8 agba ọsọ mgbe partial na-efu, bụ nke sitere na attempt, run ma ọ bụ candidate ọzọ, agbanweela (hash ya nke packed ma ọ bụ raw), bụ raw artifact nwere aha partial, abụghị nke receipt họọrọ, ejikọtakwara ya n'okpuru checkout root dị iche na nke ndị ọzọ, ma ọ bụ kwuo raw inputs, bytes ma ọ bụ candidate sources ndị ọzọ karịa sealed manifest nke ọ na-ebu. `prepare` na `merge-shard` na-ajụ partial nwere aha raw artifact, shard ọ bụla a tụrụ anya ya aghaghịkwa iweta instrumented coverage. Nlele megide sealed manifest bụ declarative: ọ na-egosi na partial na manifest ọ na-ebu kwekọrọ, ọ bụghị na e si na raw files ndị ahụ chịkọta partial ahụ; ya mere partial e mepụtara ụgha ma mechie ya ọzọ site na manifest kwekọrọ na ya ga-agafe, dịka raw artifact e mepụtara ụgha si agafe na mbụ. `tests/unit/build/v8-shard-partials.test.mjs` na `tests/unit/build/v8-partial-selection.test.mjs` na-edobe refusals ndị a;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` na-edobe workflow ma na-agba usoro ya site na mmalite ruo ọgwụgwụ.
+
+A tụrụ ya na runs ndị dị adị (46251359087 na 46277472990): partial na-eru 25–29 MB ebe raw
+artifact nke shard ahụ ruru 2.6–2.8 GB. Shard na-ewe 40–70 s ọzọ: `merge-shard` na-ewe
+55–90 s, ebe raw upload ọ nọchiri were 15–26 s. Shard kacha jiri oge ogologo, mgbe etinyere merge
+n'ime ya, were nkeji 27.8, ihe dị ka nkeji 7 n'okpuru oke `test-unit` nke nkeji 35 (na event ọ bụla). Nzọụkwụ merge nwere oke abụọ, ya mere merge kwụsịrị ga-eme ka step ahụ daa, shard ahụ ka ga-edokwa raw files ya: iwu ahụ na-agba n'okpuru `timeout --kill-after=30s 300` n'ime shell nke job ahụ, ebe `timeout-minutes` nke step ahụ bụ nkeji 6 ma nọgide bụrụ ihe nkwụsị ikpeazụ nke runner agent. Oke agent naanị ya emeghị ihe mgbe shard 3 nke candidate b156 kwụsịrị (job 142010779551, a kagburu ya mgbe oke job nkeji 30 gachara). Heap ya bụ 2048 MB maka V8 isolate ọ bụla: main thread na ihe ruru threads nyocha 4 na-anọ n'ime runner nke 16 GB, ebe 8192 MB nke ọ bụla nyere ohere 40 GB. Oge ahụ laghachiri na `test-coverage`: ọ naghị ebudata raw artifacts ọzọ
+(126–259 s; 211 MB nke partials kama 21.8 GB), ọ naghị ahapụkwa runner disk tupu oge eruo (52–147 s;
+hosted runner nwere 87 GB n'efu tupu step ahụ agba ọsọ), ọ naghịkwa agba raw fold ọzọ, nke mere
+Merge + report + gate were 711–764 s; `combine` were 26–29 s.
+
+**Otu mgbanwe dị na ọnụọgụgụ.** Per-shard fold kwekọrọ na full fold nke raw input ọ bụla
+na execution count dị na offset ọ bụla nke function ọ bụla (e jiri ọrụ 87,079 tụnyere na run ahụ,
+ọ dịghị nke nwere count dị iche), otu ahụkwa ka ọ dị na statements, lines na functions, ndị bụ otu.
+Ọ naghị ekwekọ n’otú adjacent ranges si abanye n’ime ibe ha: merge library na-ejikọta adjacent ranges
+nwere count hà nhata na step ọ bụla, ya mere nesting na-adabere n’usoro samples si ezute, c8
+na-agụkwa otu branch maka range ọ bụla. Na run ahụ, per-shard fold gụrụ branches kpuchiri 1,360 ọzọ
+na branches niile 1,359 ọzọ: 84.86% ghọrọ 84.93% (+0.07 point). Ọ bụ mgbanwe otu oge nke
+usoro ahụ, ọ bụghị noise: ịhazigharị otu inputs ahụ nke full fold mere ka branch count ya gbanwee
+site na kacha 5 n'ime 10,838 n'ihe atụ nke raw files 159. Coverage ratchet anaghị agbanwe n'ihi ya:
+`coverage.branches` (baseline 65.08, direction up) na-ada naanị mgbe e nwere mbelata, `--require-tighten`
+bụ advisory ebe `_policy.requireTighten` bụ `false` (velocity phase). Release na-atụ baseline
+ọzọ, ọ bụghị mgbanwe a.
+
+**Otu e si kpebie mgbanwe ahụ.** Tupu mgbanwe ahụ, per-shard merge na-agba ọsọ na shadow na pull
+requests, n'akụkụ full fold, `scripts/ci/compare-v8-coverage-shadow.mjs` na-atụlekwa ha abụọ
+(artifact `coverage-shadow-compare`, a na-edebe ya ụbọchị 14). `acceptable` ya chọkwara ka ngụkọta
+branches nọgide n'ime order noise a tụrụ (0.05% nke reference), nke ọdịiche nesting dị n'elu karịrị
+site n’usoro okike ya; ya mere criterion nke mgbanwe ahụ bụ `equivalent`: otu inputs, scripts,
+functions na source maps, otu count dị na offset ọ bụla, statements, lines na functions bụkwa otu.
+Full fold
+(`prepare`, nke `select-v8-coverage.mjs` ka na-eje ozi mgbe a kpọghị kind) na comparison
+ka dị maka iji na mpaghara: chịkọta otu sealed raw artifacts ahụ n’ụzọ abụọ ma tụnyere ha.
+
+**Oke a maara.** Partial anaghị ebu ihe akaebe transform, ya mere `combine` enweghị ike ịkọwapụta
+nhazi shard otu nke source n’elu shard ọzọ: ọ na-ajụ partials ndị ejikọtara n'okpuru checkout
+roots dị iche ozugbo (`partial-checkout-roots-differ`). Hosted runners na-eme checkout n'okpuru
+otu path, ya mere shards dị ebe ahụ anaghị adị iche. Repository variable nke na-eziga test shards
+nke pull request gaa na self-hosted slots (gbanyụrụ kemgbe 2026-10-28) na-agba ha n'okpuru paths
+dị iche: ọ bụrụ na agbanyere ya, Coverage job nke pull request ọ bụla dị otú ahụ ga-ada site na
+refusal ahụ ruo mgbe partials ga-ebu ihe akaebe ahụ (`docs/ops/RUNNER_BOX.md`).
+
+A maara otu ikpe na-agbanwe execution counts: function-level sample (enweghị block detail) nke
+na-ebu count. V8 na-akọ functions na-enweghị block detail naanị mgbe ha na-agabeghị ọsọ, ọ dịghịkwa
+nke nwere count pụtara n'ime function samples dị adị 171 puku; incremental merge ga-edobe count
+nke samples abụọ mbụ dị otú ahụ, ya mere nsonaazụ ga-adabere na samples ndị zute mbụ.
 
 ### Job: `quality-extended`
 
-Ọrụ agwakọtara, na-enweghị ọkwa ọrụ `continue-on-error`: nzọụkwụ na-agafe `--ratchet` dara ọrụ na nkwụghachi azụ azụ vs `quality-baseline.json`. Naanị `check:circular-deps` na ntinye nyocha nyocha bụ ndụmọdụ (nzọụkwụ `continue-on-error: true`). Ihe nyocha nke mpụga wụnye site na `gh release download`; `check:secrets` onwe-skips (wepụ 0) mgbe gitleaks na-anọghị, ebe `check:vuln-ratchet`, `check:workflows` na `check:openapi-breaking` na-ada mechiri mgbe nha ha na-efu.
+Ọ bụ mixed job, na-enweghị `continue-on-error` nke ọkwa job: step nke gafere `--ratchet` na-eme ka job ahụ daa
+mgbe e jiri ya tụnyere regression tụrụ megide `quality-baseline.json`. Naanị `check:circular-deps` na scanner
+install step bụ advisory (`continue-on-error: true` nke ọkwa step). External scanners na-etinye onwe ha
+site na `gh release download`; `check:secrets` na-awụpụ onwe ya (exit 0) mgbe gitleaks na-efu, ebe
+`check:vuln-ratchet`, `check:workflows` na `check:openapi-breaking` na-emechi n'ụzọ nchekwa mgbe measurement ha na-efu.
 
-| Ederede                  | Na-akwado                                                                                                                                                                                                   | Mgbochi                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `check:circular-deps`    | Enweghị ndabere okirikiri (dpdm)                                                                                                                                                                            | **Ndụmọdụ**                               |
-| `check:bundle-size`      | Nha ngwugwu anaghị agafe okpu; nha na-enweghị atụ na-adakwa                                                                                                                                                 | **Iji --ratchet gbochie**                 |
-| `check:secrets`          | Nyocha nzuzo (gitleaks) — na-amali ma ọ bụrụ na ọnụọgụ abụọ anọghị                                                                                                                                          | **Iji --ratchet gbochie**                 |
-| `check:vuln-ratchet`     | Ọdịmma ịdabere na ya (osv-scanner) anaghị alaghachi azụ — `--ratchet` ada dị ka INCOMPLETE (wepụ 2) ma ọ bụrụ na ejighị ya.                                                                                 | **Iji --ratchet gbochie**                 |
-| `check:workflows`        | Arụ ọrụ lint (actionlint + zizmor); ihe nyocha missing/broken, akụkọ na-ezighi ezi ma ọ bụ ntọala ratchet efu na-ada ada dị ka INCOMPLETE. Nchọpụta ziri ezi na-eso amụma strict/advisory/ratchet ahọpụtara | Achọrọ igbu; zizmor ratchet igbochi na CI |
-| `check:openapi-breaking` | Nkwekọrịta API ọha megide ihe omume pinned (PR merge-base, push before, merge-group base; scheduled/manual checkout first mother); nha achọrọ ada ada emechi                                                | **Iji --ratchet gbochie**                 |
+| Script                   | Ihe ọ na-enyocha                                                                                                                                                                                                                       | Mgbochi                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `check:circular-deps`    | Enweghị dependencies na-agbagharị gburugburu (dpdm)                                                                                                                                                                                    | **Ndụmọdụ**                                    |
+| `check:bundle-size`      | Ogo bundle anaghị agafe oke e debere; nha a na-apụghị ịtụkwa na-ebute ọdịda                                                                                                                                                            | **Na-egbochi na --ratchet**                    |
+| `check:secrets`          | Nyocha nzuzo (gitleaks) — ọ na-amapụ ma binary adịghị                                                                                                                                                                                  | **Na-egbochi na --ratchet**                    |
+| `check:vuln-ratchet`     | Ọdịmma nchekwa nke dependencies (osv-scanner) anaghị alaghachi azụ — `--ratchet` na-ebute ọdịda dịka INCOMPLETE (ọpụpụ 2) ma ọ bụrụ na a tụọghị ya                                                                                     | **Na-egbochi na --ratchet**                    |
+| `check:workflows`        | Nyocha workflow (actionlint + zizmor); scanners na-efu ma ọ bụ mebiri emebi, reports na-adịghị mma, ma ọ bụ ratchet baseline na-efu na-ebute ọdịda dịka INCOMPLETE. Nchọpụta ziri ezi na-agbaso iwu strict/advisory/ratchet a họpụtara | A chọrọ mmezu; zizmor ratchet na-egbochi na CI |
+| `check:openapi-breaking` | Nkwekọrịta API ọha megide event commits ndị a kpọgidere (PR merge-base, push before, merge-group base; scheduled/manual checkout na-eji first parent); nha a chọrọ na-emechi n’enweghị nnabata ọdịda                                   | **Na-egbochi na --ratchet**                    |
 
-### Job: `docs-sync-strict`
+### Ọrụ: `docs-sync-strict`
 
-Na-agba ọsọ na PR ọ bụla ruo `main`. Ihe mgbochi jikọtara na ọdịda.
+Ọ na-agba maka mgbanwe docs ma ọ bụ koodu na PR ndị a nabatara na `main` ma ọ bụ `release/**`. Ọ na-egbochi merge ma ọ bụrụ na ọ daa.  
+Ọrụ `docs-gates` dị na `quality.yml` na-agbakwa `check:docs-all` maka mgbanwe ndị ahụ.
 
-| Ederede                        | Na-akwado                                                                                                                                             | Mgbochi                       |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `check:docs-all`               | Meta- ọnụ ụzọ ámá nke na-agba ọsọ okpuru-ọnụ ụzọ 6 dị n'okpuru n'usoro                                                                                | Ee                            |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI na-agbanwe agbanwe; ọnọdụ ntọhapụ nakwa enyo 66 `llm.txt` na mpaghara CHANGELOG atụgharịrị (ụdị PR : enyo kwenyere)               | Ee                            |
-| ↳ `check:docs-counts`          | Agụ na prose (ọnụọgụ ndị na-eweta, ọnụ ọgụgụ mbugharị, wdg). Ụdịdị abụọ: `pr` na njirimara PRs, `release` n'ebe ọzọ — hụ "ụkpụrụ ewepụtara" n'okpuru. | Ee                            |
-| ↳ `check:env-doc-sync`         | A na-edekọ env var ọ bụla na `.env.example` na tebụl docs, ma ọzọ                                                                                     | Ee                            |
-| ↳ `check:deprecated-versions`  | Ọnweghị eriri ụdị ebibiri na docs                                                                                                                     | Ee                            |
-| ↳ `check:doc-links`            | Njikọ akara ime n'ime docs kpebiri na faịlụ n'ezie (ụdị `[text]`/`(path)` )                                                                           | Ee                            |
-| ↳ `check:fabricated-docs`      | Ụzọ, env vars, CLI iwu, nko aha, na faịlụ ụzọ e zoro aka na docs dị na codebase. Ọnụ ụzọ ámá siri ike site na `--strict`; adụ-ada enweghị ọkọlọtọ.    | Ee (site na `--strict` na CI) |
-| `check:cli-i18n`               | igodo CLI `t()` dị na `bin/cli/locales/en.json` (ụdị abụọ ahụ); pt-BR / zh-CN / zh-TW parity na `en.json` na ọnọdụ ntọhapụ naanị                      | Ee                            |
-| `check:openapi-coverage`       | OpenAPI spec na-ekpuchi ma ọ dịkarịa ala ala ala nke ezigbo ụzọ                                                                                       | Ee                            |
-| `check:openapi-security-tiers` | Nkọwa ọkwa nchekwa na `openapi.yaml` dabara na nhazi ọkwa `routeGuard.ts`                                                                             | **Ndụmọdụ**                   |
-| `check:openapi-routes`         | Ụzọ ọ bụla dị na `openapi.yaml` na-ekpebi n'ezie `route.ts` (mgbochi anya)                                                                            | Ee                            |
-| `check:docs-symbols`           | Ntụaka `/api/...` ọ bụla dị na `docs/**/*.md` na-ekpebi na ezigbo `route.ts` (mgbochi anya)                                                           | Ee                            |
-| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — ndụmọdụ na PRs (a na-eme ka enyo nweta ume site na ntụgharị ntụgharị), gbasie ike na ịkwanye na abalị. | **Ndụmọdụ** na PRs            |
+| Script                         | Ihe ọ na-enyocha                                                                                                                                                     | Mgbochi                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `check:docs-all`               | Meta-gate na-agba sub-gates 6 dị n’okpuru n’usoro                                                                                                                    | Ee                            |
+| ↳ `check:docs-sync`            | Nkwekọrịta ụdị CHANGELOG na OpenAPI, mirrors `llm.txt` siri ike mgbe PR na-edezi root, na nlele mirror zuru ezu na release mode                                      | Ee                            |
+| ↳ `check:docs-counts`          | Ọnụọgụ dị na prose (ọnụọgụ provider, ọnụọgụ migration, wdg.). Ọ nwere modes abụọ: `pr` na feature PRs, `release` n’ebe ndị ọzọ — lee "Ụkpụrụ ndị e nwetara" n’okpuru | Ee                            |
+| ↳ `check:env-doc-sync`         | Env var ọ bụla dị na `.env.example` ka edepụtara na tebụl docs, na nke ọzọ                                                                                           | Ee                            |
+| ↳ `check:deprecated-versions`  | Ọ na-akọ ụdị ndị e kwuru hoo haa na ha bụ nke OmniRoute (3.6.x na ndị gara aga). Ọ naghị ele ụbọchị anya.                                                            | Naanị na `--strict`           |
+| ↳ `check:doc-links`            | Njikọ markdown dị n’ime docs na-eduga na faịlụ dị adị (`[text]`/`(path)` form)                                                                                       | Ee                            |
+| ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, aha hooks, na ụzọ faịlụ ndị e zoro aka na docs dị n’ime codebase. Ọ bụ hard gate site na `--strict`; na-enweghị flag ọ na-ada nwayọọ | Ee (site na `--strict` na CI) |
+| `check:cli-i18n`               | Igodo CLI `t()` dị na `bin/cli/locales/en.json` (modes abụọ); nha pt-BR / zh-CN / zh-TW na `en.json` naanị na release mode                                           | Ee                            |
+| `check:openapi-coverage`       | OpenAPI spec na-ekpuchi opekata mpe ala ratcheted nke routes dị adị                                                                                                  | Ee                            |
+| `check:openapi-security-tiers` | Nkọwa security tier dị na `openapi.yaml` kwekọrọ na nhazi `routeGuard.ts`                                                                                            | **Ndụmọdụ**                   |
+| `check:openapi-routes`         | Path ọ bụla dị na `openapi.yaml` na-eduga na `route.ts` dị adị (mgbochi hallucination)                                                                               | Ee                            |
+| `check:docs-symbols`           | Ntụaka `/api/...` ọ bụla dị na `docs/**/*.md` na-eduga na `route.ts` dị adị (mgbochi hallucination)                                                                  | Ee                            |
+| `i18n translation drift`       | Mirrors `docs/i18n/**` megide `.i18n-state.json` — advisory na PRs (translation wave na-eme ka mirrors dị ọhụrụ), strict na push na nightly                          | **Ndụmọdụ** na PRs            |
 
-#### E nwetara faịlụ ntụgharị (ụdị PR vs ọnọdụ ntọhapụ)
+#### Translation mirrors bụ faịlụ ndị e nwetara (PR mode megide release mode)
 
-Otu njirimara PR na-edezi naanị isi mmalite Bekee. A na-edegharị enyo `docs/i18n/<locale>/**` (gụnyere nnomi 66 `llm.txt` na faịlụ `CHANGELOG.md` a sụgharịrị) na `.i18n-state.json` n'otu nzọụkwụ site na ntụgharị ntụgharị ( alaka `docs/i18n-*` / `chore/i18n-*`, `i18n-mirror-refresh.yml` nke ahaziri ) na site na ntọhapụ (`npm run release:sync-changelog-i18n`). Ya mere ọnụ ụzọ enyo na-agba ọsọ n'ụdị abụọ, nke `scripts/check/lib/gateMode.mjs` kpebiri (`--mode=pr|release`, wee `OMNIROUTE_GATE_MODE`, mgbe ahụ omume omume; ọsọ mpaghara bụ `release`):
+The translation wave (`docs/i18n-*` / `chore/i18n-*`, gụnyere nke a haziri ahazi
+`i18n-mirror-refresh.yml`) na mwepụta refresh na-edegharị mirrors ndị a sụgharịrị na `.i18n-state.json`.
+PR feature ndị na-agbanwe `llm.txt` nke mgbọrọgwụ na-etinyekwa mechanical copies ya. Mirror gates
+na-achọpụta mode ha site na `scripts/check/lib/gateMode.mjs` n’usoro a: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, ma emesịa event Actions. Ọrụ mpaghara na-eji `release` dị ka ndabara.
 
-- `check:docs-sync` — mode ntọhapụ na-eme nlele ọ bụla. ọnọdụ PR na-edobe ụdị package.json/OpenAPI, isi okwu CHANGELOG mgbọrọgwụ na ihe nchekwa docs, na-ebipụta `SKIP reason=pr-mode` maka mbipụta `llm.txt` mirror na ngalaba CHANGELOG a sụgharịrị — ma ọ bụrụ na PR dere enyo: alaka isi kwupụtara dị ka onye edemede nke ezinụlọ `docs/i18n/**` na `config/quality/derived-paths/*.json` nke na-agba ọsọ ma ọ bụ nyochaa nke ọma, na-edozi ma ọ bụ gbanwee `docs/i18n/<locale>/llm.txt` nke ya, ma gbanwee `CHANGELOG.md` nke ya. na-agba ọsọ na-elele nke ọma. Isi ihe dị iche adịghị edozi na nlele depth-1 (ọrụ `docs-sync-strict` ), yabụ ọnọdụ PR na-agbakwa otu nlele na-achọghị ntọala: enyo `llm.txt` ọ bụla ga-adịrịrị, debe nkesa `---` ya wee buru ma ọ bụ mgbọrọgwụ ma ọ bụ ahụ ọtụtụ enyo na-ekerịta. A isi nke kwagara na-ahapụ enyo niile dokwara ogologo ma gafee; aka dezie na otu enyo ada ada. Faịlụ `CHANGELOG.md` atụgharịrị enweghị ụdị nlele dị na ndenye ọpụpụ depth-1 PR.
-- Mkpịsị aka tupu emee na-agba `check-docs-sync.mjs --mode=pr`: a na-ekpe ikpe na ihe ọ na-eme. Na-enweghị ọkọlọtọ a na-agba ọsọ mpaghara bụ ọnọdụ ntọhapụ, otu merged PR nke na-edezi mgbọrọgwụ `llm.txt` ga-egbochi oge ọ bụla emechaa na ntọala ahụ ruo mgbe ebili mmiri na-agba ọsọ. Otu iwu ahụ na-ejide ọnụ ụzọ ámá ọ bụla maara nke ọma Husky nko na-agba ọsọ: nko na-agafe `--mode=pr`, na mkpebi siri ike na-anọgide na ntọhapụ-mode na-agba ọsọ (ntọhapụ PR, na-agbanye na `main`, ọsọ ọsọ mpaghara).
-- Nnwale nkeji ọdịnaya enyo (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) ụdị ntọhapụ — na-ekwupụta mpaghara ọ bụla. PR mode na-ekwupụta naanị enyo ndị dị ugbu a na isi mmalite Bekee dị ka `.i18n-state.json` (hash-faịlụ dum, ma ọ bụ hash ngalaba edere nke ngalaba ahụ ntụtụ ule) wee wụpụ ndị ochie nwere ihe kpatara ya. Nyocha `target_hash` provenance na-agba ọsọ maka mpaghara ọ bụla na ụdịdị abụọ ahụ. Ọhụrụ bụ kwa ngalaba `## `, nkeji `run-translation.mjs` hashes; ngalaba dị ogologo (nchịkọta ọnụ ụzọ ámá nke faịlụ a dị ihe dị ka ọkara ya) pụtara ndezi ọ bụla n'ime ya na-ahapụ enyo ndị ahụ stale, na nkwupụta PR-mode ha na-amali ruo mgbe ọzọ ifegharị. Arịlịka isi mmalite Bekee na-agakwaghị azụ na ntụnyere faịlụ niile.
-- `i18n translation drift` — advisory on PRs, siri ike na ntinye, abalị na nkwụsị ntọhapụ, ya mere enyo ochie enweghị ike ibupu na ntọhapụ.
+- `check:docs-sync` na-agba check ọ bụla na release mode. PR mode na-enyocha ụdị package.json/OpenAPI,
+  isiokwu CHANGELOG nke mgbọrọgwụ na docs ndị superseded. Alaka isi nke head nke e kwupụtara
+  dị ka onye na-ede translation na `config/quality/derived-paths/*.json` na-agba mirror checks abụọ ahụ
+  n’ụzọ siri ike. PR na-edezi `llm.txt` ma ọ bụ copies ya na-agba check `llm.txt` siri ike, PR na-edezikwa
+  CHANGELOG mirrors ndị a sụgharịrị na-agba check CHANGELOG siri ike. Ọrụ docs abụọ ahụ na-eji parent mbụ
+  nke Actions PR merge commit dị ka diff base. Mgbe PR gbanwere `llm.txt` nke mgbọrọgwụ, gbaa
+  `node scripts/i18n/sync-llm-mirrors.mjs` ma tinye ihe ọ rụpụtara na commit ahụ na mgbanwe mgbọrọgwụ.
+  Maka PR ndị ọzọ, consistency check na-anabata drift nke `llm.txt` e ketara mgbe mirrors niile dị,
+  na-edobe separator `---` ya ma buru ma ọ bụ body mgbọrọgwụ ma ọ bụ body nke ọtụtụ mirrors nwere.
+- `check:pr-derived-paths` na-ekwe ka mechanical copies ndị a dị n’akụkụ mgbanwe `llm.txt` nke mgbọrọgwụ
+  mgbe copies ndị e commitịrị dakọtara na copier output sitere na ụdị base, gụnyere locale headers ha.
+  Translations ndị ọzọ na-agbaso iwu derived-family ndị dịbu.
+- Pre-commit hook na-agba `check-docs-sync.mjs --mode=pr` n’ihi na run mpaghara nkịtị na-eji release mode
+  dị ka ndabara; n’ebe ahụ, mirror ochie e ketara site na base ga-egbochi commit ọ bụla sochirinụ
+  ruo mgbe translation wave ga-agba. Otu iwu ahụ metụtara gate ọ bụla maara mode nke Husky hook na-agba,
+  hook ahụ na-enyefe `--mode=pr`, ebe runs nke release mode na-enye mkpebi siri ike.
+- Mirror-content unit tests (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — release mode na-enyocha locale ọ bụla. PR mode na-enyocha naanị mirrors ndị
+  dị ugbu a na English source dịka `.i18n-state.json` si kwuo (whole-file hash, ma ọ bụ section hash
+  e dekọrọ nke section test ahụ na-atụ aka na ya), ma na-ahapụ ndị ochie na ihe kpatara ya. Nyocha
+  provenance `target_hash` na-agba maka locale niile na modes abụọ ahụ. Freshness bụ kwa section `## `,
+  unit `run-translation.mjs` na-agbakọ hash; section dị ogologo (gate inventory nke faịlụ a bụ ihe dị
+  ka ọkara ya) pụtara na mgbanwe ọ bụla dị na ya na-eme ka mirrors ndị ahụ bụrụ ndị ochie, assertions
+  PR-mode ha na-ahapụkwa ha ruo mgbe wave ọzọ ga-abịa. Anchor nke English source enweghịzi na-alaghachi
+  na ntụnyere whole-file.
+- `i18n translation drift` — advisory na PRs, siri ike na push, nightly na release cut, ka mirror ochie
+  ghara ịbanye na release.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (na-ebupụkwa dị ka `syncLlmMirrors()`, ya na `--dry-run`) na-edegharị enyo `llm.txt` ; ntọhapụ ahụ na-enye ume ọhụrụ, ntụgharị ntụgharị na `i18n-mirror-refresh.yml` a haziri ahazi na-agba ọsọ ya (ntugharị ahụ na-achọpụta enyo `llm.txt` na-agba ọsọ, ebe ọ bụ na akụkọ drift adịghị edepụta ha, ma mekọrịta ha tupu `check:docs-all`).
+`scripts/i18n/sync-llm-mirrors.mjs` (a na-ebupụkwa ya dị ka `syncLlmMirrors()`, tinyere `--dry-run`)
+na-edegharị mirrors `llm.txt` na PR nke na-agbanwe source ha. Release refresh, translation wave na
+`i18n-mirror-refresh.yml` a haziri ahazi na-agbakwa ya. Refresh a haziri ahazi na-achọpụta drift e ketara
+site na dry run ma na-sync copies tupu `check:docs-all`.
 
-A na-emepụta SVGs README na abụọ n'okpuru `docs/diagrams/` (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` na-emegharị ha niile). Onye ọ bụla nwere ule nleba anya nke byte (`tests/unit/docs/readme-*-svg.test.ts`, `test-unit` ọrụ) nke na-ada mgbe faịlụ etinyere na-adị na ọnọdụ ntọhapụ; na PR, `check:generated-artifacts` na-ekpe ikpe SVG na ndezi PR na isi ihe na-ahapụ ya ka ọ bụrụ ntọhapụ ntọhapụ (lee [Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release) ) — na `check:docs-counts` na-agụ nọmba canonical site na `<text>` nodes ha — nke mere na usoro nhazi ahụ na-edobe eriri ọ bụla akọwapụtara na faịlụ dị ka `<text>` na-adịghị ahụ anya. Ntụle ọnụọgụ ọnụọgụgụ SVG na-agụ faịlụ ndị edepụtara na `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, gbakwunyere `public/images/tier-flow-dark.svg` na `tier-flow-light.svg`; ihe na-eme n'efu ruo mgbe ebighị ebi, katalọgụ-ntinye, ọdọ mmiri na-emegharị ugboro ugboro na ihe ndị na-enye akara na-agụkwa `promise-pillars.svg`, `free-tier-budget.svg` na `strategies-grid.svg`. Ọnụ ọgụgụ ndị na-emepụta ihe na-adọta (ngụkọta ndị na-enye ihe, ngwá ọrụ MCP, usoro ntụgharị ụzọ, ndị na-enye ndị na-enye ohere ebighị ebi, ...) sitere na foto nke eziokwu `docs/reference/derived-facts.json` site na `scripts/docs/readmeFacts.mjs`, ọ bụghị site na nkịtị, ya mere imeghari eserese na alaka ọ bụla na-emepụtaghachi faịlụ ahụ etinyere. `free-tier-budget.svg` na-esetịpụ ahịrị ya site na otu foto ahụ (`code.freeTierBudget`, katalọgụ nchịkọta akụkọ ndekọ ihe ndekọ eziokwu), yabụ mgbanwe na `FREE_MODEL_BUDGETS` na-erute kaadị ahụ na ume ọhụrụ ọzọ kama ịtụgharị CI uhie.
+A na-emepụta README SVG iri na abụọ dị n’okpuru `docs/diagrams/` (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` na-emepụta ha niile ọzọ). Nke ọ bụla nwere byte-compare unit test nke ya
+(`tests/unit/docs/readme-*-svg.test.ts`, ọrụ `test-unit`) nke na-ada mgbe faịlụ e commitịrị bụ ochie
+na release mode; na PR, `check:generated-artifacts` na-ekpe ikpe SVG nke PR gbanwere, a na-ahapụkwa drift
+nke base ka release refresh dozie (lee [Generated files and derived baselines written at release](#generated-files-and-derived-baselines-written-at-release)) — ebe `check:docs-counts` na-agụ ọnụọgụ canonical site na `<text>` nodes ha — nke bụ ya mere outlining step ji edobe eriri niile e outlined n’ime faịlụ ahụ dị ka `<text>` a na-adịghị ahụ anya. SVG canonical-numbers check na-agụ faịlụ ndị e depụtara na
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, tinyere `public/images/tier-flow-dark.svg` na `tier-flow-light.svg`;
+claims free-forever, catalog-entry, recurring-pool na scoring-factors na-agụkwa
+`promise-pillars.svg`, `free-tier-budget.svg` na `strategies-grid.svg`. Ọnụọgụ ndị generator ndị a
+na-esepụta (ngụkọta providers, MCP tools, routing strategies, free-forever providers, …) na-abịa
+site na facts snapshot `docs/reference/derived-facts.json` site na `scripts/docs/readmeFacts.mjs`,
+ọ bụghị site na literals, ya mere ịmepụta diagram ọzọ na alaka ọ bụla na-emepụtaghachi faịlụ e commitịrị.
+`free-tier-budget.svg` na-esepụta rows ya site na snapshot ahụ (`code.freeTierBudget`, catalog summary
+nke facts probe dekọrọ), ya mere mgbanwe na `FREE_MODEL_BUDGETS` na-eru na card n’oge refresh ọzọ kama
+ime ka CI gbaa uhie.
 
-### Ụkpụrụ ewepụtara: ụdị ụzọ `pr` na `release`
+### Derived values: `pr` na `release` gate modes
 
-Otu njiri mara PR anaghị ede uru dabere na steeti ntọala ya: onye na-eweta, mbugharị, ngwa MCP na atụmatụ atụmatụ, ọnụọgụ README SVG, foto nke eziokwu. Otu nzọụkwụ na-agbakọ ha niile, `npm run release:refresh-derived`, na-agba ọsọ site na ntọhapụ yana site n'abalị na-enweta ume ọhụrụ PR. Ya mere** n'etiti ntọhapụ ndị isi bụ n'azụ ndụ koodu site imewe** , na ọnụ ụzọ ma ọ bụ ule tụnyere osisi na koodu ndụ ga-acha uhie uhie na PR ọ bụla mgbe nwanne gbakwunyere onye na-eweta ya. Ya mere ọnụ ụzọ ámá ndị na-ekpe ụkpụrụ ewepụtara na-agba ọsọ n'otu n'ime ụdị abụọ, nke `scripts/check/lib/gateMode.mjs` kpebiri (mmeri egwuregwu mbụ):
+Feature PR adịghị ede value ọ bụla dabere na ọnọdụ base ya: provider, migration,
+MCP-tool na strategy counts, ọnụọgụ README SVG, facts snapshot. Otu step na-agbakọ ha niile ọzọ,
+`npm run release:refresh-derived`, nke release na nightly derived-refresh PR na-agba. Ya mere **n’etiti
+releases base na-eso live code n’azụ n’amaghị ama**, gate ma ọ bụ test nke tụnyere tree na live code
+ga-acha uhie uhie na PR ọ bụla mgbe sibling gbakwunyere provider. Gates ndị na-ekpe derived values ikpe
+na-agba n’otu n’ime modes abụọ, nke `scripts/check/lib/gateMode.mjs` na-achọpụta (nke mbụ dakọtara na-emeri):
 
-1. `--mode=pr|release` na akara iwu;
+1. `--mode=pr|release` n’ahịrị iwu;
 2. mgbanwe gburugburu `OMNIROUTE_GATE_MODE` (`pr` ma ọ bụ `release`);
-3. akpaka, site na GitHub Omume omume: `pull_request` onye isi ya na-abụghị `release/v*`, a `merge_group`, ma ọ bụ ịkwanye na `omni-queue/**` → `pr`; ihe ọ bụla ọzọ (kwaa, nhazi oge, izipu, ntọhapụ PR `release/v* → main`, ọ bụla mpaghara ọsọ) → `release`.
+3. na-akpaghị aka, site na mmemme GitHub Actions: `pull_request` nke head ya abụghị `release/v*`,
+   `merge_group`, ma ọ bụ push gaa na `omni-queue/**` → `pr`; ihe ndị ọzọ niile (push, schedule,
+   dispatch, release PR `release/v* → main`, run mpaghara ọ bụla) → `release`.
 
-Kedu `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) na-ada na ọnọdụ ọ bụla:
+Ihe `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) na-ajụ n’ọnọdụ ọ bụla:
 
-| Ụdị       | Ọ daa                                                                                                                                                                                                                                                                                                                                                                                      | Achọrọ eziokwu dị ndụ |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| `release` | Nlele ọ bụla, nha anya siri ike megide eziokwu anakọtara site na osisi (omume ọnụ ụzọ ámá na-enwekarị): ọnụ ọgụgụ adịgboroja, ụdị, ala mkpuchi ma ọ bụ nọmba SVG bụ mbugharị STRICT                                                                                                                                                                                                        | Ee                    |
-| `pr`      | Naanị ihe mgbanwe ahụ mere, dị iche iche megide isi PR nwere otu ndị na-emepụta ihe na-ekwu: (1) uru a na-achịkwa nke na-adịghị adị na ntọala maka nlele na faịlụ ("PR deziri nọmba a na-achịkwa — weghachite akara na ederede ederede"); (2) ihe achọrọ n'isi na-ebu na isi efu. Mgbanwe ọdịnaya na-achọghị eziokwu na-agba ọsọ dị ka ọnọdụ ntọhapụ; A na-edepụta ndenye ego naanị mawụpụ | Mba                   |
+| Ọnọdụ     | Ihe ọ na-ajụ                                                                                                                                                                                                                                                                                                                                                                                                                | Ọ chọrọ eziokwu dị ndụ |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `release` | Nyocha niile, na nha anya siri ike megide eziokwu ndị anakọtara site na tree (omume nke gate na-enwe mgbe niile): ọnụ ọgụgụ, ụdị, oke mkpuchi ma ọ bụ nọmba SVG ochie bụ STRICT drift                                                                                                                                                                                                                                       | Ee                     |
+| `pr`      | Naanị ihe mgbanwe ahụ mere, tụnyere ya na PR base site na ndị na-ewepụta nkwupụta otu ahụ: (1) uru a na-achịkwa nke na-adịghị adị na base maka nlele na faịlụ ahụ ("PR deziri nọmba a na-achịkwa — weghachite ahịrị ahụ na ederede base"); (2) nkwupụta achọrọ nke base nwere ma head tufuru. Invariants ọdịnaya ndị na-achọghị eziokwu na-agba ọsọ dị ka n’ọnọdụ release; a na-edepụta nlele naanị maka release ma wụpụ ha | Mba                    |
 
-Faịlụ ntuziaka na-ebu** mba** ewepụtara agụta ma ọlị: `AGENTS.md`, `llm.txt` (na akwụkwọ `docs/i18n/*/llm.txt` ya), ndụdụ bs `AGENTS.md`, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` na `skills/*/SKILL.md` ọ bụla na-atụ aka na isi mmalite (dịka ọmụmaatụ `ROUTING_STRATEGY_VALUES` na `src/shared/constants/routingStrategies.ts`) na `npm run facts` kama. Ndị na-agbanwe agbanwe "Ọnweghị ọnụọgụ ewepụtara (faịlụ ntuziaka onye nnọchi anya…)" na-adaba ọnụ ọgụgụ ebe ahụ (ndị na-eweta, mbugharị, ngwa MCP na scopes, usoro ntụgharị, ihe akara, ngwugwu ọnọdụ) n'ụdị abụọ ahụ, yabụ ntọhapụ ntọhapụ agaghị edegharị faịlụ nkuzi.
+Faịlụ ntuziaka agent enweghị ọnụ ọgụgụ e nwetara site na ihe ndị ọzọ ma ọlị: `AGENTS.md`, `llm.txt` (na
+mbipụta `docs/i18n/*/llm.txt` ya), bs `AGENTS.md` fork, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` na `skills/*/SKILL.md` niile na-atụ aka na
+isi iyi (dịka ọmụmaatụ `ROUTING_STRATEGY_VALUES` dị na `src/shared/constants/routingStrategies.ts`) na
+`npm run facts` kama. Invariant ahụ bụ "No derived counts (agent-instruction file …)" ma ọ bụrụ na ọ hụ ọnụ ọgụgụ
+ebe ahụ (providers, migrations, ngwaọrụ na scopes MCP, routing strategies, scoring factors, mode packs)
+n’ọnọdụ abụọ ahụ, yabụ refresh release agaghị adị mkpa idegharị faịlụ ntuziaka.
 
-N'ụdị `pr` ngalaba odee nwere ike dezie ụkpụrụ ejirila: `chore/derived-*` ( PR na-enye ume ọhụrụ), `release/v*`, na ebili mmiri ntụgharị asụsụ `docs/i18n-*` na `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). A naghị ekpe ikpe Queue batches (`merge_group`, Mergify drafts, `omni-queue/**`) ọzọ: ha na-achịkọta PRs ọnụ ụzọ ámá ekpelarị ikpe otu otu.
+N’ọnọdụ `pr`, alaka ndị na-ede ihe nwere ike dezie ụkpụrụ a na-achịkwa: `chore/derived-*` (PR refresh nke abalị),
+`release/v*`, na ebili mmiri ntụgharị asụsụ `docs/i18n-*` na `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). A naghị ekpe ikpe queue batches (`merge_group`, Mergify drafts,
+`omni-queue/**`) ọzọ: ha na-achịkọta PR ndị gate kpeburu n’otu n’otu.
 
-Koodu ọpụpụ: `0` dị ọcha · `1` STRICT drift (ma ọ bụ drift dị nro na `--strict`) ma ọ bụ mmebi uru a na PR achịkwa · `2` akụrụngwa — enweghị ike ịnakọta eziokwu koodu ahụ (nyocha tsx dara ma ọ bụ mebie; oge ngwụcha bụ `OMNIROUTE_FACTS_TIMEOUT_MS`, ndabara 600000 ms) ma ọ bụ, na CI, enweghị ike idozi ya. Ọpụpụ 2 abụghị akwụkwọ dị iche iche: megharịa ọrụ ahụ ma ọ bụ dozie gburugburu ebe obibi.
+Koodu ọpụpụ: `0` dị ọcha · `1` STRICT drift (ma ọ bụ soft drift nwere `--strict`) ma ọ bụ mmebi uru a na-achịkwa · `2` akụrụngwa — enweghị ike ịnakọta eziokwu koodu (probe tsx dara ma ọ bụ gafere oge; timeout bụ `OMNIROUTE_FACTS_TIMEOUT_MS`, ndabara bụ 600000 ms) ma ọ bụ, na CI, enweghị ike ịchọta PR diff base. Koodu ọpụpụ 2 abụghị mgbe ọ bụla divergence akwụkwọ: mee ka ọrụ ahụ ọzọ ma ọ bụ dozie gburugburu ebe obibi.
 
-Ebe mode ọ bụla na-agba:
+Ebe ọnọdụ nke ọ bụla na-agba ọsọ:
 
-| Ebee                                                                                                    | Ụdị                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Njirimara PR — `ci.yml` ọrụ `docs-sync-strict`, `quality.yml` nzọụkwụ "Docs ziri ezi"                   | `pr` (akpaka); ọrụ na-agafe isi dị ka `BASE_SHA` wee lelee `fetch-depth: 2`                                                                                                                             |
-| `merge_group`, ndị chọrọ `omni-queue/**`, ndepụta ọnụ ụzọ ụgbọ oloko jikọtara ọnụ                       | `pr`                                                                                                                                                                                                    |
-| Hapụ PR (`release/v* → main`), ịkwatu, ahaziri yana usoro ntuziaka                                      | `release`                                                                                                                                                                                               |
-| Ntọhapụ-Green (`scripts/quality/validate-release-green.mjs`)                                            | HARD ihe na-agba ọsọ na `OMNIROUTE_GATE_MODE=pr` ("isi agbaji?"); ihe DRIFT `derived-refresh` na-agba `npm run release:refresh-derived -- --check` (nlele siri ike, anaghị emeghe isi-acha ọbara ọbara) |
-| Mwepụta (usoro `/generate-release` 0a na 1; wiring nka bụ mgbanwe nke onye nwe ya kwadoro)              | `npm run release:refresh-derived` na-ede faịlụ ndị ewepụtara; ntọhapụ PR n'onwe ya elele wee gaa na ọnọdụ `release`                                                                                     |
-| `nightly-derived-refresh.yml` (kwa ụbọchị, `release/vX.Y.Z` kachasị elu, mafere n'okpuru ntọhapụ-frizi) | `npm run release:refresh-derived -- --profile=nightly`; na diff ọ na-eme ka ONE PR ghere oghe site na `chore/derived-refresh`; anaghị ejikọta                                                           |
+| Ebe                                                                                                            | Ọnọdụ                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PR atụmatụ — `ci.yml` ọrụ `docs-sync-strict`, `quality.yml` nzọụkwụ "Docs accuracy"                            | `pr` (akpaaka); ọrụ ahụ na-enye base ahụ dị ka `BASE_SHA` ma jiri `fetch-depth: 2` checkout                                                                                                      |
+| Ndị ga-abanye `merge_group`, ndị ga-abụ ndị chọrọ `omni-queue/**`, ndepụta gate zuru ezu nke merge train       | `pr`                                                                                                                                                                                             |
+| PR mwepụta (`release/v* → main`), pushes, runs ahaziri na nke aka                                              | `release`                                                                                                                                                                                        |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                   | Ihe HARD na-agba na `OMNIROUTE_GATE_MODE=pr` ("base ọ̀ bụ ya mebiri?"); ihe DRIFT `derived-refresh` na-agba `npm run release:refresh-derived -- --check` (nlele siri ike, ọ dịghị emepe base-red) |
+| Release (`/generate-release` phases 0a na 1; njikọ skill bụ mgbanwe dị iche nke onye nwe ya kwadoro)           | `npm run release:refresh-derived` na-ede faịlụ ndị e nwetara; nlele nke PR mwepụta ahụ n'onwe ya na-agba n'ọnọdụ `release`                                                                       |
+| `nightly-derived-refresh.yml` (kwa ụbọchị, `release/vX.Y.Z` kachasị ọhụrụ, a na-amapụ n'okpuru release-freeze) | `npm run release:refresh-derived -- --profile=nightly`; ọ bụrụ na e nwere ọdịiche, ọ na-edobe otu PR naanị mepere emepe site na `chore/derived-refresh`; ọ dịghị eme merge                       |
 
 Iwu ndị dị n'azụ ya:
 
-- `npm run facts` na-ebipụta nọmba ọ bụla ewepụtara dị ka JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` na-ebipụta otu uru, `--snapshot` na-agụ foto nke etinyere kama ịbụ osisi dị ndụ. Wepụ 2 mgbe enweghị ike ịnakọta eziokwu.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) na-atụgharị faịlụ ndị ewepụtara n'otu ngafe, n'usoro a (ids nzọụkwụ maka `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (ihe onyonyo), `numbers` (atụmatụ idegharị ọnụ ụzọ ọnụ ụzọ agụta etinyere na docs, wee buru ya na enyo `docs/i18n/` ha), `readme-diagrams`, `skills` (mepụtara `SKILL.md`), `syncE2eTimings` `ui-keys` ( `e2e-timings` ) (prunes keys `en.json` dropped and, with `--rewritten-since=<ref>` — default `origin/main` — re-queues English ụkpụrụ rewritten kemgbe ikpeazụ ntọhapụ; ụkpụrụ na-sụgharịa n'ime otu ọsọ site backend ahazi na gburugburu ebe obibi ma ọ bụ na `.env` (`OMNIROUTE_TRANSLATION_*`, naanị igodo ndị ahụ ka a na-agụ) ma ọ bụ site na engine Google. Na-enweghị ntọhapụ `__MISSING__` ọ dịghị mgbe ọ na-edepụta profaịlụ n'abalị ahụ: igodo, na `--allow-untranslated` na-ede ha na ebumnuche), `llm-mirrors` na `verify-generated` (mgbe e dechara, `check:generated-artifacts` na `check:agent-skills-sync` na ọnọdụ ntọhapụ ga-agafe; wụsara na `--check` na mgbe `--only` hapụrụ ya; ọdịda bụ ọpụpụ 2). Nzọụkwụ `changelog` bụ Nwepu (`--with-changelog`, naanị profaịlụ ntọhapụ). `--profile=nightly` anaghị emetụ n'aka ụdịdị. Na `-- --check` ọ naghị ede ihe ọ bụla wee pụọ na 1 mgbe faịlụ ọ bụla ga-agbanwe ma ọ bụ uru a na-achịkwa chọrọ nhazi akwụkwọ ntuziaka (depụta ma); ọpụpụ 2 na ọdịda akụrụngwa. `--json` na-ebipụta nsonaazụ ka JSON.
-- `docs/reference/derived-facts.json` bụ nseta ihuenyo nke eziokwu ume ikpeazụ ejiri. Naanị ume ọhụrụ na-ede ya. Ndị na-emepụta README SVG na-agụ ya, na ule nkeji oge PR tụlere docs etinyere na faịlụ ewepụtara na ya — mgbe ọ bụla na koodu ndụ. Ntụnyere otu ndụ nke suite bụ "ntọhapụ ntọhapụ na-emechi okirikiri" na `tests/unit/check-docs-counts-sync.test.ts`: site na eziokwu dị ndụ, atụmatụ mweghachi nke a na-etinye na ebe nchekwa anaghị ahapụ STRICT ọ naghị akọ, na nhazigharị adịghị agbanwe ihe ọ bụla.
+- `npm run facts` na-ebipụta ọnụọgụ niile e nwetara dị ka JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` na-ebipụta otu uru, `--snapshot` na-agụ snapshot e debere kama
+  osisi dị ndụ. Ọpụpụ 2 mgbe enweghị ike ịnakọta facts.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) na-agbakọ faịlụ ndị e nwetara
+  ọzọ n'otu ngafe, n'usoro a (step ids maka `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `docker-pulls`, `numbers`
+  (atụmatụ idegharị nke counts gate tinyeere na docs, wee bufee ya na enyo `docs/i18n/` ha),
+  `readme-diagrams`, `skills` (nke e mepụtara `SKILL.md`), `e2e-timings` (a na-amapụ ruo mgbe osisi ahụ
+  ga-ebupu `syncE2eTimings`), `ui-keys` (na-ewepụ igodo ndị `en.json` tụfuru ma, jiri
+  `--rewritten-since=<ref>` — ndabara `origin/main` — na-etinyeghachi ụkpụrụ Bekee e degharịrị kemgbe
+  mwepụta ikpeazụ; a na-atụgharị ụkpụrụ ndị ahụ n'otu run ahụ site na backend ahaziri
+  na gburugburu ebe obibi ma ọ bụ na `.env` (`OMNIROUTE_TRANSLATION_*`, naanị igodo ndị ahụ ka a na-agụ)
+  ma ọ bụ site na Google engine. Ọ bụrụ na enweghị backend, ọ dịghị ede akara `__MISSING__`:
+  release profile na-ada ada, nightly na-amapụ igodo ndị ahụ, `--allow-untranslated` na-ede ha n'ebumnobi), `llm-mirrors` na `verify-generated` (mgbe e dechara, `check:generated-artifacts`
+  na `check:agent-skills-sync` n'ọnọdụ release ga-agafe; a na-amapụ ha na `--check` na mgbe
+  `--only` wepụrụ ya; ọdịda bụ ọpụpụ 2). Nzọụkwụ
+  `changelog` bụ nhọrọ (`--with-changelog`, naanị release profile). `--profile=nightly`
+  adịghị emetụ nkwupụta ụdị aka. Site na `-- --check` ọ dịghị ede ihe ọ bụla, ọ na-apụ 1 mgbe faịlụ ọ bụla
+  ga-agbanwe ma ọ bụ uru a na-achịkwa chọrọ ndezi aka (na-edepụta ha abụọ); ọ na-apụ 2 mgbe
+  ọdịda akụrụngwa mere. `--json` na-ebipụta nsonaazụ ahụ dị ka JSON. Nzọụkwụ `docker-pulls` na-agbakọta
+  ọnụọgụ pulls nke `diegosouzapw/omniroute` na `cheaperinference/omniroute` na Docker Hub ma dee
+  badge ahaziri na `docs/badges/docker-pulls.json`. A na-amapụ nzọụkwụ a na `--check`, na
+  refresh na-aga n'ihu na faịlụ badge dị adị emetụtaghị ma arịrịọ Docker Hub daa.
+- `docs/reference/derived-facts.json` bụ snapshot nke facts refresh ikpeazụ jiri. Naanị refresh na-ede ya.
+  Ndị na-emepụta README SVG na-agụ ya, ule unit nke oge PR na-atụlekwa docs ndị e debere na faịlụ ndị e mepụtara
+  na ya — ọ bụghị koodu dị ndụ. Ntụnyere dị ndụ naanị nke suite bụ "release refresh na-emechi okirikiri" na
+  `tests/unit/check-docs-counts-sync.test.ts`: site na facts dị ndụ, atụmatụ rewrite nke refresh tinyeere n'uche
+  anaghị ahapụ STRICT drift ọ na-akọghị, na ime atụmatụ ọzọ anaghị agbanwe ihe ọ bụla.
 
-Ka imepụtagharị na mpaghara (otu mpaghara na-adabara `release`):
+Iji megharịa ya n'ime mpaghara (run mpaghara na-eji `release` dịka ndabara):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: siri ike, facts dị ndụ
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # ihe a na-enyocha n'ime PR atụmatụ
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # ihe release ga-edegharị
 ```
 
-Na-enweghị ntọala nwere ike idozi (enweghị `BASE_SHA`/`BASE_REF`, enweghị `origin/release/v<version>` mpaghara) `pr` mpaghara na-ebipụta ịdọ aka ná ntị wee wụpụ ọdịiche ahụ kama ịdaba.
+Enweghị base a pụrụ idozi (enweghị `BASE_SHA`/`BASE_REF`, enweghị `origin/release/v<version>` mpaghara), run
+`pr` nke mpaghara na-ebipụta ịdọ aka ná ntị ma na-amapụ ọdịiche kama ịda.
 
-### Job: `i18n-ui-coverage`
+### Ọrụ: `i18n-ui-coverage`
 
-| Ederede                               | Na-akwado                                                                                                                                                                                     | Mgbochi                 |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `check-ui-keys-coverage` (n'ịntanetị) | mkpuchi isi UI i18n bụ ≥ 65%                                                                                                                                                                  | Ee (ụdị abụọ ahụ)       |
-| `check:ui-icu`                        | Ozi ọ bụla nke katalọgụ UI ọ bụla na-eji `IntlMessageFormat` chịkọta                                                                                                                          | Ee (ụdị abụọ ahụ)       |
-| `check-ui-value-drift` (n'ịntanetị)   | Bekee edegharịrị** uru** ahapụghị ntụgharị asụsụ ochie n'azụ                                                                                                                                  | Ee (naanị ntọhapụ mode) |
-| `check-new-key-coverage` (n'ịntanetị) | A** ọhụrụ** A tụgharịrị igodo Bekee n'ime mpaghara ọ bụla — a jụrụ akara `__MISSING__:`                                                                                                       | Ee (naanị ntọhapụ mode) |
-| `check-key-completeness` (n'ịntanetị) | Katalọgụ UI ọ bụla (na, ya na `--catalog=cli`, katalọgụ CLI ọ bụla) na-ebu kpọmkwem usoro igodo nke `en.json` ya; na ọnọdụ `pr`, katalọgụ ọ bụla PR gbanwere megide onwe ya na ntọala njikọ   | Ee (ụdị abụọ ahụ)       |
-| `check-translation-ratio`             | Oke ntụgharị asụsụ n'ezie na mpaghara ọ bụla (otu ya na Bekee / onye na-edebe ebe / akwụkwọ efu na-abụghị ndepụta ikike) agaghị agafe `config/quality/i18n-translation-baseline.json` + slack | Ee (naanị ntọhapụ mode) |
+| Script                            | Ihe ọ na-enyocha                                                                                                                                                                                   | Na-egbochi               |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `check-ui-keys-coverage` (inline) | Nkpuchi igodo UI i18n bụ ≥ 65%                                                                                                                                                                     | Ee (ọnọdụ abụọ)          |
+| `check:ui-icu`                    | Ozi ọ bụla dị na katalọgụ UI ọ bụla na-ejikọta nke ọma na `IntlMessageFormat`                                                                                                                      | Ee (ọnọdụ abụọ)          |
+| `check-ui-value-drift` (inline)   | Mgbe e degharịrị Bekee **uru**, ọ naghị ahapụ ntụgharị ochie ọ bụla                                                                                                                                | Ee (ọnọdụ mwepụta naanị) |
+| `check-new-key-coverage` (inline) | A na-atụgharị igodo Bekee **ọhụrụ** n’asụsụ mpaghara ọ bụla — a na-ajụ akara `__MISSING__:`                                                                                                        | Ee (ọnọdụ mwepụta naanị) |
+| `check-key-completeness` (inline) | Katalọgụ UI ọ bụla (yana, mgbe e jiri `--catalog=cli`, katalọgụ CLI ọ bụla) nwere kpọmkwem otu igodo dị na `en.json`; na ọnọdụ `pr`, katalọgụ ọ bụla PR ahụ gbanwere tụnyere onwe ya na merge base | Ee (ọnọdụ abụọ)          |
+| `check-translation-ratio`         | Oke ntụgharị n’ezie n’asụsụ mpaghara ọ bụla (nke yiri Bekee / placeholder / nke na-efu, ma e wezụga ndị dị na allowlist) agaghị akarị `config/quality/i18n-translation-baseline.json` + slack      | Ee (ọnọdụ mwepụta naanị) |
 
-Chọrọ `fetch-depth: 0` — ọnụ ụzọ ihie ọnụ ahịa dị iche `en.json` megide ntọala njikọ.
+Ọ chọrọ `fetch-depth: 0` — ọnụ ụzọ value-drift na-atụnyere `en.json` na merge base.
 
-**Ụdịdị abụọ (site na 2026-11-13).** Otu njiri mara PR na-agbakwunye ma ọ bụ degharịa igodo na `en.json` (na `bin/cli/locales/en.json`) ma ọ nweghị mpaghara ọzọ metụrụ aka; `check:pr-derived-paths` (ọrụ `pr-test-policy`, ezinụlọ `config/quality/derived-paths/translation.json`) dara njiri mara PR nke na-eme. A na-emecha mpaghara ndị ọzọ otu ugboro n'otu ntọhapụ site na `release:refresh-derived`, nke na-akpọ `syncUiKeys()` na `scripts/i18n/sync-ui-keys.mjs` (tinye igodo efu, kwachaa ndị dara ada, kaa ntụgharị asụsụ Bekee edegharịrị na `rewrittenSinceRef`, ntụgharị asụsụ), ma ọ bụ site na ntụgharị ntụgharị. Ọnụ ụzọ ámá na-agụ usoro ahụ site na `scripts/check/lib/gateMode.mjs`: na ọnọdụ `pr` (njirimara PRs, `merge_group`, `omni-queue/**`) ọnụ ụzọ ntọhapụ-ụdị n'elu ebipụta `SKIP reason=pr-mode` wee pụọ 0; na ọnọdụ `release` (ntọhapụ PR, na-agbanye na `main`, `workflow_dispatch`, na-agba ọsọ mpaghara) ha siri ike dị ka ọ dị na mbụ, na ntọhapụ PR ndị dị iche iche na-enweta `BASE_REF=origin/main`, n'ihi ya, ha na-ekpebi igodo ọ bụla nke okirikiri agbakwunyere ma ọ bụ degharịa. Jiri `--mode=pr` lelee atụmatụ-PR dị na mpaghara.
+**Ụdị abụọ (kemgbe 2026-11-13).** Feature PR na-agbakwunye ma ọ bụ na-edegharị igodo na `en.json` (yana
+`bin/cli/locales/en.json`) ma ghara imetụ asụsụ mpaghara ọzọ; `check:pr-derived-paths` (ọrụ
+`pr-test-policy`, ezinụlọ `config/quality/derived-paths/translation.json`) na-ajụ feature PR na-eme
+nke ahụ. A na-emecha asụsụ mpaghara ndị ọzọ otu ugboro kwa mwepụta site na `release:refresh-derived`, nke na-akpọ
+`syncUiKeys()` dị na `scripts/i18n/sync-ui-keys.mjs` (agbakwunye igodo ndị na-efu, wepụ ndị a tụpụrụ, kaa
+ntụgharị nke Bekee e degharịrị akara `rewrittenSinceRef`, tụgharịa), ma ọ bụ site na translation wave.
+Ọnụ ụzọ ndị a na-agụ ụdị ahụ site na `scripts/check/lib/gateMode.mjs`: na ọnọdụ `pr` (feature PRs,
+`merge_group`, `omni-queue/**`) ọnụ ụzọ ọnọdụ mwepụta ndị dị n’elu na-ebipụta `SKIP reason=pr-mode` wee pụọ
+na koodu 0; na ọnọdụ `release` (release PR, pushes gaa `main`, `workflow_dispatch`, runs nke mpaghara) ha
+siri ike dịka ọ dị na mbụ, na na release PR diff-aware ndị ahụ na-enweta `BASE_REF=origin/main`, ka ha kpebie
+igodo ọ bụla cycle ahụ gbakwunyere ma ọ bụ degharịa. Jiri `--mode=pr` hụ nsonaazụ feature-PR n’obodo gị.
 
-A naghị agbafe PR nke ka na-agbanwe katalọgụ mpaghara na ọnọdụ `pr` (efegharị ntụgharị, ntọhapụ ntọhapụ, naanị ndozi ntụgharị): `check-key-completeness` na-ekpe akwụkwọ ndekọ aha ọ bụla ọ gbanwere megide otu katalọgụ na njikọ njikọ (`scripts/i18n/lib/touched-catalogs.mjs`) wee daa na igodo katalọgụ ahụ furu efu, isi `en.json` enweghịzi, ntụgharị asụsụ n'ezie, tụgharịrị ma ọ bụ banye na `__MISSING__:` ederede Bekee placeholders/tags nke eriri bekee PR emetụghị. Katalọgụ ọhụrụ na PR ga-eburịrị igodo `en.json` niile. Nke ahụ na-ekpuchi, maka katalọgụ a PR na-emetụ, ihe oke na ọnụ ụzọ CLI-parity ga-ahụ.
+PR nke ka na-agbanwe katalọgụ asụsụ mpaghara na ọnọdụ `pr` (translation wave, release refresh, ndozi
+translation-only) anaghị agafe n’enweghị nyocha: `check-key-completeness` na-enyocha katalọgụ ọ bụla ọ gbanwere
+tụnyere otu katalọgụ ahụ dị na merge base (`scripts/i18n/lib/touched-catalogs.mjs`) ma daa ma ọ bụrụ na
+katalọgụ ahụ tufuru igodo, igodo `en.json` na-enweghị, ntụgharị n’ezie ghọrọ akara `__MISSING__:`
+ma ọ bụ ghọọ ederede Bekee, ma ọ bụ uru nke na-etinyek აღარ placeholders/tags nke eriri Bekee PR ahụ
+emetụtaghị. Katalọgụ ọhụrụ dị na PR ga-eburu igodo `en.json` niile. Nke ahụ na-ekpuchi, maka katalọgụ
+PR metụrụ, ihe ratio na CLI-parity gates ga-ahụ.
 
-Nnwale mpaghara-parity unit (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) na-agbaso otu ụdịdị ahụ site na `tests/_helpers/localeParityMode.ts`: na ọnọdụ `pr`, ha na-awụli nkwupụta isi-parity wee hapụ ntọhapụ ahụ na-eme ka igodo onye na-edebe ebe dị iche iche nke Bekee gbanwere kemgbe njikọ njikọ (igodo ọ bụla mgbe unit-ule ọrụ na-emighị emi enweghị ike ịgụ ya). Onye inyeaka ahụ bụ** naanị** Mwụpụ ọnọdụ ọnọdụ amachibidoro: `check:test-masking` na-agụ `.skip(` na `{ skip: true }` mana ọ bụghị `{ skip: "<reason>" }` agbakọtara ọ na-alọghachi, yabụ `tests/unit/locale-parity-mode.test.ts` tụnye ndepụta ule ekwere iji ya — ịgbakwunye otu bụ ndezi elele na ndepụta ahụ.
+Nnwale unit locale-parity (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) na-agbaso otu ụdị ndị ahụ site na `tests/_helpers/localeParityMode.ts`: na
+ọnọdụ `pr` ha na-amapụ assertions nke key-parity ma hapụ placeholder parity nke igodo Bekee gbanwere kemgbe
+merge base n’aka release refresh (igodo niile mgbe shallow checkout nke ọrụ unit-test enweghị ike ịgụ ya).
+Helper ahụ bụ naanị skip nwere ọnọdụ ụdị nke akwadoro:
+`check:test-masking` na-agụ `.skip(` na `{ skip: true }` mana ọ bụghị nke a gbakọrọ
+`{ skip: "<reason>" }` ọ na-eweghachi, ya mere `tests/unit/locale-parity-mode.test.ts` na-edobe ndepụta
+nnwale ndị a kwere ka ha jiri ya — ịgbakwunye otu bụ mgbanwe a nyochara na ndepụta ahụ.
 
-#### `check-ui-value-drift` — stale-ọnụ ụzọ ntụgharị
+#### `check-ui-value-drift` — ọnụ ụzọ ntụgharị ochie
 
-Na-ejide otu i18n regression nke ọzọ ọnụ ụzọ ámá enweghị ike ịhụ: a English uru na-dere na nsụgharị ewepụtara na _previous_ English nọrọ n'azụ, otú na-abụghị English ọrụ nọgidere na-agụ obi ike-worded, now-ezighị ezi oyiri.
+Ọ na-achọpụta regression i18n nke ọnụ ụzọ ndị ọzọ enweghị ike ịhụ n’usoro: a degharịrị uru Bekee
+ma ntụgharị ndị sitere na Bekee _gara aga_ ka dị, ya mere ndị na-abụghị Bekee ka na-agụ ederede nwere
+obi ike n’okwu ya, ma ugbu a ọ bụ ederede na-ezighi ezi.
 
-Nke a bufere n'ezie. edegharịrị `oauthModal.googleOAuthWarning` mgbe onye enyemaka nbanye Antigravity rutere (#5203);** 39 nke 43 mpaghara** nọgidere na-agwa ndị na-arụ ọrụ ederede ka ha "detuo URL zuru ezu wee mado ya n'okpuru" — mmiri na-enweghị ike imecha maka onye na-eweta ya. Achọpụtaghị ya ruo #8463 n'ihi na:
+A wepụtara nke a n’ezie. E degharịrị `oauthModal.googleOAuthWarning` mgbe onye inyeaka nbanye Antigravity
+batara (#5203); **39 n’ime asụsụ mpaghara 43** ka debere ederede na-agwa ndị na-arụ ọrụ ka ha “copy
+the full URL and paste it below” — usoro na-enweghị ike ịrụcha maka onye na-enye ọrụ ahụ. A hụghị ya
+ruo #8463 n’ihi na:
 
-- `sync-ui-keys` naanị backfills igodo bụ** anọghị** , ọ dịghị mgbe ndị na-** toro** ;
-- `check-ui-keys-coverage` na-agụ igodo _presence_, yabụ ntụgharị ntụgharị aka ochie ruru ka ekpuchiri ya;
-- `check-translation-drift` tracks the `docs/i18n/<locale>/**.md` documentation mirrors — ọ dịghị mgbe ọ na-agụ `src/i18n/messages/*.json`. Ọ na-arụ ọrụ `docs-sync-strict`: ndụmọdụ na PRs, siri ike na ịkwanye na abalị; ntụgharị ntụgharị na-eme ka enyo nweta ume, ọ bụghị njirimara PR.
+- `sync-ui-keys` na-ejuputa naanị igodo ndị **na-adịghị adị**, ọ naghị emetụ ndị **ochie** aka;
+- `check-ui-keys-coverage` na-agụ **ọnụnọ** igodo, ya mere ntụgharị ochie na-enweta akara dị ka nke kpuchiri;
+- `check-translation-drift` na-esochi naanị mirror akwụkwọ `docs/i18n/<locale>/**.md` —
+  ọ naghị agụ `src/i18n/messages/*.json`. Ọ na-arụ ọrụ n’ọrụ `docs-sync-strict`: advisory na PRs,
+  strict na push na nightly; translation wave na-emelite mirrors ndị ahụ, ọ bụghị feature PR.
 
-**Mara ihe dị iche, ọ bụghị ndabere ndabere.** Ọ na-atụnyere `en.json` na njikọ njikọ megide osisi na-arụ ọrụ; maka igodo ọ bụla nke uru Bekee gbanwere, mpaghara ọ bụla ka na-ejide ntụgharị asụsụ emetụghị aka ochie. Nke a kpachaara anya** freezes tupu adị ụgwọ** — a diff enweghị ike ikpughe nke ochie English nsụgharị ogologo oge sitere, yabụ ọnụ ụzọ ámá na-ekpe ikpe naanị ihe mgbanwe ugbu a na-emetụ. Nhọrọ ọzọ (ihe ndabere hash nke ọ bụla) ga-efu faịlụ ~ 600 KB emepụtara, 3 × bụ usoro ntọala kachasị dị adị, na-agbada na i18n PR ọ bụla.
+**Ọ na-ahụ ọdịiche, ọ bụghị baseline.** Ọ na-atụnyere `en.json` dị na merge base na
+working tree; maka igodo ọ bụla uru Bekee ya gbanwere, locale ọ bụla ka nwere ntụgharị
+a na-emetụbeghị emetụta bụ stale. Nke a na-eme ka **ụgwọ ochie dịbu adị kwụsị ebe ahụ** — diff
+enweghị ike igosi Bekee ochie nke ntụgharị dị ogologo oge si na ya bịa, ya mere gate na-ekpe ikpe
+naanị ihe mgbanwe dị ugbu a metụtara. Nhọrọ ọzọ (baseline hash maka igodo ọ bụla) ga-eri
+faịlụ emepụtara dị ihe dịka 600 KB, okpukpu atọ karịa baseline kasịnụ dị ugbu a, ma na-eme mgbanwe
+mgbe ọ bụla e nwere i18n PR.
 
-Ụzọ abụọ iji mejuo ya:
+Ụzọ abụọ iji mezuo ya:
 
-1. melite ntụgharị asụsụ emetụtara, ma ọ bụ
-2. tọọ ha na `__MISSING__:<new english>` — oge ojiri gaa wee jee ozi bekee emeziri (`src/i18n/request.ts::deepMergeFallback`, #7258) yana ahịrị igodo maka ntụgharị asụsụ.
+1. melite ntụgharị ndị emetụtara, ma ọ bụ
+2. tọọ ha ka ha bụrụ `__MISSING__:<new english>` — runtime ga-ejezi Bekee a meziri
+   (`src/i18n/request.ts::deepMergeFallback`, #7258) ma tinye igodo ahụ n'ahịrị maka ntụgharị.
 
-Ọ bụrụ na eriri ahụ** pụtara** gbanwere, masịrị** na-emegharị igodo ahụ** : igodo ọhụrụ enweghị ike iketa ntụgharị asụsụ ochie. Nke ahụ bụ ụkpụrụ #8463 ejiri mee ya.
+Ọ bụrụ na **ihe string ahụ pụtara** agbanweela, họrọ **ịkpọgharị igodo ahụ**: igodo ọhụrụ enweghị ike iketa
+ntụgharị ochie. Nke ahụ bụ usoro #8463 jiri mee ihe.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # siri ike (ihe CI na-agba)
+npm run i18n:check-value-drift:warn     # naanị kọọ akụkọ
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Wepụ 0 na `SKIP reason=base-unresolved` mgbe enweghị ike ịgụ katalọgụ ntọala (clone na-emighị emi na-enweghị isi ref), na-egosipụta `check-openapi-breaking`. Ụdị mwepụta naanị: njirimara PR na-edegharị Bekee wee kwụsị ebe ahụ; Ntugharị ntọhapụ na-aka akara ntụgharị asụsụ ọ hapụrụ (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, otu `findStaleTranslations`).
+Ọ na-apụ na 0 na `SKIP reason=base-unresolved` mgbe enweghị ike ịgụ base catalog (shallow
+clone na-enweghị base ref), dịka `check-openapi-breaking` si eme. Ọ bụ naanị na release mode: PR nke feature
+na-edegharị Bekee ma kwụsị ebe ahụ; refresh nke release na-akanye ntụgharị ndị ọ hapụrụ
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, otu `findStaleTranslations`).
 
-### Job: `i18n`
+### Ọrụ: `i18n`
 
-Matriks nkwado i18n zuru oke (otu ọrụ kwa mpaghara). Ọrụ niile bụ ndụmọdụ.
+Matrix nkwado i18n zuru ezu (otu ọrụ maka locale ọ bụla). Ọrụ niile bụ naanị ndụmọdụ.
 
-| Ederede                         | Na-akwado                        | Mgbochi                                              |
-| ------------------------------- | -------------------------------- | ---------------------------------------------------- |
-| `validate_translation.py quick` | Nsụgharị zuru ezu n'otu mpaghara | **Ndụmọdụ** (`continue-on-error: true` na ọrụ niile) |
+| Script                          | Ihe ọ na-enyocha                  | Na-egbochi                                                 |
+| ------------------------------- | --------------------------------- | ---------------------------------------------------------- |
+| `validate_translation.py quick` | Izuzu ntụgharị maka locale ọ bụla | **Naanị ndụmọdụ** (`continue-on-error: true` na ọrụ niile) |
 
-### Job: `pr-test-policy`
+### Ọrụ: `pr-test-policy`
 
-Na-agba ọsọ na arịrịọ ịdọrọ naanị.
+Ọ na-agba naanị na pull requests.
 
-| Ederede                | Na-akwado                                                                                                                        | Mgbochi |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `check:pr-test-policy` | PRs nke na-agbanwe koodu mmepụta na `src/`, `open-sse/`, `electron/`, ma ọ bụ `bin/` ga-agụnye ma ọ bụ melite ule (Hard Rule #8) | Ee      |
-| `check:test-masking`   | Faịlụ ule agbanweghị anaghị ebelata ọnụọgụ netwọọkụ ma ọ bụ tinye `assert.ok(true)` tautologies                                  | Ee      |
-| `check:pr-evidence`    | PR zoro aka test/VPS maka mgbanwe (mechanizes Hard Rule #18 site na grepping PR prose — fragile, lee Backlog)                    | Ee      |
+| Script                 | Ihe ọ na-enyocha                                                                                                                          | Na-egbochi |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `check:pr-test-policy` | PR ndị na-agbanwe koodu mmepụta na `src/`, `open-sse/`, `electron/`, ma ọ bụ `bin/` ga-etinyerịrị ma ọ bụ melite ule (Iwu siri ike #8)    | Ee         |
+| `check:test-masking`   | Faịlụ ule ndị gbanwere anaghị ebelata ngụkọta assert ma ọ bụ tinye tautology nke `assert.ok(true)`                                        | Ee         |
+| `check:pr-evidence`    | Isi PR na-akọwa ihe akaebe ule/VPS maka mgbanwe ahụ (ọ na-arụzi Iwu siri ike #18 site n'ịchọ n'ime prose PR — adịghị sie ike, hụ Backlog) | Ee         |
 
-### Job: `test-vitest`
+### Ọrụ: `test-vitest`
 
-Na-agba ọsọ mgbe `build`. Ihe mgbochi jikọtara na ọdịda.
+Ọ na-agba mgbe `build` gachara. Ọdịda na-egbochi merge.
 
-| Suite            | Na-akwado                                                     | Mgbochi                                                                                             |
-| ---------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | ihe nkesa MCP (ngwaọrụ 110), autoCombo, cache — vitest runner | Ee                                                                                                  |
-| `test:vitest:ui` | akụrụngwa UI na-anwale onye na-agba ọsọ — vitest              | **Mgbochi** — ọdịda dị adị na-ewepụ n'ụzọ doro anya na `vitest.config.ts`; ọdịda ọhụrụ dara ọrụ ahụ |
+| Suite            | Ihe ọ na-enyocha                                         | Na-egbochi                                                                                                          |
+| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | Sava MCP (ngwaọrụ 110), autoCombo, cache — vitest runner | Ee                                                                                                                  |
+| `test:vitest:ui` | Ule akụrụngwa UI — vitest runner                         | **Na-egbochi** — a na-ewepụ ọdịda ndị dịbu adị n'ụzọ doro anya na `vitest.config.ts`; ọdịda ọhụrụ na-eme ka ọrụ daa |
 
-### Usoro ọrụ abalị (ahaziri, ndụmọdụ)
+### Ọrụ: `test-doc-pinned`
 
-Ndị a na-agba ọsọ na usoro cron (na `workflow_dispatch`), ọ dịghị mgbe na PRs. Ha niile bụ ndụmọdụ.
+Ọ na-agba na pull request na-enweghị koodu na-agbanwe akwụkwọ ma ọ bụ message catalog
+(`code != 'true'` na `docs == 'true'` ma ọ bụ `i18n == 'true'`). Ọ na-egbochi merge ma ọ bụrụ na ọ daa
+(ọnọdụ nnabata `pr-without-code`, nke na-eṅomi `if` ọrụ ahụ).
 
-| Usoro ọrụ              | Na-akwado                                                                                                                                      | Mgbochi     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `nightly-property`     | ngwa ngwa-elele ihe onwunwe ule na a random mkpụrụ + elu agba ọsọ                                                                              | **Ndụmọdụ** |
-| `nightly-resilience`   | ọnụ ụzọ amụba obo, ọgbaghara mmejọ ịgba ọgwụ, k6 load/soak                                                                                     | **Ndụmọdụ** |
-| `nightly-llm-security` | ngwa ngwa injection guard (ọnọdụ ngọngọ) + garak probes (mafere na-enweghị onye na-eweta ihe nzuzo)                                            | **Ndụmọdụ** |
-| `nightly-schemathesis` | OpenAPI nkwekọrịta fuzzing (atụmatụ) megide OmniRoute dị ndụ na-eji `docs/openapi.yaml` — surfaces spec imebi / 500s anaghị edozi (Fase 8 B.4) | **Ndụmọdụ** |
-| `nightly-mutation`     | Nnwale Stryker mutation-nnwale n'ụzọ dị ngwa ngwa — na-anwụ anwụ mutants na-ekwusi ike na-adịghị ike.                                          | **Ndụmọdụ** |
-| `nightly-compat`       | Matriks ndakọrịta ọnụ igwe n'ofe `engines.node` akwadoro                                                                                       | **Ndụmọdụ** |
+PR dị otú ahụ na-amapụ unit, Vitest na integration jobs, mana ụfọdụ ule na-agụ akwụkwọ ma ọ bụ
+catalog dịka faịlụ (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Ruo 2026-11-28, ha na-agba naanị n'ime omni-queue batch, ebe
+docs PR nke mebiri otu n'ime ha na-eme ka batch niile bụrụ uhie.
 
-A na-edekọ ntọala arụmọrụ (obo, TTFB, oge nrụpụta), ọ bụghị gated: lee [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Script                                        | Ihe ọ na-eme                                                                                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Ọ na-edepụta faịlụ ule ndị a na-esochi nke kpọrọ akwụkwọ ma ọ bụ catalog gbanwere aha, ma ọ bụ ndekọ nwere ya                                       |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Ọ na-agba ndepụta ahụ site n'iwu nke `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` na `test:vitest:ui`, nke a na-agụ na `package.json` |
+
+A na-agụ faịlụ ndị gbanwere site na merge commit nke pull request, nne na nna mbụ megide
+merge (`git diff --name-only --no-renames HEAD^1 HEAD`): ihe PR na-agbanwe n'elu base
+tip, tinyere ụzọ abụọ nke rename. Ọrụ ahụ anaghị akpọ event SHA ma ọ bụ budata ihe ọ bụla, ọ na-adakwa
+ma ọ bụrụ na checkout abụghị merge nwere nne na nna abụọ.
+
+Ule na-akpọ faịlụ site na path literal, site na import (nke dị nso, ma ọ bụ site na aliases
+`@/` na `@omniroute/open-sse/`), ma ọ bụ site na template nwere interpolation, ebe ndekọ static
+ya na-agụta (`docs/i18n/${locale}/...` na-akpọ `docs/i18n`). A na-esochi otu ọkwa helpers: module
+na-abụghị ule dị n'okpuru `tests/` ma ọ bụ `scripts/` nke kpọrọ faịlụ gbanwere na-eme ka ule ọ bụla
+na-import ya ma ọ bụ kpọọ path ya bụrụ pinned. Nhọrọ ahụ na-ahọrọ ịgba ule karịa ịhapụ ya.
+Faịlụ nke suite ọ bụla nke ọrụ a na-anakọta (e2e spec, ule nke sub-package) na-apụta na nchịkọta ọrụ
+ma a naghị agba ya.
+
+Nhọrọ efu na-akwụsị ọrụ ahụ tupu nrụnye ọ bụla. Mgbe koodu dị na diff, ọrụ ahụ na-amapụ: ọrụ
+unit, Vitest na njikọta na-agba ule niile oge ọ bụla.
+
+Ihe nhọrọ ahụ ka na-enweghị ike ịhụ, ya mere ọ ka na-agba naanị na batch:
+
+- akwụkwọ a ruru site na modul enyemaka abụọ ma ọ bụ karịa (onye enyemaka nke onye enyemaka);
+- akwụkwọ nke script gụrụ, mgbe ule ahụ malitere script ahụ n’enweghị ịkpọ aha ụzọ script ahụ dị ka literal,
+  ma ọ bụ nke modul dị n’okpuru `src/` ma ọ bụ `open-sse/` nke ule ahụ na-ebubata.
+
+### Usoro ọrụ abalị (nke a haziri oge, ndụmọdụ)
+
+Ndị a na-agba na nhazi cron (na `workflow_dispatch`), ọ dịghị mgbe ha na-agba na PR. Ha niile bụ nke ndụmọdụ.
+
+| Usoro ọrụ              | Ihe ọ na-enyocha                                                                                                                                                         | Na-egbochi      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| `nightly-property`     | ule njirimara fast-check nwere mkpụrụ random + ọnụ ọgụgụ ọsọ dị elu                                                                                                      | **Nke ndụmọdụ** |
+| `nightly-resilience`   | ọnụ ụzọ uto heap, ntinye mmejọ chaos, ibu/soak nke k6                                                                                                                    | **Nke ndụmọdụ** |
+| `nightly-llm-security` | nche mgbochi ntinye promptfoo (ọnọdụ block) + nyocha garak (a na-amapụ ma ọ bụrụ na nzuzo onye na-eweta adịghị)                                                          | **Nke ndụmọdụ** |
+| `nightly-schemathesis` | fuzzing nkwekọrịta OpenAPI (schemathesis) megide OmniRoute na-agba ọrụ site na `docs/openapi.yaml` — na-ekpughe mmebi nkọwapụta / 500 ndị a na-ejighị n’aka (Fase 8 B.4) | **Nke ndụmọdụ** |
+| `nightly-mutation`     | akara ule mutation-testing nke Stryker n’elu ụzọ unit ngwa ngwa — mutants ndị lanarịrị na-ekpughe asserts na-adịghị ike                                                  | **Nke ndụmọdụ** |
+| `nightly-compat`       | matriks ndakọrịta engine Node n’ofe oke `engines.node` ndị akwadoro                                                                                                      | **Nke ndụmọdụ** |
+
+A na-edekọ ntọala arụmọrụ (heap, TTFB, oge build), ma anaghị eji ha egbochi: lee [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -363,55 +756,112 @@ Onye ndoro-ndoro ochichi omni-queue (a push to `omni-queue/**`, lee [OMNI_QUEUE.
 2. Hichapụ `_policy` na `quality-baseline.json` (re-arms `--require-tighten` and the nightly bank), weghachi `THRESHOLD = 36` (ma ọ bụ karịa) na `check-openapi-coverage.mjs`.
 3. Gbanwee karịa ebe a ga-akwụ ụgwọ modularization: `cap` faịlụ azụ na 1000 (ma ọ bụ 800), mkpuchi mkpuchi + 5, mbupụ nwụrụ anwụ 0 maka ngwugwu modularized.
 
-## Ratchet Baseline (`quality-baseline.json`)
+## Baseline Ratchet (`quality-baseline.json`)
 
-Injin ratchet (`scripts/quality/check-quality-ratchet.mjs`) na-agụ `quality-baseline.json` wee jiri ya tụnyere `quality-metrics.json` nke anakọtara ọhụrụ. Metiriks ọ bụla nke na-alaghachi azụ karịa epsilon ya na-adaba n'iwu ya.
+Igwe ratchet (`scripts/quality/check-quality-ratchet.mjs`) na-agụ `quality-baseline.json`
+ma tụnyere ya na `quality-metrics.json` a chịkọtara ọhụrụ. Metric ọ bụla dara
+karịa epsilon ya na-eme ka build daa. Na `ci.yml`, igwe ahụ na-agba ugboro abụọ, n’akụkụ
+baseline abụọ na-adịghị ekekọrịta: `--only coverage.` na `test-coverage`, na
+`--except coverage.` na `quality-gate` (lee
+[The coverage ratchet runs in `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Metiric ndị a na-esochi ugbu a:
+Metrics a na-enyocha ugbu a:
 
-| Metric                | Ntuziaka | Pụtara                                 |
-| --------------------- | -------- | -------------------------------------- |
-| `eslintWarnings`      | `down`   | ESLint ngụta ịdọ aka na ntị agaghị eto |
-| `coverage.statements` | `up`     | Mkpuchi nkwupụta agaghị ada            |
-| `coverage.lines`      | `up`     | Mkpuchi ahịrị agaghị ada               |
-| `coverage.functions`  | `up`     | Mkpuchi ọrụ agaghị ada                 |
-| `coverage.branches`   | `up`     | Mkpuchi alaka agaghị ada               |
+| Metric                | Direction | Meaning                                         |
+| --------------------- | --------- | ----------------------------------------------- |
+| `eslintWarnings`      | `down`    | Ọnụ ọgụgụ ịdọ aka ná ntị ESLint agaghị abawanye |
+| `coverage.statements` | `up`      | Coverage nke statements agaghị ada              |
+| `coverage.lines`      | `up`      | Coverage nke lines agaghị ada                   |
+| `coverage.functions`  | `up`      | Coverage nke functions agaghị ada               |
+| `coverage.branches`   | `up`      | Coverage nke branches agaghị ada                |
 
-Ka imelite ntọala mgbe ezigbo nkwalite:
+Iji melite baseline mgbe e nwere ezigbo mmụba:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Ọkọlọtọ `--update` na-ede ụkpụrụ a tụrụ ugbu a n'ime `quality-baseline.json`. Ịmeziwanye ụlọ akụ bụ ọrụ release/nightly, ọ bụghị atụmatụ PR's: `--require-tighten` (Fase 6A.5) na-adabawanye ọganihu na-enweghị ego naanị na ọnọdụ ntọhapụ (ntụgharị, nhazi oge, ntọhapụ PR, na-agba ọsọ mpaghara). Na njiri mara PR (ụdị ọnụ ụzọ `pr` ) ọ na-ebipụta mmelite ka ozi wee gafere; a regression ada ada na ma ụdịdị. N'oge oge ọsọ ọ bụ ndụmọdụ n'ebe niile (`_policy.requireTighten: false`). Hụ [faịlụ ndị emepụtara na usoro ntọala ewepụtara](#generated-files-and-derived-baselines-written-at-release).
+Flag `--update` na-ede ụkpụrụ ndị a tụrụ ugbu a n’ime `quality-baseline.json`.
+Ịdebanye mmụba bụ ọrụ release/nightly, ọ bụghị nke feature PR: `--require-tighten`
+(Fase 6A.5) na-eme ka mmụba a na-edebanyeghị daa naanị na release mode (push, schedule, release PR,
+na runs nke mpaghara). Na feature PR (`pr` gate mode), ọ na-ebipụta mmụba ahụ dị ka ozi ma
+gafee; regression na-ada n’ụdị abụọ ahụ. N’oge velocity phase, ọ bụ ndụmọdụ naanị ebe niile
+(`_policy.requireTighten: false`). Lee
+[Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: ume ọhụrụ cadence na akwụkwọ ntuziaka
+### CodeQL ratchet: oge mmeghari na trigger nke aka
 
-`check:codeql-ratchet` -agụ** repo steeti, nweta ume n'usoro — ọ bụghị kwa PR.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` na-akọ `state: configured`, `schedule: weekly`: GitHub's default-setup scan, ọ bụghị nyocha nke ọ bụla. N'ihi ya: mgbe a PR na FIXES alerts merges, ratchet na-anọgide na-agụ ochie, elu ọnụ ọgụgụ ruo mgbe ọzọ ndokwa nyocha na-agba — otú ọ na-akọ a regression na ọ bụla meghere PR, gụnyere fixing PR's nlebanya, ruo mgbe iṅomi ejidere.
+**Oke.** Na pull request (`CODEQL_RATCHET_SCOPE: auto` na `ci.yml` → `quality-gate` na
+`quality.yml` → `lint-guard`), gate ahụ na-enyocha ihe PR ahụ webatara: CodeQL alerts mepere emepe
+site na nyocha nke PR n’onwe ya (`refs/pull/N/head`, na commit isi), ndị nọmba alert ha na-adịghị
+emepe na base branch. Ọ na-ada naanị mgbe PR ahụ webatara opekata mpe otu alert ma ọnụ ọgụgụ
+base tinyere ndị a webatara gafere `metrics.codeqlAlerts.value`. Ọ na-eche ruo
+`CODEQL_RATCHET_WAIT_SECONDS` (900 na workflows abụọ ahụ; `--wait` na-emeri ya), na-enyocha kwa
+sekọnd 60, maka nyocha nke head. A na-anwale 5xx ọzọ otu ugboro. Ọ bụrụ na nyocha adịghị,
+ma ọ bụ nwee njehie API ọzọ, ọ na-alaghachi na release scope dị n’okpuru ma kwuo nke ahụ na log.
+Mgbe base adịlarị n’elu ceiling, PR scope na-ebipụta annotation `::warning` ("release over the CodeQL ceiling: N > M")
+na PR check n’enweghị ime ka PR daa. Ị nwere ike imepụta verdict PR n’obodo site na
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Ntughari akwụkwọ ntuziaka** : `gh workflow run codeql.yml --ref release/vX.Y.Z` na-emegharị nyocha ahụ wee bipụta ọkwa n'ime nkeji. Gụọ `.github/workflows/codeql.yml` mbụ — nkụnye eji isi mee ya na-akọwa na ọ bụ `workflow_dispatch` -only** n'ihi na ọ na-emegide "ntọala ndabara" nke GitHub.** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). Iweghachi `push`/`pull_request`/ `schedule` mkpalite chọrọ ihe** onye nwe ihe mbụ** : Ntọala → Koodu nchekwa → CodeQL: → nke emelitere. Etinyekwala ihe mkpalite `schedule:` na-enweghị mgbanwo — ahụ ọ ga-ewepụta naanị ọsọ na-ada ada.
+**Ebe release scope na-egbochi.** Release scope na-agụ alerts mepere emepe nke default branch
+ma tụnyere ha na ceiling. Ọ na-egbochi naanị pushes gaa `main`: `ci.yml` na `quality.yml` na-agba
+na push naanị maka `main` na `omni-queue/**`, step ahụ bụ `continue-on-error` maka onye na-achọ ịbụ
+omni-queue candidate, Release-Green na-edekọkwa ya dị ka ihe DRIFT, nke na-adịghị emepe base-red.
+Ya mere tupu `main`, release karịrị ceiling anaghị egbochi ihe ọ bụla: PR abụọ nke ọ bụla tinyere
+otu alert na base nke dị na 5 na-agafe abụọ ahụ, release eruo 7 n’enweghị red check, naanị
+`::warning` na PR ndị ọzọ. `validate-release-green.mjs --codeql-hard` nke a họpụtara n’onwe ya
+(off na ndabara; mkpebi onye nwe ya) na-eme ka ọnụ ọgụgụ a tụrụ nke karịrị ceiling bụrụ HARD,
+ya mere ọ na-emepe base-red issue nke na-ejide merges. Measurement a gafere na-anọgide DRIFT.
+Ịgbanye ya na `nightly-release-green.yml` chọkwara `security-events: read` na
+`GH_TOKEN` na validation step. Ọ bụrụ na ha adịghị, ratchet na-amapụ ya ma item ahụ kọọ "not
+measured".
 
-**Mechie ntọala ntọala mgbe ọnụ ọgụgụ ahụ daa** — `node scripts/check/check-codeql-ratchet.mjs --update` na-ede ọnụọgụ ọhụrụ n'ime `quality-baseline.json` → `metrics.codeqlAlerts.value`, yabụ na oke anaghị ekwe ka ọ laghachi azụ n'uko ụlọ ochie. Ihe atụ rụrụ ọrụ (2026-09-02/03): PR #12502 edoziri 7 ezigbo alerts (13 → 6 tụrụ oghe); PR #12530 mesiri ntọala kpọnwụrụ akpọnwụ 11 → 6 ka ọ dakọtara; 6 nke fọdụrụ ka ewepụrụ ya site n'igosipụta nleba anya ruo 0 mepere emepe.
+Release scope na-agụ **ọnọdụ repo, nke a na-emegharị n’usoro oge — ọ bụghị kwa PR.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` na-akọ
+`state: configured`, `schedule: weekly`: nyocha default-setup nke GitHub, ọ bụghị nyocha
+kwa push. Ihe ga-esi na ya pụta bụ na mgbe PR na-edozi alerts jikọtara, release scope na-aga n’ihu
+ịgụ ọnụ ọgụgụ ochie nke dị elu ruo mgbe nyocha a haziri oge ọzọ ga-agba. A na-enyocha PR ndị
+mepere emepe na PR scope, ya mere ọnụ ọgụgụ release ochie anaghịzi eme ka ha bụrụ red.
 
-**Nchụpụ bụ oku onye ọrụ (Hard Rule #14)** — ewepụla ọkwa CodeQL na-edekọghị ihe ngosi nka na nkọwa nchụpụ: `won't fix` maka ihe achọrọ-protocol chọrọ, `used in tests` maka ihe nlele, `false positive` maka sanitizer CodeQL enweghị ike ịhụ (nke gara aga: `docs/security/ERROR_SANITIZATION.md`).
+**Mmeghari nke aka**: `gh workflow run codeql.yml --ref release/vX.Y.Z` na-agba nyocha ahụ ọzọ
+ma bipụta alerts ọhụrụ n’ime nkeji ole na ole. Buru ụzọ gụọ `.github/workflows/codeql.yml`
+— isi ya na-akọwa na ọ bụ naanị `workflow_dispatch` n’ihi na ọ na-emegide
+GitHub's "default setup" (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Iweghachi triggers `push`/`pull_request`/
+`schedule` chọrọ **omume onye nwe ya na mbụ**: Settings → Code security →
+CodeQL: Default → Advanced. Etinyela trigger `schedule:` na-enweghị mgbanwe ahụ — ọ
+ga-emepụta naanị runs na-ada.
+
+**Mee ka baseline sie ike mgbe ọnụ ọgụgụ dara** — `node scripts/check/check-codeql-ratchet.mjs
+--update` na-ede ọnụ ọgụgụ ọhụrụ a tụrụ n’ime `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, ka ratchet ghara ikwe ka regression laghachi n’elu ceiling ochie
+n’amaghị ama. Ihe atụ zuru ezu (2026-09-02/03): PR #12502 doziri alerts 7 n’ezie
+(13 → 6 bụ ọnụ ọgụgụ a tụrụ nke mepere emepe); PR #12530 mere ka baseline jụrụ oyi sie ike site
+na 11 → 6 ka o kwekọọ; mgbe ahụ a chụpụrụ alerts 6 fọdụrụ site na justification nke alert ọ bụla
+ruo mgbe 0 mepere emepe fọdụrụ.
+
+**Dismissals bụ mkpebi operator (Hard Rule #14)** — efulala CodeQL alert ọ bụla
+na-enweghị idekọ technical justification n’ihe a na-ekwu mgbe a na-dismiss ya: `won't fix` maka
+ihe upstream-protocol chọrọ, `used in tests` maka test fixture, `false positive`
+maka sanitizer nke CodeQL na-apụghị ịhụ (precedent: `docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Iwu Nnwale Mgharị Ọzọ (WS5.4, v3.8.49)
+## Amụma Ịnwale Ọzọ (WS5.4, v3.8.49)
 
-Mgharị ọzọ bụ nke runner ọ bụla n’otu n’otu, ọ bụghị iwu zuru ụwa ọnụ — mgharị ọzọ zuru ụwa ọnụ na-agbanwe ezigbo ndaghachi azụ
-ka ọ bụrụ nsogbu na-apụta mgbe ụfọdụ a na-apụghị ịhụ anya:
+Ịnwale ọzọ bụ nke runner ọ bụla, ọ bụghị iwu zuru ụwa ọnụ — ịnwale ọzọ n’ozuzu na-agbanwe regressions
+dị adị ka flakes a na-adịghị ahụ anya:
 
-| Runner           | Iwu                                                                                                                                                                       | Ihe kpatara ya                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` naanị na CI, tinyere `trace: on-first-retry`                                                                                                                 | Oge ihe nchọgharị/netwọkụ anaghị akwụsi ike n’ezie; otu mgharị ọzọ nwere trace na-eme ka nsogbu na-apụta mgbe ụfọdụ bụrụ artifact a pụrụ ịchọpụta ihe kpatara ya |
-| Vitest           | ENWEGHỊ mgharị ọzọ zuru ụwa ọnụ. Nnwale e gosipụtara na ọ na-apụta mgbe ụfọdụ na-enweta mgharị ọzọ doro anya maka nnwale ahụ (a na-ahụ ya na diff, a na-enyocha ya na PR) | Na-edobe ndepụta quarantine n’ime repo, ka ọ ghara ịbụ ihe ezoro ezo                                                                                             |
-| node:test (unit) | ENWEGHỊ mgharị ọzọ, mgbe ọ bụla                                                                                                                                           | Nnwale unit na-apụta mgbe ụfọdụ bụ bug dị na nnwale ahụ — dozie ya, emela ya ọzọ naanị iji nwalee chi ọma                                                        |
+| Runner           | Amụma                                                                                                                                                                  | Ihe kpatara ya                                                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` naanị na CI, tinyere `trace: on-first-retry`                                                                                                              | Oge nchọgharị/netwọk enweghị determinism n’ezie; ịnwale ọzọ ọ bụla tinyere trace na-agbanwe flake ka ọ bụrụ ihe akaebe a pụrụ ịchọpụta |
+| Vitest           | Enweghị retry zuru ụwa ọnụ. Nnwale a chọpụtara na ọ na-enwe flake na-enweta retry doro anya nke metụtara nnwale ọ bụla (a na-ahụ ya na diff, a na-enyochakwa ya na PR) | Ọ na-edobe ndepụta quarantine n’ime repo, ọ bụghị ihe zoro ezo                                                                         |
+| node:test (unit) | Enweghị retry, mgbe ọbụla                                                                                                                                              | Nnwale unit nke na-enwe flake bụ ahụhụ dị n’ime nnwale ahụ — dozie ya, atụgharịkwala ya ọzọ                                            |
 
-SLO ndị a ga-achọ ozugbo telemetry nke nsogbu na-apụta mgbe ụfọdụ rutere (WS5.2/5.3): ọnụego nsogbu na-apụta mgbe ụfọdụ <1% n’otu nnwale
-(oke “dozie ugbu a”), ọnụego ngafe ≥95% n’otu pipeline. Ndị a bụ ụkpụrụ ntụaka ụlọ ọrụ —
-hazie ha ọzọ dabere na nha nke anyị.
+Ebumnuche SLO mgbe telemetry flake bịarutere (WS5.2/5.3): <1% flake rate maka nnwale ọ bụla
+(oke “dozie ugbu a”), ≥95% pass rate maka pipeline ọ bụla. Ụkpụrụ ntụaka ụlọ ọrụ —
+hazigharịa ha dabere n’ihe atụ nke anyị.
 
 ## Ntugharị Ratchet N’Ogo Release (WS5.5, v3.8.49)
 
@@ -423,34 +873,64 @@ ihe kpatara ya nke edere n’akwụkwọ. Ekwela ka a manye onye nyere aka idozi
 atọkwala baseline ọhụrụ n’otu PR n’otu PR (nke ahụ na-ezo ezigbo ndaghachi azụ). Buru ụzọ mata ihe dị iche: mepụtaghachi
 ọnọdụ red ahụ megide nsọtụ dị ọcha n’ime probe worktree tupu i chee na PR gị kpatara ya.
 
-## Faịlụ emepụtara na usoro ntọala ewepụtara (edere ya na ntọhapụ)
+## Faịlụ emepụtara na baseline ndị e nwetara (a na-edegharị ha mgbe a na-ewepụta)
 
-Atụmatụ 2026-11-13 ("ọnụọgụ na ederede ewepụtara naanị na mwepụta"): njirimara PR na-agbanwe** isi iyi** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalọgụ nka, katalọgụ n'efu, ụdị e2e ọhụrụ. Ọ naghị emegharị faịlụ ndị agbakọtara site na isi mmalite ahụ, ọ naghị echekwa nkwalite atụnyere na ntọala ntọala. A na-edegharị faịlụ ndị ahụ otu ugboro, site na ntọhapụ ntọhapụ (`release:refresh-derived`) ma ọ bụ site na ume ọhụrụ PR. Tupu nke a, nwanne ọ bụla PR buru akwụkwọ nke ya emegharịrị wee megide njikọ na-esote (2026-11-13: 30 nke 321 mepere PRs degharịrị `PROVIDER_REFERENCE.md`, 26–28 degharịa eserese README ).
+Atụmatụ 2026-11-13 ("ọnụọgụ na ederede ndị e nwetara na-edozi naanị mgbe a na-ewepụta"): PR atụmatụ na-agbanwe
+**isi mmalite** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalọgụ nka,
+katalọgụ free-tier, na spec e2e ọhụrụ. Ọ naghị emepụta faịlụ ndị a gbakọrọ site na isi mmalite ahụ ọzọ,
+ọ naghị edebanyeziwanye mmelite a tụrụ n'ime baseline. A na-edegharị faịlụ ndị ahụ otu ugboro, site na
+mmelite ntọhapụ (`release:refresh-derived`) ma ọ bụ site na PR mmelite abalị. Tupu nke a, PR nwanne ọ bụla
+na-eburu oyiri nke ya emepụtara ọzọ, nke na-adaba na merge na-esote (2026-11-13: 30 n'ime 321
+PR ndị mepere emepe degharịrị `PROVIDER_REFERENCE.md`, ebe 26–28 degharịrị eserese README).
 
-**Onye nche.** `check:pr-derived-paths` (ọrụ `pr-test-policy`) dara njiri mara PR metụrụ faịlụ ezinụlọ na `config/quality/derived-paths/`:
+**Ihe nchedo ahụ.** `check:pr-derived-paths` (ọrụ `pr-test-policy`) na-ada PR atụmatụ nke metụrụ
+faịlụ dị n'otu ezinụlọ dị na `config/quality/derived-paths/`:
 
-| Ezinụlọ     | Faịlụ                                                                                                                                                                                    | Edere ya site na                                                                                                           |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; iri na abụọ ahụ emepụtara README SVGs; `skills/*/references/**`; faịlụ `SKILL.md` na-enweghị ngọngọ omenala | `release:refresh-derived` (eziokwu), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                        | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                       |
+| Ezinụlọ     | Faịlụ                                                                                                                                                                                                                                                     | Onye na-edegharị ha                                                                                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; SVG README iri na abụọ emepụtara; `skills/*/references/**`; faịlụ `SKILL.md` ndị na-enweghị blọk omenala | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                         | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
 
-Apụrụ ndị na-ede akwụkwọ (`release/v*`, `chore/derived-*`, na `chore/bank-ratchet-*` maka ntọala ntọala); otu a ka PR na-agbanwe naanị otu ezinụlọ gbakwunyere ndị enyi ya (maka `generated`: script generator, ule ha, ntinye aka onye ọrụ — `src/shared/constants/agentSkills.ts`, `skills/**` docs aka edere, `docs/openapi.yaml` — na `changelog.d/**`), dịka nhazi ọkwa dike na-agbanwe na SVG ya eweghachiri , ma ọ bụ nhazi nkà nke gụgharịrị faịlụ `SKILL.md`. `SKILL.md` nwere ngọngọ `<!-- skill:custom-start -->` ejiri aka dee adịghị n'ime ezinaụlọ: ngọngọ omenala ya na-anọgide na-edizi ya n'akụkụ akụkụ.
+A na-ahapụ ndị na-edegharị (`release/v*`, `chore/derived-*`, na `chore/bank-ratchet-*` maka baselines);
+a na-ahapụkwa PR na-agbanwe naanị otu ezinụlọ tinyere ndị mmekọ ya (maka `generated`: script ndị na-emepụta,
+ule ha, ntinye agent-skill — `src/shared/constants/agentSkills.ts`, dọkụmentị `skills/**` ndị e ji aka dee,
+`docs/openapi.yaml` — na `changelog.d/**`), dịka mgbanwe nhazi hero tinyere SVG ya emepụtara ọzọ,
+ma ọ bụ mmezi skills nke ule ya na-agụ faịlụ `SKILL.md` ndị e mepụtara ọzọ. `SKILL.md` nwere blọk
+`<!-- skill:custom-start -->` e ji aka dee adịghị n'ime ezinụlọ ahụ: blọk omenala ya na-anọgide na-edezi
+n'akụkụ atụmatụ.
 
-Ezinaụlọ anaghị ekpebi nhichapụ nwa mgbei: PR nwere ike ihichapụ `docs/i18n/<locale>/<doc>` mgbe njikọ njikọ ahụ nwere enyo ahụ ma `<doc>` adịkwaghị n'isi PR, ma nwee ike dezie `.i18n-state.json` naanị iji dobe akwụkwọ ndị ahụ na `sources`. Onye nche depụtara faịlụ ndị ahụ n'okpuru `orphan-cleanup`. Ihichapụ enyo nke akwụkwọ ka dị na-anọgide na-emebi iwu: ọ dịghị egwu pipeline ọzọ na-ekwu, na enyo `llm.txt` na `CHANGELOG.md` nwere ndị edemede nke ha.
+A naghị ekpebi nhicha orphan site n'ezinụlọ ndị a kwa: PR nwere ike ihichapụ
+`docs/i18n/<locale>/<doc>` mgbe merge base nwere mirror ahụ ma `<doc>` adịkwaghị na head nke PR,
+ma nwee ike dezie `.i18n-state.json` naanị iji wepụ dọkụmentị ndị dị otú ahụ na `sources`. Ihe nchedo ahụ
+na-edepụta faịlụ ndị ahụ n'okpuru `orphan-cleanup`. Ihichapụ mirror nke dọkụmentị ka dị adị ka bụ mmebi:
+pipeline ọzọ adịghị eso steeti ahụ, mirror `llm.txt` na `CHANGELOG.md` nwekwara ndị na-edegharị nke ha.
 
-**Nyocha ndị ahụ, kwa ụdị ọnụ ụzọ ámá** (`scripts/check/lib/gateMode.mjs`; onye inyeaka `scripts/check/lib/derivedArtifactScope.mjs`):
+**Nlele ndị a, dịka ọnọdụ gate si dị** (`scripts/check/lib/gateMode.mjs`; onye enyemaka
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Lelee                                                                     | `release` (kwaa, nhazi oge, ntọhapụ PR, mpaghara)                 | `pr` (njirimara PR, ogbe kwụ n'ahịrị)                                                                                                                                                                                    |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check:agent-skills-sync`                                                 | nka ọ bụla ga-enwerịrị nha mmepụta nke generator                  | naanị nkà nke ederede emepụtara (na mpụga ngọngọ omenala) ma ọ bụ `references/` na-edezi PR ; ọzọ `SKIP reason=pr-mode`                                                                                                  |
-| `check:generated-artifacts` (README SVGs + e2e oge; chọrọ akụkọ zuru oke) | SVG ọ bụla hà nhata na-emepụta ihe; ụdịdị ọ bụla nwere ntinye oge | naanị ihe ndị a na-edezi PR ; `SKIP reason=pr-mode` nke fọduru; enweghị isi ihe dị iche → artifact ọ bụla ekpebiri (mechiri emechi)                                                                                      |
-| README SVG byte-atụnyere ule (`tests/unit/docs/readme-*-svg.test.ts`)     | SVG ọ bụla                                                        | naanị otu SVG nke PR na-edezi, mgbe isi na-edozi; ndenye ọpụpụ PR na-emighị emi nke `test-unit` enweghị isi, yabụ n'ebe ahụ nnwale na-amafe `SKIP reason=base-unresolved` na `check:generated-artifacts` nwere ntụnyere. |
-| e2e oge izu oke (`tests/unit/balance-e2e-shards.test.ts`)                 | spec ọ bụla nwere ntinye                                          | Otu iwu dị ka ule SVG (ụdị ọhụụ na-eji oke etiti)                                                                                                                                                                        |
-| `check-quality-ratchet.mjs --require-tighten`                             | Mmelite enweghị ụlọ akụ dara (ọ gwụla ma `_policy`)               | mma kọrọ, ọ dịghị mgbe ọdịda; a regression ka na-ada                                                                                                                                                                     |
+| Nlele                                                                       | `release` (push, schedule, release PR, local)                              | `pr` (feature PR, queue batch)                                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | skill ọ bụla ga-adịrị ka generator output                                  | naanị skill ndị PR deziri ederede ha mepụtara (n'èzí custom block) ma ọ bụ `references/`; ma ọ bụghị ya `SKIP reason=pr-mode`                                                                                        |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | SVG ọ bụla ga-adịrị ka nke generator ya; spec ọ bụla ga-enwe timings entry | naanị artifacts ndị PR deziri; ndị ọzọ `SKIP reason=pr-mode`; ọ bụrụ na base adịghị → a na-enyocha artifact ọ bụla (fail-closed)                                                                                     |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | SVG ọ bụla                                                                 | naanị SVG nke PR deziri, mgbe base çözuru; `test-unit`'s shallow PR checkout enweghị base, ya mere test ahụ na-amapụ site na `SKIP reason=base-unresolved`, ebe `check:generated-artifacts` na-ahụ maka ntụnyere ahụ |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | spec ọ bụla ga-enwe entry                                                  | otu iwu ahụ dị ka SVG tests (spec ọhụrụ na-agba ọsọ site na iji median weight)                                                                                                                                       |
+| `check-quality-ratchet.mjs --require-tighten`                               | improvement a na-edebeghị n'ụlọ akụ na-ada (belụsọ `_policy`)              | a na-akọ improvement, ọ dịghị mgbe ọ na-abụ failure; regression ka na-ada                                                                                                                                            |
 
-Ụdị ntọhapụ na-edobe mkpebi, koodu ọpụpụ na ozi ndị a nwere tupu nkewa; na-agbakwunyere otu ahịrị, na-akpọ ọnọdụ edoziri (`[agent-skills-sync] mode=release (auto: local run)`). Nnwale ndị a na-agafe site na node:Nhọrọ `{ skip: releaseOnlyUnlessTouched(...) }` nke ule, nke `check:test-masking` depụtara na ngọngọ akụkọ-naanị (ọ bụghị `.skip(` ma ọ bụ `{ skip: true }`, yabụ na ọ naghị agụta dị ka mwụli ike). `check:generated-artifacts` na-agba ọsọ ebe ntọala nwere ike idozi: ọrụ `lint` (`fetch-depth: 0`), ozugbo `check:agent-skills-sync` gasịrị. Na mpaghara, `npm run check:generated-artifacts -- --mode=pr` na-egosi ihe nzọụkwụ ahụ na-ekpe ikpe na PR. Onye na-eweta-ngụkọta nleba anya nke `check:docs-counts` ("Ngụkọta ntụaka ndị na-eweta ihe (doc vs live modul)") bụ akụkụ nke ọnụ ụzọ agụta ma na-agbaso ụdị nke ọnụ ụzọ ámá ahụ.
+Ụdị release na-edobe verdicts, exit codes na messages checks ndị a nwere tupu nkewa ahụ; a na-agbakwunye naanị
+ahịrị kachasị otu, na-akpọ mode a kpebiri (`[agent-skills-sync] mode=release (auto: local run)`).
+Tests na-amapụ site na nhọrọ node:test `{ skip: releaseOnlyUnlessTouched(...) }`, nke
+`check:test-masking` na-edepụta n'ime report-only block (ọ bụghị `.skip(` ma ọ bụ `{ skip: true }`, ya mere
+ọ naghị agụta dị ka hard skip). `check:generated-artifacts` na-agba ebe base nwere ike idozi: job
+`lint` (`fetch-depth: 0`), ozugbo `check:agent-skills-sync` gachara. N'ime local,
+`npm run check:generated-artifacts -- --mode=pr` na-egosi ihe nzọụkwụ ahụ na-enyocha na PR. Onye na-enye ọrụ-total
+cross-check nke `check:docs-counts` ("Provider reference total (doc vs live modules)") bụ akụkụ nke
+counts gate ma na-agbaso modes nke gate ahụ.
 
-Ọ bụghị n'ime ezinụlọ, n'ebumnobi: faịlụ amụma nke ndị mmadụ kpebiri (`gate-manifest.json`, ndị na-enye ohere, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) na uko ụlọ otu atụmatụ PR nwere ike iji dezie ya na koodu (`quality-baseline.json` metric ntinye, typecheck/file-size/complexity baselines, `eslint-suppressions.json` — pruned site na tupu eme ESLint na-agba ọsọ mgbe PR na-edozi mmebi oyi kpọnwụrụ). A na-emepụtakwa `src/i18n/routeNamespaces.generated.json` mana ọ na-anọ na njirimara PRs: ngwa ahụ na-ebubata ya n'oge ọsọ, ya mere ọ nweghị ike ichere maka ume ọhụrụ.
+Ọ bụghị n'ime otu ọ bụla, n'ebumnuche: faịlụ policy ndị mmadụ kpebiri (`gate-manifest.json`, allowlists,
+`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) na ceilings nke
+feature PR nwere ike ịhazigharị tinyere code (`quality-baseline.json` metric entries, typecheck/file-size/complexity baselines, `eslint-suppressions.json` — nke pre-commit
+ESLint run na-ebelata mgbe PR doziri violation a kpochiri). `src/i18n/routeNamespaces.generated.json` bụkwa generated
+mana ọ na-anọgide na feature PRs: app na-ebubata ya n'oge run, ya mere ọ gaghị echere refresh.
 
 ## Ịchekwa Mbelata Ratchet — ụzọ mgbada (#8584)
 
@@ -549,34 +1029,55 @@ njehie njikọ, ọ naghịkwa emebi oge ọrụ.
 
 ---
 
-## Ntụleghachi azụ azụ (ROI nyochaa — Fase 9 Onda 3)
+## Ndepụta Azụ Rationalization (nyocha ROI — Usoro 9 Mgbasa 3)
 
-E mekọrịtara ngwa ahịa a megide `ci.yml` na 2026-06-17 (ụdị mbụ ewepụrụ `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). Nlebanya ROI nke nhazi emezigharịrị mere ka ndị a na-achọ itinye uche na-esote.** The merges bụ n'ibu CI mgbanwe; flips/drops bụ mkpebi amụma edobere onye ọrụ.** Ọnweghị ihe dị n'okpuru ka etinyere ya.
+E jikọtara ngwa ahịa a na `ci.yml` ọzọ na 2026-06-17 (ụdị gara aga echefuru
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence`). Nyocha ROI nke nhazi ahụ emezigharịrị
+chọpụtara ndị a nwere ike ịbụ ndị a ga-eji mee rationalization. **Mgbanwe njikọta bụ mgbanwe CI nke igwe na-eme; ntụgharị/dapụ bụ mkpebi amụma e debere maka onye na-arụ ọrụ.** Ọ dịghị ihe dị n’okpuru etinyere n’ọrụ ugbu a.
 
-**Enweghikwa akwukwo n'elu** (ndụmọdụ, akara ngosi dị ala): ọrụ `docs-lint` (markdownlint + Vale, ọrụ dum `continue-on-error`) na nyocha nke kwụ ọtọ na-arụ ọrụ `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` nọ na `quality-baseline.json` mana ejikọtaghị ya na ratchet na-egbochi na `ci.yml` — metric bụ nwa mgbei ugbu a.
+**Ihe a na-edekọghịkwa n’elu** (ndụmọdụ, akara dị ala): ọrụ `docs-lint`
+(markdownlint + Vale, ọrụ niile `continue-on-error`) na usoro ọrụ scanner kwụụrụ onwe ha
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` dị na
+`quality-baseline.json` mana ejikọtaghị ya na ratchet na-egbochi n’ime `ci.yml` — metric ahụ
+dịpụrụ iche ugbu a.
 
-### Jikota / deup (ọrụ igwe, ihe egwu dị ala)
+### Njikọta / iwepụ oyiri (ọrụ igwe, ihe egwu dị ala)
 
-A kwadoro onye ọ bụla na-aga ime megide ọnụ ụzọ ámá dị ndụ na 2026-06-17 ( ntụkwasị obi-ma-nyochaa); ọtụtụ "doro anya" merges tụgharịa si zoo ụgwọ na-** ọ bụghị** ntinye ntinye dị ọcha.
+A nyochara onye ọ bụla a tụrụ aro ya megide ọnọdụ gate dị ndụ na 2026-06-17 (tụkwasị obi ma nyochaa);
+ọtụtụ njikọta ndị “doro anya” gosipụtara na ha zoro ụgwọ ọrụ ma **abụghị** mgbanwe a pụrụ itinye ozugbo.
 
-- **`check:docs-sync` na-agba ọsọ ugboro abụọ** — guzoro naanị na ọrụ `lint` na ọzọ n'ime `check:docs-all` (`docs-sync-strict`) na husky pre-commit hook. ✅**DONE** — guzoro naanị `lint` oku wepụrụ.
-- **CVE nyocha** — ❌**NOT ngwakọta dị ọcha.** `audit:deps` na-egbochi ndụmọdụ dị oke egwu na nyocha ezughị ezu n'ofe mkpọchi mkpọchi ise niile, ebe ọ na-akọ ndụmọdụ dị elu dị ka ịdọ aka ná ntị n'okpuru iwu ugbu a; `check:vuln-ratchet` (osv) na-ada naanị na _regression_ vs akara akara elele ma na-ajụ nha efu mgbe achọrọ ya. Usoro ọmụmụ — dị iche iche ịtụda `audit:deps` ga-atụfu ọnụ ụzọ ámá dị oke egwu yana nnata nyocha ngwungwu nọọrọ onwe ya. Debe ha abụọ.
-- **Nchọpụta okirikiri** — ✅**DONE** (#15159 G-01/G-02). Ederede ochie ebe a na-akpọ `check:cycles` "ọnụ ụzọ akwụkwọ ndụ akwụkwọ ndụ, curated" ma kwadoo idobe ya n'ihi na `check:circular-deps` (dpdm) kọrọ okirikiri 91. Akwụkwọ ndụ akwụkwọ ndụ ahụ bụ a** akwụkwọ ndụ akwụkwọ ndụ ụgha** : `check:cycles` nyochara subdirectories 5 (faịlụ 450), dabara naanị `import|export … from` static , wee tụda nkọwa `@/` na `@omniroute/open-sse/` ọ bụla, yabụ na ọ nweghị ike ịhụ okirikiri mbubata + alias nke na-achị repo. Edozi: ọnụ ụzọ ámá na-aga ugbu a `src` + `open-sse` (faịlụ 5023), na-anakọta nkọwa sitere na TypeScript AST (ya mere `import("…")` na-agụta na ụdị ọnọdụ `typeof import("…")` adịghị), wee dozie tsconfig `paths`. Ọ na-achọta** 14** okirikiri, ọ bụghị 0. N'ihi na 14 cycles dị adị na-enweghị ike idozi na ọnụ ụzọ PR, `check:cycles` bụ ugbu a a.** oke** (`--ratchet`, uko ụlọ `metrics.cycles.value = 14` na `quality-baseline.json`, `direction: down`) — ọ na-egbochi _regression_ ọ bụla na ọnụ ọgụgụ ahụ nwere ike ịda. CI na-agba `npm run check:cycles:ratchet`. Ọkụ-ala na-agba ịnyịnya**A-01** . `check:circular-deps` (dpdm) na-anọnyere ndụmọdụ dịka echiche nke abụọ sara mbara.
-- **Mgbagwoju anya** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): otu ESLint ije, agụta site ruleId ka cyclomatic + max-line na cognitive baselines na-anọọrọ onwe ha; onye `check:complexity` / `check:cognitive-complexity` fọdụ maka `--update` mpaghara.
-- **`/api` -hallucination** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): otu nzụkọ FS nke `src/app/api`, openapi-routes + docs-symbols ka na-akọ n'onwe ya; ndị mmadụ n'otu n'otu na-anọ maka ịgba ọsọ mpaghara.
-- **`check:node-runtime` na-arụ ọrụ 11** — ⚠️** obere ROI.** Onye ọ bụla bụ onye na-agba ọsọ dị iche iche na nlele bụ < 1s; ngụkọta ego ~ 10s, megide ịlanarị onye nche otu ọ bụla dị ọnụ ala. Ọ bụghị uru na-achọsi ike.
-- **`typecheck:noimplicit:core` na CI lint** — ✅** wepụrụ n'ọrụ lint** (bụ ndụmọdụ `continue-on-error`); ụdị mgbochi elu bụ `typecheck:core` + `check:type-coverage`. Ejidere edemede mpaghara.
+- **`check:docs-sync` na-agba ugboro abụọ** — naanị ya n’ọrụ `lint` ma ọzọ n’ime `check:docs-all` (`docs-sync-strict`) na hook husky pre-commit. ✅ **EMELA** — ewepụrụ oku standalone nke `lint`.
+- **Nyocha CVE** — ❌ **Ọ BỤGHỊ njikọta dị ọcha.** `audit:deps` na-egbochi ndụmọdụ dị elu na nke dị oke egwu (na ọsọ ndị na-abụghị PR na pull request ndị na-agbanwe manifest dependency) yana audit ezughị ezu n’ofe lockfile ise niile. `check:vuln-ratchet` (osv) na-ada mgbe enwere _nlaghachi azụ_ megide baseline dị n’ime repo ma na-ajụ measurement ndị na-efu mgbe achọrọ ha. Debe ha abụọ iji chekwaa threshold severity npm a kapịrị ọnụ, akwụkwọ nnata audit nke package ọ bụla, na nlele baseline OSV.
 
-### Tụgharịa / kpebie (atụmatụ onye ọrụ)
+### Mwepu ndụmọdụ dependency
 
-- `check:openapi-security-tiers` (ndụmọdụ) — ❌**NOT dị ọcha tụgharịa.** Ọ na-apụ 0 mana dọrọ aka ná ntị na ọtụtụ ụzọ `traffic-inspector` n'okpuru `LOCAL_ONLY_API_PREFIXES` enweghị nkọwa `x-loopback-only: true`. Ịmanye ya chọrọ ịgbakwụnye nkọwa ndị ahụ na `openapi.yaml` mbụ.
-- `typecheck:noimplicit:core` (ndụmọdụ) — nke ukwuu na-egbochi `check:type-coverage` ratchet. Tụgharịa na ratchet ma ọ bụ dobe ngafe `tsc` nke abụọ na-adịghị arụ ọrụ.
-- `test:vitest:ui` (ugbu a** igbochi** ) — ọdịda dị adị ka ewepụrụ n'ụzọ doro anya na `vitest.config.ts` na nkwupụta nsochi `// #8618` ; ọdịda ọhụrụ dara ọrụ ahụ.
-- `check:secrets` (gitleaks, igbochi ratchet oyi kpọnwụrụ na 3 akwụkwọ adịgboroja) — kwe ka ndepụta nke 3 rute 0, ma ọ bụ wetuo ndụmọdụ. Na-ekpuchi GitHub nwa afọ-nyocha nzuzo + `check:public-creds`.
-- `check:pr-evidence` (igbochi, greps PR-body prose) — nnukwu ihe ize ndụ ụgha; na-ebelata mmanye iwu siri ike #18 ma ọ bụrụ na ahapụ ya, yabụ nke a bụ ezigbo oku amụma.
-- `semgrep` (ndụmọdụ kwụ ọtọ) — na-ekpuchi CodeQL maka ezinaụlọ OWASP ; waya ndabere ya na ratchet ma ọ bụ dobe.
+`config/quality/dependency-audit-exceptions.json` nwere ndụmọdụ ndị `audit:deps` na
+`check:vuln-ratchet` na-ewepụta n’akụkụ ruo mgbe enweghị ike itinye ndozi (`scripts/lib/dependency-audit-exceptions.mjs`).
+Entry na-akpọ otu package dị n’okpuru otu version, GHSA ids ọ na-ekpuchi, ndị nne dev
+kwere ka ha chọọ ya, `expiresAt`, issue a na-enyocha, na ihe kpatara ya. Entry na-arụ ọrụ naanị mgbe:
 
----
+- oyiri package ọ bụla dị n’okpuru ndozi n’ime lockfile ahụ bụ `dev: true` ma ndị nne dev ndị e depụtara bụ naanị ndị chọrọ ya (ụzọ production na-eme ka gate daa);
+- e depụtara ndụmọdụ ahụ ma ọ bụghị nke dị oke egwu (ndụmọdụ ọhụrụ ma ọ bụ nke dị oke egwu ka na-egbochi);
+- ọ kubibeghị, na releases ọhụrụ dị na `retireWhenLatest` adaberebeghị na major a doziri.
+
+Ịgbakwunye ma ọ bụ ịgbatị entry bụ mkpebi onye nwe ya. Entry dị ugbu a: `tar` dị n’okpuru 8.0.0 (#21921).
+
+- **Ịchọpụta okirikiri** — ✅ **EMELA** (#15159 G-01/G-02). Ederede ochie ebe a kpọrọ `check:cycles` gate “green, curated” ma kwado idobe ya ka ọ bụrụ blocking n’ihi na `check:circular-deps` (dpdm) kọrọ cycles 91. Green ahụ bụ **green ụgha**: `check:cycles` nyochara subdirectory 5 (faịlụ 450), jidere naanị static `import|export … from`, ma tufuo specifier `@/` na `@omniroute/open-sse/` niile, ya mere ọ nweghị ike ịhụ cycles dynamic-import + alias ndị juputara na repo. A doziri ya: gate ahụ na-agagharị ugbu a na `src` + `open-sse` (faịlụ 5023), na-anakọta specifier site na TypeScript AST (ya mere `import("…")` na-agụta, ebe type-position `typeof import("…")` anaghị agụta), ma na-edozi tsconfig `paths`. Ọ na-achọta cycles **14**, ọ bụghị 0. N’ihi na enweghị ike idozi cycles 14 ndị dị adị na PR gate, `check:cycles` bụzi **ratchet** (`--ratchet`, ceiling `metrics.cycles.value = 14` dị na `quality-baseline.json`, `direction: down`) — ọ na-egbochi naanị _nlaghachi azụ_ ma ọnụ ọgụgụ ahụ nwere ike naanị ịdalata. CI na-agba `npm run check:cycles:ratchet`. Mbelata ya na-aga na **A-01**. `check:circular-deps` (dpdm) ka bụ ndụmọdụ dịka echiche nke abụọ sara mbara.
+- **Complexity** — ✅ **EMELA** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): otu njem ESLint, na-agụ site na ruleId ka cyclomatic+max-lines na cognitive baselines wee nọgide na-enwere onwe ha; `check:complexity` / `check:cognitive-complexity` nke ọ bụla ka dị maka `--update` mpaghara.
+- **Mgbochi hallucination `/api`** — ✅ **EMELA** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): otu FS inventory nke `src/app/api`, openapi-routes + docs-symbols ka na-akọpụta onwe ha; ndị nke ọ bụla ka dị maka ọsọ mpaghara.
+- **`check:node-runtime` na-agba n’ọrụ 11** — ⚠️ **ROI dị ala.** Onye runner ọ bụla dị iche, nyocha ahụ erughị 1s; ego a ga-echekwa n’ozuzu bụ ihe dịka 10s, ma nke a ga-eme ka a tufuo nchebe dị ọnụ ala nke job ọ bụla. Ọ baghị uru maka churn ahụ.
+- **`typecheck:noimplicit:core` na CI lint** — ✅ **ewepụrụ ya n’ọrụ lint** (ọ bụ ndụmọdụ `continue-on-error`); ihu type na-egbochi bụ `typecheck:core` + `check:type-coverage`. E debere script mpaghara.
+
+### Tụgharịa / kpebie (amụma onye na-arụ ọrụ)
+
+- `check:openapi-security-tiers` (ndụmọdụ) — ❌ **Enweghị ike ịtụgharị ya n’ụzọ dị ọcha.** Ọ na-apụ na 0 mana ọ na-adọ aka ná ntị na ọtụtụ route `traffic-inspector` dị n’okpuru `LOCAL_ONLY_API_PREFIXES` enweghị annotation `x-loopback-only: true`. Ịmanye ya chọrọ ibu ụzọ tinye annotation ndị ahụ na `openapi.yaml`.
+- `typecheck:noimplicit:core` (ndụmọdụ) — blocking `check:type-coverage` ratchet ejirila ọtụtụ ọrụ ya; tụgharịa ya ka ọ bụrụ ratchet ma ọ bụ tụfuo ngafe `tsc` nke abụọ na-emegharị ihe.
+- `test:vitest:ui` (ugbu a **blocking**) — a wepụrụ ọdịda ndị dịbu adị n’ụzọ doro anya na `vitest.config.ts` site na nkọwa nsuso `// #8618`; ọdịda ọhụrụ na-eme ka job daa.
+- `check:secrets` (gitleaks, blocking ratchet jụrụ oyi na false-positive 3 e dekọrọ) — tinye 3 ahụ na allowlist ka ha ruo 0, ma ọ bụ wedata ya ka ọ bụrụ ndụmọdụ. Ọ na-ekpuchikọ ọrụ GitHub native secret-scanning + `check:public-creds`.
+- `check:pr-evidence` (blocking, na-achọ prose dị na ahụ PR) — nnukwu ihe egwu false-positive; ịtụfu ya na-eme ka mmanye Hard Rule #18 daa mbà, ya mere nke a bụ ezigbo mkpebi amụma.
+- `semgrep` (standalone ndụmọdụ) — ọ na-ekpuchikọ ezinụlọ OWASP na CodeQL; jikọọ baseline ya na ratchet ma ọ bụ tụfuo ya.
 
 ## Akwụkwọ emetụtara
 

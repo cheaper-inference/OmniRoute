@@ -24,7 +24,7 @@ kā arī `open-sse/services/errorClassifier.ts` attiecībā uz neterminālo veri
 
 ## Iebūvētie atslēgvārdi
 
-Šīs 7 apakšvirknes tiek izmantotas vienmēr (nereģistrjutīgi) neatkarīgi no jebkāda pielāgota saraksta:
+Šīs 7 apakšvirknes vienmēr tiek lietotas (neatkarīgi no reģistrjutības) neatkarīgi no pielāgotā saraksta:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Šis saraksts mainās, pakalpojumu sniedzējiem mainot kontu bloķēšanas formulējumus. Autoritatīvā
-> kopija ir `ACCOUNT_DEACTIVATED_SIGNALS` failā `open-sse/services/accountFallback.ts`;
-> iepriekš redzamo bloku uzskatiet par momentuzņēmumu.
+> Šis saraksts attīstās, pakalpojumu sniedzējiem mainot aizlieguma formulējumu. Autoritatīvā kopija ir `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; uzskatiet iepriekš minēto bloku kā momentuzņēmumu.
 
-### Nav konta bloķēšana: verifikācijas pieprasījumi, kurus var atrisināt operators
+### Tas nav aizliegums: operatora ierosinātas verifikācijas uzvednes
 
-`verify your account to continue` **agrāk bija** iekļauts iepriekš minētajā sarakstā. Tas nav konta bloķēšanas
-signāls, un tagad tas atrodas `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, kas to klasificē kā
-atkopjamu `PROJECT_ROUTE_ERROR`, nevis neatgriezeniski pārtrauc savienojumu.
+`verify your account to continue`** kādreiz bija** augstāk esošajā sarakstā. Tas nav aizlieguma signāls, un tagad tas atrodas `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, kas tiek klasificēts kā atkopjams `PROJECT_ROUTE_ERROR` nevis savienojuma terminālēšana.
 
-Google Cloud Code / Antigravity to atgriež kā `403 VALIDATION_REQUIRED`. Tas ir
-**īslaicīgs un rodas veseliem kontiem ar pilnībā pieejamu kvotu** — tas konstatēts aktīvā
-izvietojumā (2026-09-25, `proxy_logs`): viens Antigravity savienojums 10 minūšu laikā atgrieza 33 šādas
-403 atbildes un palika `active`, savukārt saistīts savienojums, kuram visos 17 periodos bija pieejami 100 %
-kvotas, tika neatgriezeniski bloķēts pēc **vienas vienīgas** šādas atbildes. Vienīgā
-atšķirība bija tajā, kurš mēģinājums tika apkalpots.
+Google Cloud Code/ Antigravity atgriež to kā `403 VALIDATION_REQUIRED`. Tā ir** pārejošas un aizdegas veselos, pilnībā kvotētos kontos** — mērīts tiešā izvietošanā (2026-09-25, `proxy_logs`): viens Antigravity savienojums atgrieza 33 no šiem 403 10 minūšu laikā un palika `active`, savukārt brālis savienojums, kuram bija 100% no tā kvotas visos 17 logos, tika neatgriezeniski aizliegts.** vientuļš** viens. Vienīgā atšķirība bija tā, kurš mēģinājums gadījās tikt pasniegts.
 
-Šī atšķirība ir svarīga, jo termināla atbilstība ir `permanent: true` (1 gada nogaidīšanas periods,
-bez automātiskas atkopšanas), savukārt verifikācijas pieprasījumu operators var izpildīt pārlūkprogrammā.
-Šīs frāzes saglabāšana bloķēšanas sarakstā arī padarīja atkopjamo cloud-code 403 zaru funkcijā
-`classifyProviderError` nesasniedzamu šim formulējumam, jo `accountDeactivated` tiek
-izvērtēts vispirms — tādēļ Gemini Code Assist paredzētā projekta maršruta atkopšana, kas pievienota
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) un
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452), nekad nevarēja tikt izpildīta.
+Atšķirība ir svarīga, jo termināļa atbilstība ir `permanent: true` (1 gadu atdzišana, nekad netiek automātiski atjaunota), savukārt operators pārlūkprogrammā nodzēš verifikācijas uzvedni. Frāzes saglabāšana aizliegumu sarakstā arī padarīja atkopto mākoņa koda 403 atzaru `classifyProviderError` šajā formulējumā nesasniedzamu, jo `accountDeactivated` tiek novērtēts vispirms — tāpēc Gemini Code Assist pievienotā projekta maršruta atkopšana [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) un [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) nekad nevarēja palaist.
 
-Trīs blakus esošās, **atsevišķās** signālu tabulas _neietilpst_ bloķēšanas atslēgvārdu noteikšanā:
+Trīs blakus,** atsevišķi** signālu tabulas _nav_ daļa no aizliegto atslēgvārdu noteikšanas:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — iztērēti norēķinu līdzekļi/kvota (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → termināls `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **nav termināls**; marķiera atsvaidzināšana var nodrošināt atkopšanu.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **nav termināls**; operatoram atkārtoti
-  jāverificē konts pie sākotnējā pakalpojumu sniedzēja. Atrodas `open-sse/services/errorClassifier.ts`
-  (pārējie divi atrodas `accountFallback.ts`). Skatiet iepriekšējo sadaļu.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota noplicināts (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → termināls `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** netermināls** ; marķiera atsvaidzināšana var atjaunoties.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** netermināls** ; operatoram ir atkārtoti jāverificē konts augšpusē. Dzīvo `open-sse/services/errorClassifier.ts` (pārējie divi dzīvo `accountFallback.ts`). Skatiet sadaļu iepriekš.
 
-Piezīme: bieži sastopamas īslaicīgu kļūdu frāzes, piemēram, **`rate limit`** / `429`, apstrādā
-ātruma ierobežojuma / savienojuma nogaidīšanas mehānisms, un tās **nav** konta bloķēšanas signāli.
+Piezīme: bieži sastopamas pārejošas frāzes, piemēram**`rate limit`** / `429` tiek apstrādāti, izmantojot ātruma ierobežojuma / savienojuma dzesēšanas ceļu, un tie ir** nē** aizlieguma signāli.
 
-## Noteikšanas process
+## Atklāšanas plūsma
 
 ```
-augšējā pakalpojumu sniedzēja kļūdas atbilde
-  → pamatteksts pārveidots par virkni un mazajiem burtiem
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [apakšvirknes atbilstība]
-  → atbilstība?
-      → savienojuma testStatus = "banned"      (neatgriezenisks — 1 gada nogaidīšanas periods, nekad automātiski neatjaunojas)
-      → ja iestatījums `autoDisableBannedAccounts` ir ieslēgts un `autoDisableBannedScope`
-        ietver šo savienojumu (`all` vai `subscription` OAuth/sīkfailu/sesiju gadījumā)
-        → arī isActive = false. Priekšapmaksas API atslēgas paliek aktīvas, ja tvērums ir
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → savienojums tiek izlaists konta atlases laikā (kombinētie QUOTA_BLOCKING statusi)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Atbilstības pārbaude ir **reģistrnejutīga apakšvirknes** meklēšana atbildes **pamattekstā**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Neatgriezeniska terminālā stāvokļa `banned` iestatīšana notiek, ja pamattekstā ir bloķēšanas signāls, pie **jebkura
-  HTTP statusa** (izmantojot `markAccountUnavailable` → `checkFallbackError`). Šaurākais
-  apzīmējums **`deactivated`** (`isActive=false`, ja savienojumam nav
-  rezerves API atslēgu) tiek ierakstīts iekļautajā `chatCore.ts` ceļā pie **HTTP 401 / 403**
-  (klasificēts, izmantojot `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Ņemiet vērā, ka
-  `markAccountUnavailable()` ceļš tam pašam `ACCOUNT_DEACTIVATED` signālam ieraksta _atšķirīgu_ terminālo statusu —
-  **`expired`** — (izmantojot
-  `resolveTerminalConnectionStatus`), tādēļ viena un tā pati bloķēšana var parādīties kā
-  `deactivated` vai `expired` atkarībā no tā, kurš ceļš apstrādāja atbildi. (Vecākā
-  koda komentārā teikts "kad 401 pamattekstā ir šīs virknes" — tas
-  nepilnīgi raksturo pašreizējo darbību.)
-- `banned` savienojums tiek izslēgts no atlases visur, kur tiek filtrēti terminālie statusi
-  (`isTerminalConnectionStatus`, kombinētie `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Spēle ir a** reģistrjutīga apakšvirkne** meklējiet atbildi** ķermenis** (`isAccountDeactivated`, `accountFallback.ts`).
+- Pastāvīgā `banned` terminālis iedarbojas uz aizliegta signāla ķermeni jebkurā HTTP statusā** izņemot 408, 429 un 5xx** (pārejošs statuss, kurā tiek citēta tikai aizlieguma frāze, nav aizliegums), izmantojot `markAccountUnavailable` → `checkFallbackError`. Jo šaurāks**`deactivated`** etiķete (`isActive=false` ja savienojumam nav rezerves API taustiņu) ir ierakstīta ar iekļauto `chatCore.ts` ceļu uz**HTTP 401/403** (klasificēts, izmantojot `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Ņemiet vērā, ka `markAccountUnavailable()` ceļš raksta _atšķirīgu_ termināļa statusu —**`expired`** — vienam un tam pašam `ACCOUNT_DEACTIVATED` signālam (izmantojot `resolveTerminalConnectionStatus`), tāpēc tas pats aizliegums var tikt parādīts kā `deactivated` vai `expired` atkarībā no tā, kurš ceļš apstrādāja atbildi. (Vecāks koda komentārs saka: "ja 401 pamattekstā ir šīs virknes" —, kas nepietiekami novērtē pašreizējo darbību.)
+- `banned` savienojums tiek izslēgts no atlases visur, kur tiek filtrēti termināļa statusi (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Tvērums — kuri nodrošinātāji tiek skenēti
 

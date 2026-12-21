@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const { handleBypassRequest } = await import("../../open-sse/utils/bypassHandler.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => resetDbInstance());
 
 test("a title bypass remains selected when later patterns do not match", () => {
   const result = handleBypassRequest(
@@ -79,9 +82,25 @@ test("handleBypassRequest returns a canned JSON response for warmup bypasses", a
   assert.match(payload.choices[0].message.content, /clear terminal/i);
 });
 
+test("handleBypassRequest defaults to JSON for warmup bypasses when stream is omitted", async () => {
+  const result = handleBypassRequest(
+    { messages: [{ role: "user", content: "Warmup" }] },
+    "gpt-5-mini",
+    "claude-cli/2.1.89"
+  );
+
+  assert.ok(result?.success);
+  assert.equal(result.response.headers.get("content-type"), "application/json");
+  const payload = (await result.response.json()) as {
+    choices: Array<{ message: { content: string } }>;
+  };
+  assert.match(payload.choices[0].message.content, /clear terminal/i);
+});
+
 test("handleBypassRequest returns an SSE response for title extraction bypasses", async () => {
   const result = handleBypassRequest(
     {
+      stream: true,
       messages: [
         { role: "user", content: "ignored" },
         { role: "assistant", content: [{ type: "text", text: "{" }] },

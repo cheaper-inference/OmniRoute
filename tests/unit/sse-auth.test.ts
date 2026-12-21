@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-sse-auth-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -22,6 +23,7 @@ async function resetStorage() {
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
 }
 
 function futureIso(ms = 60_000) {
@@ -118,7 +120,7 @@ test("extractApiKey parses bearer headers and isValidApiKey validates persisted 
 });
 
 test("getProviderCredentials identifies synthetic no-auth credentials", async () => {
-  const credentials = await auth.getProviderCredentials("uncloseai");
+  const credentials = await auth.getProviderCredentials("cloudflare-playground");
 
   assert.equal(credentials?.connectionId, "noauth");
   assert.equal(credentials?.authType, "none");

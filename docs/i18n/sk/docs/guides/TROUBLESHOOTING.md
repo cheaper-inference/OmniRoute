@@ -96,52 +96,47 @@ Upozornenia pochádzajú zo zastaraných rozsahov partnerských závislostí v b
 
 ---
 
-## Upozornenie na zablokované inštalačné skripty npm (globálna inštalácia)
+## npm install-scripts Upozornenie na blokovanie (globálna inštalácia)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Pri spustení `npm install -g omniroute` novšie verzie npm (v11+ a v12+) predvolene blokujú skripty životného cyklu balíkov a zobrazujú upozornenie na inštalačné skripty:
-
-```
-npm warn install-scripts 7 balíkov malo zablokované inštalačné skripty, pretože nie sú zahrnuté v allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Možno toto upozornenie ignorovať?
-
-**Čiastočne, ale spúšťanie bez skriptov sa neodporúča.** OmniRoute obsahuje mechanizmy núdzového prepnutia: ak natívne väzby `better-sqlite3` nemožno načítať zo samostatného balíka, aplikácia sa prepne na alternatívne ovládače, ako sú `node:sqlite` alebo `sql.js` (pozrite si [Rozpoznávanie behového prostredia SQLite](../ops/SQLITE_RUNTIME.md)). Server sa napriek tomu spustí, ale používanie náhradných riešení WASM, ako je `sql.js`, deaktivuje režim WAL (Write-Ahead Logging) databázy SQLite a zvyšuje režijné náklady na pamäť a synchronizáciu s diskom.
-
-### Ktoré skripty sú skutočne potrebné?
-
-Nie všetky zablokované skripty sú nevyhnutné na spustenie OmniRoute:
-
-- **Nevyhnutné (`omniroute`, `better-sqlite3`):** OmniRoute sa spúšťa zo samostatného aplikačného balíka Next.js (`dist/`). Počas inštalácie npm stiahne alebo skompiluje natívny ovládač SQLite špecifický pre hostiteľský systém v nadradenom adresári `node_modules/better-sqlite3/`. Skript `postinstall` balíka OmniRoute (`scripts/build/postinstall.mjs`) potom overí a skopíruje tieto binárne súbory špecifické pre hostiteľský systém do `dist/node_modules/`, aby k nim mal samostatný server prístup. Ak je skript postinstall balíka `omniroute` zablokovaný, tento krok kopírovania sa preskočí.
-- **Voliteľné/tranzitívne (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ide o pomocné nástroje na zostavovanie, nástroje na sledovanie zmien alebo systémové nástroje pre úložisko kľúčov. Ich povolenie zabráni upozorneniam pri zostavovaní, ale nie sú potrebné na základnú funkčnosť smerovania.
-- **Vylúčené (`onnxruntime-node`):** Voliteľná závislosť pre lokálne vektorové reprezentácie AI, ktorá **nie je** potrebná na spustenie OmniRoute. Jej skript postinstall sťahuje z NuGet približne 300 MB prostriedkov CUDA; nezahŕňajte ju do zoznamu povolených balíkov, pokiaľ výslovne neplánujete používať lokálnu akceleráciu ONNX na podporovanom hardvéri.
-
-### Odporúčaná oprava
-
-Ak chcete počas globálnej inštalácie povoliť požadované inštalačné skripty a potlačiť upozornenia, použite `--allow-scripts` pre OmniRoute a jeho natívne závislosti:
+Novšie verzie npm môžu varovať pred zablokovanými háčikmi závislostí. Inštalujte s povolenými voliteľnými prvkami platformy a zablokovanými háčikmi životného cyklu.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Prípadne to môžete natrvalo nakonfigurovať pre všetky globálne inštalácie vo svojom používateľskom účte:
+`better-sqlite3.serverReady` v diagnostickom výstupe hlási, či server môže načítať `better-sqlite3` z inštalácie npm, otvoriť `:memory:` a dokončiť dotaz. Publikovaný balík rieši závislosti od spotrebiteľského `node_modules`. Zodpovedajúca väzba wreq prichádza ako voliteľná platforma.
+
+### Existujúce poverenia v systémovej kľúčenke
+
+Ak už používate kľúčenku pre poverenia CLI, pred použitím týchto kontextov pripravte nainštalovanú väzbu `keytar@7.9.0` :
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Overenie inštalácie
-
-Po inštalácii spustite vstavaný diagnostický nástroj, aby ste sa uistili, že natívne väzby a behové prostredie fungujú správne:
+Táto explicitná operácia kompatibility môže získať prebuild keytar zo GitHub mimo kontroly integrity balíka npm. Ak predbežná zostava nie je k dispozícii, hák keytar môže použiť lokálny reťazec nástrojov. Na npm 12 sa môžete namiesto toho prihlásiť iba na recenzovanú verziu počas globálnej inštalácie.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Voliteľné ONNX CPU runtime
+
+Balík ONNX obsahuje svoje binárne súbory CPU. Na starších vydaniach npm s povolenými životnými cyklami sa hák Linux x64 ONNX môže pokúsiť o stiahnutie CUDA zo NuGet. npm môže zrušiť tento voliteľný reťazec závislostí, ak háčik zlyhá. Preinštalujte pomocou `--ignore-scripts --include=optional`, aby ste mohli použiť zbalený runtime CPU. Ak potrebujete testovať s aktívnymi staršími životnými cyklami, pred spustením npm nastavte premennú prostredia `ONNXRUNTIME_NODE_INSTALL=skip`.
+
+ONNX Runtime 1.30.0 má väzby CPU pre Linux glibc a Windows na x64 a arm64 a macOS na arm64. Intel macOS, Linux musl a Android/Termux sú mimo tejto binárnej množiny CPU. Otvorenie kompresie LLMLingua zlyhá, ak jej voliteľný runtime nie je k dispozícii. Základný server a wreq môžu fungovať nezávisle.
+
+### Z pokladne zdroja
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Pokladňa štandardne blokuje háky životného cyklu. `setup:dev` pripraví recenzované nástroje pre vývojárov, overí natívne závislosti, synchronizuje `.env` zo `.env.example` a nainštaluje háky Git.
 
 ---
 
@@ -185,171 +180,107 @@ neobsahuje.
 
 ---
 
-## Falošné poplachy antivírusov
+## Falošné pozitíva antivírusu
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG umiestňuje `README.md` do karantény s hlásením `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karanténa `README.md` so `MD:HttpRequest-inf[Susp]`
 
-**Ide o falošný poplach. Nič nie je infikované a nie je potrebný žiadny zásah.**
+**Toto je falošne pozitívne. Nič nie je infikované a nevyžaduje sa žiadna akcia.**
 
-Avast a AVG používajú heuristiku, ktorá označuje textové súbory a súbory Markdown obsahujúce veľa
-odkazov pripomínajúcich HTTP požiadavky. Súbor `README.md` projektu OmniRoute je súčasťou balíka npm (je
-uvedený v `package.json` → `files`), takže pri globálnej inštalácii sa uloží do
-`node_modules/omniroute/README.md` — a obsahuje približne 15 príkladov
-`http://localhost:20128/...` (koncové body MCP HTTP/SSE, adresu URL A2A `.well-known`
-a ukážky príkazov `curl`). Táto hustota odkazov stačí na aktivovanie heuristiky.
+Avast a AVG spúšťajú heuristiku, ktorá označuje súbory plain-text/Markdown obsahujúce veľa odkazov, ktoré vyzerajú ako žiadosť HTTP. OmniRoute `README.md` sa dodáva v balíku npm (je uvedený v `package.json` → `files`), takže pri globálnej inštalácii — pristane na `node_modules/omniroute/README.md` a obsahuje príklady ~ 15 `http://localhost:20128/...` (koncové body MCP HTTP/SSE, úryvky A2A `.well-known` URL a `curl` ). Táto hustota odkazov je dostatočná na to, aby sa heuristika prerušila.
 
-Ak sa to začalo diať až nedávno: typ súboru ani jeho povaha sa nezmenili. V súbore README
-sa rozšírila tabuľka koncových bodov (boli pridané MCP HTTP + SSE + A2A) a pribudli ďalšie
-príklady `curl`, čím súbor prekročil prahovú hodnotu.
+Ak sa to začalo len nedávno: súbor sa v naturáliách nezmenil. README rozšírila svoju tabuľku koncových bodov (boli pridané MCP HTTP + SSE + A2A ) a ďalšie príklady `curl`, čo ho posunulo za hranicu.
 
-Súbor je neaktívna dokumentácia bez akéhokoľvek spustiteľného obsahu. Môžete ho bezpečne
-obnoviť z karantény.
+Súbor je inertná dokumentácia s nulovým spustiteľným obsahom. Môžete ho bezpečne obnoviť z karantény.
 
 **Čo robiť:**
 
-1. **Zastavte upozornenia** — pridajte inštalačný adresár medzi výnimky antivírusu
-   (Avast: Nastavenia → Výnimky), pričom pridajte cestu ku globálnemu adresáru
-   `node_modules` a/alebo dátový adresár OmniRoute (`~/.omniroute/`).
-2. **Nahláste falošný poplach** — <https://www.avast.com/false-positive-file-form.php>
-   a priložte súbor `README.md` z karantény. Toto riešenie pomôže všetkým, pretože ide
-   o neprimeranú reakciu heuristiky dodávateľa na textový súbor.
+1. **Zastavte upozornenia** — vylúčte inštalačný adresár vo vašom antivíruse (Avast: Nastavenia → Exceptions), pridajte svoju globálnu cestu `node_modules` and/or OmniRoute data dir (`~/.omniroute/`).
+2. **Nahláste falošne pozitívny výsledok** — <https://www.avast.com/false-positive-file-form.php>, čím sa pripojí `README.md` v karanténe . Toto je oprava, ktorá pomáha všetkým, pretože ide o prehnanú heuristickú reakciu dodávateľa na textový súbor.
 
-**Prečo to „neopravujeme“ na našej strane:** všetky príklady používajú `http://localhost`
-a localhost nemôže používať `https` bez komplikácií so samopodpísanými certifikátmi.
-Znehodnotenie dokumentácie s cieľom obísť heuristiku jedného dodávateľa by uškodilo všetkým
-čitateľom len preto, aby sa vyhovelo chybe skenera.
+**Prečo to „neopravíme“ na našej strane:** všetky príklady sú `http://localhost` a localhost nemôže byť `https` bez sporu s vlastným podpisom. Manglovanie dokumentov, aby sa vyhli heuristike jedného dodávateľa, by každého čitateľa poškodilo, keby uspokojil chybu skenera.
 
-### Kaspersky označuje desktopovú aplikáciu ako `PDM:Trojan.Win32.Generic`
+### Kaspersky označí aplikáciu Desktop ako `PDM:Trojan.Win32.Generic`
 
-**Ide o falošný poplach behaviorálnej heuristiky. Nič nie je infikované.** Predpona
-`PDM:` produktu Kaspersky znamená, že verdikt pochádza z modulu Proactive Defense Module
-(System Watcher), ktorý posudzuje, čo inštalátor _robí_, namiesto porovnávania so známym
-malvérom. Keď sa aktivuje, Kaspersky „vráti späť“ celú inštaláciu — odstráni súbory, ktoré
-už zapísal — takže aplikácia zostane poškodená alebo bude chýbať.
+**Toto je falošne pozitívny výsledok behaviorálnej heuristiky. Nič nie je infikované.** Predpona `PDM:` od spoločnosti Kaspersky znamená, že verdikt pochádza z modulu Proactive Defense Module (System Watcher), ktorý posudzuje, čo inštalátor _robí_, a nie porovnávanie so známym malvérom. Keď sa spustí, Kaspersky „vráti späť“ celú inštaláciu — odstránením súborov, ktoré už napísali — takže aplikácia skončí poškodená alebo chýba.
 
-Označené súbory sú štandardnými súčasťami deklarovaných open-source závislostí pribalených
-k desktopovej aplikácii, napríklad:
+Súbory, ktoré označí, sú súčasťou deklarovaných závislostí s otvoreným zdrojom, ktoré sú súčasťou aplikácie pre stolné počítače, napríklad:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` a
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), knižnica na automatizáciu
-  prehliadača používaná na prihlasovanie k poskytovateľom v aplikácii a chat využívajúci
-  prehliadač.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — pripnutá natívna väzba `wreq-js` používaná na HTTP komunikáciu s odtlačkom prehliadača
-  pri poskytovateľoch používajúcich webové súbory cookie (`<arch>` je `x64` alebo `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` a `workerProcessEntry.js` — [Playwright](https://playwright.dev), knižnica na automatizáciu prehliadača používaná na prihlásenie poskytovateľa v aplikácii a chat podporovaný prehliadačom.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — pripnutá natívna väzba `wreq-js` používaná pre HTTP s odtlačkami prstov prehliadača u poskytovateľov webových súborov cookie (`<arch>` je `x64` alebo `arm64`).
 
-**Prečo sa aktivuje:** inštalátor pre Windows **zatiaľ nie je podpísaný kódom**, takže
-nepodpísaný inštalátor NSIS nemá žiadnu reputáciu a behaviorálne heuristiky pracujú
-s maximálnou agresivitou. V kombinácii s pribalenou natívnou knižnicou DLL a stovkami
-súborov `.js` zapisovaných do `%LOCALAPPDATA%\Programs\OmniRoute` (vrátane adresárov
-balíkov s príponami hashov zo samostatného zostavenia Next.js) to stačí na aktivovanie
-heuristiky. Podpisovanie kódu je naplánované; dovtedy sa tento problém môže opakovať
-pri nových vydaniach.
+**Prečo to strieľa:** inštalačný program Windows je** ešte nie je podpísaný kódom** , takže nepodpísaný inštalátor NSIS má nulovú reputáciu a behaviorálna heuristika beží pri maximálnej agresivite. V kombinácii s pribaleným natívnym DLL a stovkami súborov `.js` napísanými pod `%LOCALAPPDATA%\Programs\OmniRoute` (vrátane adresárov balíkov s príponou hash zo samostatnej zostavy Next.js ) to stačí na spustenie heuristiky. Plánuje sa podpisovanie kódu; kým nepristane, nové vydania to môžu opakovať.
 
 **Čo robiť:**
 
-1. **Najskôr overte stiahnutý súbor** (tým vylúčite, že bol pozmenený). Každé vydanie
-   zverejňuje súbor `latest.yml`, ktorého pole `sha512` (base64) sa vzťahuje na inštalátor
-   `OmniRoute.Setup.<version>.exe`. V PowerShelli spustite v priečinku obsahujúcom inštalátor:
+1. **Najprv overte stiahnutie** (vylučuje sfalšovaný súbor). Každé vydanie publikuje `latest.yml`, ktorého pole `sha512` (base64) pokrýva inštalačný program `OmniRoute.Setup.<version>.exe`. V PowerShell z priečinka obsahujúceho inštalačný program:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Výstup sa musí zhodovať s hodnotou `latest.yml` → `sha512`. Ak sa nezhoduje, súbor
-   odstráňte a znova ho stiahnite výhradne zo [stránky vydaní na GitHube](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Obnovte + pridajte výnimku** — obnovte z karantény položky odstránené pri vrátení zmien
-   a pridajte výnimku pre `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Nastavenia →
-   Hrozby a výnimky), potom aplikáciu znova nainštalujte.
-3. **Nahláste falošný poplach** — <https://opentip.kaspersky.com/>. Hlásenia falošných
-   poplachov od používateľov skutočne urýchľujú pridanie do zoznamu povolených položiek.
+   Výstup musí zodpovedať `latest.yml` → `sha512`. Ak sa tak nestane, odstráňte súbor a znova ho stiahnite iba zo [stránky vydaní GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Obnoviť + vylúčiť** — obnoví vrátené položky z karantény a pridá vylúčenie pre `%LOCALAPPDATA%\Programs\OmniRoute` (Nastavenia Kaspersky → → Hrozby a vylúčenia), potom preinštalujte.
+3. **Nahláste falošne pozitívny výsledok** — <https://opentip.kaspersky.com/>. Hlásenia FP odoslané používateľmi skutočne zrýchľujú zaradenie do zoznamu povolených.
 
 ---
 
-## Kompatibilita s Node.js
+## Node.js kompatibilita
 
 <a name="nodejs-compatibility"></a>
 
-### Prihlasovacia stránka zlyhá alebo zobrazí chybu „Module self-registration“
+### Prihlasovacia stránka zlyhá alebo sa zobrazí chyba „Samoregistrácia modulu“.
 
-**Príčina:** Používate verziu Node.js mimo schváleného bezpečného rozsahu runtime prostredia OmniRoute. Najčastejšie ide o používanie staršej opravnej verzie Node 22 alebo 24, ktorá nespĺňa minimálnu úroveň bezpečnostných opráv požadovanú službou OmniRoute.
+**príčina:** Používate verziu Node.js mimo schválenej úrovne bezpečného spustenia OmniRoute. Najbežnejším prípadom je spustenie staršej úrovne záplaty Node 22 alebo 24, ktorá spadá pod úroveň záplaty zabezpečenia, ktorú vyžaduje OmniRoute.
 
-**Príznaky:**
+**Symptómy:**
 
-- Prihlasovacia stránka zobrazí prázdnu obrazovku alebo chybu servera
-- Konzola zobrazí `Error: Module did not self-register` alebo podobné chyby natívnych väzieb
-- Ak je runtime prostredie mimo podporovaných bezpečnostných pravidiel, prihlasovacia stránka zobrazí **oranžový výstražný banner** s vašou verziou Node
+- Prihlasovacia stránka zobrazuje prázdnu obrazovku alebo chybu servera
+- Konzola zobrazuje chyby `Error: Module did not self-register` alebo podobné natívne väzby
+- Prihlasovacia stránka zobrazuje** oranžový výstražný banner** s verziou uzla, ak je runtime mimo podporovanú bezpečnostnú politiku
 
-**Riešenie:**
+**Oprava:**
 
-1. Nainštalujte podporované vydanie Node.js LTS (odporúča sa Node.js 24.x):
+1. Nainštalujte podporované vydanie Node.js LTS (odporúčané: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Overte svoju verziu: `node --version` by mal vo vetve 24.x LTS zobraziť `v24.0.0` alebo novšiu verziu
+2. Overte svoju verziu: `node --version` by mal zobrazovať `v24.0.0` alebo novší v riadku 24.x LTS
 3. Preinštalujte OmniRoute: `npm install -g omniroute`
-4. Reštartujte: `omniroute`
+4. Reštart: `omniroute`
 
-> **Podporované bezpečné verzie:** `>=22.22.2 <23` alebo `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) a Node.js 26 sú plne podporované.
+> **Podporované zabezpečené verzie:** `>=22.22.2 <23` alebo `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) a Node.js 26 sú plne podporované.
 
-### npm v11+: `better-sqlite3` nie je nainštalovaný (Cannot find module)
+### npm v11 +: `better-sqlite3` nie je nainštalovaný (nemožno nájsť modul)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Príčina:** npm v11 (dodávaný s Node.js 24+) predvolene blokuje inštalačné skripty voliteľných
-závislostí. Keďže `better-sqlite3` je uvedený v `optionalDependencies`
-a vyžaduje natívnu kompiláciu (`node-gyp rebuild`), npm ho bez upozornenia preskočí.
+Voliteľný balík môže chýbať, ak inštalácia vynechala voliteľné závislosti. V balíku `better-sqlite3` sa pre podporovanú platformu a architektúru dodáva použiteľné predzostavenie.
 
-**Príznaky:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server pri spustení zlyhá s chybou `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` zobrazí „No such file or directory“
-- `npm ls better-sqlite3` zobrazí `(empty)`
+Ak je nainštalovaný očakávaný balík a jeho natívny dotaz zlyhá, zastavte server a spustite `omniroute runtime repair`. Tým sa spustí skontrolovaná zdrojová zostava v nainštalovanom balíku SQLite a skontroluje sa výsledná väzba. Zdrojová zostava potrebuje prístup na zápis do tohto balíka, reťazec nástrojov C ++ a hlavičky Node.js. Na Termuxe si pred požiadaním o opravu nainštalujte miestne nástroje na zostavenie (`pkg install python clang make`).
 
-**Riešenie:**
+OmniRoute sa môže vrátiť k iným dostupným ovládačom SQLite. Pozri [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) pre záložnú objednávku.
 
-1. Povoľte inštalačné skripty a vykonajte preinštalovanie:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Alebo nainštalujte predkompilovaný balík manuálne:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Overte jeho funkčnosť: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / „slice is not valid mach-o file“
+### macOS: `dlopen` / "výrez nie je platný súbor mach-o"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Príčina:** Po globálnom spustení `npm install -g omniroute` mohol byť natívny binárny súbor `better-sqlite3` v balíku skompilovaný pre inú architektúru alebo ABI Node.js, než aké sa používa lokálne. K tomu bežne dochádza v systéme macOS (na Apple Silicon aj Intel), keď predkompilovaný binárny súbor nezodpovedá vášmu prostrediu.
-
-**Príznaky:**
-
-- Server pri spustení okamžite zlyhá s chybou `dlopen`
-- Chyba obsahuje `slice is not valid mach-o file`
-- Úplný príklad:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Riešenie — znovu zostavte modul pre svoje lokálne prostredie (prechod na staršiu verziu Node.js nie je potrebný):**
+Väzba z inej architektúry CPU môže zlyhať so `slice is not valid mach-o file`. Na inštaláciu a poskytovanie použite rovnakú architektúru Node.js. Na Apple Silicon pred preinštalovaním skontrolujte `process.arch`.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Poznámka:** Týmto sa natívna väzba znova skompiluje pre vašu lokálnu verziu Node.js a architektúru CPU, čím sa odstráni nezhoda binárnych súborov. Oficiálne podporovaný rozsah runtime prostredia je **`>=22.22.2 <23` alebo `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` v `src/shared/utils/nodeRuntimeSupport.ts`, zosúladený s poľom `engines` v `package.json`). Node.js 24.x LTS (Krypton) a Node.js 26 sú plne podporované s `better-sqlite3` v12.x.
+Ak je prítomný očakávaný balík SQLite a väzba stále zlyháva pri dotazovaní, nainštalujte nástroje príkazového riadka Xcode a spustite `omniroute runtime repair`.
 
 ---
 
@@ -875,10 +806,10 @@ Diagnostická matica pre nástroje kompresie CCR (`ccr`) a `session-dedup`. Úpl
 
 ---
 
-## Stále máte problémy?
+## Stále zaseknutý?
 
-- **Problémy na GitHube**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Architektúra**: Interné podrobnosti nájdete v dokumente [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **Referenčná príručka API**: Všetky koncové body nájdete v dokumente [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Panel stavu**: Aktuálny stav systému skontrolujte v časti **Dashboard → Health**
-- **Prekladač**: Na ladenie problémov s formátom použite časť **Dashboard → Translator**
+- **Problémy GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Architektúra** : Interné podrobnosti nájdete [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
+- **API Referencia** : Pozrite si [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) pre všetky koncové body
+- **Informačný panel zdravia** : Skontrolujte** Dashboard → Health** pre stav systému v reálnom čase
+- **Prekladateľ** : Použite** Prekladač palubnej dosky →** na ladenie problémov s formátom

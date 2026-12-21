@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute cung cấp **hai** cách để sử dụng OpenAI Codex:
+OmniRoute vạch trần** hai** cách sử dụng OpenAI Codex:
 
-| Nhà cung cấp           | Cách giao tiếp với OpenAI                                                                                                                                                          | Lưu ý về việc sử dụng                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **`codex`**            | Phát lại trực tiếp token OAuth ChatGPT/OpenAI của bạn tới Responses API                                                                                                            | **Có** — phiên chính thức không được cấp quyền để sử dụng qua proxy/router |
-| **`codex-app-server`** | Điều khiển **`codex app-server` của chính Codex CLI** qua JSON-RPC/WebSocket; CLI sở hữu và tự làm mới OAuth của mình (`~/.codex/auth.json`) giống hệt một phiên `codex` tương tác | **Không** — OmniRoute không bao giờ phát lại token tới API                 |
+| nhà cung cấp           | Cách nó nói chuyện với OpenAI                                                                                                                                                           | cảnh báo sử dụng                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`codex`**            | Phát lại mã thông báo ChatGPT/OpenAI OAuth của bạn trực tiếp vào Câu trả lời API                                                                                                        | **Đúng** — phiên chính thức không được phép sử dụng proxy/router  |
+| **`codex-app-server`** | Drives the **Codex CLI's own `codex app-server`** over JSON-RPC/WebSocket; the CLI owns and self-refreshes its OAuth (`~/.codex/auth.json`) exactly like an interactive `codex` session | **KHÔNG** — OmniRoute không bao giờ phát lại mã thông báo cho API |
 
-Vì `codex-app-server` không bao giờ phát lại token nên không có lưu ý hạn chế
-sử dụng liên quan đến việc phát lại phiên. Tuy nhiên, nó yêu cầu phải có **Codex CLI
-có thể truy cập được tại URL app-server đã cấu hình**, và CLI đó phải **được đăng nhập**.
+Vì `codex-app-server` không bao giờ phát lại mã thông báo nên nó không mang theo cảnh báo về việc sử dụng tính năng phát lại phiên. Nó đòi hỏi một**Codex CLI có thể truy cập được tại máy chủ ứng dụng được định cấu hình URL** , và CLI đó phải là** đã đăng nhập** .
 
 ---
 
 ## 1. Kiến trúc
 
 ```
-┌─ Ứng dụng OmniRoute ─────────────┐        ┌─ Sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token khả năng truy cập)      │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  tự quản lý OpenAI OAuth            │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, tự động làm mới)│
-        │ được chia sẻ (volume compose)      └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → token khả năng truy cập WS (cả hai đều gắn volume này)
-  codex-appserver-home    → ~/.codex (auth.json do dashboard ghi,
-                             được codex app-server của sidecar đọc)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar **chỉ** lắng nghe trên mạng compose nội bộ
-  (`ws://codex-app-server:1456`) và được bảo vệ bằng token khả năng truy cập. Nó **không bao giờ**
-  được công bố ra máy chủ host hoặc internet.
-- Codex CLI được tích hợp sẵn trong `omniroute:base`, vì vậy không cần cài đặt codex trên
-  host hoặc máy của người dùng khi chạy sidecar.
+- Xe sidecar lắng nghe** chỉ một** trên mạng soạn thư nội bộ (`ws://codex-app-server:1456`) đằng sau mã thông báo khả năng. Đó là** không bao giờ** được xuất bản lên máy chủ hoặc internet.
+- Xe sidecar sử dụng `omniroute:cli-no-docker`, được xây dựng từ mục tiêu `runner-cli-no-docker`, bao gồm Codex CLI.
 
 ## 2. Khởi chạy
 
@@ -51,21 +46,13 @@ Sidecar tạo token khả năng truy cập WS trong lần khởi động đầu 
 `codex-appserver-token` dùng chung), và ứng dụng đọc chính token đó qua
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Không cần kết nối token thủ công.
 
-## 3. Kết nối + đăng nhập
+## 3. Kết nối đăng nhập +
 
-1. Trong dashboard, thêm kết nối cho **OpenAI Codex (App-Server)**. Không yêu cầu
-   khóa API hoặc token (đây là nhà cung cấp không cần xác thực — sidecar quản lý việc xác thực).
-2. Nếu Codex CLI của sidecar **chưa được đăng nhập**, kiểm tra tình trạng kết nối
-   sẽ báo _"đang chạy nhưng chưa đăng nhập"_ (không phải lỗi xác thực màu đỏ). Hãy dùng
-   **Đăng nhập bằng ChatGPT**: thao tác này chạy quy trình OAuth thiết bị tiêu chuẩn của Codex trong
-   trình duyệt, sau đó ghi `~/.codex/auth.json` vào volume dùng chung thông qua
-   **Áp dụng thông tin xác thực** (một lần đăng nhập này dùng cho cả hai nhà cung cấp `codex` và
-   `codex-app-server`).
-3. Sau khi đăng nhập, kiểm tra tình trạng sẽ chuyển sang màu xanh lục (nó xác minh cả `/readyz` **và**
-   `account/read` — tức là vừa hoạt động _vừa_ được xác thực) và bắt đầu hoạt động.
+1. Trong bảng điều khiển, thêm kết nối cho**OpenAI Codex (Máy chủ ứng dụng)** . Không cần khóa hoặc mã thông báo API (đó là nhà cung cấp không có xác thực — sidecar sở hữu xác thực).
+2. Nếu Codex CLI của sidecar là** chưa đăng nhập** , báo cáo kiểm tra tình trạng kết nối _"đang chạy nhưng chưa đăng nhập"_ (không phải lỗi xác thực màu đỏ). Sử dụng** Đăng nhập bằng ChatGPT** : cái này chạy Codex device-OAuth tiêu chuẩn trong trình duyệt của bạn và sau đó ghi `~/.codex/auth.json` vào ổ đĩa được chia sẻ thông qua** Áp dụng xác thực** (cùng một thông tin đăng nhập phục vụ cả nhà cung cấp `codex` và `codex-app-server` ).
+3. Sau khi đăng nhập, kiểm tra tình trạng sẽ chuyển sang màu xanh lục (nó xác minh cả `/readyz`** Và** `account/read` — tức là lên _and_ xác thực) và lần lượt làm việc.
 
-Dashboard không bao giờ ghi đè lên một `~/.codex/auth.json` hiện có và hợp lệ — nó chỉ ghi
-khi tệp không tồn tại hoặc token đã cũ (luôn tạo bản sao lưu).
+Trang tổng quan không bao giờ ghi đè một `~/.codex/auth.json` — hiện có đang hoạt động tốt mà nó chỉ ghi khi tệp không có hoặc mã thông báo của nó đã cũ (luôn thực hiện một bản sao lưu).
 
 ## 4. Các kịch bản triển khai
 

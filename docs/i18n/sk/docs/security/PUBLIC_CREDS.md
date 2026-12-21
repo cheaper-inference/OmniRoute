@@ -4,28 +4,24 @@
 
 ---
 
-> **Zdroj pravdy:** `open-sse/utils/publicCreds.ts`
-> **Testy:** `tests/unit/publicCreds.test.ts`
-> **Posledná aktualizácia:** 2026-08-07 — v3.8.50
-> **Cieľová skupina:** Inžinieri integrujúci poskytovateľov, ktorí vo svojich verejných CLI distribuujú verejné OAuth client_id / client_secret / kľúče Firebase Web API.
-> **Stav:** **POVINNÉ** pre všetok nový kód, ktorý vkladá identifikátory od externých poskytovateľov.
+> **Zdroj pravdy:** `open-sse/utils/publicCreds.ts`** Testy:** `tests/unit/publicCreds.test.ts`** publikum:** Inžinieri integrujúci poskytovateľov, ktorí dodávajú verejné kľúče OAuth client_id / client_secret / Firebase Web API kľúče vo svojich verejných CLIs.** Stav:****MANDATORY** pre všetky nové kódy, ktoré vkladajú upstream identifikátory.
 
-## Prečo to existuje
+## Prečo toto existuje
 
-- [OAuth 2.0 pre natívne aplikácie (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret pre nainštalované aplikácie sú verejné; skutočné zabezpečenie poskytuje PKCE.
-- [Kľúče Firebase API](https://firebase.google.com/docs/projects/api-keys) — identifikátory webových klientov sú z princípu verejné.
+- [OAuth 2.0 pre natívne aplikácie (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret pre nainštalované aplikácie sú verejné; PKCE poskytuje skutočnú bezpečnosť.
+- [Firebase API kľúče](https://firebase.google.com/docs/projects/api-keys) — Identifikátory webového klienta sú verejné podľa návrhu.
 
-OmniRoute musí tieto hodnoty vkladať, aby používatelia, ktorí nenakonfigurujú `.env`, predvolene získali funkčný OAuth tok. Bez vloženej záložnej hodnoty prestanú poskytovatelia Gemini / Antigravity fungovať každému používateľovi, ktorý postupuje spôsobom „stačí naklonovať a spustiť“.
+OmniRoute musí vložiť tieto hodnoty, aby používatelia, ktorí nenakonfigurujú `.env` stále získali funkčný tok OAuth hneď po vybalení. Bez zabudovaného záložného zdroja prestanú poskytovatelia Gemini / Antigravity fungovať pre každého používateľa, ktorý nasleduje cestu „stačí klonovať a spustiť“.
 
-Doslovné hodnoty ako `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` však zachytávajú nástroje **GitHub Secret Scanning**, **Semgrep** a podobné skenery vzorov. Každé vydanie sa stáva hlučným prúdom falošných pozitívnych nálezov, ochrana pri odosielaní blokuje legitímne commity a operátori prestávajú dôverovať toku upozornení.
+Doslovné hodnoty ako `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` však zodpovedajú**GitHub tajné skenovanie** ,** Semgrep** a podobné skenery vzorov. Každé vydanie sa stáva hlučným prúdom falošných poplachov, ochrana push blokuje legitímne potvrdenia a operátori prestávajú dôverovať informačnému kanálu výstrah.
 
-Pomocná funkcia `open-sse/utils/publicCreds.ts` rieši obe obmedzenia naraz:
+Pomocník `open-sse/utils/publicCreds.ts` rieši obe obmedzenia naraz:
 
-- Vkladá verejný identifikátor ako **sekvenciu bajtov maskovanú pomocou XOR** (v zdrojovom kóde sa nenachádza žiadny vzor pre skenery).
-- Dekóduje ho počas behu prostredníctvom `decodePublicCred` / `resolvePublicCred`.
-- Rozpoznáva nespracované hodnoty, ktoré už používajú známe prefixy (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), a odovzdáva ich ďalej bez zmeny, takže používateľom s nespracovanými hodnotami v existujúcom `.env` bude všetko naďalej fungovať **bez akejkoľvek migrácie**.
+- Vloží verejný identifikátor ako a** Sekvencia bajtov maskovaná XOR** (žiadny vzor skenera v zdroji).
+- Dekóduje za behu cez `decodePublicCred` / `resolvePublicCred`.
+- Zisťuje nespracované hodnoty, ktoré už nasledujú za dobre známymi predponami (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) a odovzdáva ich nezmenené, takže používatelia s nespracovanými hodnotami vo svojom existujúcom `.env` budú ďalej pracovať s** nulová migrácia** .
 
-Ide o **zahmlievanie, nie šifrovanie.** Každý, kto si prečíta zdrojový kód, môže hodnotu obnoviť — čo je v poriadku, pretože táto hodnota je z princípu verejná. Jediným cieľom je zabrániť zhode s regulárnymi výrazmi skenerov.
+Toto je** zahmlievanie, nie šifrovanie.** Každý, kto číta zdroj, môže obnoviť hodnotu — čo je v poriadku, pretože hodnota je verejná. Jediným cieľom je vyhnúť sa zhodám s regulárnym výrazom skenera.
 
 ## Povinný vzor
 

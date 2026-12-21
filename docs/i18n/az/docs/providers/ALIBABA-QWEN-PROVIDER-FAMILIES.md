@@ -4,8 +4,7 @@
 
 ---
 
-Bu sənəd
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) üçün implementasiya qərarını qeydə alır. İctimai məhsullar dörd provayder ailəsi kimi təqdim olunur. Region ayrıca məhsul deyil, bağlantı məlumatıdır.
+Bu sənəd [#7854 məsələsi](https://github.com/cheaper-inference/OmniRoute/issues/7854) üzrə icra qərarını qeyd edir. İctimai məhsullar dörd provayder ailəsi kimi təmsil olunur. Region ayrı məhsul deyil, əlaqə məlumatlarıdır.
 
 ## Qərar
 
@@ -20,16 +19,16 @@ Mövcud `alibaba-cn` ID-si saxlanılmış bağlantılar, model marşrutları, ko
 
 Qwen Cloud-un istifadəyə görə ödənişli məhsulu və Alibaba Cloud Model Studio hazırda DashScope ilə uyğun icra hostlarını paylaşır, lakin istifadəçilər açarları fərqli məhsul interfeyslərindən əldə etdikləri və hesabları həmin interfeyslər vasitəsilə idarə etdikləri üçün onlar ayrı-ayrı provayder identifikatorları olaraq qalır. Alibaba və Qwen Cloud Token Plan məhsulları fərqli son nöqtə ailələrindən istifadə etdiyinə görə, dörd məhsulun hamısı ayrıca provayder ID-ləri olaraq qalır.
 
-## Son nöqtələr matrisi
+## Son nöqtə matrisi
 
-| Provayder ailəsi        | `global-sg`                                                              | `china-beijing`                                                      | Məlumat mübadiləsi formatı |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                     |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic                  |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                     |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                     |
+| Provayder ailəsi        | `global-sg`                                                              | `china-beijing`                                                      | Tel formatı |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API açarı və son nöqtə eyni məhsula və regiona aid olmalıdır. Regionun seçilməsi doğrulama və adi sorğular üçün istifadə edilən əvvəlcədən təyin edilmiş son nöqtəni dəyişir.
+API açarı və son nöqtə eyni məhsula və bölgəyə aid olmalıdır. Bölgənin seçilməsi doğrulama və normal sorğular tərəfindən istifadə edilən əvvəlcədən təyin edilmiş son nöqtəni dəyişir.
 
 ## Bağlantı müqaviləsi
 

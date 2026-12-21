@@ -4,15 +4,9 @@
 
 ---
 
-> **Ìpò:** Ti gba · **Àyíká:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Àdéhùn:** `domain/routing/routerBackends.ts`
-> (ìforúkọsílẹ̀ oníirú — kóòdù yóò dé pẹ̀lú [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Ipo:** Ti gba ·** Ọrọ:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Adehun:** `domain/routing/routerBackends.ts` (ti tẹ awọn ilẹ koodu — iforukọsilẹ pẹlu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR yìí ṣe ìtumọ̀ pàtó bí àwọn ẹ̀rọ `ts` (abinibi), `bifrost`, `cliproxy`, `9router`, àti
-àwọn ẹ̀rọ tó bá VibeProxy mu ṣe ní ìbáṣepọ̀ sí ara wọn, kí àwọn olùkópa lè dáwọ́
-dídà àwọn ohun méjì tí ìṣètò wọn yàtọ̀ sí ara wọn pọ̀ dúró. Ó ṣe àkọsílẹ̀ ìforúkọsílẹ̀
-oníirú tí iṣẹ́ router-backend-registry mú wá gẹ́gẹ́ bí orísun òtítọ́ kan ṣoṣo
-fún àwòṣe yẹn.
+Eleyi ADR pin si isalẹ bi `ts` (abinibi), `bifrost`, `cliproxy`, `9router`, ati VibeProxy-ibaramu enjini relation si kọọkan miiran, ki awọn olùkópa da confating ohun meji ti o wa ni ayaworan pato. O ṣe akosile iforukọsilẹ titẹ ti a ṣafihan nipasẹ iṣẹ iforukọsilẹ olulana-backend-bi orisun nikan ti otitọ fun awoṣe yẹn.
 
 ## Ìyàtọ̀ pàtàkì — àwọn ọ̀pá méjì tí kò gbára lé ara wọn
 
@@ -36,31 +30,21 @@ olùpèsè tí ìṣàn abinibi ń lò**, kì í ṣe ẹ̀yìn-ọ̀nà mìír�
 `bifrost` jẹ́ òdìkejì — ẹ̀yìn-ọ̀nà fífi iṣẹ́ relay ránṣẹ́ tí (ní ìtàn)
 jẹ́ `external` nìkan.
 
-## Ìforúkọsílẹ̀ — orísun òtítọ́ kan ṣoṣo
+## Awọn iforukọsilẹ — nikan orisun ti otitọ
 
-Àdéhùn `domain/routing/routerBackends.ts` (kóòdù yóò dé pẹ̀lú
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) ń kéde ẹ̀rọ kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo, pẹ̀lú
-ìyípo ìgbésí-ayé rẹ̀, agbára rẹ̀, ìdánimọ̀ iṣẹ́ rẹ̀, èbúté àìyípadà, àtòjọ ìlera, àti
-àtìlẹ́yìn telemetry. Àwọn olùlò ń wá àwọn ẹ̀rọ nípasẹ̀ `getRouterBackend(id)`,
-`listRouterBackends()`, àti `listRouterBackendsByCapability(cap)` dípò
-ṣíṣe ìtọ́jú sidecar kọ̀ọ̀kan lọ́nà pàtàkì.
+Iwe adehun `domain/routing/routerBackends.ts` (awọn ilẹ koodu pẹlu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) n kede gbogbo ẹrọ ni ẹẹkan, pẹlu igbesi aye rẹ, awọn agbara, idanimọ iṣẹ, ibudo aiyipada, atunto ilera, ati atilẹyin telemetry. Awọn onibara wo awọn enjini soke nipasẹ `getRouterBackend(id)`, `listRouterBackends()`, ati `listRouterBackendsByCapability(cap)` dipo ti pataki-casing kọọkan sidecar.
 
-| Ẹ̀yìn-ọ̀nà    | Ìyípo ìgbésí-ayé | Iṣẹ́ (ọ̀pá A) | Ẹ̀yìn-ọ̀nà relay (ọ̀pá B)   | Ìlera         | Èbúté àìyípadà |
-| ----------- | ---------------- | ----------- | ------------------------ | ------------- | -------------- |
-| `ts`        | `in-process`     | —           | `ts` (abinibi)           | —             | —              |
-| `bifrost`   | `external`¹      | —¹          | `bifrost` / `auto`       | `/health`     | —              |
-| `cliproxy`  | `supervised`     | `cliproxy`  | — (olùpèsè)              | `/v1/models`  | 8317           |
-| `9router`   | `supervised`     | `9router`   | — (olùpèsè)              | `/api/health` | 20130          |
-| `vibeproxy` | `external`       | —           | — (ohun ìṣàmúlò olùpèsè) | `/v1/models`  | —              |
+| Igbẹhin     | Igba aye     | Iṣẹ (apa A) | Yipada sẹhin (apa B)            | Ilera         | Ibudo aiyipada |
+| ----------- | ------------ | ----------- | ------------------------------- | ------------- | -------------- |
+| `ts`        | `in-process` | —           | `ts` (abinibi)                  | —             | —              |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto`              | `/health`     | —              |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (olupese)                     | `/v1/models`  | 8317           |
+| `9router`   | `supervised` | `9router`   | — (olupese)                     | `/api/health` | 20130          |
+| `vibeproxy` | `external`   | —           | — (olupese ohun ti nmu badọgba) | `/v1/models`  | —              |
 
-¹ Ìgbéga Bifrost sí iṣẹ́ `supervised` tí a fi sínú ètò (tí a lè fi sílẹ̀/bẹ̀rẹ̀
-láti `/api/services/bifrost/`) ni a ń tọpinpin nínú
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); títí tí a ó fi dapọ̀ mọ́ ẹ̀ka àkọ́kọ́,
-Bifrost jẹ́ `external` nìkan (a lè dé ọ̀dọ̀ rẹ̀ nípasẹ̀ `BIFROST_BASE_URL` nìkan).
+¹ Igbega Bifrost si iṣẹ ifibọ `supervised` (installable/startable lati `/api/services/bifrost/`) ni a tọpa ni [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; titi yoo fi dapọ, Bifrost jẹ `external` -only (ti o le de ọdọ nikan nipasẹ `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ń jẹ́ kí àwọn olùpè
-ṣe àsẹ̀ nípa ohun tí ẹ̀rọ kan lè ṣe gan-an dípò fífi àwọn ẹ̀ka kóòdù tó dá lórí id kọ̀ọ̀kan sílẹ̀.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) jẹ ki awọn olupe ṣe àlẹmọ nipasẹ ohun ti engine le ṣe ni otitọ ju awọn ẹka-idi-lile fun awọn ẹka id.
 
 ## Àáké A — àwọn iṣẹ́ tí a fi sínú ètò (ẹ̀gbẹ́ ìlànà iṣẹ́ tí a ń ṣàkóso)
 
@@ -105,27 +89,18 @@ Gbogbo ara àṣìṣe ni `createErrorResponse()` ń ṣe ní ìrísí →
 **ṣáájú auth**, nítorí àwọn ipa-ọ̀nà wọ̀nyí ń dá àwọn ìlànà iṣẹ́ ọmọ sílẹ̀ (Àwọn Òfin Kíkankíkan 15
 àti 17). Wíwọlé sí wọn nípasẹ̀ tunnel gbogbogbò jẹ́ `403` nípasẹ̀ àpẹrẹ.
 
-## Àáké B — ẹ̀yìn-ọ̀nà ìdarí relay (ẹ̀gbẹ́ ìpínṣẹ́)
+## Axis B — relay afisona backend (ẹgbẹ fifiranṣẹ)
 
-Ipa-ọ̀nà aṣojú relay `/api/v1/relay/chat/completions` nìkan ni ó ń yan ẹ̀yìn-ọ̀nà
-ìpínṣẹ́; ojú-ọ̀nà àkọ́kọ́ `/api/v1/chat/completions` kì í wo
-`routingBackend.ts` rárá.
+Nikan ọna aṣoju yii `/api/v1/relay/chat/completions` yan ẹhin ifiranšẹ; dada `/api/v1/chat/completions` akọkọ ko kan si `routingBackend.ts`.
 
-- **Yíyan** (`resolveRelayRoutingBackend`): toggle env àgbáyé kan ṣoṣo —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Bí a kò bá ṣètò rẹ̀, `auto` ni nígbà tí a bá ti ṣètò+tàn Bifrost, bí kò bá rí bẹ́ẹ̀ `ts`.
-- **Ìhùwàsí:**
-  - `bifrost` (ti a fipá mú): ìkùnà Bifrost → `502` líle, kò sí fallback.
-  - `auto`: gbìyànjú Bifrost; bí ìkùnà/cooldown bá ṣẹlẹ̀, tẹ̀ síwájú sí native láìsọ̀rọ̀.
-  - `ts` / lẹ́yìn-fallback: pipeline olùtumọ̀/olùṣiṣẹ́ `open-sse` native.
-- **Cooldown:** cooldown ìkùnà fún `baseUrl` kọ̀ọ̀kan nínú `bifrostCooldown.ts`.
+- **Aṣayan** (`resolveRelayRoutingBackend`): env agbaye kan toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ti a ko ba ṣeto, `auto` nigbati Bifrost ti wa ni atunto + ṣiṣẹ, miiran `ts`.
+- **Iwa:**
+  - `bifrost` (fi agbara mu): Bifrost ikuna → lile `502`, ko si fallback.
+  - `auto`: gbiyanju Bifrost, lori failure/cooldown ni ipalọlọ ṣubu si abinibi.
+  - `ts` / post-fallback: abinibi `open-sse` translator/executor opo gigun ti epo.
+- **Fara bale:** per-`baseUrl` ikuna itutu ni `bifrostCooldown.ts`.
 
-Yíyan jẹ́ **gbogbo rẹ̀ tàbí kò sí ní ìpele relay lọ́wọ́lọ́wọ́** — kò sí ìyípadà engine
-fún provider kọ̀ọ̀kan tàbí fún ìbéèrè kọ̀ọ̀kan lórí `release/v3.8.43`. Iṣẹ́ sidecar-manifest ń fi
-ìdènà fún ìbéèrè kọ̀ọ̀kan kún un
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-èyí tí ó ń jẹ́ kí `auto` darí àwọn provider tí manifest fọwọ́ sí nìkan gba inú Bifrost.
+Aṣayan jẹ** gbogbo-tabi-ohunkohun ni ipele yii loni** — ko si fun olupese tabi ẹrọ iyipada fun ibeere lori `release/v3.8.43`. Ẹnu-ọna fun-ibeere ti wa ni afikun nipasẹ iṣẹ sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), eyiti o jẹ ki ọna `auto` jẹ ki awọn olupese ti o ni ẹtọ han nikan nipasẹ Bifrost.
 
 ## Ìsopọ̀ pẹ̀lú pátákó ìṣàkóso
 

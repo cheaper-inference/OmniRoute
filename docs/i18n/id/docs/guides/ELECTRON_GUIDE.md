@@ -4,7 +4,7 @@
 
 ---
 
-> **Sumber kebenaran:** ruang kerja `electron/`** Terakhir diperbarui:** 28-06-2026 — v3.8.40
+> **Sumber kebenaran:** ruang kerja `electron/`
 
 OmniRoute mengirimkan aplikasi desktop lintas platform (Windows / macOS / Linux) yang dibangun di atasnya**Electron 41** +** pembangun elektron 26.10** . Aplikasi desktop memunculkan server mandiri Next.js sebagai proses anak, mengarahkan `BrowserWindow` ke sana, dan menambahkan baki sistem, pembaru otomatis, jembatan IPC, dan bootstrap rahasia tanpa konfigurasi.
 
@@ -149,6 +149,16 @@ Highlight:
 - `before-quit` menunggu hingga 5 detik untuk SIGTERM ( pos pemeriksaan WAL ) yang anggun lalu mengirimkan SIGKILL.
 - Pengalih port di baki (`20128`, `3000`, `8080`) berhenti dan memulai ulang server, lalu memuat ulang BrowserWindow.
 
+### Port gratis berikutnya (ikut serta)
+
+Secara default server tertanam meminta port `20128` dan berhenti di situ. Dengan `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (tanda fitur yang diperlukan mulai ulang, tidak aktif secara default), `20128` yang sibuk membuat aplikasi mencoba `20129` ke `20133`, satu per satu, dan menggunakan yang pertama yang dapat diikatnya.
+
+- **Dimana benderanya terbaca.** Proses utama Electron adalah CommonJS dan memulai server sebelum database atau dasbor apa pun ada, sehingga ia membaca tanda dari lingkungannya: lingkungan proses, `<DATA_DIR>/.env`, atau `<DATA_DIR>/server.env`. Penimpaan bendera pada dasbor tidak dibaca oleh proses utama; atur variabel lingkungan dan mulai ulang aplikasi. Aplikasi yang dikemas tidak memiliki ketergantungan zod, sehingga nilai tanda dan peristiwa IPC divalidasi secara manual di `electron/lib/localServerStartup.js` (tipe ketat, rentang port, kode terbatas, token yang cocok).
+- **Hanya pengikatan terkonfirmasi yang dihitung.** Pembungkus server (`server-ws.mjs`) melaporkan `listening` atau kesalahan mendengarkan ke shell melalui saluran IPC pribadi, ditandai dengan token per-percobaan yang dilewati shell melalui lingkungan (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell berpindah ke port berikutnya hanya setelah `EADDRINUSE` dilaporkan oleh anak yang aktif dan anak tersebut keluar. Program lain yang menjawab `200` di `20128` tidak pernah mengotorisasi apa pun: jendela URL, tray, `port-changed`, `server-status`, `get-app-info` dan server `PORT`/`OMNIROUTE_PORT` semuanya mengikuti port yang dikonfirmasi oleh anak aktif (dan melewati pemeriksaan kesehatannya).
+- **Cakupan.** Mode grafis lokal dengan port default saja. `PORT` atau `OMNIROUTE_PORT` yang eksplisit, `API_PORT`/`DASHBOARD_PORT` terpisah, server jarak jauh, mode dev, dan mode tanpa kepala menjaga startup port tunggal. Mulai ulang dan pengalih port baki tetap menggunakan port yang dikonfirmasi dan tidak pernah mencari lagi. Tidak ada fallback port acak.
+- **Ketika setiap port sibuk** (atau pengikatan gagal karena alasan lain seperti `EACCES`) aplikasi menampilkan kotak kesalahan dan berhenti alih-alih membuka jendela.
+- **Paket warisan.** Bundel yang `server-ws.mjs` tidak melaporkan pengikatannya (versi lama, atau `server.js` kosong) tidak dapat mengonfirmasi port, sehingga pencarian tetap tidak aktif dan startup adalah yang lama.
+
 ## Bootstrap Rahasia Tanpa Konfigurasi
 
 Pada peluncuran pertama, proses utama secara otomatis menghasilkan dan menyimpan rahasia yang hilang:
@@ -198,7 +208,7 @@ Diatur melalui `session.defaultSession.webRequest.onHeadersReceived`. Arahan pen
 
 ## Pembaruan otomatis
 
-Menggunakan `electron-updater` dengan penyedia GitHub (`diegosouzapw/OmniRoute`).
+Menggunakan `electron-updater` dengan penyedia GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Acara diteruskan ke penyaji melalui `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (dengan `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Menggunakan `electron-updater` dengan penyedia GitHub (`diegosouzapw/OmniRoute`)
 1. `npm run build` → Next.js mandiri di `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → melakukan tahapan ulang menjadi `.next/electron-standalone` dan menulis ulang jalur absolut di dalam `server.js` + `required-server-files.json` sehingga bundel dapat direlokasi.
 3. paket `electron-builder` `main.js`, `preload.js`, `node_modules`, dan `extraResources: { ../.next/electron-standalone → app }`.
+
+### Instal dengan skrip siklus hidup dinonaktifkan
+
+Jalankan `npm ci --ignore-scripts` di `electron/`. File kunci desktop tidak memiliki kait pemasangan yang disetujui. Alur kerja rilis menggunakan instalasi root bebas skrip yang sama untuk standalone bersama dan fallback per-runner, kemudian menghidrasi platform opsional sebelum dikemas.
+
+`prepare:bundle` memerlukan paket `better-sqlite3` bertahap dan prebuild Node-API untuk host. Untuk pengemasan silang, atur `ELECTRON_TARGET_PLATFORM` dan `ELECTRON_TARGET_ARCHS` agar sesuai dengan target penginstal. Rilis Linux menggunakan `linux` dan `x64,arm64` untuk memeriksa kedua prebuild glibc.
 
 ### Membangun target
 
@@ -273,7 +289,7 @@ Artefak mendarat di `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Rilis dipublikasikan ke GitHub Releases (`diegosouzapw/OmniRoute`), yang juga merupakan tempat `electron-updater` memeriksa versi baru.
+Rilis dipublikasikan ke GitHub Releases (`cheaper-inference/OmniRoute`), yang juga merupakan tempat `electron-updater` memeriksa versi baru.
 
 ## Pemecahan masalah
 

@@ -4,9 +4,9 @@
 
 ---
 
-> **Az igazság forrása:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Utolsó frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute rögzíti a gondolkodásmódú modellek által előállított asszisztens `reasoning_content`, és transzparensen lejátssza azt többfordulós kérések esetén, amikor az upstream szolgáltató megköveteli. Ez kiküszöböli azokat a HTTP 400 hibákat, amelyeket a szigorú szolgáltatók vetnek fel, ha az ügyfél beszélgetési előzményeiből hiányzik az előző kör indoklása.
+OmniRoute captures assistant `reasoning_content` produced by thinking-mode models and replays it transparently on multi-turn requests when the upstream provider requires it. Ez kiküszöböli azokat a HTTP 400 hibákat, amelyeket a szigorú szolgáltatók vetnek fel, ha az ügyfél beszélgetési előzményeiből hiányzik az előző kör indoklása.
 
 ## Miért létezik ez
 
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 );
 ```
 
-Indexek: `expires_at`, `provider`, `model`, `created_at`. `expires_at` Unix epocha másodpercként van tárolva; a SELECT réteg normalizálja a régi szövegértékeket `EXPIRES_AT_EPOCH_SQL` segítségével.
+Indexek: `expires_at`, `provider`, `model`, `created_at`. `expires_at` Unix epocha másodpercként van tárolva; a SELECT réteg normalizálja az örökölt szövegértékeket `EXPIRES_AT_EPOCH_SQL` segítségével.
 
 ## Szolgáltató/modellészlelés
 
@@ -177,6 +177,22 @@ A Muse (`muse-code`) a hívóhoz kötött átláthatatlan érvelést (`encrypted
 - Minden `muse-code` kérés megkerüli a szemantikus gyorsítótár olvasását és írását, beleértve a streamelési írásokat is, így a gyorsítótárazott átlátszatlan kimenet nem szerezhet másik munkamenet-tulajdonost.
 
 Regressziós védők: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` és `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Vágott adatfolyam folytatása a következő célnál (feliratkozás)
+
+A kombó azonnal végrehajtja a streaming célt, amint kimenetet produkált, így a később érkező vágást hibaként használják fel az ügyfél elérésére. A bekapcsolt kombók esetében maga a kombó folytathatja a választ a következő célpontjánál. Ez elkülönül a fenti érvelési gyorsítótártól (soha nem ír rá) és a `open-sse/services/streamRecovery.ts` azonos célú helyreállításától.
+
+- **Engedélyezés:** a funkciójelző `COMBO_STREAM_CHECKPOINT_ENABLED` (alapértelmezett** le** ) és a kombinációban** saját** config, `resumeStreamFromCheckpoint: true` plusz egy nem üres `reasoningCheckpointProviders`. Beállítások → Combo alapértelmezései egyiket sem engedélyezik.
+- **Hatály:** streaming, egyválasztásos Chat Completions kérés egyszerű szöveges előzményekkel (nincs eszközök, eszközeredmények vagy média), nincs kötött munkamenet vagy rögzített modell, szekvenciális elküldés (nincs fedezet, nincs védett prioritású cél), és egy későbbi cél, amelynek szolgáltatója szerepel a listán. Bármi más megtartja a mai viselkedést. A válaszok, az üzenetek és Gemini natív adatfolyamok nem indulnak újra.
+- **Ellenőrző pont:** miközben a folyam folyik, minden teljes esemény változatlan formában kerül továbbításra, és a szövege és az egyszerű érvelés a memóriában marad (legfeljebb** 64 KiB** , soha nem naplózva). Az aláírt, titkosított vagy rejtett érvelés az ellenőrzőpontot hiányosnak jelöli, és a hiányos ellenőrzőpontot soha nem továbbítják.
+- **A vágás:** az átjáró `stream_error` kerete, szállítási hiba, vagy terminál nélkül végződő test. Ezt a hibát mindaddig visszatartják, amíg a kombó meg nem tudja, hogy a folytatás működött-e. Egy eszközhívás, egy elutasítás, több választási lehetőség, egy legitim terminál, egy kliens leválasztása vagy bármilyen keret, amelyet a kombó nem ismer fel, véget vet a követelésnek: a folyam érintetlenül megy tovább.
+- **A csere:** egy küldés, a következő felsorolt célpontra, amelyet a kombó normál kapui fogadnak, a megosztott kísérleti költségvetés egy helyének felhasználásával, és nincs kombinált, családi vagy szállítási újrapróbálkozás. Megkapja a kézbesített szöveget és az indoklást idézett nem megbízható adatként egy vezető rendszerüzenetben (hitelesítő adat alakú karakterláncok törölve), és egy pontos** horgony** : a szállított szöveg utolsó 64 kódpontja. Ha nem küldtek volna szöveget, a helyettesítő egyszerűen válaszol az indoklásból.
+- **A varrás:** először a teljes csere olvasható (legfeljebb** 64 KiB** és** 30 s** a vágástól) és ismert terminállal kell rendelkeznie (`stop` vagy `length`), szerszámhívás nélkül és egyetlen választási lehetőséggel. A szöveg kézbesítésekor az első karaktereknek pontosan meg kell egyeznie a horgonyral (nincs Unicode vagy szóköz normalizálás); a visszhang egyszer megszűnik. A kliens ezután csak a horgony utáni szavakat kapja meg, a már olvasott adatfolyam azonosságában (`id`, `model`, `created`), egy termináldarabot, a csere használati trailerét, ha küldött egyet, és egyetlen `[DONE]`. A csere saját indoklását nem továbbítják.
+- **Amikor nem működik:** nincs felsorolva célpont, hiányzó horgony, meghibásodott vagy túlméretezett csere, vagy hiányos ellenőrzőpont. Az ügyfél megtartja a már meglévő előtagot, és megkapja az eredeti, már megtisztított hibát.
+- **Elsőbbség:** ha az azonos célú helyreállítás már megoldotta a vágást, a kombó nem lát vágást, és nem csinál semmit. Vágáskor a kombó folytatódhat, a kombó folytatása elsőbbséget élvez az azonos célt célzó középső folyam folytatásával szemben (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): a kombó egy belső törzsmezővel jelöli meg a küldést, amely a felfelé irányuló kérés előtt lecsupaszodik, és az upstream kezelő kihagyja ezt a folytatást (egy újrapróbálkozás, mielőtt bármilyen kimenet nem érintené).
+- **Számvitel:** minden valódi próbálkozás, beleértve a cserét is, amely semmit sem hoz az ügyfél számára, a normál egymodell elérési úton kerül kiküldésre, és kombinált kérésként kerül rögzítésre.
+
+Regressziós őr: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Lásd még
 

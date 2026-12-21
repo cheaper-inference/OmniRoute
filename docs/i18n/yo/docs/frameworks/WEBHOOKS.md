@@ -4,54 +4,44 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Ìgbà ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute lè fi àwọn webhook HTTP ránṣẹ́ nígbà tí àwọn ìṣẹ̀lẹ̀ bá ṣẹlẹ̀ lórí pèpéle. Lo wọn láti so pọ̀ mọ́
-Slack, PagerDuty, Datadog, àwọn iṣẹ́ ìkìlọ̀ inú ètò, tàbí olùgbà HTTP èyíkéyìí.
+OmniRoute le ina HTTP webhooks lori awọn iṣẹlẹ Syeed. Lo wọn lati ṣepọ pẹlu Slack, PagerDuty, Datadog, awọn iṣẹ titaniji inu, tabi eyikeyi HTTP olugba.
 
-Olùpín náà máa ń fi ìfọwọ́sí HMAC-SHA256 sí ìfiránṣẹ́ kọ̀ọ̀kan, ó máa ń tún gbìyànjú nígbà
-ìkùnà fún ìgbà díẹ̀, ó máa ń tọpinpin ìlera ìfiránṣẹ́ fún webhook kọ̀ọ̀kan, ó sì máa ń pa àwọn endpoint
-tí ìkùnà wọn ń bá a lọ láìfọwọ́sí.
+Olupin naa ṣe ami ifijiṣẹ kọọkan pẹlu HMAC-SHA256, tun gbiyanju lori awọn ikuna igba diẹ, awọn orin ilera ifijiṣẹ fun webhook, ati adaṣe-pa awọn opin opin ti o tọju kuna.
 
 ## Awọn iṣẹlẹ atilẹyin
 
-Iru `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, ti o jẹ nipasẹ `src/lib/webhookDispatcher.ts`) lọwọlọwọ ṣe apẹẹrẹ awọn iṣẹlẹ mẹjọ:
+Iru `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) n ṣalaye awọn iṣẹlẹ atilẹyin:
 
-| Iṣẹlẹ                     | Ina nigbati                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `request.completed`       | Ibere asoju kan pari ni aṣeyọri                                                               |
-| `request.failed`          | Ibere asoju kan kuna lẹhin gbogbo retries/fallback                                            |
-| `quota.exceeded`          | Bọtini API kan kọja iloro budget/quota kan                                                    |
-| `proxy.set_aside`         | Ọmọ ẹgbẹ adagun-aṣoju kan ti ya sọtọ lẹhin awọn ijusilẹ leralera (iyipada nikan)              |
-| `proxy.pool.exhausted`    | Gbogbo ọmọ ẹgbẹ ti aaye adagun aṣoju aṣoju ti ṣeto si apakan                                  |
-| `provider.reset_redeemed` | Awọn atunto ile-ifowo kan-laifọwọyi ṣe irapada kirẹditi atunto tabi atunto igba ọsẹ Claude    |
-| `provider.exhausted`      | Gbogbo akọọlẹ ti olupese kan n tutu (ni pupọ julọ lẹẹkan fun olupese ni gbogbo iṣẹju mẹwa 10) |
-| `test.ping`               | Iṣẹlẹ sintetiki lo nipasẹ aaye ipari idanwo                                                   |
+| Iṣẹlẹ                     | Ina nigbati                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `request.completed`       | Ibere asoju kan pari ni aṣeyọri                                                             |
+| `request.failed`          | Ibere asoju kan kuna lẹhin gbogbo retries/fallback                                          |
+| `quota.exceeded`          | Bọtini API kan kọja iloro budget/quota kan                                                  |
+| `proxy.set_aside`         | Ọmọ ẹgbẹ adagun-aṣoju kan ti ya sọtọ lẹhin awọn ikẹda leralera (iyipada nikan)              |
+| `proxy.pool.exhausted`    | Gbogbo ọmọ ẹgbẹ ti aaye adagun aṣoju aṣoju ti ṣeto si apakan                                |
+| `provider.reset_redeemed` | Awọn atunto ile-ifowo lo ni aifọwọyi ṣe irapada kirẹditi atunto tabi atunto igba ọsẹ Claude |
+| `provider.exhausted`      | Gbogbo akọọlẹ ti olupese kan n tutu (ni pupọ julọ lẹẹkan fun olupese ni gbogbo iṣẹju 10)    |
+| `token.refresh_failed`    | Isọdọtun ami OAuth kuna fun asopọ olupese (ṣiṣe alabapin ti o fojuhan nilo)                 |
+| `test.ping`               | Iṣẹlẹ sintetiki lo nipasẹ aaye ipari idanwo                                                 |
 
-Awọn iforukọsilẹ gba `"*"` gangan lati gba gbogbo iṣẹlẹ. Awọn orukọ iṣẹlẹ ti a ko mọ ni `events` jẹ aibikita ni akoko fifiranṣẹ.
+Awọn ṣiṣe alabapin gba `"*"` fun awọn iṣẹlẹ boṣewa. Ṣafikun `"token.refresh_failed"` ni gbangba lati gba awọn itaniji sọtun OAuth, pẹlu nigba ṣiṣe alabapin pẹlu `"*"`. Awọn itaniji sọtun n gbe olupese, asopọ ID ati iyasọtọ `refresh_failed` ti o wa titi. Awọn iwe-ẹri ati awọn alaye aṣiṣe ti oke ni a yọkuro.
 
-> Akiyesi: API dispatcher ti wa ni ti firanṣẹ, ṣugbọn awọn aaye ipe ti iṣelọpọ fun diẹ ninu awọn iṣẹlẹ ti kii ṣe `test.ping` tun wa ni ibalẹ. Ṣayẹwo `grep dispatchEvent` lati rii iru awọn ipa-ọna ti n pe olufiranṣẹ lọwọlọwọ ninu itusilẹ rẹ.
+> Akiyesi: API dispatcher ti wa ni ti firanṣẹ, ṣugbọn awọn aaye ipe ti iṣelọpọ fun diẹ ninu awọn iṣẹlẹ ti kii ṣe `test.ping` tun wa ni ibalẹ. Ṣayẹwo `grep dispatchEvent` lati rii iru awọn ipa-ọna ti o pe olufiranṣẹ lọwọlọwọ ninu itusilẹ rẹ.
 
-## Ìṣètò Ẹ̀rọ
+## Faaji
 
 ```
-Olùpè (handler, service, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> ṣe àlẹ̀mọ́ nípasẹ̀ webhook.events
-    -> fún ìbámu kọ̀ọ̀kan (ní ìfẹ̀gbẹ́kẹ̀gbẹ́):
-       deliverWebhook(url, payload, secret)
-         kọ payload { event, timestamp, data }
-         fi HMAC-SHA256 fọwọ́ sí body (bí secret bá wà)
-         ṣe POST pẹ̀lú timeout 10s
-         tún gbìyànjú tó ìgbà mẹ́ta lórí 5xx / àṣìṣe nẹ́tíwọ́ọ̀kì
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Ìpínkiri jẹ́ fí-ránṣẹ́-kí-o-sì-má-dúró fún olùpè: `Promise.allSettled` máa ń gbé
-àwọn àṣìṣe webhook kọ̀ọ̀kan mì, kí olùgbà búburú kan má bàa dí àwọn yòókù lọ́wọ́.
+Osise naa bẹrẹ pẹlu olupin Node.js ati tun bẹrẹ awọn ifijiṣẹ ni isunmọtosi lẹhin atunbẹrẹ. Ifijiṣẹ ti ila kọọkan n gbe `X-Webhook-Id` kanna lori gbogbo awọn igbiyanju. Tun bẹrẹ lẹhin ti olugba gba ibeere ati ṣaaju ki SQLite ṣe igbasilẹ abajade le fa ẹda-ẹda kan. Awọn olugba le lo ID lati yọkuro.
 
 ## Ìfọwọ́sí HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Ṣàyẹ̀wò lòdì sí **raw** request body nígbà gbogbo, kí parsing JSON èyíkéyìí tó wáyé.
 
-## Ìlànà Àtúngbìyànjú & Ìkùnà
+## Tun gbiyanju & Ilana Ikuna
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Awọn ifijiṣẹ laini lo ilana atẹle yii:
 
-- Àkókò ìdádúró ìṣẹ́jú-àáyá 10 fún ìgbìyànjú kọ̀ọ̀kan (`AbortController`).
-- HTTP 2xx ni a kà sí àṣeyọrí.
-- HTTP 3xx/4xx ni a kà sí ipò ìkẹyìn tí kò ṣeé tún gbìyànjú — a sì ṣàkọsílẹ̀ rẹ̀ gẹ́gẹ́ bí èyí tí a ti fi jíṣẹ́
-  pẹ̀lú `success = res.ok`.
-- HTTP 5xx àti àwọn àṣìṣe nẹ́tíwọ́ọ̀kì ni a tún máa ń gbìyànjú pẹ̀lú àkókò ìdádúró tó ń pọ̀ sí i:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Lẹ́yìn `maxRetries`, a ṣàkọsílẹ̀ fífi jíṣẹ́ náà gẹ́gẹ́ bí èyí tó kùnà.
-- Fífi jíṣẹ́ kọ̀ọ̀kan máa ń ṣe ìmúdójúìwọ̀n `last_triggered_at`, `last_status`, ó sì máa ń tún
-  `failure_count` padà sí ìbẹ̀rẹ̀ tàbí mú un pọ̀ sí i.
-- Olùpínṣẹ́ máa ń pe `disableWebhooksWithHighFailures(10)` lẹ́yìn ìpínká kọ̀ọ̀kan,
-  nítorí náà, webhook èyíkéyìí tó ní `failure_count >= 10` ni a máa pa láìfọwọ́yí.
+- 10 aago iṣẹju-aaya fun igbiyanju (`AbortController`).
+- HTTP 2xx ka bi aseyori.
+- HTTP 4xx ati awọn ibi idinamọ kuna laisi atunwo. Awọn àtúnjúwe ni a ṣayẹwo nipasẹ ẹṣọ URL ti njade ni hop kọọkan.
+- HTTP 5xx ati awọn aṣiṣe nẹtiwọọki ni a tun gbiyanju pẹlu ifẹhinti ipari: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Lẹhin awọn igbiyanju mẹrin, ifijiṣẹ ti wa ni igbasilẹ bi kuna.
+- Ifijiṣẹ kọọkan ṣe imudojuiwọn `last_triggered_at`, `last_status`, ati boya tunto tabi awọn afikun `failure_count`.
+- Asopọ wẹẹbu pẹlu `failure_count >= 10` jẹ alaabo laifọwọyi.
 
-## Ibùdó dátà
+## Aaye data
 
-Tábìlì `webhooks` (ìṣíkiri `011_webhooks.sql`):
+Tabili `webhooks` (iṣikiri `011_webhooks.sql`):
 
-| Ọ̀wọ̀n                | Irú     | Àwọn àkíyèsí                                              |
-| ------------------- | ------- | --------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                      |
-| `url`               | TEXT    | URL ibi tí a ń fi ránṣẹ́ sí                                |
-| `events`            | TEXT    | Àkójọpọ̀ JSON; àìyípadà `["*"]`                            |
-| `secret`            | TEXT    | Àṣírí HMAC (a máa dá a sílẹ̀ láìfọwọ́yí bí a kò bá pèsè rẹ̀) |
-| `enabled`           | INT     | 0/1; àìyípadà rẹ̀ jẹ́ 1                                     |
-| `description`       | TEXT    | Àmì ìdánimọ̀ fún ènìyàn tí kò pọndandan                    |
-| `created_at`        | TEXT    | `datetime('now')`                                         |
-| `last_triggered_at` | TEXT    | A máa ṣe ìmúdójúìwọ̀n rẹ̀ ní gbogbo ìgbìyànjú fífi jíṣẹ́     |
-| `last_status`       | INT     | Ipò HTTP ti ìgbìyànjú tó kẹ́yìn (0 = nẹ́tíwọ́ọ̀kì)            |
-| `failure_count`     | INT     | A tún un padà sí 0 nígbà àṣeyọrí, +1 nígbà ìkùnà          |
+| Àwọ̀n                | Iru     | Awọn akọsilẹ                                   |
+| ------------------- | ------- | ---------------------------------------------- |
+| `id`                | TEXT PK | UUID                                           |
+| `url`               | TEXT    | URL                                            |
+| `events`            | TEXT    | JSON orun; aiyipada `["*"]`                    |
+| `secret`            | TEXT    | asiri HMAC (ti ipilẹṣẹ laifọwọyi ti ko ba fun) |
+| `enabled`           | INT     | 0/1; aipe si 1                                 |
+| `description`       | TEXT    | Iyan eniyan aami                               |
+| `created_at`        | TEXT    | `datetime('now')`                              |
+| `last_triggered_at` | TEXT    | Imudojuiwọn lori gbogbo igbiyanju ifijiṣẹ      |
+| `last_status`       | INT     | ipo HTTP ti igbiyanju to kẹhin (nẹtiwọọki = 0) |
+| `failure_count`     | INT     | Tunto si 0 lori aṣeyọri, + 1 lori ikuna        |
 
-A máa ń tọ́jú ìtàn fífi jíṣẹ́ sínú tábìlì pàtó `webhook_deliveries`
-(ìṣíkiri `069_webhook_deliveries.sql`, tí a kọ sínú rẹ̀ nípasẹ̀
-`src/lib/db/webhookDeliveries.ts::insertDelivery` ní gbogbo ìgbìyànjú), ní àfikún
-sí àwọn òǹkà àkójọpọ̀ lórí ìlà `webhooks`. Àlàyé-àfikún irú (Slack / Discord /
-Telegram / àwọn olùyí payload àdáni) ni a fi kún un nípasẹ̀ `070_webhooks_kind_metadata.sql`.
+Itan ifijiṣẹ wa ni iduro ni tabili `webhook_deliveries` igbẹhin (migration `069_webhook_deliveries.sql`) nigbati ifijiṣẹ ba de abajade ipari, ni afikun si awọn iṣiro apapọ lori ila `webhooks`. Tabili `webhook_delivery_queue` n tọju awọn ẹru isanwo ni isunmọtosi, awọn iṣiro igbiyanju ati tun awọn iṣeto gbiyanju titi di ipari. Awọn metadata oninuure (Slack / Discord / Telegram / awọn oluyipada isanwo isanwo aṣa) jẹ afikun nipasẹ `070_webhooks_kind_metadata.sql`.
 
 ## API REST
 

@@ -4,34 +4,33 @@
 
 ---
 
-> **Sandhedskilde:** `src/lib/skills/` og `src/app/api/skills/`
-> **Senest opdateret:** 2026-06-28 — v3.8.40
+> **Sandhedens kilde:** `src/lib/skills/` og `src/app/api/skills/`
 
-OmniRoute stiller et udvideligt Skills-framework til rådighed, som gør det muligt for sprogmodeller (og operatører) at sammensætte genanvendelige funktioner — fra læsning af filsystemet og HTTP-anmodninger til sandbox-baseret kodekørsel og kuraterede marketplace-skills.
+OmniRoute afslører en udvidelig Skills-ramme, der lader sprogmodeller (og operatører) komponere genanvendelige funktioner — fra filsystemlæsninger og HTTP -anmodninger til udførelse af sandbox-kode og kuraterede markedspladsfærdigheder.
 
-En skill er en versionsstyret, skemadefineret arbejdsenhed. OmniRoute kan indsætte skills som værktøjsdefinitioner i udgående anmodninger, opsnappe værktøjskald, der kommer tilbage fra modellen, køre den matchende handler og sende resultatet tilbage til modellen, så samtalen kan fortsætte. Modellen ser aldrig implementeringen — kun værktøjsgrænsefladen.
+En færdighed er en versioneret, skemadefineret arbejdsenhed. OmniRoute kan injicere færdigheder som værktøjsdefinitioner i udgående anmodninger, opsnappe værktøjsopkald, der kommer tilbage fra modellen, køre den matchende behandler og føre resultatet tilbage til modellen, så samtalen kan fortsætte. Modellen ser aldrig implementeringen — kun værktøjsgrænsefladen.
 
 ---
 
-## Agent Skills kontra Omni Skills
+## Agent Skills vs Omni Skills
 
-OmniRoute har to separate, men komplementære skill-systemer:
+OmniRoute har to forskellige, men komplementære færdighedssystemer:
 
-| Dimension       | **Omni Skills** (dette dokument)                           | **Agent Skills**                                                                                |
-| :-------------- | :--------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| Formål          | Indsættelse af LLM-værktøjer + sandbox-baseret kørsel      | SKILL.md-katalog, som eksterne agenter kan finde og bruge                                       |
-| Sandhedskilde   | `src/lib/skills/` + marketplace                            | `src/lib/agentSkills/` + mappen `skills/`                                                       |
-| Kørselstilstand | Indsættes i udgående anmodninger og køres ved værktøjskald | Statisk markdown-katalog + REST/MCP/A2A-discovery-endpoints                                     |
-| Hvem bruger det | OmniRoute selv (kombinationsrouting, indgående LLM-kald)   | Eksterne agenter, MCP-klienter, A2A-orkestratorer                                               |
-| Antal           | Variabelt (marketplace-drevet)                             | 45 katalogposter (23 API + 21 CLI + 1 konfiguration)                                            |
-| Format          | `SkillDefinition` med værktøjsskema + handler              | `SKILL.md`-frontmatter + markdown-indhold                                                       |
-| Discovery       | `/api/skills/*` REST + `omniroute_skills_*` MCP-værktøjer  | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP-værktøjer + A2A `list-capabilities` |
+| Dimension        | **Omni færdigheder** (denne doc)                                         | **Agent færdigheder**                                                                           |
+| :--------------- | :----------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Formål           | LLM tool injection + sandboxed udførelse                                 | SKILL.md katalog for eksterne agenter at opdage og forbruge                                     |
+| Sandhedens kilde | `src/lib/skills/` + markedsplads                                         | `src/lib/agentSkills/` + `skills/` bibliotek                                                    |
+| Kørselstilstand  | Injiceres i udgående anmodninger, eksekveret på værktøjsopkald hændelser | Statisk markdown-katalog + REST/MCP/A2A -opdagelsesendepunkter                                  |
+| Hvem bruger det  | OmniRoute selv (kombinationsrouting, indgående LLM opkald)               | Eksterne agenter, MCP klienter, A2A -orkestre                                                   |
+| Tælle            | Variabel (markedsdrevet)                                                 | 45 katalogposter (23 API + 21 CLI + 1 config)                                                   |
+| Format           | `SkillDefinition` med værktøjsskema + handler                            | `SKILL.md` frontmatter + markdown krop                                                          |
+| Opdagelse        | `/api/skills/*` REST + `omniroute_skills_*` MCP værktøjer                | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP værktøjer + A2A `list-capabilities` |
 
-**Omni Skills** er kørselsmotoren — de definerer, hvad OmniRoute _kan gøre_, når en LLM kalder et værktøj.
+**Omni færdigheder** er udførelsesmotoren — definerer de, hvad OmniRoute _kan gøre_, når en LLM påkalder et værktøj.
 
-**Agent Skills** er dokumentationskataloget — de forklarer eksterne agenter, _hvordan de bruger_ OmniRoutes REST-API og CLI, med strukturerede SKILL.md-filer, der kan indsættes direkte i agentprompter.
+**Agent færdigheder** er dokumentationskataloget — de forklarer eksterne agenter _hvordan man bruger_ OmniRoute's REST API og CLI, med strukturerede SKILL.md filer, der kan føres direkte ind i agentprompter.
 
-Se [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) for Agent Skills-kataloget, generatoren, MCP-værktøjerne og A2A-skillen.
+For Agent Skills-kataloget, generator, MCP værktøjer og A2A færdigheder, se [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,26 +200,26 @@ Skemaet findes i to migreringer:
 
 ---
 
-## REST-API
+## REST API
 
-Alle slutpunkter findes under `src/app/api/skills/`. Administrationsslutpunkter (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) kræver **administrationsgodkendelse** via `requireManagementAuth()`. Markedsplads-/installationsforløbene bruger den mere lempelige `isAuthenticated()` (session eller API-nøgle).
+Alle endepunkter lever under `src/app/api/skills/`. Administrationsendepunkter (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) kræver** ledelsesaut** via `requireManagementAuth()`. marketplace/install -strømmene bruger den lettere `isAuthenticated()` (session eller API tast).
 
 | Slutpunkt | Metode | Formål |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Vis registrerede skills. Understøtter `?q=`, `?mode=on                   | off | auto`, `?source=skillsmp | skillssh | local`, sideinddeling |
+| `/api/skills` | GET | Liste registrerede færdigheder. Understøtter `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginering |
 | `/api/skills/[id]` | PUT | Opdater `enabled` eller `mode` |
-| `/api/skills/[id]` | DELETE | Afregistrer efter id |
-| `/api/skills/install` | POST | Installer en brugerdefineret skill (handlerkode + skema) |
-| `/api/skills/marketplace` | GET | Søg i SkillsMP-kataloget (returnerer populære standardvalg, når `q` er tom) |
-| `/api/skills/marketplace/install` | POST | Installer en SkillsMP-skill (kræver aktiv udbyder = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Søg i skills.sh-kataloget (`?q=&limit=`, begrænset til 100) |
-| `/api/skills/skillssh/install` | POST | Installer en skills.sh-skill (kræver aktiv udbyder = `skillssh`) |
-| `/api/skills/executions` | GET | Sideinddelt udførelseshistorik (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Udfør en registreret skill ad hoc |
+| `/api/skills/[id]` | DELETE | Afmeld med id |
+| `/api/skills/install` | POST | Installer en tilpasset færdighed (handlerkode + skema) |
+| `/api/skills/marketplace` | GET | Søg i SkillsMP -kataloget (returnerer populære standardindstillinger, når `q` er tom) |
+| `/api/skills/marketplace/install` | POST | Installer en SkillsMP færdighed (kræver aktiv udbyder = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Søg i skills.sh -kataloget (`?q=&limit=`, begrænset til 100) |
+| `/api/skills/skillssh/install` | POST | Installer en skills.sh færdighed (kræver aktiv udbyder = `skillssh`) |
+| `/api/skills/executions` | GET | Sideinddelt eksekveringshistorik (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Udfør en registreret færdighed ad hoc |
 
-Slutpunktet `POST /api/skills/executions` returnerer HTTP `503` med `{ error: "Skills execution is disabled..." }`, når `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatører kan slå hovedkontakten til eller fra under **Indstillinger → AI**.
+`POST /api/skills/executions` -endepunktet returnerer HTTP `503` med `{ error: "Skills execution is disabled..." }`, når `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatører kan dreje hovedkontakten fra** Indstillinger → AI** .
 
-### Eksempel: Installer en brugerdefineret skill
+### Eksempel: Installer en tilpasset færdighed
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Strengen `handlerCode` er et **opslag efter handlernavn** — ikke eksekverbar kode. Eksekveringskomponenten tilknytter den via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Installationer fra markedspladsen gemmer SKILL.md-teksten i dette felt som dokumentation og sender udførelsen gennem modelgenererede værktøjskald. Vilkårlig kildekode leveret af brugeren evalueres ikke.
+`handlerCode` -strengen er en** Opslag på handlernavn** — ikke eksekverbar kode. Eksekveren kortlægger det via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installationer gemmer SKILL.md teksten i dette felt som dokumentation og rutekørsel gennem modelgenererede værktøjskald. Vilkårlig brugerleveret kilde er ikke eval'd.
 
 ---
 

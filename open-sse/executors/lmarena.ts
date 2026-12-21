@@ -17,6 +17,7 @@ import {
   LMARENA_STREAM_URL,
   lmarenaUserAgent,
   buildLmarenaBrowserHeaders,
+  LMARENA_MODEL_ID_RE,
   markLMArenaCatalogModelDead,
   normalizeLMArenaModelsForCatalog,
   parseLMArenaInitialModels,
@@ -34,6 +35,7 @@ import {
   mapNetworkError,
   mapTlsUnavailable,
   missingCookieResult,
+  unknownModelResult,
 } from "./lmarena/response.ts";
 
 export {
@@ -151,6 +153,13 @@ export class LMArenaExecutor extends BaseExecutor {
       string,
       unknown
     >;
+
+    // create-evaluation only accepts Arena UUIDs; a name the catalog cannot map
+    // would fail upstream with an opaque error, so answer locally (#23269).
+    if (!LMARENA_MODEL_ID_RE.test(arenaModelId)) {
+      log?.warn?.("LMArenaExecutor", "Rejected a model that is not in the Arena catalog");
+      return unknownModelResult(url, headers, transformedBody);
+    }
 
     log?.info?.(
       "LMArenaExecutor",

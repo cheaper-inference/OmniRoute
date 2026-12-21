@@ -18,151 +18,166 @@
 
 ## 1. Ebe ihe dị
 
-- **Ngwá ọrụ.** `packages/ui-kit/src` bụ oyiri byte-for-byte nke upstream `src/` na commit e debere na
-  `packages/ui-kit/UPSTREAM.md` (nke na-edekwa ikike iji ikike ngwanrọ ahụ); `PATCHES.md` depụtara
-  patches mpaghara (ọ dịghị). A na-eji ya dị ka source, na-enweghị build: `next.config.mjs` na-eme
-  transpile ya, ebe `tsconfig.json` na-atụgharị `@omniroute/ui-kit` → `packages/ui-kit/src` na
-  `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` na `vitest.mcp.config.ts` nwekwara alias
-  ahụ). Bubata component kit site na subpath ya (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), ọ bụghị
-  site na barrel nke `@omniroute/ui-kit`: barrel ahụ na-ebubata component niile (gụnyere date picker)
-  n'ime importer ọ bụla. Stylesheet kit na-abata site na `src/app/globals.css`
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, sheet zuru ezu: core `ci-ui.css` tinyere ezinụlọ pattern niile).
+- **Ngwá ọrụ.** `packages/ui-kit/src` bụ mbipụta byte-for-byte nke upstream `src/` na commit e debere na
+  `packages/ui-kit/UPSTREAM.md` (nke na-edekwa ikike ikikere); `PATCHES.md` depụtara patches mpaghara
+  (ọ dịghị nke ọ bụla). A na-eji ya eme ihe dịka source, na-enweghị build: `next.config.mjs` na-eme transpile ya, ebe
+  `tsconfig.json` na-edepụta `@omniroute/ui-kit` → `packages/ui-kit/src` na `@omniroute/ui-kit/*` →
+  `packages/ui-kit/src/*` (`vitest.config.ts` na `vitest.mcp.config.ts` nwekwara alias ahụ). Bubata
+  component kit site na subpath ya (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), emela ya
+  site na barrel nke `@omniroute/ui-kit`: barrel ahụ na-adọta component niile (gụnyere date picker)
+  n’ime importer ọ bụla. Stylesheet kit na-abata site na `src/app/globals.css`
+  (`@import "../../packages/ui-kit/src/ci-styles.css"`, sheet zuru ezu: isi `ci-ui.css` tinyere ezinụlọ pattern niile).
 - **Tokens.** `packages/ui-kit/src/ci-tokens.css` na-ekwupụta tokens `--ci-*`; `src/app/globals.css`
   na-ejikọta ha na aha OmniRoute ochie (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
-  `--table-*`, `--orch-status-*`, `--color-fd-*`), ka reads `var(--color-*)` dị ugbu a na
-  Tailwind utilities wee gaa n'ihu na-arụ ọrụ. Koodu ọhụrụ na-eji Tailwind utilities (`bg-surface`, `text-text-muted`,
-  `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) ma ọ bụ classes kit — ọ dịghị mgbe a na-eji
-  uru hex (`tests/unit/design-kit-bridge.test.ts` na-amanye bridge ahụ). `text-primary` na-edozi gaa na
+  `--table-*`, `--orch-status-*`, `--color-fd-*`), ka reads `var(--color-*)` ndị dị adị na
+  Tailwind utilities gaa n’ihu na-arụ ọrụ. Koodu ọhụrụ na-eji Tailwind utilities (`bg-surface`, `text-text-muted`,
+  `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) ma ọ bụ classes kit — ejikwala uru hex
+  ọ bụla (`tests/unit/design-kit-bridge.test.ts` na-akwado bridge ahụ). `text-primary` na-enweta
   `--color-primary-ink` site na `--text-color-primary`, ya mere ederede primary na-anọgide na-agụpụta nke ọma,
-  ebe `bg-primary`/`border-primary` na-edobe elu accent: n'okpuru Editions ọ bụ kit
-  `--ci-color-accent-active` (deep copper `#99562f` na light, copper accent na dark); n'okpuru Classic,
+  ebe `bg-primary`/`border-primary` na-edobe accent surface: n’okpuru Editions ọ bụ kit
+  `--ci-color-accent-active` (deep copper `#99562f` na light, copper accent na dark); n’okpuru Classic,
   lime-800 na light na lime accent na dark. Usoro chart na-eji
-  `--color-chart-1` … `--color-chart-8`, nke ọ bụla nwekwara `--color-chart-N-ink` nke dị mma maka ederede na
-  `--color-chart-N-subtle` chip tint na-enweghị nghọta, e kenyere ha n'usoro series kit (`ciChartSeriesOrder`).
-- **Themes.** `<html className="ci-theme">` (`src/app/layout.tsx`) na-etinye akwụkwọ ahụ n'ime theme kit.
+  `--color-chart-1` … `--color-chart-8`, nke ọ bụla nwekwara `--color-chart-N-ink` dị mma maka ederede na
+  `--color-chart-N-subtle` chip tint na-adịghị anabata nghọta, nke a họpụtara n’usoro kit series
+  (`ciChartSeriesOrder`).
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) na-ahọrọ document ahụ
+  ka ọ jiri theme kit na scrollbars kit (`--ci-scrollbar-*` tokens); `globals.css` enweghị scrollbar
+  rule nke ya, element agaghịkwa edowe `scrollbar-width` ma ọ bụ `scrollbar-color`, n’ihi na nke ahụ ga-ewepụ
+  styling kit na Chromium na Safari; `tests/unit/design-kit-bridge.test.ts` na-echekwa ihe abụọ ahụ).
   Nhọrọ ahụ bụ `light`, `dark` ma ọ bụ `system` (`THEME_CONFIG.defaultTheme = "system"` na
   `src/shared/constants/appConfig.ts`; `system` na-agbaso `prefers-color-scheme`). `applyTheme()` na
-  `src/store/themeStore.ts` (nke `THEME_BOOT_SCRIPT` na-emekọrịta, a na-etinye ya inline na
-  `src/app/layout.tsx`, ọ na-agba ọsọ tupu hydration) na-edobe `data-theme="dark"|"light"` ma na-agbanwe
-  class `.dark` na `<html>` n'otu oge. Dark token set nke kit na-adabere na `data-theme="dark"`
-  (`packages/ui-kit/src/ci-tokens.css`); dark overrides nke OmniRoute (`.dark` block dị na `globals.css`) na
-  legacy Tailwind `dark:` utilities na-adabere na class `.dark`. Enweghị accent color presets: accent na-abịa
-  mgbe niile site na kit, a na-atụfukwa preset e debere site na build ochie mgbe store na-ebu.
+  `src/store/themeStore.ts` (nke `THEME_BOOT_SCRIPT` na-emegharị, nke a tinyere n’ime
+  `src/app/layout.tsx`, ma na-agba tupu hydration) na-edowe `data-theme="dark"|"light"` ma na-agbanwe
+  `.dark` class na `<html>` n’otu oge. Dark token set nke kit na-adabere na `data-theme="dark"`
+  (`packages/ui-kit/src/ci-tokens.css`); dark overrides nke OmniRoute n’onwe ya (ngọngọ `.dark` dị na
+  `globals.css`) na legacy Tailwind `dark:` utilities na-adabere na `.dark` class. Enweghị accent color
+  presets: accent na-abịa mgbe niile site na kit, a na-atụfukwa preset e debere site na build ochie mgbe store na-ebu.
 - **Palettes.** Abụọ, ha abụọ sitere na kit (`src/shared/constants/appearancePalette.ts`): `editions`, nke bụ
-  ndabara, na `classic`. Editions bụ attribute `data-ci-appearance="editions"` nke kit na `<html>`, nke
-  `ci-editions.css` (nke `ci-ui.css` na-ebubata) na-ejikọta na `data-theme`; Classic bụ enweghị attribute ahụ.
-  Root layout na-eme server-render attribute ahụ, ya mere onye bịara na-enweghị ihe echekwara (ma ọ bụ na-enweghị JS)
-  na-enweta Editions n'elu surface niile — dashboard, login, `/status`, error pages, `/docs` na PWA. A na-echekwa
-  nhọrọ ahụ n'akụkụ theme n'otu `theme` store (`palette`, `setPalette()`, `applyPalette()` dị na
+  nke ndabara, na `classic`. Editions bụ attribute kit `data-ci-appearance="editions"` dị na `<html>`, nke
+  `ci-editions.css` (nke `ci-ui.css` na-import) na-ejikọta na `data-theme`; Classic bụ enweghị attribute ahụ.
+  Root layout na-eme server-render attribute ahụ, ya mere onye ọbịa na-enweghị ihe echekwara (ma ọ bụ na-enweghị JS)
+  na-enweta Editions n’elu surface niile — dashboard, login, `/status`, ibe njehie, `/docs` na PWA. A na-echekwa
+  nhọrọ ahụ n’akụkụ theme n’otu `theme` store (`palette`, `setPalette()`, `applyPalette()` dị na
   `src/store/themeStore.ts`) ma tinye ya tupu paint site na `THEME_BOOT_SCRIPT`
-  (`src/shared/utils/themeBootScript.ts`, nke a na-etinye inline na `<head>` nke layout), nke na-ewepụ attribute ahụ
-  naanị mgbe palette echekwara bụ `"classic"`; `src/app/global-error.tsx`, nke dị n'èzí root layout, na-etinye
-  ya site na store ahụ. Etinyela `data-ci-appearance` na element ọzọ ọ bụla: kit na-eji
-  `html:root:has([data-ci-appearance="editions"])` dakọrịta ya, ya mere otu descendant ga-agbanwe akwụkwọ ahụ dum.
-  Editions `data-ci-editions-variant="landing"` variant bụ maka ibe ahịa, ọ bụghị dashboard.
-  Browser chrome: server na-ewepụta ndabara, Editions, na `viewport.themeColor` (otu tag maka
+  (`src/shared/utils/themeBootScript.ts`, nke a tinyere n’ime `<head>` nke layout), nke na-ewepụ attribute ahụ
+  naanị mgbe palette echekwara bụ `"classic"`; `src/app/global-error.tsx`, nke dị n’èzí root layout, na-etinye ya
+  site n’otu store ahụ. Etinyela `data-ci-appearance` na element ọzọ ọ bụla: kit na-ejikọta ya na
+  `html:root:has([data-ci-appearance="editions"])`, ya mere otu descendant ga-agbanwe document niile.
+  Editions `data-ci-editions-variant="landing"` variant bụ maka ibe marketing, ọ bụghị dashboard.
+  Browser chrome: server na-eme render nke ndabara, Editions, n’ime `viewport.themeColor` (otu tag maka
   `prefers-color-scheme` ọ bụla) na web manifest — `PWA_THEME_COLORS` dị na
-  `src/shared/constants/pwaThemeColors.ts`, otu mirror nke Editions `--ci-color-background`
-  (`#f3f1e9` / `#11120f`), nke `tests/unit/pwa-theme-colors.test.ts` kpọgidere na
-  `ci-editions.css`. `<meta name="theme-color">` dị ndụ na-esokwa palette na mode echekwara: `THEME_BOOT_SCRIPT`
-  na-edegharị tags ahụ tupu paint, actions nke theme store na-emekwa ya na mgbanwe ọ bụla
-  (`resolveThemeColor()` / `applyThemeColor()` dị na `src/shared/utils/themeColorMeta.ts`, tinyere
-  `CLASSIC_PAGE_BACKGROUND` nke a na-agụ site na `ciTokens` kit). Theme light/dark doro anya na-edobe tag ọ bụla
-  na mode ahụ; `system` na-edobe otu agba maka scheme ọ bụla. Manifest na-anọgide Editions: a na-ebudata ya otu ugboro
-  kwa install, na-enweghị preference ahụ. Monaco na-agụ agba ya site na probe (`monacoKitTheme.ts`);
-  n'okpuru Editions, ọgụgụ probe na-agbanwe root `data-theme` maka otu synchronous pass, n'ihi na kit na-edozi
-  Editions light/dark site na root.
-- **Components (adapters).** `src/shared/components/index.tsx` na-edobe API component OmniRoute (otu aha,
-  default exports na props), primitives dị n'azụ ya bụkwa adapters n'elu kit: forms
+  `src/shared/constants/pwaThemeColors.ts`, naanị mirror nke Editions `--ci-color-background`
+  (`#f3f1e9` / `#11120f`), nke `tests/unit/pwa-theme-colors.test.ts` kpọgidere na `ci-editions.css`.
+  `<meta name="theme-color">` dị ndụ na-esokwa palette na mode echekwara: `THEME_BOOT_SCRIPT` na-edegharị
+  tags ahụ tupu paint, actions nke theme store na-emekwa ya na mgbanwe ọ bụla (`resolveThemeColor()` /
+  `applyThemeColor()` dị na `src/shared/utils/themeColorMeta.ts`, ebe a na-agụ `CLASSIC_PAGE_BACKGROUND` site
+  na `ciTokens` nke kit). Theme light/dark doro anya na-edobe tag ọ bụla na mode ahụ; `system` na-edobe
+  otu agba maka scheme ọ bụla. Manifest na-anọgide Editions: a na-ebudata ya otu ugboro maka install ọ bụla,
+  na-enweghị preference. Monaco na-agụ agba ya site na probe (`monacoKitTheme.ts`);
+  n’okpuru Editions, ọgụgụ probe na-agbanwe root `data-theme` maka otu synchronous pass, n’ihi na kit
+  na-ekpebi Editions light/dark site na root.
+- **Components (adapters).** `src/shared/components/index.tsx` na-edobe OmniRoute component API (otu
+  aha, default exports na props), primitives dị n’azụ ya bụkwa adapters gafee kit: forms
   (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays na feedback
   (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
-  nhazi
-  (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) na tables
+  structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) na tables
   (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter na-ebubata
-  kit component site na subpath ma na-map legacy props gaa na ya — dịka ọmụmaatụ `Button variant="primary"` bụ
-  button `default` nke kit (`--ci-button-primary-*`: inverse surface na light, accent tinyere
-  `--ci-color-accent-foreground` ink ya na dark), `danger` bụ `destructive`, `warning` bụkwa kit `warning`
+  component kit site na subpath ma mapụta legacy props n’elu ya — dịka ọmụmaatụ, `Button variant="primary"` bụ
+  kit `default` button (`--ci-button-primary-*`: inverse surface na light, accent nwere
+  `--ci-color-accent-foreground` ink ya na dark), `danger` bụ `destructive`, `warning` bụ kit `warning`
   button. `Badge` status variants bụ kit tones, `Select` nwere ụmụ `<option>` na-eme render kit
   `NativeSelect`.
-  A na-ebubata adapters abụọ site na path, ọ bụghị site na index: `InteractiveTableRow`
-  (`src/shared/components/InteractiveTableRow.tsx`), kit `TableRow` nke na-anata `onActivate` na
-  `selected` ma na-aza Tab, Enter na Space, na `CodePreview`
+  A na-ebubata otu adapter site na path, ọ bụghị site na index: `CodePreview`
   (`src/shared/components/CodePreview.tsx`), code block kit nke a sụgharịrị copy labels ya.
-  `tests/unit/ui/adapters/*.test.tsx` na-akpọgide adapter ọ bụla.
-- **Shell.** `src/app/(dashboard)/layout.tsx` na-ewepụta `DashboardLayout`, nke na-ewepụta
+  Ahịrị tebụl a pụrụ ịpị enweghị adapter: ọ bụ kit `TableRow` nwere `onActivate` na `selected`.
+  `tests/unit/ui/adapters/*.test.tsx` na-ekpuchi adapter nke ọ bụla.
+- **Shei.** `src/app/(dashboard)/layout.tsx` na-ewepụta `DashboardLayout`, nke na-ekpuchi shei ahụ na
+  `KitLabelsProvider` (a na-edobe ederede kit otu ugboro maka ihuenyo ọ bụla: ahịrịokwu a tụgharịrị asụsụ nke na-akọwa
+  scrollbar na-adịgide adịgide nke tebụl) ma na-ewepụta
   `src/shared/components/layouts/DashboardShell.tsx`: kit `SidebarProvider` / `Sidebar` /
-  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), tinyere mgbagha igodo OmniRoute dị na
-  `src/shared/components/Sidebar.tsx`. Njikọ “wụpụ gaa n’ọdịnaya” nke na-aga `#main-content` bụ ihe mbụ a pụrụ ilekwasị anya na ya. `src/shared/components/Header.tsx` nwere kit `SidebarTrigger` (naanị ihe na-agbanwe sidebar nke shell), Keak `ProductSwitcher` na onye na-emepe command palette; ọ na-egosi aha ụzọ ahụ naanị mgbe enweghị kit `PageHeader` (`.ci-page-header`) etinyere n’ime `#main-content`, ya mere ibe nwere `PageHeader` nke ya nwere otu `h1`. `src/shared/components/CommandPalette.tsx` bụ kit `Dialog`.
-
-- **Akara ngosi.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) na-achọpụta aha ahụ (okwu Material Symbols nke screens na-eji) site na `ICON_MAP` (`src/shared/constants/iconMap.ts`) gaa na akara Lucide. Font na package Material Symbols adịghịzi: aha na-adịghị na map ahụ na-ewepụta akara nnọchi na-anọpụ iche (`data-icon-missing="true"`) ma na-edekọ ịdọ aka ná ntị na console n’èzí production. `npm run gen:icon-map` na-ebipụta aha ndị a na-eji nke na-adịghị na map ahụ
-  (`tests/unit/icon-map-coverage.test.ts` na-ada ma ọ bụrụ na aha ọ bụla enweghị akara Lucide;
-  `tests/unit/icon-map-object-values.test.ts` na-ekpuchi aha ndị echekwara n’ihe lookup objects);
-  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` na-agbanwe spans nkịtị
-  `<span className="material-symbols-outlined">` gaa na `<Icon>`.
-
-- **Akara ụlọ ọrụ.** `src/shared/components/OmniRouteLogo.tsx` na-ekechi kit: default export `OmniRouteLogo`
-  na-ewepụta `ProductIcon product="omniroute" variant="glyph"` (inline SVG, `basePath`-safe), ebe
-  `OmniRouteLockup` na-ewepụta `ProductLockup product="omniroute"` (aha a pụrụ ịnweta bụ "Keak OmniRoute") ma ọ bụ, maka ndị ọrụ white-label, `name`/`logoSrc` nke ha. Ebe ProductSwitcher na-aga dị na
-  `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Screens kwụụrụ onwe ha — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), yana mgbagha igodo OmniRoute dị na
+  `src/shared/components/Sidebar.tsx`. Njikọ “wụpụ gaa na ọdịnaya” na-aga na `#main-content`, ọ bụkwa ihe mbụ a pụrụ ilekwasị anya na ya.
+  `src/shared/components/Header.tsx` nwere kit `SidebarTrigger` (naanị ihe na-agbanwe sidebar nke shei), Keak `ProductSwitcher` na onye na-emepe command-palette; ọ na-egosi aha route naanị mgbe enweghị kit `PageHeader` (`.ci-page-header`) etinyere n'ime `#main-content`, yabụ ibe nwere `PageHeader` nke ya nwere naanị otu `h1`. `src/shared/components/CommandPalette.tsx` bụ kit `Dialog`.
+- **Akara ngosi.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) na-achọpụta aha ahụ (okwu ọkọwa okwu Material Symbols nke ihuenyo ndị ahụ na-eji) site na `ICON_MAP` (`src/shared/constants/iconMap.ts`) gaa na glyph Lucide. Font na package Material Symbols apụọla: aha na-adịghị na map ahụ na-ewepụta glyph nnọchiteanya na-anọpụ iche (`data-icon-missing="true"`) ma na-edekọ ịdọ aka ná ntị console n'èzí production.
+  `npm run gen:icon-map` na-ebipụta aha ndị a na-eji ma na-adịghị na map ahụ
+  (`tests/unit/icon-map-coverage.test.ts` na-ada ma ọ bụrụ na aha ọ bụla enweghị akara ngosi Lucide;
+  `tests/unit/icon-map-object-values.test.ts` na-ekpuchi aha ndị echekwara n'ime lookup objects);
+  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` na-edegharị literal
+  `<span className="material-symbols-outlined">` spans ka ọ bụrụ `<Icon>`.
+- **Akara ụlọ ọrụ.** `src/shared/components/OmniRouteLogo.tsx` na-ekechi kit: default export `OmniRouteLogo` na-ewepụta `ProductIcon product="omniroute" variant="glyph"` (inline SVG, `basePath` dị nchebe), ebe `OmniRouteLockup` na-ewepụta `ProductLockup product="omniroute"` (aha a pụrụ ịnweta “Keak OmniRoute”) ma ọ bụ, maka ndị ọrụ white-label, `name`/`logoSrc` nke ha. Ebe ndị ProductSwitcher na-aga dị na
+  `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Ihuenyo ndị kwụụrụ onwe ha — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
   `src/app/offline/page.tsx`, `src/app/not-found.tsx` na `src/shared/components/ErrorPageScaffold.tsx`
-  — na-egosi lockup ahụ; `tests/unit/brand-pages-static.test.ts` na-echekwa nke a.
+  — na-egosi lockup ahụ; `tests/unit/brand-pages-static.test.ts` na-ahụ na nke a adịghị agbanwe.
 
 ## 2. Iwu
 
-1. Tokens, ọ bụghị literals. Ewezuga ndị a ka echekwara n’ebumnuche: terminal console nke na-adị ọchịchịrị mgbe niile na
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), mirror hex a kpebisiri ike nke palette ọnọdụ kit
-   maka ndị na-akpọ ya chọrọ hex literal. Palette categorical abụghịzi ewezuga:
-   ha na-eji tokens chart asatọ nke kit (`--color-chart-1..8`, tinyere `-ink`/`-subtle`), n’usoro usoro kit,
-   site na `src/shared/utils/categoricalPalette.ts` na, maka atụmatụ routing,
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; edges ReactFlow na canvas orchestration
-   na-agụ variables `--orch-status-*` nke maara theme (`src/shared/components/flow/edgeStyles.ts`).
-2. Egbula aka dezie `packages/ui-kit/src`: jiri `scripts/dev/sync-ui-kit.sh <commit>` mee sync; gate pre-commit
-   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) na-ada ma ọ bụrụ na byte ọ bụla dị iche na commit upstream
-   e tinyere akara (ọ na-amapụ ya na ịdọ aka ná ntị mgbe clone upstream,
-   `UI_KIT_CLONE` ma ọ bụ `_references/cheaper-inference-ui-kit`, adịghị). Mgbe kit enweghị ihe,
-   chọta ụzọ gburugburu ya n’adapter ma ọ bụ screen, ma rịọ upstream maka ya.
+1. Tokens, ọ bụghị literals. Ewezuga ndị a echekwara n’ụma: console terminal nke na-adị ọchịchịrị mgbe niile na
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), mirror hex a kpebiri nke kit status
+   palette maka ndị na-akpọ ya chọrọ hex nkịtị. Palettes categorical abụghịzi ewezuga:
+   ha na-eji chart tokens asatọ nke kit (`--color-chart-1..8`, tinyere `-ink`/`-subtle`), n’usoro
+   kit series, site na `src/shared/utils/categoricalPalette.ts` na, maka routing strategies,
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; ReactFlow edges na orchestration
+   canvas na-agụ variables `--orch-status-*` ndị na-amata theme (`src/shared/components/flow/edgeStyles.ts`).
+2. Egbala aka gbanwee `packages/ui-kit/src`: jiri `scripts/dev/sync-ui-kit.sh <commit>` mee sync; gate
+   pre-commit `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) na-ada ma ọ bụrụ na byte ọ bụla
+   dị iche na upstream commit a kpọgidere (ọ na-amapụ ya na ịdọ aka ná ntị mgbe upstream clone,
+   `UI_KIT_CLONE` ma ọ bụ `_references/cheaper-inference-ui-kit`, na-adịghị). Mgbe kit enweghị ihe,
+   dozie ya n’adapter ma ọ bụ na screen, rịọkwa upstream ka ọ tinye ya.
 3. Ndabara ederede kit bụ Bekee (`label = "Loading"`, `loadingLabel = "Loading table"`…) — nyefee
-   eriri atụgharịrị sitere na `useTranslations(...)` mgbe ọ bụla akụrụngwa kit na-egosipụta ederede.
-4. Tailwind utilities na-emeri klaasị akụrụngwa kit (kit na-ekwupụta
-   `@layer theme, base, components, utilities` ma iwu ya dị na `components`) — jiri utilities maka oghere
-   na nhazi layout, ọ bụghị iji gbanwee agba akụrụngwa kit. Typography bụ ewezuga:
-   `packages/ui-kit/src/ci-typography.css` ka a na-import n’èzí layer ọ bụla, ya mere iwu tag ya na-emeri
-   utilities. Klaasị weight, `tracking-*` na `leading-*` enweghị mmetụta na `h1`–`h6`, weight na
-   `tracking-*` enweghị mmetụta na cells tebụl, weight enweghịkwa mmetụta na buttons
-   (`tests/unit/dead-typography-classes.test.ts` na-ajụ ha n’ebe ndị ahụ); `font-mono` enweghị mmetụta na
+   strings ndị a tụgharịrị site na `useTranslations(...)` mgbe ọ bụla component kit na-egosi ederede.
+4. Tailwind utilities na-emeri classes nke kit components (kit na-ekwupụta
+   `@layer theme, base, components, utilities` ma iwu ya dị na `components`) — jiri utilities maka
+   spacing na layout, ọ bụghị iji tụgharịa agba kit components. Typography bụ naanị ewezuga:
+   `packages/ui-kit/src/ci-typography.css` ka a na-import n’èzí layer ọ bụla, ya mere ndabara tag ya na-emeri
+   utilities. Classes weight, `tracking-*` na `leading-*` anaghị arụ ọrụ na `h1`–`h6`, weight na
+   `tracking-*` anaghị arụ ọrụ n’ime table cells, weight anaghị arụkwa ọrụ na buttons
+   (`tests/unit/dead-typography-classes.test.ts` na-ajụ ha n’ebe ndị ahụ); `font-mono` anaghị arụ ọrụ na
    `th`, `td`, `button`, `input` na `textarea`. Utilities size, colour na `uppercase` ka na-arụ ọrụ.
-5. Headings: `.ci-heading` maka aha peeji na ngalaba; `.ci-dashboard-display` naanị maka nnukwu ederede
-   display nke nwere oghere zuru ezu dịka koodu ọnọdụ peeji njehie. Ha abụọ na-eji Switzer.
+   Ndabara tag nwere ụzọ mgbapụ abụọ, ọ dịghịkwa otu n’ime ha na-eme utility ka ọ bụrụ ụzọ e si edozi weight ma ọ bụ tracking:
+   - A na-amapụ element nwere kit type class site na ndabara tag, ya mere class ahụ na-agụ otu ihe na tag ọ bụla. Classes role
+     (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`, `type-caption`) bụ ndị na-abụghị nke layer kwa, ya mere utilities ka na-efunahụ ha n’akụkụ.
+     `ci-eyebrow` bụ iwu `components`: `<h3 className="ci-eyebrow">` ga-enweta eyebrow type ugbu a,
+     utility dị na ya na-arụkwa ọrụ (guard anaghị akpọ ya), mana họrọ `data-size` na `data-weight` nke eyebrow n’onwe ya.
+     `ci-heading` abụghị ụzọ mgbapụ: ndabara heading ka na-arụ ọrụ.
+   - `data-ci-type-roles="layered"` n’ime container na-ebuga ndabara tag nke ihe niile dị n’okpuru ya
+     n’ime `@layer utilities.ci-type-roles`, n’okpuru host utilities. Dashboard anaghị edobe ya:
+     ịtọ ya na-eme ka utility weight, tracking na leading niile dị n’okpuru ya rụọ ọrụ
+     ozugbo, ya mere a chọrọ ka a nyochaa rule a na guard n’otu mgbanwe ahụ (guard na-ada mgbe attribute ahụ pụtara n’okpuru `src/`).
+5. Headings: `.ci-heading` maka aha peeji na ngalaba; `.ci-dashboard-display` naanị maka nnukwu ederede display
+   na-enweghị ọtụtụ ihe gbara ya gburugburu, dịka status code nke error-page. Ha abụọ na-eji Switzer.
 6. `tests/unit/dashboard-kit-sweep.test.ts` na-echekwa nnabata kit: enweghị Material ligature span n’okpuru
-   `src/app` ma ọ bụ `src/shared/components`; n’osisi dashboard (`src/app/(dashboard)` na
+   `src/app` ma ọ bụ `src/shared/components`; n’ime osisi dashboard (`src/app/(dashboard)` na
    `src/shared/components`) enweghị raw `<select>`, `<textarea>` ma ọ bụ `<table>` na enweghị hand-rolled
-   `role="dialog"` n’èzí ewezuga ndị e depụtara (native branch nke `Select` adapter,
-   `RequestLoggerDetail`); raw `<button>` ma ọ bụ `<input>` ọ bụla nọ ebe ahụ chọrọ comment nwere
-   `kit-exception:` (tinyere ihe kpatara ya) nke na-akwụsị karịa ahịrị 3 tupu ya; palette hues na `dark:` variants
-   naanị n’ime faịlụ test ahụ depụtara.
-7. Tupu PR, nyochaa themes abụọ na viewport 390 px (screenshots); `tests/e2e/a11y.spec.ts` na-agba
+   `role="dialog"` n’èzí exceptions ndị e depụtara (native branch nke `Select` adapter,
+   `RequestLoggerDetail`); raw `<button>` ma ọ bụ `<input>` ọ bụla ebe ahụ chọrọ comment nwere
+   `kit-exception:` (tinyere ihe kpatara ya) nke na-akwụsị n’ime ahịrị 3 kacha elu tupu ya; palette hues na `dark:` variants
+   naanị n’ime faịlụ ndị test depụtara.
+7. Nyochaa themes abụọ ahụ na viewport 390 px tupu PR (screenshots); `tests/e2e/a11y.spec.ts` na-agba
    axe.
-8. Utility colour ga-akpọrịrị token dị na `@theme` block nke `src/app/globals.css`: aha na-adịghị ebe ahụ
-   (`text-text`, `bg-bg-muted`, `text-danger`…) anaghị emepụta CSS, element ahụ ana-edobe colour o ketara
-   (`tests/unit/theme-color-classes.test.ts`). Enweghị klaasị `card`: jiri `Card` adapter
-   (`tests/unit/no-bare-card-class.test.ts`). Ederede dị na chart colour na-eji `text-chart-N-ink`;
-   `text-chart-N` bụ maka icons na strokes
-   (`tests/unit/chart-ink-for-text.test.ts`). A na-eji `color-mix` wuo colour translucent, ọ bụghị
-   site n’ịgbakwunye hex alpha na uru nwere ike ịbụ `var()`
+8. Colour utility ga-akpọrịrị token dị n’ime `@theme` block nke `src/app/globals.css`: aha na-adịghị
+   ebe ahụ (`text-text`, `bg-bg-muted`, `text-danger`…) anaghị emepụta CSS, element ahụ na-ejigide colour
+   o ketara (`tests/unit/theme-color-classes.test.ts`). Enweghị class `card`: jiri `Card` adapter
+   (`tests/unit/no-bare-card-class.test.ts`). Ederede dị n’ime chart colour na-eji
+   `text-chart-N-ink`; `text-chart-N` bụ maka icons na strokes
+   (`tests/unit/chart-ink-for-text.test.ts`). A na-eji `color-mix` rụọ translucent colour, ọ bụghị
+   site n’ịgbakwunye hex alpha na value nwere ike ịbụ `var()`
    (`tests/unit/color-alpha-concatenation.test.ts`).
-9. Tebụl: `Table` kit ọ bụla na-agafe `scrollLabel`, aha mpaghara scroll ya, na
-   `scrollbarLabel` mgbe ọ na-ese scrollbar na-adịgide adịgide
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Ahịrị a pụrụ ịpị bụ `InteractiveTableRow`
-   nwere `onActivate`, ọ bụghị `<TableRow onClick>`
-   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Tebụl dị n’ime card, ma ọ bụ n’ime box ọ bụla nwere
-   border, na-ewepụ frame nke ya site na `containerClassName="rounded-none border-0"`
-   (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. Bar na-egosi amount bụ `Progress` nke kit, ma ọ bụ nwee `role="progressbar"` nke nwere aha na
+9. Tables: kit `Table` ọ bụla na-agafe `scrollLabel`, aha nke scroll region ya, na
+   `scrollbarLabel` mgbe ọ na-ese persistent scrollbar
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Ahịrị a pụrụ ịpị bụ kit
+   `<TableRow onActivate>` (tab stop, click, Enter na Space; control dị n’ime row, portal e meghere site na ya,
+   na click nke kwụsịrị text selection anaghị eme ka ọ rụọ ọrụ), tinyere `selected` maka row ahọpụtara,
+   ọ dịghị mgbe ọ ga-abụ pointer-only `<TableRow onClick>`
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Table dị n’ime card, ma ọ bụ n’ime box ọ bụla nwere border,
+   na-ewepụ frame nke ya: `variant="plain"` na kit `Table` ma ọ bụ `DataTableShell`,
+   `framed={false}` na `DataTable` adapter (`containerClassName="rounded-none border-0"` bụ
+   spelling ochie, a ka na-anabata ya) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Bar na-egosi amount bụ kit `Progress`, ma ọ bụ nwee `role="progressbar"` tinyere aha na
     value mgbe kit bar enweghị ike ise ya (`tests/unit/progress-bars-have-semantics.test.ts`). Menus,
-    popovers na tooltips sitere na kit (`Popover`, `SearchableSelect`, `Tooltip` adapter), ọ bụghị
-    panel edobere n’ọnọdụ zuru oke nke local state meghere
+    popovers na tooltips ga-esi na kit (`Popover`, `SearchableSelect`, `Tooltip` adapter), ọ bụghị
+    site na panel e debere n’ọnọdụ absolute nke local state meghere
     (`tests/unit/hand-positioned-overlays.test.ts`).
-11. Na `Input` adapter, `className` na-akpụzi wrapper field; klaasị e bu n’obi maka control na-abanye na
+11. Na adapter `Input`, `className` na-ahazi ihe mkpuchi ubi; klas e zubere maka njikwa na-abanye na
     `inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. Ịgbakwunye ihuenyo
@@ -249,11 +264,11 @@ ntọala byte site na byte na mmepụta generator ya (ọrụ `test-unit`).
 
 ## 7. Ndepụta ntụaka
 
-- `src/app/globals.css` — akwa njikọ token, mgbanwe `.dark`, ndọtị OmniRoute `@layer components`
-- `packages/ui-kit/UPSTREAM.md` — commit upstream e tinyere kpọmkwem na ikike ikikere; `packages/ui-kit/PATCHES.md`
+- `src/app/globals.css` — njikọ token, mgbanwe `.dark`, ndọtị OmniRoute `@layer components`
+- `packages/ui-kit/UPSTREAM.md` — commit upstream a kpọgidere na ikike ikike ojiji; `packages/ui-kit/PATCHES.md`
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
-- `src/shared/components/index.tsx` na adapters ndị dị n’akụkụ ya; `src/shared/components/layouts/DashboardShell.tsx`,
+- `src/shared/components/index.tsx` na adapters ndị dị n'akụkụ ya; `src/shared/components/layouts/DashboardShell.tsx`,
   `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
 - `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`,
   `scripts/dev/codemod-material-icons.mjs`

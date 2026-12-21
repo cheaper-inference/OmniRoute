@@ -4,11 +4,11 @@
 
 ---
 
-> **Kaj živi kje: vsak sledeni imenik najvišje ravni in korenska datoteka z namenom ene vrstice.** Zadnja posodobitev: 2026-11-13 (OmniRoute v3.8.54)
+> **Kaj živi kje: vsak sledeni imenik najvišje ravni in korenska datoteka z namenom ene vrstice.**
 >
-> Uporabite ta zemljevid, da se poiščete po zbirki kode, nato sledite povezavam do namenskih dokumentov. Število datotek je bilo izmerjeno z `git ls-files` na zgornji datum. Spreminjajo se s skoraj vsako izdajo, zato jih obravnavajte kot redove velikosti.
+> Uporabite ta zemljevid, da se poiščete po zbirki kode, nato sledite povezavam do namenskih dokumentov. Število datotek prihaja iz `git ls-files` in se spreminja s skoraj vsako izdajo. Obravnavajte jih kot redove velikosti.
 
-## Drevo najvišje ravni
+## Drevo na najvišji ravni
 
 ```
 OmniRoute/
@@ -225,6 +225,8 @@ src/
 
 API poti sledijo `Route → CORS → Zod validation → optional auth → policy → handler`; glej [ARCHITECTURE.md](ARCHITECTURE.md) in [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Radarski zasloni so privzeto vidni. Sinhronizacija vira se začne po soglasju na zaslonu Radar ali Free Tiers. Glejte [Aktivacija radarja](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### knjižnice strežnika `src/lib/` —
 
 Približno 90 podmap in približno 90 modulov najvišje ravni. Glavne skupine:
@@ -262,7 +264,7 @@ Moduli najvišje ravni, ki jih je vredno poznati:
 
 | Pot                   | Namen                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton ( vodenje dnevnika WAL )                                                                         |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
 | `db/migrations/`      | Oštevilčene, idempotentne migracije `.sql` (236 datotek v času pisanja; `check-migration-numbering.mjs` varuje oštevilčenje) |
 | `db/migrationRunner/` | Selitveni tekač                                                                                                              |
 | `db/adapters/`        | adapterji gonilnika SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                 |
@@ -282,7 +284,7 @@ Moduli najvišje ravni, ki jih je vredno poznati:
 | `server/ws/`                                                   | Strežnik WebSocket nadzorne plošče v živo                                                                                                                  |
 | `shared/components/`                                           | Komponente nadzorne plošče in adapterji prek `packages/ui-kit` — glejte [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                               |
 | `shared/constants/`                                            | Katalog ponudnikov (`providers.ts`), strategije usmerjanja, orodja CLI, zemljevid ikon, zavrnitveni seznam glave navzgor, …                                |
-| `shared/validation/`                                           | Zod sheme in pomočniki pri preverjanju                                                                                                                     |
+| `shared/validation/`                                           | Zod schemas and validation helpers                                                                                                                         |
 | `shared/utils/`                                                | Odklopnik, preverjanje ključa API-ja, časovne omejitve pridobivanja, zastavice funkcij, …                                                                  |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Vmesna programska oprema za sprejem klepeta, omrežni pomočniki, storitve za odjemalce, kljuke React                                                        |
 
@@ -454,12 +456,13 @@ Pogosto uporabljene vstopne točke:
 | Skripta                                                             | Namen                                                                                                   |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` tekač                                                                       |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (samostojna zgradba Next.js )                                                           |
+| `build/build-next-isolated.mjs`                                     | Zgradi Next.js po izvornem preverjanju odvisnosti v `npm run build` in `npm run build:fast`             |
+| `build/colocate-standalone.mjs`                                     | Združi samostojne delavce, potem ko Next.js uspe v `npm run build`                                      |
 | `build/prepublish.ts`                                               | `npm run build:cli`: sestavi npm `dist/`                                                                |
 | `build/postinstall.mjs`                                             | kavelj npm `postinstall`                                                                                |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerira PROVIDER_REFERENCE.md)                                     |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generira `src/app/docs/lib/openapi.generated.ts`)                                      |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generira `src/app/docs/lib/openapi.generated.ts`)                                 |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ogledala dokumentov)                                                                |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                               |
 | `release/aggregate-changelog.mjs`                                   | Zloži fragmente `changelog.d/` v `CHANGELOG.md`                                                         |

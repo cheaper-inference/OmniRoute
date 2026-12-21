@@ -24,12 +24,23 @@ Obydwa akceptują do 500 wpisów po maksymalnie 200 znaków każdy (sprawdzone p
 
 Pierwszeństwo: najpierw sprawdzana jest lista odrzuconych (odrzucony wpis jest zawsze ukryty, nawet jeśli pasuje również do listy dozwolonych); gdy lista dozwolonych nie jest pusta, przetrwają tylko pasujące wpisy.
 
-## Dwa wąskie gardła, a nie jeden
+## Dwa punkty kontrolne, a nie jeden
 
-Lekcja z #6512 (filtr katalogu `hidePaidModels` -only nadal pozwala `auto/*` na przekierowanie do płatnego modelu, ponieważ pula kandydatów do kombinacji została zbudowana niezależnie) ma tu identyczne zastosowanie. Pasujący predykat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) wywoływany jest z BOTH:
+Wniosek z #6512 (sam filtr katalogu `hidePaidModels` nadal pozwalał, aby `auto/*` kierowało do
+płatnego modelu, ponieważ pula kandydatów kombinacji była tworzona niezależnie) ma tu identyczne
+zastosowanie. Predykat dopasowania `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`)
+jest wywoływany z OBU:
 
-- `src/app/api/v1/models/catalog.ts` — the `/v1/models` listing itself, at the same 5 per-source chokepoints `shouldHidePaid()` already gates (static `PROVIDER_MODELS`, synced provider rows, custom rows, alias-backed rows, managed-fallback rows).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — wywoływane z `virtualFactory.ts::buildPreparedPool`, bezpośrednio po równoważnym wywołaniu `filterPaidOnlyCandidates()`, więc odrzucony model również nigdy nie może zostać wybrany do puli kandydatów `auto/*`.
+- `src/app/api/v1/models/catalog.ts` — samo zestawienie `/v1/models`, w tych samych 5 punktach
+  kontrolnych dla poszczególnych źródeł, które już obsługuje `shouldHidePaid()` (statyczne
+  `PROVIDER_MODELS`, zsynchronizowane wiersze dostawców, wiersze niestandardowe, wiersze oparte na
+  aliasach, wiersze zarządzanych mechanizmów awaryjnych), a także pętla natywnych dla Codexu
+  identyfikatorów bez prefiksu (`CODEX_NATIVE_UNPREFIXED_MODELS`) oraz wiersze czatu z katalogu
+  na żywo OpenRouter (#20970).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` —
+  wywoływana z `virtualFactory.ts::buildPreparedPool`, bezpośrednio po równoważnym wywołaniu
+  `filterPaidOnlyCandidates()`, dzięki czemu odrzucony model nigdy nie może zostać wybrany do puli
+  kandydatów `auto/*`.
 
 ## Co to jest filtr NOT
 
@@ -48,3 +59,21 @@ Podobnie jak powyższe listy, zmienia tylko reklamę:
 - jawny identyfikator `provider/model` nadal jest wysyłany, a `GET /v1/models/{id}` nadal go rozwiązuje;
 - katalog deski rozdzielczej (`GET /api/models/catalog`, używany przez osoby poszukujące modeli) nie jest zawężony;
 - nie jest ona odzwierciedlana w pulach kandydatów `auto/*`, więc kombinacje `auto/*` zachowują pełną pulę.
+
+## Lean catalog (`leanCatalog`)
+
+Trzeci opcjonalny przełącznik logiczny, domyślnie ustawiony na `false`, przeznaczony dla klientów, które nie radzą sobie z długą listą `/v1/models`
+pełną syntetycznych wariantów (#9418, #13562). Jeden przełącznik obejmuje wyłącznie publiczne wyświetlanie:
+
+- `hideAutoCombos` — wbudowane kombinacje `auto/*` nie są reklamowane;
+- `hideNoThinkVariants` — duplikaty `no-think/*` nie są reklamowane;
+- brak wariantów z przyrostkiem poziomu rozumowania (`-low` / `-medium` / `-high`), taki sam efekt jak w przypadku
+  `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- tylko kanoniczne prefiksy — każdy model jest wyświetlany raz pod prawdziwym identyfikatorem dostawcy zamiast
+  dwukrotnie (alias + kanoniczny). Jawne zapytanie `?prefix=alias|canonical|dual` ma nadal pierwszeństwo.
+
+Własne kombinacje pozostają na liście. Włącz tę opcję w **Ustawienia → Routing → Lista modeli API** albo za pomocą
+`PATCH /api/settings {"leanCatalog": true}`.
+
+Podobnie jak inne listy na tej stronie, zmienia ona tylko sposób reklamowania: każdy ukryty identyfikator nadal jest obsługiwany po
+jawnym przesłaniu, a katalog pulpitu (`GET /api/models/catalog`) nie jest zawężany.

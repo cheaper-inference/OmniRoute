@@ -10,14 +10,15 @@
 
 import { spawn } from "child_process";
 import type { ChildProcess } from "child_process";
-import { writeFile, readFile } from "fs/promises";
+import { writeFile, readFile, mkdir, realpath } from "fs/promises";
 import { rmSync } from "fs";
-import { join } from "path";
+import { dirname, join } from "path";
 import { tmpdir } from "os";
 import { randomUUID, createHash } from "crypto";
 import { logger } from "../../../open-sse/utils/logger.ts";
 import type { PluginManifestWithDefaults, Permission } from "./manifest";
 import type { Plugin, PluginContext, PluginResult } from "./index";
+import { buildPermissionModelArgs } from "./permissionModel";
 
 const log = logger("PLUGIN_LOADER");
 
@@ -58,9 +59,25 @@ export interface LoadedPlugin {
 }
 
 export interface LoadPluginOptions {
+  /** Run the plugin host under the Node.js permission model (PLUGIN_PERMISSION_MODEL_ENABLED).
+   *  Off when omitted: the host is spawned exactly as without the flag. */
+  permissionModel?: boolean;
+  /** Directory the plugin may read under the permission model (default: the entry's dir). */
+  pluginDir?: string;
+  /** Plugin data directory, opened by `file-read` / `file-write` under the permission model. */
+  dataDir?: string;
+
   /** Per-call IPC hook timeout in ms. Defaults to DEFAULT_HOOK_TIMEOUT (10s); injectable
    *  so tests can exercise the timeout paths without waiting out the production value. */
   hookTimeoutMs?: number;
+  /** Called once when the plugin process ends without cleanup() (crash, or the kill after a
+   *  blocking-hook timeout). The loader never respawns it: the caller decides what to do. */
+  onUnexpectedExit?: (info: { name: string; code: number | null }) => void;
+
+  /** This plugin's current config, read on every hook call and exposed as `ctx.config`.
+   *  It is added at this plugin's own IPC boundary because the hook context is shared
+   *  between plugins and the config may hold secrets. */
+  getConfig?: () => Record<string, unknown>;
 }
 
 /**
@@ -164,6 +181,19 @@ const exports = plugin.default || plugin;
 // Send ready signal
 process.send({ type: "ready", hooks: Object.keys(exports).filter(k => typeof exports[k] === "function") });
 
+// A plugin may write to ctx.metadata without returning it, and that write only exists on
+// this side of IPC. Send it back with the result. Metadata that cannot be serialized is
+// left out, so it can never cost the plugin its own result (such as a block).
+function withMetadata(result, metadata) {
+  if (result !== undefined && result !== null && typeof result !== "object") return result;
+  try {
+    if (!metadata || Object.keys(JSON.parse(JSON.stringify(metadata))).length === 0) return result;
+  } catch {
+    return result;
+  }
+  return { ...result, metadata: { ...metadata, ...result?.metadata } };
+}
+
 // Handle messages from parent
 process.on("message", async (msg) => {
   if (msg.type === "call") {
@@ -173,10 +203,19 @@ process.on("message", async (msg) => {
         process.send({ type: "result", id: msg.id, error: "Hook not found" });
         return;
       }
-      const result = await handler(msg.payload);
-      process.send({ type: "result", id: msg.id, result });
+      const ctx = msg.config && msg.payload ? { ...msg.payload, config: msg.config } : msg.payload;
+      // onResponse / onError are documented as (ctx, response) and (ctx, error); both
+      // values are also on ctx for plugins that only take the context.
+      const second =
+        msg.hook === "onResponse" ? ctx.response : msg.hook === "onError" ? ctx.error : undefined;
+      const result = await handler(ctx, second);
+      process.send({
+        type: "result",
+        id: msg.id,
+        result: msg.hook === "onRequest" ? withMetadata(result, ctx?.metadata) : result,
+      });
     } catch (err) {
-      process.send({ type: "result", id: msg.id, error: err.message });
+      process.send({ type: "result", id: msg.id, error: err?.message ?? String(err) });
     }
   }
 });
@@ -245,7 +284,21 @@ export async function loadPlugin(
     PLUGIN_NAME: manifest.name,
   };
 
-  const child = spawn(process.execPath, ["--no-warnings", hostScriptPath, entryPoint], {
+  // Opt-in sandbox: with the flag off the argv below is exactly ["--no-warnings", host, entry].
+  let permissionArgs: string[] = [];
+  if (options.permissionModel === true) {
+    try {
+      const sandbox = await preparePermissionModel(hostScriptPath, entryPoint, manifest, options);
+      permissionArgs = sandbox.args;
+      env.PLUGIN_DATA_DIR = sandbox.dataDir;
+    } catch (err) {
+      removeHostScript(hostScriptPath);
+      throw err;
+    }
+  }
+
+  const hostArgs = ["--no-warnings", ...permissionArgs, hostScriptPath, entryPoint];
+  const child = spawn(process.execPath, hostArgs, {
     windowsHide: true,
     env,
     // #8395: stdout/stderr must be piped (not "ignore") so the plugin's own
@@ -268,6 +321,10 @@ export async function loadPlugin(
     }
   > = new Map();
   let callCounter = 0;
+  // The process is gone for good (no respawn). Calls then fail at once instead of waiting
+  // out the hook timeout on a channel nobody reads.
+  let exited = false;
+  let closing = false;
 
   child.on(
     "message",
@@ -294,7 +351,12 @@ export async function loadPlugin(
   });
 
   child.on("exit", (code) => {
+    exited = true;
     log.info("loader.process_exit", { name: manifest.name, code });
+    if (!closing) {
+      log.error("plugin.process_dead", { name: manifest.name, code });
+      options.onUnexpectedExit?.({ name: manifest.name, code });
+    }
     for (const [, pending] of pendingCalls) {
       clearTimeout(pending.timer);
       pending.reject(new Error(`Plugin process exited with code ${code}`));
@@ -303,9 +365,23 @@ export async function loadPlugin(
     removeHostScript(hostScriptPath);
   });
 
+  // A config read failure must not skip the hook: a blocking plugin still has to run.
+  const readConfig = (): Record<string, unknown> | undefined => {
+    try {
+      return options.getConfig?.();
+    } catch (err: unknown) {
+      log.error("plugin.config_read_error", {
+        name: manifest.name,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return undefined;
+    }
+  };
+
   // Call a hook in the child process with a timeout. Blocking/lifecycle hooks escalate
   // SIGTERM → SIGKILL on timeout; NOTIFICATION_HOOKS only drop the pending call.
   const callHook = (hook: string, payload: unknown, timeout = hookTimeoutMs): Promise<unknown> => {
+    if (exited) return Promise.reject(new Error(`Plugin process is not running (hook '${hook}')`));
     return new Promise((resolve, reject) => {
       const id = String(++callCounter);
       const timer = setTimeout(() => {
@@ -330,7 +406,7 @@ export async function loadPlugin(
       }, timeout);
 
       pendingCalls.set(id, { resolve, reject, timer });
-      child.send({ type: "call", id, hook, payload });
+      child.send({ type: "call", id, hook, payload, config: readConfig() });
     });
   };
 
@@ -361,7 +437,9 @@ export async function loadPlugin(
   if (manifest.hooks.onResponse) {
     plugin.onResponse = async (ctx: PluginContext, response: unknown): Promise<unknown | void> => {
       try {
-        return await callHook("onResponse", { ctx, response });
+        // The hook registry passes one payload with the response already on it.
+        const value = response ?? (ctx as PluginContext & { response?: unknown }).response;
+        return await callHook("onResponse", { ...ctx, response: value });
       } catch (err: unknown) {
         log.error("plugin.onResponse_error", {
           name: manifest.name,
@@ -375,7 +453,13 @@ export async function loadPlugin(
   if (manifest.hooks.onError) {
     plugin.onError = async (ctx: PluginContext, error: Error): Promise<unknown | void> => {
       try {
-        return await callHook("onError", { ctx, error: error.message });
+        // Same single-payload shape as onResponse. An Error does not survive IPC's JSON
+        // serialization, so send its fields.
+        const thrown = error ?? (ctx as PluginContext & { error?: Error }).error;
+        return await callHook("onError", {
+          ...ctx,
+          error: { name: thrown?.name, message: thrown?.message },
+        });
       } catch (err: unknown) {
         log.error("plugin.onError_error", {
           name: manifest.name,
@@ -424,6 +508,7 @@ export async function loadPlugin(
   });
 
   const cleanup = () => {
+    closing = true;
     child.kill("SIGTERM");
     // Escalate to SIGKILL after grace period
     escalateToSigkill(child);
@@ -432,6 +517,34 @@ export async function loadPlugin(
   };
 
   return { name: manifest.name, manifest, plugin, cleanup };
+}
+
+/**
+ * Resolve the Node.js permission-model flags for one plugin host. Paths are canonicalized
+ * because the permission model checks real paths; the data directory is created only when
+ * the manifest declares a permission that opens it.
+ */
+async function preparePermissionModel(
+  hostScriptPath: string,
+  entryPoint: string,
+  manifest: PluginManifestWithDefaults,
+  options: LoadPluginOptions
+): Promise<{ args: string[]; dataDir: string }> {
+  const permissions = manifest.requires.permissions;
+  const pluginDir = await realpath(options.pluginDir ?? dirname(entryPoint));
+  let dataDir = options.dataDir ?? join(pluginDir, "data");
+  if (permissions.includes("file-write") || permissions.includes("file-read")) {
+    await mkdir(dataDir, { recursive: true });
+    dataDir = await realpath(dataDir);
+  }
+  const args = buildPermissionModelArgs({
+    hostScriptPath: await realpath(hostScriptPath),
+    pluginDir,
+    dataDir,
+    permissions,
+  });
+  log.info("loader.permission_model", { name: manifest.name, args });
+  return { args, dataDir };
 }
 
 /**

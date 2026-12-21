@@ -16,254 +16,650 @@ va vositalarga bogʻliq boʻlmagan takrorlash rejasi uchun
 
 ---
 
-## Darvoza inventarizatsiyasi va ijro profillari
+## Gate inventari va bajarilish profillari
 
-### Nomzodni qabul qilish
+### Nomzodlarni qabul qilish
 
-CI va Quality Gates ish oqimlarining har biri barqaror hukm chiqaradi: `Gate / CI` va `Gate / Quality`. Ularning versiyali qabul siyosati talab qilinadigan yoki maslahat sifatida har bir yuqoridagi ishni sanab o'tadi. Tegishli talab qilinadigan ish muvaffaqiyatli bo'lishi kerak: etishmayotgan, bekor qilingan, o'tkazib yuborilgan, kutilayotgan va noma'lum natijalar PASS o'rnatolmaydi. Faqat hujjatlar yoki faqat kataloglar uchun toʻgʻri tasniflash kodlar qatorini qoʻllanilmaydigan qilib qoʻyishi mumkin; PR loyihasi qabul qilingan nomzod emas. `hotfix` yorlig'i dalillardan voz kechmaydi.
+CI va Quality Gates workflow'larining har biri barqaror xulosa chiqaradi: `Gate / CI` va
+`Gate / Quality`. Ularning versiyalangan qabul qilish siyosati barcha yuqori darajadagi
+job'larni majburiy yoki tavsiyaviy sifatida sanab chiqadi. Qo‘llaniladigan majburiy job
+muvaffaqiyatli yakunlanishi kerak: mavjud bo‘lmagan, bekor qilingan, o‘tkazib yuborilgan,
+kutilayotgan va noma’lum natijalar PASS holatini belgilay olmaydi. Yaroqli faqat hujjatlar
+yoki katalogga tegishli tasnif kod yo‘nalishini qo‘llanilmaydigan qilishi mumkin;
+kodsiz PR esa uning o‘rniga `test-doc-pinned` job'iga ( `pr-without-code` sharti bilan)
+majbur bo‘ladi; draft PR qabul qilingan nomzod hisoblanmaydi. `hotfix` yorlig‘i dalillarni
+bekor qilmaydi.
 
-Ikkala ish oqimi ham PRs main/release shoxlariga qamrab oladi, `main` ga surish, qo'lda jo'natish va guruh hodisalarini birlashtirish. Push, jo'natish va birlashtirish guruhlari to'liq tanlovni ishga tushiradi. `release/**` ga surish ularni boshlamaydi (2026-10-18): har bir o‘zgarish allaqachon matritsani o‘z PR -da ishga tushirgan va birlashtirilgan kombinatsiya Release-Greenning ishi (`docs/ops/RUNNER_BOX.md` → Hosted lane). Forks va birlashma guruhlari, aks holda o'z-o'zidan joylashtirilgan yuguruvchilarni tanlaydigan ishlar uchun joylashtirilgan yuguruvchilardan foydalanadi; ishga tushirishdan oldin etarli darajada sig'im tekshirilishi kerak.
+Har ikkala workflow ham main/release branch'lariga yo‘naltirilgan PR'larni, `main` ga
+push'larni, qo‘lda dispatch qilishni va merge-group hodisalarini qamrab oladi. Push,
+dispatch va merge-group to‘liq tanlovni ishga tushiradi. `release/**` ga push'lar ularni
+ishga tushirmaydi (2026-10-18): har bir o‘zgarish o‘z PR'ida matritsani allaqachon ishga
+tushirgan, birlashtirilgan kombinatsiya esa Release-Green'ning vazifasidir
+(`docs/ops/RUNNER_BOX.md` → Hosted lane). Fork'lar va merge group'lar odatda self-hosted
+runner'larni tanlaydigan job'lar uchun hosted runner'lardan foydalanadi; rollout'dan oldin
+yetarli hosted sig‘imi tekshirilishi kerak.
 
-Oddiy PR tezkor tanlovni boshqaradi. Qabul qilish siyosatining `full-code` va `full-code-e2e` qatorlari (E2E, integratsiya, paket artefakti, Electron smoke, Bun SQLite, ekotizim va protokol mijozlari) faqat Mergify navbat qoralamasida yoki to‘liq ishga tushiriladi: `gh workflow run ci.yml --ref <branch>`.
+Oddiy PR tezkor tanlovni ishga tushiradi. Qabul qilish siyosatining `full-code` yo‘nalishlari
+(package artifact, Electron smoke, Bun SQLite, ecosystem va protocol clients) faqat Mergify
+queue draft'ida yoki to‘liq ishga tushirishda bajariladi:
+`gh workflow run ci.yml --ref <branch>`. Integratsiya to‘plami (`test-integration`, ikki
+shard) bu yo‘nalishlarni 2026-11-28 da tark etdi va kodli har bir tayyor PR'da ishlaydi:
+u faqat omni-queue batch'ida ishlagan paytda integratsiya testini buzgan PR o‘zida yashil,
+batch'da esa qizil bo‘lgan.
 
-Har bir JSON kvitansiyasi tekshirilgan SHA, ish jarayonining bajarilishini va urinishlarini aniqlaydi. CLI checkout/event SHA mos kelmasligini rad etadi. Ish jarayoni testlari siyosat a'zoligini hukm ishining `needs` ro'yxatiga bog'laydi, shuning uchun yangi yoki olib tashlangan qator jimgina yo'qolib qolmaydi. Kvitansiyalar nashr, tarqatish yoki mavjud maslahat skanerining ichki qismlarini emas, balki o'zlarining ish jarayonini qamrab oladi. Filial qoidalarida ikkala chek nomini faollashtirish alohida ma'muriy o'zgarish hisoblanadi; bu ishlarni qo'shishning o'zi filialni himoya qilmaydi.
+Browser E2E (`test-e2e`, to‘qqizta shard, `e2e-surface` sharti) xuddi shu sabab bilan
+2026-11-29 da bu yo‘nalishlarni tark etdi: #21442 dashboard modalini o‘zgartirdi, o‘zining
+CI'ida E2E'ni o‘tkazib yubordi va omni-queue batch'ida spesifikatsiya bajarilmadi. To‘liq
+ishga tushirish tests-only bo‘lmagan kodli har bir diff uchun uni baribir ishga tushiradi.
+Tayyor PR uni ishga tushiradi va `Gate / CI` uni talab qiladi, agar diff E2E surface'iga
+tegsa; boshqa PR'lar uni o‘tkazib yuboradi. Surface bitta klassifikator chiqishidir,
+`e2eSurface` (`scripts/quality/classify-pr-changes.mjs` ichidagi `touchesE2eSurface()`),
+u ham job'ning `if` qismi, ham qabul qilish sharti tomonidan o‘qiladi. U PR base tipining
+ustiga nimalarni o‘zgartirganini o‘qiydi: run checkout qiladigan merge commit fayllari,
+uning birinchi parent'iga nisbatan (`scripts/quality/pr-merge-files.mjs`, `--e2e-surface-from`
+bilan uzatiladi). Boshqa flag'lar `base.sha..head.sha` ni o‘qiydi, PR o‘z base'idan ortda
+qolganida esa bu diff branch nuqtasidan beri base nimalarni o‘zgartirganini teskari tartibda
+ham ko‘rsatadi (#21344, 103 ta commit ortda: 8 taga qarshi 333 ta fayl). Merge commit
+ro‘yxatini o‘qib bo‘lmasa, `e2eSurface` `true` bo‘ladi. Surface quyidagilardan iborat:
 
-### Navbatni birlashtirish
+- interfeys: `ui` o‘zgarish domeni (`src/app/(dashboard)/**` va
+  `src/shared/components/**`), `src/app/api/**` siz va route handler'larsiz qolgan
+  `src/app/**` ning qolgan qismi (dashboard tashqarisidagi sahifalar, layout'lar,
+  `globals.css`, xato sahifalari) hamda vendor qilingan kit `packages/ui-kit/**`; har bir
+  holatda ularning testlari va hujjatlarisiz;
+- har bir sahifa o‘tadigan entry'lar: `src/proxy.ts` va `src/server/authz/**`
+  (authz pipeline har bir sahifaga, jumladan `/login` ga kirishni belgilaydi), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (`next`, `react` yoki `@playwright/test` ning
+  yangilanishi app'ni yoki to‘plamning o‘z runner'ini o‘zgartiradi), `src/i18n/request.ts`
+  va `src/i18n/routeNamespaces.generated.json`; ularning testlari va hujjatlarisiz;
+- to‘plamning o‘z fayllari: `tests/e2e/**`, undagi `*.test.*` fayllarisiz (`ecosystem`,
+  `protocol-clients` va `system-failover` boshqa job'larga tegishli; Playwright'ning
+  `testMatch` qiymati `**/*.spec.ts`, shuning uchun hisobga olinadigani spec'lar va ular
+  import qiladigan yonidagi modullardir), `playwright.config.*`,
+  `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` va `scripts/dev/run-next-playwright.mjs` (serverni
+  Playwright ishga tushiradi).
 
-`queue` yorlig'i birlashtirish navbatiga PR yuboradi (`.mergify.yml`). Birlashtirish `mergify/merge-queue/` filialida PR qoralamasini ochadi, CI u yerda to‘liq tanlovni ishga tushiradi va `Gate / CI`, `Gate / Quality` va `Merge integrity (changelog + generated skills)` o‘tganda asl PR birlashadi.
+Ataylab chiqarib tashlanganlar, shuning uchun bunday PR omni-queue batch'ida E2E
+spec'larini baribir birinchi bo‘lib bajara oladi:
 
-Mergify o'zining navbat xulosasini qoralama tavsifiga yozadi va boshqa ilovalar ham uni tahrirlashi mumkin. Bunday qoralamadagi `pull_request` `edited` hodisasi oʻzining parallellik guruhini (`-queue-edit-<run_id>`) oladi, shuning uchun u qoralamaning haqiqiy ishini bekor qila olmaydi va u darvoza va matritsani oʻtkazib yuboradi. Faqat `Merge integrity` hali ham ishlaydi. O'tkazib yuborilgan darvoza vazifasi boshqa chek nomiga ega, chunki Mergify o'tkazib yuborilgan `Gate / CI` muvaffaqiyatsiz tekshiruv sifatida o'qiydi va PR navbatdan chiqaradi.
+- faqat `package.json`: uning script'lari tez-tez o‘zgaradi va app'ni o‘zgartirmaydi
+  (dependency bump `package-lock.json` ni ham o‘zgartiradi, u esa hisobga olinadi);
+- `public/**`: server qanday bo‘lsa, shunday taqdim etadigan statik fayllar;
+- `src/i18n/messages/**`: faqat katalogga oid diff kod hisoblanmaydi, shuning uchun E2E
+  job'iga kerak bo‘ladigan build u uchun ishlamaydi va tarjima to‘lqini release'ga tegishli;
+- o‘sha path'lar tashqarisidagi umumiy hook'lar va store'lar: import grafigisiz ularni
+  ajratib turadigan path prefiksi mavjud emas;
+- backend kodi: `src/app/api/**` va `src/app/**` ostidagi boshqa barcha Next route handler'lari
+  (`route.ts`, `.tsx`, `.js`, `.mjs`), masalan, `src/app/a2a/route.ts` va
+  `src/app/healthz/route.ts`. `src/app/(dashboard)/**` ichidagi handler `ui` domenida
+  qoladi.
 
-O'chirishdan so'ng, surish har doim ham PR talab qilmaydi. Bunga `@mergifyio queue` izoh qoldiring.
+Ushbu shart sababli `Gate / CI` dan oldin to‘qqizta shard'ni topshirishi kerak bo‘lgan
+PR'lar, surface'dagi feature PR'laridan tashqari:
 
-### Qabul qilish reduktorida saqlangan dalillar
+- draft holatidan chiqqach `main` ga yo‘naltiriladigan release PR: uning merge commit'i
+  butun siklni o‘z ichiga oladi;
+- sync-back PR'lar (`main` ni keyingi `release/vX.Y.Z` ga birlashtiradiganlar), ularning
+  merge'i interfeys faylini yoki yuqoridagi entry'lardan birini olib kirsa;
+- `config/quality/e2e-timings.json` ni o‘zgartiradigan `chore/derived-refresh` dagi
+  robot PR.
 
-`scripts/quality/validate-release-acceptance.mjs` taqdim etilgan rejani va uning manifestlarini kamaytiradi; bu reja to'liq chiqarish quvurini qamrab olishini aniqlamaydi. Uning hisobotlarida `releaseAcceptance: false` aniq belgilangan, hatto bu reja `VERIFIED` bo'lsa ham. `release-acceptance.yml` ish jarayoni hali ham haqiqiy tuzilish, paket, yuklash yoki reklama kvitantsiyalaridan emas, balki soya qurilmalaridan foydalanadi.
+Har bir JSON receipt checkout qilingan SHA, workflow run va attempt'ni aniqlaydi.
+CLI checkout/event SHA mos kelmasa, rad etadi. Workflow test'lari siyosatga a’zolikni
+verdict job'ining `needs` ro‘yxatiga bog‘laydi, shunda yangi yoki olib tashlangan yo‘nalish
+sezdirmasdan yo‘qolib qolmaydi. Receipt'lar publication, deployment yoki mavjud
+tavsiyaviy scanner'ning ichki qismlarini emas, o‘z workflow'ini qamrab oladi. Branch
+qoidalarida ikkala check nomini faollashtirish alohida ma’muriy o‘zgarishdir; bu job'larni
+qo‘shishning o‘zi branch'ni himoya qilmaydi.
 
-CLI saqlangan dalillarni tekshirish uchun `--evidence-root` talab qiladi. Fayllar `<evidence-root>/<artifact_id>/<member>` sifatida hal qilinadi va SHA-256 sifatida xeshlanadi. Dalilsiz PASS yozuvi, etishmayotgan yoki o'zgartirilgan fayl, xavfli yo'l yoki symlink tekshirishni oldini oladi. Yo'qolgan fayllar bo'sh muvaffaqiyatli jurnallarga teng emas. Mavjud SHA/run/attempt tekshiruvlari mustaqil bo'lib qoladi: mos baytlar eskirgan chekni qutqara olmaydi. Fayl yaxlitligi ijro haqiqiyligi yoki artefaktni reklama qilishning isboti emas.
+### Merge queue
 
-### Statik skanerlash inventar
+> **2026-11-19: Mergify merge navbati bekor qilindi** (egasining qarori). `.mergify.yml` endi
+> navbatni belgilamaydi va pull request'ni birlashtiruvchi yoki qayta yozuvchi Mergify
+> buyruqlarini rad etadi. Release PR'lari omni-queue live rejimida ishlay boshlaguniga qadar
+> "Require green gates on the active release" repozitoriy qoidalar to‘plami (`Gate / CI` +
+> `Gate / Quality`) asosida qo‘lda birlashtiriladi, undan keyin esa omni-queue orqali
+> birlashtiriladi ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Quyida tasvirlangan Mergify draft'larini
+> qayta ishlash jarayoni hali ham `ci.yml` va `quality.yml` fayllarida mavjud, biroq endi
+> Mergify draft'i ochilmaydi.
 
-Versiyalangan npm-taxallus inventarizatsiyasi va statik-skanerli aʼzolik `config/quality/gate-manifest.json` da mavjud. Skript nomlarini va `package.json` qarshi aniq buyruqlarni tekshirish uchun `npm run check:gate-manifest` ishga tushiring; qo'shimchalar, olib tashlashlar va buyruqlar drifti ham mahalliy kancada, ham CI da o'zgartirish-klassifikatsiya ishlarida muvaffaqiyatsizlikka uchraydi. Taxallus ish jarayoni ishi, matritsa namunasi yoki sinov ishi emas: bu hisoblar bir-birini almashtirib bo'lmaydigan qilib ko'rsatilmasligi kerak.
+`queue` yorlig‘i PR'ni Mergify navbatiga (`.mergify.yml`) yuboradi. Mergify
+`mergify/merge-queue/` branch'ida draft PR ochadi, CI u yerda to‘liq tanlovni ishga tushiradi
+va original PR `Gate / CI`, `Gate / Quality` hamda `Merge integrity (changelog + generated skills)`
+tekshiruvlaridan o‘tgach birlashtiriladi.
 
-Tanlangan taxalluslarni bajarmasdan tekshirish uchun `npm run quality:scan -- --list` yoki `npm run quality:scan:fast -- --list` foydalaning. Yuguruvchi npm kirish nuqtasini chaqiradi, shuning uchun uning ish vaqti (sozlangan joyda Bun bilan birga) saqlanib qoladi. Manifest ushbu profillardan tashqaridagi taxalluslarni alohida chaqirilganidek yozadi va faqat o'qish uchun skanerlash profillarida texnik xizmat ko'rsatish buyruqlari taqiqlanadi.
+Navbatdan chiqarilgandan keyin push har doim ham PR'ni navbatga qaytarmaydi. Unga
+`@mergifyio queue` kommentariyasini qoldiring.
 
-Bu profillar faqat statik skanerlashni qamrab oladi. Ular mahsulot sinovlari, qamrovi, qadoqlanishi, tashqi tekshiruvlari yoki nomzodning to'liq relizlar qabul qilinishini tasdiqlamaydi. Ish oqimini qabul qilish bog'langan `config/quality/admission-policy.json` va `scripts/quality/admission-verdict.mjs` dan foydalanadi. Reliz-kuzatuvchi profillari alohida qoladi; ularning amaldagi cheklari va kvitansiyalarini mustaqil ravishda tekshirish. To'liq kuzatuvchining statik buyruqlari `config/quality/release-green-static-profile.json` da e'lon qilinadi, jumladan `audit:deps`, mutatsiya testini tanlash va tarjima tekshiruvlari. Yuklovchi package.json va modellashtirilgan CI/Quality deklaratsiyalariga qarshi npm buyruqlarini tasdiqlaydi; u argument sifatida qobiq tokenlarini bajarish o'rniga driftni rad etadi. Kerakli skaner SKIP/INCOMPLETE chiqishi PASS o'rnatolmaydi. Profil o'zining tashqi istisnolarini qayd qiladi va joylashtirilgan qamrov, test matritsalari, paket yoki tarqatish dalillarini almashtirmaydi. Quyidagi nasriy inventar ma'lumotnoma bo'lib, darvoza haqiqatan ham yugurganligini tasdiqlovchi dalil emas.
+### PR sarlavhasi/tanasi tahrirlari va yo‘naltirishlar
 
-Skriptlar `scripts/check/` (politika eshiklari) va `scripts/quality/` (ratchet engine) ostida yashaydi. Haqiqatning CI manbai `.github/workflows/ci.yml` dir.
+`ci.yml`, `quality.yml` va `api-route-typecheck.yml` GitHub ikki xil holat uchun yuboradigan
+`pull_request` `edited` hodisasini tinglaydi:
 
-### PR fast-path (`quality.yml`) ni chiqaring
+- **Base o‘zgarishi** (har bir release-freeze dagi kabi, qayta yo‘naltirish). Hodisa
+  `changes.base` qiymatini o‘z ichiga oladi. Ishga tushirish yangi base'dagi head'ni
+  `synchronize` hodisasidagi kabi umumiy parallel ishlash guruhida tekshiradi, shu sababli
+  eski base'dagi eskirgan ishni bekor qiladi.
+- **Sarlavha yoki tana tahriri** (`changes.title` yoki `changes.body`, `changes.base` yo‘q).
+  Botlar har bir pull request uchun bir nechtasini amalga oshiradi: Mergify navbat xulosasini
+  o‘z draft'lariga yozadi, CodeRabbit o‘z xulosasini, Blacksmith ilovasi esa footer'ini qo‘shadi.
+  Bunday ish o‘zining parallel ishlash guruhini (`-metadata-edit-<run_id>`) oladi, shu sababli
+  ayni head'dagi haqiqiy ishni bekor qila olmaydi va `Merge integrity` bilan birga barcha
+  job'lar o‘tkazib yuboriladi. Ish `skipped` holatida yakunlanadi.
 
-`.github/workflows/quality.yml` main/release PRs bo'yicha CI to'ldiradi, `main` ga suradi, guruhlarni jo'natadi va birlashtiradi. PRs yo'l bilan filtrlangan tezkor tekshiruvlardan foydalaning. Doimiy o'chirilgan dublikat o'chirildi; haqiqiy build/package/boot tekshiruvlari CI ichida qoladi. Birlik to'plami va vitest faqat CI (`Unit Tests (N/8)` va `Vitest`) da ishlaydi.
+Na o‘zgarish nomlangan `edited` hodisasi hammasini ishga tushiradi.
 
-| Ish                                              | Qo'llash doirasi                                                                                                                                          | Bloklash                  |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs va docs-all                                                                                                                  | Ha                        |
-| `Fast Quality Gates`                             | PRs kodi; statik tekshiruvlar, tip tekshiruvi, asboblar panelidagi tip tekshiruvi, ta'sirlangan birlik testlari, unutilgan birodarlar testlari (maslahat) |
-| `No new ESLint warnings`                         | PRs kodi; bostirishdan xabardor tuklar himoyasi                                                                                                           | Ha, shu jumladan vilkalar |
-| `Merge integrity (changelog + generated skills)` | Loyihadan tashqari PRs; o'zgarishlar jurnali va yaratilgan mahorat sinxronlashi                                                                           | Ha, shu jumladan vilkalar |
+O‘tkazib yuborilgan job uning baholanmagan `name:` ifodasi bilan nomlanadi, shuning uchun
+iste'molchi nomi orqali o‘qiydigan har bir tekshiruvga ega job (`Gate / CI`, `Gate / Quality`,
+`Merge integrity (changelog + generated skills)`, `API Route Typecheck`) ifodaviy nomga ega.
+Shunda tahrirlash ishining o‘tkazib yuborilgan job'i hech qachon talab qilingan nomni olmaydi
+va haqiqiy ishning tekshiruvi branch qoidalari, Mergify va omni-queue uchun shu nomdagi eng
+yangi tekshiruv bo‘lib qoladi. Talab qilingan nomga ega o‘tkazib yuborilgan tekshiruv branch
+qoidalariga o‘tgan, Mergify'ga esa muvaffaqiyatsiz deb ko‘rinadi; shu sababli #18961
+(2026-11-04) holatlaridan birida navbatdan chiqarilgan.
+omni-queue `skipped` holatida yakunlangan ishning o‘sha head'dagi haqiqiy ishlar o‘rnini
+bosishiga yo‘l qo‘ymaydi ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Bu shartnoma `tests/unit/ci-mergify-candidate.test.mjs` va
+`tests/unit/merge-queue/workflows.test.mjs` orqali mustahkamlangan.
 
-#### Unutilgan aka-uka testlari hisoboti
+### Qabul qilish reduktorida saqlanadigan dalillar
 
-`npm run check:forgotten-sibling-tests` `Fast Quality Gates` ning maslahat qadami sifatida ishlaydi va test-ta'sir xaritasi orqasida import hal qiluvchidan qayta foydalanadi. Har bir o'zgartirilgan ishlab chiqarish moduli uchun nomzod testi tortishish so'rovi farqida yo'q bo'lganda, u deterministik `changed module/symbol -> static consumer -> candidate sibling test` zanjirlari haqida xabar beradi. Markdown xulosasi va JSON natijasi har qanday blokirovkadan oldin kalibrlash uchun `forgotten-sibling-tests` ish oqimi artefakti sifatida saqlanadi.
+`scripts/quality/validate-release-acceptance.mjs` berilgan reja va uning manifestlarini
+qisqartiradi; u reja to‘liq release pipeline'ini qamrab olishini tasdiqlamaydi.
+Uning hisobotlari, hatto reja `VERIFIED` bo‘lsa ham, `releaseAcceptance: false` qiymatini
+aniq o‘rnatadi. `release-acceptance.yml` workflow'i hali ham haqiqiy build, package, boot yoki
+promotion receipt'lari o‘rniga shadow fixture'lardan foydalanadi.
 
-Barrel reeksport va dinamik import faqat rezolyutsiya diagnostikasi; ular hech qachon blokirovka qiluvchi topilma yaratmaydilar. Ko'rib chiqilgan istisnolar `config/quality/forgotten-sibling-allowlist.json` yashaydi. Har bir yozuv iste'molchi va nomzod testini nomlashi, ma'lum bir mantiqiy asosni keltirishi va GitHub muammosi yoki tortishish so'rovini bog'lashi kerak. Noto'g'ri kiritilgan yozuvlar yopilmadi. Istisnolar o'chirilgan nomzod testini yoki `.skip`/`.todo` qo'shadigan farqni bostira olmaydi; tasdiqlashni zaiflashtirish va boshqa niqoblash mustaqil ravishda blokirovka qiluvchi `check:test-masking` darvozasiga tegishli bo'lib qoladi.
+CLI saqlangan dalillarni tekshirish uchun `--evidence-root` talab qiladi. Fayllar
+`<evidence-root>/<artifact_id>/<member>` sifatida yechiladi va SHA-256 bilan xeshlanadi.
+Dalilsiz PASS yozuvi, yo‘qolgan yoki o‘zgartirilgan fayl, xavfsiz bo‘lmagan yo‘l yoki symlink
+tekshirishga to‘sqinlik qiladi. Yo‘qolgan fayllar bo‘sh muvaffaqiyatli log'larga teng emas.
+Mavjud SHA/run/attempt tekshiruvlari mustaqil bo‘lib qoladi: mos baytlar eskirgan receipt'ni
+qutqara olmaydi. Fayl yaxlitligi bajarilish haqiqiyligi yoki artifact promotion'ining isboti
+emas.
 
-### Lavozim: `lint`
+### Statik skan inventari
 
-Har bir PR dan `main` ishlaydi. Bloklar muvaffaqiyatsizlikka uchraganida birlashadi.
+Versiyalangan npm-alias inventari va statik skan a'zoligi
+`config/quality/gate-manifest.json` faylida joylashgan. `npm run check:gate-manifest` buyrug‘ini
+ishga tushirib, script nomlari va aniq buyruqlarni `package.json` bilan tekshiring; qo‘shishlar,
+olib tashlashlar va buyruqdagi o‘zgarishlar ham lokal hook'ni, ham CI'dagi o‘zgarish
+tasniflash job'larini muvaffaqiyatsiz qiladi. Alias workflow job'i, matrix nusxasi yoki test
+holati emas: bu sonlar o‘zaro almashtiriladigan tarzda taqdim etilmasligi kerak.
 
-| Skript (`npm run ...`)            | Tasdiqlaydi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bloklash                                 |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `check:node-runtime`              | Node.js versiyasi qo'llab-quvvatlanadigan diapazonda                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ha                                       |
-| `check:cycles`                    | Circular imports across all of `src/` + `open-sse/` (AST-based, tsconfig `paths` resolved). Bare exits 1 whenever any cycle exists (fail-closed since #15281) and lists the SCCs. `check:cycles:ratchet` (what CI runs) blocks when the count exceeds the `metrics.cycles` ceiling in `quality-baseline.json` — currently 14, `direction: down`, so it can only fall (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ha (ratchet)                             |
-| `check:boundary`                  | `open-sse → src` ulanishi: dvigateldan ilovaga noyob fayldan faylga import qilish (`scripts/quality/measure-boundary.mjs`; chekka roʻyxat v4 core/module-split remediation backlog). Yalang'och = maslahat hisoboti ( `quality:boundary` bilan bir xil). `check:boundary:ratchet` (nima CI ishlaydi, shuningdek `quality.yml` fast-gates ratchet loopda) o'lchangan 771, `direction: down` da urug'langan `quality-baseline.json` — `metrics.boundaryOpenSseToSrc` shiftidan oshib ketganda bloklaydi; `--update` faqat uni pasaytiradi; PRs bo'yicha tayanch-nisbiy (`--base-ref`, pastga qarang)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ha (ratchet)                             |
-| `check:route-validation:t06`      | Zod sxemalari barcha marshrutlarda mavjud (6-darajali siyosat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ha                                       |
-| `check:any-budget:t11`            | `@ts-expect-error // any` soni byudjetdan oshmaydi (11-darajali katraka)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ha                                       |
-| `check:provider-consistency`      | `providers.ts` -dagi har bir provayder `providerRegistry.ts` -da mos yozuvga ega (va aksincha, ruxsat etilgan ro'yxatda)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ha                                       |
-| `check:model-lifecycle`           | Uchta qoʻlda saqlanuvchi marshrutlash jadvali roʻyxatdan oʻtgan hayot siklining surati (#11503) bilan mos boʻlib qoladi: `FITNESS_TABLE` (`taskFitness.ts`) `REGISTRY` yoʻnaltira oladigan identifikatorni bekor qilmaydi; har bir `BUILT_IN_ALIASES` nishoni `REGISTRY` da mavjud va nafaqaga chiqqan id snapshotida mavjud emas; `REGISTRY` dagi har bir nafaqaga chiqqan identifikator yo'naltiriladi yoki `allowedRetiredInCatalog` da ro'yxatga olinadi; va bu suratda hech qanday `DEFAULT_DEGRADATION_MAP` manbasi yoki maqsad bekor qilingan ko‘rinmaydi. Bu hozirda modelga jonli yuqori oqim tomonidan xizmat ko'rsatilishini isbotlamaydi. Oflayn — `config/quality/model-lifecycle.json` bilan taqqoslanadi, qo'lda `npm run quality:refresh-model-lifecycle` bilan yangilanadi (tarmoq; CI ga ulanmagan). `allowedRetiredInCatalog` - bu kuydiriladigan kalit: yozuvni faqat kuzatuv muammosi bilan qo'shing.                                                                                                                                                                                  | Ha                                       |
-| `check:fetch-targets`             | Mijoz tomonidagi `src/` dagi har bir `fetch("/api/...")` haqiqiy `route.ts` ga aylanadi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ha                                       |
-| `check:deps`                      | Repodagi har bir `package.json` bo'yicha barcha `npm install` -able deplari `dependency-allowlist.json`; yangi ochilgan yoki egilgan paketlar belgilandi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ha                                       |
-| `audit:deps`                      | barcha beshta mustaqil blokirovka fayllarining npm auditi (root, Electron, OpenCode plaginlari v1/v2 va provayder). Muhim maslahatlar bloki; yuqori maslahatlar ko'rinadigan ogohlantirishlar bo'lib qoladi. Missing/failed auditlari INCOMPLETE va bloklanadi; har bir soha bo'yicha blokirovka xeshlari va hisobotlari saqlanadi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ha                                       |
-| `check:lockfile`                  | `package-lock.json` integrity — https registrlari, yaxlitlik xeshlari, xostni bekor qilmaslik                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ha                                       |
-| `check:licenses`                  | ishlab chiqarishga bog'liqlik uchun SPDX litsenziyasi ruxsat etilgan ro'yxat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ha                                       |
-| `check:tracked-artifacts`         | Qurilish artefaktlari/tasdiqlangan `node_modules` simli havolalari yoʻq (shuningdek, husky pre-commit da ishlaydi; pre-push qasddan engil — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ha                                       |
-| `check:ai-attribution`            | PR commits, sarlavha yoki korpus — Hard Rule #16 ( PR→ `release/**` — uchun `quality.yml` fast-gates siklida hodisaning foydali yukini o‘qiydi, no-op off PRs — va in PRQtqz-→ `main` da) hech PRAI/bot `Co-Authored-By` treyleri yoki AI avlod altbilgisi yo‘q. `ci.yml` ham husky `commit-msg` hook #14436;                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `check:vitest-exclusions`         | Har bir Vitest istisnosi kuzatuv muammosini nomlaydi va `config/quality/vitest-exclusions.json` (#13204) da paydo bo'ladi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ha                                       |
-| `check:file-size`                 | Source files (`.ts`/`.tsx` in `src/`, `open-sse/`, `electron/`, `bin/`) stay within `cap` and test files (`*.test.ts(x)`) within `testCap`; files frozen in `file-size-baseline.json` (`frozen` / `testFrozen`) must not grow past their recorded size                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ha                                       |
-| `check:error-helper`              | executors/handlers xato javoblari `buildErrorBody()` / `sanitizeErrorMessage()` (Qattiq qoida #12) dan foydalanadi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ha                                       |
-| `check:migration-numbering`       | Migratsiya fayl nomlari: eski `001`–`241` seriyasi muzlatilgan va yangi fayllar `YYYYMMDDHHMMSS_<description>.sql`. PR bazasiga qarshi u olib tashlangan migratsiyani, moslik yozuvisiz qayta nomlanganini va yakuniy sxemasi oʻzgarmaydigan tartibsiz yoki tahrirlanganini rad etadi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `check:public-creds`              | `publicCreds.ts` dan tashqarida literal OAuth `client_id`/`client_secret` yoki Firebase Web kalitlari yo'q (Qattiq qoida #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ha                                       |
-| `check:db-rules`                  | `src/lib/db/` modullaridan tashqarida xom SQL yo'q; `localDb.ts` dan barrel importi yo'q (Qattiq qoidalar #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ha                                       |
-| `check:known-symbols`             | Provayder ijrochilari, marshrutlash strategiyalari va ularning jo'natish jadvallarida ro'yxatdan o'tgan tarjimonlar diskdagi fayllarga mos keladi — hech qanday yetim yoki e'lon qilinmagan belgilar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ha                                       |
-| `check:route-guard-membership`    | Bola jarayonini tug'diradigan har bir marshrut `isLocalOnlyPath()` (Qattiq qoidalar #15/#17) bo'yicha tasniflanadi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ha                                       |
-| `check:test-discovery`            | Repodagi har bir `*.test.ts` / `*.spec.ts` fayli kamida bitta sinovchi tomonidan to'planadi (ratchet: `test-discovery-baseline.json` etimlar ro'yxati faqat qisqarishi mumkin)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ha                                       |
-| `check:test-tla-order`            | `tests/unit` ostida hech qanday `node:test` fayli testni qayd etmaydi, yuqori darajadagi `await` ga tegmaydi, keyin esa ko‘proq ro‘yxatdan o‘tkazmaydi (#18045; ratchet: `test-tla-order-allowlist.json` faqat qisqarishi mumkin)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ha                                       |
-| `check:agent-skills-sync`         | Yaratilgan agent mahorati artefaktlari ularning manba katalogiga mos keladi (driftsiz). Chiqarish rejimi har bir mahoratni tekshiradi; PR funksiyasi (`pr` rejimi) faqat yaratilgan matnni tahrir qiladigan malakalarni tekshiradi — qarang: [Yaratilgan fayllar va olingan asoslar](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `check:provider-asset-provenance` | Provayder logos/assets kelib chiqishi haqida ma'lumotga ega                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `lint:json`                       | JSON konfiguratsiya fayllari repo lint qoidalarini tahlil qiladi va qondiradi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `typecheck:core`                  | xatosiz TypeScript kompilyatsiyasi (faqat maslahatli ogohlantirishlar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ha                                       |
-| `typecheck:noimplicit:core`       | Qattiq `noImplicitAny` — istiqbolli; ko'plab oldindan mavjud qo'ng'iroq saytlari hali ham izohlarga muhtoj                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | **Maslahat** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` `src/app/(dashboard)/**` (#7033) ga kengaytirilgan — `typecheck:core` ning tanlangan 27 fayldan iborat ruxsat etilgan ro‘yxati hech qanday boshqaruv paneli TSX o‘z ichiga olmaydi va `next build` uni hech qachon yozilmaydi (`next.config.mjs` `ignoreBuildErrors: true` ni o‘rnatadi), shuning uchun u yerda yetim identifikator regressiyalari (#6625/#6909) CI edi. Muzlatilgan per-file/per-TS-code soniga nisbatan farqlar (`config/quality/dashboard-typecheck-baseline.json`, `check:known-symbols` bilan bir xil eskirgan ijro namunasi ) — faqat bazaviy hisoblashdan tashqari NEW xatolar darvozadan chiqmaydi; Oldindan mavjud xatolik tuzatilganda `--update` bilan pastga siljiting.                                                                                                                                                                                                                                                                                                                                                                                                   | Ha                                       |
-| `check:build-typecheck`           | `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`) boʻyicha toʻliq ilovalar ishlab chiqarish turini tekshirish, `typecheck:core` sirtining 27-fayl ruxsat etilgan roʻyxati va asboblar paneli eshigi qamrab olinmaydi. `config/quality/build-typecheck-baseline.json` qarshi farqlar; yangi yoki ko'tarilgan (fayl, kod) hisobi muvaffaqiyatsiz tugadi, pastroq raqam sizdan ratchet qilishni so'raydi. Agar `--force-regressions` topshirilmagan bo‘lsa, ishga tushirishda yangi yoki ko‘tarilgan juftlik mavjud bo‘lsa, `--update` rad etadi va `--force-nocheck` topshirilmasa, yangi o‘chirilgan faylni rad etadi, shuning uchun yashil rangga ega bo‘lish uchun asosiy chiziqni kengaytirish va doimiy sukunatni berish ikkita alohida ataylab qilingan harakatdir. Yalang'och `--force` rad etiladi. Shuningdek, `config/quality/ts-nocheck-baseline.json` qarshi `@ts-nocheck` uchun tuzilish doirasini skanerlaydi, chunki undan foydalanadigan fayl hech qanday diagnostika haqida xabar bermaydi va aks holda har bir darvoza uchun ko'rinmas bo'ladi. | Ha                                       |
+Tanlangan alias'larni ishga tushirmasdan ko‘rish uchun
+`npm run quality:scan -- --list` yoki `npm run quality:scan:fast -- --list` buyrug‘idan
+foydalaning. Runner npm entrypoint'ini chaqiradi, shu sababli uning runtime'i (sozlangan
+Bun bilan birga) saqlanadi. Manifest ushbu profillardan tashqaridagi alias'larni alohida
+chaqiriladigan sifatida qayd etadi va maintenance buyruqlari faqat o‘qish uchun mo‘ljallangan
+skan profillarida taqiqlanadi.
 
-#### Ikkita turdagi tekshiruv dasturlari boshqacha javob beradi
+Bu profillar faqat statik skanni qamrab oladi. Ular product test'lari, coverage, packaging,
+external check'lar yoki candidate'ning to‘liq release acceptance'ini tasdiqlamaydi.
+Workflow'ga qabul qilish bog‘langan `config/quality/admission-policy.json` va
+`scripts/quality/admission-verdict.mjs` orqali amalga oshiriladi. Release-observer profillari
+alohida bo‘lib qoladi; ularga tegishli tekshiruvlar va receipt'larni mustaqil tekshiring.
+To‘liq observer'ning statik buyruqlari `config/quality/release-green-static-profile.json`
+faylida, jumladan `audit:deps`, mutation-test tanlovi va translation tekshiruvlari bilan
+birga e'lon qilingan. Loader npm buyruqlarini package.json bilan hamda modellashtirilgan
+CI/Quality deklaratsiyalari bilan tekshiradi; u shell token'larini argument sifatida
+bajarish o‘rniga drift'ni rad etadi. Talab qilingan scanner SKIP/INCOMPLETE chiqishi PASS'ni
+tasdiqlay olmaydi. Profil o‘zining external exclusion'larini qayd etadi va hosted coverage,
+test matrix'lari, package yoki deployment dalillarining o‘rnini bosmaydi. Quyidagi nasriy
+inventar ma'lumotnoma bo‘lib, gate amalda ishga tushganining isboti emas.
 
-`typecheck:core` va `check:build-typecheck` turli xil variantlar ostida turli dasturlarni kompilyatsiya qiladi va bir fayl birida toza, ikkinchisida esa xatolarga to'la bo'lishi mumkin.
+Script'lar `scripts/check/` (policy gate'lari) va `scripts/quality/` (ratchet engine) ostida
+joylashgan. CI uchun yagona manba — `.github/workflows/ci.yml`.
 
-`tsconfig.build.json` `"strict": false` o'rnatadi, shuning uchun `noImplicitAny` o'chirilgan. Asosiy konfiguratsiya qattiqroq variantlarga ega 27 fayldan iborat ruxsat etilgan roʻyxatni tuzadi va har bir yozuvning import grafigiga amal qiladi, shuning uchun qurish dasturida hech qachon koʻrinmaydigan fayllar hali ham u yerda tekshiriladi.
+### Release PR tezkor yo‘li (`quality.yml`)
 
-Natija faylning terilgan yoki yozilmaganligini baholashda muhim ahamiyatga ega:** `check:build-typecheck` ostida nol diagnostika nol degani emas** . 26 ta fayldan `@ts-nocheck` olib tashlash, ulardan 23 tasini qurish dasturida toza ko'rsatdi; Ulardan o'n oltitasi 120 ga yaqin yashirin xatolarni aniqladi - qat'iy birida har qanday xato. Faylni toza deb chaqirishdan oldin ikkalasini ham tekshiring.
+`.github/workflows/quality.yml` `main`/`release` PRlari, `main` ga yuborishlar,
+dispatch va merge guruhlarida CI'ni to‘ldiradi. PRlar yo‘l filtrlari qo‘llangan tezkor
+tekshiruvlardan foydalanadi. Doimiy ravishda o‘chirilgan takroriy build olib tashlandi; haqiqiy
+build/package/boot tekshiruvlari CI'da qoladi. Unit testlar to‘plami va vitest faqat CI'da
+(`Unit Tests (N/16)` va `Vitest`) ishga tushadi.
 
-### Lavozim: `quality-gate`
+| Job                                              | Scope                                                                                                                                                                        | Blocking              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `Docs Gates (fast-path)`                         | Hujjatlar/kod PRlari; API hujjatlari havolalari va docs-all                                                                                                                  | Ha                    |
+| `Fast Quality Gates`                             | Kod PRlari; ci.yml ishga tushiradigan hech qanday job bajarmaydigan statik tekshiruvlar, yangi kod ratchet'lari, TS7 ratchet'i, unutilgan turdosh testlar (tavsiya sifatida) | Ha                    |
+| `Impacted unit tests (TIA shadow)`               | Kod PRlari; o‘zgarish ta’sir qiladigan unit testlar, #8084 uchun dalil sifatida (`Gate / Quality`dan tashqarida)                                                             | Yo‘q                  |
+| `Merge integrity (changelog + generated skills)` | Draft bo‘lmagan PRlar; changelog va generatsiya qilingan skill'larni sinxronlash                                                                                             | Ha, forklar uchun ham |
 
-`test-coverage` dan keyin ishlaydi. Bloklar muvaffaqiyatsizlikka uchraganida birlashadi.
+#### Unutilgan turdosh testlar hisoboti
 
-| Skript                       | Tasdiqlaydi                                                                                                                                                                                 | Bloklash                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `quality:collect`            | `quality-metrics.json` chiqaradi (ESLint ogohlantirish soni, birlashtirilgan parcha hisobotidan qamrov)                                                                                     | Ha (ratchetning yuqori oqimi) |
-| `quality:ratchet`            | `quality-baseline.json` har bir ko‘rsatkich regressiyaga uchramagan (ESLint ogohlantirishlari ≤ bazaviy chiziq; qamrov ≥ bazaviy chiziq)                                                    | Ha                            |
-| `check:duplication`          | Kodning takrorlanishi (jscpd@4) `quality-baseline.json` asosiy qiymatdan oshmaydi                                                                                                           | Ha                            |
-| `check:complexity`           | Fayl darajasidagi siklomatik murakkablik chegaradan oshmaydi (yadro ESLint `complexity` + `max-lines-per-function`)                                                                         | Ha                            |
-| `check:cognitive-complexity` | Kognitiv murakkablik ratchet (`eslint-plugin-sonarjs`) — alohida ESLint pass; CI yugurishlari ikkalasi ham bitta `check:complexity-ratchets` qadami sifatida birlashtirilgan                | Ha                            |
-| `check:dead-code`            | Foydalanilmayotgan eksport/fayllar ratchet (to‘qmoq) boshlang‘ich ko‘rsatkich bilan taqqoslanmaydi                                                                                          | Ha                            |
-| `check:compression-budget`   | Siqish mezonlari byudjeti — har bir dvigatel uchun token-tejamkorlik qavatlari regressga tushmasligi kerak                                                                                  | Ha                            |
-| `check:type-coverage`        | Foiz bilan yozilgan ratchet (`type-coverage`) regressiyaga uchramaydi; asosan `typecheck:noimplicit:core` o'z ichiga oladi                                                                  | Ha                            |
-| `check:codeql-ratchet`       | Ochiq CodeQL ogohlantirishlar soni qaytarilmaydi ( `gh api` orqali o‘qiladi; graceful-tokensiz o‘tish) — yangilash kadensi va qo‘lda ishga tushirish: quyidagi “CodeQL ratchet”ga qarang    | Ha                            |
-| `check:type-scale-ratchet`   | To'plam turi shkalasi: 12 pikseldan kichik o'lchamlar va `src/` `font-bold` faqat pastga tushadi (`typeScaleSubFloorSizes`, `typeScaleFontBold`); shuningdek, oldindan topshirilgan kancada | Ha                            |
+`npm run check:forgotten-sibling-tests` `Fast Quality Gates`ning tavsiya sifatidagi bosqichi
+sifatida ishga tushadi va testlar ta’siri xaritasi ortidagi import resolver'dan qayta foydalanadi.
+Har bir o‘zgartirilgan production moduli uchun, kandidat test pull-request diffida mavjud
+bo‘lmaganda, u deterministik
+`changed module/symbol -> static consumer -> candidate sibling test` zanjirlarini bildiradi.
+Markdown xulosasi va JSON natijasi kalibrlash uchun
+`forgotten-sibling-tests` workflow artefakti sifatida saqlanadi, bu bloklovchi ishga tushirishdan
+oldin amalga oshiriladi.
 
-### Lavozim: `quality-extended`
+Barrel re-export'lari va dinamik importlar faqat resolution diagnostikasi hisoblanadi; ular hech qachon
+bloklovchi topilma hosil qilmaydi. Ko‘rib chiqilgan istisnolar
+`config/quality/forgotten-sibling-allowlist.json`da saqlanadi. Har bir yozuv consumer va kandidat
+testini nomlashi, aniq asos keltirishi hamda GitHub issue yoki pull request'iga havola berishi kerak.
+Noto‘g‘ri formatdagi yozuvlar xavfsiz tarzda muvaffaqiyatsiz tugaydi. Istisnolar o‘chirilgan kandidat
+testini yoki `.skip`/`.todo` qo‘shilgan diffni bostira olmaydi;
+assertion'larni zaiflashtirish va boshqa niqoblash holatlari mustaqil ravishda bloklovchi
+`check:test-masking` gate zimmasida qoladi.
 
-Ish darajasidagi `continue-on-error` bo'lmagan aralash ish: `--ratchet` dan o'tgan qadam `quality-baseline.json` bilan o'lchangan regressiya bo'yicha ishni bajara olmaydi. Faqat `check:circular-deps` va skanerni oʻrnatish bosqichi maslahat hisoblanadi (qadam darajasidagi `continue-on-error: true`). Tashqi skanerlar `gh release download` orqali o'rnatiladi; gitleaks mavjud bo'lmaganda `check:secrets` o'z-o'zidan o'tib ketadi (0 dan chiqish), `check:vuln-ratchet`, `check:workflows` va `check:openapi-breaking` esa ularning o'lchovi yo'q bo'lganda yopiladi.
+### Job: `lint`
 
-| Skript                   | Tasdiqlaydi                                                                                                                                                                                                                                   | Bloklash                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `check:circular-deps`    | Doiraviy bog'liqliklar yo'q (dpdm)                                                                                                                                                                                                            | **Maslahat**                                               |
-| `check:bundle-size`      | To'plamning o'lchami qopqoqdan oshmaydi; o'lchab bo'lmaydigan o'lcham ham muvaffaqiyatsizlikka uchraydi                                                                                                                                       | **--ratchet bilan blokirovka qilish**                      |
-| `check:secrets`          | Ikkilik bo'lmasa, maxfiy skanerlash (gitleaks) — o'tkazib yuboriladi                                                                                                                                                                          | **--ratchet bilan blokirovka qilish**                      |
-| `check:vuln-ratchet`     | Bog'liq zaifliklari (osv-skaner) regressga tushmaydi — `--ratchet` muvaffaqiyatsizlikka uchraydi, chunki o'lchovsiz bo'lsa INCOMPLETE (2-chiqish)                                                                                             | **--ratchet bilan blokirovka qilish**                      |
-| `check:workflows`        | Ish oqimi lint (actionlint + zizmor); missing/broken skanerlari, noto'g'ri hisobotlar yoki etishmayotgan ratchet bazaviy chiziq INCOMPLETE sifatida ishlamayapti. Yaroqli topilmalar tanlangan strict/advisory/ratchet siyosatiga amal qiladi | Bajarish talab qilinadi; CI da zizmor ratchet blokirovkasi |
-| `check:openapi-breaking` | Qattiqlashtirilgan hodisa majburiyatlariga qarshi ommaviy API shartnomasi (PR birlashma-bazasi, oldin surish, birlashma-guruh bazasi; scheduled/manual checkout birinchi ota-ona); kerakli o'lchov muvaffaqiyatsiz tugadi                     | **--ratchet bilan blokirovka qilish**                      |
+`main` yoki `release/**`ga qabul qilingan PRlardagi kod o‘zgarishlari uchun ishga tushadi. Xatolik yuz bersa,
+merge'ni bloklaydi.
 
-### Lavozim: `docs-sync-strict`
+| Skript (`npm run ...`)            | Tekshiradi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Bloklaydi                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `check:node-runtime`              | Node.js versiyasi qo‘llab-quvvatlanadigan oraliqda                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ha                                              |
+| `check:cycles`                    | `src/` + `open-sse/` kataloglaridagi barcha siklik importlar (AST asosida, tsconfig `paths` yechilgan). Har qanday sikl mavjud bo‘lganda oddiy tekshiruv 1 kodi bilan chiqadi ( #15281 dan beri fail-closed) va SCC’larni ro‘yxatlaydi. `check:cycles:ratchet` (CI ishga tushiradigan tekshiruv) sikllar soni `quality-baseline.json` faylidagi `metrics.cycles` chegarasidan oshganda bloklaydi — hozirda 14, `direction: down`, shuning uchun faqat kamayishi mumkin (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ha (ratchet)                                    |
+| `check:boundary`                  | `open-sse → src` bog‘liqligi: engine’dan ilovaga bo‘lgan fayldan-faylga noyob importlar (`scripts/quality/measure-boundary.mjs`; qirralar ro‘yxati v4 core/module-split tuzatishlarining navbatdagi ishlari ro‘yxatidir). Oddiy tekshiruv tavsiyaviy hisobot beradi (`quality:boundary` bilan bir xil). `check:boundary:ratchet` (CI ishga tushiradigan tekshiruv, shuningdek `quality.yml` fast-gates ratchet sikliga kiradi) son `quality-baseline.json` faylidagi `metrics.boundaryOpenSseToSrc` chegarasidan oshganda bloklaydi — o‘lchangan 771 qiymatida boshlangan, `direction: down`; `--update` bu qiymatni faqat pasaytiradi; PR’larda bazaga nisbatan hisoblanadi (`--base-ref`, quyida ko‘ring)                                                                                                                                                                                                                                                                                                                                                                                                                        | Ha (ratchet)                                    |
+| `check:route-validation:t06`      | Barcha route’larda Zod sxemalari mavjudligi (6-darajali siyosat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ha                                              |
+| `check:any-budget:t11`            | `@ts-expect-error // any` soni budjetdan oshmaydi (11-darajali turniket)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ha                                              |
+| `check:provider-consistency`      | `providers.ts` dagi har bir provayder `providerRegistry.ts` da mos yozuvga ega (va aksincha, ruxsat etilganlar ro‘yxati doirasida)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ha                                              |
+| `check:model-lifecycle`           | Qo‘lda yuritiladigan uchta marshrutlash jadvali repozitoriyga kiritilgan lifecycle snapshot (#11503) bilan izchil qoladi: `FITNESS_TABLE` (`taskFitness.ts`) `REGISTRY` yo‘naltira oladigan nafaqaga chiqarilgan hech qanday id uchun ball bermaydi; har bir `BUILT_IN_ALIASES` maqsadi `REGISTRY` da mavjud va nafaqaga chiqarilgan id’lar snapshotida mavjud emas; `REGISTRY` da hali ham qolgan har bir nafaqaga chiqarilgan id yo‘naltiriladi yoki `allowedRetiredInCatalog` ro‘yxatida ko‘rsatiladi; `DEFAULT_DEGRADATION_MAP` dagi hech bir manba yoki maqsad ushbu snapshotda nafaqaga chiqarilgan sifatida ko‘rsatilmagan. Bu model hozirda faol upstream orqali taqdim etilayotganini isbotlamaydi. Oflayn ishlaydi — `config/quality/model-lifecycle.json` bilan taqqoslaydi; bu fayl qo‘lda `npm run quality:refresh-model-lifecycle` buyrug‘i bilan yangilanadi (tarmoq kerak; CI ga ulanmagan). `allowedRetiredInCatalog` — bosqichma-bosqich qisqartirish cheklovi: yozuvni faqat tracking issue bilan qo‘shing.                                                                                                     | Ha                                              |
+| `check:fetch-targets`             | Klient tomonidagi `src/` ichidagi har bir `fetch("/api/...")` haqiqiy `route.ts` fayliga mos keladi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ha                                              |
+| `check:deps`                      | Repozitoriydagi har bir `package.json` bo‘ylab `npm install` orqali o‘rnatiladigan barcha bog‘liqliklar `dependency-allowlist.json` da mavjud; yangi pinlanmagan yoki slopsquatting qilingan paketlar belgilanadi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ha                                              |
+| `audit:deps`                      | Beshta mustaqil lockfile’ning barchasi bo‘yicha npm auditi (root, Electron, OpenCode plaginlari v1/v2 va provayder). Yuqori va kritik ogohlantirishlar ushbu root’lardagi `package.json` yoki `package-lock.json` faylini o‘zgartiradigan pull request’ni hamda PR bo‘lmagan har bir ishga tushirishni bloklaydi (tungi Release-Green base-red holatini ochadi); boshqa pull request’lar esa ogohlantirish oladi. `config/quality/dependency-audit-exceptions.json` dagi ko‘rib chiqilgan, muddati tugaydigan istisnolar (`check:vuln-ratchet` bilan umumiy) ro‘yxatdagi, kritik bo‘lmagan dev-only paket ogohlantirishlarini qamrab olishi mumkin; quyidagi “Bog‘liqliklar bo‘yicha ogohlantirish istisnolari” bo‘limiga qarang. Yetishmayotgan yoki muvaffaqiyatsiz auditlar INCOMPLETE hisoblanadi va bloklanadi. Har bir qamrov doirasiga oid lock hash’lari va hisobotlar saqlab qolinadi.                                                                                                                                                                                                                                    | Ha                                              |
+| `check:lockfile`                  | `package-lock.json` yaxlitligi — HTTPS reyestri, yaxlitlik xeshlari, host override'lari yo‘q                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ha                                              |
+| `check:licenses`                  | Ishlab chiqarish bog‘liqliklari uchun SPDX litsenziyalarining ruxsat etilgan ro‘yxati                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ha                                              |
+| `check:tracked-artifacts`         | Build artefaktlari / commit qilingan `node_modules` simlinklari yo‘q (husky pre-commit’da ham ishga tushadi; pre-push ataylab yengil — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ha                                              |
+| `check:ai-attribution`            | PR commitlari, sarlavhasi yoki matnida AI/bot `Co-Authored-By` treyleri yoki AI tomonidan generatsiya qilingan footer yo‘q — Qat’iy qoida #16 (`quality.yml` dagi PR→`release/**` uchun fast-gates siklida — hodisa payload’ini o‘qiydi, PR bo‘lmagan holatlarda hech narsa bajarmaydi — va PR→`main` uchun `ci.yml` lint’dagi faqat PR bosqichi; shuningdek husky `commit-msg` hook’i; inson hammualliflariga ruxsat berilgan; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `check:vitest-exclusions`         | Har bir Vitest istisnosida kuzatuv masalasi ko‘rsatilgan va u `config/quality/vitest-exclusions.json` faylida mavjud (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ha                                              |
+| `check:file-size`                 | Manba fayllari (`.ts`/`.tsx` in `src/`, `open-sse/`, `electron/`, `bin/`) `cap` chegarasida, test fayllari (`*.test.ts(x)`) esa `testCap` chegarasida qoladi; `file-size-baseline.json` faylida muzlatilgan (`frozen` / `testFrozen`) fayllar qayd etilgan hajmidan oshib ketmasligi kerak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ha                                              |
+| `check:error-helper`              | Executorlar/handlerlardagi xato javoblari `buildErrorBody()` / `sanitizeErrorMessage()` funksiyalaridan foydalanadi (Hard Rule #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ha                                              |
+| `check:migration-numbering`       | Migratsiya fayllari nomlari: eski `001`–`241` seriyasi o‘zgarmaydi, yangi fayllar esa `YYYYMMDDHHMMSS_<description>.sql` ko‘rinishida bo‘ladi. PR bazasiga nisbatan u o‘chirilgan migratsiyani, moslik yozuvisiz qayta nomlangan migratsiyani hamda tartibdan tashqari yoki tahrirlangan va yakuniy sxemasi kommutativ bo‘lmagan migratsiyani rad etadi. Shuningdek, commit `src/lib/db/migrations/` ostidagi faylni stage qilganda husky pre-commit hook ichida ham ishga tushadi (faqat nomlar, dublikatlar va o‘zgarmaydigan seriya tekshiriladi; baza bilan taqqoslash CI’da qoladi — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `check:public-creds`              | `publicCreds.ts` dan tashqarida hech qanday literal OAuth `client_id`/`client_secret` yoki Firebase Web kalitlari bo‘lmasligi kerak (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ha                                              |
+| `check:db-rules`                  | `src/lib/db/` modullaridan tashqarida xom SQL bo‘lmasligi kerak; `localDb.ts` dan barrel-importlar bo‘lmasligi kerak (Hard Rules #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ha                                              |
+| `check:known-symbols`             | Dispatch jadvallarida ro‘yxatdan o‘tkazilgan provider executorlari, routing strategiyalari va translatorlar diskdagi fayllarga mos keladi — yetim yoki e’lon qilinmagan belgilar mavjud emas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ha                                              |
+| `check:route-guard-membership`    | Child process ishga tushiradigan har bir route `isLocalOnlyPath()` orqali tasniflanadi (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ha                                              |
+| `check:test-discovery`            | Repozitoriydagi har bir `*.test.ts` / `*.spec.ts` fayl kamida bitta test runner tomonidan yigʻiladi (ratchet: `test-discovery-baseline.json` dagi yetim fayllar roʻyxati faqat qisqarishi mumkin)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ha                                              |
+| `check:test-tla-order`            | `tests/unit` ostidagi hech bir `node:test` fayli testni roʻyxatdan oʻtkazib, yuqori darajadagi `await` ga yetib borib, soʻngra yana testlarni roʻyxatdan oʻtkazmaydi (#18045; ratchet: `test-tla-order-allowlist.json` faqat qisqarishi mumkin)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ha                                              |
+| `check:agent-skills-sync`         | Yaratilgan agent-koʻnikmalari artefaktlari ularning manba katalogiga mos keladi (tafovutlar yoʻq). Reliz rejimi har bir koʻnikmani tekshiradi; feature PR (`pr` rejimi) faqat yaratilgan matni oʻzgartirilgan koʻnikmalarni tekshiradi — [Yaratilgan fayllar va hosilaviy bazislar](#generated-files-and-derived-baselines-written-at-release) ga qarang                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `check:provider-asset-provenance` | Provayder logotiplari/aktivlari qayd etilgan kelib chiqish maʼlumotiga ega                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `lint:json`                       | JSON konfiguratsiya fayllari tahlil qilinadi va repozitoriy lint qoidalariga javob beradi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `typecheck:core`                  | Xatolarsiz TypeScript kompilyatsiyasi (faqat maslahat xarakteridagi ogohlantirishlar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ha                                              |
+| `typecheck:noimplicit:core`       | Qat’iy `noImplicitAny` — kelajakni ko‘zlab joriy etilgan; avvaldan mavjud ko‘plab chaqiruv joylariga hali ham annotatsiyalar kerak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | **Tavsiya etiladi** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` `src/app/(dashboard)/**` doirasida ishlaydi (#7033) — `typecheck:core`ning saralangan 27 ta fayldan iborat ruxsat ro‘yxatiga dashboard’dagi hech qaysi TSX fayli kirmaydi, `next build` ham uni hech qachon turlar bo‘yicha tekshirmaydi (`next.config.mjs` `ignoreBuildErrors: true` ni o‘rnatadi), shu sababli u yerdagi yetim identifikator regressiyalari (#6625/#6909) CI uchun ko‘rinmas edi. Har bir fayl/TS-kod bo‘yicha muzlatilgan hisob bazasi bilan farqni tekshiradi (`config/quality/dashboard-typecheck-baseline.json`, `check:known-symbols`dagi eskirgan majburiy tekshirish usuli bilan bir xil) — faqat bazadagi hisobdan tashqari YANGI xatolar gate’ni muvaffaqiyatsiz qiladi; avvaldan mavjud xato tuzatilganda `--update` bilan hisobni kamaytiring.                                                                                                                                                                                                                                                                                                                                                  | Ha                                              |
+| `check:build-typecheck`           | `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`) bo‘yicha butun ilovaning production tur tekshiruvi; `typecheck:core`ning 27 ta fayldan iborat ruxsat ro‘yxati va dashboard gate qamrab olmaydigan qismlar ham tekshiriladi. `config/quality/build-typecheck-baseline.json` bilan farqni tekshiradi; yangi yoki oshirilgan har bir fayl/kod hisobi muvaffaqiyatsizlikka olib keladi, kamaygan hisob esa sizdan uni bosqichma-bosqich yangilashni so‘raydi. Ish jarayonida yangi yoki oshirilgan juftlik mavjud bo‘lsa, `--update` `--force-regressions` berilmaguncha rad etiladi; yangi jim qilingan fayl ham `--force-nocheck` berilmaguncha rad etiladi. Shuning uchun yashil natija olish uchun bazani kengaytirish va doimiy jimlik berish — ataylab bajariladigan ikkita alohida amal. Oddiy `--force` rad etiladi. Shuningdek, build doirasida `@ts-nocheck` ishlatilishini `config/quality/ts-nocheck-baseline.json` bilan solishtirib tekshiradi, chunki undan foydalanuvchi fayl umuman diagnostika qaytarmaydi va aks holda barcha gate’lar uchun ko‘rinmas bo‘lib qoladi. | Ha                                              |
 
-Har bir PR dan `main` ishlaydi. Bloklar muvaffaqiyatsizlikka uchraganida birlashadi.
+#### Ikki tur tekshiruvi dasturi turlicha javob beradi
 
-| Skript                         | Tasdiqlaydi                                                                                                                                                                  | Bloklash                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check:docs-all`               | Quyidagi 6 ta pastki eshiklarni ketma-ket boshqaradigan meta-shlyuz                                                                                                          | Ha                         |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI versiyasining mustahkamligi; chiqarish rejimi, shuningdek, 66 `llm.txt` nometall va tarjima qilingan CHANGELOG bo'limlari (PR rejimi: oynalar rozi)      | Ha                         |
-| ↳ `check:docs-counts`          | Nasrdagi hisoblar (provayderlar soni, migratsiya soni va boshqalar). Ikki rejim: `pr` xususiyati PRs, `release` boshqa joyda — quyida “Olingan qiymatlar”ga qarang.          | Ha                         |
-| ↳ `check:env-doc-sync`         | `.env.example` dagi har bir env var hujjat jadvalida hujjatlashtirilgan va aksincha                                                                                          | Ha                         |
-| ↳ `check:deprecated-versions`  | Hujjatlarda eskirgan versiya satrlari yo'q                                                                                                                                   | Ha                         |
-| ↳ `check:doc-links`            | Hujjatlardagi ichki belgilash havolalari haqiqiy fayllarga o'rnatiladi (`[text]`/`(path)` shakli)                                                                            | Ha                         |
-| ↳ `check:fabricated-docs`      | Hujjatlarda keltirilgan marshrutlar, env vars, CLI buyruqlari, kanca nomlari va fayl yo'llari kodlar bazasida mavjud. `--strict` orqali qattiq darvoza; bayroqsiz soft-fail. | Ha ( `--strict` orqali CI) |
-| `check:cli-i18n`               | CLI `t()` kalitlari `bin/cli/locales/en.json` da mavjud (har ikkala rejimda); pt-BR / zh-CN / zh-TW pariteti `en.json` bilan faqat chiqarish rejimida                        | Ha                         |
-| `check:openapi-coverage`       | OpenAPI spec hech bo'lmaganda haqiqiy marshrutlarning bir qavatini qamrab oladi                                                                                              | Ha                         |
-| `check:openapi-security-tiers` | `openapi.yaml` xavfsizlik darajasining izohlari `routeGuard.ts` tasniflariga mos keladi                                                                                      | **Maslahat**               |
-| `check:openapi-routes`         | `openapi.yaml` har bir yo'l haqiqiy `route.ts` (gallyutsinatsiyaga qarshi) o'tadi.                                                                                           | Ha                         |
-| `check:docs-symbols`           | `docs/**/*.md` -dagi har bir `/api/...` havolasi haqiqiy `route.ts` (gallyutsinatsiyaga qarshi) ga aylanadi.                                                                 | Ha                         |
-| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — PRs bo'yicha maslahat (ko'zgular tarjima to'lqini bilan yangilanadi), qat'iy push va tungi                                    | **Maslahat** PRs haqida    |
+`typecheck:core` va `check:build-typecheck` turli parametrlar ostida turli dasturlarni
+kompilyatsiya qiladi va bir xil fayl birida toza, boshqasida esa xatolarga to‘la bo‘lishi
+mumkin.
 
-#### Tarjima oynalari olingan fayllardir (PR rejimi va chiqarish rejimi)
+`tsconfig.build.json` `"strict": false` ni o‘rnatadi, shuning uchun `noImplicitAny`
+o‘chirilgan. Core konfiguratsiyasi qat’iyroq parametrlar bilan saralangan 27 ta fayldan
+iborat ruxsat ro‘yxatini kompilyatsiya qiladi va har bir yozuvning import grafigini
+kuzatadi, shu sababli build dasturida hech qachon paydo bo‘lmaydigan fayllar ham u yerda
+tekshiriladi.
 
-PR xususiyati faqat inglizcha manbalarni tahrir qiladi. `docs/i18n/<locale>/**` oynalari (shu jumladan 66 `llm.txt` nusxalari va tarjima qilingan `CHANGELOG.md` fayllari) va `.i18n-state.json` tarjima to'lqini (`docs/i18n-*` / `chore/i18n-*` shoxlari, rejalashtirilgan `i18n-mirror-refresh.yml`) va chiqarish (`npm run release:sync-changelog-i18n`) tomonidan bir bosqichda qayta yoziladi. Shuning uchun oyna eshiklari `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, keyin `OMNIROUTE_GATE_MODE`, so'ngra Actions hodisasi; mahalliy ishga tushirish `release`) tomonidan hal qilingan ikkita rejimda ishlaydi:
+Bu fayl tiplarga ega yoki yo‘qligini baholashda muhim: **`check:build-typecheck` ostida
+nol diagnostika nol xato degani emas**. 26 ta fayldan `@ts-nocheck` olib tashlanganda,
+ularning 23 tasi build dasturida toza ekanligi aniqlandi; ulardan 16 tasida qat’iy
+dasturda taxminan 120 ta implicit-any xatosi yuzaga chiqdi. Faylni toza deb hisoblashdan
+oldin ikkalasini ham tekshiring.
 
-- `check:docs-sync` — chiqarish rejimi har bir tekshiruvni amalga oshiradi. PR rejimi package.json/OpenAPI versiyasini, ildiz CHANGELOG sarlavhalarini va o‘rniga qo‘yilgan hujjatlar himoyasini saqlaydi va `llm.txt` oyna nusxalari va tarjima qilingan CHANGELOG bo‘limlari uchun `SKIP reason=pr-mode` — etadi, agar PR ko‘zgularni yozmasa: bosh novda `docs/i18n/**` oilasining yozuvchisi sifatida `config/quality/derived-paths/*.json` qilingan, ham, ham in, ham, diff bazasi hal qilinadi, o'z farqi `docs/i18n/<locale>/llm.txt` yoki `CHANGELOG.md` tahrirlaydigan o'zgarishlarni qat'iy tekshiradi. Farq bazasi depth-1 tekshiruvida ( `docs-sync-strict` ishi) hal etilmaydi, shuning uchun PR rejimi ham bazaga muhtoj bo'lmagan bitta tekshiruvni amalga oshiradi: har bir `llm.txt` oynasi mavjud bo'lishi kerak, `---` ajratuvchisini saqlashi va ildiz tanasi yoki ko'pchilik ko'zgular baham ko'radigan tanani olib yurishi kerak. Ko'chirilgan taglik barcha nometalllarni bir xil darajada eskirgan va o'tib ketadi; bitta oynaga qo'lda tahrir qilish muvaffaqiyatsiz tugadi. Tarjima qilingan `CHANGELOG.md` fayllari depth-1 PR kassasida bunday tekshiruvga ega emas.
-- Pre-commit hook runs `check-docs-sync.mjs --mode=pr`: commit nima qilganiga qarab baholanadi. Bayroqsiz mahalliy ishga tushirish rejimi bo'lib, `llm.txt` ildizini tahrirlovchi bitta birlashtirilgan PR to'lqin ishga tushgunga qadar ushbu bazadagi har bir keyingi bajarilishni bloklaydi. Husky kancasi ishlaydigan har qanday rejimdan xabardor darvoza uchun xuddi shu qoida amal qiladi: ilgak `--mode=pr` dan o'tadi va qat'iy hukm chiqarish rejimida ishlaydi (bo'shatish PR, `main` ga suriladi, oddiy mahalliy yugurish).
-- Oyna-kontent birligi testlari (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — chiqarish rejimi har bir tilni tasdiqlaydi. PR rejimi faqat `.i18n-state.json` (butun fayl xeshi yoki test pinlari bo'limining yozib olingan bo'limi xeshi) bo'yicha ingliz manbasi bilan joriy bo'lgan ko'zgularni tasdiqlaydi va sabab bilan eskirganlarini o'tkazib yuboradi. `target_hash` kelib chiqishi tekshiruvi har ikkala rejimda ham har bir mahalliy til uchun ishlaydi. Tazelik `## ` bo'limiga to'g'ri keladi, birlik `run-translation.mjs` xeshlari; uzun bo'lim (bu faylning gate inventarizatsiyasi taxminan yarmini tashkil etadi) undagi har qanday tahrir ushbu ko'zgularni eskirganligini va ularning PR-rejimi tasdiqlari keyingi to'lqingacha o'tkazib yuborilishini anglatadi. Inglizcha manbada mavjud bo'lmagan langar butun faylni taqqoslashga qaytadi.
-- `i18n translation drift` — bo'yicha maslahat PRs, qat'iy surish, tungi va relizni kesish, shuning uchun eskirgan oynani relizda jo'natib bo'lmaydi.
+### Ish: `quality-gate`
 
-`scripts/i18n/sync-llm-mirrors.mjs` (shuningdek, `syncLlmMirrors()` sifatida eksport qilinadi, `--dry-run` bilan) `llm.txt` oynalarini qayta yozadi; relizning yangilanishi, tarjima to'lqini va rejalashtirilgan `i18n-mirror-refresh.yml` uni ishga tushiradi (yangilash quruq ish bilan eskirgan `llm.txt` nometalllarini aniqlaydi, chunki drift hisobotida ularni ro'yxatga kiritmaydi va ularni `check:docs-all` oldin sinxronlashtiradi).
+`lint`dan keyin ishga tushadi (u lint ishining ESLint hisobotini o‘qiydi), unit shard’lari va
+`test-coverage` bilan parallel ishlaydi: coverage’ni kutmaydi. Xato yuz bersa, merge’ni bloklaydi.
 
-`docs/diagrams/` ostida o'n ikki README SVGs hosil bo'ladi (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` ularning barchasini qayta tiklaydi). Har birida bayt-qiyoslash birligi testi (`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) mavjud bo'lib, u chiqarilgan fayl reliz rejimida eskirgan bo'lsa muvaffaqiyatsiz bo'ladi; PR da `check:generated-artifacts` SVG baholaydi va PR tahrirlaydi va bazaning siljishi yangilanishga qoldiriladi ( [Yaratilgan fayllar va olingan asosiy chiziqlarga](#generated-files-and-derived-baselines-written-at-release) qarang) — va `check:docs-counts` ularning `<text>` tugunlaridan — kanonik raqamlarni o‘qiydi, shuning uchun kontur qadami har bir faylda ko‘rsatilgandek `<text>`. SVG kanonik-raqamlar tekshiruvi `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`) da sanab o'tilgan fayllarni o'qiydi: `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` va `tier-flow-light.svg`; free-forever, katalogga kirish, takrorlanuvchi hovuz va ball faktorlari da'volari ham `promise-pillars.svg`, `free-tier-budget.svg` va `strategies-grid.svg` o'qiydi. Bu generatorlar chizadigan hisoblar (provayderning umumiyligi, MCP vositalari, marshrutlash strategiyalari, bepul-abadiy provayderlar, …) literallardan emas, `docs/reference/derived-facts.json` orqali `scripts/docs/readmeFacts.mjs` orqali olingan faktlardan kelib chiqadi, shuning uchun har qanday filialda diagramma qayta tiklansa, bajarilgan fayl takrorlanadi. `free-tier-budget.svg` o‘z satrlarini bir xil suratdan oladi (`code.freeTierBudget`, katalogdagi faktlarni tekshirish yozuvlari), shuning uchun `FREE_MODEL_BUDGETS` ga o‘zgartirish CI qizil rangga aylantirish o‘rniga keyingi yangilanishda kartaga yetib boradi.
+| Skript                       | Tekshiradi                                                                                                                                                                                                                                        | Bloklaydi                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `quality:collect`            | `quality-metrics.json` faylini chiqaradi (lint ishining hisobotidan ESLint ogohlantirish/xato sonlari, OpenAPI va i18n UI qamrovi; bu ishda qamrov hisoboti yo‘q)                                                                                 | Ha (ratchet’dan yuqorida) |
+| `quality:ratchet`            | `quality-baseline.json` dagi `coverage.*` dan tashqari har bir metrikada regressiya yo‘qligini tekshiradi (`--allow-missing --except coverage.`; ESLint ogohlantirishlari ≤ baseline)                                                             | Ha                        |
+| `check:duplication`          | Kod dublikatsiyasi (jscpd@4) `quality-baseline.json` dagi baseline’dan oshmasligini tekshiradi                                                                                                                                                    | Ha                        |
+| `check:complexity`           | Fayl darajasidagi siklomatik murakkablik belgilangan chegaradan oshmasligini tekshiradi (asosiy ESLint `complexity` + `max-lines-per-function`)                                                                                                   | Ha                        |
+| `check:cognitive-complexity` | Kognitiv murakkablik ratchet’i (`eslint-plugin-sonarjs`) — alohida ESLint tekshiruvi; CI ikkalasini yagona `check:complexity-ratchets` bosqichi sifatida ishga tushiradi                                                                          | Ha                        |
+| `check:dead-code`            | Ishlatilmagan eksportlar / fayllar ratchet’i (knip) baseline’ga nisbatan regressiya qilmasligini tekshiradi                                                                                                                                       | Ha                        |
+| `check:compression-budget`   | Siqish benchmark byudjeti — har bir dvigatel bo‘yicha token tejash minimumlari regressiya qilmasligini tekshiradi                                                                                                                                 | Ha                        |
+| `check:type-coverage`        | Tip bilan qamrab olingan foiz ratchet’i (`type-coverage`) regressiya qilmasligini tekshiradi; asosan `typecheck:noimplicit:core` tekshiruvini qamrab oladi                                                                                        | Ha                        |
+| `check:codeql-ratchet`       | Ochiq CodeQL ogohlantirishlari soni regressiya qilmasligini tekshiradi (`gh api` orqali o‘qiydi; tokensiz holatda xatoliksiz o‘tkazib yuboradi) — yangilash davriyligi va qo‘lda ishga tushirish uchun quyidagi "CodeQL ratchet" bo‘limiga qarang | Ha                        |
+| `check:type-scale-ratchet`   | Kit tip masshtabi: 12 px dan kichik o‘lchamlar va `src/` ichidagi `font-bold` faqat kamayishi mumkin (`typeScaleSubFloorSizes`, `typeScaleFontBold`); pre-commit hook’da ham mavjud                                                               | Ha                        |
 
-### Olingan qiymatlar: `pr` va `release` darvoza rejimlari
+#### Qamrov ratchet’i `test-coverage` da ishlaydi
 
-Xususiyat PR hech qachon o'z bazasining holatiga bog'liq qiymatni yozmaydi: provayder, migratsiya, MCP-vosita va strategiya hisoblari, README SVG raqamlari, faktlar surati. Bir qadam ularning barchasini qayta hisoblab chiqadi, `npm run release:refresh-derived`, reliz va tungi olingan-refresh PR tomonidan boshqariladi. Shunday qilib** relizlar o'rtasida baza dizayn bo'yicha jonli kod orqasida joylashgan** , va aka-uka provayderni qo'shgandan so'ng, daraxtni jonli kod bilan taqqoslagan darvoza yoki test har bir PR qizil bo'ladi. Shunday qilib, olingan qiymatlarni baholaydigan eshiklar `scripts/check/lib/gateMode.mjs` tomonidan hal qilingan ikkita rejimdan birida ishlaydi (birinchi o'yinda g'alaba qozonadi):
-
-1. buyruq satrida `--mode=pr|release` ;
-2. `OMNIROUTE_GATE_MODE` muhit o'zgaruvchisi (`pr` yoki `release`);
-3. avtomatik, GitHub Actions hodisasidan: boshi `release/v*` bo'lmagan `pull_request`, a `merge_group`, yoki `omni-queue/**` ga surish → `pr`; qolgan hamma narsa (surish, jadval, jo'natish, chiqarish PR `release/v* → main`, har qanday mahalliy ishga tushirish) → `release`.
-
-Har bir rejimda qanday `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) bajarilmaydi:
-
-| Rejim     | Muvaffaqiyatsiz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Jonli faktlar kerak |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `release` | Har bir tekshirish, daraxtdan to'plangan faktlarga nisbatan qat'iy tenglik (darvoza har doim bo'lgan xatti-harakatlar): eskirgan hisob, versiya, qamrov qavati yoki SVG raqami STRICT driftidir.                                                                                                                                                                                                                                                                                               | Ha                  |
-| `pr`      | Faqatgina oʻzgartirish PR bazasiga nisbatan bir xil daʼvolar chiqarish vositalaridan farq qildi: (1) oʻsha chek va fayl uchun bazada mavjud boʻlmagan boshqariladigan qiymat (“PR tahrirlangan boshqariladigan raqam — satrni asosiy matnga tikladi”); (2) talab qilinadigan da'vo tayanch olib borilgan va bosh yo'qolgan. Hech qanday faktga muhtoj bo'lmagan kontent invariantlari chiqarish rejimida ishlaydi; faqat chiqarish uchun tekshiruvlar ro'yxatga olinadi va o'tkazib yuboriladi | Yo'q                |
-
-Agent-ko'rsatma fayllari olib yuradi** yo'q** umuman olingan son: `AGENTS.md`, `llm.txt` (va uning `docs/i18n/*/llm.txt` nusxalari), bs `AGENTS.md` sanchqi, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` va har bir `skills/*/SKILL.md` manbaga ishora qiladi (masalan, `src/shared/constants/routingStrategies.ts` da `ROUTING_STRATEGY_VALUES` ) va uning oʻrniga `npm run facts`. Oʻzgarmas “Olingan hisoblar yoʻq (agent-koʻrsatma fayli…)” har ikkala rejimda ham (provayderlar, migratsiyalar, MCP vositalari va qamrovlari, marshrutlash strategiyalari, ball omillari, rejim paketlari) hisoblab chiqa olmaydi, shuning uchun relizni yangilash hech qachon koʻrsatma faylini qayta yozishi shart emas.
-
-`pr` rejimida yozuvchi tarmoqlari boshqariladigan qiymatlarni tahrirlashi mumkin: `chore/derived-*` (tungi yangilanish PR), `release/v*`, `docs/i18n-*` va `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`) tarjima to‘lqinlari. Navbat partiyalari (`merge_group`, qoralamalarni birlashtirish, `omni-queue/**`) qayta baholanmaydi: ular birma-bir baholangan darvozani PRs jamlaydi.
-
-Chiqish kodlari: `0` clean · `1` STRICT drift (yoki soft drift with `--strict`) yoki boshqariladigan qiymat buzilishi · `2` infratuzilmasi — kod faktlarini yig‘ib bo‘lmadi (tsx probe muvaffaqiyatsiz tugadi yoki vaqt tugadi; kutish vaqti `OMNIROUTE_FACTS_TIMEOUT_MS`, sukut bo‘yicha 600 msq yoki CIPR ) diff bazasini hal qilib bo'lmadi. 2-chiqish hech qachon hujjatlardagi farq emas: ishni qayta ishga tushiring yoki muhitni tuzating.
-
-Har bir rejim qaerda ishlaydi:
-
-| Qayerda                                                                                                               | Rejim                                                                                                                                                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Funksiya PR — `ci.yml` job `docs-sync-strict`, `quality.yml` qadam "Hujjatlarning aniqligi"                           | `pr` (avtomatik); ish `BASE_SHA` sifatida bazadan o'tadi va `fetch-depth: 2` bilan tekshiriladi                                                                                                                                 |
-| `merge_group`, `omni-queue/**` nomzodlari, birlashma poyezdining to‘liq darvoza ro‘yxati                              | `pr`                                                                                                                                                                                                                            |
-| PR (`release/v* → main`) ni chiqaring, surish, rejalashtirilgan va qo'lda ishlash                                     | `release`                                                                                                                                                                                                                       |
-| Chiqarish-Yashil (`scripts/quality/validate-release-green.mjs`)                                                       | HARD elementlari `OMNIROUTE_GATE_MODE=pr` bilan ishlaydi (“tayanch buzildimi?”); DRIFT elementi `derived-refresh` `npm run release:refresh-derived -- --check` ishlaydi (qat'iy ko'rinish, hech qachon asosiy-qizilni ochmaydi) |
-| Chiqarish (`/generate-release` fazalari 0a va 1; mahorat simlari alohida egasi tomonidan tasdiqlangan o'zgarishdir)   | `npm run release:refresh-derived` olingan fayllarni yozadi; reliz PR ning o'z tekshiruvlari keyin `release` rejimida ishlaydi                                                                                                   |
-| `nightly-derived-refresh.yml` (kunlik, eng yuqori `release/vX.Y.Z`, ozod qilish-muzlatish ostida o'tkazib yuborilgan) | `npm run release:refresh-derived -- --profile=nightly`; diffda ONE PR `chore/derived-refresh` dan ochiq tutadi; hech qachon birlashmaydi                                                                                        |
-
-Uning orqasida joylashgan buyruqlar:
-
-- `npm run facts` har bir olingan sonni JSON (`scripts/release/facts.mjs`) sifatida chop etadi. `--key=code.mcpTools` bitta qiymatni chop etadi, `--snapshot` jonli daraxt o‘rniga belgilangan suratni o‘qiydi. Faktlarni to'plash mumkin bo'lmaganda 2 dan chiqing.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) olingan fayllarni bir o‘tishda shu tartibda qayta hisoblaydi ( `--only=` uchun qadam identifikatorlari): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (oniy rasm), `numbers` (hisoblash darvozasining qayta yozish rejasi hujjatlarga qo‘llaniladi, so‘ngra ularning `docs/i18n/` (generated `SKILL.md` oynalariga o‘tkaziladi), `readme-diagrams`), `skills` (daraxt `syncE2eTimings` jo‘natmaguncha o‘tkazib yuboriladi), `e2e-timings` (o‘rik tugmalari `en.json` tushiriladi va `ui-keys` `--rewritten-since=<ref>` standart `origin/main` — bilan so‘nggi nashrdan beri qayta yozilgan inglizcha qiymatlar qayta navbatga qo‘yiladi; qiymatlar muhitda sozlangan backend tomonidan bir xil ishga tarjima qilinadi yoki `.env` (`OMNIROUTE_TRANSLATION_*`) tomonidan faqat o‘qiladi. Backendsiz u hech — `__MISSING__` markerlarini yozmaydi: `verify-generated` profili ishlamay qoladi, tunda tugmachalarni o'tkazib yuboradi va `--allow-untranslated` ularni ataylab yozadi), Google va `llm-mirrors` (yozishdan keyin `check:generated-artifacts` va `check:agent-skills-sync` chiqarish rejimida o'tishi kerak; `--check` da o'tkazib yuborilgan va `--only` uni tark etganda; nosozlik exit ). `changelog` qadami qo'shilish (`--with-changelog`, faqat profilni chiqarish). `--profile=nightly` hech qachon versiya da'vosiga tegmaydi. `-- --check` bilan u hech narsa yozmaydi va har qanday fayl o'zgarganda yoki boshqariladigan qiymat qo'lda tahrirlash kerak bo'lganda (ikkalasi ham ro'yxatda) 1 dan chiqadi; infratuzilmadagi nosozlik bo'yicha 2-chiqish. `--json` natijani JSON sifatida chop etadi.
-- `docs/reference/derived-facts.json` oxirgi yangilashda foydalanilgan faktlarning surati. Uni faqat yangilash yozadi. README SVG generatorlari uni o'qiydi va PR-vaqt birligi testlari u bilan tuzilgan hujjatlar va yaratilgan fayllarni — hech qachon jonli kod bilan solishtiradi. To'plamning yagona jonli taqqoslashi `tests/unit/check-docs-counts-sync.test.ts` da "chiqarishni yangilash tsiklni yopadi": jonli faktlar bilan xotirada qo'llaniladigan yangilanishning qayta yozish rejasi hisobot bermaydigan STRICT driftni qoldirmaydi va qayta rejalashtirish hech narsani o'zgartirmaydi.
-
-Mahalliy ravishda qayta ishlab chiqarish uchun (mahalliy ishga tushirish sukut bo'yicha `release` ga o'rnatiladi):
+`quality-baseline.json` dagi `coverage.*` metrikalari `quality-gate` da baholanmaydi.
+`test-coverage` ishi ("Coverage") ularni birlashtirilgan hisobotni
+(`coverage/coverage-summary.json`) yaratadigan bosqichdan darhol keyin o‘zi baholaydi:
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
-OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
 ```
 
-Yechiladigan bazasiz ( `BASE_SHA`/`BASE_REF` yo'q, mahalliy `origin/release/v<version>` yo'q) mahalliy `pr` ishga tushirish ogohlantirishni chop etadi va muvaffaqiyatsizlik o'rniga farqni o'tkazib yuboradi.
+- `--only <prefix>` nomi prefiks bilan boshlanadigan metrikalarni qoldiradi, `--except <prefix>`
+  esa qolgan barcha metrikalarni qoldiradi (`scripts/quality/lib/metric-filter.mjs`). `--only coverage.`
+  bilan collector qamrov xulosasini va boshqa hech narsani o‘qimaydi: ESLint bo‘yicha yurib chiqish ham,
+  lint artefakti ham yo‘q, shuning uchun `test-coverage` `lint` ga bog‘liq emas.
+- `test-coverage` dagi ish qat’iy: unda `--allow-missing` yo‘q, shuning uchun hisobot taqdim etmagan
+  baseline’dagi `coverage.*` metrikasi ishni muvaffaqiyatsiz tugatadi. Hech bir baseline metrikasini
+  tanlamaydigan filtr (prefiksdagi xato) metrikalar soni nol bo‘lib, muvaffaqiyatli yakunlanish o‘rniga
+  2-kod bilan chiqadi.
+- Baseline’dagi har bir metrika aynan ikki ishning bittasi tomonidan baholanadi;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` baseline va `ci.yml` ni o‘qiydi hamda
+  ikkita bo‘lak ustma-ust tushsa yoki biror metrika chetda qolsa, muvaffaqiyatsiz tugaydi.
 
-### Lavozim: `i18n-ui-coverage`
+Nima uchun bo‘lingan: ilgari `quality-gate` faqat qamrov xulosasini o‘qish uchun
+`test-coverage` tugashini kutardi, bu esa butun ishni CI’ning muhim yo‘lining oxiriga qo‘yardi va uning
+`--allow-missing` parametri mavjud bo‘lmagan qamrov hisobotini qamrov ratchet’ini o‘tkazib yuborishga aylantirardi.
+Endi deterministik ratchet’lar unit shard’larida yoki qamrov ishida nima yuz berishidan qat’i nazar ishlaydi.
+Qamrov regressiyasi `test-coverage` ishini ("Coverage" tekshiruvi) muvaffaqiyatsiz tugatadi,
+endi "Quality Ratchet" ishini emas.
 
-| Skript                            | Tasdiqlaydi                                                                                                                                                                                                                           | Bloklash                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `check-ui-keys-coverage` (inline) | UI i18n kalitining qamrovi ≥ 65%                                                                                                                                                                                                      | Ha (har ikkala rejim)       |
-| `check:ui-icu`                    | Har bir UI katalogining har bir xabari `IntlMessageFormat` bilan tuziladi                                                                                                                                                             | Ha (har ikkala rejim)       |
-| `check-ui-value-drift` (inline)   | Qayta yozilgan inglizcha** qiymat** ortda hech qanday eskirgan tarjima qoldirmaydi                                                                                                                                                    | Ha (faqat chiqarish rejimi) |
-| `check-new-key-coverage` (inline) | A** yangi** Ingliz kaliti har bir tilga tarjima qilinadi — a `__MISSING__:` markeri rad etiladi                                                                                                                                       | Ha (faqat chiqarish rejimi) |
-| `check-key-completeness` (inline) | Har bir UI katalogi (va, `--catalog=cli` bilan, har bir CLI katalogi) aynan oʻzining `en.json` kalit toʻplamini olib yuradi; `pr` rejimida har bir katalog birlashma bazasida PR o'ziga qarshi o'zgardi                               | Ha (har ikkala rejim)       |
-| `check-translation-ratio`         | Har bir mahalliy til uchun real tarjima nisbati (ruxsat berilgan roʻyxatdan tashqarida bir xil/ingliz tiliga / toʻldiruvchi/ etishmayotgan barglar) `config/quality/i18n-translation-baseline.json` + boʻshashmasdan oshmasligi kerak | Ha (faqat chiqarish rejimi) |
+#### Unit qamrovi: har bir shard bo‘yicha birlashtiriladi
 
-Birlashtirish bazasiga nisbatan qiymat-drift eshigi `fetch-depth: 0` — `en.json` qilishi kerak.
+Har bir `test-unit` shard’i o‘zining xom V8 qamrovini birlashtiradi, `test-coverage` esa
+qaror qabul qiluvchi hisobotga 16 ta natijani birlashtiradi. Har bir hodisada (pull request, push,
+omni-queue nomzodi, `merge_group`, dispatch):
 
-**Ikki rejim (2026-11-13 dan boshlab).** PR funksiyasi `en.json` (va `bin/cli/locales/en.json`) ga kalitlarni qo‘shadi yoki qayta yozadi va boshqa tilga tegmaydi; `check:pr-derived-paths` (job `pr-test-policy`, family `config/quality/derived-paths/translation.json`) PR funksiyasi bajarilmaydi. Boshqa tillar har bir nashrda bir marta `release:refresh-derived` orqali `syncUiKeys()` `scripts/i18n/sync-ui-keys.mjs` da chaqiradi (etishmayotgan kalitlarni qo'shing, tushirilganlarini kesib oling, qayta yozilgan ingliz tilining tarjimalarini `rewrittenSinceRef` bilan belgilang, tarjima qiling) yoki tarjima to'lqini bilan yakunlanadi. Darvozalar rejimni `scripts/check/lib/gateMode.mjs` dan o'qiydi: `pr` rejimida (xususiyati PRs, `merge_group`, `omni-queue/**`) yuqoridagi bo'shatish rejimi eshiklari `SKIP reason=pr-mode` bosib chiqaradi va 0 dan chiqadi; `release` rejimida (reliz PR, `main` ga surish , `workflow_dispatch`, mahalliy yugurish) ular avvalgidek qat'iy va PR chiqarilishida farqni biladiganlar `BASE_REF=origin/main` ega bo'ladilar, shuning uchun ular tsikl qo'shilgan yoki qayta yozilgan har bir kalitni hukm qiladilar. Xususiyat-PR hukmini `--mode=pr` bilan mahalliy sifatida ko'rib chiqing.
+- har bir shard testlar to‘plamini xom V8 qamrovi bilan ishga tushiradi, uni muhrlaydi (`prepare-v8-coverage.mjs pack`),
+  muhrlangan artefaktni bitta qisman agregatga birlashtiradi (`prepare-v8-coverage.mjs merge-shard`,
+  bunda admission, verification va fold `prepare` foydalanadigan jarayon bilan bir xil) va uni
+  `coverage-partial-<attempt>-<shard>` sifatida yuklaydi. Qisman artefakt u birlashtirilgan
+  muhrlangan xom manifestni (`pack-manifest.json`, baytma-bayt o‘zgarmagan holda) o‘z ichiga oladi.
+  Muvaffaqiyatli shard boshqa hech narsa yuklamaydi; muvaffaqiyatsiz shard esa o‘zining xom fayllarini
+  `failed-unit-coverage-<attempt>-<shard>` sifatida yuklaydi;
+- `test-coverage` har bir shard uchun ishlab chiqaruvchini `select-v8-coverage.mjs <receipt> 16
+partial` bilan tanlaydi (shard’ning eng so‘nggi urinishi, muvaffaqiyatli, paketlash, birlashtirish va
+  yuklash bosqichlari yakunlangan: o‘zining `v8-shard-partial-provenance-v1` receipt siyosati ostidagi
+  xom artefaktlar amal qilgan qoida), ushbu 16 ta qisman artefaktni artefakt identifikatori bo‘yicha
+  yuklab oladi, ularni birlashtiradi (`prepare-v8-coverage.mjs combine`) va yuqoridagi chegaralar
+  hamda qamrov ratchet’i bilan c8 hisobotini yaratadi.
 
-Hali ham `pr` rejimida mahalliy kataloglarni o‘zgartiruvchi PR (tarjima to‘lqini, nashrni yangilash, faqat tarjimani tuzatish) o‘tkazib yuborilmaydi: `check-key-completeness` o‘zgartirilgan har bir katalogni birlashma bazasida (`scripts/i18n/lib/touched-catalogs.mjs`) bir xil katalogga baholaydi va kalitda xatolik yuz beradi, katalog yo‘qoladi, `en.json` kaliti yetishmayotgan yoki inglizcha tarjima qiymatiga aylangan yoki `__MISSING__:` belgisiga aylangan. PR tegmagan ingliz satrining placeholders/tags endi interpolatsiya qilmaydi. PR -dagi yangi katalogda butun `en.json` kalitlar to'plami bo'lishi kerak. Bu PR tegadigan kataloglar uchun nisbat va CLI-paritet eshiklari nimani ko'rishini qamrab oladi.
+U yopiq holatda xatoga uchraydi. `combine` qisman fayl mavjud bo‘lmaganda, boshqa urinish, ishga tushirish yoki nomzodga tegishli bo‘lganda, o‘zgartirilganda (uning packed yoki raw xeshi), qisman fayl nomi ostidagi raw artifact bo‘lganda, receipt tanlagan fayl bo‘lmaganda, boshqalarnikidan boshqa checkout root ostida birlashtirilganda yoki o‘zi olib yurgan sealed manifestdan boshqa raw inputlar, baytlar yoki candidate sources ko‘rsatilganda c8 ishga tushishidan oldin jobni to‘xtatadi. `prepare` va `merge-shard` raw artifact nomi ostidagi qisman faylni rad etadi, har bir kutilgan shard esa instrumented coverage olib kelishi kerak. Sealed manifestga tekshiruv deklarativdir: u qisman fayl va u olib yuradigan manifest o‘zaro mosligini isbotlaydi, qisman fayl aynan shu raw fayllardan yig‘ilganini emas; demak, matching manifest bilan qayta forged va sealed qilingan qisman fayl, avvalgidek, forged raw artifact o‘tganidek o‘tadi. `tests/unit/build/v8-shard-partials.test.mjs` va
+`tests/unit/build/v8-partial-selection.test.mjs` rad etishlarni qat’iy belgilaydi;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` workflow’ni qat’iy belgilaydi va uning bosqichlarini boshidan oxirigacha ishga tushiradi.
 
-Mahalliy tenglik birligi testlari (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) `tests/_helpers/localeParityMode.ts` orqali bir xil rejimlarga amal qiladi: `pr` rejimida ular kalit-paritet tasdiqlarini o'tkazib yuboradilar va birlashma bazasidan beri ingliz tili o'zgargan kalitlarning to'ldiruvchi paritetini yangilash uchun qoldiradilar (har bir kalit birlik sinovini o'qiy olmasa). Bu yordamchi** faqat** ruxsat etilgan rejim-shartli o'tkazib yuborish: `check:test-masking` `.skip(` va `{ skip: true }` ni hisoblaydi, lekin u qaytaradigan hisoblangan `{ skip: "<reason>" }` emas, shuning uchun `tests/unit/locale-parity-mode.test.ts` undan foydalanishga ruxsat berilgan testlar ro'yxatini pin qiladi — bitta qo'shish bu ro'yxatga ko'rib chiqilgan tahrirdir.
+Haqiqiy ishga tushirishlarda (46251359087 va 46277472990) o‘lchanganda: qisman fayl 25–29 MB hajmga ega, shardning raw artifact’i esa 2.6–2.8 GB bo‘lgan. Shard 40–70 s ko‘proq ishlaydi: `merge-shard` 55–90 s oladi, uning o‘rniga ishlatilgan raw upload esa 15–26 s olgan. Ichiga merge qo‘shilgan holda o‘lchangan eng sekin shard 27.8 daqiqa ishladi, bu har bir event’dagi `test-unit` limiti — 35 daqiqadan taxminan 7 daqiqa kam. Merge bosqichida ikkita limit bor, shuning uchun osilib qolgan merge bosqichni muvaffaqiyatsiz qiladi, shard esa o‘zining raw fayllarini baribir saqlab qoladi: buyruq job shell’i ichida `timeout --kill-after=30s 300` ostida ishlaydi, bosqichning 6 daqiqalik `timeout-minutes` qiymati esa runner agent’ining zaxira cheklovi bo‘lib qoladi. Agent cheklovining o‘zi shard 3 candidate b156 uchun osilib qolganda ishga tushmadi (job 142010779551, 30 daqiqadan keyin job limitida bekor qilingan). Uning heap’i har bir V8 isolate uchun 2048 MB: asosiy thread va 4 tagacha verification thread runner’ning 16 GB xotirasi ichida qoladi, holbuki har biriga 8192 MB ajratish 40 GB talab qilgan. Vaqt `test-coverage` bosqichida qaytadi: u endi raw artifact’larni yuklab olmaydi (126–259 s; 21.8 GB o‘rniga 211 MB qisman fayllar), avval runner diskini bo‘shatmaydi (52–147 s; hosted runner’da bu bosqich ishga tushishidan oldin 87 GB bo‘sh joy bor edi) va raw fold’ni ham bajarmaydi; raw fold’da Merge + report + gate 711–764 s olgan, `combine` esa 26–29 s olgan.
 
-#### `check-ui-value-drift` — eskirgan-tarjima darvozasi
+**Raqamlardagi bitta o‘zgarish.** Har bir shard bo‘yicha fold barcha raw inputlarning to‘liq fold’i bilan har bir funksiyaning har bir offsetidagi execution count bo‘yicha mos keladi (o‘sha ishga tushirishda 87,079 ta funksiya taqqoslangan, hech birida count boshqacha bo‘lmagan), statements, lines va functions bo‘yicha ham ular bir xil bo‘lgan. Ammo qo‘shni range’larning qanday nested bo‘lishi bo‘yicha mos kelmaydi: merge library har bir bosqichda count’i teng bo‘lgan qo‘shni range’larni birlashtiradi, shuning uchun nesting namunalar uchrashadigan tartibga bog‘liq bo‘ladi, c8 esa har bir range uchun bitta branch sanaydi. O‘sha ishga tushirishda per-shard fold 1,360 ta ko‘proq covered branch va jami 1,359 ta ko‘proq branch sanadi: 84.86% 84.93% ga aylandi (+0.07 point). Bu shovqin emas, metoddagi bir martalik siljishdir: full fold’ning o‘sha inputlarini qayta tartiblash 159 ta raw fayldan iborat namunada branch count’ni 10,838 tadan ko‘pi bilan 5 taga o‘zgartirdi. Coverage ratchet shu sababli siljimaydi:
+`coverage.branches` (baseline 65.08, direction up) faqat pasayishda muvaffaqiyatsiz bo‘ladi, `_policy.requireTighten` esa `false` (velocity phase) bo‘lgan paytda `--require-tighten` maslahat xarakteridadir. Baseline bu o‘zgarish bilan emas, release tomonidan qayta o‘lchanadi.
 
-Boshqa eshiklar tizimli ravishda ko'ra olmaydigan bir i18n regressiyasini ushlaydi: ingliz tilidagi qiymat qayta yoziladi va _oldingi_ ingliz tilidan olingan tarjimalar ortda qoladi, shuning uchun ingliz tilini bilmaydigan foydalanuvchilar ishonch bilan yozilgan, hozir noto'g'ri nusxani o'qishda davom etadilar.
+**O‘tishga qanday qaror qilindi.** O‘tishgacha per-shard merge pull request’larda full fold yonida shadow rejimida ishladi va `scripts/ci/compare-v8-coverage-shadow.mjs` ikkalasini taqqosladi (`coverage-shadow-compare` artifact’i 14 kun saqlandi). Uning `acceptable` qiymati branch jami o‘lchangan tartib shovqini (reference’ning 0.05 foizi) ichida qolishini ham talab qilgan, yuqoridagi nesting farqi esa tuzilishiga ko‘ra bu chegaradan oshadi; shu sababli o‘tish mezoni `equivalent` bo‘ladi: bir xil inputlar, script’lar, funksiyalar va source map’lar, har bir offsetda bir xil count, statements, lines va functions esa bir xil. Full fold
+(`prepare`, `select-v8-coverage.mjs` kind ko‘rsatilmaganda hamon shuni taqdim etadi) va comparison lokal foydalanish uchun saqlanadi: bir xil sealed raw artifact’larni ikkala usulda fold qilib, taqqoslash mumkin.
 
-Bu haqiqiy yuborilgan. Antigravity login yordamchisi tushganda `oauthModal.googleOAuthWarning` qayta yozildi (#5203);** 43 ta hududdan 39 tasi** operatorlarga "to'liq URL dan nusxa ko'chiring va uni pastga qo'ying" degan matnni ushlab turdi — bu provayder uchun bajarilmaydigan oqim. Bu #8463 e'tibordan chetda qoldi, chunki:
+**Ma’lum cheklov.** Qisman fayl transform evidence olib yurmaydi, shuning uchun `combine` bir shard’ning source layout’ini boshqasiga proyeksiya qila olmaydi: u boshqa checkout root’lar ostida birlashtirilgan qisman fayllarni oldindan rad etadi (`partial-checkout-roots-differ`). Hosted runner’lar bitta path ostida checkout qiladi, shuning uchun u yerdagi shard’lar hech qachon farq qilmaydi. Pull request’ning test shard’larini self-hosted slot’lariga yuboradigan repository variable (2026-10-28 dan beri o‘chiq) ularni turli path’lar ostida ishga tushiradi: yoqilganida, bunday har bir pull request’ning Coverage job’i qisman fayllar bu evidence’ni olib yurmaguncha shu rad etish sababli muvaffaqiyatsiz bo‘ladi (`docs/ops/RUNNER_BOX.md`).
 
-- `sync-ui-keys` faqat kalitlarni to'ldiradi** yo'q** , hech qachon bunday emas** eskirgan** ;
-- `check-ui-keys-coverage` kalit _presence_ni hisoblaydi, shuning uchun eskirgan tarjima qamrab olingan deb baholanadi;
-- `check-translation-drift` `docs/i18n/<locale>/**.md` hujjatlarini aks ettiradi — u hech qachon `src/i18n/messages/*.json` o'qimaydi. Bu `docs-sync-strict` ishida ishlaydi: PRs bo'yicha maslahat, qat'iy bosish va tungi; tarjima to'lqini xususiyatni emas, balki ko'zgularni yangilaydi PR.
+Execution count’larni o‘zgartirishi ma’lum bo‘lgan bitta holat bor: count olib yuradigan function-level sample (block detail yo‘q). V8 block detail’siz funksiyalarni faqat ular hech qachon ishlamaganida hisobot qiladi va 171 mingta haqiqiy function sample ichida count’li birortasi ham uchramadi; incremental merge bunday dastlabki ikkita sample’ning birinchisidagi count’ni saqlab qoladi, shuning uchun natija qaysi sample avval uchrashishiga bog‘liq bo‘ladi.
 
-**Diff-ware, asosiy emas.** U birlashma bazasida `en.json` ishlaydigan daraxt bilan taqqoslaydi; Ingliz tilidagi qiymati o'zgargan har bir kalit uchun tegilmagan tarjimasi saqlanib qolgan har qanday til eskirgan. Bu ataylab** ilgari mavjud bo'lgan qarzlarni muzlatib qo'yadi** — a diff uzoq vaqtdan beri mavjud bo'lgan tarjima qaysi eski ingliz tilidan kelganini aniqlay olmaydi, shuning uchun darvoza faqat joriy o'zgarish nimaga ta'sir qilganini baholaydi. Muqobil variant (har bir kalit uchun xesh-bazal chiziq) ~ 600 KB ishlab chiqarilgan faylga tushadi, har bir i18n PR uchun 3 × eng katta mavjud asosiy chiziq.
+### Job: `quality-extended`
 
-Uni qondirishning ikki yo'li:
+Job darajasida `continue-on-error` bo‘lmagan mixed job: `--ratchet` uzatadigan bosqich `quality-baseline.json` bilan solishtirilganda o‘lchangan regression aniqlansa, job’ni muvaffaqiyatsiz qiladi. Faqat `check:circular-deps` va scanner install bosqichi advisory hisoblanadi (bosqich darajasidagi `continue-on-error: true`). External scanner’lar `gh release download` orqali o‘rnatiladi; gitleaks mavjud bo‘lmaganda `check:secrets` o‘zini o‘tkazib yuboradi (exit 0), `check:vuln-ratchet`, `check:workflows` va `check:openapi-breaking` esa ularning o‘lchovi mavjud bo‘lmasa yopiq holatda xatoga uchraydi.
 
-1. ta'sir qilingan tarjimalarni yangilang yoki
-2. ularni ish vaqtini `__MISSING__:<new english>` — ga o'rnating, so'ngra tuzatilgan ingliz tiliga (`src/i18n/request.ts::deepMergeFallback`, #7258) va tarjima uchun kalit navbatlarga xizmat qiladi.
+| Skript                   | Tekshiradi                                                                                                                                                                                                                                                                           | Bloklash                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `check:circular-deps`    | Siklik bog‘liqliklar mavjud emas (dpdm)                                                                                                                                                                                                                                              | **Tavsiyaviy**                                           |
+| `check:bundle-size`      | Bundle hajmi belgilangan chegaradan oshmaydi; o‘lchab bo‘lmaydigan hajm ham xato hisoblanadi                                                                                                                                                                                         | **--ratchet bilan bloklovchi**                           |
+| `check:secrets`          | Maxfiy ma’lumotlarni skanerlash (gitleaks) — ikkilik fayl mavjud bo‘lmasa, o‘tkazib yuboriladi                                                                                                                                                                                       | **--ratchet bilan bloklovchi**                           |
+| `check:vuln-ratchet`     | Bog‘liqliklardagi zaifliklar (osv-scanner) yomonlashmaydi — o‘lchanmagan bo‘lsa, `--ratchet` INCOMPLETE sifatida xatolik qaytaradi (chiqish kodi 2)                                                                                                                                  | **--ratchet bilan bloklovchi**                           |
+| `check:workflows`        | Workflow lint tekshiruvi (actionlint + zizmor); skanerlar mavjud bo‘lmasa yoki buzilgan bo‘lsa, hisobotlar yaroqsiz bo‘lsa yoki ratchet bazasi mavjud bo‘lmasa, INCOMPLETE sifatida xatolik qaytaradi. Yaroqli topilmalar tanlangan qat’iy/tavsiyaviy/ratchet siyosatiga amal qiladi | Bajarish talab qilinadi; CI’da zizmor ratchet bloklovchi |
+| `check:openapi-breaking` | Qadalgan hodisa commitlariga nisbatan ommaviy API shartnomasi (PR merge-base, push’dan oldingi commit, merge-group bazasi; rejalashtirilgan/qo‘lda ishga tushirishda checkout’ning birinchi parent’i); talab qilinadigan o‘lchov bajarilmasa, tekshiruv muvaffaqiyatsiz tugaydi      | **--ratchet bilan bloklovchi**                           |
 
-Agar string bo'lsa** ma'nosi** o'zgardi, afzal** kalit nomini o'zgartirish** : yangi kalit eski tarjimani meros qilib olmaydi. Bu #8463 namunasi ishlatilgan.
+### Job: `docs-sync-strict`
+
+`main` yoki `release/**` ga qabul qilingan PR’larda hujjatlar yoki kod o‘zgarganda ishga tushadi. Xatolik yuz bersa, merge’ni bloklaydi.  
+`quality.yml` dagi `docs-gates` job’i ham ushbu o‘zgarishlar uchun `check:docs-all` ni ishga tushiradi.
+
+| Skript                         | Tekshiradi                                                                                                                                                                                      | Bloklash                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `check:docs-all`               | Quyidagi 6 ta quyi gate’ni ketma-ket ishga tushiradigan meta-gate                                                                                                                               | Ha                         |
+| ↳ `check:docs-sync`            | CHANGELOG va OpenAPI versiyalarining muvofiqligi, PR root katalogini tahrirlaganda `llm.txt` ning qat’iy mirror’lari va release rejimida to‘liq mirror tekshiruvlari                            | Ha                         |
+| ↳ `check:docs-counts`          | Prozadagi hisoblar (provider’lar soni, migratsiyalar soni va boshqalar). Ikki rejim mavjud: feature PR’larida `pr`, boshqa joylarda `release` — quyidagi “Hosilaviy qiymatlar” bo‘limiga qarang | Ha                         |
+| ↳ `check:env-doc-sync`         | `.env.example` dagi har bir env o‘zgaruvchisi hujjatlardagi jadvalda hujjatlashtirilgan va aksincha                                                                                             | Ha                         |
+| ↳ `check:deprecated-versions`  | OmniRoute’ga aniq bog‘langan versiyalarni belgilaydi (3.6.x va undan oldingi versiyalar). Sanalarni e’tiborsiz qoldiradi.                                                                       | Faqat `--strict` bilan     |
+| ↳ `check:doc-links`            | Hujjatlardagi ichki markdown havolalari haqiqiy fayllarga (`[text]`/`(path)` shaklida) olib boradi                                                                                              | Ha                         |
+| ↳ `check:fabricated-docs`      | Hujjatlarda keltirilgan route’lar, env o‘zgaruvchilari, CLI buyruqlari, hook nomlari va fayl yo‘llari kod bazasida mavjud. `--strict` orqali qat’iy gate; flag’siz yumshoq xatolik              | CI’da `--strict` orqali ha |
+| `check:cli-i18n`               | CLI `t()` kalitlari `bin/cli/locales/en.json` da mavjud (ikkala rejimda); pt-BR / zh-CN / zh-TW ning `en.json` bilan pariteti faqat release rejimida                                            | Ha                         |
+| `check:openapi-coverage`       | OpenAPI spetsifikatsiyasi mavjud real route’larning kamida ratchet orqali belgilangan quyi chegarasini qamrab oladi                                                                             | Ha                         |
+| `check:openapi-security-tiers` | `openapi.yaml` dagi xavfsizlik darajasi annotatsiyalari `routeGuard.ts` tasniflari bilan muvofiq                                                                                                | **Tavsiyaviy**             |
+| `check:openapi-routes`         | `openapi.yaml` dagi har bir path haqiqiy `route.ts` ga mos keladi (gallyutsinatsiyaga qarshi)                                                                                                   | Ha                         |
+| `check:docs-symbols`           | `docs/**/*.md` dagi har bir `/api/...` havolasi haqiqiy `route.ts` ga mos keladi (gallyutsinatsiyaga qarshi)                                                                                    | Ha                         |
+| `i18n translation drift`       | `docs/i18n/**` mirror’lari va `.i18n-state.json` o‘rtasidagi farq — PR’larda tavsiyaviy (mirror’lar tarjima to‘lqini orqali yangilanadi), push va tungi ishga tushirishlarda qat’iy             | PR’larda **Tavsiyaviy**    |
+
+#### Tarjima mirror’lari hosilaviy fayllardir (PR rejimi va release rejimi)
+
+Tarjima toʻlqini (`docs/i18n-*` / `chore/i18n-*`, jumladan, rejalashtirilgan
+`i18n-mirror-refresh.yml`) va relizni yangilash jarayonining qayta yozilishi tarjima qilingan koʻzgularni hamda `.i18n-state.json` faylini yangiladi.
+Ildizdagi `llm.txt` faylini oʻzgartiradigan funksiya PRlari uning mexanik nusxalarini ham commit qiladi. Koʻzgu nazoratlari
+oʻz rejimini `scripts/check/lib/gateMode.mjs` orqali quyidagi tartibda aniqlaydi: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, soʻng Actions hodisasi. Mahalliy ishga tushirishlar uchun standart rejim — `release`.
+
+- `check:docs-sync` reliz rejimida barcha tekshiruvlarni bajaradi. PR rejimi package.json/OpenAPI
+  versiyalarini, ildiz CHANGELOG sarlavhalarini va oʻrnini yangi hujjatlar egallagan eski hujjatlarni tekshiradi. `config/quality/derived-paths/*.json` ichida tarjima
+  yozuvchisi sifatida eʼlon qilingan bosh branch ikkala koʻzgu tekshiruvini ham qatʼiy rejimda bajaradi. `llm.txt`
+  yoki uning nusxalarini tahrirlaydigan PR qatʼiy `llm.txt` tekshiruvini, tarjima qilingan CHANGELOG
+  koʻzgularini tahrirlaydigan PR esa qatʼiy CHANGELOG tekshiruvini bajaradi. Ikkala hujjat topshirigʻi ham Actions PR
+  merge commitining birinchi ota commitidan diff bazasi sifatida foydalanadi. PR ildizdagi `llm.txt` faylini oʻzgartirganda,
+  `node scripts/i18n/sync-llm-mirrors.mjs` buyrugʻini ishga tushiring va uning natijasini ildizdagi oʻzgarish bilan birga commit qiling. Boshqa
+  PRlarda izchillik tekshiruvi har bir koʻzgu mavjud boʻlsa, meros qolgan `llm.txt` tafovutiga ruxsat beradi,
+  uning `---` ajratgichini saqlaydi va ildizdagi asosiy matnni yoki koʻpchilik koʻzgular ulashadigan asosiy matnni oʻz ichiga olishini talab qiladi.
+- `check:pr-derived-paths` ildizdagi `llm.txt` oʻzgarishi bilan birga ushbu mexanik nusxalarga ruxsat beradi, agar
+  commit qilingan nusxalar bazaviy versiyalardan nusxa oluvchi vosita yaratgan natijaga, jumladan, ularning lokal
+  sarlavhalariga mos kelsa. Boshqa tarjimalar mavjud hosilaviy oilalar qoidalariga amal qiladi.
+- Pre-commit hook `check-docs-sync.mjs --mode=pr` buyrugʻini ishga tushiradi, chunki oddiy mahalliy ishga tushirish standart ravishda
+  reliz rejimidan foydalanadi; bunda bazadan meros qolgan eskirgan koʻzgu tarjima toʻlqini ishga tushmaguncha
+  har bir keyingi commitni bloklagan boʻlardi. Xuddi shu qoida Husky
+  hooki tomonidan ishga tushiriladigan rejimga bogʻliq har qanday nazoratga ham tatbiq etiladi: hook `--mode=pr` parametrini uzatadi, reliz rejimidagi ishga tushirishlar esa qatʼiy hukmni beradi.
+- Koʻzgu mazmunining unit testlari (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — reliz rejimi har bir lokalni tekshiradi. PR rejimi faqat
+  `.i18n-state.json` maʼlumotlariga koʻra inglizcha manba bilan dolzarb boʻlgan koʻzgularni tekshiradi (butun fayl xeshi yoki test biriktirgan
+  boʻlimning qayd etilgan xeshi) va eskirganlarini sababini koʻrsatgan holda oʻtkazib yuboradi.
+  `target_hash` kelib chiqishini tekshirish har ikki rejimda ham har bir lokal uchun bajariladi. Dolzarblik har bir `## `
+  boʻlim uchun alohida aniqlanadi; `run-translation.mjs` aynan shu birliklarni xeshlaydi. Uzun boʻlim (ushbu fayldagi
+  nazoratlar roʻyxati uning qariyb yarmini tashkil qiladi) ichidagi har qanday tahrir ushbu koʻzgularni eskirgan holga keltiradi va ularning PR rejimidagi
+  tekshiruvlari keyingi toʻlqingacha oʻtkazib yuboriladi. Inglizcha manbada endi mavjud boʻlmagan langar uchun butun faylni taqqoslashga qaytiladi.
+- `i18n translation drift` — PRlarda maslahat xususiyatiga ega, push, tungi ishga tushirish va relizni tayyorlashda esa qatʼiy; shu sababli
+  eskirgan koʻzgu reliz tarkibida chiqarilmaydi.
+
+`scripts/i18n/sync-llm-mirrors.mjs` (shuningdek, `syncLlmMirrors()` sifatida eksport qilinadi va `--dry-run` parametriga ega)
+ularning manbasini oʻzgartiradigan PR ichida `llm.txt` koʻzgularini qayta yozadi. Reliz yangilanishi,
+tarjima toʻlqini va rejalashtirilgan `i18n-mirror-refresh.yml` ham uni ishga tushiradi. Rejalashtirilgan yangilash
+meros qolgan tafovutni quruq ishga tushirish orqali aniqlaydi va `check:docs-all` oldidan nusxalarni sinxronlaydi.
+
+`docs/diagrams/` ichidagi oʻn ikkita README SVG generatsiya qilinadi (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` ularning barchasini qayta generatsiya qiladi). Har birida baytma-bayt taqqoslaydigan unit test
+(`tests/unit/docs/readme-*-svg.test.ts`, `test-unit` topshirigʻi) mavjud boʻlib, commit qilingan fayl
+reliz rejimida eskirgan boʻlsa, test muvaffaqiyatsiz tugaydi; PRda `check:generated-artifacts` PR tahrirlagan SVGni baholaydi,
+bazadagi tafovut esa reliz yangilanishiga qoldiriladi ([Generatsiya qilingan fayllar va hosilaviy bazaviy holatlar](#generated-files-and-derived-baselines-written-at-release) boʻlimiga qarang) — `check:docs-counts` esa kanonik raqamlarni ularning `<text>` tugunlaridan oʻqiydi — shu sababli
+konturlash bosqichi konturlangan har bir satrni faylda koʻrinmas `<text>` sifatida saqlaydi. SVG kanonik raqamlar tekshiruvi
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`) ichida keltirilgan fayllarni oʻqiydi: `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, shuningdek, `public/images/tier-flow-dark.svg` va `tier-flow-light.svg`; abadiy bepul
+foydalanish, katalog yozuvi, takrorlanuvchi pul va baholash omillari haqidagi daʼvolar ham
+`promise-pillars.svg`, `free-tier-budget.svg` va `strategies-grid.svg` fayllarini oʻqiydi. Ushbu generatorlar chizadigan
+miqdorlar (provayderlarning umumiy soni, MCP vositalari, marshrutlash strategiyalari, abadiy bepul provayderlar, …)
+literal qiymatlardan emas, `scripts/docs/readmeFacts.mjs` orqali `docs/reference/derived-facts.json` faktlar suratidan olinadi;
+shu sababli istalgan branchda diagrammani qayta generatsiya qilish commit qilingan faylni aynan qayta hosil qiladi.
+`free-tier-budget.svg` oʻz qatorlarini xuddi shu suratdan (`code.freeTierBudget`, faktlarni tekshiruvchi vosita qayd etadigan katalog
+xulosasi) chizadi, shuning uchun `FREE_MODEL_BUDGETS` dagi oʻzgarish CI holatini qizilga aylantirish oʻrniga
+keyingi yangilanishda kartaga yetib boradi.
+
+### Hosilaviy qiymatlar: `pr` va `release` nazorat rejimlari
+
+Funksiya PRi hech qachon oʻz bazasining holatiga bogʻliq qiymatni yozmaydi: provayderlar, migratsiyalar,
+MCP vositalari va strategiyalar soni, README SVG raqamlari hamda faktlar surati. Bitta bosqich ularning barchasini
+qayta hisoblaydi: `npm run release:refresh-derived`; uni reliz va tungi
+hosilaviy yangilash PRi ishga tushiradi. Shu sababli **relizlar orasida baza ataylab amaldagi koddan ortda qoladi** va
+daraxtni amaldagi kod bilan taqqoslaydigan nazorat yoki test boshqa PR
+provayder qoʻshganidan keyin har bir PRda qizil holatga oʻtgan boʻlardi. Shu sababli hosilaviy qiymatlarni baholaydigan nazoratlar
+`scripts/check/lib/gateMode.mjs` tomonidan aniqlanadigan ikki rejimdan birida ishlaydi (birinchi moslik ustun keladi):
+
+1. buyruq satrida `--mode=pr|release`;
+2. `OMNIROUTE_GATE_MODE` muhit o‘zgaruvchisi (`pr` yoki `release`);
+3. GitHub Actions hodisasidan avtomatik ravishda: head’i `release/v*` bo‘lmagan
+   `pull_request`, `merge_group` yoki `omni-queue/**` ga yuborilgan push → `pr`; qolgan
+   barcha holatlar (push, schedule, dispatch, `release/v* → main` reliz PR’i, istalgan lokal
+   ishga tushirish) → `release`.
+
+Har bir rejimda `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) nimada xato beradi:
+
+| Rejim     | Xatolar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Jonli faktlar kerakmi |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `release` | Har bir tekshiruvda daraxtdan yig‘ilgan faktlar bilan qat’iy tenglik talab qilinadi (gate doimo amal qilgan xatti-harakat): eskirgan hisob, versiya, qamrov quyi chegarasi yoki SVG raqami STRICT tafovut hisoblanadi                                                                                                                                                                                                                                                                                                        | Ha                    |
+| `pr`      | Faqat o‘zgarish sabab bo‘lgan holatlar tekshiriladi; PR bazasiga nisbatan ayni claim extractor’lari bilan farq solishtiriladi: (1) shu tekshiruv va fayl uchun bazada mavjud bo‘lmagan boshqariladigan qiymat (`PR boshqariladigan raqamni tahrirladi — qatorni baza matniga qaytaring`); (2) baza o‘z ichiga olgan, lekin head yo‘qotgan majburiy claim. Faktlarni talab qilmaydigan kontent invariant’lari release rejimidagidek ishlaydi; faqat release’ga tegishli tekshiruvlar ro‘yxatga olinadi va o‘tkazib yuboriladi | Yo‘q                  |
+
+Agent-ko‘rsatma fayllarida hech qanday hosila hisob yo‘q: `AGENTS.md`, `llm.txt` (va uning
+`docs/i18n/*/llm.txt` nusxalari), bs `AGENTS.md` fork’i, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` hamda barcha
+`skills/*/SKILL.md` manbaga (masalan, `src/shared/constants/routingStrategies.ts` ichidagi
+`ROUTING_STRATEGY_VALUES` ga) va uning o‘rniga `npm run facts` ga havola qiladi. “Hosila
+hisoblar yo‘q (agent-ko‘rsatma fayli …)” invarianti ikkala rejimda ham bunday hisobni
+(provayderlar, migratsiyalar, MCP vositalari va scope’lar, routing strategiyalari, scoring
+omillari, mode pack’lar) topsa xato beradi, shuning uchun release yangilashi hech qachon
+ko‘rsatma faylini qayta yozishi shart emas.
+
+`pr` rejimida writer branch’lari boshqariladigan qiymatlarni tahrirlashi mumkin:
+`chore/derived-*` (tungi yangilash PR’i), `release/v*` va tarjima to‘lqinlari
+`docs/i18n-*` hamda `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Queue
+batch’lari (`merge_group`, Mergify draft’lari, `omni-queue/**`) qayta baholanmaydi: ular gate
+tomonidan allaqachon bittalab baholangan PR’larni jamlaydi.
+
+Chiqish kodlari: `0` — toza · `1` — STRICT tafovut (yoki `--strict` bilan yumshoq tafovut)
+yoki boshqariladigan qiymat buzilishi · `2` — infratuzilma — kod faktlarini yig‘ib bo‘lmadi
+(tsx probe xato berdi yoki vaqt tugadi; timeout `OMNIROUTE_FACTS_TIMEOUT_MS`, standart qiymati
+600000 ms) yoki CI’da PR diff bazasini aniqlab bo‘lmadi. `2` chiqish kodi hech qachon
+hujjatlardagi tafovutni anglatmaydi: job’ni qayta ishga tushiring yoki muhitni tuzating.
+
+Har bir rejim qayerda ishlaydi:
+
+| Qayerda                                                                                                          | Rejim                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feature PR — `ci.yml` job `docs-sync-strict`, `quality.yml` step "Docs accuracy"                                 | `pr` (avtomatik); job bazani `BASE_SHA` sifatida uzatadi va `fetch-depth: 2` bilan checkout qiladi                                                                                                                                |
+| `merge_group`, `omni-queue/**` nomzodlari, merge train’ning to‘liq gate ro‘yxati                                 | `pr`                                                                                                                                                                                                                              |
+| Release PR (`release/v* → main`), push’lar, rejalashtirilgan va qo‘lda ishga tushirishlar                        | `release`                                                                                                                                                                                                                         |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                     | HARD elementlari `OMNIROUTE_GATE_MODE=pr` bilan ishlaydi ("bazani buzganmi?"); DRIFT elementi `derived-refresh` `npm run release:refresh-derived -- --check` ni ishga tushiradi (qat’iy ko‘rinish, hech qachon base-red ochmaydi) |
+| Release (`/generate-release` 0a va 1-bosqichlari; skill ulanishi alohida, egasi tasdiqlagan o‘zgarish)           | `npm run release:refresh-derived` hosila fayllarni yozadi; release PR’ning o‘z tekshiruvlari keyin `release` rejimida ishlaydi                                                                                                    |
+| `nightly-derived-refresh.yml` (har kuni, eng yuqori `release/vX.Y.Z`, release-freeze ostida o‘tkazib yuboriladi) | `npm run release:refresh-derived -- --profile=nightly`; farq bo‘lsa, `chore/derived-refresh` dan BIRTA PR ochiq holda saqlanadi; hech qachon merge qilinmaydi                                                                     |
+
+Uning ortidagi buyruqlar:
+
+- `npm run facts` har bir hosila sonni JSON sifatida chiqaradi (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` bitta qiymatni chiqaradi, `--snapshot` esa jonli daraxt o‘rniga commit qilingan snapshot’ni o‘qiydi. Faktlarni yig‘ib bo‘lmasa, chiqish kodi 2 bo‘ladi.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) hosila fayllarni bir marta, quyidagi tartibda qayta hisoblaydi (`--only=` uchun bosqich identifikatorlari): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `docker-pulls`, `numbers`
+  (counts gate’ining qayta yozish rejasi hujjatlarga qo‘llanadi, so‘ng `docs/i18n/` mirror’lariga ko‘chiriladi),
+  `readme-diagrams`, `skills` (generatsiya qilingan `SKILL.md`), `e2e-timings` (daraxt
+  `syncE2eTimings` ni yetkazib berguncha o‘tkazib yuboriladi), `ui-keys` (`en.json` dan olib
+  tashlangan key’larni tozalaydi va `--rewritten-since=<ref>` bilan — standart qiymati `origin/main` —
+  oxirgi release’dan beri qayta yozilgan inglizcha qiymatlarni navbatga qayta qo‘shadi; qiymatlar
+  muhitda yoki `.env` da sozlangan backend (`OMNIROUTE_TRANSLATION_*`, faqat shu key’lar o‘qiladi)
+  yoki Google engine orqali shu ishga tushirishning o‘zida tarjima qilinadi. Backend bo‘lmasa, u hech qachon
+  `__MISSING__` markerlarini yozmaydi: release profili xatolik bilan tugaydi, nightly key’larni o‘tkazib yuboradi,
+  `--allow-untranslated` esa ularni ataylab yozadi), `llm-mirrors` va `verify-generated` (yozishdan
+  keyin release rejimidagi `check:generated-artifacts` va `check:agent-skills-sync` muvaffaqiyatli o‘tishi kerak;
+  `--check` da va `--only` uni chiqarib tashlaganda o‘tkazib yuboriladi; xatolik chiqish kodi 2 bo‘ladi).
+  `changelog` bosqichi ixtiyoriy (`--with-changelog`, faqat release profili). `--profile=nightly`
+  hech qachon versiya da’vosiga tegmaydi. `-- --check` bilan u hech narsa yozmaydi va istalgan fayl
+  o‘zgarishi yoki boshqariladigan qiymat qo‘lda tahrirlashni talab qilishi kutilsa, 1 kodi bilan chiqadi
+  (ikkalasini ham ro‘yxatlaydi); infratuzilma xatosida chiqish kodi 2 bo‘ladi. `--json` natijani JSON
+  sifatida chiqaradi. `docker-pulls` bosqichi Docker Hub’dagi `diegosouzapw/omniroute` va
+  `cheaperinference/omniroute` pull sonlarini jamlaydi va formatlangan badge’ni
+  `docs/badges/docker-pulls.json` ga yozadi. Bosqich `--check` da o‘tkazib yuboriladi; Docker Hub
+  so‘rovi xatolik bilan tugasa, refresh mavjud badge faylini o‘zgarishsiz qoldirib davom etadi.
+- `docs/reference/derived-facts.json` — oxirgi refresh foydalangan faktlar snapshot’idir. Uni faqat
+  refresh yozadi. README SVG generatorlari uni o‘qiydi, PR vaqtida unit testlar esa commit qilingan
+  hujjatlar va generatsiya qilingan fayllarni jonli kod bilan emas, u bilan taqqoslaydi. Suite’dagi
+  yagona jonli taqqoslash `tests/unit/check-docs-counts-sync.test.ts` dagi "release refresh siklni
+  yopadi" tekshiruvidir: jonli faktlar bilan refresh’ning qayta yozish rejasi xotirada qo‘llanganda,
+  u xabar bermagan STRICT drift qolmaydi va qayta rejalashtirish hech narsani o‘zgartirmaydi.
+
+Mahalliy ravishda qayta ishlab ko‘rish uchun (mahalliy ishga tushirish standart bo‘yicha `release` rejimidan foydalanadi):
+
+```bash
+npm run check:docs-counts                                       # release: qat’iy, jonli faktlar
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # feature PR nimaga asoslanib baholanadi
+OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
+npm run release:refresh-derived -- --check                       # release nimani qayta yozishi
+```
+
+Aniqlanadigan baza bo‘lmasa (`BASE_SHA`/`BASE_REF` mavjud emas yoki mahalliy
+`origin/release/v<version>` mavjud emas), mahalliy `pr` ishga tushirilishi ogohlantirish chiqaradi
+va muvaffaqiyatsiz tugash o‘rniga diff’ni o‘tkazib yuboradi.
+
+### Job: `i18n-ui-coverage`
+
+| Skript                            | Tekshiradi                                                                                                                                                                                                                     | Bloklaydi                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `check-ui-keys-coverage` (inline) | UI i18n kalitlari qamrovi ≥ 65%                                                                                                                                                                                                | Ha (har ikki rejimda)       |
+| `check:ui-icu`                    | Har bir UI katalogidagi har bir xabar `IntlMessageFormat` bilan kompilyatsiya qilinadi                                                                                                                                         | Ha (har ikki rejimda)       |
+| `check-ui-value-drift` (inline)   | Qayta yozilgan inglizcha **qiymat** eskirgan tarjimani qoldirmaydi                                                                                                                                                             | Ha (faqat release rejimida) |
+| `check-new-key-coverage` (inline) | **Yangi** inglizcha kalit har bir lokalga tarjima qilingan — `__MISSING__:` belgisi rad etiladi                                                                                                                                | Ha (faqat release rejimida) |
+| `check-key-completeness` (inline) | Har bir UI katalogida (va `--catalog=cli` bilan har bir CLI katalogida) `en.json` dagi kalitlar to‘plami aynan mavjud; `pr` rejimida PR o‘zgartirgan har bir katalog merge base dagi o‘z holati bilan solishtiriladi           | Ha (har ikki rejimda)       |
+| `check-translation-ratio`         | Har bir lokal bo‘yicha haqiqiy tarjima nisbati (inglizchaga aynan teng / placeholder / yo‘q bo‘lgan va allowlist’dan tashqarida qolganlar) `config/quality/i18n-translation-baseline.json` + slack qiymatidan oshmasligi kerak | Ha (faqat release rejimida) |
+
+`fetch-depth: 0` talab qilinadi — qiymat-drift nazorati `en.json` faylini merge base bilan farqlaydi.
+
+**Ikki rejim (2026-11-13 dan boshlab).** Feature PR `en.json` (va
+`bin/cli/locales/en.json`) fayllarida kalitlar qo‘shadi yoki qayta yozadi va boshqa lokalga tegmaydi;
+`check:pr-derived-paths` (`pr-test-policy` job’i,
+`config/quality/derived-paths/translation.json` oilasi) buni qilgan feature PR’ni rad etadi.
+Boshqa lokallar har bir release’da `release:refresh-derived` orqali yakunlanadi; bu
+`scripts/i18n/sync-ui-keys.mjs` ichidagi `syncUiKeys()` funksiyasini chaqiradi (yetishmayotgan
+kalitlarni qo‘shish, o‘chirilganlarini tozalash, qayta yozilgan inglizcha tarjimalarni
+`rewrittenSinceRef` bilan belgilash, tarjima qilish), yoki tarjima to‘lqini orqali bajariladi.
+Nazoratlar rejimni `scripts/check/lib/gateMode.mjs` dan o‘qiydi: `pr` rejimida (feature PR’lar,
+`merge_group`, `omni-queue/**`) yuqoridagi release-rejim nazoratlari `SKIP reason=pr-mode` ni
+chiqaradi va 0 kodi bilan yakunlanadi; `release` rejimida (release PR, `main` ga push’lar,
+`workflow_dispatch`, lokal ishga tushirishlar) ular avvalgidek qat’iy ishlaydi, release PR’da esa
+farqqa bog‘liq nazoratlar `BASE_REF=origin/main` ni oladi va shu sikl qo‘shgan yoki qayta yozgan
+har bir kalitni tekshiradi. Feature PR natijasini lokalda `--mode=pr` bilan oldindan ko‘ring.
+
+`pr` rejimida ham locale kataloglarini o‘zgartiradigan PR (tarjima to‘lqini, release yangilashi,
+faqat tarjimaga oid tuzatish) o‘tkazib yuborilmaydi: `check-key-completeness` o‘zgartirilgan har
+bir katalogni merge base’dagi o‘sha katalog bilan solishtiradi
+(`scripts/i18n/lib/touched-catalogs.mjs`) va katalog yo‘qotgan kalit, `en.json` da mavjud
+bo‘lmagan kalit, haqiqiy tarjimaning `__MISSING__:` markeriga yoki inglizcha matnga aylanishi, yoxud
+PR tegmagan inglizcha satrning placeholder/tag’larini endi interpolatsiya qilmaydigan qiymat
+uchun xato beradi. PR’da yangi qo‘shilgan katalog to‘liq `en.json` kalitlar to‘plamiga ega bo‘lishi
+kerak. Bu PR tegadigan kataloglar uchun ratio va CLI-parity nazoratlari ko‘radigan holatni qamrab
+oladi.
+
+Locale-parity unit testlari (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) `tests/_helpers/localeParityMode.ts` orqali xuddi shu rejimlarni
+kuzatadi: `pr` rejimida ular kalitlar pariteti tasdiqlarini o‘tkazib yuboradi va merge base’dan
+beri inglizchasi o‘zgargan kalitlarning placeholder paritetini release yangilashiga qoldiradi
+(unit-test job’ining shallow checkout’i uni o‘qiy olmasa, barcha kalitlarni). Bu helper rejimga
+bog‘liq o‘tkazib yuborishga ruxsat berilgan **yagona** mexanizmdir:
+`check:test-masking` `.skip(` va `{ skip: true }` holatlarini sanaydi, lekin u qaytaradigan
+hisoblangan `{ skip: "<reason>" }` holatini hisoblamaydi, shuning uchun
+`tests/unit/locale-parity-mode.test.ts` undan foydalanishga ruxsat berilgan testlar ro‘yxatini
+mahkamlaydi — unga yangi test qo‘shish ro‘yxatni ko‘rib chiqib o‘zgartirishni talab qiladi.
+
+#### `check-ui-value-drift` — eskirgan tarjima nazorati
+
+Boshqa nazoratlar strukturaviy ravishda ko‘ra olmaydigan yagona i18n regressiyasini aniqlaydi:
+inglizcha qiymat qayta yoziladi, avvalgi inglizcha matndan hosil qilingan tarjimalar esa
+o‘zgarishsiz qoladi, natijada inglizcha bo‘lmagan foydalanuvchilar ishonchli tuyuladigan, ammo endi
+noto‘g‘ri matnni o‘qishda davom etadi.
+
+Bu amalda ishga tushirilgan. Antigravity login yordamchisi qo‘shilganda
+`oauthModal.googleOAuthWarning` qayta yozilgan (#5203); **43 lokaldan 39 tasi** operatorlarga
+"to‘liq URL’ni nusxalab, quyiga joylashtirish" kerakligini aytuvchi matnni saqlab qolgan — bu
+provayder uchun yakunlab bo‘lmaydigan jarayon edi. Bu holat #8463 gacha sezilmagan, sabablari:
+
+- `sync-ui-keys` faqat **mavjud bo‘lmagan** kalitlarni to‘ldiradi, eskirganlarini esa hech qachon yangilamaydi;
+- `check-ui-keys-coverage` kalitning _mavjudligini_ hisoblaydi, shuning uchun eskirgan tarjima ham qamrovga ega deb baholanadi;
+- `check-translation-drift` `docs/i18n/<locale>/**.md` hujjat nusxalarini kuzatadi —
+  u `src/i18n/messages/*.json` fayllarini hech qachon o‘qimaydi. U `docs-sync-strict` job’ida ishlaydi:
+  PR’larda tavsiya sifatida, push va tungi ishga tushirishlarda esa qat’iy; tarjima to‘lqini
+  nusxalarni yangilaydi, feature PR’ni emas.
+
+**Diff-aware, not baseline-backed.** U `en.json` faylini merge base bilan ishchi daraxtdagi holatga solishtiradi; inglizcha qiymati o‘zgargan har bir kalit uchun hali ham o‘zgartirilmagan tarjimani saqlayotgan istalgan locale eskirgan hisoblanadi. Bu ataylab **oldindan mavjud qarzdorlikni muzlatadi** — diff uzoq vaqtdan beri mavjud tarjima qaysi eski inglizcha qiymatdan kelib chiqqanini aniqlay olmaydi, shuning uchun gate faqat joriy o‘zgarish tegayotgan narsalarni baholaydi. Muqobil variant (har bir kalit uchun hash baseline) taxminan 600 KB hajmdagi generatsiya qilingan faylni talab qiladi, bu mavjud eng katta baselinedan 3 baravar katta va har bir i18n PR’da o‘zgarib turadi.
+
+Buni bajarishning ikki yo‘li bor:
+
+1. ta’sirlangan tarjimalarni yangilang yoki
+2. ularni `__MISSING__:<new english>` qiymatiga o‘rnating — runtime tuzatilgan inglizcha matnni taqdim etadi (`src/i18n/request.ts::deepMergeFallback`, #7258) va kalit tarjima uchun navbatga qo‘yiladi.
+
+Agar satrning **ma’nosi** o‘zgargan bo‘lsa, **kalit nomini o‘zgartirishni** afzal ko‘ring: yangi kalit eskirgan tarjimani meros qilib ola olmaydi. #8463 aynan shu usuldan foydalangan.
 
 ```bash
 npm run i18n:check-value-drift          # strict (what CI runs)
@@ -271,49 +667,71 @@ npm run i18n:check-value-drift:warn     # report only
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Asosiy katalogni o'qib bo'lmaganda `SKIP reason=base-unresolved` bilan 0 dan chiqadi (asosiy ko'rsatgichsiz sayoz klon), `check-openapi-breaking` aks ettiradi. Faqat chiqarish rejimi: PR xususiyati ingliz tilini qayta yozadi va u erda to'xtaydi; relizning yangilanishi o'zi qoldirgan tarjimalarni belgilaydi (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, xuddi shu `findStaleTranslations`).
+Agar base katalogini o‘qib bo‘lmasa (base ref mavjud bo‘lmagan shallow clone), `SKIP reason=base-unresolved` bilan 0 kodini qaytaradi; bu `check-openapi-breaking` xatti-harakatini takrorlaydi. Faqat release rejimida: feature PR inglizcha matnni qayta yozadi va shu yerda to‘xtaydi; release yangilanishi orqada qoldirilgan tarjimalarni belgilaydi (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, xuddi shu `findStaleTranslations`).
 
-### Lavozim: `i18n`
+### Job: `i18n`
 
-To'liq i18n tasdiqlash matritsasi (har bir mahalliy parametr uchun bitta ish). Butun ish maslahatdir.
+To‘liq i18n tekshiruv matritsasi (har bir locale uchun bittadan job). Butun job maslahat xarakterida.
 
-| Skript                          | Tasdiqlaydi                              | Bloklash                                                     |
-| ------------------------------- | ---------------------------------------- | ------------------------------------------------------------ |
-| `validate_translation.py quick` | Har bir til uchun tarjimaning toʻliqligi | **Maslahat** (butun ish bo'yicha `continue-on-error: true` ) |
+| Script                          | Tekshiradi                                 | Bloklaydimi                                                       |
+| ------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `validate_translation.py quick` | Har bir locale bo‘yicha tarjima to‘liqligi | **Maslahat xarakterida** (butun job’da `continue-on-error: true`) |
 
-### Lavozim: `pr-test-policy`
+### Job: `pr-test-policy`
 
-Faqat tortishish so'rovlari bo'yicha ishlaydi.
+Faqat pull requestlar uchun ishga tushadi.
 
-| Skript                 | Tasdiqlaydi                                                                                                                                                     | Bloklash |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `check:pr-test-policy` | `src/`, `open-sse/`, `electron/` yoki `bin/` da ishlab chiqarish kodini o'zgartiradigan PRs testlarni o'z ichiga olishi yoki yangilashi kerak (Qattiq qoida #8) | Ha       |
-| `check:test-masking`   | O'zgartirilgan test fayllari aniq tasdiqlar sonini kamaytirmaydi yoki `assert.ok(true)` tavtologiyalarini qo'shmaydi                                            | Ha       |
-| `check:pr-evidence`    | PR tanasi o'zgarish uchun test/VPS dalillarini keltiradi ( PR — grepping orqali Hard Rule #18 mexanizatsiyalashtiradi, Backlogga qarang)                        | Ha       |
+| Script                 | Tekshiradi                                                                                                                                               | Bloklaydimi |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `check:pr-test-policy` | `src/`, `open-sse/`, `electron/` yoki `bin/` ichidagi production kodini o‘zgartiradigan PR’lar testlarni qo‘shishi yoki yangilashi shart (Hard Rule #8)  | Ha          |
+| `check:test-masking`   | O‘zgartirilgan test fayllari umumiy assert sonini kamaytirmaydi yoki `assert.ok(true)` tautologiyalarini qo‘shmaydi                                      | Ha          |
+| `check:pr-evidence`    | PR matni o‘zgarish uchun test/VPS dalillarini keltiradi (PR matnini grep qilish orqali Hard Rule #18 ni mexanizatsiya qiladi — mo‘rt, Backlog’ga qarang) | Ha          |
 
-### Lavozim: `test-vitest`
+### Job: `test-vitest`
 
-`build` dan keyin ishlaydi. Bloklar muvaffaqiyatsizlikka uchraganida birlashadi.
+`build`dan keyin ishga tushadi. Muvaffaqiyatsiz bo‘lsa, merge’ni bloklaydi.
 
-| Suite            | Tasdiqlaydi                                             | Bloklash                                                                                                                            |
-| ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP server (110 asbob), autoCombo, kesh — vitest runner | Ha                                                                                                                                  |
-| `test:vitest:ui` | UI komponenti — vitest runnerni sinab ko'radi           | **Bloklash** — oldindan mavjud nosozliklar `vitest.config.ts` da aniq chiqarib tashlanadi; yangi muvaffaqiyatsizliklar ishni buzadi |
+| Suite            | Tekshiradi                                                    | Bloklaydimi                                                                                                                        |
+| ---------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP serveri (110 ta vosita), autoCombo, cache — vitest runner | Ha                                                                                                                                 |
+| `test:vitest:ui` | UI komponentlari testlari — vitest runner                     | **Bloklaydi** — oldindan mavjud xatolar `vitest.config.ts`da aniq chiqarib tashlangan; yangi xatolar job’ni muvaffaqiyatsiz qiladi |
 
-### Tungi ish oqimlari (rejalashtirilgan, maslahat)
+### Job: `test-doc-pinned`
 
-Ular cron jadvalida (va `workflow_dispatch`) ishlaydi, hech qachon PRs da emas. Hammasi maslahatchi.
+Hujjatlar yoki xabar kataloglarini o‘zgartiradigan kodga ega bo‘lmagan pull request’da ishga tushadi (`code != 'true'` va `docs == 'true'` yoki `i18n == 'true'`). Muvaffaqiyatsiz bo‘lsa, merge’ni bloklaydi (`pr-without-code` qabul qilish sharti job’ning `if` shartini takrorlaydi).
 
-| Ish jarayoni           | Tasdiqlaydi                                                                                                                                                                        | Bloklash     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `nightly-property`     | tasodifiy urug ' + yuqori yugurish soni bilan tez tekshirish mulk testlar                                                                                                          | **Maslahat** |
-| `nightly-resilience`   | to'p-o'sish darvozasi, xaos xato-in'ektsiya, k6 load/soak                                                                                                                          | **Maslahat** |
-| `nightly-llm-security` | promptfoo injection guard (blok rejimi) + garak problari (provayder sirisiz o'tkazib yuborilgan)                                                                                   | **Maslahat** |
-| `nightly-schemathesis` | `docs/openapi.yaml` — sirtlari spetsifikatsiyasi buzilishlari / ishlov berilmagan 500s (Fase 8 B.4) yordamida jonli OmniRoute ga qarshi OpenAPI kontraktini xiralashtirish (sxema) | **Maslahat** |
-| `nightly-mutation`     | Stryker mutatsion testining tezkor birlik yo'li — bo'yicha omon qolgan mutantlar zaif tasdiqlaydi                                                                                  | **Maslahat** |
-| `nightly-compat`       | Qo'llab-quvvatlanadigan `engines.node` diapazonlari bo'ylab tugun mexanizmi moslik matritsasi                                                                                      | **Maslahat** |
+Bunday PR unit, Vitest va integration joblarini o‘tkazib yuboradi, biroq ayrim testlar hujjat yoki katalogni fayl sifatida o‘qiydi (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`, `src/i18n/messages/en.json`). 2026-11-28gacha ular faqat omni-queue batch’ida ishlagan; shu sababli uni buzgan docs PR butun batch’ni qizil holatga keltirgan.
 
-Ishlashning asosiy ko'rsatkichlari (uyma, TTFB, qurish vaqti) qayd etiladi, ular yopiq emas: [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`) ga qarang.
+| Script                                        | Vazifasi                                                                                                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | O‘zgartirilgan hujjat yoki katalog nomi ko‘rsatilgan, yoxud uni o‘z ichiga olgan katalogga murojaat qilgan kuzatiladigan test fayllarini ro‘yxatlaydi      |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Ushbu ro‘yxatni `package.json`dan o‘qilgan `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` va `test:vitest:ui` buyruqlari bilan ishga tushiradi |
+
+O‘zgartirilgan fayllar pull request’ning merge commit’idan, merge commit’ining birinchi parent’iga nisbatan o‘qiladi (`git diff --name-only --no-renames HEAD^1 HEAD`): PR base tipiga nisbatan nimalarni o‘zgartirganini, rename’ning ikkala yo‘li bilan birga ko‘rsatadi. Job hech qanday event SHA nomini ishlatmaydi va hech narsa fetch qilmaydi; checkout ikki parent’li merge bo‘lmasa, muvaffaqiyatsiz tugaydi.
+
+Test faylni yo‘l literali, import (nisbiy yoki `@/` va `@omniroute/open-sse/` aliaslari orqali) yoki interpolatsiyali template yordamida nomlaydi; bunda uning statik katalogi hisobga olinadi (`docs/i18n/${locale}/...` `docs/i18n`ni nomlaydi). Yordamchi modullarning bir darajasi kuzatiladi: `tests/` yoki `scripts/` ichidagi otest bo‘lmagan modul o‘zgartirilgan fayl nomini ko‘rsatsa, uni import qiladigan yoki uning yo‘lini nomlaydigan har bir test pin qilinadi. Tanlash jarayoni testni ishga tushirish tarafida xato qiladi. Ushbu job’ning hech bir suite’i yig‘maydigan fayl (e2e spec yoki sub-package testi) job xulosasida ko‘rsatiladi, ammo ishga tushirilmaydi.
+
+Bo‘sh tanlov har qanday o‘rnatishdan oldin jobni yakunlaydi. Diffda kod bo‘lsa, job quyidagilarni o‘tkazib yuboradi: unit, Vitest va integration joblari har bir testni ishga tushiradi.
+
+Tanlov hali ham ko‘ra olmaydigan va shu sababli faqat batchda ishga tushadigan holatlar:
+
+- ikki yoki undan ortiq yordamchi modul orqali erishiladigan hujjat (yordamchining yordamchisi);
+- test yo‘lini literal sifatida nomlamasdan ishga tushiradigan skript o‘qiydigan hujjat yoki test import qiladigan `src/` yoki `open-sse/` ostidagi modul.
+
+### Tungi workflowlar (rejalashtirilgan, tavsiyaviy)
+
+Bular cron jadvali bo‘yicha (`workflow_dispatch` bilan ham) ishga tushadi va PRlarda hech qachon ishlamaydi. Barchasi tavsiyaviy.
+
+| Workflow               | Tekshiradi                                                                                                                                                                                   | Bloklovchi     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `nightly-property`     | tasodifiy seed va yuqori ishga tushirish soniga ega fast-check property testlari                                                                                                             | **Tavsiyaviy** |
+| `nightly-resilience`   | heap o‘sishi nazorati, chaos xatolarni kiritish sinovi, k6 yuklama/uzoq davomli sinovi                                                                                                       | **Tavsiyaviy** |
+| `nightly-llm-security` | promptfoo injection guard (block rejimi) + garak tekshiruvlari (provider siri bo‘lmasa o‘tkazib yuboriladi)                                                                                  | **Tavsiyaviy** |
+| `nightly-schemathesis` | jonli OmniRoute’ga qarshi OpenAPI kontrakt fuzzingi (schemathesis), `docs/openapi.yaml` yordamida — spetsifikatsiya buzilishlari / qayta ishlanmagan 500 xatolarni aniqlaydi (8-bosqich B.4) | **Tavsiyaviy** |
+| `nightly-mutation`     | fast unit lane bo‘yicha Stryker mutation-testing ko‘rsatkichi — saqlanib qolgan mutantlar kuchsiz assertlarni aniqlaydi                                                                      | **Tavsiyaviy** |
+| `nightly-compat`       | qo‘llab-quvvatlanadigan `engines.node` diapazonlari bo‘yicha Node engine moslik matritsasi                                                                                                   | **Tavsiyaviy** |
+
+Unumdorlik bazaviy ko‘rsatkichlari (heap, TTFB, build vaqti) yozib olinadi, lekin ular bo‘yicha bloklash amalga oshirilmaydi: [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`) ga qarang.
 
 ---
 
@@ -364,55 +782,118 @@ Omni-navbat nomzodi ( `omni-queue/**` ga surish, [OMNI_QUEUE.md](../ops/OMNI_QUE
 2. `quality-baseline.json` -dan `_policy` o'chiring ( `--require-tighten` va tungi bankni qayta qurollang), `check-openapi-coverage.mjs`-da `THRESHOLD = 36` (yoki undan yuqori) ni tiklang.
 3. Modullashtirish o'z samarasini bergan joyda o'lchovdan tashqari torting: fayl o'lchami `cap` 1000 (yoki 800), qamrov qavatlari + 5, modullashtirilgan paketlar uchun o'lik eksport 0.
 
-## Ratchet Baseline (`quality-baseline.json`)
+## Ratchet bazasi (`quality-baseline.json`)
 
-Mandalli vosita (`scripts/quality/check-quality-ratchet.mjs`) `quality-baseline.json` o'qiydi va uni yangi yig'ilgan `quality-metrics.json` bilan taqqoslaydi. Epsilondan oshib ketadigan har qanday ko'rsatkich tuzilishda muvaffaqiyatsizlikka uchraydi.
+Ratchet mexanizmi (`scripts/quality/check-quality-ratchet.mjs`) `quality-baseline.json` faylini o‘qiydi
+va uni yangi to‘plangan `quality-metrics.json` bilan taqqoslaydi. Epsilon qiymatidan tashqarida
+yomonlashgan har qanday metrika build jarayonini muvaffaqiyatsiz yakunlaydi. `ci.yml` faylida mexanizm
+bazisning bir-birini qoplamaydigan bo‘laklarida ikki marta ishga tushadi: `test-coverage` bosqichida
+`--only coverage.`, `quality-gate` bosqichida esa `--except coverage.` (qarang:
+[Qamrov ratcheti `test-coverage` bosqichida ishlaydi](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Joriy kuzatilgan ko'rsatkichlar:
+Hozir kuzatilayotgan metrikalar:
 
-| Metrik                | Yo'nalish | Ma'nosi                                          |
-| --------------------- | --------- | ------------------------------------------------ |
-| `eslintWarnings`      | `down`    | ESLint ogohlantirishlar soni ko'paymasligi kerak |
-| `coverage.statements` | `up`      | Bayonotning qamrovi kamaymasligi kerak           |
-| `coverage.lines`      | `up`      | Chiziq qoplamasi tushmasligi kerak               |
-| `coverage.functions`  | `up`      | Funktsiya qoplamasi tushmasligi kerak            |
-| `coverage.branches`   | `up`      | Filial qamrovi pasaymasligi kerak                |
+| Metrika               | Yo‘nalish | Ma’nosi                                        |
+| --------------------- | --------- | ---------------------------------------------- |
+| `eslintWarnings`      | `down`    | ESLint ogohlantirishlari soni oshmasligi kerak |
+| `coverage.statements` | `up`      | Statement qamrovi pasaymasligi kerak           |
+| `coverage.lines`      | `up`      | Qatorlar qamrovi pasaymasligi kerak            |
+| `coverage.functions`  | `up`      | Funksiyalar qamrovi pasaymasligi kerak         |
+| `coverage.branches`   | `up`      | Tarmoqlar qamrovi pasaymasligi kerak           |
 
-Haqiqiy yaxshilanishdan keyin bazani yangilash uchun:
+Haqiqiy yaxshilanishdan keyin bazisni yangilash uchun:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-`--update` bayrog'i joriy o'lchangan qiymatlarni `quality-baseline.json` ga yozadi. Bankni takomillashtirish release/nightly ning xususiyati emas, balki PR ishdir: `--require-tighten` (Fase 6A.5) faqat reliz rejimida (push, jadval, reliz PR, mahalliy yugurishlar) banksiz takomillashtirish muvaffaqiyatsizlikka uchraydi. PR (`pr` darvoza rejimi) funksiyasida u takomillashtirishni axborot sifatida chop etadi va uzatadi; regressiya ikkala rejimda ham muvaffaqiyatsizlikka uchraydi. Tezlik bosqichida u hamma joyda maslahat beradi (`_policy.requireTighten: false`). [Yaratilgan fayllar va olingan tayanchlarga](#generated-files-and-derived-baselines-written-at-release) qarang.
+`--update` flagi joriy o‘lchangan qiymatlarni `quality-baseline.json` fayliga yozadi.
+Yaxshilanishni bazisga kiritish release/nightly ishidir, feature PR ishi emas:
+`--require-tighten` (6A.5-bosqich) bankka kiritilmagan yaxshilanishni faqat release rejimida
+(push, schedule, release PR, lokal ishga tushirishlar) muvaffaqiyatsiz deb belgilaydi. Feature PR’da
+(`pr` gate rejimi) u yaxshilanishni ma’lumot sifatida chiqaradi va muvaffaqiyatli yakunlanadi;
+regressiya esa ikkala rejimda ham muvaffaqiyatsiz bo‘ladi. Velocity bosqichida u hamma joyda
+maslahat xarakterida ishlaydi (`_policy.requireTighten: false`). Qarang:
+[Generatsiya qilingan fayllar va release vaqtida yoziladigan hosila bazislar](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: kadans va qo'lda tetikni yangilash
+### CodeQL ratcheti: yangilash davriyligi va qo‘lda ishga tushirish
 
-`check:codeql-ratchet` o'qiydi** repo holati, — PR emas, balki jadval bo'yicha yangilanadi.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` `state: configured`, `schedule: weekly`: GitHub ning sukut bo‘yicha o‘rnatilgan skanerlashi haqida xabar beradi, har bir bosish tahlili emas. Natija: FIXES ogohlantiruvchi PR birlashgandan so'ng, ratchet keyingi rejalashtirilgan skanerlash — ishga tushmaguncha eski, yuqoriroq sonni o'qishda davom etadi, shuning uchun u har bir ochiq PR bo'yicha regressiya haqida xabar beradi, shu jumladan skanerlash tugaguniga qadar PR ning o'z kuzatuvlarini tuzatish.
+**Qamrov.** Pull request’da (`ci.yml` → `quality-gate` va `quality.yml` → `lint-guard` dagi
+`CODEQL_RATCHET_SCOPE: auto`) gate PR kiritayotgan o‘zgarishlarni baholaydi: PR’ning o‘z tahlilidagi
+(`refs/pull/N/head`, head commit’dagi) ochiq CodeQL ogohlantirishlari orasidan bazaviy branch’da
+ochiq bo‘lmagan ogohlantirish raqamlarini hisobga oladi. U faqat PR kamida bitta ogohlantirish
+kiritsa va bazadagi son hamda kiritilgan ogohlantirishlar yig‘indisi `metrics.codeqlAlerts.value`
+qiymatidan oshsa, muvaffaqiyatsiz bo‘ladi. U head tahlilini kutib, har 60 soniyada so‘rov yuborgan
+holda `CODEQL_RATCHET_WAIT_SECONDS` (ikkala workflow’da ham 900; `--wait` undan ustun) gacha kutadi.
+5xx xatosi bir marta qayta uriniladi. Tahlil bo‘lmasa yoki boshqa API xatosi yuz bersa, u quyidagi
+release qamroviga qaytadi va log’da buni bildiradi. Bazaviy qiymat allaqachon chegaradan oshgan
+bo‘lsa, PR qamrovi PR check’da `::warning` izohini ("release over the CodeQL ceiling: N > M")
+chiqaradi, ammo PR’ni muvaffaqiyatsiz qilmaydi. PR natijasini lokal muhitda quyidagicha
+qayta hosil qilish mumkin:
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Qo'lda yangilash** : `gh workflow run codeql.yml --ref release/vX.Y.Z` tahlilni qayta ishga tushiradi va bir necha daqiqa ichida ogohlantirishlarni qayta nashr etadi. Avval `.github/workflows/codeql.yml` o'qing — uning sarlavhasi `workflow_dispatch` -only ekanligini tushuntiradi** chunki u GitHub ning "standart sozlamalari" bilan zid keladi** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). `push`/`pull_request`/ `schedule` triggerlarini tiklash uchun bir talab qilinadi** birinchi navbatda egasining harakati** : Sozlamalar → Kod xavfsizligi → CodeQL: Standart → Kengaytirilgan. — kalitisiz `schedule:` triggerini qo'shmang, u faqat muvaffaqiyatsiz yugurishni keltirib chiqaradi.
+**Release qamrovi qayerda bloklaydi.** Release qamrovi ochiq ogohlantirishlarni default branch’da
+hisoblab, ularni chegara bilan taqqoslaydi. U faqat `main` ga push qilinganda bloklaydi:
+`ci.yml` va `quality.yml` push hodisasida faqat `main` va `omni-queue/**` uchun ishlaydi, omni-queue
+nomzodida bosqich `continue-on-error` sifatida sozlangan, Release-Green esa buni DRIFT bandi
+sifatida qayd etadi; bu band hech qachon base-red ochmaydi. Shuning uchun `main` ga yetib borguncha
+release chegaradan oshsa ham hech narsani bloklamaydi: 5 ta ogohlantirishli bazaga bittadan
+ogohlantirish qo‘shgan ikkita PR ikkalasi ham o‘tadi va release hech qanday qizil check’siz 7 taga
+yetadi, faqat keyingi PR’larda `::warning` chiqadi. Ixtiyoriy
+`validate-release-green.mjs --codeql-hard` (`off` sukut bo‘yicha; egasining qaroriga ko‘ra)
+chegaradan oshgan o‘lchangan sonni HARD qiladi, natijada merge’larni ushlab turuvchi base-red issue
+ochiladi. O‘tkazib yuborilgan o‘lchov DRIFT bo‘lib qoladi. Uni `nightly-release-green.yml` faylida
+yoqish uchun validatsiya bosqichida `security-events: read` va `GH_TOKEN` ham kerak. Ular
+bo‘lmasa, ratchet o‘lchovni o‘tkazib yuboradi va band `"not measured"` deb qayd etiladi.
 
-**Hisoblash tushganidan keyin asosiy chiziqni torting** — `node scripts/check/check-codeql-ratchet.mjs --update` yangi o'lchangan sonni `quality-baseline.json` → `metrics.codeqlAlerts.value` ga yozadi, shuning uchun ratchet jimgina eski shiftgacha regressiyaga yo'l qo'ymaydi. Ishlangan misol (2026-09-02/03): PR #12502 sobit 7 ta haqiqiy ogohlantirish (13 → 6 o'lchangan ochiq); PR #12530 muzlatilgan asosiy chiziqni 11 → 6 bilan moslash uchun qattiqlashtirdi; Qolgan 6 tasi esa, 0 ochiqgacha ogohlantirish bilan ishdan bo'shatildi.
+Release qamrovi **har bir PR bo‘yicha emas, jadval asosida yangilanadigan repo holatini o‘qiydi.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` bu holatni
+`state: configured`, `schedule: weekly` sifatida bildiradi: bu har bir push’dagi tahlil emas,
+GitHub’ning default-setup skanidir. Natijada ogohlantirishlarni TUZATADIGAN PR merge qilingandan
+keyin release qamrovi keyingi rejalashtirilgan skan ishga tushguncha eski, yuqoriroq sonni o‘qishda
+davom etadi. Ochiq PR’lar PR qamrovida baholanadi, shuning uchun eskirgan release soni endi
+ularni qizil holatga keltirmaydi.
 
-**Ishdan bo'shatish operatorning chaqiruvidir (Qattiq qoida #14)** — hech qachon CodeQL ogohlantirishini ishdan bo'shatish izohida texnik asoslashni yozmasdan o'tkazib yubormaydi: yuqori oqim protokoli talabi uchun `won't fix`, sinov moslamasi uchun `used in tests`, dezinfektsiyalash vositasi uchun `false positive` CodeQL ko'rinmaydi (pretsedent: `docs/security/ERROR_SANITIZATION.md`).
+**Qo‘lda yangilash**: `gh workflow run codeql.yml --ref release/vX.Y.Z` tahlilni qayta ishga
+tushiradi va bir necha daqiqa ichida ogohlantirishlarni qayta nashr qiladi. Avval
+`.github/workflows/codeql.yml` faylini o‘qing — uning sarlavhasida bu workflow faqat
+**`workflow_dispatch` uchun ekanligi, chunki u GitHub’ning "default setup" sozlamasi bilan
+ziddiyatga kirishi** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`)
+tushuntirilgan. `push`/`pull_request`/`schedule` triggerlarini qayta tiklashdan oldin **avval
+egasi amal bajarishi kerak**: Settings → Code security → CodeQL: Default → Advanced. Bu
+almashtirishsiz `schedule:` triggerini qo‘shmang — u faqat muvaffaqiyatsiz ishga tushishlarni
+hosil qiladi.
+
+**Son kamaygach bazisni toraytiring** — `node scripts/check/check-codeql-ratchet.mjs
+--update` yangi o‘lchangan sonni `quality-baseline.json` → `metrics.codeqlAlerts.value` ga
+yozadi, shunda ratchet regressiyaning eski chegaragacha sezdirmasdan qaytishiga yo‘l qo‘ymaydi.
+Amaliy misol (2026-09-02/03): PR #12502 7 ta haqiqiy ogohlantirishni tuzatdi (13 → o‘lchangan
+6 ta ochiq); PR #12530 moslashtirish uchun muzlatilgan bazisni 11 → 6 gacha toraytirdi; keyin
+qolgan 6 ta ogohlantirish har biri bo‘yicha asos keltirilgan holda dismiss qilinib, ochiq son 0
+gacha tushirildi.
+
+**Dismiss qilish operatorning qarori (Qattiq qoida #14)** — dismiss izohida texnik asosni qayd
+etmasdan CodeQL ogohlantirishini hech qachon dismiss qilmang: upstream-protokol talabi uchun
+`won't fix`, test fixture uchun `used in tests`, CodeQL ko‘ra olmaydigan sanitizer uchun
+`false positive` (misol: `docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Testlarni qayta urinish siyosati (WS5.4, v3.8.49)
+## Testni qayta urinish siyosati (WS5.4, v3.8.49)
 
-Qayta urinish har bir runner uchun alohida belgilanadi, hech qachon global tarzda qoʻllanmaydi — umumiy qayta urinish haqiqiy regressiyalarni
-koʻrinmas beqarorliklarga aylantiradi:
+Qayta urinish har bir runner uchun alohida belgilanadi, hech qachon global tarzda qo‘llanmaydi — umumiy qayta urinishlar haqiqiy regressiyalarni
+ko‘rinmas beqaror testlarga aylantiradi:
 
-| Runner           | Siyosat                                                                                                                                        | Sabab                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | Faqat CI muhitida `retries: 1`, `trace: on-first-retry` bilan                                                                                  | Brauzer/tarmoq vaqtlari haqiqatan ham deterministik emas; trace bilan bitta qayta urinish beqarorlikni tashxislash mumkin boʻlgan artefaktga aylantiradi |
-| Vitest           | Global qayta urinish YOʻQ. Beqarorligi isbotlangan test har bir test uchun alohida qayta urinish oladi (diffʼda koʻrinadi, PRʼda tekshiriladi) | Karantin roʻyxatini repozitoriyda saqlaydi, u hech qachon noaniq boʻlmaydi                                                                               |
-| node:test (unit) | Hech qachon qayta urinish YOʻQ                                                                                                                 | Beqaror unit-test — testdagi xato; uni tuzating, qayta ishga tushirish bilan omadni sinamang                                                             |
+| Runner           | Siyosat                                                                                                                                                    | Sababi                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | CI muhitidagina `retries: 2`, `trace: on-first-retry` bilan                                                                                                | Brauzer/tarmoq vaqtlamalari haqiqatan ham deterministik emas; trace bilan har qanday qayta urinish beqaror testni tashxis qo‘yish mumkin bo‘lgan artefaktga aylantiradi |
+| Vitest           | Umumiy qayta urinish YO‘Q. Beqarorligi isbotlangan test uchun test darajasida aniq qayta urinish belgilanadi (diff’da ko‘rinadi va PR’da ko‘rib chiqiladi) | Karantin ro‘yxati repozitoriyda saqlanadi, hech qachon noaniq bo‘lmaydi                                                                                                 |
+| node:test (unit) | Hech qachon qayta urinish YO‘Q                                                                                                                             | Beqaror unit testi — testdagi xato; uni tuzating, qayta ishga tushirmang                                                                                                |
 
-Beqarorlik telemetriyasi ishga tushgandan keyingi maqsadli SLOʼlar (WS5.2/5.3): har bir test uchun <1% beqarorlik darajasi
-(“hozir tuzatish” chegarasi), har bir pipeline uchun ≥95% muvaffaqiyat darajasi. Sohadagi etalon qiymatlar —
-oʻz oʻlchovlarimiz asosida qayta kalibrlanadi.
+Flake telemetriyasi joriy etilgach (WS5.2/5.3), maqsadli SLOlar: har bir test
+uchun <1% beqarorlik darajasi («hoziroq tuzatish» chegarasi), har bir pipeline uchun ≥95% muvaffaqiyat darajasi. Sanoatdagi ma’lumotlar —
+o‘z o‘lchovlarimiz asosida qayta kalibrlang.
 
 ## Reliz darajasidagi ratchet ogʻishi (WS5.5, v3.8.49)
 
@@ -424,34 +905,65 @@ asos yozuvi bilan qayta bazalang. Kombinatsion ogʻishni hech qachon hissa qoʻs
 har bir PR uchun qayta bazalamang (bu haqiqiy regressiyalarni yashiradi). Avval farqlang: PRʼingiz bunga sabab boʻldi deb taxmin qilishdan oldin,
 probe worktreeʼda sof uchdagi qizil holatni takrorlang.
 
-## Yaratilgan fayllar va olingan asoslar (chiqarish paytida yozilgan)
+## Yaratilgan fayllar va hosil qilingan bazaviy ko‘rsatkichlar (reliz vaqtida yoziladi)
 
-2026-11-13 rejasi ("hosil raqamlar va matnlar faqat chiqarilganda hal qilinadi"): PR xususiyati o'zgartiradi** manba** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, mahorat katalogi, bepul darajali katalog, yangi e2e spetsifikatsiyasi. U o'sha manbadan hisoblangan fayllarni qayta tiklamaydi va o'lchangan yaxshilanishni asosiy ko'rsatkichga kiritmaydi. Ushbu fayllar bir marta, yangilanishni yangilash (`release:refresh-derived`) yoki tungi yangilanish PR orqali qayta yoziladi. Bundan oldin, har bir aka-uka PR o'zining qayta tiklangan nusxasini olib yurgan va keyingi birlashma bilan ziddiyatli bo'lgan (2026-11-13: 321 ochiq PRs 30 tasi `PROVIDER_REFERENCE.md` qayta yozgan, 26-28 tasi README diagrammalarini qayta yozgan).
+2026-11-13 rejasi («hosil qilingan raqamlar va matnlar faqat reliz vaqtida hal qilinadi»): funksiya PR’i
+**manba**ni — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, skill katalogini,
+bepul tarif katalogini, yangi e2e spetsifikatsiyasini — o‘zgartiradi. U ushbu manbadan hisoblab
+chiqiladigan fayllarni qayta yaratmaydi va o‘lchangan yaxshilanishni bazaviy ko‘rsatkichga kiritmaydi. Bu fayllar
+bir marta, relizni yangilash (`release:refresh-derived`) yoki tungi yangilash PR’i tomonidan qayta yoziladi. Bungacha
+har bir qo‘shni PR o‘zining qayta yaratilgan nusxasini olib kelar va keyingi birlashuv bilan ziddiyatga kirishar edi
+(2026-11-13: ochiq 321 ta PR’dan 30 tasi `PROVIDER_REFERENCE.md` faylini, 26–28 tasi README diagrammalarini qayta yozgan).
 
-**Qo'riqchi.** `check:pr-derived-paths` (job `pr-test-policy`) `config/quality/derived-paths/` dagi oila fayliga tegadigan PR funksiyasi bajarilmaydi:
+**Himoya.** `check:pr-derived-paths` (`pr-test-policy` job’i) `config/quality/derived-paths/` dagi
+biror oila fayliga tegadigan funksiya PR’ini muvaffaqiyatsiz yakunlaydi:
 
-| Oila        | Fayllar                                                                                                                                                                                     | Qayta yozgan                                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; o'n ikki hosil qilingan README SVGs; `skills/*/references/**`; maxsus blokga ega bo'lmagan `SKILL.md` fayllari | `release:refresh-derived` (faktlar), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                           | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                       |
+| Oila        | Fayllar                                                                                                                                                                                                                                                            | Qayta yozuvchi                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; o‘n ikkita yaratilgan README SVG fayli; `skills/*/references/**`; maxsus blokka ega bo‘lmagan `SKILL.md` fayllari | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (tungi), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                                  | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                   |
 
-Yozuvchilar (`release/v*`, `chore/derived-*` va `chore/bank-ratchet-*` tayanchlar uchun) bundan mustasno; faqat bitta oilani va uning hamrohlarini o'zgartiradigan PR ham shunday ( `generated` uchun: generator skriptlari, ularning testlari, agent-mahorat kiritishlari — `src/shared/constants/agentSkills.ts`, qo'lda yozilgan `skills/**` hujjatlari, `docs/openapi.yaml` — va `changelog.d/**`), masalan, qahramonning joylashuvi o'zining qayta tiklangan SVG yoki o'qigan testlari bilan o'zgaradi, `SKILL.md` fayllar. Qo'lda yozilgan `<!-- skill:custom-start -->` blokiga ega `SKILL.md` oilada emas: uning maxsus bloki funksiya yonida tahrirlanishi mumkin.
+Yozuvchilar (`release/v*`, `chore/derived-*` va bazaviy ko‘rsatkichlar uchun `chore/bank-ratchet-*`) bundan
+mustasno; faqat bitta oila va uning hamrohlarini o‘zgartiradigan PR ham bundan mustasno (`generated` uchun:
+generator skriptlari, ularning testlari, agent-skill kiritmalari — `src/shared/constants/agentSkills.ts`,
+qo‘lda yozilgan `skills/**` hujjatlari, `docs/openapi.yaml` — va `changelog.d/**`), masalan, qayta yaratilgan
+SVG’i bilan birga hero joylashuvini o‘zgartirish yoki testi qayta yaratilgan `SKILL.md` fayllarini o‘qiydigan
+skill tuzatishi. Qo‘lda yozilgan `<!-- skill:custom-start -->` blokiga ega `SKILL.md` oila tarkibiga kirmaydi:
+uning maxsus bloki funksiya yonida tahrirlash uchun ochiq qoladi.
 
-Yetimlarni tozalash ham oilalar tomonidan baholanmaydi: agar birlashma bazasida oʻsha oyna boʻlsa va `<doc>` PR boshida yoʻq boʻlsa, PR `docs/i18n/<locale>/<doc>` oʻchirib tashlashi mumkin va `.i18n-state.json` faqat `sources` dan bunday hujjatlarni olib tashlash uchun tahrir qilishi mumkin. Qo'riqchi ushbu fayllarni `orphan-cleanup` ostida ro'yxatga oladi. Hali ham mavjud bo'lgan hujjatning oynasini o'chirish qoidabuzarlik bo'lib qoladi: boshqa hech qanday quvur liniyasi bu holatni kuzatmaydi va `llm.txt` va `CHANGELOG.md` oynalarining o'z mualliflari bor.
+Yetimlarni tozalash ham oilalar bo‘yicha tekshirilmaydi: merge bazasida o‘sha mirror mavjud bo‘lgan va `<doc>` PR
+head’ida endi mavjud bo‘lmagan hollarda PR `docs/i18n/<locale>/<doc>` faylini o‘chirishi mumkin; shuningdek,
+`.i18n-state.json` faylini faqat bunday hujjatlarni `sources` dan olib tashlash uchun tahrirlashi mumkin. Himoya
+ushbu fayllarni `orphan-cleanup` ostida ko‘rsatadi. Hali ham mavjud bo‘lgan hujjat mirror’ini o‘chirish esa
+qoidabuzarlik bo‘lib qoladi: boshqa hech bir pipeline bu holatni kuzatmaydi, `llm.txt` va `CHANGELOG.md`
+mirror’larining esa o‘z yozuvchilari bor.
 
-**Tekshiruvlar, har bir eshik rejimida** (`scripts/check/lib/gateMode.mjs`; yordamchi `scripts/check/lib/derivedArtifactScope.mjs`):
+**Har bir gate rejimi bo‘yicha tekshiruvlar** (`scripts/check/lib/gateMode.mjs`; yordamchi
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Tekshirish                                                                   | `release` (surish, rejalashtirish, PR chiqarish, mahalliy)                           | `pr` ( PR xususiyati, navbat to‘plami)                                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                    | har bir mahorat generatorning chiqishiga teng bo'lishi kerak                         | faqat yaratilgan matni (maxsus blokdan tashqari) yoki `references/` PR tahrir qiladigan malakalar; aks holda `SKIP reason=pr-mode`                                                                                                                      |
-| `check:generated-artifacts` (README SVGs + e2e vaqtlari; to‘liq tarix kerak) | har bir SVG uning generatoriga teng; har bir spetsifikatsiyada vaqtlar yozuvi mavjud | faqat PR tahrir qiladigan artefaktlar; qolganlari `SKIP reason=pr-mode`; farq yo'q → har bir artefakt baholanadi (muvaffaqiyatsiz yopildi)                                                                                                              |
-| README SVG bayt-qiyoslash testlari (`tests/unit/docs/readme-*-svg.test.ts`)  | har SVG                                                                              | faqat bir SVG PR tahrir qiladi, bazani hal qilganda; `test-unit` ning sayoz PR tekshiruvi asosga ega emas, shuning uchun u erda test `SKIP reason=base-unresolved` bilan o'tkazib yuboriladi va `check:generated-artifacts` taqqoslashga egalik qiladi. |
-| e2e vaqtlarining to'liqligi (`tests/unit/balance-e2e-shards.test.ts`)        | har bir spetsifikatsiyaga kirish mavjud                                              | SVG testlari bilan bir xil qoida (yangi spetsifikatsiya o'rtacha og'irlik bilan ishlaydi)                                                                                                                                                               |
-| `check-quality-ratchet.mjs --require-tighten`                                | banksiz takomillashtirish muvaffaqiyatsiz tugadi (agar `_policy` dan tashqari)       | yaxshilanish haqida xabar berildi, hech qachon muvaffaqiyatsizlikka uchramaydi; regressiya hali ham muvaffaqiyatsizlikka uchraydi                                                                                                                       |
+| Tekshiruv                                                                                | `release` (push, jadval, release PR, lokal)                                        | `pr` (xususiyat PR’i, navbat to‘plami)                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                                | har bir ko‘nikma generator chiqishiga teng bo‘lishi kerak                          | faqat PR tahrir qilgan, generatsiya qilingan matni (maxsus blokdan tashqarida) yoki `references/` qismi o‘zgargan ko‘nikmalar; aks holda `SKIP reason=pr-mode`                                                               |
+| `check:generated-artifacts` (README SVG’lari + e2e vaqt o‘lchovlari; to‘liq tarix kerak) | har bir SVG generatoriga teng; har bir spec’da vaqt o‘lchovi yozuvi bo‘lishi kerak | faqat PR tahrir qilgan artefaktlar; qolganlari `SKIP reason=pr-mode`; diff bazasi yo‘q → har bir artefakt baholanadi (xavfsiz tomonga yopilgan)                                                                              |
+| README SVG baytma-bayt taqqoslash testlari (`tests/unit/docs/readme-*-svg.test.ts`)      | har bir SVG                                                                        | baza aniqlansa, faqat PR tahrir qilgan SVG; `test-unit`ning sayoz PR checkout’ida baza yo‘q, shuning uchun test `SKIP reason=base-unresolved` bilan o‘tkazib yuboriladi va taqqoslashni `check:generated-artifacts` bajaradi |
+| e2e vaqt o‘lchovlari to‘liqligi (`tests/unit/balance-e2e-shards.test.ts`)                | har bir spec’da yozuv bo‘lishi kerak                                               | SVG testlaridagi kabi qoida (yangi spec median og‘irlik bilan ishga tushadi)                                                                                                                                                 |
+| `check-quality-ratchet.mjs --require-tighten`                                            | bankka kiritilmagan yaxshilanish xatoga olib keladi (`_policy` bundan mustasno)    | yaxshilanish haqida xabar beriladi, lekin hech qachon xato hisoblanmaydi; regressiya esa hanuz xatoga olib keladi                                                                                                            |
 
-Chiqarish rejimi hukmlar, chiqish kodlari va ushbu tekshiruvlar bo'linishdan oldin bo'lgan xabarlarni saqlaydi; ko'pi bilan bitta satr qo'shiladi, hal qilingan rejimni nomlaydi (`[agent-skills-sync] mode=release (auto: local run)`). Sinovlar node:testning `{ skip: releaseOnlyUnlessTouched(...) }` opsiyasi orqali o‘tib ketadi, bu `check:test-masking` faqat hisobot blokida ko‘rsatiladi (u `.skip(` ham, `{ skip: true }` ham emas, shuning uchun u qattiq o‘tish deb hisoblanmaydi). `check:generated-artifacts` baza echilishi mumkin bo'lgan joyda ishlaydi: ish `lint` (`fetch-depth: 0`), `check:agent-skills-sync` dan keyin darhol. Mahalliy ravishda, `npm run check:generated-artifacts -- --mode=pr` bu qadam PR nimani hukm qilishini ko'rsatadi. Provayder-jami `check:docs-counts` oʻzaro tekshiruvi (“Provayder maʼlumotnomasi jami (hujjat va jonli modullar)”) hisoblash darvozasining bir qismi boʻlib, ushbu darvozaning oʻz rejimlariga amal qiladi.
+Release rejimi ushbu tekshiruvlar bo‘linishidan oldingi hukmlar, chiqish kodlari va xabarlarini
+saqlab qoladi; ko‘pi bilan yechilgan rejim nomlangan bitta qator qo‘shiladi (`[agent-skills-sync] mode=release (auto: local run)`).
+Testlar node:test’ning `{ skip: releaseOnlyUnlessTouched(...) }` opsiyasi orqali o‘tkazib yuboriladi; buni
+`check:test-masking` faqat hisobot beriladigan blokda ko‘rsatadi (u `.skip(` ham, `{ skip: true }` ham emas, shuning uchun qattiq skip hisoblanmaydi). `check:generated-artifacts` baza aniqlanadigan joyda ishlaydi:
+`lint` job’ida (`fetch-depth: 0`), `check:agent-skills-sync` dan darhol keyin. Lokal ravishda,
+`npm run check:generated-artifacts -- --mode=pr` PR’da ushbu qadam nimalarni baholashini ko‘rsatadi. `check:docs-counts` ning
+“Provider reference total (doc vs live modules)” bo‘yicha o‘zaro tekshiruvi counts gate tarkibiga kiradi va
+shu gate’ning o‘z rejimlariga amal qiladi.
 
-Oilada emas, ataylab: odamlar tomonidan hal qilingan siyosat fayllari (`gate-manifest.json`, ruxsat berilgan roʻyxatlar, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) va PR funksiyasining shiftini kod bilan birga tahrirlash kerak boʻlishi mumkin (`quality-baseline.json` metrik yozuvlari, typecheck/file-size/complexity asosiy chiziqlari, `eslint-suppressions.json` — PR a ESLint tomonidan oldindan bajarilganda kesiladi). `src/i18n/routeNamespaces.generated.json` ham yaratiladi, lekin PRs xususiyatida qoladi: ilova uni ishga tushirish vaqtida import qiladi, shuning uchun u yangilanishni kuta olmaydi.
+Ataylab hech qaysi oilaga kiritilmaganlar: odamlar tomonidan belgilanadigan siyosat fayllari
+(`gate-manifest.json`, allowlist’lar, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`)
+va xususiyat PR’i kod bilan birga tahrirlashi kerak bo‘lishi mumkin bo‘lgan chegaralar
+(`quality-baseline.json` metrika yozuvlari, typecheck/file-size/complexity baseline’lari, `eslint-suppressions.json` —
+PR muzlatilgan buzilishni tuzatganda pre-commit ESLint ishga tushishi tomonidan tozalanadi). `src/i18n/routeNamespaces.generated.json`
+ham generatsiya qilinadi, ammo xususiyat PR’larida qoladi: ilova uni ish vaqtida import qiladi, shuning uchun u yangilanishni kuta olmaydi.
 
 ## Ratchet qisqarishlarini saqlab qoʻyish — pasayish yoʻnalishi (#8584)
 
@@ -550,34 +1062,57 @@ hech qachon seanslarni buzmaydi.
 
 ---
 
-## Ratsionalizatsiya orqasida (ROI review — Fase 9 Onda 3)
+## Ratsionalizatsiya backlogi (ROI ko‘rib chiqishi — 9-bosqich, 3-to‘lqin)
 
-Bu inventar 2026-06-17 da `ci.yml` bilan solishtirildi (oldingi versiyada `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence` ko‘rsatilmagan). Kelishtirilgan to'plamni ROI ko'rib chiqish quyidagi ratsionalizator nomzodlarini aniqladi.** Birlashmalar mexanik CI o'zgarishlari; flips/drops operator uchun ajratilgan siyosat qarorlaridir.** Quyidagi hech narsa hali qo'llanilmagan.
+Bu inventar 2026-06-17 kuni `ci.yml` bilan solishtirib muvofiqlashtirildi (oldingi versiyada
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence` mavjud emas edi). Muvofiqlashtirilgan to‘plamning ROI
+ko‘rib chiqishi quyidagi ratsionalizatsiya nomzodlarini aniqladi. **Birlashtirishlar mexanik CI
+o‘zgarishlaridir; almashtirishlar/olib tashlashlar operator uchun saqlangan siyosiy qarorlardir.** Quyidagilardan
+hali hech biri qo‘llanmagan.
 
-**Yuqorida ham hujjatsiz** (maslahat, past signal): `docs-lint` ishi (markdownlint + Vale, butun ish `continue-on-error`) va mustaqil skaner ish oqimlari `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` `quality-baseline.json` -da, lekin `ci.yml` -da blokirovka qiluvchi kalitga ulanmagan — metrik hozirda yetim.
+**Yuqorida hujjatlashtirilmaganlar** (maslahat xarakterida, signali past): `docs-lint` job’i
+(markdownlint + Vale, butun job uchun `continue-on-error`) va mustaqil skaner workflow’lari
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` `quality-baseline.json` ichida
+mavjud, ammo `ci.yml`dagi bloklovchi ratchet’ga ulanmagan — metrika hozircha bog‘lanmagan.
 
-### Birlashtirish / deup (mexanik, pastroq xavf)
+### Birlashtirish / dublikatlarni olib tashlash (mexanik, xavfi pastroq)
 
-Har bir nomzod 2026-06-17 da jonli darvoza holatiga qarshi tasdiqlangan (ishonch-lekin-verify); bir necha "aniq" birlashish qarz yashirish uchun chiqdi va bor** emas** toza tomchilar.
+Har bir nomzod 2026-06-17 kuni amaldagi gate holatiga nisbatan tekshirildi (ishon, ammo tekshir);
+bir nechta “aniq” birlashtirishlar qarzdorlikni yashirishi aniqlandi va **toza almashtirishlar emas**.
 
-- **`check:docs-sync` ikki marta ishlaydi** — `lint` ishida mustaqil va yana `check:docs-all` (`docs-sync-strict`) va husky pre-commit hook ichida. ✅**DONE** — mustaqil `lint` chaqiruvi olib tashlandi.
-- **CVE skanerlash** — ❌**NOT toza birlashma.** `audit:deps` barcha beshta blokirovka faylida muhim maslahatlar va toʻliq boʻlmagan auditlarni bloklaydi, shu bilan birga joriy siyosat boʻyicha ogohlantirish sifatida yuqori maslahatlar haqida xabar beradi; `check:vuln-ratchet` (osv) faqat _regression_ va belgilangan bazaviy chiziqqa nisbatan muvaffaqiyatsizlikka uchraydi va kerak bo'lganda etishmayotgan o'lchovlarni rad etadi. Turli semantikalar — tushib `audit:deps` mutlaq tanqidiy eshik va mustaqil paketi audit tushumlari yo'qotadi. Ikkalasini ham saqlang.
-- **Tsiklni aniqlash** — ✅**DONE** (#15159 G-01/G-02). Bu yerdagi eski matn `check:cycles` "yashil, tanlangan" darvoza deb atalgan va uni blokirovka qilishni oqlagan, chunki `check:circular-deps` (dpdm) 91 tsikl haqida xabar bergan. Bu yashil edi** soxta yashil** : `check:cycles` 5 ta kichik katalogni (450 ta fayl) skanerdan oʻtkazdi, faqat statik `import|export … from` ga mos keldi va har bir `@/` va `@omniroute/open-sse/` spetsifikatsiyasini oʻchirib tashladi, shuning uchun u repoda ustun boʻlgan dinamik import + taxallus sikllarini koʻra olmadi. Ruxsat etilgan: darvoza endi `src` + `open-sse` (5023 fayl) bo‘ylab yuradi, TypeScript AST dan spetsifikatorlarni to‘playdi (shunday qilib, `import("…")` hisoblaydi va `typeof import("…")` turi joylashuvi yo‘q) va tsconfig `paths` ni hal qiladi. Topadi** 14** sikllar, 0 emas. Chunki PR darvozasida 14 ta oldindan mavjud boʻlgan sikllarni oʻrnatib boʻlmaydi, `check:cycles` endi a.** mandal** (`--ratchet`, shift `metrics.cycles.value = 14` in `quality-baseline.json`, `direction: down`) — u har qanday _regressiyani_ bloklaydi va hisob faqat tushishi mumkin. CI `npm run check:cycles:ratchet` bilan ishlaydi. Yonilg'i bilan yurish**A-01** . `check:circular-deps` (dpdm) kengroq ikkinchi fikr sifatida maslahatchi bo'lib qoladi.
-- **Murakkablik** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): bir ESLint yurish, ruleId bo'yicha hisoblar, shuning uchun siklomatik + max-chiziqlar va kognitiv asosiy chiziqlar mustaqil bo'lib qoladi; individual `check:complexity` / `check:cognitive-complexity` mahalliy `--update` uchun qoladi.
-- **`/api` gallyutsinatsiyaga qarshi** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): bitta FS inventar `src/app/api`, openapi-marshrutlar + docs-ramzlari hali ham mustaqil ravishda hisobot beradi; shaxslar mahalliy yugurish uchun qoladi.
-- **`check:node-runtime` 11 ta ishda ishlaydi** — ⚠️** past ROI.** Har biri alohida yuguruvchi va chek < 1s; jami tejash ~ 10s, arzon boshiga ish qorovul yo'qotish qarshi. Xafagarchilikka arzimaydi.
-- **`typecheck:noimplicit:core` on CI lint** — ✅** lint ishidan olib tashlandi** (maslahat `continue-on-error` edi); blokirovka turi sirt `typecheck:core` + `check:type-coverage`. Mahalliy skript saqlanib qoldi.
+- **`check:docs-sync` ikki marta ishlaydi** — `lint` job’ida mustaqil ravishda, keyin yana `check:docs-all` (`docs-sync-strict`) ichida va husky pre-commit hook’ida. ✅ **BAJARILDI** — mustaqil `lint` chaqiruvi olib tashlandi.
+- **CVE skanerlash** — ❌ **Toza birlashtirish emas.** `audit:deps` yuqori va kritik ogohlantirishlarni (PR bo‘lmagan ishga tushirishlarda hamda bog‘liqlik manifestini o‘zgartirgan pull request’larda) va barcha beshta lockfile bo‘yicha to‘liq bo‘lmagan auditlarni bloklaydi. `check:vuln-ratchet` (osv) tekshirilgan baseline’ga nisbatan _regressiya_ bo‘lsa ishlamaydi va talab qilinganda yo‘q o‘lchovlarni rad etadi. npm uchun belgilangan qat’iy jiddiylik chegarasini, mustaqil package audit qaydlarini va OSV baseline tekshiruvini saqlab qolish uchun ikkalasini ham qoldiring.
 
-### Flip / qaror (operator siyosati)
+### Bog‘liqlik bo‘yicha ogohlantirish istisnolari
 
-- `check:openapi-security-tiers` (maslahat) — ❌**NOT toza aylantirilishi mumkin.** U 0 dan chiqadi, lekin `LOCAL_ONLY_API_PREFIXES` ostidagi bir nechta `traffic-inspector` marshrutlarida `x-loopback-only: true` izohi yo'qligi haqida ogohlantiradi. Uni amalga oshirish uchun avval `openapi.yaml` ga o'sha izohlarni qo'shish kerak.
-- `typecheck:noimplicit:core` (maslahat) — asosan blokirovka qiluvchi `check:type-coverage` ratchet tomonidan o'zlashtiriladi. Ratchetga aylantiring yoki ortiqcha ikkinchi `tsc` o'tish joyini tashlang.
-- `test:vitest:ui` (hozir** blokirovka qilish** ) `// #8618` kuzatish sharhlari bilan `vitest.config.ts` da — oldindan mavjud nosozliklar aniq chiqarib tashlanadi; yangi muvaffaqiyatsizliklar ishni buzadi.
-- `check:secrets` (gitleaks, 3 ta hujjatlashtirilgan noto'g'ri pozitivda muzlatilgan blokirovka qiluvchi ratchet) — ruxsat etilgan ro'yxatda 3 ni 0 ga yetkazing yoki maslahatga pasaytirish. GitHub mahalliy maxfiy skanerlash + `check:public-creds` bilan bir-biriga mos keladi.
-- `check:pr-evidence` (bloklash, greps PR-tana nasri) — yuqori noto'g'ri-musbat xavf; Agar bekor qilinsa, Hard Rule #18 ijrosini zaiflashtiradi, shuning uchun bu haqiqiy siyosat chaqiruvidir.
-- `semgrep` (mustaqil maslahat) — OWASP oilalari uchun CodeQL bir-biriga mos keladi; uning asosiy chizig'ini mandal yoki tomchiga ulang.
+`config/quality/dependency-audit-exceptions.json` `audit:deps` va
+`check:vuln-ratchet` tuzatish kiritib bo‘lmaydigan paytda chetga suradigan ogohlantirishlarni saqlaydi
+(`scripts/lib/dependency-audit-exceptions.mjs`).
+Har bir yozuv bitta versiyadan pastdagi package’ni, u qamrab oladigan GHSA identifikatorlarini, uni talab
+qilishga ruxsat berilgan dev parent’larini, `expiresAt` qiymatini, kuzatuv masalasini va sababni nomlaydi. Yozuv faqat quyidagi holatlarda amal qiladi:
 
----
+- o‘sha lockfile’da tuzatiladigan versiyadan pastdagi package’ning har bir nusxasi `dev: true` bo‘lishi va faqat ko‘rsatilgan dev parent’lari tomonidan talab qilinishi kerak (production yo‘li gate’ning ishlamay qolishiga olib keladi);
+- ogohlantirish ro‘yxatda bo‘lishi va kritik bo‘lmasligi kerak (yangi yoki kritik ogohlantirish baribir bloklaydi);
+- uning muddati tugamagan bo‘lishi va `retireWhenLatest` dagi eng so‘nggi relizlar hali tuzatilgan major versiyaga bog‘liq bo‘lmasligi kerak.
+
+Yozuv qo‘shish yoki uning muddatini uzaytirish egasining qaroridir. Joriy yozuv: 8.0.0 dan pastdagi `tar` (#21921).
+
+- **Siklni aniqlash** — ✅ **BAJARILDI** (#15159 G-01/G-02). Bu yerda eski matn `check:cycles`ni “yashil, saralangan” gate deb atagan va `check:circular-deps` (dpdm) 91 ta sikl haqida xabar bergani sababli uni bloklovchi sifatida saqlashni asoslagan. Bu yashil holat **soxta yashil** edi: `check:cycles` 5 ta quyi katalogni (450 fayl) skanerlagan, faqat statik `import|export … from` ga mos kelgan va har bir `@/` hamda `@omniroute/open-sse/` spetsifikatorini tashlab yuborgan, shu sababli repodagi asosiy dinamik-import + alias sikllarini ko‘ra olmagan. Tuzatildi: gate endi `src` + `open-sse` (5023 fayl) bo‘ylab yuradi, spetsifikatorlarni TypeScript AST’dan yig‘adi (`import("…")` hisobga olinadi, type pozitsiyasidagi `typeof import("…")` esa hisobga olinmaydi) va tsconfig `paths` qiymatlarini yechadi. U 0 ta emas, **14** ta siklni topadi. 14 ta oldindan mavjud siklni gate PR’ida tuzatib bo‘lmagani uchun `check:cycles` endi **ratchet** (`--ratchet`, `quality-baseline.json` ichidagi `metrics.cycles.value = 14` chegarasi, `direction: down`) hisoblanadi — u har qanday _regressiya_ni bloklaydi va son faqat kamayishi mumkin. CI `npm run check:cycles:ratchet`ni ishga tushiradi. Kamaytirish ishlari **A-01** bilan birga olib boriladi. `check:circular-deps` (dpdm) kengroq ikkinchi fikr sifatida maslahat xarakterida qoladi.
+- **Murakkablik** — ✅ **BAJARILDI** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): bitta ESLint yurishi, cyclomatic+max-lines va cognitive baseline’lari mustaqil qolishi uchun `ruleId` bo‘yicha hisoblaydi; alohida `check:complexity` / `check:cognitive-complexity` buyruqlari lokal `--update` uchun saqlanadi.
+- **`/api` bo‘yicha gallyutsinatsiyaga qarshi tekshiruv** — ✅ **BAJARILDI** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): `src/app/api`ning bitta FS inventarizatsiyasi, openapi-routes + docs-symbols esa hanuz mustaqil hisobot beradi; alohida buyruqlar lokal ishga tushirishlar uchun saqlanadi.
+- **`check:node-runtime` 11 ta job’da ishlaydi** — ⚠️ **ROI past.** Har biri alohida runner hisoblanadi va tekshiruv <1s davom etadi; jami tejalish ~10s, buning evaziga har bir job uchun arzon guard yo‘qotiladi. Bunday o‘zgarishlar o‘zini oqlamaydi.
+- **CI lint’dagi `typecheck:noimplicit:core`** — ✅ `lint` job’idan olib tashlandi (maslahat xarakterida edi, `continue-on-error`); bloklovchi type surface `typecheck:core` + `check:type-coverage` hisoblanadi. Lokal skript saqlab qolindi.
+
+### Almashtirish / qaror qilish (operator siyosati)
+
+- `check:openapi-security-tiers` (maslahat xarakterida) — ❌ **Toza tarzda almashtirib bo‘lmaydi.** U 0 bilan tugaydi, ammo `LOCAL_ONLY_API_PREFIXES` ostidagi bir nechta `traffic-inspector` route’larida `x-loopback-only: true` annotatsiyasi yo‘qligi haqida ogohlantiradi. Uni majburiy qilishdan oldin `openapi.yaml`ga ushbu annotatsiyalarni qo‘shish kerak.
+- `typecheck:noimplicit:core` (maslahat xarakterida) — asosan bloklovchi `check:type-coverage` ratchet’i tomonidan qamrab olingan. Uni ratchet’ga aylantiring yoki ortiqcha ikkinchi `tsc` o‘tishini olib tashlang.
+- `test:vitest:ui` (endi **bloklovchi**) — oldindan mavjud xatolar `vitest.config.ts`da `// #8618` kuzatuv izohlari bilan aniq chiqarib tashlangan; yangi xatolar job’ning ishlamay qolishiga sabab bo‘ladi.
+- `check:secrets` (gitleaks, 3 ta hujjatlashtirilgan false-positive’da muzlatilgan bloklovchi ratchet) — 0 ga yetish uchun uchtasini allowlist’ga qo‘shing yoki maslahat xarakteriga tushiring. GitHub’ning native secret-scanning’i + `check:public-creds` bilan ustma-ust tushadi.
+- `check:pr-evidence` (bloklovchi, PR body matnini grep qiladi) — false-positive xavfi yuqori; olib tashlansa Hard Rule #18 ijrosi zaiflashadi, shuning uchun bu haqiqiy siyosiy qarordir.
+- `semgrep` (mustaqil, maslahat xarakteridagi) — OWASP oilalari bo‘yicha CodeQL bilan ustma-ust tushadi; uning baseline’ini ratchet’ga ulang yoki olib tashlang.
 
 ## Tegishli hujjatlar
 

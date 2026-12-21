@@ -13,8 +13,12 @@ const CODEX_SOL_PAID_PLANS = new Set([
   "team",
   "chatgptteam",
   "business",
+  // Business Premium: OAuth reports `self_serve_business_prolite` (see quotaPlanCapacity.ts).
+  "selfservebusinessprolite",
   "enterprise",
   "edu",
+  // ChatGPT Plus bought through an education offer: the OAuth token records it as "edu_plus".
+  "eduplus",
   "education",
 ]);
 

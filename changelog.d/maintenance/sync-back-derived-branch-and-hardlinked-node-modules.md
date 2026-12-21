@@ -1,0 +1,1 @@
+- **fix(ci):** the release sync-back script pushes its side branch as `chore/derived-sync-back-main-<sha12>`, a name the derived-paths gate accepts for derived files and translation mirrors (it still recognises a branch published under the old name), and hard-links `node_modules` into its temporary worktree instead of symlinking it

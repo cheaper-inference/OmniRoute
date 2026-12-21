@@ -4,10 +4,10 @@
 
 ---
 
-Aksyon ng may-ari. Ilapat sa pamamagitan ng Settings → Branches → Add rule, o:
+Aksyon ng may-ari. Mag-apply sa pamamagitan ng Mga Setting → Mga sanga → Magdagdag ng panuntunan, o:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Itinataas nito ang Scorecard Branch-Protection mula 0. Pinananatili ng `enforce_admins:false` na gumagana ang kasalukuyang daloy ng forward-merge; higpitan ito sa `true` kapag matatag na.
+Lifts Scorecard Branch-Protection mula sa 0. pinapanatili `enforce_admins:false` na magagamit ang kasalukuyang forward-merge na daloy; higpitan sa `true` sabay stable.

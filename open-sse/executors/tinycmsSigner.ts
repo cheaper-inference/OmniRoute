@@ -408,7 +408,7 @@ export async function initTinyCmsWasm() {
   // getLocationOrigin throws `Cannot destructure property 'protocol'`.
   await withTinyCmsDomMocksAsync(async () => {
     const wasmBuffer = Buffer.from(WASM_BASE64, "base64");
-    await __wbg_init(wasmBuffer);
+    await __wbg_init({ module_or_path: wasmBuffer });
     wasmInitialized = true;
   });
 }

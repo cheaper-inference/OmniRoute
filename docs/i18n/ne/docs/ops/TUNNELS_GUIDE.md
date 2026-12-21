@@ -4,20 +4,15 @@
 
 ---
 
-> **आधिकारिक स्रोत:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **पछिल्लो अद्यावधिक:** 2026-06-28 — v3.8.40
+> **सत्यको स्रोत:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute ले आफ्नो स्थानीय सर्भर (`http://localhost:20128`) लाई तीनवटा टनेल
-ब्याकएन्डमार्फत सार्वजनिक इन्टरनेटमा उपलब्ध गराउन सक्छ। यो निम्न प्रयोजनका लागि उपयोगी छ:
+OmniRoute आफ्नो स्थानीय सर्भर (`http://localhost:20128`) लाई तीन टनेल ब्याकइन्डहरू मार्फत सार्वजनिक इन्टरनेटमा खुलाउन सक्छ। यो लागि उपयोगी छ:
 
-- सार्वजनिक रूपमा पहुँचयोग्य रिडाइरेक्ट URL आवश्यक पर्ने क्लाउड प्रदायकहरू
-  (Antigravity, Gemini, Cursor) बाट आउने OAuth कलब्याकहरू।
-- VM डिप्लोय नगरी आफ्नो स्थानीय इन्स्ट्यान्स टोलीका सदस्यहरूसँग साझा गर्न।
-- मोबाइल, रिमोट वा क्रस-नेटवर्क परीक्षण।
+- क्लाउड प्रदायकहरूबाट OAuth कलब्याकहरू (Antigravity, Gemini, Cursor) जसलाई सार्वजनिक रूपमा पहुँचयोग्य रिडिरेक्ट URL आवश्यक छ।
+- VM प्रयोग नगरीकन टोलीका साथीहरूसँग तपाईंको स्थानीय उदाहरण साझेदारी गर्दै।
+- मोबाइल, रिमोट, वा क्रस-नेटवर्क परीक्षण।
 
-तीनवटै ब्याकएन्डहरू इन-प्रोसेस व्यवस्थापन गरिन्छन् — OmniRoute ले ड्यासबोर्ड वा
-REST API बाट अन्तर्निहित बाइनरी वा SDK सुरु/बन्द गर्छ। कुनै रिभर्स-प्रोक्सी वा
-systemd सेटअप आवश्यक पर्दैन।
+सबै तीनवटा ब्याकइन्डहरू ड्यासबोर्ड वा REST API बाट — OmniRoute starts/stops अन्तर्निहित बाइनरी वा SDK प्रक्रियामा व्यवस्थित हुन्छन्। कुनै रिभर्स-प्रोक्सी वा प्रणालीगत सेटअप आवश्यक छैन।
 
 ## ब्याकएन्डहरूको संक्षिप्त अवलोकन
 
@@ -240,24 +235,23 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ----------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` बाइनरी पथ ओभरराइड गर्ने |
 
-## एन्डपोइन्ट सारांश
+## अन्तिम बिन्दु सारांश
 
-| एन्डपोइन्ट                            | विधि   | बडी                                 | प्रमाणीकरण |
+| अन्तिम बिन्दु                         | विधि   | शरीर                                | प्रमाण     |
 | ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | व्यवस्थापन |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | व्यवस्थापन |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | व्यवस्थापन |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | व्यवस्थापन |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | व्यवस्थापन |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | व्यवस्थापन |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | व्यवस्थापन |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | व्यवस्थापन |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | व्यवस्थापन |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | व्यवस्थापन |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | व्यवस्थापन |
 
-कुनै केन्द्रीय `/api/settings/tunnels` एन्डपोइन्ट छैन — प्रत्येक ब्याकएन्ड
-स्वतन्त्र छ।
+त्यहाँ कुनै केन्द्रीय `/api/settings/tunnels` अन्तिम बिन्दु — छैन प्रत्येक ब्याकइन्ड स्वतन्त्र छ।
 
 ## OAuth कलब्याकसम्बन्धी विचारहरू
 

@@ -4,13 +4,26 @@ import {
   DEFAULT_MEMORY_SETTINGS,
   toMemoryRetrievalConfig,
 } from "@/lib/memory/settings";
-import { injectMemory, shouldInjectMemory } from "@/lib/memory/injection";
+import {
+  formatMemoryContext,
+  injectMemory,
+  shouldInjectMemory,
+  type InjectMemoryOptions,
+} from "@/lib/memory/injection";
 import { injectSkillsWithMetadata } from "@/lib/skills/injection";
 import { buildMemoryToolsForProvider } from "@/lib/skills/memoryBuiltins";
 import { skillRegistry } from "@/lib/skills/registry";
 import { FORMATS } from "../../translator/formats.ts";
 import { chatStrictForResponses } from "../../translator/helpers/toolStrict.ts";
-import { detectCachingContext } from "../../services/compression/cachingAware.ts";
+import {
+  detectCachingContext,
+  type CachingDetectionContext,
+} from "../../services/compression/cachingAware.ts";
+import {
+  allowsAutomaticPrefixCaching,
+  type ConnectionCacheOverride,
+  type GeminiPromptCacheMode,
+} from "../../utils/cacheControlPolicy.ts";
 
 type MemorySkillsLogger = { debug?: (...args: unknown[]) => void } | null | undefined;
 
@@ -19,6 +32,7 @@ export interface MemorySkillsInjectionResult {
   memorySettings: { enabled: boolean; skillsEnabled: boolean; maxTokens: number } | null;
   builtinToolNames: string[];
   injectedCustomSkillNames: string[];
+  memoryText?: string;
 }
 
 function getToolName(tool: unknown): string {
@@ -85,11 +99,43 @@ export function getSkillsProviderForFormat(
   }
 }
 
+function memoryPlacement(
+  body: Record<string, unknown>,
+  {
+    provider,
+    targetFormat,
+    model,
+    geminiPromptCacheMode,
+    connectionCacheOverride,
+  }: CachingDetectionContext
+): InjectMemoryOptions {
+  // Keep Gemini's model check scoped to implicit caching. Compatible Chat
+  // endpoints can opt in per connection. Every provider can opt out.
+  const implicitGemini = targetFormat === FORMATS.GEMINI && geminiPromptCacheMode === "implicit";
+  // Same prefix check as the other chatCore modules: open-sse must not import src/.
+  const compatible =
+    targetFormat === FORMATS.OPENAI && provider?.startsWith("openai-compatible-") === true;
+  const context = detectCachingContext(body, {
+    provider,
+    targetFormat,
+    ...(implicitGemini && { model, geminiPromptCacheMode }),
+    connectionCacheOverride: compatible || implicitGemini ? connectionCacheOverride : null,
+  });
+  const automatic =
+    context.usesAutomaticPrefixCaching && allowsAutomaticPrefixCaching(connectionCacheOverride);
+  return {
+    cacheSafe: context.hasCacheControl || automatic,
+    appendToSystem: automatic && (implicitGemini || context.provider === "deepseek" || compatible),
+  };
+}
+
 export async function injectMemoryAndSkills({
   body,
   memoryOwnerId,
   provider,
   effectiveModel,
+  geminiPromptCacheMode,
+  connectionCacheOverride,
   sourceFormat,
   targetFormat,
   backgroundReason,
@@ -99,13 +145,24 @@ export async function injectMemoryAndSkills({
   memoryOwnerId: string | null;
   provider: string;
   effectiveModel: string;
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
+  connectionCacheOverride?: ConnectionCacheOverride | null;
   sourceFormat: string;
   targetFormat: string;
   backgroundReason: string | null;
   log: MemorySkillsLogger;
 }): Promise<MemorySkillsInjectionResult> {
   const memorySettings = memoryOwnerId
-    ? await getMemorySettings().catch(() => DEFAULT_MEMORY_SETTINGS)
+    ? await getMemorySettings().catch((error) => {
+        // Defaults mean "memory off" for this request; leave a trace so that is not silent.
+        log?.debug?.(
+          "MEMORY",
+          `settings read failed, memory off for this request: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        );
+        return DEFAULT_MEMORY_SETTINGS;
+      })
     : null;
 
   // Tools the client sent keep their order: a later cap (upstreamBody) keeps the head of
@@ -115,6 +172,7 @@ export async function injectMemoryAndSkills({
   );
   const builtinOwnerSet: string[] = [];
   const injectedCustomSkillNames: string[] = [];
+  let memoryText: string | undefined;
 
   if (
     memoryOwnerId &&
@@ -191,16 +249,19 @@ export async function injectMemoryAndSkills({
         toMemoryRetrievalConfig(memorySettings, { query: lastUserQuery })
       );
       if (memories.length > 0) {
-        // #3890: when the client uses prompt caching (cache_control breakpoints), inject
-        // memory cache-safely (before the last user message) so the per-query memory text
-        // does not poison the cacheable prefix and force a cache miss on every turn.
-        const cacheSafe = detectCachingContext(body, { provider, targetFormat }).hasCacheControl;
         const injected = injectMemory(
           body as Parameters<typeof injectMemory>[0],
           memories,
           provider,
-          { cacheSafe }
+          memoryPlacement(body, {
+            provider,
+            targetFormat,
+            model: effectiveModel,
+            geminiPromptCacheMode,
+            connectionCacheOverride,
+          })
         );
+        if (injected !== body) memoryText = formatMemoryContext(memories);
         body = injected as typeof body;
         log?.debug?.("MEMORY", `Injected ${memories.length} memories for key=${memoryOwnerId}`);
       }
@@ -269,22 +330,36 @@ export async function injectMemoryAndSkills({
     // Memory builtins and registered Skills are only executed by the
     // non-streaming server-owned tool loop; stream clients execute tools
     // client-side, so we skip injection for stream requests.
-    await skillRegistry.loadFromDatabase(memoryOwnerId);
+    let skillsLoaded = true;
+    try {
+      await skillRegistry.loadFromDatabase(memoryOwnerId);
+    } catch (skillsErr) {
+      // Skills are optional extras: a failed load (one corrupt row) must not fail the request.
+      // The registry may still hold an earlier load's entries (a removed or changed skill), so
+      // this request injects no custom skill; client and memory tools are left as they are.
+      skillsLoaded = false;
+      log?.debug?.(
+        "SKILLS",
+        `Skills load skipped: ${skillsErr instanceof Error ? skillsErr.message : String(skillsErr)}`
+      );
+    }
     const existingTools = Array.isArray(body.tools) ? body.tools : [];
-    const { tools: mergedTools, injectedNames } = injectSkillsWithMetadata({
-      provider: getSkillsProviderForFormat(sourceFormat),
-      existingTools,
-      apiKeyId: memoryOwnerId,
-      model: typeof effectiveModel === "string" ? effectiveModel : undefined,
-      sourceFormat,
-      targetFormat,
-      backgroundReason,
-      messages: Array.isArray(body.messages)
-        ? body.messages
-        : Array.isArray(body.input)
-          ? body.input
-          : undefined,
-    });
+    const { tools: mergedTools, injectedNames } = !skillsLoaded
+      ? { tools: existingTools, injectedNames: [] as string[] }
+      : injectSkillsWithMetadata({
+          provider: getSkillsProviderForFormat(sourceFormat),
+          existingTools,
+          apiKeyId: memoryOwnerId,
+          model: typeof effectiveModel === "string" ? effectiveModel : undefined,
+          sourceFormat,
+          targetFormat,
+          backgroundReason,
+          messages: Array.isArray(body.messages)
+            ? body.messages
+            : Array.isArray(body.input)
+              ? body.input
+              : undefined,
+        });
 
     if (mergedTools.length > existingTools.length) {
       body = {
@@ -306,7 +381,13 @@ export async function injectMemoryAndSkills({
     };
   }
 
-  return { body, memorySettings, builtinToolNames: builtinOwnerSet, injectedCustomSkillNames };
+  return {
+    body,
+    memorySettings,
+    builtinToolNames: builtinOwnerSet,
+    injectedCustomSkillNames,
+    memoryText,
+  };
 }
 
 interface FallbackPlan {

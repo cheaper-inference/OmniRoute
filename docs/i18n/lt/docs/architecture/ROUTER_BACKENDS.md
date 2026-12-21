@@ -4,15 +4,9 @@
 
 ---
 
-> **Būsena:** Priimta · **Kontekstas:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Sutartis:** `domain/routing/routerBackends.ts`
-> (tipizuotas registras — kodas pateikiamas su [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Būsena:** Priimta ·** Kontekstas:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Sutartis:** `domain/routing/routerBackends.ts` (įvestas registro — kodas patenka į [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Šiame ADR tiksliai apibrėžiama, kaip `ts` (savasis), `bifrost`, `cliproxy`, `9router` ir
-su VibeProxy suderinami varikliai yra susiję tarpusavyje, kad bendraautoriai
-nebepainiotų dviejų architektūriniu požiūriu skirtingų dalykų. Jame dokumentuojamas
-maršruto parinkimo posistemių registro pakeitimais įdiegtas tipizuotas registras,
-kuris yra vienintelis patikimas šio modelio informacijos šaltinis.
+Šis ADR nustato, kaip `ts` (native), `bifrost`, `cliproxy`, `9router` ir su VibeProxy suderinami varikliai yra susiję vienas su kitu, todėl bendradarbiai nustoja maišyti du architektūriškai skirtingus dalykus. Jame dokumentuojamas įvestas registras, įvestas maršrutizatoriaus-backend-registry, kaip vienintelis to modelio tiesos šaltinis.
 
 ## Esminis skirtumas — dvi ortogonalios ašys
 
@@ -38,101 +32,60 @@ laikyti vienu sąrašu. Tai nėra tas pats. `supervised` variklis (9router/clipr
 užklausų nukreipimo posistemė. `bifrost` yra priešingas atvejis — perdavimo užklausų
 nukreipimo posistemė, kuri (istoriškai) buvo tik `external`.
 
-## Registras — vienintelis patikimas informacijos šaltinis
+## Registras — vienintelis tiesos šaltinis
 
-`domain/routing/routerBackends.ts` sutartyje (kodas pateikiamas su
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) kiekvienas variklis deklaruojamas vieną kartą,
-nurodant jo gyvavimo ciklą, galimybes, paslaugos tapatybę, numatytąjį prievadą,
-būklės tikrinimo konfigūraciją ir telemetrijos palaikymą. Naudotojai variklių ieško
-naudodami `getRouterBackend(id)`, `listRouterBackends()` ir
-`listRouterBackendsByCapability(cap)`, užuot kiekvienam pagalbiniam procesui taikę
-atskiras specialiąsias sąlygas.
+`domain/routing/routerBackends.ts` sutartyje (kodas patenka į [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) vieną kartą deklaruojamas kiekvienas variklis, nurodant jo gyvavimo ciklą, galimybes, paslaugos tapatybę, numatytąjį prievadą, sveikatos konfigūraciją ir telemetrijos palaikymą. Vartotojai variklius ieško naudodami `getRouterBackend(id)`, `listRouterBackends()` ir `listRouterBackendsByCapability(cap)`, o ne specialius kiekvienos šoninės priekabos korpusus.
 
-| Posistemė   | Gyvavimo ciklas | Paslauga (A ašis) | Perdavimo posistemė (B ašis) | Būklė         | Numatytasis prievadas |
-| ----------- | --------------- | ----------------- | ---------------------------- | ------------- | --------------------- |
-| `ts`        | `in-process`    | —                 | `ts` (savasis)               | —             | —                     |
-| `bifrost`   | `external`¹     | —¹                | `bifrost` / `auto`           | `/health`     | —                     |
-| `cliproxy`  | `supervised`    | `cliproxy`        | — (teikėjas)                 | `/v1/models`  | 8317                  |
-| `9router`   | `supervised`    | `9router`         | — (teikėjas)                 | `/api/health` | 20130                 |
-| `vibeproxy` | `external`      | —                 | — (teikėjo adapteris)        | `/v1/models`  | —                     |
+| Backend     | Gyvenimo ciklas | Paslauga (A ašis) | Perdavimo užpakalinė dalis (B ašis) | Sveikata      | Numatytasis prievadas |
+| ----------- | --------------- | ----------------- | ----------------------------------- | ------------- | --------------------- |
+| `ts`        | `in-process`    | —                 | `ts` (gimtoji)                      | —             | —                     |
+| `bifrost`   | `external`¹     | —¹                | `bifrost` / `auto`                  | `/health`     | —                     |
+| `cliproxy`  | `supervised`    | `cliproxy`        | — (tiekėjas)                        | `/v1/models`  | 8317                  |
+| `9router`   | `supervised`    | `9router`         | — (tiekėjas)                        | `/api/health` | 20130                 |
+| `vibeproxy` | `external`      | —                 | — (tiekėjo adapteris)               | `/v1/models`  | —                     |
 
-¹ Bifrost perkėlimas į `supervised` įterptąją paslaugą (kurią galima įdiegti ir
-paleisti iš `/api/services/bifrost/`) stebimas
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); kol šis pakeitimas nebus sujungtas,
-Bifrost veikia tik kaip `external` (pasiekiamas tik per `BIFROST_BASE_URL`).
+¹ Bifrost reklama į `supervised` įterptąją paslaugą (installable/startable iš `/api/services/bifrost/`) stebima [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; kol susilieja, Bifrost yra `external` -only (pasiekiamas tik per `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) leidžia
-kvietėjams filtruoti pagal tai, ką variklis iš tiesų gali atlikti, užuot programos
-kode įrašius atskiras sąlygines šakas kiekvienam identifikatoriui.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) leiskite skambintojams filtruoti pagal tai, ką iš tikrųjų gali atlikti variklis, o ne pagal kodavimą per ID šakas.
 
-## A ašis — įterptosios paslaugos (prižiūrimo proceso pusė)
+## Axis A — embedded services (supervised process side)
 
-- **Prižiūrimų procesų registras:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (šiuo metu: `9router`, `cliproxy`).
-- **Gyvavimo ciklo valdytojas:** `src/lib/services/ServiceSupervisor.ts` — `start()` paleidžia
-  antrinį procesą, laukia `waitForHealthy()` patvirtinimo, nukreipia stdout/stderr į žiedinį buferį;
-  `stop()` naudoja SIGTERM→SIGKILL; visos operacijos nuosekliai vykdomos naudojant užraktą.
-- **Būsenų junginys** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, taip pat
-  nepriklausoma `HealthState = healthy | unhealthy | unknown`.
-- **Kodėl atskiras procesas (o ne vidinio proceso SDK)?** Procesų izoliavimas leidžia
-  nepriklausomai valdyti kiekvieno šalutinio proceso diegimą / paleidimą / stabdymą / būklę / žurnalus
-  ir taikyti paleidimo apsaugą vietinio ciklo sąsajai. Vidinio proceso adapterio modeliavimas yra
-  būsimas darbas — tam išreikšti būtų naudojama `native-hot-path` galimybių žyma.
+- **Prižiūrimų procesų registras:** `src/lib/services/bootstrap.ts` `SERVICES[]` (šiandien: `9router`, `cliproxy`).
+- **Gyvenimo ciklo savininkas:** `src/lib/services/ServiceSupervisor.ts` — `start()` spawns the child, gates on `waitForHealthy()`, taps stdout/stderr into a ring buffer; `stop()` SIGTERM→SIGKILL; viskas serializuota po užraktu.
+- **Valstybės sąjunga** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error`, plius stačiakampis `HealthState = healthy | unhealthy | unknown`.
+- **Kodėl atskiras procesas (ne in-proc SDK)?** Process isolation is what makes install/start/stop/health/logs independently controllable per sidecar and lets the loopback spawn-guard apply. Modeling an in-proc adapter is future work — the `native-hot-path` capability flag is where that would be expressed.
 
-### Gyvavimo ciklo maršruto sutartis (`/api/services/<tool>/…`)
+### Gyvenimo ciklo maršruto sutartis (`/api/services/<tool>/…`)
 
-Būsenos kodai yra **sąmoningai susieti su konkrečia būsena / veiksmažodžiu / keliu** — tai sutartis,
-o ne nenuoseklumas:
+Būsenos kodai yra**state/verb/path-specific pagal dizainą** — tai yra sutartis, o ne nenuoseklumas:
 
-| Iškvietimas                     | Sąlyga                                           | Būsena                                   |
-| ------------------------------- | ------------------------------------------------ | ---------------------------------------- |
-| `POST .../start`                | paslaugos būsena `not_installed`                 | **409** (išankstinė sąlyga)              |
-| `POST .../stop`                 | jau sustabdyta                                   | **200** (idempotentinė tuščia operacija) |
-| `GET .../status`                | Gerai                                            | **200** (`live ?? row ?? "unknown"`)     |
-| `POST .../start`                | paleidimo klaida                                 | **503** (laikina)                        |
-| `GET .../status`, `.../stop`    | nepagauta klaida                                 | **500**                                  |
-| `GET /api/services/<x>/logs`    | nežinomas įrankis `<x>`                          | **404** `Service '<x>' not found`        |
-| `GET .../status?reveal=key`     | nėra `X-Reveal-Confirm: yes`                     | **403** (tik 9router)                    |
-| **bet kuris** `/api/services/*` | kvietėjas nėra iš vietinio ciklo / privataus LAN | **403 LOCAL_ONLY**                       |
+| Skambinti                      | Būklė                            | Būsena                               |
+| ------------------------------ | -------------------------------- | ------------------------------------ |
+| `POST .../start`               | servisas `not_installed`         | **409** (sąlyga)                     |
+| `POST .../stop`                | jau sustojo                      | **200** (idempotentas ne-op)         |
+| `GET .../status`               | OK                               | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`               | neršto gedimas                   | **503** (trumpalaikis)               |
+| `GET .../status`, `.../stop`   | nepastebėta klaida               | **500**                              |
+| `GET /api/services/<x>/logs`   | nežinomas įrankis `<x>`          | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`    | trūksta `X-Reveal-Confirm: yes`  | **403** (tik 9 maršrutizatorius)     |
+| **bet koks** `/api/services/*` | skambina ne loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Visų klaidų atsakymų struktūrą suformuoja `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, kur `type` nustatomas pagal būseną
-(`500→server_error`, `404→not_found`, `409→conflict`, kitais atvejais `invalid_request`) ir yra
-mašininiam apdorojimui skirtas skiriamasis požymis. Pranešimai iš anksto išvalomi
-(`sanitizeErrorMessage()`, griežtoji taisyklė Nr. 12).
+Visi klaidų elementai yra suformuoti pagal `createErrorResponse()` → `{ error: { message, type }, requestId }`, kur `type` gaunamas iš būsenos (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) ir yra mašininiu būdu veikiamas diskriminatorius. Messages are pre-sanitized (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Vietinio ciklo apsauga** yra dažniausia `403` priežastis: `/api/services/` yra įtraukta į
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), o
-`src/server/authz/policies/management.ts` atmeta visus ne iš vietinio ciklo / privataus LAN
-gaunamus kvietimus **prieš autentifikavimą**, nes šie maršrutai paleidžia antrinius procesus
-(griežtosios taisyklės Nr. 15 ir 17). Jų pasiekimas per viešąjį tunelį pagal numatytąją paskirtį
-grąžina `403`.
+**Atgalinė apsauga** is the most common source of a `403`: `/api/services/` is in `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) and `src/server/authz/policies/management.ts` rejects any non-loopback / non-private-LAN caller** prieš patvirtinimą** , because these routes spawn child processes (Hard Rules 15 and 17). Reaching them through a public tunnel is `403` by design.
 
-## B ašis — retransliavimo maršrutizavimo posistemė (paskirstymo pusė)
+## B ašies — relės nukreipimo užpakalinė dalis (siuntimo pusė)
 
-Tik retransliavimo tarpinio serverio kelias `/api/v1/relay/chat/completions` pasirenka
-paskirstymo posistemę; pagrindinė `/api/v1/chat/completions` sąsaja niekada nenaudoja
-`routingBackend.ts`.
+Tik perdavimo tarpinio serverio kelias `/api/v1/relay/chat/completions` pasirenka siuntimo užpakalinę programą; pagrindinis `/api/v1/chat/completions` paviršius niekada nesikonsultuoja su `routingBackend.ts`.
 
-- **Pasirinkimas** (`resolveRelayRoutingBackend`): vienas visuotinis aplinkos perjungiklis —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Jei nenustatytas, naudojama `auto`, kai Bifrost yra sukonfigūruotas ir įjungtas, kitu atveju — `ts`.
-- **Veikimas:**
-  - `bifrost` (priverstinis): Bifrost triktis → griežtas `502`, be atsarginio varianto.
-  - `auto`: bandoma naudoti Bifrost, o įvykus trikčiai arba galiojant laukimo laikotarpiui,
-    nepastebimai pereinama prie savosios posistemės.
-  - `ts` / po perėjimo prie atsarginio varianto: savasis `open-sse` transformavimo / vykdymo konvejeris.
-- **Laukimo laikotarpis:** kiekvienam `baseUrl` taikomas laukimo po trikties laikotarpis,
-  apibrėžtas `bifrostCooldown.ts`.
+- **Atranka** (`resolveRelayRoutingBackend`): vienas visuotinis env perjungimas — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jei nenustatyta, `auto` kai sukonfigūruotas Bifrost + įjungtas, kitu atveju `ts`.
+- **Elgesys:**
+  - `bifrost` (priverstinis): Dvišalio gedimas → sunkus `502`, nėra atsarginių dalių.
+  - `auto`: pabandykite Bifrost, ant failure/cooldown tyliai pereikite į gimtąją.
+  - `ts` / post-fallback: vietinis `open-sse` translator/executor dujotiekis.
+- **Atvėsinimas:** per-`baseUrl` gedimo vėsinimas `bifrostCooldown.ts`.
 
-Šiuo metu pasirinkimas retransliavimo lygmeniu yra **viskas arba nieko** — `release/v3.8.43`
-nėra galimybės keisti variklio pagal tiekėją ar užklausą. Užklausos lygmens valdiklis pridedamas
-atliekant šalutinio proceso aprašo darbus
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) aprašas +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-todėl `auto` per Bifrost galės nukreipti tik aprašo reikalavimus atitinkančių tiekėjų užklausas.
+Pasirinkimas yra** „viskas arba nieko“ šiandien estafečių lygyje** — nėra `release/v3.8.43` variklio keitimo pagal tiekėją arba pagal užklausą. Užklausos vartus prideda šoninio priekabos manifesto darbas ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), kuris leidžia `auto` nukreipti tik manifestą atitinkančius teikėjus per Bifrost.
 
 ## Integravimas į valdymo skydelį
 
