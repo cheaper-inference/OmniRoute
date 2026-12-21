@@ -1,0 +1,1 @@
+- **fix(providers):** GitHub Copilot Claude models on `/v1/messages` keep the top-level `system` as the client sent it. A `system` message in the middle of the conversation now goes into the adjacent user turn, after its tool results, instead of the end of `system`, so the cached prompt prefix no longer changes on every turn (#18689).
