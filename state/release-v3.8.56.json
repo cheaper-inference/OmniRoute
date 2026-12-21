@@ -134,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 589,
-    "ciRuns": 469,
+    "batchSeq": 590,
+    "ciRuns": 470,
     "landedPrs": 1115,
     "landedBatches": 421,
     "redBatches": 50,
@@ -143,28 +143,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T22:13:56.215Z",
-      "type": "checks-red",
-      "batchId": "b540",
-      "prs": [
-        20308
-      ],
-      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-      "detail": "Gate / CI, Unit Tests (15/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50546430381"
-    },
     {
       "at": "2026-12-19T22:13:56.215Z",
       "type": "flaky-rerun",
@@ -3005,9 +2983,31 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50822473168"
+    },
+    {
+      "at": "2026-12-21T15:15:16.354Z",
+      "type": "batch-started",
+      "batchId": "b590",
+      "prs": [
+        23164,
+        23703,
+        23700,
+        23706
+      ],
+      "sha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
+      "detail": "4 PR(s) on 40219eb84442; window 9; stacked on b589, compared with c2f5beb9e9d6",
+      "labeledAt": {
+        "23164": "2026-12-21T15:08:00Z",
+        "23700": "2026-12-21T15:13:54Z",
+        "23703": "2026-12-21T15:08:10Z",
+        "23706": "2026-12-21T15:14:07Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50831326382"
     }
   ],
-  "updatedAt": "2026-12-21T15:07:29.915Z",
+  "updatedAt": "2026-12-21T15:15:18.131Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3018,5 +3018,91 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T15:07:21.104Z"
+  "lastFullReadAt": "2026-12-21T15:14:40.192Z",
+  "stack": [
+    {
+      "batchId": "b590",
+      "candidateRef": "omni-queue/release-v3.8.56/b590-2f069694eebb",
+      "candidateSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
+      "baseSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
+      "compareSha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
+      "treeSha": "ac531e65f2dfd1d9af8dd8b8507c4435a37f7109",
+      "prs": [
+        {
+          "n": 23164,
+          "head": "dc9d7faf149a12ea38eeab19324000397807d7d3",
+          "title": "fix(resilience): cool only the OpenCode Go account that hit its plan limit, until the stated reset",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-21T15:08:00Z"
+        },
+        {
+          "n": 23703,
+          "head": "260fcb93c3e24e20ed27b78b62e60eb847233d93",
+          "title": "fix(providers): send a stable session_id for Sign in with ChatGPT requests",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-21T15:08:10Z"
+        },
+        {
+          "n": 23700,
+          "head": "7f675196c404085845cdfe5ba3797b7622584653",
+          "title": "fix(ws): answer a failed /v1/ws upgrade with a fixed message",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T15:13:54Z"
+        },
+        {
+          "n": 23706,
+          "head": "6d2be807c0ea327f704af8ba59d69c0161954aaf",
+          "title": "fix(providers): keep Cloudflare pages out of Poe Web errors and show N/A on edit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T15:14:07Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22751,
+          "head": "8cac306f29a284befc7cf574f3af5421a21f4513",
+          "title": "fix(sse): preserve native vision for node-owned effort variants",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-21T14:26:20Z"
+        },
+        {
+          "n": 23702,
+          "head": "59ae91553cbd679e85db2332470c22da8c092624",
+          "title": "fix(resilience): list a walled account's credits in last-resort banked-reset mode",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T14:26:31Z"
+        },
+        {
+          "n": 21532,
+          "head": "e0abfdfbb4987e068418307c62af59760e114f60",
+          "title": "fix(combo): treat HTTP 413 as a request-scoped failure so combos fail over",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-21T14:26:42Z"
+        },
+        {
+          "n": 22951,
+          "head": "6901db092ff1ff75a1fa22faa6f400cbcd2d4212",
+          "title": "fix(sse): keep OpenRouter guardrail refusals scoped to the request",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-21T14:26:56Z"
+        },
+        {
+          "n": 22944,
+          "head": "4e573206812b1736659c8689d102631828810378",
+          "title": "fix(resilience): treat the Chinese ModelScope account-state 403 texts as connection-level",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-21T14:27:08Z"
+        },
+        {
+          "n": 23707,
+          "head": "61cf8ac880f88202f1ceb56a4d055b7bdda8ff4b",
+          "title": "fix(providers): keep the Claude prompt prefix stable on GitHub Copilot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T14:27:31Z"
+        }
+      ],
+      "startedAt": "2026-12-21T15:15:12.408Z",
+      "status": "testing"
+    }
+  ]
 }
