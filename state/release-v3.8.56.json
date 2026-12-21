@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b599",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b599-c66d788e359e",
-    "candidateSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
-    "baseSha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
-    "treeSha": "232560f62548a59ab6ce80bbebdafb4ee986d753",
-    "prs": [
-      {
-        "n": 23734,
-        "head": "83541972a20f84ab8ba100f5a864dbd1933c8fb4",
-        "title": "fix(ws): answer an unexpected Responses WebSocket frame failure with a fixed message",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T21:24:05Z"
-      },
-      {
-        "n": 23731,
-        "head": "7b92a437baab827d29656b2dcb63e1021c921c0c",
-        "title": "test(i18n): stop counting select option text as Vietnamese placeholders",
-        "author": "drdixit",
-        "labeledAt": "2026-12-21T21:24:13Z"
-      },
-      {
-        "n": 23712,
-        "head": "42b5233ffa1a53fec6e05f11373bd46e8edf92e3",
-        "title": "feat(sse): add Google Gemini Decisions API support to System One",
-        "author": "b3nw",
-        "labeledAt": "2026-12-21T21:24:22Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T21:29:39.067Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
+      "ref": "omni-queue/release-v3.8.56/b599-c66d788e359e",
+      "status": "green",
+      "startedAt": "2026-12-21T21:29:39.067Z",
+      "signatures": []
+    },
     {
       "baseSha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
       "ref": "omni-queue/release-v3.8.56/b598-471196c7c8b0",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T15:15:12.408Z",
       "signatures": []
-    },
-    {
-      "baseSha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
-      "ref": "omni-queue/release-v3.8.56/b589-40219eb84442",
-      "status": "green",
-      "startedAt": "2026-12-21T14:29:42.191Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,45 +81,13 @@
   "counters": {
     "batchSeq": 599,
     "ciRuns": 479,
-    "landedPrs": 1147,
-    "landedBatches": 431,
+    "landedPrs": 1150,
+    "landedBatches": 432,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T01:58:30.829Z",
-      "type": "landed",
-      "batchId": "b549",
-      "prs": [
-        20085
-      ],
-      "sha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
-    },
-    {
-      "at": "2026-12-20T01:59:23.538Z",
-      "type": "batch-started",
-      "batchId": "b551",
-      "prs": [
-        20432,
-        22949,
-        23620,
-        23625
-      ],
-      "sha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
-      "detail": "4 PR(s) on 84d24ac992e3; window 8; stacked on b550, compared with bbc9b000d601",
-      "labeledAt": {
-        "20432": "2026-12-20T01:49:58Z",
-        "22949": "2026-12-20T01:54:29Z",
-        "23620": "2026-12-20T01:54:43Z",
-        "23625": "2026-12-20T01:55:02Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
-    },
     {
       "at": "2026-12-20T02:06:13.245Z",
       "type": "checks-green",
@@ -2965,9 +2898,34 @@
       ],
       "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50908631529"
+    },
+    {
+      "at": "2026-12-21T21:57:11.466Z",
+      "type": "land-blessed",
+      "batchId": "b599",
+      "prs": [
+        23734,
+        23731,
+        23712
+      ],
+      "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50908631529"
+    },
+    {
+      "at": "2026-12-21T21:57:15.227Z",
+      "type": "landed",
+      "batchId": "b599",
+      "prs": [
+        23734,
+        23731,
+        23712
+      ],
+      "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50908631529"
     }
   ],
-  "updatedAt": "2026-12-21T21:57:09.267Z",
+  "updatedAt": "2026-12-21T21:57:31.338Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2977,10 +2935,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T21:53:32.358Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T21:57:09.267Z"
   }
 }
