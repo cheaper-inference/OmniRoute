@@ -146,7 +146,7 @@ async function postHandler(request, _context) {
   if (endpointMismatch) return errorResponse(HTTP_STATUS.BAD_REQUEST, endpointMismatch);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, model);
+  const policy = await enforceApiKeyPolicy(request, model, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection stays inside the key's connection scope,
   // the same scope chat applies.

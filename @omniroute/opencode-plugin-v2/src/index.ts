@@ -3,12 +3,10 @@ import {
   optionalTierFingerprint,
   catalogContentFingerprint,
   createLogger,
-  setHostSink,
   defaultOmniRouteCombosFetcher,
   defaultOmniRouteEnrichmentFetcher,
   defaultOmniRouteModelsFetcher,
   defaultOmniRouteProvidersFetcher,
-  type LogLevel,
   type OmniRouteEnrichmentMap,
   type OmniRouteProviderConnection,
 } from "./shared/index.js";
@@ -75,31 +73,6 @@ export default Plugin.define({
     resolved.logger = log;
     resolved.logLevel = parsed.logLevel;
     resolved.startupDebug = parsed.startupDebug;
-    // Forward plugin lines to the host log when the host exposes one, so a
-    // service install (stdout lost) still records warnings. Defensive at
-    // every level: without it the console output above stays the only copy.
-    try {
-      const maybeClient = (ctx as { client?: unknown }).client as
-        { app?: { log?: unknown } } | undefined;
-      const appLog = maybeClient?.app?.log;
-      if (typeof appLog === "function") {
-        const hostLog = appLog as (input: {
-          body: { service: string; level: LogLevel; message: string };
-        }) => unknown;
-        setHostSink((level, message) => {
-          const out = hostLog({
-            body: { service: "[omniroute-plugin]", level, message },
-          });
-          return out;
-        });
-      }
-    } catch (err) {
-      // The probe itself threw (a throwing getter on the host object):
-      // trace it on the console so a missed host log is never silent.
-      console.warn(
-        `[omniroute-plugin] [WARN] host log probe failed, keeping console output: ${err instanceof Error ? err.message : String(err)}`
-      );
-    }
     warnOnIgnoredFreeSignals(ctx.options, parsed, (message) => log.warn(message));
     log.info(`[omniroute-v2] init providerId=${X}`);
     // The inference key stands in below when no management token is set, and

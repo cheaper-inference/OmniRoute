@@ -42,6 +42,7 @@ import { museCode } from "./muse-code";
 import { minimaxCode } from "./minimax-code";
 import { mistralVibe } from "./mistral-vibe";
 import { copilotM365 } from "./copilot-m365-web";
+import { googleAiUltra } from "./googleAiUltra";
 
 export const PROVIDERS = {
   claude,
@@ -96,6 +97,9 @@ export const PROVIDERS = {
   // browser sign-in (no client_id, no redirect). See providers/mistral-vibe.ts.
   "mistral-vibe": mistralVibe,
   "copilot-m365-web": copilotM365,
+  // Google AI Ultra via the Hermes desktop client (PKCE + DPoP, inference on
+  // generativelanguage). Distinct from `gemini`, whose key signs AI Studio.
+  "google-ai-ultra-hermes": googleAiUltra,
 };
 
 export default PROVIDERS;

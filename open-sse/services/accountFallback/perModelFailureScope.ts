@@ -9,6 +9,11 @@
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
 import { hasPerModelQuota } from "../accountFallback.ts";
+import {
+  isAnthropicAccountCreditExhausted,
+  isAnthropicCreditProvider,
+} from "./anthropicAccountCredit.ts";
+import { isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
 
 // Bounded quantifiers keep this ReDoS-safe.
 const MODEL_NOT_FOUND_404_REGEX =
@@ -120,6 +125,19 @@ export function isExplicitModelCapacityFailure(
   );
 }
 
+/** A free-quota 403 names no account-wide cause, so it stays on the model for every listed provider. */
+function isFreeQuota403Failure(
+  provider: string | null | undefined,
+  status: number | undefined,
+  errorText: unknown
+): boolean {
+  return (
+    typeof status === "number" &&
+    typeof errorText === "string" &&
+    isFreeQuotaExhausted403(status, provider, errorText)
+  );
+}
+
 /**
  * @param status - When 429, only per-model *quota* providers qualify. Omit for
  *   the non-quota question (404/5xx), which also includes Claude.
@@ -131,6 +149,15 @@ export function hasPerModelFailureScope(
   status?: number,
   errorText?: unknown
 ): boolean {
+  if (
+    status === 400 &&
+    isAnthropicCreditProvider(provider) &&
+    typeof errorText === "string" &&
+    isAnthropicAccountCreditExhausted(errorText)
+  ) {
+    return false;
+  }
+  if (isFreeQuota403Failure(provider, status, errorText)) return true;
   if (
     isModelNotFound404(status, errorText) ||
     isAnthropicModelNotFound(provider, model, status, errorText) ||

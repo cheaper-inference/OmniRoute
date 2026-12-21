@@ -303,6 +303,8 @@ export const comboRuntimeConfigSchema = z
     // Connection-aware expansion for group-B combo strategies is opt-in.
     connectionAwareExpansion: z.boolean().optional(),
     connectionAwareExpansionMaxPerTarget: z.coerce.number().int().min(1).max(64).optional(),
+    // Apply account fresh-session thresholds to explicitly configured combo pins.
+    respectPinnedSessionAdmission: z.boolean().optional(),
     shadowRouting: shadowRoutingSchema.optional(),
     evalRouting: evalRoutingSchema.optional(),
     // Fusion strategy (open-sse/services/fusion.ts): the panel is the combo's

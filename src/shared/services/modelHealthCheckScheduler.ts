@@ -187,7 +187,7 @@ export function applyHealthCheckOutcome(
     return "unchanged";
   }
 
-  if (isSchedulerHideWorthyFailure(outcome)) {
+  if (isSchedulerHideWorthyFailure(outcome, provider)) {
     // Already hidden (by the user or by us): leave ownership as it is.
     if (currentlyHidden) return "unchanged";
     deps.setHidden(provider, modelId, true);
@@ -195,8 +195,8 @@ export function applyHealthCheckOutcome(
     return "hidden";
   }
 
-  // Rate-limited, timeout, transient, quota, skipped or connection-level (auth/5xx):
-  // not evidence about this model either way.
+  // Rate-limited, timeout, transient, quota, skipped or connection-level
+  // (auth/5xx/configuration): not evidence about this model either way.
   return "skipped";
 }
 
@@ -252,8 +252,9 @@ function applySafely(
 
 /**
  * Early-stop rules for one connection's pass. The same-class connection-level run
- * (every probe 401, or every probe 5xx) means the key or the provider is the
- * problem, not the individual models: stop probing instead of hammering it.
+ * (every probe 401, every probe 5xx, or a repeated configuration rejection) means
+ * the key, the provider, or the connection settings are the problem, not the
+ * individual models: stop probing instead of hammering it.
  */
 function pickStopReason(
   rateLimits: number,
@@ -298,7 +299,7 @@ export async function runHealthCheckForConnection(
     if (isBotBlockedOutcome(outcome)) consecutiveBotBlocks += 1;
     else if (outcome.status === "ok") consecutiveBotBlocks = 0;
 
-    failureStreak = advanceConnectionFailureStreak(failureStreak, outcome);
+    failureStreak = advanceConnectionFailureStreak(failureStreak, outcome, conn.provider);
 
     applySafely(conn, modelId, outcome, deps, result);
 

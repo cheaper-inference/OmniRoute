@@ -58,7 +58,6 @@
     "open-sse/executors/qoder.ts::QoderExecutor::execute",
     "open-sse/executors/syntx.ts::SyntxExecutor::execute",
     "open-sse/executors/t3-chat-web.ts::T3ChatWebExecutor::execute",
-    "open-sse/executors/tencent-aistudio-web.ts::TencentAIStudioWebExecutor::execute",
     "open-sse/executors/tinycms.ts::TinyCmsExecutor::execute",
     "open-sse/executors/trae.ts::TraeExecutor::execute",
     "open-sse/executors/twinmind.ts::TwinmindExecutor::execute",
