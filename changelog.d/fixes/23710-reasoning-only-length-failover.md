@@ -1,0 +1,1 @@
+- **fix(combo):** with the opt-in reasoning holdback, a target whose stream carries only reasoning and then closes on the output limit (`length` or `max_tokens`) is abandoned before any byte reaches the client, and the combo tries the next target; the default behavior is unchanged. ([#23628](https://github.com/cheaper-inference/OmniRoute/issues/23628))

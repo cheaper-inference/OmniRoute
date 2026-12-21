@@ -372,6 +372,23 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
     dirty = false;
   }
 
+  /**
+   * persist(), with a post-rename directory fsync failure logged instead of thrown: the rename
+   * already published the new image, and the fsync stays pending, so the next save retries it.
+   * A pre-rename write or rename failure still propagates.
+   */
+  function persistPublishedBestEffort(caller: string): void {
+    try {
+      persist();
+    } catch (err) {
+      if (!(err instanceof SqlJsPostRenameDurabilityError)) throw err;
+      console.error(
+        `[sqljsAdapter] ${caller}(): directory fsync failed after the database image was published:`,
+        err
+      );
+    }
+  }
+
   function scheduleSave(): void {
     dirty = true;
     dirSyncPending = false;
@@ -532,7 +549,9 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
     },
 
     async backup(destination: string): Promise<void> {
-      if (dirty) persist();
+      // The copy reads the published file, so a directory fsync that failed after the rename
+      // does not make the backup stale: it is logged and retried, not turned into a failed backup.
+      if (dirty) persistPublishedBestEffort("backup");
       if (filePath !== ":memory:") await fs.promises.copyFile(filePath, destination);
     },
 
@@ -547,19 +566,11 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = null;
       if (!dirty) return;
-      try {
-        persist();
-      } catch (err) {
-        // The rename already published the new image, so a failed directory
-        // fsync is best effort for flush(): callers such as dashboard login and
-        // logout must not fail because the durability barrier could not be
-        // confirmed. A pre-rename write failure still propagates.
-        if (!(err instanceof SqlJsPostRenameDurabilityError)) throw err;
-        console.error(
-          "[sqljsAdapter] flush(): directory fsync failed after the database image was published:",
-          err
-        );
-      }
+      // The rename already published the new image, so a failed directory
+      // fsync is best effort for flush(): callers such as dashboard login and
+      // logout must not fail because the durability barrier could not be
+      // confirmed. A pre-rename write failure still propagates.
+      persistPublishedBestEffort("flush");
     },
 
     close(): void {

@@ -1,0 +1,1 @@
+- **refactor(sse):** the GLM and ZCode upstream session UUID goes through the shared `opaqueTokenFingerprint()` helper, with the same UUID values ([#23679](https://github.com/cheaper-inference/OmniRoute/pull/23679))

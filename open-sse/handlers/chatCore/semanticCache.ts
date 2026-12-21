@@ -2,9 +2,10 @@ import {
   generateSignature,
   getCachedResponseEntry,
   isCacheableForRead,
-  isEmptyChatCompletion,
+  isUnreplayableChatCompletion,
   recordSemanticCacheHit,
   outputContractOf,
+  signatureScopeOf,
 } from "@/lib/semanticCache";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
@@ -24,15 +25,15 @@ import { echoModelInObject, echoModelInSseLine } from "../../services/responseMo
 /**
  * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
  * when that is the wire format this client expects; otherwise treat it as a miss. A miss
- * costs one upstream call; a wrong replay breaks the client. An empty completion (BL-011) is
- * never replayed, whichever path stored it.
+ * costs one upstream call; a wrong replay breaks the client. An empty completion, or one that
+ * finished on a tool call without the call (BL-011), is never replayed, whichever path stored it.
  */
 function canReplayCachedResponse(
   cached: Record<string, unknown>,
   clientFormat: string,
   stream: boolean
 ): boolean {
-  if (isEmptyChatCompletion(cached)) return false;
+  if (isUnreplayableChatCompletion(cached)) return false;
   if (clientFormat === FORMATS.OPENAI) return Array.isArray(cached.choices);
   if (stream) return false;
   if (clientFormat === FORMATS.CLAUDE) {
@@ -158,6 +159,7 @@ export async function checkSemanticCache({
         // defaults to true); without the same scoping here the legacy fallback
         // served another provider's temperature-0 response for the same model id.
         {
+          ...signatureScopeOf(clientRawRequest?.headers),
           provider,
           cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
         }
@@ -250,6 +252,7 @@ export async function checkSemanticCache({
         // Same scoping as the fallback read above: on a legacy exact hit the
         // recorded hit key must be the key the entry is actually stored under.
         {
+          ...signatureScopeOf(clientRawRequest?.headers),
           provider,
           cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
         }

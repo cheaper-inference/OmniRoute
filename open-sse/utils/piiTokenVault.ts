@@ -27,6 +27,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomInt } from "node:crypto";
 import { inspect } from "node:util";
+import { z } from "zod";
 
 export const TOKEN_VAULT_LIMITS = Object.freeze({
   maxEntries: 1000,
@@ -63,7 +64,56 @@ export type TokenVaultStats = {
 /** How a restored value is written back: as-is, or escaped for a JSON string fragment. */
 export type TokenReplaceMode = "raw" | "json";
 
-function generateNonce(): string {
+export const transferToken = /^<<PII_([A-Z0-9_]{1,20})_([A-Z]{8})_([1-9]\d{0,3})>>$/;
+export const tokenVaultTransfer = z
+  .strictObject({
+    version: z.literal(1),
+    entries: z
+      .array(
+        z.strictObject({
+          token: z.string().refine((token) => {
+            const match = transferToken.exec(token);
+            return (
+              !!match &&
+              typeLabel(match[1]) === match[1] &&
+              Number(match[3]) <= TOKEN_VAULT_LIMITS.maxEntries
+            );
+          }),
+          value: z
+            .string()
+            .min(1)
+            .refine((v) => Buffer.byteLength(v, "utf8") <= TOKEN_VAULT_LIMITS.maxValueLength),
+        })
+      )
+      .max(TOKEN_VAULT_LIMITS.maxEntries),
+  })
+  .refine(
+    ({ entries }) =>
+      new Set(entries.map(({ token }) => token)).size === entries.length &&
+      new Set(entries.map(({ value }) => value)).size === entries.length &&
+      transferUnits(entries) <= TOKEN_VAULT_LIMITS.maxTotalBytes
+  );
+export type TokenVaultTransfer = z.infer<typeof tokenVaultTransfer>;
+export function transferUnits(entries: readonly { value: string }[]): number {
+  // The limits are bytes; value.length counts UTF-16 units and under-counts
+  // multi-byte text up to 4x.
+  return entries.reduce((total, entry) => total + Buffer.byteLength(entry.value, "utf8"), 0);
+}
+
+export function replacePiiTokens(
+  text: string,
+  mode: TokenReplaceMode,
+  resolve: (token: string) => string | undefined
+): string {
+  if (typeof text !== "string" || !text.includes("<<PII_")) return text;
+  return text.replace(PII_TOKEN_PATTERN, (token) => {
+    const value = resolve(token);
+    if (value === undefined) return token;
+    return mode === "json" ? JSON.stringify(value).slice(1, -1) : value;
+  });
+}
+
+export function generateNonce(): string {
   let nonce = "";
   for (let i = 0; i < NONCE_LENGTH; i++) nonce += NONCE_ALPHABET[randomInt(NONCE_ALPHABET.length)];
   return nonce;
@@ -107,6 +157,37 @@ export class RequestTokenVault {
     liveVaults++;
   }
 
+  /** Only for a temporary vault on the authenticated internal bridge. */
+  importTransfer(input: unknown): void {
+    const parsed = tokenVaultTransfer.safeParse(input);
+    if (
+      !parsed.success ||
+      this.#disposed ||
+      this.size ||
+      parsed.data.entries.length > this.#limits.maxEntries ||
+      transferUnits(parsed.data.entries) > this.#limits.maxTotalBytes ||
+      parsed.data.entries.some(
+        ({ token, value }) =>
+          Buffer.byteLength(value, "utf8") > this.#limits.maxValueLength ||
+          transferToken.exec(token)?.[2] === this.#nonce
+      )
+    )
+      throw new Error("PII request context invalid");
+    for (const { token, value } of parsed.data.entries) {
+      this.#byToken.set(token, value);
+      this.#byValue.set(value, token);
+      this.#bytes += Buffer.byteLength(value, "utf8");
+    }
+  }
+
+  exportTransfer(): TokenVaultTransfer {
+    if (this.#disposed) throw new Error("PII request context invalid");
+    return {
+      version: 1,
+      entries: Array.from(this.#byToken, ([token, value]) => ({ token, value })),
+    };
+  }
+
   get size(): number {
     return this.#byToken.size;
   }
@@ -125,9 +206,9 @@ export class RequestTokenVault {
     const existing = this.#byValue.get(value);
     if (existing) return existing;
     if (
-      value.length > this.#limits.maxValueLength ||
+      Buffer.byteLength(value, "utf8") > this.#limits.maxValueLength ||
       this.#byToken.size >= this.#limits.maxEntries ||
-      this.#bytes + value.length > this.#limits.maxTotalBytes
+      this.#bytes + Buffer.byteLength(value, "utf8") > this.#limits.maxTotalBytes
     ) {
       this.#rejected++;
       return null;
@@ -136,7 +217,7 @@ export class RequestTokenVault {
     const token = `<<PII_${typeLabel(type)}_${this.#nonce}_${this.#seq}>>`;
     this.#byToken.set(token, value);
     this.#byValue.set(value, token);
-    this.#bytes += value.length;
+    this.#bytes += Buffer.byteLength(value, "utf8");
     return token;
   }
 
@@ -152,15 +233,11 @@ export class RequestTokenVault {
    * position inside a JSON string, which is where tool-call argument fragments put it.
    */
   replaceTokens(text: string, mode: TokenReplaceMode = "raw"): string {
-    if (typeof text !== "string" || !text.includes("<<PII_")) return text;
-    return text.replace(PII_TOKEN_PATTERN, (token) => {
+    return replacePiiTokens(text, mode, (token) => {
       const value = this.resolve(token);
-      if (value === undefined) {
-        this.#unresolved++;
-        return token;
-      }
-      this.#restored++;
-      return mode === "json" ? JSON.stringify(value).slice(1, -1) : value;
+      if (value === undefined) this.#unresolved++;
+      else this.#restored++;
+      return value;
     });
   }
 

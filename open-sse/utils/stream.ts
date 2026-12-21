@@ -55,11 +55,11 @@ import { buildOmniRouteSseMetadataComment } from "@/domain/omnirouteResponseMeta
 import { sseCommentsEnabled } from "./sseHeartbeat.ts";
 import { createStructuredSSECollector } from "./streamPayloadCollector.ts";
 import {
-  STREAM_IDLE_TIMEOUT_MS,
   FETCH_BODY_TIMEOUT_MS,
   HTTP_STATUS,
   RESPONSES_DEFERRED_COMPLETION_GRACE_MS,
 } from "../config/constants.ts";
+import { resolveStreamIdleTimeoutMs } from "./streamIdleTimeout.ts";
 import {
   OMIT_STREAMING_CHUNK_MARKER,
   isResponsesCommentaryMessageItem,
@@ -87,7 +87,10 @@ import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughF
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
 import { recordToolLatency } from "../services/toolLatencyTracker.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
-import { collectDeclaredToolNames } from "../translator/response/openai-responses/declaredToolName.ts";
+import {
+  collectClientToolChoiceToolNames,
+  collectDeclaredToolNames,
+} from "../translator/response/openai-responses/declaredToolName.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -234,6 +237,13 @@ type StreamOptions = {
   toolNameMap?: unknown;
   /** The CLIENT request's `tools[]`, the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
+  /**
+   * The CLIENT request's `tool_choice` (null when the client sent none). `body` may be the
+   * provider-shaped request, whose choice an adapter has translated, rewritten or dropped;
+   * textual tool-call promotion (#23658) must follow what the client asked for. Undefined
+   * means the caller does not know the client request, and `body.tool_choice` is read.
+   */
+  clientToolChoice?: unknown;
   model?: string | null;
   connectionId?: string | null;
   apiKeyInfo?: unknown;
@@ -276,6 +286,8 @@ type TranslateState = ReturnType<typeof initState> & {
   toolSchemas?: Map<string, Record<string, unknown>> | null;
   /** Every tool name the request declared (with or without a schema). */
   declaredToolNames?: Set<string> | null;
+  /** Tool names the request's `tool_choice` permits (empty for "none"); null when it does not restrict. */
+  toolChoiceToolNames?: Set<string> | null;
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
@@ -581,7 +593,15 @@ type ClaudeEmptyResponseLifecycle = {
 
 const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
 // Same set as CLEAN_EMPTY_STOP_REASONS in streamClaudeEmptyBody.ts (not exported there).
-const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+// `max_tokens` with no content block is a real answer too: a tiny budget spent on thinking
+// (Claude Code's `max_tokens: 1` probe) ends that way, and the non-streaming path already
+// returns it as a 200 Message.
+const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set([
+  "end_turn",
+  "stop_sequence",
+  "refusal",
+  "max_tokens",
+]);
 
 export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
   return {
@@ -1003,6 +1023,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     reqLogger = null,
     toolNameMap = null,
     clientTools = null,
+    clientToolChoice,
     model = null,
     connectionId = null,
     apiKeyInfo = null,
@@ -1157,6 +1178,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             requestToolIdentityMap
           ),
           declaredToolNames: collectDeclaredToolNames(body),
+          toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
           requestToolIdentityMap,
@@ -1370,6 +1392,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const encoder = new TextEncoder();
 
   // Idle timeout state — closes stream if provider stops sending data
+  const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(provider);
   let lastChunkTime = Date.now();
   let idleTimer: ReturnType<typeof setInterval> | null = null;
   // Responses client: finish_reason arrived but no usage trailer or [DONE] yet.
@@ -1934,12 +1957,12 @@ export function createSSEStream(options: StreamOptions = {}) {
     outputSink.wrap({
       start(controller) {
         // Start idle watchdog — checks every 10s if provider has stopped sending
-        if (STREAM_IDLE_TIMEOUT_MS > 0) {
+        if (streamIdleTimeoutMs > 0) {
           idleTimer = setInterval(() => {
-            if (!streamTimedOut && Date.now() - lastChunkTime > STREAM_IDLE_TIMEOUT_MS) {
+            if (!streamTimedOut && Date.now() - lastChunkTime > streamIdleTimeoutMs) {
               streamTimedOut = true;
               clearIdleTimer();
-              const timeoutMsg = `[STREAM] Idle timeout: no data from ${provider || "provider"} for ${STREAM_IDLE_TIMEOUT_MS}ms (model: ${model || "unknown"})`;
+              const timeoutMsg = `[STREAM] Idle timeout: no data from ${provider || "provider"} for ${streamIdleTimeoutMs}ms (model: ${model || "unknown"})`;
               console.warn(timeoutMsg);
               let failureHandled = false;
               if (onFailure) {
@@ -2706,7 +2729,15 @@ export function createSSEStream(options: StreamOptions = {}) {
                   const restoredOpenAIToolName = restoreOpenAIToolNames(parsed, toolNameMap);
                   const idFixed = hadNonStringTopLevelId ? false : fixInvalidId(parsed);
 
-                  if (!projectedFailure && !hasValuableContent(parsed, FORMATS.OPENAI)) {
+                  // A same-format /v1/antigravity passthrough carries Cloud Code envelopes with no
+                  // top-level choices, so judge those as Antigravity; every other client keeps the
+                  // OpenAI gate. hasValuableContent does not unwrap the envelope: an event with empty
+                  // text can still carry usageMetadata or a thoughtSignature the client needs.
+                  const contentGateFormat =
+                    clientResponseFormat === FORMATS.ANTIGRAVITY
+                      ? FORMATS.ANTIGRAVITY
+                      : FORMATS.OPENAI;
+                  if (!projectedFailure && !hasValuableContent(parsed, contentGateFormat)) {
                     continue;
                   }
 

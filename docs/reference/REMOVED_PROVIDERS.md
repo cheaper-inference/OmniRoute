@@ -1,7 +1,7 @@
 ---
 title: "Removed Providers"
 version: 3.8.56
-lastUpdated: 2026-12-18
+lastUpdated: 2026-12-21
 ---
 
 # Providers removed at their operator's request
@@ -59,6 +59,7 @@ the request, and that permission must be linked from the entry.
 | 2026-09-21 | `suno`                 | `suno`   | `studio-api.suno.ai`, `studio-api-prod.suno.com`                  | Project owner decision (`#14224`)                                                                                                                 | [#14468](https://github.com/cheaper-inference/OmniRoute/pull/14468) | Cookie-auth provider, not an operator takedown. `studio-api.suno.ai` was suspended (503); the live host requires a Clerk JWT exchange plus a paid hCaptcha-solving dependency that OmniRoute chose not to add for one music provider. `kie/suno-v4.0` and `kie/suno-v3.5` (kie.ai-hosted) are unaffected and remain supported.                                                                                      |
 | 2026-10-10 | `opencode`             | `oc`     | `opencode.ai/zen/v1` (free tier; host shared with `opencode-zen`) | Preventive removal (project owner decision), honoring the OpenCode operator's public removal request to the upstream 9router project (2026-09-19) | [#16310](https://github.com/cheaper-inference/OmniRoute/pull/16310) | Only the keyless "OpenCode Free" provider is removed. Authenticated `opencode-zen` and `opencode-go`, all Zen catalog models and their request contracts, the OpenCode client integrations and `@omniroute/opencode-plugin*` remain. Migration `207_remove_opencode_free_provider.sql` moves legacy connections carrying an API key to Zen and cleans keyless configuration.                                        |
 | 2026-12-18 | `tencent-aistudio-web` | `tasw`   | `aistudio.tencent.ai`                                             | Project owner decision (issue [#21021](https://github.com/cheaper-inference/OmniRoute/issues/21021))                                              | [#23599](https://github.com/cheaper-inference/OmniRoute/pull/23599) | Cookie-based web provider, not an operator takedown. The chat endpoint the executor targeted on `aistudio.tencent.ai` answers HTTP 405 with an HTML page, and the project has no account to find and validate a replacement. Retired rather than rewritten unverified.                                                                                                                                              |
+| 2026-12-21 | `tinycms-web`          | `tcw`    | `gov.freegpt.win`, `site.tinycms.xyz`                             | Project owner decision (issue [#23000](https://github.com/cheaper-inference/OmniRoute/issues/23000))                                              | [#23716](https://github.com/cheaper-inference/OmniRoute/pull/23716) | Web provider, not an operator takedown. The upstream moved to a new request signing scheme and rejects every request the executor sent, and the project has no account to build and validate a replacement. Retired rather than rewritten unverified. Migration `20261221123643_retire_tinycms_web.sql` disables stored connections without deleting them.                                                          |
 
 ## Adding an entry
 

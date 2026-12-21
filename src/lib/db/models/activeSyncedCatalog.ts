@@ -140,7 +140,7 @@ function readConnectionRef(connection: unknown): ProviderConnectionRef | null {
   };
 }
 
-function collectModelsForConnections(
+export function collectModelsForConnections(
   modelsByConnection: Record<string, SyncedAvailableModel[]>,
   connectionIds: Iterable<string>
 ): SyncedAvailableModel[] {
@@ -199,20 +199,26 @@ async function unionCustomModels(
   providerId: string,
   models: SyncedAvailableModel[]
 ): Promise<SyncedAvailableModel[]> {
-  let customRows: SyncedAvailableModel[] = [];
-  const endpointOnlyIds = new Set<string>();
   try {
-    const rawCustom = await getCustomModels(providerId);
-    for (const row of Array.isArray(rawCustom) ? rawCustom : []) {
-      if (row?.source === "endpoint-override" && typeof row.id === "string") {
-        endpointOnlyIds.add(row.id);
-      }
-    }
-    customRows = normalizeSyncedAvailableModels(rawCustom, providerId);
+    return overlayCustomModels(providerId, models, await getCustomModels(providerId));
   } catch {
     // Fail open: a customModels read/parse miss must not empty the synced catalog.
     return models;
   }
+}
+
+export function overlayCustomModels(
+  providerId: string,
+  models: SyncedAvailableModel[],
+  rawCustom: unknown
+): SyncedAvailableModel[] {
+  const endpointOnlyIds = new Set<string>();
+  for (const row of Array.isArray(rawCustom) ? rawCustom : []) {
+    if (row?.source === "endpoint-override" && typeof row.id === "string") {
+      endpointOnlyIds.add(row.id);
+    }
+  }
+  const customRows = normalizeSyncedAvailableModels(rawCustom, providerId);
   if (customRows.length === 0) return models;
 
   const merged = new Map<string, SyncedAvailableModel>();
@@ -712,7 +718,8 @@ export async function getAllActiveSyncedModels(
  */
 export async function reconcileProvidersWithActiveSyncedCatalog(
   providerIds: string[],
-  modelId: string
+  modelId: string,
+  catalogCache?: Map<string, Promise<ActiveSyncedCatalog>>
 ): Promise<ProviderCatalogReconciliation> {
   const uniqueProviders = Array.from(
     new Set(
@@ -723,10 +730,15 @@ export async function reconcileProvidersWithActiveSyncedCatalog(
   );
 
   const states = await Promise.all(
-    uniqueProviders.map(async (provider) => ({
-      provider,
-      catalog: await getActiveSyncedCatalog(provider),
-    }))
+    uniqueProviders.map(async (provider) => {
+      // Optional caller-owned cache: one catalog read per provider across many calls.
+      let catalog = catalogCache?.get(provider);
+      if (!catalog) {
+        catalog = getActiveSyncedCatalog(provider);
+        catalogCache?.set(provider, catalog);
+      }
+      return { provider, catalog: await catalog };
+    })
   );
 
   const providers: string[] = [];

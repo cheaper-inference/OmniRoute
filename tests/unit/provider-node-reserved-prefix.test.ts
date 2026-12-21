@@ -304,7 +304,14 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // leave the REGISTRY walk (601 → 599), and both join RUNTIME_RETIRED_PROVIDER_IDS as
   // tombstones (599 → 601), as the logfare and qwen-web retirements did, so a stale pin
   // fails closed instead of reaching a homonymous combo or a custom node.
-  assert.equal(RESERVED_PREFIX_COUNT, 601);
+  // google-ai-ultra-hermes (alias gau) adds two reserved prefixes (+2: 601 → 603).
+  // #23000 retires tinycms-web the same way: its id "tinycms-web" and alias "tcw" leave
+  // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
+  // (601 → 603), so the count stays and a stale pin still fails closed.
+  assert.equal(RESERVED_PREFIX_COUNT, 603);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
+  assert.equal(isReservedProviderPrefix(" TCW "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tencent-aistudio-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tasw"), true);
   assert.equal(isReservedProviderPrefix(" TASW "), true);

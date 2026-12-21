@@ -318,6 +318,13 @@ function readUpstreamErrorFields(details: Awaited<ReturnType<typeof parseUpstrea
   };
 }
 
+/** The error body as the upstream sent it, or `null` when it sent none (no text, `{}` or `[]`). */
+function sentErrorBody(body: unknown): unknown {
+  if (typeof body === "string") return body.trim() ? body : null;
+  if (body === null || typeof body !== "object") return body ?? null;
+  return Object.keys(body).length > 0 ? body : null;
+}
+
 /**
  * Read a non-2xx attempt with the streaming leg's parser, so both legs get the same message,
  * code, type and retry hint from one upstream response (array bodies, flat/detail/string
@@ -339,12 +346,11 @@ async function readUpstreamError(
   } catch {
     // Body unreadable (already consumed) — keep statusText.
   }
-  const parsedBody = details?.responseBody;
   return {
     message: details?.message.trim()
       ? details.message
       : attempt.response.statusText || "upstream error",
-    body: parsedBody === "" || parsedBody == null ? attempt.transformedBody : parsedBody,
+    body: sentErrorBody(details?.responseBody),
     fields: readUpstreamErrorFields(details),
     retryAfterMs: details?.retryAfterMs ?? null,
     internalRetryAfterMs:

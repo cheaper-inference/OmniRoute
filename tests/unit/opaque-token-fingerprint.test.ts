@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerprint.ts";
 import { hashClaudeCredential } from "../../open-sse/services/claudeUsageCooldown.ts";
 import { scopeHandoffSessionId } from "../../open-sse/services/combo/handoffSessionScope.ts";
+import { stableSessionUuid } from "../../open-sse/utils/stableSessionUuid.ts";
 
 // Vectors computed once with node:crypto so the test never has to hash a
 // secret-looking value itself (which would re-create the CodeQL sink in tests/).
@@ -95,6 +96,9 @@ const MIGRATED_FILES = [
   "src/lib/db/sessionAffinity/accountIdentity.ts",
   "src/server/authz/entra/evaluate.ts",
   "open-sse/executors/m365ImageGeneration.ts",
+  // GLM and ZCode upstream session id: a UUID laid out from the fingerprint of the account scope
+  // and the conversation identity.
+  "open-sse/utils/stableSessionUuid.ts",
   "open-sse/services/combo/handoffSessionScope.ts",
   // Sign in with ChatGPT (#15201): the attempt owner is a fingerprint of the dashboard session.
   "src/app/api/oauth/chatgpt/session/route.ts",
@@ -107,9 +111,18 @@ const MIGRATED_FILES = [
   "open-sse/services/sessionManager.ts",
   // Reasoning replay: the conversation cache key fingerprints the API key scope and transcript.
   "open-sse/services/reasoningCache.ts",
+  // Astra catalog snapshot: the request-local revision of a Codex connection offer.
+  "src/sse/services/astraInventory.ts",
   // The apply plan fingerprint covers the generated config and the current config file, which can
   // hold an API key.
   "src/app/api/cli-tools/apply/route.ts",
+  // Responses WebSocket bridge: the bridge-secret comparison digest, the session id of a
+  // cookie without a jti and the keyed PII principal.
+  "src/app/api/internal/codex-responses-ws/route.ts",
+  // Session stickiness: the first-message key and its combo-scoped form.
+  "open-sse/services/combo/sessionStickiness.ts",
+  // The short suffix of a namespaced tool name that exceeds the Chat length limit.
+  "open-sse/translator/request/openai-responses/namespaceFlatten.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -136,6 +149,23 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
   assert.ok(!/createHash\(|createHmac\(/.test(credits));
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
+});
+
+test("the GLM and ZCode session UUID keeps the value it had before the helper", () => {
+  // Computed with the inline sha256 the file used before; the same scope and conversation must
+  // keep mapping to the same upstream session after the move.
+  assert.equal(
+    stableSessionUuid("glm:conn-1:abc123", { messages: [] }, { "x-session-id": "sess-fixture-1" }),
+    "ea826b32-bf2b-4940-a246-fecf84e0c7da"
+  );
+  assert.equal(
+    stableSessionUuid(
+      "zcode:def456",
+      { system: "Be brief.", messages: [{ role: "user", content: "hello" }] },
+      {}
+    ),
+    "338e6e54-f488-48c6-a0bc-09998e1c2f7f"
+  );
 });
 
 test("Rosebud job ids go through the helper; only the artifact checksum keeps createHash", () => {
@@ -184,4 +214,24 @@ test("the Gemini Web replay key is derived through the helper with the same dige
   assert.ok(source.includes("opaqueTokenFingerprint(JSON.stringify(context) + serialized)"));
   assert.equal((source.match(/createHash\(/g) ?? []).length, 1);
   assert.ok(!/\.update\(JSON\.stringify\(context\)\)/.test(source));
+});
+
+// The Astra catalog snapshot revision was sha256 hex over JSON.stringify of the snapshot fields.
+const SHA256_ASTRA_SNAPSHOT = "ea03d10f67568e2f67092938bdf905bee1d7299e5657c922a1e6f10e78af27be";
+
+test("the Astra catalog snapshot revision keeps its sha256 hex through the helper", () => {
+  const snapshot = JSON.stringify([
+    3,
+    7,
+    "codex-conn-1",
+    null,
+    "2026-12-20T00:00:00.000Z",
+    "ws-1",
+    "auto",
+    "plus",
+    { reasoningEffort: "high" },
+    false,
+    { id: "gpt-6.3-astra" },
+  ]);
+  assert.equal(opaqueTokenFingerprint(snapshot), SHA256_ASTRA_SNAPSHOT);
 });

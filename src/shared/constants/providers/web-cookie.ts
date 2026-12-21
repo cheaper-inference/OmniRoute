@@ -180,7 +180,10 @@ export const WEB_COOKIE_PROVIDERS = {
     id: "t3-web",
     serviceKinds: ["llm"],
     alias: "t3chat",
-    name: "t3.chat (Pro/Free)",
+    // #22416: t3.chat answers 429 to requests that do not come from its own web app, and
+    // this executor was never validated against live traffic. Label it like the other
+    // unvalidated web-session providers so nobody connects it expecting it to work.
+    name: "t3.chat (Unofficial/Experimental)",
     icon: "auto_awesome",
     color: "#7C3AED",
     textIcon: "T3",
@@ -364,21 +367,6 @@ export const WEB_COOKIE_PROVIDERS = {
       "The ZenMux Free plan does not support API calls; it only works in Studio Chat on the web, about 5 conversations per 5 hours (https://zenmux.ai/docs/guide/subscription.html, checked 2026-12-07).",
     authHint:
       "Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days.",
-  },
-  "tinycms-web": {
-    id: "tinycms-web",
-    serviceKinds: ["llm"],
-    alias: "tcw",
-    name: "TinyCMS Web (Free/Sub)",
-    icon: "layers",
-    color: "#ED8936",
-    textIcon: "TC",
-    website: "https://site.tinycms.xyz",
-    hasFree: true,
-    freeNote:
-      "Free tier has access to GPT 5.4, Gemini 3.5, and Grok 4.20 models. No login required. Subscription grants 300 requests/day for advanced models.",
-    authHint:
-      "Go to site.tinycms.xyz, open DevTools → Application → Local Storage, copy the value of 'app-config-uuid' (starts with 'R'), and paste it here.",
   },
   "zai-web": {
     id: "zai-web",

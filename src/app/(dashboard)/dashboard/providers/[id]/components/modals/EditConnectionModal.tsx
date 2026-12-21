@@ -68,7 +68,9 @@ import {
   type CodexPromptCacheKeyScopeValue,
   getClaudeCodeCompatibleRequestDefaults,
   providerText,
+  validationBadgeProps,
   validationErrorMessage,
+  validationResultState,
   ERROR_TYPE_LABELS,
   formatTimeAgo,
 } from "../../providerPageHelpers";
@@ -241,6 +243,7 @@ export default function EditConnectionModal({
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const validationBadge = validationResult ? validationBadgeProps(validationResult) : null;
   const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validatedProviderSpecificData, setValidatedProviderSpecificData] = useState<
     Record<string, unknown> | undefined
@@ -613,7 +616,7 @@ export default function EditConnectionModal({
         body: validateRequestBody(formData.apiKey),
       });
       const data = await res.json();
-      setValidationResult(data.valid ? "success" : "failed");
+      setValidationResult(validationResultState(data));
       applyValidationFeedback(data);
       if (
         data.valid &&
@@ -706,6 +709,8 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
+        // #23002: an unsupported check (no validator, or an inconclusive probe) saves the credential as-is, as the add dialog does.
+        let isUnsupported = false;
         if (!isValid) {
           try {
             setValidating(true);
@@ -717,8 +722,9 @@ export default function EditConnectionModal({
             });
             const data = await res.json();
             isValid = !!data.valid;
+            isUnsupported = !!data.unsupported;
             warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
-            setValidationResult(isValid ? "success" : "failed");
+            setValidationResult(validationResultState(data));
             if (
               isValid &&
               data.providerSpecificData &&
@@ -733,7 +739,7 @@ export default function EditConnectionModal({
             setValidating(false);
           }
         }
-        if (isValid) {
+        if (isValid || isUnsupported) {
           updates.apiKey = isChatGptWebCodex
             ? JSON.stringify({
                 version: 1,
@@ -1389,9 +1395,9 @@ export default function EditConnectionModal({
                 />
               </>
             )}
-            {validationResult && (
-              <Badge variant={validationResult === "success" ? "success" : "error"}>
-                {validationResult === "success" ? t("valid") : t("invalid")}
+            {validationBadge && (
+              <Badge variant={validationBadge.variant}>
+                {providerText(t, validationBadge.labelKey, validationBadge.fallback)}
               </Badge>
             )}
             <Button

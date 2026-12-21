@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createNativeClaudeUsageTracker } from "../../open-sse/utils/nativeClaudeUsage.ts";
-import { isEstimatedUsage } from "../../open-sse/utils/usageTracking.ts";
+import { filterUsageForFormat, isEstimatedUsage } from "../../open-sse/utils/usageTracking.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 test.after(() => resetDbInstance());
@@ -59,6 +59,23 @@ test("canonical accounting includes cache creation while retaining individual ca
       cache_creation_in_prompt: true,
     },
   });
+});
+
+test("raw Claude cache-only receipts contribute measured tokens before wire normalization", () => {
+  for (const fresh of [0, 10]) {
+    const tracker = createNativeClaudeUsageTracker({ messages: [{ role: "user", content: "hi" }] });
+    tracker.observe(
+      start({ input_tokens: fresh, output_tokens: 0, cache_read_input_tokens: "24" })
+    );
+    tracker.observe(delta({ output_tokens: 3 }));
+
+    const measured = tracker.getUsage();
+    assert.equal(measured?.prompt_tokens, fresh === 0 ? 24 : 34);
+    assert.equal(measured?.cache_read_input_tokens, 24);
+    assert.equal(measured?.usage_evidence?.cacheRead.source, "reported");
+    assert.equal(isEstimatedUsage(measured), false);
+    assert.equal(filterUsageForFormat(measured, "claude")?.input_tokens, fresh);
+  }
 });
 
 test("explicit zero replaces cumulative usage, omitted fields do not reset it", () => {

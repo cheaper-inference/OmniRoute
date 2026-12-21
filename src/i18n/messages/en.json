@@ -2816,6 +2816,7 @@
     "keyCreated": "API Key Created",
     "keyCreatedSuccess": "Key created successfully!",
     "keyCreatedNote": "Copy and store this key now — it won't be shown again.",
+    "keyCreatedNoteRevealable": "Copy this key now. You can also view or copy it later from the key list.",
     "done": "Done",
     "savePermissions": "Save Permissions",
     "endpointRestrictions": "Allowed Endpoints",
@@ -6641,6 +6642,10 @@
     "batchDeactivateSuccess": "Deactivated {count} connection(s)",
     "batchUpdatePartial": "{count} updated, {skipped} skipped (no longer exist)",
     "batchUpdateNone": "No connections were updated (they may no longer exist)",
+    "connectionActivationBlocked": "Connection remains disabled because activation was blocked.",
+    "batchUpdateBlocked": "{count} updated, {blocked} blocked, {missing} no longer exist.",
+    "batchUpdateInterrupted": "Batch stopped: {count} updated, {blocked} blocked, {missing} no longer exist in confirmed batches. {reason}",
+    "batchUpdateStatusUnconfirmed": "Connection status is not confirmed because refresh failed.",
     "batchRetestLimit": "Retest up to {max} connections at a time",
     "noConnectionsToTest": "No matching connections to test",
     "batchDeleteConfirmTitle": "Delete connections",
@@ -7948,8 +7953,8 @@
       "mixedbread": "Create embeddings with the Mixedbread API.",
       "segmind": "Generate images and videos with Segmind's hosted models.",
       "amazon-q": "Uses the same AWS Builder ID or imported refresh-token flow as Kiro, but keeps Amazon Q connections separate.",
-      "antigravity": "Connect Antigravity with the existing OAuth flow.",
-      "agy": "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting.",
+      "antigravity": "Connect Antigravity with the existing OAuth flow. Account risk: Google may treat third-party use of an Antigravity sign-in as grounds to suspend that account, and OmniRoute reads its quota with the same sign-in.",
+      "agy": "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting. Account risk: Google may treat third-party use of an Antigravity sign-in as grounds to suspend that account, and OmniRoute reads its quota with the same sign-in.",
       "claude": "Connect Claude Code with the existing OAuth flow.",
       "cline": "Connect Cline with the existing OAuth flow.",
       "cursor": "Connect Cursor IDE with the existing OAuth flow.",
@@ -16104,7 +16109,7 @@
       },
       "KIRO_TOOL_CALL_REPAIR_ENABLED": {
         "label": "Kiro Tool Call Repair",
-        "description": "When a streaming Kiro response emits a malformed tool_call wrapper (missing input.name or input.arguments) before any visible output, suppress it and re-send the request once with a corrective instruction instead of ending the turn with invalid_kiro_tool_call. The retry costs one extra Kiro request; a second failure ends the turn with kiro_tool_call_repair_retry_failed. On by default. Set to false to fail the turn on the first malformed wrapper."
+        "description": "Repair a malformed Kiro tool_call wrapper (missing input.name or input.arguments): suppress it and re-send the request once with a corrective instruction instead of ending the turn with invalid_kiro_tool_call. A streaming response is repaired only before any text, reasoning or tool call reaches the client. A non-streaming response holds each attempt back whole, so it is repaired even after text. The retry costs one extra Kiro request; a second failure ends the turn with kiro_tool_call_repair_retry_failed. On by default. Set to false to fail the turn on the first malformed wrapper."
       },
       "MODELS_DEV_EFFORT_TIERS_ENABLED": {
         "label": "models.dev Effort Tiers",
