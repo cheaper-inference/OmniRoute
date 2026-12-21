@@ -593,11 +593,15 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "databricks-gemini-2-5-pro",
   ]),
   snowflake: buildModels(["llama3.1-70b", "llama3.3-70b", "deepseek-r1", "claude-3-5-sonnet"]),
-  wandb: buildModels([
-    "openai/gpt-oss-120b",
-    "Qwen/Qwen4-35B-A3B",
-    "deepseek-ai/DeepSeek-V4.1-Flash",
-  ]),
+  wandb: [
+    ...buildModels([
+      "openai/gpt-oss-120b",
+      "deepseek-ai/DeepSeek-V3.1",
+      "Qwen/Qwen4-35B-A3B",
+      "deepseek-ai/DeepSeek-V4.1-Flash",
+    ]),
+    { id: "Qwen/Qwen3-Coder-480B-A35B-Instruct", name: "Qwen3 Coder 480B (legacy)" },
+  ],
   volcengine: buildModels([
     "deepseek-v3-2-251201",
     "doubao-seed-2-0-pro-260215",

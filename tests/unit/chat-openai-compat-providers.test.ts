@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { getModelsByProviderId } from "../../src/shared/constants/models.ts";
@@ -102,5 +103,14 @@ test("CoreWeave keeps the wandb provider ID and namespaced model IDs", () => {
   assert.equal(provider.name, "CoreWeave Serverless Inference");
   assert.equal(provider.alias, "wandb");
   assert.equal(REGISTRY.wandb.baseUrl, "https://api.inference.wandb.ai/v1/chat/completions");
-  assert.ok(getModelsByProviderId("wandb").every((model) => model.id.includes("/")));
+  const en = JSON.parse(readFileSync("src/i18n/messages/en.json", "utf8"));
+  assert.equal(en.providers.onboardingProviderDescriptions.wandb, provider.apiHint);
+});
+
+test("CoreWeave keeps the original model IDs available for offline routing", () => {
+  const ids = getModelsByProviderId("wandb").map((model) => model.id);
+  assert.ok(ids.includes("openai/gpt-oss-120b"));
+  assert.ok(ids.includes("Qwen/Qwen3-Coder-480B-A35B-Instruct"));
+  assert.ok(ids.includes("deepseek-ai/DeepSeek-V3.1"));
+  assert.ok(ids.every((id) => id.includes("/")));
 });

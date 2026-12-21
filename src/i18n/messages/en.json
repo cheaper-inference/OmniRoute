@@ -7932,7 +7932,7 @@
       "volcengine": "Connect Volcengine with an API key.",
       "voyage-ai": "Bearer API key for Voyage AI embeddings and rerank APIs.",
       "wafer": "API key from https://wafer.ai",
-      "wandb": "Connect Weights & Biases Inference with an API key.",
+      "wandb": "Use a CoreWeave Forge API key. Enable Auto-fetch upstream models to load the current catalog.",
       "writer": "Writer Palmyra is OpenAI-compatible at https://api.writer.com/v1. palmyra-x5 offers a 1M-token context window.",
       "x5lab": "X5Lab exposes an OpenAI-compatible chat completions endpoint at https://api.x5lab.dev/v1/chat/completions, plus a live /v1/models catalog. OmniRoute uses the OpenAI protocol and lists models via passthrough.",
       "xai": "Connect xAI (Grok) with an API key.",
