@@ -27,7 +27,10 @@ test("#23329: standalone send_message_to_thread handoff without call_id is prese
     },
   ]);
 
-  assert.equal(messages.some((m) => m.role === "tool"), false);
+  assert.equal(
+    messages.some((m) => m.role === "tool"),
+    false
+  );
   const handoffMsg = messages.find(
     (m) =>
       m.role === "user" &&
@@ -57,7 +60,12 @@ test("#23329: arbitrary empty-call_id function_call_output without a matching ca
 test("#23329: paired send_message_to_thread with valid call_id stays a normal tool message", () => {
   const messages = translate([
     { type: "message", role: "user", content: [{ type: "input_text", text: "go" }] },
-    { type: "function_call", call_id: "call_handoff_1", name: "send_message_to_thread", arguments: "{}" },
+    {
+      type: "function_call",
+      call_id: "call_handoff_1",
+      name: "send_message_to_thread",
+      arguments: "{}",
+    },
     {
       type: "function_call_output",
       name: "send_message_to_thread",
@@ -72,4 +80,50 @@ test("#23329: paired send_message_to_thread with valid call_id stays a normal to
     tool_call_id: "call_handoff_1",
     content: "delivered",
   });
+});
+
+test("#23329: a handoff between two pending calls does not take the oldest pending call's id", () => {
+  const messages = translate([
+    { type: "message", role: "user", content: [{ type: "input_text", text: "go" }] },
+    { type: "function_call", call_id: "c1", name: "lookup", arguments: "{}" },
+    { type: "function_call", call_id: "c2", name: "lookup", arguments: "{}" },
+    { type: "function_call_output", call_id: "c2", output: "out-2" },
+    {
+      type: "function_call_output",
+      name: "send_message_to_thread",
+      call_id: "",
+      output: "Handoff: reply RED.",
+    },
+    { type: "function_call_output", call_id: "c1", output: "out-1" },
+  ]);
+
+  assert.deepEqual(
+    messages.filter((m) => m.role === "tool"),
+    [
+      { role: "tool", tool_call_id: "c2", content: "out-2" },
+      { role: "tool", tool_call_id: "c1", content: "out-1" },
+    ]
+  );
+  const handoffMsg = messages.find(
+    (m) =>
+      m.role === "user" &&
+      typeof m.content === "string" &&
+      m.content.includes("send_message_to_thread") &&
+      m.content.includes("Handoff: reply RED.")
+  );
+  assert.ok(handoffMsg, "Expected the handoff as user context, not as the output of c1");
+});
+
+test("#23329: a send_message_to_thread handoff without output does not throw and is dropped", () => {
+  const messages = translate([
+    { type: "message", role: "user", content: [{ type: "input_text", text: "Reply BLUE" }] },
+    { type: "function_call_output", name: "send_message_to_thread", call_id: "" },
+  ]);
+
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].role, "user");
+  assert.equal(
+    messages.some((m) => m.role === "tool"),
+    false
+  );
 });
