@@ -2,78 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b582",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b582-d226e35154da",
-    "candidateSha": "d226e35154da2d22c60eeab50efad6701fa81024",
-    "baseSha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
-    "treeSha": "f00bc338e6666e41f92dd8ca14aa55faf2885864",
-    "prs": [
-      {
-        "n": 22880,
-        "head": "f6cc30e9278e87add106f90e67cba115cc2f47c5",
-        "title": "fix(responses-ws): keep masked values and internal errors off the client wire",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-21T03:39:40Z"
-      },
-      {
-        "n": 23686,
-        "head": "ed097d9c764ffdd975683241159dd9660aff8e0a",
-        "title": "fix(messages): hold Claude Code streams longer before committing to a 200",
-        "author": "cfigueiroa",
-        "labeledAt": "2026-12-21T03:39:49Z"
-      },
-      {
-        "n": 21440,
-        "head": "c1a64ae6d0a0de72bc85bc21804eaa30b1ded050",
-        "title": "fix(resilience): pause connections on Anthropic 400 usage-limit/credit and free-quota 403 responses",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-21T03:39:58Z"
-      },
-      {
-        "n": 20809,
-        "head": "8fa970c3401b47cf1509fa5595e2b18345afe309",
-        "title": "fix(oauth): persist refresh results that settle after the rotation-lane timeout",
-        "author": "markatel",
-        "labeledAt": "2026-12-21T03:40:09Z"
-      },
-      {
-        "n": 23689,
-        "head": "e5ee0a99d656510e716477dd81c103c98b74966a",
-        "title": "test: answer the provider-models test server route failure with a fixed text",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T03:40:18Z"
-      },
-      {
-        "n": 23690,
-        "head": "29c9109b423b23672fe05f47963093dec9e90f47",
-        "title": "fix(providers): stop Gemini Web attachment downloads at the file limit unless the body is a video",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T03:40:28Z"
-      },
-      {
-        "n": 23667,
-        "head": "70ebae09abc2ad0a2a8556a958999e671efa2671",
-        "title": "fix(routing): stop global fallback from resending no-replay requests",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-21T03:42:43Z"
-      },
-      {
-        "n": 23665,
-        "head": "db09121a4cedf2013262ea9376421b0ce5f8251b",
-        "title": "feat(routing): let pinned combo steps respect new-session concurrency thresholds",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-21T03:42:51Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T03:43:41.263Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d226e35154da2d22c60eeab50efad6701fa81024",
+      "ref": "omni-queue/release-v3.8.56/b582-d226e35154da",
+      "status": "green",
+      "startedAt": "2026-12-21T03:43:41.263Z",
+      "signatures": []
+    },
     {
       "baseSha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
       "ref": "omni-queue/release-v3.8.56/b581-a56981c66c22",
@@ -136,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T20:26:42.321Z",
       "signatures": []
-    },
-    {
-      "baseSha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
-      "ref": "omni-queue/release-v3.8.56/b572-410a7a954d3c",
-      "status": "green",
-      "startedAt": "2026-12-20T18:54:24.628Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -151,50 +81,13 @@
   "counters": {
     "batchSeq": 582,
     "ciRuns": 462,
-    "landedPrs": 1100,
-    "landedBatches": 414,
+    "landedPrs": 1108,
+    "landedBatches": 415,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T20:01:36.296Z",
-      "type": "landed",
-      "batchId": "b532",
-      "prs": [
-        23585,
-        23584,
-        23590,
-        23591,
-        23595,
-        23597,
-        23596,
-        22952
-      ],
-      "sha": "8e769d7a2244e4328755ab232abb7357ba208aff",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50533097571"
-    },
-    {
-      "at": "2026-12-19T20:02:36.041Z",
-      "type": "batch-started",
-      "batchId": "b534",
-      "prs": [
-        23507,
-        23504,
-        23373
-      ],
-      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
-      "detail": "3 PR(s) on 626fb3a300d5; window 9; stacked on b533, compared with bc44ce827dbf",
-      "labeledAt": {
-        "23373": "2026-12-19T19:58:09Z",
-        "23504": "2026-12-19T19:57:57Z",
-        "23507": "2026-12-19T19:46:44Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50533097571"
-    },
     {
       "at": "2026-12-19T20:11:02.720Z",
       "type": "checks-green",
@@ -3005,9 +2898,44 @@
       ],
       "sha": "d226e35154da2d22c60eeab50efad6701fa81024",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50726002772"
+    },
+    {
+      "at": "2026-12-21T04:10:21.195Z",
+      "type": "land-blessed",
+      "batchId": "b582",
+      "prs": [
+        22880,
+        23686,
+        21440,
+        20809,
+        23689,
+        23690,
+        23667,
+        23665
+      ],
+      "sha": "d226e35154da2d22c60eeab50efad6701fa81024",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50726002772"
+    },
+    {
+      "at": "2026-12-21T04:10:25.009Z",
+      "type": "landed",
+      "batchId": "b582",
+      "prs": [
+        22880,
+        23686,
+        21440,
+        20809,
+        23689,
+        23690,
+        23667,
+        23665
+      ],
+      "sha": "d226e35154da2d22c60eeab50efad6701fa81024",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50726002772"
     }
   ],
-  "updatedAt": "2026-12-21T04:10:19.021Z",
+  "updatedAt": "2026-12-21T04:10:49.642Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3017,10 +2945,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T03:50:50.036Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T04:10:19.020Z"
   }
 }
