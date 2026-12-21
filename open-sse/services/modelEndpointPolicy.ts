@@ -7,8 +7,9 @@
  * provider knowledge here so discovery, import, and catalog projection agree.
  */
 
-import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
+import { isDecisionsOnlyModel, isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
+import { GEMINI_SYSTEMONE_PROVIDER_ID } from "../config/systemOneRegistry.ts";
 
 export type ModelEndpointKind =
   "chat" | "image" | "video" | "embedding" | "rerank" | "non-chat" | "unknown";
@@ -125,6 +126,12 @@ export function getModelEndpointDecision(
   // Decisions-only providers (TypeSafe Jev, #14498) are never chat models, even
   // when a stored row carries the synthetic `["chat"]` default.
   if (isDecisionsOnlyProvider(provider)) {
+    return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
+  }
+  if (
+    providerId === GEMINI_SYSTEMONE_PROVIDER_ID &&
+    isDecisionsOnlyModel(`${GEMINI_SYSTEMONE_PROVIDER_ID}/${modelId}`)
+  ) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
   if (isMartllmImageModel(providerId, modelId)) {

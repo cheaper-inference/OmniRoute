@@ -37,6 +37,8 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  GEMINI_SYSTEMONE_MODELS,
+  GEMINI_SYSTEMONE_PROVIDER_ID,
   TYPESAFE_SYSTEMONE_MODELS,
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/systemOneRegistry.ts";
@@ -494,11 +496,12 @@ async function loadCatalogConnections(
   // Catalog contexts and their callbacks can outlive this build. Keep only routing inputs.
   const connections = withEnvApiKeyCatalogConnections(activeConnections, dashboardConnections).map(
     (connection) => {
-      const { id, provider } = connection;
+      const { id, provider, authType } = connection;
       const alias = providerIdToAlias[provider] || provider;
       return {
         id,
         provider,
+        authType,
         providerSpecificData: {
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
         },
@@ -2091,6 +2094,38 @@ async function prepareCatalogBuild(
       api_format: "systemone",
       supported_endpoints: ["decisions"],
     });
+  }
+
+  const hasStoredGeminiApiKeyConnection = connections.some(
+    (conn) =>
+      conn.provider === GEMINI_SYSTEMONE_PROVIDER_ID &&
+      !String(conn.id ?? "").startsWith("env:") &&
+      (!conn.authType || conn.authType === "apikey")
+  );
+  if (isProviderActive(GEMINI_SYSTEMONE_PROVIDER_ID) && hasStoredGeminiApiKeyConnection) {
+    for (const geminiDecision of GEMINI_SYSTEMONE_MODELS) {
+      const qualifiedId = `${GEMINI_SYSTEMONE_PROVIDER_ID}/${geminiDecision.id}`;
+      if (
+        !models.some((model) => model.id === qualifiedId) &&
+        providerSupportsModel(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id) &&
+        !isModelHiddenBulk(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id, null, "decisions") &&
+        !shouldHidePaid(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id) &&
+        !shouldHideByExposure(GEMINI_SYSTEMONE_PROVIDER_ID, geminiDecision.id)
+      ) {
+        models.push({
+          id: qualifiedId,
+          object: "model",
+          created: timestamp,
+          owned_by: GEMINI_SYSTEMONE_PROVIDER_ID,
+          root: geminiDecision.id,
+          name: geminiDecision.name,
+          type: "decisions",
+          api_format: "systemone",
+          supported_endpoints: ["decisions"],
+          context_length: geminiDecision.contextLength,
+        });
+      }
+    }
   }
 
   // Add custom models (user-defined)

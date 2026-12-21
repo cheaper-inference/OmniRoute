@@ -279,6 +279,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["openai/gpt-4o"],
   },
 
+  // ── Gemini Decisions API ─────────────────────────────────────────
+  "gemini-decision-1": {
+    maxOutputTokens: 0,
+    contextWindow: 262144,
+    supportsThinking: false,
+    supportsTools: false,
+    supportsVision: true,
+    aliases: ["gemini/gemini-decision-1"],
+  },
+  "gemini-decision-2": {
+    maxOutputTokens: 0,
+    contextWindow: 262144,
+    supportsThinking: false,
+    supportsTools: false,
+    supportsVision: true,
+    aliases: ["gemini/gemini-decision-2"],
+  },
+
   // ── Gemini 2.5 Flash ─────────────────────────────────────────────
   "gemini-2.5-flash": {
     maxOutputTokens: 65536,

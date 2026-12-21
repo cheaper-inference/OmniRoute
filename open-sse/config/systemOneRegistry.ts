@@ -14,6 +14,7 @@
  *   subq/subq-snap-preview       → api.subq.ai /v1/systemone
  *   liquid/d1.2                  → native api.liquid.ai decisions (model d1.2)
  *   nace/drex-max-v1.2 or nace/drex-max-finance → console.nace.ai /v1/systemone
+ *   gemini/gemini-decision-1|2   → generativelanguage.googleapis.com /v1beta/decisions
  *
  * The route can also resolve a registered custom System One node.
  */
@@ -47,6 +48,29 @@ export const TYPESAFE_SYSTEMONE_MODELS = [
 export const OPENROUTER_DECISIONS_PROVIDER_ID = "openrouter";
 export const OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai";
 export const OPENROUTER_DECISIONS_URL = `${OPENROUTER_DECISIONS_BASE_URL}/api/alpha/decisions`;
+
+/** Google Gemini Decisions API (`POST /v1beta/decisions`). */
+export const GEMINI_SYSTEMONE_PROVIDER_ID = "gemini";
+export const GEMINI_DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
+export const GEMINI_DECISIONS_CONTEXT_LENGTH = 262_144;
+export const GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION = 0.1;
+
+export const GEMINI_SYSTEMONE_MODELS = [
+  {
+    id: "gemini-decision-1",
+    name: "Gemini Decision 1",
+    contextLength: GEMINI_DECISIONS_CONTEXT_LENGTH,
+  },
+  {
+    id: "gemini-decision-2",
+    name: "Gemini Decision 2",
+    contextLength: GEMINI_DECISIONS_CONTEXT_LENGTH,
+  },
+] as const;
+
+export const GEMINI_DECISION_MODEL_IDS: ReadonlySet<string> = new Set(
+  GEMINI_SYSTEMONE_MODELS.map((model) => model.id)
+);
 
 /** Workers AI; the account id comes from the `cloudflare-ai` connection. */
 export const CLOUDFLARE_SYSTEMONE_PROVIDER_ID = "cloudflare-ai";
@@ -111,6 +135,7 @@ const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   SUBQ_SYSTEMONE_PROVIDER_ID,
   LIQUID_SYSTEMONE_PROVIDER_ID,
   NACE_SYSTEMONE_PROVIDER_ID,
+  GEMINI_SYSTEMONE_PROVIDER_ID,
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   ...ALIBABA_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
 ]);
@@ -128,6 +153,7 @@ export type SystemOneBackend =
   | "subq"
   | "liquid"
   | "nace"
+  | "gemini"
   | "custom"
   | "alibaba";
 
@@ -197,6 +223,22 @@ function resolveLiquidTarget(model: string): SystemOneTarget | null | undefined 
   };
 }
 
+function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined {
+  const lower = model.toLowerCase();
+  const prefix = `${GEMINI_SYSTEMONE_PROVIDER_ID}/`;
+  const hasPrefix = lower.startsWith(prefix);
+  const id = hasPrefix ? lower.slice(prefix.length) : lower;
+  if (GEMINI_DECISION_MODEL_IDS.has(id)) {
+    return {
+      backend: "gemini",
+      provider: GEMINI_SYSTEMONE_PROVIDER_ID,
+      upstreamModel: id,
+      upstreamUrl: GEMINI_DECISIONS_URL,
+    };
+  }
+  return hasPrefix ? null : undefined;
+}
+
 /**
  * Resolve the request model to a backend. Pure — unit-tested directly.
  *
@@ -239,6 +281,8 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   if (alibaba !== undefined) return alibaba;
   const ollamaLocal = resolveOllamaLocalTarget(trimmed);
   if (ollamaLocal !== undefined) return ollamaLocal;
+  const gemini = resolveGeminiTarget(trimmed);
+  if (gemini !== undefined) return gemini;
   if (trimmed === `${SUBQ_SYSTEMONE_PROVIDER_ID}/${SUBQ_SYSTEMONE_MODEL.id}`) {
     return {
       backend: "subq",

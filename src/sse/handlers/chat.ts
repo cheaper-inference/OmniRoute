@@ -229,6 +229,7 @@ import { resolveAutoRoutingState } from "./autoRouting";
 import {
   getChatEndpointMismatch,
   getRedirectComboPolicy,
+  isChatDecisionsOnlyModel,
   isChatImageOnlyModel,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
@@ -863,6 +864,25 @@ async function handleAdmittedChat(
       ),
       {
         path: new URL(request.url).pathname,
+        model: modelStr,
+        requestBody: body ?? null,
+        apiKeyId: null,
+        apiKeyName: null,
+        correlationId: reqId,
+      }
+    );
+  }
+
+  if (await isChatDecisionsOnlyModel(modelStr)) {
+    const pathname = new URL(request.url).pathname;
+    log.warn("CHAT", `Rejecting decision-only model on chat endpoint: ${modelStr}`);
+    return logHandlerRejection(
+      errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Model '${modelStr}' is a decision-only model and cannot be used on POST ${pathname}. Use POST /v1/systemone instead.`
+      ),
+      {
+        path: pathname,
         model: modelStr,
         requestBody: body ?? null,
         apiKeyId: null,

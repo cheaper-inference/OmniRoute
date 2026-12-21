@@ -1,5 +1,6 @@
 import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { isDecisionsOnlyModel } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getComboByName } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
@@ -9,12 +10,20 @@ import { validateResolvedAutoComboAccess, type ApiKeyMetadata } from "@/shared/u
 import { getComboForModel } from "../../services/model";
 import { createVirtualAutoCombo, type AutoRoutingState } from "../autoRouting";
 
+async function isNonComboMatch(model: string, matches: (m: string) => boolean): Promise<boolean> {
+  if (isReservedComboName(model) || !matches(model)) return false;
+  return !(await getComboByName(model));
+}
+
 /** Exact stored combos take precedence over colliding image aliases (#6457). */
-export async function isChatImageOnlyModel(model: string): Promise<boolean> {
-  if (isReservedComboName(model) || !getImageModelEntry(model)) return false;
-  if (await getComboByName(model)) return false;
+export function isChatImageOnlyModel(model: string): Promise<boolean> {
   // Dual chat/image models such as Codex GPT-5.5 are valid on the chat endpoint.
-  return isImageOnlyModel(model);
+  return isNonComboMatch(model, (m) => Boolean(getImageModelEntry(m)) && isImageOnlyModel(m));
+}
+
+/** Exact stored combos take precedence over colliding decision-only model aliases. */
+export function isChatDecisionsOnlyModel(model: string): Promise<boolean> {
+  return isNonComboMatch(model, isDecisionsOnlyModel);
 }
 
 export function getChatEndpointMismatch(model: string) {

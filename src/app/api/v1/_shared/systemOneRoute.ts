@@ -24,9 +24,11 @@ import {
   toCallLogApiKeyContext,
 } from "@/lib/usage/callLogApiKeyContext";
 import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
+import { recordCost } from "@/domain/costRules";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
+  narrowConnectionScope,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
 import { v1SystemOneSchema } from "@/shared/validation/schemas";
@@ -42,7 +44,7 @@ import {
   isSystemOneCloudflareBackendEnabled,
   isSystemOneOllamaLocalBackendEnabled,
 } from "@/shared/utils/featureFlags";
-import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { getCachedProviderNodes, getCachedRawProviderConnections } from "@/lib/db/readCache";
 import {
   SYSTEM_ONE_NODE_ID_PREFIX,
   SYSTEM_ONE_NODE_TYPE,
@@ -130,6 +132,7 @@ async function resolveEnabledTarget(
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
           `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"liquid/<model>" for Liquid AI (d1, d1.2, ...), ` +
+          `"gemini/gemini-decision-1" or "gemini/gemini-decision-2" for Google Gemini Decisions, ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `"alibaba/decision-model" for Alibaba DashScope decision models, ` +
@@ -199,6 +202,26 @@ function bindConnectionUrl(
   }
 }
 
+/**
+ * Gemini Decisions requires a stored `gemini` API-key connection (`x-goog-api-key`),
+ * never OAuth connections or ambient `env:*` fallbacks.
+ */
+async function resolveGeminiApiKeyConnectionIds(provider: string): Promise<string[]> {
+  const rawConnections = (await getCachedRawProviderConnections({
+    provider,
+    isActive: true,
+  })) as Array<{ id?: unknown; authType?: unknown }>;
+  return rawConnections
+    .filter(
+      (conn) =>
+        typeof conn.id === "string" &&
+        conn.id.length > 0 &&
+        !conn.id.startsWith("env:") &&
+        (!conn.authType || conn.authType === "apikey")
+    )
+    .map((conn) => conn.id as string);
+}
+
 async function postHandler(request: Request): Promise<Response> {
   let rawBody: unknown;
   try {
@@ -218,7 +241,11 @@ async function postHandler(request: Request): Promise<Response> {
   if ("rejection" in resolved) return resolved.rejection;
   const { target } = resolved;
 
-  const policy = await enforceApiKeyPolicy(request, model ?? target.upstreamModel);
+  const policyModel =
+    target.backend === "gemini"
+      ? `${target.provider}/${target.upstreamModel}`
+      : (model ?? target.upstreamModel);
+  const policy = await enforceApiKeyPolicy(request, policyModel);
   if (policy.rejection) return policy.rejection;
 
   // GHSA-3w2r: credential selection stays inside the key's connection scope,
@@ -226,12 +253,29 @@ async function postHandler(request: Request): Promise<Response> {
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
 
+  let allowedConnections = scope.allowedConnections;
+  if (target.backend === "gemini") {
+    const activeApiKeyIds = await resolveGeminiApiKeyConnectionIds(target.provider);
+    if (activeApiKeyIds.length === 0) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No active credentials for provider: ${target.provider}`
+      );
+    }
+    allowedConnections = narrowConnectionScope(scope.allowedConnections, activeApiKeyIds);
+  }
+
   const credentials = await getProviderCredentialsWithQuotaPreflight(
     target.provider,
     null,
-    scope.allowedConnections
+    allowedConnections,
+    target.backend === "gemini" ? target.upstreamModel : null
   );
-  if (!credentials) {
+  if (
+    !credentials ||
+    (target.backend === "gemini" &&
+      String((credentials as { connectionId?: unknown }).connectionId ?? "").startsWith("env:"))
+  ) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
       `No active credentials for provider: ${target.provider}`
@@ -257,8 +301,29 @@ async function postHandler(request: Request): Promise<Response> {
       body,
       credentials: credentials as SystemOneCredentials,
       requestedModel: model ?? null,
-      recordUsage: (usage) =>
-        recordSpecialtyRequestUsage({ ...identity, ...usage, endpoint: "/v1/systemone" }),
+      recordUsage: async (usage) => {
+        const geminiCostUsd =
+          target.backend === "gemini" &&
+          typeof usage.tokens.cost_usd === "number" &&
+          Number.isFinite(usage.tokens.cost_usd) &&
+          usage.tokens.cost_usd >= 0
+            ? usage.tokens.cost_usd
+            : undefined;
+        await recordSpecialtyRequestUsage({
+          ...identity,
+          ...usage,
+          ...(geminiCostUsd !== undefined ? { calculatedCostUsd: geminiCostUsd } : {}),
+          endpoint: "/v1/systemone",
+        });
+        if (identity.apiKeyId && geminiCostUsd !== undefined && geminiCostUsd > 0) {
+          recordCost(identity.apiKeyId, geminiCostUsd, {
+            provider: usage.provider,
+            model: usage.model,
+            tokens: usage.tokens,
+            success: true,
+          });
+        }
+      },
     })
   );
   if (response.ok) {
