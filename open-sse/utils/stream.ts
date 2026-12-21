@@ -581,7 +581,15 @@ type ClaudeEmptyResponseLifecycle = {
 
 const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
 // Same set as CLEAN_EMPTY_STOP_REASONS in streamClaudeEmptyBody.ts (not exported there).
-const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+// `max_tokens` with no content block is a real answer too: a tiny budget spent on thinking
+// (Claude Code's `max_tokens: 1` probe) ends that way, and the non-streaming path already
+// returns it as a 200 Message.
+const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set([
+  "end_turn",
+  "stop_sequence",
+  "refusal",
+  "max_tokens",
+]);
 
 export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
   return {
