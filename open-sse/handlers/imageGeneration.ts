@@ -1933,7 +1933,8 @@ async function handleFalAIImageGeneration({
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
-  let falModel = /^(?:fal-ai|openai)\//.test(model) ? model : `fal-ai/${model}`;
+  // `meta/` (Muse Image, #18727) is published at fal's root namespace, like `fal-ai/` apps.
+  let falModel = /^(?:fal-ai|openai|meta)\//.test(model) ? model : `fal-ai/${model}`;
   const { imageUrl, imageUrls } = extractImageInputs(body);
   let upstreamBody: Record<string, unknown> = {
     prompt: body.prompt,
