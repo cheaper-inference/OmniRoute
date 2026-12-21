@@ -27,6 +27,7 @@ import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import { focusFirstInvalidField } from "@/shared/utils/focusFirstInvalidField";
 import { EVAL_DEFAULT_CASE_MODEL } from "@/shared/constants/evals";
+import { builtinEvalSuiteDescriptionKey } from "./evalSuiteDescriptions";
 import {
   EVAL_CASE_NAME_MAX_LENGTH,
   EVAL_SUITE_DESCRIPTION_MAX_LENGTH,
@@ -455,6 +456,11 @@ function getResultDetails(
 
 export default function EvalsTab() {
   const t = useTranslations("usage");
+  // Built-in suites are described through usage.* keys; a custom suite shows its own text.
+  const describeSuite = (suite: { id?: string; source?: string; description?: string }) => {
+    const key = builtinEvalSuiteDescriptionKey(suite);
+    return key ? t(key) : suite.description;
+  };
   const notify = useNotificationStore();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [suites, setSuites] = useState<EvalSuite[]>([]);
@@ -1481,7 +1487,7 @@ export default function EvalsTab() {
                       <p className="text-xs text-text-muted">
                         {t("casesCount", { count: suite.cases?.length || suite.caseCount || 0 })}
                         {suite.description ? (
-                          <span className="ml-1">- {suite.description}</span>
+                          <span className="ml-1">- {describeSuite(suite)}</span>
                         ) : null}
                       </p>
                       {suite.source === "custom" && suite.updatedAt ? (

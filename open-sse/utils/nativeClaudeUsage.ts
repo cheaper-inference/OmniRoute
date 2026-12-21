@@ -2,6 +2,7 @@ import { FORMATS } from "../translator/formats.ts";
 import { sanitizeProviderUsageForRequest, type UsageLike } from "./usageTracking.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage.ts";
 import { deriveUsageEvidence, usableTokenCounter } from "./usageEvidence.ts";
+import { parseCacheReadCounter } from "./reportedCounter.ts";
 import { finalizeStreamingUsage } from "./finalizeStreamingUsage.ts";
 const COUNTERS = [
   "input_tokens",
@@ -22,8 +23,10 @@ function eventUsage(event: Record<string, unknown>): Record<string, unknown> | n
 function copyCounters(counters: UsageLike, usage: Record<string, unknown>): boolean {
   let observed = false;
   for (const key of COUNTERS) {
-    if (!usableTokenCounter(usage[key])) continue;
-    counters[key] = usage[key];
+    const value = usage[key];
+    const count = key === "cache_read_input_tokens" ? parseCacheReadCounter(value) : value;
+    if (!usableTokenCounter(count)) continue;
+    counters[key] = count;
     observed = true;
   }
   return observed;
@@ -41,12 +44,12 @@ function copyDiagnostics(counters: UsageLike, usage: Record<string, unknown>): v
 function normalizedReceipt(raw: UsageLike, body: unknown, finalOutput: boolean): UsageLike {
   const sanitized = sanitizeProviderUsageForRequest(raw, body, FORMATS.CLAUDE)!;
   const evidence = deriveUsageEvidence(sanitized);
-  if (!finalOutput && !((sanitized.output_tokens ?? 0) > 0))
-    evidence.output = { source: "unknown" };
+  // Claude starts reporting usage before generation finishes; only a delta confirms output.
+  if (!finalOutput) evidence.output = { source: "unknown" };
   const cacheRead = sanitized.cache_read_input_tokens,
     cacheCreation = sanitized.cache_creation_input_tokens;
   const prompt = (sanitized.input_tokens ?? 0) + (cacheRead ?? 0) + (cacheCreation ?? 0);
-  const completion = sanitized.output_tokens ?? 0;
+  const completion = finalOutput ? (sanitized.output_tokens ?? 0) : 0;
   const { input_tokens: _input, output_tokens: _output, ...rest } = sanitized;
   return {
     ...rest,

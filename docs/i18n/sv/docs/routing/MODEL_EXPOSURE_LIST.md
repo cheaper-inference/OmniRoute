@@ -26,9 +26,9 @@ Företräde: denylistan kontrolleras först (en nekad post döljs alltid, även 
 
 ## Två chokepoints, inte en
 
-Lärdomen från #6512 (ett `hidePaidModels` -only -katalogfilter lät fortfarande `auto/*` dirigera till en betald modell, eftersom kombinationskandidatpoolen byggdes oberoende) gäller identiskt här. Det matchande predikatet `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) anropas från BOTH:
+Lärdomen från #6512 (ett `hidePaidModels` -only -katalogfilter lät fortfarande `auto/*` dirigera till en betald modell, eftersom den kombinerade kandidatpoolen byggdes oberoende) gäller identiskt här. Det matchande predikatet `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) anropas från BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — själva `/v1/models` listan, vid samma 5 chokepoints per källa `shouldHidePaid()` redan grindar (statisk `PROVIDER_MODELS`, synkroniserade leverantörsrader, anpassade rader, aliasstödda rader, hanterade reservrader).
+- `src/app/api/v1/models/catalog.ts` — själva `/v1/models` listan, vid samma 5 per-källa chokepoints `shouldHidePaid()` redan grindar (statisk `PROVIDER_MODELS`, synkroniserade leverantörsrader, anpassade rader, aliasstödda rader, hanterade reservrader), plus Codex-native bare-id loop #20970 `CODEX_NATIVE_UNPREFIXED_MODELS`) och OpenRouter live-catalogus.
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — anropas från `virtualFactory.ts::buildPreparedPool`, omedelbart efter motsvarande `filterPaidOnlyCandidates()` -anrop, så en nekad modell kan aldrig väljas in i en `auto/*` kandidatpool heller.
 
 ## Vad är NOT filtrerat
@@ -48,3 +48,16 @@ Liksom listorna ovan ändrar den bara annonsen:
 - ett explicit `provider/model` id skickas fortfarande, och `GET /v1/models/{id}` löser det fortfarande;
 - instrumentbrädans katalog (`GET /api/models/catalog`, används av modellväljarna) är inte smalare;
 - den speglas inte i `auto/*` kandidatpoolerna, så `auto/*` kombinationer behåller sin fulla pool.
+
+## Lean katalog (`leanCatalog`)
+
+En tredje opt-in boolean, `false` som standard, för klienter som stryper en lång `/v1/models` lista full av syntetiska varianter (#9418, #13562). En växling gäller endast för den offentliga noteringen:
+
+- `hideAutoCombos` — de inbyggda `auto/*` -kombinationerna annonseras inte;
+- `hideNoThinkVariants` — `no-think/*` speglarna annonseras inte;
+- inga ansträngningssuffixvarianter (`-low` / `-medium` / `-high`), samma effekt som `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- endast kanoniska prefix — varje modell listas en gång under sitt riktiga leverantörs-id istället för två gånger (alias + canonical). En explicit `?prefix=alias|canonical|dual` fråga vinner fortfarande.
+
+Dina egna kombinationer stannar i listan. Slå in den** Inställningar → Routing → Modeller API listning** , eller med `PATCH /api/settings {"leanCatalog": true}`.
+
+Liksom de andra listorna på den här sidan ändrar den bara reklam: varje gömt id skickas fortfarande när det skickas explicit, och instrumentpanelens katalog (`GET /api/models/catalog`) är inte begränsad.

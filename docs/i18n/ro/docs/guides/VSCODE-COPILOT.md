@@ -4,147 +4,121 @@
 
 ---
 
-**OmniCopilot** adaugă fiecare model furnizat de OmniRoute în selectorul de modele _nativ_ din GitHub Copilot Chat.
-Fără o a doua bară laterală, fără o interfață de chat separată — modul agent al Copilot, apelarea instrumentelor,
-serverele MCP și instrucțiunile personalizate continuă să funcționeze, doar că rulează pe modelul ales de dvs.
+**OmniCopilot** adaugă modelele și combinațiile dvs. de chat OmniRoute la selectorul nativ de modele de chat Copilot. Folosiți fluxurile de lucru existente de chat și agenți ale editorului, cu apelarea instrumentelor și viziunea atunci când sunt acceptate de modelul selectat.
 
-|                          |                                                                                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Instalare (VS Code)**  | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Instalare (fork-uri)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Sursă / probleme**     | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Necesită**             | VS Code 1.104+                                                                                                                                  |
+|                                |                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Instalare (cod VS )**        | [Piața → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                   |
+| **Instalați (Deschideți VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — necesită un furnizor de model de limbă compatibil și chat APIs |
+| **Sursa/probleme**             | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
+| **Necesită**                   | Cod VS 1.104 + (1.122 + pentru a-l folosi fără o conectare GitHub sau un plan Copilot )                                              |
+| **Lansarea curentă**           | OmniCopilot v1.5.3 pe ambele magazine (lansat 2026-11-29)                                                                            |
 
-> **Nu este necesar un abonament Copilot.** Începând cu VS Code 1.122, un furnizor de modele lingvistice funcționează
-> fără autentificare GitHub și fără niciun plan Copilot. Completările inline și
-> funcționalitățile bazate pe înglobări nu fac parte din API-ul furnizorului și necesită în continuare Copilot.
+Stocați instantaneul activat** 2026-12-02 (13:25 UTC)** , versiunea curentă:** 54.469 instalări pe piață** şi** 23.856 descărcări Open VSX** . Acestea sunt valori diferite pentru magazin, nu un număr combinat de utilizatori. Surse: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) și [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
----
+Disponibilitatea Open VSX nu stabilește în sine compatibilitatea cu fiecare editor care utilizează acel registru. Verificați chat-ul editorului și suportul pentru modelul de limbă API.
 
-## Configurare
-
-1. **Rulați OmniRoute** — `npm install -g omniroute && omniroute` (panoul de control la `http://localhost:20128`).
-2. **Instalați extensia** — căutați „OmniRoute” în vizualizarea Extensions.
-3. **Alegeți un model** — Copilot Chat → selectorul de modele → **Manage Models…** → **OmniRoute**, apoi bifați
-   modelele dorite.
-
-Nu trebuie configurat nimic atunci când OmniRoute rulează pe portul implicit. Pentru o instanță la distanță, deschideți
-**pictograma OmniRoute din Activity Bar** (sau rulați `OmniRoute: Manage Connection`) și setați:
-
-- **URL-ul serverului** — rădăcina serverului, de exemplu `http://192.168.0.15:20128`. Sufixul `/v1` este
-  adăugat de extensie; nu îl includeți.
-- **Cheia API** — doar atunci când serverul setează `REQUIRE_API_KEY`. Este stocată în seiful de chei al sistemului de operare prin
-  VS Code SecretStorage, niciodată în `settings.json`.
+> **Nu este necesar niciun abonament Copilot pentru chatul BYOK în codul VS 1.122 +.** Microsoft acceptă chat, instrumente și MCP fără autentificare GitHub atunci când este configurat un furnizor. Pe VS Code 1.104–1.121, extensia încă funcționează, dar VS Code necesită un plan Copilot conectat. Sugestiile inline și caracteristicile bazate pe încorporare rămân în afara furnizorului API și necesită în continuare Copilot; Administratorii Copilot Business/Enterprise pot dezactiva furnizorii de modele terți în funcție de politică; o furcă arată modelele numai dacă implementează furnizorul de chat API. Utilizarea furnizorului din amonte poate suporta în continuare taxe. Consultați [notele de lansare VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) și [ghidul de model de limbă](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
-## Ce va afișa selectorul
+## Înființat
 
-Extensia nu afișează răspunsul brut `GET /v1/models` — îl prelucrează, iar numărul pe care îl
-vedeți este mai mic decât dimensiunea catalogului din două motive deliberate.
+1. **Rulați OmniRoute** — `npm install -g omniroute && omniroute` (tabloul de bord pe `http://localhost:20128`).
+2. **Instalați extensia** — caută „OmniRoute” în vizualizarea Extensii.
+3. **Conectați-vă** — păstrează `http://localhost:20128` implicit sau setează serverul URL și cheia API**OmniRoute: Gestionați conexiunea** .
+4. **Alege un model** — Copilot Chat → model selector →** Gestionați modelele...** →**OmniRoute** , apoi bifați ce doriți.
 
-### Solicită un singur id pentru fiecare model
+Pentru setările de conexiune, deschideți** pictograma OmniRoute din bara de activități** (sau rulați `OmniRoute: Manage Connection`) și setați:
 
-Valoarea implicită a `MODELS_CATALOG_PREFIX_MODE` este **`dual`**, ceea ce face ca fiecare model să fie publicat de două ori — o dată
-cu prefixul scurt al aliasului și o dată cu prefixul canonic al furnizorului — astfel încât configurațiile
-clienților mai vechi să poată rezolva în continuare ambele forme:
+- **Server URL** — rădăcina serverului, de exemplu `http://omniroute.example.com:20128`. Sufixul `/v1` este adăugat de extensie; nu-l includeți.
+- **API** — este necesar atunci când politica de autentificare prin inferență a serverului necesită unul. Stocat prin VS Cod SecretStorage, niciodată în `settings.json`; sunt disponibile cheile specifice spațiului de lucru. Utilizați o cheie autorizată pentru modelele pe care doriți să le expuneți.
+
+Extensia oferă, de asemenea, un indicator de conexiune, reîmprospătarea modelului, contextul modelului și metadate de preț (combo incluse), raționament transmis în flux cu un** Efort de gândire** meniu pe codul VS 1.120 +, un indicator de limită zilnică din bara de stare și un panou de utilizare (OmniRoute 3.8.50 +), configurația CLI și o filă opțională a tabloului de bord. Modelul selectat și politica de server determină capabilitățile pe care le puteți utiliza.
+
+---
+
+## Ce va arăta selectorul
+
+Extensia nu afișează sarcina utilă `GET /v1/models` brută — o formează, iar numărul pe care îl vedeți este mai mic decât dimensiunea catalogului din două motive deliberate.
+
+### Cere un ID pentru fiecare model
+
+`MODELS_CATALOG_PREFIX_MODE` este implicit**`dual`** , care face publicitate fiecărui model de două ori — o dată sub prefixul alias scurt și o dată sub prefixul furnizorului canonic — astfel încât configurațiile mai vechi ale clientului continuă să rezolve oricare dintre forme:
 
 ```
-cc/claude-sonnet-4-6        ← prefix alias
-claude/claude-sonnet-4-6    ← prefix canonic, același model
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
 ```
 
-Extensia solicită **`GET /v1/models?prefix=alias`**, astfel încât să fie returnat un singur id pentru fiecare model, fără
-a modifica setarea globală a serverului pentru ceilalți clienți. Pe o instanță de referință, aceasta a redus
-**2345 de intrări la 1396 — 949 de duplicate, zero modele pierdute.**
+Cererile de prelungire**`GET /v1/models?prefix=alias`** astfel încât sosește un ID pentru fiecare model, fără a modifica setarea la nivel de server pentru ceilalți clienți. Numărul de intrări depinde de furnizorii configurați și de permisiunile cheie.
 
-Dacă preferați să remediați situația la nivel de server pentru _fiecare_ client, setați indicatorul de funcționalitate
-`MODELS_CATALOG_PREFIX_MODE` la `alias` în panoul de control. Consultați
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) pentru
-parametrul de interogare și tabelul aferent fiecărui mod.
+Dacă preferați să o remediați la nivel de server pentru _fiecare_ client, setați indicatorul caracteristicii `MODELS_CATALOG_PREFIX_MODE` la `alias` în tabloul de bord. Consultați [prefixul API_REFERENCE →](../reference/API_REFERENCE.md#model-id-prefixes-prefix) pentru parametrul de interogare și tabelul per mod.
 
-### Ascunde modelele care nu pot fi folosite pentru chat
+### Ascunde modele care nu pot conversa
 
-Catalogul include și modele pentru imagini, video, audio, reranking, înglobări și moderare. Oricum, acestea sunt
-respinse la o solicitare de chat:
+Catalogul listează, de asemenea, modele de imagine, video, audio, reclasare, încorporare și moderare. Acestea sunt oricum respinse la o solicitare de chat:
 
 ```
 HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
 /v1/chat/completions. Use POST /v1/images/generations instead.
 ```
 
-prin urmare, sunt filtrate după câmpul `type` înainte de a ajunge în selector. **Modelele Responses-API
-sunt păstrate** — fiecare intrare Codex / GPT-5.x declară `supported_endpoints: ["responses"]`,
-iar OmniRoute le convertește pentru `/v1/chat/completions`, astfel încât pot fi utilizate fără probleme.
+astfel încât acestea sunt filtrate de câmpul lor `type` înainte de a ajunge la selector. Răspunsuri capabile de chat Modelele API pot rămâne în selector: OmniRoute traduce cererile compatibile pentru punctul său final de chat.
 
 ### Furnizori pe care nu i-ați configurat niciodată
 
-Catalogul afișează modele de la furnizori cu o **conexiune activă**, plus toți furnizorii **noAuth** —
-cei fără cheie care alcătuiesc o mare parte din nivelul gratuit. Acest comportament este intenționat. Pentru a-i ascunde,
-adăugați-i la `blockedProviders` în setările panoului de control; nu trebuie modificat nimic în
-extensie.
+Catalogul vizibil urmărește conexiunile configurate ale serverului dvs., furnizorii eligibili fără cheie și politicile API-key. O intrare în catalog fără cheie nu garantează că serviciul său în amonte este disponibil în prezent. Gestionați expunerea pe server; extensia folosește catalogul returnat pentru conectarea sa. Consultați [ghidul de expunere model](../routing/MODEL_EXPOSURE_LIST.md) și [ghidul de nivel gratuit](../getting-started/FREE-TIERS-GUIDE.md).
 
 ---
 
-## Panou de control într-o filă VS Code
+## Tabloul de bord într-o filă Cod VS
 
-`omnicopilot.dashboardOpen: "editor"` afișează panoul de control OmniRoute într-o filă de editor prin
-Simple Browser, în locul unui browser extern. Încorporarea este **opțională pe server** prin
-`DASHBOARD_ALLOW_EMBED=vscode`, care servește paginile HTML cu
-`frame-ancestors 'self' vscode-webview:` în locul valorilor implicite `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. Suprafața API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) păstrează
-antetele stricte în ambele cazuri.
+`omnicopilot.dashboardOpen: "editor"` redă tabloul de bord OmniRoute într-o filă editor prin intermediul browserului simplu în loc de un browser extern. Încorporarea este** înscrieți-vă pe server** prin `DASHBOARD_ALLOW_EMBED=vscode`, care servește paginile HTML cu `frame-ancestors 'self' vscode-webview:` în loc de `frame-ancestors 'none'` + `X-Frame-Options: DENY` implicit. Suprafața API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) păstrează anteturile stricte în orice caz.
 
-> ⚠️ **Este un indicator configurat la compilare, nu la rulare.** Next.js compilează `headers()` în manifestul
-> rutelor, astfel încât `next.config.mjs` citește variabila în timp ce pachetul este compilat
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Exportarea acesteia înaintea pornirii unui server deja compilat nu schimbă nimic — antetele sunt incluse în pachet.
+> **Încorporarea necesită un semnalizare în timpul construirii.** Next.js compilează `headers()` în manifestul rutei, astfel încât `next.config.mjs` citește variabila în timp ce pachetul este construit (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Exportarea acestuia în fața unui server deja construit nu schimbă nimic — anteturile sunt coapte.
 
 ```bash
-# variabila trebuie să fie prezentă în comanda de COMPILARE
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # sau npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Cum ați instalat           | Puteți activa încorporarea?                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Din surse                  | ✅ setați variabila în comanda de compilare, ca mai sus                                                                                          |
-| `npm install -g omniroute` | ❌ pachetul publicat include un pachet precompilat — compilați din surse în schimb                                                               |
-| Imagine Docker             | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — imaginea precompilată de pe Docker Hub nu permite încorporarea |
+| Cum ai instalat            | Puteți activa încorporarea?                                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| De la sursa                | Setați variabila pe comanda build, ca mai sus                                                                                           |
+| `npm install -g omniroute` | Pachetul publicat include un pachet preconstruit — build de la sursă                                                                    |
+| Docker                     | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — imaginea preconstruită pe Docker Hub nu este încorporată |
 
-Fără un pachet compilat cu încorporarea activată, pagina refuză să fie afișată într-un cadru, extensia detectează acest lucru din
-antetele răspunsului și revine la browserul extern — nimic nu se defectează, iar extensia vă informează o singură dată.
-Consultați [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) și problema
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Fără o construcție activată pentru încorporare, pagina refuză să încadreze, extensia detectează că din anteturile de răspuns și revine la browserul extern — nu se întrerupe nimic și spune asta o dată. Vezi [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) și emite [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Configurarea celorlalte instrumente din VS Code
+## Configurarea celorlalte instrumente din interiorul codului VS
 
-**`OmniRoute: Configure Coding CLI`** utilizează CLI-ul `omniroute` pentru a scrie profiluri gata de utilizare
-pentru Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo și Roo — aceleași configurații descrise în
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). Cheia API este transmisă CLI-ului prin variabila de mediu
-`OMNIROUTE_API_KEY`, niciodată în linia de comandă.
+**`OmniRoute: Configure Coding CLI`** drives the `omniroute` CLI to write ready-to-use profiles for 16 tools: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes and 5dive. The extension invokes `setup-*` commands in the integrated terminal; install a version of the OmniRoute CLI that includes the selected command. See the [CLI integration guide](CLI-INTEGRATIONS.md) for the files and flags each recipe uses and the [extension's tool registry](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+Cheia API este predată către CLI prin `OMNIROUTE_API_KEY`, niciodată pe linia de comandă. Rețetele de configurare pot persista acreditările în configurația instrumentului țintă. Când partajați o cheie specifică spațiului de lucru cu configurația la nivel de utilizator a unui instrument, extensia solicită mai întâi confirmarea.
 
 ---
 
 ## Depanare
 
-| Simptom                                                            | Cauză / soluție                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Niciun model OmniRoute în selector                                 | Serverul nu este accesibil. Punctul din bara de stare devine gri; rulați `OmniRoute: Check Connection`. Detectarea nu afișează mesaje prin proiectare și nu furnizează niciun model, în loc să solicite intervenția utilizatorului.                                                                        |
-| Fiecare model apare de două ori                                    | Utilizați o versiune OmniCopilot mai veche de 1.0.1 — actualizați-o. Extensia solicită acum `?prefix=alias`.                                                                                                                                                                                               |
-| Un model de imagine/audio care era listat a dispărut               | Intenționat începând cu versiunea 1.0.1 — acesta nu putea răspunde niciodată unei solicitări de chat.                                                                                                                                                                                                      |
-| Panoul lipsește din bara de activități                             | VS Code mută containerele de vizualizare suplimentare în meniul de depășire **„…”** din partea de jos a barei de activități, iar un container ascuns prin clic dreapta rămâne ascuns. Faceți clic dreapta pe bara de activități → bifați **OmniRoute** sau deschideți-l cu `OmniRoute: Manage Connection`. |
-| Panoul de control se deschide în browser în ciuda modului `editor` | Serverul nu a fost **compilat** cu `DASHBOARD_ALLOW_EMBED=vscode` (consultați mai sus) — setarea acestei variabile la pornirea unei instalări precompilate nu schimbă nimic. Revenirea la browser este intenționată.                                                                                       |
-| Lista de modele este învechită după schimbarea furnizorilor        | `OmniRoute: Refresh Models` sau linkul ↻ din panou.                                                                                                                                                                                                                                                        |
+| Simptom                                                          | Cauză/remediere                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nu există modele OmniRoute în selector                           | Server inaccesibil. Punctul din bara de stare devine gri; alerga `OmniRoute: Check Connection`. Discovery este silențios din punct de vedere al designului și nu contribuie mai degrabă cu nici un model decât îndemn.                                                                           |
+| Fiecare model apare de două ori                                  | Sunteți pe o actualizare OmniCopilot mai veche decât 1.0.1 —. Extensia solicită acum `?prefix=alias`.                                                                                                                                                                                            |
+| Un model image/audio era listat și a dispărut                    | Intenționat din 1.0.1 — nu a putut niciodată să răspundă la o solicitare de chat.                                                                                                                                                                                                                |
+| Panoul lipsește din bara de activități                           | Codul VS mută containerele de vizualizare suplimentare în** „…”** depășește în partea de jos a barei de activități, iar un container ascuns prin clic dreapta rămâne ascuns. Faceți clic dreapta pe bifa Bara de activități →**OmniRoute** , sau deschideți-l cu `OmniRoute: Manage Connection`. |
+| Tabloul de bord se deschide în browser în ciuda modului `editor` | Serverul nu a fost** construit** cu `DASHBOARD_ALLOW_EMBED=vscode` (vezi mai sus) — setarea lui la pornire pe o instalare preconstruită nu face nimic. Retragerea este deliberată.                                                                                                               |
+| Lista de modele este învechită după schimbarea furnizorilor      | `OmniRoute: Refresh Models` sau linkul ↻ din panou.                                                                                                                                                                                                                                              |
+| Panoul spune _Online (modele blocate)_, selectorul este gol      | Serverul respinge cheia. Salvați cheia potrivită cu** Salvați și testați** . Dacă în schimb cheia a fost fixată pe server (activată sau a avut acces la modele), extensia nu observă de la sine: rulați `OmniRoute: Refresh Models` sau deschideți panoul OmniRoute.                             |
 
 ---
 
-## Consultați și
+## Vezi de asemenea
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — toate celelalte instrumente de programare
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — controlarea unui OmniRoute la distanță
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — orice alt instrument de codare
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — conducând o telecomandă OmniRoute
 - [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — contractul `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — notele de catalog proprii extensiei
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — notele de catalog proprii ale extensiei

@@ -8,28 +8,28 @@
 
 ---
 
-## Քայլ 1․ Տեղադրեք OmniRoute-ը
+## Քայլ 1. Տեղադրեք OmniRoute
 
-Ընտրեք ձեր նախընտրած եղանակը․
+Ընտրեք ձեր նախընտրած մեթոդը.
 
-### Տարբերակ A․ npm (Խորհուրդ է տրվում)
+### Տարբերակ A. npm (խորհուրդ է տրվում)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Տարբերակ B․ Docker
+### Տարբերակ Բ՝ Docker
 
 ```bash
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest`-ը ամենաբարձր **հրապարակված** կայուն SemVer-ն է։ Այն **չի** հետևում git-ի `main` ճյուղին։ GitOps-ի համար ամրագրեք `cheaperinference/omniroute:X.Y.Z` տարբերակը։ Տե՛ս [Պատկերների պիտակներ / Թողարկման ալիքներ](../guides/DOCKER_GUIDE.md#release-channels)։
+`:latest` ամենաբարձրն է** հրապարակված** կայուն SemVer. Դա անում է** ոչ** հետեւել git `main`. Pin `cheaperinference/omniroute:X.Y.Z` համար GitOps. Տես [պատկերների պիտակներ / թողարկման ալիքներ](../guides/DOCKER_GUIDE.md#release-channels) :
 
-### Տարբերակ C․ Սկզբնական կոդից
+### Տարբերակ C. Աղբյուրից
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## Քայլ 5․ Ձեր IDE-ն կամ CLI-ն ուղղեք դեպի OmniRoute
+## Քայլ 5. Ձեր IDE կամ CLI ուղղեք դեպի OmniRoute
 
-Ձեր IDE-ում կամ CLI գործիքում սահմանեք․
+Ձեր IDE կամ CLI գործիքում սահմանեք.
 
 ```
-Հիմնական URL․ http://localhost:20128/v1
-API բանալի․   [պատճենեք Կառավարման վահանակ → Վերջնակետեր բաժնից]
-Մոդել․        auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Ահա և վերջ։ Ձեր IDE-ն այժմ օգտագործում է OmniRoute-ը՝ մատակարարի ավտոմատ ընտրությամբ։
+Վե՛րջ: Ձեր IDE այժմ օգտագործում է OmniRoute մատակարարի ավտոմատ ընտրությամբ:
 
-### IDE-ի օրինակ․ VSCode/Continue.dev
+### IDE Օրինակ՝ VSCode/Continue.dev
 
-1. VSCode-ում տեղադրեք [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ընդլայնումը։
-2. Թարմացրեք ձեր `~/.continue/config.yaml` ֆայլը՝ ավելացնելով հետևյալ տողերը․
+1. VSCode ում տեղադրեք [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ընդլայնումը:
+2. Թարմացրեք ձեր `~/.continue/config.yaml` ՝ ավելացնելու հետևյալ տողերը.
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ API բանալի․   [պատճենեք Կառավարման վահանակ → 
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev-ի զրույցի վահանակում ընտրեք `OmniRoute - Auto`, և հարցումները կուղարկվեն OmniRoute-ին։
-4. (Ընտրովի) Առաջադրանք ընթերցողին․ հանձնարարեք ձեր IDE-ին թարմացնել `config.yaml` ֆայլը՝ ավելացնելով նախապես պատրաստված մյուս բոլոր կազմաձևերը 😊
+3. Continue.dev զրույցի վահանակում ընտրեք `OmniRoute - Auto` և հարցումներ կներկայացնեք OmniRoute ին:
+4. (Ըստ ցանկության) Վարժություն ընթերցողի համար. թող ձեր IDE թարմացնի `config.yaml` բոլոր այլ նախապես կառուցված 😊 կազմաձևերով
 
-### CLI-ի օրինակ․ Codex CLI
+### CLI Օրինակ՝ Codex CLI
 
-1. Ձեր օպերացիոն համակարգում մշտապես սահմանեք միջավայրի փոփոխականը։
-   macOS/Linux-ի համար (ավելացրեք ձեր `~/.bashrc` կամ `~/.zshrc` ֆայլում)․
+1. Ձեր օպերացիոն համակարգում անընդհատ սահմանեք շրջակա միջավայրի փոփոխականը: macOS/Linux համար (ավելացրեք ձեր `~/.bashrc` կամ `~/.zshrc`).
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows-ի համար (Command Prompt)․
+Windows համար (հրամանի տող).
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Այժմ գործարկենք Codex-ը, սակայն OmniRoute-ի համար կազմաձևված։ Գործարկեք․
+2. Հիմա եկեք գործարկենք Codex, բայց կազմաձևված է OmniRoute համար: Վազել:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Դա կարող եք անել նաև ձեռքով՝ `codex`-ի և հրամանի տողի պարամետրերի միջոցով նշելով վերջնակետն ու API բանալին, սակայն վերոնշյալ հրամանի դեպքում OmniRoute-ն ամեն ինչ կատարում է ձեր փոխարեն։
+Դուք կարող եք դա անել ձեռքով `codex` և հրամանի տողի պարամետրերի միջոցով՝ նշելու վերջնակետը և api ստեղնը, սակայն վերը նշված հրամանով OmniRoute ամեն ինչ հոգում է ձեզ համար:
 
-Նույն մեկ հրամանով գործարկումն աշխատում է նաև այլ CLI-ների համար՝ ընդհանուր գործարկիչի միջոցով․ `omniroute run <target>`-ն աջակցում է `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` և `gemini` տարբերակները (տե՛ս [CLI ինտեգրումներ](../guides/CLI-INTEGRATIONS.md))։
+Նույն մեկ հրամանով գործարկումն աշխատում է այլ CLIs համար ընդհանուր գործարկիչի միջոցով — `omniroute run <target>` աջակցում է `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` և `gemini` (տես [CLI ինտեգրումներ](../guides/CLI-INTEGRATIONS.md) ):
 
-3. Այժմ CLI-ն պետք է հարցումներն ուղարկի OmniRoute-ին։
+3. CLI այժմ պետք է հարցումներ ուղարկի OmniRoute ին:
 
-### Հաստատեք, որ ձեր գործիքը հարցումներն ուղղորդում է դեպի OmniRoute
+### Հաստատեք, որ ձեր գործիքը երթուղում է դեպի OmniRoute
 
-Հարցման մանրամասները կարող եք տեսնել՝ ձախ կողագոտուց սեղմելով [Մշտադիտարկում/Մատյաններ](http://localhost:20128/dashboard/logs)։ Բացված բաժիններով անցնելիս կտեսնեք լրացուցիչ մանրամասներ։ Բացի այդ, կարող եք տեսնել, թե ձեր նախընտրած գործիքակազմից ինչ տեղեկություններ են ուղարկվում վերին մակարդակի մատակարարին։ Սա օգտակար է ուսուցման և վրիպազերծման տեսանկյունից։
+Հարցման մանրամասները կարող եք տեսնել՝ ձախ կողագոտում սեղմելով [Monitoring/Logs](http://localhost:20128/dashboard/logs) : Սեղմելով միջոցով՝ ցույց կտաք ավելի շատ մանրամասներ: Որպես կողմնակի նշում, դուք կարող եք տեսնել, թե ինչ տեղեկություններ են ուղարկվում ձեր սիրած զրահից: Սա օգտակար է կրթական և վրիպազերծման տեսանկյունից:
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute-ն ավտոմատ կերպով բաց է թողնում չաշխատո
 
 ---
 
-## Օգնությո՞ւն է անհրաժեշտ
+## Օգնությա՞ն է պետք:
 
-- **[Խնդիրների լուծում](../guides/TROUBLESHOOTING.md)** — Տարածված խնդիրներ և լուծումներ
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Համայնքային աջակցություն
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Հաղորդեք սխալների մասին
+- **[Անսարքությունների վերացում](../guides/TROUBLESHOOTING.md)** — Ընդհանուր խնդիրներ և ուղղումներ
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Համայնքի աջակցություն
+- **[GitHub հարցեր](https://github.com/cheaper-inference/OmniRoute/issues)** — Զեկուցել սխալների մասին

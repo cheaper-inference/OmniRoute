@@ -56,3 +56,39 @@ test("the autoland document allowlist module imports only Node built-ins", () =>
     assert.ok(fileName.startsWith("node:"), `Unexpected allowlist module dependency: ${fileName}`);
   }
 });
+
+test("the autoland SVG allowlist contains both hand-drawn diagrams rewritten by the counts gate", async () => {
+  const { DIGITS_ONLY_DOCS, DIGITS_ONLY_SVGS } =
+    await import("../../scripts/release/derived-refresh-digit-docs.mjs");
+  assert.deepEqual(DIGITS_ONLY_SVGS, [
+    "public/images/tier-flow-dark.svg",
+    "public/images/tier-flow-light.svg",
+  ]);
+  assert.ok(Object.isFrozen(DIGITS_ONLY_SVGS));
+
+  const families = loadFamilies();
+  const { protectedPaths } = loadConfig();
+  for (const file of DIGITS_ONLY_SVGS) {
+    assert.ok(file.endsWith(".svg"), file);
+    assert.ok(!DIGITS_ONLY_DOCS.includes(file), `${file} overlaps the document allowlist`);
+    assert.ok(!isProtectedPath(file, protectedPaths), `${file} is protected`);
+    for (const family of families) assert.equal(categoryOf(file, family), null, file);
+
+    const url = new URL(file, root);
+    assert.ok(statSync(url, { throwIfNoEntry: false })?.isFile(), `Missing ${file}`);
+    const contents = readFileSync(url, "utf8");
+    const count = /\b([0-9]{1,8}) providers\b/.exec(contents)?.[1];
+    assert.ok(count, `Missing provider count in ${file}`);
+    const providers = Number(count) + 1;
+    const checks = buildChecks({ facts: { ...PR_MODE_FACTS, code: { providers } } });
+    const edits = checks
+      .filter((check) => check.files?.includes(file))
+      .flatMap((check) => check.plan(contents).edits);
+    assert.ok(
+      edits.some(
+        ({ start, end, to }) => contents.slice(start, end) === count && to === String(providers)
+      ),
+      `The counts gate must update the provider count in ${file}`
+    );
+  }
+});

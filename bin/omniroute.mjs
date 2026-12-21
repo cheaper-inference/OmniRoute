@@ -17,18 +17,25 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+const nativeAgyCommand = getNativeAgyCommand(process.argv);
 let updateNotifier = null;
 try {
-  updateNotifier = (await import("update-notifier")).default;
+  if (!nativeAgyCommand) updateNotifier = (await import("update-notifier")).default;
 } catch {
   // update-notifier is optional in pruned standalone environments
 }
+import { captureNativeAgyEnvironment } from "./cli/launch-env.mjs";
 import { isNativeBinaryCompatible } from "../scripts/build/native-binary-compat.mjs";
 import { getNodeRuntimeSupport, getNodeRuntimeWarning } from "./nodeRuntimeSupport.mjs";
 import { getDefaultDataDir } from "./cli/data-dir.mjs";
-import { shouldProvisionStorageKey } from "./cli/utils/storageKeyProvision.mjs";
+import {
+  getNativeAgyCommand,
+  shouldProvisionStorageKey,
+} from "./cli/utils/storageKeyProvision.mjs";
 import { formatCliError } from "./cli/utils/formatCliError.mjs";
 import { isVersionFastPath } from "./cli/utils/versionFastPath.mjs";
+import { isStdoutData } from "./cli/utils/stdoutIsData.mjs";
 import { parseEnvValue } from "./cli/utils/parseEnvValue.mjs";
 import { describeVolatileEnvWarning } from "./cli/utils/volatileEnvPath.mjs";
 import {
@@ -47,6 +54,8 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT = join(__dirname, "..");
+
+const operatorAgyEnv = captureNativeAgyEnvironment(nativeAgyCommand);
 
 // Fast-path a bare `--version`/`-V` query BEFORE the tsx/esm registration, the
 // polyfill import, env-file loading, or Commander's command registration (~70
@@ -69,12 +78,10 @@ if (isVersionFastPath(process.argv)) {
 // Unicode-set (`v` flag) regex literals. On a Node/V8 build that predates
 // `v`-flag support, those literals fail to even *parse*, throwing a bare
 // `SyntaxError: Invalid regular expression flags` deep inside a transitive
-// dependency instead of an actionable message (#12296). Skip this for the
-// same read-only invocations `shouldProvisionStorageKey` already exempts
-// (`--help`/`-h`, `help`/`completion`) — those still need the full command
-// registry to render their output, so an incompatible runtime crashing there
-// is a separate, pre-existing limitation this fix does not attempt to solve.
-if (shouldProvisionStorageKey(process.argv)) {
+// dependency instead of an actionable message (#12296). Informational commands
+// keep their existing bootstrap behavior. Native Antigravity commands still
+// need a supported Node version, even though they never open server storage.
+if (nativeAgyCommand || shouldProvisionStorageKey(process.argv)) {
   const nodeSupport = getNodeRuntimeSupport();
   if (!nodeSupport.nodeCompatible) {
     const runtimeWarning = getNodeRuntimeWarning() || "Unsupported Node.js runtime detected.";
@@ -91,23 +98,8 @@ if (shouldProvisionStorageKey(process.argv)) {
   }
 }
 
-// MCP stdio transport uses stdout exclusively for JSON-RPC messages. Redirect
-// console.log/warn to stderr before anything else runs — including the tsx/esm and
-// polyfill imports below, since those (and their transitive module graphs, e.g. DB
-// init) can themselves log during evaluation. Redirecting after those imports let
-// early output leak straight into the JSON-RPC stream and corrupt it client-side
-// (e.g. Claude Desktop: "Unexpected token 'D', \"[DB] Changi\"... is not valid JSON").
-//
-// `deploy` needs the same treatment for the same reason: it prints Kubernetes
-// YAML (or JSON) on stdout and is meant to be piped —
-// `omniroute deploy k8s | kubectl apply -f -`. Env-loading notices and DB
-// warnings on stdout make that YAML unparseable ("control characters are not
-// allowed"), so they belong on stderr where a human still sees them. Same for
-// `launch`/`gateway` --json output.
-const STDOUT_IS_DATA =
-  process.argv.includes("--mcp") || /^(deploy|launch|gateway)$/.test(process.argv[2]);
-
-if (STDOUT_IS_DATA) {
+// Machine-readable stdout (MCP, deploy, launch, gateway, `radar star` JSON): see isStdoutData.
+if (isStdoutData(process.argv)) {
   const { Console } = await import("node:console");
   const stderrConsole = new Console({ stdout: process.stderr, stderr: process.stderr });
   console.log = stderrConsole.log.bind(stderrConsole);
@@ -296,13 +288,13 @@ function loadEnvFile() {
   }
 }
 
-loadEnvFile();
+if (!nativeAgyCommand) loadEnvFile();
 
 // Next.js has no android branch in getCacheDirectory(): if ~/.cache (and tmp)
 // do not already exist it aborts the instrumentation hook, and every request
 // then returns a silent HTTP 500 even though the CLI still looks "running".
 // Create the cache dir (and set XDG_CACHE_HOME when unset) before serve/Next.
-{
+if (!nativeAgyCommand) {
   const { ensureAndroidCacheDir } = await import("./cli/utils/ensureAndroidCacheDir.mjs");
   ensureAndroidCacheDir();
 }
@@ -418,7 +410,7 @@ process.on("exit", () => {
   }
 });
 
-if (process.argv.includes("--mcp")) {
+if (!nativeAgyCommand && process.argv.includes("--mcp")) {
   try {
     const { startMcpCli } = await import(pathToFileURL(join(ROOT, "bin", "mcp-server.mjs")).href);
     await startMcpCli(ROOT);
@@ -429,7 +421,7 @@ if (process.argv.includes("--mcp")) {
   process.exit(0);
 }
 
-if (process.argv.includes("reset-encrypted-columns")) {
+if (!nativeAgyCommand && process.argv.includes("reset-encrypted-columns")) {
   const { runResetEncryptedColumns } = await import(
     pathToFileURL(join(ROOT, "bin", "cli", "commands", "reset-encrypted-columns.mjs")).href
   );
@@ -437,7 +429,7 @@ if (process.argv.includes("reset-encrypted-columns")) {
   process.exit(exitCode ?? 0);
 }
 
-if (process.argv.includes("reset-password")) {
+if (!nativeAgyCommand && process.argv.includes("reset-password")) {
   // bin/reset-password.mjs self-executes its `main()` on import and calls
   // process.exit() on completion/error. Await a never-resolving promise so
   // control never falls through to Commander (which would then reject
@@ -450,11 +442,15 @@ try {
   const { createProgram, loadCliPlugins } = await import(
     pathToFileURL(join(ROOT, "bin", "cli", "program.mjs")).href
   );
-  const program = createProgram();
+  const program = createProgram({ operatorAgyEnv });
   await loadCliPlugins(program);
   await program.parseAsync(process.argv);
 } catch (err) {
-  if (err?.exitCode !== undefined) process.exit(err.exitCode);
+  if (err?.exitCode !== undefined) {
+    const unsupportedArg =
+      nativeAgyCommand === "usage" && err.exitCode === 1 && err.code?.startsWith("commander.");
+    process.exit(unsupportedArg ? 2 : err.exitCode);
+  }
   console.error("\x1b[31m✖", formatCliError(err), "\x1b[0m");
   process.exit(1);
 }

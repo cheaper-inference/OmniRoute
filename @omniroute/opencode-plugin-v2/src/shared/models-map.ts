@@ -5,6 +5,8 @@ export interface OmniRouteRawModelEntry {
   id: string;
   object?: string;
   owned_by?: string;
+  /** Human-readable combo name from `/v1/models` (display-only). */
+  display_name?: string;
   root?: string | null;
   parent?: string | null;
   context_length?: number;
@@ -328,7 +330,7 @@ export function mapRawModelToModelV2(
     limit: {
       context: typeof raw.context_length === "number" ? raw.context_length : 0,
       ...(typeof raw.max_input_tokens === "number" ? { input: raw.max_input_tokens } : {}),
-      ...(typeof raw.max_output_tokens === "number" ? { output: raw.max_output_tokens } : {}),
+      output: typeof raw.max_output_tokens === "number" ? raw.max_output_tokens : 0,
     },
     ...(variants ? { variants } : {}),
     status: "active",

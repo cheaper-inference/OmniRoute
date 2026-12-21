@@ -10,7 +10,7 @@
 
 ## 1. korak: Namestite OmniRoute
 
-Izberite želeni način:
+Izberite želeno metodo:
 
 ### Možnost A: npm (priporočeno)
 
@@ -24,12 +24,12 @@ npm install -g omniroute
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` je najvišja **objavljena** stabilna različica SemVer. Ne sledi veji git `main`. Za GitOps pripnite `cheaperinference/omniroute:X.Y.Z`. Glejte [Oznake slik/kanali izdaj](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` je najvišji** objavljeno** stabilen SemVer. Res je** ne** sledenje git `main`. Pripni `cheaperinference/omniroute:X.Y.Z` za GitOps. Glejte [Oznake slik / Kanali izdaje](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Možnost C: Iz izvorne kode
+### Možnost C: Iz vira
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ Prikazan bi moral biti seznam povezanih modelov.
 
 ---
 
-## 5. korak: Usmerite svoj IDE ali CLI na OmniRoute
+## 5. korak: Usmerite svoj IDE ali CLI v OmniRoute
 
-V svojem orodju IDE ali CLI nastavite:
+V orodju IDE ali CLI nastavite:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-To je vse! Vaš IDE zdaj uporablja OmniRoute s samodejno izbiro ponudnika.
+To je to! Vaš IDE zdaj uporablja OmniRoute s samodejno izbiro ponudnika.
 
-### Primer za IDE: VSCode/Continue.dev
+### IDE Primer: VSCode/Continue.dev
 
 1. V VSCode namestite razširitev [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Posodobite datoteko `~/.continue/config.yaml` in dodajte naslednje vrstice:
+2. Posodobite svoj `~/.continue/config.yaml`, da dodate naslednje vrstice:
 
 ```
   - name: OmniRoute - Auto
@@ -92,13 +92,12 @@ To je vse! Vaš IDE zdaj uporablja OmniRoute s samodejno izbiro ponudnika.
     apiKey: <YOUR_KEY>
 ```
 
-3. V podoknu za klepet Continue.dev izberite `OmniRoute - Auto` in zahteve boste pošiljali storitvi OmniRoute.
-4. (Izbirno) Vaja za bralca – naj vaš IDE posodobi datoteko `config.yaml` z vsemi drugimi vnaprej pripravljenimi konfiguracijami 😊
+3. V podoknu za klepet Continue.dev izberite `OmniRoute - Auto` in poslali boste zahteve OmniRoute.
+4. (Izbirno) Vaja za bralca – naj vaš IDE posodobi `config.yaml` z vsemi drugimi vnaprej izdelanimi konfiguracijami 😊
 
-### Primer za CLI: Codex CLI
+### CLI Primer: Codex CLI
 
-1. V operacijskem sistemu trajno nastavite spremenljivko okolja.
-   Za macOS/Linux (dodajte v `~/.bashrc` ali `~/.zshrc`):
+1. V vašem operacijskem sistemu vztrajno nastavite spremenljivko okolja. Za macOS/Linux (dodajte svojemu `~/.bashrc` ali `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
@@ -110,21 +109,21 @@ Za Windows (ukazni poziv):
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Zdaj zaženimo Codex, vendar konfiguriran za OmniRoute. Zaženite:
+2. Zdaj pa zaženimo Codex, vendar konfiguriran za OmniRoute. Teči:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-To lahko izvedete ročno z ukazom `codex` in parametri ukazne vrstice, s katerimi določite končno točko in ključ API, vendar z zgornjim ukazom OmniRoute vse uredi namesto vas.
+To lahko storite ročno prek `codex` in parametrov ukazne vrstice, da določite končno točko in ključ api, vendar z zgornjim ukazom OmniRoute poskrbi za vse namesto vas.
 
-Enak zagon z enim ukazom deluje tudi za druge odjemalce CLI prek splošnega zaganjalnika — `omniroute run <target>` podpira `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` in `gemini` (glejte [Integracije CLI](../guides/CLI-INTEGRATIONS.md)).
+Enak zagon z enim ukazom deluje za druge CLIs prek generičnega zaganjalnika — `omniroute run <target>` podpira `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` in `gemini` (glejte [Integracije CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI bi moral zdaj pošiljati zahteve storitvi OmniRoute.
+3. CLI bi morala zdaj pošiljati zahteve OmniRoute.
 
-### Preverite, ali vaše orodje usmerja zahteve v OmniRoute
+### Potrdite, da vaše orodje usmerja na OmniRoute
 
-Podrobnosti zahteve si lahko ogledate tako, da v levi stranski vrstici kliknete [Spremljanje/dnevniki](http://localhost:20128/dashboard/logs). S klikanjem si lahko ogledate več podrobnosti. Mimogrede lahko vidite, katere informacije vaše priljubljeno ogrodje pošilja ponudniku. To je koristno z izobraževalnega vidika in pri odpravljanju napak.
+Podrobnosti zahteve si lahko ogledate s klikom na [Monitoring/Logs](http://localhost:20128/dashboard/logs) v levi stranski vrstici. Če kliknete, se prikaže več podrobnosti. Kot stransko opombo si lahko ogledate, katere informacije so poslane iz vašega najljubšega pasa. To je koristno z vidika izobraževanja in odpravljanja napak.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute samodejno preskoči ponudnike, pri katerih je prišlo do napake, in po
 
 ## Potrebujete pomoč?
 
-- **[Odpravljanje težav](../guides/TROUBLESHOOTING.md)** — Pogoste težave in rešitve
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Podpora skupnosti
-- **[Težave na GitHubu](https://github.com/diegosouzapw/OmniRoute/issues)** — Prijavite napake
+- **[Odpravljanje težav](../guides/TROUBLESHOOTING.md)** — Pogoste težave in popravki
+- **[Discord](https://discord.gg/U47eFqAXCn)** Podpora skupnosti —
+- **[Težave GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — Prijavi napake

@@ -4,21 +4,20 @@
 
 ---
 
-> **સત્યનો સ્રોત:** `src/lib/agentSkills/` (કૅટલૉગ, જનરેટર, પાર્સર્સ) + `skills/` ડિરેક્ટરી (SKILL.md ફાઇલો)
-> **છેલ્લે અપડેટ કરેલ:** 2026-08-02 — v3.8.50
+> **સત્યનો સ્ત્રોત:** `src/lib/agentSkills/` (કેટલોગ, જનરેટર, પાર્સર્સ) + `skills/` ડિરેક્ટરી (SKILL.md ફાઇલો)
 
-Agent Skills એ સંરચિત SKILL.md ફાઇલો છે, જે બાહ્ય એજન્ટો, MCP ક્લાયન્ટ્સ અને A2A ઑર્કેસ્ટ્રેટર્સને OmniRouteના REST API અને CLIનો ઉપયોગ કેવી રીતે કરવો તે શીખવે છે. [Omni Skills](./SKILLS.md)થી વિપરીત (જે OmniRouteની અંદર અમલમાં મુકાતી LLM ટૂલ વ્યાખ્યાઓ છે), Agent Skills એક _દસ્તાવેજીકરણ કૅટલૉગ_ છે — સ્થિર markdown જેને સીધું જ એજન્ટ સંદર્ભમાં આપી શકાય છે.
+એજન્ટ સ્કિલ્સ એ સ્ટ્રક્ચર્ડ SKILL.md ફાઇલો છે જે બાહ્ય એજન્ટો, MCP ક્લાયન્ટ્સ અને A2A ઓર્કેસ્ટ્રેટર્સને OmniRoute's REST API અને CLI નો ઉપયોગ કેવી રીતે કરવો તે શીખવે છે. [ઓમ્ની સ્કીલ્સથી](./SKILLS.md) વિપરીત (જે OmniRoute અંદર LLM ટૂલની વ્યાખ્યા કરવામાં આવે છે), એજન્ટ કૌશલ્ય એ એક _દસ્તાવેજીકરણ સૂચિ_ — સ્ટેટિક માર્કડાઉન છે જે સીધા એજન્ટ સંદર્ભમાં ખવડાવી શકાય છે.
 
 ---
 
-## અવલોકન
+## વિહંગાવલોકન
 
-કૅટલૉગમાં **45 Agent Skills** (23 REST API + 21 CLI + 1 કન્ફિગરેશન વર્કફ્લો) સામેલ છે. દરેક સ્કિલમાં આ હોય છે:
+કેટલોગ સમાવે છે** 45 એજન્ટ કૌશલ્યો** (23 REST API + 21 CLI + 1 ગોઠવણી વર્કફ્લો). દરેક કુશળતા ધરાવે છે:
 
-- એક **પ્રમાણભૂત ID** (`omni-auth`, `cli-serve`, વગેરે)
-- `skills/{id}/SKILL.md`માં YAML ફ્રન્ટમેટર (`name`, `description`) + સમૃદ્ધ markdown બોડી ધરાવતી **SKILL.md** ફાઇલ
-- OpenAPI સ્પેસિફિકેશન અને CLI રજિસ્ટ્રીમાંથી મેળવેલા **REST એન્ડપોઇન્ટ્સ** (API સ્કિલ્સ) અથવા **CLI સબકમાન્ડ્સ** (CLI સ્કિલ્સ)
-- લાઇવ ફેચ માટેનું **GitHub raw URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- એ** પ્રમાણભૂત ID** (`omni-auth`, `cli-serve`, વગેરે)
+- એ**SKILL.md** `skills/{id}/SKILL.md` માં ફાઇલ YAML ફ્રન્ટમેટર (`name`, `description`) + રિચ માર્કડાઉન બોડી સાથે
+- **REST અંતિમ બિંદુઓ** (API કુશળતા) અથવા**CLI સબકમાન્ડ્સ** (CLI કૌશલ્ય) OpenAPI સ્પેક અને CLI રજિસ્ટ્રીમાંથી મેળવેલ
+- એ**GitHub કાચો URL** જીવંત આનયન માટે: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ A2A સ્કિલ `list-capabilities` સંપૂર્ણ 45-સ્કિલ
 
 ---
 
-## બાહ્ય એજન્ટ્સ સ્કિલ્સનો ઉપયોગ કેવી રીતે કરે છે
+## કેવી રીતે બાહ્ય એજન્ટો કૌશલ્યનો ઉપયોગ કરે છે
 
 ### 1. REST દ્વારા શોધ
 
 ```bash
-# સંપૂર્ણ કેટલોગ મેળવો
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# સંદર્ભ ઇન્જેક્શન માટે SKILL.md મેળવો
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP દ્વારા શોધ
 
 ```typescript
-// Claude Desktop / Cursor MCP ક્લાયન્ટમાં:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → દરેક માટે rawUrl ધરાવતો AgentSkill નો એરે
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. A2A દ્વારા શોધ
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table એ તમામ 45 સ્કિલ ID + rawUrl કૉલમ ધરાવતું markdown ટેબલ છે
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. સીધું GitHub raw fetch (સર્વરની જરૂર નથી)
+### 4. ડાયરેક્ટ GitHub રો આનયન (કોઈ સર્વર જરૂરી નથી)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 

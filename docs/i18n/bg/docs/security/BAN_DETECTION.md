@@ -24,7 +24,7 @@ OmniRoute сканира отговорите за грешки от upstream д
 
 ## Вградени ключови думи
 
-Тези 7 подниза винаги се прилагат (без значение от регистъра), независимо от персонализирания списък:
+Тези 7 подниза винаги се прилагат (без значение от регистъра на буквите), независимо от персонализирания списък:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Този списък се развива с промените във формулировките за блокиране от доставчиците. Авторитетното
-> копие е `ACCOUNT_DEACTIVATED_SIGNALS` в `open-sse/services/accountFallback.ts`;
-> приемайте блока по-горе като моментна снимка.
+> Този списък се развива, тъй като доставчиците променят своята формулировка за забрана. Доверителното копие е `ACCOUNT_DEACTIVATED_SIGNALS` в `open-sse/services/accountFallback.ts`; третирайте горния блок като моментна снимка.
 
-### Не е блокиране: подкани за проверка, по които операторът може да предприеме действие
+### Не е забрана: операторски подкани за проверка
 
-`verify your account to continue` **преди присъстваше** в списъка по-горе. Това не е
-сигнал за блокиране и вече се намира в `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, който го класифицира като
-възстановима грешка `PROJECT_ROUTE_ERROR`, вместо да прекратява окончателно връзката.
+`verify your account to continue`** използван да бъде** в списъка по-горе. Това не е сигнал за забрана и сега живее в `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, което се класифицира като възстановим `PROJECT_ROUTE_ERROR` вместо да терминализира връзката.
 
-Google Cloud Code / Antigravity го връщат като `403 VALIDATION_REQUIRED`. Той е
-**преходен и възниква при нормално работещи акаунти с пълна квота** — измерено в реална
-инсталация (2026-09-25, `proxy_logs`): една връзка към Antigravity върна 33 такива
-грешки 403 в рамките на 10 минути и остана `active`, докато друга връзка, разполагаща със 100 % от
-квотата си във всичките 17 прозореца, беше окончателно блокирана от **само една** такава грешка. Единствената
-разлика беше коя заявка случайно е била обслужена.
+Google Cloud Code / Antigravity го връща като `403 VALIDATION_REQUIRED`. Така е** преходни и пожари на здрави акаунти с пълна квота** — измерено при внедряване на живо (2026-09-25, `proxy_logs`): една Antigravity връзка върна 33 от тези 403 в рамките на 10 минути и остана `active`, докато братска връзка, притежаваща 100% от своята квота на всичките 17 прозореца, беше забранена за постоянно от** единичен** един. Единствената разлика беше кой опит се случи да бъде сервиран.
 
-Разграничението е важно, защото окончателното съвпадение е `permanent: true` (1-годишен период на изчакване,
-без автоматично възстановяване), докато операторът отстранява подканата за проверка в браузър.
-Запазването на фразата в списъка за блокиране също правеше клона за възстановима грешка 403 на cloud-code в
-`classifyProviderError` недостижим за тази формулировка, тъй като `accountDeactivated` се
-проверява първо — така възстановяването на маршрута на проекта, добавено за Gemini Code Assist в
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) и
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452), никога не можеше да се изпълни.
+Разликата е важна, тъй като съвпадението на терминала е `permanent: true` (1-годишно изчакване, никога не се възстановява автоматично), докато операторът изчиства подкана за проверка в браузър. Запазването на фразата в списъка за забрана също направи възстановимия клон на облачен код 403 в `classifyProviderError` недостъпен за тази формулировка, тъй като `accountDeactivated` се оценява първо —, така че възстановяването на маршрута на проекта, добавено за Gemini Code Assist в [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) и [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) никога не може да се изпълнява.
 
-Три съседни, **отделни** таблици със сигнали _не_ са част от откриването на забранени ключови думи:
+Три съседни,** отделно** сигналните таблици _не_ са част от откриването на забранени ключови думи:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — изчерпани средства/квота (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → окончателно `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **не е окончателно**; опресняването на токена може да възстанови работата.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **не е окончателно**; операторът трябва
-  да потвърди повторно акаунта при доставчика. Намира се в `open-sse/services/errorClassifier.ts`
-  (другите две се намират в `accountFallback.ts`). Вижте раздела по-горе.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota изчерпан (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → терминал `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** нетерминален** ; опресняването на токена може да се възстанови.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** нетерминален** ; операторът трябва да потвърди отново акаунта нагоре. Живее в `open-sse/services/errorClassifier.ts` (другите двама живеят в `accountFallback.ts`). Вижте раздела по-горе.
 
-Забележка: често срещани преходни фрази като **`rate limit`** / `429` се обработват по
-пътя за ограничение на честотата / временно изчакване на връзката и **не** са сигнали за блокиране.
+Забележка: общи преходни фрази като**`rate limit`** / `429` се обработват от пътя за ограничаване на скоростта / охлаждане на връзката и са** не** забранителни сигнали.
 
-## Процес на откриване
+## Поток на откриване
 
 ```
-отговор за грешка от доставчика
-  → тялото се преобразува в низ + малки букви
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [съвпадение на подниз]
-  → има съвпадение?
-      → testStatus на връзката = "banned"      (постоянно — 1-годишно изчакване, никога не се възстановява автоматично)
-      → ако настройката `autoDisableBannedAccounts` е включена и `autoDisableBannedScope`
-        включва тази връзка (`all` или `subscription` за OAuth/бисквитка/сесия)
-        → също и isActive = false. Предплатените API ключове остават активни, когато обхватът е
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → връзката се пропуска при избора на акаунт (комбинирани състояния QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Съвпадението представлява търсене на **подниз без значение от главни и малки букви** в **тялото**
-  на отговора (`isAccountDeactivated`, `accountFallback.ts`).
-- Окончателното преминаване в терминално състояние `banned` се задейства при тяло със сигнал за блокиране при **всеки
-  HTTP статус** (чрез `markAccountUnavailable` → `checkFallbackError`). По-тесният
-  етикет **`deactivated`** (`isActive=false`, когато връзката няма
-  резервни API ключове) се записва от вградения път в `chatCore.ts` при **HTTP 401 / 403**
-  (класифициран чрез `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Обърнете внимание, че
-  пътят `markAccountUnavailable()` записва _различен_ терминален статус —
-  **`expired`** — за същия сигнал `ACCOUNT_DEACTIVATED` (чрез
-  `resolveTerminalConnectionStatus`), така че едно и също блокиране може да се прояви като
-  `deactivated` или `expired` в зависимост от това кой път е обработил отговора. (По-старият
-  коментар в кода гласи „когато тялото на отговор 401 съдържа тези низове“ — това
-  представя текущото поведение като по-ограничено, отколкото е в действителност.)
-- Връзка със състояние `banned` се изключва от избора навсякъде, където терминалните състояния
-  се филтрират (`isTerminalConnectionStatus`, комбинирани `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Съвпадението е a** подниз без разлика на главни и малки букви** търсене на отговора** тяло** (`isAccountDeactivated`, `accountFallback.ts`).
+- Постоянното `banned` терминализиране се задейства върху тяло със сигнал за забрана при всяко HTTP състояние** с изключение на 408, 429 и 5xx** (преходен статус, който цитира само фраза за забрана, не е забрана), чрез `markAccountUnavailable` → `checkFallbackError`. Колкото по-тясно**`deactivated`** етикет (`isActive=false` когато връзката няма резервни API ключове) се записва от вградения `chatCore.ts` път на**HTTP 401 / 403** (класифицирани чрез `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Обърнете внимание, че пътят `markAccountUnavailable()` записва _различно_ състояние на терминала —**`expired`** — за същия `ACCOUNT_DEACTIVATED` сигнал (чрез `resolveTerminalConnectionStatus`), така че същата забрана може да се появи като `deactivated` или `expired` в зависимост от това кой път е обработил отговора. (Коментарът на по-стария код казва „когато тяло 401 съдържа тези низове“ —, което подценява текущото поведение.)
+- `banned` връзка се изключва от избора навсякъде, където се филтрират терминални състояния (`isTerminalConnectionStatus`, комбиниран `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Обхват — кои доставчици се сканират
 

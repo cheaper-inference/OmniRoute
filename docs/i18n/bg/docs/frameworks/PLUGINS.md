@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Структура на плъгина
+## Анатомия на плъгина
 
 Плъгинът е npm пакет с име `omniroute-cmd-<name>` (или `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # трябва да съдържа "type": "module" и "main": "index.mjs"
-├── index.mjs        # експортира register(program, ctx) + незадължителен meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Моят плъгин за OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,16 +90,17 @@ export function register(program, ctx) {
 
 ## Откриване
 
-Плъгините се откриват от:
+Приставките се откриват от:
 
-1. `~/.omniroute/plugins/<name>/` — локални инсталации на потребителя
-2. Променливата на средата `OMNIROUTE_PLUGIN_PATH` — персонализирана директория
+1. `~/.omniroute/plugins/node_modules/<name>/` — където `omniroute plugin install` поставя пакети (npm `--prefix`, а не `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ръчно копирани директории на плъгини
+3. `OMNIROUTE_PLUGIN_PATH` env var — потребителска директория
 
-И двете са **само за CLI**. Сървърната среда за изпълнение на плъгини (маркетплейсът/плъгините с `plugin.json`, които се изпълняват в прокси сървъра) има собствен механизъм за сканиране със собствена настройка за замяна — `OMNIROUTE_PLUGINS_DIR`. Вижте
-[PLUGIN_MARKETPLACE.md → Директория за плъгини](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Задаването на едната не влияе на другата.
+Следват се символно свързани директории (това, което npm създава за `plugin install ./dir`).
 
-Грешките при зареждане се прихващат и извеждат като предупреждения — повреден плъгин никога не причинява срив на CLI.
+И двете са** CLI само** . Времето за изпълнение на плъгина от страна на сървъра (маркетплейс/`plugin.json` плъгините, които се изпълняват в проксито) има собствен скенер със собствена замяна, `OMNIROUTE_PLUGINS_DIR` — вижте [PLUGIN_MARKETPLACE.md → Plugin директория](./PLUGIN_MARKETPLACE.md#plugin-directory). Настройката на едното не засяга другото.
+
+Грешките при зареждане се улавят и отпечатват като предупреждения — повреден плъгин никога не срива CLI.
 
 ## Сигурност
 

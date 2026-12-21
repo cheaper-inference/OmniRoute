@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Փլագինի կառուցվածքը
+## Plugin-ի անատոմիա
 
-Փլագինը `omniroute-cmd-<name>` (կամ `@scope/omniroute-cmd-<name>`) անունով npm փաթեթ է։
+Փլագինը npm փաթեթ է, որը կոչվում է `omniroute-cmd-<name>` (կամ `@scope/omniroute-cmd-<name>`):
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # պետք է պարունակի "type": "module" և "main": "index.mjs"
-├── index.mjs        # արտահանում է register(program, ctx) և ոչ պարտադիր meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Իմ փլագինը OmniRoute-ի համար",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,18 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Որոշված բազային URL-ը                                          |
 | `ctx.apiKey`                 | `string \| null` | API բանալին, եթե այն տրամադրված է                              |
 
-## Հայտնաբերում
+## Բացահայտում
 
-Փլագինները հայտնաբերվում են հետևյալ տեղերից՝
+Փլագինները հայտնաբերվում են հետևյալից.
 
-1. `~/.omniroute/plugins/<name>/` — օգտագործողի տեղային տեղադրումներ
-2. `OMNIROUTE_PLUGIN_PATH` միջավայրի փոփոխական — հատուկ գրացուցակ
+1. `~/.omniroute/plugins/node_modules/<name>/` — որտեղ `omniroute plugin install` փաթեթներ է դնում (an npm `--prefix`, ոչ թե `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ձեռքով պատճենված պլագինների գրացուցակներ
+3. `OMNIROUTE_PLUGIN_PATH` env var — մաքսային գրացուցակ
 
-Երկուսն էլ նախատեսված են **միայն CLI-ի համար**։ Սերվերային փլագինների կատարման միջավայրը (marketplace/`plugin.json` փլագինները, որոնք աշխատում են պրոքսիի ներսում) ունի իր սեփական սկանավորիչը և վերասահմանման իր սեփական փոփոխականը՝ `OMNIROUTE_PLUGINS_DIR`։ Տե՛ս [PLUGIN_MARKETPLACE.md → Փլագինների գրացուցակ](./PLUGIN_MARKETPLACE.md#plugin-directory)։
+Հետևվում են Symlinked դիրեկտորիաներին (ինչ է ստեղծում npm-ը `plugin install ./dir` համար):
 
-Դրանցից մեկի սահմանումը չի ազդում մյուսի վրա։
+Երկուսն էլ** Միայն CLI-ով** . Սերվերի կողմից հավելվածի գործարկման ժամանակը (շուկա/`plugin.json` պլագիններ, որոնք աշխատում են վստահված անձի ներսում) ունի իր սեփական սկաները՝ իր սեփական անտեսմամբ, `OMNIROUTE_PLUGINS_DIR` — տես [PLUGIN_MARKETPLACE.md → Plugin գրացուցակը](./PLUGIN_MARKETPLACE.md#plugin-directory) : Մեկի կարգավորումը չի ազդում մյուսի վրա:
 
-Բեռնման սխալները բռնվում և ցուցադրվում են որպես նախազգուշացումներ․ անսարք փլագինը երբեք չի խափանում CLI-ը։
+Բեռնման սխալները բռնվում և տպվում են որպես նախազգուշացումներ — կոտրված փլագինը երբեք չի խափանում CLI ը:
 
 ## Անվտանգություն
 

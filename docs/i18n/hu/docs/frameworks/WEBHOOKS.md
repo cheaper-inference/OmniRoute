@@ -4,19 +4,15 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Utolsó frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-Az OmniRoute HTTP-webhookokat indíthat a platform eseményeire. Ezekkel integrálható a
-Slack, a PagerDuty, a Datadog, a belső riasztási szolgáltatások vagy bármely HTTP-fogadó.
+OmniRoute képes HTTP webhookot indítani platformesemények esetén. Használja őket Slack, PagerDuty, Datadog, belső riasztási szolgáltatások vagy bármely HTTP vevő integrálásához.
 
-A diszpécser minden kézbesítést HMAC-SHA256 használatával ír alá, átmeneti
-hibák esetén újrapróbálkozik, webhookonként követi a kézbesítés állapotát, és automatikusan letiltja a
-folyamatosan hibázó végpontokat.
+A diszpécser minden kézbesítést HMAC-SHA256 val ír alá, újrapróbálkozik átmeneti hibákkal, webhookonként követi a kézbesítés állapotát, és automatikusan letiltja a folyamatosan meghibásodó végpontokat.
 
 ## Támogatott események
 
-A `WebhookEvent` típus (`src/lib/webhooks/eventDescriptions.ts`, `src/lib/webhookDispatcher.ts` fogyasztja ) jelenleg nyolc eseményt modellez:
+A `WebhookEvent` típus (`src/lib/webhooks/eventDescriptions.ts`) határozza meg a támogatott eseményeket:
 
 | Esemény                   | Kigyullad, amikor                                                                                                     |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ A `WebhookEvent` típus (`src/lib/webhooks/eventDescriptions.ts`, `src/lib/webho
 | `proxy.pool.exhausted`    | A proxykészlet hatókörének minden tagja félre van állítva                                                             |
 | `provider.reset_redeemed` | A banki visszaállítások automatikus alkalmazása visszaállítási jóváírást vagy a Claude heti munkamenet-visszaállítást |
 | `provider.exhausted`      | Egy szolgáltató minden fiókja lehűl (szolgáltatónként legfeljebb egyszer 10 percenként)                               |
+| `token.refresh_failed`    | A OAuth token frissítése sikertelen a szolgáltatói kapcsolatnál (explicit előfizetés szükséges)                       |
 | `test.ping`               | A teszt végpont által használt szintetikus esemény                                                                    |
 
-Az előfizetések elfogadják a szó szerinti `"*"` minden esemény fogadásához. `events` ben lévő ismeretlen eseményneveket a rendszer figyelmen kívül hagyja a feladáskor.
+Az előfizetések elfogadják `"*"` a normál eseményekre. Adja hozzá `"token.refresh_failed"` kifejezetten OAuth frissítési figyelmeztetések fogadásához, beleértve `"*"` való előfizetést is. A frissítési figyelmeztetések a szolgáltató, a kapcsolat ID és a rögzített `refresh_failed` besorolást hordozzák. A hitelesítő adatok és az upstream hiba részletei nem szerepelnek.
 
 > Megjegyzés: a diszpécser API vezetékes, de egyes nem `test.ping` események termelési hívóhelyei még mindig leszállnak. Ellenőrizze `grep dispatchEvent` hogy megtudja, mely útvonalak hívják meg jelenleg a diszpécsert a kiadásban.
 
-## Architektúra
+## Építészet
 
 ```
-Hívó (kezelő, szolgáltatás, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> szűrés a webhook.events alapján
-    -> minden egyezéshez (párhuzamosan):
-       deliverWebhook(url, payload, secret)
-         hasznos adat összeállítása { event, timestamp, data }
-         törzs aláírása HMAC-SHA256 használatával (ha van secret)
-         POST 10 másodperces időtúllépéssel
-         legfeljebb 3 újrapróbálkozás 5xx / hálózati hiba esetén
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-A diszpécselés a hívó számára „indítsd el és felejtsd el” módon működik: a `Promise.allSettled`
-elnyeli az egyes webhookok hibáit, így egy hibás fogadó nem blokkolhatja a többit.
+A dolgozó a Node.js szerverrel indul, és az újraindítás után folytatja a függőben lévő kézbesítéseket. Minden sorban álló kézbesítés ugyanazt a `X-Webhook-Id` hordozza minden próbálkozáskor. Az újraindítás, miután a vevő elfogadta a kérést, és mielőtt SQLite rögzíti az eredményt, duplikációt okozhat. A vevők használhatják a ID duplikáció megszüntetésére.
 
 ## HMAC-aláírás
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Az ellenőrzést mindig a **nyers** kéréstörzs alapján, bármilyen JSON-feldolgozás előtt kell elvégezni.
 
-## Újrapróbálkozási és hibakezelési szabályzat
+## Újrapróbálkozás és sikertelenség szabályzata
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+A sorban álló kézbesítések a következő házirendet alkalmazzák:
 
-- Próbálkozásonként 10 másodperces időkorlát (`AbortController`).
-- A HTTP 2xx sikeresnek számít.
-- A HTTP 3xx/4xx nem újrapróbálható végleges állapotnak számít — kézbesítettként lesz rögzítve,
-  ahol `success = res.ok`.
-- A HTTP 5xx válaszok és a hálózati hibák esetén exponenciális késleltetéssel történik újrapróbálkozás:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- A `maxRetries` elérése után a kézbesítés sikertelenként lesz rögzítve.
-- Minden kézbesítés frissíti a `last_triggered_at` és `last_status` értékét, valamint vagy visszaállítja,
-  vagy növeli a `failure_count` értékét.
-- Az elosztó minden szétküldés után meghívja a `disableWebhooksWithHighFailures(10)` függvényt,
-  így minden olyan webhook automatikusan letiltásra kerül, amelynél a `failure_count >= 10`.
+- 10 másodperces időtúllépés kísérletenként (`AbortController`).
+- HTTP 2xx sikernek számít.
+- HTTP 4xx és a blokkolt célállomások újrapróbálkozás nélkül sikertelenek. Az átirányításokat minden ugrásnál a kimenő URL őr ellenőrzi.
+- HTTP 5xx és a hálózati hibák exponenciális visszalépéssel próbálkoznak újra: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Négy próbálkozás után a kézbesítés sikertelenként kerül rögzítésre.
+- Minden kézbesítés frissíti `last_triggered_at`, `last_status`, és visszaállítja vagy növeli `failure_count`.
+- A `failure_count >= 10` rendelkező webhook automatikusan letiltásra kerül.
 
 ## Adatbázis
 
-A `webhooks` tábla (`011_webhooks.sql` migráció):
+`webhooks` táblázat (migráció `011_webhooks.sql`):
 
-| Oszlop              | Típus   | Megjegyzések                                             |
-| ------------------- | ------- | -------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                     |
-| `url`               | TEXT    | Cél URL                                                  |
-| `events`            | TEXT    | JSON-tömb; alapértelmezett értéke `["*"]`                |
-| `secret`            | TEXT    | HMAC-titok (automatikusan generálódik, ha nincs megadva) |
-| `enabled`           | INT     | 0/1; alapértelmezett értéke 1                            |
-| `description`       | TEXT    | Opcionális, emberek számára olvasható címke              |
-| `created_at`        | TEXT    | `datetime('now')`                                        |
-| `last_triggered_at` | TEXT    | Minden kézbesítési kísérletkor frissül                   |
-| `last_status`       | INT     | Az utolsó kísérlet HTTP-állapota (0 = hálózati hiba)     |
-| `failure_count`     | INT     | Siker esetén 0-ra áll vissza, hiba esetén +1             |
+| Oszlop              | Írja be | Megjegyzések                                              |
+| ------------------- | ------- | --------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                      |
+| `url`               | TEXT    | Úticél URL                                                |
+| `events`            | TEXT    | JSON tömb; alapértelmezett `["*"]`                        |
+| `secret`            | TEXT    | HMAC secret (automatikusan generálva, ha nincs megadva)   |
+| `enabled`           | INT     | 0/1; alapértelmezés szerint 1                             |
+| `description`       | TEXT    | Opcionális emberi címke                                   |
+| `created_at`        | TEXT    | `datetime('now')`                                         |
+| `last_triggered_at` | TEXT    | Minden kézbesítési kísérletnél frissítve                  |
+| `last_status`       | INT     | az utolsó kísérlet HTTP állapota (0 = hálózat)            |
+| `failure_count`     | INT     | Siker esetén 0-ra, sikertelenség esetén + 1-re áll vissza |
 
-A kézbesítési előzmények a külön erre szolgáló `webhook_deliveries` táblában maradnak meg
-(`069_webhook_deliveries.sql` migráció, minden próbálkozáskor a
-`src/lib/db/webhookDeliveries.ts::insertDelivery` írja), a `webhooks` sor összesített
-számlálói mellett. A típusmetaadatokat (Slack / Discord /
-Telegram / egyéni hasznosadat-átalakítók) a `070_webhooks_kind_metadata.sql` adta hozzá.
+A kézbesítési előzmények megmaradnak a dedikált `webhook_deliveries` táblázatban (migrációs `069_webhook_deliveries.sql`), amikor a kézbesítés eléri a végső eredményt, a `webhooks` sorban lévő összesített számlálókon kívül. A `webhook_delivery_queue` tábla a függőben lévő hasznos terheket, a kísérletek számát és az újrapróbálkozási ütemezéseket tárolja a befejezésig. A fajtájú metaadatokat (Slack / Discord / Telegram / egyéni hasznos transzformátorok) a `070_webhooks_kind_metadata.sql` adta hozzá.
 
 ## REST API
 

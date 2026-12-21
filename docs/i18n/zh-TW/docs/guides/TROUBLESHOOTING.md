@@ -96,52 +96,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## npm install-scripts 遭封鎖警告（全域安裝）
+## npm install-scripts 阻止警告（全域安裝）
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-執行 `npm install -g omniroute` 時，較新版本的 npm（v11+ 和 v12+）預設會封鎖套件生命週期指令碼，並顯示 install-scripts 警告：
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### 可以忽略此警告嗎？
-
-**部分可以，但不建議在不執行指令碼的情況下運作。** OmniRoute 包含完善的後備機制：如果無法從獨立套件載入原生 `better-sqlite3` 繫結，應用程式會改用 `node:sqlite` 或 `sql.js` 等替代驅動程式（請參閱 [SQLite 執行階段解析](../ops/SQLITE_RUNTIME.md)）。伺服器仍會啟動，但使用 `sql.js` 這類 WASM 後備方案時，將停用 SQLite WAL（預寫式記錄）模式，並增加記憶體與磁碟同步的額外負擔。
-
-### 實際需要哪些指令碼？
-
-並非所有遭封鎖的指令碼都是執行 OmniRoute 所必需的：
-
-- **必要（`omniroute`、`better-sqlite3`）：** OmniRoute 從 Next.js 獨立應用程式套件（`dist/`）執行。安裝期間，npm 會下載或編譯頂層 `node_modules/better-sqlite3/` 中主機專用的原生 SQLite 驅動程式。接著，OmniRoute 的 `postinstall` 指令碼（`scripts/build/postinstall.mjs`）會驗證這些主機專用二進位檔，並將其複製到 `dist/node_modules/`，讓獨立伺服器可以存取。如果 `omniroute` 的 postinstall 指令碼遭到封鎖，就會略過此複製步驟。
-- **選用／遞移相依套件（`keytar`、`@parcel/watcher`、`@swc/core`、`protobufjs`、`esbuild`）：** 這些是建置輔助工具、檔案監看工具或系統鑰匙圈公用程式。允許其執行可避免建置警告，但核心路由功能並不需要它們。
-- **排除（`onnxruntime-node`）：** 這是用於本機 AI 嵌入的選用相依套件，OmniRoute 執行時**不需要**它。其 postinstall 指令碼會從 NuGet 下載約 300MB 的 CUDA 資產；除非您明確打算在支援的硬體上使用本機 ONNX 加速，否則請勿將其加入允許清單。
-
-### 建議的修正方式
-
-若要在全域安裝期間允許執行必要的安裝指令碼並消除警告，請為 OmniRoute 及其原生相依套件傳入 `--allow-scripts`：
+較新的 npm 版本可以警告阻塞的依賴項掛鉤。安裝時啟用平台選項並阻止生命週期掛鉤。
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-或者，若要針對您使用者帳戶中的所有全域安裝永久設定此選項：
+診斷輸出中的`better-sqlite3.serverReady`報告伺服器是否可以從 npm install 載入`better-sqlite3` 、開啟`:memory:`並完成查詢。發布的包解決了消費者`node_modules`的依賴關係。匹配的 wreq 綁定作為平台可選。
+
+### 系統鑰匙圈中的現有憑證
+
+如果您已將鑰匙圈用於CLI憑證，請在使用這些上下文之前準備已安裝的`keytar@7.9.0`綁定：
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### 驗證您的安裝
-
-安裝後，請執行內建的診斷工具，以確保原生繫結與執行階段環境皆運作正常：
+這種顯式相容性操作可以在 npm 的套件完整性檢查之外從GitHub取得 keytar 的預先建置。如果預先建置不可用，keytar 掛鉤可以使用本機工具鏈。在 npm 12 上，您可以在全域安裝期間選擇僅使用經過審核的版本。
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### 可選的ONNX CPU運行時
+
+ONNX軟體包包含其CPU二進位。在啟用生命週期的較舊 npm 版本上， Linux x64 ONNX掛鉤可以嘗試從NuGet下載CUDA 。如果掛鉤失敗，npm 可以刪除該可選依賴鏈。使用`--ignore-scripts --include=optional`重新安裝以使用打包的CPU運行時。如果您需要在舊生命週期處於活動狀態的情況下進行測試，請在執行 npm 之前設定環境變數`ONNXRUNTIME_NODE_INSTALL=skip` 。
+
+ONNX Runtime 1.30.0 具有針對 x64 和 arm64 上的Linux glibc 和Windows CPU綁定，以及針對 arm64 上的macOS綁定。 Intel macOS、 Linux musl 和Android/Termux不在CPU二進位集之外。如果其可選運轉時不可用， LLMLingua壓縮將無法開啟。核心伺服器和wreq可以獨立運作。
+
+### 從來源結帳
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+預設情況下，簽出會阻止生命週期掛鉤。 `setup:dev`準備經過審查的開發工具，驗證本機依賴項，從`.env.example`同步`.env`並安裝 Git 掛鉤。
 
 ---
 
@@ -185,134 +180,107 @@ npx playwright install chromium
 
 ---
 
-## 防毒軟體誤判
+## 防毒誤報
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG 以 `MD:HttpRequest-inf[Susp]` 隔離 `README.md`
+### Avast/AVG檢疫`README.md`與`MD:HttpRequest-inf[Susp]`
 
-**這是誤判。沒有任何檔案受到感染，也不需要採取任何動作。**
+**這是誤報。沒有任何內容被感染，並且無需採取任何操作。**
 
-Avast 和 AVG 會執行一項啟發式檢測，將包含大量看似 HTTP 請求連結的純文字/Markdown 檔案標記出來。OmniRoute 的 `README.md` 包含在 npm 套件中（它列於 `package.json` → `files`），因此進行全域安裝時，該檔案會位於 `node_modules/omniroute/README.md`，而且其中包含約 15 個 `http://localhost:20128/...` 範例（MCP HTTP/SSE 端點、A2A `.well-known` URL，以及 `curl` 程式碼片段）。如此高的連結密度足以觸發該啟發式檢測。
+Avast 和AVG運行啟發式方法，標記包含許多 HTTP 請求連結的plain-text/Markdown檔案。 OmniRoute的`README.md`包含在 npm 套件中（它在`package.json` → `files`中列出），因此它在全域安裝—時位於`node_modules/omniroute/README.md`處，並且包含~ 15 個`http://localhost:20128/...`範例（ MCP HTTP/SSE端點、 A2A `.well-known` URL和`curl`片段）。此鏈結密度足以觸發啟發式。
 
-如果這個問題最近才開始出現：檔案的性質並未改變。README 擴充了端點表格（新增了 MCP HTTP + SSE + A2A）以及更多 `curl` 範例，使其超過了觸發門檻。
+如果這只是最近才開始：文件沒有實質變化。 README擴大了其端點表（添加了MCP HTTP + SSE + A2A ）和更多`curl`範例，這將其推過了閾值。
 
-此檔案只是靜態文件，完全不含任何可執行內容。您可以放心地將它從隔離區還原。
+該文件是惰性文件，可執行內容為零。您可以安全地將其從隔離區復原。
 
-**處理方式：**
+**怎麼辦：**
 
-1. **停止通知** — 在防毒軟體中排除安裝目錄（Avast：設定 → 例外），加入您的全域 `node_modules` 路徑及/或 OmniRoute 資料目錄（`~/.omniroute/`）。
-2. **回報誤判** — <https://www.avast.com/false-positive-file-form.php>，並附上遭隔離的 `README.md`。這才是對所有人都有幫助的解決方式，因為問題在於提供者的啟發式檢測對文字檔反應過度。
+1. **停止通知**—排除防毒軟體中的安裝目錄（Avast：設定→例外），新增全域`node_modules`路徑and/or OmniRoute資料目錄 (`~/.omniroute/`)。
+2. **報告誤報**— <https://www.avast.com/false-positive-file-form.php>，附加隔離的`README.md`。這是對每個人都有幫助的修復，因為這是提供者對文字檔案的啟發式反應過度。
 
-**為什麼我們不從自身這一側「修正」問題：**所有範例都是 `http://localhost`，而 localhost 若沒有自簽憑證所帶來的麻煩，就無法使用 `https`。為了規避單一提供者的啟發式檢測而竄改文件，等於為了迎合掃描器的錯誤而損害所有讀者的使用體驗。
+**為什麼我們不「解決」這個問題：**這些範例都是`http://localhost`，如果沒有自簽章憑證摩擦， localhost 就不能是`https` 。為了躲避某個提供者的啟發而修改文件會傷害每個讀者以滿足掃描器錯誤。
 
-### Kaspersky 將桌面應用程式標記為 `PDM:Trojan.Win32.Generic`
+### 卡巴斯基將桌面應用程式標記為`PDM:Trojan.Win32.Generic`
 
-**這是行為啟發式檢測造成的誤判。沒有任何檔案受到感染。** Kaspersky 的 `PDM:` 前綴表示判定來自其主動防禦模組（System Watcher）；該模組會根據安裝程式的實際_行為_進行判斷，而非比對已知惡意軟體。觸發時，Kaspersky 會「復原」整個安裝程序，刪除它先前已寫入的檔案，因此最終會導致應用程式損壞或遺失。
+**這是行為啟發法的誤報。什麼都沒有被感染。**卡巴斯基的`PDM:`前綴意味著判決來自其主動防禦模組（系統觀察器），該模組判斷安裝程式的行為，而不是將其與已知的惡意軟體進行匹配。當它啟動時，卡巴斯基「回滾」整個安裝—刪除它已經寫入—文件，因此應用程式最終會損壞或遺失。
 
-它標記的檔案是桌面應用程式所封裝、已宣告之開放原始碼相依套件的標準組成部分，例如：
+它標記的檔案是與桌面應用程式捆綁在一起的聲明的開源依賴項的庫存部分，例如：
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` 和
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev)，用於應用程式內提供者登入和瀏覽器支援聊天功能的瀏覽器自動化程式庫。
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — 固定版本的 `wreq-js` 原生繫結，用於在採用網頁 Cookie 的提供者上執行帶有瀏覽器指紋的 HTTP 請求（`<arch>` 為 `x64` 或 `arm64`）。
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`和`workerProcessEntry.js` — [Playwright](https://playwright.dev) ，用於應用內部提供者登入和瀏覽器支援的聊天的瀏覽器自動化庫。
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` —固定的`wreq-js`本機綁定，用於 Web cookie 提供者上的瀏覽器指紋HTTP （`<arch>`是`x64`或`arm64`）。
 
-**觸發原因：**Windows 安裝程式**尚未經過程式碼簽署**，因此未簽署的 NSIS 安裝程式信譽為零，行為啟發式檢測會以最高強度執行。再加上封裝的原生 DLL，以及寫入 `%LOCALAPPDATA%\Programs\OmniRoute` 下的數百個 `.js` 檔案（包括 Next.js 獨立建置所產生、名稱帶有雜湊值後綴的套件目錄），這些因素已足以觸發啟發式檢測。我們已規劃進行程式碼簽署；在完成之前，新版本仍可能重複發生此問題。
+**為什麼會火：** Windows安裝程式是**尚未進行程式碼簽名**，因此未簽署的NSIS安裝程式的聲譽為零，且行為啟發法以最大攻擊性運作。結合捆綁的本機DLL和在`%LOCALAPPDATA%\Programs\OmniRoute`下編寫的數百個`.js`檔案（包括來自Next.js獨立建構的雜湊後綴的套件目錄），這足以觸發啟發式。已計劃進行程式碼簽名；在它落地之前，新版本可能會重複這一點。
 
-**處理方式：**
+**怎麼辦：**
 
-1. **先驗證您下載的檔案**（排除檔案遭竄改的可能性）。每個版本都會發布 `latest.yml`，其中的 `sha512` 欄位（base64）涵蓋 `OmniRoute.Setup.<version>.exe` 安裝程式。在 PowerShell 中，於包含安裝程式的資料夾執行：
+1. **首先驗證您的下載**（排除文件被竄改的情況）。每個版本都會發布`latest.yml`，其`sha512`欄位（base64）涵蓋`OmniRoute.Setup.<version>.exe`安裝程式。在PowerShell中，從包含安裝程式的資料夾：
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   輸出必須與 `latest.yml` → `sha512` 相符。如果不相符，請刪除該檔案，並僅從 [GitHub 發行頁面](https://github.com/diegosouzapw/OmniRoute/releases)重新下載。
-2. **還原 + 排除** — 從隔離區還原遭復原的項目，並為 `%LOCALAPPDATA%\Programs\OmniRoute` 新增排除項目（Kaspersky → 設定 → 威脅與排除項目），然後重新安裝。
-3. **回報誤判** — <https://opentip.kaspersky.com/>。使用者提交的誤判回報確實能加快加入允許清單的速度。
+   輸出必須匹配`latest.yml` → `sha512`。如果沒有，請刪除該檔案並僅從[GitHub發布頁面](https://github.com/cheaper-inference/OmniRoute/releases)重新下載。
+2. **恢復+排除**—從隔離區恢復回滾的項目並加入`%LOCALAPPDATA%\Programs\OmniRoute`的排除項（Kaspersky →設定→威脅和排除項），然後重新安裝。
+3. **報告誤報**— <https://opentip.kaspersky.com/>。用戶提交的FP報告真正加快了白名單的速度。
 
 ---
 
-## Node.js 相容性
+## Node.js
 
 <a name="nodejs-compatibility"></a>
 
-### 登入頁面當機或顯示「Module self-registration」錯誤
+### 登入頁面當機或顯示「模組自註冊」錯誤
 
-**原因：** 您執行的 Node.js 版本不符合 OmniRoute 核准的安全執行環境最低版本要求。最常見的情況是執行較舊的 Node 22 或 24 修補版本，低於 OmniRoute 要求的安全修補最低版本。
+**原因：**您正在OmniRoute批准的安全運行時平台之外運行Node.js版本。最常見的情況是運行較舊的 Node 22 或 24 補丁級別，該級別低於OmniRoute所需的補丁安全底線。
 
 **症狀：**
 
 - 登入頁面顯示空白畫面或伺服器錯誤
-- 主控台顯示 `Error: Module did not self-register` 或類似的原生繫結錯誤
-- 如果執行環境不符合支援的安全性政策，登入頁面會顯示包含您 Node 版本的**橘色警告橫幅**
+- 控制台顯示`Error: Module did not self-register`或類似的本機綁定錯誤
+- 登入頁面顯示一個**橙色警告橫幅**如果執行時間超出支援的安全性策略，請使用您的 Node 版本
 
-**修正方式：**
+**使固定：**
 
-1. 安裝受支援的 Node.js LTS 版本（建議：Node.js 24.x）：
+1. 安裝支援的Node.js LTS版本（建議： Node.js 24.x）：
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. 驗證您的版本：`node --version` 應在 24.x LTS 系列中顯示 `v24.0.0` 或更新版本
-3. 重新安裝 OmniRoute：`npm install -g omniroute`
-4. 重新啟動：`omniroute`
+2. 驗證您的版本： `node --version`應在 24.x LTS行上顯示`v24.0.0`或更新版本
+3. 重新安裝OmniRoute: `npm install -g omniroute`
+4. 重新啟動： `omniroute`
 
-> **受支援的安全版本：** `>=22.22.2 <23` 或 `>=24.0.0 <27`。完整支援 Node.js 24.x LTS (Krypton) 和 Node.js 26。
+> **支援的安全版本：** `>=22.22.2 <23`或`>=24.0.0 <27`。完全支援Node.js 24.x LTS (Krypton) 和Node.js 26。
 
-### npm v11+：未安裝 `better-sqlite3`（Cannot find module）
+### npm v11 +： `better-sqlite3`未安裝（找不到模組）
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**原因：** npm v11（隨 Node.js 24+ 提供）預設會封鎖選用相依套件的安裝指令碼。由於 `better-sqlite3` 列在 `optionalDependencies` 中，且需要進行原生編譯（`node-gyp rebuild`），npm 會在不顯示訊息的情況下略過它。
+如果安裝省略可選依賴項，則可能會遺失可選套件。 `better-sqlite3`套件中提供了適用於支援的平台和架構的可用預建。
 
-**症狀：**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- 伺服器啟動時因 `Cannot find module 'better-sqlite3'` 而當機
-- `ls node_modules/better-sqlite3` 顯示「No such file or directory」
-- `npm ls better-sqlite3` 顯示 `(empty)`
+如果安裝了預期的套件並且其本機查詢失敗，請停止伺服器並執行`omniroute runtime repair`。這將在已安裝的SQLite套件中運行經過審查的來源建置並檢查產生的綁定。來源建置需要對該套件、C ++工具鍊和Node.js標頭的寫入存取權限。在 Termux 上，在請求修復之前安裝本機建置工具 (`pkg install python clang make`)。
 
-**修正方式：**
+OmniRoute可以回退到其他可用的SQLite驅動程式。請參閱[SQLite運行時解析度](../ops/SQLITE_RUNTIME.md)以了解後備順序。
 
-1. 核准安裝指令碼並重新安裝：
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. 或手動安裝預先建置的套件：
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. 驗證其能否正常運作：`node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS：`dlopen` /「slice is not valid mach-o file」
+### macOS: `dlopen` /“切片不是有效的 mach-o 檔案”
 
 <a name="macos-native-module-rebuild"></a>
 
-**原因：** 全域執行 `npm install -g omniroute` 後，套件內的 `better-sqlite3` 原生二進位檔可能是針對與本機執行環境不同的架構或 Node.js ABI 所編譯。當預先建置的二進位檔與您的環境不相符時，這種情況在 macOS（包括 Apple Silicon 和 Intel）上很常見。
-
-**症狀：**
-
-- 伺服器啟動時立即因 `dlopen` 錯誤而失敗
-- 錯誤包含 `slice is not valid mach-o file`
-- 完整範例：
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**修正方式 — 針對您的本機環境重新建置（不需要降級 Node.js）：**
+來自不同CPU架構的綁定可能會因`slice is not valid mach-o file`而失敗。使用相同的Node.js架構進行安裝和服務。在 Apple Silicon 上，重新安裝前檢查`process.arch` 。
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **注意：** 這會根據您的本機 Node.js 版本和 CPU 架構重新編譯原生繫結，從而解決二進位檔不相符的問題。官方支援的執行環境範圍為 **`>=22.22.2 <23` 或 `>=24.0.0 <27`**（`src/shared/utils/nodeRuntimeSupport.ts` 中的 `SUPPORTED_NODE_RANGE`，並與 `package.json` 的 `engines` 欄位保持一致）。完整支援 Node.js 24.x LTS (Krypton) 和 Node.js 26 搭配 `better-sqlite3` v12.x。
+如果預期的SQLite套件存在且綁定仍然無法查詢，請安裝 Xcode 命令列工具並執行`omniroute runtime repair`。
 
 ---
 
@@ -832,10 +800,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## 仍然卡住？
+## 還卡住了嗎？
 
-- **GitHub Issues**：[github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **架構**：如需內部詳細資訊，請參閱 [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API 參考文件**：如需所有端點的資訊，請參閱 [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **健康狀態儀表板**：前往 **Dashboard → Health** 查看即時系統狀態
-- **轉譯器**：使用 **Dashboard → Translator** 偵錯格式問題
+- **GitHub問題**： [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **建築學**：內部詳情請見[`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
+- **API參考**：查看[`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)所有端點
+- **健康儀表板**： 查看**儀表板→健康**即時系統狀態
+- **翻譯者**： 使用**儀表板→翻譯器**調試格式問題

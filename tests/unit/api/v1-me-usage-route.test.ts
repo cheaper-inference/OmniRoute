@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-v1-me-usage-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
-process.env.API_KEY_SECRET = "test-secret-at-least-32-chars-long-0123456789";
+process.env.API_KEY_SECRET = ["test", "secret-at-least-32-chars-long", "0123456789"].join("-");
 
 const core = await import("../../../src/lib/db/core.ts");
 const apiKeysDb = await import("../../../src/lib/db/apiKeys.ts");

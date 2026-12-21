@@ -12,54 +12,53 @@ OmniRoute ni awọn ọna isọdọtun mẹta pato ṣugbọn ti o ni ibatan. �
 
 > **Precedence Env-vs-dasibodu fun resilience toggles.** Ijade-in resilience yipada awọn irugbin lati agbegbe — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — nikan pese _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean kan duro ni `resilienceSettings` (Dashboard →** Eto → Resilience** / `PATCH /api/resilience`, ti a fipamọ sinu `key_value`) bori lori iye env: deede (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) ntọju boolean ti o fipamọ nigbakugba ti ọkan wa. Ṣiṣeto iru env var si `true` lori imuṣiṣẹ nibiti dasibodu ti fipamọ tẹlẹ `false` nitorinaa ko yipada ohunkohun — yi iyipada sinu** Eto → Resilience** (tabi ko awọn ti o ti fipamọ aaye) dipo.
 
-## 1. Circuit Breaker Olùpèsè
+## 1. Olupese Circuit Fifọ
 
-**Àyíká:** gbogbo olùpèsè (f.i., `glm`, `openai`, `anthropic`).
+**Ààlà:** gbogbo olupese (fun apẹẹrẹ, `glm`, `openai`, `anthropic`).
 
-**Ète:** dáwọ́ rírán ìrìnàjò sí olùpèsè kan tí ó ń kùnà lẹ́ẹ̀kẹẹsì ní ipele upstream/iṣẹ́.
+**Idi:** dẹkun fifiranṣẹ ijabọ si olupese ti o kuna leralera ni ipele upstream/service.
 
-**Ìmúṣẹ̀:**
+**imuse:**
 
-- Kíláàsì mọ́lẹ̀: `src/shared/utils/circuitBreaker.ts`
-- Ìsopọ̀: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API ipò: `GET /api/monitoring/health`
-- API àtúnṣètò: `POST /api/resilience/reset`
-- Àwọn akópọ̀ (wrappers): `open-sse/services/accountFallback.ts`
-- Tábìlì DB: `domain_circuit_breakers`
+- Kilasi koko: `src/shared/utils/circuitBreaker.ts`
+- Sisọ: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Ipo API: `GET /api/monitoring/health`
+- Tun API: `POST /api/resilience/reset`
+- Awọn ohun elo: `open-sse/services/accountFallback.ts`
+- DB tabili: `domain_circuit_breakers`
 
-**Àwọn ipò:**
+**Awọn ipinlẹ:**
 
-- `CLOSED` — ìrìnàjò déédéé jẹ́ gígàyọ̀
-- `DEGRADED` — ìrìnàjò ṣì jẹ́ gígàyọ̀, ṣùgbọ́n a ń tọ́pa àwọn ikùnà olùpèsè tó ti pọ̀ sí i; ó máa padà sí `CLOSED` lẹ́yìn àwọn àṣeyọrí tó tó, lórí ìdánwò ìsopọ̀ tó péye, tàbí lẹ́yìn ìdídí `OPEN` tí ó pẹ́ jù lọ fún irú ikùnà gbèyìn (iye `cooldownByKind` rẹ̀, tàbí `resetTimeout` bí kò bá sí, × `maxBackoffMultiplier`, ó kéré jù cooldown kan) láìsí ikùnà tuntun
-- `OPEN` — a ti dí olùpèsè lọ́wọ́ fún ìgbà díẹ̀; combo routing máa ń fò ó kọjá
-- `HALF_OPEN` — àkókò àtúnṣètò ti lọ; ìbéèrè ìṣàkóso (probe) jẹ́ gígàyọ̀
+- `CLOSED` — deede ijabọ laaye
+- `DEGRADED` — ijabọ ṣi gba laaye, ṣugbọn awọn ikuna olupese ti o ga ni a tọpa; pada si `CLOSED` lori awọn aṣeyọri ti o to, lori idanwo asopọ ti o wulo, tabi lẹhin idaduro `OPEN` gigun julọ fun iru ikuna ti o kẹhin (iye `cooldownByKind` rẹ, miiran `resetTimeout`, × `maxBackoffMultiplier`, o kere ju itutu kan) laisi ikuna tuntun
+- `OPEN` — olupese dina fun igba die; konbo afisona foo o
+- `HALF_OPEN` — atunto akoko ti kọja; ibere ibere laaye
 
-**Àwọn àtòlábẹ̀rẹ̀ tí a lè ṣàtúnṣe (`open-sse/config/constants.ts`, tí a fi hàn ní Dashboard → Settings → Resilience):**
+**Awọn aiyipada atunto (`open-sse/config/constants.ts`, fara han ni Dashboard → Eto → Resilience):**
 
-| Kíláàsì | Ó di DEGRADED ní | Ó ṣí OPEN ní | Àkókò àtúnṣètò |
-| ------- | ---------------- | ------------ | -------------- |
-| OAuth   | ikùnà 5          | ikùnà 8      | 60s            |
-| API-key | ikùnà 7          | ikùnà 12     | 30s            |
-| Local   | tí a yọ jáde     | ikùnà 2      | 15s            |
+| Kilasi     | Degraded ni | Ṣii ni   | Tun akoko ipari to |
+| ---------- | ----------- | -------- | ------------------ |
+| OAuth      | 5 ikuna     | 8 ikuna  | 60s                |
+| API-bọtini | 7 ikuna     | 12 ikuna | 30-orundun         |
 
-`degradationThreshold` ló ń darí àkókò tí olùpèsè yóò wọ `DEGRADED`; `failureThreshold` ló ń darí àkókò tí yóò ṣí OPEN tí a sì máa fò ó kọjá. A kò tíì fi àwọn profaili olùpèsè Local hàn lórí ojú-ìwé àwọn àtò Resilience ní báyìí.
+`degradationThreshold` n ṣakoso nigbati olupese ba wọ `DEGRADED`; `failureThreshold` ṣakoso nigbati o ṣii ati pe o fo. `PROVIDER_PROFILES.local` (awọn ikuna 2 / 15s) jẹ asọye ni `open-sse/config/constants.ts` ṣugbọn** ko ti firanṣẹ sibẹsibẹ** : `getProviderCategory()` da `oauth` tabi `apikey` nikan pada, nitorinaa awọn olupese agbegbe lo OAuth tabi profaili bọtini API.
 
-**Àwọn kóòdù trip:** àwọn ipò ipele-olùpèsè nìkan `[408, 500, 502, 503, 504]`. MÁ ṢE dá trip fún àwọn àṣìṣe ipele-àkáǹtì (ọ̀pọ̀ jù lọ 401/403/429 — àwọn yẹn jẹ́ ti cooldown tàbí lockout).
+**Awọn koodu irin ajo:** awọn ipo olupese nikan `[408, 500, 502, 503, 504]`. Ṣe irin-ajo NOT fun awọn aṣiṣe ipele-iroyin (julọ 401/403/429 — ti o jẹ ti itutu agbaiye tabi titiipa).
 
-**Ìmúpadàsẹ̀ lazy:** nígbà tí `OPEN` bá parí, `getStatus()`, `canExecute()`, `getRetryAfterMs()` máa ń ṣe àtúnjíṣe ipò náà sí `HALF_OPEN`. Àwọn ìkàwò kanna náà (àti ikùnà tó tẹ̀le) máa ń dín `DEGRADED` tí ó ti pẹ́ padà sí `CLOSED`. Kò sí ìnílò fún timer abẹ́lẹ̀.
+**Lazy recovery:** when `OPEN` expires, `getStatus()`, `canExecute()`, `getRetryAfterMs()` refresh state to `HALF_OPEN`. The same reads (and the next failure) decay a stale `DEGRADED` back to `CLOSED`. No background timer needed.
 
 ---
 
-### Provider Cooldown àgbáyé tí ó jẹ́ ìyàn (opt-in) (window gate)
+### Jade ni agbaye Cooldown Olupese (bode window)
 
-Ipele kẹrin kan, tí ó jẹ́ **ìyàn** (`PROVIDER_COOLDOWN_ENABLED`, àtòlábẹ̀rẹ̀ rẹ̀ jẹ́ **off**), ń tọ́jú ìrántí kọjá-ìbéèrè ti àwọn olùpèsè tí ń kùnà nínú `open-sse/services/providerCooldownTracker.ts`, èyí tí ìyanju àfojúsùn combo ń gbèrò lọ́wọ́, kí àwọn ìbéèrè combo tó tẹ̀le ara wọn lè dáwọ́ rínrìn padà lórí olùpèsè kan tó ṣẹ̀ṣẹ̀ kùnà. Àwọn ẹ̀yọ ipele-olùpèsè ń tẹ̀lé window gate ti `PROVIDER_PROFILES`:
+Ẹkẹrin,** jáde** Layer (`PROVIDER_COOLDOWN_ENABLED`, aiyipada** kuro** ) n tọju iranti ibeere-agbelebu ti awọn olupese ti o kuna ni `open-sse/services/providerCooldownTracker.ts`, ti o ni imọran nipasẹ ipinnu ibi-afẹde konbo nitoribẹẹ awọn ibeere konbo itẹlera da tun rin olupese ti o kan kuna. Awọn titẹ sii ipele olupese ni ọlá fun ẹnu-ọna window `PROVIDER_PROFILES` :
 
-| Profaili | dá trip lẹ́yìn (`providerFailureThreshold`) | nínú (`providerFailureWindowMs`) | ń tutù fún (`providerCooldownMs`) |
-| -------- | -----------------------------------------: | -------------------------------: | --------------------------------: |
-| OAuth    |                                       `10` |                          `15min` |                            `5min` |
-| API key  |                                       `15` |                          `30min` |                           `10min` |
+| Profaili   | awọn irin ajo lẹhin (`providerFailureThreshold`) | inu (`providerFailureWindowMs`) | dara fun (`providerCooldownMs`) |
+| ---------- | -----------------------------------------------: | ------------------------------: | ------------------------------: |
+| OAuth      |                                             `10` |                         `15min` |                          `5min` |
+| bọtini API |                                             `15` |                         `30min` |                         `10min` |
 
-Lábẹ́ ààlà náà, a **kò** ka olùpèsè náà sí ẹni tó ń tutù; àṣeyọrí kan máa ń pa window náà rẹ́. Àwọn ẹ̀yọ ipele-ìsopọ̀ (`provider:connectionId`) máa ń lo backoff exponential ti `minRetryCooldownMs → maxRetryCooldownMs` dípò èyí. Àwọn ìbófinró (overrides): `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Àbò àtúnbòwò (regression guard): `tests/unit/provider-cooldown-window-gate.test.ts`.
+Ni isalẹ ala ti olupese wa** kii ṣe** kà itutu; a aseyori clears awọn window. Awọn titẹ sii ipele-asopọ (`provider:connectionId`) tọju `minRetryCooldownMs → maxRetryCooldownMs` ti o pọju ni ẹhin dipo. Yiyọ: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Oluso ifasẹyin: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Asopọ Cooldown
 
@@ -88,23 +87,31 @@ Lábẹ́ ààlà náà, a **kò** ka olùpèsè náà sí ẹni tó ń tutù; �
 - API-bọtini 429: fẹran `Retry-After` oke / tun ọrọ atunto headers/parseable
 - Pada: `baseCooldownMs * 2 ** failureIndex`
 
-**Olupese tun gbiyanju idaduro.** Oju-iwe alaye olupese ni a** Tun gbiyanju idaduro** yan (Laifọwọyi, 15s to 1h). O fipamọ `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600, nipasẹ `PATCH /api/resilience`). Nigba ti aṣiṣe-iwọn-opin kan ko gbe itọka atunwi ti oke, iye yẹn rọpo ẹhin ti iwọn fun olupese ati tunto `backoffLevel` si 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Iṣaaju fun aṣiṣe-opin oṣuwọn, ti o ga julọ akọkọ: itọka atunwi ti oke, lẹhinna fun-asopọ `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, lẹhinna olupese tun gbiyanju idaduro, lẹhinna env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, lẹhinna ẹhin ti iwọn. Laifọwọyi yọ aaye naa kuro. O kan idi opin-oṣuwọn nikan, awọn ipinlẹ ipari rara.
+**Olupese tun gbiyanju idaduro.** Oju-iwe alaye olupese ni a** Tun gbiyanju idaduro** yan (Laifọwọyi, 15s to 1h). O fipamọ `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600, nipasẹ `PATCH /api/resilience`). Nigba ti aṣiṣe-iwọn-iwọn ko gbejade ko si itọka atunwi ni oke, iye yẹn rọpo ẹhin ti iwọn fun olupese ati tun `backoffLevel` si 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Iṣaaju fun aṣiṣe-opin oṣuwọn, ti o ga julọ akọkọ: itọka atunwi ti oke, lẹhinna fun-asopọ `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, lẹhinna olupese tun gbiyanju idaduro, lẹhinna env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, lẹhinna ẹhin ti iwọn. Laifọwọyi yọ aaye naa kuro. O ni ipa lori idi-iwọn-iwọn nikan, awọn ipinlẹ ipari rara.
 
-**Alatako-ãra-agbo:** ṣe idilọwọ awọn ikuna nigbakanna lati itutu agbaiye ti o pọ ju tabi ilọpo meji `backoffLevel`.
+**Ti abẹnu `Retry-After` aja fun olupese.** `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` iyan kan (odidi, 1-2592000, `PATCH /api/resilience`, ofo nipasẹ aiyipada) de opin idaduro inu NEW kan ti o wa lati oke `Retry-After` akọsori: itutu connection/model ni `checkFallbackError()`, idaduro inu inu kika nipasẹ ṣiṣanwọle ati awọn ọna aṣiṣe ti kii-sisanwọle (`internalRetryAfterMs`), bọtini-ilera da duro dara ati yiyi Codex isalẹ. O pinnu sinu profaili ti o munadoko bi `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Awọn ofin:
 
-**Concurrency-iye 429s ko ba gun awọn backoff akaba.** A `429` ti ara rẹ ṣe ijabọ opin concurrency (“ọpọlọpọ awọn ibeere nigbakanna”, “ipin concurrency”, “ipin ibeere ti o jọra”, GLM `并发数过高`) tumọ si pe akọọlẹ naa ni ilera ṣugbọn o nṣiṣe lọwọ. `checkFallbackError()` da idi `concurrency_limited` pada: kuna lori si asopọ atẹle ni bayi, tutu eyi fun `CONCURRENCY_LIMIT_COOLDOWN_MS` ti o wa titi (1s) tabi itọka atunwi oke, tọju `backoffLevel` yipada, ki o ṣeto `skipProviderBreaker`. Ara ipin ti o han gbangba ṣi bori, nitorinaa ara ti o tun baamu ilana ipin kan duro ni idajo ipin. Iwari: `looksLikeConcurrencyLimit()` ni `src/shared/utils/classify429.ts`; idajo: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` olufọpa) ko yipada o si tun ka `rate_limit` fun awọn ara wọnyi.
+- Awọn idaduro nikan ti o ṣẹda lẹhin ti o ti fipamọ eto naa ni a ti pa; cooldowns tẹlẹ ti o ti fipamọ dopin ni wọn atilẹba akoko.
+- Pẹlu ṣeto aja, `Retry-After` ti wa ni ka muna: rere gbogbo iṣẹju tabi ojo iwaju HTTP ọjọ. `60junk`, `-1`, `0`, `1.5` ati awọn ọjọ ti o ti pari ni a sọnù, ati pe `X-RateLimit-Reset` ti o wulo lẹhinna tun kan pẹlu iye akoko atilẹba rẹ (kii ṣe ifisi rara).
+- Awọn itutu ofin ti o han gbangba, lojoojumọ (TPD), osẹ-sẹsẹ ati awọn ipa ọna ipin, awọn amọran ara/`RetryInfo` ati atunṣe ẹnu-ọna sintetiki tọju awọn akoko ipari tiwọn.
+- `Retry-After` ti a firanṣẹ pada si awọn alabara ko ni fidi nipasẹ eto yii, pẹlu tabi laisi iye kan, ni ṣiṣanwọle ati awọn aṣiṣe ti kii ṣe ṣiṣanwọle bakanna: o duro bi oke ti a firanṣẹ, koko-ọrọ nikan si `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Olupese ti ko ni iye ntọju ihuwasi ti tẹlẹ gangan. Ko si asia ẹya.
+
+**Alatako-ãra-agbo:** ṣe idilọwọ awọn ikuna nigbakanna lati itutu agbaiye ti o pọ ju tabi ti npọsi `backoffLevel` ni ilopo.
+
+**Concurrency-iye 429s ko gun oke ẹhin.** A `429` ti ara rẹ ṣe ijabọ opin concurrency (“ọpọlọpọ awọn ibeere nigbakanna”, “ipin concurrency”, “ipin ibeere ti o jọra”, GLM `并发数过高`) tumọ si pe akọọlẹ naa ni ilera ṣugbọn o nṣiṣe lọwọ. `checkFallbackError()` da idi `concurrency_limited` pada: kuna lori si asopọ atẹle ni bayi, tutu eyi fun `CONCURRENCY_LIMIT_COOLDOWN_MS` ti o wa titi (1s) tabi itọka atunwi oke, tọju `backoffLevel` yipada, ki o ṣeto `skipProviderBreaker`. Ara ipin ti o han gbangba ṣi bori, nitorinaa ara ti o tun baamu ilana ipin kan duro ni idajo ipin. Iwari: `looksLikeConcurrencyLimit()` ni `src/shared/utils/classify429.ts`; idajo: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` olufipa) ko yipada o si tun ka `rate_limit` fun awọn ara wọnyi.
 
 **Awọn ibùso akoonu ṣiṣan ko tutu akọọlẹ naa.** Nigbati iṣọ-itaja akoonu (`open-sse/utils/streamHandler.ts`) fi silẹ lori ṣiṣan ti ko firanṣẹ awoṣe awoṣe ni akoko, `markAccountUnavailable()` ṣe igbasilẹ aṣiṣe lori asopọ ṣugbọn ko ṣeto itutu agbaiye: ibùso naa jẹ ti ibeere yẹn, igbagbogbo ironu gigun pẹlu ko si abajade sibẹsibẹ. Awọn oniṣẹ le jade pada pẹlu `resilienceSettings.streamStallCooldown.enabled` (aiyipada `false`).
 
 **Ijade ni ifihan airi fun yiyan iroyin `p2c`.** Igbiyanju kọọkan ti a firanṣẹ ṣe igbasilẹ akoko-si-akọkọ-baiti ati abajade fun asopọ (ati fun awoṣe + asopọ) ni window sẹsẹ iranti: awọn ayẹwo 20 kẹhin laarin awọn iṣẹju 15 (`open-sse/services/connectionLatencyTracker.ts`, ti o gbasilẹ lati `safeLogEvents()` ni `src/sse/handlers/chatHelpers.ts`). Nigbati `resilienceSettings.p2cLatency.weight` ba wa loke `0` (iwọn 0-20, aiyipada `0` = pipa), `compareP2CConnections()` ni `src/sse/services/auth.ts` ṣe afikun si awọn aaye `weight` si oludije kọọkan ti bata. Idaji ti iyẹn wa lati lairi bi ipin si oludije yiyara (lẹmeji bi o lọra gba idaji kikun) ati idaji lati oṣuwọn aṣiṣe yiyi. Oro naa kan nikan nigbati awọn oludije mejeeji ni o kere ju awọn apẹẹrẹ 3, nitorinaa awọn akọọlẹ tuntun ko ni ijiya, ati pe aja rẹ duro ni isalẹ awọn ijiya-idina ati ipin-ipin. Ko ṣe afikun iyika ti tirẹ: awọn akọọlẹ ti o kuna ni a tun ṣe itọju nipasẹ itutu agbaiye, titiipa ati awọn fẹlẹfẹlẹ fifọ. Ṣeto rẹ pẹlu `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
 
-**Awọn fireemu idi tun bẹrẹ isuna-ipamọ akoonu.** Awoṣe ero le ronu fun awọn iṣẹju ṣaaju ami ami akọkọ ti o han: Claude ṣiṣan awọn fireemu `thinking_delta` eyiti ọrọ ironu le jẹ ofo, ati awọn Idahun API ṣiṣan ohun ero kan lẹhin omiiran. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ṣe idanimọ awọn fireemu wọnyi, ati pe ajafitafita tun bẹrẹ isuna rẹ lori ọkọọkan dipo fagile titan naa. Wọn ko tun jẹ abajade awoṣe, nitorinaa titan ti o pari pẹlu ironu nikan ni a tun royin bi ofo, ati iyipada ti o da ironu duro ati pe o firanṣẹ awọn lilu ọkan nikan tun rin irin ajo naa.
+**Awọn fireemu idi tun bẹrẹ isuna-ipamọ akoonu.** Awoṣe ero le ronu fun awọn iṣẹju ṣaaju ami ami akọkọ ti o han: Claude ṣiṣan awọn fireemu `thinking_delta` eyiti ọrọ ironu le jẹ ofo, ati awọn Idahun API ṣiṣan ohun ero kan lẹhin omiiran. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ṣe idanimọ awọn fireemu wọnyi, ati pe oluṣọ tun bẹrẹ isuna rẹ lori ọkọọkan dipo fagile titan naa. Wọn ko tun jẹ abajade awoṣe, nitorinaa titan ti o pari pẹlu ironu nikan ni a tun royin bi ofo, ati iyipada ti o da ironu duro ati pe o firanṣẹ awọn lilu ọkan nikan tun rin irin ajo naa.
 
-Kiro's alakomeji awọn fireemu `reasoningContentEvent` pẹlu ibuwọlu ti ko ṣofo ṣe itọju iṣẹ ṣiṣe ero yii nipasẹ alaṣẹ bi `reasoning_content` delta ṣofo. Ibuwọlu naa ko firanṣẹ siwaju. Metadata, awọn fireemu ti ko pe ati awọn ibuwọlu ofo ko tun bẹrẹ isuna akoonu; akoko akoko ṣiṣan-ṣiṣẹ ominira ati ifagile alabara si tun lo (`open-sse/executors/kiro/reasoning.ts`).
+Kiro's alakomeji awọn fireemu `reasoningContentEvent` pẹlu ibuwọlu ti ko ṣofo ṣe itọju iṣẹ ṣiṣe ero yii nipasẹ alaṣẹ bi `reasoning_content` delta ṣofo. Ibuwọlu naa ko firanṣẹ siwaju. Metadata, awọn fireemu ti ko pe ati awọn ibuwọlu ofo ko tun bẹrẹ isuna akoonu; akoko isunmọ-sisẹ olominira ati ifagile alabara si tun lo (`open-sse/executors/kiro/reasoning.ts`).
 
 **Awọn ipinlẹ ebute (NOT cooldowns):**
 
-- `banned` — ṣeto nipasẹ awọn idinamọ-Koko / iwari wiwọle-iroyin (wo [BAN_DETECTION](../security/BAN_DETECTION.md) ). Awọn ijusile ibeere fun oke (`request_rejected`, fun apẹẹrẹ Anthropic OAuth 403 “Ibeere ko gba laaye”) ko ṣeto rara: a ka wọn fun asopọ ati awoṣe ki o mu awoṣe yẹn kuro ni yiyi pẹlu itutu agbaiye ti o dagba ni `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), tabi tutu asopọ naa nigbati ko si awoṣe ti a mọ — `open-sse/services/requestRejectedStreak.ts`
+- `banned` — ṣeto nipasẹ awọn idinamọ-Koko/iwadi wiwọle iroyin (wo [BAN_DETECTION](../security/BAN_DETECTION.md) ). Awọn ijusile ibeere fun oke (`request_rejected`, fun apẹẹrẹ Anthropic OAuth 403 “Ibeere ko gba laaye”) ko ṣeto rara: a ka wọn fun asopọ ati awoṣe ki o mu awoṣe yẹn kuro ni yiyi pẹlu itutu agbaiye ti o dagba ni `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), tabi tutu asopọ naa nigbati ko si awoṣe ti a mọ — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (awọn iyipada si ebute lẹhin igbati awọn atunbere ti o ni opin — `EXPIRED_RETRY_MAX = 3` pẹlu iṣipopada ipari — nitorinaa awọn aṣiṣe OAuth igba diẹ le ṣe iwosan funrarẹ ṣaaju ki akọọlẹ naa di aṣiṣẹ patapata)
 - `credits_exhausted`
 
@@ -114,7 +121,7 @@ Iwọnyi duro titi awọn iwe-ẹri yoo fi yipada tabi oniṣẹ ẹrọ tun w�
 
 ### ogiri lilo Claude OAuth : isale-ilaju ona + igba-ipin atunto
 
-**Ààlà:** ọkan Claude alabapin (OAuth) asopọ. Awọn ẹya mejeeji jẹ** ijade fun asopọ** (Ṣatunkọ asopọ → Claude apakan → `lowPriorityMode` / `autoLimitReset` ni `providerSpecificData`, mejeeji aiyipada ni pipa) ati digi Claude koodu `/low-priority` ati awọn pipaṣẹ `/limit-reset` (adehun waya ti a gba lati koodu Claude 2.1.263).
+**Ààlà:** asopọ Claude kan (OAuth) asopọ. Awọn ẹya mejeeji jẹ** ijade fun asopọ** (Ṣatunkọ asopọ → Claude apakan → `lowPriorityMode` / `autoLimitReset` ni `providerSpecificData`, mejeeji aiyipada ni pipa) ati digi Claude koodu `/low-priority` ati awọn pipaṣẹ `/limit-reset` (adehun waya ti a gba lati koodu Claude 2.1.263).
 
 **imuse:**
 
@@ -144,7 +151,7 @@ Awọn oluso ipadasẹhin: `tests/unit/claude-low-priority-mode.test.ts`, `tests
 
 **Ààlà:** Codex ati ṣiṣe alabapin Claude (OAuth) awọn isopọ.** Jade wọle** : eto `bankedResetAutoApply` wa ni pipa ati ni ipo `dry-run` nipasẹ aiyipada (Eto → AI → Awọn atunto ile-ifowo-laifọwọyi).
 
-**Idi:** na awọn atunto banki lori ara wọn nigbati akọọlẹ kan ba de odi lilo, dipo iduro fun oniṣẹ kan lati tẹ “Rapada” lori oju-iwe Awọn opin Olupese.
+**Idi:** na awọn atunto banki lori ara wọn nigbati akọọlẹ kan ba de odi lilo, dipo iduro fun oniṣẹ kan lati tẹ “Ràpada” lori oju-iwe Awọn opin Olupese.
 
 | Iru kirẹditi (`creditTypes`) | Ohun ti a rà                                    | Ibi ti o nṣiṣẹ                                           |
 | ---------------------------- | ----------------------------------------------- | -------------------------------------------------------- |
@@ -168,7 +175,7 @@ Awọn oluso ipadasẹhin: `tests/unit/claude-low-priority-mode.test.ts`, `tests
 4. Nfa: `session` olodi tabi ferese `weekly` (ka lati `getQuotaWindowStatus().reachedThreshold`, kii ṣe `isAccountQuotaExhausted()`, eyiti o ṣe ijabọ akọọlẹ kan nikan pẹlu gbogbo window ti o lo), tabi kirẹditi ti o pari laarin `expiringCreditHours` (24) lori akọọlẹ ti o ti lo o kere ju `expiringCreditMinUsedPercent` (50).
 5. Ẹṣọ atunto Adayeba: foo nigbati window olodi 5-wakati tunto laarin `sessionResetGuardMinutes` (90), tabi ferese olosẹ osẹ laarin `weeklyResetGuardHours` (12).
 6. Ilẹ-ilẹ ọsẹ-ọsẹ: foo atunṣe wakati marun-un nigbati o ku ni ọsẹ kan wa labẹ `weeklyFloorPercent` (10).
-7. ipo `last-resort` : foo nigba ti iroyin inu-opin miiran ti olupese kanna ni o kere ju `poolHeadroomPercent` (10) osi ni awọn ferese mejeeji. Ipari-kirẹditi okunfa fori yi.
+7. ipo `last-resort` : foo nigba ti iroyin inu-opin miiran ti olupese kanna ni o kere ju `poolHeadroomPercent` (10) osi ni awọn window mejeeji. Ipari-kirẹditi okunfa fori yi.
 8. `dry-run` ṣe igbasilẹ ọna kan ko si ra ohunkohun pada; `last-resort` ati `eager` irapada.
 
 Awọn data ipin ti o padanu ko ṣii irapada kan: akoko atunto aimọ tabi awọn fo lilo ọsẹ.
@@ -189,9 +196,10 @@ Awọn oluso ipadasẹhin: `tests/unit/banked-reset-policy.test.ts`, `tests/unit
 
 - TTL ipinnu: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Awọn pinni tuntun: `fill-first`, `priority` ati `cost-optimized` pin igba tuntun si akọọlẹ ti o yẹ fun akọkọ ni aṣẹ pataki (fifo awọn akọọlẹ ni fila concurrency wọn), nitorinaa awọn pataki kekere duro ikuna-nikan. Awọn ilana akọọlẹ miiran pin si akọọlẹ ti a lo laipẹ (`startsNewSessionsOnLru()`).
 - Iyọkuro akọsori (jeneriki, olupese eyikeyi): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabili PIN ti o tẹsiwaju: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Eto: `sessionAffinityTtlMs` ( TTL agbaye ni ms, `0` alaabo) — `src/lib/db/settings.ts`. Ti a tunrukọ lati Codex-only `codexSessionAffinityTtlMs` nipasẹ iṣilọ `124_generic_session_affinity_ttl.sql`, eyiti o gbejade eyikeyi Codex TTL ti a ti tunto tẹlẹ bi aiyipada tuntun.
+- Eto: `sessionAffinityTtlMs` ( TTL agbaye ni ms, `0` alaabo) — `src/lib/db/settings.ts`. Ti a tunrukọ lati Codex-nikan `codexSessionAffinityTtlMs` nipasẹ iṣilọ `124_generic_session_affinity_ttl.sql`, eyiti o gbejade Codex TTL ti a ti tunto tẹlẹ bi aiyipada tuntun.
 
 Ṣaaju ki o to #7274, `resolveSessionAffinityTtlMs()` hard-bailed to `0` fun gbogbo olupese ayafi `codex`, ki awọn TTL eto (ati awọn igba afori) ko ni ipa nibikibi ohun miiran tilẹ awọn pinning siseto ati akọsori isediwon wà tẹlẹ olupese-agnostic. Atunṣe naa yọ kuro ni kutukutu-pada; TTL ni bayi kan ni iṣọkan si gbogbo olupese ni kete ti ṣeto agbaye loke `0`.
 
@@ -212,7 +220,7 @@ Ti ipa-ọna lasan ba ni awọn oludije ti iṣakoso ti o yẹ ṣugbọn gbogbo
 Awọn ọna ṣiṣe ti o jọmọ wa lọtọ:
 
 - Ibugbe igba OAuth jẹ ilana-pinpin asọ ti agbegbe fun awọn akọọlẹ OAuth.
-- Semaphores akọọlẹ funni ni awọn iyọọda ibeere-concurrency ati pari nigbati ibeere kan ba pari.
+- Semaphores akọọlẹ funni ni awọn iyọọda ibeere-concurrency ati ipari nigbati ibeere kan ba pari.
 - Awọn iyalo igba iṣakoso iyasọtọ jẹ ohun ini igbesi aye ti o tọ pẹlu odi iran kan.
 
 ---
@@ -741,6 +749,21 @@ reached”) máa ń di `quota_exhausted` nípasẹ̀ quota-text fallback
 
 ---
 
+## Nigbati OmniRoute funrararẹ ko le de ọdọ
+
+Olupese Circuit fifọ, itutu asopọ, ati titiipa awoṣe gbogbo nṣiṣẹ inu ẹnu-ọna. Ti alabara ko ba le de ẹnu-ọna, o gba aṣiṣe asopọ kan. OmniRoute ko le da ikuna yẹn duro. Onibara pinnu boya lati tun gbiyanju ati ifiranṣẹ wo lati ṣafihan.
+
+OmniRoute lọwọlọwọ pese ko si ipadasẹhin-ẹgbẹ alabara ati asọye ko si eto imulo fun rẹ. Ṣe atunto eyikeyi ipa ọna miiran ni alabara tabi ni iwaju ẹnu-ọna.
+
+- `GET /api/health` sọwedowo liveness lai ìfàṣẹsí.
+- `GET /api/health/ping` sọwedowo imurasilẹ, pẹlu boya awọn database idahun.
+- `GET /api/monitoring/health` n fun awọn olupe ti o ni idaniloju ni awotẹlẹ ilera ti o jinlẹ.
+- `omniroute launch <tool>` ṣe iwadii `/api/monitoring/health` ṣaaju ki o to bẹrẹ alabara. O le bẹrẹ ẹnu-ọna agbegbe laifọwọyi. Pẹlu `--no-start`, ẹnu-ọna ti ko le de ọdọ ni abajade `GatewayUnreachable` ati koodu ijade `69`.
+
+Lati ge asopọ alabara kan lati OmniRoute, tẹle [atunto alabara pada](../guides/UNINSTALL.md#revert-client-configuration).
+
+---
+
 ## Ìwádìí Àṣìṣe
 
 - Weighted combo dáhùn `503 all_targets_cooling_down` (`Retry-After` ti ṣètò, `diagnostics.excluded` kó gbogbo target jọ pẹ̀lú `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → a ti ṣètò pool náà ó sì ti sopọ̀, resilience timer kan ni ó yọ gbogbo target kúrò; ìkìlọ̀ `[COMBO] Weighted selection: every target excluded before dispatch — …` náà darúko àwọn ìdí àti àwọn ìṣẹ́jú-àáyà tó kù. `404 no_executable_targets` láti combo kannáà túmọ̀ sí pé kò sí resilience timer kankan tó wà nínú ọ̀rọ̀ náà (kò sí ohun láti ṣe, tàbí gbogbo àkáùntì kùnà ìdánwò ìwàlààyè náà). A kọ́ ọ́ nínú `open-sse/services/combo/pinRecovery.ts` láti àwọn ìyọkúrò tí a kójọpọ̀ nínú `targetResolution.ts`.
@@ -752,94 +775,74 @@ reached”) máa ń di `quota_exhausted` nípasẹ̀ quota-text fallback
 
 ---
 
-## Ipò ìgbàṣiṣe — ìtọ́kasí kíákíá fún agent
+## Timo awoṣe wiwa
 
-> A gbe e kúrò gẹ́gẹ́ bó ṣe rí láti inú `AGENTS.md` → "Resilience Runtime State" (PR #12743) kí
-> ìtọ́nisọ́nà agent lè wà lábẹ́ ìwọ̀n context 40k. Ìwòye kíkéékeré tó kan agent ni ẹ̀yí jẹ́ fún
-> àwọn abala tó wà lókè; àwọn abala onínọ́ńbà ṣì dúró gẹ́gẹ́ bí ìtọ́kasí kíkún.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` wa ni pipa nipasẹ aiyipada ati pe o le muu ṣiṣẹ laisi tun bẹrẹ. O kan si awọn ọna asopọ OpenAI bọtini kan ti o duro, ati awọn asopọ ibaramu pẹlu awọn ipari iwiregbe oke ti o rii daju tabi aaye ipari Awọn idahun. HTTP 404 ti o fojuhan gbọdọ ṣe idanimọ awoṣe gangan ti a firanṣẹ si oke. Awọn ibeere ominira meji laarin awọn wakati 24 jẹrisi isansa fun asopọ yẹn, atunyẹwo, aaye ipari ati awoṣe. Ìmúdájú dopin 30 ọjọ lẹhin akiyesi keji. Idahun aṣeyọri ti a gba fun aaye kanna n ṣalaye rẹ, ati ijẹrisi tabi awọn ayipada ipari ipari fun asopọ imudojuiwọn ni atunyẹwo tuntun. Awọn iwadii tun le ṣayẹwo awoṣe, ati awọn ikuna wọn ko ṣe alabapin si ijẹrisi.
 
-OmniRoute ní ọ̀nà mẹ́ta fún àṣìṣe-ìgbàdíẹ̀ tó jọ ara wọn ṣùgbọ́n tó yàtọ̀. Pa àyíká wọn
-lọ́tọ̀ nígbà tí o bá ń ṣe ìwádìí àṣìṣe ìwà ìtọ́sọ́nà. Wo
-[àwòrán ìfaradà ipele mẹ́ta](../diagrams/exported/resilience-3layers.svg)
-(orísun: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-fún máàpù rírí lẹ́sẹ̀kẹsẹ̀.
+Ipa ọna fo awọn ibi-afẹde timo ati pe o tun le yan asopọ miiran tabi ibi-afẹde konbo. Ti ko ba si ibi-afẹde kan ti o yẹ nitori isansa ti a fọwọsi, iwiregbe taara pada `404 model_not_found`. Ipari naa ko pese `Retry-After` ti nkọju si alabara. Hihan katalogi ati awọn itutu agbaiye lasan ni a ṣakoso ni lọtọ.
 
-### Circuit Breaker Olupese
+## Asoju-akoko ipinle — oluranlowo awọn ọna itọkasi
 
-**Àyíká**: gbogbo olupese, f.a. `glm`, `openai`, `anthropic`.
+> Ti gbe ọrọ-ọrọ kuro lati `AGENTS.md` → "Ipinlẹ asiko asiko Resilience" (PR #12743) nitorinaa itọsọna aṣoju duro labẹ isuna ọrọ ayika 40k. O ti wa ni awọn ti di, oluranlowo-ti nkọju si wiwo ti awọn apakan loke; awọn apakan ti o ni nọmba jẹ itọkasi ni kikun.
 
-**Ète**: dí ṣíṣe traffic ránṣẹ́ sí olupese tó ń kùnà lẹ́ẹ̀mejì ní ipele
-upstream/iṣẹ́, kí olupese kan ṣoṣo tí kò bàjẹ́ má di gbogbo ìbéèrè lọ́ra.
+OmniRoute ni ibatan mẹta ṣugbọn awọn ọna ṣiṣe-ikuna igba diẹ pato. Jeki aaye wọn lọtọ nigbati o n ṣatunṣe ihuwasi afisona. Wo [aworan atọka resilience 3-Layer](../diagrams/exported/resilience-3layers.svg) (orisun: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) fun maapu oju-oju kan.
 
-**Ìmúṣẹ**:
+### Olupese Circuit Fifọ
 
-- Kiláàsì mọlẹ̀: `src/shared/utils/circuitBreaker.ts`
-- Ìsopọ̀ okun ẹ̀nù-ọ̀nà chat/ìgbéṣẹ̀: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API ipò ìgbàṣiṣe: `src/app/api/monitoring/health/route.ts`
-- Àwọn wrapper àpapọ̀: `open-sse/services/accountFallback.ts`
-- Tábìlì ipò tí wọ́n pamọ́: `domain_circuit_breakers`
+**Ààlà** : gbogbo olupese, fun apẹẹrẹ `glm`, `openai`, `anthropic`.
 
-**Àwọn ipò** (4 — `src/shared/utils/circuitBreaker.ts`):
+**Idi** : dẹkun fifiranṣẹ ijabọ si olupese ti o kuna leralera ni ipele upstream/service, nitorinaa olupese kan ti ko ni ilera ko fa fifalẹ gbogbo ibeere.
 
-- `CLOSED`: a gba traffic deédéé láàyè.
-- `DEGRADED`: ààlà ìkìlọ̀-kákákí — àwọn àṣìṣe ti kọja ààlà ìrẹ̀lẹ̀ ṣùgbọ́n kò tíì dé
-  ààlà breaker; traffic ṣì ń rè, àwọn dashboard ń fi ìkìlọ̀ náà hàn. Ìdánwò ìsopọ̀
-  tó péye tàbí window dídákẹ́ láìsí àṣìṣe tuntun máa dá a padà sí `CLOSED`
-  (`docs/architecture/RESILIENCE_GUIDE.md` ló ní window náà).
-- `OPEN`: a dí olupese lọ́wọ́ fún ìgbà díẹ̀; àwọn olùpè máa gba èsì
-  provider-circuit-open tàbí ìtọ́sọ́nà combo á fò sí target mìíràn.
-- `HALF_OPEN`: àkókò reset timeout ti lọ kọja; gba ìbéèrè probe láàyè. Àṣeyọrí máa
-  pa breaker náà, àṣìṣe sì tún ṣí í.
+**imuse** :
 
-**Àwọn àtòwáábáṣe** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, tí a ń lo nípasẹ̀
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` nínú `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` nínú `src/sse/handlers/chatHelpers.ts`). Breaker
-gbogbo-olupese ń ṣiṣẹ́ lórí `circuitBreakerThreshold` / `circuitBreakerReset`:
+- Kilasi koko: `src/shared/utils/circuitBreaker.ts`
+- Wiregbe gate/execution onirin: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Ipo asiko-akoko API: `src/app/api/monitoring/health/route.ts`
+- Pipin wrappers: `open-sse/services/accountFallback.ts`
+- Tabili ipinle ti o duro: `domain_circuit_breakers`
 
-| Profaili |             ń rẹ̀lẹ̀ ní | ń ṣí ní (`circuitBreakerThreshold`) | atúntò (`circuitBreakerReset`) |
-| -------- | --------------------: | ----------------------------------: | -----------------------------: |
-| OAuth    |                   `5` |                                 `8` |                          `60s` |
-| API key  |                   `7` |                                `12` |                          `30s` |
-| Local    | (tí a yọ̀ láti inú rẹ̀) |                                 `2` |                          `15s` |
+**Awọn ipinlẹ** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-`PROVIDER_PROFILES` tún ṣàlàyé `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 ìṣẹ́jú) àti `providerCooldownMs` (5/10/1 ìṣẹ́jú): àwọn
-wọ̀nyí ni wọ́n ń mú **ẹ̀nù-ọ̀nà window ti Provider Cooldown gbogbogbo tó jẹ́ aṣayan
-(opt-in)** ṣiṣẹ́ (`PROVIDER_COOLDOWN_ENABLED`, ó pa gẹ́gẹ́ bí àtòwáábáṣe) — ẹ̀kọ́
-ipele-olupese nínú `open-sse/services/providerCooldownTracker.ts` máa kà sí cooling lẹ́yìn
-àṣìṣe `providerFailureThreshold` nínú `providerFailureWindowMs`, lẹ́yìn náà ó máa
-cool fún `providerCooldownMs`. Wọn KÒ ṣe ààlà breaker tó ń ṣiṣẹ́ lọ́wọ́lọ́wọ́ — má ṣe
-ṣàtúnṣe wọn pẹ̀lú retí ìwà breaker. Gbogbo àtòwáábáṣe lè bori nípasẹ̀
-àwọn env var `OMNIROUTE_PROVIDER_BREAKER_*` àti `OMNIROUTE_CIRCUIT_BREAKER_*`;
-tábìlì ìtọ́kasí tó péye fún ìgbàṣiṣe wà nínú `docs/architecture/RESILIENCE_GUIDE.md`.
+- `CLOSED`: deede ijabọ ti wa ni laaye.
+- `DEGRADED`: awọn ẹgbẹ ikilọ ni kutukutu — awọn ikuna ti rekọja iloro ibajẹ ṣugbọn kii ṣe iloro fifọ sibẹsibẹ; ijabọ ṣi nṣàn, dashboards fihan ikilọ. Idanwo asopọ to wulo tabi ferese idakẹjẹ ti ko si ikuna tuntun da pada si `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` ni ferese naa).
+- `OPEN`: olupese ti dina fun igba diẹ; awọn olupe gba idahun-ṣiṣi-ṣii olupese tabi ipa ọna konbo si ibi-afẹde miiran.
+- `HALF_OPEN`: atunto akoko ti kọja; gba ìbéèrè ibere. Aṣeyọri tilekun fifọ, ikuna ṣi lẹẹkansi.
 
-Àwọn ipò àṣìṣe ipele-olupese nìkan ni ó yẹ kí ó mu breaker olupese ṣiṣẹ́:
+**Awọn aiyipada** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, je nipasẹ `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` ni `src/sse/handlers/chatHelpers.ts`). Olupese fifọ gbogbo nṣiṣẹ lori `circuitBreakerThreshold` / `circuitBreakerReset`:
+
+| Profaili   | degrades ni | ṣii ni (`circuitBreakerThreshold`) | tunto (`circuitBreakerReset`) |
+| ---------- | ----------: | ---------------------------------: | ----------------------------: |
+| OAuth      |         `5` |                                `8` |                         `60s` |
+| bọtini API |         `7` |                               `12` |                         `30s` |
+
+Profaili `local` kan ( awọn ikuna `2` / `15s`) tun wa ni `PROVIDER_PROFILES`, ṣugbọn kii ṣe ti firanṣẹ sinu fifọ: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) nikan gba `oauth` tabi `apikey`, ati `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) da ọkan ninu awọn meji wọnyi pada (awọn olupese ti ko forukọsilẹ gba `apikey`).
+
+`PROVIDER_PROFILES` tun ṣalaye `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) ati `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, nibiti awọn iye agbegbe ti wa ni inert fun idi kanna bi loke: agbara wọnyi ni** ẹnu-bode window ti ijade ni agbaye Olupese Cooldown** (`PROVIDER_COOLDOWN_ENABLED`, aiyipada ni pipa) — titẹsi ipele olupese ni `open-sse/services/providerCooldownTracker.ts` nikan ka bi itutu agbaiye lẹhin awọn ikuna `providerFailureThreshold` inu `providerFailureWindowMs`, ati lẹhinna tutu fun `providerCooldownMs`. Wọn ti wa ni NOT awọn ala fifọ ifiwe — ko tunse wọn nreti ihuwasi fifọ. Gbogbo aiyipada jẹ apọju nipasẹ awọn `OMNIROUTE_PROVIDER_BREAKER_*` ati `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; tabili itọka akoko-akoko n gbe ni `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Awọn ipo ikuna ipele olupese nikan ni o yẹ ki o fa fifọ olupese naa:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Má ṣe mu breaker gbogbo-olupese ṣiṣẹ́ fún àwọn àṣìṣe àkáùntì/kókó/awoṣe deédéé bí ọ̀pọ̀
-jùlọ irú `401`, `403`, tàbí `429`. Àwọn irú náà sábà máa ń jẹ́ ti connection cooldown tàbí
-model lockout. `403` olupese API-key gbogbogbo yẹ kí ó lè gba ìmúpadà àyàfi tí a bá
-ka á sí àṣìṣe olupese/àkáùntì terminal.
+Ma ṣe tẹ gbogbo olupese fifọ fun awọn aṣiṣe account/key/model deede bii ọpọlọpọ awọn ọran `401`, `403`, tabi awọn ọran `429`. Iyẹn nigbagbogbo jẹ ti itutu asopọ tabi titiipa awoṣe. Olupese bọtini API jeneriki `403` yẹ ki o jẹ atunṣe ayafi ti o ba jẹ ipin bi aṣiṣe provider/account ebute.
 
-Breaker náà ń lo ìmúpadàbọ̀ lẹ́ṣẹ̀ṣẹ̀ (lazy recovery), kì í ṣe àkókò-ìṣẹ́ abẹ́lẹ̀ (background timer). Nígbà tí `OPEN` bá parí, àwọn kíkà bíi `getStatus()`, `canExecute()`, àti `getRetryAfterMs()` máa ń tún ipò náà ṣe sí `HALF_OPEN`, nítorí náà àwọn dashboard àti àwọn ohun-èlò kíkọ́ àfojúsùn combo kì yíò máa yọ olùpèsè tí ìgbà rẹ̀ ti parí kúrò láé.
+Awọn fifọ nlo imularada ọlẹ, kii ṣe aago abẹlẹ. Nigbati `OPEN` ba pari, kika bii `getStatus()`, `canExecute()`, ati `getRetryAfterMs()` sọ ipinlẹ naa sọtun si `HALF_OPEN`, nitorinaa dashboards ati awọn olupilẹṣẹ oludibo konbo ma ṣe yọkuro olupese ti o ti pari lailai.
 
-### Ìdáàrà Ìsopọ̀
+### Itutu Asopọmọra
 
-**Ìwọ̀n**: ìsopọ̀/àkáǹtì/kọ́kọ́rọ́ olùpèsè kan ṣoṣo.
+**Ààlà** : ọkan olupese connection/account/key.
 
-**Ète**: láti fò kọ́kọ́rọ́/àkáǹtì kan tí kò dára fún ìgbà díẹ̀, nígbà tí àwọn ìsopọ̀ mìíràn fún olùpèsè kannáá ń tẹ̀síwájú láti ń gbé àwọn ìbéèrè jáde.
+**Idi** : fo key/account buburu kan fun igba diẹ lakoko gbigba awọn asopọ miiran fun olupese kanna lati tẹsiwaju awọn ibeere ṣiṣe.
 
-**Ìmúṣẹ̀ṣe**:
+**imuse** :
 
-- Ọ̀nà kíkọ/ìmúdójúìwọ̀n: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Ìyàn/ìṣẹ̀ àkáǹtì: `src/sse/services/auth.ts::getProviderCredentials...`
-- Ìṣirò ìdáàrà: `open-sse/services/accountFallback.ts::checkFallbackError()`
-- Àwọn ìsòro: `src/lib/resilience/settings.ts`
+- Write/update ona: `src/sse/services/auth.ts::markAccountUnavailable()`
+- iroyin selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Iṣiro itutu: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Eto: `src/lib/resilience/settings.ts`
 
-Àwọn aya pàtàkì lórí àwọn ìsopọ̀ olùpèsè:
+Awọn aaye pataki lori awọn asopọ olupese:
 
 ```ts
 rateLimitedUntil;
@@ -850,50 +853,50 @@ errorCode;
 backoffLevel;
 ```
 
-Nígbà ìyàn àkáǹtì, a máa fò ìsopọ̀ kan nígbà tí:
+Lakoko yiyan akọọlẹ, asopọ kan ti fo lakoko:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Àwọn ìdáàrà náà jẹ́ lẹ́ṣẹ̀ṣẹ̀ pẹ̀lú: nígbà tí `rateLimitedUntil` bá ti kọjá, ìsopọ̀ náà máa di ẹlẹ́báṣepọ̀ sí i. Nígbà lílò rere, `clearAccountError()` máa pa `testStatus`, `rateLimitedUntil`, àwọn aya àṣìṣe, àti `backoffLevel` rẹ́.
+Cooldowns tun jẹ ọlẹ: nigbati `rateLimitedUntil` wa ni igba atijọ, asopọ naa di ẹtọ lẹẹkansi. Lori lilo aṣeyọri, `clearAccountError()` ko `testStatus`, `rateLimitedUntil`, awọn aaye aṣiṣe, ati `backoffLevel`.
 
-Iwà ìdáàrà ìsopọ̀ àtẹ̀ṣe:
+Iwa itutu agbaiye asopọ aiyipada:
 
-- Ìdáàrà ìpìlẹ̀ OAuth: `5s`.
-- Ìdáàrà ìpìlẹ̀ API-key: `3s`.
-- API-key `429` gbọdọ̀ fẹ́ àwọn àmì ìtọ́nisọ̀nà ìtúnjìdé láti ọ̀dọ̀ upstream (`Retry-After`, àwọn header àtúntò, tàbí ọ̀rọ̀ àtúntò tí a lè ṣàtúnjọ) nígbà tí wọ́n bá wà.
-- Àwọn ìkùnà tó tẹ̀le ara wọn tí a lè padàsì ń lo exponential backoff:
+- OAuth mimọ cooldown: `5s`.
+- API-bọtini mimọ itutu: `3s`.
+- Bọtini API `429` yẹ ki o fẹran awọn itọni atunwo oke (`Retry-After`, awọn akọle atunto, tabi ọrọ atunto atunto) nigbati o wa.
+- Awọn ikuna ti o le gba pada leralera lo ifẹhinti ipari:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Ààbò anti-thundering-herd ń dí àwọn ìkùnà tó ń ṣẹlẹ̀ lọ́jọ̀pọ̀ lórí ìsopọ̀ kannáá kí wọ́n má mú ìdáàrà gùn lẹ́ẹ̀ẹ̀kansi tàbí kí wọ́n ṣe ìfikún `backoffLevel` lẹ́mẹjì.
+Ẹṣọ agbo-ẹran-agbo-ara ṣe idilọwọ awọn ikuna nigbakanna lori asopọ kanna lati fa itutu agbaiye leralera tabi ilọpo meji `backoffLevel`.
 
-Àwọn ipò ìparí kì í ṣe ìdáàrà. `banned`, `expired` (tó máa di ìparí lẹ́yìn àwọn ìtúnjìdé N tó ní ààlà nípasẹ̀ `EXPIRED_RETRY_MAX` nìkan), àti `credits_exhausted` ni wọ́n gbéra kí wọ́n má bàá sí ní àìrílò títí tí àwọn ìfàwẹ̀hàn/ìsòro yóò fi yí padà tàbí tí olùṣàkóso kan yóò tún wọ́n ṣe. Má ṣe kọ ipò ìdáàrà ìgbà díẹ̀ sórí àwọn ipò ìparí.
+Awọn ipinlẹ ebute kii ṣe itutu agbaiye. `banned`, `expired` (eyiti o di ebute nikan lẹhin awọn igbiyanju N bounded nipasẹ `EXPIRED_RETRY_MAX`), ati `credits_exhausted` ti pinnu lati duro ko si titi di iyipada credentials/settings tabi oniṣẹ ẹrọ tunto wọn. Maṣe kọ awọn ipinlẹ ebute pada pẹlu ipo itutu agbaiye.
 
-### Ìdíwọ́ Àwòsẹ
+### Titiipa awoṣe
 
-**Ìwọ̀n**: olùpèsè + ìsopọ̀ + àwòsẹ.
+**Ààlà** : olupese + asopọ + awoṣe.
 
-**Ète**: láti yàgò fún dídáálàgbára gbogbo ìsopọ̀ kan nígbà tí àwòsẹ kan ṣoṣo nìkan ni kò sí tàbí quota ti dí í lọ́wọ́ fún ìsopọ̀ náà.
+**Idi** : yago fun piparẹ gbogbo asopọ nigbati awoṣe kan ko si tabi ni opin-ipin fun asopọ yẹn.
 
-Àwọn àpẹẹrẹ:
+Awọn apẹẹrẹ:
 
-- Àwọn olùpèsè quota àwòsẹ-kọ̀ọ̀kan tó ń dá `429` padà.
-- Àwọn olùpèsè abílé tó ń dá `404` padà fún àwòsẹ kan tó sọnù.
-- Àwọn ìkùnà àṣẹ ipò/àwòsẹ olùpèsè-kan bíi àwọn ipò Grok tí a yàn.
+- Awọn olupese ipin ipin-awoṣe ti n pada `429`.
+- Awọn olupese agbegbe ti n pada `404` fun awoṣe sonu kan.
+- Awọn ikuna igbanilaaye mode/model ti olupese-pato gẹgẹbi awọn ipo Grok ti a yan.
 
-Ìdíwọ́ àwòsẹ wà nínú `open-sse/services/accountFallback.ts` ó sì jọ̀wọ́ ìsopọ̀ kannáá láti tẹ̀síwájú láti ń sin àwọn àwòsẹ mìíràn.
+Titiipa awoṣe n gbe ni `open-sse/services/accountFallback.ts` ati jẹ ki asopọ kanna tẹsiwaju lati sin awọn awoṣe miiran.
 
-### Ìtọ́nisọ̀nà Ìwádìí Àṣìṣe
+### Itọsọna N ṣatunṣe aṣiṣe
 
-- Tí gbogbo àwọn kọ́kọ́rọ́ fún olùpèsè kan bá fò, ṣàyẹ̀wò ipò breaker olùpèsè àti `rateLimitedUntil`/`testStatus` ti ìsopọ̀ kọ̀ọ̀kan.
-- Tí olùpèsè kan bá hàn bí ẹni pé a ti yọ ọ́ kúrò láé lẹ́yìn gbòǹgàn àtúntò, ṣàyẹ̀wò bóyá kóòdù ń ka `state` rárá dípò lílò `getStatus()`/`canExecute()`.
-- Tí kọ́kọ́rọ́ olùpèsè kan bá kùnà ṣùgbọ́n àwọn mìíràn yẹ kí wọ́n ṣiṣẹ́, fẹ́ ìdáàrà ìsopọ̀ ju breaker olùpèsè lọ.
-- Tí àwòsẹ kan ṣoṣo nìkan bá kùnà, fẹ́ ìdíwọ́ àwòsẹ ju ìdáàrà ìsopọ̀ lọ.
-- Tí ipò kan bá yẹ kí ó máa mú ara ẹni padà, ó gbọdọ̀ ní àmì-àkókò ọ̀la/ìparí àkókò àtúntò àti ọ̀nà kíkà tí ń tún ipò tó ti parí ṣe. Àwọn ipò tó dúró láé nílò ìyípadà ìfàwẹ̀hàn tàbí ìtòlẹ́sẹ̀ẹsẹ̀ ọwọ́.
+- Ti gbogbo awọn bọtini fun olupese ba fo, ṣayẹwo mejeeji ipo fifọ olupese ati asopọ kọọkan `rateLimitedUntil`/`testStatus`.
+- Ti olupese ba han ni iyasọtọ patapata lẹhin window atunto, ṣayẹwo boya koodu n ka aise `state` dipo lilo `getStatus()`/`canExecute()`.
+- Ti bọtini olupese kan ba kuna ṣugbọn awọn miiran yẹ ki o ṣiṣẹ, fẹran itutu asopọ lori fifọ olupese.
+- Ti awoṣe kan ba kuna, fẹ titiipa awoṣe lori itutu asopọ.
+- Ti ipinle ba yẹ ki o gba ararẹ pada, o yẹ ki o ni akoko akoko timestamp/reset iwaju ati ọna kika ti o tun sọ ipo ipari. Awọn ipo yẹ nilo iwe-ẹri afọwọṣe tabi awọn ayipada atunto.
 
 ---
 

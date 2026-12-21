@@ -65,35 +65,39 @@ Content-Type: application/json
 }
 ```
 
+Model çözümlemesi bilinmeyen bir model bildirdiğinde OmniRoute, üst akış sağlayıcısına bağlanmadan önce `error.code` değerini `model_not_found` olarak ayarlayarak HTTP `404` döndürür.
+Bu durum `/v1/messages` ve `/v1/responses` için de geçerlidir.
+
 ### Özel Üst Bilgiler
 
-| Header                   | Direction | Description                                                                                                                                                                                                                               |
-| ------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | İstek     | Önbelleği devre dışı bırakmak için `true` olarak ayarlayın                                                                                                                                                                                |
-| `x-omniroute-no-memory`  | İstek     | Bu istek için bellek + beceri enjeksiyonunu atlamak üzere `true` olarak ayarlayın (no-cache davranışını yansıtır; çağrı başına token/maliyet ek yükünü önler)                                                                             |
-| `X-OmniRoute-Progress`   | İstek     | İlerleme olayları için `true` olarak ayarlayın                                                                                                                                                                                            |
-| `X-Session-Id`           | İstek     | Harici oturum bağlılığı için sabit oturum anahtarı                                                                                                                                                                                        |
-| `x_session_id`           | İstek     | Alt çizgili varyant da kabul edilir (doğrudan HTTP)                                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | İstek     | Çağıran tarafından sağlanan oturum/konuşma etiketi (belleğe de aktarılır). Mevcut olduğunda, oturum başına maliyet ilişkilendirmesi için `call_logs.session_tag` alanına olduğu gibi kaydedilir (#8249) — yoksa hiçbir zaman sentezlenmez |
-| `Idempotency-Key`        | İstek     | Yinelenen istekleri ayırt etme anahtarı (5 saniyelik pencere)                                                                                                                                                                             |
-| `X-Request-Id`           | İstek     | Alternatif yinelenen istekleri ayırt etme anahtarı                                                                                                                                                                                        |
-| `x-omniroute-connection` | İstek     | Tek modelli bir isteği kimliğiyle belirli bir sağlayıcı bağlantısına (hesaba) sabitleyin — bkz. [İstek başına hesap sabitleme](#account-pinning-per-request)                                                                              |
-| `X-OmniRoute-Cache`      | Yanıt     | `HIT` veya `MISS` (akışsız)                                                                                                                                                                                                               |
-| `X-OmniRoute-Idempotent` | Yanıt     | Yinelenen isteklerin ayıklandığını belirtmek için `true`                                                                                                                                                                                  |
-| `X-OmniRoute-Progress`   | Yanıt     | İlerleme takibi etkinse `enabled`                                                                                                                                                                                                         |
-| `X-OmniRoute-Session-Id` | Yanıt     | OmniRoute tarafından kullanılan etkin oturum kimliği                                                                                                                                                                                      |
-| `X-OmniRoute-Request-Id` | Yanıt     | İstek ilişkilendirme kimliği (biliniyorsa)                                                                                                                                                                                                |
-| `X-OmniRoute-Version`    | Yanıt     | OmniRoute derleme sürümü (her zaman mevcut)                                                                                                                                                                                               |
-| `X-OmniRoute-Cost-Saved` | Yanıt     | Önbellek isabetinde önlenen USD tutarı (yalnızca önbellek isabetlerinde)                                                                                                                                                                  |
-| `X-OmniRoute-Decision`   | Yanıt     | Yönlendirme izi: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>`, birleşik stratejidir; birleşik olmayan bir istek için `single` değerini alır) — tamamlama yanıtlarında her zaman bulunur                                  |
+| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | İstek     | Önbelleği atlamak için `true` olarak ayarlayın                                                                                                                                                                                                                                                                                                                                                |
+| `x-omniroute-no-memory`  | İstek     | Bu istek için bellek + beceri eklemesini atlamak üzere `true` olarak ayarlayın (önbellek yok ile aynı şekilde çalışır; çağrı başına oluşan belirteç/maliyet ek yükünü önler)                                                                                                                                                                                                                  |
+| `x-omniroute-no-log`     | İstek     | Bu çıkarım isteğinin istek/yanıt yüklerini çağrı günlüklerine dahil etmemek için `true` olarak ayarlayın (tüm sohbet ailesi rotaları: Chat Completions, Responses, Messages, Completions, Gemini). Zaman damgası, model, durum, süre ve belirteç sayıları yine de kaydedilir. Tam içerik kapsamı dışında bırakma için `x-omniroute-no-memory` ve `x-omniroute-no-cache` ile birlikte kullanın |
+| `X-OmniRoute-Progress`   | İstek     | İlerleme olayları için `true` olarak ayarlayın                                                                                                                                                                                                                                                                                                                                                |
+| `X-Session-Id`           | İstek     | Harici oturum benzeşimi için sabit oturum anahtarı                                                                                                                                                                                                                                                                                                                                            |
+| `x_session_id`           | İstek     | Alt çizgi varyantı da kabul edilir (doğrudan HTTP)                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Session-Id` | İstek     | Çağıran tarafından sağlanan oturum/konuşma etiketi (belleğe de aktarılır). Mevcut olduğunda, oturum başına maliyet ilişkilendirmesi (#8249) için olduğu gibi `call_logs.session_tag` alanına kaydedilir — mevcut olmadığında asla sentezlenmez                                                                                                                                                |
+| `Idempotency-Key`        | İstek     | Yinelenen istekleri ayırt etme anahtarı (5 saniyelik pencere)                                                                                                                                                                                                                                                                                                                                 |
+| `X-Request-Id`           | İstek     | Alternatif yinelenen istekleri ayırt etme anahtarı                                                                                                                                                                                                                                                                                                                                            |
+| `x-omniroute-connection` | İstek     | Tek modelli bir isteği kimliğine göre tek bir sağlayıcı bağlantısına (hesaba) sabitleyin — bkz. [İstek başına hesap sabitleme](#account-pinning-per-request)                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Cache`      | Yanıt     | Akışsız yanıtta `HIT` veya `MISS`                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Idempotent` | Yanıt     | Yinelenen istekler ayırt edildiyse `true`                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Progress`   | Yanıt     | İlerleme izleme açıksa `enabled`                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Session-Id` | Response  | OmniRoute tarafından kullanılan etkin oturum kimliği                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Request-Id` | Response  | İstek ilişkilendirme kimliği (biliniyorsa)                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Version`    | Response  | OmniRoute derleme sürümü (her zaman mevcut)                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Cost-Saved` | Response  | Önbelleğin HIT durumunda önlediği USD tutarı (yalnızca önbellek isabetlerinde)                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Decision`   | Response  | Yönlendirme izi: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>`, birleşik stratejidir; birleşik olmayan bir istek için `single` değerini alır) — tamamlanma yanıtlarında her zaman mevcuttur                                                                                                                                                                                   |
 
-> Nginx notu: alt çizgili üstbilgilere (örneğin `x_session_id`) güveniyorsanız `underscores_in_headers on;` yönergesini etkinleştirin.
+> Nginx notu: alt çizgi içeren üstbilgilere (örneğin `x_session_id`) güveniyorsanız `underscores_in_headers on;` seçeneğini etkinleştirin.
 
 #### İstek başına hesap sabitleme
 
-Bir sağlayıcının birden fazla bağlantısı (hesap veya anahtar) olduğunda OmniRoute normalde
-hesap seçme stratejisi aracılığıyla birini seçer. Bir istek bunun yerine
-`x-omniroute-connection` üstbilgisiyle belirli bir bağlantıya sabitlenebilir:
+Bir sağlayıcının birden fazla bağlantısı (hesap veya anahtar) olduğunda OmniRoute normalde hesap
+seçim stratejisi aracılığıyla bunlardan birini seçer. Bunun yerine bir istek, `x-omniroute-connection`
+üstbilgisiyle belirli bir bağlantıya sabitlenebilir:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -104,24 +108,24 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Kimliği nerede bulabilirsiniz?** Panoda sağlayıcı sayfasını açın
-  (**Panel → Sağlayıcılar → <provider>**) ve bir bağlantı satırındaki `xxxxxxxx…` kimlik çipine
-  tıklayın — bu işlem tam bağlantı kimliğini kopyalar.
-- **Hangi istekler bunu dikkate alır?** `/v1/chat/completions`, `/v1/messages` ve
-  `/v1/responses` üzerindeki tek model istekleri (`provider/model`). Kombinasyonlar başlığı yok
-  sayar: her kombinasyon adımı için bir hesabı, adımın kendi bağlantısı üzerinden sabitleyin.
-- **Sabitleme bir tercih değil, kesin bir kuraldır.** Sabitlenen bağlantı yalnızca kendisi
-  kullanılır. İstek içinde gerçekleşen bir hata, hesabın bekleme süresini kaydeder ancak aynı
-  sağlayıcıdaki kardeş hesaba geçiş yapmaz.
+  (**Dashboard → Providers → <provider>**) ve bir bağlantı satırındaki `xxxxxxxx…` kimlik
+  etiketine tıklayın — bu işlem tam bağlantı kimliğini kopyalar.
+- **Hangi isteklerde geçerlidir?** `/v1/chat/completions`, `/v1/messages` ve `/v1/responses`
+  üzerindeki tek model isteklerinde (`provider/model`) geçerlidir. Birleşik istekler bu üstbilgiyi yok sayar:
+  her birleşik adım için hesabı, adımın kendi bağlantısı üzerinden sabitleyin.
+- **Sabitleme katı bir kuraldır, tercih değildir.** Sabitlenen bağlantı yalnızca kendisi kullanılır. İstek
+  içindeki bir hata, hesabın bekleme süresini kaydeder ancak aynı sağlayıcıya ait kardeş bir hesaba
+  geçiş yapmaz.
 - **Bekleme süresi ve kota sabitlemeyi kaldırır.** Sabitlenen bağlantı bekleme süresindeyken,
-  kota tükenmişse veya bir kota politikası tarafından engellenmişse sonraki istekler, sabitlenmemiş
+  kota tükendiğinde veya kota politikası tarafından engellendiğinde sonraki istekler, sabitlenmemiş
   trafikle tamamen aynı şekilde sağlayıcının diğer bağlantılarına geri döner.
 - **Bilinmeyen veya devre dışı kimlikler başarısız olur.** Sağlayıcının etkin havuzunda bulunmayan
   bir kimlik (silinmiş, devre dışı bırakılmış veya başka bir sağlayıcıya ait) uygun hesap bırakmaz;
-  bu nedenle istek sessizce başka yere yönlendirilmek yerine başarısız olur.
+  bu nedenle istek sessizce başka bir yere yönlendirilmek yerine başarısız olur.
 
-Claude Code, özel başlıkları `ANTHROPIC_CUSTOM_HEADERS` üzerinden gönderir. Bunu `env` bloğuna
-`~/.claude/settings.json` içinde veya proje başına farklı bir hesabı sabitlemek için proje
-düzeyindeki `.claude/settings.json` dosyasına ekleyin:
+Claude Code, özel üstbilgileri `ANTHROPIC_CUSTOM_HEADERS` üzerinden gönderir. Bunu `~/.claude/settings.json` dosyasının
+`env` bloğuna veya proje başına farklı bir hesabı sabitlemek için proje düzeyindeki
+`.claude/settings.json` dosyasına ekleyin:
 
 ```jsonc
 {
@@ -133,12 +137,12 @@ düzeyindeki `.claude/settings.json` dosyasına ekleyin:
 }
 ```
 
-Kaynak: `src/sse/handlers/chat.ts` (başlık okuma), `src/sse/services/auth.ts` ve
-`src/sse/services/sessionAffinityPin.ts` (sabitlemenin kaldırılması ve havuzda bulunmama kontrolü).
+Kaynak: `src/sse/handlers/chat.ts` (üstbilgi okuma), `src/sse/services/auth.ts` ve
+`src/sse/services/sessionAffinityPin.ts` (sabitlemenin kaldırılması ve havuzda bulunmama denetimi).
 
-> **Maliyet telemetrisi başlıkları:** akışsız başarılı yanıtlar ayrıca `X-OmniRoute-*` maliyet telemetrisi kümesini de taşır — `X-OmniRoute-Response-Cost` (USD, sabit 10 ondalık basamak; ücretsiz/fiyatlandırılmamış için `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ve `X-OmniRoute-Fallback-Attempts` (yalnızca 0'dan büyük olduğunda), ayrıca `X-OmniRoute-Request-Id` ve `X-OmniRoute-Version`. Bunlar sohbet tamamlamaları, `/v1/responses`, `/v1/messages` **ve medya uç noktaları** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ve `/v1/moderations` (maliyet her zaman `0`) — tarafından gönderilir. Medya maliyeti, fiyatlandırma mevcut olduğunda modalite başına (görüntü başına, saniye başına, karakter başına, arama birimi başına) hesaplanır; aksi takdirde `0` olur (fail-open).
+> **Maliyet telemetrisi üstbilgileri:** akışsız başarılı yanıtlar ayrıca `X-OmniRoute-*` maliyet telemetrisi kümesini taşır — `X-OmniRoute-Response-Cost` (USD, sabit 10 ondalık basamak; ücretsiz/fiyatlandırılmamış durumlar için `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ve `X-OmniRoute-Fallback-Attempts` (yalnızca > 0 olduğunda), ayrıca `X-OmniRoute-Request-Id` ve `X-OmniRoute-Version`. Bunlar chat completions, `/v1/responses`, `/v1/messages` **ve medya uç noktaları** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ve `/v1/moderations` (her zaman maliyet `0`) — tarafından gönderilir. Medya maliyeti, fiyatlandırma mevcut olduğunda modalite başına (görüntü başına, saniye başına, karakter başına, arama birimi başına) hesaplanır; aksi takdirde `0` olur (fail-open).
 
-> **Önbellek isabeti maliyet semantiği:** anlamsal önbellek İSABETİ (`X-OmniRoute-Cache-Hit: true`) durumunda üst akışa çağrı yapılmaz; bu nedenle `X-OmniRoute-Response-Cost`, isabeti sunmanın **artımlı** maliyeti olarak `0.0000000000` olur. Orijinal/oluşacak maliyet ayrı olarak `X-OmniRoute-Cost-Saved` içinde bildirilir. Faturalandırma tüketicileri `X-OmniRoute-Response-Cost` değerlerini toplamalıdır (isabetlerin maliyeti yoktur); önbellek analizleri `X-OmniRoute-Cost-Saved` değerlerini bir araya getirebilir.
+> **Önbellek isabeti maliyet semantiği:** semantik önbellekte HIT durumunda (`X-OmniRoute-Cache-Hit: true`) herhangi bir üst akış çağrısı yapılmaz; bu nedenle `X-OmniRoute-Response-Cost` `0.0000000000` olur (isabetin sunulmasının **artımlı** maliyeti). Orijinal/oluşması beklenen maliyet ayrı olarak `X-OmniRoute-Cost-Saved` içinde bildirilir. Faturalandırma tüketicileri `X-OmniRoute-Response-Cost` değerlerini toplamalıdır (isabetlerin maliyeti yoktur); önbellek analizleri ise `X-OmniRoute-Cost-Saved` değerlerini bir araya getirebilir.
 
 ## Özel Yönetilen Oturum Kiraları
 
@@ -341,7 +345,7 @@ GET /v1/embeddings
 
 ---
 
-## Görüntü Üretimi
+## Görüntü Oluşturma
 
 ```bash
 POST /v1/images/generations
@@ -355,28 +359,58 @@ Content-Type: application/json
 }
 ```
 
-Mevcut sağlayıcılar arasında OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolik, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (yerel), ComfyUI (yerel).
+Kullanılabilir sağlayıcılar arasında OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (yerel) ve ComfyUI (yerel) bulunur.
 
-`n` `n` görüntülerini `data[]` biçiminde döndürür. Yukarı akış API çağrı başına bir görüntü döndüren sağlayıcılar (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolik, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI), uçuş sırasında en fazla 4 olmak üzere `n` ayrı yukarı akış çağrıları alır. Sabit bir `seed` çağrı dizini (`seed`, `seed + 1`, …) ile dengelenir, böylece görüntüler farklılık gösterir ancak tekrarlanabilir kalır. `n` sınırı 10'dur. Herhangi bir çağrı başarısız olursa istek bir bütün olarak başarısız olur. Yayılma formatlarının listesi `open-sse/handlers/imageGeneration/fanOut.ts` içindeki `SINGLE_IMAGE_FANOUT_FORMATS` şeklindedir.
+`n`, `data[]` içinde `n` görüntü döndürür. Üst akış API'si çağrı başına bir görüntü döndüren sağlayıcılar
+(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
+NVIDIA NIM, Cloudflare Workers AI), en fazla 4 çağrı aynı anda çalışacak şekilde `n` ayrı üst akış çağrısı yapar. Sabit bir
+`seed`, çağrı dizinine göre artırılır (`seed`, `seed + 1`, …); böylece görüntüler farklı olur ancak yeniden üretilebilirliklerini korur. `n` için üst sınır 10'dur. Herhangi bir çağrı başarısız olursa istek bir bütün olarak başarısız olur. Yayılım formatlarının listesi
+`SINGLE_IMAGE_FANOUT_FORMATS` içinde
+`open-sse/handlers/imageGeneration/fanOut.ts` dosyasında bulunur.
+
+Codex GPT Image modelleri (`codex/gpt-image-*`) yalnızca PNG döndürür: üst akış, `jpeg` veya `webp` istendiğinde bile
+PNG baytlarıyla `200` yanıtı verir. Başka herhangi bir `output_format`
+(`webp`, `jpeg`, ...) içeren istekler sessizce yok sayılmak yerine HTTP 400 ile reddedilir; bu alanı atlayın veya
+`png` gönderin. `output_compression` iletilmez.
 
 ZenMux mevcut API anahtarı bağlantısını yeniden kullanır ve `zenmux/` veya `zm/` öneklerini kabul eder:
 
-- `zenmux/openai/gpt-image-2`, ZenMuxOpenAI Görüntüleri API kullanır. Seçenekler arasında `size`, `quality`, `n`, `output_format`, `output_compression`, `background` ve `response_format` bulunur.
-- `zm/meta/muse-image-1.0` gibi diğer yayıncılar ZenMux Vertex AI `:predict` uç noktasını kullanır. `n`, `sampleCount` ile, `aspect_ratio`, `aspectRatio` ile ve `image_size` (`1K`, `2K`, `4K`) `sampleImageSize` ile eşleşir. Bir piksel `size` yalnızca en boy oranını sağlar, piksel boyutlarını garanti etmez. Desteklenen oranlar, çözünürlükler ve sayımlar modele göre değişir.
-- `zm/inclusionai/ming-image-0.1-design` kendi boyutlarını seçer. `size`, `aspect_ratio` ve `image_size` atlayın; açık değerler HTTP 400 değerini döndürür. PNG, JPEG ve WebP `output_format` ile istenebilir.
+- `zenmux/openai/gpt-image-2`, ZenMux'in OpenAI Images API'sini kullanır. Seçenekler arasında `size`,
+  `quality`, `n`, `output_format`, `output_compression`, `background` ve `response_format` bulunur.
+- `zm/meta/muse-image-1.0` gibi diğer yayıncılar, ZenMux'in Vertex AI `:predict`
+  uç noktasını kullanır. `n`, `sampleCount` değerine; `aspect_ratio`, `aspectRatio` değerine ve `image_size`
+  (`1K`, `2K`, `4K`), `sampleImageSize` değerine eşlenir. Piksel cinsinden bir `size` yalnızca en-boy oranı sağlar;
+  piksel boyutlarının garanti edildiği anlamına gelmez. Desteklenen oranlar, çözünürlükler ve miktarlar modele göre değişir.
+- `zm/inclusionai/ming-image-0.1-design`, kendi boyutlarını seçer. `size`,
+  `aspect_ratio` ve `image_size` alanlarını atlayın; açıkça belirtilen değerler HTTP 400 döndürür. PNG, JPEG ve WebP
+  `output_format` kullanılarak istenebilir.
 
-Bu entegrasyon, referans görüntü düzenlemeyi değil, metinden görüntüye oluşturmayı destekler. Vertex çıktısı `data[].b64_json` normalleştirildi; `response_format: "url"` yalnızca görüntü baytları mevcut olduğunda yukarı akışlı bir HTTPS URL veya bir base64 verisi URL döndürür. Empty/filtered çıktıları boş başarı yerine hata döndürür. Model erişimi ZenMux hesabına bağlıdır. [ZenMux Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) ve [OpenAI Görüntülerine bakın API](https://docs.zenmux.ai/api/openai/generate-an-image).
+Bu entegrasyon, referans görüntüsü düzenlemeyi değil, metinden görüntü oluşturmayı destekler. Vertex
+çıktısı `data[].b64_json` biçiminde normalleştirilir; `response_format: "url"`, üst akış HTTPS URL'si
+veya yalnızca görüntü baytları kullanılabildiğinde bir base64 veri URL'si döndürür. Boş ya da filtrelenmiş çıktılar,
+boş bir başarı yanıtı yerine hata döndürür. Modele erişim ZenMux hesabına bağlıdır.
+Bkz. [ZenMux'in Vertex API'si](https://docs.zenmux.ai/api/vertexai/generate-images) ve
+[OpenAI Images API'si](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Microsoft 365 Copilot oturum açma bağlantısı, Copilot yerleşik görüntü aracı aracılığıyla `copilot-m365-web/m365-copilot-image` hizmet eder: görüntü başına bir Copilot dönüşü (`n` 1–4), `size` yalnızca yönlendirmeyi yönlendirir ve satır içi döndürülen görüntüler (`b64_json` veya `response_format: "url"` için bir veri URL ). Bkz. [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Bir Microsoft 365 Copilot oturum açma bağlantısı, Copilot'in yerleşik görüntü aracı aracılığıyla
+`copilot-m365-web/m365-copilot-image` modelini sunar: görüntü başına bir Copilot dönüşü (`n` 1–4), `size` yalnızca yönlendirmeyi
+belirler ve görüntüler satır içinde döndürülür (`b64_json` veya
+`response_format: "url"` için bir veri URL'si). Bkz. [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Bir Qoder PAT bağlantısı, Qoder bulut aracısı üzerinden `qoder/imagegen` (`if/imagegen`) modelini sunar ve
+her biri 5 MiB boyutunda en fazla 3 referans görüntüsünü destekler. Çağıranın prompt'u, bu aracıya talimatı
+olarak iletilir ve aracı, operatörün Qoder PAT'i ile çalışır. Bu nedenle API anahtarı bu modele erişebilen herkes,
+operatörün Qoder hesabındaki bir aracıyı yönlendirebilir (prompt injection). Bu modeli yalnızca güvenilir anahtarlara açın:
+diğer anahtarların Qoder bağlantısına erişememesi için onları `allowedConnections` ile kısıtlayın.
 
 ```bash
-# List all image models
+# Tüm görüntü modellerini listele
 GET /v1/images/generations
 ```
 
 ---
 
-## Belge OCR'si
+## Belge OCR
 
 ```bash
 POST /v1/ocr
@@ -393,14 +427,14 @@ Content-Type: application/json
 ```
 
 `model`, `provider/model` ön eki aracılığıyla OCR sağlayıcısını seçer; yalın bir model kimliği (ör.
-`mistral-ocr-latest`), kayıtlı sağlayıcısına çözümlenir ve `model` belirtilmezse varsayılan olarak
+`mistral-ocr-latest`) kayıtlı sağlayıcısına çözümlenir ve `model` belirtilmezse varsayılan olarak
 Mistral (`mistral-ocr-latest`) kullanılır. Kayıtlı sağlayıcılar (`open-sse/config/ocrRegistry.ts`):
 
-| Sağlayıcı kimliği             | Model kimliği        | `model` değeri                                                 | Notlar                                                                                                                       |
-| ----------------------------- | -------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (veya yalın `mistral-ocr-latest`) | Eşzamanlı — yanıt, tek üst seviye çağrıdan doğrudan döndürülür.                                                              |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                    | Eşzamansız üst seviye işlem (`analyze` + yoklama) — aşağıya bakın.                                                           |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                        | Vertex AI'nin `openapi/chat/completions` iş ortağı uç noktası üzerinden eşzamanlı — kimlik doğrulama/URL için aşağıya bakın. |
+| Sağlayıcı kimliği             | Model kimliği                          | `model` değeri                                                 | Notlar                                                                                                                                                                                                                                                   |
+| ----------------------------- | -------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                   | `mistral/mistral-ocr-latest` (veya yalın `mistral-ocr-latest`) | Eşzamanlı — yanıt, tek bir üst akış çağrısından doğrudan döndürülür.                                                                                                                                                                                     |
+| `azure-document-intelligence` | `prebuilt-read`                        | `azure-document-intelligence/prebuilt-read`                    | Eşzamansız üst akış (`analyze` + yoklama) — aşağıya bakın.                                                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | kendi dağıtımınız (yerleşik model yok) | `vertex-deepseek-ocr/<your-deployed-model-id>`                 | Kendi Vertex AI Model Garden DeepSeek-OCR uç noktanız üzerinden eşzamanlıdır (`openapi/chat/completions` biçimi); Google, yönetilen `deepseek-ocr-maas` hizmetini 2026-10-21 tarihinde kullanımdan kaldırdı (#20423), bu nedenle bu kimlik 400 döndürür. |
 
 Her üç sağlayıcı da aynı Mistral biçimli gövdeyle yanıt verir:
 
@@ -414,25 +448,27 @@ Her üç sağlayıcı da aynı Mistral biçimli gövdeyle yanıt verir:
 
 ### Azure Document Intelligence yoklama akışı
 
-Azure Document Intelligence'ın `analyze` API'si eşzamansızdır: ilk istek bir gövde yerine
-`Operation-Location` başlığı döndürür ve sonuç için yoklama yapılması gerekir. İşleyici
-(`open-sse/handlers/ocr.ts`), bu URL'yi 30 denemeye kadar her saniye yoklar; `ok` olmayan bir yoklama yanıtında veya
-`"failed"` durumunda hızlıca başarısız olur (yoklamaya devam etmez) ve deneme bütçesi tükendikten sonra işlem
-hâlâ çalışıyorsa `504` döndürür. Son Azure yanıtı, çağırana döndürülmeden önce Mistral tarafından kullanılan aynı
-`pages`/`markdown` biçiminde normalleştirilir; böylece istemci kodunun sağlayıcıya özel durumları ele alması gerekmez.
+Azure Document Intelligence `analyze` API'si eşzamansızdır: ilk istek, gövde yerine bir
+`Operation-Location` üst bilgisi döndürür ve sonuç için yoklama yapılması gerekir. İşleyici
+(`open-sse/handlers/ocr.ts`), bu URL'yi en fazla 30 deneme boyunca her saniye yoklar; `ok` olmayan
+bir yoklama yanıtında veya `"failed"` durumunda hızlıca başarısız olur (yoklamaya devam etmez) ve
+deneme bütçesi tükendiğinde işlem hâlâ çalışıyorsa `504` döndürür. Son Azure yanıtı, çağırana
+döndürülmeden önce Mistral tarafından kullanılan aynı `pages`/`markdown` biçimine normalleştirilir;
+böylece istemci kodunun sağlayıcıya özel durumları ayrıca ele alması gerekmez.
 
-### Vertex AI DeepSeek OCR kimlik doğrulaması ve uç nokta çözümleme
+### Vertex AI DeepSeek OCR kimlik doğrulaması ve uç nokta çözümlemesi
 
-`vertex-deepseek-ocr`, OmniRoute'un sohbet/görüntü trafiği için zaten desteklediği aynı Vertex AI kimlik doğrulamasını
-(`open-sse/executors/vertex.ts`) yeniden kullanır: bağlantının API anahtarı, bir Hizmet Hesabı JSON kimlik bilgisi
-(JWT-bearer akışı aracılığıyla kısa ömürlü bir OAuth erişim belirteciyle değiştirilir) veya olduğu gibi kullanılan
-önceden oluşturulmuş bir OAuth erişim belirteci olabilir. Üst seviye uç nokta URL'si, bağlantının projesi ve
-bölgesinden oluşturulan Vertex'in genel `openapi/chat/completions` iş ortağı uç noktasıdır —
-açıkça belirtilen bir `providerSpecificData.project`/`providerSpecificData.region` her zaman önceliklidir;
-aksi durumda proje, Hizmet Hesabı JSON'undaki `project_id` değerinden türetilir ve bölge varsayılan olarak
+`vertex-deepseek-ocr`, OmniRoute'un sohbet/görüntü trafiği için zaten desteklediği aynı Vertex AI
+kimlik doğrulamasını (`open-sse/executors/vertex.ts`) yeniden kullanır: bağlantının API anahtarı,
+bir Hizmet Hesabı JSON kimlik bilgisi (JWT bearer akışı aracılığıyla kısa ömürlü bir OAuth erişim
+belirteciyle değiştirilir) veya olduğu gibi kullanılan, önceden oluşturulmuş bir OAuth erişim
+belirteci olabilir. Üst akış uç noktasının URL'si, bağlantının projesi ve bölgesinden oluşturulan
+Vertex'in genel `openapi/chat/completions` iş ortağı uç noktasıdır — açıkça belirtilen bir
+`providerSpecificData.project`/`providerSpecificData.region` her zaman önceliklidir; aksi takdirde
+proje, Hizmet Hesabı JSON'undaki `project_id` değerinden türetilir ve bölge varsayılan olarak
 `us-central1` olur. Her iki çözümleme de `open-sse/handlers/ocr.ts` içinde
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) gerçekleştirilir ve
-`src/app/api/v1/ocr/route.ts` tarafından `handleOcr`'a gönderilmeden önce kullanılır.
+(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) gerçekleşir ve
+`src/app/api/v1/ocr/route.ts` tarafından `handleOcr` işlevine gönderilmeden önce kullanılır.
 
 ---
 
@@ -698,22 +734,25 @@ Upstream sözleşmeleri: [ses efektleri](https://elevenlabs.io/docs/api-referenc
 | POST   | `/v1/classify`                            | Jina sınıflandırma (`api.jina.ai`)     |
 | POST   | `/v1/segment`                             | Jina segmentleyici (`segment.jina.ai`) |
 | POST   | `/v1/moderations`                         | OpenAI Moderations                     |
+| POST   | `/v1/systemone`                           | System One türü belirlenmiş kararlar   |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (yerel)               |
+| GET    | `/v1/systemone/models`                    | Karar modeli kataloğu                  |
 | GET    | `/v1/models`                              | OpenAI                                 |
-| POST   | `/v1/models/query`                        | Filtrelenmiş model kısa listesi        |
+| POST   | `/v1/models/query`                        | Filtrelenmiş kısa model listesi        |
 | POST   | `/v1/messages/count_tokens`               | Anthropic                              |
 | GET    | `/v1beta/models`                          | Gemini                                 |
 | POST   | `/v1beta/models/{...path}`                | Gemini generateContent                 |
 | POST   | `/v1/api/chat`                            | Ollama                                 |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI katalog diğer adı               |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI modelleri diğer adı             |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI belirteçli diğer adı            |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses belirteçli diğer adı  |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama belirteçli diğer adı            |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama etiketleri belirteçli diğer adı |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI kataloğu takma adı              |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI modelleri takma adı             |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI belirteçli takma adı            |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses belirteçli takma adı  |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama belirteçli takma adı            |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama etiketleri belirteçli takma adı |
 
-Tüm POST rotaları aynı yapıyı izler: `Bearer your-api-key` + Zod tarafından doğrulanan JSON gövdesi (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` vb.; bkz. `src/shared/validation/schemas.ts`). Şema doğrulaması başarısız olduğunda 4xx döndürülür.
+Tüm POST rotaları aynı yapıyı izler: `Bearer your-api-key` + Zod ile doğrulanan JSON gövdesi (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` vb.; bkz. `src/shared/validation/schemas.ts`). Şema doğrulaması başarısız olduğunda 4xx döndürülür.
 
-`Authorization: Bearer ...` ekleyemeyen istemciler için OmniRoute, API anahtarlarını URL içinde sorgu dizesi uyumluluğu (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) veya aşağıda belgelenen özel `/api/v1/vscode/{token}/...` uç noktaları aracılığıyla da kabul eder.
+`Authorization: Bearer ...` ekleyemeyen istemciler için OmniRoute, aşağıda belgelenen sorgu dizesi uyumluluğu (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) veya özel `/api/v1/vscode/{token}/...` uç noktaları aracılığıyla URL'de API anahtarlarını da kabul eder.
 
 ```bash
 # Yeniden sıralama (bulut kayıt sağlayıcısı veya "<prefix>/<model>" biçiminde OpenAI uyumlu sağlayıcı düğümü)
@@ -725,17 +764,17 @@ POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."
 # Jina segmentleyici
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina arama (s.jina.ai; sağlayıcı diğer adları: jina-search, jina-ai, jina)
+# Jina arama (s.jina.ai; sağlayıcı takma adları: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderasyonlar
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (veya istenen biçimde) gövde döndürür
+# TTS — audio/mpeg (veya istenen biçim) gövdesi döndürür
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS bir dil ve ses gerektirir: `language`, "en" değerini varsayılan olarak kullanır; eksik
-# bir ses veya OpenAI stok ses adı (alloy, nova, …) "Adrian" değerine dönüştürülür
+# Soniox TTS bir dil ve ses gerektirir: `language`, "en" varsayılanını kullanır; eksik
+# bir ses veya OpenAI stok ses adı (alloy, nova, …) "Adrian" olur
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Görüntü düzenleme (multipart)
@@ -746,11 +785,33 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Sağlayıcı düğümlerini yeniden sırala:** `POST /v1/rerank` ayrıca `<node-prefix>/<model>` olarak adreslenen OpenAI uyumlu sağlayıcı düğümlerine (oMLX, vLLM, Infinity, bir ağ geçidinin arkasındaki TEI, …) yönlendirme yapar. Loopback düğümleri (`localhost`, `127.0.0.1`, `172.16.0.0/12`) her zaman uygundur; operatörün `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` içinde listelediği ana bilgisayar adları da (ör. `http://reranker:8080/v1` gibi bir Docker/Compose hizmet adı) uygundur. Bunlar doğrudan çağrılır; hiçbir zaman `HTTP(S)_PROXY` veya bir bağlantının sabitlenmiş proxy'si üzerinden çağrılmaz. Başka herhangi bir ana bilgisayardaki düğümler — bir LAN cihazı veya Tailscale eş düğümü — yalnızca operatör `RERANK_REMOTE_PROVIDER_NODES` özellik bayrağını etkinleştirdiğinde ve düğümün temel URL'si sağlayıcı giden URL politikasını (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) geçtiğinde uygundur. Bellek motorunun yeniden sıralama adımı bu rotayı loopback üzerinden çağırır; dolayısıyla aynı kural Bellek ayarlarındaki `rerankProviderModel` için de geçerlidir.
+> **Yeniden sıralama sağlayıcısı düğümleri:** `POST /v1/rerank`, `<node-prefix>/<model>` olarak adreslenen OpenAI uyumlu sağlayıcı düğümlerine (oMLX, vLLM, Infinity, bir ağ geçidinin arkasındaki TEI, …) de yönlendirme yapar. Loopback düğümleri (`localhost`, `127.0.0.1`, `172.16.0.0/12`) her zaman uygundur; operatörün `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` içinde listelediği ana bilgisayar adları da (ör. `http://reranker:8080/v1` gibi bir Docker/Compose hizmet adı; bunlara doğrudan bağlanılır, hiçbir zaman `HTTP(S)_PROXY` veya bir bağlantının sabitlenmiş proxy'si üzerinden bağlanılmaz). Diğer tüm ana bilgisayarlardaki düğümler — bir LAN cihazı veya Tailscale eş düğümü — yalnızca operatör `RERANK_REMOTE_PROVIDER_NODES` özellik bayrağını etkinleştirdiğinde **ve** düğümün temel URL'si sağlayıcı dışa giden URL politikasını (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) geçtiğinde uygundur. Bellek motorunun yeniden sıralama adımı bu rotayı loopback üzerinden çağırır; dolayısıyla aynı kural Bellek ayarlarındaki `rerankProviderModel` için de geçerlidir.
 >
-> **Yerel sunucu biçimleri:** Düğüm `<base>/v1/rerank` üzerinden, 404 durumunda ise `<base>/rerank` üzerinden (Infinity, TEI) çağrılır. Üst akış gövdesi hem Cohere/OpenAI yazımını (`documents`, `return_documents`) hem de TEI yazımını (`texts`, `return_text`) taşır ve üst akış yanıtı Cohere zarf biçimine normalleştirilir: TEI'nin yalın `[{index, score, text}]` yanıtı, ince ağ geçitlerinden gelen `{results: [{index, score}]}` ve Voyage tarzı `{data: [...]}` yanıtlarının tümü istemciye puana göre sıralanmış ve `top_n` ile sınırlandırılmış `{results: [{index, relevance_score, document?}]}` olarak döner.
+> **Yerel sunucu biçimleri:** Düğüm `<base>/v1/rerank` adresinde çağrılır; 404 durumunda `<base>/rerank` adresi denenir (Infinity, TEI). Üst akış gövdesi hem Cohere/OpenAI yazımını (`documents`, `return_documents`) hem de TEI yazımını (`texts`, `return_text`) taşır ve üst akış yanıtı Cohere kapsayıcısına normalleştirilir: TEI'nin yalın `[{index, score, text}]` yanıtı, ince ağ geçitlerinden gelen `{results: [{index, score}]}` ve Voyage tarzı `{data: [...]}` yanıtlarının tümü istemciye puana göre sıralanmış ve `top_n` ile sınırlandırılmış `{results: [{index, relevance_score, document?}]}` olarak döner.
 
-> **Sağlayıcı düğümü keşfi:** OpenAI uyumlu bir sağlayıcı düğümündeki modeller, düğüm öneki altında `GET /v1/models` içinde görünür. Uç nokta meta verisi taşımayan satırlar (yerel `/v1/models` listelerinde tipik olarak görüldüğü üzere) düğümün `apiType` değerini devralır; bu nedenle bir `embeddings` düğümünün modelleri varsayılan olarak sohbete ayarlanmak yerine `type: "embedding"`, bir `rerank` düğümünün modelleri ise `type: "rerank"` olur. Senkronize edilen veya elle eklenen bir satırdaki açık `supportedEndpoints` değeri yine önceliklidir.
+> **Sağlayıcı düğümü keşfi:** OpenAI uyumlu bir sağlayıcı düğümündeki modeller, düğüm öneki altında `GET /v1/models` içinde görünür. Uç nokta meta verisi taşımayan satırlar (yerel `/v1/models` listelerinde tipik olarak görüldüğü gibi) düğümün `apiType` değerini devralır; böylece bir `embeddings` düğümünün modelleri sohbet varsayılanı yerine `type: "embedding"`, bir `rerank` düğümünün modelleri ise `type: "rerank"` olur. Eşitlenmiş veya elle eklenmiş bir satırdaki açık `supportedEndpoints` değeri yine de önceliklidir.
+
+### Türlendirilmiş Kararlar
+
+Karar modelleri, metin üretmek yerine türlendirilmiş soruları kalibre edilmiş olasılıklarla yanıtlar. Bunlar hiçbir zaman sohbet modelleri değildir ve iki kablo biçimi birbirine hiçbir zaman dönüştürülmez:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter kararları, Cloudflare Workers AI, yerel Ollama).
+- `POST /v1/decisions` — bir `openai` bağlantısı tarafından sunulan yerel OpenAI Decisions `{ model, input, questions: [...] }`. Model `openai/gpt-6-luna` değeridir (yalın `gpt-6-luna` da çalışır). Yanıtlar soru sırasına göre ve değiştirilmeden döner.
+- `GET /v1/systemone/models` — her iki türün tek kataloğu; her satır kendi `api_format` değerini (`systemone` veya `decisions`) belirtir. `limit` / `after`, nihai listeyi sayfalar. `X-OmniRoute-Catalog-Status` başlığı `complete`, `partial` veya `unavailable` (503) değerini taşır.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` üzerinde API anahtarının model izin listesi, `decisions` uç noktasının kategorisi, bütçe ve bağlantı kapsamı herhangi bir kimlik bilgisi okunmadan önce denetlenir. Kimlik bilgisi, anahtarın kapsamı içindeki kayıtlı `openai` bağlantısıdır (hiçbir zaman bir ortam anahtarı değildir); bir bağlantının temel URL'si yalnızca kimlik bilgileri, sorgu veya parça içermeyen ve bu OmniRoute'a yönelmeyen bir `http(s)` URL'si olduğunda dikkate alınır. Çağrı, `decision` otomatik yönlendiricisiyle aynı korumalı aktarım üzerinden gerçekleştirilir ([AUTO-COMBO](../routing/AUTO-COMBO.md)): sağlayıcı dışa giden koruması, yeniden deneme yok, yönlendirme yok, 5 saniyelik zaman aşımı ve 64 KB yanıt sınırı (daha büyük bir yanıt 502 döndürür). İstek gövdeleri 4 MiB ile sınırlıdır. Her çağrıda yeni bir `Idempotency-Key` gönderilir. Hatalar yalnızca üst akış durumunu taşır; üst akış gövdesini, URL'yi, anahtarı veya istemi hiçbir zaman taşımaz.
 
 ### Özel Sağlayıcı Rotaları
 
@@ -760,7 +821,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Sağlayıcı öneki eksikse otomatik olarak eklenir. Uyuşmayan modeller `400` döndürür.
+Sağlayıcı öneki eksikse otomatik olarak eklenir. Eşleşmeyen modeller `400` döndürür.
 
 ---
 
@@ -1241,40 +1302,53 @@ OmniRoute, kullanım panolarının Claude ve Codex abonelik limitlerini okumak i
 
 ---
 
-## Kontrol Paneli ve Yönetim
+## Pano ve Yönetim
 
-Yönetim yolları (genel auth/login hariç `/api/*` )** Olumsuz** sıradan çıkarım API anahtarları tarafından yetkilendirilir. Kimlik bilgisi aileleri, kapsamlar ve curl örnekleri: [Yönetim Kimlik Doğrulaması](../guides/MANAGEMENT-AUTH.md).
+Yönetim rotaları (`/api/*`, genel kimlik doğrulama/giriş rotaları hariç) **normal çıkarım API anahtarları tarafından yetkilendirilmez**. Kimlik bilgisi aileleri, kapsamlar ve curl örnekleri:
+[Yönetim Kimlik Doğrulaması](../guides/MANAGEMENT-AUTH.md).
 
-### Kimlik doğrulama
+### Kimlik Doğrulama
 
-| Uç nokta                      | Yöntem   | Tanım                                                                                                                                                                                                                                                                                                                                                              |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/auth/login`             | POST     | Giriş yapmak                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/auth/logout`            | POST     | Oturumu kapat                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/settings/require-login` | GET/POST | Giriş durumu (GET, genel). POST şifreyi belirler / oturum açmayı değiştirir: yalnızca bir şifre mevcut olduğunda operatör tarafından kullanılabilir (kontrol paneli oturumu, yerel CLI veya oturum açma devre dışı bırakılır) — API anahtarları ve `oma_` belirteçleri `403` alır); bir kontrol paneli oturumu şifreyi değiştirmek için `currentPassword` gönderir |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Giriş yapma                                                                                                                                                                                                                                                                                                   |
+| `/api/auth/logout`            | POST     | Çıkış yapma                                                                                                                                                                                                                                                                                                   |
+| `/api/settings/require-login` | GET/POST | Giriş durumu (GET, genel). POST, parolayı ayarlar / girişi açıp kapatır: bir parola mevcut olduğunda yalnızca operatörler içindir (pano oturumu, yerel CLI veya giriş devre dışı — API anahtarları ve `oma_` belirteçleri `403` alır); bir pano oturumu, parolayı değiştirmek için `currentPassword` gönderir |
 
 ### Sağlayıcı Yönetimi
 
-| Uç nokta                                | Yöntem                    | Tanım                                                                                                                                                                   |
-| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Sağlayıcıları listeleyin / oluşturun                                                                                                                                    |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Bir sağlayıcıyı yönetme                                                                                                                                                 |
-| `/api/providers/[id]/test`              | POST                      | Sağlayıcı bağlantısını test edin                                                                                                                                        |
-| `/api/providers/[id]/models`            | GET                       | Sağlayıcı modellerini listeleyin                                                                                                                                        |
-| `/api/providers/validate`               | POST                      | Sağlayıcı yapılandırmasını doğrulayın                                                                                                                                   |
-| `/api/providers/bulk`                   | POST                      | ONE sağlayıcısı için API anahtarlarını toplu ekleme                                                                                                                     |
-| `/api/providers/import`                 | POST                      | Ayrıştırılmış bir CSV/JSON dosyasından (#6836) heterojen bir sağlayıcı LIST içe aktarın; satır başına kısmi arıza sonuçları                                             |
-| `/api/provider-nodes*`                  | Çeşitli                   | Sağlayıcı düğüm yönetimi                                                                                                                                                |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Özel modeller ve model başına geçersiz kılmalar (ekleme, güncelleme, hide/show, silme)                                                                                  |
-| `/api/provider-models/validate-and-add` | POST                      | Yönetim tarafından kimlik doğrulaması yapılan, isteğe bağlı sıkı bağlantı doğrulaması ve atomik özel model kaydı; bkz. [Model doğrulama](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Description                                                                                                                                          |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Sağlayıcıları listeleme / oluşturma                                                                                                                  |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Bir sağlayıcıyı yönetme                                                                                                                              |
+| `/api/providers/[id]/test`              | POST                      | Sağlayıcı bağlantısını test etme                                                                                                                     |
+| `/api/providers/[id]/models`            | GET                       | Sağlayıcı modellerini listeleme                                                                                                                      |
+| `/api/providers/validate`               | POST                      | Sağlayıcı yapılandırmasını doğrulama                                                                                                                 |
+| `/api/providers/bulk`                   | POST                      | TEK bir sağlayıcı için API anahtarlarını toplu olarak ekleme                                                                                         |
+| `/api/providers/import`                 | POST                      | Ayrıştırılmış bir CSV/JSON dosyasından heterojen sağlayıcı LİSTESİ içe aktarma (#6836); satır bazında kısmi hata sonuçları                           |
+| `/api/provider-nodes*`                  | Various                   | Sağlayıcı düğümü yönetimi                                                                                                                            |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Özel modeller ve model başına geçersiz kılmalar (ekleme, güncelleme, gizleme/gösterme, silme)                                                        |
+| `/api/provider-models/validate-and-add` | POST                      | Yönetim kimlik doğrulamalı, isteğe bağlı katı bağlantı doğrulaması ve atomik özel model kaydı; bkz. [Model doğrulama](../guides/MODEL-VALIDATION.md) |
 
-synced/imported modelleri için `PUT /api/provider-models`, `provider`, `modelId` ve `maxOutputTokenOverride` kabul eder: pozitif bir tam sayı, manuel çıkış belirteci sınırını ayarlar ve `null` varsayılanı geri yüklemek için bunu temizler. `GET /api/provider-models?provider=<provider>`, özel model satırı olmayan modeller de dahil olmak üzere bu değerleri `modelOutputOverrides` cinsinden döndürür. Geçersiz kılma, çalışma zamanı `max_output_tokens` yeteneğini kullanır ve modelin yeniden senkronizasyonundan sonra hayatta kalır. OpenAI uyumlu sağlayıcı sayfası aynı edit/clear kontrollerini sunar ve modelleri açık görüş desteğiyle işaretler.
+Google AI Studio (`gemini`) için, manuel özel model adı yalnızca etkin keşif kataloğu modeli zaten sunuyorsa
+`GET /v1/models` içindeki eşleşen modelin görünen etiketini değiştirir.
+Etiket eklemek eksik bir modeli yayımlamaz veya kullanılabilir uç noktalarını ya da belirteç sınırlarını değiştirmez.
 
-Uyumlu bir sağlayıcı düğümde, yazma yolları (`POST`, `PUT`, `PATCH`, `DELETE` ve `/api/provider-models/validate-and-add`) model kimliğini çıplak yukarı akış kimliği olarak saklar: ön ekli bir listeden yapıştırılan bir kimlik, düğümün kendi önekinin herhangi bir önde gelen yığınını daraltır ve yanıtlar saklanan kimliği yansıtır. Kanonik sağlayıcıların kesikli kimlikleri (örneğin `nvidia/nemotron-…`) kelimesi kelimesine saklanır. `/v1/models` hiçbir zaman yığılmış bir `<prefix>/<prefix>/<model>` kimliği yaymaz.
+Eşitlenen/içe aktarılan modeller için `PUT /api/provider-models`, `provider`, `modelId` ve
+`maxOutputTokenOverride` kabul eder: pozitif bir tam sayı manuel çıktı belirteci sınırını ayarlar, `null`
+ise varsayılanı geri yüklemek üzere bu sınırı temizler. `GET /api/provider-models?provider=<provider>`, özel model satırı olmayan modeller de dahil olmak üzere bu değerleri `modelOutputOverrides` içinde döndürür. Geçersiz kılma, çalışma zamanındaki `max_output_tokens` özelliğini kullanır ve model yeniden eşitlendiğinde korunur. OpenAI uyumlu sağlayıcı sayfası aynı düzenleme/temizleme denetimlerini sunar ve açık görüntü desteğine sahip modelleri işaretler.
 
-Özel Sohbet Tamamlama düğümleri, açık muhakeme devre dışı bırakma işlemlerini yukarı akış arka ucuna uyarlar. Başarılı bir bağlantı testi, `/models` girişi tanınan bir `owned_by` değerini kanıtlayan her ID modeli için sohbet şablonu kontrollerini otomatik olarak seçer: `vllm`, `sglang` veya `llamacpp`. Şeffaf OpenAI uyumlu sarmalayıcılar, iç içe geçmiş bir `openai` nesnesinin içindeki orijinal model girişini koruyabilir; algılama bu tür üç zarfa kadar takip eder. Eksik, bilinmeyen veya çatışan sahipliğe sahip modeller sıradan OpenAI davranışını korur. Algılama, mevcut katalog isteğini yeniden kullanır, tamamlama belirteçleri oluşturmaz ve bağlantı uç noktası değiştiğinde geçersiz kılınır.
+Uyumlu bir sağlayıcı düğümünde yazma yolları (`POST`, `PUT`, `PATCH`, `DELETE` ve
+`/api/provider-models/validate-and-add`), model kimliğini üst akıştaki yalın kimlik olarak depolar: düğümün kendi önekiyle
+ön eklenmiş bir listeden yapıştırılan kimlikte, öndeki önek yığını birleştirilir ve yanıtlar depolanan kimliği döndürür.
+Kanonik sağlayıcıların bölü işareti içeren kimlikleri (ör. `nvidia/nemotron-…`) olduğu gibi depolanır. `/v1/models` hiçbir zaman iç içe geçmiş `<prefix>/<prefix>/<model>` kimliği yayımlamaz.
 
-Bu meta verileri göstermeyen bir arka ucun davranışını sabitlemek için mevcut kısmi sağlayıcı güncellemesini kullanın API:
+Özel Chat Completions düğümleri, açıkça belirtilen reasoning opt-out seçeneklerini üst düzey backend’e uyarlar. Başarılı bir bağlantı testi, `/models` girdisi tanınan bir `owned_by` değeri kanıtlayan her tam model kimliği için sohbet şablonu denetimlerini otomatik olarak seçer: `vllm`, `sglang` veya `llamacpp`.
+Şeffaf OpenAI uyumlu wrapper’lar, özgün model girdisini iç içe bir
+`openai` nesnesi içinde koruyabilir; algılama en fazla üç böyle zarfı izler. Sahiplik bilgisi eksik, bilinmeyen veya çelişkili olan modeller olağan OpenAI davranışını korur. Algılama, mevcut katalog isteğini yeniden kullanır, completion token’ları oluşturmaz ve bağlantı endpoint’i değiştiğinde geçersiz kılınır.
+
+Bu meta veriyi sunmayan bir backend için davranışı sabitlemek üzere mevcut kısmi
+provider güncelleme API’sini kullanın:
 
 ```json
 {
@@ -1284,91 +1358,94 @@ Bu meta verileri göstermeyen bir arka ucun davranışını sabitlemek için mev
 }
 ```
 
-O cesedi `PUT /api/providers/<connection-id>` ile gönderin. Bu bağlamda `none` açık bir akıl yürütme çabası `chat_template_kwargs.thinking=false` ve `chat_template_kwargs.enable_thinking=false` olarak gönderilir. Açık yerel şablon değerleri, sunucu tarafı bir akıl yürütme kuralı çaba gerektirmediği sürece yetkili kalır. Bu ayar yalnızca OpenAI uyumlu özel bir bağlantı Sohbet Tamamlamaları gövdesini gönderdiğinde uygulanır; Yanıt istekleri ve sıradan sağlayıcılar yerel istek şeklini korur. Sıradan OpenAI `reasoning_effort` geçişini zorlamak için `reasoningControl` `openai` olarak ayarlayın veya otomatik algılamayı kullanmak için it/set `null` çıkarın.
+Bu gövdeyi `PUT /api/providers/<connection-id>` ile gönderin. Bu bağlantıda açıkça belirtilen
+reasoning effort değeri `none`, `chat_template_kwargs.thinking=false` ve
+`chat_template_kwargs.enable_thinking=false` olarak gönderilir. Sunucu tarafındaki bir reasoning kuralı bir effort değerini zorlamadığı sürece, açıkça belirtilen yerel şablon değerleri önceliğini korur. Bu ayar yalnızca özel bir OpenAI uyumlu bağlantı Chat Completions gövdesi gönderdiğinde uygulanır; Responses istekleri ve olağan provider’lar yerel istek biçimlerini korur. Olağan OpenAI `reasoning_effort` aktarımını zorlamak için `reasoningControl` değerini `openai` olarak ayarlayın veya otomatik algılamayı kullanmak için bu alanı atlayın ya da `null` olarak ayarlayın.
 
-Claude Code otomatik mod sınıflandırıcısı, açık akıl yürütme denetimleri içermediğinde varsayılan yerel düşüncenin devre dışı bırakılmasını ister. Algılama, Claude biçimli isteklerde model adlarını veya tamamlanma sınırlarını değil, sınıflandırıcının sistem işaretleyicisini kullanır. Açık gövde kontrolleri, desteklenen effort/thinking başlıkları, yönlendirme kuralları ve çözümlenen model çalışması mevcut önceliklerini korur. Her iki sınıflandırıcı aşaması da kendi istemlerini, tamamlanma sınırlarını, durdurma dizilerini ve gerçek yukarı akış izin kararlarını korur; ikinci aşama yine de talep edilen görünür muhakemeyi sıradan metin olarak üretebilir.
+Claude Code otomatik mod sınıflandırıcı istekleri, açık reasoning denetimleri içermediğinde yerel thinking özelliğini varsayılan olarak devre dışı bırakır. Algılama, model adlarını veya completion limitlerini değil, Claude biçimli isteklerdeki sınıflandırıcının sistem işaretleyicisini kullanır. Açık gövde denetimleri, desteklenen effort/thinking başlıkları, yönlendirme kuralları ve çözümlenen model effort değeri mevcut önceliklerini korur. Her iki sınıflandırıcı aşaması da istemlerini, completion limitlerini, durdurma dizilerini ve gerçek üst düzey izin kararlarını korur; ikinci aşama, istediği görünür reasoning’i normal metin olarak yine üretebilir.
 
 ### OAuth Akışları
 
-| Uç nokta                         | Yöntem  | Tanım                  |
-| -------------------------------- | ------- | ---------------------- |
-| `/api/oauth/[provider]/[action]` | Çeşitli | Sağlayıcıya özel OAuth |
+| Endpoint                         | Method  | Description           |
+| -------------------------------- | ------- | --------------------- |
+| `/api/oauth/[provider]/[action]` | Various | Provider’a özgü OAuth |
 
 ### Yönlendirme ve Yapılandırma
 
-| Uç nokta              | Yöntem   | Tanım                                 |
+| Endpoint              | Method   | Description                           |
 | --------------------- | -------- | ------------------------------------- |
 | `/api/models`         | GET/PUT  | Model listesi / takma ad güncellemesi |
 | `/api/models/alias`   | GET/POST | Model takma adları                    |
-| `/api/models/catalog` | GET      | Sağlayıcı + türüne göre tüm modeller  |
-| `/api/combos*`        | Çeşitli  | Kombinasyon yönetimi                  |
-| `/api/keys*`          | Çeşitli  | API anahtar yönetimi                  |
+| `/api/models/catalog` | GET      | Provider + tür başına tüm modeller    |
+| `/api/combos*`        | Various  | Combo yönetimi                        |
+| `/api/keys*`          | Various  | API anahtarı yönetimi                 |
 | `/api/pricing`        | GET      | Model fiyatlandırması                 |
 
 #### Model sınırı kaynağı
 
-`GET /api/models?withLimits=1` (ayrıca `true`; `0`/`false` veya bunun atlanması, varsayılan veri yükünü değiştirmeden tutar) her model satırına `contextWindow`, `maxInputTokens`, `maxOutputTokens` ve bir `capsSource` nesnesi ekler. `capsSource` her bir limiti sağlayan kuralı adlandırır, böylece şaşırtıcı bir limit (örneğin 1M modelinde 128k) kökenine kadar takip edilebilir. Çözümlenen değerler yönlendirmenin kullanımlarıyla aynıdır; bayrak yalnızca alanlar ekler ve hiçbir zaman değeri değiştirmez. Diğer tüm `withLimits` değerleri `400` ile reddedilir.
+`GET /api/models?withLimits=1` (ayrıca `true`; `0`/`false` veya bu parametrenin atlanması varsayılan yükü değiştirmeden korur), her model satırına `contextWindow`, `maxInputTokens`, `maxOutputTokens` ve bir `capsSource` nesnesi ekler. `capsSource`, her sınırı sağlayan kuralı belirtir; böylece şaşırtıcı bir sınır (örneğin 1M’lik bir modelde 128k) kaynağına kadar izlenebilir. Çözümlenen değerler, yönlendirmenin kullandığı değerlerle aynıdır; bu işaret yalnızca alanlar ekler ve hiçbir değeri değiştirmez. Diğer tüm `withLimits` değerleri `400` ile reddedilir.
 
-| `capsSource` değeri                          | Menşei                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `override:context`                           | Kalıcı bağlam penceresi geçersiz kılma (`model_context_overrides`)             |
-| `override:max_input` / `override:max_output` | Kalıcı `max_input_tokens` / `max_output_tokens` özelliğinin geçersiz kılınması |
-| `static-authoritative:<provider>/<model>`    | Statik yetkili bağlam penceresi tablosu                                        |
-| `synced:<provider>/<model>`                  | models.dev senkronize edilmiş yetenek satırı                                   |
-| `registry:<provider>/<model>`                | Sağlayıcı kayıt girişi                                                         |
-| `spec:<model>`                               | Statik model spesifikasyonu                                                    |
-| `effort-base:` öneki                         | Efor eklenmiş bir değişkenin temel modelinden ödünç alınan satır               |
-| `none`                                       | Hiçbir kaynak sınırı beyan etmiyor (değer `null`)                              |
+| `capsSource` value                           | Origin                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| `override:context`                           | Kalıcı bağlam penceresi geçersiz kılma ayarı (`model_context_overrides`) |
+| `override:max_input` / `override:max_output` | Kalıcı `max_input_tokens` / `max_output_tokens` yetenek geçersiz kılması |
+| `static-authoritative:<provider>/<model>`    | Statik, yetkili bağlam penceresi tablosu                                 |
+| `synced:<provider>/<model>`                  | models.dev ile eşitlenen yetenek satırı                                  |
+| `registry:<provider>/<model>`                | Provider kayıt defteri girdisi                                           |
+| `spec:<model>`                               | Statik model belirtimi                                                   |
+| `effort-base:` prefix                        | Effort soneki olan bir varyantın temel modelinden alınan satır           |
+| `none`                                       | Hiçbir kaynak sınırı bildirmiyor (değer `null`)                          |
 
-Uygulama: `src/lib/modelCapabilities.ts` `getResolvedModelCapabilitiesWithLimitSources()` ve `src/lib/modelCapabilityLimits.ts` öncelik zincirleri.
+Uygulama: `src/lib/modelCapabilities.ts` içindeki `getResolvedModelCapabilitiesWithLimitSources()`
+ve `src/lib/modelCapabilityLimits.ts` içindeki öncelik zincirleri.
 
-### Kullanım ve Analiz
+### Kullanım ve Analizler
 
-| Uç nokta                         | Yöntem          | Tanım                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/usage/history`             | GET             | Kullanım geçmişi                                                                                                                                                                                                                                                                                                         |
-| `/api/usage/logs`                | GET             | Kullanım günlükleri                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/request-logs`        | GET             | İstek düzeyindeki günlükler                                                                                                                                                                                                                                                                                              |
-| `/api/usage/[connectionId]`      | GET             | Bağlantı başına kullanım                                                                                                                                                                                                                                                                                                 |
-| `/api/usage/token-limits`        | GET/POST/DELETE | API anahtarı başına belirteç sınırı bütçeleri                                                                                                                                                                                                                                                                            |
-| `/api/usage/model-latency-stats` | GET             | Devam eden per-provider/model gecikme toplamı (avg/p50/p95/p99, başarı oranı); filtreler: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                |
-| `/api/usage/cache-health`        | GET             | `call_logs` — write/read oranı, p50/p90/p99 yazma boyutu dağılımı, yoğun yazma konsantrasyonu, model başına bölünme ve `healthy`/`degraded`/`thrash`/`no-data` kararı üzerinden hızlı önbellek durumu özeti; sorgu parametreleri `range` (`1h`\| `24h`\| `7d`\| `30d`, varsayılan `24h`) ve isteğe bağlı `model` (#8827) |
+| Endpoint                         | Method          | Açıklama                                                                                                                                                                                                                                                                                                              |
+| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Kullanım geçmişi                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/logs`                | GET             | Kullanım günlükleri                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/request-logs`        | GET             | İstek düzeyindeki günlükler                                                                                                                                                                                                                                                                                           |
+| `/api/usage/[connectionId]`      | GET             | Bağlantı başına kullanım                                                                                                                                                                                                                                                                                              |
+| `/api/usage/token-limits`        | GET/POST/DELETE | API anahtarı başına belirlenen token sınırı bütçeleri                                                                                                                                                                                                                                                                 |
+| `/api/usage/model-latency-stats` | GET             | Sağlayıcı/model başına kayan gecikme toplaması (ortalama/p50/p95/p99, başarı oranı); filtreler: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                       |
+| `/api/usage/cache-health`        | GET             | `call_logs` üzerinden istem önbelleği sağlık özeti — yazma/okuma oranı, p50/p90/p99 yazma boyutu dağılımı, yoğun yazma konsantrasyonu, model başına ayrım ve `healthy`/`degraded`/`thrash`/`no-data` kararı; sorgu parametreleri `range` (`1h`\|`24h`\|`7d`\|`30d`, varsayılan `24h`) ve isteğe bağlı `model` (#8827) |
 
-### API anahtar izinleri
+### API anahtarı izinleri
 
-`PATCH /api/keys/{id}` mevcut bir anahtarın izinlerini günceller. Her `/api/keys*` rotası gibi, bir çıkarım anahtarına değil, yönetim yetkilendirmesine (bkz. [Yönetim Kimlik Doğrulaması](../guides/MANAGEMENT-AUTH.md) ) ihtiyaç duyar. Yalnızca değiştirmek istediğiniz alanları gönderin; bunların hiçbiri olmayan bir istek `No valid fields to update` ile reddedilir. Kabul edilen alanlar `src/shared/validation/schemas/keys.ts` `updateKeyPermissionsSchema` ile tanımlanır.
+`PATCH /api/keys/{id}`, mevcut bir anahtarın izinlerini günceller. Her `/api/keys*` rotasında olduğu gibi yönetim yetkilendirmesi gerekir (bkz. [Yönetim Kimlik Doğrulaması](../guides/MANAGEMENT-AUTH.md)); çıkarım anahtarı kullanmayın. Yalnızca değiştirmek istediğiniz alanları gönderin; bu alanların hiçbirini içermeyen bir istek `No valid fields to update` hatasıyla reddedilir. Kabul edilen alanlar, `src/shared/validation/schemas/keys.ts` içindeki `updateKeyPermissionsSchema` tarafından tanımlanır.
 
-| Alan                                        | Tip                                                                      | Notlar                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | dize, 1-200 karakter                                                     |                                                                                                                                                                                                                                                                                                               |
-| `isActive`                                  | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `isBanned`                                  | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `expiresAt`                                 | ISO 8601 tarihsaat veya `null`                                           | `null` vadeyi temizler                                                                                                                                                                                                                                                                                        |
-| `modelAccessMode`                           | `all` \| `restricted`                                                    | Mod `all` olduğunda `allowedModels` boş olmalıdır                                                                                                                                                                                                                                                             |
-| `allowedModels`, `blockedModels`            | dize dizisi, 1000'e kadar                                                |                                                                                                                                                                                                                                                                                                               |
-| `allowedCombos`                             | dize dizisi, 500'e kadar                                                 | Anahtarı birleştiren kapılar arayabilir; doğrudan modeller `modelAccessMode` / `allowedModels` tabidir                                                                                                                                                                                                        |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                    | `allowedConnections` `restricted` olduğunda boş olmamalı ve `all` olduğunda boş olmalıdır                                                                                                                                                                                                                     |
-| `allowedConnections`                        | UUIDs dizisi, 100'e kadar                                                |                                                                                                                                                                                                                                                                                                               |
-| `allowAutoCombos`                           | boolean                                                                  | `false` bu anahtarla `auto/*` modellerine yönelik istekleri reddeder; asla ayarlamayan tuşlara izin verilir                                                                                                                                                                                                   |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                            | Bu anahtar için `GET /v1/models` listelediği şeyler (yalnızca kombinasyonlar, yalnızca modeller veya her ikisi); anahtarın neyi arayabileceğini değiştirmez                                                                                                                                                   |
-| `forcedModel`                               | 300 karaktere kadar dize veya `null`                                     | Sohbet isteklerini `X-Route-Model` ve `body.model` üzerinden bu model/combo yönlendirir; anahtarın sınırları hala geçerlidir                                                                                                                                                                                  |
-| `noLog`, `autoResolve`                      | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `throttleDelayMs`                           | tamsayı, 0-300000                                                        |                                                                                                                                                                                                                                                                                                               |
-| `maxSessions`                               | tamsayı, 0-10000                                                         |                                                                                                                                                                                                                                                                                                               |
-| `rateLimits`                                | `{ limit, window }` dizisi (pozitif tamsayılar, en fazla 50) veya `null` | `null` sınırları temizler                                                                                                                                                                                                                                                                                     |
-| `accessSchedule`                            | zamanlama nesnesi veya `null`                                            | `null` programı temizler                                                                                                                                                                                                                                                                                      |
-| `scopes`                                    | dize dizisi, en fazla 32                                                 |                                                                                                                                                                                                                                                                                                               |
-| `allowedEndpoints`                          | dize dizisi, en fazla 20                                                 |                                                                                                                                                                                                                                                                                                               |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                       |                                                                                                                                                                                                                                                                                                               |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                     | Bkz. [Anahtar başına önbellek atlama](#per-key-cache-bypass)                                                                                                                                                                                                                                                  |
-| `compressionEnabled`                        | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `codexServiceMode`                          | Codex hizmet modlarından biri                                            |                                                                                                                                                                                                                                                                                                               |
-| `disableNonPublicModels`                    | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `allowUsageCommand`                         | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `usageLimitEnabled`                         | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | sayı >= 0 veya `null`                                                    |                                                                                                                                                                                                                                                                                                               |
-| `fiveHourUsageLimitUsd`                     | sayı >= 0 veya `null`                                                    | Günlük ve haftalık limitler (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) gibi uygulanan, dönüşümlü 5 saatlik USD bütçesi. `retry-after` penceredeki en eski harcamanın geçerliliğini yitirdiği zamandır ve bu, bir anahtarın sınırının çok üzerinde hâlâ engellenmiş halde kalmasına neden olabilir. |
-| `chaosModeEnabled`                          | boolean                                                                  |                                                                                                                                                                                                                                                                                                               |
+| Alan                                        | Tür                                                                  | Notlar                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | dize, 1-200 karakter                                                 |                                                                                                                                                                                                                                                                                                    |
+| `isActive`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `isBanned`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `expiresAt`                                 | ISO 8601 tarih-saat veya `null`                                      | `null`, sona erme süresini temizler                                                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                                | Mod `all` olduğunda `allowedModels` boş olmalıdır                                                                                                                                                                                                                                                  |
+| `allowedModels`, `blockedModels`            | dize dizisi, en fazla 1000                                           |                                                                                                                                                                                                                                                                                                    |
+| `allowedCombos`                             | dize dizisi, en fazla 500                                            | Anahtarın çağırabileceği kombinasyonları belirler; doğrudan modeller `modelAccessMode` / `allowedModels` tarafından yönetilir                                                                                                                                                                      |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                | `restricted` olduğunda `allowedConnections` boş olmamalı, `all` olduğunda ise boş olmalıdır                                                                                                                                                                                                        |
+| `allowedConnections`                        | UUID dizisi, en fazla 100                                            |                                                                                                                                                                                                                                                                                                    |
+| `allowAutoCombos`                           | boolean                                                              | `false`, bu anahtarla `auto/*` modellerine yönelik istekleri reddeder; bu seçeneği hiç ayarlamayan anahtarlara izin verilir                                                                                                                                                                        |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                        | Bu anahtar için `GET /v1/models` tarafından nelerin listeleneceği (yalnızca kombinasyonlar, yalnızca modeller veya her ikisi); anahtarın neleri çağırabileceğini değiştirmez                                                                                                                       |
+| `forcedModel`                               | en fazla 300 karakter uzunluğunda dize veya `null`                   | Sohbet isteklerini `X-Route-Model` ve `body.model` değerlerinin üzerinde önceliğe sahip olarak bu modele/kombinasyona yönlendirir; anahtarın sınırları yine geçerlidir                                                                                                                             |
+| `noLog`, `autoResolve`                      | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `throttleDelayMs`                           | tamsayı, 0-300000                                                    |                                                                                                                                                                                                                                                                                                    |
+| `maxSessions`                               | integer, 0-10000                                                     |                                                                                                                                                                                                                                                                                                    |
+| `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null`, sınırları temizler                                                                                                                                                                                                                                                                         |
+| `accessSchedule`                            | schedule object or `null`                                            | `null`, zamanlamayı temizler                                                                                                                                                                                                                                                                       |
+| `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                                                                                                    |
+| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                                                                                                    |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                                                                                                    |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | [Anahtar başına önbellek bypass'ı](#per-key-cache-bypass) bölümüne bakın                                                                                                                                                                                                                           |
+| `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `codexServiceMode`                          | one of the Codex service modes                                       |                                                                                                                                                                                                                                                                                                    |
+| `disableNonPublicModels`                    | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `allowUsageCommand`                         | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `usageLimitEnabled`                         | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                |                                                                                                                                                                                                                                                                                                    |
+| `fiveHourUsageLimitUsd`                     | number >= 0 or `null`                                                | Günlük ve haftalık sınırlara (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) benzer şekilde uygulanan, kayan 5 saatlik USD bütçesi. `retry-after`, penceredeki en eski harcamanın süresinin dolacağı zamandır; bu nedenle anahtar, sınırını çok aşmış olsa bile engellenmeye devam edebilir. |
+| `chaosModeEnabled`                          | boolean                                                              |                                                                                                                                                                                                                                                                                                    |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1379,89 +1456,125 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Ayarlar
 
-| Uç nokta                              | Yöntem        | Tanım                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/settings`                       | GET/PUT/PATCH | Genel ayarlar. Güvenlik politikası anahtarları (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` ve bir operatör kimlik bilgilerine ihtiyaç duyar — API anahtarları ve `oma_` belirteçleri `403` alır; her mutasyonun `admin` erişim belirteci kapsamına ihtiyacı vardır |
-| `/api/settings/proxy`                 | GET/PUT       | Ağ proxy yapılandırması                                                                                                                                                                                                                                                                                                  |
-| `/api/settings/proxy/test`            | POST          | Proxy bağlantısını test edin                                                                                                                                                                                                                                                                                             |
-| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                                                   |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** rica etmek** yeniden yazma modu (geçiş / otomatik şerit / özel / uyarlanabilir). Sıkıştırmadan bağımsız. [THINKING_BUDGET](../guides/THINKING_BUDGET.md) bakın.                                                                                                                                     |
-| `/api/settings/system-prompt`         | GET/PUT       | Küresel sistem istemi                                                                                                                                                                                                                                                                                                    |
-| `/api/settings/compression`           | GET/PUT       | Genel sıkıştırma yapılandırması                                                                                                                                                                                                                                                                                          |
-| `/api/settings/purge-request-history` | POST          | İstek günlüğü satırlarını ve yerel çağrı günlüğü yapıtlarını temizleyin                                                                                                                                                                                                                                                  |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/settings`                       | GET/PUT/PATCH | Genel ayarlar. Güvenlik ilkesi anahtarları (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) için `currentPassword` ve operatör kimlik bilgisi gerekir — API anahtarları ve `oma_` belirteçleri `403` alır; her değişiklik için `admin` erişim belirteci kapsamı gerekir |
+| `/api/settings/proxy`                 | GET/PUT       | Ağ proxy yapılandırması                                                                                                                                                                                                                                                                                |
+| `/api/settings/proxy/test`            | POST          | Proxy bağlantısını test etme                                                                                                                                                                                                                                                                           |
+| `/api/settings/ip-filter`             | GET/PUT       | IP izin listesi/engelleme listesi                                                                                                                                                                                                                                                                      |
+| `/api/settings/thinking-budget`       | GET/PUT       | Düşünme/akıl yürütme **isteği** yeniden yazma modu (passthrough / auto-strip / custom / adaptive). Sıkıştırmadan bağımsızdır. Bkz. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                 |
+| `/api/settings/system-prompt`         | GET/PUT       | Genel sistem istemi                                                                                                                                                                                                                                                                                    |
+| `/api/settings/compression`           | GET/PUT       | Genel sıkıştırma yapılandırması                                                                                                                                                                                                                                                                        |
+| `/api/settings/purge-request-history` | POST          | İstek günlüğü satırlarını ve yerel çağrı günlüğü yapıtlarını temizleme                                                                                                                                                                                                                                 |
 
 ### Bağlam ve Sıkıştırma
 
-| Uç nokta                               | Yöntem         | Tanım                                                                |
-| -------------------------------------- | -------------- | -------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked sıkıştırmasını önizle |
-| `/api/compression/language-packs`      | GET            | Mevcut Caveman dil paketlerini listeleyin                            |
-| `/api/compression/rules`               | GET            | Mağara Adamı kuralı meta verilerini listeleme                        |
-| `/api/context/caveman/config`          | GET/PUT        | Mağara adamına özgü ayarlar takma adı                                |
-| `/api/context/rtk/config`              | GET/PUT        | Özel filtreler ve ham çıktı saklama dahil RTK'ya özgü ayarlar        |
-| `/api/context/rtk/filters`             | GET            | RTK filtre kataloğu ve özel filtre tanılamaları                      |
-| `/api/context/rtk/test`                | POST           | Bir metin verisine karşı RTK preview/test çalıştırın                 |
-| `/api/context/rtk/raw-output/[id]`     | GET            | İşaretçi kimliğine göre tutulan, düzeltilmiş ham çıktıyı okuyun      |
-| `/api/context/combos`                  | GET/POST       | Sıkıştırma kombinasyonu list/create                                  |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Sıkıştırma kombinasyonu detail/update/delete                         |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Sıkıştırma kombinasyonlarını yönlendirme kombinasyonlarına atayın    |
-| `/api/context/analytics`               | GET            | Sıkıştırma analitiği takma adı                                       |
+| Endpoint                               | Method         | Description                                                            |
+| -------------------------------------- | -------------- | ---------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked sıkıştırmasını önizleme |
+| `/api/compression/language-packs`      | GET            | Kullanılabilir Caveman dil paketlerini listeleme                       |
+| `/api/compression/rules`               | GET            | Caveman kural meta verilerini listeleme                                |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman'a özgü ayarlar takma adı                                       |
+| `/api/context/rtk/config`              | GET/PUT        | Özel filtreler ve ham çıktı saklama dahil RTK'ya özgü ayarlar          |
+| `/api/context/rtk/filters`             | GET            | RTK filtre kataloğu ve özel filtre tanılamaları                        |
+| `/api/context/rtk/test`                | POST           | Bir metin yükünde RTK önizlemesi/testi çalıştırma                      |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Saklanan, redakte edilmiş ham çıktıyı işaretçi kimliğiyle okuma        |
+| `/api/context/combos`                  | GET/POST       | Sıkıştırma birleşimlerini listeleme/oluşturma                          |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Sıkıştırma birleşimi ayrıntılarını görüntüleme/güncelleme/silme        |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Sıkıştırma birleşimlerini yönlendirme birleşimlerine atama             |
+| `/api/context/analytics`               | GET            | Sıkıştırma analizleri takma adı                                        |
 
 ### İzleme
 
-| Uç nokta                             | Yöntem     | Tanım                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Aktif oturum takibi                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | Hesap başına oran sınırları                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/monitoring/health`             | GET        | Durum kontrolü + sağlayıcı özeti (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Yönetim görünümü şunları içerir: `credentialHealth`: prob önbellek skalerleri, `failedConnections` zaman `failed>0` ve `staleDbNonOkCount` (SQLite yapışkan `test_status`, gösterge değil). [MONITORING_GUIDE](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) bakın. |
-| `/api/cache/stats`                   | GET/DELETE | Önbellek istatistikleri / temizle                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/modality-bridge/stats`         | GET        | Bellek içi `attempts`, başarılar/`bridged`, hatalar, önbellek isabetleri, `totalLatencyMs`, `latencySamples`, örnek cinsinden `averageLatencyMs` ve son kullanım süresi (yeniden başlatmada sıfırlama; yönetim kimlik doğrulaması)                                                                                                                                                                          |
-| `/api/modality-bridge/video/runtime` | GET        | Yönetim auth/probe önce sıkı güvenilir geridöngü denetimi; sterilize edilmiş FFmpeg/ffprobe kullanılabilirliği ve sürümleri (mağazasız)                                                                                                                                                                                                                                                                     |
-| `/api/modality-bridge/video/extract` | POST       | Dahili kimliği doğrulanmış güvenilir geridöngü bayt aracısı; 50 MiB girişi, sınırlı queue/32 MiB çıkışı, `503` kapasitesi, `499` bağlantı kesme, `504` son tarihi; herkese API bir yükleme değil                                                                                                                                                                                                            |
+| Uç nokta                             | Yöntem     | Açıklama                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Etkin oturum izleme                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                   | GET        | Hesap başına hız sınırları                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/monitoring/health`             | GET        | Sistem durumu denetimi + sağlayıcı özeti (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Yönetim görünümünde `credentialHealth`: prob önbelleği skalerleri, `failed>0` olduğunda `failedConnections` ve `staleDbNonOkCount` (ölçüm değil, SQLite kalıcı `test_status`). Bkz. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Önbellek istatistikleri / temizleme                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/modality-bridge/stats`         | GET        | Bellek içi `attempts`, başarılar/`bridged`, hatalar, önbellek isabetleri, `totalLatencyMs`, `latencySamples`, örnek bazında ifade edilen `averageLatencyMs` ve son kullanım zamanı (yeniden başlatmada sıfırlanır; yönetim kimlik doğrulaması gerekir)                                                                                                                                                   |
+| `/api/modality-bridge/video/runtime` | GET        | Yönetim kimlik doğrulaması/probundan önce katı güvenilir loopback denetimi; temizlenmiş FFmpeg/ffprobe kullanılabilirliği ve sürümleri (no-store)                                                                                                                                                                                                                                                        |
+| `/api/modality-bridge/video/extract` | POST       | Kimlik doğrulamalı dahili güvenilir loopback bayt aracısı; 50 MiB girdi, sınırlı kuyruk/32 MiB çıktı, kapasite için `503`, bağlantı kesilmesi için `499`, son tarih için `504`; herkese açık bir yükleme API'si değildir                                                                                                                                                                                 |
 
-### Video karesi detayına inme
+### Video karesi ayrıntısı
 
-`GET /api/v1/video-bridge/drilldown` açıkça izin verilen bir Video Köprüsü isteğinden sonra `x-omniroute-video-drilldown` döndürülen, kiracıya bağlı opak bir tanıtıcıyı okur. Hem okuma hem de `DELETE` her zaman geçerli bir API anahtarı ve operatörün bağımsız `modalityBridgeVideoDrilldownRemoteEnabled` iznini gerektirir. Üretimin korunması ayrıca `modalityBridgeVideoDrilldownEnabled` ve parça başına katı `drilldown: true` gerektirir. Anahtarın boş olmayan bir uç nokta izin verilenler listesi varsa, arayanın `/v1` veya `/api/v1` kullanmasına bakılmaksızın hem GET hem de DELETE için `video` içermesi gerekir.
+`GET /api/v1/video-bridge/drilldown`, açıkça izin verilmiş bir Video Bridge isteğinden
+sonra `x-omniroute-video-drilldown` içinde döndürülen, kiracıya bağlı opak bir tanıtıcıyı okur.
+Hem okuma işlemleri hem de `DELETE`, her zaman geçerli bir API anahtarı ve operatörün bağımsız
+`modalityBridgeVideoDrilldownRemoteEnabled` iznini gerektirir. Üretim saklama işlemi ayrıca
+`modalityBridgeVideoDrilldownEnabled` ve bölüm başına katı `drilldown: true` gerektirir.
+Anahtarın boş olmayan bir uç nokta izin listesi varsa, çağıran `/v1` veya `/api/v1` kullansa da
+hem GET hem de DELETE için bu listede `video` bulunmalıdır.
 
-GET sorgusu: gerekli `handle`; isteğe bağlı `variant` (`preview`, `standard`, `detail`), `limit` (1–8; eski `frames` kabul edilir ancak `limit` ile birleştirilemez), sıfır tabanlı `page` ve `start`/`end` saniye. Her iki odak sınırı da sağlandığında `end`, `start` büyük olmalıdır. Duplicate/unknown sorgu anahtarları reddedilir. Başarılı yanıtlar `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` ve isteğe bağlı `focusWindow` içerir; mağazasız JSON Base64 dahil 32 MiB ile sınırlıdır. Büyük boyutlu çıktı 413 değerini döndürür; daha az kare isteyin.
+GET sorgusu: gerekli `handle`; isteğe bağlı `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; eski `frames` kabul edilir ancak `limit` ile birlikte kullanılamaz),
+sıfır tabanlı `page` ve saniye cinsinden `start`/`end`. Her iki odak sınırı
+sağlandığında `end`, `start` değerinden büyük olmalıdır. Yinelenen/bilinmeyen sorgu anahtarları
+reddedilir. Başarılı yanıtlar `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant` ve isteğe bağlı `focusWindow` içerir; no-store JSON, Base64 dâhil
+32 MiB ile sınırlıdır. Çıktının boyutu aşılırsa 413 döndürülür; daha az kare isteyin.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` döndürür. Bilinmeyen, süresi dolmuş ve çapraz anahtar GETs birbirinden ayırt edilemeyen 404 yanıtlarıdır; çapraz anahtar DELETE sahibinin girişini kaldıramaz. Devre dışı bırakılan erişim 403, missing/invalid kimlik doğrulaması 401, geçersiz sorgular 400, iptal 499 ve geçici hatalar 503'ü döndürür. Tanıtıcılar süreç yereldir, on dakika sonra sona erer ve yeniden başlatmadan sağ çıkamaz. Yeni tanıtıcılar `v1.` yanı sıra 32 baytlık rastgele Base64URL jetonunu kullanır; yalnızca belirteç karmaları korunur. Eski 64-hex belirteçleri uyumluluk açısından sözdizimsel olarak okunabilir durumda kalır. İzin, kotalar ve varyant türetme ayrıntıları için [Video Köprüsü korkuluklarına](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) bakın.
+`DELETE /api/v1/video-bridge/drilldown?handle=...`, `{ "removed": 0|1 }` döndürür.
+Bilinmeyen, süresi dolmuş ve anahtarlar arası GET istekleri birbirinden ayırt edilemeyen 404
+yanıtlarıdır; anahtarlar arası DELETE, sahibin girdisini kaldıramaz. Devre dışı erişim 403,
+eksik/geçersiz kimlik doğrulama 401, geçersiz sorgular 400, iptal 499 ve geçici hatalar 503
+döndürür. Tanıtıcılar işleme özeldir, on dakika sonra süresi dolar ve yeniden başlatmadan
+sonra korunmaz. Yeni tanıtıcılar `v1.` ile birleştirilmiş 32 baytlık rastgele bir Base64URL
+belirteci kullanır; yalnızca belirteç karmaları saklanır. Eski 64 onaltılık belirteçler,
+uyumluluk amacıyla sözdizimsel olarak okunabilir kalır.
+İzin, kota ve varyant türetme ayrıntıları için bkz. [Video Bridge korumaları](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets).
 
-### Yedekleme ve Export/Import
+### Yedekleme ve Dışa/İçe Aktarma
 
-| Uç nokta                    | Yöntem | Tanım                                                                                       |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Mevcut yedeklemeleri listele                                                                |
-| `/api/db-backups`           | PUT    | Manuel yedekleme oluşturma                                                                  |
-| `/api/db-backups`           | POST   | Belirli bir yedekten geri yükleme                                                           |
-| `/api/db-backups`           | PATCH  | Yedekleme saklama ayarlarını kaydet (yalnızca operatöre özel)                               |
-| `/api/db-backups`           | DELETE | Saklanan yedeklemeleri saklama ayarlarına budama (yalnızca operatöre özel)                  |
-| `/api/db-backups/export`    | GET    | Veritabanını .sqlite dosyası olarak indirin                                                 |
-| `/api/db-backups/import`    | POST   | Veritabanını değiştirmek için .sqlite dosyasını yükleyin (yalnızca `?dryRun=true` doğrular) |
-| `/api/db-backups/exportAll` | GET    | Tam yedeklemeyi .tar.gz arşivi olarak indirin                                               |
+| Endpoint                    | Method | Description                                                                            |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Kullanılabilir yedekleri listele                                                       |
+| `/api/db-backups`           | PUT    | Manuel yedek oluştur                                                                   |
+| `/api/db-backups`           | POST   | Belirli bir yedekten geri yükle                                                        |
+| `/api/db-backups`           | PATCH  | Yedek saklama ayarlarını kaydet (yalnızca operatör)                                    |
+| `/api/db-backups`           | DELETE | Saklama ayarlarına göre depolanan yedekleri temizle (yalnızca operatör)                |
+| `/api/db-backups/export`    | GET    | Veritabanını .sqlite dosyası olarak indir                                              |
+| `/api/db-backups/import`    | POST   | Veritabanını değiştirmek için .sqlite dosyası yükle (`?dryRun=true` yalnızca doğrular) |
+| `/api/db-backups/exportAll` | GET    | Tam yedeği .tar.gz arşivi olarak indir                                                 |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` ve `/api/settings/export-json` saklanan her kimlik bilgisini dağıtır, dolayısıyla kontrol paneli oturumuna veya yerel CLI (veya oturum açmanın devre dışı bırakılmasına) ihtiyaç duyarlar. Herhangi bir kapsamın API anahtarları ve `oma_` erişim belirteçleri `403` alır. Geri yüklemeler aynı sınırı korur: `POST /api/db-backups/import` (`dryRun=true` dahil), `POST /api/db-backups` (kimliğe göre geri yükleme) ve `POST /api/settings/import-json` canlı veritabanının veya ayarların yerini alır, böylece makine kimlik bilgisi orada da `403` alır; `omniroute sync import` yerel CLI kimlik bilgisini gönderir. `DELETE /api/db-backups` (depolanan yedeklemeleri budama) ve `PATCH /api/db-backups` (saklama ayarları: kalıcı değerler, her yedeklemeden sonra otomatik budamayı yönlendirir) de aynısını yapar. Listeleme (`GET`) ve manuel yedekleme (`PUT`) oluşturma, olağan yönetim kimlik doğrulamasını korur.
+`/api/db-backups/export`, `/api/db-backups/exportAll` ve `/api/settings/export-json` depolanan
+tüm kimlik bilgilerini verdiğinden dashboard oturumu veya yerel CLI (ya da oturum açmanın
+devre dışı olması) gerektirir. Herhangi bir kapsamdaki API anahtarları ve `oma_` erişim belirteçleri
+`403` hatası alır. Geri yükleme işlemleri de aynı sınıra tabidir: `POST /api/db-backups/import`
+(`dryRun=true` dahil), `POST /api/db-backups` (kimliğe göre geri yükleme) ve
+`POST /api/settings/import-json` etkin veritabanını veya ayarları değiştirdiğinden bir makine
+kimlik bilgisi burada da `403` hatası alır; `omniroute sync import` yerel CLI kimlik bilgisini
+gönderir. Aynı durum `DELETE /api/db-backups` (depolanan yedekleri temizleme) ve
+`PATCH /api/db-backups` (saklama ayarları: kalıcı değerler her yedeklemeden sonra otomatik
+temizlemeyi yönlendirir) için de geçerlidir. Listeleme (`GET`) ve manuel yedek oluşturma
+(`PUT`) olağan yönetim kimlik doğrulamasını kullanmaya devam eder.
+
+“Depolanan tüm kimlik bilgileri” kuralının tek istisnası, sistemin sahip olduğu bir API anahtarının
+(`source = "system"`) gizli bilgisidir: iki veritabanı indirmesi bunu gizli olmayan bir işaretleyiciyle
+değiştirir ve ayarlar JSON dışa aktarması anahtarı dışarıda bırakır. Bu nedenle indirilen bir
+dosyanın geri yüklenmesi sistem anahtarlarını kullanılamaz durumda bırakır; sunucu yedeğinin
+kimliğe göre geri yüklenmesi (`POST /api/db-backups`) ise bunları korur.
 
 ### Bulut Senkronizasyonu
 
-| Uç nokta               | Yöntem  | Tanım                          |
-| ---------------------- | ------- | ------------------------------ |
-| `/api/sync/cloud`      | Çeşitli | Bulut senkronizasyon işlemleri |
-| `/api/sync/initialize` | POST    | Senkronizasyonu başlat         |
-| `/api/cloud/*`         | Çeşitli | Bulut yönetimi                 |
+| Endpoint               | Method  | Description                     |
+| ---------------------- | ------- | ------------------------------- |
+| `/api/sync/cloud`      | Various | Bulut senkronizasyonu işlemleri |
+| `/api/sync/initialize` | POST    | Senkronizasyonu başlat          |
+| `/api/cloud/*`         | Various | Bulut yönetimi                  |
 
 ### Tüneller
 
-| Uç nokta                   | Yöntem | Tanım                                                                                      |
-| -------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `/api/tunnels/cloudflared` | GET    | Kontrol paneli için Cloudflare Hızlı Tünel install/runtime durumunu okuyun                 |
-| `/api/tunnels/cloudflared` | POST   | Cloudflare Hızlı Tüneli'ni (`action=enable/disable`) etkinleştirme veya devre dışı bırakma |
-| `/api/tunnels/ngrok`       | GET    | Kontrol paneli için ngrok Tunnel çalışma zamanı durumunu okuyun                            |
-| `/api/tunnels/ngrok`       | POST   | ngrok Tüneli'ni (`action=enable/disable`) etkinleştirme veya devre dışı bırakma            |
+| Endpoint                   | Method | Description                                                                           |
+| -------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | Dashboard için Cloudflare Quick Tunnel kurulum/çalışma zamanı durumunu oku            |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel’ı etkinleştir veya devre dışı bırak (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET    | Dashboard için ngrok Tunnel çalışma zamanı durumunu oku                               |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel’ı etkinleştir veya devre dışı bırak (`action=enable/disable`)            |
 
 ### CLI Araçları
 
-| Uç nokta                           | Yöntem | Tanım                    |
+| Endpoint                           | Method | Description              |
 | ---------------------------------- | ------ | ------------------------ |
 | `/api/cli-tools/claude-settings`   | GET    | Claude CLI durumu        |
 | `/api/cli-tools/codex-settings`    | GET    | Codex CLI durumu         |
@@ -1471,71 +1584,72 @@ GET sorgusu: gerekli `handle`; isteğe bağlı `variant` (`preview`, `standard`,
 
 CLI yanıtları şunları içerir: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### ACP Temsilcileri
+### ACP Aracıları
 
-| Uç nokta          | Yöntem | Tanım                                                                 |
-| ----------------- | ------ | --------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Algılanan tüm aracıları (yerleşik + özel) durumla birlikte listeleyin |
-| `/api/acp/agents` | POST   | Özel aracı ekleyin veya algılama önbelleğini yenileyin                |
-| `/api/acp/agents` | DELETE | Özel bir aracıyı `id` sorgu parametresiyle kaldırın                   |
+| Endpoint          | Method | Description                                                             |
+| ----------------- | ------ | ----------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Durumlarıyla birlikte algılanan tüm aracıları (yerleşik + özel) listele |
+| `/api/acp/agents` | POST   | Özel aracı ekle veya algılama önbelleğini yenile                        |
+| `/api/acp/agents` | DELETE | `id` sorgu parametresine göre özel aracı kaldır                         |
 
-GET yanıtı `agents[]` (kimlik, ad, ikili dosya, sürüm, kurulu, protokol, isCustom) ve `summary` (toplam, kurulu, notFound, builtIn, özel) içerir.
+GET yanıtı `agents[]` (id, name, binary, version, installed, protocol, isCustom) ve
+`summary` (total, installed, notFound, builtIn, custom) içerir.
 
-### Dayanıklılık ve Hız Limitleri
+### Dayanıklılık ve Hız Sınırları
 
-| Uç nokta                          | Yöntem    | Tanım                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Get/update istek kuyruğu, bağlantı bekleme süresi, sağlayıcı kesici ve bekleme ayarları                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/resilience/reset`           | POST      | Sağlayıcı devre kesicilerini sıfırlayın                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/resilience/model-cooldowns` | GET       | Her bir (sağlayıcı, bağlantı, model) kilitlemeyi kalan süreye göre sıralanmış olarak listeleyin                                                                                                                                                                                                                                                                                                                                              |
-| `/api/resilience/model-cooldowns` | DELETE    | Her şeyi silmek için bir model kilitleme — gövdesi `{provider, model}` veya `{all: true}` temizleyin                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                | GET/POST  | Hesap başına hız sınırı durumu (GET) veya bir bağlantı için geçiş hız sınırı koruması (POST `{connectionId, enabled}`). `rateLimitProtection` için desteklenen yazma yolu (hiçbir zaman `PUT /api/providers/[id]` aracılığıyla değiştirilmez). Not: `enabled: false` açık korumayı devre dışı bırakır ancak etkin bir API anahtarı bağlantısını genel otomatik etkinleştirme güvenlik ağının (`autoEnableApiKeyProviders`) dışında bırakmaz. |
-| `/api/rate-limit`                 | GET       | Küresel ücret sınırı yapılandırması (kullanımdan kaldırıldı; `/api/rate-limits` takma adı)                                                                                                                                                                                                                                                                                                                                                   |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | İstek kuyruğunu, bağlantı soğuma süresini, sağlayıcı devre kesicisini ve bekleme ayarlarını alır/günceller                                                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/reset`           | POST      | Sağlayıcı devre kesicilerini sıfırlar                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | GET       | Kalan süreye göre sıralanmış, etkin sağlayıcı-bağlantı-model başına kilitlemeleri listeler                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/model-cooldowns` | DELETE    | Bir model kilitlemesini temizler — gövde `{provider, model}` veya her şeyi silmek için `{all: true}`                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                | GET/POST  | Hesap başına hız sınırı durumu (GET) veya bir bağlantı için hız sınırı korumasını açıp kapatır (POST `{connectionId, enabled}`). `rateLimitProtection` için desteklenen yazma yolu (`PUT /api/providers/[id]` üzerinden hiçbir zaman değiştirilmez). Not: `enabled: false`, açık korumayı devre dışı bırakır ancak etkin bir API anahtarı bağlantısının küresel otomatik etkinleştirme güvenlik ağından (`autoEnableApiKeyProviders`) çıkmasını sağlamaz. |
+| `/api/rate-limit`                 | GET       | Küresel hız sınırı yapılandırması (kullanımdan kaldırıldı; `/api/rate-limits` için takma ad)                                                                                                                                                                                                                                                                                                                                                              |
 
-> Dört `/api/resilience/*` yolunun tümü gerektirir** yönetim yetkilendirmesi** (`requireManagementAuth`). Sağlayıcı kesintisi, bağlantı bekleme süresi ve model kilitleme karşılaştırmasının tam bir dökümü için [Dayanıklılık (genişletilmiş)](#resilience-extended) konusuna bakın.
+> Dört `/api/resilience/*` rotasının tümü **yönetim kimlik doğrulaması** (`requireManagementAuth`) gerektirir. Sağlayıcı devre kesicisi, bağlantı soğuma süresi ve model kilitlemesi hakkında kapsamlı bir açıklama için bkz. [Resilience (extended)](#resilience-extended).
 
 ### Değerlendirmeler
 
-| Uç nokta     | Yöntem   | Tanım                                                        |
-| ------------ | -------- | ------------------------------------------------------------ |
-| `/api/evals` | GET/POST | Değerlendirme paketlerini listele / değerlendirmeyi çalıştır |
+| Endpoint     | Method   | Description                                                   |
+| ------------ | -------- | ------------------------------------------------------------- |
+| `/api/evals` | GET/POST | Değerlendirme paketlerini listeler / değerlendirme çalıştırır |
 
-### Politikalar
+### İlkeler
 
-| Uç nokta        | Yöntem          | Tanım                              |
-| --------------- | --------------- | ---------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Yönlendirme politikalarını yönetin |
+| Endpoint        | Method          | Description                    |
+| --------------- | --------------- | ------------------------------ |
+| `/api/policies` | GET/POST/DELETE | Yönlendirme ilkelerini yönetir |
 
 ### Uyumluluk
 
-| Uç nokta                    | Yöntem | Tanım                             |
+| Endpoint                    | Method | Description                       |
 | --------------------------- | ------ | --------------------------------- |
 | `/api/compliance/audit-log` | GET    | Uyumluluk denetim günlüğü (son N) |
 
-### v1beta (İkizler Uyumlu)
+### v1beta (Gemini Uyumlu)
 
-| Uç nokta                   | Yöntem | Tanım                                  |
-| -------------------------- | ------ | -------------------------------------- |
-| `/v1beta/models`           | GET    | Modelleri Gemini formatında listeleyin |
-| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` uç noktası    |
+| Endpoint                   | Method | Description                         |
+| -------------------------- | ------ | ----------------------------------- |
+| `/v1beta/models`           | GET    | Modelleri Gemini biçiminde listeler |
+| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` uç noktası |
 
-Bu uç noktalar, yerel Gemini SDK uyumluluğu bekleyen istemciler için GeminiAPI biçimini yansıtır.
+Bu uç noktalar, yerel Gemini SDK uyumluluğu bekleyen istemciler için Gemini'nin API biçimini yansıtır.
 
-### Dahili / Sistem APIs
+### Dahili / Sistem API'leri
 
-| Uç nokta                 | Yöntem | Tanım                                                                         |
-| ------------------------ | ------ | ----------------------------------------------------------------------------- |
-| `/api/init`              | GET    | Arka planda senkronizasyon hizmetlerini başlatın (yönetim kimlik doğrulaması) |
-| `/api/tags`              | GET    | Ollama uyumlu model etiketleri ( Ollama istemcileri için)                     |
-| `/api/restart`           | POST   | Sunucunun zarif bir şekilde yeniden başlatılmasını tetikleyin                 |
-| `/api/shutdown`          | POST   | Sunucunun zarif bir şekilde kapatılmasını tetikleyin                          |
-| `/api/system/env/repair` | POST   | OAuth sağlayıcı ortam değişkenlerini onarın                                   |
-| `/api/system/version`    | GET    | Current/latest sürümü, güncelleme durumu, yayın kanalı                        |
-| `/api/system/version`    | POST   | En son sürüme dağıtıma duyarlı bir güncelleme başlatın                        |
+| Endpoint                 | Method | Description                                                           |
+| ------------------------ | ------ | --------------------------------------------------------------------- |
+| `/api/init`              | GET    | Arka plan eşitleme hizmetlerini başlatır (yönetim kimlik doğrulaması) |
+| `/api/tags`              | GET    | Ollama uyumlu model etiketleri (Ollama istemcileri için)              |
+| `/api/restart`           | POST   | Sorunsuz sunucu yeniden başlatmasını tetikler                         |
+| `/api/shutdown`          | POST   | Sorunsuz sunucu kapatmasını tetikler                                  |
+| `/api/system/env/repair` | POST   | OAuth sağlayıcısı ortam değişkenlerini onarır                         |
+| `/api/system/version`    | GET    | Geçerli/en son sürüm, güncelleme durumu, sürüm kanalı                 |
+| `/api/system/version`    | POST   | En son sürüme dağıtım farkındalıklı bir güncelleme başlatır           |
 
-> **Not:** Bu uç noktalar sistem tarafından dahili olarak veya Ollama istemci uyumluluğu için kullanılır. Genellikle son kullanıcılar tarafından çağrılmazlar.
+> **Not:** Bu uç noktalar sistem tarafından dahili olarak veya Ollama istemcisi uyumluluğu için kullanılır. Genellikle son kullanıcılar tarafından çağrılmaz.
 
-### OAuth Ortam Onarımı _(v3.6.1 +)_
+### OAuth Ortamı Onarımı _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1546,7 +1660,7 @@ Content-Type: application/json
 }
 ```
 
-Belirli bir sağlayıcı için eksik veya bozuk OAuth ortam değişkenlerini onarır. İade:
+Belirli bir sağlayıcı için eksik veya bozulmuş OAuth ortam değişkenlerini onarır. Şunu döndürür:
 
 ```json
 {
@@ -1556,13 +1670,13 @@ Belirli bir sağlayıcı için eksik veya bozuk OAuth ortam değişkenlerini ona
 }
 ```
 
-### Sürüm ve Sürüm Kanalı
+### Sürüm ve Yayın Kanalı
 
 ```bash
 GET /api/system/version
 ```
 
-Yalnızca geri döngü yönetim yolu (yönetici kimlik doğrulaması). Çalışan sürümü, en son yayınlanan sürümü ve otomatik güncelleme durumunu döndürür. `releaseChannel` ve `channels` toplam alanlardır (rail 3.8.54); `channel` gösterge tablosu güncelleyicisinin kullandığı dağıtım modunun (`npm`, `source` veya `docker-compose`) — korur.
+Yalnızca loopback üzerinden erişilebilen yönetim rotası (yönetici kimlik doğrulaması). Çalışan sürümü, yayımlanmış en son sürümü ve otomatik güncelleme durumunu döndürür. `releaseChannel` ve `channels`, eklenen alanlardır (rail 3.8.54); `channel` anlamını korur — dashboard güncelleyicisinin kullandığı dağıtım modu (`npm`, `source` veya `docker-compose`).
 
 ```json
 {
@@ -1578,10 +1692,12 @@ Yalnızca geri döngü yönetim yolu (yönetici kimlik doğrulaması). Çalışa
 }
 ```
 
-- çalışan yapının `releaseChannel` — npm kanalı: `-nightly.*` sürümleri için `nightly`, diğer ön sürümler için `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` daha eski bir ana dalın kararlı sürümü için `lts`, aksi takdirde `latest`. Yayınlama sırasında npm dağıtım etiketini seçen `scripts/release/dist-tag.mjs` ile aynı kurallar.
-- `channels` —, `npm view omniroute dist-tags` (kayıt defteri HTTP geri dönüşü) her dağıtım etiketinin yayınlanmış başlığını, `latest` ile aynı 10 dakikalık TTL ile önbelleğe alır. `latest` her zaman mevcuttur ( `latest` alanına geri döner, ardından `"unavailable"`); `next`, `nightly` ve `lts` yalnızca bu dağıtım etiketi mevcut olduğunda görünür. Bir `Cache-Control: no-cache` isteği her iki aramayı da yeniler.
+- `releaseChannel` — çalışan derlemenin npm kanalı: `-nightly.*` sürümleri için `nightly`, diğer ön sürümler (`-rc.*`, `-beta.*`, `-alpha.*`) için `next`, `channels.latest` değerindeki ana sürümden daha eski bir ana sürümün kararlı sürümü için `lts`; diğer durumlarda `latest`. Yayımlama zamanında npm dist-tag'ini seçen `scripts/release/dist-tag.mjs` ile aynı kurallar kullanılır.
+- `channels` — `npm view omniroute dist-tags` komutundan alınan her dist-tag'in yayımlanmış güncel sürümü (registry HTTP geri dönüşüyle); `latest` ile aynı 10 dakikalık TTL kullanılarak önbelleğe alınır. `latest` her zaman mevcut olur (`latest` alanına, ardından `"unavailable"` değerine geri dönülür); `next`, `nightly` ve `lts` yalnızca ilgili dist-tag mevcut olduğunda görünür. `Cache-Control: no-cache` isteği her iki aramayı da yeniler.
 
-Kanal modeli (4.0 GA kadar `latest` = v3, `next` = rc, `nightly` = `develop` yapıları, 4.0 GA sonra `lts` = v3 yamaları) `docs/ops/RELEASE_STRATEGY.md` açıklanmıştır.
+`MANAGED_UPDATE_ROLLBACK_ENABLED` etkin olduğunda, `GET /api/system/version?operationId=<uuid>` bunun yerine yönetilen bir güncellemenin kalıcı sonucunu döndürür (yönetim kimlik doğrulaması, `Cache-Control: no-store`; hatalı biçimlendirilmiş bir kimlik için 400, bilinmeyen bir kimlik için 404). `status`; `running`, `updated`, `rolled-back`, `manual-recovery` veya `unsupported` değerlerinden biridir ve `phase`, iki sürüm, `runningVersion` ile `manual-recovery` durumunda `snapshotPath` ve `recovery.steps` alanlarını içerir. Eşleşen `POST`, ana bilgisayar kapsam dahilindeyse (`CLI` tarafından yönetilen hizmet altında Linux'ta genel npm kurulumu) bu `operationId` ile `202` yanıtı verir; aksi takdirde önceki gibi davranır. Akış ve sınırları için `docs/guides/CLI-INTEGRATIONS.md` dosyasına bakın.
+
+Kanal modeli (`latest` = 4.0 GA sürümüne kadar v3, `next` = rc, `nightly` = `develop` derlemeleri, `lts` = 4.0 GA sürümünden sonraki v3 yamaları) `docs/ops/RELEASE_STRATEGY.md` dosyasında açıklanmıştır.
 
 ---
 
@@ -1593,10 +1709,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Yapılandırılmış herhangi bir STT sağlayıcısını kullanarak ses dosyalarının transkripsiyonunu gerçekleştirin. İlk yol
-segmenti yerel sağlayıcıyı seçer (`openai/…`, `deepgram/…`). Başka bir satıcının modelini
-yeniden dışa aktaran ağ geçitleri nitelikli bir kimlik kullanır
+Yapılandırılmış herhangi bir STT sağlayıcısını kullanarak ses dosyalarının transkripsiyonunu
+gerçekleştirin. İlk yol segmenti yerel sağlayıcıyı seçer (`openai/…`, `deepgram/…`). Başka
+bir tedarikçinin modelini yeniden dışa aktaran ağ geçitleri, nitelikli bir kimlik kullanır
 (`openrouter/deepgram/nova-3`).
+
+**Speech to Text** sekmesinde **Codex Transcribe (OAuth)** seçeneğini belirleyin veya
+`model=cx/transcribe` gönderin (`codex/transcribe` de çalışır). OmniRoute mevcut bir Codex
+OAuth bağlantısını yeniden kullanır ve kaydı ChatGPT'nin dahili transkripsiyon uç noktasına
+gönderir.
+
+> **Resmî olmayan uç nokta.** Bu, belgelenmiş bir OpenAI API'si değildir. Ses, OpenAI'ye
+> Codex OAuth hesabı üzerinden (bağlantının yapılandırılmış proxy'si aracılığıyla) gönderilir
+> ve uç nokta önceden bildirimde bulunulmaksızın değişebilir veya çalışmayı durdurabilir.
+> Bu özellik yalnızca model üzerinden etkinleştirilir: `cx/transcribe` hiçbir zaman otomatik
+> olarak seçilmez. Bunu yalnızca OpenAI'ye göndermeye yetkiniz olan sesler için kullanın.
+
+Bu model, 25 MiB ve 120 saniyeye kadar bir multipart `file` kabul eder. İsteğe bağlı
+`response_format`, `json` (varsayılan, `text` alanıyla birlikte) veya `text` olabilir.
+Dil, istemler, zaman damgaları ve altyazı biçimleri desteklenmez. FFmpeg, sesi yerel olarak
+mono 16 kHz PCM16 WAV'a dönüştürür. FFmpeg `PATH` üzerinde bulunmalıdır: varsayılan Docker
+imajı bunu içermez; bu nedenle `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ile derleyin.
+FFmpeg olmadan istek 503 hatasıyla başarısız olur.
 
 **İstek:**
 
@@ -1618,22 +1752,23 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Örnek model kimlikleri:** `openai/whisper-1` (bir OpenAI anahtarı gerektirir),
-`openrouter/deepgram/nova-3` (bir OpenRouter anahtarı gerektirir),
-`deepgram/nova-3` (yerel bir Deepgram anahtarı gerektirir). Yalın bir
+**Örnek model kimlikleri:** `openai/whisper-1` (OpenAI anahtarı gerektirir),
+`openrouter/deepgram/nova-3` (OpenRouter anahtarı gerektirir),
+`deepgram/nova-3` (yerel Deepgram anahtarı gerektirir). Salt
 `deepgram/nova-3` isteği **OpenRouter kullanmaz**.
 
 **Desteklenen biçimler:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket üzerinden dosya modunda transkripsiyon (bir Gemini API anahtarı gerektirir). Yükleme,
-`ffmpeg` ile 16 kHz mono PCM'ye dönüştürülür (`PATH` üzerinde bulunmalıdır; dosya zaten
-16 kHz mono PCM WAV ise bu gerekli değildir), oturuma aktarılır ve sonlandırılmış metin
-`{ "text": "..." }` olarak döndürülür. İsteğe bağlı `language` ve `prompt` form alanları
-iletilir. Sınırlar: 25 MiB üzerindeki yüklemeler veya kodu çözülmüş ses uzunluğu 10 dakikadan
-fazla olan dosyalar `413` yanıtı alır; 60 saniyeden uzun süren bir dönüştürme sonlandırılır ve
-`504` yanıtı döndürülür. API anahtarı yalnızca `x-goog-api-key` üstbilgisinde gönderilir,
-WebSocket URL'sinde asla gönderilmez.
+WebSocket'i üzerinden dosya modunda transkripsiyon (Gemini API anahtarı gerektirir). Yükleme,
+`ffmpeg` ile 16 kHz mono PCM'e dönüştürülür (`PATH` üzerinde bulunmalıdır; dosya zaten 16 kHz
+mono PCM WAV değilse), oturuma aktarılır ve sonlandırılmış metin `{ "text": "..." }` olarak
+döndürülür. İsteğe bağlı `language` ve `prompt` form alanları iletilir. Sınırlar: 25 MiB
+üzerindeki yüklemeler veya kodu çözülen sesin 10 dakikadan uzun olması durumunda `413` yanıtı
+verilir; 60 saniyeden uzun süren bir dönüştürme sonlandırılır ve `504` yanıtı verilir. API
+anahtarı yalnızca `x-goog-api-key` başlığında gönderilir, WebSocket URL'sinde gönderilmez.
+
+---
 
 ## Ollama Uyumluluğu
 

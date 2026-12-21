@@ -50,10 +50,10 @@ flowchart LR
 - తదుపరి చక్రం యొక్క `release/vX+1` స్తంభింపచేసిన చిట్కా నుండి కత్తిరించబడుతుంది, కాబట్టి సహాయకులు ల్యాండింగ్ పనిని కొనసాగిస్తారు.
 - ఇప్పటికీ స్తంభింపచేసిన శాఖను లక్ష్యంగా చేసుకునే PRs తెరవండి** రిటార్గెటెడ్** క్రియాశీల (అత్యధిక) `release/v*` శాఖకు.
 
-మీరు కోరుకునే బ్రాంచ్ను విలీనం చేయవచ్చని భావించే ముందు ఓపెన్ ఫ్రీజ్ కోసం తనిఖీ చేయండి:
+మీరు కోరుకున్న బ్రాంచ్ను విలీనం చేయవచ్చని భావించే ముందు ఓపెన్ ఫ్రీజ్ కోసం తనిఖీ చేయండి:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 విలీన మెకానిక్స్ (యజమాని `queue` లేబుల్ → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md) లో డాక్యుమెంట్ చేయబడింది.

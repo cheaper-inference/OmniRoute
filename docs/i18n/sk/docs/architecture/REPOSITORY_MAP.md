@@ -4,9 +4,9 @@
 
 ---
 
-> **Čo kde žije: každý sledovaný adresár a koreňový súbor najvyššej úrovne s jednoriadkovým účelom.** Posledná aktualizácia: 2026-11-13 (OmniRoute v3.8.54)
+> **Čo kde žije: každý sledovaný adresár a koreňový súbor najvyššej úrovne s jednoriadkovým účelom.**
 >
-> Pomocou tejto mapy sa zorientujte v kódovej základni a potom postupujte podľa odkazov na vyhradené dokumenty. Počty súborov sa merali pomocou `git ls-files` k vyššie uvedenému dátumu. Menia sa takmer s každým vydaním, takže ich považujte za rádovo.
+> Pomocou tejto mapy sa zorientujte v kódovej základni a potom postupujte podľa odkazov na vyhradené dokumenty. Počty súborov pochádzajú zo `git ls-files` a menia sa takmer s každým vydaním. Zaobchádzajte s nimi rádovo.
 
 ## Strom najvyššej úrovne
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Hranice chýb a náhrady                                                                                                                                                                      |
 
 API trasy sledujú `Route → CORS → Zod validation → optional auth → policy → handler`; pozri [ARCHITECTURE.md](ARCHITECTURE.md) a [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Obrazovky radaru sú štandardne viditeľné. Synchronizácia feedu sa spustí po súhlase z obrazovky Radar alebo Free Tiers. Pozrite si [časť Aktivácia radaru](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — serverové knižnice
 
@@ -456,12 +458,13 @@ scripts/
 | Skript                                                              | Účel                                                                                                    |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` bežec                                                                       |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (samostatná zostava Next.js )                                                           |
+| `build/build-next-isolated.mjs`                                     | Zostaví Next.js po kontrole natívnej závislosti v `npm run build` a `npm run build:fast`                |
+| `build/colocate-standalone.mjs`                                     | Zbalí samostatných pracovníkov po úspechu Next.js v `npm run build`                                     |
 | `build/prepublish.ts`                                               | `npm run build:cli`: zostaví npm `dist/`                                                                |
 | `build/postinstall.mjs`                                             | npm `postinstall` hák                                                                                   |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regeneruje PROVIDER_REFERENCE.md)                                     |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generuje `src/app/docs/lib/openapi.generated.ts`)                                      |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generuje `src/app/docs/lib/openapi.generated.ts`)                                 |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (zrkadlá dokumentov)                                                                 |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                               |
 | `release/aggregate-changelog.mjs`                                   | Zloží fragmenty `changelog.d/` do `CHANGELOG.md`                                                        |

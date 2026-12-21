@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { arch, platform, tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -487,6 +490,105 @@ function buildCiSpawnArgs(currentPlatform = platform()) {
   return spawnArgs;
 }
 
+// ── IPv6 loopback decoy ─────────────────────────────────────
+// The embedded server listens on 127.0.0.1 only. While the app runs, a decoy listens on [::1] at
+// the same port: the dashboard window must still load OmniRoute and the decoy must see no request.
+// A window that reaches the decoy resolved "localhost" to IPv6 loopback instead of the embedded
+// server.
+export const IPV6_DECOY_TITLE = "omniroute-smoke-ipv6-decoy";
+const IPV6_UNAVAILABLE_CODES = new Set(["EADDRNOTAVAIL", "EAFNOSUPPORT"]);
+
+/** Resolves { hits, port, close } once the decoy listens, or null on a host without IPv6 loopback. */
+export async function startIpv6LoopbackDecoy(port) {
+  const decoy = { hits: 0, close: async () => {} };
+  const server = createServer((_request, response) => {
+    decoy.hits += 1;
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><title>${IPV6_DECOY_TITLE}</title>`);
+  });
+  try {
+    await new Promise((resolveListen, rejectListen) => {
+      server.once("error", rejectListen);
+      server.listen({ host: "::1", port, ipv6Only: true }, resolveListen);
+    });
+  } catch (error) {
+    if (IPV6_UNAVAILABLE_CODES.has(error?.code)) return null;
+    throw error;
+  }
+  decoy.port = server.address().port;
+  decoy.close = () =>
+    new Promise((resolveClose) => {
+      server.closeAllConnections?.();
+      server.close(() => resolveClose());
+    });
+  return decoy;
+}
+
+/** A free TCP port on IPv4 loopback, for the app's remote-debugging endpoint. */
+export async function findFreeLoopbackPort() {
+  const server = createNetServer();
+  await new Promise((resolveListen, rejectListen) => {
+    server.once("error", rejectListen);
+    server.listen({ host: "127.0.0.1", port: 0 }, resolveListen);
+  });
+  const { port } = server.address();
+  await new Promise((resolveClose) => server.close(() => resolveClose()));
+  return port;
+}
+
+/**
+ * Verdict on the app's page targets (DevTools /json/list) while the decoy runs:
+ * { ok: true, title } when a page on the app origin loaded something other than the decoy and the
+ * decoy saw no request; { ok: false, reason } otherwise.
+ */
+export function assessDashboardTargets(targets, { appOrigin, decoyHits }) {
+  const pages = (Array.isArray(targets) ? targets : []).filter((target) => target?.type === "page");
+  const onApp = pages.filter((target) => {
+    try {
+      return new URL(target.url).origin === appOrigin;
+    } catch {
+      return false;
+    }
+  });
+  if (decoyHits > 0 || onApp.some((target) => target.title === IPV6_DECOY_TITLE)) {
+    return {
+      ok: false,
+      reason: `the dashboard window reached the IPv6 loopback decoy (${decoyHits} request(s))`,
+    };
+  }
+  const loaded = onApp.find(
+    (target) => typeof target.title === "string" && /omniroute/i.test(target.title)
+  );
+  if (!loaded) {
+    return {
+      ok: false,
+      reason: `no dashboard page on ${appOrigin} with an OmniRoute title (pages: ${
+        pages.map((target) => `${target.url} "${target.title}"`).join(", ") || "none"
+      })`,
+    };
+  }
+  return { ok: true, title: loaded.title };
+}
+
+export async function assertDashboardSkippedDecoy({ debugPort, decoy, appOrigin, timeoutMs }) {
+  const startedAt = Date.now();
+  let verdict = { ok: false, reason: "DevTools endpoint never answered" };
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      const response = await fetchWithTimeout(`http://127.0.0.1:${debugPort}/json/list`, 1_000);
+      verdict = assessDashboardTargets(await response.json(), { appOrigin, decoyHits: decoy.hits });
+      if (verdict.ok || decoy.hits > 0) break;
+    } catch (error) {
+      verdict = { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    }
+    await sleep(500);
+  }
+  if (!verdict.ok) throw new Error(`IPv6 loopback decoy check failed: ${verdict.reason}`);
+  console.log(
+    `[electron-smoke] ipv6 decoy: window loaded "${verdict.title}" on ${appOrigin}; decoy saw 0 requests`
+  );
+}
+
 const NATIVE_DRIVER_LOG_PATTERN = /\[DB\] Driver: (bun:sqlite|better-sqlite3|node:sqlite) \|/;
 const SQLJS_DRIVER_LOG_PATTERN = /\[DB\] Driver: sql\.js \|/;
 
@@ -580,7 +682,19 @@ async function launchAndCollectLogs({
   await assertPortIsFree(smokeUrl);
   await ensureSmokeEnvDirs(smokeEnv, dataDir);
 
-  const spawnArgs = buildCiSpawnArgs();
+  const appPort = Number(new URL(smokeUrl).port || 80);
+  const decoy = await startIpv6LoopbackDecoy(appPort);
+  const debugPort = decoy ? await findFreeLoopbackPort() : null;
+  if (decoy) {
+    console.log(`[electron-smoke] ipv6 decoy listening on [::1]:${appPort}`);
+  } else {
+    console.log("[electron-smoke] ipv6 decoy skipped: this host has no IPv6 loopback");
+  }
+
+  const spawnArgs = [
+    ...buildCiSpawnArgs(),
+    ...(debugPort ? [`--remote-debugging-port=${debugPort}`] : []),
+  ];
   console.log(`[electron-smoke] launching ${appExecutable}`);
   if (spawnArgs.length) console.log(`[electron-smoke] CI args: ${spawnArgs.join(" ")}`);
   console.log(`[electron-smoke] DATA_DIR=${dataDir}`);
@@ -609,6 +723,14 @@ async function launchAndCollectLogs({
     await waitForReady({ logs, smokeUrl, timeoutMs, settleMs, exitState });
     // Outside waitForReady on purpose: a missing database is a verdict, not a readiness retry.
     await openDatabaseForSmoke({ logs, smokeUrl });
+    if (decoy) {
+      await assertDashboardSkippedDecoy({
+        debugPort,
+        decoy,
+        appOrigin: `http://localhost:${appPort}`,
+        timeoutMs,
+      });
+    }
     return logs.value;
   } catch (error) {
     if (!streamLogs) {
@@ -617,6 +739,7 @@ async function launchAndCollectLogs({
     throw error;
   } finally {
     await stopApp(child);
+    await decoy?.close();
     await waitForPortClosed(smokeUrl);
   }
 }
@@ -668,7 +791,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main().catch((error) => {
     console.error(
       `[electron-smoke] failed: ${error instanceof Error ? error.message : String(error)}`

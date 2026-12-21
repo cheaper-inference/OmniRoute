@@ -16,42 +16,42 @@ OmniRoute sozlangan ulanishlarni bitta endpointda **birlashtiradi**. Hisob talab
 
 ---
 
-## Bepul kirish imkonini beruvchi asosiy provayderlar
+## Erkin kirish provayderlari vakili
 
-### Takrorlanuvchi, kalitsiz yoki cheklanmagan kirish
+### Takroriy, kalitsiz yoki cheksiz kirish
 
-Ushbu provayderlar tekshirilgan katalogda takrorlanuvchi, kalitsiz yoki cheklanmagan bepul kirish imkoniyatiga ega. “Cheklanmagan” eʼlon qilingan token chegarasi yoʻqligini anglatadi; tezlik, parallel soʻrovlar, hisob, hududiy va siyosat cheklovlari baribir qoʻllanishi mumkin:
+Ushbu provayderlar tekshirilgan katalogda takrorlanuvchi, kalitsiz yoki yopilmagan erkin kirish yo'liga ega. “Qopqoqsiz” nashr etilgan token qopqog'i yo'qligini bildiradi; stavka, parallellik, hisob, mintaqaviy va siyosat cheklovlari hali ham amal qilishi mumkin:
 
-| Provayder         | Modellar                                                                                      | Kvota                                                                                                                                                | Qanday ulanish mumkin                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 va boshqalar                                      | Tekshirilgan katalog hisobiga koʻra, oyiga 25K tokenli umumiy pul                                                                                    | OAuth/hisob jarayoni; katalogda ToS `avoid` deb belgilangan                                                 |
-| **Pollinations**  | Joriy kalitsiz modellar toʻplami; ayrim avvalgi modellar toʻxtatilgan yoki kalit talab qiladi | Kalitsiz; eʼlon qilingan token chegarasi yoʻq                                                                                                        | Kalitsiz modellar uchun provayder hisob maʼlumotlari talab qilinmaydi                                       |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 va boshqalar                      | Bepul API kaliti (tezlik cheklovi va karta talabi yoʻq); tadqiqot uchun **har bir soʻrov qayd etiladi** (logfare.ai/consent orqali rad etish mumkin) | Kalitni logfare.ai/register orqali darhol olish mumkin; ToS/maxfiylik: logfare.ai/tos va logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI katalogi                                                                           | Tekshirilgan pul eʼlon qilingan foydalanish birliklari asosida oyiga ~30M token deb baholanadi                                                       | Cloudflare hisobi va API hisob maʼlumotlari                                                                 |
-| **Gemini**        | Gemini Flash oilasi                                                                           | Loyiha/modelga qarab oʻzgaruvchan tezlik cheklovlari; asosiy taklifga qatʼiy oylik token granti kiritilmagan                                         | Google AI Studio API kaliti; loyihaning faol cheklovlarini tekshiring                                       |
-| **Groq**          | Llama, GPT-OSS va Qwen modellari                                                              | Tekshirilgan pul oyiga ~15M token deb baholanadi                                                                                                     | Groq API kaliti; tezlik cheklovlari qoʻllaniladi                                                            |
+| Provayder          | Modellar                                                                                        | Kvota                                                                                                                                   | Qanday ulanish kerak                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 va boshqalar                                        | Tekshirilgan katalog 25K tokenli umumiy oylik pulni taxmin qiladi                                                                       | OAuth/account oqimi; ToS katalogda `avoid` bilan belgilangan                             |
+| **Changlanishlar** | Hozirgi kalitsiz modellar to'plami; ba'zi sobiq modellar to'xtatilgan yoki kalit talab qilinadi | Kalitsiz; eʼlon qilingan token qopqogʻi yoʻq                                                                                            | Kalitsiz modellar uchun provayder hisob ma'lumotlari yo'q                                |
+| **Logfare**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 va boshqalar                        | Bepul API kaliti (stavkalar cheklanmagan, kartasiz);** har bir so'rov qayd qilinadi** tadqiqot uchun ( logfare.ai/consent da rad etish) | logfare.ai/register da tezkor kalit; ToS/privacy da logfare.ai/tos va logfare.ai/privacy |
+| **Cloudflare AI**  | Ishchilar AI katalogi                                                                           | Nashr qilingan foydalanish birliklaridan ~ 23M tokens/month tekshirilgan pul baholari (katalog tekshirilgan 2026-11-23)                 | Cloudflare hisobi va API hisob ma'lumotlari                                              |
+| **Gemini**         | Gemini Flash oilasi                                                                             | O'zgaruvchan project/model stavkalari chegaralari; sarlavhaga qat'iy oylik token granti kiritilmagan                                    | Google AI Studio API kaliti; loyihaning faol chegaralarini tekshiring                    |
+| **Groq**           | Llama, GPT-OSS va Qwen modellari                                                                | Tekshiruvdan o'tgan pul hisoblari ~ 24M tokens/month (har bir model uchun 4 ta kattalik, katalog tekshirilgan 2026-11-23)               | Groq API kaliti; tarif cheklovlari qo'llaniladi                                          |
 
-### Roʻyxatdan oʻtish grantlari va provayderga xos kreditlar
+### Ro'yxatdan o'tish uchun grantlar va provayderga xos kreditlar
 
-Ushbu provayderlar muvofiqlik qoidalariga rioya qilingan holda roʻyxatdan oʻtish grantlari yoki reklama kreditlarini taklif qiladi. 2026-10-08 holatiga koʻra tasdiqlangan [Cerebras narxlari](https://www.cerebras.ai/pricing) 30 kundan keyin muddati tugaydigan bir martalik $5 kredit uchun toʻlov usulini talab qiladi; bu takrorlanuvchi token kvotasi emas. [Gemini tezlik cheklovlari](https://ai.google.dev/gemini-api/docs/rate-limits) loyiha, model va tarif darajasiga qarab farq qiladi, shu sababli ular kafolatlangan oylik token grantiga aylantirilmagan.
+Ushbu provayderlar o'zlarining muvofiqlik qoidalariga muvofiq ro'yxatdan o'tish grantlari yoki reklama kreditlarini taklif qilishadi. 2026-10-08da tasdiqlanganidek, [Cerebras narxi](https://www.cerebras.ai/pricing) 30 kundan keyin tugaydigan bir martalik $5 kredit uchun toʻlov usulini talab qiladi; bu takrorlanuvchi token kvotasi emas. [Gemini stavkalari chegaralari](https://ai.google.dev/gemini-api/docs/rate-limits) loyiha, model va darajaga qarab farq qiladi, shuning uchun ular kafolatlangan oylik token grantiga aylantirilmaydi.
 
-| Provayder     | Bepul kreditlar                                                                  | Modellar                  | Qanday olish mumkin                                                   |
-| ------------- | -------------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------- |
-| **Cerebras**  | Bir martalik $5 reklama krediti; muddati 30 kundan keyin tugaydi                 | Joriy inferens katalogi   | Hisob va yaroqli toʻlov usuli                                         |
-| **DeepSeek**  | 5M bepul token                                                                   | DeepSeek V4               | platform.deepseek.com saytida roʻyxatdan oʻting                       |
-| **LongCat**   | Bir martalik 10M tokenli grant                                                   | LongCat 2.0               | API kaliti + KYC; grantdan keyin foydalanish hajmiga qarab toʻlov     |
-| **Vertex AI** | Byudjet modelida ~300M token sifatida ifodalangan $300 roʻyxatdan oʻtish krediti | Gemini va hamkor modellar | Google Cloud hisobi; hisob-kitob va muvofiqlik qoidalari qoʻllaniladi |
+| Provayder     | Bepul kreditlar                                                                                      | Modellar                   | Qanday qilib olish mumkin                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------- |
+| **Cerebras**  | Bir martalik 5 dollarlik reklama krediti; 30 kundan keyin tugaydi                                    | Joriy xulosalar katalogi   | Hisob va yaroqli to'lov usuli                                         |
+| **DeepSeek**  | 5 million bepul tokenlar                                                                             | DeepSeek V4                | platform.deepseek.com saytida ro'yxatdan o'ting                       |
+| **LongCat**   | 10M-token bir martalik grant                                                                         | LongCat 2.0                | API kaliti + KYC; grantdan so'ng to'lash                              |
+| **Vertex AI** | 300 dollarlik ro'yxatdan o'tish krediti byudjet modelida ~ 300 million token sifatida taqdim etiladi | Gemini va hamkor modellari | Google Cloud hisobi; hisob-kitob va muvofiqlik qoidalari qo'llaniladi |
 
-### Boshqa cheklangan kirish imkoniyatlari
+### Boshqa cheklangan kirish
 
-Ushbu provayderlarda muayyan cheklovlarga ega **bepul tariflar** mavjud:
+Bu provayderlar bor** bepul qatlamlar** maxsus chegaralar bilan:
 
-| Provayder                      | Bepul limit                                                                                             | Modellar                                | Eng mos foydalanish sohasi |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------- | -------------------------- |
-| **GitHub Models**              | Tekshirilgan umumiy pul oyiga ~18M token deb baholanadi                                                 | Modellarni keng qamrovda baholash       |
-| **Hugging Face**               | Har oy yangilanadigan kichik pul                                                                        | Tajribalar va model xilma-xilligi       |
-| **OpenRouter bepul modellari** | Soʻrovlar soni cheklangan umumiy pul; ixtiyoriy bir martalik toʻldirish takrorlanuvchi limitni oshiradi | Keng qamrovli zaxira katalogi           |
-| **AI Horde**                   | Kalitsiz hamjamiyat quvvati; mavjudlik oʻzgarib turadi                                                  | Imkoniyatga qarab taqsimlangan inferens |
+| Provayder                     | Bepul chegara                                                                                   | Modellar                                 | Eng yaxshi uchun |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------- |
+| **GitHub modellari**          | Auditdan o'tgan umumiy hovuz taxminlari ~ 18M tokens/month                                      | Keng modelni baholash                    |
+| **Quchoqlashgan yuz**         | Kichik takrorlanadigan oylik hovuz                                                              | Tajribalar va modellarning xilma-xilligi |
+| **OpenRouter bepul modellar** | Umumiy so'rovlar cheklangan hovuz; ixtiyoriy bir martalik to'ldirish takroriy nafaqani oshiradi | Keng zaxira katalogi                     |
+| **AI O'rda**                  | Kalitsiz jamoa qobiliyati; mavjudligi farq qiladi                                               | Oportunistik taqsimlangan xulosa         |
 
 ---
 
@@ -83,30 +83,27 @@ So‘ng `model: "auto"` parametridan foydalaning va OmniRoute:
 
 ### 1-qadam: Boshqaruv panelini oching
 
-Brauzeringizda `http://localhost:20128` manziliga oʻting.
+Brauzeringizda `http://localhost:20128` -ga o'ting.
 
-### 2-qadam: Provayderlar boʻlimiga oʻting
+### 2-qadam: Provayderlarga o'ting
 
-Yon paneldagi **Provayderlar** bandini bosing.
+bosing** Provayderlar** yon panelda.
 
-### 3-qadam: Provayder qoʻshish tugmasini bosing
+### 3-qadam: Provayderni qo'shish tugmasini bosing
 
-**+ Provayder qoʻshish** tugmasini bosing.
+ni bosing**+ Provayderni qo'shish** tugmasi.
 
 ### 4-qadam: Bepul provayderni tanlang
 
-Katalogni koʻrib chiqing va har bir provayderning joriy `hasFree`, autentifikatsiya, kvota, maxfiylik
-hamda foydalanish shartlari (ToS) metamaʼlumotlarini tekshiring. Provayder kartasi va
-[Bepul tariflar maʼlumotnomasi](../reference/FREE_TIERS.md) davriy ravishda yangilanadigan resurslar,
-cheklanmagan/kalitsiz kirish, roʻyxatdan oʻtish kreditlari, toʻxtatilgan yozuvlar va xavfi yuqoriroq manbalarni bir-biridan ajratib koʻrsatadi.
+Katalogni ko'rib chiqing va har bir provayderning joriy `hasFree`, auth, kvota, maxfiylik va ToS metama'lumotlarini tekshiring. Provayder kartasi va [bepul darajalar ma'lumotnomasi](../reference/FREE_TIERS.md) takroriy pullar, uncapped/keyless kirish, ro'yxatdan o'tish kreditlari, to'xtatilgan yozuvlar va yuqori xavf manbalarini ajratib turadi.
 
 ### 5-qadam: Ulanish tugmasini bosing
 
-`NOAUTH` provayderi uchun OmniRoute yuqori oqim hisob maʼlumotlarini soʻramaydi. Bu yuqori oqim provayderi uchinchi tomon mijozlarini qabul qilishi yoki unda yetarli quvvat mavjudligini kafolatlamaydi. OAuth va API kaliti talab qilinadigan provayderlar hujjatlashtirilgan hisob ulash jarayoni orqali ulanishi kerak. Router autentifikatsiyasi yoqilganida, mijozingiz **Boshqaruv paneli → Yakuniy nuqtalar** boʻlimida koʻrsatilgan OmniRoute API kalitidan foydalanishda davom etadi.
+`NOAUTH` provayderi uchun OmniRoute yuqori oqim hisob ma'lumotlarini talab qilmaydi. Bu yuqori oqim uchinchi tomon mijozlarini qabul qilishiga yoki mavjud imkoniyatlarga ega ekanligiga kafolat bermaydi. OAuth va API-kalit provayderlari hujjatlashtirilgan hisob oqimi orqali ulanishi kerak. Sizning mijozingiz hali ham yaratilgan OmniRoute API kalitidan foydalanadi** Boshqaruv paneli → API tugmalari** (yaratishda faqat bir marta ko'rsatiladi) marshrutizatorning autentifikatsiyasi yoqilganda.
 
-### 6-qadam: Takrorlang
+### 6-qadam: takrorlang
 
-Shartlari va maxfiylik modeli foydalanish holatingizga mos keladigan bir nechta provayderni ulang.
+Shartlari va maxfiylik modeli sizning foydalanish holatlaringizga mos keladigan bir nechta provayderlarni ulang.
 
 ---
 
@@ -153,17 +150,16 @@ chetlab o‘tish uchun qo‘shimcha hisoblar yaratmang.
 
 ---
 
-## Bepul tarif hisobi
+## Bepul darajali matematika
 
-Amaldagi, umumiy havzalardagi takroriy hisoblarni chiqarib tashlagan katalog hozir quyidagilarni ko‘rsatadi:
+Hozirda jonli, hovuzda nusxalangan katalog xabar beradi:
 
-| Ko‘rsatkich                                   | Joriy tekshirilgan qiymat | Izoh                                                                                  |
-| --------------------------------------------- | ------------------------: | ------------------------------------------------------------------------------------- |
-| Davriy miqdoriy limit                         |       **~1.62B token/oy** | Umumiy havzalar bir marta hisoblangan; cheklanmagan provayderlar summaga kiritilmagan |
-| Ro‘yxatdan o‘tish grantlari bilan birinchi oy |          **~2.22B token** | Davriy jami miqdor hamda bir martalik va davriy kreditlar                             |
+| Metrik                                        |     Joriy tekshirilgan qiymat | Izoh                                                                                               |
+| --------------------------------------------- | ----------------------------: | -------------------------------------------------------------------------------------------------- |
+| Takroriy miqdoriy grant                       | **~ 111M bepul tokens/month** | Umumiy hovuzlar bir marta hisobga olinadi; summadan cheklanmagan provayderlarni chiqarib tashlaydi |
+| Ro'yxatdan o'tish grantlari bilan birinchi oy |      **birinchi oyda ~ 111M** | Takroriy jami va bir martalik va takroriy kreditlar                                                |
 
-Bular OmniRoute tomonidan taqdim etiladigan limit yoki yangi o‘rnatish uchun prognoz emas, balki alohida talablarga javob beruvchi hisoblar bo‘yicha butun katalog miqyosidagi taxminiy qiymatlardir. Foydalanishingiz mumkin bo‘lgan sig‘im siz ulagan provayderlar va ularning joriy shartlariga bog‘liq. Qiymatlar `open-sse/config/freeModelCatalog.ts` asosida hisoblanadi; havzalardagi takroriy hisoblarni chiqarib tashlash, ToS belgilari, faoliyati to‘xtatilgan yozuvlar va ro‘yxatdan o‘tish krediti metodologiyasi uchun
-[Bepul tariflar ma’lumotnomasi](../reference/FREE_TIERS.md)ga qarang.
+Bular OmniRoute tomonidan taqdim etilgan chegirma yoki yangi oʻrnatish uchun bashorat emas, balki alohida mos hisoblar boʻyicha katalog boʻyicha taxminlardir. Foydalanish imkoniyati siz ulagan provayderlarga va ularning joriy shartlariga bog'liq. Qiymatlar `open-sse/config/freeModelCatalog.ts` dan hisoblanadi; Hovuzni deuplikatsiya qilish, ToS bayroqlari, to'xtatilgan yozuvlar va ro'yxatdan o'tish-kredit metodologiyasi uchun [bepul darajalar ma'lumotnomasiga](../reference/FREE_TIERS.md) qarang.
 
 ---
 

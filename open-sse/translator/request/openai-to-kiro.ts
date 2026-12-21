@@ -6,6 +6,7 @@ import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { v4 as uuidv4, v5 as uuidv5 } from "uuid";
 import { capMaxOutputTokens, capThinkingBudget } from "@/lib/modelCapabilities";
+import { fixedKiroProfileArn } from "../../services/kiroFixedProfile.ts";
 import {
   parseToolInput,
   normalizeKiroToolSchema,
@@ -237,11 +238,10 @@ function convertMessages(messages, tools, model) {
   // whatever the newest turn happens to be.
   let toolDocsCarrier = null;
 
-  // Only Claude models support images in Kiro. Kiro also routes non-Claude
-  // models (deepseek, minimax, glm, qwen3-coder-next) that do not accept image
-  // attachments — gate image extraction behind a Claude check so we never
-  // attach images those models would reject.
-  const supportsImages = typeof model === "string" && model.toLowerCase().includes("claude");
+  // Claude and Kimi K3 accept images in Kiro. The other non-Claude models
+  // (deepseek, minimax, glm, qwen3-coder-next) answer 400 IMAGE_FORMAT_UNSUPPORTED,
+  // so image extraction is gated on this check and never attaches images there.
+  const supportsImages = typeof model === "string" && /claude|kimi-k3/.test(model.toLowerCase());
 
   const flushPending = () => {
     if (currentRole === "user") {
@@ -963,7 +963,13 @@ export function buildKiroPayload(model, body, stream, credentials) {
     normalizedModel
   );
 
-  const profileArn = credentials?.providerSpecificData?.profileArn || "";
+  // A stored profileArn wins. Builder ID and GitHub/Google logins have none of their own, and
+  // every Kiro host answers them 400 "profileArn is required for this request." without one
+  // (live 2026-11-16), so they send the Kiro IDE's fixed profile, as the IDE does.
+  const profileArn =
+    credentials?.providerSpecificData?.profileArn ||
+    fixedKiroProfileArn(credentials?.providerSpecificData) ||
+    "";
 
   let finalContent = currentMessage?.userInputMessage?.content || "";
   // Seed for the conversationId below: the user text BEFORE the clock line is prepended, so a

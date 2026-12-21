@@ -1,0 +1,1 @@
+- **fix(sse):** a non-streaming request answered from a Claude SSE stream (Claude-Code-compatible and `forceStream` providers) now keeps `redacted_thinking`, `server_tool_use`, `web_search_tool_result` and other content blocks as sent; the rebuild dropped them and turned a server tool call into a `tool_use` with an empty name and a new id

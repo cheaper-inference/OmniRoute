@@ -15,118 +15,107 @@ UI/UX、i18n、CLI、数据库和构建/部署更改到其合同、重点测试�
 
 ## 开发设置
 
-### 前置条件
+### 先决条件
 
-- **Node.js** `>=22.22.2 <23`，或 `>=24.0.0 <27`（推荐：24 LTS）
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`或`>=24.0.0 <27` （推荐：24 LTS）
+- **新项目管理**+
 
-> **使用 Node 24 的 Windows 用户：** 使用当前的 24 LTS 补丁版本（至少为 24.20.0）。
-> 较早版本可能会在测试成功后因 `--test-force-exit` 关闭进程而中止。
-> Node 的 [Windows libuv 修复](https://github.com/nodejs/node/pull/61999)解决了
-> 此运行时崩溃问题；请保持测试断言和运行器退出检查启用。
+> **Windows与节点 24：**使用当前的 24 LTS补丁版本（至少 24.20.0）。当`--test-force-exit`关闭进程时，早期版本可能会在成功测试后中止。 Node 的[Windows libuv 修复](https://github.com/nodejs/node/pull/61999)解决了这个运行时崩溃问题；保持测试断言和运行程序退出检查处于启用状态。
 
-> **npm v11+ 用户（Node 24+）：** 执行 `npm install` 后，验证原生模块是否已安装：
-> `node -e "require('better-sqlite3')"`. 如果因 `MODULE_NOT_FOUND` 失败，
-> 执行 `npm approve-scripts better-sqlite3 && npm install`。请参阅
-> [故障排除](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)。
-
-- **Git**
+- **git**
 
 ### 克隆并安装
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+使用带有自己的依赖关系树的 checkout 进行安装。要匹配CI的 npm 版本，请使用[config/ci/toolchain.json](config/ci/toolchain.json)中的 pin。
+
+`setup:dev`准备锁定的Bun可执行文件，验证已安装的本机运行时，同步`.env`并安装 Husky 挂钩。在本地运行集成套件之前准备OpenCode可执行文件。
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### 环境变量
 
-```bash
-# 从模板创建 .env 文件
-cp .env.example .env
+运行`npm run env:sync`以从模板创建`.env`或添加缺失的条目。它为新环境生成机器ID salt 并保留现有值。服务器在首次启动时提供JWT和API密钥。
 
-# 生成所需的密钥
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+发展的关键变量：
 
-开发所需的关键变量：
+| 多变的                 | 发展默认                 | 描述         |
+| ---------------------- | ------------------------ | ------------ |
+| `PORT`                 | `20128`                  | 服务器端口   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 前端基础URL  |
+| `JWT_SECRET`           | （启动时生成）           | JWT签名秘籍  |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | 首次登录密码 |
+| `APP_LOG_LEVEL`        | `info`                   | 日志详细级别 |
 
-| 变量                   | 开发默认值               | 描述             |
-| ---------------------- | ------------------------ | ---------------- |
-| `PORT`                 | `20128`                  | 服务器端口       |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 前端基础 URL     |
-| `JWT_SECRET`           | （如上所述生成）         | JWT 签名密钥     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 首次登录密码     |
-| `APP_LOG_LEVEL`        | `info`                   | 日志详细程度级别 |
+### 仪表板设置
 
-### 控制面板设置
+仪表板提供UI功能切换，也可以通过环境变量进行配置：
 
-控制面板提供了用于切换功能的 UI 控件，这些功能也可以通过环境变量进行配置：
+| 设置位置  | 切换         | 描述                   |
+| --------- | ------------ | ---------------------- |
+| 设置→高级 | 调试模式     | 启用调试请求日志（UI） |
+| 设置→常规 | 侧边栏可见性 | Show/hide侧边栏部分    |
 
-| 设置位置    | 切换项       | 描述                   |
-| ----------- | ------------ | ---------------------- |
-| 设置 → 高级 | 调试模式     | 启用调试请求日志（UI） |
-| 设置 → 常规 | 侧边栏可见性 | 显示/隐藏侧边栏部分    |
-
-这些设置存储在数据库中，并会在重启后保持；设置后将覆盖环境变量的默认值。
+这些设置存储在数据库中并在重新启动后保留，并在设置时覆盖环境变量默认值。
 
 ### 本地运行
 
 ```bash
-# 开发模式（热重载）
+# Development mode (hot reload)
 npm run dev
 
-# 生产构建
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# 针对贡献者更改的快速后端/API-only 编译
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# 发布构建（清理重建 + HEAD 标记——部署所需）
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# 常用端口配置
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-贡献者构建仅执行编译验证：不会组装独立分发包，也不会构建可选的原生打包资源。
-需要验证可发布软件包时，请使用常规生产构建。
+贡献者构建执行仅编译验证：它不会组装独立发行版或构建可选的本机打包资产。当您需要验证可交付的捆绑包时，请使用常规生产构建。
 
 ### 构建输出布局
 
-| 目录      | 内容                                                                    | 已跟踪 |
-| --------- | ----------------------------------------------------------------------- | ------ |
-| `src/`    | 应用程序源代码（TypeScript / TSX）                                      | 是     |
-| `.build/` | 中间文件 — `next build` 输出（已被 gitignore，`distDir = .build/next`） | 否     |
-| `dist/`   | 可发布软件包 — 由 `assembleStandalone` 组装（已被 gitignore）           | 否     |
+| 目录      | 内容                                                           | 履带式 |
+| --------- | -------------------------------------------------------------- | ------ |
+| `src/`    | 申请来源（TypeScript / TSX）                                   | 是的   |
+| `.build/` | 中间— `next build`输出（gitignored、 `distDir = .build/next`） | 不     |
+| `dist/`   | 由`assembleStandalone`组装的可交付捆绑包— （gitignored）       | 不     |
 
-构建管道为单次执行：
+构建管道是单通道：
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js 输出)
-  └─ assembleStandalone()                 (复制 standalone + static + public + native assets)
-       └─ output: dist/                   (server.js、.next/static/、public/、node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` 会在此基础上先清理两个目录，并写入
-`dist/BUILD_SHA`（即 `git rev-parse --short HEAD`），作为部署完整性标记。
+`npm run build:release`另外首先清理两个目录并写入`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) 作为部署完整性哨兵。
 
-`npm run build:contributor` 使用仅后端构建配置文件。构建期间会临时替换控制面板 UI
-文件，保留 API 路由处理程序，并在构建完成后恢复原始文件。对于会影响控制面板 UI
-的更改或完整的发布验证，请使用 `npm run build`；贡献者配置文件不能替代发布构建。
+`npm run build:contributor`使用仅后端构建配置文件。它在构建时临时存根仪表板UI文件，保留API路由处理程序，并在构建后恢复原始文件。使用`npm run build`进行影响仪表板UI更改或进行完整发布验证；贡献者配置文件不能替代发布版本。
 
-> **VPS 部署说明：** 远程镜像目录 `/usr/lib/node_modules/omniroute/app/`
-> 保持不变。部署技能会将 `dist/` 的内容 rsync 到该目录。
-> 只有仓库内的构建输出路径发生了变化（`app/` → `dist/`）。
+> **VPS部署注意事项：**远程映像目录`/usr/lib/node_modules/omniroute/app/`未更改。部署技能将`dist/`的内容rsync到其中。仅移动了仓库内构建输出路径（`app/` → `dist/`）。
 
-默认 URL：
+默认URLs：
 
-- **控制面板**：`http://localhost:20128/dashboard`
-- **API**：`http://localhost:20128/v1`
+- **仪表板**： `http://localhost:20128/dashboard`
+- **API**: `http://localhost:20128/v1`
 
 ---
 
@@ -178,85 +167,81 @@ refactor(db): consolidate rate limit tables
 ## 运行测试
 
 ```bash
-# 所有测试（单元测试 + vitest + 生态系统 + e2e）
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# 单个测试文件（Node.js 原生测试运行器——大多数测试使用此方式）
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# 仅运行受你的更改影响的单元测试（与 CI 门禁使用相同的 TIA 选择器，#8084）
-npm run test:scoped            # 上一次提交（或工作树）中的更改
-npm run test:scoped:staged     # 仅暂存的更改——很适合与 pre-commit 运行搭配使用
-npm run test:scoped:full       # 先重新构建导入图映射（添加/移动文件后）
-# 退出码 1 +“运行完整测试套件”表示某个枢纽文件（tsconfig、package.json 等）或
-# 未映射的源文件发生了更改——选择器会安全失败，绝不会静默跳过。
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest（MCP 服务器、autoCombo、缓存）
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E 测试（需要 Playwright）
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# 协议客户端 E2E（MCP 传输、A2A）
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# 生态系统兼容性测试
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# 覆盖率门禁：语句/行/函数/分支均为 60%
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lint + 格式检查
+# Lint + format check
 npm run lint
 npm run check
 
-# 受门控的真实上游组合冒烟测试（需要 VPS 访问权限 + 真实提供者额度）
-# 会调用真实提供者——产生少量费用。绝不在 CI 中运行。未启用门控时会正常跳过。
-# 要求：拥有 ssh root@192.168.0.15 访问权限（从 VPS 获取只读数据库快照）。
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# 第 3 阶段 VPS 实时冒烟测试——使用纯 Node ESM 脚本，直接调用实时 .15 服务器。
-# 要求：拥有 ssh root@192.168.0.15 访问权限（通过 SSH sqlite 创建/销毁组合）。
-# 会调用真实提供者（产生少量费用）。仅创建/删除 __live_test__* 组合。绝不在 CI 中运行。
-# .15 上的 REQUIRE_API_KEY=false，因此无需 API 密钥，但如果设置了 COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY，则会遵循其设置。
-npm run test:combo:live:vps              # 7 个 HTTP 场景（优先级/轮询/加权/成本/融合/自动 + 健康检查）
-npm run test:combo:live:vps:failover     # 添加一个真实的跨提供者故障转移场景（共 8 个）
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-覆盖率说明：
+覆盖范围注释：
 
-- `npm run test:coverage` 测量主要单元测试套件的源代码覆盖率，排除 `tests/**`，并包含 `open-sse/**`
-- 拉取请求必须确保语句/行/函数/分支的覆盖率门禁均保持在 **60%+**
-- 如果 PR 更改了 `src/`、`open-sse/`、`electron/` 或 `bin/` 中的生产代码，则必须在同一 PR 中添加或更新自动化测试
-- `npm run coverage:report` 输出最近一次覆盖率运行中逐文件的详细报告
-- `npm run test:coverage:legacy` 保留旧版指标，以便进行历史比较
-- 有关分阶段提高覆盖率的路线图，请参阅 `docs/ops/COVERAGE_PLAN.md`
+- `npm run test:coverage`在运行`c8`之前清除`coverage/` 。它测量主要单元测试套件的源覆盖率，不包括`tests/**`，但包括`open-sse/**`。
+- 拉取请求必须将覆盖范围保持在**60%+** statements/lines/functions/branches
+- 如果PR更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生产代码，则它必须在同一PR中添加或更新自动化测试
+- `npm run coverage:report`从最新的覆盖运行中打印详细的逐个文件报告
+- `npm run test:coverage:legacy`保留旧指标以进行历史比较
+- 请参阅`docs/ops/COVERAGE_PLAN.md`了解分阶段覆盖率改进路线图
 
 ### 拉取请求要求
 
-在创建 PR 前，请按照
-[贡献黄金路径](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)，针对你的更改运行聚焦验证循环。
-完整的单元测试套件（4 个 CI 分片）、Vitest、**60%+** 覆盖率门禁以及生产构建均由
-CI 负责——在本地运行这些项目不会提供 PR 检查之外的额外信号，而且可能会耗尽
-配置较低机器的主机资源（#8084）：
+在打开PR之前，请使用[贡献黄金路径](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)针对您更改的内容运行聚焦循环。完整的单元套件（4 个CI分片）， Vitest，** 60%+**覆盖门和生产构建是CI的责任—在本地运行它们不会添加PR检查不会给你的信号，并且在较小的机器上它可以使主机饱和（#8084）：
 
-- 运行覆盖你的更改的测试文件：`node --import tsx/esm --test tests/unit/<file>.test.ts`
-- 运行 `npm run lint`
-- 每当生产代码发生更改时，都应在同一 PR 中添加或更新自动化测试
-- 在 `node:test` 文件中，将每个顶层 `await`（例如 `await import(...)`）放在第一个 `test()` / `describe()` 之前：使用 `--test-force-exit` 时，在它之后注册的测试可能永远不会运行且不会有任何提示（#18045；由 `npm run check:test-tla-order` 强制执行）
-- 当生产代码发生更改时，在 PR 描述中列出已更改或新增的测试文件
-- 当 CI 中配置了项目密钥时，检查 PR 上的 SonarQube 结果
+- 运行涵盖您的更改的测试文件： `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- 运行`npm run lint`
+- 每当生产代码发生变化时，在同一个PR中包含或更新自动化测试
+- 在`node:test`文件中，将每个顶级`await` （例如`await import(...)`）放在第一个`test()` / `describe()`之前：在`--test-force-exit`下，在它之后注册的测试永远不会静默运行（#18045；由`npm run check:test-tla-order`强制执行）
+- 当生产代码更改时，在PR描述中包含更改或添加的测试文件
+- 当在CI中配置项目机密时，在PR上检查SonarQube结果
 
-当前测试状态：**122 个单元测试文件**，覆盖：
+目前测试状态：** 122个单元测试文件**覆盖：
 
-- 提供者转换器和格式转换
-- 速率限制、断路器和弹性能力
-- 语义缓存、幂等性和进度跟踪
-- 数据库操作和架构（21 个数据库模块）
-- OAuth 流程和身份验证
-- API 端点验证（Zod v4）
-- MCP 服务器工具和作用域强制执行
+- 提供者翻译器和格式转换
+- 速率限制、断路器和弹性
+- 语义缓存、幂等性、进度跟踪
+- 数据库操作和架构（21个DB模块）
+- OAuth流程和身份验证
+- API端点验证（Zod v4）
+- MCP服务器工具和范围实施
 - 记忆和技能系统
 
 ---
@@ -403,6 +388,32 @@ docs/
 
 ---
 
+## 10 分钟内修复免费方案
+
+1. 打开提供者的官方页面。复制显示更改的句子或JSON字段。
+2. 查找`open-sse/config/freeModelCatalog.data.ts`中的行。根据需要更新`monthlyTokens`、 `freeType`或IDs 。使用URL、日期和报价更新`// evidence:`注释。将`FREE_CATALOG_CURATED_AT`设置为您检查源的日期。
+3. 对于仍授予免费访问权限的行，请使用更新的提供程序和模型IDs以及官方源URL运行帮助程序。
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   将JSON添加到`config/quality/free-catalog-evidence.json`中的`evidence`数组，替换该行的任何条目。如果需要，请在每个`TODO`中填写源代码摘录、摘要、限制以及您的姓名或GitHub句柄。从`debt`中删除该行的旧密钥（如果存在）。删除已删除、重命名或标记为`discontinued`模型IDs的过时记录。
+
+4. 在同一个PR中，更新`scripts/quality/catalog-drift/manifest.json`中提供者的探针。更新预期短语或JSON断言、 `excerpt.sha256_16`和`backs`如果适用）。如果提供者没有探测器，请添加探测器。使用公共GET访问提供者自己的域上的页面或API 。如果今天的源与目录相矛盾并且修复必须等待，请不要更改`backs`来隐藏它。在问题和PR描述中这么说。如果在问题结束后探测器仍然检测到相同的更改，则探测器会评论说探测器仍然看到旧的基线。
+5. 运行两项检查。
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. 打开PR并将`Closes #<issue>`添加到其描述中。
+
+[报告免费计划的变更](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml)。启用问题写入后，每日检测器会打开任何人都可以拾取的`catalog-drift`问题。
+
+---
+
 ## 拉取请求检查清单
 
 - [ ] 测试通过（`npm test`）
@@ -431,10 +442,10 @@ docs/
 
 ---
 
-## 获取帮助
+## 寻求帮助
 
-- **架构**：请参阅 [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API 参考**：请参阅 [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **安全文档**：[`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md)、[`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md)、[`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md)、[`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **运维文档**：[`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **问题反馈**：[github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **建筑学**：参见[`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API参考**：参见[`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **安全文档**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **运营文档**： [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **问题**： [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

@@ -95,8 +95,8 @@ export const waitForCooldownSettingsSchema = z
     maxRetries: z.number().int().min(0).max(10).optional(),
     maxRetryWaitSec: z.number().int().min(0).max(300).optional(),
     // #18390: read by normalizeWaitForCooldownSettings, which also floors it at
-    // maxRetryWaitSec * 1000. The ceiling matches its 5 minute cap.
-    budgetMs: z.number().int().min(0).max(300_000).optional(),
+    // maxRetryWaitSec * 1000. #23110: the ceiling matches its 10 minute cap.
+    budgetMs: z.number().int().min(0).max(600_000).optional(),
   })
   .strict();
 
@@ -131,6 +131,7 @@ export const streamStallCooldownSettingsSchema = z
 export const p2cLatencySettingsSchema = z
   .object({
     weight: z.number().int().min(0).max(20).optional(),
+    oneSidedFloorMs: z.number().int().min(0).max(600_000).optional(),
   })
   .strict();
 
@@ -445,6 +446,10 @@ export const guideSettingsSaveSchema = z
     // loaded. Unknown keys stay so context_length / capabilities are not stripped.
     // Absent catalog keeps the writer's 128K/8K fallback.
     catalog: z.array(z.object({ id: z.string().trim().min(1) }).passthrough()).optional(),
+    // OpenCode dashboard save forwards the installed version the card already read, so the writer
+    // can pick the v1 or v2 config shape. Only its major number is used; absent or unreadable
+    // keeps the dual-written default.
+    opencodeVersion: z.string().trim().max(100).nullish(),
   })
   .refine((data) => !!data.model || !!data.models?.length, {
     message: "Model is required",

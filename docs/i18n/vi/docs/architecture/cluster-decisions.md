@@ -4,9 +4,7 @@
 
 ---
 
-**Trạng thái:** đề xuất (đang chờ @diegosouzapw đánh giá)
-**Ngày:** 2026-06-20
-**Tham chiếu:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Trạng thái:** đề xuất (đang chờ @diegosouzapw xem xét)** Ngày:** 2026-06-20** Giới thiệu:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Tóm tắt
 

@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute ń pèsè ọ̀nà **méjì** láti lo OpenAI Codex:
+OmniRoute fi han** meji** Awọn ọna lati lo OpenAI Codex:
 
-| Olùpèsè                | Bí ó ṣe ń bá OpenAI sọ̀rọ̀                                                                                                                                                                         | Ìkìlọ̀ nípa lílò                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| **`codex`**            | Ó tún ń fi tọ́kìnì ChatGPT/OpenAI OAuth rẹ ránṣẹ́ tààrà sí Responses API                                                                                                                           | **Bẹ́ẹ̀ ni** — a kò fún sáẹ́ṣọ̀nù oníṣẹ́ náà láṣẹ fún lílò proxy/router |
-| **`codex-app-server`** | Ó ń darí **`codex app-server` ti Codex CLI fúnra rẹ̀** lórí JSON-RPC/WebSocket; CLI náà ni ó ni OAuth rẹ̀, ó sì ń sọ ọ́ di ọ̀tun fúnra rẹ̀ (`~/.codex/auth.json`) gan-an bí sáẹ́ṣọ̀nù `codex` alábáṣepọ̀ | **Rárá** — OmniRoute kì í tún tọ́kìnì kan ránṣẹ́ sí API láé          |
+| Olupese                | Bawo ni o sọrọ si OpenAI                                                                                                                                                | Apejuwe lilo                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **`codex`**            | Ṣe atunṣe ami ami OAuth ChatGPT/OpenAI rẹ taara si Awọn idahun API                                                                                                      | **Bẹẹni** — igba osise ko ni aṣẹ fun lilo proxy/router |
+| **`codex-app-server`** | Wakọ awọn**Codex CLI ti ara `codex app-server`** ju JSON-RPC/WebSocket; CLI o ni ararẹ o si tun sọ OAuth rẹ (`~/.codex/auth.json`) gangan bii igba `codex` ibaraenisepo | **Rara** — OmniRoute ko tun ṣe ami ami kan si API      |
 
-Nítorí pé `codex-app-server` kì í tún tọ́kìnì kan ránṣẹ́ láé, ìkìlọ̀ lílò
-nípa ṣíṣàtúnránṣẹ́ sáẹ́ṣọ̀nù kò kan án. Ó nílò **Codex CLI tí OmniRoute lè dé
-ní URL app-server tí a ti ṣètò**, CLI náà sì gbọ́dọ̀ ti **wọlé**.
+Nitoripe `codex-app-server` ko ṣe atunṣe ami ami kan rara, ko gbe akiyesi lilo igba-ṣe atunṣe. O nilo a**Codex CLI le de ọdọ ni atunto app-server URL** , ati pe CLI gbọdọ jẹ** wole** .
 
 ---
 
-## 1. Àwòrán-ilana
+## 1. faaji
 
 ```
-┌─ Ìṣàfilọ́lẹ̀ OmniRoute ──────────┐        ┌─ sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ tọ́kìnì agbára)              │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  ń ṣàkóso OpenAI OAuth fúnra rẹ̀    │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, ìmúdójúìwọ̀n  │
-        │ ń pín (àwọn volume compose)       │   aládàáṣe)                          │
-        ▼                                   └─────────────────────────────────────┘
-  codex-appserver-token   → tọ́kìnì agbára WS (àwọn méjèèjì ni wọ́n mount rẹ̀)
-  codex-appserver-home    → ~/.codex (auth.json tí dashboard kọ,
-                             tí codex app-server sidecar náà kà)
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
+        ▼
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar náà ń tẹ́tí **nikan** lórí nẹ́tíwọ́ọ̀kì compose inú
-  (`ws://codex-app-server:1456`) lẹ́yìn tọ́kìnì agbára kan. A **kò** tẹ̀ ẹ́ jáde
-  sí host tàbí íńtánẹ́ẹ̀tì láé.
-- Codex CLI wà nínú `omniroute:base` láti ìbẹ̀rẹ̀, nítorí náà kò sí ìdí láti
-  fi codex sori host tàbí ẹ̀rọ onílò nígbà tí o bá ń ṣiṣẹ́ sidecar náà.
+- Awọn sidecar gbọ** nikan** lori nẹtiwọọki akojọpọ inu (`ws://codex-app-server:1456`) lẹhin ami agbara kan. O jẹ** rara** ti a tẹjade si agbalejo tabi intanẹẹti.
+- Ọkọ ayọkẹlẹ naa nlo `omniroute:cli-no-docker`, ti a ṣe lati ibi-afẹde `runner-cli-no-docker`, eyiti o pẹlu Codex CLI.
 
 ## 2. Gbé e dìde
 
@@ -52,24 +47,13 @@ volume `codex-appserver-token` tí a ń pín), ìṣàfilọ́lẹ̀ náà sì �
 náà nípasẹ̀ `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Kò nílò àsopọ̀ tọ́kìnì
 pẹ̀lú ọwọ́.
 
-## 3. Sopọ̀ + wọlé
+## 3. So wọle +
 
-1. Nínú dashboard, ṣàfikún àsopọ̀ kan fún **OpenAI Codex (App-Server)**. Kò nílò
-   kọ́kọ́rọ́ API tàbí tọ́kìnì (olùpèsè tí kò nílò ìfàṣẹsí ni — sidecar náà ni ó
-   ni ìfàṣẹsí).
-2. Tí Codex CLI sidecar náà **kò bá tíì wọlé**, àyẹ̀wò ìlera àsopọ̀ náà yóò
-   sọ pé _"ó ń ṣiṣẹ́ ṣùgbọ́n kò tíì wọlé"_ (kì í ṣe àṣìṣe ìfàṣẹsí pupa). Lo
-   **Wọlé pẹ̀lú ChatGPT**: èyí máa ń ṣiṣẹ́ device-OAuth Codex boṣewa nínú
-   aṣàwákiri rẹ, lẹ́yìn náà yóò kọ `~/.codex/auth.json` sínú volume tí a ń pín
-   nípasẹ̀ **Lo ìfàṣẹsí** (ìwọlé kan náà ni ó ń ṣiṣẹ́ fún àwọn olùpèsè `codex`
-   àti `codex-app-server` méjèèjì).
-3. Lẹ́yìn tí o bá wọlé, àyẹ̀wò ìlera yóò di aláwọ̀ ewé (ó ń ṣàyẹ̀wò `/readyz`
-   **àti** `account/read` — ìyẹn ni pé ó wà nílẹ̀ _ó sì_ ti gba ìfàṣẹsí), iṣẹ́
-   yóò sì bẹ̀rẹ̀.
+1. Ninu dasibodu, ṣafikun asopọ kan fun**OpenAI Codex (Olupin-App)** . Ko si bọtini API tabi ami ami ti o nilo (o jẹ olupese ti ko si auth — sidecar ni auth).
+2. Ti o ba ti sidecar ká Codex CLI** ko sibẹsibẹ wole** , ijabọ ayẹwo ilera asopọ asopọ _" nṣiṣẹ ṣugbọn ko wọle" _ (kii ṣe aṣiṣe auth pupa). Lo** Wọle pẹlu ChatGPT** : eyi nṣiṣẹ ẹrọ Codex boṣewa-OAuth ninu ẹrọ aṣawakiri rẹ lẹhinna kọ `~/.codex/auth.json` sinu iwọn didun ti a pin nipasẹ** Waye afọwọsi** (iwọle kan naa n ṣe iranṣẹ mejeeji awọn olupese `codex` ati `codex-app-server` ).
+3. Ni kete ti o wọle, ṣayẹwo ilera yoo jẹ alawọ ewe (o jẹri awọn mejeeji `/readyz`** ati** `account/read` — ie soke _and_ ti jẹri) o si yi iṣẹ pada.
 
-Dashboard kì í kọ àkóónú tuntun bo `~/.codex/auth.json` tó wà ní ìlera láé —
-ó ń kọ̀wé nígbà tí fáìlì náà kò bá sí tàbí tí tọ́kìnì rẹ̀ bá ti di àtijọ́ nìkan
-(a máa ń ṣe àdàkọ-afẹ́yinti ní gbogbo ìgbà).
+Dasibodu naa ko ṣe clobbers ni ilera ti o wa tẹlẹ `~/.codex/auth.json` — o kọwe nikan nigbati faili ko ba si tabi aami-ami rẹ ti duro (afẹyinti nigbagbogbo ni a mu).
 
 ## 4. Àwọn ipò ìmúṣiṣẹ́
 

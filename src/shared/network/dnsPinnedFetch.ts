@@ -50,17 +50,50 @@ export async function resolveHostnameAddresses(
   return resolved;
 }
 
+function normalizePinnedAddresses(
+  addressOrAddresses: string | readonly DnsLookupResult[],
+  family?: number
+): DnsLookupResult[] {
+  const raw =
+    typeof addressOrAddresses === "string"
+      ? [{ address: addressOrAddresses, family: family ?? (isIP(addressOrAddresses) || 4) }]
+      : addressOrAddresses;
+  const deduped: DnsLookupResult[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (!entry?.address) continue;
+    const resolvedFamily = entry.family || isIP(entry.address) || 4;
+    const key = `${resolvedFamily}:${entry.address}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push({ address: entry.address, family: resolvedFamily });
+  }
+  if (deduped.length === 0) {
+    throw new Error("At least one pinned address is required");
+  }
+  return deduped;
+}
+
 /**
- * Build a `fetch` bound to a single already-DNS-validated address, ignoring
+ * Build a `fetch` bound strictly to already-DNS-validated address(es), ignoring
  * whatever the hostname resolves to at connect time. Exported for direct
  * testing: this is the mechanism that closes the DNS-rebinding TOCTOU gap
  * (GHSA-cmhj-wh2f-9cgx) — a second, real DNS lookup at connect time could
  * otherwise return a different (possibly private) address than the one
- * validated up-front.
+ * validated up-front. When multiple validated addresses are supplied, Node's
+ * multi-address connect (`autoSelectFamily`) can fall back across that exact
+ * validated list (e.g. IPv4 -> IPv6) without re-querying DNS.
  */
-export function createPinnedFetch(address: string, family: number): typeof fetch {
+export function createPinnedFetch(addresses: readonly DnsLookupResult[]): typeof fetch;
+export function createPinnedFetch(address: string, family: number): typeof fetch;
+export function createPinnedFetch(
+  addressOrAddresses: string | readonly DnsLookupResult[],
+  family?: number
+): typeof fetch {
+  const pinned = normalizePinnedAddresses(addressOrAddresses, family);
   const dispatcher = new Agent({
     connect: {
+      ...(pinned.length > 1 ? { autoSelectFamily: true } : {}),
       // Node's `net.connect`/`tls.connect` invoke a custom `lookup` in one of
       // two incompatible shapes depending on `options.all`: modern Node
       // (autoSelectFamily / Happy Eyeballs, on by default since Node 18)
@@ -77,10 +110,32 @@ export function createPinnedFetch(address: string, family: number): typeof fetch
         // immediate connect error (ENETUNREACH) fire before undici has wrapped the socket in
         // TLS; undici then fails on a null socket and the connect error escapes as an
         // uncaughtException instead of rejecting this fetch.
-        const all = options && typeof options === "object" && "all" in options && options.all;
+        const opts = options && typeof options === "object" ? options : undefined;
+        const all = Boolean(opts && "all" in opts && opts.all);
+        const requestedFamily =
+          opts && "family" in opts && (opts.family === 4 || opts.family === 6)
+            ? opts.family
+            : undefined;
+        const matching = requestedFamily
+          ? pinned.filter((entry) => entry.family === requestedFamily)
+          : pinned;
         process.nextTick(() => {
-          if (all) callback(null, [{ address, family }]);
-          else callback(null, address, family);
+          if (matching.length === 0) {
+            callback(
+              Object.assign(new Error(`No pinned IPv${requestedFamily} address available`), {
+                code: "ENOTFOUND",
+              }),
+              "",
+              0
+            );
+            return;
+          }
+          if (all)
+            callback(
+              null,
+              matching.map((entry) => ({ ...entry }))
+            );
+          else callback(null, matching[0].address, matching[0].family);
         });
       },
     },

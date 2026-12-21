@@ -4,9 +4,9 @@
 
 ---
 
-> **के कहाँ रहन्छ: प्रत्येक ट्र्याक गरिएको शीर्ष-स्तर डाइरेक्टरी र रूट फाइल, एक-लाइन उद्देश्यको साथ।** पछिल्लो पटक अद्यावधिक गरिएको: २०२६-११-१३ (OmniRoute v3.8.54)
+> **के कहाँ रहन्छ: प्रत्येक ट्र्याक गरिएको शीर्ष-स्तर डाइरेक्टरी र रूट फाइल, एक-लाइन उद्देश्यको साथ।**
 >
-> कोडबेस वरिपरि आफ्नो बाटो पत्ता लगाउन यो नक्सा प्रयोग गर्नुहोस्, त्यसपछि समर्पित कागजातहरूको लिङ्कहरू पछ्याउनुहोस्। फाइल गणनाहरू माथिको मितिमा `git ls-files` सँग मापन गरियो। तिनीहरू लगभग हरेक रिलीजको साथ परिवर्तन हुन्छन्, त्यसैले तिनीहरूलाई परिमाणको आदेशको रूपमा व्यवहार गर्नुहोस्।
+> कोडबेस वरिपरि आफ्नो बाटो पत्ता लगाउन यो नक्सा प्रयोग गर्नुहोस्, त्यसपछि समर्पित कागजातहरूको लिङ्कहरू पछ्याउनुहोस्। फाइल गणना `git ls-files` बाट आउँछ र लगभग हरेक रिलीज संग परिवर्तन हुन्छ। तिनीहरूलाई परिमाणको आदेशको रूपमा व्यवहार गर्नुहोस्।
 
 ## उच्च स्तरको रूख
 
@@ -225,6 +225,8 @@ src/
 
 API मार्गहरू `Route → CORS → Zod validation → optional auth → policy → handler` पछ्याउँछन्; [ARCHITECTURE.md](ARCHITECTURE.md) र [API_REFERENCE.md](../reference/API_REFERENCE.md) हेर्नुहोस्।
 
+रडार स्क्रिनहरू पूर्वनिर्धारित रूपमा देखिने छन्। फिड सिंक रडार वा फ्री टियर स्क्रिनबाट सहमति पछि सुरु हुन्छ। [राडार सक्रियता](../frameworks/RADAR.md#flag-radar_enabled-default-off) हेर्नुहोस्।
+
 ### `src/lib/` — सर्भर पुस्तकालयहरू
 
 लगभग 90 सबफोल्डरहरू र लगभग 90 शीर्ष-स्तर मोड्युलहरू। मुख्य समूहहरू:
@@ -253,7 +255,7 @@ API मार्गहरू `Route → CORS → Zod validation → optional aut
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | प्रतिक्रिया क्यासिङ र idempotency                                      |
 | `webhookDispatcher.ts`                                         | HMAC-हस्ताक्षरित वेबहुक डेलिभरी                                        |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | टनेल प्रबन्धकहरू                                                       |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | पृष्ठभूमि प्रमाण स्वास्थ्य जाँच र रिफ्रेस सर्किट                       |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | पृष्ठभूमि प्रमाण स्वास्थ्य जाँच र ताजा सर्किट                          |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | स्ट्रिमिङ प्रतिक्रिया सेनिटाइजरहरू                                     |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | प्रक्रिया जीवनचक्र                                                     |
 | `*.stub.ts`                                                    | बिल्ड-प्रोफाइल स्टबहरू `next.config.mjs` मा उपनामहरूद्वारा स्वैप गरियो |
@@ -266,7 +268,7 @@ API मार्गहरू `Route → CORS → Zod validation → optional aut
 | `db/migrations/`      | संख्यात्मक, idempotent `.sql` माइग्रेसनहरू (लेख्ने समयमा 236 फाइलहरू; `check-migration-numbering.mjs` गार्डहरू नम्बरिङ) |
 | `db/migrationRunner/` | माइग्रेसन धावक                                                                                                          |
 | `db/adapters/`        | SQLite ड्राइभर एडेप्टरहरू (better-sqlite3, नोड: sqlite, bun: sqlite, sql.js)                                            |
-| `db/repositories/`    | SQLite रिपोजिटरी कार्यान्वयन (कम्बोज, खेल मैदान प्रिसेट, राउटिङ कन्फिगरेसन)                                             |
+| `db/repositories/`    | SQLite रिपोजिटरी कार्यान्वयनहरू (कम्बोज, खेल मैदान प्रिसेटहरू, राउटिंग कन्फिगरेसन)                                      |
 | `db/<domain>.ts`      | लगभग 175 डोमेन मोड्युलहरू (प्रदायकहरू, कम्बोहरू, apiKeys, सेटिङहरू, उपयोग, ...) — सधैं यी सीधा आयात गर्दछ।              |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
@@ -283,7 +285,7 @@ API मार्गहरू `Route → CORS → Zod validation → optional aut
 | `shared/components/`                                           | `packages/ui-kit` — मा ड्यासबोर्ड कम्पोनेन्ट र एडेप्टरहरू [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) हेर्नुहोस्                                                  |
 | `shared/constants/`                                            | प्रदायक सूची (`providers.ts`), मार्ग रणनीतिहरू, CLI उपकरणहरू, आइकन नक्सा, अपस्ट्रीम हेडर अस्वीकारकर्ता, ...                                                |
 | `shared/validation/`                                           | Zod स्कीमा र प्रमाणीकरण सहयोगीहरू                                                                                                                          |
-| `shared/utils/`                                                | सर्किट ब्रेकर, एपीआई-कुञ्जी प्रमाणीकरण, टाइमआउटहरू, सुविधा झण्डाहरू, ...                                                                                   |
+| `shared/utils/`                                                | सर्किट ब्रेकर, API-कुञ्जी प्रमाणीकरण, टाइमआउटहरू, सुविधा झण्डाहरू, ...                                                                                     |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | च्याट प्रवेश मिडलवेयर, नेटवर्क सहयोगीहरू, ग्राहक सेवाहरू, React हुकहरू                                                                                     |
 
 ---
@@ -454,12 +456,13 @@ scripts/
 | लिपि                                                                | उद्देश्य                                                                                                  |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` धावक                                                                          |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js स्ट्यान्डअलोन निर्माण)                                                           |
+| `build/build-next-isolated.mjs`                                     | `npm run build` र `npm run build:fast` मा मूल निर्भरता जाँच पछि Next.js बनाउँछ                            |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` मा सफल भएपछि स्ट्यान्डअलोन कामदारहरूलाई बन्डल गर्दछ                               |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` जम्मा गर्दछ                                                              |
 | `build/postinstall.mjs`                                             | npm `postinstall` हुक                                                                                     |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                              |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md पुन: उत्पन्न गर्दछ)                              |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` उत्पन्न गर्दछ)                                  |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` उत्पन्न गर्दछ)                             |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (कागजात दर्पण)                                                                         |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                 |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` टुक्राहरूलाई `CHANGELOG.md` मा फोल्ड गर्दछ                                                 |

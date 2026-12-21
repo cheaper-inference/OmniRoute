@@ -26,10 +26,10 @@ Gabatarwa: an fara bincika wanda aka hana (an hana shigarwa koyaushe, koda kuwa 
 
 ## Biyu chokepoints, ba daya
 
-Darasi daga #6512 (tace ta `hidePaidModels` -only har yanzu tana barin hanyar `auto/*` zuwa samfurin da aka biya, tun da an gina tafkin ɗan takara da kansa) yana aiki iri ɗaya anan. Ana kiran madaidaicin predicate `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) daga BOTH:
+Darasi daga #6512 (tace ta `hidePaidModels` -only har yanzu tana barin hanyar `auto/*` zuwa samfurin da aka biya, tunda an gina tafkin ɗan takara da kansa) yana aiki iri ɗaya anan. Ana kiran madaidaicin predicate `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) daga BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — da `/v1/models` da ke jera kanta, a guda 5 kowane tushen chokepoints `shouldHidePaid()` riga ƙofofin (a tsaye `PROVIDER_MODELS`, layuka masu bada aiki da aka daidaita, layuka na al'ada, layuka masu goyan baya, layuka da aka sarrafa).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — da ake kira daga `virtualFactory.ts::buildPreparedPool`, nan da nan bayan daidai kiran `filterPaidOnlyCandidates()`, don haka ba za a taɓa zaɓar samfurin da aka ƙi ba a cikin tafkin ɗan takara `auto/*` ko dai.
+- `src/app/api/v1/models/catalog.ts` — da `/v1/models` da ke jera kanta, a guda 5 kowane tushen chokepoints `shouldHidePaid()` riga ƙofofin (a tsaye `PROVIDER_MODELS`, layuka masu bada aiki da aka daidaita, layuka na al'ada, layuka masu goyan baya, layuka masu sarrafa-fallback), da Codex-na asali bare-id #20970(`CODEX_NATIVE_UNPREFIXED_MODELS`) da OpenRouter live-catalog.
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — da ake kira daga `virtualFactory.ts::buildPreparedPool`, nan da nan bayan daidai kiran `filterPaidOnlyCandidates()`, don haka ba za a taɓa zaɓi samfurin da aka ƙaryata ba a cikin tafkin ɗan takarar `auto/*` ko dai.
 
 ## Me NOT tace
 
@@ -48,3 +48,16 @@ Kamar lissafin da ke sama, kawai yana canza talla:
 - Har ila yau `provider/model` id bayyananne yana aikawa, kuma `GET /v1/models/{id}` yana warware shi;
 - katalogin dashboard (`GET /api/models/catalog`, wanda masu zaɓen ƙirar ke amfani da shi) ba a ƙunshe ba;
 - ba a misaltuwa cikin wuraren tafkunan ƴan takarar `auto/*`, don haka ƙungiyoyin `auto/*` suna kiyaye cikakken tafkinsu.
+
+## Lean catalog (`leanCatalog`)
+
+Zaɓuɓɓuka na uku na boolean, `false` ta tsohuwa, don abokan ciniki waɗanda suka shaƙe kan dogon jerin `/v1/models` cike da bambance-bambancen roba (#9418, #13562). Sauya ɗaya ya shafi, ga jerin jama'a kawai:
+
+- `hideAutoCombos` — ba a tallata abubuwan haɗin `auto/*` da aka gina a ciki;
+- `hideNoThinkVariants` — ba a tallata `no-think/*` ;
+- babu bambance-bambancen ƙoƙari-suffix (`-low` / `-medium` / `-high`), tasiri iri ɗaya kamar `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- Canonical prefixes kawai — kowane samfuri an jera shi sau ɗaya a ƙarƙashin ainihin mai ba da id ɗinsa maimakon sau biyu (alias + canonical). Tambayar `?prefix=alias|canonical|dual` bayyananne har yanzu tana nasara.
+
+Naku combos zauna a cikin jerin. Juya shi a ciki** Saitunan → Rarraba → Model API jeri** , ko da `PATCH /api/settings {"leanCatalog": true}`.
+
+Kamar sauran jerin abubuwan da ke wannan shafin yana canza tallace-tallace kawai: kowane ɓoye id har yanzu yana tafiya lokacin da aka aiko shi a sarari, kuma kundin dashboard (`GET /api/models/catalog`) ba a taƙaita shi ba.

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handleChat } from "@/sse/handlers/chat";
+import { dispatchWithPersistentLifecycle } from "@/lib/responses/persistentLifecycle";
 import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
@@ -18,10 +19,15 @@ import {
   resolveSessionId,
 } from "@/shared/middleware/chatBodyAdmission";
 import { SSE_HEARTBEAT_INTERVAL_MS } from "@omniroute/open-sse/config/constants";
-import { resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
+import { resolveClientStreamFlag, resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
 import { errorResponse } from "@omniroute/open-sse/utils/error";
+import { formatResponsesContextOverflow } from "@omniroute/open-sse/utils/streamErrorFormat";
 import { OPENAI_RESPONSES_ERROR_FRAME } from "@omniroute/open-sse/utils/earlyStreamKeepalive";
 import { withRequiredApiKeyKeepalive } from "@/shared/utils/requiredApiKeyTransport";
+import {
+  resolveJsonKeepaliveThresholdMs,
+  withEarlyJsonKeepalive,
+} from "@omniroute/open-sse/utils/earlyJsonKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
 import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
 import {
@@ -115,6 +121,48 @@ export function buildRequestKeepaliveFrame(body: { model?: unknown } | null | un
     id: buildKeepaliveResponseId(),
     model: typeof model === "string" ? model : undefined,
   });
+}
+
+type ChatAdmissionLease = Parameters<typeof releaseChatAdmissionAfterHandler>[1];
+
+/**
+ * The request did not ask for the route's own SSE transport. When the handler will answer
+ * with JSON, no byte reaches the client until the answer is complete, so a proxy with an
+ * idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep that
+ * connection open with leading whitespace; the admission lease is held until the handler
+ * settles, not just until the keepalive response opens.
+ */
+async function respondWithoutTransportStream(ctx: {
+  request: any;
+  resolved: Parameters<typeof handleChat>[0];
+  body: Parameters<typeof handleChat>[2];
+  correlationId: string;
+  accept: string;
+  lease: ChatAdmissionLease;
+  finishAdmission: (response: Response) => Response | Promise<Response>;
+}): Promise<Response> {
+  const { request, resolved, body, correlationId, accept } = ctx;
+  const answer = dispatchWithPersistentLifecycle(resolved, body, () =>
+    handleChat(resolved, null, body, correlationId)
+  ).then((handlerResponse) =>
+    maybeQueueQuotaSessionRecovery({
+      request: resolved,
+      body,
+      response: handlerResponse,
+      endpoint: "responses",
+    })
+  );
+  const userAgent = request.headers.get("user-agent");
+  if (resolveClientStreamFlag(body, accept, "openai-responses", userAgent)) {
+    return ctx.finishAdmission(await answer);
+  }
+  return withEarlyJsonKeepalive(
+    releaseChatAdmissionAfterHandler(answer, ctx.lease, { signal: request.signal }),
+    {
+      thresholdMs: resolveJsonKeepaliveThresholdMs(),
+      extraHeaders: { "X-Correlation-Id": correlationId },
+    }
+  );
 }
 
 async function postHandler(request: any) {
@@ -237,13 +285,15 @@ async function postHandler(request: any) {
       const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(
         request.signal
       );
+      const keepaliveFrame = buildRequestKeepaliveFrame(resolvedBody);
       const dispatch = () =>
         releaseChatAdmissionAfterHandler(
-          handleChat(resolved, null, resolvedBody, correlationId, streamSignal),
+          handleChat(resolved, null, resolvedBody, correlationId, streamSignal).then((response) =>
+            formatResponsesContextOverflow(response, keepaliveFrame)
+          ),
           admission.lease,
           { signal: streamSignal }
         );
-      const keepaliveFrame = buildRequestKeepaliveFrame(resolvedBody);
       return await withRequiredApiKeyKeepalive(dispatch, {
         signal: streamSignal,
         thresholdMs,
@@ -259,14 +309,15 @@ async function postHandler(request: any) {
       });
     }
 
-    const handlerResponse = await handleChat(resolved, null, resolvedBody, correlationId);
-    const recoveryResponse = await maybeQueueQuotaSessionRecovery({
-      request: resolved,
+    return await respondWithoutTransportStream({
+      request,
+      resolved,
       body: resolvedBody,
-      response: handlerResponse,
-      endpoint: "responses",
+      correlationId,
+      accept,
+      lease: admission.lease,
+      finishAdmission,
     });
-    return finishAdmission(recoveryResponse);
   } catch (error) {
     admission.lease?.release();
     throw error;

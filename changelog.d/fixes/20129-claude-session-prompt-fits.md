@@ -1,0 +1,1 @@
+- **fix(sse):** A long Claude session no longer stops mid-turn: compaction now counts the system prompt and the tools against the context window, and a broken emoji half in the text no longer makes Anthropic reject the request. ([#20129](https://github.com/cheaper-inference/OmniRoute/pull/20129)) — thanks @RaviTharuma

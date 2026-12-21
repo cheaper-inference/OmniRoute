@@ -31,10 +31,9 @@ test("routeway pins a browser User-Agent (Cloudflare rejects non-browser UAs wit
   assert.match(ua, /Mozilla/, "routeway must send a browser-style User-Agent");
 });
 
-test("providers with no published token quota never inflate the headline", () => {
-  // ainative ("claimed"), aion (per-day request cap), sealion (RPM only),
-  // routeway (RPD): real free access, no verifiable monthly token figure.
-  for (const id of ["ainative", "aion", "sealion", "routeway"]) {
+test("providers with no ungated token quota never inflate the headline", () => {
+  // AINative and SeaLion have no published quota eligible for these rows.
+  for (const id of ["ainative", "sealion"]) {
     const rows = byProvider(id);
     assert.ok(
       rows.every((m) => m.monthlyTokens === 0 && m.creditTokens === 0),
@@ -46,32 +45,53 @@ test("providers with no published token quota never inflate the headline", () =>
   }
   const totals = computeFreeModelTotals();
   assert.ok(totals.uncappedProviders.includes("sealion"), "sealion must surface as uncapped");
-  // Re-audit 2026-11-23: ainative became a paid plan after a 3-day trial and every routeway id
-  // left its /v1/models (all rows discontinued); aion activates free keys only after a verified
-  // card (gates ["card"]), so none of the three is listed as open to anyone.
-  for (const id of ["ainative", "routeway"])
-    assert.ok(
-      byProvider(id).every((m) => m.freeType === "discontinued"),
-      id
-    );
-  assert.ok(
-    byProvider("aion")
-      .filter((m) => m.freeType !== "discontinued")
-      .every((m) => m.gates?.includes("card"))
-  );
+  // AINative became paid; Aion requires a verified card.
+  assert.ok(byProvider("ainative").every((m) => m.freeType === "discontinued"));
+  // https://api.routeway.ai/v1/models and https://docs.routeway.ai/getting-started/rate-limits.md
+  // (2026-11-27): eight discontinued ids and seven live ids at 200 requests/day.
+  const routeway = byProvider("routeway");
+  assert.equal(routeway.filter((row) => row.freeType === "discontinued").length, 8);
+  assert.equal(routeway.filter((row) => row.freeType === "recurring-daily").length, 7);
+  for (const row of routeway) {
+    assert.ok(row.freeType === "discontinued" || row.freeType === "recurring-daily");
+    assert.equal(row.monthlyTokens, row.freeType === "recurring-daily" ? 4_800_000 : 0);
+    assert.equal(row.creditTokens, 0);
+  }
+  // https://www.aionlabs.ai/docs/rate-limits/ (2026-11-27): 20,000 tokens/day behind card verification.
+  const aion = byProvider("aion");
+  assert.equal(aion.filter((row) => row.freeType === "recurring-daily").length, 6);
+  for (const row of aion) {
+    assert.ok(row.freeType === "recurring-daily" || row.freeType === "discontinued");
+    assert.equal(row.monthlyTokens, row.freeType === "recurring-daily" ? 600_000 : 0);
+    assert.equal(row.creditTokens, 0);
+    if (row.freeType === "recurring-daily") assert.deepEqual(row.gates, ["card"]);
+  }
   for (const id of ["ainative", "aion", "routeway"])
-    assert.ok(!totals.uncappedProviders.includes(id), `${id} is not open to anyone`);
+    assert.ok(!totals.uncappedProviders.includes(id), `${id} has no uncapped offer`);
 });
 
-test("nara was a single shared 7M/day pool; its free plan now lists no models", () => {
+test("nara has one shared 7M/day pool for Agnes 2.5 Flash", () => {
+  // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27).
   const rows = byProvider("nara");
   assert.ok(rows.length >= 1);
-  // 7M tokens/day shared across all plan models => 210M/month (2026-09-02); retired on 2026-11-23
-  // (GET /api/plans → "models":[]), so the pool's last quota lives in the ledger.
   assert.ok(rows.every((m) => m.poolKey === "nara-free"));
-  assert.ok(rows.every((m) => m.monthlyTokens === 0 && m.freeType === "discontinued"));
+  const live = rows.filter((m) => m.freeType === "recurring-daily");
+  assert.deepEqual(
+    live.map((m) => m.modelId),
+    ["agnes-2.5-flash"]
+  );
+  assert.equal(live[0].monthlyTokens, 210_000_000);
+  assert.deepEqual(live[0].gates, ["telegram"]);
+  const retired = rows.filter((m) => m.modelId !== live[0].modelId);
+  assert.ok(retired.every((m) => m.monthlyTokens === 0 && m.freeType === "discontinued"));
   const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "nara");
-  assert.equal(ledger.length, rows.length);
+  assert.equal(ledger.filter((r) => r.revivedAt === undefined).length, retired.length);
+  assert.deepEqual(
+    ledger
+      .filter((r) => r.revivedAt !== undefined)
+      .map(({ modelId, revivedAt }) => ({ modelId, revivedAt })),
+    [{ modelId: live[0].modelId, revivedAt: "2026-11-27" }]
+  );
   assert.ok(ledger.every((r) => r.lastListedMonthlyTokens === 210_000_000));
 });
 

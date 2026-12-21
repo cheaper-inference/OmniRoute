@@ -101,6 +101,8 @@ curl http://localhost:20128/api/system/version \
 
 POST system › version
 
+Starts a deployment-aware update. With MANAGED_UPDATE_ROLLBACK_ENABLED on and a global npm install on Linux under the CLI-managed service, the update is handed to a detached coordinator that restores the previous version and data if the new one cannot be proven ready: the answer is 202 with an `operationId` to follow through `GET /api/system/version?operationId=`. Every other case keeps the previous contract.
+
 ```bash
 curl -X POST http://localhost:20128/api/system/version \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN" \

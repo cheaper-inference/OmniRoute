@@ -60,6 +60,23 @@ import { SYNTHETIC_NOAUTH_CONNECTION_ID } from "./resilienceCandidateFilter";
 
 export type FreeAccessStatus = "SAFE" | "EXHAUSTED" | "UNKNOWN";
 
+/**
+ * Live overage proof for ONE connection, resolved by `freeAccessQuota.ts` from
+ * the provider's usage payload. Fail-closed tri-state (#20061):
+ *
+ * - `hard-stop` — the payload positively proves this account cannot meter past
+ *   its plan (Grok auto top-up read back as available + disabled; Kimi Extra
+ *   Usage read back as `disabled`). Admits an unknown-overage catalog entry
+ *   to strict `auto/subscription`.
+ * - `meters-to-paid` — the payload proves past-plan billing is on. Never safe.
+ * - `unknown` — anything else: unavailable, frozen, missing, or stale-by-
+ *   construction. Treated exactly like `meters-to-paid` by the strict filter.
+ *
+ * Optional: resolvers that cannot answer overage leave it absent, which every
+ * consumer reads as `unknown`.
+ */
+export type FreeAccessOverage = "hard-stop" | "meters-to-paid" | "unknown";
+
 /** Live-checked allowance state for one (provider, connection) pair. Resolved
  * and cached by `freeAccessQuota.ts`; passed in here as plain data so this
  * module stays free of DB/network dependencies. */
@@ -73,6 +90,8 @@ export interface FreeAccessState {
   resetAt: string | null;
   /** When this state was fetched (ISO 8601) — used to detect staleness. */
   checkedAt: string;
+  /** Live overage proof, when the provider payload can answer it. Absent = unknown. */
+  overage?: FreeAccessOverage;
 }
 
 /** A candidate as this module needs to see it — a structural subset of

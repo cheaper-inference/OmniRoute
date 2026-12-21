@@ -93,70 +93,69 @@
 
 ---
 
-## အပိုင်း 3 — အရည်အသွေး စစ်ဆေးရေးဂိတ်များ၏ အပြည့်အစုံစာရင်း (နေရာမရွေး အသုံးပြုနိုင်သော)
+## အပိုင်း 3 — အရည်အသွေးစစ်ဆေးရေးဂိတ်များ အပြည့်အစုံ (သယ်ဆောင်ရလွယ်ကူသော)
 
-အောက်ပါ အမျိုးအစား 12 ခုသည် ပြန်လည်အသုံးပြုနိုင်သော ပုံစံဖြင့် ဖော်ပြထားသည့် "အရည်အသွေးစနစ်" ဖြစ်သည်။ တစ်ခုချင်းစီတွင်
-**ရည်ရွယ်ချက်** (ကာကွယ်ရမည့်အရာ)၊ **ကျွန်ုပ်တို့အသုံးပြုသည့် ကိရိယာများ** နှင့် မည်သည့်နည်းပညာစုစည်းမှုတွင်မဆို ပြန်လည်အကောင်အထည်ဖော်နိုင်ရန် **သီးခြားကိရိယာအပေါ် မမူတည်သော အလားတူနည်းလမ်း** တို့ကို ဖော်ပြထားသည်။
+အောက်ဖော်ပြပါ အမျိုးအစား 12 ခုသည် ပြန်သုံးနိုင်သော ပုံစံဖြင့် "အရည်အသွေးစနစ်" ဖြစ်သည်။ တစ်ခုချင်းစီကို စာရင်းပြုစုထားပါတယ်။** ရည်မှန်းချက်** (ကာကွယ်နည်း)၊** ကျွန်ုပ်တို့အသုံးပြုသောကိရိယာများ** နှင့်** tool-agnostic နှင့်ညီမျှသည်။** မည်သည့် stack ပေါ်တွင်ပုံတူပွားရန်။
 
-### 1. စတိုင်နှင့် ဖော်မတ်ချခြင်း (တစ်သမတ်တည်း ရလဒ်ထွက်ပြီး မြန်ဆန်သော)
+### 1. စတိုင်နှင့် ဖော်မတ်ချခြင်း (အဆုံးအဖြတ်ပေးသော၊ မြန်ဆန်သည်)
 
-- **OmniRoute:** lint-staged မှတစ်ဆင့် Prettier + ESLint (pre-commit)၊ 2-spaces/double-quotes/100col။
-- **ယေဘုယျ:** အလိုအလျောက်ပြင်ဆင်နိုင်သော formatter တစ်ခု + linter တစ်ခုကို staged files များအတွက် pre-commit တွင် လည်ပတ်စေခြင်း။
+- **OmniRoute:** Prettier + ESLint via lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **ယေဘူယျ-** အလိုအလျောက်ပြင်ဆင်နိုင်သော ဖော်မတ်တာတစ်ခု + one linter၊ အဆင့်သတ်မှတ်ထားသောဖိုင်များပေါ်တွင် ကြိုတင်လုပ်ဆောင်နေပါသည်။
 
 ### 2. အမျိုးအစားများ
 
-- **OmniRoute:** `typecheck:core` (မအောင်မြင်ပါက တားဆီးခြင်း) + `typecheck:noimplicit:core` (အကြံပြုချက်အဖြစ်) + `type-coverage` ratchet 92.17% + ဖိုင်တစ်ခုချင်းစီအလိုက် any-budget။
-- **ယေဘုယျ:** CI တွင် တင်းကျပ်သော typecheck + နောက်ပြန်မဆုတ်စေရန် သတ်မှတ်ထားသော type-coverage မက်ထရစ် + ဖိုင်တစ်ခုချင်းစီအလိုက် `any`/escape-hatch ဘတ်ဂျက်။
+- **OmniRoute:** `typecheck:core` (ပိတ်ဆို့ခြင်း) + `typecheck:noimplicit:core` (အကြံပေး) + `type-coverage` ratchet 92.17% + per-file any-budget.
+- **ယေဘူယျ-** CI + တွင် တင်းကျပ်သော type-check အမျိုးအစား-လွှမ်းခြုံမက်ထရစ် + per-file `any`/escape-hatch ဘတ်ဂျက်။
 
-### 3. စမ်းသပ်မှုများ (ပြင်းအား)
+### 3. စမ်းသပ်မှုများ (ပြင်းထန်မှု)
 
-- **OmniRoute:** ထပ်မနေသော runner 2 ခု (Node native + vitest)၊ shard 8 ခု၊ global coverage 60/60/60/60 + ratchet ~76% + **အရေးကြီး module များအတွက် module တစ်ခုချင်းစီအလိုက် အနိမ့်ဆုံးသတ်မှတ်ချက် 8 ခု** + ညစဉ် property tests + ညစဉ် **mutation testing**။
-- **ယေဘုယျ:** test runner များ + **အတိအကျသတ်မှတ်ထားသော** coverage အနိမ့်ဆုံးတန်ဖိုး (သုညဖြစ်ခြင်းကို ကာကွယ်ရန်) + coverage **ratchet** (နောက်ပြန်ဆုတ်ခြင်းကို ကာကွယ်ရန်) + **အန္တရာယ်မြင့် code အတွက် module တစ်ခုချင်းစီအလိုက် အနိမ့်ဆုံးသတ်မှတ်ချက်များ** (Goodhart ပြဿနာကို ကာကွယ်ရန်) + pure logic အတွက် property-based စမ်းသပ်မှု + စမ်းသပ်မှုအရည်အသွေး၏ အမှန်တကယ်တိုင်းတာချက်အဖြစ် ညစဉ် **mutation testing**။
+- **OmniRoute:** ထပ်နေခြင်းမရှိသော အပြေးသမား 2 ဦး (Node ဇာတိ + vitest)၊ 16 ယူနစ် shards၊ ကမ္ဘာလုံးဆိုင်ရာလွှမ်းခြုံမှု 60/60/60/60 + ratchet ~ 76% +** အရေးကြီးသော မော်ဂျူးများအတွက် မော်ဂျူးတစ်ခုလျှင် အထပ် ၈ ခု** + ညစဉ် ပိုင်ဆိုင်မှု စမ်းသပ်မှုများ +** ဗီဇစမ်းသပ်ခြင်း။** ညစဉ်။
+- **ယေဘူယျ-** အပြေးသမား(များ) +** ပကတိ** လွှမ်းခြုံလွှာ (သုညဆန့်ကျင်) + လွှမ်းခြုံ** ratchet** (ဆန့်ကျင်ဆုတ်ယုတ်မှု) +** အန္တရာယ်များသောကုဒ်အတွက် မော်ဂျူးအထပ်များ** (anti-Goodhart) + ပိုင်ဆိုင်မှု-အခြေခံသော ဂျစ် +** ဗီဇစမ်းသပ်ခြင်း။** စမ်းသပ်မှုအရည်အသွေးအစစ်အမှန်အတိုင်း ညတိုင်း။
 
-### 4. စမ်းသပ်မှု မူဝါဒ (စနစ်ကို လှည့်စားခြင်းမှ ကာကွယ်ရန်)
+### 4. စမ်းသပ်မှုမူဝါဒ (ဂိမ်းကစားခြင်းဆန့်ကျင်ရေး)
 
-- **OmniRoute:** `pr-test-policy` (production code တွင် test တစ်ခု လိုအပ်သည်)၊ `check-test-masking` (အားပျော့အောင်လုပ်ထားသော assert များကို ပိတ်ပင်သည်)၊ `pr-evidence` (အောင်မြင်ကြောင်း အခိုင်အမာဆိုပါက အထောက်အထား block လိုအပ်သည်)၊ `test-discovery` (test တိုင်းကို runner တစ်ခုက စုဆောင်းထားကြောင်း သေချာစေသည်)။
-- **ယေဘုယျ:** "code အသစ် ⇒ test အသစ်" gate + ဖယ်ရှားထားသော assert/အမြဲမှန်နေသော စစ်ဆေးချက် detector + အထောက်အထားလိုအပ်ချက် (TDD သို့မဟုတ် လက်ရှိအခြေအနေကို ထင်ဟပ်သည့် test) + မည်သည့် test မျှ glob များ၏ ပြင်ပတွင် ကျန်ရစ်မနေကြောင်း အာမခံချက်။
+- **OmniRoute:** `pr-test-policy` (prod code သည် စမ်းသပ်မှုတစ်ခု လိုအပ်သည်)၊ `check-test-masking` (အားနည်းသော အခိုင်အမာဆိုချက်များ)၊ `pr-evidence` (အောင်မြင်မှုတောင်းဆိုမှုတွင် အထောက်အထားပိတ်ဆို့ရန် လိုအပ်သည်)၊ `test-discovery` (အပြေးသမားမှ စုဆောင်းထားသော စမ်းသပ်မှုတိုင်း)။
+- **ယေဘူယျ-** "ကုဒ်အသစ် ⇒ အသစ်စမ်းသပ်မှု" ဂိတ် + assert-removed/tautology detector + အထောက်အထားလိုအပ်ချက် (TDD သို့မဟုတ် အသက်ရှင်ခြင်းစမ်းသပ်မှု) + စမ်းသပ်မှုသည် ကမ္ဘာအပြင်ဘက်တွင် မိဘမဲ့မဖြစ်ရကြောင်း အာမခံပါသည်။
 
-### 5. ရှုပ်ထွေးမှုနှင့် code ကျန်းမာရေး (ratchet များ)
+### 5. ရှုပ်ထွေးမှုနှင့် ကုဒ်ကျန်းမာရေး (ratchets)
 
-- **OmniRoute:** ESLint-warnings (3769↓)၊ jscpd duplication (5.72%↓)၊ cyclomatic+max-lines complexity (1800↓)၊ cognitive complexity sonarjs (753↓)၊ dead-code/unused-exports knip (339↓)၊ ဖိုင်တစ်ခုချင်းစီအလိုက် file-size (လက်ရှိတန်ဖိုးတွင် ထိန်းထားပြီး လျှော့ချမှုသာ ခွင့်ပြုသည်)၊ circular-deps (စိတ်ကြိုက် Tarjan၊ မအောင်မြင်ပါက တားဆီးခြင်း)။
-- **ယေဘုယျ:** ကျန်းမာရေးမက်ထရစ်တိုင်းကို ratchet ပြုလုပ်ခြင်း (warnings၊ duplication၊ cyclomatic **နှင့်** cognitive complexity၊ dead code၊ file size၊ import cycles)။ ဦးတည်ချက်သည် အမြဲတမ်း "နောက်ပြန်မဆုတ်ရန်" ဖြစ်သည်။
+- **OmniRoute:** ESLint-သတိပေးချက်များ (3769 ↓)၊ jscpd ပွားခြင်း (5.72%↓)၊ cyclomatic + max-lines ရှုပ်ထွေးမှု (1800 ↓) ၊ သိမှုရှုပ်ထွေးမှု sonarjs (753 ↓) ၊ dead-code/unused-exports knip (339 ↓)၊ per-filezen ၊ အရွယ်အစား၊ Tarjan၊ ပိတ်ဆို့ခြင်း)။
+- **ယေဘူယျ-** ကျန်းမာရေး မက်ထရစ်တိုင်း (သတိပေးချက်များ၊ ထပ်တူထပ်ခြင်း၊ cyclomatic** နှင့်** သိမှုရှုပ်ထွေးမှု၊ ကုဒ်သေတ္တာ၊ ဖိုင်အရွယ်အစား၊ တင်သွင်းမှုသံသရာ)။ ဦးတည်ချက်က အမြဲတမ်း "နောက်ပြန်မဆုတ်နဲ့"။
 
-### 6. Static security (SAST + secrets)
+### 6. တည်ငြိမ်လုံခြုံရေး (SAST + လျှို့ဝှက်ချက်များ)
 
-- **OmniRoute:** CodeQL (ratchet alerts = 0)၊ gitleaks (`[extend] useDefault=true` — အလွန်အရေးကြီးသည်!)၊ SonarQube၊ စိတ်ကြိုက် security rules (public-creds၊ error-helper၊ route-guard-membership၊ route-validation)။
-- **ယေဘုယျ:** alert ratchet ပါသော SAST (CodeQL/Sonar/semgrep) + **မူလ ruleset ကို အမွေဆက်ခံအသုံးပြုသည့်** secrets scanner (မူလသတ်မှတ်ချက်ကို override လုပ်သော စိတ်ကြိုက် config သည် စစ်ဆေးမှုကွက်လပ် ဖြစ်စေသည်) + project အလိုက် သီးခြား Hard Rule security gates။
+- **OmniRoute:** CodeQL (ratchet သတိပေးချက်များ = 0), gitleaks (`[extend] useDefault=true` — အရေးကြီးသော!), SonarQube၊ စိတ်ကြိုက်လုံခြုံရေးစည်းမျဉ်းများ (အများပြည်သူ-creds၊ အမှားအယွင်း-အကူအညီပေးသူ၊ လမ်းကြောင်းစောင့်ကြပ်-အဖွဲ့ဝင်ဖြစ်မှု၊ လမ်းကြောင်းအတည်ပြုခြင်း)။
+- **ယေဘူယျ-** သတိပေးချက် ratchet + လျှို့ဝှက်ချက်စကင်နာနှင့်အတူ SAST (CodeQL/Sonar/semgrep)** မူရင်း စည်းကမ်းချက် အမွေဆက်ခံသည်။** (မူရင်း = မျက်မမြင်ကို လွှမ်းမိုးသော စိတ်ကြိုက်ပြင်ဆင်မှု) + ပရောဂျက်- သီးခြား Hard Rule လုံခြုံရေးဂိတ်များ။
 
-### 7. Supply-chain (dependencies)
+### 7. ထောက်ပံ့ရေးကွင်းဆက် (မှီခိုမှု)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA)၊ license-checker (SPDX allowlist)၊ lockfile-lint (HTTPS+sha512+registry)၊ `check-deps` anti-slopsquatting (allowlist + age ≥72h)။
-- **ယေဘုယျ:** ရင်းမြစ်မျိုးစုံမှ SCA + license allowlist + lockfile integrity စစ်ဆေးမှု + အသက်နှင့် typosquatting စစ်ဆေးမှုပါသော dependency allowlist + update များကို အုပ်စုဖွဲ့ဆောင်ရွက်သည့် bot။
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA) ၊ လိုင်စင်စစ်ဆေးသူ (SPDX ခွင့်ပြုစာရင်း ) ၊ lockfile-lint (HTTPS+ sha512 + registry ) ၊ `check-deps` anti-slopsquatting ( ခွင့်ပြုစာရင်း + အသက် ≥ 72h )။
+- **ယေဘူယျ-** ရင်းမြစ်ပေါင်းစုံ SCA + လိုင်စင်ခွင့်ပြုစာရင်း + သော့ခတ်ဖိုင် ခိုင်မာမှုကို စစ်ဆေးပါ + မှီခိုခွင့်ပြုစာရင်းကို age/typosquatting စစ်ဆေးရန် + အုပ်စုဖွဲ့ထားသော အပ်ဒိတ်ဘော့တ်။
 
-### 8. Supply-chain (build နှင့် release)
+### 8. ထောက်ပံ့ရေးကွင်းဆက် (တည်ဆောက်ခြင်းနှင့် ထုတ်ဝေခြင်း)
 
-- **OmniRoute:** SBOM (CycloneDX + syft)၊ SLSA provenance (`--provenance`)၊ OpenSSF Scorecard (အပတ်စဉ်)၊ workflow hardening (zizmor: artipacked→`persist-credentials:false`၊ cache-poisoning၊ token-permissions)။
-- **ယေဘုယျ:** publish လုပ်သည့်အခါ SBOM ထုတ်လုပ်ခြင်း + လက်မှတ်ထိုးထားသော provenance (SLSA L2+) + အချိန်ဇယားဖြင့် လည်ပတ်သော Scorecard + workflow အားလုံးကို လုံခြုံအောင် တင်းကျပ်ခြင်း (အနည်းဆုံးလိုအပ်သည့် အခွင့်အရေးသာရှိသော token များ၊ push မလုပ်မည့် checkout တွင် credentials များကို မသိမ်းဆည်းခြင်း၊ actions များကို SHA ဖြင့် pin လုပ်ခြင်း)။
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF အမှတ်စာရင်း (အပတ်စဉ်), အလုပ်အသွားအလာ တင်းမာခြင်း (zizmor: artipacked → `persist-credentials:false`, cache-poisoning, token-permissions)။
+- **ယေဘူယျ-** + လက်မှတ်ရေးထိုးထားသော သက်သေပြချက် (SLSA L2 +) SBOM ထုတ်ဝေခြင်းတွင် + ဇယားကွက် + အလုပ်အသွားအလာအားလုံးကို ခိုင်မာစေသည် (အနည်းဆုံး-အခွင့်ထူးတိုကင်များ၊ တွန်းအားပေးသူမဟုတ်သော ငွေရှင်းခြင်းတွင် မတည်မြဲသောအထောက်အထားများမရှိပါ၊ SHA မှပင်ထိုးထားသော လုပ်ဆောင်ချက်များ)။
 
-### 9. Contracts နှင့် API
+### 9. စာချုပ်များ & API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI)၊ schemathesis (ညစဉ် contract fuzz)၊ openapi-coverage (မှတ်တမ်းတင်ထားသော route ရာခိုင်နှုန်း၊ ratchet 38.3%)၊ openapi-security-tiers (spec နှင့် route-guard နှိုင်းယှဉ်မှု)။
-- **ယေဘုယျ:** breaking-change contract diff (oasdiff/buf) + spec ကို အခြေခံသော property-based fuzz (schemathesis) + နောက်ပြန်မဆုတ်စေရန် သတ်မှတ်ထားသော documentation coverage + spec↔code တစ်သမတ်တည်းဖြစ်မှု။
+- **OmniRoute:** oasdiff ( breaking-change OpenAPI) ၊ schemathesis ( စာချုပ်သည် ညစဉ်ညတိုင်း fuzz ) ၊ openapi- လွှမ်းခြုံမှု ( % မှတ်တမ်းတင်ထားသော လမ်းကြောင်းများ၊ ratchet 38.3%) ၊ openapi-security-tiers ( spec vs route-guard )။
+- **Generic:** breaking-change contract diff (oasdiff/buf) + property-based fuzz against the spec (schemathesis) + ratcheted documentation coverage + spec↔code consistency.
 
-### 10. Docs နှင့် i18n (ဆွေးမြေ့ပျက်စီးမှုမှ ကာကွယ်ရန်)
+### 10. Docs & i18n (ပုပ်စပ်ခြင်း)
 
-- **OmniRoute:** docs-sync (ပုံတူထားသော version များ)၊ docs-counts-sync (docs နှင့် code ရှိ ကိန်းဂဏန်းများ)၊ env-doc-sync၊ doc-links၊ fabricated-docs၊ cli-i18n၊ i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)။
-- **ယေဘုယျ:** docs နှင့် code အကြား version/count/env-vars များကို တစ်ပြေးညီဖြစ်အောင် sync လုပ်ခြင်း (ယုံကြည်ရုံမဟုတ်ဘဲ gate ဖြင့် စစ်ဆေးခြင်း) + internal links များကို အတည်ပြုစစ်ဆေးခြင်း + နောက်ပြန်မဆုတ်စေရန် သတ်မှတ်ထားသော i18n coverage။
+- **OmniRoute:** docs-sync (mirrored ဗားရှင်းများ)၊ docs-counts-sync (docs vs code ရှိ နံပါတ်များ)၊ env-doc-sync၊ doc-links၊ fabricated-docs၊ cli-i18n၊ i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)။
+- **ယေဘူယျ-** docs နှင့် code အကြား versions/counts/env-vars တစ်ပြိုင်တည်းချိန်ကိုက်ခြင်း (ဂိတ်၊ မယုံကြည်မှု) + အတွင်းပိုင်းလင့်ခ်များ + ratcheted i18n လွှမ်းခြုံမှုကို တရားဝင်အောင်ပြုလုပ်သည်။
 
-### 11. ဖန်တီးထင်ယောင်မှုကို ကာကွယ်ခြင်း / တစ်သမတ်တည်းဖြစ်မှု (တွေ့ရခဲသော အမျိုးအစား)
+### 11. အမြင်မှားခြင်း/ဆန့်ကျင်ဘက်ညီမှု (ရှားပါးအမျိုးအစား)၊
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ အမှန်တကယ်တည်ရှိသော symbol)၊ provider-consistency၊ fetch-targets (client fetch ⇒ အမှန်တကယ်တည်ရှိသော route)၊ docs-symbols၊ db-rules (Hard Rules #2/#5)၊ migration-numbering။
-- **ယေဘုယျ:** "ပုံတူဖြစ်နေသော source of truth" တိုင်းအတွက် (registry၊ string dispatch၊ layer များအကြား အပြန်အလှန်ရည်ညွှန်းချက်များ) နှစ်ဖက်လုံး ကိုက်ညီကြောင်း သက်သေပြသည့် gate တစ်ခု ထားရှိခြင်း။ ၎င်းသည် typecheck/test တို့ မဖမ်းမိသော ဆွေးမြေ့ပျက်စီးမှုများကို ဖမ်းယူနိုင်သည်။
+- **OmniRoute:** လူသိများသော-သင်္ကေတများ (string dispatch ⇒ သက်ရှိသင်္ကေတများ)၊ ပံ့ပိုးပေးသူ-တစ်သမတ်တည်းဖြစ်သော၊ ထုတ်ယူမှုပစ်မှတ်များ (ဖောက်သည်ယူဆောင်မှု ⇒ မှန်ကန်သည့်လမ်းကြောင်း)၊ docs-သင်္ကေတများ၊ db-စည်းမျဉ်းများ (Hard Rules #2/#5) ၊ ရွှေ့ပြောင်းခြင်း-နံပါတ်တပ်ခြင်း။
+- **ယေဘူယျ-** "မိတ္တူပွားနေသောအမှန်တရား" တိုင်းအတွက် (မှတ်ပုံတင်ခြင်း၊ စာကြောင်းပေးပို့ခြင်း၊ အလွှာဖြတ်ကျော်အကိုးအကားများ)၊ နှစ်ဖက်စလုံးကိုက်ညီကြောင်း သက်သေပြသည့် ဂိတ်တစ်ခု။ typecheck/test မပါသောအပုပ်ကိုဖမ်းပါ။
 
-### 12. ကြံ့ခိုင်ခံနိုင်ရည်နှင့် domain (product အလိုက် သီးခြား)
+### 12. ခံနိုင်ရည်ရှိမှုနှင့် ဒိုမိန်း (ထုတ်ကုန်-သီးသန့်)
 
-- **OmniRoute:** chaos (fault-injection)၊ heap-growth (leak)၊ k6 (soak)၊ promptfoo+garak (LLM red-team OWASP LLM Top 10)၊ resilience law 3 ခု (circuit-breaker/cooldown/lockout)။
-- **ယေဘုယျ:** **သင့်** domain ၏ ပျက်ကွက်နိုင်သည့် ပုံစံများကို ဖော်ထုတ်ပြီး တစ်ခုချင်းစီအတွက် gate တစ်ခု (ညစဉ်သာ လည်ပတ်သည်ဖြစ်စေ) ထားရှိပါ။ AI app များအတွက် injection red-team ပြုလုပ်ပါ။ Distributed system များအတွက် chaos + leak + soak ပြုလုပ်ပါ။
+- **OmniRoute:** ပရမ်းပတာ (အမှား-ထိုးသွင်းခြင်း)၊ အမှိုက်ပုံကြီးထွားမှု (ယိုစိမ့်မှု)၊ k6 (စိမ်ထားခြင်း)၊ promptfoo + garak (LLM red-team OWASP LLM ထိပ်တန်း 10)၊ ခံနိုင်ရည်ရှိခြင်းဥပဒေ 3 ခု (circuit-breaker/cooldown/lockout)။
+- **ယေဘူယျ-** ရှုံးနိမ့်မှုပုံစံများကိုခွဲခြားသတ်မှတ်ပါ။** သင်၏** domain တစ်ခုစီအတွက် (ညစဉ်ညတိုင်းဆိုလျှင်တောင်) ဂိတ်တစ်ခုရှိသည်။ AI အက်ပ်များအတွက်- ဆေးထိုးအနီရောင်အဖွဲ့။ ဖြန့်ဝေစနစ်များအတွက်- ပရမ်းပတာ + ယိုစိမ့ + စိမ်ထားပါ။
 
 ---
 

@@ -4,9 +4,7 @@
 
 ---
 
-Այս փաստաթուղթն արձանագրում է
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854)-ի իրականացման որոշումը։ Հանրային պրոդուկտները
-ներկայացված են որպես պրովայդերների չորս ընտանիք։ Տարածաշրջանը կապի տվյալ է, այլ ոչ թե առանձին պրոդուկտ։
+Այս փաստաթուղթը գրանցում է [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) ի կատարման որոշումը: Հանրային ապրանքները ներկայացված են որպես չորս մատակարար ընտանիքներ: Տարածաշրջանը կապի տվյալներ է, այլ ոչ թե առանձին արտադրանք:
 
 ## Որոշում
 
@@ -26,17 +24,16 @@ Qwen Cloud-ի՝ ըստ օգտագործման վճարմամբ տարբերակ�
 հաշիվները կառավարում տարբեր պրոդուկտային միջերեսների միջոցով։ Alibaba և Qwen Cloud Token Plan պրոդուկտներն օգտագործում են
 վերջնակետերի տարբեր ընտանիքներ, ուստի բոլոր չորս պրոդուկտները շարունակում են ունենալ առանձին պրովայդերի ID-ներ։
 
-## Վերջնակետերի մատրից
+## Վերջնակետի մատրիցա
 
-| Պրովայդերի ընտանիք      | `global-sg`                                                              | `china-beijing`                                                      | Փոխանցման ձևաչափ |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic        |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI           |
+| Մատակարար ընտանիք       | `global-sg`                                                              | `china-beijing`                                                      | Լարերի ձևաչափ |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic     |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI        |
 
-API բանալին և վերջնակետը պետք է պատկանեն նույն պրոդուկտին և տարածաշրջանին։ Տարածաշրջան ընտրելիս
-փոխվում է վավերացման և սովորական հարցումների համար օգտագործվող նախապես սահմանված վերջնակետը։
+API բանալին և վերջնակետը պետք է պատկանեն նույն արտադրանքին և տարածաշրջանին: Տարածաշրջան ընտրելը փոխում է նախադրված վերջնակետը, որն օգտագործվում է վավերացման և սովորական հարցումների կողմից:
 
 ## Կապի պայմանագիր
 

@@ -8,12 +8,15 @@ import { fileURLToPath } from "node:url";
 import { load as parseYaml } from "js-yaml";
 
 import { loadFamilies } from "../../scripts/check/check-pr-derived-paths.mjs";
+import { renderFreeTierProviderTable } from "../../scripts/docs/freeTierProviderTable.mjs";
 import { loadConfig } from "../../scripts/merge-queue/config.mjs";
 import {
   BOT_EMAIL,
   decideAutoland,
   frozenReadmeLines,
+  frozenSvgLines,
   isDigitsOnlyPatch,
+  isSvgDigitEdit,
 } from "../../scripts/release/derived-refresh-autoland.mjs";
 
 const headSha = "a".repeat(40);
@@ -222,6 +225,98 @@ const patches: Array<[string, unknown, boolean]> = [
 
 function linePatch(before: string, after: string, line = 1) {
   return `@@ -${line} +${line} @@\n-${before}\n+${after}`;
+}
+
+const tierFlowSvgs = ["public/images/tier-flow-dark.svg", "public/images/tier-flow-light.svg"];
+const tierFlowFixtures = tierFlowSvgs.map((filename) => {
+  const before = readFileSync(new URL(`../../${filename}`, import.meta.url), "utf8");
+  const count = /\b([0-9]{1,8}) providers\b/.exec(before)?.[1];
+  assert.ok(count, `Missing provider count in ${filename}`);
+  const claim = `${count} providers`;
+  const nextClaim = `${Number(count) + 1} providers`;
+  return { filename, before, claim, nextClaim, after: before.replaceAll(claim, nextClaim) };
+});
+
+for (const { filename, before, claim, nextClaim } of tierFlowFixtures) {
+  test(`isSvgDigitEdit accepts the three real count lines in ${filename}`, () => {
+    const countLines = before.split("\n").filter((line) => line.includes(claim));
+    assert.equal(countLines.length, 3);
+    for (const line of countLines) {
+      assert.equal(isSvgDigitEdit(line, line.replaceAll(claim, nextClaim)), true);
+    }
+  });
+}
+
+const allowedSvgLines = [
+  ["a longer digit run", "<text>999 providers</text>", "<text>1000 providers</text>"],
+  [
+    "a single-quoted label",
+    "<g aria-label = 'Providers: 394'>",
+    "<g aria-label = 'Providers: 395'>",
+  ],
+  [
+    "two editable regions",
+    '<text aria-label="394">999</text>',
+    '<text aria-label="395">1000</text>',
+  ],
+  [
+    "text after a quoted greater-than sign",
+    '<text title="a > b">394</text>',
+    '<text title="a > b">395</text>',
+  ],
+] as const;
+
+for (const [name, before, after] of allowedSvgLines) {
+  test(`isSvgDigitEdit accepts ${name}`, () => {
+    assert.equal(isSvgDigitEdit(before, after), true);
+  });
+}
+
+const deniedSvgLines = [
+  ["viewBox", '<svg viewBox="0 0 800 420">', '<svg viewBox="0 0 801 420">'],
+  ["x", '<text x="400">394</text>', '<text x="401">394</text>'],
+  ["y", '<text y="52">394</text>', '<text y="53">394</text>'],
+  ["font-size", '<text font-size="12">394</text>', '<text font-size="13">394</text>'],
+  ["fill", '<text fill="#6b7280">394</text>', '<text fill="#6b7281">394</text>'],
+  ["id", '<g id="tier-1">', '<g id="tier-2">'],
+  ["href", '<use href="#tier-1"/>', '<use href="#tier-2"/>'],
+  ["xlink:href", '<use xlink:href="#tier-1"/>', '<use xlink:href="#tier-2"/>'],
+  ["path data", '<path d="M 0 0 L 1 2"/>', '<path d="M 0 0 L 1 3"/>'],
+  ["transform", '<g transform="translate(1 2)">', '<g transform="translate(1 3)">'],
+  ["inline style", '<g style="opacity: 0.5">', '<g style="opacity: 0.6">'],
+  ["data-count", '<g data-count="394">', '<g data-count="395">'],
+  ["title", '<g title="394">', '<g title="395">'],
+  ["an attribute name", '<g data-1="count">', '<g data-2="count">'],
+  ["a letter change", "<text>394 providers</text>", "<text>395 ProviderS</text>"],
+  ["text before the first tag", "394<text>count</text>", "395<text>count</text>"],
+  ["text after the last tag", "<text>count</text>394", "<text>count</text>395"],
+  ["a numeric entity", "<text>&#51; 394</text>", "<text>&#51; 395</text>"],
+  ["a script element", "<SCRIPT>394</SCRIPT>", "<SCRIPT>395</SCRIPT>"],
+  ["a style element", "<StYlE>394</StYlE>", "<StYlE>395</StYlE>"],
+  ["CDATA", "<text><![CDATA[394]]></text>", "<text><![CDATA[395]]></text>"],
+  ["a comment opener", "<!-- <text>394</text>", "<!-- <text>395</text>"],
+  ["a comment terminator", "<text>394</text> -->", "<text>395</text> -->"],
+  ["a version in text", "<text>v3.8.55</text>", "<text>v3.8.56</text>"],
+  ["a URL in text", "<text>https://example.com/1</text>", "<text>https://example.com/2</text>"],
+  ["an overlong before line", `<text>${"9".repeat(4090)}</text>`, "<text>1000</text>"],
+  ["an overlong after line", "<text>999</text>", `<text>${"1".repeat(4090)}</text>`],
+  ["a greater-than sign in a quoted attribute", '<g title="a > 394">', '<g title="a > 395">'],
+  [
+    "an aria-label inside another attribute value",
+    `<g title='aria-label="394"'>`,
+    `<g title='aria-label="395"'>`,
+  ],
+  ["a namespaced label", '<g custom:aria-label="394">', '<g custom:aria-label="395">'],
+  ["a label in an unfinished tag", '<text aria-label="394"', '<text aria-label="395"'],
+  ["a processing instruction", "<?target > 394 <?next?>", "<?target > 395 <?next?>"],
+  ["text spanning multiple lines", "<text>\n394\n</text>", "<text>\n395\n</text>"],
+  ["text and coordinates together", '<text x="400">394</text>', '<text x="401">395</text>'],
+] as const;
+
+for (const [name, before, after] of deniedSvgLines) {
+  test(`isSvgDigitEdit rejects ${name}`, () => {
+    assert.equal(isSvgDigitEdit(before, after), false);
+  });
 }
 
 const lines: Array<[string, string, string, boolean]> = [
@@ -708,6 +803,262 @@ const freeTiersBefore = "6 without a key";
 const freeTiersEdit = documentEdit(freeTiersDoc, freeTiersBefore, "5 without a key");
 const freeTiersBase = encodedContents(`${freeTiersBefore}\n`);
 const freeTiersBasePath = contentsPath(freeTiersDoc);
+
+const providerRow = {
+  provider: "example",
+  freeType: "recurring",
+  realTokensPerMonth: "~500K",
+  firstMonthCredit: "—",
+  tos: "ok",
+  models: "2",
+};
+const snapshotHeadPath = contentsPath(derivedFile, headSha);
+const freeTiersHeadPath = contentsPath(freeTiersDoc, headSha);
+const providerTableBefore = `## Per-provider free-tier\n\n${renderFreeTierProviderTable([providerRow])}\n`;
+const providerTableRows = [providerRow, { ...providerRow, provider: "new-provider" }];
+const providerTableAfter = `## Per-provider free-tier\n\n${renderFreeTierProviderTable(providerTableRows)}\n`;
+const providerTableEntries = [
+  { filename: freeTiersDoc, status: "modified", additions: 4, deletions: 3 },
+  { ...readmeEvidence, filename: derivedFile },
+];
+const providerTableResponses = {
+  [freeTiersBasePath]: encodedContents(providerTableBefore),
+  [freeTiersHeadPath]: encodedContents(providerTableAfter),
+  [snapshotHeadPath]: encodedContents(
+    JSON.stringify({ code: { freeTierProviderRows: providerTableRows } })
+  ),
+};
+
+test("autoland accepts a regenerated provider table with evidence pinned to the PR head", (t) => {
+  const { stdout, calls } = runAutoland(t, {
+    entries: providerTableEntries,
+    ancestor: mergeBaseSha,
+    documentResponses: {
+      ...providerTableResponses,
+      [contentsPath(freeTiersDoc, mergeBaseSha)]: encodedContents(providerTableBefore),
+    },
+  });
+  assert.equal(stdout.split("\n")[0], "PR #1 apply=true eligible");
+  assert.deepEqual(
+    calls.map(({ args }) => args[1]).filter((path) => path?.includes("/contents/")),
+    [
+      freeTiersBasePath,
+      contentsPath(freeTiersDoc, mergeBaseSha),
+      freeTiersHeadPath,
+      snapshotHeadPath,
+    ].map((path) => `repos/${ready.repository}/${path}`)
+  );
+});
+
+for (const [name, responseOverrides] of [
+  ["an unavailable head document", { [freeTiersHeadPath]: null }],
+  ["invalid snapshot JSON", { [snapshotHeadPath]: encodedContents("{") }],
+  ["a missing snapshot fact", { [snapshotHeadPath]: encodedContents('{"code":{}}') }],
+  [
+    "a malformed snapshot fact",
+    { [snapshotHeadPath]: encodedContents('{"code":{"freeTierProviderRows":{}}}') },
+  ],
+  [
+    "a mismatch at the merge base",
+    { [contentsPath(freeTiersDoc, mergeBaseSha)]: encodedContents(providerTableAfter) },
+  ],
+] as const) {
+  test(`autoland rejects a regenerated provider table with ${name}`, (t) => {
+    const { stdout } = runAutoland(t, {
+      entries: providerTableEntries,
+      ancestor: mergeBaseSha,
+      documentResponses: {
+        ...providerTableResponses,
+        [contentsPath(freeTiersDoc, mergeBaseSha)]: encodedContents(providerTableBefore),
+        ...responseOverrides,
+      },
+    });
+    assert.equal(stdout.trim(), `PR #1 apply=false doc-not-digits-only:${freeTiersDoc}`);
+  });
+}
+
+function svgEdit(filename: string, before: string, after: string): PrFile {
+  const oldLines = before.split("\n");
+  const newLines = after.split("\n");
+  assert.equal(oldLines.length, newLines.length);
+  const hunks = oldLines.flatMap((line, index) =>
+    line === newLines[index] ? [] : [linePatch(line, newLines[index], index + 1)]
+  );
+  return {
+    filename,
+    status: "modified",
+    additions: hunks.length,
+    deletions: hunks.length,
+    patch: hunks.join("\n"),
+  };
+}
+
+const tierFlowEdits = tierFlowFixtures.map(({ filename, before, after }) =>
+  svgEdit(filename, before, after)
+);
+const tierFlowResponses = Object.fromEntries(
+  tierFlowFixtures.map(({ filename, before }) => [contentsPath(filename), encodedContents(before)])
+);
+const [darkSvgEdit] = tierFlowEdits;
+const [{ filename: darkSvg, before: darkSvgBefore, after: darkSvgAfter }] = tierFlowFixtures;
+const darkSvgBasePath = contentsPath(darkSvg);
+
+test("autoland labels a derived refresh with all six real SVG count changes", (t) => {
+  assert.deepEqual(
+    tierFlowEdits.map(({ additions }) => additions),
+    [3, 3]
+  );
+  const { stdout, calls } = runAutoland(t, {
+    entries: [...tierFlowEdits, { ...readmeEvidence, filename: derivedFile }],
+    documentResponses: tierFlowResponses,
+    dryRun: false,
+  });
+  assert.match(stdout, /^PR #1 apply=true eligible/m);
+  assert.deepEqual(pullAndLabelCalls(calls), [readPull, readPull, addLabel, readPull]);
+});
+
+test("autoland rejects the real dark SVG patch when it also changes the viewBox", (t) => {
+  const after = darkSvgAfter.replace(
+    /(viewBox=")([0-9]{1,8})/,
+    (_match, prefix: string, coordinate: string) => `${prefix}${Number(coordinate) + 1}`
+  );
+  assert.notEqual(after, darkSvgAfter);
+  const { stdout } = runAutoland(t, {
+    entries: [svgEdit(darkSvg, darkSvgBefore, after)],
+    documentResponses: tierFlowResponses,
+  });
+  assert.equal(stdout.trim(), `PR #1 apply=false doc-not-digits-only:${darkSvg}`);
+});
+
+const svgBlocks = [
+  ["a comment", "<!--", "-->"],
+  ["a CDATA section", "<![CDATA[", "]]>"],
+  ["a script", "<script>", "</script>"],
+  ["a style block", "<STYLE>", "</STYLE>"],
+] as const;
+const countLine = "<text>394 providers</text>";
+const nextCountLine = "<text>395 providers</text>";
+
+for (const [name, open, close] of svgBlocks) {
+  const svg = ["<svg>", open, countLine, close, countLine, "</svg>", ""].join("\n");
+
+  test(`frozenSvgLines freezes every line of ${name}`, () => {
+    assert.deepEqual([...frozenSvgLines(svg)], [2, 3, 4]);
+    assert.deepEqual([...frozenSvgLines(svg.replace(close, ""))], [2, 3, 4, 5, 6]);
+  });
+
+  test(`a count line inside ${name} is not editable, the same line outside is`, () => {
+    const frozen = frozenSvgLines(svg);
+    const inside = linePatch(countLine, nextCountLine, 3);
+    const outside = linePatch(countLine, nextCountLine, 5);
+    const evidence = { status: "modified", additions: 1, deletions: 1 };
+    // The line check alone cannot tell the two lines apart.
+    assert.equal(isDigitsOnlyPatch(inside, evidence, new Set(), isSvgDigitEdit), true);
+    assert.equal(isDigitsOnlyPatch(inside, evidence, frozen, isSvgDigitEdit), false);
+    assert.equal(isDigitsOnlyPatch(outside, evidence, frozen, isSvgDigitEdit), true);
+  });
+
+  test(`autoland rejects a digit change inside ${name} of an allowlisted SVG`, (t) => {
+    const after = svg.replace(countLine, nextCountLine);
+    assert.notEqual(after, svg);
+    const { stdout } = runAutoland(t, {
+      entries: [svgEdit(darkSvg, svg, after)],
+      documentResponses: { [darkSvgBasePath]: encodedContents(svg) },
+    });
+    assert.equal(stdout.trim(), `PR #1 apply=false doc-not-digits-only:${darkSvg}`);
+  });
+}
+
+test("frozenSvgLines freezes one-line blocks and nothing else", () => {
+  const svg = ["<svg>", "  <!-- Title -->", countLine, "<style>a{}</style>", countLine, ""].join(
+    "\n"
+  );
+  assert.deepEqual([...frozenSvgLines(svg)], [2, 4]);
+  assert.deepEqual([...frozenSvgLines(svg.replaceAll("\n", "\r\n"))], [2, 4]);
+  assert.deepEqual([...frozenSvgLines("<svg>\n</svg>\n")], []);
+  assert.deepEqual([...frozenSvgLines("")], []);
+});
+
+for (const { filename, before, claim } of tierFlowFixtures) {
+  test(`frozenSvgLines keeps the count lines of ${filename} editable`, () => {
+    const lines = before.split("\n");
+    const frozen = frozenSvgLines(before);
+    const comments = lines.flatMap((line, index) => (line.includes("<!--") ? [index + 1] : []));
+    assert.ok(comments.length > 0);
+    assert.deepEqual([...frozen], comments);
+    for (const [index, line] of lines.entries()) {
+      if (line.includes(claim)) assert.equal(frozen.has(index + 1), false, `line ${index + 1}`);
+    }
+  });
+}
+
+test("autoland rejects an SVG outside the allowlist", (t) => {
+  const { stdout } = runAutoland(t, {
+    entries: [{ ...darkSvgEdit, filename: "public/images/other.svg" }],
+  });
+  assert.equal(stdout.trim(), "PR #1 apply=false non-derived-file");
+});
+
+for (const [name, changes] of [
+  ["added", { status: "added", deletions: 0 }],
+  ["removed", { status: "removed", additions: 0 }],
+  ["renamed into the list", { status: "renamed", previous_filename: derivedFile }],
+  [
+    "renamed out of the list",
+    { status: "renamed", filename: derivedFile, previous_filename: darkSvg },
+  ],
+  ["reported as modified with a previous filename", { previous_filename: derivedFile }],
+  ["missing its patch", { patch: undefined }],
+  ["modified with unequal line counts", { additions: darkSvgEdit.additions + 1 }],
+] as const) {
+  test(`autoland rejects an allowlisted SVG when ${name}`, (t) => {
+    const { stdout, calls } = runAutoland(t, {
+      entries: [{ ...darkSvgEdit, ...changes }],
+      documentResponses: tierFlowResponses,
+      dryRun: false,
+    });
+    assert.equal(stdout.trim(), `PR #1 apply=false doc-not-digits-only:${darkSvg}`);
+    assert.deepEqual(pullAndLabelCalls(calls), [readPull]);
+  });
+}
+
+test("autoland rejects an SVG patch when its base cannot be read", (t) => {
+  const { stdout } = runAutoland(t, {
+    entries: [darkSvgEdit],
+    documentResponses: { [darkSvgBasePath]: null },
+  });
+  assert.equal(stdout.trim(), `PR #1 apply=false base-doc-unavailable:${darkSvg}`);
+});
+
+test("autoland rejects an SVG patch without an exact base SHA", (t) => {
+  const { stdout } = runAutoland(t, {
+    entries: [darkSvgEdit],
+    pulls: [{ ...pull, base: { ref: ready.baseBranch } }],
+  });
+  assert.equal(stdout.trim(), `PR #1 apply=false base-doc-unavailable:${darkSvg}`);
+});
+
+test("autoland reports an unavailable comparison for an SVG-only diff", (t) => {
+  const { stdout } = runAutoland(t, { entries: [darkSvgEdit], commitComparison: null });
+  assert.equal(stdout.trim(), "PR #1 apply=false doc-diff-base-unavailable");
+});
+
+for (const [name, ancestorContents, expected] of [
+  ["identical", encodedContents(darkSvgBefore), "apply=true eligible"],
+  ["different", encodedContents(darkSvgAfter), `apply=false doc-diff-base-mismatch:${darkSvg}`],
+] as const) {
+  test(`autoland checks a diverged base when the SVG at the merge base is ${name}`, (t) => {
+    const { stdout } = runAutoland(t, {
+      entries: [darkSvgEdit],
+      ancestor: mergeBaseSha,
+      documentResponses: {
+        ...tierFlowResponses,
+        [contentsPath(darkSvg, mergeBaseSha)]: ancestorContents,
+      },
+    });
+    assert.equal(stdout.split("\n")[0], `PR #1 ${expected}`);
+  });
+}
 
 test("autoland accepts the three English count updates alongside a derived output", (t) => {
   const { stdout } = runAutoland(t, {

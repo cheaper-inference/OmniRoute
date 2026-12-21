@@ -335,32 +335,33 @@ Il-modalità RTK hija ispirata minn **[RTK - Rust Token Killer](https://github.c
 
 Lil hinn mis-7 modi deskritti hawn fuq (is-sors jaċċetta wkoll il-modi `codex-responses` u
 `omniglyph`, li din il-gwida ma tkoprix), it-taqsimiet ta' hawn taħt ikopru karatteristiċi
-li jaħdmu ġewwa dawk il-modi jew flimkien magħhom: il-Kompressjoni tar-Riżultati tal-Għodod u t-Tixjiħ Progressiv
-huma l-passi 1 u 2 tal-magna aggressiva (il-modalità Aggressiva u pass `aggressive` ta'
-pipeline f'munzell), il-Pipeline f'Munzell huwa l-mod kif taħdem il-modalità Stacked, il-Kompressjoni
-Konxja mill-Cache tbaxxi `aggressive` u `ultra` għal `standard` għall-fornituri li jużaw il-cache waqt li l-kompressjoni
-tkun mixgħula, u l-Modalità ta' Output Caveman u l-Istili tal-Output huma struzzjonijiet fakultattivi għall-prompt tas-sistema,
-mitfija awtomatikament, li jsawru l-output tal-mudell minflok jikkompressaw it-talba.
+li jaħdmu ġewwa jew flimkien ma' dawk il-modi: Tool Result Compression u Progressive Aging
+huma l-passi 1 u 2 tal-magna aggressiva (il-modalità Aggressive u pass `aggressive` ta'
+pipeline f'munzelli), l-Istacked Pipeline huwa l-mod kif taħdem il-modalità Stacked,
+Cache-Aware Compression tbaxxi `aggressive` u `ultra` għal `standard` għall-fornituri tal-
+caching waqt li l-kompressjoni tkun mixgħula, u Caveman Output Mode u Output Styles huma
+struzzjonijiet tas-system prompt li jridu jiġu attivati, mitfija b'mod awtomatiku, li jsawru
+l-output tal-mudell minflok jikkompressaw it-talba.
 
 ### Kompressjoni Konxja mill-Cache
 
-Xi fornituri (bħal Anthropic bil-cache tal-prompt) jappoġġjaw il-**cache tal-prompt**,
-li jippermettilhom ipoġġu partijiet mill-prompt fil-cache biex inaqqsu l-ispejjeż u l-latenza. Meta
-l-cache tkun attivata, il-kompressjoni aggressiva tista' fil-fatt **tagħmel ħsara** lill-prestazzjoni
-għax tibdel it-tokens maħżuna fil-cache, u b'hekk tinvalida l-cache.
+Xi fornituri (bħal Anthropic bil-prompt caching) jappoġġjaw **prompt caching**,
+li jippermettilhom jaħżnu partijiet mill-prompt biex inaqqsu l-ispejjeż u l-latency. Meta
+l-caching ikun attivat, kompressjoni aggressiva tista' fil-fatt **tagħmel il-prestazzjoni
+agħar** għax tibdel it-tokens fil-cache, u b'hekk tinvalida l-cache.
 
-Il-modulu `cachingAware.ts` isolvi dan billi **jidentifika l-kuntest tal-cache** u
+Il-modulu `cachingAware.ts` isolvi dan billi **jidentifika l-kuntest tal-caching** u
 **jaġġusta l-istrateġija tal-kompressjoni** skont dan.
 
 #### Kif jaħdem
 
-1. **Jidentifika l-kuntest tal-cache** — Jiskennja l-body tat-talba għal markaturi `cache_control`
-2. **Jidentifika l-fornituri tal-cache** — Jiċċekkja jekk il-fornitur fil-mira jappoġġjax il-cache
-3. **Jaġġusta l-istrateġija** — Ibaxxi `aggressive`/`ultra` għal `standard` għall-fornituri tal-cache
-4. **Jaqbeż il-prompt tas-sistema** — Il-prompts tas-sistema ġeneralment jinħażnu fil-cache, għalhekk tikkompressahomx
+1. **Jidentifika l-kuntest tal-caching** — Jiskennja l-body tat-talba għal markers `cache_control`
+2. **Jidentifika l-fornituri tal-caching** — Jiċċekkja jekk il-fornitur fil-mira jappoġġjax il-caching
+3. **Jaġġusta l-istrateġija** — Ibaxxi `aggressive`/`ultra` għal `standard` għall-fornituri tal-caching
+4. **Jaqbeż is-system prompt** — Is-system prompts normalment ikunu fil-cache, għalhekk ma tikkompressahomx
 
-Il-helper tal-istrateġija jirritorna wkoll flag `deterministicOnly`, iżda l-bennej tal-pjan juża
-biss l-istrateġija — attwalment xejn aktar 'l isfel fil-proċess ma jaqra l-flag.
+Il-helper tal-istrateġija jirritorna wkoll flag `deterministicOnly`, iżda l-plan builder
+jikkonsma biss l-istrateġija — bħalissa xejn downstream ma jaqra l-flag.
 
 #### Eżempju ta' kodiċi
 
@@ -373,7 +374,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Markatur tal-cache
+  cache_control: { type: "ephemeral" }, // ← Marker tal-cache
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -383,28 +384,34 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Meta għandha tintuża
+#### Meta għandek tużaha
 
-Il-kompressjoni konxja mill-cache hija **dejjem mixgħula** — mhi meħtieġa l-ebda konfigurazzjoni. Tibda taħdem kull meta
-l-kompressjoni tkun mixgħula u l-fornitur fil-mira jappoġġja l-cache tal-prompt (Anthropic, OpenAI,
-eċċ.); markaturi espliċiti `cache_control` mhumiex meħtieġa — fornitur tal-cache waħdu
-jattiva t-tnaqqis fil-livell, u l-markaturi waħedhom qatt ma jagħmlu dan (l-identifikazzjoni tal-markaturi tipprovdi dejta għat-telemetrija
-tal-cache, mhux għad-deċiżjoni dwar l-istrateġija).
+Il-kompressjoni konxja mill-cache hija **dejjem mixgħula** — m'hemmx bżonn ta'
+konfigurazzjoni. Taħdem kull meta l-kompressjoni tkun mixgħula u l-fornitur fil-mira
+jappoġġja l-prompt caching (Anthropic, OpenAI, eċċ.); markers `cache_control` espliċiti
+mhumiex meħtieġa — fornitur tal-caching waħdu jattiva t-tnaqqis, u l-markers waħedhom qatt ma
+jagħmlu dan (l-identifikazzjoni tal-markers tintuża għat-telemetrija tal-cache, mhux għad-
+deċiżjoni tal-istrateġija).
+
+OpenRouter jgħodd bħala fornitur tal-caching biss għall-mudelli `anthropic/*`: it-talbiet
+ta' Claude Code iżommu l-breakpoints tagħhom `cache_control` (massimu ta' 4) u l-guard
+jipproteġi l-prefiss, filwaqt li kull familja oħra ta' OpenRouter (`openai/`, `google/`,
+`qwen/`, …) tibqa' stripped u mingħajr guard.
 
 ### Tixjiħ Progressiv
 
-Konversazzjonijiet twal jakkumulaw ħafna skambji ta' messaġġi, iżda l-iskambji eqdem isiru inqas
-rilevanti. Il-modulu `progressiveAging.ts` **inaqqas il-livell tal-messaġġi skont id-distanza tal-iskambji**
-(id-distanza titkejjel mit-tmiem tal-konversazzjoni). Bil-valuri prestabbiliti fornuti
+Konversazzjonijiet twal jakkumulaw ħafna turns ta' messaġġi, iżda t-turns aktar qodma jsiru
+inqas rilevanti. Il-modulu `progressiveAging.ts` **jiddegrada l-messaġġi skont id-distanza
+tat-turn** (id-distanza titkejjel mit-tmiem tal-konversazzjoni). Bid-defaults fornuti
 (`verbatim: 2, light: 2, moderate: 3`):
 
-- **L-aħħar 2 skambji (distanza ≤ 2)**: Jinżammu kelma b'kelma
-- **Distanza 3**: Kompressjoni Caveman (tneħħija tal-kliem żejjed)
-- **Distanza 4+**: Il-messaġġi tal-assistent jiġu miġbura fil-qosor; il-messaġġi tal-utent jitnaqqsu għall-ewwel
-  linja tagħhom, b'limitu ta' 120 karattru; rwoli oħra ma jintmessux. Il-prompts tas-sistema, il-messaġġi
-  li diġà ġew soġġetti għat-tixjiħ u l-aħħar messaġġ tal-utent dejjem jinżammu kelma b'kelma irrispettivament mid-distanza.
-  Xejn ma jitneħħa għalkollox, u l-faxxa `light`
-  ma tistax tintlaħaq bil-valuri prestabbiliti fornuti (`light` huwa daqs `verbatim`).
+- **L-aħħar 2 turns (distanza ≤ 2)**: Jinżammu verbatim
+- **Distanza 3**: Kompressjoni Caveman (it-tneħħija tal-kliem żejjed)
+- **Distanza 4+**: Il-messaġġi tal-assistent jiġu miġbura fil-qosor; il-messaġġi tal-utent
+  jitnaqqsu għall-ewwel linja tagħhom, b'massimu ta' 120 karattru; ir-rwoli l-oħra ma
+  jintmessux. Is-system prompts, il-messaġġi li diġà ġew imkabbra u l-aħħar messaġġ tal-utent
+  dejjem jinżammu verbatim irrispettivament mid-distanza. Xejn ma jitneħħa għal kollox, u
+  il-medda `light` ma tintlaħaqx bid-defaults fornuti (`light` huwa daqs `verbatim`).
 
 #### Eżempju ta' kodiċi
 
@@ -415,68 +422,69 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... 50 skambju ieħor ...
+  // ... 50 turns oħra ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // l-aħħar 3 skambji: kelma b'kelma
+  verbatim: 3, // l-aħħar 3 turns: verbatim
   light: 8, // distanza <= 8: kompressjoni ħafifa
   moderate: 20, // distanza <= 20: kompressjoni caveman
-  fullSummary: 5, // meħtieġ mit-tip, ma jinqarax mill-kodiċi tat-tqassim f'faxex
-  // distanza > 20: miġbur fil-qosor (assistent) / tinżamm l-ewwel linja (utent)
+  fullSummary: 5, // meħtieġ mit-tip, iżda ma jinqara mill-kodiċi tal-medda
+  // distanza > 20: miġbur fil-qosor (assistant) / tinżamm l-ewwel linja (user)
 });
 
-// saved = għadd ta' tokens iffrankati
+// saved = in-numru ta' tokens iffrankati
 ```
 
-#### Meta għandu jintuża
+#### Meta għandek tużaha
 
-It-tixjiħ progressiv huwa **dejjem mixgħul** għall-modalità `aggressive` — huwa l-pass 2 ta'
-`compressAggressive()`. Il-modalità Ultra ma tħaddmux. Huwa
-partikolarment effettiv għal:
+It-tixjiħ progressiv huwa **dejjem mixgħul** għall-modalità `aggressive` — huwa l-pass 2
+ta' `compressAggressive()`. Il-modalità Ultra ma tħaddmux. Huwa partikolarment effettiv
+għal:
 
-- Sessjonijiet twal ta' programmazzjoni
-- Konversazzjonijiet fuq diversi jiem
+- Sessjonijiet ta' programmar li jdumu fit-tul
+- Konversazzjonijiet ta' diversi jiem
 - Flussi tax-xogħol aġentiċi b'ħafna sejħiet ta' għodod
 
-### Modalità ta' Output Caveman
+### Modalità tal-Output Caveman
 
-Il-modalità ta' output Caveman iżżid **struzzjonijiet mal-prompt tas-sistema** li jitolbu lill-mudell innifsu jipproduċi
-output konċiż — il-livell `lite` jitlob tweġibiet konċiżi li jżommu sentenzi sħaħ, `full`
-jitolbu biex "iwieġeb fil-qosor bħal caveman intelliġenti", u `ultra` jitlob output telegrafiku;
-l-istruzzjonijiet jitolbu biss, ma jistgħux jiggarantixxuh. It-talbiet jirċevuhom permezz ta'
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` l-ewwel jirriżolvi l-għażla bix-shim tal-kompatibbiltà retroattiva
+Il-modalità tal-output Caveman iżżid **struzzjonijiet tas-system prompt** li jitolbu lill-
+mudell innifsu output konċiż — il-livell `lite` jitlob tweġibiet konċiżi li jżommu sentenzi
+sħaħ, `full` jitolbu "jirrispondi b'mod qasir bħal caveman intelliġenti", u `ultra` jitlob
+output telegrafiku; l-istruzzjonijiet jitolbu biss, u ma jistgħux jiggarantixxuh. It-talbiet
+jirċevuhom permezz ta' `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
+`open-sse/handlers/chatCore.ts` l-ewwel isolvi l-għażla permezz tal-back-compat shim
 (`resolveOutputStyleSelection()` f'
-`open-sse/services/compression/outputStyles/backCompat.ts`), li, waqt li `outputStyles`
-ikun vojt, jimmappja `cavemanOutputMode` attivat għall-istil ta' output `terse-prose` f'
-`cavemanOutputMode.intensity` (ara l-Kompatibbiltà retroattiva hawn taħt); għażla `outputStyles`
-li ma tkunx vojta tintuża kif inhi, u mbagħad `cavemanOutputMode.enabled` u `intensity` ma jkollhom l-ebda
-effett, filwaqt li t-toggle `autoClarity` tiegħu jibqa' japplika. `outputMode.ts` fih it-testi
-tal-istruzzjonijiet (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), il-bypass tal-kontenut u l-helper
-tat-tqegħid li tuża l-injezzjoni; l-injettur `applyCavemanOutputMode()` tiegħu stess m'għandu l-ebda
-sejħa fil-produzzjoni.
+`open-sse/services/compression/outputStyles/backCompat.ts`), li, sakemm
+`outputStyles` ikun vojt, jimmappa `cavemanOutputMode` attivat għall-output style
+`terse-prose` fl-`cavemanOutputMode.intensity` tiegħu (ara Back-compat hawn taħt); għażla
+mhux vojta ta' `outputStyles` tintuża kif inhi, u `cavemanOutputMode.enabled` u
+`intensity` imbagħad ma jkollhom l-ebda effett, filwaqt li t-toggle `autoClarity` tiegħu
+xorta japplika. `outputMode.ts` iżomm it-testi tal-istruzzjonijiet
+(`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), il-bypass tal-kontenut u l-helper tal-pożizzjonament
+li juża l-injezzjoni; l-injector tiegħu stess `applyCavemanOutputMode()` m'għandu l-ebda
+sejjieħ fil-produzzjoni.
 
 #### Kif jaħdem
 
-Din il-modalità ma tikkompressax l-input. Hija żżid blokka ta’ struzzjonijiet mal-prompt tas-sistema
+Din il-modalità ma tikkompressax l-input. Hija żżid blokku ta’ istruzzjonijiet mal-prompt tas-sistema
 (ara Kif taħdem l-injezzjoni hawn taħt), u kwalunkwe modalità ta’ kompressjoni tal-input magħżula għat-talba
-xorta titħaddem wara, fuq il-kontenut li issa jinkludi l-blokka. Qabel il-klawżola kondiviża
-tal-limiti li biha jintemm kull livell, il-livell `full` bl-Ingliż jgħid:
+xorta titħaddem wara, fuq il-korp li issa jġorr il-blokk. Qabel il-klawżola tal-konfini kondiviżi li tintemm biha kull livell,
+il-livell Ingliż `full` jaqra:
 
-> "Wieġeb fil-qosor bħal bniedem tal-għerien intelliġenti. Neħħi l-artikli (a/an/the), kliem żejjed (just/really/basically/actually/simply), kortesiji, lingwaġġ eżitanti. Frammenti aċċettabbli. Sinonimi qosra (big mhux extensive, fix mhux implement). Żomm eżatti s-sustanza teknika kollha, il-code, l-errors, il-URLs, u l-identifiers."
+> "Wieġeb b’mod qasir bħal bniedem tal-għerien intelliġenti. Neħħi l-artikli (a/an/the), il-kliem żejjed (just/really/basically/actually/simply), il-kortesiji u l-espressjonijiet ta’ inċertezza. Frammenti huma tajbin. Uża sinonimi qosra (big mhux extensive, fix mhux implement). Żomm is-sustanza teknika kollha, il-kodiċi, l-iżbalji, il-URLs u l-identifikaturi eżatti."
 
-Dan jaħdem partikolarment tajjeb għal:
+Dan jaħdem b’mod partikolarment tajjeb għal:
 
-- Ġenerazzjoni ta’ code (output aktar konċiż = inqas tokens)
+- Ġenerazzjoni tal-kodiċi (output iqsar = inqas tokens)
 - Mistoqsijiet u tweġibiet ta’ malajr (m’hemmx bżonn ta’ spjegazzjonijiet elaborati)
-- Ipproċessar f’lottijiet (immassimizza t-throughput)
+- Ipproċessar f’lottijiet (massimizza l-throughput)
 
-#### Meta tużah
+#### Meta tużaha
 
-Il-modalità tal-output Caveman hija **opt-in**. Bil-kompressjoni mixgħula (`enabled: true`, is-swiċċ ewlieni
-mixgħul fil-paġna Compression Settings), ixgħelha b’`cavemanOutputMode.enabled`; `intensity`
-jagħżel `lite`, `full` jew `ultra`:
+Il-modalità tal-output caveman hija **opt-in**. Bil-kompressjoni mixgħula (`enabled: true`, it-toggle
+ewlieni fil-paġna Compression Settings), ixgħelha b’`cavemanOutputMode.enabled`; `intensity`
+tagħżel `lite`, `full` jew `ultra`:
 
 ```json
 {
@@ -488,98 +496,94 @@ jagħżel `lite`, `full` jew `ultra`:
 }
 ```
 
-Is-swiċċ **Output Mode** ta’ kombinazzjoni tal-kompressjoni (`outputMode`, bil-livell f’`outputModeIntensity`)
-jissettja l-istess swiċċ għat-talbiet li għalihom tapplika dik il-kombinazzjoni, u l-għodda MCP
-`omniroute_set_compression_engine` tiktbu permezz tal-argument boolean tagħha `outputMode`.
-Għażla `outputStyles` mhux vojta tieħu preċedenza fuq dan is-swiċċ. Fid-dashboard, meta tattiva
-l-istil tal-output **Terse prose**, tiġi injettata l-istess blokka (ara Output Styles
-hawn taħt).
+It-toggle **Output Mode** ta’ kombinazzjoni ta’ kompressjoni (`outputMode`, il-livell f’`outputModeIntensity`)
+jistabbilixxi l-istess swiċċ għat-talbiet li tapplika għalihom dik il-kombinazzjoni, u l-għodda MCP
+`omniroute_set_compression_engine` tiktbu permezz tal-argument boolean `outputMode`. Għażla mhux vojta ta’ `outputStyles`
+tieħu preċedenza fuq dan is-swiċċ. Fid-dashboard, l-attivazzjoni tal-istil tal-output **Terse prose** tinjetta l-istess blokku (ara Output
+Styles hawn taħt).
 
-### Stili tal-Output (katalgu)
+### Output Styles (katalgu)
 
-Il-modalità tal-output Caveman ta’ hawn fuq hija l-**mogħdija legata ta’ stil wieħed**. Fażi 4 ġġeneralizzatha
-f’katalgu ta’ stili tal-output li jistgħu jiġu kkombinati: `OUTPUT_STYLE_CATALOG` f’
-`open-sse/services/compression/outputStyles/catalog.ts`. Kull stil huwa struzzjoni tal-prompt tas-sistema
-li titlob lill-mudell innifsu jipproduċi output irħas; l-istili jistgħu jiġu attivati
-flimkien u jiġu injettati skont l-ordni tal-katalgu.
+Il-modalità tal-output caveman ta’ hawn fuq hija l-**mogħdija legacy ta’ stil wieħed**. Il-Fażi 4 ġeneralizzatha
+f’katalgu ta’ stili tal-output kompożabbli: `OUTPUT_STYLE_CATALOG` f’
+`open-sse/services/compression/outputStyles/catalog.ts`. Kull stil huwa istruzzjoni fil-prompt tas-sistema
+li titlob lill-mudell innifsu għal output irħas; l-istili jistgħu jiġu attivati flimkien u jiġu injettati fl-ordni tal-katalgu.
 
-| Stil                                    | `id`            | X’jagħmel                                                                                                                                                                                                                                                              | Lingwi tal-istruzzjonijiet                    |
-| --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Proża konċiża                           | `terse-prose`   | Neħħi l-kliem żejjed/l-artikli/il-lingwaġġ eżitanti; żomm is-sustanza teknika eżatta. L-istess test bħall-modalità legata tal-output Caveman (referenzjat, mhux miktub mill-ġdid).                                                                                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Inqas code                              | `less-code`     | Sellum YAGNI: l-iżgħar bidla li taħdem, mingħajr astrazzjonijiet mhux mitluba.                                                                                                                                                                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Ponytail (żviluppatur senior għażżien)  | `ponytail`      | "L-aħjar code huwa l-code li qatt ma nkiteb": użu mill-ġdid > kitba mill-ġdid, kawża ewlenija > sintomu, l-iqsar diff li taħdem.                                                                                                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Għandi ADHD (azzjoni l-ewwel)           | `i-have-adhd`   | Azzjoni l-ewwel (command/path/snippet qabel il-proża), passi numerati u limitati, pass konkret WIEĦED li jmiss, mingħajr introduzzjoni/taqsira/għeluq. Adattat minn [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Filtru Antislop għall-UI                | `antislop-ui`   | Kull teknika viżiva trid tgħaddi minn test tal-iskop (ġerarkija, identità, leġġibbiltà); ebda gradients/glass/glow awtomatiċi, paletta limitata, ebda layouts ta’ templates. Iż-żewġ stili antislop iżidu limitu ta’ ebda controls mejta / ebda stqarrijiet ivvintati. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Filtru Antislop għall-kitba u l-bnedmin | `antislop-copy` | Kitba speċifika (ebda sing twil, CTAs ġeneriċi, buzzwords, għeluq ta’ chatbot, fatti vvintati) flimkien ma’ regoli għan-nies: kuntrast WCAG AA, focus viżibbli, aċċess bit-tastiera, stati vojta/ta’ tagħbija/ta’ żball, adattament mill-ġdid għall-mobile.            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| CJK konċiż (文言)                       | `terse-cjk`     | Tweġiba `full`/`ultra` biċ-Ċiniż Klassiku (文言); `lite` jitlob biss tweġibiet qosra mingħajr kliem funzjonali, kortesiji jew tiżjin.                                                                                                                                  | zh (ristrett skont il-locale, ara hawn taħt)  |
+| Stil                                        | `id`            | X’jagħmel                                                                                                                                                                                                                                                              | Lingwi tal-istruzzjonijiet                    |
+| ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Proża qasira                                | `terse-prose`   | Neħħi l-kliem żejjed/l-artikli/l-espressjonijiet ta’ inċertezza; żomm is-sustanza teknika eżatta. L-istess test bħall-modalità legacy tal-output caveman (irreferenzjat, mhux miktub mill-ġdid).                                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Inqas kodiċi                                | `less-code`     | Sellum YAGNI: l-iżgħar bidla li taħdem, mingħajr astrazzjonijiet mhux mitluba.                                                                                                                                                                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (żviluppatur anzjan għażżien)      | `ponytail`      | "L-aħjar kodiċi huwa l-kodiċi li qatt ma nkiteb": uża mill-ġdid > ikteb mill-ġdid, il-kawża ewlenija > is-sintomu, l-iqsar diff li jaħdem.                                                                                                                             | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Għandi l-ADHD (azzjoni l-ewwel)             | `i-have-adhd`   | L-azzjoni l-ewwel (kmand/mogħdija/snippet qabel il-proża), passi numerati u limitati, PASS WIEĦED konkret li jmiss, mingħajr preambolu/riassunt/konklużjonijiet. Adattat minn [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Filtru tal-UI antislop                      | `antislop-ui`   | Kull teknika viżiva trid tgħaddi minn test tal-iskop (ġerarkija, identità, leġġibbiltà); l-ebda gradients/glass/glow default, paletta limitata, l-ebda tqassim ta’ mudell. Iż-żewġ stili antislop iżidu konfini kontra kontrolli mejta u pretensjonijiet iffabbrikati. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Filtru antislop għall-kopja u għall-bniedem | `antislop-copy` | Kopja speċifika (l-ebda em dash, CTAs ġeneriċi, buzzwords, konklużjonijiet ta’ chatbot jew fatti ivvintati) flimkien ma’ regoli għan-nies: kuntrast WCAG AA, focus viżibbli, aċċess bit-tastiera, stati vojta/tagħbija/żball, u reflow fuq il-mobile.                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| CJK qasir (文言)                            | `terse-cjk`     | Tweġiba `full`/`ultra` biċ-Ċiniż Klassiku (文言); `lite` jitlob biss tweġibiet qosra mingħajr kliem funzjonali, kortesiji jew tiżjin.                                                                                                                                  | zh (ristrett għal-locale, ara hawn taħt)      |
 
 Kull stil jiġi bi tliet livelli ta’ intensità — `lite`, `full`, `ultra` — u kull livell
-jintemm bil-klawżola kondiviża tal-limiti (`SHARED_BOUNDARIES` f’`outputMode.ts`), li
-żżomm il-code blocks, il-file paths, il-commands, l-errors u l-URLs eżatti. It-testi tal-livelli
-`terse-prose` u `terse-cjk` iżidu l-identifiers ma’ dik il-lista.
+jispiċċa bil-klawżola tal-konfini kondiviżi (`SHARED_BOUNDARIES` f’`outputMode.ts`), li
+żżomm il-blokki tal-kodiċi, il-mogħdijiet tal-fajls, il-kmandi, l-iżbalji u l-URLs eżatti.
+It-testi tal-livelli `terse-prose` u `terse-cjk` iżidu l-identifikaturi ma’ dik il-lista.
 
 `terse-cjk` huwa ristrett għal-locale `zh` f’żewġ postijiet. Il-paġna Compression Settings turi
-r-ringiela tiegħu biss meta l-lingwa tal-UI tad-dashboard tkun iċ-Ċiniż (`zh-CN` jew `zh-TW`), u
-`applyOutputStyles()` jinjettah biss meta l-lingwa riżolta tat-talba (ara l-Għażla tal-lingwa
-hawn taħt) tkun `zh`. Il-ħabi tar-ringiela ma jneħħix għażla `terse-cjk` salvata:
-l-API tas-settings taċċetta kwalunkwe style id, u meta jiġu salvati stili oħra fil-paġna, din tinżamm. Fil-ħin
-tat-talba, il-verifika tal-lingwa minn `applyOutputStyles()` hija l-uniku limitu tal-locale.
+r-ringiela tiegħu biss meta l-lingwa tal-UI tad-dashboard tkun Ċiniża (`zh-CN` jew `zh-TW`), u
+`applyOutputStyles()` tinjettah biss meta l-lingwa riżolta tat-talba (ara L-għażla tal-lingwa hawn taħt) tkun `zh`. Il-ħabi tar-ringiela ma jneħħix għażla `terse-cjk` issejvjata:
+l-API tas-settings taċċetta kwalunkwe stil id, u l-issejvjar ta’ stili oħra fil-paġna jżommu. Fil-ħin tat-talba,
+il-kontroll tal-lingwa ta’ `applyOutputStyles()` huwa l-uniku kontroll tal-locale.
 
 #### Kif taħdem l-injezzjoni
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) jirriżolvi
 l-għażla mal-katalgu (ids mhux magħrufa u stili li ma jaqblux mal-locale
-jitneħħew, u qatt ma jitqiesu bħala żball; għażla li ma tirriżolvi għall-ebda stil tħalli l-body
-mhux mibdul, maqbuż bħala `no_styles`), jgħaqqad l-istruzzjonijiet magħżula fl-ordni
+jitneħħew, u qatt ma jitqiesu bħala żball; għażla li ma tirriżolvi għall-ebda stil tħalli l-korp
+mhux mibdul, u tinqabeż bħala `no_styles`), jikkonkatenja l-istruzzjonijiet magħżula skont l-ordni
 tal-katalgu,
-iżid il-klawżola tal-limiti **darba** (flimkien mal-klawżola tas-sikurezza, `SAFETY_BOUNDARIES` jew
-it-traduzzjoni tagħha, meta jintgħażel `less-code` jew `ponytail`), u jibda l-blokka
-b'markatur wieħed ta' idempotenza (`[OmniRoute Output Styles]`), sabiex applikazzjoni
-mill-ġdid ma tagħmel xejn. Meta l-lingwa riżolta (ara l-Għażla tal-lingwa hawn taħt) ikollha
-traduzzjoni, tiddaħħal l-istruzzjoni lokalizzata minflok dik bl-Ingliż.
+iżid il-klawżola tal-limiti **darba biss** (flimkien mal-klawżola tas-sikurezza, `SAFETY_BOUNDARIES` jew it-
+traduzzjoni tagħha, meta jintgħażel `less-code` jew `ponytail`), u jibda l-blokka b'
+markatur wieħed tal-idempotenza (`[OmniRoute Output Styles]`), biex b'hekk applikazzjoni mill-ġdid ma tagħmel xejn. Meta
+l-lingwa riżolta (ara l-Għażla tal-lingwa hawn taħt) ikollha traduzzjoni, tiddaħħal l-
+istruzzjoni lokalizzata minflok dik bl-Ingliż.
 
-Fuq body b'array `messages` mhux vojt, il-verifika tal-idempotenza taħdem qabel
-il-bypass tal-kontenut: meta l-markatur `[OmniRoute Output Styles]` ikun diġà fil-field
-`system` tal-ogħla livell (string jew array ta' blokok tal-kontenut) jew f'messaġġ tas-system
-b'kontenut string, il-body jitħalla mhux mibdul bħala `already_applied` u ma ssir l-ebda
-verifika tal-kliem ewlieni.
-Inkella, bypass tal-kontenut (`shouldBypassCavemanOutputMode()` f'
-`open-sse/services/compression/outputMode.ts`) jiċċekkja t-test tal-aħħar tliet
-messaġġi, ikun xi jkun ir-role tagħhom, u jaqbeż l-istili għat-turn kollu meta dak it-test
-jaqbel mal-kliem ewlieni tiegħu dwar is-sigurtà, azzjonijiet irriversibbli jew kjarifika, jew
-ma' sekwenza sensittiva għall-ordni: `first`, `then`, `after that`, `before`, `rollback` jew
+Fuq korp b'array `messages` mhux vojt, il-verifika tal-idempotenza titwettaq qabel il-
+qbiż tal-kontenut: meta l-markatur `[OmniRoute Output Styles]` ikun diġà fil-field `system`
+tal-ogħla livell (string jew array ta' blokok tal-kontenut) jew f'messaġġ tas-sistema b'kontenut
+ta' string, il-korp jitħalla mhux mibdul bħala `already_applied` u ma ssir l-ebda verifika tal-kliem ewlieni.
+Inkella, qbiż tal-kontenut (`shouldBypassCavemanOutputMode()` f'
+`open-sse/services/compression/outputMode.ts`) jivverifika t-test tal-aħħar tliet
+messaġġi, ikun xi jkun ir-rwol tagħhom, u jaqbeż l-istili għad-dawra kollha meta dak it-test
+jaqbel mal-kliem ewlieni tiegħu dwar is-sigurtà, azzjoni irriversibbli jew kjarifika, jew ma'
+sekwenza sensittiva għall-ordni: `first`, `then`, `after that`, `before`, `rollback` jew
 `backup` segwit fi żmien 240 karattru minn `delete`, `drop`, `migrate`, `deploy` jew
-`release`. Il-bypass jaħdem sakemm it-toggle **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, mixgħul b'mod awtomatiku) ikun mixgħul; it-tifi tat-toggle
-jaqbeż il-verifika tal-kliem ewlieni.
+`release`. Il-qbiż jitwettaq waqt li t-toggle **Qbiż Awtomatiku għall-Kjarezza**
+(`cavemanOutputMode.autoClarity`, attiv b'mod awtomatiku) ikun mixgħul; meta t-toggle jintefa,
+il-verifika tal-kliem ewlieni tinqabeż.
 
-Meta l-bypass iħalli t-turn jgħaddi, `placeSystemInstruction()` (fl-istess file), li
+Meta l-qbiż iħalli d-dawra tgħaddi, `placeSystemInstruction()` (fl-istess file), li
 qatt ma joħloq `messages[0]` ġdid, iqiegħed il-blokka fl-ewwel wieħed minn dawn li jsib:
 
-1. Messaġġ tas-system fil-bidu b'kontenut string: il-blokka tiżdied wara t-test tiegħu.
+1. Messaġġ tas-sistema fil-bidu b'kontenut ta' string: il-blokka tiżdied wara t-test tiegħu.
 2. Il-field `system` tal-ogħla livell: il-blokka tiżdied wara t-test ta' string, jew
-   tiżdied bħala blokka ġdida ta' test ma' array ta' blokok tal-kontenut.
-3. L-ewwel messaġġ tas-system sussegwenti b'kontenut string: il-blokka tiżdied wara
-   t-test tiegħu.
-4. L-ebda wieħed minn dawn ta' hawn fuq: il-blokka tidħol f'messaġġ tas-system ġdid fi tmiem `messages`.
+   tiżdied bħala blokka ta' test ġdida ma' array ta' blokok tal-kontenut.
+3. L-ewwel messaġġ tas-sistema sussegwenti b'kontenut ta' string: il-blokka tiżdied wara t-
+   test tiegħu.
+4. L-ebda wieħed minn dawn ta' hawn fuq: il-blokka tidħol f'messaġġ tas-sistema ġdid fi tmiem `messages`.
 
-Fuq body mingħajr array `messages` (jew b'wieħed vojt), ma jsir l-ebda bypass tal-kontenut u
-l-field `system` tal-ogħla livell ma jiġix ikkonsultat. Il-blokka tiżdied wara t-test ta'
-field `instructions` string, sakemm dak il-field ma jkunx diġà fih il-markatur
-`[OmniRoute Output Styles]`, f'liema każ il-body jitħalla mhux mibdul bħala
-`already_applied`. Meta l-body ma jkollux field `instructions` string iżda jkollu `input`
-(string jew array), il-blokka ssir `instructions`, u tissostitwixxi kwalunkwe valur mhux string
-li dak il-field kellu. Body li la għandu field `instructions` string u lanqas `input` string jew
-array jitħalla mhux mibdul u jinqabeż bħala `no_messages`.
+Fuq korp mingħajr array `messages` (jew b'wieħed vojt), ma jitwettaq l-ebda qbiż tal-kontenut u
+field `system` tal-ogħla livell ma jiġix ikkonsultat. Il-blokka tiżdied wara t-test ta'
+field `instructions` ta' string, sakemm dak il-field ma jkunx diġà fih il-
+markatur `[OmniRoute Output Styles]`, f'liema każ il-korp jitħalla mhux mibdul bħala
+`already_applied`. Meta l-korp ma jkollux field `instructions` ta' string iżda jkollu `input`
+(string jew array), il-blokka ssir `instructions`, u tissostitwixxi kwalunkwe valur mhux ta' string
+li kien fih dak il-field. Korp li la għandu field `instructions` ta' string u lanqas `input`
+li jkun string jew array jitħalla mhux mibdul u jinqabeż bħala `no_messages`.
 
 #### Kif tattivah
 
 Fid-dashboard: **Kuntest tal-Kompressjoni → Settings tal-Kompressjoni**
-(`/dashboard/context/settings`), fit-taqsima tal-istili tal-output: ringiela waħda għal kull stil b'toggle
-mixgħul/mitfi u selettur tal-livell. L-istili jiddaħħlu waqt li l-kompressjoni nnifisha tkun mixgħula
-(it-toggle ewlieni tal-paġna, `enabled`). It-toggle **Auto-Clarity Bypass** jinsab fil-paġna
-**Caveman** (`/dashboard/context/caveman`), fil-card **Output Mode** tagħha. B'mod programmatiku,
-il-config tal-kompressjoni jippersisti l-għażla bħala:
+(`/dashboard/context/settings`), fit-taqsima tal-istili tal-output: ringiela waħda għal kull stil b'toggle mixgħul/mitfi
+u selettur tal-livell. L-istili jiddaħħlu waqt li l-kompressjoni nnifisha tkun mixgħula (it-toggle
+ewlieni tal-paġna, `enabled`). It-toggle **Qbiż Awtomatiku għall-Kjarezza** jinsab fil-paġna **Caveman**
+(`/dashboard/context/caveman`), fil-card **Modalità tal-Output** tagħha. B'mod programmatiku, il-
+konfigurazzjoni tal-kompressjoni tippersisti l-għażla bħala:
 
 ```json
 {
@@ -590,134 +594,124 @@ il-config tal-kompressjoni jippersisti l-għażla bħala:
 }
 ```
 
-Kompatibbiltà b'lura: waqt li `outputStyles` ikun vojt, is-setting legat
-`cavemanOutputMode.enabled` jiġi mmappjat għal `terse-prose` f'
-`cavemanOutputMode.intensity`. Imbagħad il-blokka tibda bil-markatur
-`[OmniRoute Output Styles]`, fejn l-injettur legat `applyCavemanOutputMode()`
-kien idaħħal `[OmniRoute Caveman Output Mode]`. Taħt il-markatur, it-test jaqbel mal-injezzjoni
-legata f'en, pt-BR, es, de, fr, it, ru, id u vi; f'ja u zh ikollu spazju żejjed wieħed
-qabel il-klawżola tal-limiti. `terse-prose` jiġi tradott għal pt-BR, es, de,
-fr, it, ru, zh, ja, id u vi, għalhekk request li l-lingwa riżolta tiegħu tkun `hu` jirċievi
-t-test bl-Ingliż fejn l-injettur legat kien juża dak bl-Ungeriż.
+Kompatibbiltà b'lura: waqt li `outputStyles` ikun vojt, is-setting legat `cavemanOutputMode.enabled`
+jiġi mmappjat għal `terse-prose` f'`cavemanOutputMode.intensity`. Imbagħad il-blokka tibda
+bil-markatur `[OmniRoute Output Styles]`, filwaqt li l-injettur legat `applyCavemanOutputMode()`
+kien idaħħal `[OmniRoute Caveman Output Mode]`. Taħt il-markatur, it-test jaqbel mal-
+inseriment legat f'en, pt-BR, es, de, fr, it, ru, id u vi; f'ja u zh fih
+spazju żejjed wieħed qabel il-klawżola tal-limiti. `terse-prose` jiġi tradott għal pt-BR, es, de,
+fr, it, ru, zh, ja, id u vi, għalhekk talba li l-lingwa riżolta tagħha tkun `hu` tirċievi t-
+test bl-Ingliż fejn l-injettur legat kien juża dak bl-Ungeriż.
 
-Għażla tal-lingwa għall-istili tal-output (`resolveOutputStyleLanguage()` f'
-`outputStyles/apply.ts`): b'`languageConfig.enabled` mixgħul, `autoDetect` jieħu kampjun
-mill-aktar messaġġ riċenti tal-user fl-array `messages` tar-request li jkollu test (kontenut
-string, jew it-`text` tal-partijiet tal-kontenut tiegħu) u jħaddem fuqu d-detector tal-engine
-Caveman (`detectCompressionLanguage()`). Id-detector jirritorna `zh` għal test b'karattri
-Han u mingħajr kana; inkella jirritorna dik fost `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` u `id` li jkollha l-aktar tqabbil ta' ħjiel, u `en` meta ma jkun hemm
-ebda tqabbil — test li ma jistax jikklassifika jingħata l-Ingliż, qatt `defaultLanguage`, u
-`vi` qatt ma jiġi identifikat minkejja li l-istili jinkludu test `vi`. Body tal-Responses API
-iżomm it-turns tiegħu f'`input`, li ma jitteħidx bħala kampjun, għalhekk jirċievi
-`defaultLanguage`, u mbagħad l-Ingliż. Meta l-ebda messaġġ tal-user f'`messages` ma jkollu
-test, jew meta `autoDetect` ikun mitfi, japplika `defaultLanguage`, u mbagħad l-Ingliż.
-B'`languageConfig.enabled` mitfi, il-lingwa tkun l-Ingliż — sakemm ma japplikax combo
-tal-kompressjoni għar-request (combo assenjat lill-combo tar-routing tar-request, jew il-combo
-tal-kompressjoni default li chatCore jirrikorri għalih għall-pipeline inkorporat u stacked):
-l-applikazzjoni ta' combo tixgħel `languageConfig.enabled` għal dak ir-request u tissettja
-`defaultLanguage` mill-packs tal-lingwi tal-combo (il-valur issejvjat jekk ikun wieħed
-mill-packs tal-combo, inkella l-ewwel pack tal-combo, li b'mod default ikun `en`), filwaqt li
-l-`autoDetect` issejvjat (mixgħul b'mod awtomatiku) jibqa' japplika. L-engine tal-input
-Caveman jagħżel il-lingwa tar-rule-pack b'mod differenti — għal kull parti tat-test u, meta
-l-auto-detect ikun mitfi, soġġett għal `enabledPacks`.
+Għażla tal-lingwa tal-istil tal-output (`resolveOutputStyleLanguage()` f'
+`outputStyles/apply.ts`): meta `languageConfig.enabled` ikun mixgħul, `autoDetect` jieħu kampjun mill-
+aktar messaġġ riċenti tal-utent fl-array `messages` tat-talba li jkollu test (kontenut ta' string, jew
+it-`text` tal-partijiet tal-kontenut tiegħu) u jħaddem fuqu d-detettur tal-magna Caveman
+(`detectCompressionLanguage()`). Id-detettur jirritorna `zh` għal test b'karattri Han
+u mingħajr kana; inkella jirritorna dik fost `it`, `pt-BR`, `es`, `de`,
+`fr`, `ru`, `ja`, `hu` u `id` li jkollha l-aktar tqabbil ta' ħjiel, u `en` meta ma jkun hemm l-ebda tqabbil —
+test li ma jkunx jista' jikklassifika jingħata l-Ingliż, qatt `defaultLanguage`, u `vi` qatt ma jiġi
+rilevat għalkemm l-istili jinkludu test `vi`. Korp tal-Responses API iżomm id-dawriet tiegħu f'
+`input`, li ma jitteħidx bħala kampjun, għalhekk jirċievi `defaultLanguage`, imbagħad l-Ingliż. Meta l-ebda messaġġ
+tal-utent f'`messages` ma jkollu test, jew meta `autoDetect` ikun mitfi, japplika `defaultLanguage`,
+imbagħad l-Ingliż. Meta `languageConfig.enabled` ikun mitfi, il-lingwa tkun l-Ingliż — sakemm ma
+tapplikax kombinazzjoni tal-kompressjoni għat-talba (kombinazzjoni assenjata lill-kombinazzjoni tar-routing tat-talba,
+jew il-kombinazzjoni tal-kompressjoni default li chatCore jaqa' lura għaliha għall-pipeline integrat
+f'saffi): l-applikazzjoni ta' kombinazzjoni tixgħel `languageConfig.enabled` għal dik it-talba u tissettja
+`defaultLanguage` mill-pakketti tal-lingwa tal-kombinazzjoni (il-valur issejvjat jekk ikun wieħed mill-
+pakketti tal-kombinazzjoni, inkella l-ewwel pakkett tal-kombinazzjoni, li b'mod default ikun `en`), filwaqt li
+l-`autoDetect` issejvjat (mixgħul b'mod awtomatiku) jibqa' japplika. Il-magna tal-input Caveman tagħżel il-
+lingwa tal-pakkett tar-regoli tagħha b'mod differenti — għal kull parti tat-test u, meta l-awtodetezzjoni tkun mitfija, soġġetta għal
+`enabledPacks`.
 
-Il-matriċi stil × lingwa hija ffissata minn
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: kull stil fil-katalgu jeħtieġ entrata
-fil-`BASELINE_LANGUAGES` tat-test; stil li mhuwiex ristrett skont il-lokalità jrid jinkludi
-traduzzjoni pt-BR (it-`terse-cjk`, li huwa ristrett skont il-lokalità, huwa eżentat minn din ir-regola) sakemm ma jkunx
-elenkat f’`KNOWN_ENGLISH_ONLY`, li jista’ jinkludi biss stili mingħajr ebda traduzzjoni —
-stil elenkat li għandu xi traduzzjoni jfalli mit-test; u stil ifalli mit-test meta
-jitlef lingwa elenkata fl-entrata tiegħu ta’ `BASELINE_LANGUAGES`. Biex iżżid stil, ara
+Il-matriċi tal-istili × lingwi hija ddefinita minn
+`tests/unit/compression/output-styles-i18n-matrix.test.ts`: kull stil tal-katalgu jeħtieġ
+entrata f'`BASELINE_LANGUAGES` tat-test; stil li mhuwiex ikkontrollat mil-locale għandu jkollu
+traduzzjoni pt-BR (l-`terse-cjk`, li huwa kkontrollat mil-locale, huwa eżentat minn din ir-regola) sakemm ma jkunx
+elenkat f'`KNOWN_ENGLISH_ONLY`, li jista' jkun fih biss stili mingħajr traduzzjonijiet
+xejn — stil elenkat li għandu kwalunkwe traduzzjoni jikkawża li t-test ifalli; u stil ifalli t-test meta
+jitlef lingwa li l-entrata tiegħu f'`BASELINE_LANGUAGES` telenka. Biex iżżid stil, ara
 [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
 ### Kompressjoni tar-Riżultati tal-Għodod
 
-`compressToolResult()` f’`open-sse/services/compression/toolResultCompressor.ts`
-jikkompressa t-test tar-riżultati tal-għodod permezz ta’ **5 strateġiji**. Jipprovahom f’din l-ordni, u
-l-ewwel strateġija attivata li l-kontroll tagħha jaqbel mal-kontenut tiddetermina r-riżultat:
+`compressToolResult()` f'`open-sse/services/compression/toolResultCompressor.ts`
+jikkompressa t-test tar-riżultati tal-għodod b'**5 strateġiji**. Jipprova dawn fl-ordni, u l-ewwel strateġija attivata li l-kontroll tagħha taqbel mal-kontenut tiddetermina r-riżultat:
 
-1. **`fileContent`**: kontenut ta’ 3 linji jew aktar li fih tal-inqas linja waħda, mingħajr ma
-   titqies l-indentazzjoni inizjali, tibda b’`import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` jew `return ` (il-kelma ewlenija flimkien ma’ spazju), jew b’`if`,
-   `for` jew `while` segwita minn `(` jew ` (`, iżomm l-ewwel 20 linja u l-aħħar 5 linji, bil-parti
-   tan-nofs li tħalliet barra mmarkata.
-2. **`grepSearch`**: kontenut b’tal-inqas linja waħda tal-għamla `<path>:<digits>:`,
-   fejn it-test qabel l-ewwel kolon ma fih l-ebda spazju vojt, iżomm biss dawk il-linji, sa
-   massimu ta’ 30, segwiti minn għadd ta’ kwalunkwe taqbiliet oħra u l-lista tal-fajls li fihom instabu t-taqbiliet;
-   kull linja oħra titneħħa. Linja waħda bħal din hija biżżejjed biex tattiva l-istrateġija, għalhekk
-   linja ta’ log li tibda b’timbru tal-ħin bħal `12:30:45` tgħodd ukoll.
-3. **`shellOutput`**: output li fih sekwenza ANSI CSI (`ESC[` segwit minn ċifri jew
+1. **`fileContent`**: kontenut ta' 3 linji jew aktar li fih mill-inqas linja waħda li, mingħajr
+   ma jingħadd l-ispazju inizjali, tibda b'`import `, `export `, `function `, `class `,
+   `const `, `let `, `var ` jew `return ` (il-kelma prinċipali flimkien ma' spazju), jew b'`if`,
+   `for` jew `while` segwiti minn `(` jew ` (`; iżomm l-ewwel 20 u l-aħħar 5 linji tiegħu, u
+   jimmarka l-parti mneħħija tan-nofs.
+2. **`grepSearch`**: kontenut b'mill-inqas linja waħda tal-forma `<path>:<digits>:`,
+   fejn it-test qabel l-ewwel kolon ma fih l-ebda spazju vojt, iżomm biss dawk il-linji,
+   sa massimu ta' 30, segwiti minn għadd ta' kwalunkwe qbil addizzjonali u l-lista tal-fajls
+   li nqabblu; kull linja oħra titneħħa. Linja waħda bħal din hija biżżejjed biex tiskatta
+   l-istrateġija, għalhekk linja ta' log li tibda b'timbru taż-żmien bħal `12:30:45` tgħodd ukoll.
+3. **`shellOutput`**: output li fih sekwenza ANSI CSI (`ESC[` segwita minn ċifri jew
    punti u virgoli u mbagħad ittra, bħal fil-kodiċijiet tal-kulur) jew `$` segwit minn spazju vojt
-   fi kwalunkwe post fit-test jitlef dawk is-sekwenzi (escapes oħra, bħal `ESC[?25l` jew
-   sekwenza OSC għat-titlu tat-tieqa, jinżammu) u jżomm l-aħħar 50 linja, filwaqt li linji
-   konsekuttivi ripetuti jingħaqdu f’waħda. Minħabba li dan il-kontroll jitwettaq qabel `json` u `errorMessage`,
-   output JSON jew ta’ żball li fih `$` bħal dan qatt ma jasal għalihom meta
-   `shellOutput` ikun attivat.
-4. **`json`**: payload JSON ta’ aktar minn 2,000 karattru li jibda b’`{` jew `[` (wara
-   spazju vojt fakultattiv) u li jista’ jiġi pparsjat jiġi mqassar: array ta’ aktar minn 7 elementi jżomm
-   l-ewwel 5 u l-aħħar 2 elementi tiegħu u l-għadd totali tiegħu, u oġġett iżomm l-ewwel 20
-   key tiegħu, b’kull valur ta’ oġġett jew array annidat sostitwit b’placeholder `{…N keys}`
-   (għal array, N huwa t-tul tiegħu) u marker `_remaining_<N>_keys` li jgħodd il-keys
-   li tneħħew wara l-ewwel 20. Il-valuri skalari jiġu kkupjati sħaħ, għalhekk oġġett b’20 key
-   jew inqas mingħajr valuri annidati jerġa’ jiġi indentat biss — wieħed minimizzat jiżdiedlu l-għadd ta’ karattri
-   u jibqa’ mhux mibdul.
-5. **`errorMessage`**: output li fih, fi kwalunkwe post u irrispettivament mill-użu ta’ ittri kbar jew żgħar, `error:`,
-   `error ` (il-kelma segwita minn spazju, bħal f’`no error found`), `[error]`,
+   kullimkien fit-test jitneħħewlu dawk is-sekwenzi (escape oħra, bħal `ESC[?25l` jew sekwenza
+   OSC tat-titlu tat-tieqa, jinżammu) u jżomm l-aħħar 50 linja tiegħu, filwaqt li linji ripetuti
+   konsekuttivi jingħaqdu. Peress li dan il-kontroll isir qabel `json` u `errorMessage`,
+   output JSON jew ta' żball li fih tali `$` qatt ma jasal għalihom waqt li `shellOutput` ikun mixgħul.
+4. **`json`**: payload JSON ta' aktar minn 2,000 karattru li jibda b'`{` jew `[` (wara spazju vojt
+   fakultattiv) u li jiġi analizzat jiġi miġbur fil-qosor: array b'aktar minn 7 oġġetti jżomm
+   l-ewwel 5 u l-aħħar 2 oġġetti tiegħu u l-għadd totali tiegħu, filwaqt li oġġett iżomm l-ewwel 20
+   ċavetta tiegħu, u kull valur ta' oġġett jew array imbejjet jiġi sostitwit b'placeholder
+   `{…N keys}` (għal array, N huwa t-tul tiegħu) u markatur `_remaining_<N>_keys` li jgħodd iċ-ċwievet
+   imneħħija wara l-ewwel 20. Il-valuri skalari jiġu kkupjati sħaħ, għalhekk oġġett b'20 ċavetta
+   jew inqas mingħajr valuri mbejta jiġi biss ifformattjat mill-ġdid — wieħed minifikat jikseb
+   karattri u jibqa' ma jinbidilx.
+5. **`errorMessage`**: output li fih, kullimkien u bi kwalunkwe kombinazzjoni ta' ittri, `error:`,
+   `error ` (il-kelma segwita minn spazju, bħal f'`no error found`), `[error]`,
    `exception:`, `exception `, `[exception]` jew `traceback` iżomm l-ewwel linja tiegħu,
-   l-10 linji ta’ wara u l-aħħar 3, b’marker `… [N frames elided] …` minflok il-
-   linji ta’ bejniethom. Il-marker jidher biss meta aktar minn 13-il linja jsegwu l-ewwel
-   linja, għalhekk output ta’ żball ta’ 14-il linja jew inqas ma jitqassarx (bi 12 jew 13-il linja l-
-   aħħar 3 jirrepetu linji li diġà nżammu).
+   l-10 linji ta' wara u l-aħħar 3, b'markatur `… [N frames elided] …` f'post il-linji ta' bejniethom.
+   Il-markatur jidher biss meta jkun hemm aktar minn 13-il linja wara l-ewwel linja, għalhekk output
+   ta' żball b'14-il linja jew inqas ma jitqassarx (bi 12 jew 13-il linja l-aħħar 3 linji diġà miżmuma
+   jerġgħu jidhru).
 
-Wara li strateġija taqbel, anki jekk ma tiffranka xejn, l-istrateġiji ta’ wara ma jiġux
-ippruvati. Meta l-istrateġija li taqbel ma tiffranka l-ebda token stmat (it-tul ÷ 4, arrotondat ’il fuq) —
-pereżempju fajl li jixbah kodiċi ta’ 25 linja jew inqas, jew array JSON ta’ aktar minn 2,000
-karattru b’7 elementi jew inqas — il-magna aggressiva żżomm ir-riżultat oriġinali tal-għodda:
-iż-żewġ min isejħilha (`compressAggressive()` u `compressAnthropicToolResultBlock()`)
+Wara li taqbel strateġija, anki waħda li ma tiffranka xejn, l-istrateġiji ta' wara ma jiġux ippruvati.
+Meta l-istrateġija li taqbel ma tiffranka l-ebda token stmat (tul ÷ 4, imqarreb 'il fuq) —
+pereżempju fajl li jidher qisu kodiċi b'25 linja jew inqas, jew array JSON ta' aktar minn 2,000
+karattru b'7 oġġetti jew inqas — il-magna aggressiva żżomm ir-riżultat oriġinali tal-għodda:
+iż-żewġ callers (`compressAggressive()` u `compressAnthropicToolResultBlock()`)
 iżommu l-oriġinal meta `saved` ikun 0 jew inqas, filwaqt li `compressToolResult()` innifsu xorta
-jirritorna l-output ta’ dik l-istrateġija. Il-pass tar-riżultat tal-għodda mhuwiex id-deċiżjoni finali:
-is-summarizzatur fallback tal-magna xorta jista’ jqassar messaġġ `tool` jew `function` itwal
-minn 8,192 karattru (`maxTokensPerMessage`, 2,048, immultiplikat b’4).
+jirritorna l-output ta' dik l-istrateġija. Il-pass tar-riżultat tal-għodda mhuwiex l-aħħar kelma:
+is-summarizer ta' fallback tal-magna xorta jista' jqassar messaġġ `tool` jew `function` itwal minn
+8,192 karattru (`maxTokensPerMessage`, 2,048, immultiplikat b'4).
 
-#### Meta tużaha
+#### Meta tużah
 
-Il-kompressjoni tar-riżultati tal-għodod hija l-ewwel pass tal-magna aggressiva (`compressAggressive()` f’
-`open-sse/services/compression/aggressive.ts`), għalhekk titħaddem fil-modalità Aggressive u fi
-pass `aggressive` ta’ pipeline f’munzell. Tikkompressa messaġġi `tool` u `function`
-fil-format ta’ OpenAI u t-test ġewwa blokki `tool_result` ta’ Anthropic. Kull strateġija għandha
-l-iswiċċ tagħha taħt `aggressive.toolStrategies`, kollha attivati awtomatikament. Fid-dashboard, l-
-iswiċċijiet jinsabu fil-veduta **Advanced** tal-paġna Caveman meta l-kompressjoni tkun attivata u l-
-modalità predefinita tkun Aggressive.
+Il-kompressjoni tar-riżultati tal-għodod hija l-pass 1 tal-magna aggressiva (`compressAggressive()` f'`open-sse/services/compression/aggressive.ts`), għalhekk taħdem fil-modalità Aggressive u f'pass `aggressive` ta' pipeline b'saffi. Tikkompressa messaġġi OpenAI-shape `tool` u `function` u t-test ġewwa blokok Anthropic `tool_result`. Kull strateġija għandha swiċċ tagħha taħt `aggressive.toolStrategies`, kollha attivati b'mod awtomatiku. Fid-dashboard, is-swiċċijiet jinsabu fil-paġna Caveman, fil-veduta **Advanced**, waqt li l-kompressjoni tkun mixgħula u l-modalità awtomatika tkun Aggressive.
 
-### Pipeline f’Munzell
+### Pipeline b'Saffi
 
-Il-modalità f’munzell tħaddem **diversi magni f’sekwenza** — normalment RTK l-ewwel
-(iffrankar ta’ 60-90% fuq l-output tal-għodod), imbagħad Caveman fuq it-test li jifdal (~46% ta’
-ffrankar fuq l-input). Meta jiġu kkombinati, dan jagħti l-**firxa eliġibbli ta’ 78-95%** (ara l-Kalkolu tal-Iffrankar
-Upstream hawn fuq): `1 - (1 - 0.60..0.90) × (1 - 0.46)` jagħti medja ta’ ≈89%.
+Il-modalità b'saffi tħaddem **magni multipli f'sekwenza** — normalment RTK l-ewwel
+(60-90% iffrankar fuq l-output tal-għodod), imbagħad Caveman fuq it-test li jifdal (madwar 46%
+iffrankar tal-input). Flimkien, dan jagħti **firxa eliġibbli ta' 78-95%** (ara l-Matematika tal-Iffrankar Upstream
+hawn fuq): `1 - (1 - 0.60..0.90) × (1 - 0.46)` tagħti medja ta' ≈89%.
 
 #### Kif taħdem
 
 ```
-Input (1000 token)
-  → RTK (filtru konxju mill-kmandi) → 200 token
-    → Caveman (tneħħija tal-mili) → 108 token
-  → Output (108 token, ~89% iffrankar)
+Input (1000 tokens)
+  → RTK (filtru konxju mill-kmandi) → 200 tokens
+    → Caveman (tneħħija tal-mili) → 108 tokens
+  → Output (108 tokens, ~89% iffrankar)
 ```
 
-#### Meta tużaha
+#### Meta tużah
 
-Uża l-modalità f’munzell għal:
+Uża l-modalità b'saffi għal:
 
-- Flussi tax-xogħol li jużaw ħafna għodod (kodifikazzjoni aġentika, riċerka)
-- Ipproċessar f’lottijiet sensittiv għall-ispejjeż
-- Meta teħtieġ l-akbar iffrankar possibbli ta’ tokens
+- Flussi tax-xogħol tqal fl-għodod (kodifikazzjoni aġentika, riċerka)
+- Ipproċessar ta' lottijiet sensittiv għall-ispiża
+- Meta teħtieġ l-akbar iffrankar possibbli fit-tokens
 
-Il-pipelines f’munzell jiġu kkonfigurati permezz tas-setting globali tal-kompressjoni `stackedPipeline`,
-jew permezz ta’ combo tal-kompressjoni msemmija assenjata lil combo tar-routing (ara
-l-Override għal Kull Combo hawn fuq) — mhux permezz ta’ `modePack` ta’ auto-combo (dak il-field
-jerġa’ jwieżen biss l-għażla tal-mudell tal-auto-combo, u `stacked` mhuwiex isem validu ta’ pack).
+Pipelines b'saffi jiġu kkonfigurati permezz tas-setting globali tal-kompressjoni `stackedPipeline`,
+jew permezz ta' kombinazzjoni ta' kompressjoni msemmija assenjata lil kombinazzjoni ta' routing (ara
+Per-Combo Override hawn fuq) — mhux permezz ta' `modePack` ta' kombinazzjoni awtomatika (dak il-qasam
+jerġa' jiżen biss l-għażla tal-mudell tal-kombinazzjoni awtomatika, u `stacked` mhuwiex isem validu ta' pack).
 
 ---
 

@@ -4,21 +4,15 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Legutóbb frissítve:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-Az OmniRoute három alagút-háttérrendszeren keresztül teheti elérhetővé a helyi
-kiszolgálóját (`http://localhost:20128`) a nyilvános interneten. Ez a következőkhöz
-hasznos:
+OmniRoute a helyi szerverét (`http://localhost:20128`) három alagút-háttérrendszeren keresztül teszi elérhetővé a nyilvános internet számára. Ez hasznos:
 
-- Olyan felhőszolgáltatók OAuth-visszahívásaihoz (Antigravity, Gemini, Cursor),
-  amelyeknek nyilvánosan elérhető átirányítási URL-re van szükségük.
-- A helyi példány megosztásához a csapattársakkal virtuális gép üzembe helyezése nélkül.
-- Mobilos, távoli vagy hálózatok közötti teszteléshez.
+- OAuth visszahívások felhőszolgáltatóktól (Antigravity, Gemini, Cursor), amelyeknek nyilvánosan elérhető URL átirányításra van szükségük.
+- A helyi példány megosztása csapattársaival VM telepítése nélkül.
+- Mobil, távoli vagy hálózatokon átívelő tesztelés.
 
-Mindhárom háttérrendszer folyamaton belül kezelhető — az OmniRoute az irányítópultról
-vagy a REST API-n keresztül indítja el és állítja le az alapul szolgáló bináris
-állományt vagy SDK-t. Nincs szükség fordított proxy vagy systemd beállítására.
+Mindhárom hátteret a folyamaton belül kezelik: — OmniRoute starts/stops az alapul szolgáló bináris vagy SDK az irányítópultról vagy REST API. Nincs szükség fordított proxyra vagy rendszerbeállításra.
 
 ## A háttérrendszerek áttekintése
 

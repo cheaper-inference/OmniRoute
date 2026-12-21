@@ -4,21 +4,15 @@
 
 ---
 
-> **အမှန်တရား၏ မူရင်းရင်းမြစ်:** `src/lib/cloudAgent/` နှင့် `src/app/api/v1/agents/tasks/`
-> **နောက်ဆုံးမွမ်းမံသည့်ရက်:** 2026-06-28 — v3.8.40 (frontmatter အသစ်ပြန်လည်ပြင်ဆင်မှု; cursor-cloud အပါအဝင် agent 4 ခု)
+> **အမှန်တရားအရင်းအမြစ်-** `src/lib/cloudAgent/` နှင့် `src/app/api/v1/agents/tasks/`
 
-OmniRoute သည် third-party cloud တွင် host လုပ်ထားသော coding agent များ (Codex Cloud, Cursor၊
-Devin၊ Jules) ကို အချိန်ကြာမြင့်စွာ လုပ်ဆောင်သည့် task များအဖြစ် စီမံညှိနှိုင်းပေးသည်။ Agent တစ်ခုစီကို တစ်ပြေးညီ interface နောက်ကွယ်တွင် ထုပ်ပိုးထားသောကြောင့်
-client များသည် provider အလိုက် ကွဲပြားသော API များကို ကိုင်တွယ်စရာမလိုဘဲ prompt + repo URL ကို ပေးပို့ပြီး ရလဒ်များကို လက်ခံရရှိနိုင်သည်။
+OmniRoute သည် ပြင်ပအဖွဲ့အစည်း cloud-hosted coding အေးဂျင့်များ (Codex Cloud၊ Cursor, Devin, Jules) ကို ကာလရှည်ကြာ လုပ်ဆောင်နေသော အလုပ်များအဖြစ် စီစဉ်ဆောင်ရွက်ပေးပါသည်။ အေးဂျင့်တစ်ခုစီကို ယူနီဖောင်းအင်တာဖေ့စ်နောက်တွင် ရစ်ပတ်ထားသောကြောင့် သုံးစွဲသူများသည် + repo URL ကို အမှာစာပေးပို့နိုင်ပြီး ဝန်ဆောင်မှုပေးသူ-သတ်သတ်မှတ်မှတ် APIs နှင့် မဆက်ဆံဘဲ ရလဒ်များကို ရယူနိုင်သည်။
 
-Cloud Agent task တစ်ခုသည် ပုံမှန် chat completion **မဟုတ်ပါ**။ ၎င်းသည် မိနစ်ပိုင်းမှ နာရီပိုင်းအထိ ကြာမြင့်နိုင်သော၊
-artifact အဖြစ် Pull Request တစ်ခုကို ထုတ်လုပ်နိုင်သော၊ နောက်ဆက်တွဲ message များနှင့်
-(provider အချို့တွင်) plan အတည်ပြုမှု gate များကို ပံ့ပိုးပေးသော တာရှည်ခံ အဆင့်များစွာပါဝင်သည့်
-အလုပ်ယူနစ်တစ်ခုဖြစ်သည်။
+Cloud Agent အလုပ်တစ်ခုဖြစ်သည်။** မဟုတ်ဘူး** ပုံမှန် chat ပြီးမြောက်ခြင်း။ ၎င်းသည် တာရှည်ခံပြီး နာရီပေါင်းများစွာ ကြာနိုင်သည့် တာရှည်ခံ အဆင့်ပေါင်းများစွာ လုပ်ဆောင်နိုင်သော ယူနစ်တစ်ခုဖြစ်ပြီး ၎င်း၏ အတုအယောင်အဖြစ် Pull Request ကို ထုတ်လုပ်နိုင်ပြီး နောက်ဆက်တွဲ မက်ဆေ့ချ်များကို ပံ့ပိုးပေးကာ (အချို့သော ဝန်ဆောင်မှုပေးသူအချို့တွင်) အစီအစဉ်အတည်ပြုချက်ဂိတ်များဖြစ်သည်။
 
-![Cloud Agent task ၏ lifecycle](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> မူရင်းရင်းမြစ်: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> အရင်းအမြစ်: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## ပံ့ပိုးထားသော Agent များ
 
@@ -66,9 +60,9 @@ Sync သည် **lazy** ဖြစ်သည်။ `GET /tasks/[id]` တောင�
 အသစ်ပြန်လည်ရယူသည်။ နောက်ခံ poller မရှိပါ။ နောက်ဆုံးအခြေအနေကို လိုအပ်သော Dashboard များသည် GET
 endpoint ကို သင့်လျော်သော အချိန်အပိုင်းအခြားဖြင့် poll လုပ်သင့်သည်။
 
-## `CloudAgentBase` အင်တာဖေ့စ်
+## `CloudAgentBase` Interface
 
-ရင်းမြစ်: `src/lib/cloudAgent/baseAgent.ts`
+အရင်းအမြစ်: `src/lib/cloudAgent/baseAgent.ts`
 
 ```typescript
 export interface AgentCredentials {
@@ -110,15 +104,15 @@ export abstract class CloudAgentBase {
     c: AgentCredentials
   ): Promise<{ name: string; url: string; branch?: string }[]>;
 
-  protected mapStatus(raw: string): CloudAgentStatus; // upstream string ကို heuristic နည်းဖြင့် enum သို့ ပြောင်းလဲခြင်း
+  protected mapStatus(raw: string): CloudAgentStatus; // heuristic upstream-string → enum
   protected generateTaskId(): string; // `task_<ts>_<rand>`
   protected generateActivityId(): string; // `act_<ts>_<rand>`
 }
 ```
 
-`CodexCloudAgent.approvePlan` သည် ရည်ရွယ်ချက်ရှိရှိ error ပစ်ပါသည် — Codex Cloud သည် အစီအစဉ်ကို အလိုအလျောက် ရေးဆွဲပြီး အတည်ပြုမှုဂိတ် မရှိပါ။ `CodexCloudAgent.listSources` သည် `[]` ကို ပြန်ပေးပါသည်။
+`CodexCloudAgent.approvePlan` — Codex Cloud အော်တိုအစီအစဉ်များကို ရည်ရွယ်ချက်ရှိရှိ ပစ်ချပြီး ခွင့်ပြုချက်ဂိတ်မရှိပါ။ `CodexCloudAgent.listSources` `[]` ပြန်ပေးသည်။
 
-`CursorCloudAgent` သည် **အသုံးပြုသူ သို့မဟုတ် service-account API key** ဖြင့် Cursor ၏ တရားဝင် REST API (`api.cursor.com/v0`) မှတစ်ဆင့် ၎င်း၏ Background / Cloud Agents များကို ထိန်းချုပ်ပါသည် — ၎င်းသည် အသုံးပြုခွင့်ပိတ်ပင်ခံရနိုင်ခြေဆိုင်ရာ သတိပေးချက်ပါရှိသော Cursor IDE ၏ OAuth session (provider `cursor`) ကို ပြန်လည်အသုံးပြုခြင်းထက် ပိုမိုလုံခြုံသော first-party အခြားရွေးချယ်စရာ ဖြစ်ပါသည်။ ၎င်းသည် ရိုးရှင်းသော REST adapter တစ်ခုဖြစ်ပြီး `@cursor/sdk` native dependency မရှိပါ။ `approvePlan` သည် error ပစ်ပါသည် (Cursor agent များသည် အလိုအလျောက် လုပ်ဆောင်ကြသည်)၊ `listSources` သည် key ဖြင့် ဝင်ရောက်နိုင်သော repository များကို စာရင်းပြုစုပါသည်။ Cursor သည် UPPERCASE status enum များ (`CREATING`/`RUNNING`/`FINISHED`/`ERROR`) ကို ပြန်ပေးပြီး ၎င်းတို့ကို မျှဝေသုံးထားသော `CloudAgentStatus` သို့ တိကျစွာ map လုပ်ထားပါသည်။ API version/path ကို code ပြောင်းလဲစရာမလိုဘဲ ပြင်ဆင်နိုင်ရန် credential တစ်ခုချင်းအလိုက် `baseUrl` ကို override လုပ်နိုင်ပါသည်။
+`CursorCloudAgent` ၎င်း၏တရားဝင် REST API (`api.cursor.com/v0`) မှတဆင့် Cursor၏ နောက်ခံ / Cloud အေးဂျင့်များကို မောင်းနှင်သည်** အသုံးပြုသူ သို့မဟုတ် ဝန်ဆောင်မှုအကောင့် API သော့** — Cursor IDE၏ OAuth စက်ရှင်ကို ပြန်လည်အသုံးပြုရန် ပိုမိုဘေးကင်းသော၊ ပထမပါတီမှ အစားထိုးသည့်နည်းလမ်း (ပံ့ပိုးပေးသူ `cursor`၊ တားမြစ်အန္တရာယ် သတိပေးချက်ပါရှိသော)။ ၎င်းသည် ရိုးရိုး REST adapter ( `@cursor/sdk` ဇာတိ မှီခိုမှု မရှိပါ)။ `approvePlan` throws (Cursor အေးဂျင့်များသည် အလိုအလျောက်လုပ်ဆောင်သည် ); `listSources` သော့ဖြင့်ရောက်ရှိနိုင်သော သိုလှောင်မှုများကို စာရင်းပြုစုသည်။ Cursor UPPERCASE status enums (`CREATING`/`RUNNING`/`FINISHED`/`ERROR`) ကို ပြန်ပေးသည် ၊ မျှဝေထားသော `CloudAgentStatus` တွင် အတိအလင်း ပုံဖော်ထားသည်။ `baseUrl` သည် အထောက်အထားတစ်ခုလျှင် ကျော်လွန်၍ မရသောကြောင့် API version/path ကုဒ်ပြောင်းခြင်းမရှိဘဲ ပြင်နိုင်သည်။
 
 ## Domain အမျိုးအစားများ
 

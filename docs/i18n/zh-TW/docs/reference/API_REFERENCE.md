@@ -65,33 +65,38 @@ Content-Type: application/json
 }
 ```
 
+當模型解析回報未知模型時，OmniRoute 會在聯絡上游提供者之前，回傳 HTTP `404`，並將
+`error.code` 設為 `model_not_found`。
+這同樣適用於 `/v1/messages` 和 `/v1/responses`。
+
 ### 自訂標頭
 
-| Header                   | Direction | Description                                                                                                                                                   |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Request   | 設為 `true` 以略過快取                                                                                                                                        |
-| `x-omniroute-no-memory`  | Request   | 設為 `true` 以略過此請求的記憶 + 技能注入（與 no-cache 相同；避免每次呼叫的權杖／成本額外負擔）                                                               |
-| `X-OmniRoute-Progress`   | Request   | 設為 `true` 以啟用進度事件                                                                                                                                    |
-| `X-Session-Id`           | Request   | 用於外部工作階段親和性的黏著工作階段金鑰                                                                                                                      |
-| `x_session_id`           | Request   | 也接受底線變體（直接 HTTP）                                                                                                                                   |
-| `X-OmniRoute-Session-Id` | Request   | 呼叫端提供的工作階段／對話標籤（也會饋送至記憶體）。提供時，會原樣持久化至 `call_logs.session_tag`，用於每個工作階段的成本歸屬（#8249）— 未提供時絕不自動產生 |
-| `Idempotency-Key`        | Request   | 去重金鑰（5 秒視窗）                                                                                                                                          |
-| `X-Request-Id`           | Request   | 替代去重金鑰                                                                                                                                                  |
-| `x-omniroute-connection` | Request   | 依其 ID 將單一模型請求固定至一個提供者連線（帳戶）— 請參閱[每個請求的帳戶固定](#account-pinning-per-request)                                                  |
-| `X-OmniRoute-Cache`      | Response  | `HIT` 或 `MISS`（非串流）                                                                                                                                     |
-| `X-OmniRoute-Idempotent` | Response  | 若已去重則為 `true`                                                                                                                                           |
-| `X-OmniRoute-Progress`   | Response  | 若已啟用進度追蹤則為 `enabled`                                                                                                                                |
-| `X-OmniRoute-Session-Id` | Response  | OmniRoute 使用的有效工作階段 ID                                                                                                                               |
-| `X-OmniRoute-Request-Id` | Response  | 請求關聯 ID（若已知）                                                                                                                                         |
-| `X-OmniRoute-Version`    | Response  | OmniRoute 建置版本（始終存在）                                                                                                                                |
-| `X-OmniRoute-Cost-Saved` | Response  | 快取在命中時避免的美元成本（僅限快取命中）                                                                                                                    |
-| `X-OmniRoute-Decision`   | Response  | 路由追蹤：`strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` 是組合策略；對於非組合請求則為 `single`）— 完成回應中始終存在                         |
+| Header                   | Direction | Description                                                                                                                                                                                                                                                                         |
+| ------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | 請求      | 設為 `true` 以略過快取                                                                                                                                                                                                                                                              |
+| `x-omniroute-no-memory`  | 請求      | 設為 `true` 以略過此請求的記憶體 + 技能注入（鏡像 no-cache；避免每次呼叫的權杖／成本額外負擔）                                                                                                                                                                                      |
+| `x-omniroute-no-log`     | 請求      | 設為 `true` 以在此推論請求的呼叫記錄中省略請求／回應承載內容（所有聊天系列路由：Chat Completions、Responses、Messages、Completions、Gemini）。仍會記錄時間戳記、模型、狀態、持續時間與權杖計數。與 `x-omniroute-no-memory` 和 `x-omniroute-no-cache` 結合使用即可完全選擇不提供內容 |
+| `X-OmniRoute-Progress`   | 請求      | 設為 `true` 以取得進度事件                                                                                                                                                                                                                                                          |
+| `X-Session-Id`           | 請求      | 用於外部工作階段親和性的黏性工作階段金鑰                                                                                                                                                                                                                                            |
+| `x_session_id`           | 請求      | 也接受底線變體（直接 HTTP）                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | 請求      | 呼叫端提供的工作階段／對話標籤（也會饋送至記憶體）。存在時，會原樣持續儲存至 `call_logs.session_tag`，以進行每個工作階段的成本歸因（#8249）——不存在時絕不自行產生                                                                                                                   |
+| `Idempotency-Key`        | 請求      | 去重金鑰（5 秒視窗）                                                                                                                                                                                                                                                                |
+| `X-Request-Id`           | 請求      | 替代去重金鑰                                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | 請求      | 依提供者連線（帳戶）的 ID，將單一模型請求固定至該連線——請參閱[每個請求的帳戶固定](#account-pinning-per-request)                                                                                                                                                                     |
+| `X-OmniRoute-Cache`      | 回應      | 非串流時為 `HIT` 或 `MISS`                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Idempotent` | 回應      | 若已去重則為 `true`                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Progress`   | 回應      | 啟用進度追蹤時為 `enabled`                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | Response  | OmniRoute 使用的有效工作階段 ID                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Request-Id` | Response  | 請求關聯 ID（如果已知）                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Version`    | Response  | OmniRoute 建置版本（一定存在）                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Cost-Saved` | Response  | HIT 時快取所避免的 USD 成本（僅限快取命中）                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Decision`   | Response  | 路由追蹤：`strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` 是組合策略；對於非組合請求則為 `single`）—完成回應中一定存在                                                                                                                                                |
 
-> Nginx 注意事項：如果依賴底線標頭（例如 `x_session_id`），請啟用 `underscores_in_headers on;`。
+> Nginx 注意事項：如果您依賴底線標頭（例如 `x_session_id`），請啟用 `underscores_in_headers on;`。
 
 #### 每個請求的帳戶固定
 
-當提供者有多個連線（帳戶或金鑰）時，OmniRoute 通常會透過其帳戶選擇策略來選取其中一個。請求也可以改用 `x-omniroute-connection` 標頭固定至特定連線：
+當提供者有多個連線（帳戶或金鑰）時，OmniRoute 通常會透過其帳戶選取策略來選擇其中一個。請求也可以改用 `x-omniroute-connection` 標頭固定至特定連線：
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,16 +106,14 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **在哪裡尋找 id。** 在儀表板中開啟提供者頁面
-  （**Dashboard → Providers → <provider>**），然後點擊連線列上的 `xxxxxxxx…` id 晶片 — 系統會複製完整的連線 id。
-- **哪些請求會遵循它。** `/v1/chat/completions`、`/v1/messages` 和
-  `/v1/responses` 上的單一模型請求（`provider/model`）。組合請求會忽略此標頭：請透過每個組合步驟自己的連線，為該步驟固定指定帳戶。
-- **固定指定是嚴格限制，而非偏好設定。** 系統只會使用固定的連線。請求內部發生失敗時，會記錄該帳戶的冷卻狀態，但**不會**切換至同一提供者的其他帳戶。
-- **冷卻和配額會解除固定指定。** 當固定的連線正在冷卻、配額已耗盡，或遭配額政策封鎖時，後續請求會改用提供者的其他連線，行為與未固定指定的流量完全相同。
-- **未知或已停用的 id 會導致失敗。** 不在提供者有效連線池中的 id（已刪除、已停用，或屬於其他提供者）會使請求沒有可用帳戶，因此請求會失敗，而不是默默地改路由至其他位置。
+- **在哪裡找到 ID。** 在儀表板中開啟提供者頁面
+  （**Dashboard → Providers → <provider>**），然後點擊連線資料列上的 `xxxxxxxx…` ID 標籤 — 系統會複製完整的連線 ID。
+- **哪些請求會採用它。** `/v1/chat/completions`、`/v1/messages` 和 `/v1/responses` 上的單一模型請求（`provider/model`）。組合請求會忽略此標頭：請改為透過每個組合步驟本身的連線來固定帳戶。
+- **此固定是嚴格指定，而非偏好設定。** 系統只會使用固定的連線。如果請求內部發生失敗，系統會記錄該帳戶的冷卻狀態，但**不會**輪換至同一提供者的其他帳戶。
+- **冷卻與配額會解除固定。** 當固定的連線正在冷卻、配額已耗盡，或受到配額政策封鎖時，後續請求會回退至提供者的其他連線，其行為與未固定的流量完全相同。
+- **未知或已停用的 ID 會導致失敗。** 不在提供者有效集區中的 ID（已刪除、已停用或屬於其他提供者）不會留下任何符合資格的帳戶，因此請求會失敗，而不是悄悄地改用其他路由。
 
-Claude Code 會透過 `ANTHROPIC_CUSTOM_HEADERS` 傳送自訂標頭。請將它放在
-`~/.claude/settings.json` 的 `env` 區塊中，或放在專案層級的 `.claude/settings.json` 中，以便為每個專案固定指定不同的帳戶：
+Claude Code 會透過 `ANTHROPIC_CUSTOM_HEADERS` 傳送自訂標頭。請將其放入 `~/.claude/settings.json` 的 `env` 區塊中，或放入專案層級的 `.claude/settings.json`，以便為每個專案固定不同的帳戶：
 
 ```jsonc
 {
@@ -123,11 +126,11 @@ Claude Code 會透過 `ANTHROPIC_CUSTOM_HEADERS` 傳送自訂標頭。請將它�
 ```
 
 來源：`src/sse/handlers/chat.ts`（讀取標頭）、`src/sse/services/auth.ts` 和
-`src/sse/services/sessionAffinityPin.ts`（固定指定的解除與從連線池中缺失的檢查）。
+`src/sse/services/sessionAffinityPin.ts`（固定解除與集區缺少檢查）。
 
-> **成本遙測標頭：** 非串流成功回應也會攜帶 `X-OmniRoute-*` 成本遙測集合 — `X-OmniRoute-Response-Cost`（USD，固定 10 位小數；免費／未定價時為 `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit` 和 `X-OmniRoute-Fallback-Attempts`（僅在大於 0 時提供），以及 `X-OmniRoute-Request-Id` 和 `X-OmniRoute-Version`。這些標頭會由聊天完成、`/v1/responses`、`/v1/messages` **以及媒體端點**提供 — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations` 和 `/v1/moderations`（成本一律為 `0`）。媒體成本會在定價可用時依各種模態計算（每張影像、每秒、每個字元、每個搜尋單位），否則為 `0`（失敗開放）。
+> **成本遙測標頭：** 非串流成功回應也會包含 `X-OmniRoute-*` 成本遙測集合 — `X-OmniRoute-Response-Cost`（USD，固定 10 位小數；免費／未定價時為 `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit` 和 `X-OmniRoute-Fallback-Attempts`（僅在 > 0 時提供），以及 `X-OmniRoute-Request-Id` 和 `X-OmniRoute-Version`。這些標頭會由聊天完成、`/v1/responses`、`/v1/messages`，**以及媒體端點** — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations` 和 `/v1/moderations`（成本一律為 `0`）— 發出。媒體成本會依模態計算（每張影像、每秒、每個字元、每個搜尋單位）；如果沒有定價資料，則為 `0`（容錯開放）。
 
-> **快取命中成本語意：** 在語意快取命中（`X-OmniRoute-Cache-Hit: true`）時，不會發出上游呼叫，因此 `X-OmniRoute-Response-Cost` 為 `0.0000000000`（提供此次命中的**增量**成本）。原始／原本可能產生的成本會另外記錄在 `X-OmniRoute-Cost-Saved` 中。計費消費者應加總 `X-OmniRoute-Response-Cost`（命中不產生成本）；快取分析則可以彙總 `X-OmniRoute-Cost-Saved`。
+> **快取命中成本語義：** 在語義快取 HIT（`X-OmniRoute-Cache-Hit: true`）時，不會呼叫上游，因此 `X-OmniRoute-Response-Cost` 為 `0.0000000000`（提供命中結果的**增量**成本）。原始／原本會產生的成本會另外回報於 `X-OmniRoute-Cost-Saved`。計費消費者應加總 `X-OmniRoute-Response-Cost`（命中不產生成本）；快取分析則可以彙總 `X-OmniRoute-Cost-Saved`。
 
 ## 專屬受管理工作階段租約
 
@@ -339,7 +342,7 @@ GET /v1/embeddings
 
 ---
 
-## 影像生成
+## 圖片生成
 
 ```bash
 POST /v1/images/generations
@@ -355,38 +358,49 @@ Content-Type: application/json
 
 可用的提供者包括 OpenAI（GPT Image 2）、xAI（Grok Image）、Together AI（FLUX）、Fireworks AI、Nebius（FLUX）、Hyperbolic、NanoBanana、**OpenRouter**、**ZenMux**、SD WebUI（本機）、ComfyUI（本機）。
 
-`n` 會在 `data[]` 中傳回 `n` 張影像。上游 API 每次呼叫只傳回一張影像的提供者
+`n` 會在 `data[]` 中返回 `n` 張圖片。其上游 API 每次呼叫返回一張圖片的提供者
 （Black Forest Labs、Stability AI、Leonardo、Ideogram、Haiper、Hyperbolic、Magnific/Freepik、
 NVIDIA NIM、Cloudflare Workers AI）會分別進行 `n` 次上游呼叫，同時最多執行 4 次。固定的
-`seed` 會依呼叫索引偏移（`seed`、`seed + 1`、…），因此影像會有所不同，但仍可重現。
-`n` 的上限為 10。如果任何一次呼叫失敗，整個請求就會失敗。扇出格式清單位於
+`seed` 會依呼叫索引遞增（`seed`、`seed + 1`、……），因此圖片會有所不同，但仍可重現。
+`n` 的上限為 10。任何一次呼叫失敗時，整個請求都會失敗。扇出格式清單位於
 `open-sse/handlers/imageGeneration/fanOut.ts` 中的 `SINGLE_IMAGE_FANOUT_FORMATS`。
 
-ZenMux 會重複使用現有的 API 金鑰連線，並接受 `zenmux/` 或 `zm/` 前綴：
+Codex GPT Image 模型（`codex/gpt-image-*`）只返回 PNG：即使要求 `jpeg` 或 `webp`，上游仍會以
+PNG 位元組返回 `200`。若使用任何其他 `output_format`
+（`webp`、`jpeg`……）的請求會返回 HTTP 400，而不會遭到靜默忽略；請省略此參數或傳送
+`png`。`output_compression` 不會被轉送。
+
+ZenMux 會重用現有的 API 金鑰連線，並接受 `zenmux/` 或 `zm/` 前綴：
 
 - `zenmux/openai/gpt-image-2` 使用 ZenMux 的 OpenAI Images API。選項包括 `size`、
   `quality`、`n`、`output_format`、`output_compression`、`background` 和 `response_format`。
-- 其他發布者（例如 `zm/meta/muse-image-1.0`）使用 ZenMux 的 Vertex AI `:predict`
-  端點。`n` 對應至 `sampleCount`，`aspect_ratio` 對應至 `aspectRatio`，而 `image_size`
-  （`1K`、`2K`、`4K`）對應至 `sampleImageSize`。像素 `size` 僅提供外觀比例，
-  不保證像素尺寸。支援的比例、解析度和數量會因模型而異。
+- 其他發行者，例如 `zm/meta/muse-image-1.0`，會使用 ZenMux 的 Vertex AI `:predict`
+  端點。`n` 對應至 `sampleCount`，`aspect_ratio` 對應至 `aspectRatio`，而
+  `image_size`（`1K`、`2K`、`4K`）對應至 `sampleImageSize`。像素尺寸 `size` 只會提供
+  長寬比，不保證像素尺寸。支援的比例、解析度和數量會因模型而異。
 - `zm/inclusionai/ming-image-0.1-design` 會自行選擇尺寸。請省略 `size`、
-  `aspect_ratio` 和 `image_size`；明確指定這些值會傳回 HTTP 400。透過
+  `aspect_ratio` 和 `image_size`；明確指定這些值會返回 HTTP 400。使用
   `output_format` 可要求 PNG、JPEG 和 WebP。
 
-此整合支援文字轉影像生成，不支援參考影像編輯。Vertex 輸出會正規化為
-`data[].b64_json`；`response_format: "url"` 會傳回上游 HTTPS URL，或在只有影像位元組
-可用時傳回 base64 資料 URL。空的／經篩選的輸出會傳回錯誤，而不是空白的成功回應。
-模型存取權取決於 ZenMux 帳戶。請參閱 [ZenMux 的 Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) 和
-[OpenAI 影像 API](https://docs.zenmux.ai/api/openai/generate-an-image)。
+此整合支援文字轉圖片生成，不支援參考圖片編輯。Vertex 輸出會標準化為 `data[].b64_json`；
+`response_format: "url"` 會返回上游 HTTPS URL，若只有圖片位元組可用，則返回 base64 資料 URL。
+空白或遭篩選的輸出會返回錯誤，而不是空白成功回應。模型存取權取決於 ZenMux 帳戶。
+請參閱 [ZenMux 的 Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) 和
+[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image)。
 
-Microsoft 365 Copilot 登入連線會透過 Copilot 內建的影像工具提供
-`copilot-m365-web/m365-copilot-image`：每張影像進行一次 Copilot 回合（`n` 為 1–4），
-`size` 僅用於引導方向，影像會以內嵌方式傳回（`b64_json`，或在
-`response_format: "url"` 時傳回資料 URL）。請參閱 [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation)。
+Microsoft 365 Copilot 登入連線會透過 Copilot 的內建圖片工具提供
+`copilot-m365-web/m365-copilot-image`：每張圖片執行一次 Copilot 回合（`n` 為 1–4），
+`size` 僅控制方向，圖片會以內嵌方式返回（`b64_json`，或在
+`response_format: "url"` 時返回資料 URL）。請參閱 [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation)。
+
+Qoder PAT 連線會透過 Qoder 雲端代理程式提供 `qoder/imagegen`（`if/imagegen`），最多可提供
+3 張參考圖片，每張上限為 5 MiB。呼叫者的提示會作為指示傳遞給該代理程式，而代理程式會使用
+操作員的 Qoder PAT 執行。因此，任何 API 金鑰可存取此模型的人，都可能在操作員的 Qoder 帳戶上
+引導代理程式（提示注入）。僅向受信任的金鑰公開此功能：使用 `allowedConnections` 限制其他金鑰，
+使其無法存取 Qoder 連線。
 
 ```bash
-# 列出所有影像模型
+# 列出所有圖片模型
 GET /v1/images/generations
 ```
 
@@ -408,17 +422,17 @@ Content-Type: application/json
 }
 ```
 
-`model` 會透過 `provider/model` 前綴選取 OCR 提供者；單獨的模型 ID（例如
-`mistral-ocr-latest`）會解析至其已註冊的提供者，而省略 `model` 時預設使用
+`model` 透過 `provider/model` 前綴選取 OCR 提供者；不含前綴的模型 ID（例如
+`mistral-ocr-latest`）會解析為其已註冊的提供者，而省略 `model` 時預設使用
 Mistral（`mistral-ocr-latest`）。已註冊的提供者（`open-sse/config/ocrRegistry.ts`）：
 
-| 提供者 ID                     | 模型 ID              | `model` 值                                                    | 備註                                                                                    |
-| ----------------------------- | -------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest`（或單獨的 `mistral-ocr-latest`） | 同步——回應會直接從單次上游呼叫返回。                                                    |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                   | 非同步上游（`analyze` + 輪詢）——請參閱下文。                                            |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                       | 同步，透過 Vertex AI 的 `openapi/chat/completions` 合作夥伴端點——驗證／URL 請參閱下文。 |
+| 提供者 ID                     | 模型 ID                | `model` 值                                                        | 備註                                                                                                                                                                                     |
+| ----------------------------- | ---------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`   | `mistral/mistral-ocr-latest`（或不含前綴的 `mistral-ocr-latest`） | 同步 — 回應會直接從單次上游呼叫返回。                                                                                                                                                    |
+| `azure-document-intelligence` | `prebuilt-read`        | `azure-document-intelligence/prebuilt-read`                       | 非同步上游（`analyze` + 輪詢）— 請參閱下文。                                                                                                                                             |
+| `vertex-deepseek-ocr`         | 自行部署（無內建模型） | `vertex-deepseek-ocr/<your-deployed-model-id>`                    | 同步，透過您自己的 Vertex AI Model Garden DeepSeek-OCR 端點（`openapi/chat/completions` 形式）；Google 已於 2026-10-21 (#20423) 停用受管理的 `deepseek-ocr-maas`，因此該 ID 會返回 400。 |
 
-三個提供者都會以相同的 Mistral 結構回應：
+三個提供者都會以相同的 Mistral 格式主體回應：
 
 ```json
 {
@@ -431,23 +445,24 @@ Mistral（`mistral-ocr-latest`）。已註冊的提供者（`open-sse/config/ocr
 ### Azure Document Intelligence 輪詢流程
 
 Azure Document Intelligence 的 `analyze` API 是非同步的：初始請求會返回
-`Operation-Location` 標頭，而非本文，且必須輪詢結果。處理常式
+`Operation-Location` 標頭，而不是主體，因此必須輪詢結果。處理常式
 （`open-sse/handlers/ocr.ts`）每秒輪詢該 URL，最多嘗試 30 次；如果輪詢回應不是
-`ok` 或狀態為 `"failed"`，則會立即失敗（不會繼續輪詢）；如果在嘗試次數用盡後操作仍在執行，
-則返回 `504`。最終的 Azure 回應會先正規化為與 Mistral 相同的
-`pages`/`markdown` 結構，再返回給呼叫端，因此用戶端程式碼不需要針對提供者進行特殊處理。
+`ok`，或狀態為 `"failed"`，則會快速失敗（不再繼續輪詢）；如果在嘗試次數用盡後
+作業仍在執行，則返回 `504`。最終的 Azure 回應會先正規化為與 Mistral 使用的相同
+`pages`/`markdown` 格式，再返回給呼叫端，因此用戶端程式碼不需要針對提供者進行
+特殊處理。
 
 ### Vertex AI DeepSeek OCR 驗證與端點解析
 
-`vertex-deepseek-ocr` 會重複使用 OmniRoute 已支援的相同 Vertex AI 驗證機制來處理
-聊天／圖像流量（`open-sse/executors/vertex.ts`）：連線的 API 金鑰可以是服務帳戶 JSON
-憑證（透過 JWT bearer 流程交換為短期 OAuth 存取權杖），也可以是已簽發且直接使用的 OAuth
-存取權杖。上游端點 URL 是 Vertex 的一般
-`openapi/chat/completions` 合作夥伴端點，根據連線的專案和區域建立——明確指定的
-`providerSpecificData.project`／`providerSpecificData.region` 一律優先；否則會從服務帳戶
-JSON 的 `project_id` 推導專案，而區域預設為 `us-central1`。這兩種解析都發生在
-`open-sse/handlers/ocr.ts`（`resolveVertexOcrAccessToken`、`resolveVertexOcrBaseUrl`），
-並由 `src/app/api/v1/ocr/route.ts` 在分派至 `handleOcr` 前使用。
+`vertex-deepseek-ocr` 會重複使用 OmniRoute 已支援的相同 Vertex AI 驗證機制，以處理
+聊天/影像流量（`open-sse/executors/vertex.ts`）：連線的 API 金鑰可以是服務帳戶 JSON
+憑證（透過 JWT bearer 流程交換短期 OAuth 存取權杖），也可以是已簽發的 OAuth 存取權杖，
+並直接使用。上游端點 URL 是 Vertex 的通用 `openapi/chat/completions` 合作夥伴端點，
+根據連線的專案與區域建立 — 明確指定的
+`providerSpecificData.project`/`providerSpecificData.region` 永遠優先；否則會從服務帳戶
+JSON 的 `project_id` 衍生專案，而區域預設為 `us-central1`。這兩種解析都在
+`open-sse/handlers/ocr.ts`（`resolveVertexOcrAccessToken`、`resolveVertexOcrBaseUrl`）中
+進行，並由 `src/app/api/v1/ocr/route.ts` 在分派至 `handleOcr` 前使用。
 
 ---
 
@@ -683,33 +698,36 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 | POST | `/v1/embeddings`                          | OpenAI                           |
 | POST | `/v1/images/generations`                  | OpenAI Images                    |
 | POST | `/v1/images/edits`                        | OpenAI Images（編輯／修補）      |
-| POST | `/v1/videos/generations`                  | OpenAI 風格的影片生成            |
-| POST | `/v1/music/generations`                   | OpenAI 風格的音樂生成            |
+| POST | `/v1/videos/generations`                  | OpenAI-style 影片生成            |
+| POST | `/v1/music/generations`                   | OpenAI-style 音樂生成            |
 | POST | `/v1/audio/transcriptions`                | OpenAI Audio（STT）              |
-| POST | `/v1/audio/speech`                        | OpenAI TTS（回傳音訊內容）       |
-| POST | `/v1/rerank`                              | Cohere／Voyage 風格的重新排序    |
+| POST | `/v1/audio/speech`                        | OpenAI TTS（回傳音訊主體）       |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style 重新排序     |
 | POST | `/v1/classify`                            | Jina 分類（`api.jina.ai`）       |
 | POST | `/v1/segment`                             | Jina 分段器（`segment.jina.ai`） |
 | POST | `/v1/moderations`                         | OpenAI Moderations               |
+| POST | `/v1/systemone`                           | System One 類型化決策            |
+| POST | `/v1/decisions`                           | OpenAI Decisions（原生）         |
+| GET  | `/v1/systemone/models`                    | 決策模型目錄                     |
 | GET  | `/v1/models`                              | OpenAI                           |
-| POST | `/v1/models/query`                        | 篩選後的模型短名單               |
+| POST | `/v1/models/query`                        | 篩選後的模型候選清單             |
 | POST | `/v1/messages/count_tokens`               | Anthropic                        |
 | GET  | `/v1beta/models`                          | Gemini                           |
 | POST | `/v1beta/models/{...path}`                | Gemini generateContent           |
 | POST | `/v1/api/chat`                            | Ollama                           |
 | GET  | `/api/v1/vscode/{token}/`                 | OpenAI 目錄別名                  |
 | GET  | `/api/v1/vscode/{token}/models`           | OpenAI 模型別名                  |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI 權杖化別名                |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 權杖化別名      |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama 權杖化別名                |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama 標籤權杖化別名            |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI 標記化別名                |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 標記化別名      |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama 標記化別名                |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama 標籤標記化別名            |
 
-所有 POST 路由都遵循相同的格式：`Bearer your-api-key` + 經 Zod 驗證的 JSON 主體（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` 等，請參閱 `src/shared/validation/schemas.ts`）。結構描述驗證失敗時會回傳 4xx。
+所有 POST 路由都遵循相同的結構：`Bearer your-api-key` + 經 Zod 驗證的 JSON 主體（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` 等，請參閱 `src/shared/validation/schemas.ts`）。結構描述驗證失敗時會回傳 4xx。
 
-對於無法附加 `Authorization: Bearer ...` 的用戶端，OmniRoute 也接受透過 URL 傳遞的 API 金鑰，方式包括查詢字串相容性（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`），或使用下方所述的專用 `/api/v1/vscode/{token}/...` 端點。
+對於無法附加 `Authorization: Bearer ...` 的用戶端，OmniRoute 也接受透過 URL 傳遞的 API 金鑰，方式包括查詢字串相容性（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`），或使用下方說明的專用 `/api/v1/vscode/{token}/...` 端點。
 
 ```bash
-# 重新排序（雲端註冊表提供者，或以 "<prefix>/<model>" 表示的 OpenAI 相容提供者節點）
+# 重新排序（雲端註冊表提供者，或作為 "<prefix>/<model>" 的 OpenAI 相容提供者節點）
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
 # Jina 分類（Foundation API 憑證）
@@ -721,47 +739,80 @@ POST /v1/segment     { "content": "...", "return_chunks": true }
 # Jina 搜尋（s.jina.ai；提供者別名：jina-search、jina-ai、jina）
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# 審核
+# 內容審核
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — 回傳 audio/mpeg（或要求的格式）內容
+# TTS — 回傳 audio/mpeg（或要求的格式）主體
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
 # Soniox TTS 需要語言和語音：`language` 預設為 "en"；缺少
-# 語音，或使用 OpenAI 預設語音名稱（alloy、nova、…）時，會變成 "Adrian"
+# voice 或使用 OpenAI 內建語音名稱（alloy、nova、…）時會變成 "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # 圖片編輯（multipart）
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# 影片／音樂生成（以提供者為前綴的模型 ID）
+# 影片／音樂生成（使用提供者前綴的模型 ID）
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
 > **重新排序提供者節點：** `POST /v1/rerank` 也會路由至 OpenAI 相容的提供者節點
-> (oMLX、vLLM、Infinity、閘道後的 TEI，……)，其位址格式為 `<node-prefix>/<model>`。迴路
-> 節點 (`localhost`、`127.0.0.1`、`172.16.0.0/12`) 一律符合資格，操作者在
-> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` 中列出的主機名稱也同樣符合資格 (例如 Docker/Compose 服務名稱，
-> 如 `http://reranker:8080/v1`；這些節點會直接呼叫，絕不透過 `HTTP(S)_PROXY` 或連線固定的
-> Proxy)。位於任何其他主機上的節點 — LAN 電腦或 Tailscale 對等節點 — 只有在操作者啟用
-> `RERANK_REMOTE_PROVIDER_NODES` 功能旗標，**且**節點的基礎 URL 通過提供者對外連線 URL 政策
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) 時才符合資格。
-> 記憶體引擎的重新排序步驟會透過迴路呼叫此路由，因此相同規則也適用於記憶體設定中的
-> `rerankProviderModel`。
+> （oMLX、vLLM、Infinity、閘道後的 TEI，…），其位址格式為 `<node-prefix>/<model>`。迴送
+> 節點（`localhost`、`127.0.0.1`、`172.16.0.0/12`）一律符合資格，操作員列在
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` 中的主機名稱也符合（例如 Docker/Compose 服務名稱，
+> 如 `http://reranker:8080/v1`；這些會直接呼叫，絕不經過 `HTTP(S)_PROXY` 或連線固定的
+> Proxy）。位於其他任何主機上的節點——區域網路電腦或 Tailscale 對等節點——只有在操作員啟用
+> `RERANK_REMOTE_PROVIDER_NODES` 功能旗標，**且**節點的基底 URL 通過提供者對外連線 URL
+> 原則（`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`）時，
+> 才符合資格。記憶體引擎的重新排序步驟會透過迴送呼叫此路由，因此相同規則也適用於 Memory
+> 設定中的 `rerankProviderModel`。
 >
-> **本機伺服器形式：** 節點會呼叫 `<base>/v1/rerank`，若回應 404，則呼叫 `<base>/rerank`
-> (Infinity、TEI)。上游主體同時包含 Cohere/OpenAI 拼法 (`documents`、
-> `return_documents`) 和 TEI 拼法 (`texts`、`return_text`)，而上游回應會正規化為 Cohere
-> 封裝格式：TEI 的裸 `[{index, score, text}]`、精簡閘道傳回的 `{results: [{index, score}]}`
-> 以及 Voyage 風格的 `{data: [...]}`，都會以
-> `{results: [{index, relevance_score, document?}]}` 的形式傳回用戶端，按分數排序並限制為 `top_n`。
+> **本機伺服器形式：** 節點會呼叫 `<base>/v1/rerank`，並在收到 404 時呼叫 `<base>/rerank`
+> （Infinity、TEI）。上游本文同時包含 Cohere/OpenAI 拼法（`documents`、
+> `return_documents`）與 TEI 拼法（`texts`、`return_text`），且上游回應會正規化為 Cohere
+> 信封格式：TEI 的裸 `[{index, score, text}]`、精簡閘道傳回的 `{results: [{index, score}]}`
+> 以及 Voyage 風格的 `{data: [...]}`，最後都會以 `{results: [{index, relevance_score, document?}]}`
+> 的形式傳回用戶端，依分數排序並限制在 `top_n`。
 
-> **提供者節點探索：** OpenAI 相容提供者節點上的模型會以節點前綴顯示於 `GET /v1/models`
-> 中。未帶有端點中繼資料的列 (本機 `/v1/models` 清單通常如此) 會繼承節點的
+> **提供者節點探索：** OpenAI 相容提供者節點上的模型會在 `GET /v1/models` 中以節點前綴
+> 顯示。沒有端點中繼資料的資料列（本機 `/v1/models` 清單的常見情況）會繼承節點的
 > `apiType`，因此 `embeddings` 節點的模型其 `type: "embedding"`，而 `rerank` 節點的模型其
-> `type: "rerank"`，不會預設為聊天；同步或手動新增的列若明確指定
-> `supportedEndpoints`，仍優先採用該值。
+> `type: "rerank"`，不會預設為 chat；同步或手動新增資料列上的明確 `supportedEndpoints` 仍
+> 具有優先權。
+
+### 具類型的決策
+
+決策模型會使用經校準的機率回答具類型的問題，而不是產生文字。它們絕不是聊天模型，且兩種線路格式絕不會互相轉換：
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }`（TypeSafe Jev、
+  OpenRouter 決策、Cloudflare Workers AI、本機 Ollama）。
+- `POST /v1/decisions` — 原生 OpenAI Decisions `{ model, input, questions: [...] }`，由
+  `openai` 連線提供服務。模型為 `openai/gpt-6-luna`（不含前綴的 `gpt-6-luna` 也可運作）。
+  回答會依問題順序傳回，不做任何修改。
+- `GET /v1/systemone/models` — 同時包含兩種類型的單一目錄；每個資料列會標示其 `api_format`
+  （`systemone` 或 `decisions`）。`limit` / `after` 會對最終清單進行分頁。
+  `X-OmniRoute-Catalog-Status` 標頭的值為 `complete`、`partial` 或 `unavailable`（503）。
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+在 `/v1/decisions` 上，會在讀取任何憑證前，先檢查 API 金鑰的模型允許清單、`decisions` 端點
+類別、預算及連線範圍。憑證是金鑰範圍內儲存的 `openai` 連線（絕不使用環境金鑰）；只有在
+連線基底 URL 是不含憑證、查詢字串或片段的 `http(s)` URL，且不指向此 OmniRoute 時，才會
+採用該 URL。呼叫會透過與 `decision` 自動路由器相同的受防護傳輸離開
+（[AUTO-COMBO](../routing/AUTO-COMBO.md)）：提供者對外連線防護、不重試、不重新導向、
+5 秒逾時，以及 64 KB 回答上限（較大的回答會傳回 502）。請求本文上限為 4 MiB。每次呼叫
+都會傳送全新的 `Idempotency-Key`。錯誤僅帶有上游狀態，不會帶出上游本文、URL、金鑰或提示。
 
 ### 專用提供者路由
 
@@ -771,7 +822,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-如果缺少提供者前綴，系統會自動新增。模型不相符時會回傳 `400`。
+如果缺少提供者前綴，系統會自動新增。模型不相符時會傳回 `400`。
 
 ---
 
@@ -1230,41 +1281,41 @@ https://chatgpt.com/backend-api/wham/usage`、`GET .../wham/rate-limit-reset-cre
 
 ## 儀表板與管理
 
-管理路由（`/api/*`，公開驗證／登入除外）不會由一般推論 API 金鑰授權。憑證系列、範圍與 curl 範例：
+管理路由（`/api/*`，公開驗證／登入除外）**不**會由一般推論 API 金鑰授權。憑證系列、範圍與 curl 範例請參閱：
 [管理驗證](../guides/MANAGEMENT-AUTH.md)。
 
 ### 驗證
 
-| 端點                          | 方法     | 說明                                                                                                                                                                                                          |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | 登入                                                                                                                                                                                                          |
-| `/api/auth/logout`            | POST     | 登出                                                                                                                                                                                                          |
-| `/api/settings/require-login` | GET/POST | 登入狀態（GET 為公開）。POST 設定密碼／切換登入：一旦存在密碼後僅限操作員使用（儀表板工作階段、本機 CLI，或停用登入 — API 金鑰與 `oma_` 權杖會收到 `403`）；儀表板工作階段會傳送 `currentPassword` 以取代密碼 |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                       |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | 登入                                                                                                                                                                                                              |
+| `/api/auth/logout`            | POST     | 登出                                                                                                                                                                                                              |
+| `/api/settings/require-login` | GET/POST | 登入狀態（GET 為公開）。POST 設定密碼／切換登入：一旦存在密碼後，僅限操作員使用（儀表板工作階段、本機 CLI，或已停用登入 — API 金鑰與 `oma_` 權杖會收到 `403`）；儀表板工作階段會傳送 `currentPassword` 以取代密碼 |
 
 ### 提供者管理
 
-| 端點                                    | 方法                      | 說明                                                                                                          |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | 列出／建立提供者                                                                                              |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | 管理提供者                                                                                                    |
-| `/api/providers/[id]/test`              | POST                      | 測試提供者連線                                                                                                |
-| `/api/providers/[id]/models`            | GET                       | 列出提供者模型                                                                                                |
-| `/api/providers/validate`               | POST                      | 驗證提供者設定                                                                                                |
-| `/api/providers/bulk`                   | POST                      | 為單一提供者批次新增 API 金鑰                                                                                 |
-| `/api/providers/import`                 | POST                      | 從已解析的 CSV/JSON 檔案匯入異質提供者清單（#6836）；提供逐列部分失敗結果                                     |
-| `/api/provider-nodes*`                  | Various                   | 提供者節點管理                                                                                                |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | 自訂模型與每個模型的覆寫設定（新增、更新、隱藏／顯示、刪除）                                                  |
-| `/api/provider-models/validate-and-add` | POST                      | 經管理驗證、選擇性啟用的嚴格連線驗證，以及原子式自訂模型註冊；請參閱[模型驗證](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Description                                                                                                       |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | 列出／建立提供者                                                                                                  |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | 管理提供者                                                                                                        |
+| `/api/providers/[id]/test`              | POST                      | 測試提供者連線                                                                                                    |
+| `/api/providers/[id]/models`            | GET                       | 列出提供者模型                                                                                                    |
+| `/api/providers/validate`               | POST                      | 驗證提供者設定                                                                                                    |
+| `/api/providers/bulk`                   | POST                      | 為單一提供者批次新增 API 金鑰                                                                                     |
+| `/api/providers/import`                 | POST                      | 從已解析的 CSV/JSON 檔案匯入異質提供者清單（#6836）；提供逐列的部分失敗結果                                       |
+| `/api/provider-nodes*`                  | Various                   | 提供者節點管理                                                                                                    |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | 自訂模型與每個模型的覆寫設定（新增、更新、隱藏／顯示、刪除）                                                      |
+| `/api/provider-models/validate-and-add` | POST                      | 經管理驗證、選擇性啟用的嚴格連線驗證，以及以原子方式註冊自訂模型；請參閱[模型驗證](../guides/MODEL-VALIDATION.md) |
 
-對於同步／匯入的模型，`PUT /api/provider-models` 接受 `provider`、`modelId` 與
-`maxOutputTokenOverride`：正整數會設定手動輸出權杖上限，而 `null` 會清除該設定並恢復預設值。
-`GET /api/provider-models?provider=<provider>` 會在 `modelOutputOverrides` 中傳回這些值，包括沒有自訂模型資料列的模型。此覆寫設定使用執行階段的 `max_output_tokens` 功能，且在模型重新同步後仍會保留。OpenAI 相容提供者頁面提供相同的編輯／清除控制項，並會標示明確支援視覺功能的模型。
+對於 Google AI Studio（`gemini`），只有在目前的探索目錄已經公告該模型時，手動自訂模型名稱才會變更 `GET /v1/models` 中相符模型的顯示標籤。新增標籤不會發布缺少的模型，也不會變更其可用端點或權杖限制。
 
-在相容的提供者節點上，寫入路徑（`POST`、`PUT`、`PATCH`、`DELETE` 以及
-`/api/provider-models/validate-and-add`）會將模型 ID 儲存為不帶前綴的上游 ID：從帶有前綴的清單貼上的 ID，其開頭連續出現的節點自身前綴會被合併，而回應會回傳已儲存的 ID。規範提供者的斜線 ID（例如 `nvidia/nemotron-…`）會原樣儲存。`/v1/models` 絕不會輸出堆疊的 `<prefix>/<prefix>/<model>` ID。
+對於已同步／匯入的模型，`PUT /api/provider-models` 接受 `provider`、`modelId` 和 `maxOutputTokenOverride`：正整數會設定手動輸出權杖上限，而 `null` 會清除該設定以還原預設值。`GET /api/provider-models?provider=<provider>` 會在 `modelOutputOverrides` 中傳回這些值，包括沒有自訂模型資料列的模型。此覆寫設定會使用執行階段的 `max_output_tokens` 功能，且在模型重新同步後仍會保留。OpenAI 相容提供者頁面提供相同的編輯／清除控制項，並會標示明確支援視覺功能的模型。
 
-自訂 Chat Completions 節點會將明確的推理停用要求轉換為上游後端可理解的格式。成功的連線測試會自動為每個確切的模型 ID 選取聊天範本控制項，前提是其 `/models` 項目證明 `owned_by` 值為已辨識的值：`vllm`、`sglang` 或 `llamacpp`。
-透明的 OpenAI 相容包裝器可能會在巢狀的 `openai` 物件中保留原始模型項目；偵測最多會沿著三層此類封裝進行。缺少、未知或衝突的擁有者資訊之模型會維持一般的 OpenAI 行為。偵測會重用現有的目錄請求，不會產生任何完成 token，並會在連線端點變更時失效。
+在相容的提供者節點上，寫入路徑（`POST`、`PUT`、`PATCH`、`DELETE` 與
+`/api/provider-models/validate-and-add`）會將模型 ID 儲存為上游的純 ID：從帶有前綴的清單貼上的 ID，其開頭連續出現的節點自身前綴會被合併，且回應會回傳儲存的 ID。規範提供者的斜線 ID（例如 `nvidia/nemotron-…`）會原樣儲存。`/v1/models` 絕不會輸出堆疊的 `<prefix>/<prefix>/<model>` ID。
+
+自訂 Chat Completions 節點會將明確的推理停用要求調整為上游後端所需的格式。成功的連線測試會針對每個確切的模型 ID 自動選取聊天範本控制項，前提是其 `/models` 項目證明具有可識別的 `owned_by` 值：`vllm`、`sglang` 或 `llamacpp`。  
+透明的 OpenAI 相容包裝器可能會在巢狀的 `openai` 物件中保留原始模型項目；偵測最多會沿著三層此類封裝進行。缺少、未知或互相衝突的擁有者資訊的模型會維持一般 OpenAI 行為。偵測會重複使用現有的目錄請求，不會產生完成 token，並且會在連線端點變更時失效。
 
 若要固定不公開該中繼資料之後端的行為，請使用現有的部分提供者更新 API：
 
@@ -1276,19 +1327,19 @@ https://chatgpt.com/backend-api/wham/usage`、`GET .../wham/rate-limit-reset-cre
 }
 ```
 
-將該本文與 `PUT /api/providers/<connection-id>` 一起傳送。在該連線上，明確的推理努力程度 `none` 會以 `chat_template_kwargs.thinking=false` 和 `chat_template_kwargs.enable_thinking=false` 傳送。除非伺服器端的推理規則強制指定某個努力程度，否則明確的原生範本值仍具有最高優先權。此設定僅適用於自訂 OpenAI 相容連線分派 Chat Completions 本文的情況；Responses 請求和一般提供者會維持其原生請求格式。將 `reasoningControl` 設為 `openai` 可強制一般 OpenAI `reasoning_effort` 直通，或省略該欄位／將其設為 `null` 以使用自動偵測。
+將該內容與 `PUT /api/providers/<connection-id>` 搭配傳送。在該連線上，明確的推理力度 `none` 會以 `chat_template_kwargs.thinking=false` 與 `chat_template_kwargs.enable_thinking=false` 傳送。除非伺服器端的推理規則強制指定某種力度，否則明確的原生範本值仍具有優先權。此設定僅在自訂 OpenAI 相容連線分派 Chat Completions 請求內容時套用；Responses 請求與一般提供者會維持其原生請求格式。將 `reasoningControl` 設為 `openai` 可強制一般 OpenAI `reasoning_effort` 直通，或省略該設定／將其設為 `null` 以使用自動偵測。
 
-當 Claude Code 自動模式分類器請求不包含明確的推理控制項時，預設會停用原生思考功能。偵測會使用 Claude 格式請求中的分類器系統標記，而非模型名稱或完成限制。明確的本文控制項、受支援的努力程度／思考標頭、路由規則和已解析的模型努力程度，都會維持其現有優先順序。兩個分類器階段都會保留其提示、完成限制、停止序列和真實的上游權限判定；第二階段仍可將其要求顯示的推理產生為一般文字。
+當 Claude Code 自動模式分類器請求未包含明確的推理控制項時，原生思考預設會停用。偵測會使用 Claude 格式請求中的分類器系統標記，而不是模型名稱或完成限制。明確的內容控制項、受支援的力度／思考標頭、路由規則，以及已解析的模型力度會維持其現有優先順序。兩個分類器階段都會保留其提示、完成限制、停止序列，以及上游實際的權限判定；第二個階段仍可將其要求顯示的推理產生為一般文字。
 
 ### OAuth 流程
 
-| 端點                             | 方法    | 描述             |
+| Endpoint                         | Method  | Description      |
 | -------------------------------- | ------- | ---------------- |
-| `/api/oauth/[provider]/[action]` | Various | 提供者專用 OAuth |
+| `/api/oauth/[provider]/[action]` | Various | 提供者專屬 OAuth |
 
 ### 路由與設定
 
-| 端點                  | 方法     | 描述                       |
+| Endpoint              | Method   | Description                |
 | --------------------- | -------- | -------------------------- |
 | `/api/models`         | GET/PUT  | 模型清單／別名更新         |
 | `/api/models/alias`   | GET/POST | 模型別名                   |
@@ -1299,68 +1350,68 @@ https://chatgpt.com/backend-api/wham/usage`、`GET .../wham/rate-limit-reset-cre
 
 #### 模型限制來源
 
-`GET /api/models?withLimits=1`（也接受 `true`；`0`／`false` 或省略此參數則維持預設承載內容不變）會為每個模型資料列新增 `contextWindow`、`maxInputTokens`、`maxOutputTokens` 和 `capsSource` 物件。`capsSource` 會標示提供各項限制的規則，因此可以追蹤令人意外的限制（例如在 1M 模型上出現 128k）來源。解析後的值與路由使用的值相同；此旗標只會新增欄位，絕不會變更任何值。任何其他的 `withLimits` 值都會以 `400` 拒絕。
+`GET /api/models?withLimits=1`（也接受 `true`；`0`／`false` 或省略此參數則維持預設內容不變）會在每個模型列中加入 `contextWindow`、`maxInputTokens`、`maxOutputTokens` 與 `capsSource` 物件。`capsSource` 會指出提供各項限制的規則，因此可以追溯令人意外的限制（例如在 1M 模型上出現 128k）的來源。解析後的值與路由所使用的值相同；此旗標只會新增欄位，絕不會變更任何值。任何其他 `withLimits` 值都會以 `400` 拒絕。
 
-| `capsSource` 值                             | 來源                                                      |
-| ------------------------------------------- | --------------------------------------------------------- |
-| `override:context`                          | 持久化的內容視窗覆寫（`model_context_overrides`）         |
-| `override:max_input`／`override:max_output` | 持久化的 `max_input_tokens`／`max_output_tokens` 能力覆寫 |
-| `static-authoritative:<provider>/<model>`   | 靜態權威內容視窗表                                        |
-| `synced:<provider>/<model>`                 | models.dev 同步的能力資料列                               |
-| `registry:<provider>/<model>`               | 提供者登錄項目                                            |
-| `spec:<model>`                              | 靜態模型規格                                              |
-| `effort-base:` 前綴                         | 從帶有努力程度後綴的變體之基礎模型借用的資料列            |
-| `none`                                      | 沒有來源宣告此限制（值為 `null`）                         |
+| `capsSource` 值                              | 來源                                                      |
+| -------------------------------------------- | --------------------------------------------------------- |
+| `override:context`                           | 持久化的內容視窗覆寫（`model_context_overrides`）         |
+| `override:max_input` / `override:max_output` | 持久化的 `max_input_tokens`／`max_output_tokens` 能力覆寫 |
+| `static-authoritative:<provider>/<model>`    | 靜態權威內容視窗表                                        |
+| `synced:<provider>/<model>`                  | models.dev 同步的能力資料列                               |
+| `registry:<provider>/<model>`                | 提供者登錄項目                                            |
+| `spec:<model>`                               | 靜態模型規格                                              |
+| `effort-base:` 前綴                          | 從帶有推理力度後綴的變體之基礎模型借用的資料列            |
+| `none`                                       | 沒有來源宣告此限制（值為 `null`）                         |
 
 實作位置：`src/lib/modelCapabilities.ts` 中的 `getResolvedModelCapabilitiesWithLimitSources()`，以及 `src/lib/modelCapabilityLimits.ts` 中的優先順序鏈。
 
 ### 使用量與分析
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                               |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | 使用量歷史記錄                                                                                                                                                                                                                                            |
-| `/api/usage/logs`                | GET             | 使用量記錄                                                                                                                                                                                                                                                |
-| `/api/usage/request-logs`        | GET             | 請求層級記錄                                                                                                                                                                                                                                              |
-| `/api/usage/[connectionId]`      | GET             | 每個連線的使用量                                                                                                                                                                                                                                          |
-| `/api/usage/token-limits`        | GET/POST/DELETE | 每個 API 金鑰的 token 限制預算                                                                                                                                                                                                                            |
-| `/api/usage/model-latency-stats` | GET             | 按提供者／模型滾動彙總的延遲統計（平均值／p50／p95／p99、成功率）；篩選條件：`windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                              |
-| `/api/usage/cache-health`        | GET             | 針對 `call_logs` 的提示快取健康狀態摘要 — 寫入／讀取比例、p50／p90／p99 寫入大小分布、高寫入集中度、按模型拆分，以及 `healthy`/`degraded`/`thrash`/`no-data` 判定結果；查詢參數 `range`（`1h`\|`24h`\|`7d`\|`30d`，預設為 `24h`）和選用的 `model` (#8827) |
+| 端點                             | 方法            | 描述                                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | 使用量歷史記錄                                                                                                                                                                                                                                          |
+| `/api/usage/logs`                | GET             | 使用量記錄                                                                                                                                                                                                                                              |
+| `/api/usage/request-logs`        | GET             | 請求層級記錄                                                                                                                                                                                                                                            |
+| `/api/usage/[connectionId]`      | GET             | 每個連線的使用量                                                                                                                                                                                                                                        |
+| `/api/usage/token-limits`        | GET/POST/DELETE | 每個 API 金鑰的權杖限制額度                                                                                                                                                                                                                             |
+| `/api/usage/model-latency-stats` | GET             | 按提供者／模型彙總的滾動延遲統計（平均值／p50／p95／p99、成功率）；篩選條件：`windowHours`／`minSamples`／`maxRows`／`provider`／`model` (#6873)                                                                                                        |
+| `/api/usage/cache-health`        | GET             | `call_logs` 上的提示快取健康度摘要 — 寫入／讀取比例、p50／p90／p99 寫入大小分佈、高寫入集中度、每個模型的細分，以及 `healthy`／`degraded`／`thrash`／`no-data` 判定；查詢參數 `range`（`1h`\|`24h`\|`7d`\|`30d`，預設為 `24h`）和選用的 `model` (#8827) |
 
 ### API 金鑰權限
 
-`PATCH /api/keys/{id}` 會更新現有金鑰的權限。與每個 `/api/keys*` 路由相同，這需要管理授權（請參閱[管理驗證](../guides/MANAGEMENT-AUTH.md)），而非推理金鑰。僅傳送您想要變更的欄位；若一個欄位都未提供，請求會遭拒並顯示 `No valid fields to update`。可接受的欄位由 `src/shared/validation/schemas/keys.ts` 中的 `updateKeyPermissionsSchema` 定義。
+`PATCH /api/keys/{id}` 會更新現有金鑰的權限。與所有 `/api/keys*` 路由相同，此路由需要管理權限授權（請參閱[管理驗證](../guides/MANAGEMENT-AUTH.md)），而非推論金鑰。僅傳送您想要變更的欄位；若一個欄位都未提供，請求會因 `No valid fields to update` 而遭拒。可接受的欄位由 `src/shared/validation/schemas/keys.ts` 中的 `updateKeyPermissionsSchema` 定義。
 
-| 欄位                                        | 類型                                                      | 備註                                                                                                                                                                                                            |
-| ------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | 字串，1-200 個字元                                        |                                                                                                                                                                                                                 |
-| `isActive`                                  | 布林值                                                    |                                                                                                                                                                                                                 |
-| `isBanned`                                  | 布林值                                                    |                                                                                                                                                                                                                 |
-| `expiresAt`                                 | ISO 8601 日期時間或 `null`                                | `null` 會清除到期時間                                                                                                                                                                                           |
-| `modelAccessMode`                           | `all` \| `restricted`                                     | 模式為 `all` 時，`allowedModels` 必須為空                                                                                                                                                                       |
-| `allowedModels`、`blockedModels`            | 字串陣列，最多 1000 個                                    |                                                                                                                                                                                                                 |
-| `allowedCombos`                             | 字串陣列，最多 500 個                                     | 限制金鑰可呼叫的組合；直接模型受 `modelAccessMode` / `allowedModels` 管理                                                                                                                                       |
-| `connectionAccessMode`                      | `all` \| `restricted`                                     | 為 `restricted` 時，`allowedConnections` 必須非空；為 `all` 時必須為空                                                                                                                                          |
-| `allowedConnections`                        | UUID 陣列，最多 100 個                                    |                                                                                                                                                                                                                 |
-| `allowAutoCombos`                           | 布林值                                                    | `false` 會拒絕使用此金鑰對 `auto/*` 模型的要求；從未設定此值的金鑰則允許                                                                                                                                        |
-| `catalogScope`                              | `all` \| `combos` \| `models`                             | 此金鑰的 `GET /v1/models` 所列出的內容（僅組合、僅模型，或兩者）；不會改變金鑰可呼叫的內容                                                                                                                      |
-| `forcedModel`                               | 最多 300 個字元的字串，或 `null`                          | 將聊天要求路由至此模型／組合，優先於 `X-Route-Model` 和 `body.model`；金鑰的限制仍然適用                                                                                                                        |
-| `noLog`、`autoResolve`                      | 布林值                                                    |                                                                                                                                                                                                                 |
-| `throttleDelayMs`                           | 整數，0-300000                                            |                                                                                                                                                                                                                 |
-| `maxSessions`                               | 整數，0-10000                                             |                                                                                                                                                                                                                 |
-| `rateLimits`                                | `{ limit, window }` 的陣列（正整數，最多 50 個）或 `null` | `null` 會清除限制                                                                                                                                                                                               |
-| `accessSchedule`                            | 排程物件或 `null`                                         | `null` 會清除排程                                                                                                                                                                                               |
-| `scopes`                                    | 字串陣列，最多 32 個                                      |                                                                                                                                                                                                                 |
-| `allowedEndpoints`                          | 字串陣列，最多 20 個                                      |                                                                                                                                                                                                                 |
-| `streamDefaultMode`                         | `legacy` \| `json`                                        |                                                                                                                                                                                                                 |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                      | 請參閱[按金鑰略過快取](#per-key-cache-bypass)                                                                                                                                                                   |
-| `compressionEnabled`                        | 布林值                                                    |                                                                                                                                                                                                                 |
-| `codexServiceMode`                          | Codex 服務模式之一                                        |                                                                                                                                                                                                                 |
-| `disableNonPublicModels`                    | 布林值                                                    |                                                                                                                                                                                                                 |
-| `allowUsageCommand`                         | 布林值                                                    |                                                                                                                                                                                                                 |
-| `usageLimitEnabled`                         | 布林值                                                    |                                                                                                                                                                                                                 |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 大於或等於 0 的數字或 `null`                              |                                                                                                                                                                                                                 |
-| `fiveHourUsageLimitUsd`                     | 大於或等於 0 的數字或 `null`                              | 滾動 5 小時 USD 預算，其強制執行方式與每日和每週限制相同（`usageLimitEnabled`、`UNPRICED_USAGE_BUDGET_POLICY`）。`retry-after` 表示視窗中最早的支出失效的時間，因此金鑰即使大幅超過其限制，仍可能持續遭到封鎖。 |
-| `chaosModeEnabled`                          | 布林值                                                    |                                                                                                                                                                                                                 |
+| 欄位                                        | 類型                                                                 | 備註                                                                                                                                                                                                          |
+| ------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | 字串，1-200 個字元                                                   |                                                                                                                                                                                                               |
+| `isActive`                                  | 布林值                                                               |                                                                                                                                                                                                               |
+| `isBanned`                                  | 布林值                                                               |                                                                                                                                                                                                               |
+| `expiresAt`                                 | ISO 8601 日期時間或 `null`                                           | `null` 會清除到期時間                                                                                                                                                                                         |
+| `modelAccessMode`                           | `all` \| `restricted`                                                | 模式為 `all` 時，`allowedModels` 必須為空                                                                                                                                                                     |
+| `allowedModels`、`blockedModels`            | 字串陣列，最多 1000 個                                               |                                                                                                                                                                                                               |
+| `allowedCombos`                             | 字串陣列，最多 500 個                                                | 控制金鑰可呼叫的組合；直接模型則由 `modelAccessMode` / `allowedModels` 控制                                                                                                                                   |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                | 為 `restricted` 時，`allowedConnections` 不得為空；為 `all` 時則必須為空                                                                                                                                      |
+| `allowedConnections`                        | UUID 陣列，最多 100 個                                               |                                                                                                                                                                                                               |
+| `allowAutoCombos`                           | 布林值                                                               | `false` 會拒絕使用此金鑰對 `auto/*` 模型的請求；從未設定此值的金鑰則允許                                                                                                                                      |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                        | 此金鑰的 `GET /v1/models` 所列出的內容（僅組合、僅模型或兩者）；不會變更金鑰可呼叫的內容                                                                                                                      |
+| `forcedModel`                               | 最多 300 個字元的字串，或 `null`                                     | 將聊天請求路由至此模型／組合，優先於 `X-Route-Model` 和 `body.model`；金鑰的限制仍然適用                                                                                                                      |
+| `noLog`、`autoResolve`                      | 布林值                                                               |                                                                                                                                                                                                               |
+| `throttleDelayMs`                           | 整數，0-300000                                                       |                                                                                                                                                                                                               |
+| `maxSessions`                               | integer, 0-10000                                                     |                                                                                                                                                                                                               |
+| `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` 會清除限制                                                                                                                                                                                             |
+| `accessSchedule`                            | schedule object or `null`                                            | `null` 會清除排程                                                                                                                                                                                             |
+| `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                               |
+| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                               |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                               |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | 請參閱 [依金鑰略過快取](#per-key-cache-bypass)                                                                                                                                                                |
+| `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                               |
+| `codexServiceMode`                          | one of the Codex service modes                                       |                                                                                                                                                                                                               |
+| `disableNonPublicModels`                    | boolean                                                              |                                                                                                                                                                                                               |
+| `allowUsageCommand`                         | boolean                                                              |                                                                                                                                                                                                               |
+| `usageLimitEnabled`                         | boolean                                                              |                                                                                                                                                                                                               |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                |                                                                                                                                                                                                               |
+| `fiveHourUsageLimitUsd`                     | number >= 0 or `null`                                                | 滾動 5 小時 USD 預算，執行方式與每日及每週限制相同（`usageLimitEnabled`、`UNPRICED_USAGE_BUDGET_POLICY`）。`retry-after` 代表視窗中最早的支出失效的時間，因此即使金鑰的使用量遠超過限制，仍可能持續遭到封鎖。 |
+| `chaosModeEnabled`                          | boolean                                                              |                                                                                                                                                                                                               |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1377,105 +1428,111 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/settings/proxy`                 | GET/PUT       | 網路 Proxy 設定                                                                                                                                                                                                        |
 | `/api/settings/proxy/test`            | POST          | 測試 Proxy 連線                                                                                                                                                                                                        |
 | `/api/settings/ip-filter`             | GET/PUT       | IP 允許清單／封鎖清單                                                                                                                                                                                                  |
-| `/api/settings/thinking-budget`       | GET/PUT       | 思考／推理**請求**重寫模式（passthrough / auto-strip / custom / adaptive）。獨立於壓縮功能。請參閱 [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)。                                                                |
+| `/api/settings/thinking-budget`       | GET/PUT       | 思考／推理**請求**重寫模式（passthrough / auto-strip / custom / adaptive）。與壓縮無關。請參閱 [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)。                                                                    |
 | `/api/settings/system-prompt`         | GET/PUT       | 全域系統提示                                                                                                                                                                                                           |
 | `/api/settings/compression`           | GET/PUT       | 全域壓縮設定                                                                                                                                                                                                           |
 | `/api/settings/purge-request-history` | POST          | 清除請求記錄資料列和本機呼叫記錄成品                                                                                                                                                                                   |
 
-### Context 與壓縮
+### 上下文與壓縮
 
-| Endpoint                               | Method         | Description                                       |
-| -------------------------------------- | -------------- | ------------------------------------------------- |
-| `/api/compression/preview`             | POST           | 預覽關閉／精簡／標準／積極／超強／RTK／堆疊式壓縮 |
-| `/api/compression/language-packs`      | GET            | 列出可用的 Caveman 語言套件                       |
-| `/api/compression/rules`               | GET            | 列出 Caveman 規則中繼資料                         |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman 專用設定別名                              |
-| `/api/context/rtk/config`              | GET/PUT        | RTK 專用設定，包括自訂篩選器和原始輸出保留        |
-| `/api/context/rtk/filters`             | GET            | RTK 篩選器目錄和自訂篩選器診斷                    |
-| `/api/context/rtk/test`                | POST           | 對文字內容執行 RTK 預覽／測試                     |
-| `/api/context/rtk/raw-output/[id]`     | GET            | 透過指標識別碼讀取保留的已編輯原始輸出            |
-| `/api/context/combos`                  | GET/POST       | 壓縮組合清單／建立                                |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | 壓縮組合詳細資料／更新／刪除                      |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | 將壓縮組合指派給路由組合                          |
-| `/api/context/analytics`               | GET            | 壓縮分析別名                                      |
+| Endpoint                               | Method         | Description                                              |
+| -------------------------------------- | -------------- | -------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | 預覽 off/lite/standard/aggressive/ultra/RTK/stacked 壓縮 |
+| `/api/compression/language-packs`      | GET            | 列出可用的 Caveman 語言套件                              |
+| `/api/compression/rules`               | GET            | 列出 Caveman 規則中繼資料                                |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman 專用設定別名                                     |
+| `/api/context/rtk/config`              | GET/PUT        | RTK 專用設定，包括自訂篩選器和原始輸出保留               |
+| `/api/context/rtk/filters`             | GET            | RTK 篩選器目錄和自訂篩選器診斷                           |
+| `/api/context/rtk/test`                | POST           | 對文字承載內容執行 RTK 預覽／測試                        |
+| `/api/context/rtk/raw-output/[id]`     | GET            | 依指標 id 讀取保留的已編輯原始輸出                       |
+| `/api/context/combos`                  | GET/POST       | 壓縮組合清單／建立                                       |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | 壓縮組合詳細資料／更新／刪除                             |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | 將壓縮組合指派給路由組合                                 |
+| `/api/context/analytics`               | GET            | 壓縮分析別名                                             |
 
 ### 監控
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | 作用中工作階段追蹤                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | 每個帳戶的速率限制                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/monitoring/health`             | GET        | 健康狀態檢查 + 提供者摘要（`catalogCount`、`configuredCount`、`activeCount`、`monitoredCount`）。管理檢視包含 `credentialHealth`：探測快取純量、`failed>0` 時的 `failedConnections`，以及 `staleDbNonOkCount`（SQLite 固定的 `test_status`，不是量測值）。請參閱 [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)。 |
-| `/api/cache/stats`                   | GET/DELETE | 快取統計資料／清除                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/modality-bridge/stats`         | GET        | 記憶體中的 `attempts`、成功次數／`bridged`、失敗次數、快取命中次數、`totalLatencyMs`、`latencySamples`、以樣本為單位的 `averageLatencyMs`，以及最後使用時間（重新啟動時重設；需要管理驗證）                                                                                                                                                                             |
-| `/api/modality-bridge/video/runtime` | GET        | 管理驗證／探測前的嚴格可信迴路檢查；經過清理的 FFmpeg／ffprobe 可用性與版本（no-store）                                                                                                                                                                                                                                                                                 |
-| `/api/modality-bridge/video/extract` | POST       | 內部經驗證的可信迴路位元組代理；輸入上限 50 MiB、有界佇列／32 MiB 輸出、容量不足時回傳 `503`、中斷時回傳 `499`、逾時時回傳 `504`；不是公開上傳 API                                                                                                                                                                                                                      |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | 作用中工作階段追蹤                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/rate-limits`                   | GET        | 每個帳戶的速率限制                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/monitoring/health`             | GET        | 健康檢查 + 提供者摘要（`catalogCount`、`configuredCount`、`activeCount`、`monitoredCount`）。管理檢視包含 `credentialHealth`：探測快取純量、`failed>0` 時的 `failedConnections`，以及 `staleDbNonOkCount`（SQLite 黏著的 `test_status`，不是 gauge）。請參閱 [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)。 |
+| `/api/cache/stats`                   | GET/DELETE | 快取統計資料 / 清除                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/modality-bridge/stats`         | GET        | 記憶體中的 `attempts`、成功數/`bridged`、失敗數、快取命中數、`totalLatencyMs`、`latencySamples`、以樣本為單位的 `averageLatencyMs`，以及最後使用時間（重新啟動時重設；需要管理驗證）                                                                                                                                                                                |
+| `/api/modality-bridge/video/runtime` | GET        | 管理驗證/探測之前嚴格檢查受信任的迴路位址；經清理的 FFmpeg/ffprobe 可用性與版本（no-store）                                                                                                                                                                                                                                                                         |
+| `/api/modality-bridge/video/extract` | POST       | 內部已驗證的受信任迴路位元組代理；輸入上限 50 MiB、有界佇列/32 MiB 輸出、容量不足時回傳 `503`、中斷時回傳 `499`、截止期限逾時時回傳 `504`；不是公開上傳 API                                                                                                                                                                                                         |
 
-### 影片影格深入解析
+### 影片畫格深入檢視
 
 `GET /api/v1/video-bridge/drilldown` 會讀取明確同意的 Video Bridge 請求後，
-在 `x-omniroute-video-drilldown` 中回傳的租戶綁定不透明控制代碼。
+透過 `x-omniroute-video-drilldown` 回傳的租戶繫結不透明控制代碼。
 讀取與 `DELETE` 一律需要有效的 API 金鑰，以及操作員獨立的
-`modalityBridgeVideoDrilldownRemoteEnabled` 權限。
-正式環境的保留功能另外需要 `modalityBridgeVideoDrilldownEnabled`，以及嚴格逐部分設定的
-`drilldown: true`。
+`modalityBridgeVideoDrilldownRemoteEnabled` 權限。正式環境保留資料另外需要
+`modalityBridgeVideoDrilldownEnabled` 與嚴格的每個部分 `drilldown: true`。
 如果金鑰具有非空的端點允許清單，則無論呼叫者使用 `/v1` 或 `/api/v1`，
 GET 與 DELETE 都必須包含 `video`。
 
 GET 查詢：必要的 `handle`；選用的 `variant`（`preview`、`standard`、`detail`）、
-`limit`（1–8；接受舊版 `frames`，但不可與 `limit` 合併使用）、
-從零開始的 `page`，以及 `start`／`end` 秒數。若同時提供兩個焦點界限，
-則 `end` 必須大於 `start`。重複／未知的查詢鍵會被拒絕。成功回應包含
-`derivation`、`durationSeconds`、`frames`、`hasMore`、`page`、`variant`，以及選用的
-`focusWindow`；包含 Base64 的 no-store JSON 上限為 32 MiB。輸出過大時回傳 413；請求較少的影格。
+`limit`（1–8；接受舊版 `frames`，但不可與 `limit` 組合）、
+從零開始的 `page`，以及 `start`/`end` 秒數。若同時提供兩個焦點邊界，
+`end` 必須大於 `start`。重複/未知的查詢鍵會遭拒。成功回應包含
+`derivation`、`durationSeconds`、`frames`、`hasMore`、`page`、`variant`，
+以及選用的 `focusWindow`；包含 Base64 在內，no-store JSON 上限為 32 MiB。
+輸出過大時回傳 413；請要求較少畫格。
 
 `DELETE /api/v1/video-bridge/drilldown?handle=...` 會回傳 `{ "removed": 0|1 }`。
-未知、過期及跨金鑰 GET 會回傳無法彼此區分的 404 回應；跨金鑰
-DELETE 無法移除擁有者的項目。停用存取時回傳 403，缺少／無效的
-驗證時回傳 401，無效查詢時回傳 400，取消時回傳 499，暫時性錯誤時回傳 503。
-控制代碼僅限處理程序內使用，十分鐘後過期，且不會在重新啟動後保留。
-新的控制代碼使用 `v1.` 加上 32 位元組的隨機 Base64URL 權杖；系統只保留權杖雜湊值。
-舊版 64 位十六進位權杖仍可依語法讀取，以維持相容性。
-請參閱 [Video Bridge 防護措施](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)，
-以了解同意、配額及變體衍生的詳細資訊。
+未知、過期及跨金鑰 GET 會以無法區分的 404 回應；跨金鑰 DELETE 無法移除擁有者的項目。
+停用存取時回傳 403，缺少/無效的驗證時回傳 401，無效查詢時回傳 400，
+取消時回傳 499，暫時性錯誤時回傳 503。控制代碼僅限程序本地使用，
+十分鐘後過期，且不會在重新啟動後保留。
+新的控制代碼使用 `v1.` 加上 32 位元組的隨機 Base64URL 權杖；只會保留權杖雜湊。
+為了相容性，舊版 64 位十六進位權杖仍可依語法讀取。
+請參閱 [Video Bridge 防護機制](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)，
+以瞭解同意、配額與變體衍生的詳細資訊。
 
-### 備份與匯出／匯入
+### 備份與匯出/匯入
 
 | Endpoint                    | Method | Description                                                |
 | --------------------------- | ------ | ---------------------------------------------------------- |
 | `/api/db-backups`           | GET    | 列出可用的備份                                             |
 | `/api/db-backups`           | PUT    | 建立手動備份                                               |
 | `/api/db-backups`           | POST   | 從特定備份還原                                             |
-| `/api/db-backups`           | PATCH  | 儲存備份保留設定（僅限操作員）                             |
-| `/api/db-backups`           | DELETE | 根據保留設定清理已儲存的備份（僅限操作員）                 |
+| `/api/db-backups`           | PATCH  | 儲存備份保留設定（僅限 operator）                          |
+| `/api/db-backups`           | DELETE | 依保留設定刪除儲存的備份（僅限 operator）                  |
 | `/api/db-backups/export`    | GET    | 下載資料庫為 .sqlite 檔案                                  |
 | `/api/db-backups/import`    | POST   | 上傳 .sqlite 檔案以取代資料庫（`?dryRun=true` 僅進行驗證） |
 | `/api/db-backups/exportAll` | GET    | 下載完整備份為 .tar.gz 封存檔                              |
 
 `/api/db-backups/export`、`/api/db-backups/exportAll` 和 `/api/settings/export-json` 會提供
-所有已儲存的憑證，因此需要儀表板工作階段或本機 CLI（或停用登入）。任何範圍的 API 金鑰和
-`oma_` 存取權杖都會收到 `403`。還原作業也遵循相同的界線：`POST /api/db-backups/import`（包含
-`dryRun=true`）、`POST /api/db-backups`（依 ID 還原）和 `POST /api/settings/import-json` 會取代
-執行中的資料庫或設定，因此機器憑證在這些情況下也會收到 `403`；`omniroute sync import` 會傳送本機
-CLI 憑證。因此，`DELETE /api/db-backups`（清理已儲存的備份）和 `PATCH /api/db-backups`（保留設定：
-已保存的值會驅動每次備份後的自動清理）。列出（`GET`）和建立手動備份（`PUT`）仍使用一般管理驗證。
+所有儲存的憑證，因此需要儀表板工作階段或本機 CLI（或停用登入）。任何範圍的 API 金鑰和
+`oma_` 存取權杖都會取得 `403`。還原操作也有相同的界線：`POST /api/db-backups/import`
+（包括 `dryRun=true`）、`POST /api/db-backups`（依 id 還原）和
+`POST /api/settings/import-json` 會取代目前使用中的資料庫或設定，因此機器憑證在這些操作中也會取得
+`403`；`omniroute sync import` 會傳送本機 CLI 憑證。同樣地，
+`DELETE /api/db-backups`（刪除儲存的備份）和 `PATCH /api/db-backups`（保留設定：
+持久化的值會驅動每次備份後的自動刪除）。列出備份（`GET`）和建立手動備份
+（`PUT`）則維持一般管理驗證。
+
+「所有儲存的憑證」的唯一例外是系統擁有之 API 金鑰的秘密
+（`source = "system"`）：兩種資料庫下載會以非秘密標記取代它，而設定 JSON 匯出則會省略該金鑰。
+因此，還原下載的檔案會使系統金鑰無法使用；依 ID 還原伺服器備份（`POST /api/db-backups`）則會保留這些金鑰。
 
 ### 雲端同步
 
 | Endpoint               | Method  | Description  |
 | ---------------------- | ------- | ------------ |
-| `/api/sync/cloud`      | Various | 雲端同步作業 |
+| `/api/sync/cloud`      | Various | 雲端同步操作 |
 | `/api/sync/initialize` | POST    | 初始化同步   |
 | `/api/cloud/*`         | Various | 雲端管理     |
 
 ### 通道
 
-| Endpoint                   | Method | Description                                                     |
-| -------------------------- | ------ | --------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | 讀取 Cloudflare Quick Tunnel 的安裝／執行階段狀態，供儀表板使用 |
-| `/api/tunnels/cloudflared` | POST   | 啟用或停用 Cloudflare Quick Tunnel（`action=enable/disable`）   |
-| `/api/tunnels/ngrok`       | GET    | 讀取 ngrok Tunnel 的執行階段狀態，供儀表板使用                  |
-| `/api/tunnels/ngrok`       | POST   | 啟用或停用 ngrok Tunnel（`action=enable/disable`）              |
+| Endpoint                   | Method | Description                                                   |
+| -------------------------- | ------ | ------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | 讀取儀表板所需的 Cloudflare Quick Tunnel 安裝／執行階段狀態   |
+| `/api/tunnels/cloudflared` | POST   | 啟用或停用 Cloudflare Quick Tunnel（`action=enable/disable`） |
+| `/api/tunnels/ngrok`       | GET    | 讀取儀表板所需的 ngrok Tunnel 執行階段狀態                    |
+| `/api/tunnels/ngrok`       | POST   | 啟用或停用 ngrok Tunnel（`action=enable/disable`）            |
 
 ### CLI 工具
 
@@ -1485,51 +1542,51 @@ CLI 憑證。因此，`DELETE /api/db-backups`（清理已儲存的備份）和 
 | `/api/cli-tools/codex-settings`    | GET    | Codex CLI 狀態    |
 | `/api/cli-tools/droid-settings`    | GET    | Droid CLI 狀態    |
 | `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI 狀態 |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | 通用 CLI 執行階段 |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | 一般 CLI 執行階段 |
 
-CLI 回應包含：`installed`、`runnable`、`command`、`commandPath`、`runtimeMode`、`reason`。
+CLI 回應包括：`installed`、`runnable`、`command`、`commandPath`、`runtimeMode`、`reason`。
 
 ### ACP 代理程式
 
 | Endpoint          | Method | Description                                    |
 | ----------------- | ------ | ---------------------------------------------- |
-| `/api/acp/agents` | GET    | 列出所有偵測到的代理程式（內建及自訂）及其狀態 |
+| `/api/acp/agents` | GET    | 列出所有偵測到的代理程式（內建與自訂）及其狀態 |
 | `/api/acp/agents` | POST   | 新增自訂代理程式或重新整理偵測快取             |
-| `/api/acp/agents` | DELETE | 透過 `id` 查詢參數移除自訂代理程式             |
+| `/api/acp/agents` | DELETE | 依 `id` 查詢參數移除自訂代理程式               |
 
-GET 回應包含 `agents[]`（id、name、binary、version、installed、protocol、isCustom）以及
+GET 回應包括 `agents[]`（id、name、binary、version、installed、protocol、isCustom）以及
 `summary`（total、installed、notFound、builtIn、custom）。
 
 ### 復原能力與速率限制
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                 |
-| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | 取得／更新請求佇列、連線冷卻時間、提供者斷路器和等待設定                                                                                                                                                                                                                                                    |
-| `/api/resilience/reset`           | POST      | 重設提供者斷路器                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/model-cooldowns` | GET       | 列出作用中的各提供者、連線和模型鎖定，並依剩餘時間排序                                                                                                                                                                                                                                                      |
-| `/api/resilience/model-cooldowns` | DELETE    | 清除模型鎖定 — body `{provider, model}` 或使用 `{all: true}` 清除全部鎖定                                                                                                                                                                                                                                   |
-| `/api/rate-limits`                | GET/POST  | 每個帳戶的速率限制狀態（GET），或切換連線的速率限制保護（POST `{connectionId, enabled}`）。`rateLimitProtection` 的支援寫入路徑（不會透過 `PUT /api/providers/[id]` 修改）。注意：`enabled: false` 會停用明確的保護，但不會讓作用中的 API 金鑰連線退出全域自動啟用安全機制（`autoEnableApiKeyProviders`）。 |
-| `/api/rate-limit`                 | GET       | 全域速率限制設定（已棄用；`/api/rate-limits` 的別名）                                                                                                                                                                                                                                                       |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                               |
+| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | 取得/更新請求佇列、連線冷卻時間、提供者斷路器及等待設定                                                                                                                                                                                                                                                   |
+| `/api/resilience/reset`           | POST      | 重設提供者斷路器                                                                                                                                                                                                                                                                                          |
+| `/api/resilience/model-cooldowns` | GET       | 列出使用中、按（提供者、連線、模型）區分的鎖定，依剩餘時間排序                                                                                                                                                                                                                                            |
+| `/api/resilience/model-cooldowns` | DELETE    | 清除模型鎖定 — 請求本文使用 `{provider, model}`，或使用 `{all: true}` 清除所有鎖定                                                                                                                                                                                                                        |
+| `/api/rate-limits`                | GET/POST  | 每個帳戶的速率限制狀態（GET），或切換連線的速率限制保護（POST `{connectionId, enabled}`）。`rateLimitProtection` 的支援寫入路徑（不會透過 `PUT /api/providers/[id]` 修改）。注意：`enabled: false` 會停用明確的保護，但不會讓作用中的 API 金鑰連線退出全域自動啟用安全網（`autoEnableApiKeyProviders`）。 |
+| `/api/rate-limit`                 | GET       | 全域速率限制設定（已棄用；`/api/rate-limits` 的別名）                                                                                                                                                                                                                                                     |
 
-> 四個 `/api/resilience/*` 路由都需要**管理驗證**（`requireManagementAuth`）。請參閱[韌性（延伸）](#resilience-extended)，以完整了解提供者斷路器、連線冷卻時間和模型鎖定之間的差異。
+> 所有四個 `/api/resilience/*` 路由都需要**管理驗證**（`requireManagementAuth`）。如需完整說明提供者斷路器、連線冷卻時間與模型鎖定之間的差異，請參閱[韌性（延伸）](#resilience-extended)。
 
 ### 評估
 
-| Endpoint     | Method   | Description            |
-| ------------ | -------- | ---------------------- |
-| `/api/evals` | GET/POST | 列出評估套件／執行評估 |
+| Endpoint     | Method   | Description             |
+| ------------ | -------- | ----------------------- |
+| `/api/evals` | GET/POST | 列出評估套件 / 執行評估 |
 
-### 政策
+### 原則
 
 | Endpoint        | Method          | Description  |
 | --------------- | --------------- | ------------ |
-| `/api/policies` | GET/POST/DELETE | 管理路由政策 |
+| `/api/policies` | GET/POST/DELETE | 管理路由原則 |
 
-### 合規性
+### 法規遵循
 
-| Endpoint                    | Method | Description                 |
-| --------------------------- | ------ | --------------------------- |
-| `/api/compliance/audit-log` | GET    | 合規性稽核記錄（最近 N 筆） |
+| Endpoint                    | Method | Description                   |
+| --------------------------- | ------ | ----------------------------- |
+| `/api/compliance/audit-log` | GET    | 法規遵循稽核記錄（最後 N 筆） |
 
 ### v1beta（Gemini 相容）
 
@@ -1538,21 +1595,21 @@ GET 回應包含 `agents[]`（id、name、binary、version、installed、protoco
 | `/v1beta/models`           | GET    | 以 Gemini 格式列出模型        |
 | `/v1beta/models/{...path}` | POST   | Gemini `generateContent` 端點 |
 
-這些端點模擬 Gemini 的 API 格式，適用於需要原生 Gemini SDK 相容性的用戶端。
+這些端點會鏡像 Gemini 的 API 格式，供需要原生 Gemini SDK 相容性的用戶端使用。
 
-### 內部／系統 API
+### 內部 / 系統 API
 
-| Endpoint                 | Method | Description                                      |
-| ------------------------ | ------ | ------------------------------------------------ |
-| `/api/init`              | GET    | 啟動背景同步服務（管理驗證）                     |
-| `/api/tags`              | GET    | 與 Ollama 相容的模型標籤（適用於 Ollama 用戶端） |
-| `/api/restart`           | POST   | 觸發正常伺服器重新啟動                           |
-| `/api/shutdown`          | POST   | 觸發正常伺服器關閉                               |
-| `/api/system/env/repair` | POST   | 修復 OAuth 提供者環境變數                        |
-| `/api/system/version`    | GET    | 目前／最新版本、更新狀態和發行通道               |
-| `/api/system/version`    | POST   | 開始執行感知部署的更新，以更新至最新版本         |
+| Endpoint                 | Method | Description                                   |
+| ------------------------ | ------ | --------------------------------------------- |
+| `/api/init`              | GET    | 啟動背景同步服務（管理驗證）                  |
+| `/api/tags`              | GET    | Ollama 相容的模型標籤（供 Ollama 用戶端使用） |
+| `/api/restart`           | POST   | 觸發正常伺服器重新啟動                        |
+| `/api/shutdown`          | POST   | 觸發正常伺服器關閉                            |
+| `/api/system/env/repair` | POST   | 修復 OAuth 提供者環境變數                     |
+| `/api/system/version`    | GET    | 目前/最新版本、更新狀態、發行頻道             |
+| `/api/system/version`    | POST   | 啟動具部署感知能力的更新至最新版本            |
 
-> **注意：** 這些端點供系統內部使用，或用於 Ollama 用戶端相容性。一般終端使用者通常不會呼叫這些端點。
+> **注意：** 這些端點由系統內部使用，或用於 Ollama 用戶端相容性。一般終端使用者通常不會呼叫這些端點。
 
 ### OAuth 環境修復 _(v3.6.1+)_
 
@@ -1565,7 +1622,7 @@ Content-Type: application/json
 }
 ```
 
-修復特定提供者遺失或損毀的 OAuth 環境變數。返回：
+修復特定提供者遺失或損壞的 OAuth 環境變數。返回：
 
 ```json
 {
@@ -1575,13 +1632,13 @@ Content-Type: application/json
 }
 ```
 
-### 版本與發布通道
+### 版本與發布頻道
 
 ```bash
 GET /api/system/version
 ```
 
-僅限回送位址的管理路由（管理員驗證）。返回執行中的版本、最新發布版本以及自動更新狀態。`releaseChannel` 和 `channels` 是新增欄位（rail 3.8.54）；`channel` 維持其原有意義——儀表板更新程式所使用的部署模式（`npm`、`source` 或 `docker-compose`）。
+僅限迴路介面的管理路由（管理員驗證）。返回執行中的版本、最新發布版本和自動更新狀態。`releaseChannel` 和 `channels` 是新增欄位（版本軌道 3.8.54）；`channel` 維持其原有含義——儀表板更新程式使用的部署模式（`npm`、`source` 或 `docker-compose`）。
 
 ```json
 {
@@ -1597,10 +1654,12 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — 執行中建置的 npm 通道：對於 `-nightly.*` 版本為 `nightly`，對於其他預發布版本（`-rc.*`、`-beta.*`、`-alpha.*`）為 `next`，對於版本號低於 `channels.latest` 所代表主要版本的穩定版本為 `lts`，否則為 `latest`。規則與 `scripts/release/dist-tag.mjs` 相同；該檔案會在發布時選擇 npm dist-tag。
-- `channels` — 每個 dist-tag 的已發布最新版本，來源為 `npm view omniroute dist-tags`（註冊表 HTTP 備援）。其快取使用與 `latest` 相同的 10 分鐘 TTL。`latest` 一律存在（依序回退至 `latest` 欄位，再回退至 `"unavailable"`）；只有在該 dist-tag 存在時，才會出現 `next`、`nightly` 和 `lts`。`Cache-Control: no-cache` 請求會重新整理兩項查詢。
+- `releaseChannel` — 執行中建置的 npm 頻道：對於 `-nightly.*` 版本為 `nightly`，對於其他預發行版本（`-rc.*`、`-beta.*`、`-alpha.*`）為 `next`，對於版本號低於 `channels.latest` 所代表主要版本的穩定版本為 `lts`，其他情況則為 `latest`。規則與 `scripts/release/dist-tag.mjs` 相同；該檔案會在發布時選取 npm dist-tag。
+- `channels` — 每個 dist-tag 的已發布最新版本，來源為 `npm view omniroute dist-tags`（註冊表 HTTP fallback），並與 `latest` 使用相同的 10 分鐘 TTL 進行快取。`latest` 一定存在（依序 fallback 至 `latest` 欄位，然後是 `"unavailable"`）；只有在該 dist-tag 存在時，才會出現 `next`、`nightly` 和 `lts`。`Cache-Control: no-cache` 請求會重新整理這兩項查詢。
 
-通道模型（4.0 GA 前的 `latest` = v3、`next` = rc、`nightly` = `develop` 建置，以及 4.0 GA 後的 `lts` = v3 修補版本）詳述於 `docs/ops/RELEASE_STRATEGY.md`。
+啟用 `MANAGED_UPDATE_ROLLBACK_ENABLED` 後，`GET /api/system/version?operationId=<uuid>` 會改為返回受管理更新的持久化判定結果（管理驗證、`Cache-Control: no-store`；ID 格式錯誤時返回 400，未知 ID 時返回 404）。`status` 可以是 `running`、`updated`、`rolled-back`、`manual-recovery` 或 `unsupported`，並包含 `phase`、兩個版本、`runningVersion`，以及在 `manual-recovery` 情況下的 `snapshotPath` 和 `recovery.steps`。相符的 `POST` 在主機符合範圍時會以 `202` 返回該 `operationId`（Linux 上 CLI 管理服務的全域 npm 安裝）；否則行為維持不變。流程及其限制請參閱 `docs/guides/CLI-INTEGRATIONS.md`。
+
+頻道模型（在 4.0 GA 前，`latest` = v3；`next` = rc；`nightly` = `develop` 建置；4.0 GA 後，`lts` = v3 修補版本）詳見 `docs/ops/RELEASE_STRATEGY.md`。
 
 ---
 
@@ -1612,8 +1671,20 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-使用任何已設定的 STT 提供者轉錄音訊檔案。第一個路徑片段會選取原生提供者（`openai/…`、`deepgram/…`）。重新匯出其他廠商模型的閘道會使用限定識別碼
-（`openrouter/deepgram/nova-3`）。
+使用任何已設定的 STT 提供者轉錄音訊檔案。第一個路徑區段會選取原生提供者（`openai/…`、`deepgram/…`）。會重新匯出其他廠商模型的閘道則使用限定 ID（`openrouter/deepgram/nova-3`）。
+
+在 **語音轉文字** 分頁中選取 **Codex Transcribe (OAuth)**，或傳送
+`model=cx/transcribe`（`codex/transcribe` 也可使用）。OmniRoute 會重複使用現有的 Codex OAuth 連線，並將錄音傳送至 ChatGPT 的內部轉錄端點。
+
+> **非官方端點。** 這不是有文件記載的 OpenAI API。音訊會透過連線所設定的 Proxy，
+> 使用 Codex OAuth 帳戶傳送至 OpenAI，而此端點可能在未事先通知的情況下變更或停止運作。這項功能僅可由模型選擇啟用：
+> `cx/transcribe` 絕不會自動選取。僅在您獲得授權可將音訊傳送至 OpenAI 時使用。
+
+此模型接受大小上限為 25 MiB、長度上限為 120 秒的 multipart `file`。選用的
+`response_format` 可以是 `json`（預設，包含 `text` 欄位）或 `text`。不支援語言、
+提示、時間戳記和字幕格式。FFmpeg 會在本機將音訊轉換為單聲道 16 kHz PCM16 WAV。FFmpeg
+必須位於 `PATH` 中：預設 Docker 映像不包含它，因此請使用
+`--build-arg OMNIROUTE_INSTALL_FFMPEG=1` 進行建置。沒有 FFmpeg 時，請求會失敗並回傳 503。
 
 **請求：**
 
@@ -1637,18 +1708,20 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **模型 ID 範例：** `openai/whisper-1`（需要 OpenAI 金鑰）、
 `openrouter/deepgram/nova-3`（需要 OpenRouter 金鑰）、
-`deepgram/nova-3`（需要原生 Deepgram 金鑰）。單獨使用
-`deepgram/nova-3` 的請求**不會**使用 OpenRouter。
+`deepgram/nova-3`（需要原生 Deepgram 金鑰）。不帶前綴的
+`deepgram/nova-3` 請求**不會**使用 OpenRouter。
 
 **支援的格式：** `mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`。
 
 **Gemini Live（`gemini/gemini-3.5-transcribe-live`）：** 透過 Gemini Live
-WebSocket 以檔案模式進行轉錄（需要 Gemini API 金鑰）。上傳內容會使用 `ffmpeg`
-轉換為 16 kHz 單聲道 PCM（除非檔案已是 16 kHz 單聲道 PCM WAV，否則 `ffmpeg` 必須位於
-`PATH` 中），串流至工作階段後，會以 `{ "text": "..." }` 的形式傳回最終文字。選用的
-`language` 和 `prompt` 表單欄位會被轉送。限制：超過 25 MiB 的上傳檔案或解碼後長度超過 10 分鐘的音訊會回應
-`413`；執行時間超過 60 秒的轉換程序會被終止，並回應 `504`。API 金鑰只會透過
-`x-goog-api-key` 標頭傳送，絕不會放在 WebSocket URL 中。
+WebSocket 進行檔案模式轉錄（需要 Gemini API 金鑰）。上傳的檔案會使用 `ffmpeg`
+轉換為 16 kHz 單聲道 PCM（除非檔案已是 16 kHz 單聲道 PCM WAV，否則
+`ffmpeg` 必須位於 `PATH` 中），接著串流至工作階段，並以 `{ "text": "..." }` 的形式傳回
+最終文字。選用的 `language` 和 `prompt` 表單欄位會轉送。限制：超過 25 MiB 的上傳檔案或解碼後長度超過 10 分鐘的音訊會回應
+`413`；執行時間超過 60 秒的轉換會被終止，並回應 `504`。API 金鑰僅會在
+`x-goog-api-key` 標頭中傳送，絕不會放在 WebSocket URL 中。
+
+---
 
 ## Ollama 相容性
 
@@ -1739,7 +1812,7 @@ Content-Type: application/json
 }
 ```
 
-> **結構描述備註** (`setBudgetSchema`)：`apiKeyId` 為必填；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 中至少有一個必須大於零。選填欄位：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。舊版 `{keyId, limit, period}` 格式會傳回 `400 Bad Request`。
+> **結構描述注意事項** (`setBudgetSchema`)：`apiKeyId` 為必要欄位；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 至少其中一個必須大於零。選用欄位：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。舊版 `{keyId, limit, period}` 格式會回傳 `400 Bad Request`。
 
 ## 權杖限制
 

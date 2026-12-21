@@ -26,10 +26,10 @@ Pirmenybė: pirmiausia pažymimas atmetimo sąrašas (atmestas įrašas visada p
 
 ## Du taškai, o ne vienas
 
-Pamoka iš #6512 ( `hidePaidModels` -only katalogo filtras vis tiek leidžia `auto/*` nukreipti į mokamą modelį, nes kombinuotas kandidatų telkinys buvo sukurtas atskirai) čia taip pat taikoma. Atitinkantis predikatas `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) iškviečiamas iš BOTH:
+Pamoka iš #6512 ( `hidePaidModels` -only katalogo filtras vis tiek leidžia `auto/*` nukreipti į mokamą modelį, nes kombinuotas kandidatų telkinys buvo sukurtas atskirai) čia galioja taip pat. Atitinkantis predikatas `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) iškviečiamas iš BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — patį `/v1/models` sąrašą, tuose pačiuose 5 šaltinio stabdymo taškuose `shouldHidePaid()` jau yra užtvarai (statinis `PROVIDER_MODELS`, sinchronizuotos teikėjo eilutės, tinkintos eilutės, slapyvardžiu paremtos eilutės, valdomos atsarginės eilutės).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — iškvietė iš `virtualFactory.ts::buildPreparedPool`, iškart po lygiaverčio `filterPaidOnlyCandidates()` skambučio, todėl uždraustas modelis niekada negali būti pasirinktas į `auto/*` kandidatų grupę.
+- `src/app/api/v1/models/catalog.ts` — pats `/v1/models` sąrašas, tuose pačiuose 5 šaltinio droseliuose taškuose `shouldHidePaid()` jau yra vartai (statinis `PROVIDER_MODELS`, sinchronizuotos teikėjo eilutės, tinkintos eilutės, slapyvardžiu paremtos eilutės, valdomos atsarginės eilutės), taip pat Codex vietinė atvirojo ID kilpa (`CODEX_NATIVE_UNPREFIXED_MODELS`) ir the #20970OpenRouter.
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — iškvietė iš `virtualFactory.ts::buildPreparedPool`, iškart po lygiaverčio `filterPaidOnlyCandidates()` skambučio, todėl atmesto modelio niekada negalima pasirinkti į `auto/*` kandidatų grupę.
 
 ## Kas yra NOT filtruojamas
 
@@ -48,3 +48,16 @@ Kaip ir aukščiau pateiktuose sąrašuose, jis keičia tik reklamą:
 - aiškus `provider/model` ID vis tiek siunčiamas, o `GET /v1/models/{id}` vis tiek jį išsprendžia;
 - prietaisų skydelio katalogas (`GET /api/models/catalog`, naudojamas modelių rinkėjų) nėra siaurinamas;
 - jis neatsispindi `auto/*` kandidatų telkiniuose, todėl `auto/*` deriniai išlaiko visą savo fondą.
+
+## Lean katalogas (`leanCatalog`)
+
+Trečias pasirenkamas loginis parametras, pagal numatytuosius nustatymus `false`, skirtas klientams, kurie užspringsta ilgame `/v1/models` sąraše, pilname sintetinių variantų (#9418, #13562). Vienas jungiklis taikomas tik viešajam įrašui:
+
+- `hideAutoCombos` — įtaisytieji `auto/*` deriniai nėra reklamuojami;
+- `hideNoThinkVariants` — `no-think/*` veidrodžiai nėra reklamuojami;
+- be pastangų ir priesagos variantų (`-low` / `-medium` / `-high`), toks pat efektas kaip ir `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniniai priešdėliai tik — kiekvienas modelis pateikiamas vieną kartą pagal tikrąjį teikėjo ID, o ne du kartus (alias + canonical). Aiški `?prefix=alias|canonical|dual` užklausa vis tiek laimi.
+
+Jūsų pačių deriniai lieka sąraše. Įjunkite** Nustatymai → Maršrutas → Modeliai API sąrašas** , arba su `PATCH /api/settings {"leanCatalog": true}`.
+
+Kaip ir kiti šio puslapio sąrašai, jis keičia tik reklamą: kiekvienas paslėptas ID vis tiek nukreipiamas, kai jis yra aiškiai išsiųstas, o prietaisų skydelio katalogas (`GET /api/models/catalog`) nėra susiaurintas.

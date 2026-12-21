@@ -1,5 +1,5 @@
 /**
- * Server-side sync for the separately signed, supporter-only Radar offers feed.
+ * Server-side sync for the separately signed Radar offers feed.
  * Every failure preserves the last verified local cache.
  */
 
@@ -9,17 +9,14 @@ import { RadarOffersFeedSchema, type RadarOffersFeed } from "./offersFeedSchema"
 import { compareVersions, type RadarSettingsSnapshot } from "./sync";
 import { verifyFeedBytes } from "./verify";
 import { readBoundedBytes } from "./readBoundedBytes";
-
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
-const SYNC_TIMEOUT_MS = 30_000;
+import { fetchStarGatedFeed } from "./starFeedRequest";
 
 export type OffersSyncStatus =
   | { status: "disabled" }
   | { status: "opt_out" }
-  | { status: "no_key" }
+  | { status: "star_required" }
   | { status: "invalid_signature" }
   | { status: "invalid_schema" }
-  | { status: "wrong_tier" }
   | { status: "stale" }
   | { status: "too_large" }
   | { status: "updated"; version: string }
@@ -38,8 +35,9 @@ export interface OffersSyncDeps {
   now?: () => Date;
   getFlag?: (key: string) => boolean;
   getSettings?: () => RadarSettingsSnapshot;
-  getCache?: () => RadarOffersCacheEntry | null;
+  getCache?: () => (Omit<RadarOffersCacheEntry, "tier"> & { tier: string }) | null;
   setCache?: (entry: RadarOffersCacheEntry) => void;
+  touchCache?: (fetchedAt: string) => void;
 }
 
 export async function syncRadarOffers(deps: OffersSyncDeps = {}): Promise<OffersSyncStatus> {
@@ -50,6 +48,7 @@ export async function syncRadarOffers(deps: OffersSyncDeps = {}): Promise<Offers
     getSettings: getSettingsFn,
     getCache: getCacheFn,
     setCache: setCacheFn,
+    touchCache: touchCacheFn,
   } = deps;
 
   try {
@@ -59,14 +58,10 @@ export async function syncRadarOffers(deps: OffersSyncDeps = {}): Promise<Offers
       ? getSettingsFn()
       : (await import("@/lib/db/radar")).getRadarSettings();
     if (!settings.optIn) return { status: "opt_out" };
-    if (!settings.supporterKey) return { status: "no_key" };
 
-    const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
-    const response = await fetchFn(`${baseUrl}/v1/offers/latest`, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${settings.supporterKey}` },
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-    });
+    const fetched = await fetchStarGatedFeed("offers", { fetchImpl: fetchFn, now });
+    if ("status" in fetched) return fetched;
+    const { response } = fetched;
     if (!response.ok) {
       return {
         status: "error",
@@ -87,14 +82,16 @@ export async function syncRadarOffers(deps: OffersSyncDeps = {}): Promise<Offers
       return { status: "invalid_schema" };
     }
 
-    if (response.headers.get("x-omniroute-feed-tier") !== "live" || feed.tier !== "live") {
-      return { status: "wrong_tier" };
-    }
-
     const existing = getCacheFn
       ? getCacheFn()
       : (await import("@/lib/db/radar")).getRadarOffersCache();
-    if (existing && compareVersions(feed.version, existing.version) <= 0) {
+    const versionComparison = existing ? compareVersions(feed.version, existing.version) : 1;
+    if (versionComparison === 0) {
+      const touchCache =
+        touchCacheFn ?? (await import("@/lib/db/radar")).touchRadarOffersCacheFetchedAt;
+      touchCache(now().toISOString());
+    }
+    if (versionComparison <= 0) {
       return { status: "stale" };
     }
 
