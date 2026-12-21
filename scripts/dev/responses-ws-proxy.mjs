@@ -411,7 +411,8 @@ function getAuthHeaders(requestUrl, requestHeaders, forwarding) {
     const url = new URL(requestUrl, "http://omniroute.local");
     for (const key of WS_QUERY_TOKEN_KEYS) {
       const value = url.searchParams.get(key);
-      if (isText(value)) {
+      // A value of only spaces does not count, as in extractWsTokenFromUrl.
+      if (isText(value) && value.trim()) {
         headers.authorization = `Bearer ${value.trim()}`;
         break;
       }

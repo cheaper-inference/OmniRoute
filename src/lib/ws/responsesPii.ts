@@ -37,6 +37,8 @@ type Turn = {
   history: Body;
   added: View | null;
   reversible: boolean;
+  /** Whether masking was on when this turn was prepared. */
+  masked: boolean;
   unmaskedLegacy?: true;
 };
 
@@ -299,6 +301,7 @@ export class ResponseOwner {
       added: null,
       reversible: false,
       unmaskedLegacy: true,
+      masked: false,
       lanes: null,
       items: new Set(),
       indexes: new Set(),
@@ -380,9 +383,11 @@ export class ResponseOwner {
       return null;
     }
     // The frame is this turn's but cannot be routed through its lanes: forwarding it
-    // would skip the detokenizer, so it is dropped like a late echo. With masking off
-    // there is nothing to detokenize, and the frame passes through as before.
-    if (!this.accepts(event, frame, turn)) return turn.unmaskedLegacy ? null : DROP_FRAME;
+    // would skip the detokenizer, so it is dropped like a late echo. When no turn the frame
+    // touches was masked there is nothing to detokenize, and it passes through as before.
+    if (!this.accepts(event, frame, turn)) {
+      return this.touchesMaskedTurn(frame, turn) ? DROP_FRAME : null;
+    }
     this.track(turn, frame, carriesOutput);
     const tails = terminal ? drainTurn(turn) : [];
     const downstream = this.transform(event, frame.response, turn, terminal, tails);
@@ -427,9 +432,28 @@ export class ResponseOwner {
     if (!terminal || frame.rid || frame.item || frame.stream || !this.turns.size) return null;
     const live = [...this.turns];
     if (live.length === 1) return live[0];
-    // With masking off every turn is unmasked: the frame passes through as before.
-    if (live.every((t) => t.unmaskedLegacy)) return null;
+    // When no live turn was masked, the frame passes through as before.
+    if (!live.some(isMaskedTurn)) return null;
     throw new PiiWsError();
+  }
+
+  /** Whether the frame's turn, or a turn owning a response or item it names, was masked. */
+  private touchesMaskedTurn(frame: FrameIds, turn: Turn): boolean {
+    const cited = new Set<string>();
+    if (frame.item) cited.add(frame.item);
+    if (Array.isArray(frame.response.output)) {
+      for (const value of frame.response.output) {
+        const key = id(object(value)?.id);
+        if (key) cited.add(key);
+      }
+    }
+    return [...this.turns].some(
+      (t) =>
+        isMaskedTurn(t) &&
+        (t === turn ||
+          (frame.rid !== null && t.response === frame.rid) ||
+          [...cited].some((key) => t.items.has(key)))
+    );
   }
 
   /** Identity and per-turn uniqueness the lane transform depends on. */
@@ -586,6 +610,7 @@ function buildTurn(
     view,
     added: view !== pending.parent ? view : null,
     reversible: result.reversible,
+    masked: result.enabled,
     lanes: result.reversible ? output(store, view) : null,
     items: new Set(),
     indexes: new Set(),
@@ -603,6 +628,10 @@ function buildTurn(
       serviceTier: clientRequest.service_tier ?? clientRequest.serviceTier,
     }),
   };
+}
+
+function isMaskedTurn(turn: Turn): boolean {
+  return turn.masked || turn.lanes !== null;
 }
 
 function isLoneUnmaskedTurn(live: readonly Turn[]): boolean {
