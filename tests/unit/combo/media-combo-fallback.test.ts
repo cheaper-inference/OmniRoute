@@ -109,6 +109,70 @@ test("image combo advances a target-local auth failure to a distinct provider", 
   assert.equal(result.fallbackCount, 1);
 });
 
+test("image combo never replays an ambiguous paid image submission", async () => {
+  const dispatched: string[] = [];
+  const result = await runImageComboTargets(
+    [
+      { modelStr: "codex/gpt-image-2", connectionId: "codex-a" },
+      { modelStr: "fal-ai/model-b", connectionId: "fal-b" },
+    ],
+    {
+      resolveProvider: (target) => ({
+        provider: target.modelStr.split("/")[0],
+        model: target.modelStr.slice(target.modelStr.indexOf("/") + 1),
+      }),
+      resolveCredentials: async (_provider, target) => ({ connectionId: target.connectionId }),
+      isRateLimited: () => false,
+      requestedImageCount: 2,
+      dispatch: async ({ provider }) => {
+        dispatched.push(provider);
+        return {
+          success: false,
+          status: 401,
+          error: "interrupted image batch",
+          submissionState: "ambiguous",
+        };
+      },
+    }
+  );
+
+  assert.equal(result.outcome, "terminal");
+  assert.deepEqual(dispatched, ["codex"]);
+});
+
+test("image combo tries the next target after an ambiguous single-image submission (#22696)", async () => {
+  const dispatched: string[] = [];
+  const result = await runImageComboTargets(
+    [
+      { modelStr: "codex/gpt-image-2", connectionId: "codex-a" },
+      { modelStr: "fal-ai/model-b", connectionId: "fal-b" },
+    ],
+    {
+      resolveProvider: (target) => ({
+        provider: target.modelStr.split("/")[0],
+        model: target.modelStr.slice(target.modelStr.indexOf("/") + 1),
+      }),
+      resolveCredentials: async (_provider, target) => ({ connectionId: target.connectionId }),
+      isRateLimited: () => false,
+      dispatch: async ({ provider }) => {
+        dispatched.push(provider);
+        return provider === "codex"
+          ? {
+              success: false,
+              status: 502,
+              error: "image request interrupted",
+              submissionState: "ambiguous",
+            }
+          : { success: true, data: { data: [{ b64_json: "image" }] } };
+      },
+    }
+  );
+
+  assert.equal(result.outcome, "success");
+  assert.equal(result.fallbackCount, 1);
+  assert.deepEqual(dispatched, ["codex", "fal-ai"]);
+});
+
 test("image combo keeps a target-local auth failure terminal without a distinct account", async () => {
   let dispatchCount = 0;
   const result = await runImageComboTargets(

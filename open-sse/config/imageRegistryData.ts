@@ -675,6 +675,8 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "recraft/v4/pro/text-to-image", name: "Recraft V4 Pro via Fal" },
       { id: "recraft/v4/text-to-image", name: "Recraft V4 via Fal" },
       { id: "stable-diffusion-v35-medium", name: "Stable Diffusion v3.5 Medium" },
+      // Published under fal's root `meta` namespace, so it is sent without `fal-ai/` (#18727).
+      { id: "meta/muse-image/text-to-image", name: "Meta Muse Image" },
     ],
     supportedSizes: ["1024x1024", "1024x1280", "1280x1024"],
   },

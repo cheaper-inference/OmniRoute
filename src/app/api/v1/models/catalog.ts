@@ -2,7 +2,7 @@ import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvide
 import { GPT_6_3_ASTRA } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { isOpenAICompatibleProvider, NOAUTH_PROVIDERS } from "@/shared/constants/providers";
 import { getUnavailableLocalCliProviderKeys } from "@/shared/services/localCliAvailability";
 import { getCombos } from "@/lib/db/combos";
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
@@ -69,7 +69,11 @@ import {
   getSelectableModelAliases,
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
-import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  getAllActiveSyncedModels,
+  type ActiveSyncedCatalog,
+} from "@/lib/db/models/activeSyncedCatalog";
+import { isAliasTargetMissingFromLiveCatalog } from "./catalogAliasTargets";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
@@ -131,10 +135,7 @@ import {
   getTokenLimit,
   hasContextLengthEnvOverride,
 } from "@omniroute/open-sse/services/contextManager";
-import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
-import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveCatalogSsoRequest } from "./catalogSsoRequest";
 import type { ComboModelStep } from "@/lib/combos/steps";
 import {
   type CustomModelEntry,
@@ -300,23 +301,6 @@ function contextFallbackModelId(model: any): string | undefined {
     model.root ||
     (typeof model.id === "string" ? model.id.split("/").pop() : undefined)
   );
-}
-
-async function resolveCatalogSsoRequest(request: Request): Promise<Request | Response> {
-  if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) !== "sso_user") return request;
-  // Recheck the bearer and stamped identity before using the shadow key. The
-  // raw OIDC JWT has no API-key metadata and would expose an unfiltered list.
-  const authRejection = await enforceClientApiRouteAuth(request);
-  if (authRejection) return authRejection;
-  const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
-  const shadowSecret = oid ? getSsoShadowSecret(oid) : null;
-  if (!shadowSecret) return errorResponse(401, "Invalid API key");
-  const headers = new Headers(request.headers);
-  headers.set("authorization", `Bearer ${shadowSecret}`);
-  headers.delete("x-api-key");
-  headers.delete(AUTHZ_HEADER_AUTH_KIND);
-  headers.delete(AUTHZ_HEADER_AUTH_ID);
-  return new Request(request, { headers });
 }
 
 /**
@@ -1594,6 +1578,7 @@ async function prepareCatalogBuild(
         // Same owned_by the alias/canonical entries below will carry — computed once
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);
+        const capabilityOwner = isOpenAICompatibleProvider(providerId) ? providerId : syncedOwnedBy;
         const syncedFields = {
           ...codexAstraSyncedFields(canonicalProviderId, sm),
           ...(sm.visibility ? { visibility: sm.visibility } : {}),
@@ -1613,8 +1598,8 @@ async function prepareCatalogBuild(
           // #4264/#7694: vision + reasoning-effort-tier flags captured at sync time,
           // merged into a single capabilities object (see ./syncedCapabilities.ts).
           // ownedBy gates effort_tiers off for codex/glm/kimi (own suffix mechanism).
-          ...(buildSyncedCapabilities(sm, syncedOwnedBy)
-            ? { capabilities: buildSyncedCapabilities(sm, syncedOwnedBy) }
+          ...(buildSyncedCapabilities(sm, capabilityOwner)
+            ? { capabilities: buildSyncedCapabilities(sm, capabilityOwner) }
             : {}),
         };
 
@@ -1628,7 +1613,7 @@ async function prepareCatalogBuild(
           const mergedCapabilities = mergeSyncedCapabilities(
             existingAliasModel.capabilities,
             sm,
-            syncedOwnedBy
+            capabilityOwner
           );
           Object.assign(existingAliasModel, syncedFields);
           if (mergedCapabilities) existingAliasModel.capabilities = mergedCapabilities;
@@ -2350,6 +2335,8 @@ async function prepareCatalogBuild(
   try {
     const modelAliases = await getSelectableModelAliases();
     const aliasBacked = extractAliasBackedModels(modelAliases);
+    // One synced-catalog read per provider for the stale-target check below.
+    const aliasTargetCatalogs = new Map<string, Promise<ActiveSyncedCatalog>>();
     for (const { providerKey, modelId } of aliasBacked) {
       await maybeYieldCatalogBuild();
       const canonicalProviderId = resolveCanonicalProviderId(providerKey);
@@ -2416,6 +2403,20 @@ async function prepareCatalogBuild(
         (bareModelId !== modelId && shouldHideByExposure(canonicalProviderId, bareModelId))
       )
         continue;
+      // Last: it reads the provider's synced catalog, so run it only for rows that would
+      // otherwise be emitted. Same live-catalog check dispatch applies: skip built-in
+      // provider targets a fresh synced catalog no longer lists (e.g. retired models).
+      // Custom nodes keep their explicitly aliased ids.
+      if (
+        !nodePrefix &&
+        (await isAliasTargetMissingFromLiveCatalog(
+          canonicalProviderId,
+          modelId,
+          aliasTargetCatalogs
+        ))
+      ) {
+        continue;
+      }
 
       const aliasId = `${alias}/${bareModelId}`;
       const rawPrefixedId = `${providerKey}/${modelId}`;

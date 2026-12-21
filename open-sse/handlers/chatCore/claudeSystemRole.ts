@@ -253,6 +253,111 @@ export function hoistLeadingTextSystemMessages(payload: Record<string, unknown>)
   payload.messages = [...kept, ...messages.slice(i)];
 }
 
+type ChatMessage = Record<string, unknown> & { role?: unknown; content?: unknown };
+type ContentBlock = Record<string, unknown>;
+
+/**
+ * Providers whose later system turns move into the adjacent user turn instead of the end of
+ * top-level `system` (#18689). GitHub Copilot's `/v1/messages` serves Claude Code, which appends
+ * a system reminder after every tool_result: hoisting those grows `system` — the head of the
+ * prompt — on every request, so the cached history never matches again. Whether Copilot accepts
+ * `role: "system"` turns in place is unknown, so they are demoted rather than kept.
+ */
+const DEMOTE_MID_SYSTEM_PROVIDERS = new Set(["github"]);
+
+function isSystemOrDeveloperRole(role: unknown): boolean {
+  if (typeof role !== "string") return false;
+  const normalized = role.toLowerCase();
+  return normalized === "system" || normalized === "developer";
+}
+
+function contentAsBlocks(content: unknown): ContentBlock[] {
+  if (typeof content === "string") {
+    return content.length > 0 ? [{ type: "text", text: content }] : [];
+  }
+  return Array.isArray(content) ? [...(content as ContentBlock[])] : [];
+}
+
+/** Non-empty text blocks of a system turn, copied so the caller's body is never written. */
+function systemTurnTextBlocks(content: unknown): ContentBlock[] {
+  return contentAsBlocks(content)
+    .filter(
+      (block) => block?.type === "text" && typeof block.text === "string" && block.text.length > 0
+    )
+    .map((block) => ({ ...block }));
+}
+
+/** A copy of `user` with `blocks` at its end, or right after its leading tool_result blocks. */
+function withDemotedBlocks(user: ChatMessage, blocks: ContentBlock[], atEnd: boolean): ChatMessage {
+  const content = contentAsBlocks(user.content);
+  let at = content.length;
+  if (!atEnd) {
+    at = 0;
+    while (at < content.length && content[at]?.type === "tool_result") at++;
+  }
+  content.splice(at, 0, ...blocks);
+  return { ...user, content };
+}
+
+type WaitingSystemTurn = { message: ChatMessage; blocks: ContentBlock[] };
+
+/** Appends one system turn to the user turn before it, or queues it for the next user turn. */
+function placeSystemTurn(
+  payload: Record<string, unknown>,
+  message: ChatMessage,
+  placed: ChatMessage[],
+  waiting: WaitingSystemTurn[]
+): void {
+  foldDirective(payload, message);
+  const blocks = systemTurnTextBlocks(message.content);
+  if (blocks.length === 0) return;
+  const previous = placed[placed.length - 1];
+  if (waiting.length === 0 && previous?.role === "user") {
+    placed[placed.length - 1] = withDemotedBlocks(previous, blocks, true);
+  } else {
+    waiting.push({ message, blocks });
+  }
+}
+
+/**
+ * Moves every system/developer turn left in messages[] into the adjacent user turn as text
+ * blocks (#18689), so top-level `system` and every earlier message stay byte-stable from one
+ * request to the next. A turn that follows a user turn is appended to it; one that follows an
+ * assistant turn goes into the next user turn after its tool_result blocks, so a tool_use is
+ * still answered first. A turn with no user turn next to it keeps the legacy hoist. The caller
+ * hoists the leading run first.
+ */
+export function demoteMidConversationSystemMessages(payload: Record<string, unknown>): void {
+  if (!Array.isArray(payload.messages)) return;
+  const placed: ChatMessage[] = [];
+  const waiting: WaitingSystemTurn[] = [];
+  for (const message of payload.messages as ChatMessage[]) {
+    if (isSystemOrDeveloperRole(message?.role)) {
+      placeSystemTurn(payload, message, placed, waiting);
+      continue;
+    }
+    if (waiting.length > 0 && message?.role === "user") {
+      const blocks = waiting.flatMap((entry) => entry.blocks);
+      placed.push(withDemotedBlocks(message, blocks, false));
+    } else {
+      placed.push(...waiting.map((entry) => entry.message), message);
+    }
+    waiting.length = 0;
+  }
+  placed.push(...waiting.map((entry) => entry.message));
+  payload.messages = placed;
+  // A turn with no user turn next to it leaves messages[] the legacy way.
+  extractSystemRoleMessages(payload);
+}
+
+function demotesMidConversationSystem(route?: SystemRoleRoute): boolean {
+  return (
+    route?.sourceFormat === FORMATS.CLAUDE &&
+    typeof route.provider === "string" &&
+    DEMOTE_MID_SYSTEM_PROVIDERS.has(route.provider)
+  );
+}
+
 /** Routing context of a native Claude upstream call (the target format is always Claude). */
 export type SystemRoleRoute = {
   model?: string | null;
@@ -330,7 +435,8 @@ function hasSupportedOfficialSystemPlacement(messages: unknown[]): boolean {
  * per-connection keepMidConversationSystem opt-in) only get the leading run hoisted
  * (and directive-only messages moved off messages[0]), so later turns keep their position
  * and the cache prefix stays stable. Accepting `system` turns says nothing about OpenAI
- * `developer` turns, so a body carrying one keeps the full hoist.
+ * `developer` turns, so a body carrying one keeps the full hoist. GitHub Copilot moves its later
+ * system turns into the adjacent user turn instead (demoteMidConversationSystemMessages, #18689).
  */
 export function liftSystemRoleMessages(
   payload: Record<string, unknown>,
@@ -354,6 +460,11 @@ export function liftSystemRoleMessages(
   ) {
     hoistLeadingTextSystemMessages(payload);
     relocateDirectiveOnlyMessages(payload);
+    return;
+  }
+  if (demotesMidConversationSystem(route)) {
+    hoistLeadingTextSystemMessages(payload);
+    demoteMidConversationSystemMessages(payload);
     return;
   }
   extractSystemRoleMessages(payload);

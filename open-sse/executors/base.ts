@@ -1092,7 +1092,7 @@ export class BaseExecutor {
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
-      if (this.provider === "codex") {
+      if (this.provider === "codex" || this.provider === "chatgpt") {
         applyCodexCacheSessionHeader(headers, transformedBody, requestCredentials);
       }
 

@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -835,4 +835,114 @@ test("catalog respects account visibility/order; same-email registrations remain
     0
   );
   await assert.rejects(discoverChatGptModels({ ...first, providerSpecificData: { scopes: [] } }));
+});
+
+// #23635: without a per-conversation session the Responses API assigns a fresh prompt cache
+// key on every request, so multi-turn conversations never reuse the cached prefix.
+/**
+ * Runs one streaming ChatGPT request through `execute()` against a mocked `fetch`.
+ * @param t - Test context that owns the `fetch` mock.
+ * @param body - Client request body.
+ * @param providerSpecificData - Extra connection data merged after the plan scope.
+ * @returns The headers and parsed JSON body sent upstream.
+ */
+async function captureChatGptRequest(
+  t: TestContext,
+  body: Record<string, unknown>,
+  providerSpecificData: Record<string, unknown> = {}
+) {
+  const sent: { headers: Headers; body: Record<string, unknown> }[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    sent.push({ headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
+    return new Response(
+      'event: response.completed\ndata: {"type":"response.completed","response":{"id":"resp_test","status":"completed","output":[]}}\n\n',
+      { headers: { "content-type": "text/event-stream" } }
+    );
+  });
+  const result = await new ChatGptExecutor().execute({
+    model: "live-model",
+    stream: true,
+    body,
+    credentials: {
+      accessToken: "access",
+      connectionId: "conn-23635",
+      providerSpecificData: { scopes: [CHATGPT_PLAN_SCOPE], ...providerSpecificData },
+    },
+  });
+  const response = result instanceof Response ? result : result.response;
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  return sent[0];
+}
+
+/**
+ * Builds a Responses body for one conversation turn, alternating user and assistant messages.
+ * @param texts - Message texts in conversation order, starting with the user.
+ * @returns A request body with fixed instructions.
+ */
+const turn = (...texts: string[]) => ({
+  instructions: "You are a document assistant.",
+  input: texts.map((text, i) => ({ role: i % 2 ? "assistant" : "user", content: text })),
+});
+
+test("#23635 turns of one conversation share a session_id that matches the prompt cache key", async (t) => {
+  const first = await captureChatGptRequest(t, turn("Summarize the attached PDF."));
+  t.mock.restoreAll();
+  const second = await captureChatGptRequest(
+    t,
+    turn("Summarize the attached PDF.", "Here is the summary.", "Now export it to DOCX.")
+  );
+  const session = first.headers.get("session_id");
+  assert.ok(session, "a session_id header is sent");
+  assert.equal(first.body.prompt_cache_key, session);
+  assert.equal(second.headers.get("session_id"), session);
+  assert.equal(second.body.prompt_cache_key, session);
+});
+
+test("#23635 different conversations get different session ids", async (t) => {
+  const a = await captureChatGptRequest(t, turn("Summarize the attached PDF."));
+  t.mock.restoreAll();
+  const b = await captureChatGptRequest(t, turn("Translate this paragraph."));
+  assert.ok(a.headers.get("session_id"));
+  assert.ok(b.headers.get("session_id"));
+  assert.notEqual(a.headers.get("session_id"), b.headers.get("session_id"));
+});
+
+test("#23635 a client prompt_cache_key is kept and mirrored as the session_id", async (t) => {
+  const sent = await captureChatGptRequest(t, {
+    ...turn("Summarize the attached PDF."),
+    prompt_cache_key: "owui-chat-1234",
+  });
+  assert.equal(sent.body.prompt_cache_key, "owui-chat-1234");
+  assert.equal(sent.headers.get("session_id"), "owui-chat-1234");
+});
+
+test("#23635 empty requests and the account workspace id never become a session", async (t) => {
+  const empty = await captureChatGptRequest(t, { input: [] }, { workspaceId: "ws-account-wide" });
+  assert.equal(empty.headers.get("session_id"), null);
+  assert.equal(empty.body.prompt_cache_key, undefined);
+  t.mock.restoreAll();
+  const keyed = await captureChatGptRequest(
+    t,
+    { ...turn("Hello"), prompt_cache_key: "ws-account-wide" },
+    { workspaceId: "ws-account-wide" }
+  );
+  assert.equal(keyed.headers.get("session_id"), null);
+});
+
+test("#23635 adding a client tool mid-conversation keeps the session_id", async (t) => {
+  const opening = [
+    { role: "system", content: "You are a document assistant." },
+    { role: "user", content: "Summarize the attached PDF." },
+  ];
+  const withoutTools = await captureChatGptRequest(t, { input: opening });
+  t.mock.restoreAll();
+  const withTools = await captureChatGptRequest(t, {
+    input: [...opening, { role: "assistant", content: "Here is the summary." }],
+    tools: [{ type: "function", name: "export_docx", parameters: { type: "object" } }],
+  });
+  const input = withTools.body.input as Record<string, unknown>[];
+  assert.equal(input[0].type, "additional_tools", "tools are still packaged in the payload");
+  assert.ok(withoutTools.headers.get("session_id"));
+  assert.equal(withTools.headers.get("session_id"), withoutTools.headers.get("session_id"));
 });
