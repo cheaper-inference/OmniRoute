@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -6,11 +6,12 @@ import path from "node:path";
 
 // #20121: Claude clients stream (Claude Code always does). The web-search fallback runs only
 // on the non-streaming path, so a streaming Claude request to GitHub Copilot must run the search
-// non-streaming and replay the final message as SSE, as Cursor does
-// (cursor-claude-search-stream.test.ts).
+// non-streaming and replay the result as SSE, as Cursor does (cursor-claude-search-stream.test.ts).
+// With SERVER_OWNED_TOOL_LOOP_ENABLED on, the model answers from the search and the client gets
+// that final message. With it off (the default), the replayed stream carries the search results,
+// and the model's full answer needs the option on.
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-github-search-stream-"));
 process.env.DATA_DIR = dataDir;
-process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = "true";
 process.env.APP_LOG_LEVEL = "error";
 const core = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
@@ -105,17 +106,23 @@ function openAiReply(body: Body, first: boolean, query: string): Response {
   });
 }
 
-for (const target of [
-  // A distinct query per case: the search cache would otherwise answer the second case.
-  {
-    label: "Claude target",
-    model: "claude-sonnet-5",
-    reply: claudeReply,
-    query: "who created Python",
-  },
-  { label: "OpenAI target", model: "kimi-k3", reply: openAiReply, query: "who designed Python" },
-]) {
-  test(`GitHub Copilot ${target.label}: Claude streaming search runs non-streaming and returns a final Messages stream (#20121)`, async (t) => {
+type Target = {
+  label: string;
+  model: string;
+  reply: (body: Body, first: boolean, query: string) => Response;
+};
+
+const targets = [
+  { label: "Claude target", model: "claude-sonnet-5", reply: claudeReply },
+  { label: "OpenAI target", model: "kimi-k3", reply: openAiReply },
+];
+
+// The option is read per request, so each case sets it and restores it only after the client
+// stream has been read in full.
+async function runSearch(t: TestContext, target: Target, query: string, toolLoop: boolean) {
+  const previous = process.env.SERVER_OWNED_TOOL_LOOP_ENABLED;
+  process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = String(toolLoop);
+  try {
     let searches = 0;
     t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
       assert.match(String(url), /api\.search\.brave\.com/);
@@ -140,7 +147,7 @@ for (const target of [
       async ({ body, stream }: { body: Body; stream: boolean }) => {
         streams.push(stream);
         calls.push(structuredClone(body));
-        const response = target.reply(body, calls.length === 1, target.query);
+        const response = target.reply(body, calls.length === 1, query);
         return {
           response,
           url: "https://copilot.example.test",
@@ -170,19 +177,56 @@ for (const target of [
       },
       userAgent: "unit-test",
     });
+    const sse = await result.response.text();
+    return { result, sse, calls, streams, searches: () => searches };
+  } finally {
+    if (previous === undefined) delete process.env.SERVER_OWNED_TOOL_LOOP_ENABLED;
+    else process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = previous;
+  }
+}
+
+// A distinct query per case: the search cache would otherwise answer the later cases.
+for (const [target, query] of [
+  [targets[0], "who created Python"],
+  [targets[1], "who designed Python"],
+] as const) {
+  test(`GitHub Copilot ${target.label}: Claude streaming search runs non-streaming and returns a final Messages stream (#20121)`, async (t) => {
+    const { result, sse, calls, streams, searches } = await runSearch(t, target, query, true);
     assert.deepEqual(
       streams,
       [false, false],
       "the search must run before the client stream is replayed"
     );
     assert.equal(result.success, true);
-    assert.equal(searches, 1);
+    assert.equal(searches(), 1);
     assert.match(JSON.stringify(calls[1]), /Created by Guido van Rossum/);
     assert.equal(result.response.headers.get("content-type"), "text/event-stream");
-    const sse = await result.response.text();
     assert.match(sse, /event: message_start/);
     assert.match(sse, /Guido van Rossum/);
     assert.match(sse, /"stop_reason":"end_turn"/);
+    assert.match(sse, /event: message_stop/);
+    assert.doesNotMatch(sse, /omniroute_web_search/);
+  });
+}
+
+for (const [target, query] of [
+  [targets[0], "who invented Python"],
+  [targets[1], "who wrote Python"],
+] as const) {
+  test(`GitHub Copilot ${target.label}: with the tool loop off, Claude streaming search still runs and streams the search results (#20121)`, async (t) => {
+    const { result, sse, streams, searches } = await runSearch(t, target, query, false);
+    assert.ok(streams.length > 0, "the provider must be called");
+    assert.ok(
+      streams.every((stream) => !stream),
+      "the search must run before the client stream is replayed"
+    );
+    assert.equal(result.success, true);
+    assert.equal(searches(), 1);
+    assert.equal(result.response.headers.get("content-type"), "text/event-stream");
+    assert.match(sse, /event: message_start/);
+    assert.match(sse, /"type":"server_tool_use"[^\n]*"name":"web_search"/);
+    assert.match(sse, new RegExp(query));
+    assert.match(sse, /"type":"web_search_tool_result"[^\n]*"url":"https:\/\/www\.python\.org\/"/);
     assert.match(sse, /event: message_stop/);
     assert.doesNotMatch(sse, /omniroute_web_search/);
   });
