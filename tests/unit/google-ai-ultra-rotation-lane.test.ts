@@ -46,6 +46,7 @@ test("two sibling Google AI Ultra connections refresh one POST at a time", async
   let active = 0;
   let maxActive = 0;
   let posts = 0;
+  let releaseFirst: (() => void) | null = null;
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = String(input instanceof Request ? input.url : input);
     if (!url.startsWith(GOOGLE_AI_ULTRA_TOKEN_URL)) {
@@ -54,7 +55,20 @@ test("two sibling Google AI Ultra connections refresh one POST at a time", async
     posts++;
     active++;
     maxActive = Math.max(maxActive, active);
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    if (posts === 1) {
+      // Hold the first POST open until the second one arrives (without the lane it does,
+      // right away) or a generous deadline passes (with the lane it cannot arrive while
+      // the first one is open), so the result does not hang on a short sleep.
+      await new Promise<void>((resolve) => {
+        const deadline = setTimeout(resolve, 1000);
+        releaseFirst = () => {
+          clearTimeout(deadline);
+          resolve();
+        };
+      });
+    } else {
+      releaseFirst?.();
+    }
     active--;
     return new Response(
       JSON.stringify({
