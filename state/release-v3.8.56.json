@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b600",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b600-785d0b40e59e",
-    "candidateSha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
-    "baseSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
-    "treeSha": "8b57fe967a6ec0326d7aa72d41cbbe5031a1c8e7",
-    "prs": [
-      {
-        "n": 23697,
-        "head": "f9184ed5cc20940a920206868d5a8e790624b46d",
-        "title": "fix(usage): fetch Kilocode Coding Plan quota windows via codingPlans API",
-        "author": "b3nw",
-        "labeledAt": "2026-12-21T21:55:39Z"
-      },
-      {
-        "n": 23733,
-        "head": "e20102a5536a7969cf72daea72bffb1922a76ce0",
-        "title": "fix(cli-tools): keep the CodeWhale legacy ~/.deepseek config in sync on Windows",
-        "author": "drdixit",
-        "labeledAt": "2026-12-21T21:55:49Z"
-      },
-      {
-        "n": 23736,
-        "head": "0f4bbe62fea8837ab6b6a3bd25e45651c9a63398",
-        "title": "test(lmarena): release the late Arena 403 deterministically instead of racing timers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T21:55:58Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T22:03:20.258Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
+      "ref": "omni-queue/release-v3.8.56/b600-785d0b40e59e",
+      "status": "green",
+      "startedAt": "2026-12-21T22:03:20.258Z",
+      "signatures": []
+    },
     {
       "baseSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
       "ref": "omni-queue/release-v3.8.56/b599-c66d788e359e",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T15:19:46.540Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
-      "ref": "omni-queue/release-v3.8.56/b590-2f069694eebb",
-      "status": "green",
-      "startedAt": "2026-12-21T15:15:12.408Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,36 +81,13 @@
   "counters": {
     "batchSeq": 600,
     "ciRuns": 480,
-    "landedPrs": 1150,
-    "landedBatches": 432,
+    "landedPrs": 1153,
+    "landedBatches": 433,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T02:06:36.488Z",
-      "type": "landed",
-      "batchId": "b550",
-      "prs": [
-        22904
-      ],
-      "sha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50568433154"
-    },
-    {
-      "at": "2026-12-20T02:24:34.023Z",
-      "type": "checks-green",
-      "batchId": "b551",
-      "prs": [
-        20432,
-        22949,
-        23620,
-        23625
-      ],
-      "sha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50570150381"
-    },
     {
       "at": "2026-12-20T02:24:58.403Z",
       "type": "land-blessed",
@@ -2969,9 +2911,34 @@
       ],
       "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50914792279"
+    },
+    {
+      "at": "2026-12-21T22:30:12.370Z",
+      "type": "land-blessed",
+      "batchId": "b600",
+      "prs": [
+        23697,
+        23733,
+        23736
+      ],
+      "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50914792279"
+    },
+    {
+      "at": "2026-12-21T22:30:14.494Z",
+      "type": "landed",
+      "batchId": "b600",
+      "prs": [
+        23697,
+        23733,
+        23736
+      ],
+      "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50914792279"
     }
   ],
-  "updatedAt": "2026-12-21T22:30:10.256Z",
+  "updatedAt": "2026-12-21T22:30:26.686Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2981,10 +2948,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T22:23:47.173Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T22:30:10.256Z"
   }
 }
