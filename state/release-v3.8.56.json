@@ -2,88 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b597",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b597-801b3b5c1b7b",
-    "candidateSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
-    "baseSha": "3762143c8348137939583169c02c75e13254550b",
-    "treeSha": "fbb252f2bee5d748e54bff9ef32b2d8e77ded775",
-    "prs": [
-      {
-        "n": 23716,
-        "head": "9bb556862ef07e973c4af7fa5e4d07ae56673ef4",
-        "title": "fix(providers): retire tinycms-web, its upstream rejects every request the executor sends",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T19:30:35Z"
-      },
-      {
-        "n": 23709,
-        "head": "083ff60f302dbadb09ed0e0e57bb5188d5e6074d",
-        "title": "fix(api): keep parallel tool calls contiguous under credential redaction",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T19:30:46Z"
-      },
-      {
-        "n": 23726,
-        "head": "4d52cf346250b1282d94259e169bd425bd0bde72",
-        "title": "fix(ws): answer failed and cancelled /v1/ws requests with fixed messages",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T19:30:56Z"
-      },
-      {
-        "n": 23730,
-        "head": "e6c745d76dcffcffc1f408da5a61b5526857b69c",
-        "title": "fix(api): apply the image count limit to the Codex hosted image path",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T19:31:05Z"
-      },
-      {
-        "n": 23719,
-        "head": "1bd9980d715272e5a40ec6500acad40659f53548",
-        "title": "fix(search): filter unusable result URLs before limiting",
-        "author": "megamen32",
-        "labeledAt": "2026-12-21T19:31:15Z"
-      },
-      {
-        "n": 21231,
-        "head": "812c1347ac20b1b23f89809091f72839ebab1d6b",
-        "title": "fix(chatgpt-web-codex): accept a rotated session in the persistent CDP profile",
-        "author": "Kizuno18",
-        "labeledAt": "2026-12-21T19:31:26Z"
-      },
-      {
-        "n": 22545,
-        "head": "9b20a227c9591f3a0e0c5a0cd349f94b9c1c1880",
-        "title": "fix(providers): fail muse-spark-web validation on a GraphQL-error session",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-21T19:31:37Z"
-      },
-      {
-        "n": 20838,
-        "head": "2dc36aea08c5e79505c970b211fdf0a4fe0853a6",
-        "title": "fix(kiro): exclude discarded Claude thinking from context estimates",
-        "author": "bufftop25",
-        "labeledAt": "2026-12-21T19:31:48Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T19:33:05.535Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
-    "chainPrs": [
-      {
-        "n": 23720,
-        "head": "f639ea83ab63f03621df3c6e026d4c4f628893ee",
-        "title": "chore(ci): narrow the Sonar analysis scope to production sources",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T19:19:52Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
+      "ref": "omni-queue/release-v3.8.56/b597-801b3b5c1b7b",
+      "status": "green",
+      "startedAt": "2026-12-21T19:33:05.535Z",
+      "signatures": []
+    },
     {
       "baseSha": "3762143c8348137939583169c02c75e13254550b",
       "ref": "omni-queue/release-v3.8.56/b596-3762143c8348",
@@ -146,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T13:39:57.850Z",
       "signatures": []
-    },
-    {
-      "baseSha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
-      "ref": "omni-queue/release-v3.8.56/b587-088c0567cf33",
-      "status": "green",
-      "startedAt": "2026-12-21T11:49:40.579Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -161,57 +81,13 @@
   "counters": {
     "batchSeq": 597,
     "ciRuns": 477,
-    "landedPrs": 1137,
-    "landedBatches": 429,
+    "landedPrs": 1145,
+    "landedBatches": 430,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T01:05:57.126Z",
-      "type": "batch-started",
-      "batchId": "b548",
-      "prs": [
-        23614,
-        19826,
-        21037,
-        23605,
-        22772,
-        20343,
-        23633
-      ],
-      "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-      "detail": "7 PR(s) on 71d2f23b2cc9; window 8",
-      "labeledAt": {
-        "19826": "2026-12-20T00:58:56Z",
-        "20343": "2026-12-20T00:59:29Z",
-        "21037": "2026-12-20T00:59:04Z",
-        "22772": "2026-12-20T00:59:21Z",
-        "23605": "2026-12-20T00:59:13Z",
-        "23614": "2026-12-20T00:58:47Z",
-        "23633": "2026-12-20T01:00:30Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562894163"
-    },
-    {
-      "at": "2026-12-20T01:31:15.884Z",
-      "type": "checks-green",
-      "batchId": "b548",
-      "prs": [
-        23614,
-        19826,
-        21037,
-        23605,
-        22772,
-        20343,
-        23633
-      ],
-      "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565289117"
-    },
     {
       "at": "2026-12-20T01:31:48.468Z",
       "type": "land-blessed",
@@ -3021,9 +2897,44 @@
       ],
       "sha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50886096370"
+    },
+    {
+      "at": "2026-12-21T19:58:30.189Z",
+      "type": "land-blessed",
+      "batchId": "b597",
+      "prs": [
+        23716,
+        23709,
+        23726,
+        23730,
+        23719,
+        21231,
+        22545,
+        20838
+      ],
+      "sha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50886096370"
+    },
+    {
+      "at": "2026-12-21T19:58:34.035Z",
+      "type": "landed",
+      "batchId": "b597",
+      "prs": [
+        23716,
+        23709,
+        23726,
+        23730,
+        23719,
+        21231,
+        22545,
+        20838
+      ],
+      "sha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50886096370"
     }
   ],
-  "updatedAt": "2026-12-21T19:58:28.049Z",
+  "updatedAt": "2026-12-21T19:59:00.898Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3033,10 +2944,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T19:53:31.414Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T19:58:28.049Z"
   }
 }
