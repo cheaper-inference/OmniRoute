@@ -26,6 +26,11 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
+import {
+  liftTranslatedSystemPrompt,
+  restoreTranslatedSystemPrompt,
+} from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -52,7 +57,7 @@ import {
   stripGpt5ReasoningWhenTools,
   foldReasoningForOpenAIChat,
 } from "../../services/gpt5SamplingGuard.ts";
-import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
+import { wireAdaptiveEffort, type AdaptiveEffortContext } from "./adaptiveEffortWiring.ts";
 import { stripClientTierFields } from "./clientTierFieldStrip.ts";
 import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
@@ -336,7 +341,7 @@ function providerRejectsPromptCacheKey(
   provider: string | null | undefined,
   connectionCacheOverride: ConnectionCacheOverride | null
 ): boolean {
-  if (["nvidia", "xai"].includes(provider)) return true;
+  if (provider === "nvidia") return true;
   return isOpenCodeLane(provider) && connectionCacheOverride?.supportsPromptCaching !== true;
 }
 
@@ -368,7 +373,10 @@ async function injectPromptCacheKey(
   connectionCacheOverride: ConnectionCacheOverride | null
 ): Promise<Body> {
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  const isResponses = targetFormat === FORMATS.OPENAI_RESPONSES && provider === "mistral";
+  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+  const isResponses =
+    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
@@ -380,12 +388,15 @@ async function injectPromptCacheKey(
     !bodyToSend.prompt_cache_key &&
     !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
   ) {
-    const { generatePromptCacheKey } = await import("@/lib/promptCache");
-    const cacheKey = generatePromptCacheKey(
+    const { analyzePrefix } = await import("@/lib/promptCache");
+    const analysis = analyzePrefix(
       isChat ? (bodyToSend.messages as never) : responsesBodyPrefixMessages(bodyToSend)
     );
-    if (cacheKey) {
-      bodyToSend = { ...bodyToSend, prompt_cache_key: cacheKey };
+    // No prefix (the first turn is already the user's): the analyzer's legacy empty-content
+    // hash is one constant, so every such body would share one cache key. Send none, as the
+    // affinity path does (promptCacheAffinity.ts).
+    if (analysis.prefixEndIdx >= 0) {
+      bodyToSend = { ...bodyToSend, prompt_cache_key: `omni-${analysis.prefixHash.slice(0, 32)}` };
     }
   }
   return bodyToSend;
@@ -440,7 +451,7 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
     targetFormat === FORMATS.OPENAI &&
     modelToCall === opts.originModel &&
     opts.resolvedThinkingEffort;
-  return applyModelRequestDefaults(body, {
+  const withDefaults = applyModelRequestDefaults(body, {
     source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
     provider,
     model: modelToCall,
@@ -455,6 +466,9 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
       hasChatEffortSuffix
     ),
   });
+  // A saved `maxTokens` default is written after the translation floored the value.
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) raiseResponsesOutputFloor(withDefaults, provider);
+  return withDefaults;
 }
 
 function hasClaudeOutputEffort(body?: Body): boolean {
@@ -510,6 +524,23 @@ function maybeApplyCheaperInferenceVariantThinking(
   applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
 }
 
+function buildAdaptiveEffortContext(
+  opts: PrepareUpstreamBodyOptions,
+  hadExplicitReasoning: boolean
+): AdaptiveEffortContext {
+  return {
+    rawBody: opts.rawBody as AdaptiveEffortContext["rawBody"],
+    clientRawRequest: opts.clientRawRequest,
+    // Constraints can strip an explicit control. Suppress only header inference,
+    // not resolution of an explicit auto effort that survived normalization.
+    headerEffort: hadExplicitReasoning ? null : undefined,
+    targetFormat: opts.targetFormat,
+    provider: opts.provider,
+    model: opts.modelToCall,
+    codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
+  };
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
   const translatedBody = applySavedModelRequestDefaults(opts, applyAttemptModelModifiers(opts));
@@ -561,14 +592,10 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   }
   // Resolve automatic effort per attempt before provider/model effort clamping.
   if (!hasExplicitTemplateReasoning) {
-    bodyToSend = wireAdaptiveEffort(bodyToSend, {
-      rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
-      clientRawRequest: opts.clientRawRequest,
-      targetFormat,
-      provider,
-      model: modelToCall,
-      codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
-    });
+    bodyToSend = wireAdaptiveEffort(
+      bodyToSend,
+      buildAdaptiveEffortContext(opts, hadExplicitReasoning)
+    );
   }
   if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
   if (isOpencodeGoProvider(provider)) bodyToSend = stripBooleanReasoning(bodyToSend);
@@ -667,12 +694,17 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
       ? bodyToSend.model
       : modelToCall;
   const payloadRuleProtocols = resolvePayloadRuleProtocols({ provider, targetFormat });
-  const payloadRuleResult = await applyConfiguredPayloadRules(
+  // Rules see the system prompt in `instructions` even where the translator moved it into `input`.
+  const { body: bodyForRules, lifted } = liftTranslatedSystemPrompt(
     bodyToSend,
+    opts.translatedBody
+  );
+  const payloadRuleResult = await applyConfiguredPayloadRules(
+    bodyForRules,
     payloadRuleModel,
     payloadRuleProtocols
   );
-  bodyToSend = payloadRuleResult.payload;
+  bodyToSend = restoreTranslatedSystemPrompt(payloadRuleResult.payload, lifted);
 
   if (payloadRuleResult.applied.length > 0) {
     log?.debug?.(

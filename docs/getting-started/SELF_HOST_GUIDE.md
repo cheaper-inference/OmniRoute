@@ -56,7 +56,7 @@ When you outgrow it, graduate to the full
 - Docker Engine 24+ (or Docker Desktop 4.30+) with the Compose v2 plugin.
 - ~2 GB RAM free (see [Sizing](#sizing-the-container)).
 - A provider API key from any supported provider (OpenAI, Anthropic, Google,
-  or one of the [76 providers with free access](./FREE-TIERS-GUIDE.md)).
+  or one of the [78 providers with free access](./FREE-TIERS-GUIDE.md)).
 
 No build toolchain, no Node, no git clone required: you download two files
 (the compose file and the env template, Step 1) and the image is pulled.
@@ -118,7 +118,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 ```
 
 Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~250 MB) and
-`redis:8.6.5-alpine`, starts both, and waits for Redis to be healthy before
+`redis:8.8.5-alpine`, starts both, and waits for Redis to be healthy before
 the app boots.
 
 ### Step 3 — Verify (30 s)
@@ -168,7 +168,7 @@ http://127.0.0.1:20128/v1
 ```
 
 For provider choice, see the
-[Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 76 providers with free access
+[Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 78 providers with free access
 behind one endpoint, so you can run `model: "auto"` to pick the best free
 option per request.
 
@@ -408,6 +408,6 @@ For the full supply-chain / image / dependency audit dimension, see
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiles, Caddy HTTPS, tunnels, image tags
 - [Quick Start](./QUICK-START.md) — 3-minute path for first-time users
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 76 providers with free access
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 providers with free access
 - [Providers Guide](./PROVIDERS-GUIDE.md) — connecting and configuring providers
 - [Troubleshooting](../guides/TROUBLESHOOTING.md) — deeper issue resolution

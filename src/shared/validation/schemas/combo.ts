@@ -303,6 +303,8 @@ export const comboRuntimeConfigSchema = z
     // Connection-aware expansion for group-B combo strategies is opt-in.
     connectionAwareExpansion: z.boolean().optional(),
     connectionAwareExpansionMaxPerTarget: z.coerce.number().int().min(1).max(64).optional(),
+    // Apply account fresh-session thresholds to explicitly configured combo pins.
+    respectPinnedSessionAdmission: z.boolean().optional(),
     shadowRouting: shadowRoutingSchema.optional(),
     evalRouting: evalRoutingSchema.optional(),
     // Fusion strategy (open-sse/services/fusion.ts): the panel is the combo's
@@ -453,6 +455,15 @@ export const comboCapabilityRoutesSchema = z
     }
   });
 
+function hasConfiguredCapabilityRoute(routes: unknown): boolean {
+  if (!routes || typeof routes !== "object" || Array.isArray(routes)) return false;
+  return Object.values(routes as Record<string, unknown>).some((route) => {
+    if (!route || typeof route !== "object" || Array.isArray(route)) return false;
+    const models = (route as { models?: unknown }).models;
+    return Array.isArray(models) && models.length > 0;
+  });
+}
+
 type QuotaOnlyComboRefState = {
   models?: Array<z.infer<typeof comboModelEntry>>;
   strategy?: string;
@@ -509,7 +520,10 @@ export const createComboSchema = z
     // Optional label advertised as `display_name` in /v1/models. Lets a combo
     // carry a machine-oriented name while clients show something readable.
     displayName: z.string().trim().max(200).optional(),
-    models: z.array(comboModelEntry).min(1, "a combo requires at least one model"),
+    // A combo may target only a capability route (for example embeddings-only),
+    // in which case the top-level chat plan stays empty. At least one target
+    // must exist across the top-level plan or the capability routes.
+    models: z.array(comboModelEntry).default([]),
     strategy: comboStrategySchema.optional().default("priority"),
     config: comboRuntimeConfigSchema.optional(),
     routes: comboCapabilityRoutesSchema.optional(),
@@ -534,7 +548,16 @@ export const createComboSchema = z
       .optional()
       .nullable(),
   })
-  .superRefine(validateQuotaOnlyComboRefs);
+  .superRefine((value, ctx) => {
+    if (value.models.length === 0 && !hasConfiguredCapabilityRoute(value.routes)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "a combo requires at least one model",
+        path: ["models"],
+      });
+    }
+    validateQuotaOnlyComboRefs(value, ctx);
+  });
 
 export const updateComboDefaultsSchema = z
   .object({
@@ -577,10 +600,9 @@ export const updateComboSchema = z
     // An update may not remove every model from a combo, or a working combo
     // loses every target. Creation refuses an empty list too: since the CLI
     // gained --models (#10954), an empty draft has no remaining legitimate path.
-    models: z
-      .array(comboModelEntry)
-      .min(1, "an update cannot remove every model from a combo")
-      .optional(),
+    // A capability route (e.g. embeddings-only) still counts as a target, so the
+    // check below allows clearing the chat plan when a route remains configured.
+    models: z.array(comboModelEntry).optional(),
     strategy: comboStrategySchema.optional(),
     config: comboRuntimeConfigSchema.optional(),
     routes: comboCapabilityRoutesSchema.optional().nullable(),
@@ -613,6 +635,17 @@ export const updateComboSchema = z
       .nullable(),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.models !== undefined &&
+      value.models.length === 0 &&
+      !hasConfiguredCapabilityRoute(value.routes)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "an update cannot remove every model from a combo",
+        path: ["models"],
+      });
+    }
     if (
       value.name === undefined &&
       value.description === undefined &&

@@ -184,7 +184,9 @@
     "quota": {
       "description": "הצגת ניצול מכסת הספק",
       "provider": "סינון לפי מזהה ספק",
-      "check": "הצגה אם המכסה זמינה לבקשה חדשה"
+      "check": "הצגה אם המכסה זמינה לבקשה חדשה",
+      "subscriptionWindows": "מנוי במטמון Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (איפוס {resetAt})"
     },
     "agy": {
       "description": "הצג מכסה עבור חשבון Antigravity CLI עם כניסה מקומית",
@@ -1394,5 +1396,14 @@
     "verifyOk": "כל החבילות המותקנות אומתו",
     "verifyFailed": "האימות נכשל עבור {count} חבילות",
     "noneInstalled": "לא מותקנות חבילות אופציונליות"
+  },
+  "uninstall": {
+    "description": "הסר את ההתקנה OmniRoute: עצור את תהליך PM2 והסר את חבילת npm הגלובלית",
+    "full": "מחק גם את ספריית הנתונים, לאחר העתקת גיבויי תצורת הלקוח ממנה",
+    "yes": "מחק את ספריית הנתונים עם --full בלי לשאול",
+    "needsYes": "--full מוחק {dataDir}. הפעל את הפקודה שוב עם --yes כדי לאשר.",
+    "confirmFull": "למחוק את ספריית הנתונים {dataDir}? גיבויי תצורת הלקוח מועתקים תחילה.",
+    "cancelled": "הסרת ההתקנה בוטלה. שום דבר לא השתנה.",
+    "failed": "לא ניתן להפעיל את תוכנית הסרת ההתקנה: {reason}"
   }
 }

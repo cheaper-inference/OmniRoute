@@ -11,17 +11,41 @@
  *   - prior `functionCall` parts       → assistant `tool_calls`
  *   - `functionResponse` parts         → `tool`-role messages
  *
- * `inlineData` parts of non-model turns become `image_url` data URLs.
+ * `inlineData` parts of non-model turns become `image_url` data URLs; an http(s) `fileData.fileUri` becomes
+ * an `image_url` with that url (any other `fileUri`, such as `gs://`, is dropped). Gemini 3 nests a tool's
+ * image in `functionResponse.parts`; it follows the tool message like a sibling part would.
+ *
+ * `cachedContent` (an explicit Gemini cache handle) is carried over unchanged.
+ *
+ * `generationConfig.thinkingConfig` becomes `reasoning_effort` and `toolConfig.functionCallingConfig`
+ * becomes `tool_choice`; the Gemini request translator rebuilds both from those fields.
+ *
+ * `tools[].googleSearch` becomes the internal `web_search` tool, and `generationConfig`
+ * JSON mode (`responseMimeType: "application/json"` + `responseJsonSchema` or
+ * `responseSchema`) becomes `response_format`.
  *
  * Mirrors the shapes already used by the request translator
  * `open-sse/translator/request/gemini-to-openai.ts`.
  */
 
+import type { z } from "zod";
+
+import type {
+  GeminiResponseSchema,
+  v1betaGeminiGenerateSchema,
+} from "@/shared/validation/schemas/gemini";
 import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
-import { geminiFunctionParameters } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+import {
+  geminiFunctionParameters,
+  geminiResponseSchema,
+} from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+import {
+  effortFromGeminiThinkingBudget,
+  effortFromGeminiThinkingLevel,
+} from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -33,6 +57,7 @@ interface GeminiFunctionResponse {
   name?: string;
   id?: string;
   response?: { result?: unknown } & Record<string, unknown>;
+  parts?: GeminiPart[];
 }
 
 interface GeminiPart {
@@ -48,6 +73,7 @@ interface GeminiContent {
 }
 
 interface GeminiTool {
+  googleSearch?: unknown;
   functionDeclarations?: Array<{
     name?: string;
     description?: string;
@@ -56,15 +82,21 @@ interface GeminiTool {
   }>;
 }
 
-interface GeminiGenerateBody {
+interface GeminiGenerateBody extends Pick<
+  z.output<typeof v1betaGeminiGenerateSchema>,
+  "generationConfig" | "toolConfig"
+> {
   systemInstruction?: { parts?: GeminiPart[] };
   contents?: GeminiContent[];
   tools?: GeminiTool[];
-  generationConfig?: {
-    maxOutputTokens?: number;
-    temperature?: number;
-    topP?: number;
-  };
+  cachedContent?: string;
+}
+
+interface GeminiThinkingConfig {
+  thinkingLevel?: unknown;
+  thinking_level?: unknown;
+  thinkingBudget?: unknown;
+  thinking_budget?: unknown;
 }
 
 type InternalContentPart =
@@ -81,10 +113,9 @@ interface InternalMessage {
   tool_call_id?: string;
 }
 
-interface InternalTool {
-  type: "function";
-  function: { name: string; description: string; parameters: unknown };
-}
+type InternalTool =
+  | { type: "function"; function: { name: string; description: string; parameters: unknown } }
+  | { type: "web_search" };
 
 export interface InternalChatBody {
   model: string;
@@ -93,7 +124,58 @@ export interface InternalChatBody {
   max_tokens?: number;
   temperature?: number;
   top_p?: number;
+  stop?: string[];
+  n?: number;
+  presence_penalty?: number;
+  frequency_penalty?: number;
+  seed?: number;
+  response_format?:
+    | { type: "json_object" }
+    | { type: "json_schema"; json_schema: { name: string; schema: Record<string, unknown> } };
   tools?: InternalTool[];
+  cachedContent?: string;
+  tool_choice?: "none" | "auto" | "required" | { type: "function"; function: { name: string } };
+  reasoning_effort?: string;
+}
+
+function convertResponseSchema(schema: GeminiResponseSchema): Record<string, unknown> {
+  // propertyOrdering is Gemini-only; JSON Schema has no such keyword.
+  const { type, nullable, properties, items, propertyOrdering: _ordering, ...converted } = schema;
+  if (type) converted.type = type.toLowerCase();
+  if (properties) {
+    converted.properties = Object.fromEntries(
+      Object.entries(properties).map(([name, property]) => [name, convertResponseSchema(property)])
+    );
+  }
+  if (items) converted.items = convertResponseSchema(items);
+  return nullable ? { anyOf: [converted, { type: "null" }] } : converted;
+}
+
+// An http(s) `fileData.fileUri` is passed on as an image url; any other uri (`gs://`) is dropped.
+function httpFileUrl(part: GeminiPart): string | undefined {
+  const fileData = (part.fileData ?? part.file_data) as
+    { fileUri?: unknown; file_uri?: unknown } | null | undefined;
+  const fileUri = fileData?.fileUri ?? fileData?.file_uri;
+  return typeof fileUri === "string" && /^https?:\/\//i.test(fileUri) ? fileUri : undefined;
+}
+
+/**
+ * Carry generationConfig.thinkingConfig into the internal body as `reasoning_effort`, so
+ * Reasoning Routing Rules and the translators see the client's reasoning request instead of
+ * losing it in the Gemini -> internal conversion. Same rule as antigravity-to-openai: a
+ * positive budget is bucketed into an effort tier; an explicit thinkingLevel wins.
+ */
+function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
+  // generationConfig comes from v1betaGeminiGenerateSchema, whose catchall types
+  // thinkingConfig as unknown: narrow it here before reading the fields.
+  const generationConfig = geminiBody.generationConfig;
+  const config = (generationConfig?.thinkingConfig ?? generationConfig?.thinking_config) as
+    GeminiThinkingConfig | undefined;
+  if (!config || typeof config !== "object") return;
+  const effort =
+    effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
+    effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
+  if (effort) result.reasoning_effort = effort;
 }
 
 /**
@@ -148,6 +230,8 @@ function convertContent(
         image_url: { url: `data:${mimeType};base64,${inlineData.data}` },
       });
     }
+    const fileUrl = acceptsInlineData ? httpFileUrl(part) : undefined;
+    if (fileUrl) contentParts.push({ type: "image_url", image_url: { url: fileUrl } });
     if (part.functionCall) {
       toolCalls.push({
         id: toolCallIds.callId(part.functionCall),
@@ -188,7 +272,11 @@ function splitFunctionResponses(
   if (!Array.isArray(parts) || !parts.some((part) => part?.functionResponse)) {
     return [{ content, coLocated: false }];
   }
-  const others = parts.filter((part) => !part?.functionResponse);
+  // Gemini 3 nests a tool's image in `functionResponse.parts`; treat it like a sibling part.
+  const nested = parts.flatMap((part) =>
+    Array.isArray(part?.functionResponse?.parts) ? part.functionResponse.parts : []
+  );
+  const others = [...parts.filter((part) => !part?.functionResponse), ...nested];
   const pieces = [
     {
       content: { ...content, parts: parts.filter((part) => part?.functionResponse) },
@@ -197,6 +285,123 @@ function splitFunctionResponses(
   ];
   if (others.length > 0) pieces.push({ content: { ...content, parts: others }, coLocated: true });
   return pieces;
+}
+
+function appendContentMessages(contents: GeminiContent[], messages: InternalMessage[]): void {
+  const toolCallIds = createGeminiToolCallIdPairing(createStableGeminiCallIdFactory(contents));
+  for (const original of contents) {
+    for (const { content, coLocated } of splitFunctionResponses(original)) {
+      toolCallIds.beginContent(content);
+      const converted = convertContent(content, toolCallIds);
+      if (Array.isArray(converted)) messages.push(...converted);
+      // Parts next to the responses that yield nothing (an empty text part) add no message.
+      else if (converted && (!coLocated || converted.content || converted.tool_calls)) {
+        messages.push(converted);
+      }
+    }
+  }
+}
+
+// JSON mode: `responseSchema` (OpenAPI subset) is converted, `responseJsonSchema` is already JSON Schema.
+function jsonResponseFormat(
+  config: GeminiGenerateBody["generationConfig"]
+): InternalChatBody["response_format"] {
+  if (config?.responseMimeType !== "application/json") return undefined;
+  const schema = config.responseSchema
+    ? convertResponseSchema(config.responseSchema)
+    : geminiResponseSchema(config);
+  if (!schema || typeof schema !== "object") return { type: "json_object" };
+  return {
+    type: "json_schema",
+    json_schema: { name: "response", schema: schema as Record<string, unknown> },
+  };
+}
+
+/** Gemini's `stopSequences` as OpenAI `stop`, without empty or non-string entries (#22681). */
+function filterStopSequences(stopSequences: readonly unknown[] | undefined): string[] | undefined {
+  if (!Array.isArray(stopSequences)) return undefined;
+  const stop = stopSequences.filter(
+    (value): value is string => typeof value === "string" && value !== ""
+  );
+  return stop.length > 0 ? stop : undefined;
+}
+
+type InternalGenerationOptions = Omit<
+  InternalChatBody,
+  "model" | "messages" | "stream" | "tools" | "tool_choice"
+>;
+
+function mapGenerationConfig(
+  config: GeminiGenerateBody["generationConfig"]
+): InternalGenerationOptions {
+  const options: InternalGenerationOptions = {
+    max_tokens: config?.maxOutputTokens,
+    temperature: config?.temperature,
+    top_p: config?.topP,
+    n: config?.candidateCount,
+    presence_penalty: config?.presencePenalty,
+    frequency_penalty: config?.frequencyPenalty,
+    seed: config?.seed,
+  };
+
+  const responseFormat = jsonResponseFormat(config);
+  if (responseFormat) options.response_format = responseFormat;
+
+  // generationConfig.stopSequences is Gemini's `stop`; an empty list sends no `stop`.
+  const stop = filterStopSequences(config?.stopSequences);
+  if (stop) options.stop = stop;
+
+  return options;
+}
+
+function applyToolChoice(
+  result: InternalChatBody,
+  toolConfig: GeminiGenerateBody["toolConfig"]
+): void {
+  const callingConfig = toolConfig?.functionCallingConfig;
+  switch (callingConfig?.mode) {
+    case "NONE":
+      result.tool_choice = "none";
+      break;
+    case "AUTO":
+      result.tool_choice = "auto";
+      break;
+    case "ANY": {
+      const allowedNames = callingConfig.allowedFunctionNames ?? [];
+      result.tool_choice =
+        allowedNames.length === 1
+          ? { type: "function", function: { name: allowedNames[0] } }
+          : "required";
+      if (allowedNames.length > 1 && result.tools) {
+        // A web_search tool (from googleSearch) is not a function: it stays.
+        result.tools = result.tools.filter(
+          (tool) => tool.type !== "function" || allowedNames.includes(tool.function.name)
+        );
+      }
+      break;
+    }
+  }
+}
+
+// `googleSearch` becomes one internal web_search tool; each function declaration one function tool.
+function convertTools(geminiTools: GeminiTool[]): InternalTool[] {
+  const tools: InternalTool[] = [];
+  for (const tool of geminiTools) {
+    if (tool.googleSearch !== undefined && !tools.some((t) => t.type === "web_search")) {
+      tools.push({ type: "web_search" });
+    }
+    for (const func of tool.functionDeclarations ?? []) {
+      tools.push({
+        type: "function",
+        function: {
+          name: func.name || "",
+          description: func.description || "",
+          parameters: geminiFunctionParameters(func) || { type: "object", properties: {} },
+        },
+      });
+    }
+  }
+  return tools;
 }
 
 /**
@@ -224,48 +429,32 @@ export function convertGeminiToInternal(
 
   // Convert contents to messages (text + tool calls + tool responses)
   if (geminiBody.contents) {
-    const toolCallIds = createGeminiToolCallIdPairing(
-      createStableGeminiCallIdFactory(geminiBody.contents)
-    );
-    for (const original of geminiBody.contents) {
-      for (const { content, coLocated } of splitFunctionResponses(original)) {
-        toolCallIds.beginContent(content);
-        const converted = convertContent(content, toolCallIds);
-        if (Array.isArray(converted)) messages.push(...converted);
-        // Parts next to the responses that yield nothing (an empty text part) add no message.
-        else if (converted && (!coLocated || converted.content || converted.tool_calls)) {
-          messages.push(converted);
-        }
-      }
-    }
+    appendContentMessages(geminiBody.contents, messages);
   }
 
   const result: InternalChatBody = {
     model,
     messages,
     stream,
-    max_tokens: geminiBody.generationConfig?.maxOutputTokens,
-    temperature: geminiBody.generationConfig?.temperature,
-    top_p: geminiBody.generationConfig?.topP,
+    ...mapGenerationConfig(geminiBody.generationConfig),
   };
+  applyThinkingConfig(result, geminiBody);
+
+  // An explicit Gemini cache handle; the Gemini request translator forwards it upstream.
+  if (typeof geminiBody.cachedContent === "string" && geminiBody.cachedContent) {
+    result.cachedContent = geminiBody.cachedContent;
+  }
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
-    const tools: InternalTool[] = [];
-    for (const tool of geminiBody.tools) {
-      if (!tool.functionDeclarations) continue;
-      for (const func of tool.functionDeclarations) {
-        tools.push({
-          type: "function",
-          function: {
-            name: func.name || "",
-            description: func.description || "",
-            parameters: geminiFunctionParameters(func) || { type: "object", properties: {} },
-          },
-        });
-      }
-    }
+    const tools = convertTools(geminiBody.tools);
     if (tools.length > 0) result.tools = tools;
+  }
+
+  // The translator only reads tool_choice next to function declarations, and a provider that
+  // gets a tool_choice with no function tool can answer 400.
+  if (result.tools?.some((tool) => tool.type === "function")) {
+    applyToolChoice(result, geminiBody.toolConfig);
   }
 
   return result;

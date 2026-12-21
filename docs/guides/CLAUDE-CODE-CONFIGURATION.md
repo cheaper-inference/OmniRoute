@@ -345,8 +345,10 @@ see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*`
 IDs to Claude Code instead. Explicit provider prefixes always win. With neither
 connected, a hyphenated id such as `claude-sonnet-4-6` also matches the dotted
 form other providers list (`claude-sonnet-4.6`): one active provider serving it
-gets the request, and when several do, Anthropic gets it if it is one of them
-([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
+gets the request. When several do, Anthropic gets it if it is one of them, and
+otherwise the provider you connected first gets it, with the others as failover
+targets ([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
+Connections created in the same millisecond keep the catalog order.
 
 **"auto mode … this session isn't eligible" (classifier requests billed)** — in
 auto mode Claude Code asks the server to review actions inside its own model

@@ -26,6 +26,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -176,6 +177,12 @@ const IGNORE_FROM_CODE = new Set([
   // PR body injected by GitHub Actions into the pr-evidence gate (github.event.pull_request.body);
   // a CI-only signal, never an OmniRoute runtime config (Phase 7.10).
   "PR_BODY",
+  // The sensitive-content step of the PR Test Policy job (scripts/check/check-pr-sensitive-content.mjs)
+  // gets the PR head and number from the pull_request event and the job token, which it uses only
+  // to read the PR's labels. CI-only signals, never OmniRoute runtime config.
+  "PR_HEAD_SHA",
+  "PR_NUMBER",
+  "GH_TOKEN",
   // CLI machine-id token opt-out (server-side flag; not user-configurable via .env).
   "OMNIROUTE_DISABLE_CLI_TOKEN",
   // Gated combo live-smoke harness (scripts/test/_vpsClient.mjs) — override the VPS HTTP
@@ -613,15 +620,16 @@ function main() {
  * contains characters the URL form percent-encodes (e.g. a space), which made
  * the CLI exit 0 without running anything.
  */
-export function isMainEntry(argv1, moduleUrl) {
+export function isMainEntry(argv1 = process.argv[1], moduleUrl = import.meta.url) {
   if (!argv1) return false;
+  let resolved = argv1;
   try {
-    return pathToFileURL(argv1).href === moduleUrl;
+    resolved = realpathSync(argv1);
   } catch {
-    return false;
+    // keep the path as invoked; it may not exist on this machine
   }
+  return pathToFileURL(path.resolve(resolved)).href === moduleUrl;
 }
-
-if (isMainEntry(process.argv[1], import.meta.url)) {
+if (isMainEntry()) {
   main();
 }

@@ -247,8 +247,11 @@ function buildDecisionRequest(
     );
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
-  const url = target.backend === "custom" ? resolveCustomDecisionUrl(target) : target.upstreamUrl;
-  if (!url && target.backend === "custom") {
+  // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
+  // dispatch URL guard before anything is sent.
+  const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
+  const url = configuredUrl ? resolveConfiguredDecisionUrl(target) : target.upstreamUrl;
+  if (!url && configuredUrl) {
     return { status: 400, message: "Invalid or blocked System One base URL" };
   }
   return {
@@ -257,7 +260,7 @@ function buildDecisionRequest(
   };
 }
 
-function resolveCustomDecisionUrl(target: SystemOneTarget): string {
+function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
   try {
     assertDispatchUrlAllowed(target.provider, target.upstreamUrl);
     const url = new URL(target.upstreamUrl);
@@ -287,9 +290,12 @@ function postDecision(
     body: JSON.stringify(request.body),
   };
   const { target, fetchImpl } = options;
-  if (target.backend !== "custom") return (fetchImpl ?? fetch)(request.url, init);
+  if (target.backend !== "custom" && target.backend !== "alibaba") {
+    return (fetchImpl ?? fetch)(request.url, init);
+  }
 
-  // A configured URL must never forward the decision body or key to a redirect target.
+  // A configured URL (a custom node, or the alibaba connection's DashScope host) must never
+  // forward the decision body or key to a redirect target.
   init.redirect = "error";
   if (fetchImpl) return fetchImpl(request.url, init);
   return dispatchGuarded(target.provider, request.url, init, {

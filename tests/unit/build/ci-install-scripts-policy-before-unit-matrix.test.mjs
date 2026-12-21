@@ -144,13 +144,13 @@ test("the job's command fails on an install-script package outside the reviewed 
     assert.equal(runChecker().status, 0, "the reviewed lockfile passes");
 
     const lock = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8"));
-    const entry = lock.packages["node_modules/better-sqlite3"];
-    assert.ok(entry?.hasInstallScript, "better-sqlite3 is a reviewed install-script package");
+    const entry = lock.packages["node_modules/opencode-ai"];
+    assert.ok(entry?.hasInstallScript, "opencode-ai is a reviewed install-script package");
     entry.version = "999.0.0";
     writeFileSync(join(dir, "package-lock.json"), JSON.stringify(lock));
     const red = runChecker();
     assert.equal(red.status, 1);
-    assert.match(red.stderr, /node_modules\/better-sqlite3@999\.0\.0: version changed/);
+    assert.match(red.stderr, /node_modules\/opencode-ai@999\.0\.0: version changed/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

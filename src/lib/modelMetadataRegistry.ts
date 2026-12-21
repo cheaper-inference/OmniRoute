@@ -53,6 +53,9 @@ export interface CatalogEnrichmentSnapshot {
   /** #9147: build-local bulk load of synced capabilities + token/context overrides
    * so per-entry enrichment never hits SQLite again (see catalogResponse.ts). */
   capabilityResolutionSnapshot?: ModelCapabilityResolutionSnapshot | null;
+  /** Providers with an active connection whose transport relays text alone
+   * (Mistral Vibe over ACP): no image part and no tool reaches the model. */
+  textOnlyTransportProviders?: ReadonlySet<string> | null;
 }
 
 interface CatalogDiagnosticsOptions {
@@ -180,15 +183,39 @@ function getRegistryModel(providerOrAlias: string | null, modelId: string | null
 function buildModalities(
   input: string[],
   output: string[],
-  supportsVision: boolean | null
+  supportsVision: boolean | null,
+  supportsAudio: boolean | null,
+  supportsVideo: boolean | null
 ): { input: string[]; output: string[] } {
-  if (input.length > 0 || output.length > 0) {
-    return { input, output };
+  // Registry/spec modality flags are provider-authored evidence. Merge a
+  // declared capability into an explicit synced list that predates it: a
+  // models.dev row that only lists text/image must not hide a model's native
+  // video input (MiniMax M4) from the catalog and the combo pre-filter.
+  const declared = [
+    ...(supportsVision === true ? ["image"] : []),
+    ...(supportsAudio === true ? ["audio"] : []),
+    ...(supportsVideo === true ? ["video"] : []),
+  ];
+  const missing = declared.filter((modality) => !input.includes(modality));
+  if (missing.length === 0) {
+    if (input.length > 0 || output.length > 0) {
+      return { input, output };
+    }
+    if (supportsVision) {
+      return { input: ["text", "image"], output: ["text"] };
+    }
+    return { input: [], output: [] };
   }
-  if (supportsVision) {
-    return { input: ["text", "image"], output: ["text"] };
-  }
-  return { input: [], output: [] };
+
+  const merged = new Set([...(input.length > 0 ? input : ["text"]), ...missing]);
+  const order = ["text", "image", "audio", "video", "pdf", "file"];
+  return {
+    input: [
+      ...order.filter((modality) => merged.has(modality)),
+      ...[...merged].filter((modality) => !order.includes(modality)),
+    ],
+    output: output.length > 0 ? output : ["text"],
+  };
 }
 
 function extractCandidateMatches(modelId: string) {
@@ -261,7 +288,9 @@ export function getCanonicalModelMetadata(input: {
   const modalities = buildModalities(
     resolved.modalitiesInput,
     resolved.modalitiesOutput,
-    resolved.supportsVision
+    resolved.supportsVision,
+    resolved.supportsAudio,
+    resolved.supportsVideo
   );
 
   return {
@@ -483,6 +512,15 @@ function capCommandCodeCatalogOutput(
       : COMMAND_CODE_MAX_OUTPUT_TOKENS;
 }
 
+/** True when an active connection of one of the providers relays text alone. */
+function relaysTextOnly(
+  snapshot: CatalogEnrichmentSnapshot | undefined,
+  ...providers: Array<string | null | undefined>
+): boolean {
+  const textOnly = snapshot?.textOnlyTransportProviders;
+  return Boolean(textOnly && providers.some((provider) => provider && textOnly.has(provider)));
+}
+
 /** Expose normalized capability and input-modality metadata to model-list clients. */
 export function enrichCatalogModelEntry<T extends JsonRecord>(
   entry: T,
@@ -524,6 +562,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   // matched the chat spec. An image row keeps none of the chat-derived capabilities or limits.
   const imageSurface = entry.type === "image";
   const capabilitySnapshot = snapshot?.capabilityResolutionSnapshot ?? null;
+  const textOnlyTransport = relaysTextOnly(snapshot, metadata.provider, provider);
   const persistedContextWindow = getResolvedModelContextOverride(
     { provider, model },
     capabilitySnapshot
@@ -617,9 +656,11 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
             metadata.modalities.input.includes("pdf") || metadata.modalities.input.includes("file"),
         }
       : {}),
+    // The connection's transport hands the model text alone, whatever the model accepts.
+    ...(textOnlyTransport ? { vision: false, tool_calling: false } : {}),
   };
 
-  if (isTextOnlyChatTransport(metadata.provider)) {
+  if (textOnlyTransport || isTextOnlyChatTransport(metadata.provider)) {
     // Correct stale/synced image declarations as well as the capability flag.
     nextEntry.input_modalities = ["text"];
     nextEntry.output_modalities = ["text"];
