@@ -563,6 +563,44 @@ export function repairDisplacedToolResults<T extends ToolCallBody>(body: T): T {
   return body;
 }
 
+// A tool message with no output: the placeholder fixMissingToolResponses inserts for a call
+// that has no result next to it.
+function isEmptyToolResult(msg: ToolMessage): boolean {
+  return msg.content === "" || msg.content === null || msg.content === undefined;
+}
+
+// A late real result takes the place of the empty one fixMissingToolResponses put next to the
+// call; two results for one call never go upstream.
+function replacePlaceholderResult(
+  kept: ToolMessage[],
+  keptAt: number | undefined,
+  repeat: ToolMessage
+): void {
+  if (keptAt === undefined || !isEmptyToolResult(kept[keptAt])) return;
+  if (!isEmptyToolResult(repeat)) kept[keptAt] = repeat;
+}
+
+// One answer slot per tool call seen so far, counted per id: a later call that reuses an id
+// opens a new slot, so only a repeated answer finds the slot already taken.
+function createAnswerSlots() {
+  const callsSeen = new Set<string>();
+  const open = new Map<string, number>();
+  return {
+    openFor(callIds: string[]): void {
+      for (const id of callIds) {
+        callsSeen.add(id);
+        open.set(id, (open.get(id) ?? 0) + 1);
+      }
+    },
+    // True when the result may stay. A result that comes before its call stays: the call opens later.
+    take(id: string): boolean {
+      const slots = open.get(id) ?? 0;
+      if (slots > 0) open.set(id, slots - 1);
+      return slots > 0 || !callsSeen.has(id);
+    },
+  };
+}
+
 // Strip tool-result carriers whose id has no matching tool call anywhere in the
 // conversation. Mirrors fixMissingToolResponses on the result side: that helper
 // ensures every call has a result; this one ensures every result has a call.
@@ -570,7 +608,12 @@ export function repairDisplacedToolResults<T extends ToolCallBody>(body: T): T {
 // issued a tool call while leaving its stale tool result behind, which strict
 // upstream APIs reject before model execution. Handles both OpenAI-format
 // role:"tool" messages and Claude-format tool_result content blocks. Drops a
-// user message entirely if stripping empties its content array. Returns the
+// user message entirely if stripping empties its content array. Also drops a
+// role:"tool" message that repeats an answer: strict upstreams (DeepSeek: "Duplicate
+// value for 'tool_call_id'") reject two results for one call, so the first result
+// stays, unless it is an empty placeholder and the repeat carries real output: that
+// output takes the placeholder's place. A later call that reuses the id opens a new
+// answer slot. Returns the
 // same body reference when nothing needs to change (no-op fast path).
 export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
   if (!body.messages || !Array.isArray(body.messages)) return body;
@@ -582,15 +625,24 @@ export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
     }
   }
 
+  const answers = createAnswerSlots();
+  // Where the last kept result of each call id sits in filteredMessages.
+  const keptAt = new Map<string, number>();
+
   let changed = false;
   const filteredMessages: ToolMessage[] = [];
 
   for (const msg of body.messages) {
+    answers.openFor(getToolCallIds(msg));
+
     if (msg.role === "tool" && msg.tool_call_id) {
-      if (knownCallIds.has(String(msg.tool_call_id))) {
+      const id = String(msg.tool_call_id);
+      if (knownCallIds.has(id) && answers.take(id)) {
+        keptAt.set(id, filteredMessages.length);
         filteredMessages.push(msg);
       } else {
         changed = true;
+        replacePlaceholderResult(filteredMessages, keptAt.get(id), msg);
       }
       continue;
     }

@@ -33,6 +33,20 @@ test("provider name is deepseek-web", () => {
   assert.equal(new DeepSeekWebExecutor().getProvider(), "deepseek-web");
 });
 
+test("deepseek-web exposes only the enabled Instant modes", async () => {
+  const { deepseek_webProvider } =
+    await import("../../open-sse/config/providers/registry/deepseek/web/index.ts");
+  assert.deepEqual(
+    deepseek_webProvider.models.map((model) => model.id),
+    [
+      "deepseek-v4-flash",
+      "deepseek-v4-flash-think",
+      "deepseek-v4-flash-search",
+      "deepseek-v4-flash-think-search",
+    ]
+  );
+});
+
 // ─── Credential validation ───────────────────────────────────────────────
 
 test("execute returns 400 without apiKey (userToken)", async () => {
@@ -331,6 +345,12 @@ test("execute: sends PoW response header", async () => {
     );
     assert.equal(DEEPSEEK_WEB_CLIENT_VERSION, "2.10.2");
     assert.equal(compCall.headers["X-Client-Platform"], "web", "Has X-Client-Platform");
+    assert.ok(
+      mock.calls.every((call) => !("Cookie" in (call.headers || {}))),
+      "Does not send a fabricated Cookie header"
+    );
+    const body = JSON.parse(compCall.body);
+    assert.equal(body.action, null, "Sends the web client's action field");
   } finally {
     mock.restore();
   }

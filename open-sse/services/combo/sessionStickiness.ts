@@ -51,6 +51,7 @@
  * Part of: Group B — Quota Sharing Engine (Fase 3, point #5).
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STICKY_STATUSES } from "../../utils/parkedStatus.ts";
 import { createHash } from "node:crypto";
 import { computeHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import type { ResolvedComboTarget } from "./types.ts";
@@ -127,14 +128,6 @@ export function __setStickinessConnectionFetcherForTests(
 ): void {
   _connectionFetcherOverride = fetcher;
 }
-
-/**
- * Statuses that mean the account is DURABLY dead, not just transiently rate
- * limited — mirrors TERMINAL_PIN_STATUSES used by the LKGP/context-cache pin
- * (combo.ts:558). Duplicated here (rather than imported) so this leaf keeps no
- * static edge into combo.ts, which itself imports this module.
- */
-const TERMINAL_STICKY_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * Resolve the sticky-bound connection's health by fetching its provider_connections
@@ -513,10 +506,15 @@ export interface ApplyStickinessOptions {
 
 /**
  * #22553: the conversation continues on this account, so fresh-session admission must not
- * treat it as new. Only per-request expanded targets are marked.
+ * treat it as new. Only admission-aware targets are marked.
  */
 function markStickyContinuation(target: ResolvedComboTarget): void {
-  if (target.expandedConnection === true) target.stickyConnection = true;
+  if (target.expandedConnection === true || target.pinnedSessionAdmission === true)
+    target.stickyConnection = true;
+}
+
+function canApplySessionStickiness(targets: ResolvedComboTarget[]): boolean {
+  return targets.length > 1 || targets[0]?.pinnedSessionAdmission === true;
 }
 
 /**
@@ -551,7 +549,7 @@ export async function applySessionStickiness(
   const noOp: ApplyStickinessResult = { targets: orderedTargets, messageHash: null, stuck: false };
 
   try {
-    if (orderedTargets.length <= 1) return noOp;
+    if (!canApplySessionStickiness(orderedTargets)) return noOp;
 
     const rawMessageHash = deriveMessageHash(messages);
     if (!rawMessageHash) return noOp;

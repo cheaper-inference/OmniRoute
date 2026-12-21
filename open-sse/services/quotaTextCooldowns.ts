@@ -60,8 +60,38 @@ export function isSubscriptionQuotaText(lower: string, provider?: string | null)
     lower.includes("plan's set usage limit") ||
     lower.includes("plan limit exceeded") ||
     lower.includes("usage limit exceeded") ||
+    // Z.ai / Zhipu: an expired package, a plan without the model, and the Chinese wording of the
+    // 5-hour usage cap (code 1308, "已达到 5 小时的使用上限").
+    lower.includes("package has expired") ||
+    lower.includes("plan does not yet include") ||
+    lower.includes("使用上限") ||
     // Model and account subscription limits are Claude-only, not generic RPM.
     isClaudeSubscriptionQuotaText(lower, provider)
+  );
+}
+
+// OpenCode Zen / Go answer an account cap with a typed 429 whatever the message says. A free-tier
+// refusal (FreeUsageLimitError) is a different case and is not listed.
+const TYPED_ACCOUNT_CAP_IDS = new Set([
+  "gousagelimiterror",
+  "budgetlimiterror",
+  "creditlimitexceeded",
+]);
+// Z.ai / Zhipu business codes: 1308 = usage cap that resets in hours, 1310 = weekly/monthly cap.
+const ZAI_USAGE_CAP_CODES = new Set(["1308", "1310"]);
+const ZAI_PROVIDERS = new Set(["glm", "glm-cn", "glmt", "zai", "bigmodel"]);
+
+/** A structured error code or type that names a spent account cap, whatever the message says. */
+export function isTypedAccountCap(
+  error?: { code?: unknown; type?: unknown } | null,
+  provider?: string | null
+): boolean {
+  const values = [error?.code, error?.type].map((v) =>
+    typeof v === "string" || typeof v === "number" ? String(v).toLowerCase() : ""
+  );
+  if (values.some((v) => TYPED_ACCOUNT_CAP_IDS.has(v))) return true;
+  return (
+    !!provider && ZAI_PROVIDERS.has(provider) && values.some((v) => ZAI_USAGE_CAP_CODES.has(v))
   );
 }
 

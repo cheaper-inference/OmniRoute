@@ -424,7 +424,8 @@ test("critical routes: settings proxy prefers registry assignment for global loo
   assert.equal(body.level, "global");
   assert.equal(body.proxy.type, "https");
   assert.equal(body.proxy.host, "registry.proxy.local");
-  assert.equal(body.proxy.username, "global-user");
+  // Credentials read as "***", as in GET /api/settings/proxies.
+  assert.equal(body.proxy.username, "***");
 });
 
 test("critical routes: MITM settings reject non-443 transparent interception ports", async () => {

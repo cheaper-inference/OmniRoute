@@ -1551,6 +1551,39 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use only Pay-per-use (PAYG), Token Plan, or Unlimited Reseller Gateway keys. " +
       "Use the full vendor/model ID from your account's catalog at https://freeai.jembatanai.com/v1.",
   },
+  aigrow: {
+    id: "aigrow",
+    serviceKinds: ["llm"],
+    alias: "aigrow",
+    name: "AIGROW",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "AG",
+    passthroughModels: true,
+    website: "https://aigrow.gg/ai-api",
+    authHint:
+      "Sign in at https://aigrow.gg/dashboard, open API access, create a key and paste it here as a Bearer token.",
+    apiHint:
+      "AIGROW sells prepaid credit for Claude, GPT, Gemini, Grok, Qwen and Kimi models behind an OpenAI-compatible API at https://aigrow.gg/v1. Use the aigrow provider prefix with the exact model ID from its /v1/models catalog.",
+  },
+  dagon: {
+    id: "dagon",
+    serviceKinds: ["llm"],
+    alias: "dagon",
+    name: "Dagon Inference",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "DG",
+    passthroughModels: true,
+    website: "https://inference.dagon.so",
+    authHint:
+      "Use a prepaid Dagon Inference API key (it starts with gk_); see https://inference.dagon.so/docs.",
+    apiHint:
+      "OpenAI-compatible API at https://inference.dagon.so/v1 (Chat Completions and Responses) with Bearer authentication; " +
+      "the Anthropic-compatible messages endpoint at https://inference.dagon.so/v1/messages accepts x-api-key. " +
+      "The public /v1/models catalog lists each model's context window and maximum output tokens; " +
+      "server-side web search is not supported.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],
@@ -1723,25 +1756,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a helix- key and use https://helixmind.online/v1. OpenAI requests use Bearer authentication; the Anthropic-compatible messages endpoint accepts x-api-key.",
   },
-  // Logfare models are discovered at /v1/models and access depends on the account tier.
-  logfare: {
-    id: "logfare",
-    serviceKinds: ["llm"],
-    alias: "logfare",
-    name: "Logfare",
-    icon: "auto_awesome",
-    color: "#22C55E",
-    textIcon: "LF",
-    website: "https://logfare.ai",
-    hasFree: true,
-    freeNote:
-      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
-    authHint:
-      "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
-    apiHint:
-      "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
-    passthroughModels: true,
-  },
   // TabiToken (https://tabitoken.com) — NewAPI-based Claude gateway. Its public pricing
   // endpoint lists a Claude-only catalog (Opus 5 / 4.8, each with a -thinking variant),
   // every model accepting the Anthropic and OpenAI protocols.
@@ -1860,5 +1874,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiKeyUrl: "https://iteracompute.com/api-keys",
     serviceKinds: ["llm"],
     passthroughModels: true,
+  },
+  // ModAPI (https://modapi.ai) — pay-as-you-go API gateway. OpenAI-compatible /v1;
+  // /v1/models needs the key, so models are discovered live after the key is saved.
+  modapi: {
+    id: "modapi",
+    serviceKinds: ["llm"],
+    alias: "modapi",
+    name: "ModAPI",
+    icon: "hub",
+    color: "#111827",
+    textIcon: "MA",
+    passthroughModels: true,
+    website: "https://modapi.ai",
+    apiKeyUrl: "https://modapi.ai/keys",
+    apiHint:
+      "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
   },
 };

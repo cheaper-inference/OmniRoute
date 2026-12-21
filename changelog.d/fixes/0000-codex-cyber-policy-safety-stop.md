@@ -1,0 +1,1 @@
+- **fix(resilience):** treat `cyber_policy` 403 responses as request-scoped provider safety stops so Codex connections are not marked `banned` or cooled down

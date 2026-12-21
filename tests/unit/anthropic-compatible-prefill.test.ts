@@ -48,6 +48,10 @@ const PREFILL_ENVELOPE = JSON.stringify({
   type: "error",
   error: { type: "invalid_request_error", message: PREFILL_MSG },
 });
+const GEMINI_MODEL_TURN_MSG = "Requests ending with a model turn are not supported.";
+const GEMINI_MODEL_TURN_ENVELOPE = JSON.stringify({
+  error: { code: 400, message: GEMINI_MODEL_TURN_MSG, status: "INVALID_ARGUMENT" },
+});
 
 type Msg = Record<string, unknown>;
 const user = (text: string): Msg => ({ role: "user", content: [{ type: "text", text }] });
@@ -266,6 +270,13 @@ for (const [label, text] of [
   ["plain", PREFILL_MSG],
   ["status-prefixed", `[400]: ${PREFILL_MSG}`],
   ["JSON envelope", PREFILL_ENVELOPE],
+  ["Gemini plain", GEMINI_MODEL_TURN_MSG],
+  ["Gemini status-prefixed", `[400]: ${GEMINI_MODEL_TURN_MSG}`],
+  ["Gemini JSON envelope", GEMINI_MODEL_TURN_ENVELOPE],
+  [
+    "Gemini functionResponse suffix",
+    "Requests ending with a model turn are not supported unless the last part is a functionResponse.",
+  ],
 ] as const) {
   test(`prefill 400 (${label}) is request-shape, not model availability`, () => {
     assert.equal(isAssistantPrefillUnsupported400(400, text), true);
@@ -293,6 +304,7 @@ test("genuine model-unavailable 400s are still recognized", () => {
   assert.equal(isModelScoped400("model x does not support Responses API"), true);
   assert.equal(isAssistantPrefillUnsupported400(400, "model x does not support tools"), false);
   assert.equal(isAssistantPrefillUnsupported400(429, PREFILL_MSG), false);
+  assert.equal(isAssistantPrefillUnsupported400(429, GEMINI_MODEL_TURN_MSG), false);
 });
 
 // ── combo: no lockout poisoning ─────────────────────────────────────────────
@@ -316,6 +328,8 @@ const TARGETS = [
 for (const [label, errorBody] of [
   ["JSON envelope", PREFILL_ENVELOPE],
   ["bare text", PREFILL_MSG],
+  ["Gemini JSON envelope", GEMINI_MODEL_TURN_ENVELOPE],
+  ["Gemini bare text", GEMINI_MODEL_TURN_MSG],
 ] as const) {
   test(`combo: prefill 400 (${label}) on both targets locks neither model`, async () => {
     clearAllModelLockouts();
