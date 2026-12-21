@@ -4,18 +4,15 @@
 
 ---
 
-# Webhooks
-
 > **Izvor istine:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Posljednje ažurirano:** 2026-06-28 — v3.8.40
 
-OmniRoute može aktivirati HTTP webhooks na događaje platforme. Koristite ih za integraciju sa Slack-om, PagerDuty-jem, Datadog-om, internim servisima za obavještavanje ili bilo kojim HTTP primaocem.
+OmniRoute može pokrenuti HTTP webhookove na događajima platforme. Koristite ih za integraciju sa Slack, PagerDuty, Datadog, internim servisima za upozorenje ili bilo kojim HTTP prijemnikom.
 
-Dispatcher potpisuje svaku isporuku sa HMAC-SHA256, ponovo pokušava u slučaju prolaznih grešaka, prati zdravlje isporuke po webhook-u i automatski onemogućava krajnje tačke koje nastavljaju da ne uspijevaju.
+Dispečer potpisuje svaku isporuku sa HMAC-SHA256, pokušava ponovo u slučaju prolaznih kvarova, prati zdravlje isporuke po webhooku i automatski onemogućuje krajnje tačke koje i dalje ne uspijevaju.
 
 ## Podržani događaji
 
-Tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, konzumira `src/lib/webhookDispatcher.ts`) trenutno modelira osam događaja:
+Tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definira podržane događaje:
 
 | Događaj                   | Pali kada                                                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -26,31 +23,25 @@ Tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, konzumira `src/lib/
 | `proxy.pool.exhausted`    | Svaki član opsega proxy pool-a je izdvojen                                                                              |
 | `provider.reset_redeemed` | Automatska primjena bankovnih poništavanja iskoristila je kredit za poništavanje ili resetiranje Claude sedmične sesije |
 | `provider.exhausted`      | Svaki račun provajdera se hladi (najviše jednom po provajderu svakih 10 minuta)                                         |
+| `token.refresh_failed`    | Osvježavanje OAuth tokena nije uspjelo za vezu provajdera (potrebna je eksplicitna pretplata)                           |
 | `test.ping`               | Sintetički događaj koji koristi krajnja točka testa                                                                     |
 
-Pretplate prihvataju doslovno `"*"` za primanje svakog događaja. Nepoznata imena događaja u `events` se zanemaruju u vrijeme otpreme.
+Pretplate prihvataju `"*"` za standardne događaje. Eksplicitno dodajte `"token.refresh_failed"` za primanje upozorenja o osvježavanju OAuth, uključujući i kada se pretplatite na `"*"`. Upozorenja o osvježavanju nose provajdera, vezu ID i fiksnu `refresh_failed` klasifikaciju. Isključuju se vjerodajnice i detalji o grešci u uzvodnom toku.
 
 > Napomena: dispečer API je povezan, ali proizvodne pozivne lokacije za neke od događaja koji nisu `test.ping` još uvijek slijeću. Provjerite `grep dispatchEvent` da vidite koje staze trenutno pozivaju dispečera u vašem izdanju.
 
 ## Arhitektura
 
 ```
-Pozivalac (rukovalac, servis, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtriraj prema webhook.events
-    -> za svako podudaranje (paralelno):
-       deliverWebhook(url, payload, secret)
-         sastavi sadržaj { event, timestamp, data }
-         potpiši tijelo pomoću HMAC-SHA256 (ako je secret prisutan)
-         POST sa vremenskim ograničenjem od 10 s
-         pokušaj ponovo do 3 puta u slučaju 5xx odgovora / mrežne greške
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Slanje se za pozivaoca obavlja po principu „pošalji i zaboravi“: `Promise.allSettled` zanemaruje
-greške pojedinačnih webhookova, tako da jedan neispravan primalac ne može blokirati ostale.
+Radnik počinje sa Node.js serverom i nastavlja isporuke na čekanju nakon ponovnog pokretanja. Svaka isporuka u redu čekanja nosi isti `X-Webhook-Id` za sve pokušaje. Ponovno pokretanje nakon što primatelj prihvati zahtjev i prije nego što SQLite snimi rezultat može uzrokovati duplikat. Prijemnici mogu koristiti ID za uklanjanje duplikata.
 
 ## HMAC potpisivanje
 
@@ -83,41 +74,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Uvijek verifikujte protiv **sirovog** (raw) tijela zahtjeva, prije bilo kakvog JSON parsiranja.
 
-## Politika ponovnih pokušaja i neuspjeha
+## Politika ponovnog pokušaja i neuspjeha
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Isporuke na čekanju koriste sljedeću politiku:
 
-- Vremensko ograničenje od 10 sekundi po pokušaju (`AbortController`).
+- 10 sekundi timeout po pokušaju (`AbortController`).
 - HTTP 2xx se računa kao uspjeh.
-- HTTP 3xx/4xx se računa kao konačni status koji se ne ponavlja — zabilježeno kao isporučeno sa `success = res.ok`.
-- HTTP 5xx i mrežne greške se ponavljaju uz eksponencijalno čekanje (backoff): `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Nakon `maxRetries`, isporuka se bilježi kao neuspjela.
-- Svaka isporuka ažurira `last_triggered_at`, `last_status`, i ili resetuje ili povećava `failure_count`.
-- Dispečer poziva `disableWebhooksWithHighFailures(10)` nakon svakog fan-out-a, tako da se svaki webhook sa `failure_count >= 10` automatski onemogućava.
+- HTTP 4xx i blokirana odredišta ne uspijevaju bez ponovnog pokušaja. Preusmjeravanja provjerava izlazni URL čuvar na svakom skoku.
+- HTTP 5xx i mrežne greške se ponovo pokušavaju s eksponencijalnim povlačenjem: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Nakon četiri pokušaja, isporuka se evidentira kao neuspješna.
+- Svaka isporuka ažurira `last_triggered_at`, `last_status` i resetuje ili povećava `failure_count`.
+- Webhook sa `failure_count >= 10` je automatski onemogućen.
 
 ## Baza podataka
 
 Tabela `webhooks` (migracija `011_webhooks.sql`):
 
-| Kolona              | Tip     | Napomene                                             |
-| ------------------- | ------- | ---------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                 |
-| `url`               | TEXT    | Odredišni URL                                        |
-| `events`            | TEXT    | JSON niz; podrazumijevano `["*"]`                    |
-| `secret`            | TEXT    | HMAC tajna (automatski generisana ako nije navedena) |
-| `enabled`           | INT     | 0/1; podrazumijevano 1                               |
-| `description`       | TEXT    | Opcionalna ljudska oznaka                            |
-| `created_at`        | TEXT    | `datetime('now')`                                    |
-| `last_triggered_at` | TEXT    | Ažurirano pri svakom pokušaju isporuke               |
-| `last_status`       | INT     | HTTP status posljednjeg pokušaja (0 = mreža)         |
-| `failure_count`     | INT     | Resetuje se na 0 pri uspjehu, +1 pri neuspjehu       |
+| Kolona              | Tip     | Bilješke                                                    |
+| ------------------- | ------- | ----------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                        |
+| `url`               | TEXT    | Odredište URL                                               |
+| `events`            | TEXT    | JSON array; default `["*"]`                                 |
+| `secret`            | TEXT    | HMAC tajna (automatski generirana ako nije data)            |
+| `enabled`           | INT     | 0/1; podrazumevano je 1                                     |
+| `description`       | TEXT    | Opciona ljudska oznaka                                      |
+| `created_at`        | TEXT    | `datetime('now')`                                           |
+| `last_triggered_at` | TEXT    | Ažurirano pri svakom pokušaju isporuke                      |
+| `last_status`       | INT     | HTTP status posljednjeg pokušaja (0 = mreža)                |
+| `failure_count`     | INT     | Vraća se na 0 u slučaju uspjeha, + na 1 u slučaju neuspjeha |
 
-Istorija isporuke se čuva u namjenskoj tabeli `webhook_deliveries`
-(migracija `069_webhook_deliveries.sql`, zapisuje se putem
-`src/lib/db/webhookDeliveries.ts::insertDelivery` pri svakom pokušaju), pored
-zbirnih brojača u redu `webhooks`. Metapodaci o vrsti (Slack / Discord /
-Telegram / prilagođeni transformatori payload-a) dodati su migracijom
-`070_webhooks_kind_metadata.sql`.
+Istorija isporuke se zadržava u namjenskoj tablici `webhook_deliveries` (migracija `069_webhook_deliveries.sql`) kada isporuka dostigne konačni ishod, pored agregatnih brojača u `webhooks` redu. Tabela `webhook_delivery_queue` pohranjuje korisne podatke na čekanju, broj pokušaja i raspored ponovnih pokušaja do završetka. Vrsta metapodataka (Slack / Discord / Telegram / prilagođeni transformatori tereta) je dodao `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 

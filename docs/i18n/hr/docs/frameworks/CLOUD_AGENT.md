@@ -5,19 +5,12 @@
 ---
 
 > **Izvor istine:** `src/lib/cloudAgent/` i `src/app/api/v1/agents/tasks/`
-> **Posljednje ažuriranje:** 2026-06-28 — v3.8.40 (osvježeni frontmatter; 4 agenta uključujući cursor-cloud)
 
-OmniRoute orkestrira agente za programiranje smještene u oblaku trećih strana (Codex Cloud, Cursor,
-Devin, Jules) kao dugotrajne zadatke. Svaki je agent obuhvaćen jedinstvenim sučeljem kako bi
-klijenti mogli poslati upit + URL repozitorija i primiti rezultate bez bavljenja
-API-jima specifičnima za pojedinog pružatelja usluge.
+OmniRoute upravlja agentima za kodiranje trećih strana u oblaku (Codex Cloud, Cursor, Devin, Jules) kao dugotrajne zadatke. Svaki je agent obavijen jedinstvenim sučeljem tako da klijenti mogu poslati brzi + repo URL i primiti rezultate bez rada sa APIs specifičnim za pružatelja usluga.
 
-Zadatak Cloud Agenta **nije** uobičajeno dovršavanje razgovora. To je trajna jedinica rada
-s više koraka koja može potrajati od nekoliko minuta do nekoliko sati, može proizvesti zahtjev za
-povlačenje (Pull Request) kao svoj artefakt te podržava naknadne poruke i (kod nekih pružatelja)
-kontrolne točke za odobravanje plana.
+Zadatak Cloud Agenta je** ne** redoviti završetak razgovora. To je izdržljiva radna jedinica u više koraka koja može potrajati od nekoliko minuta do sati, može proizvesti zahtjev za povlačenjem kao svoj artefakt i podržava naknadne poruke i (kod nekih pružatelja) prolaze za odobrenje plana.
 
-![Životni ciklus zadatka Cloud Agenta](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Izvor: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -330,19 +323,16 @@ vraća maskirani pretpregled (`maskedApiKey`: do 4 znaka na svakom kraju, manje 
 ključ, nijedan za 8 znakova ili manje) i `projectId` veze. Oba su polja izostavljena
 iz odgovora za sve ostale ključeve.
 
-## Razrješavanje vjerodajnica
+## Rezolucija vjerodajnica
 
 `getCloudAgentCredentials(providerId)` u `src/lib/cloudAgent/api.ts`:
 
-1. Učitava aktivne veze s pružateljima putem `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Za svaku vezu daje prednost vrijednosti `apiKey` (bez okolnih bjelina). Ako nije dostupna, koristi `accessToken`.
-3. Vraća prvi token koji nije prazan, omotan kao `{ apiKey: token }`.
-4. Vraća `null` ako nije pronađen nijedan upotrebljiv token — API odgovara statusom `400` uz
-   `"Nisu konfigurirane aktivne vjerodajnice za pružatelja agenta u oblaku: <id>"`.
+1. Učitava aktivne veze pružatelja putem `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Za svaku vezu preferira `apiKey` (podrezan). Vraća se na `accessToken`.
+3. Vraća prvi neprazan token zamotan kao `{ apiKey: token }`.
+4. Vraća `null` ako nije pronađen upotrebljiv token — API odgovara `400` sa `"No active credentials configured for cloud agent provider: <id>"`.
 
-To znači da agenti u oblaku ponovno upotrebljavaju istu tablicu veza s pružateljima kao i uobičajeni LLM
-pružatelji. Da biste omogućili Jules, stvorite aktivnu vezu s `provider: "jules"`
-i popunjenim poljem `apiKey`.
+To znači da agenti u oblaku ponovno koriste istu tablicu povezivanja pružatelja usluga kao obični pružatelji usluga LLM. Da biste omogućili Jules, stvorite aktivnu vezu sa `provider: "jules"` i popunjenim `apiKey`.
 
 ## Nadzorna ploča
 

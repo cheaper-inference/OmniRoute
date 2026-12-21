@@ -4,20 +4,15 @@
 
 ---
 
-> **Isi iyi nke eziokwu:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute nwere ike ime ka sava mpaghara ya (`http://localhost:20128`) dịrị ịntanetị
-ọha site na backend ọwara atọ. Nke a bara uru maka:
+OmniRoute nwere ike ikpughe ihe nkesa mpaghara ya (`http://localhost:20128`) na ịntanetị ọha site na azụ azụ azụ azụ atọ. Nke a bara uru maka:
 
-- Nlaghachi OAuth sitere n'aka ndị na-eweta ọrụ igwe ojii (Antigravity, Gemini, Cursor) nke chọrọ
-  URL ntụgharị a ga-enweta n'ihu ọha.
-- Ịkekọrịta instance mpaghara gị na ndị otu gị n'ebunyeghị VM.
-- Nnwale site na ekwentị, ebe dị anya, ma ọ bụ n'ofe netwọkụ.
+- oku azụ OAuth sitere n'aka ndị na-eweta igwe ojii (Antigravity, Gemini, Cursor) chọrọ ntụgharị URL nwere ike iru n'ihu ọha.
+- Ịkekọrịta ihe atụ mpaghara gị na ndị otu egwuregwu na-ebugaghị VM.
+- Nnwale ekwentị mkpanaaka, nke dịpụrụ adịpụ, ma ọ bụ cross-network.
 
-A na-ejikwa backend atọ ahụ n'ime process — OmniRoute na-amalite/akwụsị binary
-ma ọ bụ SDK dị n'okpuru site na dashboard ma ọ bụ REST API. Achọghị nhazi
-reverse-proxy ma ọ bụ systemd.
+A na-ejikwa azụ azụ atọ a n'ime usoro — OmniRoute starts/stops ọnụọgụ abụọ dị n'okpuru ma ọ bụ SDK sitere na dashboard ma ọ bụ REST API. Ọ dịghị reverse-proxy ma ọ bụ nhazi usoro achọrọ.
 
 ## Nchịkọta backend
 

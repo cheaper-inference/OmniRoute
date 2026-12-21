@@ -4,34 +4,33 @@
 
 ---
 
-> **အမှန်တရားအတွက် အဓိကရင်းမြစ်:** `src/lib/skills/` နှင့် `src/app/api/skills/`
-> **နောက်ဆုံးအပ်ဒိတ်လုပ်ထားသည့်ရက်:** 2026-06-28 — v3.8.40
+> **အမှန်တရားအရင်းအမြစ်-** `src/lib/skills/` နှင့် `src/app/api/skills/`
 
-OmniRoute သည် language model များ (နှင့် operator များ) က ပြန်လည်အသုံးပြုနိုင်သော စွမ်းဆောင်ရည်များကို ပေါင်းစပ်ဖွဲ့စည်းနိုင်စေသည့် တိုးချဲ့နိုင်သော Skills framework တစ်ခုကို ဖော်ထုတ်ပေးထားသည် — filesystem ဖတ်ရှုခြင်းနှင့် HTTP request များမှစ၍ sandbox အတွင်း code လုပ်ဆောင်ခြင်းနှင့် စိစစ်ရွေးချယ်ထားသော marketplace skill များအထိ ပါဝင်သည်။
+OmniRoute သည် ဘာသာစကားမော်ဒယ်များ (နှင့် အော်ပရေတာများ) ကို ဖိုင်စနစ်ဖတ်ရှုခြင်းနှင့် HTTP တောင်းဆိုချက်များမှ ပြန်လည်အသုံးပြုနိုင်သော စွမ်းရည်များကို သဲပုံးဖြင့်ပြုလုပ်ထားသော ကုဒ်လုပ်ဆောင်မှုနှင့် ခွဲထုတ်ထားသော စျေးကွက်ကျွမ်းကျင်မှုများအထိ ချဲ့ထွင်နိုင်စေသည့် — နိုင်သော ကျွမ်းကျင်မှုဘောင်ကို ဖော်ထုတ်ပေးပါသည်။
 
-Skill တစ်ခုသည် version သတ်မှတ်ထားပြီး schema ဖြင့် သတ်မှတ်ထားသော အလုပ်ယူနစ်တစ်ခုဖြစ်သည်။ OmniRoute သည် အပြင်သို့ပို့မည့် request များတွင် skill များကို tool definition များအဖြစ် ထည့်သွင်းနိုင်သည်၊ model ထံမှ ပြန်လာသည့် tool call များကို ကြားဖြတ်ဖမ်းယူနိုင်သည်၊ ကိုက်ညီသော handler ကို လုပ်ဆောင်နိုင်ပြီး စကားဝိုင်း ဆက်လက်လုပ်ဆောင်နိုင်ရန် result ကို model ထံ ပြန်လည်ပေးပို့နိုင်သည်။ Model သည် implementation ကို လုံးဝမမြင်ရဘဲ tool interface ကိုသာ မြင်ရသည်။
+ကျွမ်းကျင်မှုဆိုသည်မှာ ဗားရှင်းပုံစံ၊ စီချယ်သတ်မှတ်ထားသော အလုပ်တစ်ခုဖြစ်သည်။ OmniRoute ကိရိယာ၏ အဓိပ္ပါယ်ဖွင့်ဆိုချက်များကို ပြင်ပတောင်းဆိုမှုများတွင် ထည့်သွင်းနိုင်ပြီး၊ မော်ဒယ်မှ ပြန်လာသော တူးလ်ခေါ်ဆိုမှုများကို ကြားဖြတ်၊ ကိုက်ညီသော ကိုင်တွယ်သူကို ဖွင့်ကာ ရလဒ်ကို မော်ဒယ်သို့ ပြန်ပို့ပေးနိုင်သောကြောင့် စကားဝိုင်းကို ဆက်လက်လုပ်ဆောင်နိုင်သည်။ မော်ဒယ်သည် အကောင်အထည်ဖော်မှု — ကိုတူးလ်အင်တာဖေ့စ်တစ်ခုတည်းကိုသာ မမြင်ပါ။
 
 ---
 
-## Agent Skills နှင့် Omni Skills
+## အေးဂျင့်ကျွမ်းကျင်မှုများနှင့် Omni ကျွမ်းကျင်မှုများ
 
-OmniRoute တွင် ကွဲပြားသော်လည်း အပြန်အလှန်ဖြည့်ဆည်းပေးသော skill system နှစ်မျိုးရှိသည်-
+OmniRoute တွင် ကွဲပြားသော်လည်း ဖြည့်စွက်ကျွမ်းကျင်မှုစနစ် နှစ်ခုရှိသည်။
 
-| ရှုထောင့်                   | **Omni Skills** (ဤစာတမ်း)                                                              | **Agent Skills**                                                                                |
-| :-------------------------- | :------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| ရည်ရွယ်ချက်                 | LLM tool ထည့်သွင်းခြင်း + sandbox အတွင်း လုပ်ဆောင်ခြင်း                                | ပြင်ပ agent များ ရှာဖွေတွေ့ရှိပြီး အသုံးပြုနိုင်ရန် SKILL.md catalog                            |
-| အမှန်တရားအတွက် အဓိကရင်းမြစ် | `src/lib/skills/` + marketplace                                                        | `src/lib/agentSkills/` + `skills/` directory                                                    |
-| Runtime mode                | အပြင်သို့ပို့သည့် request များတွင် ထည့်သွင်းပြီး tool-call event များတွင် လုပ်ဆောင်သည် | Static markdown catalog + REST/MCP/A2A ရှာဖွေတွေ့ရှိရေး endpoint များ                           |
-| အသုံးပြုသူ                  | OmniRoute ကိုယ်တိုင် (combo routing၊ ဝင်လာသော LLM call များ)                           | ပြင်ပ agent များ၊ MCP client များ၊ A2A orchestrator များ                                        |
-| အရေအတွက်                    | ပြောင်းလဲနိုင်သည် (marketplace ပေါ်မူတည်သည်)                                           | catalog entry 45 ခု (API 23 ခု + CLI 21 ခု + config 1 ခု)                                       |
-| Format                      | tool schema + handler ပါဝင်သော `SkillDefinition`                                       | `SKILL.md` frontmatter + markdown body                                                          |
-| ရှာဖွေတွေ့ရှိခြင်း          | `/api/skills/*` REST + `omniroute_skills_*` MCP tool များ                              | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tool များ + A2A `list-capabilities` |
+| အတိုင်းအတာ           | **Omni ကျွမ်းကျင်မှုများ** (ဒီစာရွက်စာတမ်း)                                                     | **အေးဂျင့်ကျွမ်းကျင်မှု**                                                                   |
+| :------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| ရည်ရွယ်ချက်          | LLM တူးလ်ထိုးခြင်း + sandboxed ကွပ်မျက်ခြင်း။                                                   | ပြင်ပ အေးဂျင့်များကို ရှာဖွေပြီး စားသုံးရန်SKILL.md ကတ်တလောက်                               |
+| အမှန်တရား၏အရင်းအမြစ် | `src/lib/skills/` + ဈေး                                                                         | `src/lib/agentSkills/` + `skills/` လမ်းညွှန်                                                |
+| Runtime မုဒ်         | ကိရိယာ-ခေါ်ဆိုမှုဖြစ်ရပ်များတွင် လုပ်ဆောင်ပြီး ပြင်ပတောင်းဆိုမှုများအတွင်းသို့ ထိုးသွင်းခဲ့သည်။ | တည်ငြိမ်သော အမှတ်အသားပြု ကတ်တလောက် + REST/MCP/A2A ရှာဖွေမှု အဆုံးမှတ်များ                   |
+| ဘယ်သူက သုံးတာလဲ။     | OmniRoute ကိုယ်တိုင် (combo routing၊ inbound LLM ခေါ်ဆိုမှုများ)                                | ပြင်ပ အေးဂျင့်များ၊ MCP ဖောက်သည်များ၊ A2A သံစုံတီးဝိုင်းများ                                |
+| ရေတွက်ပါ။            | ပြောင်းလဲနိုင်သော (စျေးကွက်မှမောင်းနှင်သော)                                                     | 45 ကတ်တလောက်ထည့်သွင်းမှုများ (23 API + 21 CLI + 1 config)                                   |
+| ပုံစံ                | tool schema + handler ဖြင့်`SkillDefinition`                                                    | `SKILL.md` frontmatter + markdown body                                                      |
+| ရှာဖွေတွေ့ရှိမှု     | `/api/skills/*` REST + `omniroute_skills_*` MCP                                                 | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tools + A2A `list-capabilities` |
 
-**Omni Skills** သည် execution engine ဖြစ်သည် — LLM တစ်ခုက tool တစ်ခုကို ခေါ်ယူသောအခါ OmniRoute က _ဘာလုပ်နိုင်သည်_ ကို ၎င်းတို့က သတ်မှတ်သည်။
+**Omni ကျွမ်းကျင်မှုများ** LLM tool တစ်ခုကို ခေါ်တဲ့အခါ OmniRoute _can do_ ဆိုတာကို execution engine — လို့ သတ်မှတ်ပါတယ်။
 
-**Agent Skills** သည် documentation catalog ဖြစ်သည် — agent prompt များထဲသို့ တိုက်ရိုက်ထည့်သွင်းနိုင်သော ဖွဲ့စည်းတည်ဆောက်ထားသည့် SKILL.md file များဖြင့် OmniRoute ၏ REST API နှင့် CLI ကို _မည်သို့အသုံးပြုရမည်_ ကို ပြင်ပ agent များအား ရှင်းပြသည်။
+**Agent Skills** are the documentation catalog — they explain to external agents _how to use_ OmniRoute's REST API and CLI, with structured SKILL.md files that can be fed directly into agent prompts.
 
-Agent Skills catalog၊ generator၊ MCP tool များနှင့် A2A skill အတွက် [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) ကို ကြည့်ပါ။
+Agent Skills catalog၊ generator၊ MCP tools နှင့် A2A skill အတွက် [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) ကြည့်ပါ။
 
 ---
 
@@ -203,24 +202,24 @@ Schema သည် migration နှစ်ခုတွင် ရှိသည်-
 
 ## REST API
 
-Endpoint အားလုံးသည် `src/app/api/skills/` အောက်တွင် ရှိသည်။ စီမံခန့်ခွဲမှု endpoint များ (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) သည် `requireManagementAuth()` မှတစ်ဆင့် **စီမံခန့်ခွဲမှု အထောက်အထားစစ်ဆေးခြင်း** လိုအပ်သည်။ Marketplace/install flow များသည် ပိုမိုပေါ့ပါးသော `isAuthenticated()` (session သို့မဟုတ် API key) ကို အသုံးပြုသည်။
+အဆုံးမှတ်အားလုံးသည် `src/app/api/skills/` အောက်တွင်နေထိုင်သည်။ စီမံခန့်ခွဲမှု အဆုံးမှတ်များ (`/api/skills`၊ `/api/skills/[id]`၊ `/api/skills/install`) လိုအပ်သည်။** စီမံခန့်ခွဲပိုင်ခွင့်** `requireManagementAuth()` မှတဆင့် marketplace/install စီးဆင်းမှုများသည် ပိုမိုပေါ့ပါးသော `isAuthenticated()` (session သို့မဟုတ် API key) ကို အသုံးပြုသည်။
 
-| Endpoint | Method | ရည်ရွယ်ချက် |
+| အဆုံးမှတ် | နည်းလမ်း | ရည်ရွယ်ချက် |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | မှတ်ပုံတင်ထားသော skill များကို စာရင်းပြုစုသည်။ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination တို့ကို ပံ့ပိုးသည် |
-| `/api/skills/[id]` | PUT | `enabled` သို့မဟုတ် `mode` ကို အပ်ဒိတ်လုပ်သည် |
-| `/api/skills/[id]` | DELETE | id ဖြင့် မှတ်ပုံတင်မှုကို ပယ်ဖျက်သည် |
-| `/api/skills/install` | POST | စိတ်ကြိုက် skill တစ်ခုကို ထည့်သွင်းသည် (handler code + schema) |
-| `/api/skills/marketplace` | GET | SkillsMP catalog ကို ရှာဖွေသည် (`q` ဗလာဖြစ်ပါက လူကြိုက်များသော မူလတန်ဖိုးများကို ပြန်ပေးသည်) |
-| `/api/skills/marketplace/install` | POST | SkillsMP skill တစ်ခုကို ထည့်သွင်းသည် (လက်ရှိအသုံးပြုနေသော provider = `skillsmp` ဖြစ်ရန် လိုအပ်သည်) |
-| `/api/skills/skillssh` | GET | skills.sh catalog ကို ရှာဖွေသည် (`?q=&limit=`, အများဆုံး 100 အထိ ကန့်သတ်ထားသည်) |
-| `/api/skills/skillssh/install` | POST | skills.sh skill တစ်ခုကို ထည့်သွင်းသည် (လက်ရှိအသုံးပြုနေသော provider = `skillssh` ဖြစ်ရန် လိုအပ်သည်) |
-| `/api/skills/executions` | GET | စာမျက်နှာခွဲထားသော လုပ်ဆောင်မှုမှတ်တမ်း (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | မှတ်ပုံတင်ထားသော skill တစ်ခုကို ad-hoc လုပ်ဆောင်သည် |
+| `/api/skills` | GET | စာရင်းသွင်းထားသောအရည်အချင်းများ။ `?q=`၊ `?mode=on                        | off | auto`၊ `?source=skillsmp | skillssh | local`၊ pagination ကို ပံ့ပိုးသည် |
+| `/api/skills/[id]` | PUT | `enabled` သို့မဟုတ် `mode` ကို အပ်ဒိတ်လုပ်ပါ။ |
+| `/api/skills/[id]` | DELETE | ID ဖြင့် စာရင်းမသွင်းပါ။ |
+| `/api/skills/install` | POST | စိတ်ကြိုက်ကျွမ်းကျင်မှုတစ်ခုကို ထည့်သွင်းပါ (ကိုင်တွယ်သူကုဒ် + schema) |
+| `/api/skills/marketplace` | GET | SkillsMP ကက်တလောက်ကိုရှာပါ ( `q` ဗလာဖြစ်နေသောအခါတွင် ရေပန်းစားသော ပုံသေများကို ပြန်ပေးသည်) |
+| `/api/skills/marketplace/install` | POST | SkillsMP ကျွမ်းကျင်မှုကို ထည့်သွင်းပါ (တက်ကြွသောပံ့ပိုးပေးသူ = `skillsmp` လိုအပ်သည်) |
+| `/api/skills/skillssh` | GET | skills.sh ကတ်တလောက်ကို ရှာပါ (`?q=&limit=`၊ 100 တွင် ကန့်သတ်ထားသည်) |
+| `/api/skills/skillssh/install` | POST | skills.sh ကျွမ်းကျင်မှုကို ထည့်သွင်းပါ (တက်ကြွသောပံ့ပိုးပေးသူ = `skillssh` လိုအပ်သည်) |
+| `/api/skills/executions` | GET | Paginated ကွပ်မျက်မှုမှတ်တမ်း (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | မှတ်ပုံတင်ထားသော ကျွမ်းကျင်မှုဆိုင်ရာ ကြော်ငြာကို လုပ်ဆောင်ပါ။ |
 
-`settings.skillsEnabled === false` ဖြစ်နေပါက `POST /api/skills/executions` endpoint သည် HTTP `503` နှင့် `{ error: "Skills execution is disabled..." }` ကို ပြန်ပေးသည် (`executor.ts:42-45`)။ Operator များသည် **Settings → AI** မှတစ်ဆင့် master switch ကို ပြောင်းလဲနိုင်သည်။
+`POST /api/skills/executions` အဆုံးမှတ်သည် HTTP `503` `{ error: "Skills execution is disabled..." }` ဖြင့် `settings.skillsEnabled === false` (`executor.ts:42-45`) ပြန်ပေးသည်။ အော်ပရေတာများမှ master switch ကိုလှန်နိုင်သည်။** ဆက်တင်များ → AI** .
 
-### ဥပမာ- စိတ်ကြိုက် skill တစ်ခု ထည့်သွင်းခြင်း
+### ဥပမာ- စိတ်ကြိုက်ကျွမ်းကျင်မှုကို ထည့်သွင်းပါ။
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` string သည် လုပ်ဆောင်နိုင်သော code မဟုတ်ဘဲ **handler အမည်ဖြင့် ရှာဖွေခြင်း** ဖြစ်သည်။ Executor သည် ၎င်းကို `skillExecutor.registerHandler(name, fn)` မှတစ်ဆင့် ချိတ်ဆက်သတ်မှတ်သည် (`executor.ts:25`)။ Marketplace မှ ထည့်သွင်းမှုများသည် SKILL.md စာသားကို documentation အဖြစ် ဤ field တွင် သိမ်းဆည်းပြီး model မှ ထုတ်လုပ်သော tool call များမှတစ်ဆင့် လုပ်ဆောင်မှုကို လမ်းကြောင်းပေးသည်။ အသုံးပြုသူက ပေးပို့သော မည်သည့် source ကိုမဆို eval မလုပ်ပါ။
+`handlerCode` string သည် a ဖြစ်သည်။** ကိုင်တွယ်သူအမည်ရှာဖွေမှု** — executable code မဟုတ်ပါ။ executor သည် `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) မှတဆင့် မြေပုံဆွဲသည်။ Marketplace သည် မော်ဒယ်ထုတ်လုပ်ထားသော တူးလ်ခေါ်ဆိုမှုများမှတစ်ဆင့် စာရွက်စာတမ်းများနှင့် လမ်းကြောင်းလုပ်ဆောင်မှုအဖြစ် ဤအကွက်တွင် SKILL.md စာသားကို သိမ်းဆည်းသည်။ မထင်သလို အသုံးပြုသူ-ပေးဆောင်သော ရင်းမြစ်သည် အကဲဖြတ်ခြင်းမဟုတ်ပါ။
 
 ---
 

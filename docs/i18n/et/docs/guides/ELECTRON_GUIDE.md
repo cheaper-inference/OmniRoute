@@ -4,9 +4,9 @@
 
 ---
 
-> **Tõe allikas:** `electron/` tööruum** Viimati värskendatud:** 28.06.2026 — v3.8.40
+> **Tõe allikas:** `electron/` tööruum
 
-OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux), mis on ehitatud**Electron 41** +** elektronehitaja 26.10** . Töölauarakendus loob Next.js eraldiseisva serveri alamprotsessina, osutab sellele `BrowserWindow` ja lisab süsteemse salve, automaatse värskendaja, IPC silla ja nullkonfiguratsiooniga salajase alglaadimise.
+OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux), mis on ehitatud**Electron 41** +** elektronehitaja 26.10** . Töölauarakendus loob Next.js eraldiseisva serveri alamprotsessina, osutab sellele `BrowserWindow` ja lisab süsteemisalve, automaatse värskendaja, IPC silla ja nullkonfiguratsiooniga salajase alglaadimise.
 
 ## Arhitektuur
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Nii `main.js` kui ka `preload.js` on**CommonJS `.js` failid** , mitte TypeScript. Renderdajapoolsed tüübid on `electron/types.d.ts`.
+Nii `main.js` kui `preload.js` on**CommonJS `.js` failid** , mitte TypeScript. Renderdajapoolsed tüübid on `electron/types.d.ts`.
 
 ## IPC sild (`preload.js`)
 
@@ -149,6 +149,16 @@ Tähtsündmused:
 - `before-quit` ootab graatsilist SIGTERM (WAL kontrollpunkt) kuni 5 sekundit, seejärel saadab SIGKILL.
 - Salves olev pordi vahetaja (`20128`, `3000`, `8080`) peatab ja taaskäivitab serveri ning laadib seejärel BrowserWindow uuesti.
 
+### Järgmine vaba port (lubamine)
+
+Vaikimisi küsib sisseehitatud server porti `20128` ja peatub seal. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (taaskäivitamise nõutav funktsioonilipp, vaikimisi välja lülitatud) paneb hõivatud `20128` rakenduse proovima ükshaaval `20129` kuni `20133` ja kasutama esimest, mida see suudab siduda.
+
+- **Kus lippu loetakse.** Electron põhiprotsess on CommonJS ja see käivitab serveri enne andmebaasi või armatuurlaua olemasolu, seega loeb see lipu oma keskkonnast: protsessikeskkond, `<DATA_DIR>/.env` või `<DATA_DIR>/server.env`. Põhiprotsess ei loe armatuurlaua lipu tühistamist; määrake keskkonnamuutuja ja taaskäivitage rakendus. Pakendatud rakendusel puudub Zod-sõltuvus, seega kontrollitakse lipu väärtust ja IPC -sündmusi käsitsi `electron/lib/localServerStartup.js` (range tüüp, pordivahemik, piiratud kood, sobiv tunnus).
+- **Loeb ainult kinnitatud sidumine.** Serveri ümbris (`server-ws.mjs`) teatab kestale `listening` või kuulamisveast privaatse IPC kanali kaudu, mis on märgistatud katsepõhise märgiga, et kest läbib keskkonda (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Kest liigub järgmisse porti alles pärast aktiivse lapse teatatud `EADDRINUSE` ja selle lapse väljumist. Teine programm, mis vastab `20128` -le `200`, ei luba kunagi midagi: aken URL, salv, `port-changed`, `server-status`, `get-app-info` ja serveri `PORT`/`OMNIROUTE_PORT` järgivad porti, mille aktiivne laps kinnitas (ja läbis tervisekontrolli).
+- **Ulatus.** Kohalik graafiline režiim ainult vaikepordiga. Eksplitsiitne `PORT` või `OMNIROUTE_PORT`, jagatud `API_PORT`/`DASHBOARD_PORT`, kaugserver, arendajarežiim ja peata režiim hoiavad ühe pordiga käivitamist. Taaskäivitub ja salve pordi vahetaja kasutab kinnitatud porti ega otsi enam kunagi. Juhusliku pordi varuvaru ei ole.
+- **Kui iga sadam on hõivatud** (või sidumine ebaõnnestub mõnel muul põhjusel, näiteks `EACCES`) kuvab rakendus veakasti ja sulgeb akna avamise asemel.
+- **Pärandpaketid.** Kimp, mille `server-ws.mjs` ei teata oma sidumisest (vanemad järgud või tühi `server.js`), ei saa porti kinnitada, seega jääb otsing välja ja käivitus on pärand.
+
 ## Nullkonfiguratsiooniga salajane alglaadimine
 
 Esmakordsel käivitamisel genereeritakse põhiprotsess automaatselt ja puuduvad saladused:
@@ -198,7 +208,7 @@ Seadista `session.defaultSession.webRequest.onHeadersReceived` kaudu. Märkimisv
 
 ## Automaatne värskendus
 
-Kasutab `electron-updater` koos GitHub pakkujaga (`diegosouzapw/OmniRoute`).
+Kasutab `electron-updater` koos GitHub pakkujaga (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC kaudu renderdajale edastatud sündmused: `checking`, `available`, `not-available`, `downloading` (koos `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Kasutab `electron-updater` koos GitHub pakkujaga (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js eraldiseisev `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → lavastab uuesti `.next/electron-standalone` -ks ja kirjutab ümber `server.js` + `required-server-files.json` sees olevad absoluutsed teed, nii et kogum on ümberpaigutav.
 3. `electron-builder` paketid `main.js`, `preload.js`, `node_modules` ja `extraResources: { ../.next/electron-standalone → app }`.
+
+### Installige, kui elutsükli skriptid on keelatud
+
+Käivitage `npm ci --ignore-scripts` `electron/`. Töölaua lukustusfailil pole kinnitatud installikonkse. Väljalaske töövoog kasutab sama skriptivaba juurinstalli nii jagatud eraldiseisva kui ka jooksja kohta käiva varu jaoks, seejärel hüdreerib platvormi valikulisi elemente enne pakkimist.
+
+`prepare:bundle` nõuab etapiviisilist `better-sqlite3` paketti ja hosti jaoks Node-API eelehitust. Ristpakendamiseks määrake `ELECTRON_TARGET_PLATFORM` ja `ELECTRON_TARGET_ARCHS`, et need vastaksid installija eesmärkidele. Linux väljalase kasutab `linux` ja `x64,arm64` mõlema glibc eelehituse kontrollimiseks.
 
 ### Ehitage sihtmärke
 
@@ -273,7 +289,7 @@ Artefaktid maanduvad `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Väljalasked avaldatakse GitHub Releases (`diegosouzapw/OmniRoute`), kus `electron-updater` kontrollib ka uusi versioone.
+Väljalasked avaldatakse GitHub Releases (`cheaper-inference/OmniRoute`), kus `electron-updater` kontrollib ka uusi versioone.
 
 ## Veaotsing
 

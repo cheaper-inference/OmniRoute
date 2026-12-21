@@ -1,0 +1,1 @@
+- **fix(quality):** the session-affinity account identity and the Codex trace tags are derived through the shared token-fingerprint helper; their values are unchanged ([#23124](https://github.com/cheaper-inference/OmniRoute/pull/23124))

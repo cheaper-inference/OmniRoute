@@ -4,146 +4,121 @@
 
 ---
 
-**OmniCopilot** pridáva každý model poskytovaný službou OmniRoute do _natívneho_ výberu modelov
-v GitHub Copilot Chat. Žiadny druhý bočný panel, žiadne samostatné používateľské rozhranie chatu — režim agenta Copilotu, volanie nástrojov,
-servery MCP aj vlastné pokyny naďalej fungujú, iba sa spúšťajú na modeli, ktorý si vyberiete.
+**OmniCopilot** pridá vaše modely chatu OmniRoute a kombá do natívneho výberu modelu chatu Copilot. Využite existujúce pracovné postupy chatu a agentov editora s volaním nástrojov a víziou, ak to podporuje vybraný model.
 
-|                             |                                                                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inštalácia (VS Code)**    | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Inštalácia (forky)**      | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Zdrojový kód / problémy** | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Požiadavky**              | VS Code 1.104+                                                                                                                                  |
+|                              |                                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inštalovať (kód VS )**     | [Trhovisko → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                    |
+| **Inštalovať (Otvoriť VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vyžaduje kompatibilného poskytovateľa jazykového modelu a chat APIs |
+| **Zdroj / problémy**         | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                        |
+| **Vyžaduje**                 | VS kód 1.104 + (1.122 + na použitie bez prihlásenia GitHub alebo plánu Copilot )                                                          |
+| **Aktuálne vydanie**         | OmniCopilot v1.5.3 v oboch obchodoch (vydaná 29.11.2026)                                                                                  |
 
-> **Predplatné Copilot nie je potrebné.** Od VS Code 1.122 funguje poskytovateľ jazykového modelu
-> bez prihlásenia do GitHubu a bez akéhokoľvek plánu Copilot. Vnorené dokončovanie kódu a
-> funkcie založené na embeddingoch zostávajú mimo API poskytovateľa a naďalej vyžadujú Copilot.
+Uložiť snímku na** 2. 12. 2026 (13:25 UTC)** , aktuálne vydanie:** 54 469 inštalácií z Marketplace** a** 23 856 otvorených stiahnutí VSX** . Ide o rôzne metriky obchodu, nie o kombinovaný počet používateľov. Zdroje: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) a [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+Dostupnosť otvoreného VSX sama osebe nezabezpečuje kompatibilitu s každým editorom, ktorý používa tento register. Skontrolujte chat editora a podporu jazykového modelu API.
+
+> **Pre BYOK chat v VS Code 1.122 + nie je potrebné žiadne predplatné Copilot.** Microsoft podporuje chat, nástroje a MCP bez prihlásenia GitHub, keď je nakonfigurovaný poskytovateľ. Na VS Code 1.104–1.121 rozšírenie stále funguje, ale VS Code vyžaduje prihlásený plán Copilot. Vložené návrhy a funkcie založené na vložení zostávajú mimo poskytovateľa API a stále vyžadujú Copilot; správcovia Copilot Business/Enterprise môžu zakázať poskytovateľov modelov tretích strán podľa pravidiel; vidlica zobrazuje modely iba vtedy, ak implementuje poskytovateľa chatu API. Za používanie poskytovateľa proti prúdu sa môžu stále účtovať poplatky. Pozrite si [poznámky k vydaniu VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) a [príručku k jazykovému modelu](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Nastavenie
 
-1. **Spustite OmniRoute** — `npm install -g omniroute && omniroute` (ovládací panel na `http://localhost:20128`).
-2. **Nainštalujte rozšírenie** — vo zobrazení Rozšírenia vyhľadajte „OmniRoute“.
-3. **Vyberte model** — Copilot Chat → výber modelu → **Spravovať modely…** → **OmniRoute**, potom začiarknite
-   požadované modely.
+1. **Spustiť OmniRoute** — `npm install -g omniroute && omniroute` (dashboard na `http://localhost:20128`).
+2. **Nainštalujte rozšírenie** — vyhľadajte "OmniRoute" v zobrazení rozšírení.
+3. **Pripojte sa** — ponechajte predvolené `http://localhost:20128` alebo nastavte kľúč URL a API vášho servera**OmniRoute: Správa pripojenia** .
+4. **Vyberte si model** — Copilot Chat → výber modelu →** Spravovať modely…** →**OmniRoute** , potom zaškrtnite, čo chcete.
 
-Keď OmniRoute beží na predvolenom porte, nie je potrebné nič konfigurovať. Pre vzdialenú inštanciu otvorte
-**ikonu OmniRoute na paneli aktivít** (alebo spustite `OmniRoute: Manage Connection`) a nastavte:
+Pre nastavenia pripojenia otvorte** ikonu OmniRoute na paneli aktivít** (alebo spustite `OmniRoute: Manage Connection`) a nastavte:
 
-- **URL servera** — koreňová adresa servera, napr. `http://192.168.0.15:20128`. Príponu `/v1`
-  pridáva rozšírenie; nezahŕňajte ju.
-- **Kľúč API** — iba ak má server nastavené `REQUIRE_API_KEY`. Ukladá sa do kľúčenky operačného systému prostredníctvom
-  VS Code SecretStorage, nikdy nie do `settings.json`.
+- **Server URL** — koreň servera, napr. `http://omniroute.example.com:20128`. Prípona `/v1` je pripojená príponou; nezahŕňajte to.
+- **kľúč API** — sa vyžaduje, keď ho vyžaduje politika overovania inferencie servera. Uložené cez VS Kód SecretStorage, nikdy nie v `settings.json`; k dispozícii sú klávesy špecifické pre pracovný priestor. Použite kľúč autorizovaný pre modely, ktoré chcete vystaviť.
 
----
-
-## Čo sa zobrazí vo výbere
-
-Rozšírenie nezobrazuje nespracovaný obsah odpovede `GET /v1/models` — upravuje ho, takže počet, ktorý
-vidíte, je nižší než veľkosť katalógu, a to z dvoch zámerných dôvodov.
-
-### Vyžaduje jedno id pre každý model
-
-Predvolená hodnota `MODELS_CATALOG_PREFIX_MODE` je **`dual`**, čo znamená, že každý model je uvedený dvakrát — raz
-s krátkym prefixom aliasu a raz s kanonickým prefixom poskytovateľa — aby staršie konfigurácie klientov
-naďalej dokázali rozpoznať obe podoby:
-
-```
-cc/claude-sonnet-4-6        ← prefix aliasu
-claude/claude-sonnet-4-6    ← kanonický prefix, rovnaký model
-```
-
-Rozšírenie odosiela požiadavku **`GET /v1/models?prefix=alias`**, takže pre každý model dostane jedno id bez
-zmeny celoserverového nastavenia pre ostatných klientov. Na referenčnej inštancii sa tým počet znížil
-z **2345 položiek na 1396 — 949 duplicít, nula stratených modelov.**
-
-Ak to radšej chcete opraviť na úrovni celého servera pre _každého_ klienta, nastavte príznak funkcie
-`MODELS_CATALOG_PREFIX_MODE` na hodnotu `alias` v ovládacom paneli. Informácie o parametri
-dotazu a tabuľku jednotlivých režimov nájdete v časti
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix).
-
-### Skrýva modely, ktoré nedokážu četovať
-
-Katalóg obsahuje aj modely na generovanie obrázkov, videa a zvuku, zmenu poradia, embeddingy a moderovanie. Tie by
-boli pri požiadavke na čet aj tak odmietnuté:
-
-```
-HTTP 400 — Model '<id>' je model na generovanie obrázkov a nemožno ho použiť na
-/v1/chat/completions. Namiesto toho použite POST /v1/images/generations.
-```
-
-preto sú ešte pred zobrazením vo výbere odfiltrované podľa poľa `type`. **Modely Responses-API
-zostávajú zachované** — každá položka Codex / GPT-5.x uvádza `supported_endpoints: ["responses"]`
-a OmniRoute ich prekladá pre `/v1/chat/completions`, takže sú plne použiteľné.
-
-### Poskytovatelia, ktorých ste nikdy nenakonfigurovali
-
-Katalóg obsahuje modely od poskytovateľov s **aktívnym pripojením** _a tiež_ všetkých poskytovateľov **noAuth**
-— teda poskytovateľov bez potreby kľúča, ktorí tvoria veľkú časť bezplatnej úrovne. Je to zámerné. Ak ich chcete skryť,
-pridajte ich do `blockedProviders` v nastaveniach ovládacieho panela; v rozšírení sa nič nemení.
+Rozšírenie tiež poskytuje indikátor pripojenia, obnovenie modelu, kontext modelu a cenové metadáta (vrátane kombinácií), streamované zdôvodnenie s** Snaha o premýšľanie** menu na VS Code 1.120 +, stavový riadok indikátora denného limitu a panel používania (OmniRoute 3.8.50 +), konfigurácia CLI a voliteľná karta dashboard. Vybratý model a politika servera určujú schopnosti, ktoré môžete použiť.
 
 ---
 
-## Ovládací panel na karte VS Code
+## Čo ukáže zberač
 
-`omnicopilot.dashboardOpen: "editor"` vykreslí ovládací panel OmniRoute na karte editora prostredníctvom
-Simple Browser namiesto externého prehliadača. Vkladanie je **na serveri voliteľné** prostredníctvom
-`DASHBOARD_ALLOW_EMBED=vscode`, čo zabezpečí poskytovanie stránok HTML s
-`frame-ancestors 'self' vscode-webview:` namiesto predvoleného `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. Rozhrania API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) si v oboch
-prípadoch zachovávajú prísne hlavičky.
+Rozšírenie nezobrazuje nespracované užitočné zaťaženie `GET /v1/models` — ktoré ho tvaruje, a počet, ktorý vidíte, je nižší ako veľkosť katalógu z dvoch zámerných dôvodov.
 
-> ⚠️ **Ide o príznak nastavený pri zostavení, nie počas behu.** Next.js skompiluje `headers()` do manifestu
-> trás, takže `next.config.mjs` načíta premennú počas zostavovania balíka
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Jej exportovanie pred spustením už zostaveného servera nič nezmení — hlavičky sú pevne zakomponované.
+### Vyžaduje jedno ID na model
+
+predvolená hodnota `MODELS_CATALOG_PREFIX_MODE`**`dual`** , ktorá inzeruje každý model dvakrát — raz pod krátkou predponou aliasu a raz pod predponou kanonického poskytovateľa — takže staršie konfigurácie klientov stále riešia jednu alebo druhú formu:
+
+```
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
+```
+
+Žiadosti o rozšírenie**`GET /v1/models?prefix=alias`** takže pre každý model prichádza jedno ID bez zmeny nastavenia na celom serveri pre vašich ostatných klientov. Počet záznamov závisí od vašich nakonfigurovaných poskytovateľov a kľúčových oprávnení.
+
+Ak by ste to radšej opravili na celom serveri pre _každého_ klienta, nastavte príznak funkcie `MODELS_CATALOG_PREFIX_MODE` na `alias` na paneli. Pozrite si [predponu API_REFERENCE →](../reference/API_REFERENCE.md#model-id-prefixes-prefix) pre parameter dotazu a tabuľku pre jednotlivé režimy.
+
+### Skrýva modely, ktoré nevedia chatovať
+
+V katalógu sú uvedené aj obrázky, video, audio, rerank, vkladanie a moderovanie modelov. Tie sú aj tak odmietnuté na žiadosť o rozhovor:
+
+```
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
+```
+
+takže sú odfiltrované podľa ich poľa `type` predtým, ako sa dostanú k výberu. Odpovede schopné chatu Modely API môžu zostať vo výbere: OmniRoute prekladá kompatibilné požiadavky pre svoj koncový bod chatu.
+
+### Poskytovatelia, ktorých ste nikdy nenastavili
+
+Viditeľný katalóg sa riadi nakonfigurovanými pripojeniami vášho servera, vhodnými bezkľúčovými poskytovateľmi a zásadami kľúčov API. Bezkľúčový katalógový záznam nezaručuje, že jeho upstream služba je aktuálne dostupná. Spravujte vystavenie na serveri; rozšírenie používa na pripojenie vrátený katalóg. Pozrite si [príručku expozície modelu](../routing/MODEL_EXPOSURE_LIST.md) a [príručku voľnej vrstvy](../getting-started/FREE-TIERS-GUIDE.md).
+
+---
+
+## Informačný panel na karte kódu VS
+
+`omnicopilot.dashboardOpen: "editor"` vykresľuje ovládací panel OmniRoute na karte editora prostredníctvom jednoduchého prehliadača namiesto externého prehliadača. Vkladanie je** prihlásiť sa na serveri** cez `DASHBOARD_ALLOW_EMBED=vscode`, ktorý slúži na stránky HTML so `frame-ancestors 'self' vscode-webview:` namiesto predvoleného `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Povrch API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) zachováva prísne hlavičky v oboch smeroch.
+
+> **Vkladanie vyžaduje príznak času zostavenia.** Next.js skompiluje `headers()` do manifestu trasy, takže `next.config.mjs` číta premennú pri zostavovaní balíka (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Exportovanie pred už vytvorený server nič nezmení — hlavičky sú upečené.
 
 ```bash
-# premenná musí byť prítomná v príkaze BUILD
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # alebo npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Spôsob inštalácie          | Je možné povoliť vkladanie?                                                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Zo zdrojového kódu         | ✅ nastavte premennú v príkaze zostavenia, ako je uvedené vyššie                                                                               |
-| `npm install -g omniroute` | ❌ publikovaný balík obsahuje vopred zostavený balík — namiesto toho ho zostavte zo zdrojového kódu                                            |
-| Obraz Docker               | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — vopred zostavený obraz na Docker Hub nemá povolené vkladanie |
+| Ako ste nainštalovali      | Môžete povoliť vkladanie?                                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zo zdroja                  | Nastavte premennú na príkaz build, ako je uvedené vyššie                                                                                              |
+| `npm install -g omniroute` | Publikovaný balík namiesto toho dodáva vopred zostavený balík — zo zdroja                                                                             |
+| obrázok Docker             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — vopred zostavený obrázok na rozbočovači Docker nemá povolené vkladanie |
 
-Bez zostavenia s povoleným vkladaním stránka odmietne zobrazenie v rámci, rozšírenie to zistí z
-hlavičiek odpovede a použije externý prehliadač — nič sa nepokazí a jednorazovo vás o tom informuje.
-Pozrite si [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) a problém
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Bez zostavy s povoleným vložením stránka odmietne vytvoriť rámec, rozšírenie zistí, že z hlavičiek odpovedí a vráti sa späť do externého prehliadača — sa nič nepokazí, a raz to povie. Pozrite si [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) a vydanie [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Konfigurácia ďalších nástrojov priamo vo VS Code
+## Konfigurácia vašich ďalších nástrojov z kódu VS
 
-**`OmniRoute: Configure Coding CLI`** používa rozhranie CLI `omniroute` na zapisovanie profilov pripravených
-na použitie pre Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo a Roo — rovnakých konfigurácií, aké sú opísané v
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). Kľúč API sa rozhraniu CLI odovzdáva prostredníctvom
-premennej prostredia `OMNIROUTE_API_KEY`, nikdy nie cez príkazový riadok.
+**`OmniRoute: Configure Coding CLI`** poháňa `omniroute` CLI na písanie profilov pripravených na použitie pre 16 nástrojov: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes a 5dive. Rozšírenie vyvoláva príkazy `setup-*` v integrovanom termináli; nainštalujte verziu OmniRoute CLI, ktorá obsahuje vybratý príkaz. Pozrite si [príručku integrácie CLI](CLI-INTEGRATIONS.md), kde nájdete súbory a príznaky, ktoré používa každý recept, a [register nástrojov rozšírenia](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+Kľúč API sa odovzdáva CLI cez `OMNIROUTE_API_KEY`, nikdy nie na príkazovom riadku. Inštalačné recepty môžu uchovávať poverenia v konfigurácii cieľového nástroja. Pri zdieľaní kľúča špecifického pre pracovný priestor s konfiguráciou na úrovni používateľa nástroja si rozšírenie najprv vyžiada potvrdenie.
 
 ---
 
 ## Riešenie problémov
 
-| Príznak                                                        | Príčina / riešenie                                                                                                                                                                                                                                                                           |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vo výbere nie sú žiadne modely OmniRoute                       | Server je nedostupný. Bodka v stavovom riadku sa zmení na sivú; spustite `OmniRoute: Check Connection`. Zisťovanie je zámerne tiché a namiesto zobrazovania výzvy nepridá žiadne modely.                                                                                                     |
-| Každý model sa zobrazuje dvakrát                               | Používate OmniCopilot starší než 1.0.1 — aktualizujte ho. Rozšírenie teraz požaduje `?prefix=alias`.                                                                                                                                                                                         |
-| Model obrázkov/zvuku sa predtým zobrazoval a zmizol            | Od verzie 1.0.1 je to zámerné — nikdy nedokázal odpovedať na chatovú požiadavku.                                                                                                                                                                                                             |
-| Na paneli aktivity chýba panel                                 | VS Code presúva ďalšie kontajnery zobrazení do ponuky **„…“** v spodnej časti panela aktivity a kontajner skrytý kliknutím pravým tlačidlom zostane skrytý. Kliknite pravým tlačidlom na panel aktivity → začiarknite **OmniRoute** alebo ho otvorte pomocou `OmniRoute: Manage Connection`. |
-| Ovládací panel sa napriek režimu `editor` otvorí v prehliadači | Server nebol **zostavený** s `DASHBOARD_ALLOW_EMBED=vscode` (pozrite vyššie) — jeho nastavenie pri spustení vopred zostavenej inštalácie nič nezmení. Použitie náhradného riešenia je zámerné.                                                                                               |
-| Zoznam modelov je po zmene poskytovateľov neaktuálny           | Použite `OmniRoute: Refresh Models` alebo odkaz ↻ na paneli.                                                                                                                                                                                                                                 |
+| Symptóm                                                       | Príčina / oprava                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vo výbere nie sú žiadne modely OmniRoute                      | Server je nedostupný. Bodka na stavovom riadku sa zmení na sivú; spustiť `OmniRoute: Check Connection`. Discovery je svojou konštrukciou tichý a neprispieva skôr k žiadnym modelom ako k výzvam.                                                                                              |
+| Každý model sa objaví dvakrát                                 | Používate aktualizáciu OmniCopilot staršiu ako 1.0.1 —. Rozšírenie teraz vyžaduje `?prefix=alias`.                                                                                                                                                                                             |
+| Kedysi bol uvedený model image/audio a je preč                | Úmyselne od 1.0.1 — nikdy nedokázal odpovedať na žiadosť o rozhovor.                                                                                                                                                                                                                           |
+| Na paneli aktivít chýba panel                                 | Kód VS presúva ďalšie kontajnery zobrazenia do** "…"** v spodnej časti panela aktivít a kontajner skrytý kliknutím pravým tlačidlom myši zostane skrytý. Kliknite pravým tlačidlom myši na začiarknutie lišty aktivity →**OmniRoute** alebo ho otvorte pomocou `OmniRoute: Manage Connection`. |
+| Dashboard sa otvorí v prehliadači napriek režimu `editor`     | Server nebol** postavený** s nastavením `DASHBOARD_ALLOW_EMBED=vscode` (pozri vyššie) — pri spustení na vopred zostavenej inštalácii nerobí nič. Záloha je zámerná.                                                                                                                            |
+| Zoznam modelov je po zmene poskytovateľa zastaralý            | `OmniRoute: Refresh Models` alebo odkaz ↻ na paneli.                                                                                                                                                                                                                                           |
+| Panel hovorí _Online (modely sú blokované)_, výber je prázdny | Server odmietne kľúč. Uložte správny kľúč pomocou** Uložiť a otestovať** . Ak bol kľúč namiesto toho opravený na serveri (povolený alebo daný prístup k modelom), rozšírenie si to samo nevšimne: spustite `OmniRoute: Refresh Models` alebo otvorte panel OmniRoute.                          |
 
 ---
 
 ## Pozri tiež
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — všetky ostatné nástroje na programovanie
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — ovládanie vzdialeného OmniRoute
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — kontrakt `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — vlastné poznámky rozšírenia ku katalógu
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — každý druhý kódovací nástroj
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — riadenie diaľkového OmniRoute
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — zmluva `/v1/models`
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — vlastné katalógové poznámky rozšírenia

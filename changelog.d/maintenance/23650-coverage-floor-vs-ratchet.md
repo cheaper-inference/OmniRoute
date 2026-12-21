@@ -1,0 +1,1 @@
+- **docs(contributing):** separate the 60% c8 floor of `npm run test:coverage` from the blocking coverage ratchet in `config/quality/quality-baseline.json`, explain why the monolithic run may not finish locally and where a pull request reads its Coverage result ([#23650](https://github.com/cheaper-inference/OmniRoute/pull/23650))

@@ -40,11 +40,11 @@
 
 ## 执行
 
-可通过以下方式向负责执行的社区领导者举报辱骂、骚扰或其他不可接受的行为：在 <https://github.com/diegosouzapw/OmniRoute/security/advisories/new> 创建私人安全建议，或发送电子邮件至维护者 diegosouza.pw@outlook.com。
-对于安全敏感事件，请参阅 [`SECURITY.md`](SECURITY.md)。
-所有投诉将得到及时和公正的审查和调查。
+如有辱骂、骚扰或其他不可接受的行为，可通过以下地址向负责执行的社区领导报告私人安全咨询：
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+或者发送电子邮件至 diegosouza.pw@outlook.com 给维护者。对于安全敏感事件，请参阅[`SECURITY.md`](SECURITY.md) 。所有投诉都将得到及时、公正的审查和调查。
 
-所有社区领导者都有义务尊重事件举报者的隐私和安全。
+所有社区领导都有义务尊重任何事件报告者的隐私和安全。
 
 ## 执行准则
 

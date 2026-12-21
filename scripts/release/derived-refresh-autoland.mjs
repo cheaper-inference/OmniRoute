@@ -6,7 +6,20 @@ import { categoryOf, loadFamilies } from "../check/check-pr-derived-paths.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
 import { isManagedBase, loadConfig } from "../merge-queue/config.mjs";
 import { isProtectedPath, isSha } from "../merge-queue/contracts.mjs";
-import { DIGITS_ONLY_DOCS, DIGITS_ONLY_SVGS } from "./derived-refresh-digit-docs.mjs";
+import {
+  DIGITS_ONLY_DOCS,
+  DIGITS_ONLY_SVGS,
+  MAX_README_LINE_LENGTH,
+  frozenReadmeLines,
+  isReadmeDigitEdit,
+} from "./derived-refresh-digit-docs.mjs";
+import { isFreeTierProviderTableRefresh } from "./derived-refresh-provider-table.mjs";
+
+export {
+  frozenReadmeLines,
+  frozenReadmeSpans,
+  isReadmeDigitEdit,
+} from "./derived-refresh-digit-docs.mjs";
 
 const REPOSITORY = "cheaper-inference/OmniRoute";
 const HEAD_BRANCH = "chore/derived-refresh";
@@ -14,6 +27,8 @@ export const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 const RELEASE_BRANCH = /^release\/v\d+\.\d+\.\d+$/;
 const QUEUE_LABEL = "omni-queue";
 const DIGITS_ONLY_PATHS = [...DIGITS_ONLY_DOCS, ...DIGITS_ONLY_SVGS];
+const FREE_TIERS_DOC = "docs/reference/FREE_TIERS.md";
+const FACTS_SNAPSHOT = "docs/reference/derived-facts.json";
 const GATES = [
   ["Gate / CI", "ci.yml"],
   ["Gate / Quality", "quality.yml"],
@@ -38,144 +53,8 @@ function isApprover(config, login) {
   return config.approvers.some((approver) => approver.toLowerCase() === login?.toLowerCase());
 }
 
-// Fail closed above the same bound used by the span patterns.
-const MAX_README_LINE_LENGTH = 4096;
 const MAX_DOC_BYTES = 2 * 1024 * 1024;
 const SVG_BLOCKED_MARKERS = ["&#", "<script", "<style", "<![cdata[", "<!--", "-->"];
-const FROZEN_SPAN_START = new RegExp(
-  [
-    /(?<![\w:-])(?<attribute>href|src|srcset)[ \t]{0,4096}=[ \t]{0,4096}(?:"(?<double>[^"]{0,4096})"|'(?<single>[^']{0,4096})'|(?<bare>[^\s"'`<>]{1,4096}))/,
-    /(?<escape>\\[\\`\]])/,
-    /(?<markdown>\]\([ \t]{0,4096})/,
-    /(?<htmlCode><code(?:[ \t][^<>]{0,4096})?>)/,
-    /(?<ticks>`{1,4096})/,
-    /https?:\/\/[^\s<>"'`]{1,4096}/,
-    /(?<![A-Za-z0-9])v?[0-9]{1,4096}\.[0-9]{1,4096}\.[0-9]{1,4096}(?:-[A-Za-z0-9.-]{1,4096})?/,
-  ]
-    .map((pattern) => pattern.source)
-    .join("|"),
-  "gi"
-);
-
-function markdownDestination(line, start) {
-  const bracketed = line[start] === "<";
-  const targetStart = start + Number(bracketed);
-  let depth = 0;
-  for (let end = targetStart; end < line.length; end++) {
-    const character = line[end];
-    if (character === "\\") {
-      end++;
-    } else if (bracketed) {
-      if (character === ">") return { target: line.slice(targetStart, end), end: end + 1 };
-    } else {
-      if (depth === 0 && (character === ")" || character === " " || character === "\t")) {
-        return { target: line.slice(targetStart, end), end };
-      }
-      if (character === "(") depth++;
-      if (character === ")") depth--;
-    }
-  }
-  // A destination can span lines. Freeze the remainder when this line has no terminator.
-  return { target: null, end: line.length };
-}
-
-function htmlCodeEnd(line, start) {
-  const tags = /<(\/)?code(?:[ \t][^<>]{0,4096})?>/gi;
-  tags.lastIndex = start;
-  let depth = 1;
-  for (let tag = tags.exec(line); tag; tag = tags.exec(line)) {
-    depth += tag[1] ? -1 : 1;
-    if (depth === 0) return tags.lastIndex;
-  }
-  return line.length;
-}
-
-function inlineCodeEnd(line, start, ticks) {
-  const runs = /`{1,4096}/g;
-  runs.lastIndex = start;
-  for (let run = runs.exec(line); run; run = runs.exec(line)) {
-    if (run[0] === ticks) return runs.lastIndex;
-  }
-  return start;
-}
-
-export function frozenReadmeSpans(line) {
-  const spans = [];
-  const tokenSegments = [];
-  let tokenStart = 0;
-  const starts = new RegExp(FROZEN_SPAN_START);
-  for (let match = starts.exec(line); match; match = starts.exec(line)) {
-    const { attribute, double, single, bare, escape, markdown, htmlCode, ticks } = match.groups;
-    if (escape) continue;
-    let sameDocumentAnchor = false;
-    if (attribute) {
-      const target = double ?? single ?? bare;
-      const sourceSet = attribute.toLowerCase() === "srcset" && /[\s,]/.test(target);
-      sameDocumentAnchor = target.startsWith("#") && !sourceSet;
-    } else if (markdown) {
-      const { target, end } = markdownDestination(line, starts.lastIndex);
-      starts.lastIndex = end;
-      sameDocumentAnchor = target?.startsWith("#");
-    } else if (htmlCode) {
-      starts.lastIndex = htmlCodeEnd(line, starts.lastIndex);
-    } else if (ticks) {
-      const end = inlineCodeEnd(line, starts.lastIndex, ticks);
-      if (end === starts.lastIndex) continue;
-      starts.lastIndex = end;
-    }
-    if (sameDocumentAnchor) {
-      tokenSegments.push(line.slice(tokenStart, match.index));
-      tokenStart = starts.lastIndex;
-    } else {
-      spans.push(line.slice(match.index, starts.lastIndex));
-    }
-  }
-
-  // Scan tokens separately so a connector cannot hide a URL or version from the span scan.
-  tokenSegments.push(line.slice(tokenStart));
-  const tokens = /[A-Za-z0-9][A-Za-z0-9._:/+=-]{14,4094}[A-Za-z0-9]/g;
-  for (const [token] of tokenSegments.join(" ").matchAll(tokens)) {
-    if (/[A-Za-z]/.test(token) && /[0-9]/.test(token)) spans.push(token);
-  }
-  return spans;
-}
-
-export function frozenReadmeLines(readme) {
-  const lines = readme.split(/\r?\n/);
-  if (lines.at(-1) === "") lines.pop();
-
-  const frozen = new Set();
-  let open = null;
-  for (const [index, line] of lines.entries()) {
-    const fence = /^( {0,3})(`{3}|~{3})/.exec(line);
-    if (open || fence) frozen.add(index + 1);
-    if (!fence) continue;
-
-    const [, indent, run] = fence;
-    const marker = run[0];
-    let end = indent.length + run.length;
-    while (line[end] === marker) end++;
-    const length = end - indent.length;
-    if (!open) {
-      open = { marker, length };
-    } else if (marker === open.marker && length >= open.length && !/[^ \t]/.test(line.slice(end))) {
-      open = null;
-    }
-  }
-  return frozen;
-}
-
-export function isReadmeDigitEdit(before, after) {
-  if (before.length > MAX_README_LINE_LENGTH || after.length > MAX_README_LINE_LENGTH) return false;
-  // Keep the literal text chunks separate so a marker in the file cannot stand in for digits.
-  const digits = /[0-9]{1,4096}/;
-  if (JSON.stringify(before.split(digits)) !== JSON.stringify(after.split(digits))) return false;
-  const oldSpans = frozenReadmeSpans(before);
-  const newSpans = frozenReadmeSpans(after);
-  return (
-    oldSpans.length === newSpans.length && oldSpans.every((span, index) => span === newSpans[index])
-  );
-}
 
 function isSvgAriaLabel(line, tagStart, quoteStart) {
   const isSpace = (character) => character === " " || character === "\t";
@@ -503,7 +382,7 @@ function readDocumentAt(read, raw, filename, sha) {
   let contents;
   try {
     contents = read(
-      "read the base document",
+      "read the document",
       endpoint,
       "--header",
       "Accept: application/vnd.github.object+json"
@@ -526,7 +405,7 @@ function readDocumentAt(read, raw, filename, sha) {
   } else if (contents.encoding === "none") {
     // The Contents API provides metadata without base64 for larger files.
     try {
-      bytes = raw("read the raw base document", endpoint);
+      bytes = raw("read the raw document", endpoint);
     } catch {
       return { reason: "unavailable" };
     }
@@ -538,6 +417,20 @@ function readDocumentAt(read, raw, filename, sha) {
   } catch {
     return { reason: "incomplete" };
   }
+}
+
+function verifyProviderTableRefresh(read, raw, before, headSha) {
+  const after = readDocumentAt(read, raw, FREE_TIERS_DOC, headSha);
+  if (after.reason) return false;
+  const snapshot = readDocumentAt(read, raw, FACTS_SNAPSHOT, headSha);
+  if (snapshot.reason) return false;
+  let facts;
+  try {
+    facts = JSON.parse(snapshot.text);
+  } catch {
+    return false;
+  }
+  return isFreeTierProviderTableRefresh(before, after.text, facts?.code?.freeTierProviderRows);
 }
 
 function pullFields(pr) {
@@ -652,22 +545,27 @@ function main() {
     const isSvg = DIGITS_ONLY_SVGS.includes(filename);
     const frozenLines = isSvg ? frozenSvgLines(base.text) : frozenReadmeLines(base.text);
     const isDigitEdit = isSvg ? isSvgDigitEdit : isReadmeDigitEdit;
-    if (!isDigitsOnlyPatch(patch, entry, frozenLines, isDigitEdit)) continue;
+    const digitsOnly = isDigitsOnlyPatch(patch, entry, frozenLines, isDigitEdit);
+    if (!digitsOnly && filename !== FREE_TIERS_DOC) continue;
 
-    // PR hunks are relative to the merge base. Verify the document is identical on both bases.
+    // Verify the merge-base document before comparing the PR hunks or the full texts.
     if (typeof mergeBaseSha !== "string" || !isSha(mergeBaseSha)) {
+      if (!digitsOnly) continue;
       return report(number, { apply: false, reasons: [unavailableComparisonReason(files)] });
     }
     if (mergeBaseSha !== baseSha) {
       const ancestor = readDocumentAt(read, raw, filename, mergeBaseSha);
       if (ancestor.reason || ancestor.text !== base.text) {
+        if (!digitsOnly) continue;
         return report(number, {
           apply: false,
           reasons: [documentReason(filename, "readme-diff-base-mismatch")],
         });
       }
     }
-    digitsOnlyFiles.push(filename);
+    if (digitsOnly || verifyProviderTableRefresh(read, raw, base.text, headSha)) {
+      digitsOnlyFiles.push(filename);
+    }
   }
 
   const branches = api(

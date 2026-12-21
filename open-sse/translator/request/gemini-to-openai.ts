@@ -2,10 +2,12 @@ import { register } from "../registry.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
-import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
-
-const newCallId = () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -16,7 +18,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
     max_tokens?: number;
     temperature?: number;
     top_p?: number;
+    stop?: string[];
     tools?: Array<Record<string, unknown>>;
+    [key: string]: unknown;
   } = {
     model: model,
     messages: [],
@@ -36,6 +40,13 @@ export function geminiToOpenAIRequest(model, body, stream) {
     if (config.topP !== undefined) {
       result.top_p = config.topP;
     }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
+    }
   }
 
   // System instruction
@@ -51,7 +62,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
 
   // Convert contents to messages
   if (body.contents && Array.isArray(body.contents)) {
-    const toolCallIds = createGeminiToolCallIdPairing(newCallId);
+    const toolCallIds = createGeminiToolCallIdPairing(
+      createStableGeminiCallIdFactory(body.contents)
+    );
     for (const content of splitCoLocatedFunctionResponses(body.contents)) {
       toolCallIds.beginContent(content);
       const converted = convertGeminiContentWithReasoning(content, toolCallIds);
@@ -79,6 +92,8 @@ export function geminiToOpenAIRequest(model, body, stream) {
       }
     }
   }
+
+  applyGeminiToolChoice(result, body.toolConfig);
 
   return result;
 }
@@ -123,7 +138,7 @@ function splitCoLocatedFunctionResponses(contents) {
  * shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
  * role-less multi-turn text.
  */
-function geminiTurnRole(content): "user" | "assistant" {
+export function geminiTurnRole(content): "user" | "assistant" {
   const role = typeof content.role === "string" ? content.role.trim().toLowerCase() : "";
   if (role === "user" || role === "function" || role === "tool") return "user";
   if (role) return "assistant";
@@ -180,7 +195,7 @@ function convertGeminiContent(content, toolCallIds) {
       tool_calls?: Array<Record<string, unknown>>;
     } = { role: "assistant" };
     if (parts.length > 0) {
-      result.content = parts.length === 1 ? parts[0].text : parts;
+      result.content = parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts;
     }
     result.tool_calls = toolCalls;
     return result;

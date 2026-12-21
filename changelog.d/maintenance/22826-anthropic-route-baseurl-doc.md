@@ -1,0 +1,1 @@
+- **docs(cli):** CLI Integrations now explains how to point Cline, jcode and OpenCode at OmniRoute in the Anthropic Messages format: the base URL must end in `/v1`, and `x-api-key` with `anthropic-version` is accepted ([#22826](https://github.com/cheaper-inference/OmniRoute/pull/22826))

@@ -1,5 +1,5 @@
 /**
- * Server-side sync for the separately signed, public Radar offers feed.
+ * Server-side sync for the separately signed Radar offers feed.
  * Every failure preserves the last verified local cache.
  */
 
@@ -9,13 +9,12 @@ import { RadarOffersFeedSchema, type RadarOffersFeed } from "./offersFeedSchema"
 import { compareVersions, type RadarSettingsSnapshot } from "./sync";
 import { verifyFeedBytes } from "./verify";
 import { readBoundedBytes } from "./readBoundedBytes";
-
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
-const SYNC_TIMEOUT_MS = 30_000;
+import { fetchStarGatedFeed } from "./starFeedRequest";
 
 export type OffersSyncStatus =
   | { status: "disabled" }
   | { status: "opt_out" }
+  | { status: "star_required" }
   | { status: "invalid_signature" }
   | { status: "invalid_schema" }
   | { status: "stale" }
@@ -60,11 +59,9 @@ export async function syncRadarOffers(deps: OffersSyncDeps = {}): Promise<Offers
       : (await import("@/lib/db/radar")).getRadarSettings();
     if (!settings.optIn) return { status: "opt_out" };
 
-    const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
-    const response = await fetchFn(`${baseUrl}/v1/offers/latest`, {
-      method: "GET",
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-    });
+    const fetched = await fetchStarGatedFeed("offers", { fetchImpl: fetchFn, now });
+    if ("status" in fetched) return fetched;
+    const { response } = fetched;
     if (!response.ok) {
       return {
         status: "error",

@@ -37,11 +37,14 @@ export async function GET(request, { params }) {
 
     // Mask the key value
     const keyValue = typeof key.key === "string" ? key.key : null;
-    return NextResponse.json({
-      ...key,
-      ...getApiKeySelfServiceSettings(id),
-      key: keyValue ? keyValue.slice(0, 8) + "****" + keyValue.slice(-4) : null,
-    });
+    return NextResponse.json(
+      {
+        ...key,
+        ...getApiKeySelfServiceSettings(id),
+        key: keyValue ? keyValue.slice(0, 8) + "****" + keyValue.slice(-4) : null,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     log.error("keys", "Error fetching key", error);
     return NextResponse.json({ error: "Failed to fetch key" }, { status: 500 });
@@ -96,6 +99,7 @@ export async function PATCH(request, { params }) {
       allowedEndpoints,
       streamDefaultMode,
       compressionEnabled,
+      compressionEngines,
       allowAutoCombos,
       allowCcDiscoveryAliases,
       catalogScope,
@@ -116,7 +120,8 @@ export async function PATCH(request, { params }) {
     const scopeAuthError = await requireCredentialForManagementScopedKey(request, scopes);
     if (scopeAuthError) return scopeAuthError;
 
-    const payload: Parameters<typeof updateApiKeyPermissions>[1] = {};
+    const compressionPolicy = compressionEngines === undefined ? {} : { compressionEngines };
+    const payload: Parameters<typeof updateApiKeyPermissions>[1] = { ...compressionPolicy };
     if (name !== undefined) payload.name = name;
     if (modelAccessMode !== undefined) payload.modelAccessMode = modelAccessMode;
     if (allowedModels !== undefined) payload.allowedModels = allowedModels;
@@ -197,6 +202,7 @@ export async function PATCH(request, { params }) {
       ...(allowedEndpoints !== undefined && { allowedEndpoints }),
       ...(streamDefaultMode !== undefined && { streamDefaultMode }),
       ...(compressionEnabled !== undefined && { compressionEnabled }),
+      ...compressionPolicy,
       ...(allowCcDiscoveryAliases !== undefined && { allowCcDiscoveryAliases }),
       ...(cacheDefaultMode !== undefined && { cacheDefaultMode }),
       ...(codexServiceMode !== undefined && { codexServiceMode }),

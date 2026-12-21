@@ -14,10 +14,12 @@ function claudeFinishReason(stopReason: string): string | null {
     toolCallIndex: 0,
   };
   claudeToOpenAIResponse({ type: "message_start", message: { id: "msg_test" } }, state);
-  const out = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     { type: "message_delta", delta: { stop_reason: stopReason }, usage: { output_tokens: 1 } },
     state
   );
+  // A stop reason is provisional: Anthropic completes the stream with message_stop.
+  const out = claudeToOpenAIResponse({ type: "message_stop" }, state);
   return out?.find((chunk) => chunk.choices?.[0]?.finish_reason)?.choices[0].finish_reason ?? null;
 }
 

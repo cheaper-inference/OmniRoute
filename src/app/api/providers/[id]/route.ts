@@ -6,6 +6,7 @@ import {
 } from "@/lib/compliance/providerAudit";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { updateProviderConnection } from "@/lib/db/providers";
+import { getDisabledMediaKinds } from "@/shared/constants/serviceKinds";
 import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/requestRejectedStreak.ts";
 import { deleteProviderConnection } from "@/lib/db/providers/deletion";
 import { isCloudEnabled } from "@/lib/db/settings";
@@ -188,6 +189,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       quotaVisible,
       projectId,
       providerSpecificData: rawIncomingPsd,
+      mediaService,
       rateLimitOverrides,
     } = body;
 
@@ -216,6 +218,34 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
     const incomingPsd = rawIncomingPsd ? { ...rawIncomingPsd } : rawIncomingPsd;
+    const chatGptWebCodexCredentialHelpers =
+      existing.provider === "chatgpt-web-codex"
+        ? await import("@omniroute/open-sse/services/chatgptWebCodexAdmin.ts")
+        : undefined;
+    if (existing.provider === "chatgpt-web-codex" && incomingPsd) {
+      try {
+        const incomingSecrets = apiKey
+          ? chatGptWebCodexCredentialHelpers!.decodeChatGptWebCodexSecrets(apiKey)
+          : undefined;
+        const incomingRuntimeKey =
+          (typeof incomingPsd.runtimeKey === "string" && incomingPsd.runtimeKey.trim()) ||
+          incomingSecrets?.runtimeKey;
+        chatGptWebCodexCredentialHelpers!.requireRuntimeKeyForTunnelChange(
+          existing.providerSpecificData?.tunnelId,
+          incomingPsd.tunnelId ?? existing.providerSpecificData?.tunnelId,
+          incomingRuntimeKey
+        );
+      } catch (error) {
+        return NextResponse.json(
+          {
+            error: sanitizeErrorMessage(
+              error instanceof Error ? error.message : "Tunnel credentials are incomplete."
+            ),
+          },
+          { status: 400 }
+        );
+      }
+    }
     if (existing.provider === "copilot-m365-web" && incomingPsd) {
       // Blank/missing input must not overwrite a legacy nested fallback during the merge.
       delete incomingPsd.refreshToken;
@@ -244,7 +274,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           const existingSecrets = decodeChatGptWebCodexSecrets(existing.apiKey || "");
           const encoded = encodeChatGptWebCodexSecrets({
             cookie: incomingSecrets.cookie,
-            runtimeKey: incomingSecrets.runtimeKey || existingSecrets.runtimeKey,
+            runtimeKey:
+              (typeof incomingPsd?.runtimeKey === "string" && incomingPsd.runtimeKey.trim()) ||
+              incomingSecrets.runtimeKey ||
+              existingSecrets.runtimeKey,
           });
           updateData.apiKey = finalizeValidatedChatGptWebCodexSecrets(
             encoded,
@@ -253,10 +286,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         } catch (error) {
           return NextResponse.json(
             {
-              error:
+              error: sanitizeErrorMessage(
                 error instanceof Error
                   ? error.message
-                  : "The ChatGPT browser validation could not be completed.",
+                  : "The ChatGPT browser validation could not be completed."
+              ),
             },
             { status: 400 }
           );
@@ -277,6 +311,30 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         }
       } else {
         updateData.apiKey = apiKey;
+      }
+    }
+    if (
+      existing.provider === "chatgpt-web-codex" &&
+      updateData.apiKey === undefined &&
+      typeof incomingPsd?.runtimeKey === "string" &&
+      incomingPsd.runtimeKey.trim()
+    ) {
+      try {
+        updateData.apiKey = chatGptWebCodexCredentialHelpers!.replaceChatGptWebCodexRuntimeKey(
+          existing.apiKey || "",
+          incomingPsd.runtimeKey
+        );
+      } catch (error) {
+        return NextResponse.json(
+          {
+            error: sanitizeErrorMessage(
+              error instanceof Error
+                ? error.message
+                : "The ChatGPT Web (Codex) runtime key could not be saved."
+            ),
+          },
+          { status: 400 }
+        );
       }
     }
     if (testStatus !== undefined) updateData.testStatus = testStatus;
@@ -345,6 +403,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
       const mergedPsd = { ...existingPsd, ...incomingPsd };
       keepServerOwnedPsd(mergedPsd, existingPsd);
+      if (existing.provider === "qwenwork-enterprise") {
+        delete mergedPsd.enterpriseHost;
+        if (typeof existingPsd.enterpriseHost === "string") {
+          mergedPsd.enterpriseHost = existingPsd.enterpriseHost;
+        }
+      }
       if (m365Token.data.refreshToken) delete mergedPsd.refreshToken;
       delete mergedPsd.validationId;
       delete mergedPsd.runtimeKey;
@@ -437,6 +501,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // operator-intent marker below, which is bookkeeping for isActive and not a
     // providerSpecificData edit by the caller.
     const changedFields = Object.keys(updateData);
+    if (mediaService) changedFields.push("mediaService");
 
     // Record the operator's explicit on/off intent so automated activation paths
     // (the connection test) do not turn a deliberately disabled connection back on.
@@ -447,7 +512,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await updateProviderConnection(id, updateData);
+    const updated = await updateProviderConnection(id, updateData, {
+      disabledMediaKinds:
+        rawIncomingPsd?.disabledKinds === undefined
+          ? undefined
+          : getDisabledMediaKinds(rawIncomingPsd),
+      mediaServiceChange: mediaService,
+    });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause
     // it, in this process (cache entry) or after a restart (snapshot hydration). History stays.

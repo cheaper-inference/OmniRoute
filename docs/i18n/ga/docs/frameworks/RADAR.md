@@ -5,787 +5,715 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Nuashonraithe go deireanach:** 2026-09-01 — v3.8.51
-> **Teorainn fianaise na seirbhíse óstáilte:** fíoraíodh na rialacha ar thaobh an fhreastalaí a ndéantar cur síos orthu anseo an
-> 2026-09-01 i gcoinne fhreastalaí Radar príobháideach d'aon ghnó ag an leasú beacht
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ní dháiltear an cur chun feidhme sin sa
-> stór OSS seo; is staid oibríochtúil ar leith í infhaighteacht óstáilte fós.
+> **Teorainn fianaise na seirbhíse óstaí:** fíoraíodh na rialacha ar thaobh an fhreastalaí a ndéantar cur síos orthu anseo ar
+> 2026-09-01 i gcoinne an fhreastalaí Radar atá príobháideach d’aon ghnó, ag an athbhreithniú cruinn
+> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ní dháiltear an cur i bhfeidhm sin sa
+> stór OSS seo; is stát oibríochtúil ar leith i gcónaí é infhaighteacht na seirbhíse óstaí.
 
-Is **breiseán roghnach** é Radar a fhorleagann catalóg sínithe de shamhlacha saor in aisce,
-a coimeádadh cothrom le dáta le déanaí, ar bharr bhunlíne an eisiúna (`FREE_MODEL_BUDGETS` in
-`open-sse/config/freeModelCatalog.data.ts`). Tá sé ann toisc go n-athraíonn tírdhreach na
-sraithe saor in aisce níos tapúla ná luas na n-eisiúintí — cuireann soláthraithe cuótaí saor
-in aisce leis, laghdaíonn siad iad, nó scoireann siad díobh idir eisiúintí, agus ní féidir an
-chatalóg bhunlíne a athnuachan ach amháin nuair a sheoltar leagan nua.
+Is **breiseán roghnach** é Radar a chuireann catalóg sínithe, úr-choimeádta de shamhlacha saor in aisce os cionn bhonnlíne an eisithe (`FREE_MODEL_BUDGETS` in
+`open-sse/config/freeModelCatalog.data.ts`). Tá sé ann toisc go n-athraíonn tírdhreach na sraithe saor in aisce níos
+tapúla ná minicíocht na n-eisiúintí — cuireann soláthraithe cuótaí saor in aisce leis, laghdaíonn siad iad, nó cuireann siad deireadh leo idir
+eisiúintí, agus ní féidir an chatalóg bhonnlíne a athnuachan ach nuair a sheoltar leagan nua.
 
-**Ní scoireann aon rud atá saor in aisce inniu de bheith saor in aisce mar gheall ar an bhfotha cianda.** Ní chuireann Radar
-iontráil bhunlíne taobh thiar de bhalla íocaíochta riamh; ní dhéanann sé ach réimsí teorainneacha/stádais a
-athnuachan tráth léite agus is féidir leis samhlacha saor in aisce nua-aimsithe a chur i sraitheanna idir
-eisiúintí. Is féidir le hoibreoir samhail a chur i bhfolach go háitiúil fós, agus í a athchóiriú ón
-deais chéanna. Ní athraítear an chatalóg bhunlíne féin ar diosca riamh — féach
-[Rialacha cumaiscthe an fhorleagain tráth léite](#read-time-overlay-merge-rules) thíos.
+Tá an chatalóg eisiúna ar fáil gan réalta GitHub. Déanann Radar teorainneacha agus
+stádas a athnuachan tráth na léitheoireachta agus is féidir leis samhlacha nua-aimsithe a chur leis idir eisiúintí. Is féidir le hoibreoirí
+samhlacha a cheilt agus a athchóiriú go háitiúil. Féach [Rialacha cumaisc an fhorleagain tráth na léitheoireachta](#read-time-overlay-merge-rules).
 
 ---
 
-## Stádas seachadta in v3.8.51
+## Stádas seachadta
 
-Déanann an stádas seo a leanas idirdhealú idir an méid a chuireann an t-eisiúint OSS seo chun feidhme agus
-sruthanna oibre Radar níos déanaí. Is stádas ar leibhéal an chóid é, ní gealltanas é go bhfuil imscaradh
-óstáilte ar leith nó comhtháthú seachtrach ar fáil faoi láthair.
-
-| Réimse                                        | Stádas san eisiúint seo                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cliant catalóige sínithe                      | Curtha chun feidhme taobh thiar de `RADAR_ENABLED`, le toiliú ar leith, fíorú Ed25519, socruithe/taisce áitiúil chriptithe, sáruithe taispeána/cumasaithe marthanacha, leaca uaighe inchúlaithe, sceidealóir, agus deais.                                                                                 |
-| Gníomhachtú rannchuiditheora                  | Nascann an deais leis an sreabhadh éilimh GitHub arna óstáil ag an bhfreastalaí agus glacann sí le heochair `omr_…` atá ann cheana. Réitíonn an tseirbhís phríobháideach incháilitheacht rannchuiditheora; níl comhartha GitHub ná loighic eisiúna sa chliant OSS.                                        |
-| Gníomhachtú eochrach tacadóra                 | Curtha chun feidhme. Déantar an eochair amh a bhailíochtú, a chriptiú agus í ar fos, a mhascadh ar léamha, agus ní sheoltar í ach trí shioncronú ar thaobh an fhreastalaí. Má athraítear nó má ghlantar an eochair, déantar na ceithre thaisce fotha atá íogair do theidlíochtaí a neamhbhailíochtú.      |
-| Naisc atreoraithe                             | Curtha chun feidhme mar fhotha a shínítear ar leithligh agus a athnuachan gach uair an chloig. Tá naisc sheasta ar fáil don tsraith phobail láithreach; fanann feachtais theoranta mar shonraí na sraithe beo.                                                                                            |
-| Tairiscintí do thacadóirí                     | Curtha chun feidhme mar fhotha sínithe ar leith, beo amháin, agus mar leathanach deaise. Déanann an cliant scéimre dhúnta na sochar a athbhailíochtú, caomhnaíonn sé an taisce mhaith dheireanach, scagann sé iontrálacha atá imithe in éag, agus lipéadaíonn sé tairiscintí comhpháirtithe go sainráite. |
-| Faisnéis agus aitheantas tacadóirí            | Curtha chun feidhme mar fhotha docht sínithe, beo amháin, le ELO faoi úinéireacht Radar, úire/treocht fhíorasach na catalóige, suaitheantas fíoraithe tacadóra áitiúil, leathanach deaise, agus orduithe áitiúla amháin CLI maidir le stádas/sioncronú.                                                   |
-| Íocaíochtaí agus ríomhphost idirbheartaíochta | Níl siad curtha chun feidhme sa chliant OSS. Is leis an tseirbhís phríobháideach ceannach, síntiús, athbhreithniú admhála, aisghabháil, agus seachadadh poist; braitheann infhaighteacht óstáilte fós ar a himscaradh faoi mhaoirseacht agus ar chumraíocht an tsoláthraí.                                |
-| Sruth oibre an ghníomhaire taighde            | Ní cuid den eisiúint cliaint seo é. Fanann inneachar coimeádta an fhotha mar shonraí ar thaobh an fhreastalaí; ní ritheann aon ghníomhaire taighde uathrialach i suiteáil OmniRoute.                                                                                                                      |
+| Réimse            | Iompar an chliaint                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalóg sínithe   | Nochtann `RADAR_ENABLED` Radar. Cuireann an optáil isteach tús le híoslódálacha ar thaobh an fhreastalaí le fíorú Ed25519, taisceadh logánta, agus sáruithe samhla ag am léite. |
+| Naisc atreoraithe | Soláthraíonn fotha sínithe ar leith naisc sheasta agus feachtais ar a sceideal athnuachana féin.                                                                                |
+| Arduithe céime    | Soláthraíonn fotha sínithe an leathanach Arduithe céime. Taispeánann cártaí an méid, na coinníollacha, na dátaí, agus an stádas fíorúcháin.                                     |
+| Faisnéis          | Soláthraíonn fotha sínithe ar leith ranguithe, úire na catalóige, agus gluaiseacht na catalóige. Nascann leathanach Radar le Faisnéis nuair atá taisce ar fáil.                 |
+| CLI               | Úsáideann na horduithe `omniroute radar status` agus `omniroute radar sync` an API logánta.                                                                                     |
 
 ---
 
 ## Léitheoir fógraí poiblí
 
-Tá an léitheoir cineálach fógraí scartha ó bhratach gné Radar. Aisghabhann leathanach Baile an deais agus
-amharcóir an Loga Athruithe `news.json` poiblí na stórtha trí `GET` simplí chuig
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ní sheolann siad aon socrú Radar, leid, cumraíocht
-soláthraí, taifead úsáide ná staid áitiúil diúltaithe.
+Tá léitheoir cineálach na bhfógraí scartha ó bhratach gné Radar. Faigheann Baile an deais agus
+amharcóir an Changelog `news.json` poiblí an stórtha trí `GET` simplí chuig
+`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ní sheolann siad aon socrú Radar, leid,
+cumraíocht soláthraí, taifead úsáide ná staid díbhe áitiúil.
 
-Úsáideann `news.json` an scéimre dhúnta v2 arna cur i bhfeidhm ag `parseNewsPayload()`:
+Úsáideann `news.json` an scéim dhúnta v2 atá curtha i bhfeidhm ag `parseNewsPayload()`:
 
 - `schemaVersion: 2` agus bailiúchán teoranta `items[]`;
-- luachanna `id` cobhsaí, uathúla d'fhógraí;
-- réimsí sainráite `active` agus ISO `publishedAt`;
-- téacs Béarla éigeantach le téacs logánaithe roghnach;
-- naisc HTTPS roghnacha nach dteastaíonn dintiúir uathu agus íocón ar liosta ceadaithe;
-- roghnú de réir an iontráil ghníomhach is nuaí ar dtús, cúltitim teanga go Béarla, agus diúltú áitiúil de réir ID.
+- luachanna cobhsaí uathúla `id` d’fhógraí;
+- réimsí follasacha `active` agus `publishedAt` i bhformáid ISO;
+- téacs Béarla riachtanach le téacs logánaithe roghnach;
+- naisc roghnacha HTTPS saor ó dhintiúir agus deilbhín ar liosta ceadaithe;
+- roghnú na bhfógraí gníomhacha is nuaí ar dtús, cúltaca logchaighdeáin go Béarla, agus díbhe
+  áitiúil de réir aitheantais.
 
-Glacann an parsálaí go sealadach leis an seanchruth uatha `{ active, title, message, ... }` ionas
-gur féidir le forcanna níos sine aistriú gan amharc briste den Loga Athruithe. Bíonn fothaí neamhbhailí támh. Seoltar iontráil
-seolta Radar le `active: false`; is gníomh eisiúna ar leith é a athrú go `true` tar éis cumaisc agus tar éis imlonnaithe,
-agus ní athraíonn sé `RADAR_ENABLED` ná an rogha neamhspleách um shioncronú fothaí.
+Glacann an parsálaí go sealadach leis an seanchruth aonair `{ active, title, message, ... }` ionas
+gur féidir le forcanna níos sine aistriú gan amharc Changelog briste. Bíonn fothaí neamhbhailí
+neamhghníomhach. Seoltar iontráil lainseála Radar le `active: false`; is gníomh scaoilte ar leith
+iar-chumaisc agus iar-imscartha é é a athrú go `true`, agus ní athraíonn sé
+`RADAR_ENABLED` ná an rogha neamhspleách um shioncronú fothaí.
+
+### Déine agus dul in éag (v3, roghnach)
+
+Nuair a bhíonn bratach na gné `ANNOUNCEMENT_SEVERITY_ENABLED` cumasaithe (múchta de réir
+réamhshocraithe), tuigeann an léitheoir freisin léiriú v3 den chainéal céanna, arna fhoilsiú ag
+`public/announcements/v3.json` (`NEWS_V3_JSON_URL` in `src/shared/utils/releaseNotes.ts`). Nuair a
+bhíonn an bhratach múchta, léann an deais `news.json` amháin, go díreach mar atá thuas, agus ní
+iarrann sé an comhad v3 riamh.
+
+Déanann `parseSeverityNewsPayload()` bailíochtú ar an scéim dhúnta v3:
+
+- `schemaVersion: 3`, na réimsí míreanna céanna le v2, móide `severity` riachtanach de `info`,
+  `warning` nó `critical`, agus `expiresAt` roghnach (dáta-am ISO, tar éis `publishedAt`);
+- ní mór `expiresAt` a bheith ag iontráil `critical`; níl aon mhódál blocála ann — is meirge
+  aibhsithe, díbheach é iontráil chriticiúil;
+- na teorainneacha céanna le v2: aitheantais uathúla, naisc HTTPS saor ó dhintiúir, deilbhín ar
+  liosta ceadaithe, agus téacs Béarla riachtanach.
+
+Rialacha léitheoireachta (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- is `GET` saor ó dhintiúir é an t-iarratas v3 le teorainn beart (64 KiB) agus teorainn ama (5 s);
+- is fotha v3 bailí údarásach é, fiú má tá sé folamh, mar sin ní thugann aistarraingt a fhoilsítear
+  in v3 iontráil v2 ar ais; má bhíonn comhad v3 ar fáil, rómhór nó neamhbhailí, filleann sé ar
+  `news.json`;
+- coimeádann v2 agus an seanchruth aonair a n-iompar agus léitear iad mar `info`;
+- bíonn iontráil le feiceáil fad a bhíonn `publishedAt <= now < expiresAt`; déanann an deais
+  athmheastóireacht ag an gcéad mheandar foilsithe nó éaga eile
+  (`nextNewsTransitionMs()`), ionas go bhfágann fógra teoranta ó thaobh ama leathanach oscailte
+  gan athlódáil ná iarratas nua;
+- taispeánann Baile fógra amháin, rangaithe de réir déine agus ansin de réir dáta, agus
+  aitheantais díbeartha á scipeáil aige (fanann an díbhe de réir aitheantais); coinníonn cluaisín
+  nuachta an Changelog an t-ord croineolaíoch agus ainmníonn sé déine gach iontrála.
+
+Ní mór don chomhad v3 na haitheantais agus an staid gníomhachtaithe chéanna le `news.json` a
+choinneáil (fanann iontrálacha Radar `active: false`); socraíonn
+`tests/unit/news-feed-contract.test.ts` é sin.
 
 ---
 
-## Bratach: `RADAR_ENABLED` (múchta de réir réamhshocraithe)
+<a id="flag-radar_enabled-default-off"></a>
 
-Tá Radar rialaithe ó cheann ceann ag an mbratach gné `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, catagóir `policies`,
-`defaultValue: "false"`).
+## Bratach: `RADAR_ENABLED` (scáileáin cumasaithe de réir réamhshocraithe; sioncronú roghnach)
 
-**Nuair atá an bhratach múchta, níl an dromchla ann:**
+Taispeánann bratach na gné `RADAR_ENABLED` na scáileáin Radar de réir réamhshocraithe
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, catagóir `policies`,
+`defaultValue: "true"`). Teastaíonn toiliú ar leith chun fothaí a íoslódáil.
 
-- Tugann gach críochphointe `/api/radar/*`, lena n-áirítear léamha agus scríbhinní áitiúla ar staid na samhla,
-  `404` ar ais sula dtéann siad i dteagmháil le haon mhodúl Radar.
-- Rindreálann scáileáin na deaise (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`)
-  `notFound()`.
-- Tugann `getRadarCatalog()` (`src/lib/radar/index.ts`) an bhunlíne gan athrú ar ais —
-  an líon céanna iontrálacha, na luachanna céanna, gach iontráil clibeáilte `origin: "baseline"` — agus ní
-  léann sé taisce an fhotha riamh.
-- Ní dhéantar aon ghlao líonra Radar riamh; tugann gach modúl sioncronaithe `{ status: "disabled" }`
-  ar ais sula dtéann sé i dteagmháil le `fetch`.
+**Nuair atá an bhratach múchta go sainráite:**
 
-Is geata dian forshraithe é seo: ní dhéanann casadh na brataí air ach na _scáileáin_ a dhíghlasáil,
-agus faic eile. Ní uaslódálann sé sonraí, ní thosaíonn sé sioncronú cúlra, agus ní athraíonn sé
-ródú ná roghnú samhla — féach an rogha ar leith thíos.
+- Filleann léamha agus scríobhanna API Radar `404` roimh fhíordheimhniú, lena n-áirítear
+  críochphointí staid na samhla logánta.
+- Rindreálann catalóg Radar, na teaglamaí, na tairiscintí agus na leathanaigh Intel
+  `notFound()`. Taispeánann an socrú treoraithe teachtaireacht faoi dhíchumasú na brataí
+  nuair a dhéanann sé iarracht soláthraí a luchtú.
+- Filleann `getRadarCatalog()` (`src/lib/radar/index.ts`) an bhunlíne gan athrú —
+  an líon céanna iontrálacha, na luachanna céanna, gach iontráil clibeáilte le
+  `origin: "baseline"` — agus ní léann sé taisce an fhotha riamh.
+- Filleann gach modúl sioncronaithe `{ status: "disabled" }` sula ndéanann sé teagmháil leis an tseirbhís fotha.
 
 ---
 
-## Is rogha AR LEITH é sioncronú sonraí — an gealltanas príobháideachais
+## Is rogha isteach AR LEITH é sioncronú sonraí — an gealltanas príobháideachais
 
-Ní dhéanann casadh `RADAR_ENABLED` air ach an Chomhéadain a dhíghlasáil. Teastaíonn an dara
-rogha neamhspleách, atá stóráilte in `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-ascnamh `136_radar_cache_settings.sql`), chun an fotha a shioncronú. Seiceálann `syncRadar()` an bhratach _agus_ an
-rogha sula ndéanann sé aon ghlao líonra:
+Stóráiltear an rogha isteach sioncronaithe in `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+imirce `136_radar_cache_settings.sql`). Seiceálann `syncRadar()` an bhratach agus an toiliú
+sula ndéanann sé teagmháil leis an tseirbhís fothaí:
 
 ```
-Bratach múchta    → { status: "disabled" }   — gan aon ghlao líonra
-Rogha diúltaithe  → { status: "opt_out" }    — gan aon ghlao líonra
+Bratach as      → { status: "disabled" }   — gan ghlao líonra
+Rogha isteach bréagach → { status: "opt_out" }    — gan ghlao líonra
 ```
 
-Nuair atá an dá cheann ar siúl, seo é an chonair sioncronaithe:
+Sula roghnaítear isteach, fanann an sceidealóir díomhaoin, freastalaíonn an chatalóg ar bhunlíne
+na heisiúna, agus coinníonn léitheoirí na bhfothaí sonraí agus meiteashonraí taiscthe siar.
 
-1. `GET <feed base URL>/v1/catalog/latest` le `x-omniroute-radar-schema: 2` agus ceanntásc roghnach
-   `Authorization: Bearer <supporter key>` (féach thíos). Úsáideann freastalaithe déantán aistrithe v1 atá
-   sínithe ar leithligh mar réamhshocrú nuair atá ceanntásc na scéimre as láthair, ionas go leanfaidh cliaint
-   suiteáilte níos sine d'uasdátuithe a fháil.
-2. Is sreabhadh feidhmchláir íoslódála amháin é seo, ach is iarratas HTTPS é fós. Faigheann an bonneagar
-   óstáilte gnáth-mheiteashonraí ceangail amhail an seoladh IP foinseach. Nuair atá eochair tacaíochta
-   cumraithe, seolann an sioncronú an eochair sin sa cheanntásc Bearer freisin ionas gur féidir leis an tseirbhís
-   an teidlíocht a réiteach. Ag an athbhreithniú beacht ar an bhfreastalaí príobháideach a sainaithníodh sa
-   teorainn fianaise thuas, úsáideann cuntasaíocht iarrataí fotha haiseanna eochrach, úsáid chomhiomlán, agus HMAC
-   teasctha den IP a rothlaítear go laethúil le haghaidh athbhreithniú láimhe ar mhí-úsáid; ní choinníonn na táblaí
-   sin an eochair ná an IP i bhfoirm amh. Is teorainneacha oibríochtúla ar leith iad logaí rochtana bonneagair
-   agus an bosca amach criptithe seachadta.
-3. Ní sheolann OmniRoute leideanna, freagraí, comhráite, dintiúir soláthraí, trácht samhla,
-   aga fónaimh, aga folaigh ná cumraíocht áitiúil an tsoláthraí chuig seirbhís Radar riamh.
-4. Déantar an freagra a fhíorú, a bhailíochtú agus a thaisceadh go háitiúil (féach
-   [Samhail slándála](#security-model)). Tá ceithre chonair líonra ar thaobh an fhreastalaí go díreach ag Radar:
-   `syncRadar()` don chatalóg, `syncRadarReferrals()` d'atreoruithe, agus
-   `syncRadarOffers()` / `syncRadarIntel()` do thairiscintí agus Intel atá ar fáil do lucht tacaíochta amháin.
+Nuair atá an bhratach agus an rogha isteach cumasaithe, íoslódálann sioncronú ar thaobh an
+fhreastalaí na fothaí Radar foilsithe thar HTTPS. Úsáideann iarratas na catalóige
+`x-omniroute-radar-schema: 2`. Is féidir le húinéirí suiteálacha dá gcuid féin déantán v1 sínithe
+ar leith a fhoilsiú do chliaint a fhágann ceanntásc na scéime ar lár.
 
-Is comhartha Bearer roghnach í an **eochair tacaíochta** (`radar_settings.supporter_key`)
-a ligeann don tseirbhís fotha cinneadh a dhéanamh faoin tsraith atá le soláthar (féach
-[Sraitheanna](#tiers-community-and-live)). Tá sí:
+Feiceann an tseirbhís fothaí an IP foinseach. Má údaraíonn tú [díghlasáil Star](#star-unlock),
+seolann OmniRoute an chomhartha GitHub chuig Radar chun an réalta a fhíorú amháin. Seolann sé
+an pas stóráilte, ina bhfuil d’aitheantas úsáideora GitHub agus d’ainm logála isteach, le gach
+sioncronú catalóige, promóisean, tairiscintí nó Intel. Ní iompraíonn na hiarratais sláinte agus
+atreoruithe aon phas.
 
-- Stóráilte **criptithe ar diosca** leis na cúntóirí céanna AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`) a úsáidtear do dhintiúir soláthraí.
-- Socraithe trí `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) agus
-  **ní chuirtear ar ais riamh í** — tugann an freagra foirm mhasctha ar ais (`omr_****abcd`).
-- Má athraítear nó má ghlantar í, déantar taiscí na catalóige, na n-atreoruithe, na dtairiscintí agus Intel a
-  neamhbhailíochtú go hadaimh. Réitíonn an chéad sioncronú/léamh eile an teidlíocht nua ar thaobh an fhreastalaí;
-  ní dhéanann sábháil eochrach iarratas líonra ann féin agus ní ídíonn sé eochair ghníomhachtaithe aonúsáide.
-- Seoltar chuig an tseirbhís fotha í mar chomhartha Bearer ar an GET sioncronaithe — ní fhágann aon rud eile
-  faoin eochair an cliant riamh.
+Ní sheolann sioncronú Radar leideanna, freagraí, comhráite, dintiúir soláthraithe, trácht
+samhail, aga fónaimh, foighne ná cumraíocht soláthraithe logánta riamh. Fíoraíonn OmniRoute gach
+freagra fotha sula ndéanann sé a phálasta a thaisceadh. Féach [samhail slándála](#security-model).
+
+Seiceálann an sceidealóir an chatalóg, tairiscintí oidhreachta agus Intel thart ar uair sa lá.
+Maidir leis na fothaí seo, is féidir le leagan comhoiriúnach `fetchedAt` a athnuachan gan an
+phálasta thaiscthe a athsholáthar. Tá fuinneoga úire sé huaire an chloig ag atreoruithe agus
+promóisin. Is féidir atreoruithe a athnuachan freisin nuair a léitear iad. Má mhúchann tú an
+sioncronú, glantar taisceanna sínithe na bhfothaí, an pas Star agus an comhartha GitHub.
+Caomhnaítear sáruithe samhlacha logánta.
 
 ---
 
-## Rialacha rochtana agus sábháilteachta a thaispeántar roimh roghnú isteach
+## Rialacha rochtana agus sábháilteachta a thaispeántar roimh an roghnú isteach
 
-Taispeánann an deais neamhghníomhach na rialacha seo ó
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **roimh** cheachtar gníomh gníomhachtaithe.
-Seo a leanas an scála rochtana caighdeánach:
-
-| Leibhéal                         | Incháilitheacht                                                                                             | Rochtain                                               | Riail athdhéanta/dul in éag                                                |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Pobal                            | Duine ar bith; níl eochair ag teastáil                                                                      | Catalóg iomlán moillithe thart ar 30 lá                | Ar fáil i gcónaí; gan eisiúint                                             |
-| Réiltín + leanúint               | Fíoraíonn GitHub OAuth réiltín ar an stór agus leanúint an úinéara araon                                    | Léamh amháin den chatalóg bheo, ansin rochtain Phobail | Eisiúint amháin in aghaidh an logáil isteach; ní atheisítear choíche       |
-| Rannchuiditheoir sa 10 is Fearr  | Suímh 1–10 sa rangú seachtainiúil iomlán is déanaí                                                          | 365 lá beo                                             | Éilítear ar éileamh; ní ghiorraíonn fágáil an rangaithe tréimhse a dámhadh |
-| Rannchuiditheoir sa 100 is Fearr | Suímh 11–100 sa rangú sin                                                                                   | 90 lá beo                                              | An riail chéanna maidir le héileamh ar éileamh/idimpitéinseach             |
-| Ceannach tacaí                   | Ceannach aonuaire 6 mhí, 1 bliana, nó saoil                                                                 | Catalóg bheo, tairiscintí beo sínithe, agus Intel      | Gan athnuachan uathoibríoch                                                |
-| Síntiús/deontas láimhe           | Síntiús arna athbhreithniú ag an úinéir nó deontas úinéara ar feadh líon sainráite laethanta/ar feadh saoil | An teidlíocht bheo chéanna don tréimhse dheonaithe     | Deontas iniúchta, idimpitéinseach                                          |
-
-Is **ionchuir rangaithe amháin** iad PRanna cumaiscthe, tiomantais, agus línte athraithe. Ní fhaigheann logáil isteach lasmuigh den 100 is Fearr
-aon deontas rannchuiditheora beag beann ar líon na PRanna. Carnann ceannacháin théarma shocraithe, síntiúis, tréimhsí rannchuiditheora, agus
-deontais láimhe ón dáta éaga reatha; bíonn forlámhas ag rochtain saoil. Ní chúlghaireann ná ní ghiorraíonn athrú céime
-am a dámhadh cheana go cúlghabhálach riamh.
-
-Is ceadúnas pearsanta é an ceadúnas óstáilte agus is é an riail atá os comhair an úsáideora ná suiteáil ghníomhach amháin ag an am. Ní
-mhaíonn an eisiúint seo glas crua-earraí: ní chruthaíonn sioncronú OSS méarlorg crua-earraí ná ní choinníonn sé
-léas cripteagrafach gléis. Ag an athbhreithniú fíoraithe ar an bhfreastalaí príobháideach thuas, is é an forfheidhmiú curtha i bhfeidhm
-bailíochtú teidlíochta mar aon le comhartha athbhreithnithe láimhe nuair a fheictear an eochair bheo chéanna ó cheathrú
-seoladh IP ar leith laistigh de 24 uair an chloig. Ní chuireann an comhartha sin bac ar eochair ná ní chúlghaireann sé í go huathoibríoch riamh. Le linn aisghabhála,
-cúlghairtear an eochair chaillte agus cuirtear ceann nua ina háit agus an dáta éaga reatha á chaomhnú; ní atosaíonn sé
-an tréimhse a ceannaíodh nó a deonaíodh.
-
-Coimeádtar tairiscintí beo de láimh agus féadfaidh siad athrú nó dul in éag. Ainmnítear ar an scáileán roghnú isteach freisin an
-teorainn phríobháideachais bheacht: íoslódáiltear meiteashonraí sínithe catalóige/atreoraithe; díghlasálann eochair bhailí freisin
-tairiscintí sínithe agus Intel; sroicheann an eochair Bearer agus gnáth-mheiteashonraí ceangail an tseirbhís óstáilte;
-ní shroicheann leideanna, freagraí, comhráite, dintiúir soláthraithe, trácht samhlacha, aga fónaimh, aga folaigh, ná cumraíocht
-soláthraí áitiúil í.
+Taispeánann an painéal neamhghníomhach rialacha rochtana agus príobháideachais an tsioncronaithe roimh an gcnaipe roghnaithe isteach. Féach ar [Díghlasáil le réalta](#star-unlock) le haghaidh rialacha rochtana an fhreastalaí fotha. Rachaidh promóisin a bhfuil dáta deiridh acu in éag ag an am atá sonraithe sa bhfotha.
 
 ---
 
-## Eochair tacaíochta a fháil
+## Gníomhachtú ceann go ceann agus cumraíocht threoraithe
 
-Tá naisc ar an scáileán gníomhachtaithe (`/dashboard/radar`) chuig dhá shreabhadh chun
-eochair tacaíochta a **fháil**. Ní eisíonn stór OSS féin eochair riamh, ní ritheann sé cód íocaíochta,
-agus **ní luaitear praghas riamh ann** — déantar praghsáil a chinneadh agus a thaispeáint go hiomlán ar na
-leathanaigh chinn scríbe, ní sa stór seo (cinneadh sonraíochta D14).
+1. Oscail `/dashboard/radar` agus roghnaigh **Coinnigh an catalóg cothrom le dáta**, nó glac le
+   nuashonruithe beo ar `/dashboard/free-tiers`. Sábhálann an dá ghníomh toiliú le
+   `POST /api/radar/settings` agus `{ optIn: true }`.
+2. Lig don leathanach an chatalóg a shioncronú nó roghnaigh **Sioncronaigh anois**, ansin deimhnigh
+   an leagan agus am na fáilte a thaispeántar. Taispeánann `GET /api/radar/status` fíordheimhnithe
+   an staid toilithe isteach agus an taisce do gach fotha. Is féidir le `POST /api/radar/sync-all`
+   gach fotha a athnuachan.
+3. Oscail `/dashboard/radar/setup?provider=<provider>` agus lean treoir chumraíochta an tsoláthraí.
+   Sábháil do nasc trí dheais na Soláthraithe, fill ar Radar, agus roghnaigh **Tástáil an nasc**.
+4. Oscail `/dashboard/radar/combos` a luaithe atá naisc chomhoiriúnacha soláthraithe gníomhach.
+   Déan athbhreithniú ar an teaghlach molta agus cruthaigh teaglaim.
+5. Athlódáil Radar agus an leathanach cumraíochta chun a dheimhniú go bhfuil an toiliú isteach, an
+   chatalóg i dtaisce, agus nasc an tsoláthraí fós ann.
 
-- **"Is rannchuiditheoir mé"** — osclaítear `RADAR_CONTRIBUTOR_CLAIM_URL` (réamhshocrú
-  `https://radar.omniroute.online/auth/github`), sreabhadh éilimh GitHub OAuth atá á óstáil ar
-  an bhfreastalaí príobháideach Radar. Seiceálann sé an rangú seachtainiúil iomlán is déanaí: faigheann an 10 is fearr 365 lá
-  agus faigheann suíomhanna 11–100 90 lá. Lasmuigh den 100 is fearr, ní thugann líon na PRanna rochtain riamh; ina ionad sin,
-  seiceálann an sreabhadh an leibhéal aonúsáide ar leith do réiltín + leanúint.
-- **"Tacaigh leis an tionscadal"** — osclaítear `RADAR_SUPPORTER_PLANS_URL` (réamhshocrú
-  `https://radar.omniroute.online/planos`), an leathanach óstáilte do na roghanna aonuaire 6 mhí, 1 bhliain, agus
-  saoil. Ní thaispeántar aon luach airgid fós ar leathanach OSS.
+## Nasc painéil phríobháidigh riaracháin
 
-Réitítear an dá URL ar thaobh an fhreastalaí (`src/lib/radar/links.ts`, an patrún céanna sáraithe
-timpeallachta agus atá ag `RADAR_FEED_URL`) agus seoltar ar aghaidh chuig an deais iad tríd an bhfreagra
-`GET /api/radar/settings` atá ann cheana (`contributorClaimUrl`, `supporterPlansUrl`) — ní léann
-comhpháirt an chliaint `process.env` í féin riamh.
+Cuireann `RADAR_ADMIN_URL` **Riarachán Radar ↗** leis go roghnach díreach i ndiaidh na míre Radar atá os comhair an úsáideora i rannán Costais an bharra taoibh. Níl aon réamhshocrú aige d’aon ghnó: nuair nach bhfuil an athróg socraithe nó nuair atá sí neamhbhailí, ní bhíonn aon mhír riaracháin ná aon URL príobháideach sa bharra taoibh statach, i bpailéad na n-orduithe ná i scáileán saincheaptha an bharra taoibh.
 
-| Athróg                        | Cuspóir                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Sáraíonn sé URL éilimh an rannchuiditheora (réamhshocrú `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Sáraíonn sé URL phleananna an tacadóra (réamhshocrú `https://radar.omniroute.online/planos`).          |
+Déantar an luach a réiteach ar thaobh an fhreastalaí agus a sheoladh tríd an bhfreagra `GET /api/settings` atá fíordheimhnithe ag an mbainistíocht, chuig seisiún fíordheimhnithe den deais amháin, nó chuig an úinéir iontaofa loopback le linn tosaithe áitiúil gan logáil isteach. Ní fhaigheann fíordheimhniú CLI, seirbhíse inmheánaí ná eochair API le raon bainistíochta é. Déanann an brabhsálaí an freagra a bhailíochtú arís sula gcruthaíonn sé an nasc seachtrach, a osclaíonn le `noopener noreferrer`.
 
-### Eochair tacaíochta caillte a aisghabháil
+Úsáid URL tolláin HTTPS nó tailnet nach n-éilíonn dintiúir. Glactar le HTTP simplí le haghaidh cur ar aghaidh SSH loopback amháin, amhail `http://127.0.0.1:9351`; teipeann go sábháilte ar scéimeanna eile, ar dhintiúir leabaithe, ar URLanna míchumtha agus ar cheann scríbe HTTP cianda, agus fágtar an nascleanúint neamhghníomhach.
 
-Is é `https://radar.omniroute.online/recover` pointe iontrála aisghabhála na seirbhíse óstáilte; tá nasc chuige freisin
-ó leathanach na bpleananna. Fanann an aisghabháil go hiomlán lasmuigh den chliant OSS toisc nach bhfaigheann an
-tsuiteáil áitiúil ríomhphost an cheannaitheora/an rannchuiditheora riamh agus nach féidir léi eochair amh a athchruthú óna
-socruithe criptithe.
+## Múnla slándála
 
-1. Cuir isteach an ríomhphost a bhaineann leis an eochair. Filleann an tseirbhís an leathanach glactha céanna cibé acu atá
-   ceadúnas in-aisghabhála ann nó nach bhfuil, mar sin ní liostaíonn an fhoirm cuntais.
-2. Má tá sé incháilithe, seolann an t-oibrí seachadta nasc gearrshaolach aonúsáide. Nuair a osclaítear é, bogtar
-   an comhartha láithreach isteach i bhfianán neamhbhuan criptithe `HttpOnly`/`Secure` agus atreoraítear chuig an URL glan
-   `/recover`; níl aon chomhartha, ríomhphost, seaneochair ná eochair ionaid ar an leathanach.
-3. Deimhnigh an chúlghairm. Cúlghaireann an tseirbhís phríobháideach an eochair roimhe seo, cruthaíonn sí an eochair ionaid leis
-   an bplean/an dáta éaga céanna, agus cuireann sí i scuaine í lena seoladh trí ríomhphost in aon idirbheart amháin. Ní chuirtear an eochair ionaid
-   ar ais chuig an mbrabhsálaí riamh.
-4. Greamaigh an eochair ionaid isteach in `/dashboard/radar`. Ní mór don seaneochair íosghrádú anois go `community`; ní mór don
-   eochair ionaid sioncronú fíoraithe `live` a dhéanamh. Má athosclaítear an nasc aisghabhála céanna, ní mór dó teip le
-   freagra cineálach neamhbhailí/éagtha.
+### Síniú Ed25519 thar bhearta cruinne
 
-Is féidir leis an mbealach aisghabhála óstáilte agus leis an oibrí ríomhphoist a bheith sa chód agus gan a bheith ar fáil fós in
-imscaradh ar leith. Ná cuir síos ar an sreabhadh mar shreabhadh atá réidh don táirgeadh go dtí go mbeidh an freastalaí imscartha, go mbeidh an soláthraí
-seachadta cumraithe le faighteoir rialaithe, agus go mbeidh an nasc aonúsáide iomlán tástáilte.
+Sínítear ualach an fhotha le Ed25519. Déanann `verifyFeedBytes()`
+(`src/lib/radar/verify.ts`) an síniú a fhíorú thar na **bearta cruinne den fhreagairt**
+a fuarthas thar an sreang — ní dhéantar an t-ualach a shraithiriú arís riamh roimh an bhfíorú, mar sin ní féidir le hathchódú beart ar bheart an seiceáil sínithe a neamhbhailiú ná a sheachaint go ciúin.
+Cuireann teip fíoraithe (`invalid_signature`) deireadh leis an sioncrónú sula ndéantar an t-ualach a pharsáil ná a thaisceadh riamh.
 
-Nuair a bhíonn eochair ag cuairteoir (`omr_` + 40 carachtar heicsidheachúlacha), bíonn ionchur greamaithe eochrach ar an scáileán gníomhachtaithe
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) mar an príomhbhealach:
-trí eochair a ghreamú agus a chur isteach, seoltar `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) in aon ghlao amháin — socraítear an eochair agus déantar liostáil
-trína greamú, rud a dhíghlasálann an scáileán. Seiceáiltear an fhormáid (`omr_` + 40 carachtar heicsidheachúlacha) ar thaobh an chliaint ar dtús
-leis an gcúntóir comhroinnte `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`)
-mar áis UX; is í scéimre Zod an fhreastalaí an tseiceáil údarásach ar aon nós. Nuair a bhíonn
-eochair socraithe, taispeánann an scáileán gníomhachtaithe an fhoirm mhasctha (`supporterKeyMasked` ó
-`GET /api/radar/settings`) in ionad ionchur folamh, agus rialtán "athraigh an eochair" ann chun
-ceann nua a ghreamú — ní thaispeántar an eochair amh arís riamh. Is iad an dá chnaipe éilimh/pleananna thuas
-an bealach fós chun eochair a _fháil_ ar an gcéad dul síos; is san ionchur seo a ghníomhaíonn oibreoir
-a bhfuil ceann aige cheana í.
+### Eochair phoiblí phinnithe + rothlú
 
-### Gníomhachtú ó cheann ceann agus socrú treoraithe
+Tá na heochracha poiblí fíoraithe pinnithe in `src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). Tagann an eochair a shíníonn inniu ar dtús, agus tá eochair chúltaca as líne pinnithe ina diaidh cheana féin, ionas nach mbeidh rothlú ag brath ar eisiúint cliaint. Fíoraítear fotha nuair a ghlacann aon eochair phinnithe lena shíniú. Ar rothlú, bogtar an eochair nua sínithe chun tosaigh agus coinnítear an tsean-eochair go dtí go mbeidh gach fotha taiscthe sínithe arís. Cuireann `RADAR_FEED_PUBKEY` an t-eagar iomlán ina áit, mar sin ní fhaigheann forc an eochair chúltaca le hoidhreacht.
 
-Tá teorainn chúng d'aon ghnó idir an tseirbhís phríobháideach fotha agus an cliant OSS seo: eisíonn agus
-bailíochtaíonn an tseirbhís an eochair tacaíochta, agus criptíonn suiteáil áitiúil OmniRoute an eochair,
-sioncronaíonn sí déantáin shínithe ar thaobh an fhreastalaí, agus treoraíonn sí socrú an tsoláthraí. Seo é ord an bhailíochtaithe chúnta:
+### Sáruithe timpeallachta atá cairdiúil d’fhorcanna
 
-1. Faigh eochair nua-eisithe nó aisghafa ó éileamh an ranníocóra, ó plans/checkout, ón turas
-   aisghabhála, nó ó oibreoir údaraithe freastalaí phríobháidigh. Ná greamaigh an eochair amh i logaí,
-   i ngabhálacha scáileáin, i nótaí ar shaincheisteanna, ná in argóintí líne na n-orduithe.
-2. Cumasaigh bratach ghné `RADAR_ENABLED` ar an tsuiteáil áitiúil OmniRoute. Nochtann sé seo an
-   comhéadan úsáideora ach fanann sé neamhghníomhach ar an líonra go dtí go sábháiltear an rogha
-   liostála isteach ar leith.
-3. Oscail `/dashboard/radar`, greamaigh an eochair, agus gníomhachtaigh í. Seolann an brabhsálaí
-   `POST /api/radar/settings` áitiúil amháin le `{ optIn: true, supporterKey }`; criptítear an eochair
-   go háitiúil agus níl sa fhreagra ach `omr_****<last4>`.
-4. Lig don scáileán gníomhachtaithe sioncronú na catalóige a rith, nó roghnaigh **Sioncronaigh anois**.
-   Deimhnigh go dtuairiscíonn an leathanach `live`, leagan fotha, agus am faighte. Le haghaidh
-   diagnóisic áitiúil fhíordheimhnithe, tuairiscíonn `GET /api/radar/status` láithreacht na rogha
-   liostála isteach/na heochrach agus na ceithre staid taisce gan an eochair a thabhairt ar ais.
-   Is féidir le `POST /api/radar/sync-all` an chatalóg, atreoruithe, tairiscintí, agus Intel a athnuachan
-   go sainráite.
-5. Oscail `/dashboard/radar/setup?provider=<provider>`. Lean URL dintiúr an tsoláthraí, roghnaigh
-   **Cuir eochair API leis**, sábháil trí fhíorfhoirm an tsoláthraí, fill ar an treoir, agus rith
-   **Tástáil an nasc**. Úsáideann an treoir na gnáthbhealaí `/api/providers` agus
-   `/api/providers/<connection-id>/test`; ní chruthaíonn sí dintiúr comhthreomhar Radar.
-6. Oscail `/dashboard/radar/combos` tar éis do dhá nasc soláthraí chomhoiriúnacha ar a laghad a bheith
-   gníomhach. Athbhreithnigh an teaghlach molta agus cruthaigh an teaglaim tríd an API teaglama atá
-   ann cheana. Fanann tairiscintí agus Intel mar thaiscí sínithe ar leith atá beo amháin agus is féidir
-   iad a sheiceáil ar a leathanaigh thiomnaithe Radar.
-7. Athlódáil `/dashboard/radar` agus an leathanach socraithe. Ní mór don rogha liostála isteach, do
-   staid na heochrach folaithe, don taisce fíoraithe, don nasc soláthraí sábháilte, agus don ghníomh
-   tástála maireachtáil i ndiaidh an athlódála. Ná gabh fianaise ach amháin nuair nach bhfuil an
-   eochair amh ná dintiúr an tsoláthraí le feiceáil a thuilleadh.
+Ligeann dhá athróg timpeallachta d’fhorcanna agus d’óstálaithe iad féin an cliant a dhíriú ar a bhfotha féin in áit na seirbhíse réamhshocraithe OmniRoute — féach
+[Conas fotha a óstáil tú féin](#how-to-self-host-a-feed) thíos:
 
-Ní cruthúnas ar theidlíocht bheo é eochair a shábháil ann féin. Is é an cruthúnas an teaglaim de
-thoradh `GET /v1/license/check` na seirbhíse príobháidí, an tsraith `live` a fhreastalaíonn catalóg
-OSS, taisce shínithe fhíoraithe, agus fíorshreabhadh naisc/tástála an tsoláthraí. Má bhíonn eochair
-neamhbhailí, imithe in éag, nó cúlghairthe ann, íslítear an chatalóg go `community` go sábháilte;
-níor cheart é sin a thuairisciú mar bhailíochtú rathúil ar eochair bheo.
+| Athróg              | Cuspóir                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | Sáraíonn sé URL bunúsach an fhotha (réamhshocrú `https://radar.omniroute.online`).                                                   |
+| `RADAR_FEED_PUBKEY` | Sáraíonn sé an eochair phoiblí phinnithe (base64-DER SPKI nó PEM), agus cuireann sé an eochair aonair seo in áit an eagair ionsuite. |
 
-### Nasc chuig an bpainéal riaracháin príobháideach
+### Teorainn leagain
 
-Cuireann `RADAR_ADMIN_URL` **Radar Admin ↗** leis go roghnach díreach i ndiaidh na míre Radar atá
-dírithe ar úsáideoirí sa rannán Costs den bharra taoibh. Níl aon réamhshocrú ann d'aon ghnó: nuair
-nach bhfuil an athróg socraithe nó nuair atá sí neamhbhailí, ní bhíonn aon mhír riaracháin ná aon URL
-príobháideach sa bharra taoibh statach, sa phailéad orduithe, ná sa scáileán saincheaptha barra taoibh.
-
-Réitítear an luach ar thaobh an fhreastalaí agus seoltar ar aghaidh é tríd an bhfreagra
-`GET /api/settings`, atá fíordheimhnithe ag an gcóras bainistíochta, chuig seisiún fíordheimhnithe
-deais amháin, nó chuig úinéir iontaofa an chomhéadain aischúbaigh le linn tosaithe áitiúil gan logáil
-isteach. Ní fhaigheann fíordheimhniú CLI, seirbhíse inmheánaí, ná eochrach API le scóip bhainistíochta
-é. Bailíochtaíonn an brabhsálaí an freagra arís sula gcruthaítear an nasc seachtrach, a osclaítear le
-`noopener noreferrer`.
-
-Úsáid URL tolláin/tailnet HTTPS nach bhfuil dintiúir ann. Ní ghlactar le HTTP simplí ach amháin le
-haghaidh cur ar aghaidh SSH ar chomhéadan aischúbach amhail `http://127.0.0.1:9351`; teipeann ar
-scéimeanna eile, ar dhintiúir leabaithe, ar URLanna míchumtha, agus ar chinn scríbe iargúlta HTTP ar
-bhealach dúnta, agus fágtar an nascleanúint neamhghníomhach.
-
----
-
-## Samhail slándála
-
-### Síniú Ed25519 thar na bearta beachta
-
-Sínítear pálasta an fhotha le Ed25519. Fíoraíonn `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) an síniú thar na **bearta beachta freagartha**
-a fuarthas thar an líonra — ní dhéantar an pálasta a athshrathú riamh roimh an bhfíorú, mar sin ní féidir le
-hath-ionchódú beart ar bheart an tseiceáil sínithe a neamhbhailíochtú ná a sheachaint go ciúin.
-Cuireann teip fíoraithe (`invalid_signature`) deireadh leis an sioncronú sula ndéantar an pálasta
-a pharsáil nó a thaisceadh riamh.
-
-### Eochair phoiblí feistithe + rothlú
-
-Tá an eochair phoiblí fíoraithe feistithe in `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), ar eagar é ionas gur féidir eochair nua a chur ag an tús roimh
-rothlú, agus fothaí sean-taiscithe a síníodh le heochair roimhe sin a choinneáil bailí go dtí go
-n-athshioncronaítear iad.
-
-### Sáruithe env atá fabhrach d'fhorcanna
-
-Ligeann dhá athróg env d'fhorcanna agus d'fhéinóstálaithe an cliant a dhíriú ar a bhfotha féin in ionad
-sheirbhís réamhshocraithe OmniRoute — féach
-[Conas fotha a fhéinóstáil](#how-to-self-host-a-feed) thíos:
-
-| Athróg              | Cuspóir                                                                                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Sáraíonn sé bun-URL an fhotha (`https://radar.omniroute.online` de réir réamhshocraithe).                                               |
-| `RADAR_FEED_PUBKEY` | Sáraíonn sé an eochair phoiblí fheistithe (SPKI DER base64 nó PEM), agus cuireann sé an eochair aonair seo in ionad an eagair ionsuite. |
-
-### Íosleagan
-
-Diúltaíonn `syncRadar()` d'fhotha íoslódáilte nach bhfuil a `version` níos nuaí go docht ná an
-leagan atá sa taisce faoi láthair (comparáid `compareVersions()`, `YYYY.MM.DD.n` poncaithe) —
-`{ status: "stale" }`. Cuireann sé seo cosc ar chríochphointe fotha atá i mbaol nó míchumraithe
-cliant a rolladh siar chuig pálasta níos sine atá sínithe ar bhealach eile.
+Diúltaíonn `syncRadar()` d’fhotha íoslódáilte nach bhfuil a `version` níos nuaí go docht ná an leagan atá i dtaisce faoi láthair (`compareVersions()`, comparáid poncaithe `YYYY.MM.DD.n`) —
+`{ status: "stale" }`. Cuireann sé seo cosc ar chríochphointe fotha atá curtha i mbaol nó cumraithe go mícheart cliant a rolladh siar chuig ualach níos sine, sínithe ar bhealach éagsúil.
 
 ### Dhá dháta, agus an fáth a gcoinnítear an dá cheann
 
-Tá dhá dháta ar leith i bhfotha taiscthe, agus is é an chúis iomlán leis an dá cheann a
-choinneáil ná mearbhall eatarthu a sheachaint:
+Tá dhá dháta ar leith ag fotha taiscthe, agus is é mearbhall eatarthu an chúis iomlán lena gcoinnítear an dá cheann:
 
-| Réimse        | Foinse                 | Ceist a fhreagraíonn sé                      |
-| ------------- | ---------------------- | -------------------------------------------- |
-| `generatedAt` | corp sínithe an fhotha | cén aois atá ag na **sonraí**                |
-| `fetchedAt`   | clog na suiteála seo   | cathain a **d'íoslódáil** an tsuiteáil seo é |
+| Réimse        | Tagann sé ó             | Freagraíonn sé don cheist                                           |
+| ------------- | ----------------------- | ------------------------------------------------------------------- |
+| `generatedAt` | corp an fhotha shínithe | cén aois atá na **sonraí**                                          |
+| `fetchedAt`   | clog na suiteála seo    | cathain a dheimhnigh an tsuiteáil seo an taisce an uair dheireanach |
 
-Is féidir figiúirí atá roinnt seachtainí d'aois a bheith i bhfotha a fuarthas cúpla nóiméad ó shin, mar sin ní féidir le `fetchedAt` amháin
-a rá le hoibreoir an bhfuil an forleagan níos úire ná an bhunlíne ar a bhfuil sé. Déantar an dá cheann a
-bhuanú in `radar_feed_cache`, a thabhairt ar ais le `getRadarCatalog().meta`, agus a thuairisciú
-ar leithligh le `GET /api/radar/status`. Léitear ró a taisceadh sula raibh an colún `generated_at`
-ann (asc imirce 163) ar ais mar `null` — fanann rud anaithnid anaithnid seachas
-am na haisghabhála a úsáid. Tá a `generated_at` féin coinnithe ag `radar_referrals_cache` ó
-asc imirce 142.
+Is féidir le fotha a fuarthas nóiméid ó shin figiúirí atá seachtainí d’aois a bheith ann, mar sin ní féidir le `fetchedAt` amháin a insint d’oibreoir an bhfuil an forleagan níos úire ná an bhunlíne ar a bhfuil sé suite. Coinnítear an dá cheann in `radar_feed_cache`, seoltar ar ais iad le `getRadarCatalog().meta`, agus tuairiscítear go leithleach iad le `GET /api/radar/status`. Léitear ró a taisceadh sula raibh an colún `generated_at` ann (imirce 163) ar ais mar `null` — fanann anaithnid anaithnid seachas am na fála a fháil ar iasacht. Tá a `generated_at` féin coinnithe ag `radar_referrals_cache` ó imirce 142.
 
-Déanann an t-íosleagan thuas comparáid idir `version`, ní le ceachtar dáta.
+Déanann an teorainn leagain thuas comparáid idir `version`, ní idir ceachtar dáta.
 
-Tá dhá bhearna fós ann, agus iad araon d'aon ghnó: ní thaispeánann an deais ach `Last fetched` go fóill, mar sin chun
-dáta na tógála a léamh ansin teastaíonn lipéad nua (agus a 41 iontráil logánaithe); agus ní choinníonn taiscí na
-dtairiscintí ná na faisnéise aon dáta tógála ar chor ar bith, cé go bhfuil ceann ina scéimeanna fotha — dá bhrí sin,
-fágann `GET /api/radar/status` an réimse ar lár don dá cheann sin seachas `null` a thuairisciú
-a léifí mar "anaithnid".
+Taispeánann an painéal `Last fetched`. Ní stórálann taisceanna na dtairiscintí agus Intel ach `fetchedAt`, mar sin fágtar `generatedAt` ar lár dá n-iontrálacha in `GET /api/radar/status`.
 
 ### Bailíochtú scéime
 
 Déantar na bearta íoslódáilte a pharsáil agus a bhailíochtú i gcoinne `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, scéim Zod) **tar éis** fíorú an tsínithe. Tugann
-neamhréir scéime `{ status: "invalid_schema" }` ar ais agus fágtar an taisce
-gan athrú. Déantar an pálasta taiscthe a athbhailíochtú go cosantach arís le gach léamh
-(`getRadarCatalog()`) — téann ró taisce truaillithe nó curtha in eagar de láimh ar ais chuig an
-mbunlíne seachas é a fhreastal.
+(`src/lib/radar/feedSchema.ts`, scéim Zod) **tar éis** an síniú a fhíorú. Filleann mí-oiriúnú scéime `{ status: "invalid_schema" }` agus fágtar an taisce gan athrú. Déantar an t-ualach taiscthe a athbhailíochtú go cosantach arís ag gach léamh
+(`getRadarCatalog()`) — filleann ró taisce truaillithe nó curtha in eagar de láimh ar an mbunlíne seachas í a sheoladh.
 
-### Teorainn mhéide freagartha (10 MB)
+### Uasteorainn mhéid na freagartha (10 MB)
 
-Cuireann `syncRadar()` **teorainn chrua 10 MB** i bhfeidhm ar chorp freagartha an fhotha — is
-doiciméad JSON ar scála KB é an fotha sínithe, mar sin léiríonn aon rud os cionn seo
-`RADAR_FEED_URL` míchumraithe nó naimhdeach (nó foinse réamhtheachtach ag freastal dramhaíola),
-ní catalóg dhlisteanach. Cuirtear an teorainn i bhfeidhm ar dhá leibhéal:
+Forfheidhmíonn `syncRadar()` uasteorainn chrua de **10 MB** ar chorp fhreagairt an fhotha — is doiciméad JSON ar scála KB é an fotha sínithe, mar sin léiríonn aon rud os cionn na teorann seo `RADAR_FEED_URL` atá cumraithe go mícheart nó naimhdeach (nó foinse thuas a fhreastalaíonn ar shalachar), seachas catalóg dhlisteanach.
+Tá an forfheidhmiú dháshraitheach:
 
-1. Le seiceáil réamhthosaithe `Content-Length`, seachnaítear léamh an choirp go hiomlán nuair a
-   dhearbhaíonn an ceanntásc luach os cionn na teorann cheana féin.
-2. Le seiceáil iomlán reatha agus an corp á léamh, cuirtear an teorainn i bhfeidhm fiú nuair atá
-   `Content-Length` ar iarraidh nó nuair a thugann sé méid níos lú ná an fíormhéid — ní chuirtear
-   muinín sa cheanntásc leis féin riamh. Caomhnaíonn comhcheangal na smután carntha na bearta beachta
-   a theastaíonn don tseiceáil sínithe Ed25519 ina dhiaidh sin.
+1. Déanann seiceáil réamheitilte `Content-Length` gan an corp a léamh ar chor ar bith nuair a dhearbhaíonn an ceanntásc cheana luach os cionn na teorann.
+2. Forfheidhmíonn seiceáil iomlán reatha agus an corp á léamh an teorainn fiú nuair nach bhfuil `Content-Length` ann nó nuair a dhéanann sé an fíormhéid a mheas faoina luach — ní chuirtear muinín sa cheanntásc leis féin riamh. Trí na smutáin charntha a chomhcheangal caomhnaítear na bearta cruinne atá riachtanach don seiceáil sínithe Ed25519 ina dhiaidh sin.
 
-Má sháraítear an teorainn, tugtar `{ status: "too_large" }` ar ais agus fágtar an taisce gan athrú,
-de réir an phatrúin neamh-milltigh chéanna le gach teip sioncronaithe eile
+Filleann sárú na teorann `{ status: "too_large" }` agus fágtar an taisce gan athrú, de réir na patrúin neamhmilltí céanna le gach teip sioncrónaithe eile
 (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Leibhéil: `community` agus `live`
+## Sraitheanna: `community` agus `live`
 
-Tá réimse `tier: "community" | "live"` i scéimre an fhotha, agus is é seirbhís an fhotha a chinneann é **ar thaobh an fhreastalaí**
-bunaithe ar an iarratas (eochair an tacadóra a bheith ann agus bailíocht na heochrach sin)
-— ní chinneann an cliant a leibhéal féin riamh.
+Glacann scéimre na catalóige le `community` agus `live`. Is féidir le fothaí níos
+sine seat `community` a sheirbheáil fós. Agus forfheidhmiú na réaltaí gníomhach,
+teastaíonn pas bailí ó iarratas chuig an bhfotha beo. Má dhiúltaíonn an tseirbhís
+don iarratas de bharr easpa pas bailí, is féidir le sioncronú `star_required` a
+thabhairt ar ais agus an taisce atá ann cheana a choinneáil.
 
-- **`community`** — an chatalóg saor in aisce atá thart ar 30 lá taobh thiar de na sonraí is úire.
-  Seo a fhaigheann iarratas gan fíordheimhniú nó iarratas a bhfuil eochair neamhbhailí leis.
-- **`live`** — an chatalóg is úire, a chuirtear ar fáil d'iarratais a bhfuil eochair bhailí
-  tacadóra leo.
+### Conas a léann OmniRoute an tsraith a sheirbheáiltear
 
-**Má tá eochair tacadóra neamhbhailí nó imithe in éag, íslítear í go `community` — ní
-earráid í riamh.** Ní dhéanann an chonair sioncronaithe idirdhealú ach idir teipeanna sínithe/scéimre/leagain (iad uile
-inghnóthaithe, agus gan aon cheann acu marfach don staid i dtaisce) agus toradh rathúil `{ status:
-"updated", version, tier }`. Níl aon chonair earráide a bhaineann go sonrach le leibhéal nach mór don chliant
-a láimhseáil.
+Glacann `syncRadar()` le `community` nó `live` ó cheanntásc freagartha
+`x-omniroute-feed-tier`. Má tá an ceanntásc ar iarraidh nó neamhbhailí, úsáideann
+sé réimse `tier` an choirp sínithe. Déanann OmniRoute an luach réitithe a
+thaisceadh agus taispeánann sé é sa phainéal rialaithe.
 
-### Tagann an leibhéal a chuirtear ar fáil ó cheanntásc freagartha, ní ón gcorp sínithe
+## Díghlasáil le réalta
 
-Bíonn réimse `tier` i **gcorp** sínithe an fhotha i gcónaí mar `"live"` — seolann seirbhís an fhotha
-**dhá dhéantán shínithe in aghaidh an leagain**: cuimsíonn live feachtais reatha agus fágann community
-ar lár iad. Sínítear gach déantán thar a bhearta beachta féin. Ní
-fheidhmíonn an corp fós mar chinneadh teidlíochta; iompraítear an leibhéal a roghnaíodh iarbhír d'iarratas
-sa **cheanntásc freagartha `x-omniroute-feed-tier`**, arna chinneadh ar thaobh an fhreastalaí ó
-eochair `Authorization` an iarratais.
+Tuairiscíonn `GET /health` an fhotha `starGate` le `mode` (`off` nó `enforce`) agus
+`enforceAfter` (stampa ama nó `null`). Tá an geata `off` faoi láthair. Ní athraíonn
+rochtain ach nuair a shocraíonn an freastalaí fotha `mode` go `enforce` agus nuair
+a bhíonn aon stampa ama `enforceAfter` sroichte. Nuair a shocraítear `enforceAfter`
+go `null`, tosaíonn an forfheidhmiú láithreach.
 
-Is é `syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) an t-aon áit
-a réitíonn an leibhéal ar cheart don chliant muinín a bheith aige as:
+Nuair a thosaíonn an forfheidhmiú, teastaíonn réalta ar [stór GitHub OmniRoute](https://github.com/cheaper-inference/OmniRoute)
+le haghaidh nuashonruithe beo na catalóige, promóisin, tairiscintí agus Intel.
+Tá na leathanaigh phoiblí, iomláin agus modheolaíocht na catalóige, atreoruithe
+agus sláinte an fhotha oscailte gan réalta. Fanann catalóg na heisiúna ar fáil
+freisin. Úsáideann ródú, `/v1/models` agus `auto` catalóg na heisiúna.
 
-1. Parsáil `x-omniroute-feed-tier` le `RadarTierSchema` (Zod) — caitear le ceanntásc atá ar iarraidh, nó
-   le luach nach ionann go beacht agus `"community"` nó `"live"`, mar luach **nach bhfuil
-   ann** (ní chuirtear riamh sa taisce/UI é mar atá; cumhdaíonn sé seo freisin freastalaithe fotha
-   níos sine a tháinig roimh an gceanntásc).
-2. Téigh siar chuig réimse `tier` an choirp shínithe (`"live"` i gcónaí) ach amháin nuair nach
-   dtugann céim 1 aon toradh.
-3. Is é an leibhéal réitithe a chuirtear i dtaisce agus a chuirtear ar ais mar `{ status: "updated",
-version, tier }` — is é seo an luach a thaispeánann an deais, agus ní réimse amh an choirp
-   riamh.
+### Údarú agus fíorú
+
+1. Roghnaigh **Unlock with GitHub** ar dheais Radar nó Free Tiers nuair a thaispeántar
+   an cárta díghlasála. I gcríochfort, rith `omniroute radar star`.
+2. Cuir isteach an cód a thaispeántar ag [github.com/login/device](https://github.com/login/device)
+   agus údaraigh an gléas. Ní iarrann sreabhadh gléis GitHub aon scóip OAuth.
+3. Seolann OmniRoute an comhartha chuig freastalaí fotha Radar. Seiceálann Radar
+   do réalta agus seolann sé pas sínithe ar ais. Déanann an deais iarracht an
+   sioncronú arís nuair a éiríonn leis an seiceáil agus nuair atá an sioncronú
+   cumasaithe. Mura féidir le Radar an réalta a aimsiú, tabhair réalta don stór
+   agus roghnaigh **Check again**, nó úsáid `--recheck` chun an comhartha stóráilte
+   a athúsáid.
+
+Glaonn OmniRoute ar `POST https://github.com/login/device/code` chun an cód a
+iarraidh agus ar `POST https://github.com/login/oauth/access_token` chun vótaíocht
+a dhéanamh don chomhartha. Láimhseálann Radar seiceáil réalta an stór ar a
+fhreastalaí fotha. Le linn an tsioncronaithe, déanann OmniRoute iarracht pas a
+athnuachan gar dá dhul in éag nó tar éis don fhotha a thuairisciú go ndeachaigh
+sé in éag.
+
+### Stóráil agus baint
+
+Stórálann OmniRoute an pas, comhartha GitHub, logáil isteach agus dul in éag an
+phas sa tábla áitiúil SQLite `radar_settings`. Criptíonn sé an pas agus an
+comhartha agus iad ar fos nuair atá `STORAGE_ENCRYPTION_KEY` cumraithe. Gan an
+eochair sin, stórálann sé iad mar ghnáth-théacs. Ní choinníonn an freastalaí
+fotha an comhartha ná an pas.
+
+Chun an t-údarú a bhaint, rith `omniroute radar star --forget`, nó seol
+`DELETE /api/radar/star` fíordheimhnithe chuig an deais. Glanann an dá rogha an
+pas agus an comhartha stóráilte, chomh maith leis an logáil isteach agus dul in
+éag an phas. Glanann múchadh sioncronaithe Radar iad freisin.
+
+### Roghanna CLI
+
+| Rogha       | Iompar                                                        |
+| ----------- | ------------------------------------------------------------- |
+| `--status`  | Taispeáin stádas reatha an díghlasála.                        |
+| `--forget`  | Glan an t-údarú áitiúil.                                      |
+| `--recheck` | Fíoraigh an réalta arís leis an gcomhartha stóráilte.         |
+| `--json`    | Scríobh an toradh mar JSON. Seol an leid ghléis chuig stderr. |
+
+Úsáid ceann amháin de `--status`, `--forget` nó `--recheck` in aghaidh gach
+agairt. Is féidir `--json` a chomhcheangal le haon cheann acu.
+
+### Bealaí deiseal áitiúil
+
+Teastaíonn fíordheimhniú agus bratach chumasaithe `RADAR_ENABLED` ó na bealaí seo.
+
+| Modh     | Bealach                   | Iompar                                                 |
+| -------- | ------------------------- | ------------------------------------------------------ |
+| `POST`   | `/api/radar/star/start`   | Tosaigh údarú gléis agus seol cód an úsáideora ar ais. |
+| `POST`   | `/api/radar/star/poll`    | Déan vótaíocht don údarú agus fíoraigh an réalta.      |
+| `POST`   | `/api/radar/star/recheck` | Fíoraigh an réalta leis an gcomhartha sábháilte.       |
+| `DELETE` | `/api/radar/star`         | Glan an t-údarú sábháilte.                             |
 
 ---
 
 ## Rialacha cumaisc forleagain ag am léite
 
-Cumascann `applyFeed()` (`src/lib/radar/applyFeed.ts`) an fotha i dtaisce **thar** an
-mbunlíne statach **ag am léite**, laistigh de `getRadarCatalog()`. Ní shóchlaítear an t-eagar bunlíne
-(`FREE_MODEL_BUDGETS`) riamh — ríomhtar `MergedEntry[]` as an nua le gach
-glao.
+Déanann `applyFeed()` (`src/lib/radar/applyFeed.ts`) an fotha sa taisce a chumasc **os cionn** an bhunlíne stataí ag **am léite**, taobh istigh de `getRadarCatalog()`. Ní athraítear an t-eagar bunlíne (`FREE_MODEL_BUDGETS`) riamh — ríomhtar `MergedEntry[]` úr ar gach glao.
 
 Ceithre riail, in ord tosaíochta:
 
-1. **Ní fhorscríobhann an fotha sárú áitiúil riamh.** De réir réimse: má tá
-   réimse ar iontráil saincheaptha ag an oibreoir (léarscáil `localOverrides`, eochraithe de réir `provider:modelId`),
-   scipeáiltear luach an fhotha don réimse sonrach sin — bíonn an bua ag luach an oibreora.
-2. **Díchumasaíonn `enabled: false` an iontráil, agus coinnítear a bunáitíocht.** Má mhúchann iontráil fotha
-   iontráil, socraítear `enabled: false` agus `disabledBy: "radar"` ar an toradh cumaiscthe,
-   ionas gur féidir leis an UI a mhíniú _cén fáth_ ar athraigh iontráil ó bheith ar fáil go bheith díchumasaithe.
-3. **Maireann iontráil a chuir úsáideoir leis agus nach bhfuil san fhotha gan athrú.** Iontrálacha nach
-   bhfuil ann ach sa bhunlíne (nó a cuireadh leis go háitiúil) agus nach bhfuil iontráil chomhfhreagrach fotha
-   acu, téann siad tríd gan athrú.
-4. **Ní athbheoitear iontráil a bhfuil leac uaighe aici riamh.** Má scrios an t-oibreoir
-   iontráil go sainráite (tacar `tombstones`), ní thugann athchur an `provider:modelId` sin ag an bhfotha i leagan
-   níos déanaí ar ais í.
+1. **Ní dhéanann an fotha forroime ar shárú áitiúil riamh.** Réimse ar réimse: má tá réimse saincheaptha ag an oibreoir ar iontráil (`localOverrides` map, eochraithe ag `provider:modelId`), scipeáiltear luach an fhotha don réimse sonrach sin — is é luach an oibreora a bhíonn i réim.
+2. **Díchumasaíonn `enabled: false` an iontráil, le foinse an stádais.** Socraíonn iontráil fhotha a mhúchann iontráil `enabled: false` agus `disabledBy: "radar"` ar an toradh cumaiscthe, ionas gur féidir leis an gcomhéadan a mhíniú _cén fáth_ ar athraíodh iontráil ó bheith ar fáil go bheith díchumasaithe.
+3. **Maireann iontráil a chuir an t-úsáideoir leis agus nach bhfuil sa bhfotha gan athrú.** Téann iontrálacha nach bhfuil ann ach sa bhunlíne (nó a cuireadh leis go háitiúil) agus nach bhfuil aon iontráil chomhfhreagrach sa bhfotha ar aghaidh gan athrú.
+4. **Ní athbheochantar iontráil atá marcáilte le scriosadh riamh.** Má scrios an t-oibreoir iontráil go sainráite (`tombstones` set), ní thugann an fotha ar ais í má chuireann sé an `provider:modelId` sin leis arís i leagan níos déanaí.
 
-Coimeádtar na réimsí ineagarthóireachta agus na leaca uaighe go marthanach in
-`radar_local_model_state` (aistriú `153_radar_local_model_state.sql`). Tiontaíonn an cuibheoir poiblí DB
-(`src/lib/db/radar.ts`) na rónna sin ina léarscáil `localOverrides` agus ina thacar
-`tombstones` a úsáideann `applyFeed()`; lódálann `getRadarCatalog()` táirgthe an staid sin
-tar éis do na geataí brataí, taisce agus scéimre pas a fháil. Ní féidir leis an oibreoir ach `displayName` agus `enabled` a chur in eagar.
-Ní féidir céannacht soláthraí/samhla, bunáitíocht fotha, cuóta, cumais, ToS,
-ná sonraí socraithe a scríobh tríd an dromchla seo.
+Stóráiltear na réimsí ineagarthóireachta agus na marcálacha scriosta in
+`radar_local_model_state` (imirce `153_radar_local_model_state.sql`). Tiontaíonn an t-oiriúntóir poiblí DB (`src/lib/db/radar.ts`) na sraitheanna sin go dtí an mapa `localOverrides` agus an tacar `tombstones` a úsáideann `applyFeed()`; lódálann táirgeadh `getRadarCatalog()` an staid sin tar éis do gheataí na brataí, na taisce agus na scéime pas a fháil. Ní féidir leis an oibreoir ach `displayName` agus `enabled` a chur in eagar. Ní féidir céannacht an tsoláthraí/an mhúnla, foinse an fhotha, an cuóta, na cumais, na Téarmaí Seirbhíse ná sonraí an tsocraithe a scríobh tríd an gcomhéadan seo.
 
-Cuireann an deais ceithre ghníomh áitiúla ar fáil:
+Nochtann an painéal ceithre ghníomh áitiúla:
 
-- Athraíonn **Edit** an t-ainm taispeána áitiúil agus an staid chumasaithe.
-- Glanann **Reset local changes** an dá réimse ineagarthóireachta gan leac uaighe a athrú.
-- Cruthaíonn **Hide** leac uaighe, ionas nach féidir le nuashonruithe fotha níos déanaí an ró a athchruthú.
-- Baineann **Restore** an leac uaighe; fanann aon sárú a sábháladh ar leithligh i bhfeidhm.
+- **Edit** athraíonn sé ainm taispeána agus staid chumasaithe áitiúil.
+- **Reset local changes** glanann sé an dá réimse ineagarthóireachta gan marc scriosta a athrú.
+- **Hide** cruthaíonn sé marc scriosta, ionas nach féidir le nuashonruithe níos déanaí den fhotha an tsraith a athchruthú.
+- **Restore** baintear an marc scriosta; fanann aon sárú a sábháladh ar leithligh i bhfeidhm.
 
-Is eisceacht sábháilteachta fós é `enabled: false` ón bhfotha: bíonn an bua aige ar
-`enabled: true` áitiúil atá sean, coinníonn sé an iontráil chumaiscthe díchumasaithe, agus taifeadann sé `disabledBy: "radar"`.
+Fanann `enabled: false` ón bhfotha mar eisceacht sábháilteachta: bíonn sé i réim ar `enabled: true` áitiúil atá as dáta, coinníonn sé an iontráil chumaiscthe díchumasaithe, agus taifeadann sé `disabledBy: "radar"`.
 
-Úsáideann foilseacháin chatalóige `schemaVersion: 2`. Is `number | null` / `boolean | null` go neamhspleách iad `contextWindow` agus gach ceann de `tools`, `vision`, agus
-`thinking`: ciallaíonn `null` nach fios, agus
-ciallaíonn `false` go ndeir foinse oifigiúil soláthraí atá deimhnithe ag D16 go sainráite nach bhfuil an cumas ann.
-Ní chuirtear bratacha inmheánacha clárlainne/sonraíochta samhla OmniRoute chun cinn go díreach mar fhíricí fotha riamh. Glacann an cliant
-le seatanna v1 fós; ós rud é gur úsáid an sean-tógálaí `false` mar ionadchoinneálaí d'easnamh, normalófar `false` v1
-go staid anaithnid agus fanann `true` v1 mar fhíric. Teipeann leaganacha anaithnide scéimre go dúnta agus fanann an
-taisce bhailí dheireanach ar fáil. Ní mór do gach samhail v2 a bhfuil comhthéacs/cumas neamh-null aici
-`metadataEvidenceUrls[]` HTTPS gan dintiúir a iompar; murach sin, teipeann bailíochtú na scéimre agus ní
-chuirtear aon rud in áit na taisce. Rindreálann tábla na catalóige na trí staid go léir mar `✓`, `✕`, agus `?`.
+Úsáideann foilseacháin na catalóige `schemaVersion: 2`. Tá `contextWindow` agus gach ceann de `tools`, `vision`, agus
+`thinking` neamhspleách mar `number | null` / `boolean | null`: ciallaíonn `null` nach bhfuil sé ar eolas, agus
+ciallaíonn `false` go ndeir foinse oifigiúil an tsoláthraí, arna deimhniú ag D16, go sainráite nach bhfuil an cumas ann.
+Ní chuirtear bratacha inmheánacha chlárlann/speicis mhúnla OmniRoute chun cinn go díreach mar fhíricí fotha. Glacann an cliant le seatanna v1 fós; toisc gur úsáid an tógálaí níos sine `false` mar ionadchoinneálaí do neamhláithreacht, normalachtaítear `false` ó v1 go dtí anaithnid agus fanann `true` ó v1 fíorasach. Teipeann go dúnta ar leaganacha anaithnide den scéim agus fanann an taisce bailí deireanach ar fáil. Ní mór do gach samhail v2 a bhfuil comhthéacs/cumas neamh-null aige `metadataEvidenceUrls[]` HTTPS saor ó dhintiúir a bheith aige; murach sin teipeann ar bhailíochtú na scéime agus ní chuirtear an taisce ina áit. Taispeánann tábla na catalóige na trí staid mar `✓`, `✕`, agus `?`.
 
 ### Teaglamaí treoraithe agus rochtain MCP
 
-Maireann luachanna deimhnithe `familyId` an forleagan ag am léite agus tiomáineann siad an modúl íon
-`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Ní mholtar fine
-ach amháin nuair a bhíonn naisc ghníomhacha ag dhá sholáthraí ar leith ar a laghad agus nuair a nochtann siad ID beacht na samhla coimeádta.
-Teipeann samhlacha díchumasaithe, soláthraithe neamhghníomhacha, IDanna samhla atá ar iarraidh, finte aonair, agus meaitseálacha
-ailias/réimír débhríocha go dúnta. Úsáideann moltaí an straitéis `priority` atá ann cheana, agus an
-buiséad míosúil athfhillteach is mó á chur ar dtús; ní chruthaíonn an UI iad ach trí `POST /api/combos`.
+Maireann luachanna deimhnithe `familyId` tríd an bhforleagan ag am léite agus tiomáineann siad an modúl íon
+`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Ní mholtar teaghlach ach nuair a bhíonn naisc ghníomhacha ag ar a laghad dhá sholáthraí éagsúla agus nuair a nochtann siad an t-aitheantas cruinn coimeádta den mhúnla. Teipeann go dúnta ar mhúnlaí díchumasaithe, soláthraithe neamhghníomhacha, aitheantais mhúnla ar iarraidh, teaghlaigh aonair agus meaitseálacha débhríocha ailias/réimír. Úsáideann na moltaí an straitéis `priority` atá ann cheana, agus ordaítear iad de réir an bhuiséid mhíosúil athfhilltigh is mó ar dtús; ní chruthaíonn an comhéadan iad ach trí `POST /api/combos`.
 
-Tá an Chomhéadain threoraithe le fáil ag `/dashboard/radar/combos`. Ní léann sí ach na críochphointí áitiúla
-`GET /api/radar/catalog` agus `GET /api/combos/builder/options`. Ní thionscnaíonn sí sioncronú Radar riamh,
-ní léann sí dintiúir soláthraithe, agus ní scríobhann sí go díreach chuig bunachar sonraí na dteaglamaí.
+Tá an comhéadan treoraithe lonnaithe ag `/dashboard/radar/combos`. Ní léann sé ach na críochphointí áitiúla
+`GET /api/radar/catalog` agus `GET /api/combos/builder/options`. Ní thionscnaíonn sé sioncronú Radar, ní léann sé dintiúir soláthraithe, agus ní scríobhann sé go díreach chuig bunachar sonraí na dteaglamaí.
 
-Is féidir le cliaint MCP an teilgean áitiúil céanna a léamh le `omniroute_radar_catalog` (`read:radar`). Déantar na
-scagairí roghnacha `provider`, `familyId`, agus `enabledOnly` a mheas tar éis aon léamh áitiúil amháin
-`GET /api/radar/catalog`. Áirítear ina aschur dúnta meiteashonraí na catalóige mar aon le soláthraí/samhail,
-ainm taispeána, `familyId`, cuóta, cumais, staid chumasaithe, bunús, agus `disabledBy`; ní thugtar URLanna cumraíochta,
-céimeanna, naisc, seoltaí ríomhphoist, eochracha ná sonraí atreoraithe ar ais riamh. Is uirlis
-inléite amháin í seo agus ní agraíonn sí `/api/radar/sync` riamh.
+Is féidir le cliaint MCP an teilgean áitiúil céanna a léamh le `omniroute_radar_catalog` (`read:radar`). Déantar na scagairí roghnacha `provider`, `familyId`, agus `enabledOnly` a mheas tar éis léamh áitiúil amháin de `GET /api/radar/catalog`. Cuimsíonn a aschur dúnta meiteashonraí na catalóige móide soláthraí/múnla, ainm taispeána, `familyId`, cuóta, cumais, staid chumasaithe, bunús agus `disabledBy`; ní sheoltar URLanna socraithe, céimeanna, naisc, seoltaí ríomhphoist, eochracha ná sonraí atreoraithe riamh. Is uirlis inléite amháin í seo agus ní ghlaonn sí ar `/api/radar/sync` riamh.
+Nuair a bhíonn an fotha sa taisce níos sine ná an chatalóg suiteáilte, is é `meta.olderThanRelease` `true` agus tugann an uirlis samhlacha ón gcatalóg suiteáilte ar ais, agus na sáruithe áitiúla agus na marcálacha scriosta curtha i bhfeidhm.
 
-### Marcóirí bunáitíochta
+### Marcóirí foinse
 
-Tá réimse `origin` ag gach iontráil chumaiscthe, a thaispeánann an Chomhéadain mar shuaitheantas:
+Tá réimse `origin` ag gach iontráil chumaiscthe a thaispeánann an comhéadan mar shuaitheantas:
 
 - `"baseline"` — gan athrú ón gcatalóg statach eisiúna.
 - `"radar"` — rinne an fotha réimse amháin nó níos mó a athnuachan.
-- `"local"` — tá sárú áitiúil amháin ar a laghad déanta ag an oibreoir ar an iontráil seo (bíonn
-  tosaíocht i gcónaí ag sáruithe áitiúla ar an bhfotha de réir riail 1, beag beann ar a ndeir an fotha).
+- `"local"` — tá sárú áitiúil amháin ar a laghad ag an oibreoir ar an iontráil seo (bíonn sáruithe áitiúla i gcónaí i réim ar an bhfotha de réir riail 1, is cuma cad a deir an fotha).
 
 ---
 
-## Dromchlaí áitiúla — ní seachfhreastalaí fotha riamh
+## Dromchlaí logánta — ní seachfhreastalaí fotha riamh
 
-Tacaíonn na teaghlaigh ródaithe áitiúla Radar thíos leis an gcomhéadan úsáideora faoi `src/app/api/radar/`:
+Tacaíonn na teaghlaigh ródaí Radar logánta thíos leis an gcomhéadan úsáideora faoi `src/app/api/radar/`:
 
-| Bealach                        | Modh   | Cuspóir                                                                                                                               |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Tugann sé ar ais an chatalóg chumaiscthe (`getRadarCatalog()`) ón taisce áitiúil.                                                     |
-| `/api/radar/sync`              | POST   | Spreagann sé `syncRadar()` ar thaobh an fhreastalaí; tugann sé an stádas mar thoradh air ar ais.                                      |
-| `/api/radar/settings`          | GET    | Tugann sé `{ optIn, hasSupporterKey, supporterKeyMasked }` ar ais — ní thugann sé an eochair neamh-mhascaithe ar ais riamh.           |
-| `/api/radar/settings`          | POST   | Socraíonn sé an rogha páirt a ghlacadh agus/nó eochair (chriptithe) an lucht tacaíochta.                                              |
-| `/api/radar/referrals`         | GET    | Tugann sé `{ fixed, campaigns, tier }` ar ais ón taisce áitiúil — féach [Naisc atreoraithe](#referral-links-free-credits) thíos.      |
-| `/api/radar/offers`            | GET    | Tugann sé tairiscintí gníomhacha ar ais ón taisce bheo áitiúil fhíoraithe; ní thugann sé eochair an lucht tacaíochta ar ais riamh.    |
-| `/api/radar/offers/sync`       | POST   | Spreagann sé píblíne `syncRadarOffers()` ar thaobh an fhreastalaí, nach n-úsáideann ach eochair bheo.                                 |
-| `/api/radar/intel`             | GET    | Tugann sé Intel beo áitiúil fíoraithe ar ais mar aon le Booleán aitheantais tacaí; ní thugann sé aitheantas ná eochair riamh.         |
-| `/api/radar/intel/sync`        | POST   | Spreagann sé píblíne `syncRadarIntel()` ar thaobh an fhreastalaí, nach n-úsáideann ach eochair bheo.                                  |
-| `/api/radar/status`            | GET    | Tugann sé stádas inléite amháin do shocruithe/taisce áitiúil le haghaidh na catalóige, atreoruithe, tairiscintí agus Intel, gan rúin. |
-| `/api/radar/sync-all`          | POST   | Ritheann sé na ceithre mhodúl sioncronaithe ar thaobh an fhreastalaí agus tugann sé stádas ar leith ar ais do gach fotha.             |
-| `/api/radar/local-model-state` | GET    | Liostaíonn sé sáruithe marthanacha agus leacacha uaighe le haghaidh rialuithe eagarthóireachta/athchóirithe.                          |
-| `/api/radar/local-model-state` | PATCH  | Socraíonn sé nó glanann sé na réimsí sáraithe bailíochtaithe `displayName`/`enabled`.                                                 |
-| `/api/radar/local-model-state` | PUT    | Cruthaíonn sé nó baineann sé leac uaighe le `{ provider, modelId, tombstoned }`.                                                      |
-| `/api/radar/local-model-state` | DELETE | Glanann sé réimsí sáraithe ineagarthóireachta agus aon leac uaighe á caomhnú aige.                                                    |
+| Route                                 | Method | Purpose                                                                                                                                                  |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Filleann sé an chatalóg chumaisc (`getRadarCatalog()`) ón taisce logánta.                                                                                |
+| `/api/radar/sync`                     | POST   | Spreagann sé `syncRadar()` ar thaobh an fhreastalaí; filleann sé an stádas dá bharr.                                                                     |
+| `/api/radar/settings`                 | GET    | Filleann sé `{ optIn }`.                                                                                                                                 |
+| `/api/radar/settings`                 | POST   | Socraíonn sé an rogha rannpháirtíochta ó `{ optIn: boolean }`.                                                                                           |
+| `/api/radar/referrals`                | GET    | Filleann sé `{ fixed, campaigns, tier }` ón taisce logánta — féach [Naisc atreoraithe](#referral-links-free-credits) thíos.                              |
+| `/api/radar/promotions`               | GET    | Filleann sé `{ promotions, meta }` ón taisce logánta promóisean.                                                                                         |
+| `/api/radar/promotions/sync`          | POST   | Ritheann sé `syncRadarPromotions()` ar thaobh an fhreastalaí nuair atá an rogha rannpháirtíochta gníomhach.                                              |
+| `/api/radar/promotions/{id}/feedback` | POST   | Seolann sé vóta gan ainm `works` nó `ended` nuair atá an rogha rannpháirtíochta i sioncronú Radar gníomhach.                                             |
+| `/api/radar/offers`                   | GET    | Filleann sé iontrálacha gníomhacha ó thaisce na dtairiscintí leagáide.                                                                                   |
+| `/api/radar/offers/sync`              | POST   | Ritheann sé `syncRadarOffers()` ar thaobh an fhreastalaí nuair atá an rogha rannpháirtíochta gníomhach.                                                  |
+| `/api/radar/intel`                    | GET    | Filleann sé Intel logánta fíoraithe agus meiteashonraí a thaisce.                                                                                        |
+| `/api/radar/intel/sync`               | POST   | Spreagann sé `syncRadarIntel()` ar thaobh an fhreastalaí nuair atá an rogha rannpháirtíochta gníomhach.                                                  |
+| `/api/radar/status`                   | GET    | Filleann sé stádas inléite amháin na socruithe/taisce logánta do chatalóg, atreoruithe, tairiscintí agus Intel, gan rúin.                                |
+| `/api/radar/sync-all`                 | POST   | Ritheann sé sioncronú ar thaobh an fhreastalaí do chatalóg, atreoruithe, tairiscintí leagáide, promóisiúin agus Intel. Filleann sé stádas do gach fotha. |
+| `/api/radar/local-model-state`        | GET    | Liostaíonn sé sáruithe agus leaca uaighe marthanacha le haghaidh na rialtán eagarthóireachta/athchóirithe.                                               |
+| `/api/radar/local-model-state`        | PATCH  | Socraíonn nó glanann sé na réimsí sáraithe bailíochtaithe `displayName`/`enabled`.                                                                       |
+| `/api/radar/local-model-state`        | PUT    | Cruthaíonn nó baintear leac uaighe le `{ provider, modelId, tombstoned }`.                                                                               |
+| `/api/radar/local-model-state`        | DELETE | Glanann sé réimsí sáraithe in-eagarthóireachta agus caomhnaíonn sé aon leac uaighe.                                                                      |
 
-**Riail dhocht: ní dhéanann na bealaí seo seachfhreastalaíocht ar an tseirbhís fotha riamh.** Ní dhéanann an brabhsálaí cumarsáid
-ach leis an bhfreastalaí áitiúil OmniRoute. Is iad na ceithre mhodúl a dhéanann teagmháil leis an tseirbhís Radar ná
-`src/lib/radar/sync.ts` (catalóg), `src/lib/radar/referralsSync.ts` (atreoruithe), agus
-`src/lib/radar/offersSync.ts` (tairiscintí), chomh maith le `src/lib/radar/intelSync.ts` (Intel); ritheann siad uile
-ar thaobh an fhreastalaí, agus ní ritheann siad ar thaobh an chliaint riamh. Coinníonn sé seo
-URL an fhotha agus aon eochair tacaí amach as trácht líonra atá dírithe ar an gcliant go hiomlán.
+Labhraíonn an brabhsálaí leis an bhfreastalaí OmniRoute logánta. Ritheann íoslódálacha na bhfothaí ar thaobh an fhreastalaí i
+`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, agus
+`intelSync.ts`.
 
-Tugann gach críochphointe Radar `404` ar ais nuair atá `RADAR_ENABLED` múchta (féach
-[Bratach](#flag-radar_enabled-default-off) thuas), agus cuireann siad freagraí earráide trí
-`buildErrorBody()`/`sanitizeErrorMessage()` de réir na rialach sláintíochta earráidí ar fud na stórtha
+Filleann gach críochphointe Radar `404` nuair atá `RADAR_ENABLED` múchta (féach
+[Bratach](#flag-radar_enabled-default-off) thuas), agus seolann sé freagraí earráide trí
+`buildErrorBody()`/`sanitizeErrorMessage()` de réir riail slándála uile-na stórtha maidir le sláintíocht earráidí
 (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Fíordheimhniú
 
-Éilíonn gach críochphointe Radar fíordheimhniú trí `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — fianán seisiúin deaise nó eochair API a bhfuil raon feidhme bainistíochta aici,
-an geata céanna a chosnaíonn an chuid eile de `/api/settings/*`. Ritheann an tseiceáil `404` nuair atá an bhratach múchta
-**roimh** an tseiceáil fíordheimhnithe i gcónaí, ionas go bhfanann suiteáil ina bhfuil `RADAR_ENABLED`
-múchta comhionann beart ar bheart (ní thaispeántar leid fíordheimhnithe díreach chun a fháil amach nach ann don dromchla);
-a luaithe a chuirtear an bhratach ar siúl, faigheann iarratas neamhfhíordheimhnithe `401` roimh aon léamh nó
-scríobh sa bhunachar sonraí. Ní thugann `GET /api/radar/settings` eochair neamh-mhascaithe an tacaí ar ais riamh, beag beann ar
-staid an fhíordheimhnithe — ní thugann sé ach an fhoirm mhascaithe agus Booleán `hasSupporterKey`.
+Teastaíonn fíordheimhniú ó gach críochphointe Radar trí `isAuthenticated()`
+(`src/shared/utils/apiAuth.ts`) — fianán seisiúin deais nó eochair API faoi raon feidhme bainistíochta, an geata céanna a chosnaíonn an chuid eile de `/api/settings/*`. Ritheann an seiceáil `404` nuair atá an bhratach múchta **roimh** an tseiceáil fíordheimhnithe i gcónaí, mar sin fanann suiteáil a bhfuil `RADAR_ENABLED`
+múchta inti comhionann ó thaobh beart de (gan leide fíordheimhnithe díreach chun a fháil amach nach bhfuil an dromchla ann); nuair a bhíonn an bhratach ar siúl, faigheann iarratas gan fíordheimhniú `401` roimh aon léamh nó scríobh sa bhunachar sonraí.
 
----
+Freastalaíonn `GET /api/free-tier/summary` ar chatalóg na sraithe saor in aisce a úsáideann an deais.
+Tá forleagan Radar reatha ar fáil do gach glaoiteoir. Feidhmíonn catalóg an eisiúna mar chúltaca nuair nach bhfuil forleagan reatha ar fáil.
+Cloíonn na hiomláin atá ann cheana agus `perModel` le `?excludeTosAvoid=1`. Níl úsáid an ásc agus na comharthaí atá fágtha ar fáil ach le fíordheimhniú.
 
-## Tairiscintí do lucht tacaíochta
+- Tugann `source` `kind` (`release` nó `radar`), `version`,
+  `generatedAt`, agus `servedAt` na catalóige in UTC. I gcás eisiúna, is é
+  `version` `null` agus is é `generatedAt` dáta coimeádaithe chatalóg na
+  heisiúna.
+- Áiríonn `realTokens` na comharthaí athfhillteacha incháilithe, agus gach cuóta
+  comhroinnte á chomhaireamh uair amháin, gan iontrálacha ToS-`avoid` san áireamh.
+  Tuairiscíonn `socialGatedTokens` an t-iomlán ar leith atá taobh thiar de
+  gheataí sóisialta. Úsáideann an dá cheann an chatalóg sheirbheáilte agus
+  cuireann siad rialacha ceannlíne poiblí i bhfeidhm beag beann ar scagaire na
+  ceiste.
+- Tá modh `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens`, agus
+  `retiredShare` in `rowSum`. Cuireann sé cuótaí athfhillteacha leis as a chéile,
+  as a chéile de réir ró, lena n-áirítear tairiscintí incháilithe a tháinig chun
+  deiridh. Aithníonn `rowSumSource` an fotha nó ríomh na heisiúna. Úsáidtear
+  ríomh na heisiúna má tá modh an fhotha ar iarraidh nó mura dtacaítear leis.
+  Ba cheart do chliaint suim na róanna a thaispeáint taobh le `realTokens` ach
+  amháin nuair a mheaitseálann `rowSumSource` `source.kind`.
+- Is éard atá i `priceReference` ná `{ yearlyUsd, lifetimeUsd, checkedAt }` nuair
+  a áiríonn an fotha Radar seirbheáilte tagairt bhailí. Is é `null` a bhíonn ann
+  murach sin. Úsáideann `checkedAt` `YYYY-MM-DD`.
+- Áiríonn gach ró `perModel` `inRelease` le haghaidh ballraíochta i gcatalóg na
+  samhlacha saor a seoladh, agus `routable` le haghaidh ballraíochta an
+  tsoláthraí sa chlárlann áitiúil.
+- Tuairiscíonn `activePromotions` `{ tokens, count, nextExpiry, asOf }` ó
+  thaisce áitiúil na gcur chun cinn. Is é `null` a bhíonn ann nuair atá Radar
+  díchumasaithe nó nuair nach bhfuil an taisce ar fáil. Tá na rialacha
+  incháilitheachta liostaithe faoi [Chur chun cinn](#promotions).
 
-Úsáideann tairiscintí a ndéantán sínithe féin, `GET /v1/offers/latest`, agus ní roinneann siad taisce na catalóige ná taisce na n-atreoruithe riamh. Éilíonn críochphointe an fhreastalaí eochair bhailí bheo Bearer do lucht tacaíochta; níl aon chúltaca pobail ann. Dá bhrí sin, stopann `syncRadarOffers()` roimh rochtain ar an líonra nuair atá an bhratach ghné díchumasaithe, nuair nár roghnaigh an t-oibreoir páirt a ghlacadh, nó nuair nach bhfuil aon eochair do lucht tacaíochta cumraithe.
+### Conas leid chur chun cinn a sheoladh
 
-Tar éis GET rathúil, fíoraíonn an cliant síniú Ed25519 thar bhearta beachta an fhreagra, bailíochtaíonn sé `RadarOffersFeedSchema`, éilíonn sé go ndeirfidh an corp sínithe agus an ceanntásc `x-omniroute-feed-tier` araon `live`, forfheidhmíonn sé leagan poncaithe atá go docht níos nuaí, agus ansin amháin cuireann sé `radar_offers_cache` in ionad go hadaimh (aistriú `144_radar_offers_cache.sql`). Tá feidhm ag an teorainn 10 MB chéanna don cheanntásc agus don sruth a úsáidtear leis na fothaí eile. Caomhnaíonn teipeanna sínithe, scéimre, sraithe, athsheinnte, méide, HTTP agus líonra uile an taisce deireanach a fíoraíodh.
+Úsáid [foirm leid cur chun cinn Radar ar GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
+chun insint dúinn faoi thairiscint soláthraí. Cuir isteach ainm an tsoláthraí,
+an nasc chuig an tairiscint ar a shuíomh féin, agus an méid atá sa tairiscint.
+Mura bhfuil leathanach tairisceana ag an soláthraí, nasc chuig a leathanach baile
+agus mínigh sna sonraí cá bhfaca tú an tairiscint.
 
-Tacaíonn cruth dúnta na tairisceana le trí chineál sochair inchomparáide: céatadán i mbonnphointí, creidmheas i mionaonaid airgeadra, nó laethanta trialach. Ní mór do thairiscint comhpháirtí bonnlíne phoiblí den chineál céanna a áireamh agus ní mór dá sochar a bheith níos mó go docht; níl aon bhonnlíne chomhpháirtí ag tairiscintí oifigiúla. Ní mór do URLanna a bheith ina URLanna HTTPS gan dintiúir. Déanann `getRadarOffers()` an pálasta taiscthe a athbhailíochtú go cosantach agus scagann sé iontrálacha atá imithe in éag ar gach léamh áitiúil; scagann `/dashboard/radar/offers` de réir éaga arís sula rindreáiltear é, úsáideann sé téacs Portaingéilise nuair atá sé ar fáil agus téacs Béarla mar chúltaca, agus lipéadaíonn sé tairiscintí comhpháirtithe go sainráite.
+Cuir an dáta deiridh leis má tá sé ar eolas agat, cá bhfaca tú an tairiscint, agus
+nasc foinse ar leith má tá ceann agat. Comhlánaigh an dá dheimhniú. Tá an ticbhosca
+luaíochta roghnach. Tá an nasc atreoraithe agus réimsí théarmaí an chláir
+atreoraithe araon roghnach agus poiblí.
 
-Ní ghlaonn an brabhsálaí ach ar bhealaí áitiúla: léann sé pictiúr den socruithe faoi chumhdach, iarrann sé ar `POST /api/radar/offers/sync` athnuachan a dhéanamh ar thaobh an fhreastalaí, agus ansin léann sé `GET /api/radar/offers`. Gan eochair, taispeánann sé na naisc reatha do rannpháirtithe/do lucht tacaíochta in ionad iarracht a dhéanamh iarratas fotha a sheoladh. Osclaítear naisc sheachtracha tairisceana i gcluaisín nua le `noopener noreferrer`. Ní nochtar aon uirlis MCP `radar_offers` san eisiúint seo.
+Seiceálann duine gach leid sula bhfoilsítear aon tairiscint.
 
----
+### Polasaí an chlub tairiscintí
 
-## Radar Intel, suaitheantas lucht tacaíochta, agus CLI
+1. Is leid é postáil, ní cruthúnas. Seiceálaimid gach tairiscint sula gcuirtear ar an liosta í. Má aimsímid í ar shuíomh an tsoláthraí féin, faigheann sí suaitheantas “Fíoraithe” agus an dáta ar sheiceálamar í. Mura féidir linn í a aimsiú ansin, is féidir léi fanacht ar an liosta fós, marcáilte mar thairiscint nach bhfuil fíoraithe.
+2. Na rudaí a ghlactar isteach: creidmheasanna clárúcháin, creidmheasanna athfhillteacha, cur chun cinn teoranta ó thaobh ama de, samhlacha atá saor ar feadh tréimhse teoranta, bónais ó chlár atreoraithe oifigiúil soláthraí, agus margaí a rinneamar idirbheartú muid féin.
+3. Na rudaí nach nglactar isteach choíche: cóid tríú páirtí, eochracha comhroinnte, naisc ghiorraithe, naisc lasmuigh de réimse an tsoláthraí, cleasa ilchuntais, bealaí éalaithe billeála, tairiscintí “ceangail do sparán”, agus aon rud a bhfuil bogearraí tríú páirtí de dhíth air. Tairiscintí réadacha amháin. Gan cleasa.
+4. Is naisc atreoraithe iad roinnt nasc. Is linne formhór na nasc. Má mholann tú tairiscint a cheadaímid agus má sheolann tú do nasc atreoraithe féin léi, taispeánfaimid do nasc ar an tairiscint sin ar feadh 7 lá, fad a cheadaíonn téarmaí an chláir postáil phoiblí. Ina dhiaidh sin, filleann an tairiscint ar ár nasc nó ar an leathanach oifigiúil. Deir gach nasc atreoraithe “Nasc atreoraithe” taobh leis an gcnaipe, agus an nasc oifigiúil in aice leis. Ní liostaímid ach cláir atreoraithe a gceadaíonn a dtéarmaí postáil phoiblí.
+5. Ní athraíonn cur chun cinn ár n-uimhreacha comharthaí saor. Cé go bhfuil cur chun cinn gníomhach, taispeántar é mar rud breise lipéadaithe anuas ar an uimhir oifigiúil, agus imíonn sé nuair a thagann deireadh leis an gcur chun cinn. Ní áirítear ach na cur chun cinn a luann an soláthraí i gcomharthaí i dtreo an ruda bhreise sin. Fanann creidmheasanna dollar ina ndollair.
+6. Ní aimsíonn róbónna ach tairiscintí. Ceadaíonn duine gach ceann acu, ceann i ndiaidh a chéile. Ní thógann róbat tairiscint anuas ach nuair a théann sí in éag nó nuair a bhíonn an leathanach a sheiceálamar síos faoi dhó as a chéile.
+7. De réir réamhshocraithe, ní choinnímid ainm, láimhseáil ná téacs an duine a sheol leid. Ag iarraidh luaíochta? Cuir tic sa bhosca san fhoirm leid, cuir do nasc atreoraithe leis, nó déan an dá rud. Faigheann an chéad duine a sheolann tairiscint a chruthaíonn a bheith bailí luaíocht a luaithe a théann an tairiscint beo. Fanann nasc atreoraithe a sheolann tú ar an tairiscint ar feadh 7 lá (féach pointe 4), agus téann pé rud a íocann an clár as clárúcháin trína aghaidh chugat. Tá an dá réimse atreoraithe poiblí, cosúil leis an gcuid eile den tsaincheist.
+8. Is féidir le duine ar bith tairiscint a mharcáil mar “Oibríonn” nó “Tháinig deireadh leis”. Taispeántar na comhairimh ar an gcárta agus tosaíonn siad arís gach uair a sheiceálaimid an tairiscint arís. Bogann trí vóta “Tháinig deireadh leis” nó níos mó, ar mó iad ná vótaí “Oibríonn”, an tairiscint chun tosaigh inár seiceálacha agus cuirtear nóta “Táimid á seiceáil” léi. Ní thógann vótaí tairiscint anuas choíche. Ní stórálaimid cé a vótáil. Ní choinníonn vóta ach aitheantas suaite, agus coinníonn an teorainn frithmhí-úsáide foirm shuaite de do sheoladh IP ar feadh 10 nóiméad.
 
-Is déantán sínithe é Intel ag `GET /v1/intel/latest`. Ní ghlacann an `RadarIntelFeedSchema` dúnta ach le ranguithe ELO faoi úinéireacht Radar, arna ndíorthú ag an gcoimeádaí príobháideach ó chomparáidí deimhnithe, agus le difríochtaí fíorasacha aoise/líon na catalóige arna ndíorthú ó phictiúir shínithe den chatalóg. Socraítear an mhodheolaíocht ag rátáil tosaigh 1000 agus K=32. Tá rangú folamh bailí nuair nach bhfuil aon chomparáid deimhnithe; ní shintéisíonn an cliant rangú riamh.
+## Arduithe céime
 
-Cuireann `syncRadarIntel()` na rialacha céanna i bhfeidhm agus a chuirtear i bhfeidhm ar thairiscintí: Bearer ar thaobh an fhreastalaí, teorainn ama 30 soicind, teorainn sruthaithe 10 MiB, fíorú Ed25519 ar na bearta beachta, scéimre dhocht, ceanglas `live` sa chorp/ceanntásc, íosleagan, agus caomhnú an taisce dheireanaigh mhaith. Tar éis pictiúr fíoraithe beo a bhuanú, díorthaíonn an cliant `radar:<sha256(supporter key)>`, ní stórálann sé ach an t-aitheantas aontreoch sin, agus astaíonn sé an teagmhas aitheantais tiomnaithe `radar_supporter`. Tá a shuaitheantas `radar-supporter` idémpótach agus bronnann sé náid XP; ní nuashonraíonn sé cláir cheannaireachta riamh ná ní athúsáideann sé `token_share`. Ní rindreálann `/dashboard/radar/intel` an suaitheantas ach ó mheiteashonraí taisce áitiúla fíoraithe.
+Oscail **Arduithe céime** in Radar chun tairiscintí ón bhfotha sínithe `GET /v1/promotions/latest`
+a fheiceáil. Is é `/dashboard/radar/offers` leathanach an deais. Folaíonn sé iontrálacha ag a n-am
+deiridh agus taispeánann sé dátaí tosaigh agus deiridh nuair a sholáthraíonn an fotha iad.
 
-Nochtann an CLI `omniroute radar status` agus `omniroute radar sync`. Ní dhéanann an dá cheann cumarsáid ach le API áitiúil OmniRoute. Déanann `status` `GET /api/radar/status` inléite amháin; seolann `sync` `POST /api/radar/sync-all` amháin agus priontálann sé toradh do gach fotha. Ní léann, ní ghlacann ná ní phriontálann ceachtar ordú an eochair do lucht tacaíochta, agus ní dhéanann ceachtar acu teagmháil dhíreach le seirbhís Radar.
+Liostaíonn gach cárta na coinníollacha, lena n-áirítear srianta amhail cárta nó uimhir theileafóin
+riachtanach. Bíonn an suaitheantas **Istigh san uirlis amháin** ar fáil ar thairiscintí nach bhfuil
+ar fáil ach taobh istigh d’uirlis soláthraí. Taispeánann na cártaí **Fíoraithe ar leathanach an
+tsoláthraí** nó **Gan fíorú**, bunaithe ar `verified`. Taispeántar dáta an tseiceáil ar leithligh tar éis
+**Seiceáilte ar leathanach an tsoláthraí an** nó **Seiceáilte de láimh an**, ag brath ar an modh
+seiceála. Taispeántar creidmheasanna atá sonraithe i ndollair i ndollair.
+Nuair a bhíonn nasc atreoraithe ag cárta, feictear **Nasc atreoraithe** in aice le **Cláraigh**.
+Tá an nasc **Leathanach oifigiúil (gan atreorú)** suite taobh leis.
+
+Léann an brabhsálaí `GET /api/radar/promotions` chun an taisce áitiúil a luchtú. Is féidir leis
+athnuachan a iarraidh trí `POST /api/radar/promotions/sync`. Íoslódálann `syncRadarPromotions()` an
+fotha tar éis roghnú isteach agus fíoraíonn sé an síniú sula ndéanann sé an pálasta a pharsáil agus a
+thaisceadh. Déanann an sceidealóir in aghaidh na huaire taisce na n-arduithe céime a athnuachan a
+luaithe a bhíonn sé sé huaire an chloig d’aois ar a laghad. Nuashonraíonn leagan comhionann den fhotha
+an t-am aisghabhála. Fágann athnuachan theipthe an taisce ar fáil.
+
+Áiríonn `GET /api/free-tier/summary` arduithe céime gníomhacha ar leith in `activePromotions`.
+Cáilíonn tairiscint má tá sí tosaithe, má tá dáta deiridh aici amach anseo, má sholáthraíonn sí
+comharthaí API, agus mura bhfuil aon srianta uirthi. Glacann an tsuim le méideanna comharthaí
+laethúla, míosúla agus aonuaire. Úsáidtear 30 lá le haghaidh méideanna laethúla. I gcás gach
+soláthraí, glacann an tsuim an méid incháilithe is mó. Is féidir leis an dá stádas fíoraithe
+cáiliú. Ríomhtar an figiúr athfhillteach, `rowSum`, agus `socialGatedTokens` ó chatalóg na
+sraithe saor in aisce.
+
+## Radar Intel, suaitheantas tacaíochta, agus CLI
+
+Is déantán sínithe é Intel ag `GET /v1/intel/latest`. Ní ghlacann an `RadarIntelFeedSchema` dúnta ach le rátálacha ELO ar le Radar amháin iad, rátálacha a dhíorthaítear ón gcoimeádaí príobháideach ó chomparáidí deimhnithe, agus le difríochtaí fíorasacha in aois/comhaireamh na catalóige a dhíorthaítear ó ghrianghraif shínithe den chatalóg. Tá an mhodheolaíocht socraithe ag rátáil tosaigh 1000 agus K=32. Tá rangú folamh bailí nuair nach bhfuil aon chomparáid deimhnithe; ní chruthaíonn an cliant ceann riamh.
+
+Íoslódálann `syncRadarIntel()` an fotha phoiblí tar éis rogha an úsáideora a dhéanamh agus fíoraíonn sé bearta beachta na freagartha le Ed25519 sula ndéantar bailíochtú na scéime. Cuirtear leagan níos nuaí in áit na seat pictiúir áitiúla, agus ní nuashonraíonn leagan comhionann ach am na fáilte. Filleann `404` ón bhfoinse uachtarach `{ status: "unpublished" }` agus glanann sé taisce Intel. Coinníonn earráidí HTTP eile an taisce. Taispeánann príomhleathanach Radar an nasc Intel nuair a thuairiscíonn an stádas áitiúil go bhfuil taisce ar fáil. Nuair a osclaítear `/dashboard/radar/intel` go díreach, taispeántar an staid fholamh nuair nach bhfuil aon seat pictiúir ar fáil.
+
+Aithníonn an suaitheantas `radar-supporter` lucht tacaíochta luath Radar. Fanann dámhachtainí atá ann cheana taifeadta. Ní eisíonn sioncronú Radar an suaitheantas a thuilleadh.
+
+Nochtann an CLI `omniroute radar status` agus `omniroute radar sync`. Déanann an dá cheann cumarsáid leis an OmniRoute API áitiúil. Léann `status` `GET /api/radar/status`. Seolann `sync` `POST /api/radar/sync-all` amháin agus priontálann sé an toradh do gach fotha.
 
 ---
 
 ## Naisc atreoraithe (creidmheasanna saor in aisce)
 
-Déantar naisc atreoraithe a sholáthar ó fhotha **neamhspleách atá cothrom le dáta i gcónaí** —
-`GET /v1/referrals/latest` — ar leithligh ó fhotha na catalóige. Déantar é seo d’aon ghnó: is léargas é
-fotha na catalóige ar an tsraith phobail a d’fhéadfadh a bheith suas le 30 lá as dáta, agus mar sin bhíodh
-nasc atreoraithe a baineadh as chun deiridh ar fhíorliosta nasc an fhreastalaí faoin méid céanna ama
-(ní shroichfeadh atreorú nuachurtha úsáideoir saor in aisce/pobail ar feadh suas le mí).
-Cuireann an fotha atreoruithe deireadh leis an moill sin trí shioncronú ar a mhinicíocht féin, atá i bhfad níos giorra.
+Sioncrónaíonn Radar naisc atreoraithe ón bhfotha neamhspleách `GET /v1/referrals/latest`
+ar a sceideal féin. Tá an fotha oscailte gan réalta GitHub.
 
 ```ts
-// Corp freagartha GET /v1/referrals/latest (sínithe le Ed25519, an eochair fheistithe chéanna agus atá ag
-// fotha na catalóige):
+// Freagra GET /v1/referrals/latest (sínithe le Ed25519, an eochair phionnáilte
+// chéanna leis an bhfotha catalóige):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — cinntitheach: max(updatedAt) thar naisc
-                                  // atreoraithe, ionas go dtáirgeann dhá iarratas chomhionanna na bearta sínithe/an síniú
-                                  // céanna go díreach
+  generatedAt: string,           // ISO — cinntitheach: max(updatedAt) trasna na
+                                  // nasc atreoraithe, ionas go dtáirgeann dhá iarratas chomhionanna
+                                  // na bearta sínithe/bearta sínithe cruinne céanna
   referrals: {
-    fixed: RadarReferral[],      // i láthair i GACH sraith, lena n-áirítear gan fíordheimhniú/an pobal
-    campaigns: RadarReferral[],  // ní líontar ach le heochair Bearer bheo bhailí (tacadóra);
-                                  // faigheann iarratais gan fíordheimhniú/le heochair éagtha []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// Leathnaíonn RadarReferralWithDisclosure RadarReferral le réimsí roghnacha nochta.
 ```
 
-Murab ionann agus fotha na catalóige, níl aon réimse `tier` sa chorp seo ar chor ar bith — socraíonn an freastalaí
-cad atá le cur san áireamh i ngach iarratas bunaithe ar an eochair `Authorization`, mar sin is é ceanntásc freagartha
-`x-omniroute-feed-tier` an t-AON fhoinse don tsraith a seirbheáladh
-(`referralsSync.ts::syncRadarReferrals`); mura bhfuil an ceanntásc ann nó mura n-aithnítear é, íslítear é go
-`"community"`, an toimhde leis na pribhléidí is lú. Déanann `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) an corp iomlán a bhailíochtú, agus athúsáideann sé an
-`RadarReferralSchema` céanna do gach atreorú a easpórtáiltear ó `feedSchema.ts`, ionas go mbailíochtaíonn an dá fhotha
-atreoruithe aonair ar an gcaoi chéanna. Ní mór do gach `RadarReferral.url` a bheith ina `https://` — teipeann ar
-url `http://` sa bhailíochtú scéimre.
+Níl aon réimse `tier` sa chorp. Is é ceanntásc freagartha
+`x-omniroute-feed-tier` foinse an tsraith a sheirbheáiltear
+(`referralsSync.ts::syncRadarReferrals`); má bhíonn an ceanntásc ar iarraidh nó mura
+n-aithnítear é, íslítear é go `"community"`, an toimhde is lú pribhléide. Déanann
+`RadarReferralsFeedSchema`
+(`src/lib/radar/referralsFeedSchema.ts`) an corp iomlán a bhailíochtú. Úsáideann an dá
+liosta `RadarReferralWithDisclosureSchema`, a leathnaíonn `RadarReferralSchema` le
+réimsí roghnacha `officialUrl`, `userBenefit`, `projectBenefit`, agus `termsUrl`.
+Déanann an parsálaí neamhaird ar réimse roghnach atá míchumtha agus coinníonn sé an
+chuid eile den iontráil. Ní mór do gach URL atreoraithe HTTPS a úsáid.
 
-Coinnítear an SEANréimse `referrals` atá leabaithe sa chatalóg ar `RadarFeedSchema` (`feedSchema.ts`)
-ar mhaithe le comhoiriúnacht siar le fothaí catalóige atá i dtaisce cheana féin, ach ní léann `getRadarReferrals()`
-é a thuilleadh — féach [Rochtainóir](#accessor) thíos.
+Coinnítear an réimse `referrals` LEABHÁITHE SA CHATALÓG ar `RadarFeedSchema`
+(`feedSchema.ts`) ar mhaithe le comhoiriúnacht siar le fothaí catalóige atá sa
+taisce cheana féin, ach ní léann `getRadarReferrals()` é a thuilleadh — féach
+[Accessor](#accessor) thíos.
 
-### Sioncronú
+### Sioncrónú
 
-Is é `syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) an t-AON mhodúl a
-dhéanann teagmháil leis an líonra le haghaidh atreoruithe, agus déanann sé conradh `syncRadar()` a mhacasamhlú go beacht: bratach múchta
-→ `disabled`; rogha isteach bréagach → `opt_out`; íoslódálann sé `${RADAR_FEED_URL}/v1/referrals/latest`
-(na sáruithe forc céanna `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` agus atá ag an gcatalóg), fíoraíonn sé an
-síniú Ed25519 thar bhearta beachta na freagartha (`verifyFeedBytes`), bailíochtaíonn sé in aghaidh
-`RadarReferralsFeedSchema`, agus cuireann sé i dtaisce é sa tábla `radar_referrals_cache`
-(aistriú `142_radar_referrals_cache.sql`) — tábla atá go hiomlán ar leithligh ó
-`radar_feed_cache` na catalóige. Diúltaíonn teorainn freagartha 10 MB agus íosteorainn `generatedAt` d’fhotha
-isteach atá níos sine ná an ceann sa taisce, rud a chosnaíonn ar athsheinm déantáin shínithe níos sine.
-Glactar le stampa ama comhionann: tugann an freastalaí an `generatedAt` cinntitheach céanna d’athraitheacha
-pobail agus beo na n-atreoruithe d’aon ghnó, ionas gur féidir leis an bpálód sínithe agus an tsraith a seirbheáladh
-athrú tar éis athrú ar eochair tacadóra gan don bhunsraith nasc athrú. Ní chaitear eisceacht choíche —
-seoltar réad stádais ar ais i gcónaí; ní bhíonn rian cruachta in `reason` ag earráidí riamh.
+Is é `syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) an t-aon mhodúl a
+dhéanann teagmháil leis an líonra le haghaidh atreoruithe, agus déanann sé conradh
+`syncRadar()` a aithris go beacht: bratach múchta → `disabled`; optáil isteach bréagach
+→ `opt_out`; íoslódálann sé `${RADAR_FEED_URL}/v1/referrals/latest`
+(an forc céanna le sáruithe `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` agus atá ag an
+gcatalóg), fíoraíonn sé síniú Ed25519 thar bhearta cruinne na freagartha
+(`verifyFeedBytes`), bailíochtaíonn sé i gcoinne `RadarReferralsFeedSchema`, agus
+cuireann sé sa taisce é sa tábla `radar_referrals_cache`
+(imirce `142_radar_referrals_cache.sql`) — tábla atá go hiomlán ar leithligh ó
+`radar_feed_cache` na catalóige. Diúltaíonn teorainn freagartha 10 MB agus íosluach
+`generatedAt` d’fhotha isteach atá níos sine ná an ceann sa taisce, rud a chosnaíonn
+in aghaidh athsheinm déantáin shínithe níos sine. Glactar le stampa ama comhionann:
+tugann an freastalaí an `generatedAt` cinntitheach céanna d’aon ghnó do na leaganacha
+atreoraithe pobail agus beo, ionas gur féidir leis an ualach sínithe agus an tsraith
+a sheirbheáiltear athrú gan an tacar bunúsach nasc a athrú. Ní chaitheann sé
+eisceacht choíche — seolann sé réad stádais i gcónaí; ní bhíonn rian cruachta in
+`reason` riamh ag earráidí.
 
-Coinníonn dhá thruicear taisce na n-atreoruithe te, agus tá an dá cheann neamhspleách ar
-mhinicíocht 24h na catalóige féin:
+Coinníonn dhá spreagthóir taisce na n-atreoruithe te, agus tá an dá cheann
+neamhspleách ar chadracht 24 uair an chloig na catalóige féin:
 
-- **Sioncronú tráth léite** — glaonn `GET /api/radar/referrals` féin ar `syncRadarReferrals()`
-  go hinlíne aon uair atá an taisce ar iarraidh nó níos sine ná `REFERRALS_STALE_MS` (1h,
-  `shouldSyncReferralsOnRead()`), sula seirbheáiltear an fhreagairt. Is é seo a fhágann go mbíonn naisc
-  sheasta “cothrom le dáta i gcónaí” don chéad lódáil eile den deais, gan fanacht le haon
-  amadóir cúlra.
-- **Taobh-shioncronú sceidealóra** — déanann `radarSchedulerTick()` (`scheduler.ts`) measúnú neamhspleách
-  ar sheandacht atreoruithe ar an tic céanna in aghaidh na huaire a úsáidtear don chatalóg, agus glaonn sé ar
-  `syncRadarReferrals()` nuair is gá. Ritheann sé seo cibé acu a bhí an chatalóg féin dlite
-  ar an tic sin nó nach raibh, agus ní dhéanann sé difear riamh do chruth `RadarTickResult` (taobh-éifeacht
-  ar bhonn na hiarrachta is fearr amháin, a shlogtar má tharlaíonn earráid).
+- **Sioncrónú ar léamh** — tar éis na rogha isteach, glaonn `GET /api/radar/referrals`
+  ar `syncRadarReferrals()` ar líne aon uair a bhíonn an taisce ar iarraidh nó ar a
+  laghad `REFERRALS_STALE_MS` d’aois (6 huaire, `shouldSyncReferralsOnRead()`), sula
+  seirbheáiltear an freagra. Seo a fhágann go mbíonn naisc sheasta “cothrom le dáta i
+  gcónaí” don chéad luchtú eile den deais, gan fanacht le haon amadóir cúlra.
+- **Sioncrónú taobh an sceidealóra** — déanann `radarSchedulerTick()`
+  (`scheduler.ts`) measúnú neamhspleách ar stálacht na n-atreoruithe ar an tic
+  uair an chloig céanna a úsáidtear don chatalóg, agus glaonn sé
+  `syncRadarReferrals()` nuair atá sé dlite. Ritheann sé seo is cuma an raibh an
+  chatalóg féin dlite ar an tic sin, agus ní dhéanann sé difear do chruth
+  `RadarTickResult` riamh (iarmhairt taobh iarracht is fearr amháin, a shlogtar i
+  gcás earráide).
 
-### Rochtainóir
+### Rochtain
 
-Easpórtálann `src/lib/radar/index.ts` dhá rochtainóir inléite amháin, agus ní chaitheann ceachtar acu eisceacht riamh (an
-conradh cosantach céanna le `getRadarCatalog()` — má tá an bhratach múchta, mura bhfuil taisce ann, nó má tá
-pálód truaillithe sa taisce, réitítear iad uile go dtí an cruth folamh in ionad earráide):
+Easpórtálann `src/lib/radar/index.ts` dhá rochtain léite amháin. Seolann siad torthaí
+folmha nuair a bhíonn an bhratach múchta, nuair nach bhfuil toiliú ag an sioncrónú,
+nó nuair a bhíonn an taisce ar iarraidh nó neamhbhailí.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  ag léamh ó `radar_referrals_cache` (trí `getRadarReferralsCache()`) agus ag bailíochtú
-  trí `RadarReferralsFeedSchema` — **ní** trí thaisce na catalóige.
-- `getDefaultReferralFor(provider)` → an t-atreorú `fixed` a bhfuil `isDefault: true` aige don
-  soláthraí sin, nó `null`. Ní fhéachann sé ach ar `fixed` — ní úsáidtear feachtas riamh mar
-  nasc “réamhshocraithe” soláthraí.
+- Léann `getRadarReferrals()` naisc sheasta agus feachtais ó
+  `radar_referrals_cache` agus bailíochtaíonn sé iad le
+  `RadarReferralsFeedSchema`. Coinníonn `filterLiveCampaigns()` feachtais nach bhfuil
+  dáta deiridh acu agus iad siúd a bhfuil `validUntil` sa todhchaí acu. Imíonn feachtas
+  ón bhfreagra ag a am deiridh.
+- `getDefaultReferralFor(provider)` → an atreorú `fixed` a bhfuil
+  `isDefault: true` aige don soláthraí sin, nó `null`. Ní fhéachann sé ach ar
+  `fixed` — ní úsáidtear feachtas riamh mar nasc “réamhshocraithe” soláthraí.
 
-Tá an riail iarbhír maidir le “cén t-atreorú atá réamhshocraithe do sholáthraí” in
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), feidhm bheag íon **gan aon
-iompórtáil DB** — tá sé sábháilte í a iompórtáil isteach i gcomhpháirt `"use client"`. Tarraingíonn `getRadarReferrals`/
-`getDefaultReferralFor` (in `index.ts`) `@/lib/db/radar` isteach agus dá bhrí sin fanann siad
-ar thaobh an fhreastalaí amháin; iompórtálann deais na soláthraithe `referrals.ts` go díreach in ionad
-`index.ts` (féach thíos) chun `better-sqlite3` a sheachaint ó bheith cuachta isteach sa bhrabhsálaí.
+Tá an riail iarbhír maidir le “cén atreorú atá réamhshocraithe do sholáthraí” in
+`findDefaultReferral()` (`src/lib/radar/referrals.ts`), feidhm bheag ghlan nach bhfuil
+**aon allmhairiú DB aici** — tá sé sábháilte í a allmhairiú i gcomhpháirt
+`"use client"`. Tarraingíonn `getRadarReferrals`/
+`getDefaultReferralFor` (in `index.ts`) isteach `@/lib/db/radar` agus mar sin
+fanann siad ar thaobh an fhreastalaí amháin; allmhairíonn deais na soláthraithe
+`referrals.ts` go díreach in áit `index.ts` chun `better-sqlite3` a chosc ó bheith
+cuachta sa bhrabhsálaí.
 
 ### `GET /api/radar/referrals`
 
-Leanann sé díreach an t-ord geata céanna le gach bealach Radar eile: `RADAR_ENABLED` múchta →
-`404` (seiceáiltear ar dtús é, táimhe atá comhionann beart ar bheart); gan fíordheimhniú → `401`; murach sin,
-spreagtar sioncronú ar léamh (féach thuas) nuair atá sé sean, agus ansin `200` le
-`{ fixed, campaigns, tier }` — tagann `tier` díreach ón ró taisce (a d’fhéadfadh a bheith
-athnuaite díreach anois) agus is chun eolais amháin atá sé (tiomáineann sé téacs bog uasdíola
-an chomhéadain thíos). Ní dhéanann sé seachfhreastalaíocht dhíreach ar fhreastalaí na fotha riamh —
-níl aon ghlao `fetch(` i bhfoinse an bhealaigh féin; ní tharlaíonn an ghníomhaíocht líonra
-riamh ach taobh istigh de `syncRadarReferrals()`, de réir an phrionsabail chéanna maidir le
-taisce áitiúil amháin agus atá ag `/api/radar/catalog`.
+Leanann sé an t-ord geataithe beacht céanna le gach bealach Radar eile:
+`RADAR_ENABLED` múchta → `404` (seiceáiltear ar dtús é, táimhe chomhionann ó thaobh
+beart de); neamhfhíordheimhnithe → `401`; murach sin spreagann sé sioncrónú ar léamh
+(féach thuas) nuair atá an taisce sean, ansin `200` le
+`{ fixed, campaigns, tier }` — tagann `tier` díreach ón tsraith taisce (a d’fhéadfadh
+a bheith athnuachana díreach roimhe sin) agus níl ann ach eolasach. Ní dhéanann sé an
+fotha a sheachfhreastalú go díreach ón bhfreastalaí riamh — níl aon ghlao `fetch(` i
+bhfoinse an bhealaigh féin; ní tharlaíonn an líonrú ach taobh istigh de
+`syncRadarReferrals()`, de réir an phrionsabail chéanna “taisce áitiúil amháin” atá
+ag `/api/radar/catalog`.
 
-### Comhéadan na deaise — cluaisín "Creidmheasanna saor in aisce" ar `/dashboard/radar`
+### Comhéadan úsáideora an deais — cluaisín “Creidmheasanna saor in aisce” ar `/dashboard/radar`
 
 Athúsáideann sé an leathanach Radar atá ann cheana
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) mar dhara cluaisín in ionad bealach nua —
-níos lú dromchla ródúcháin/i18n do ghné atá ina leagan malartach de shonraí a fhaigheann
-an leathanach cheana féin. Nuair a roghnaítear páirt a ghlacadh, tairgeann barra na gcluaisíní
-**Catalóg** (an tábla atá ann cheana) agus **Creidmheasanna saor in aisce**:
+(`src/app/(dashboard)/dashboard/radar/page.tsx`) mar dhara chluaisín in áit bealaigh
+nua — níos lú dromchla ródaithe/idirnáisiúnaithe do ghné atá ina hathrú ar shonraí a
+bhfaigheann an leathanach iad cheana féin. Nuair a bheidh an rogha isteach déanta,
+cuireann barra na gcluaisíní **Catalóg** (an tábla atá ann cheana) agus
+**Creidmheasanna saor in aisce** ar fáil:
 
-- Déantar naisc sheasta a ghrúpáil de réir soláthraí, agus taispeánann gach ceann acu
-  `requiredAction` (nuair atá sé ann) agus cnaipe `target="_blank" rel="noopener noreferrer"`
-  chuig URL an atreoraithe.
-- Taispeánann feachtais an rud céanna, chomh maith le `validUntil` nuair atá sé ann.
-- Nuair atá `campaigns` folamh **agus** nuair is é `community` an tsraith a sheirbheáiltear,
-  taispeánann an comhéadan nóta gairid uasdíola ("is buntáiste breise do lucht tacaíochta iad
-  feachtais ar feadh tréimhse teoranta") — **ní** cheileann ná ní chuireann sé seo srian riamh
-  ar liosta na nasc seasta, a fhanann lánlíonta do gach sraith. Níl san uasdíol ach
-  teachtaireacht bhog, agus ní bac é riamh.
+- Taispeánann cártaí a dtosaíonn a `requiredAction` le `Referral link · Prefer no referral?`
+  **Nasc atreoraithe** taobh le **Cláraigh**, agus **Leathanach oifigiúil (gan atreorú)**
+  taobh leis. Bíonn an nasc oifigiúil mar an príomhrogha nuair atá `userBenefit` in easnamh
+  nó `null`. Bíonn a nasc féin ag téarmaí an chláir nuair atá sé ar fáil.
+- Taispeánann cártaí a dtosaíonn a ngníomh le `No referral ·` an nasc oifigiúil amháin.
+  Taispeánann cártaí oidhreachta na treoracha atá acu cheana agus nasc **Éiligh
+  creidmheasanna**.
+- Taispeánann feachtais an dáta deiridh nuair atá sé ar fáil. Osclaíonn naisc i gcluaisín nua
+  le `noopener noreferrer`.
 
-### Nasc atreoraithe ar ainm an tsoláthraí (deais na soláthraithe)
+### Ceanntásc an tsoláthraí
 
-Bhí `ProviderPageHeader`
-(`src/app/(dashboard)/dashboard/providers/[id]/components/`) ag nascadh ainm an tsoláthraí
-le `providerInfo.website` nuair a bhí sé ann cheana féin, agus bhí fasach amháin ann do nasc
-airgeadaithe: nóta nasc comhpháirtíochta Kimi (Moonshot AI)
-(eochair i18n `providers.kimiPartnerLinkNote`). Athúsáideann D28 díreach an patrún céanna
-de nóta discréideach le haghaidh atreoruithe réamhshocraithe Radar, in ionad eochair nua
-a thabhairt isteach.
+Nascann ainm an tsoláthraí leis an suíomh gréasáin oifigiúil. Nuair atá atreorú ar fáil,
+taispeánann `ReferralDisclosure` **Nasc atreoraithe** taobh le **Cláraigh**. Is é an leathanach
+oifigiúil an príomhghníomh. Bíonn a nasc féin ag téarmaí an chláir nuair atá sé ar fáil.
 
-Cúpláil scaoilte, d’aon ghnó:
+Léann `ProviderDetailPageClient` an liosta seasta ó `GET /api/radar/referrals`.
+Soláthraíonn iontráil Radar naisc an cheanntáisc nuair atá a cineál `fixo`, nuair atá
+`isDefault` fíor, nuair a fhilleann `referralDisclosureOf(requiredAction)` `"referral"`,
+agus nuair atá `officialUrl` i láthair. Bíonn a URL oifigiúil agus a atreorú chun tosaigh ar
+na naisc sa chatalóg.
 
-- Is feidhm **íon** é `resolveProviderHeaderLink()`
-  (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`) —
-  `(staticWebsite, referralUrl) => { website, isReferralLink }` — gan aon spleáchas ar
-  `@/lib/radar` ná `@/lib/db/*`. Fanann `providerPageUtils.ts` ina iomláine saor ó na
-  hiompórtálacha sin (mar a dhearbhaítear le
-  `tests/unit/provider-header-referral-link.test.ts`).
-- Is é `ProviderDetailPageClient.tsx` (comhpháirt `"use client"`) an t-aon áit ina
-  gceadaítear sonraí Radar a fháil — trí `fetch("/api/radar/referrals")`, an patrún
-  céanna de bhealach áitiúil a úsáideann leathanach deaise Radar féin — agus ríomhann
-  sé an t-atreorú réamhshocraithe ar thaobh an chliaint le `findDefaultReferral()` ón
-  `src/lib/radar/referrals.ts` atá saor ó spleáchais DB.
-- Agus `RADAR_ENABLED` múchta, filleann an iarraidh `404`, fanann `referralUrl` mar
-  `null`, agus filleann `resolveProviderHeaderLink()` an `website` statach ón gcatalóg
-  gan athrú — tá leathanach an tsoláthraí comhionann beart ar bheart leis an leagan a
-  bhí ann sula raibh an ghné seo ann. Bíonn an toradh céanna ann nuair nach bhfuil aon
-  taisce ann fós nó nuair nach bhfuil aon atreorú réamhshocraithe ann don soláthraí
-  sonrach sin.
-- Nuair a bhíonn atreorú réamhshocraithe infheidhme, faigheann `ProviderPageHeader`
-  `isReferralLink` agus taispeánann sé an nóta/leid uirlisí discréideach céanna leis an
-  nasc comhpháirtíochta Kimi (agus eochair `providers.kimiPartnerLinkNote` á
-  hathúsáid) — ní bhíonn cóiriú amhairc nua ar leith ann riamh.
+Mura gcáilíonn aon iontráil Radar, úsáideann `resolveProviderHeaderLinks()` `website` na
+catalóige agus `referral` roghnach. Clúdaíonn sé seo Radar díchumasaithe, sioncronú gan
+toiliú, taisce folamh agus soláthraí gan atreorú réamhshocraithe.
+Úsáideann naisc urraíochta oidhreachta URL na catalóige.
 
----
+Déanann `ProviderSchema` bailíochtú ar an réimse roghnach `referral` i dtairisigh na soláthraithe:
 
-## Conas fotha a fhéinóstáil
+- Is é `url` URL atreoraithe HTTPS.
+- Is eochair é `userBenefitKey` i dteachtaireachtaí Chomhéadain an Bhéarla nó `null`.
+- Is é `termsUrl` an URL HTTPS riachtanach do théarmaí an chláir.
 
-Is féidir le forc nó le féinóstálaí ar mian leis smacht iomlán a bheith aige ar an gcatalóg a sheirbhís fotha
-féin a rith gan teagmháil a dhéanamh le cód an chliaint:
+## Conas fotha a óstáil tú féin
 
-1. Freastail críochphointe `GET /v1/catalog/latest` a sheolann corp JSON ar ais a chomhlíonann
+Is féidir le forc nó le hóstálaí féin atá ag iarraidh smacht iomlán ar an gcatalóg a seirbhís fotha féin a rith gan teagmháil a dhéanamh le cód an chliaint:
+
+1. Freastalaigh ar chríochphointe `GET /v1/catalog/latest` a thugann corp JSON ar ais a shásaíonn
    `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — `feed:
-"omniroute-radar"` ar an mbarrleibhéal, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, agus `totals`. Cloígh le `x-omniroute-radar-schema: 2`; ba cheart do fhreastalaí atá
-   comhoiriúnach leis an aistriú iarratais nach bhfuil sé iontu a réamhshocrú chuig déantán v1 arna shíniú ar leithligh.
-2. Sín bearta cruinne an fhreagra le péire eochracha Ed25519 agus seol an síniú base64
-   ar ais i gceanntásc freagartha `x-omniroute-feed-signature`.
-3. Socraigh `RADAR_FEED_URL` chuig an mbun-URL nua agus `RADAR_FEED_PUBKEY` chuig an eochair
-   phoiblí chomhfhreagrach (SPKI base64-DER nó PEM) — féach an
-   [tagairt d’athróga timpeallachta](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Cumasaigh `RADAR_ENABLED` agus glac páirt trí `POST /api/radar/settings`
-   (`{ optIn: true }`).
+"omniroute-radar"` ar an leibhéal barr, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
+   `quirks`, agus `totals`. Cloí le `x-omniroute-radar-schema: 2`; ba cheart do fhreastalaí atá comhoiriúnach leis an aistriú
+   iarratais nach bhfuil aige a chur chuig déantán v1 sínithe ar leith de réir réamhshocraithe.
+2. Sínigh na bearta beachta freagartha le péire eochracha Ed25519 agus tabhair an
+   síniú base64 ar ais i gceanntásc freagartha `x-omniroute-feed-signature`.
+3. Socraigh `RADAR_FEED_URL` chuig an URL bonn nua agus `RADAR_FEED_PUBKEY` chuig an eochair phoiblí chomhfhreagrach (base64-DER SPKI nó PEM) — féach an
+   [tagairt d'athróga timpeallachta](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Agus scáileáin Radar cumasaithe, roghnaigh páirt a ghlacadh trí `POST /api/radar/settings` (`{ optIn: true }`).
 
-Ní theastaíonn aon athruithe eile ar an gcód — aimsíonn `verifyFeedBytes()` an sárú
-go huathoibríoch (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), agus cuirtear comparáid
-leaganacha, bailíochtú scéimre, agus na rialacha cumaisc i bhfeidhm ar an mbealach céanna ar fhotha
-féinóstáilte.
+Níl aon athruithe cód eile riachtanach — aimsíonn `verifyFeedBytes()` an sárú go huathoibríoch
+(`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), agus cuirtear comparáid leaganacha,
+bailíochtú na scéime agus na rialacha cumaisc i bhfeidhm ar an mbealach céanna i gcás fotha
+atá óstáilte agat féin.
 
-Is déantán roghnach ar leith iad naisc atreoraithe (féach [Naisc atreoraithe (creidmheasanna saor in aisce)](#referral-links-free-credits)
-thuas): leanann forc nach bhfreastalaíonn ach `/v1/catalog/latest`
-de bheith ag obair go hiomlán — díghrádaíonn `syncRadarReferrals()` go `{ status: "error" }` nuair a fhaightear `404`
-ó `/v1/referrals/latest` agus fanann an taisce folamh, agus mar sin
-leanann `GET /api/radar/referrals` de `{ fixed: [], campaigns: [], tier: null }`
-a sheoladh ar ais in ionad an chuid eile den leathanach a chur ó fheidhm. Chun naisc atreoraithe a thairiscint freisin, freastail
-`GET /v1/referrals/latest` a chomhlíonann `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) agus sín é leis an bpéire céanna eochracha Ed25519 agus a úsáidtear
-don fhotha catalóige.
+Is déantán ar leith, roghnach iad naisc atreoraithe (féach [Naisc atreoraithe (creidmheasanna saor in aisce)](#referral-links-free-credits)
+thuas): oibríonn forc nach bhfreastalaíonn ach ar `/v1/catalog/latest`
+go hiomlán fós — díghrádaíonn `syncRadarReferrals()` go `{ status: "error" }` ar
+`404` ó `/v1/referrals/latest` agus fanann an taisce folamh go simplí, mar sin
+leanann `GET /api/radar/referrals` de bheith ag tabhairt `{ fixed: [], campaigns: [], tier: null }`
+ar ais in ionad an chuid eile den leathanach a theipeadh. Chun naisc atreoraithe a thairiscint freisin, freastalaigh ar
+`GET /v1/referrals/latest` a shásaíonn `RadarReferralsFeedSchema`
+(`src/lib/radar/referralsFeedSchema.ts`) agus sínigh é leis an bpéire eochracha Ed25519 céanna
+leis an bhfotha catalóige.
 
-Is déantán roghnach eile iad tairiscintí do lucht tacaíochta. Chun iad a fhreastal, cuir
-`GET /v1/offers/latest` i bhfeidhm leis an `RadarOffersFeedSchema` dúnta
-(`src/lib/radar/offersFeedSchema.ts`), éiligh teidlíocht bheo, seol
-`x-omniroute-feed-tier: live` ar ais, agus sín na bearta cruinne leis an eochair chéanna. Má fhágann forc an
-críochphointe seo ar lár, ní athraítear iompar na catalóige ná na n-atreoruithe; teipeann athnuachan na dtairiscintí gan dochar agus
-fanann an taisce áitiúil tairiscintí is déanaí a fíoraíodh ar fáil.
+Úsáideann promóisin an déantán roghnach `GET /v1/promotions/latest`. Freastalaigh ar an gcruth
+a nglacann `parseRadarPromotionsFeed()` leis in `src/lib/radar/promotionsSchema.ts`.
+Socraigh ceanntásc freagartha `x-omniroute-feed-tier` go `live` agus sínigh na bearta beachta
+leis an eochair chéanna.
 
-Tá Intel roghnach ar an mbealach céanna. Is féidir le féinóstálaí `GET /v1/intel/latest` a fhreastal ag úsáid
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), teidlíocht bheo a éileamh,
-`x-omniroute-feed-tier: live` a sheoladh ar ais, agus na bearta cruinne a shíniú leis an eochair chomhroinnte Ed25519. Má fhágtar an
-críochphointe ar lár, ní athraítear an chatalóg, na hatreoruithe ná na tairiscintí; caomhnaíonn athnuachan Intel aon mhacasamhail áitiúil is déanaí a fíoraíodh.
+Tá Intel roghnach ar an mbealach céanna. Is féidir le hóstálaí féin freastal ar `GET /v1/intel/latest` ag úsáid
+`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) agus na bearta beachta a shíniú leis
+an eochair Ed25519 chomhroinnte. Glanann `404` ón gcríochphointe seo taisce áitiúil Intel.
 
 ---
 

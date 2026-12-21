@@ -4,9 +4,7 @@
 
 ---
 
-**სტატუსი:** შეთავაზება (ელოდება @diegosouzapw-ის მიმოხილვას)
-**თარიღი:** 2026-06-20
-**ბმულები:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**სტატუსი:** წინადადება (ველოდები @diegosouzapw განხილვას)** თარიღი:** 2026-06-20** შენიშვნები:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## მოკლედ
 

@@ -97,70 +97,69 @@
 
 ---
 
-## 파트 3 — 품질 체크포인트 전체 카탈로그(이식 가능)
+## 제3부 — 품질 체크포인트 전체 카탈로그(휴대용)
 
-아래 12개 범주는 재사용 가능한 형태의 "품질 시스템"입니다. 각 범주에는
-**목표**(보호할 대상), **사용 도구**, 그리고 모든 스택에서 재현할 수 있는 **도구 독립적 대안**이 나열되어 있습니다.
+아래 12개 카테고리는 재사용 가능한 형태의 "품질 시스템"입니다. 각각은 다음을 나열합니다.** 목적** (무엇을 보호해야 하는가)** 우리가 사용하는 도구** 그리고** 도구에 구애받지 않는 동등물** 모든 스택에 복제합니다.
 
-### 1. 스타일 및 서식(결정적, 신속)
+### 1. 스타일 및 형식 지정(결정적, 빠름)
 
-- **OmniRoute:** lint-staged를 통한 Prettier + ESLint(pre-commit), 2칸 들여쓰기/큰따옴표/100열.
-- **일반:** 자동 수정 가능한 포매터 하나 + 린터 하나를 staged 파일에 대해 pre-commit에서 실행.
+- **OmniRoute:** lint-staged(사전 커밋)를 통한 Prettier + ESLint 2-spaces/double-quotes/100col.
+- **일반적인:** 하나의 자동 수정 가능 포맷터 + 하나의 linter, 준비된 파일에서 사전 커밋으로 실행됩니다.
 
-### 2. 타입
+### 2. 종류
 
-- **OmniRoute:** `typecheck:core`(차단) + `typecheck:noimplicit:core`(권고) + `type-coverage` 래칫 92.17% + 파일별 any 예산.
-- **일반:** CI에서 엄격한 타입 검사 + 래칫 방식의 타입 커버리지 지표 + 파일별 `any`/탈출구 예산.
+- **OmniRoute:** `typecheck:core` (차단) + `typecheck:noimplicit:core` (권고) + `type-coverage` 래칫 92.17% + 파일당 모든 예산.
+- **일반적인:** CI + 의 엄격한 유형 검사는 유형 적용 범위 메트릭 + 파일별 `any`/escape-hatch 예산입니다.
 
 ### 3. 테스트(강도)
 
-- **OmniRoute:** 서로 겹치지 않는 러너 2개(Node 네이티브 + vitest), 샤드 8개, 전역 커버리지 60/60/60/60 + 래칫 약 76% + **핵심 모듈을 위한 모듈별 하한 8개** + 야간 속성 기반 테스트 + 야간 **변이 테스트**.
-- **일반:** 테스트 러너 + **절대적** 커버리지 하한(제로 방지) + 커버리지 **래칫**(회귀 방지) + **고위험 코드의 모듈별 하한**(굿하트의 법칙 방지) + 순수 로직에 대한 속성 기반 테스트 + 테스트 품질의 실질적인 척도로서 야간 **변이 테스트**.
+- **OmniRoute:** 겹치지 않는 러너 2개(노드 네이티브 + vitest), 유닛 샤드 16개, 글로벌 적용 범위 60/60/60/60 + 래칫 ~ 76% +** 중요한 모듈을 위한 모듈당 8층** + 야간 속성 테스트 +** 돌연변이 테스트** 밤마다.
+- **일반적인:** 테스트 러너 +** 순수한** 커버리지 플로어(안티제로) + 커버리지** 래칫 휠 장치** (회귀 방지) +** 고위험 코드에 대한 모듈별 층** (anti-Goodhart) 순수 논리 + 를 위한 + 속성 기반** 돌연변이 테스트** 테스트 품질의 실제 척도로 야간에 사용됩니다.
 
-### 4. 테스트 정책(편법 방지)
+### 4. 테스트 정책(게임 방지)
 
-- **OmniRoute:** `pr-test-policy`(프로덕션 코드에 테스트 요구), `check-test-masking`(약화된 어서션 차단), `pr-evidence`(성공 주장에 증거 블록 요구), `test-discovery`(모든 테스트가 러너에 의해 수집되도록 보장).
-- **일반:** "새 코드 ⇒ 새 테스트" 게이트 + 제거된 어서션/항진식 탐지기 + 증거 요구사항(TDD 또는 현행 테스트) + glob 외부에 고립된 테스트가 없도록 보장.
+- **OmniRoute:** `pr-test-policy` (프로덕션 코드에는 테스트가 필요함), `check-test-masking` (약화된 어설션 차단), `pr-evidence` (성공 주장에는 증거 블록이 필요함), `test-discovery` (실행자가 수집한 모든 테스트).
+- **일반적인:** "새 코드 ⇒ 새 테스트" 게이트 + assert-removed/tautology 감지기 + 증거 요구 사항(TDD 또는 살아있는 테스트) + 글로브 외부에서 고아가 된 테스트가 없음을 보장합니다.
 
-### 5. 복잡도 및 코드 건전성(래칫)
+### 5. 복잡성 및 코드 상태(래칫)
 
-- **OmniRoute:** ESLint 경고(3769↓), jscpd 중복(5.72%↓), 순환 복잡도+최대 줄 수 복잡도(1800↓), sonarjs 인지 복잡도(753↓), knip 미사용 코드/미사용 export(339↓), 파일별 파일 크기(동결, 축소만 허용), 순환 의존성(커스텀 Tarjan, 차단).
-- **일반:** 모든 건전성 지표(경고, 중복, 순환 **및** 인지 복잡도, 미사용 코드, 파일 크기, import 순환)에 래칫 적용. 방향은 항상 "악화 금지".
+- **OmniRoute:** ESLint-warnings(3769 ↓), jscpd 복제(5.72%↓), 순환적 + max-lines 복잡성(1800 ↓), 인지 복잡성 sonarjs(753 ↓), dead-code/unused-exports knip(339 ↓), 파일별 파일 크기(동결, 축소 전용), Circular-deps(사용자 정의 Tarjan, 차단).
+- **일반적인:** 모든 건강 지표(경고, 중복, 순환적** 그리고** 인지 복잡성, 데드 코드, 파일 크기, 가져오기 주기). 방향은 항상 "퇴보하지 마세요"입니다.
 
-### 6. 정적 보안(SAST + 비밀 정보)
+### 6. 정적 보안(SAST + 비밀)
 
-- **OmniRoute:** CodeQL(알림 래칫 = 0), gitleaks(`[extend] useDefault=true` — 매우 중요!), SonarQube, 커스텀 보안 규칙(public-creds, error-helper, route-guard-membership, route-validation).
-- **일반:** 알림 래칫을 적용한 SAST(CodeQL/Sonar/semgrep) + **상속된 기본 규칙 세트**를 사용하는 비밀 정보 스캐너(기본값을 재정의하는 커스텀 설정은 사각지대를 만듦) + 프로젝트별 Hard Rule 보안 게이트.
+- **OmniRoute:** CodeQL (래칫 경고 = 0), gitleaks (`[extend] useDefault=true` — 중요!), SonarQube, 사용자 정의 보안 규칙 (공개 creds, 오류 도우미, 경로 가드 멤버쉽, 경로 유효성 검사).
+- **일반적인:** 경고 래칫이 있는 SAST (CodeQL/Sonar/semgrep) + 비밀 스캐너가 있는** 상속된 기본 규칙 세트** (기본 = blind를 재정의하는 사용자 정의 구성) + 프로젝트별 엄격한 규칙 보안 게이트.
 
-### 7. 공급망(의존성)
+### 7. 공급망(종속성)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot(SCA), license-checker(SPDX 허용 목록), lockfile-lint(HTTPS+sha512+registry), `check-deps` 안티 슬롭스쿼팅(허용 목록 + 사용 기간 ≥72시간).
-- **일반:** 다중 소스 SCA + 라이선스 허용 목록 + lockfile 무결성 검사 + 사용 기간/타이포스쿼팅 검사를 포함한 의존성 허용 목록 + 그룹화된 업데이트 봇.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + 종속 로봇(SCA), 라이센스 검사기(SPDX 허용 목록), lockfile-lint(HTTPS+ sha512 + 레지스트리), `check-deps` 슬롭스쿼팅 방지(허용 목록 + age ≥ 72h).
+- **일반적인:** 다중 소스 SCA + 라이센스 허용 목록 + 잠금 파일 무결성 검사 + 종속성 허용 목록( age/typosquatting 확인 포함) + 그룹화된 업데이트 봇.
 
 ### 8. 공급망(빌드 및 릴리스)
 
-- **OmniRoute:** SBOM(CycloneDX + syft), SLSA 출처 증명(`--provenance`), OpenSSF Scorecard(매주), 워크플로 강화(zizmor: artipacked→`persist-credentials:false`, 캐시 포이즈닝, 토큰 권한).
-- **일반:** 게시 시 SBOM 생성 + 서명된 출처 증명(SLSA L2+) + 예약 실행되는 Scorecard + 모든 워크플로 강화(최소 권한 토큰, 푸시하지 않는 checkout에서는 자격 증명 유지 금지, action을 SHA로 고정).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA 출처(`--provenance`), OpenSSF 스코어카드(주간), 워크플로 강화(zizmor: artipacked → `persist-credentials:false`, 캐시 중독, 토큰 권한).
+- **일반적인:** 게시 시 SBOM 생성 + 서명된 출처(SLSA L2 +) + 예정된 스코어카드 + 모든 작업 흐름을 강화합니다(최소 권한 토큰, 비푸셔 체크아웃 시 지속 자격 증명 없음, SHA 에 의해 고정된 작업).
 
 ### 9. 계약 및 API
 
-- **OmniRoute:** oasdiff(파괴적 OpenAPI 변경), schemathesis(야간 계약 퍼징), openapi-coverage(문서화된 route 비율, 래칫 38.3%), openapi-security-tiers(spec 대 route-guard).
-- **일반:** 파괴적 변경 계약 diff(oasdiff/buf) + spec에 대한 속성 기반 퍼징(schemathesis) + 래칫 방식의 문서화 커버리지 + spec↔코드 일관성.
+- **OmniRoute:** oasdiff( OpenAPI 브레이킹 체인지), 스키마(야간 계약 퍼즈), openapi-coverage(문서화된 경로 %, 래칫 38.3%), openapi-security-tiers(사양 대 Route-guard).
+- **일반적인:** 주요 변경 계약 차이(oasdiff/buf) 사양에 대한 + 속성 기반 퍼지(도식) + 래칫 문서 적용 범위 + 사양 ↔ 코드 일관성.
 
-### 10. 문서 및 i18n(부패 방지)
+### 10. Docs & i18n (부패방지)
 
-- **OmniRoute:** docs-sync(미러링된 버전), docs-counts-sync(문서와 코드 간 수치), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage(`--threshold=65` + 래칫 80.1%).
-- **일반:** 문서와 코드 간 버전/개수/환경 변수 동기화(신뢰가 아닌 게이트) + 내부 링크 검증 + 래칫 방식의 i18n 커버리지.
+- **OmniRoute:** docs-sync(미러 버전), docs-counts-sync(문서와 코드의 숫자), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + 래칫 80.1%).
+- **일반적인:** 문서와 코드 사이에서 versions/counts/env-vars 동기화합니다(신뢰가 아닌 게이트). + 내부 링크를 검증합니다. + i18n 적용 범위를 확대했습니다.
 
-### 11. 환각 방지/일관성(드문 범주)
+### 11. 환각 방지/일관성(희귀 카테고리)
 
-- **OmniRoute:** known-symbols(문자열 디스패치 ⇒ 현행 심볼), provider-consistency, fetch-targets(클라이언트 fetch ⇒ 실제 route), docs-symbols, db-rules(Hard Rules #2/#5), migration-numbering.
-- **일반:** 모든 "중복된 진실의 원천"(레지스트리, 문자열 디스패치, 계층 간 참조)에 대해 양쪽이 일치함을 입증하는 게이트 적용. 타입 검사/테스트가 잡지 못하는 부패를 탐지.
+- **OmniRoute:** 알려진 기호(문자열 디스패치 ⇒ 살아있는 기호), 공급자 일관성, fetch-targets(클라이언트가 ⇒ 실제 경로를 가져옴), docs-symbols, db-rules(하드 규칙 #2/#5), 마이그레이션 번호 매기기.
+- **일반적인:** 모든 "중복된 진실 소스"(레지스트리, 문자열 디스패치, 레이어 간 참조)에 대해 양쪽이 일치함을 증명하는 게이트입니다. typecheck/test 하지 않는 부패를 잡아냅니다.
 
-### 12. 복원력 및 도메인(제품별)
+### 12. 탄력성 및 도메인(제품별)
 
-- **OmniRoute:** chaos(장애 주입), heap-growth(누수), k6(소크), promptfoo+garak(LLM 레드팀 OWASP LLM Top 10), 복원력 법칙 3가지(circuit-breaker/cooldown/lockout).
-- **일반:** **여러분의** 도메인에 존재하는 장애 모드를 식별하고 각각에 대한 게이트를 마련합니다(야간 실행이어도 무방). AI 앱의 경우: 인젝션 레드팀. 분산 시스템의 경우: chaos + 누수 + 소크.
+- **OmniRoute:** 카오스(fault-injection), 힙 성장(leak), k6(soak), 프롬프트foo + garak(LLM 레드팀 OWASP LLM Top 10), 3가지 탄력성 법칙(circuit-breaker/cooldown/lockout).
+- **일반적인:** 실패 모드를 식별합니다.** 당신의** 도메인이 있고 각각에 대해 게이트(야간이라도)가 있습니다. AI 앱의 경우: 주입 레드팀. 분산 시스템의 경우: 혼돈 + 누출 + 담그기.
 
 ---
 

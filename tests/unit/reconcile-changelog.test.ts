@@ -276,6 +276,23 @@ test("rankAuthors: consolidates display-name drift by PR login, excludes bots", 
   assert.equal("dependabot[bot]" in counts, false);
 });
 
+test("rankAuthors: credits the maintainer and GitHub commit authors under their own login", () => {
+  const rows = [
+    { authorName: "Diego Rodrigues de Sa e Souza", prAuthor: "alice" },
+    { authorName: "diegosouzapw", prAuthor: "alice" },
+    { authorName: "local alias", authorEmail: "diegosouzapw@example.com", prAuthor: "alice" },
+    { authorName: "Alice C", authorEmail: "123+alice@users.noreply.github.com", prAuthor: null },
+    { authorName: "Alice", authorEmail: "alice@users.noreply.github.com", prAuthor: "bob" },
+    { authorName: "Alice C", authorEmail: "alice@example.com", prAuthor: "alice" },
+  ];
+  const { top, counts } = rankAuthors(rows);
+  assert.deepEqual(counts, { diegosouzapw: 3, alice: 3 });
+  assert.deepEqual(top, [
+    ["Alice C (@alice)", 3],
+    ["diegosouzapw", 3],
+  ]);
+});
+
 // merge-ff (omni-queue) keeps every contributor commit; a squash leaves one per PR.
 const queueRow = (pr: number, authorName: string, prAuthor: string) => ({
   authorName,
@@ -297,6 +314,31 @@ test("rankAuthors: a PR landed by omni-queue counts once, however many commits i
   assert.deepEqual(top[0], ["Bob (@bob)", 3], "three squash commits");
   assert.deepEqual(top[1], ["Alice (@alice)", 2], "two queue PRs, four commits");
   assert.equal(counts.alice, 2);
+});
+
+test("rankAuthors: a maintainer commit in a contributor's queue PR retains its own credit", () => {
+  const rows = [
+    queueRow(34, "Alice", "alice"),
+    queueRow(34, "Diego Rodrigues de Sa e Souza", "alice"),
+    queueRow(34, "Alice", "alice"),
+  ];
+  assert.deepEqual(rankAuthors(rows).counts, { alice: 1, diegosouzapw: 1 });
+});
+
+test("rankAuthors: a PR landed by merge commit counts once for each author", () => {
+  const merge = { pr: 34, author: "alice" };
+  const rows = [
+    { authorName: "Alice", prAuthor: "alice", merge },
+    { authorName: "Alice", prAuthor: "alice", merge },
+    { authorName: "Bob", authorEmail: "42+bob@users.noreply.github.com", prAuthor: "alice", merge },
+    { authorName: "Bob", authorEmail: "bob@users.noreply.github.com", prAuthor: "alice", merge },
+    queueRow(35, "Alice", "alice"),
+    { authorName: "Alice", prAuthor: "alice" },
+  ];
+  assert.deepEqual(rankAuthors(rows).top, [
+    ["Alice (@alice)", 3],
+    ["Bob (@bob)", 1],
+  ]);
 });
 
 test("renderSection: commits in the cycle count a queue PR once and name the queue PRs", () => {
@@ -329,7 +371,10 @@ test("renderSection: commits in the cycle count a queue PR once and name the que
     /\| 📝 Commits in the cycle \(a PR landed by omni-queue counts once\) \| \*\*3\*\* \|/
   );
   assert.match(out, /\| 🚦 Pull requests landed by omni-queue \| \*\*1\*\* \|/);
-  assert.match(out, /A PR landed by omni-queue counts as one commit\./);
+  assert.match(
+    out,
+    /A PR landed by merge \(omni-queue or merge commit\) counts as one commit per author\./
+  );
 });
 
 test("reconcile: folds fragments under the version section, credits by fragment origin, drops shipped twins, generates the rest", () => {
@@ -724,6 +769,22 @@ test("reconcile: a collapsed queue PR is bot or human by its PR author, not its 
   const { section: s2, report: r2 } = mergeFfSection({ rows: rows2, prs: [] });
   assert.match(s2, /- \*\*deps:\*\* 1 Dependabot bumps — bump x \(\[#35\]/);
   assert.equal(r2.depsRolled, 1);
+});
+
+test("reconcile: only Dependabot is rolled up and direct commits never get a null PR link", () => {
+  const rows = [
+    mergeFfRow("aaaaaaaaa1", "2026-11-01", "docs: refresh translations", {
+      authorName: "github-actions[bot]",
+    }),
+    mergeFfRow("bbbbbbbbb2", "2026-11-02", "deps: bump x", { authorName: "dependabot[bot]" }),
+  ];
+  const { section, report } = mergeFfSection({ rows, prs: [] });
+  assert.ok(section.includes("- **docs:** refresh translations (direct commit `aaaaaaaaa1`)"));
+  assert.ok(
+    section.includes("- **deps:** 1 Dependabot bumps — bump x (direct commit `bbbbbbbbb2`)")
+  );
+  assert.doesNotMatch(section, /#null|pull\/null/);
+  assert.equal(report.depsRolled, 1);
 });
 
 test("reconcile: a queue fragment without gh metadata keeps the queue PR link and author", () => {

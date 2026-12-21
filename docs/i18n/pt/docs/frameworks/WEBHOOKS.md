@@ -4,19 +4,15 @@
 
 ---
 
-> **Fonte fidedigna:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Última atualização:** 2026-06-28 — v3.8.40
+> **Fonte da verdade:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-O OmniRoute pode acionar webhooks HTTP em eventos da plataforma. Utilize-os para integrar com o
-Slack, PagerDuty, Datadog, serviços internos de alerta ou qualquer recetor HTTP.
+OmniRoute pode disparar webhooks HTTP em eventos de plataforma. Utilize-os para integração com Slack, PagerDuty, Datadog, serviços de alerta interno ou qualquer receptor HTTP.
 
-O dispatcher assina cada entrega com HMAC-SHA256, efetua novas tentativas em caso de
-falhas transitórias, monitoriza o estado das entregas por webhook e desativa automaticamente os endpoints que
-continuam a falhar.
+O transitário assina cada entrega com HMAC-SHA256, tenta novamente em caso de falhas transitórias, acompanha a integridade da entrega por webhook e desativa automaticamente os endpoints que continuam a falhar.
 
 ## Eventos Suportados
 
-O tipo `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, consumido por `src/lib/webhookDispatcher.ts`) modela actualmente oito eventos:
+O tipo `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) define os eventos suportados:
 
 | Evento                    | Incendeia quando                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ O tipo `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, consumido por `s
 | `proxy.pool.exhausted`    | Cada membro de um âmbito de pool de proxy é reservado                                                                     |
 | `provider.reset_redeemed` | A aplicação automática de redefinições bancárias resgatou um crédito de reposição ou a reposição da sessão semanal Claude |
 | `provider.exhausted`      | Cada conta de um prestador está a arrefecer (no máximo uma vez por prestador a cada 10 minutos)                           |
+| `token.refresh_failed`    | Uma atualização de token OAuth falha para uma ligação de fornecedor (requer assinatura explícita)                         |
 | `test.ping`               | Evento sintético utilizado pelo endpoint de teste                                                                         |
 
-As assinaturas aceitam o literal `"*"` para receber todos os eventos. Os nomes de eventos desconhecidos em `events` são ignorados no momento do despacho.
+As assinaturas aceitam `"*"` para eventos padrão. Adicione `"token.refresh_failed"` explicitamente para receber alertas de atualização OAuth, incluindo ao subscrever o `"*"`. Os alertas de atualização transportam o fornecedor, a ligação ID e a classificação `refresh_failed` fixa. As credenciais e os detalhes de erro upstream são excluídos.
 
 > Nota: o despachante API está ligado, mas os locais de chamada de produção para alguns dos eventos não `test.ping` ainda estão a chegar. Verifique `grep dispatchEvent` para ver quais os caminhos que invocam atualmente o despachante na sua versão.
 
 ## Arquitetura
 
 ```
-Chamador (handler, serviço, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtrar por webhook.events
-    -> para cada correspondência (em paralelo):
-       deliverWebhook(url, payload, secret)
-         criar payload { event, timestamp, data }
-         assinar o corpo com HMAC-SHA256 (se existir um segredo)
-         POST com timeout de 10 s
-         repetir até 3 vezes em caso de erro 5xx / erro de rede
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-O envio é efetuado sem aguardar o resultado para o chamador: `Promise.allSettled` ignora
-os erros individuais de cada webhook, pelo que um recetor com problemas não pode bloquear os restantes.
+O trabalhador inicia com o servidor Node.js e retoma as entregas pendentes após o reinício. Cada entrega na fila transporta o mesmo `X-Webhook-Id` em todas as tentativas. Uma reinicialização após o recetor aceitar o pedido e antes de SQLite registar o resultado pode causar uma duplicata. Os receptores podem usar o ID para desduplicar.
 
 ## Assinatura HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Verifique sempre utilizando o corpo **em bruto** do pedido, antes de qualquer análise do JSON.
 
-## Política de Repetição e Falhas
+## Política de novas tentativas e falhas
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+As entregas em fila utilizam a seguinte política:
 
 - Tempo limite de 10 segundos por tentativa (`AbortController`).
-- Uma resposta HTTP 2xx é considerada um sucesso.
-- Uma resposta HTTP 3xx/4xx é considerada um estado final não repetível — registada como entregue
-  com `success = res.ok`.
-- Respostas HTTP 5xx e erros de rede são repetidos com espera exponencial:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Após `maxRetries`, a entrega é registada como falhada.
-- Cada entrega atualiza `last_triggered_at`, `last_status` e repõe a zero
-  ou incrementa `failure_count`.
-- O despachante chama `disableWebhooksWithHighFailures(10)` após cada distribuição,
-  pelo que qualquer webhook com `failure_count >= 10` é automaticamente desativado.
+- HTTP 2xx conta como sucesso.
+- HTTP 4xx e os destinos bloqueados falham sem tentar novamente. Os redireccionamentos são verificados pelo guarda URL de saída em cada salto.
+- Os erros HTTP 5xx e de rede são repetidos com espera exponencial: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Após quatro tentativas, a entrega é registada como falhada.
+- Cada entrega atualiza `last_triggered_at`, `last_status` e reinicia ou incrementa `failure_count`.
+- Um webhook com `failure_count >= 10` é automaticamente desativado.
 
-## Base de Dados
+## Banco de dados
 
 Tabela `webhooks` (migração `011_webhooks.sql`):
 
-| Coluna              | Tipo    | Notas                                                      |
-| ------------------- | ------- | ---------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                       |
-| `url`               | TEXT    | URL de destino                                             |
-| `events`            | TEXT    | Matriz JSON; predefinição `["*"]`                          |
-| `secret`            | TEXT    | Segredo HMAC (gerado automaticamente se não for fornecido) |
-| `enabled`           | INT     | 0/1; predefinição 1                                        |
-| `description`       | TEXT    | Etiqueta descritiva opcional                               |
-| `created_at`        | TEXT    | `datetime('now')`                                          |
-| `last_triggered_at` | TEXT    | Atualizado em cada tentativa de entrega                    |
-| `last_status`       | INT     | Estado HTTP da última tentativa (0 = rede)                 |
-| `failure_count`     | INT     | Reposto a 0 em caso de sucesso, +1 em caso de falha        |
+| Coluna              | Tipo    | Notas                                                     |
+| ------------------- | ------- | --------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                      |
+| `url`               | TEXT    | Destino URL                                               |
+| `events`            | TEXT    | matriz JSON ; `["*"]` padrão                              |
+| `secret`            | TEXT    | HMAC secret (gerado automaticamente se não for fornecido) |
+| `enabled`           | INT     | 0/1; o padrão é 1                                         |
+| `description`       | TEXT    | Etiqueta humana opcional                                  |
+| `created_at`        | TEXT    | `datetime('now')`                                         |
+| `last_triggered_at` | TEXT    | Atualizado em cada tentativa de entrega                   |
+| `last_status`       | INT     | estado HTTP da última tentativa (rede 0 = )               |
+| `failure_count`     | INT     | Repõe a 0 em caso de sucesso, + 1 em caso de falha        |
 
-O histórico de entregas é mantido na tabela dedicada `webhook_deliveries`
-(migração `069_webhook_deliveries.sql`, escrito através de
-`src/lib/db/webhookDeliveries.ts::insertDelivery` em cada tentativa), além
-dos contadores agregados na linha de `webhooks`. Os metadados de tipo (Slack / Discord /
-Telegram / transformadores de payload personalizados) foram adicionados por `070_webhooks_kind_metadata.sql`.
+O histórico de entregas é persistido na tabela `webhook_deliveries` dedicada (migração `069_webhook_deliveries.sql`) quando uma entrega atinge um resultado final, para além dos contadores agregados na linha `webhooks`. A tabela `webhook_delivery_queue` armazena as cargas pendentes, as contagens de tentativas e os agendamentos de novas tentativas até à conclusão. Os metadados de tipo (Slack / Discord / Telegram / transformadores de carga útil personalizados) foram adicionados por `070_webhooks_kind_metadata.sql`.
 
 ## API REST
 

@@ -4,9 +4,7 @@
 
 ---
 
-يوثّق هذا المستند قرار التنفيذ الخاص بـ
-[المشكلة رقم #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). تُمثَّل المنتجات العامة
-بأربع عائلات من المزوّدين. المنطقة هي بيانات اتصال وليست منتجًا منفصلًا.
+تسجل هذه الوثيقة قرار التنفيذ [للإصدار #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). يتم تمثيل المنتجات العامة كأربع عائلات مقدمة. المنطقة هي بيانات اتصال، وليست منتجًا منفصلاً.
 
 ## القرار
 
@@ -26,17 +24,16 @@
 الحسابات عبر واجهات منتجات مختلفة. تستخدم منتجات Alibaba وQwen Cloud Token Plan عائلات مختلفة
 من نقاط النهاية، ولذلك تظل المنتجات الأربعة معرّفات منفصلة للمزوّدين.
 
-## مصفوفة نقاط النهاية
+## مصفوفة نقطة النهاية
 
-| عائلة المزوّد           | `global-sg`                                                              | `china-beijing`                                                      | تنسيق النقل |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| عائلة المزود            | `global-sg`                                                              | `china-beijing`                                                      | تنسيق الأسلاك |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic     |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI        |
 
-يجب أن ينتمي مفتاح API ونقطة النهاية إلى المنتج والمنطقة نفسيهما. يؤدي تحديد منطقة إلى تغيير
-نقطة النهاية المضبوطة مسبقًا التي يستخدمها التحقق والطلبات العادية.
+يجب أن ينتمي مفتاح API ونقطة النهاية إلى نفس المنتج والمنطقة. يؤدي تحديد منطقة إلى تغيير نقطة النهاية المحددة مسبقًا المستخدمة في التحقق من الصحة والطلبات العادية.
 
 ## عقد الاتصال
 

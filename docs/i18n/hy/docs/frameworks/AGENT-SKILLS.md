@@ -4,21 +4,20 @@
 
 ---
 
-> **Ճշմարտության աղբյուր՝** `src/lib/agentSkills/` (կատալոգ, գեներատոր, վերլուծիչներ) + `skills/` գրացուցակ (SKILL.md ֆայլեր)
-> **Վերջին թարմացումը՝** 2026-08-02 — v3.8.50
+> **Ճշմարտության աղբյուրը.** `src/lib/agentSkills/` (կատալոգ, գեներատոր, վերլուծիչներ) + `skills/` գրացուցակ (SKILL.md ֆայլեր)
 
-Agent Skills-ը կառուցվածքավորված SKILL.md ֆայլեր են, որոնք արտաքին գործակալներին, MCP հաճախորդներին և A2A նվագավարներին սովորեցնում են օգտագործել OmniRoute-ի REST API-ն ու CLI-ն։ Ի տարբերություն [Omni Skills](./SKILLS.md)-ի (որոնք OmniRoute-ի ներսում կատարվող LLM գործիքների սահմանումներ են), Agent Skills-ը _փաստաթղթերի կատալոգ_ է՝ ստատիկ markdown, որը կարելի է անմիջապես տրամադրել գործակալի համատեքստին։
+Agent Skills-ը կառուցվածքային SKILL.md ֆայլեր են, որոնք սովորեցնում են արտաքին գործակալներին, MCP հաճախորդներին և A2A նվագարկիչներին, թե ինչպես օգտագործել OmniRoute ի REST API և CLI: Ի տարբերություն [Omni Skills-ի](./SKILLS.md) (որոնք LLM գործիքի սահմանումներ են, որոնք կատարվում են OmniRoute ներսում), Agent Skills-ը _documentation catalog_ — ստատիկ նշում է, որը կարող է ուղղակիորեն սնվել գործակալի համատեքստում:
 
 ---
 
-## Ընդհանուր նկարագրություն
+## Ընդհանուր ակնարկ
 
-Կատալոգը պարունակում է **45 Agent Skills** (23 REST API + 21 CLI + 1 կազմաձևման աշխատանքային հոսք)։ Յուրաքանչյուր skill ունի՝
+Կատալոգը պարունակում է** 45 Գործակալի հմտություններ** (23 REST API + 21 CLI + 1 կազմաձևման աշխատանքային հոսք): Յուրաքանչյուր հմտություն ունի.
 
-- **Կանոնական ID** (`omni-auth`, `cli-serve` և այլն)
-- **SKILL.md** ֆայլ՝ `skills/{id}/SKILL.md`-ում, YAML frontmatter-ով (`name`, `description`) + բովանդակությամբ հարուստ markdown մարմին
-- OpenAPI սպեցիֆիկացիայից և CLI ռեեստրից ստացված **REST վերջնակետեր** (API skills) կամ **CLI ենթահրամաններ** (CLI skills)
-- Ուղիղ ներբեռնման համար նախատեսված **GitHub raw URL**՝ `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- Ա** կանոնական ID** (`omni-auth`, `cli-serve` և այլն)
+- Ա**SKILL.md** ֆայլ `skills/{id}/SKILL.md` ում YAML frontmatter-ով (`name`, `description`) + հարուստ նիշերի բովանդակությամբ
+- **REST վերջնակետեր** (API հմտություններ) կամ**CLI ենթահրամաններ** (CLI skills) ստացված OpenAPI spec և CLI ռեեստրից
+- Ա**GitHub հում URL** կենդանի բեռնման համար՝ `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A-ի `list-capabilities` հմտությունը վերադարձնում է 45
 
 ---
 
-## Ինչպես են արտաքին գործակալներն օգտագործում հմտությունները
+## Ինչպես են արտաքին գործակալները սպառում հմտությունները
 
-### 1. Հայտնաբերում REST-ի միջոցով
+### 1. Բացահայտում REST միջոցով
 
 ```bash
-# Ստանալ ամբողջական կատալոգը
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Ստանալ SKILL.md-ը՝ համատեքստի ներարկման համար
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Հայտնաբերում MCP-ի միջոցով
+### 2. Բացահայտում MCP միջոցով
 
 ```typescript
-// Claude Desktop / Cursor MCP հաճախորդում՝
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill-ների զանգված՝ յուրաքանչյուրի համար rawUrl-ով
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Հայտնաբերում A2A-ի միջոցով
+### 3. Բացահայտում A2A միջոցով
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table-ը markdown աղյուսակ է՝ բոլոր 45 հմտությունների ID-ներով և rawUrl սյունակներով
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Անմիջապես GitHub-ից չմշակված բովանդակության ստացում (սերվեր չի պահանջվում)
+### 4. Ուղղակի GitHub հումքի բեռնում (սերվեր չի պահանջվում)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## Ծածկույթի API
+## Ծածկույթ API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

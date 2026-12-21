@@ -4,15 +4,9 @@
 
 ---
 
-> **Статус:** Прийнято · **Контекст:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Контракт:** `domain/routing/routerBackends.ts`
-> (типізований реєстр — код додається в [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Статус:** прийнято ·** контекст:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Договір:** `domain/routing/routerBackends.ts` (введений код — реєстру містить [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Цей ADR чітко визначає, як `ts` (нативний), `bifrost`, `cliproxy`, `9router` і
-VibeProxy-сумісні рушії співвідносяться між собою, щоб учасники розробки припинили
-плутати дві архітектурно відмінні речі. Він документує типізований
-реєстр, запроваджений у межах роботи над реєстром бекендів маршрутизатора, як єдине джерело
-істини для цієї моделі.
+Цей ADR визначає, як `ts` (нативний), `bifrost`, `cliproxy`, `9router` та VibeProxy-сумісні двигуни пов’язані один з одним, тому учасники перестають плутати дві речі, які є архітектурно різними. Він документує типізований реєстр, введений роботою реєстру маршрутизатора-сервера, як єдине джерело істини для цієї моделі.
 
 ## Ключова відмінність — дві ортогональні осі
 
@@ -36,96 +30,60 @@ VibeProxy-сумісні рушії співвідносяться між соб
 ретранслятора. `bifrost` — навпаки: це бекенд диспетчеризації ретранслятора, який (історично)
 був лише `external`.
 
-## Реєстр — єдине джерело істини
+## Єдине джерело правди в реєстрі —
 
-Контракт `domain/routing/routerBackends.ts` (код додається в
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) оголошує кожен рушій один раз, разом із його
-життєвим циклом, можливостями, ідентифікатором сервісу, стандартним портом, конфігурацією
-перевірки працездатності та підтримкою телеметрії. Споживачі знаходять рушії через `getRouterBackend(id)`,
-`listRouterBackends()` і `listRouterBackendsByCapability(cap)` замість
-створення спеціальних умов для кожного сайдкара.
+Контракт `domain/routing/routerBackends.ts` (код містить [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) один раз оголошує кожен механізм із його життєвим циклом, можливостями, ідентифікатором служби, портом за замовчуванням, конфігурацією працездатності та підтримкою телеметрії. Споживачі шукають двигуни за допомогою `getRouterBackend(id)`, `listRouterBackends()` і `listRouterBackendsByCapability(cap)` замість спеціального кожуха кожної коляски.
 
-| Бекенд      | Життєвий цикл | Сервіс (вісь A) | Бекенд ретранслятора (вісь B) | Перевірка працездатності | Стандартний порт |
-| ----------- | ------------- | --------------- | ----------------------------- | ------------------------ | ---------------- |
-| `ts`        | `in-process`  | —               | `ts` (нативний)               | —                        | —                |
-| `bifrost`   | `external`¹   | —¹              | `bifrost` / `auto`            | `/health`                | —                |
-| `cliproxy`  | `supervised`  | `cliproxy`      | — (провайдер)                 | `/v1/models`             | 8317             |
-| `9router`   | `supervised`  | `9router`       | — (провайдер)                 | `/api/health`            | 20130            |
-| `vibeproxy` | `external`    | —               | — (адаптер провайдера)        | `/v1/models`             | —                |
+| Backend     | Життєвий цикл | Сервіс (вісь A) | Сервер реле (вісь B)   | Здоров'я      | Порт за замовчуванням |
+| ----------- | ------------- | --------------- | ---------------------- | ------------- | --------------------- |
+| `ts`        | `in-process`  | —               | `ts` (рідний)          | —             | —                     |
+| `bifrost`   | `external`¹   | —¹              | `bifrost` / `auto`     | `/health`     | —                     |
+| `cliproxy`  | `supervised`  | `cliproxy`      | — (постачальник)       | `/v1/models`  | 8317                  |
+| `9router`   | `supervised`  | `9router`       | — (постачальник)       | `/api/health` | 20130                 |
+| `vibeproxy` | `external`    | —               | — (адаптер провайдера) | `/v1/models`  | —                     |
 
-¹ Переведення Bifrost у статус вбудованого сервісу `supervised` (який можна встановлювати/запускати
-з `/api/services/bifrost/`) відстежується в
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); доки його не об’єднано,
-Bifrost доступний лише як `external` (винятково через `BIFROST_BASE_URL`).
+¹ Перехід Bifrost до вбудованої служби `supervised` (installable/startable від `/api/services/bifrost/`) відстежується в [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; поки він не об’єднається, Bifrost є `external` -only (доступний лише через `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) дають змогу викликачам
-фільтрувати рушії за тим, що вони фактично можуть робити, замість жорсткого кодування умовних гілок для кожного ідентифікатора.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) дозволяє користувачам фільтрувати за тим, що насправді може зробити механізм, а не жорстко кодувати гілки за ідентифікаторами.
 
-## Вісь A — вбудовані сервіси (сторона контрольованих процесів)
+## Вбудовані служби Axis A — (контрольована сторона процесу)
 
-- **Реєстр контрольованих процесів:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (наразі: `9router`, `cliproxy`).
-- **Власник життєвого циклу:** `src/lib/services/ServiceSupervisor.ts` — `start()` породжує
-  дочірній процес, очікує на `waitForHealthy()`, спрямовує stdout/stderr до кільцевого буфера;
-  `stop()` SIGTERM→SIGKILL; усі операції серіалізуються за допомогою блокування.
-- **Об’єднання станів** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, а також
-  ортогональний `HealthState = healthy | unhealthy | unknown`.
-- **Чому окремий процес (а не внутрішньопроцесний SDK)?** Ізоляція процесів дає змогу
-  незалежно керувати встановленням, запуском, зупинкою, станом працездатності та журналами для кожного сайдкара,
-  а також застосовувати обмеження на породження процесів через loopback. Моделювання внутрішньопроцесного адаптера — майбутня робота;
-  це буде виражено прапорцем можливості `native-hot-path`.
+- **Реєстр контрольованих процесів:** `src/lib/services/bootstrap.ts` `SERVICES[]` (сьогодні: `9router`, `cliproxy`).
+- **Власник життєвого циклу:** `src/lib/services/ServiceSupervisor.ts` — `start()` породжує дочірній елемент, відкриває `waitForHealthy()`, вставляє stdout/stderr в кільцевий буфер; `stop()` SIGTERM→SIGKILL; все серіалізовано під замком.
+- **державний союз** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error` плюс ортогональний `HealthState = healthy | unhealthy | unknown`.
+- **Чому окремий процес (а не внутрішній процес SDK)?** Ізоляція процесу — це те, що робить install/start/stop/health/logs незалежно керованим для кожної коляски та дозволяє застосувати loopback spawn-guard. Моделювання `native-hot-path` адаптера — — майбутня робота.
 
-### Контракт маршрутів життєвого циклу (`/api/services/<tool>/…`)
+### Договір маршруту життєвого циклу (`/api/services/<tool>/…`)
 
-Коди стану **навмисно залежать від стану/дії/шляху** — це контракт, а не
-неузгодженість:
+Коди стану є**state/verb/path-specific за дизайном** — це контракт, а не невідповідність:
 
-| Виклик                          | Умова                              | Статус                                  |
-| ------------------------------- | ---------------------------------- | --------------------------------------- |
-| `POST .../start`                | сервіс у стані `not_installed`     | **409** (передумова)                    |
-| `POST .../stop`                 | уже зупинено                       | **200** (ідемпотентна операція без дії) |
-| `GET .../status`                | усе гаразд                         | **200** (`live ?? row ?? "unknown"`)    |
-| `POST .../start`                | помилка породження процесу         | **503** (тимчасова)                     |
-| `GET .../status`, `.../stop`    | неперехоплена помилка              | **500**                                 |
-| `GET /api/services/<x>/logs`    | невідомий інструмент `<x>`         | **404** `Service '<x>' not found`       |
-| `GET .../status?reveal=key`     | відсутній `X-Reveal-Confirm: yes`  | **403** (лише 9router)                  |
-| **будь-який** `/api/services/*` | виклик не з loopback/приватної LAN | **403 LOCAL_ONLY**                      |
+| Телефонуйте                     | Хвороба                           | Статус                               |
+| ------------------------------- | --------------------------------- | ------------------------------------ |
+| `POST .../start`                | служба `not_installed`            | **409** (передумова)                 |
+| `POST .../stop`                 | вже зупинено                      | **200** (ідемпотент без операції)    |
+| `GET .../status`                | OK                                | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                | збій ікри                         | **503** (перехідний)                 |
+| `GET .../status`, `.../stop`    | неперехоплена помилка             | **500**                              |
+| `GET /api/services/<x>/logs`    | невідомий інструмент `<x>`        | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`     | відсутній `X-Reveal-Confirm: yes` | **403** (лише маршрутизатор 9)       |
+| **будь-який** `/api/services/*` | абонент не loopback/private-LAN   | **403 LOCAL_ONLY**                   |
 
-Усі тіла помилок формуються за допомогою `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, де `type` визначається зі статусу
-(`500→server_error`, `404→not_found`, `409→conflict`, інакше `invalid_request`) і є
-машинно-оброблюваним дискримінатором. Повідомлення попередньо очищуються
-(`sanitizeErrorMessage()`, жорстке правило №12).
+Усі тіла помилок формуються за допомогою `createErrorResponse()` → `{ error: { message, type }, requestId }`, де `type` походить від статусу (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) і є дискримінатором, який виконує машина. Повідомлення попередньо очищаються (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Захист loopback** є найпоширенішою причиною `403`: `/api/services/` входить до
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), а
-`src/server/authz/policies/management.ts` відхиляє будь-який виклик не з loopback / приватної LAN
-**до автентифікації**, оскільки ці маршрути породжують дочірні процеси (жорсткі правила 15
-і 17). Звернення до них через публічний тунель за задумом повертає `403`.
+**Петлевий охоронець** є найпоширенішим джерелом `403`: `/api/services/` міститься в `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), а `src/server/authz/policies/management.ts` відхиляє будь-який абонент, що не виконує петлю/не приватну локальну мережу** перед авт** , оскільки ці маршрути породжують дочірні процеси (жорсткі правила 15 і 17). Дістатися до них через громадський тунель за задумом `403`.
 
-## Вісь B — бекенд маршрутизації ретранслятора (сторона диспетчеризації)
+## Сервер маршрутизації ретрансляції Axis B — (сторона відправлення)
 
-Лише шлях проксі ретранслятора `/api/v1/relay/chat/completions` вибирає бекенд
-диспетчеризації; основна поверхня `/api/v1/chat/completions` ніколи не звертається до
-`routingBackend.ts`.
+Лише проксі-шлях ретрансляції `/api/v1/relay/chat/completions` вибирає серверну частину відправлення; основна поверхня `/api/v1/chat/completions` ніколи не звертається до `routingBackend.ts`.
 
-- **Вибір** (`resolveRelayRoutingBackend`): один глобальний перемикач середовища —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Якщо його не задано, використовується `auto`, коли Bifrost налаштовано й увімкнено, інакше — `ts`.
+- **Вибір** (`resolveRelayRoutingBackend`): один глобальний перемикач env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Якщо не встановлено, `auto` коли Bifrost налаштовано,+ увімкнено, інакше `ts`.
 - **Поведінка:**
-  - `bifrost` (примусово): збій Bifrost → жорстка помилка `502`, без резервного варіанта.
-  - `auto`: спробувати Bifrost, а в разі збою/періоду очікування непомітно перейти до нативного варіанта.
-  - `ts` / після переходу на резервний варіант: нативний конвеєр транслятора/виконавця `open-sse`.
-- **Період очікування:** період очікування після збою для кожного `baseUrl` у `bifrostCooldown.ts`.
+  - `bifrost` (примусово): збій Bifrost → жорсткий `502`, без резервного варіанту.
+  - `auto`: спробуй Біфрост, на failure/cooldown тихо провалиться на рідну.
+  - `ts` / post-fallback: власний конвеєр `open-sse` translator/executor.
+- **Зарядка:** per-`baseUrl` відмова відновлення в `bifrostCooldown.ts`.
 
-Наразі вибір здійснюється за принципом **«усе або нічого» на рівні ретранслятора** — у
-`release/v3.8.43` немає перемикання рушія для окремого провайдера або окремого запиту. У межах роботи
-над маніфестом сайдкара додається шлюз для кожного запиту
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) маніфест +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-який дає змогу `auto` маршрутизувати через Bifrost лише провайдерів, що відповідають вимогам маніфесту.
+Відбір є** сьогодні на рівні естафети все або нічого** — немає заміни двигуна для кожного постачальника чи запиту на `release/v3.8.43`. Шлюз для кожного запиту додається роботою маніфесту побічної коляски ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), яка дозволяє `auto` направляти через Bifrost лише постачальників, які відповідають вимогам маніфесту.
 
 ## Інтеграція з панеллю керування
 

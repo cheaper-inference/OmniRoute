@@ -4,12 +4,9 @@
 
 ---
 
-> **Última atualização:** 2026-08-28 — v3.8.51
-> Fluxo de release simplificado que utiliza skills do Claude Code para automação.
+> Fluxo de lançamento simplificado que aproveita as habilidades Claude Code para automação.
 >
-> **Mantenha a fila/branch verde entre releases:** consulte [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (família `/green-prs` + `npm run check:release-green` + `/babysit` + execução noturna). Executar
-> isso periodicamente — e especialmente **antes** deste checklist — faz com que o PR de release comece verde.
+> **Mantenha o queue/branch verde entre os lançamentos:** veja [RELEASE_GREEN.md](./RELEASE_GREEN.md) (família `/green-prs` + `npm run check:release-green` + `/babysit` + todas as noites). Executando isso periodicamente — e especialmente** antes** esta lista de verificação — faz com que o lançamento PR comece em verde.
 
 ## TL;DR
 
@@ -41,6 +38,8 @@ npm run test:e2e           # opcional, mas recomendado
 
 **Configuração única (proprietário):** npmjs.com pacote → `omniroute` → Configurações → _Trusted Publisher_ → GitHub: proprietário `diegosouzapw`, repositório `OmniRoute`, fluxo de trabalho `npm-publish.yml` (ambiente: nenhum). Até que isso exista, a etapa automática falha com `ENEEDAUTH`: reenviar com `publish_mode=staged` (abaixo) ou `direct`.
 
+Despache `npm-publish.yml` na referência candidata com `dry_run=true` para validar seu tarball e instalar a matriz sem publicar. O resumo da execução registra o SHA-256.
+
 ### Publicação faseada (a pedido — `publish_mode=staged`)
 
 O fluxo de trabalho npm-publish não publica mais diretamente: ele inicializa o tarball compactado (`check:pack-boot`) e depois executa `npm stage publish` — os bytes exatos são estacionados no registro,** não instalável** até que o proprietário aprove. A porta 2FA humana moveu-se para AFTER a prova, não antes dela.
@@ -60,7 +59,9 @@ O fluxo de trabalho npm-publish não publica mais diretamente: ele inicializa o 
 
 **Docker Hub `latest` (obrigatório em cada publicação SemVer estável):** o fluxo de trabalho `docker-publish` deve marcar** ambos** `X.Y.Z` e, quando `should-promote-latest.sh` concorda, este é o SemVer estável mais alto, `:latest` com o** mesmo resumo** . Após o trabalho: Hub `latest` digest é igual ao novo SemVer digest e `last_updated` movido. Não deixe `:latest` em uma versão mais antiga enquanto as notas de lançamento falam sobre correções que só existem no git. Componha guias de início rápido usando `:latest`; GitOps deve continuar fixando `X.Y.Z`. Consulte [canais de lançamento Docker](../guides/DOCKER_GUIDE.md#release-channels) e #10317.
 
-**Repositório da organização Docker Hub (`cheaperinference/omniroute`):** Docker Hub não pode mover um repositório entre namespaces, então `diegosouzapw/omniroute` mantém seu histórico de pull e cada lançamento, e o trabalho `mirror-org-dockerhub` do `docker-publish` copia cada versão lançada (e `:latest` quando promovido) do `ghcr.io/cheaper-inference/omniroute` para o repositório da organização. Ele precisa dos segredos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sem eles, o trabalho permanece verde com um aviso "espelho Docker Hub org ignorado" e os outros registros são publicados normalmente. Para publicar uma versão lançada posteriormente, execute** Ações → Espelhar imagem Docker no Docker Hub org → Executar fluxo de trabalho** com `version=X.Y.Z` (e `promote_latest` para a versão estável mais alta): copia as imagens existentes, sem reconstrução.
+**Repositório da organização Docker Hub (`cheaperinference/omniroute`):** Docker Hub não pode mover um repositório entre namespaces, então `diegosouzapw/omniroute` mantém seu histórico de pull e cada lançamento, e o trabalho `mirror-org-dockerhub` do `docker-publish` copia cada versão lançada (e `:latest` quando promovido) do `ghcr.io/cheaper-inference/omniroute` para o repositório da organização. Ele precisa dos segredos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sem eles, o trabalho permanece verde com um aviso "espelho Docker Hub org ignorado" e os outros registros são publicados normalmente. Para publicar uma versão lançada posteriormente, execute** Ações → Espelhar imagem Docker no Docker Hub org → Executar fluxo de trabalho** com `version=X.Y.Z` (e `promote_latest` para a versão estável mais alta): copia as imagens existentes, sem reconstrução. A visão geral do Docker Hub desse repositório é definida manualmente: o API que o edita rejeita os tokens de acesso da organização.
+
+O mesmo fluxo de trabalho também copia cada versão para o pacote GHCR herdado `ghcr.io/diegosouzapw/omniroute` até 30/06/2027, portanto, as instalações ainda fixadas nele continuam sendo atualizadas; seu índice carrega uma descrição "movido para `ghcr.io/cheaper-inference/omniroute`". Ele precisa do segredo `GHCR_LEGACY_TOKEN` (um token de acesso pessoal clássico do `diegosouzapw` com `write:packages`); sem ele, o trabalho é ignorado com um aviso "Espelho GHCR legado ignorado".
 
 ## Via Rápida de Hotfix (rótulo `hotfix`)
 
@@ -151,7 +152,7 @@ Mudanças importantes: adicione `BREAKING CHANGE:` rodapé ou `!` após o escopo
 ### Documentação
 
 - [ ] passes `npm run check:docs-sync` (execução automática por pré-confirmação)
-- [ ] passes `npm run check:docs-all` (guarda-chuva: docs-sync + docs-counts + env-doc-sync + versões obsoletas + doc-links)
+- [ ] `npm run check:docs-all` passa. Seu aviso `check:deprecated-versions` sinaliza versões explicitamente atribuídas ao OmniRoute (3.6.x e anteriores) e ignora datas.
 - [ ] `npm run check:env-doc-sync` sai 0 código — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env o contrato está intacto
 - [ ] `npm run check:doc-links` sai de 0 — sem referências de remarcação interna quebradas após a reestruturação
 - [ ] `docs/architecture/ARCHITECTURE.md` revisado para storage/runtime drift
@@ -211,7 +212,7 @@ O repositório usa três diretórios de saída distintos — nunca os confunda:
 | `.build/` | Construir intermediários — `next build` saída (`distDir`) | Não (gitignorado) |
 | `dist/`   | Pacote npm entregável — montado por `assembleStandalone`  | Não (gitignorado) |
 
-> **Nota do operador:** o diretório de imagem VPS remoto permanece `/usr/lib/node_modules/omniroute/app/`. Apenas o** no repositório** saída de compilação movida (`app/` → `dist/`). As habilidades de implantação rsync `dist/` conteúdos no diretório `app/` remoto — não são necessárias alterações no caminho VPS.
+> **Nota do operador:** o diretório de imagem VPS remoto permanece `/usr/lib/node_modules/omniroute/app/`. Apenas o** no repositório** saída de compilação movida (`app/` → `dist/`). As habilidades de implementação rsync `dist/` conteúdos no diretório `app/` remoto — não são necessárias alterações no caminho VPS.
 
 **Fluxo de construção única:**
 
@@ -276,7 +277,7 @@ As habilidades de implantação usam o fluxo rsync leve — no `npm pack`, no `n
 O anúncio do Radar foi cometido intencionalmente com `active: false`. A ativação é uma alteração separada após cada item abaixo ser evidenciado:
 
 - [ ] Todos os Radar PRs empilhados são mesclados e a dica de lançamento CI é verde
-- [ ] Implante e fume as rotas OSS Radar com `RADAR_ENABLED` ainda desativado por padrão
+- [ ] Implante e confirme se as telas do radar estão visíveis por padrão e a sincronização de feed permanece inativa até a ativação
 - [ ] Fume `GET /planos`, `/termos`, `/privacidade` e `/reembolso` no host Radar nomeado
 - [ ] Operadora de registro identity/contact/address e revisão legal aprovada pelo proprietário no serviço privado
 - [ ] Exercite o Stripe Checkout e o webhook assinado apenas no modo de teste
@@ -399,7 +400,7 @@ O commit bump de desenvolvimento é construído com git plumbing (nenhuma árvor
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 

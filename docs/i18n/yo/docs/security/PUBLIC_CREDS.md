@@ -4,28 +4,24 @@
 
 ---
 
-> **Orísun òtítọ́:** `open-sse/utils/publicCreds.ts`
-> **Àwọn ìdánwò:** `tests/unit/publicCreds.test.ts`
-> **Ìmúdójúìwọ̀n tó gbẹ̀yìn:** 2026-08-07 — v3.8.50
-> **Àwọn olùkà:** Àwọn onímọ̀ ẹ̀rọ tó ń ṣepọ̀ àwọn olùpèsè tí wọ́n fi OAuth client_id / client_secret / àwọn kọ́kọ́rọ́ Firebase Web API gbogbogbò jáde nínú àwọn CLI gbogbogbò wọn.
-> **Ipò:** **Ó ṢE DANDAN** fún gbogbo kóòdù tuntun tó fi àwọn àmì ìdánimọ̀ láti orísun òkè sínú rẹ̀.
+> **Orisun otitọ:** `open-sse/utils/publicCreds.ts`** Awọn idanwo:** `tests/unit/publicCreds.test.ts`** Olugbo:** Awọn onimọ-ẹrọ n ṣepọ awọn olupese ti o gbe OAuth ni gbangba client_id / client_secret / Firebase Web API awọn bọtini ni CLIs gbangba wọn.** Ipo:****MANDATORY** fun gbogbo koodu titun ti o ṣe ifibọ awọn idamọ oke.
 
-## Ìdí tí èyí fi wà
+## Kini idi ti eyi wa
 
-- [OAuth 2.0 fún àwọn ètò ìṣàmúlò abínibí (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret fún àwọn ètò ìṣàmúlò tí a fi sí ẹ̀rọ jẹ́ ti gbogbogbò; PKCE ló ń pèsè ààbò gidi.
-- [Àwọn kọ́kọ́rọ́ Firebase API](https://firebase.google.com/docs/projects/api-keys) — A ṣe àwọn àmì ìdánimọ̀ oníbàárà wẹ́ẹ̀bù láti jẹ́ ti gbogbogbò.
+- [OAuth 2.0 fun awọn ohun elo abinibi (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret fun awọn ohun elo ti a fi sii jẹ ti gbogbo eniyan; PKCE pese aabo gangan.
+- [Awọn bọtini Firebase API](https://firebase.google.com/docs/projects/api-keys) — Awọn idamọ alabara wẹẹbu jẹ ti gbogbo eniyan nipasẹ apẹrẹ.
 
-OmniRoute gbọ́dọ̀ fi àwọn iye wọ̀nyí sínú rẹ̀ kí àwọn aṣàmúlò tí kò ṣètò `.env` lè ṣì rí ìṣàn OAuth tó ń ṣiṣẹ́ ní tààrà láìsí àfikún ìṣètò. Láìsí iye àfẹ́yìntì tí a fi sínú rẹ̀, àwọn olùpèsè Gemini / Antigravity yóò dáwọ́ iṣẹ́ dúró fún gbogbo aṣàmúlò tó bá tẹ̀lé ọ̀nà “kan ṣe clone kí o sì ṣiṣẹ́”.
+OmniRoute gbọdọ fi sabe awọn iye wọnyi ki awọn olumulo ti ko tunto `.env` tun gba sisan OAuth ti n ṣiṣẹ jade kuro ninu apoti. Laisi ifẹhinti ifibọ, awọn olupese Gemini / Antigravity da iṣẹ duro fun olumulo eyikeyi ti o tẹle ọna “o kan oniye ati ṣiṣe”.
 
-Síbẹ̀, àwọn iye gidi bí `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` ni **GitHub Secret Scanning**, **Semgrep**, àti àwọn aṣàyẹ̀wò àpẹẹrẹ tó jọra máa ń bá mu. Gbogbo ìtújáde máa ń di ìṣàn ìkìlọ̀ èké tó kún fún ariwo, ààbò push máa ń dí àwọn commit tó bófin mu, àwọn alákóso sì máa ń jáwọ́ nínú gbígbẹ́kẹ̀lé ìṣàn ìkìlọ̀ náà.
+Sibẹsibẹ, awọn iye gangan bi `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` ti baamu nipasẹ**GitHub Asiri wíwo** ,** Semgrep** , ati iru awọn scanners ilana. Gbogbo itusilẹ di ṣiṣan ariwo ti awọn idaniloju eke, titari aabo awọn bulọọki awọn iṣẹ abẹ, ati awọn oniṣẹ dẹkun gbigbekele kikọ sii gbigbọn naa.
 
-Olùrànlọ́wọ́ `open-sse/utils/publicCreds.ts` yanjú àwọn ìdíwọ́ méjèèjì lẹ́ẹ̀kan náà:
+Oluranlọwọ `open-sse/utils/publicCreds.ts` yanju awọn idiwọ mejeeji ni ẹẹkan:
 
-- Ó fi àmì ìdánimọ̀ gbogbogbò náà sínú rẹ̀ gẹ́gẹ́ bí **ọ̀wọ́ baiti tí a fi XOR bojú** (kò sí àpẹẹrẹ tí aṣàyẹ̀wò lè rí nínú kóòdù orísun).
-- Ó tú un padà ní àkókò ìṣiṣẹ́ nípasẹ̀ `decodePublicCred` / `resolvePublicCred`.
-- Ó ṣàwárí àwọn iye àìṣe àyípadà tó ti ń tẹ̀lé àwọn ìpilẹ̀-ọ̀rọ̀ tí a mọ̀ dáadáa (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ó sì jẹ́ kí wọ́n kọjá láìyípadà, kí àwọn aṣàmúlò tó ní àwọn iye àìṣe àyípadà nínú `.env` wọn tó ti wà tẹ́lẹ̀ lè máa ṣiṣẹ́ pẹ̀lú **ìṣípadà òdo**.
+- Awọn ifibọ awọn àkọsílẹ idamo bi a** XOR-boju baiti ọkọọkan** (ko si ilana ọlọjẹ ni orisun).
+- Awọn koodu ni akoko ṣiṣe nipasẹ `decodePublicCred` / `resolvePublicCred`.
+- Ṣe awari awọn iye aise ti o tẹle awọn ami-iṣaaju ti a mọ daradara (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) o si kọja wọn nipasẹ ko yipada, nitorinaa awọn olumulo pẹlu awọn iye aise ninu `.env` wọn ti o wa tẹlẹ tẹsiwaju ṣiṣẹ pẹlu** odo ijira** .
 
-Èyí jẹ́ **ìbòmọ́lẹ̀, kì í ṣe ìfipamọ́lẹ̀.** Ẹnikẹ́ni tó bá ka kóòdù orísun lè gba iye náà padà — èyí sì dára nítorí a ṣe iye náà láti jẹ́ ti gbogbogbò. Ète kan ṣoṣo ni láti yẹra fún àwọn àbápọ̀ regex ti aṣàyẹ̀wò.
+Eyi ni** obfuscation, ko ìsekóòdù.** Ẹnikẹni ti o ka orisun naa le gba iye — pada ti o dara nitori iye naa jẹ ti gbogbo eniyan nipasẹ apẹrẹ. Ibi-afẹde kan ṣoṣo ni lati yago fun awọn ibaamu regex scanner.
 
 ## Àpẹẹrẹ tó ṣe dandan
 

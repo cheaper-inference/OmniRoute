@@ -26,9 +26,9 @@
 
 ## චොක්පොයින්ට් දෙකක්, එකක් නොවේ
 
-#6512 වෙතින් පාඩම ( `hidePaidModels` -only නාමාවලි පෙරහනක් තවමත් `auto/*` ගෙවුම් ආකෘතියකට යාමට ඉඩ දෙයි, මන්ද සංයෝජන අපේක්ෂක සංචිතය ස්වාධීනව ගොඩනගා ඇති බැවින්) මෙහි සමානව අදාළ වේ. ගැළපෙන පුරෝකථනය `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) BOTH වෙතින් හැඳින්වේ:
+#6512 වෙතින් වන පාඩම ( `hidePaidModels` -only නාමාවලි පෙරහනක් තවමත් ගෙවන ලද ආකෘතියකට `auto/*` මාර්ගයට ඉඩ දෙයි, සංයුක්ත අපේක්ෂක සංචිතය ස්වාධීනව ගොඩනගා ඇති බැවින්) මෙහි සමානව අදාළ වේ. ගැළපෙන පුරෝකථනය `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) BOTH වෙතින් හැඳින්වේ:
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` ලැයිස්තුගත කර ඇත, එකම මූලාශ්‍ර 5 කින් chokepoints `shouldHidePaid()` දැනටමත් ගේට්ටු (ස්ථිතික `PROVIDER_MODELS`, සමමුහුර්ත කරන ලද සැපයුම්කරු පේළි, අභිරුචි පේළි, අන්වර්ථ පිටුබලය සහිත පේළි, කළමනාකරණය කරන ලද-පසුබැසීම පේළි).
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` ලැයිස්තුගත කර ඇත, එකම මූලාශ්‍ර 5 chokepoints `shouldHidePaid()` දැනටමත් ගේට්ටු (ස්ථිතික `PROVIDER_MODELS`, සමමුහුර්ත සපයන්නා පේළි, අභිරුචි පේළි, අන්වර්ථ පිටුබලය සහිත පේළි, කළමනා කරන ලද-පල්ලබැක් පේළි), ප්ලස් Codex- OpenRouter bare-id loop (`CODEX_NATIVE_UNPREFIXED_MODELS` chat #20970) සහ )
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — `virtualFactory.ts::buildPreparedPool` වෙතින් කැඳවනු ලැබේ, සමාන `filterPaidOnlyCandidates()` ඇමතුමෙන් පසු වහාම, එබැවින් ප්‍රතික්ෂේප කළ ආකෘතියක් කිසි විටෙකත් `auto/*` අපේක්ෂක සංචිතයකට තෝරා ගත නොහැක.
 
 ## NOT පෙරන ලද දේ
@@ -48,3 +48,16 @@ Settings export (`GET /api/settings/export-json`) හි අරා දෙකම 
 - පැහැදිලි `provider/model` id තවමත් යවන අතර `GET /v1/models/{id}` තවමත් එය විසඳයි;
 - උපකරණ පුවරු නාමාවලිය (`GET /api/models/catalog`, ආදර්ශ තෝරා ගන්නන් විසින් භාවිතා කරනු ලැබේ) පටු නොවේ;
 - එය `auto/*` අපේක්ෂක සංචිතවලට පිළිබිඹු නොවේ, එබැවින් `auto/*` සංයෝජන ඔවුන්ගේ සම්පූර්ණ සංචිතය තබා ගනී.
+
+## කෙට්ටු නාමාවලිය (`leanCatalog`)
+
+සින්තටික් ප්‍රභේදයන්ගෙන් (#9418, #13562) පිරුණු දිගු `/v1/models` ලැයිස්තුවක් මත හුස්ම හිරවන සේවාලාභීන් සඳහා පෙරනිමියෙන් `false` තෙවැනි තේරීම්-ඉන් boolean. එක් ස්විචයක් පොදු ලැයිස්තුගත කිරීම සඳහා පමණක් අදාළ වේ:
+
+- `hideAutoCombos` — බිල්ට්-ඉන් `auto/*` සංයෝජන ප්‍රචාරණය නොකෙරේ;
+- `hideNoThinkVariants` — `no-think/*` දර්පණ ප්‍රචාරණය නොකෙරේ;
+- උත්සාහය-ප්‍රත්‍ය ප්‍රභේද නැත (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` හා සමාන බලපෑම;
+- කැනොනිකල් — සෑම ආකෘතියක්ම එහි සැබෑ සැපයුම්කරුගේ හැඳුනුම්පත යටතේ දෙවරක් නොව එක් වරක් ලැයිස්තුගත කර ඇත (අන්වර්ථය + කැනොනිකල්). පැහැදිලි `?prefix=alias|canonical|dual` විමසුමක් තවමත් ජය ගනී.
+
+ඔබේම සංයෝජන ලැයිස්තුවේ පවතී. එය ටොගල් කරන්න** සැකසීම් → මාර්ගගත කිරීම → මාදිලි API ලැයිස්තුගත කිරීම** , හෝ `PATCH /api/settings {"leanCatalog": true}` සමඟ .
+
+මෙම පිටුවේ ඇති අනෙකුත් ලැයිස්තු මෙන් එය වෙළඳ දැන්වීම පමණක් වෙනස් කරයි: සෑම සැඟවුණු හැඳුනුම්පතක්ම පැහැදිලිව යවන විට තවමත් ගමන් කරයි, සහ උපකරණ පුවරු නාමාවලිය (`GET /api/models/catalog`) පටු නොවේ.

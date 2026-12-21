@@ -4,34 +4,33 @@
 
 ---
 
-> **Nguồn chuẩn:** `src/lib/skills/` và `src/app/api/skills/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/skills/` và `src/app/api/skills/`
 
-OmniRoute cung cấp một framework Skills có khả năng mở rộng, cho phép các mô hình ngôn ngữ (và người vận hành) kết hợp những năng lực có thể tái sử dụng — từ đọc hệ thống tệp và gửi yêu cầu HTTP đến thực thi mã trong sandbox và sử dụng các skill được tuyển chọn từ marketplace.
+OmniRoute đưa ra một khung Kỹ năng có thể mở rộng cho phép các mô hình ngôn ngữ (và toán tử) tổng hợp các khả năng có thể sử dụng lại — từ các lần đọc hệ thống tệp và các yêu cầu HTTP đến thực thi mã hộp cát và các kỹ năng thị trường được quản lý.
 
-Một skill là một đơn vị công việc có phiên bản và được định nghĩa bằng schema. OmniRoute có thể chèn các skill dưới dạng định nghĩa công cụ vào những yêu cầu gửi đi, chặn các lệnh gọi công cụ được mô hình trả về, chạy handler tương ứng và đưa kết quả trở lại mô hình để cuộc hội thoại có thể tiếp tục. Mô hình không bao giờ thấy phần triển khai — chỉ thấy giao diện công cụ.
+Kỹ năng là một đơn vị công việc được xác định bằng lược đồ, được phiên bản hóa. OmniRoute có thể đưa các kỹ năng dưới dạng định nghĩa công cụ vào các yêu cầu gửi đi, chặn các cuộc gọi công cụ quay trở lại từ mô hình, chạy trình xử lý phù hợp và cung cấp kết quả trở lại mô hình để cuộc trò chuyện có thể tiếp tục. Mô hình không bao giờ chỉ nhìn thấy phần triển khai — trên giao diện công cụ.
 
 ---
 
-## Agent Skills và Omni Skills
+## Kỹ năng đặc vụ và kỹ năng Omni
 
-OmniRoute có hai hệ thống skill riêng biệt nhưng bổ trợ lẫn nhau:
+OmniRoute có hai hệ thống kỹ năng riêng biệt nhưng bổ sung cho nhau:
 
-| Khía cạnh         | **Omni Skills** (tài liệu này)                                        | **Agent Skills**                                                                                  |
-| :---------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| Mục đích          | Chèn công cụ LLM + thực thi trong sandbox                             | Danh mục SKILL.md để các agent bên ngoài khám phá và sử dụng                                      |
-| Nguồn chuẩn       | `src/lib/skills/` + marketplace                                       | `src/lib/agentSkills/` + thư mục `skills/`                                                        |
-| Chế độ runtime    | Được chèn vào các yêu cầu gửi đi, thực thi khi có sự kiện gọi công cụ | Danh mục markdown tĩnh + các endpoint khám phá REST/MCP/A2A                                       |
-| Đối tượng sử dụng | Chính OmniRoute (định tuyến kết hợp, các lệnh gọi LLM đến)            | Agent bên ngoài, client MCP, trình điều phối A2A                                                  |
-| Số lượng          | Thay đổi (do marketplace quyết định)                                  | 45 mục danh mục (23 API + 21 CLI + 1 cấu hình)                                                    |
-| Định dạng         | `SkillDefinition` với schema công cụ + handler                        | Frontmatter `SKILL.md` + nội dung markdown                                                        |
-| Khám phá          | REST `/api/skills/*` + các công cụ MCP `omniroute_skills_*`           | REST `/api/agent-skills/*` + các công cụ MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| Kích thước            | **Kỹ năng đa năng** (tài liệu này)                                           | **Kỹ năng đại lý**                                                                       |
+| :-------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| Mục đích              | chèn công cụ LLM Thực thi hộp cát +                                          | danh mục SKILL.md để các đại lý bên ngoài khám phá và tiêu thụ                           |
+| Nguồn sự thật         | thị trường `src/lib/skills/` +                                               | thư mục `src/lib/agentSkills/` + `skills/`                                               |
+| Chế độ thời gian chạy | Được đưa vào các yêu cầu gửi đi, được thực thi trong các sự kiện gọi công cụ | Điểm cuối khám phá danh mục đánh dấu tĩnh + REST/MCP/A2A                                 |
+| Ai sử dụng nó         | chính OmniRoute (định tuyến kết hợp, cuộc gọi LLM trong nước)                | Đại lý bên ngoài, khách hàng MCP, người điều phối A2A                                    |
+| Đếm                   | Biến đổi (theo định hướng thị trường)                                        | 45 mục danh mục (23 API + 21 CLI + 1 cấu hình)                                           |
+| Định dạng             | `SkillDefinition` với trình xử lý + lược đồ công cụ                          | `SKILL.md` frontmatter + markdown body                                                   |
+| Khám phá              | công `/api/skills/*` REST + `omniroute_skills_*` MCP                         | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP cụ + A2A `list-capabilities` |
 
-**Omni Skills** là công cụ thực thi — chúng xác định OmniRoute _có thể làm gì_ khi một LLM gọi công cụ.
+**Kỹ năng đa năng** là công cụ thực thi — chúng xác định OmniRoute _có thể làm gì khi LLM gọi một công cụ.
 
-**Agent Skills** là danh mục tài liệu — chúng giải thích cho các agent bên ngoài _cách sử dụng_ REST API và CLI của OmniRoute, thông qua các tệp SKILL.md có cấu trúc có thể được đưa trực tiếp vào prompt của agent.
+**Kỹ năng đại lý** là danh mục tài liệu — mà họ giải thích cho các tác nhân bên ngoài _cách sử dụng_ REST API và CLI của OmniRoute, với các tệp SKILL.md có cấu trúc có thể được đưa trực tiếp vào lời nhắc của tác nhân.
 
-Để tìm hiểu về danh mục Agent Skills, trình tạo, các công cụ MCP và skill A2A, hãy xem [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Để biết danh mục Kỹ năng đặc vụ, trình tạo, công cụ MCP và kỹ năng A2A, hãy xem [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,26 +200,26 @@ Lược đồ nằm trong hai migration:
 
 ---
 
-## API REST
+## REST API
 
-Tất cả endpoint đều nằm trong `src/app/api/skills/`. Các endpoint quản lý (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) yêu cầu **xác thực quản lý** thông qua `requireManagementAuth()`. Các luồng marketplace/cài đặt sử dụng `isAuthenticated()` nhẹ hơn (phiên hoặc khóa API).
+Tất cả các điểm cuối đều nằm dưới `src/app/api/skills/`. Điểm cuối quản lý (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) yêu cầu** xác thực quản lý** thông qua `requireManagementAuth()`. Các luồng marketplace/install sử dụng `isAuthenticated()` nhẹ hơn (khóa phiên hoặc API ).
 
-| Endpoint | Phương thức | Mục đích |
+| Điểm cuối | Phương pháp | Mục đích |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Liệt kê các skill đã đăng ký. Hỗ trợ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, phân trang |
+| `/api/skills` | GET | Liệt kê các kỹ năng đã đăng ký. Hỗ trợ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, phân trang |
 | `/api/skills/[id]` | PUT | Cập nhật `enabled` hoặc `mode` |
 | `/api/skills/[id]` | DELETE | Hủy đăng ký theo id |
-| `/api/skills/install` | POST | Cài đặt một skill tùy chỉnh (mã trình xử lý + lược đồ) |
-| `/api/skills/marketplace` | GET | Tìm kiếm danh mục SkillsMP (trả về các mục phổ biến mặc định khi `q` trống) |
-| `/api/skills/marketplace/install` | POST | Cài đặt một skill SkillsMP (yêu cầu nhà cung cấp đang hoạt động = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Tìm kiếm danh mục skills.sh (`?q=&limit=`, giới hạn tối đa 100) |
-| `/api/skills/skillssh/install` | POST | Cài đặt một skill skills.sh (yêu cầu nhà cung cấp đang hoạt động = `skillssh`) |
-| `/api/skills/executions` | GET | Lịch sử thực thi được phân trang (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Thực thi tùy thời điểm một skill đã đăng ký |
+| `/api/skills/install` | POST | Cài đặt một kỹ năng tùy chỉnh (lược đồ + mã xử lý) |
+| `/api/skills/marketplace` | GET | Tìm kiếm danh mục SkillsMP (trả về các giá trị mặc định phổ biến khi `q` trống) |
+| `/api/skills/marketplace/install` | POST | Cài đặt kỹ năng SkillsMP (yêu cầu nhà cung cấp hoạt động = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Tìm kiếm danh mục skills.sh (`?q=&limit=`, giới hạn ở mức 100) |
+| `/api/skills/skillssh/install` | POST | Cài đặt kỹ năng skills.sh (yêu cầu nhà cung cấp hoạt động = `skillssh`) |
+| `/api/skills/executions` | GET | Lịch sử thực hiện được phân trang (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Thực hiện một kỹ năng đã đăng ký đặc biệt |
 
-Endpoint `POST /api/skills/executions` trả về HTTP `503` với `{ error: "Skills execution is disabled..." }` khi `settings.skillsEnabled === false` (`executor.ts:42-45`). Người vận hành có thể bật/tắt công tắc chính từ **Cài đặt → AI**.
+Điểm cuối `POST /api/skills/executions` trả về HTTP `503` với `{ error: "Skills execution is disabled..." }` khi `settings.skillsEnabled === false` (`executor.ts:42-45`). Người vận hành có thể lật công tắc chính từ** Cài đặt → AI** .
 
-### Ví dụ: cài đặt một skill tùy chỉnh
+### Ví dụ: cài đặt một kỹ năng tùy chỉnh
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Chuỗi `handlerCode` là một **phép tra cứu tên trình xử lý** — không phải mã có thể thực thi. Trình thực thi ánh xạ chuỗi này thông qua `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Các lượt cài đặt từ marketplace lưu văn bản SKILL.md trong trường này dưới dạng tài liệu và định tuyến quá trình thực thi thông qua các lệnh gọi công cụ do mô hình tạo ra. Mã nguồn tùy ý do người dùng cung cấp không được eval.
+Chuỗi `handlerCode` là một** tra cứu tên xử lý** — không phải là mã thực thi được. Người thi hành ánh xạ nó thông qua `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Các bản cài đặt Marketplace lưu trữ văn bản SKILL.md trong trường này dưới dạng tài liệu và thực hiện định tuyến thông qua lệnh gọi công cụ do mô hình tạo. Nguồn do người dùng cung cấp tùy ý không được đánh giá.
 
 ---
 

@@ -24,6 +24,33 @@ test("choice cap rejects instead of moving a partial secret to an unrelated inde
   });
 });
 
+function summaries(count: number, summary = "text") {
+  return Array.from({ length: count }, (_, index) => ({
+    index,
+    type: "reasoning.summary",
+    summary,
+  }));
+}
+
+test("summary lanes have a separate bound and still share the text budget", async () => {
+  const stream = (count: number, summary?: string) =>
+    new Response(
+      streamChoices([{ index: 0, delta: { reasoning_details: summaries(count, summary) } }], 1)
+    ).text();
+  await stream(128);
+  await assert.rejects(stream(129), { message: "[PII] Credential stream detail limit exceeded" });
+  await assert.rejects(stream(3, "A".repeat(500)), {
+    message: "[PII] Credential stream buffer limit exceeded",
+  });
+});
+
+test("summary-only choices still count toward the choice cap", async () => {
+  const choices = [0, 1].map((index) => ({ index, delta: { reasoning_details: summaries(1) } }));
+  await assert.rejects(new Response(streamChoices(choices, 1)).text(), {
+    message: "[PII] Credential stream choice limit exceeded",
+  });
+});
+
 test("aggregate pending text cannot exceed the configured buffer budget", async () => {
   const choices = Array.from({ length: 3 }, (_, index) => ({
     index,

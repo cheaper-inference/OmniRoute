@@ -12,6 +12,8 @@ const nativeModuleRoots = ["bin", "scripts"].map((directory) =>
 const nativeSources = new Set(
   [
     "src/lib/usage/callLogArtifactWorker.ts",
+    "src/lib/db/conversationCountWorker.ts",
+    "src/lib/db/multiTurnConversationSql.ts",
     "src/lib/usage/callLogArtifacts.ts",
     "src/lib/dataPaths.ts",
     "src/lib/logEnv.ts",
@@ -24,6 +26,7 @@ const nativeSources = new Set(
     "open-sse/utils/errorSanitization.ts",
     "open-sse/utils/errorPathRedaction.ts",
     "open-sse/utils/credentialPatterns.ts",
+    "open-sse/utils/googleMyAccountRedaction.ts",
     "open-sse/utils/providerSafety.ts",
     "open-sse/utils/registeredFeatureFlag.ts",
   ].map((file) => fileURLToPath(new URL(`../../${file}`, import.meta.url)))

@@ -169,7 +169,16 @@ export async function resolveTranscriptionFile(
   fetcher?: RemoteMediaFetcher
 ): Promise<TranscriptionFile> {
   const suppliedFile = formData.get("file");
-  if (suppliedFile instanceof Blob) return suppliedFile as TranscriptionFile;
+  if (suppliedFile instanceof Blob) {
+    // FormData names a Blob "blob" by default. Some providers pick the decoder by extension.
+    const mime = suppliedFile.type.split(";", 1)[0].trim().toLowerCase();
+    if (suppliedFile.name === "blob" && Object.hasOwn(MIME_EXTENSIONS, mime)) {
+      return new File([suppliedFile], `audio.${MIME_EXTENSIONS[mime]}`, {
+        type: suppliedFile.type,
+      });
+    }
+    return suppliedFile;
+  }
 
   const media = await downloadAudio(parseAudioUrl(formData.get("url")), fetcher);
   const contentType = resolveAudioContentType(media);

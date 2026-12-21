@@ -4,19 +4,15 @@
 
 ---
 
-> **資訊來源：** `src/lib/webhookDispatcher.ts`、`src/lib/db/webhooks.ts`、`src/app/api/webhooks/`
-> **最後更新：** 2026-06-28 — v3.8.40
+> **事實來源：** `src/lib/webhookDispatcher.ts`, , `src/lib/db/webhooks.ts`, , , , , , `src/app/api/webhooks/`
 
-OmniRoute 可在平台事件發生時觸發 HTTP Webhook。您可以使用它們與
-Slack、PagerDuty、Datadog、內部警示服務或任何 HTTP 接收端整合。
+OmniRoute可以在平台事件上觸發HTTP webhook。使用它們與Slack、 PagerDuty、 Datadog、內部警報服務或任何HTTP接收器整合。
 
-分派器會使用 HMAC-SHA256 簽署每次傳遞，在暫時性
-失敗時重試、個別追蹤每個 Webhook 的傳遞健康狀況，並自動停用持續
-失敗的端點。
+排程器使用HMAC-SHA256對每個交付進行簽名，重試暫時性故障，追蹤每個 Webhook 的交付運作狀況，並自動停用不斷失敗的端點。
 
 ## 支持的活動
 
-`WebhookEvent`類型（`src/lib/webhooks/eventDescriptions.ts`，由`src/lib/webhookDispatcher.ts`使用）目前對八個事件進行建模：
+`WebhookEvent`類型 (`src/lib/webhooks/eventDescriptions.ts`) 定義支援的事件：
 
 | 事件                      | 觸發時                                                       |
 | ------------------------- | ------------------------------------------------------------ |
@@ -27,31 +23,25 @@ Slack、PagerDuty、Datadog、內部警示服務或任何 HTTP 接收端整合�
 | `proxy.pool.exhausted`    | 代理池範圍的每個成員都被預留                                 |
 | `provider.reset_redeemed` | 自動應用銀行重置已兌換重置積分或Claude每週會話重置           |
 | `provider.exhausted`      | 提供者的每個帳戶正在冷卻（每個提供者每 10 分鐘最多冷卻一次） |
+| `token.refresh_failed`    | 提供者連線的OAuth令牌刷新失敗（需要明確訂閱）                |
 | `test.ping`               | 測試端點使用的綜合事件                                       |
 
-訂閱接受文字`"*"`來接收每個事件。 `events`中的未知事件名稱在調度時將被忽略。
+訂閱接受標準事件的`"*"` 。明確添加`"token.refresh_failed"`以接收OAuth刷新警報，包括使用`"*"`訂閱時。刷新警報帶有提供者、連接ID和固定`refresh_failed`分類。憑證和上游錯誤詳細資訊被排除在外。
 
 > 注意：調度程序API已連接，但某些非`test.ping`事件的生產呼叫站點仍在登陸。檢查`grep dispatchEvent`以查看目前在您的版本中哪些路徑呼叫調度程序。
 
-## 架構
+## 建築學
 
 ```
-呼叫端（處理常式、服務、監控器）
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> 依 webhook.events 篩選
-    -> 針對每個相符項目（平行執行）：
-       deliverWebhook(url, payload, secret)
-         建立承載資料 { event, timestamp, data }
-         使用 HMAC-SHA256 簽署內文（若有 secret）
-         以 10 秒逾時時間傳送 POST
-         遇到 5xx／網路錯誤時最多重試 3 次
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-對呼叫端而言，分派採用射後不理模式：`Promise.allSettled` 會吞掉
-個別 Webhook 的錯誤，因此單一故障的接收端不會阻塞其他接收端。
+工作線程從Node.js伺服器啟動，並在重新啟動後恢復掛起的交付。每個排隊的交付在所有嘗試中都攜帶相同的`X-Webhook-Id` 。在接收方接受請求之後、 SQLite記錄結果之前重新啟動可能會導致重複。接收方可以使用ID進行重複資料刪除。
 
 ## HMAC 簽署
 
@@ -88,41 +78,34 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 ## 重試與失敗政策
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`：
+排隊交付使用以下策略：
 
-- 每次嘗試的逾時時間為 10 秒（`AbortController`）。
+- 每次嘗試 10 秒超時 (`AbortController`)。
 - HTTP 2xx 視為成功。
-- HTTP 3xx/4xx 視為不可重試的最終狀態——記錄為已傳遞，
-  且 `success = res.ok`。
-- HTTP 5xx 與網路錯誤會使用指數退避進行重試：
-  `2^attempt * 1000 ms`（1 秒、2 秒、4 秒）。
-- 達到 `maxRetries` 後，該次傳遞會記錄為失敗。
-- 每次傳遞都會更新 `last_triggered_at`、`last_status`，並重設
-  或遞增 `failure_count`。
-- 分派器會在每次扇出後呼叫 `disableWebhooksWithHighFailures(10)`，
-  因此任何 `failure_count >= 10` 的 webhook 都會自動停用。
+- HTTP 4xx 和被阻止的目的地失敗，無需重試。重定向由出站URL防護在每一跳進行檢查。
+- HTTP 5xx 和網路錯誤以指數退避重試： `2^attempt * 1000 ms` （1s、2s、4s）。
+- 經過四次嘗試後，交付被記錄為失敗。
+- 每次交付都會更新`last_triggered_at`、 `last_status`，並重置或遞增`failure_count`。
+- 帶有`failure_count >= 10`的 Webhook 將自動停用。
 
 ## 資料庫
 
-資料表 `webhooks`（遷移 `011_webhooks.sql`）：
+表`webhooks` （遷移`011_webhooks.sql`）：
 
-| 欄位                | 類型    | 備註                                   |
-| ------------------- | ------- | -------------------------------------- |
-| `id`                | TEXT PK | UUID                                   |
-| `url`               | TEXT    | 目的地 URL                             |
-| `events`            | TEXT    | JSON 陣列；預設為 `["*"]`              |
-| `secret`            | TEXT    | HMAC 密鑰（若未提供則自動產生）        |
-| `enabled`           | INT     | 0/1；預設為 1                          |
-| `description`       | TEXT    | 選用的人類可讀標籤                     |
-| `created_at`        | TEXT    | `datetime('now')`                      |
-| `last_triggered_at` | TEXT    | 每次傳遞嘗試時更新                     |
-| `last_status`       | INT     | 上次嘗試的 HTTP 狀態碼（0 = 網路錯誤） |
-| `failure_count`     | INT     | 成功時重設為 0，失敗時 +1              |
+| 柱子                | 類型    | 筆記                              |
+| ------------------- | ------- | --------------------------------- |
+| `id`                | TEXT PK | UUID                              |
+| `url`               | TEXT    | 目的地URL                         |
+| `events`            | TEXT    | JSON數組；預設`["*"]`             |
+| `secret`            | TEXT    | HMAC秘密（如果未給出則自動產生）  |
+| `enabled`           | INT     | 0/1;預設為 1                      |
+| `description`       | TEXT    | 可選的人體標籤                    |
+| `created_at`        | TEXT    | `datetime('now')`                 |
+| `last_triggered_at` | TEXT    | 每次交付嘗試都會更新              |
+| `last_status`       | INT     | 最後一次嘗試的HTTP狀態（0 =網路） |
+| `failure_count`     | INT     | 成功時重設為 0，失敗時+ 1         |
 
-除了 `webhooks` 資料列上的彙總計數器外，傳遞歷史記錄也會持久儲存在專用的 `webhook_deliveries` 資料表中
-（遷移 `069_webhook_deliveries.sql`，每次嘗試時透過
-`src/lib/db/webhookDeliveries.ts::insertDelivery` 寫入）。類型中繼資料（Slack / Discord /
-Telegram / 自訂承載資料轉換器）由 `070_webhooks_kind_metadata.sql` 新增。
+當交付達到最終結果時，除了`webhooks`行上的聚合計數器之外，交付歷史記錄也會保留在專用`webhook_deliveries`表（遷移`069_webhook_deliveries.sql`）中。 `webhook_delivery_queue`表儲存待處理的有效負載、嘗試計數和重試計劃，直到完成。種類元資料（Slack / Discord / Telegram / 自訂負載轉換器）由`070_webhooks_kind_metadata.sql`新增。
 
 ## REST API
 

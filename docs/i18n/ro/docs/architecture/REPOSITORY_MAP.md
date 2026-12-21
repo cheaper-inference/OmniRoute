@@ -4,9 +4,9 @@
 
 ---
 
-> **Ce trăiește unde: fiecare director de nivel superior urmărit și fișier rădăcină, cu un scop de o singură linie.** Ultima actualizare: 2026-11-13 (OmniRoute v3.8.54)
+> **Ce trăiește unde: fiecare director de nivel superior urmărit și fișier rădăcină, cu un scop de o singură linie.**
 >
-> Utilizați această hartă pentru a vă găsi drumul în baza de cod, apoi urmați linkurile către documentele dedicate. Numărările de fișiere au fost măsurate cu `git ls-files` la data de mai sus. Se schimbă cu aproape fiecare lansare, așa că tratați-le ca ordine de mărime.
+> Utilizați această hartă pentru a vă găsi drumul în baza de cod, apoi urmați linkurile către documentele dedicate. Numărul de fișiere provine de la `git ls-files` și se modifică cu aproape fiecare lansare. Tratează-le ca ordine de mărime.
 
 ## Arborele de nivel superior
 
@@ -218,12 +218,14 @@ src/
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — vezi [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                           |
 | `app/api/tools/traffic-inspector/`                                  | Inspector de trafic REST API — vezi [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                       |
 | `app/(dashboard)/dashboard/`                                        | Un folder per secțiune de tablou de bord (furnizori, combo-uri, jurnale, utilizare, costuri, cache, compresie, memorie, loc de joacă, instrumente de căutare, setări, instrumente etc.)              |
-| `app/(dashboard)/home/`                                             | Ecranul de pornire și widget-urile acestuia                                                                                                                                                          |
+| `app/(dashboard)/home/`                                             | Ecranul de pornire și widgeturile acestuia                                                                                                                                                           |
 | `app/docs/`                                                         | Vizualizatorul de documente care redă secțiunile Fumadocs enumerate în `source.config.ts`                                                                                                            |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Aspect rădăcină, intrare rădăcină (redirecționări), manifest PWA, CSS global                                                                                                                         |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Limite de eroare și alternative                                                                                                                                                                      |
 
 rutele API urmează `Route → CORS → Zod validation → optional auth → policy → handler`; vezi [ARCHITECTURE.md](ARCHITECTURE.md) si [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Ecranele radar sunt vizibile implicit. Sincronizarea fluxului începe după acordul din ecranul Radar sau Niveluri gratuite. Consultați [Activarea radarului](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### biblioteci de server `src/lib/` —
 
@@ -239,7 +241,7 @@ Aproximativ 90 de subfoldere plus aproximativ 90 de module de nivel superior. Gr
 | Caracteristicile agentului    | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Pluginuri și servicii         | `plugins/`, `services/` (instalatori și supervizor de servicii încorporate)                                         | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
 | Rutare și rezistență          | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
-| Proxy și rețele               | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, module tunel                                   | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Proxy și rețele               | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, module de tunel                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Locuri de munca si programare | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Observabilitate și export     | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | integrarea CLI și IDE         | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
@@ -454,12 +456,13 @@ Puncte de intrare utilizate frecvent:
 | Scenariul                                                           | Scop                                                                                                         |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` alergător                                                                        |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (construcție independentă Next.js )                                                          |
+| `build/build-next-isolated.mjs`                                     | Construiește Next.js după verificarea nativă a dependenței în `npm run build` și `npm run build:fast`        |
+| `build/colocate-standalone.mjs`                                     | Grupează lucrători autonomi după ce Next.js reușește în `npm run build`                                      |
 | `build/prepublish.ts`                                               | `npm run build:cli`: asamblează npm `dist/`                                                                  |
 | `build/postinstall.mjs`                                             | npm `postinstall` cârlig                                                                                     |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                 |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerează PROVIDER_REFERENCE.md)                                         |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generează `src/app/docs/lib/openapi.generated.ts`)                                          |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generează `src/app/docs/lib/openapi.generated.ts`)                                     |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (oglinzi documente)                                                                       |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                    |
 | `release/aggregate-changelog.mjs`                                   | Pliază fragmentele `changelog.d/` în `CHANGELOG.md`                                                          |

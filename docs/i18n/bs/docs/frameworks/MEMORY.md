@@ -4,16 +4,29 @@
 
 ---
 
-# Sistem memorije
-
 > **Izvor istine:** `src/lib/memory/` i `src/app/api/memory/`
-> **Posljednje ažurirano:** 2026-06-28 — v3.8.40 (isključeno po zadanim postavkama + int8 kvantizacija)
 
-OmniRoute pruža trajnu konverzacijsku memoriju ključiranu prema API ključu (i opcionalno ID-u sesije). Memorije se automatski izvlače iz LLM odgovora putem laganog regex podudaranja uzoraka i ubacuju nazad u naknadne zahtjeve kao vodeća sistemska poruka (ili prva korisnička poruka za pružatelje usluga koji odbijaju sistemsku ulogu).
+OmniRoute pruža trajnu konverzacijsku memoriju vezanu za API ključ (i
+opcionalno ID sesije). Memorija se automatski izdvaja iz LLM odgovora
+pomoću laganog podudaranja regex obrazaca i ubacuje u naredne zahtjeve kao
+početna sistemska poruka (ili prva korisnička poruka za pružaoce koji
+odbijaju sistemsku ulogu).
 
-> **Memorija je ISKLJUČENA po zadanim postavkama (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled` je sada `false` (`src/lib/memory/settings.ts`). Omogućavanje memorije ubacuje do `maxTokens` (~2k) dohvaćenog konteksta u **svaki** zahtjev za chat, što se naplaćuje — iznenađujući trošak za nove instalacije i za klijente koji upravljaju vlastitim kontekstom. Uključite se eksplicitno pod **Settings → Memory** (kartica `MemorySkillsTab` prikazuje upozorenje o trošku tokena kada je memorija omogućena). Klijent može isključiti pojedinačni zahtjev pomoću `x-omniroute-no-memory` zaglavlja zahtjeva (`true`/`1`/`yes`) — pogledajte tabelu zaglavlja zahtjeva u [API_REFERENCE.md](../reference/API_REFERENCE.md). Zahtjev bez memorije postavlja `memoryOwnerId = null`, što onemogućava **i** memoriju **i** ubacivanje vještina za taj zahtjev (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Memorija je podrazumijevano ISKLJUČENA (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled` je
+> sada `false` (`src/lib/memory/settings.ts`). Omogućavanje memorije ubacuje do
+> `maxTokens` (~2k) preuzetog konteksta u **svaki** zahtjev za razgovor, što se
+> naplaćuje — neočekivan trošak za nove instalacije i klijente koji upravljaju
+> vlastitim kontekstom. Eksplicitno je uključite u **Postavke → Memorija** (kartica
+> `MemorySkillsTab` prikazuje upozorenje o trošku tokena kada je memorija omogućena).
+> Klijent može isključiti memoriju za pojedinačni zahtjev pomoću zaglavlja zahtjeva
+> `x-omniroute-no-memory` (`true`/`1`/`yes`) — pogledajte tabelu zaglavlja zahtjeva u
+> [API_REFERENCE.md](../reference/API_REFERENCE.md). Zahtjev bez memorije postavlja
+> `memoryOwnerId = null`, čime se za taj zahtjev onemogućavaju **i** memorija **i**
+> ubacivanje vještina (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Memorija je **ograničena po API ključu**, a ne po korisniku — svaki zahtjev autentifikovan istim API ključem dijeli isti memorijski bazen, uz opcionalno dodatno ograničavanje prema `sessionId`.
+Memorija je **ograničena po API ključu**, a ne po korisniku — svaki zahtjev
+autentifikovan istim API ključem dijeli isti skup memorije, uz opcionalno
+dodatno ograničavanje pomoću `sessionId`.
 
 ## Arhitektura
 
@@ -164,91 +177,133 @@ podaci za autentifikaciju krajnje tačke nikada se ne zapisuju u evidenciju.
 
 ## Slojevi pohrane
 
-### Primarni: SQLite (tabela memories)
+### Primarni: SQLite (`memories` tabela)
 
 Kreirano migracijom `015_create_memories.sql`:
 
-| Kolona                      | Tip                | Napomene                                                                              |
-| --------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| `id`                        | `TEXT PRIMARY KEY` | UUID generisan putem `crypto.randomUUID()`                                            |
-| `api_key_id`                | `TEXT NOT NULL`    | Vlasnički API ključ                                                                   |
-| `session_id`                | `TEXT`             | Opcioni opseg po razgovoru                                                            |
-| `type`                      | `TEXT NOT NULL`    | Jedan od `factual`, `episodic`, `procedural`, `semantic`                              |
-| `key`                       | `TEXT`             | Stabilan ključ za upsert, npr. `preference:i_prefer_python`                           |
-| `content`                   | `TEXT NOT NULL`    | Stvarni tekst činjenice                                                               |
-| `metadata`                  | `TEXT`             | JSON blob (kategorija, extractedAt, izvor, ...)                                       |
-| `created_at` / `updated_at` | `TEXT`             | ISO 8601 nizovi                                                                       |
-| `expires_at`                | `TEXT`             | Opcioni istek; `NULL` znači trajno                                                    |
-| `memory_id`                 | `INTEGER UNIQUE`   | Dodato migracijom `023_fix_memory_fts_uuid.sql` za povezivanje UUID-ova ↔ FTS5 rowids |
+| Kolona                      | Tip                | Napomene                                                                                           |
+| --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
+| `id`                        | `TEXT PRIMARY KEY` | UUID generisan putem `crypto.randomUUID()`                                                         |
+| `api_key_id`                | `TEXT NOT NULL`    | API ključ kojem pripada                                                                            |
+| `session_id`                | `TEXT`             | Opcionalni opseg po razgovoru                                                                      |
+| `type`                      | `TEXT NOT NULL`    | Jedna od vrijednosti `factual`, `episodic`, `procedural`, `semantic`                               |
+| `key`                       | `TEXT`             | Stabilni ključ za upsert, npr. `preference:i_prefer_python`                                        |
+| `content`                   | `TEXT NOT NULL`    | Stvarni tekst činjenice                                                                            |
+| `metadata`                  | `TEXT`             | JSON blob (kategorija, extractedAt, izvor, ...)                                                    |
+| `created_at` / `updated_at` | `TEXT`             | ISO 8601 stringovi                                                                                 |
+| `expires_at`                | `TEXT`             | Opcionalni istek; `NULL` znači trajno                                                              |
+| `memory_id`                 | `INTEGER UNIQUE`   | Dodano migracijom `023_fix_memory_fts_uuid.sql` radi povezivanja UUID-ova ↔ FTS5 rowid vrijednosti |
 
-Indeksi: `api_key_id`, `session_id`, `type`, `expires_at`, plus jedinstveni
-`memory_id` indeks.
+Indeksi: `api_key_id`, `session_id`, `type`, `expires_at`, kao i jedinstveni
+indeks `memory_id`.
 
-**Upsert semantika**: `createMemory()` traži postojeći red sa istim
-`(api_key_id, key)` i ažurira ga na licu mjesta kada ga pronađe (spajajući `metadata`
-putem plitkog širenja/shallow spread). Ovo sprječava da tabela nekontrolisano raste
+**Semantika upsert operacije**: `createMemory()` traži postojeći red s istim
+`(api_key_id, key)` i ažurira ga na mjestu kada ga pronađe (spajanjem
+`metadata` putem plitkog širenja). Time se sprječava neograničen rast tabele
 zbog ponovljenih izjava o preferencijama.
 
-### Pretraga punog teksta (virtuelna tabela memory_fts)
+### Pretraga punog teksta (virtuelna tabela `memory_fts`)
 
-`022_add_memory_fts5.sql` kreira FTS5 virtuelnu tabelu preko `content` i
-`key`. `023_fix_memory_fts_uuid.sql` popravlja stvarni bug gdje se UUID
-primarni ključ nije povezivao sa FTS5 cjelobrojnim rowid-om — migracija dodaje
-kolonu `memory_id`, ponovo kreira FTS tabelu i povezuje trigere
+`022_add_memory_fts5.sql` kreira virtuelnu FTS5 tabelu nad kolonama `content` i
+`key`. `023_fix_memory_fts_uuid.sql` ispravlja stvarnu grešku u kojoj se UUID
+primarni ključ nije mogao povezati s cjelobrojnim rowid-om FTS5 tabele — migracija
+dodaje kolonu `memory_id`, ponovo kreira FTS tabelu i povezuje okidače
 (`memory_fts_ai`, `memory_fts_ad`, `memory_fts_au`) koji održavaju FTS
-sinhronizovanim pri INSERT, DELETE i UPDATE operacijama.
+sinhronizovanim pri operacijama INSERT, DELETE i UPDATE.
 
-Koristi ga `retrieval.ts` za `semantic` i `hybrid` strategije (pogledajte ispod).
-Kod za preuzimanje (retrieval) vrši provjeru sa `hasTable("memory_fts")` i vraća se
-na hronološki redoslijed ako FTS tabela nedostaje ili ako FTS upit baci grešku.
+Koristi je `retrieval.ts` za strategije `semantic` i `hybrid` (pogledajte ispod).
+Kod za dohvat provjerava `hasTable("memory_fts")` i vraća se na hronološki
+redoslijed ako FTS tabela nedostaje ili FTS upit izazove grešku.
 
-### Opciono: Qdrant (vektorska pohrana nivo 2)
+### Opcionalno: Qdrant (vektorski nivo pohrane 2)
 
-`src/lib/memory/qdrant.ts` implementira opcionu Qdrant integraciju kao vektorsku
-pohranu nivoa 2. Preuzimanje se usmjerava na Qdrant samo kada je selektor mašine
-`memoryVectorStore === "qdrant"` — zadana vrijednost `"auto"` (i `"sqlite-vec"`)
-**nikada** ne biraju Qdrant. Prekidač na kartici Engine postavlja **oboje**
-`qdrantEnabled` i `memoryVectorStore` zajedno: omogućavanje čini Qdrant primarnom
-pohranom, onemogućavanje vraća na `"auto"` (#5597 — prije te popravke, omogućavanje
-je bilo inertno jer ništa nije upisivalo selektor mašine). Ako je Qdrant nedostupan
-ili ne vraća ništa, preuzimanje se vraća na sqlite-vec → FTS5.
+`src/lib/memory/qdrant.ts` implementira opcionalnu Qdrant integraciju kao
+vektorski nivo pohrane 2. Dohvat se usmjerava na Qdrant samo kada selektor
+mehanizma `memoryVectorStore === "qdrant"` — zadana vrijednost `"auto"` (kao i
+`"sqlite-vec"`) **nikada** ne bira Qdrant. Prekidač na kartici Engine postavlja
+**zajedno** i `qdrantEnabled` i `memoryVectorStore`: uključivanje postavlja
+Qdrant kao primarno spremište, a isključivanje vraća vrijednost na `"auto"`
+(#5597 — prije te ispravke uključivanje nije imalo efekta jer ništa nije
+upisivalo selektor mehanizma). Ako Qdrant nije dostupan ili ne vrati rezultate,
+dohvat se vraća na sqlite-vec → FTS5.
 
-- `upsertSemanticMemoryPoint()` — ugrađuje (embed) `key + content` pomoću konfigurisanog modela za ugrađivanje (embedding model), osigurava da kolekcija postoji (kreira vektore kosinusne udaljenosti pri prvoj upotrebi) i vrši upsert tačke sa payload-om `{memoryId, apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}`.
-- `searchSemanticMemory(query, topK, scope)` — ugrađuje upit, pretražuje kolekciju filtriranu prema `kind = "omniroute_memory"` i opciono prema `apiKeyId` / `sessionId`. Ograničava `topK` na `[1, 20]`.
-- `deleteSemanticMemoryPoint(id)` — brisanje jedne tačke. Poziva ga `deleteMemory()` nakon što se SQLite red ukloni (D15).
-- `cleanupSemanticMemoryPoints({retentionDays})` — masovno brisanje tačaka čiji je `expiresAtUnix` u prošlosti ili čiji je `createdAtUnix` stariji od roka zadržavanja (retention cutoff). Prvo broji kako bi kontrolna tabla mogla prikazati stvarne brojeve.
-- `checkQdrantHealth()` — `GET /readyz` provjera ispravnosti (health probe) sa latencijom.
+- `upsertSemanticMemoryPoint()` — ugrađuje `key + content` pomoću konfigurisanog
+  modela za ugrađivanje, osigurava da kolekcija postoji (pri prvoj upotrebi
+  kreira vektore s kosinusnom udaljenošću) i vrši upsert tačke s korisnim
+  podacima `{memoryId,
+apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}`.
+- `searchSemanticMemory(query, topK, scope)` — ugrađuje upit, pretražuje
+  kolekciju filtriranu po `kind = "omniroute_memory"` i opcionalno po
+  `apiKeyId` / `sessionId`. Ograničava `topK` na `[1, 20]`.
+- `deleteSemanticMemoryPoint(id)` — briše jednu tačku. Poziva je
+  `deleteMemory()` nakon uklanjanja SQLite reda (D15).
+- `cleanupSemanticMemoryPoints({retentionDays})` — grupno briše tačke čiji je
+  `expiresAtUnix` u prošlosti ili čiji je `createdAtUnix` stariji od granice
+  zadržavanja. Prvo vrši brojanje kako bi kontrolna ploča mogla prikazati
+  stvarne brojeve.
+- `checkQdrantHealth()` — zdravstvena provjera putem `GET /readyz` s mjerenjem
+  latencije.
 
-Korisnički interfejs za podešavanja izlaže Qdrant konfiguraciju, provjeru ispravnosti, test semantičke pretrage i čišćenje u **Engine kartici** na `/dashboard/memory`. Odgovarajuće rute pod `src/app/api/settings/qdrant/` su sve povezane od verzije v3.8.6:
+Korisnički interfejs postavki izlaže Qdrant konfiguraciju, zdravstvenu provjeru,
+test semantičke pretrage i čišćenje na kartici **Engine** unutar
+`/dashboard/memory`. Odgovarajuće rute u `src/app/api/settings/qdrant/` sve su
+povezane od verzije v3.8.6:
 
-| Ruta                                    | Metoda        | Opis                                    |
-| --------------------------------------- | ------------- | --------------------------------------- |
-| `/api/settings/qdrant`                  | `GET` / `PUT` | Čitanje / ažuriranje Qdrant podešavanja |
-| `/api/settings/qdrant/health`           | `GET`         | Liveness proba + latencija              |
-| `/api/settings/qdrant/search`           | `POST`        | Test semantičke pretrage                |
-| `/api/settings/qdrant/cleanup`          | `POST`        | Uklanjanje isteklih / starih tačaka     |
-| `/api/settings/qdrant/embedding-models` | `GET`         | Lista dostupnih modela za ugrađivanje   |
+| Ruta                                    | Metoda        | Opis                                  |
+| --------------------------------------- | ------------- | ------------------------------------- |
+| `/api/settings/qdrant`                  | `GET` / `PUT` | Čitanje / ažuriranje Qdrant postavki  |
+| `/api/settings/qdrant/health`           | `GET`         | Provjera dostupnosti + latencija      |
+| `/api/settings/qdrant/search`           | `POST`        | Test semantičke pretrage              |
+| `/api/settings/qdrant/cleanup`          | `POST`        | Uklanjanje isteklih / starih tačaka   |
+| `/api/settings/qdrant/embedding-models` | `GET`         | Lista dostupnih modela za ugrađivanje |
 
 **Napomene o ponašanju (šta očekivati):**
 
-- **Izbor mehanizma (Engine selection)** — omogućavanje Qdrant-a u Engine kartici ga čini primarnim skladištem (postavlja `memoryVectorStore="qdrant"`); onemogućavanje vraća na `"auto"` (#5597).
-- **Bez popunjavanja unazad (No back-fill)** — samo memorije kreirane/ažurirane **nakon** što je Qdrant omogućen se upisuju u njega (fire-and-forget dual-write). Prethodno postojeće SQLite memorije se **ne** migriraju; "Reindex Now" ponovo gradi samo sqlite-vec indeks, ne i Qdrant.
-- **Dimenzija vektora se automatski detektuje** iz stvarnog ugrađivanja (embedding) pri prvoj upotrebi — ne postoji polje za dimenziju koje treba popuniti. Promjena modela za ugrađivanje nakon što kolekcija postoji **nije** automatski podržana: postojeća kolekcija ostaje netaknuta, upisi/pretrage sa neusklađenim dimenzijama ne uspijevaju i vraćaju se na sqlite-vec. Ponovo kreirajte kolekciju (novo ime ili je obrišite u Qdrant-u) da biste promijenili embeddere.
-- **Metrika udaljenosti** — uvijek **Cosine** (hardkodirano pri kreiranju kolekcije; nije podesivo).
-- **Autentifikacija** — samo API ključ (šalje se kao `api-key` zaglavlje; opciono za neautentifikovani lokalni Docker). JWT/RBAC se ne koriste.
-- **Polja konfiguracije** — korisnički interfejs izlaže `host`, `port`, `collection`, `embeddingModel`, `apiKey`. `vectorSize` / `hnswEfConstruct` su samo env/DB i `vectorSize` se ne koristi za kreiranje kolekcije (dimenzija dolazi iz ugrađivanja).
+- **Odabir enginea** — omogućavanje Qdranta na kartici Engine čini ga primarnim
+  spremištem (postavlja `memoryVectorStore="qdrant"`); onemogućavanje vraća vrijednost
+  na `"auto"` (#5597).
+- **Bez dopune unazad** — samo memorije kreirane/ažurirane **nakon** omogućavanja
+  Qdranta upisuju se u njega (dvostruki upis bez čekanja). Postojeće SQLite memorije se
+  **ne** migriraju; opcija "Reindex Now" ponovo izgrađuje samo sqlite-vec indeks, ne
+  Qdrant.
+- **Dimenzija vektora automatski se detektuje** iz stvarnog embeddinga pri prvoj upotrebi —
+  ne postoji polje za unos dimenzije. Promjena modela embeddinga nakon što kolekcija
+  postoji **ne obrađuje se automatski**: postojeća kolekcija ostaje nepromijenjena, upisi/
+  pretrage s neusklađenom dimenzijom ne uspijevaju i vraćaju se na sqlite-vec. Ponovo
+  kreirajte kolekciju (novim imenom ili je izbrišite u Qdrantu) da biste promijenili
+  embedder.
+- **Metrika udaljenosti** — uvijek **Cosine** (hardkodirana pri kreiranju kolekcije; nije
+  podesiva).
+- **Autentifikacija** — samo API ključ (šalje se u zaglavlju `api-key`; opcionalno za lokalni
+  Docker bez autentifikacije). JWT/RBAC se ne koriste.
+- **Konfiguracijska polja** — korisničko sučelje prikazuje `host`, `port`, `collection`,
+  `embeddingModel`, `apiKey`. `vectorSize` / `hnswEfConstruct` dostupni su samo u
+  env/DB-u, a `vectorSize` se ne koristi za kreiranje kolekcije (dimenzija dolazi iz
+  embeddinga).
 
-### Vektorska kvantizacija (int8 — opt-in, oba backend-a)
+### K vantizacija vektora (int8 — opcionalna, oba backenda)
 
-Oba vektorska backend-a podržavaju **opt-in int8 kvantizaciju** za smanjenje memorijskog otiska pohranjenih vektora (~4× manji od Float32) uz mali trošak opoziva (recall cost). Podrazumijevano je **isključeno** na oba — vektori ostaju pune preciznosti osim ako nisu eksplicitno omogućeni.
+Oba vektorska backenda podržavaju **opcijsku int8 kvantizaciju** radi smanjenja memorijskog
+otiska pohranjenih vektora (približno 4× manje nego kod Float32) uz mali gubitak odziva.
+Zadano je **isključeno** na oba backenda — vektori ostaju pune preciznosti dok se opcija
+izričito ne omogući.
 
-| Backend    | Podešavanje                     | Tip                            | Podrazumijevano | Gdje se čita                                                |
-| ---------- | ------------------------------- | ------------------------------ | --------------- | ----------------------------------------------------------- |
-| Qdrant     | `qdrantQuantization` (DB ključ) | `"none" \| "int8" \| "binary"` | `"none"`        | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
-| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"`        | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
+| Backend    | Postavka                        | Tip                            | Zadano   | Gdje se čita                                                |
+| ---------- | ------------------------------- | ------------------------------ | -------- | ----------------------------------------------------------- |
+| Qdrant     | `qdrantQuantization` (DB ključ) | `"none" \| "int8" \| "binary"` | `"none"` | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
+| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"` | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
 
-- **Qdrant** se konfiguriše po instanci putem ključa podešavanja `qdrantQuantization` (izložen kao `quantization` polje na `PUT /api/settings/qdrant`). Kada je `"int8"`, `buildQuantizationConfig()` zahtijeva skalarnu kvantizaciju (`always_ram`, kvantil `0.99`), a pretrage omogućavaju `rescore: true` tako da vektori pune preciznosti preciziraju skup kandidata int8.
-- **sqlite-vec** kvantizacija je **samo za okruženje** (nije podešavanje baze podataka): postavite `MEMORY_VEC_QUANTIZATION=int8` da biste pohranili lokalne vektore kao `int8[dim]` kolonu putem `vec_quantize_int8(?, 'unit')`. Odabrani režim se uključuje u `embedding_signature` (sufiks `:int8`), tako da prebacivanje režima pokreće potpuno ponovno indeksiranje `vec_memories` tabele — ista putanja lijenog popunjavanja (lazy-backfill) koja se koristi kada se model ugrađivanja promijeni.
+- **Qdrant** se konfigurira po instanci putem ključa postavke `qdrantQuantization`
+  (izložen kao polje `quantization` na `PUT /api/settings/qdrant`). Kada je vrijednost
+  `"int8"`, `buildQuantizationConfig()` zahtijeva skalarnu kvantizaciju
+  (`always_ram`, kvantil `0.99`), a pretrage omogućavaju `rescore: true` kako bi
+  vektori pune preciznosti doradili skup kandidata tipa int8.
+- Kvantizacija **sqlite-vec** dostupna je **samo putem okruženja** (nije DB postavka):
+  postavite `MEMORY_VEC_QUANTIZATION=int8` da biste lokalne vektore pohranili kao stupac
+  `int8[dim]` putem `vec_quantize_int8(?, 'unit')`. Odabrani način ugrađuje se u
+  `embedding_signature` (sufiks `:int8`), pa promjena načina pokreće potpunu ponovnu
+  izgradnju indeksa tabele `vec_memories` — istu lijenu putanju dopune koja se koristi
+  kada se promijeni model embeddinga.
 
 ## Tipovi memorije
 
@@ -593,13 +648,13 @@ Benchmark na tipičnom 4-jezgrenom x86 serveru (tekstovi ~100 tokena svaki):
 
 ---
 
-## Obrasci za ekstrakciju činjenica (v3.8.16+)
+## Obrasci izdvajanja činjenica (v3.8.16+)
 
-Modul `extraction.ts` (`src/lib/memory/extraction.ts`) koristi **regex podudaranje obrazaca** za ekstrakciju strukturiranih činjenica iz poruka razgovora. Razumijevanje ovih obrazaca pomaže vam da podesite kvalitet ekstrakcije za vaš slučaj upotrebe.
+Modul `extraction.ts` (`src/lib/memory/extraction.ts`) koristi **podudaranje regex obrazaca** za izdvajanje strukturiranih činjenica iz poruka razgovora. Razumijevanje ovih obrazaca pomaže vam da prilagodite kvalitet izdvajanja za svoj slučaj upotrebe.
 
 ### Zadane kategorije obrazaca
 
-| Kategorija          | Primjer obrasca                                             | Hvatanja                     |
+| Kategorija          | Primjer obrasca                                             | Izdvaja                      |
 | ------------------- | ----------------------------------------------------------- | ---------------------------- |
 | PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Korisničke preferencije      |
 | DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Korisničke odluke (epizodne) |
@@ -621,35 +676,35 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### Šta se ekstrahuje
+### Šta se izdvaja
 
 Kada korisnik kaže:
 
-> "I prefer TypeScript. I'll use Postgres for this project. I always commit before pushing. I don't like Python."
-> Ekstrakcija proizvodi 4 memorije:
+> "Preferiram TypeScript. Koristit ću Postgres za ovaj projekt. Uvijek napravim commit prije slanja. Ne volim Python."
+> Izdvajanje proizvodi 4 memorije:
 >
-> | Ključ                                | Kategorija   | Tip        | Sadržaj                     |
-> | ------------------------------------ | ------------ | ---------- | --------------------------- |
-> | `preference:typescript`              | preferencija | činjenično | "TypeScript"                |
-> | `decision:postgres_for_this_project` | odluka       | epizodno   | "Postgres za ovaj projekat" |
-> | `pattern:commit_before_pushing`      | obrazac      | činjenično | "commit prije push-anja"    |
-> | `preference:python`                  | preferencija | činjenično | "Python"                    |
+> | Ključ                                | Kategorija | Tip      | Sadržaj                     |
+> | ------------------------------------ | ---------- | -------- | --------------------------- |
+> | `preference:typescript`              | preference | factual  | "TypeScript"                |
+> | `decision:postgres_for_this_project` | decision   | episodic | "Postgres for this project" |
+> | `pattern:commit_before_pushing`      | pattern    | factual  | "commit before pushing"     |
+> | `preference:python`                  | preference | factual  | "Python"                    |
 
-### Ograničenja ekstrakcije
+### Ograničenja izdvajanja
 
-Da bi se spriječila nekontrolisana ekstrakcija, primjenjuju se sljedeća ograničenja:
+Kako bi se spriječilo nekontrolirano izdvajanje, primjenjuju se sljedeća ograničenja:
 
-| Minimalna dužina sadržaja  | 3 znaka     |
-| -------------------------- | ----------- |
+| Minimalna dužina sadržaja | 3 znaka |
 | Maksimalna dužina sadržaja | 500 znakova |
 
-### Kada onemogućiti ekstrakciju
+### Kada onemogućiti izdvajanje
 
-Ekstrakcija se pokreće automatski kad god je memorija omogućena; ne postoji poseban prekidač samo za ekstrakciju. Da biste je isključili, potpuno onemogućite memoriju (`enabled: false` putem `PUT /api/settings/memory`). Razmislite o tome kada:
+Izdvajanje se pokreće automatski svaki put kada je memorija omogućena; ne postoji zasebna opcija za uključivanje samo izdvajanja. Da biste ga isključili, potpuno onemogućite memoriju (`enabled: false`
+putem `PUT /api/settings/memory`). Razmotrite ovu opciju kada:
 
-- Imate veliki obim poruka i trošak ekstrakcije nije zanemarljiv
-- Vaši razgovori su uglavnom prolazni (chat, otklanjanje grešaka) bez dugoročne vrijednosti
-- Već hvatate kontekst putem prilagođenih dodataka
+- Imate veliki obim poruka, a trošak izdvajanja nije zanemariv
+- Vaši razgovori su uglavnom privremeni (chat, otklanjanje grešaka) i nemaju dugoročnu vrijednost
+- Već bilježite kontekst putem prilagođenih dodataka
 
 ---
 

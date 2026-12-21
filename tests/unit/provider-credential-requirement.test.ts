@@ -60,13 +60,13 @@ test("free catalog's keyless label matches real routing behaviour", () => {
   assert.deepEqual(
     report.stale,
     [],
-    `These now work without a credential — remove them from the recorded list: ${report.stale.join(", ")}`
+    `These no longer have a keyless row that requires a credential — remove them from the recorded list: ${report.stale.join(", ")}`
   );
 });
 
 test("providers that reject anonymous calls are never advertised as key-free", () => {
   // Probed live 2026-07-20 — each returned 401/403 with no credential. They are
-  // freeType: "keyless" in the catalog (meaning "not token-quantifiable"), so a
+  // freeType: "keyless" in the catalog at the time (meaning "not token-quantifiable"), so a
   // UI section built on that field would invite users to call providers that
   // reject them. This is the regression guard for that bug.
   for (const id of [
@@ -85,9 +85,9 @@ test("providers that reject anonymous calls are never advertised as key-free", (
   }
 });
 
-test("pollinations is genuinely key-free", () => {
-  // Probed live 2026-07-20: HTTP 200 with real choices and no credential.
-  assert.equal(worksWithoutCredential(getCredentialRequirement("pollinations")), true);
+test("pollinations requires a secret API key", () => {
+  // https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+  assert.equal(worksWithoutCredential(getCredentialRequirement("pollinations")), false);
 });
 
 test("the credentialed-but-unquantifiable list only shrinks", () => {

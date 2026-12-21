@@ -239,6 +239,15 @@ test("interval override via MODEL_HEALTH_CHECK_INTERVAL_HOURS", () => {
   );
 });
 
+test("an interval past the timer range is clamped, not turned into a 1ms loop", () => {
+  // Node arms a delay above 2^31-1 ms (about 24.8 days) as 1ms, so a monthly check
+  // would probe every opted-in model back to back.
+  assert.equal(
+    scheduler.resolveHealthCheckIntervalMs({ MODEL_HEALTH_CHECK_INTERVAL_HOURS: "720" }),
+    2_147_483_647
+  );
+});
+
 test("a local exclusive-lease 409 rejection is a skipped probe, never a hide", async () => {
   const outcome = scheduler.mapSingleModelTestResult({
     modelId: "prov-lease/leased-model",
@@ -384,6 +393,58 @@ test("runner-shaped model-level failures (404 / 400) still hide", () => {
     assert.equal(scheduler.applyHealthCheckOutcome(provider, "m", outcome, deps, "c"), "hidden");
     assert.equal(deps.hidden.has("m"), true);
   }
+});
+
+test("Codex store configuration classification requires Codex, 400 and the store message", () => {
+  const storeError = (
+    statusCode: number,
+    provider: string,
+    error = "[400]: Store must be set to false"
+  ) =>
+    classification.classifyConnectionFailure(
+      { status: "error", statusCode, error } as ProbeOutcome,
+      provider
+    );
+
+  assert.equal(storeError(400, "codex"), "configuration");
+  assert.equal(storeError(400, "openai"), null);
+  assert.equal(storeError(401, "codex"), "auth");
+  assert.equal(storeError(401, "codex", "invalid api key"), "auth");
+  assert.equal(
+    classification.classifyConnectionFailure(
+      { status: "error", statusCode: 400, error: "model not found" } as ProbeOutcome,
+      "codex"
+    ),
+    null
+  );
+});
+
+test("Codex store configuration rejection leaves the scheduled model catalog intact", async () => {
+  const rejected = scheduler.mapSingleModelTestResult(
+    runnerHttpError(400, "[400]: Store must be set to false")
+  );
+  const models = ["a", "b", "c", "d"];
+  const deps = makeDeps({ a: rejected, b: rejected, c: rejected, d: rejected }, new Set(), models);
+  const result = await scheduler.runHealthCheckForConnection(conn("codex"), deps);
+
+  assert.deepEqual(
+    models.filter((model) => !deps.hidden.has(model)),
+    models
+  );
+  assert.deepEqual(deps.setCalls, []);
+  assert.equal(marks.getHealthCheckHiddenModelIds("codex").size, 0);
+  assert.equal(result.stoppedEarly, "connection_level_failures");
+  assert.equal(result.tested, classification.CONSECUTIVE_CONNECTION_FAILURE_STOP_THRESHOLD);
+});
+
+test("unavailable Codex models still get hidden after a model-level 400", async () => {
+  const gone = scheduler.mapSingleModelTestResult(runnerHttpError(400, "model not found"));
+  const deps = makeDeps({ gone });
+  const result = await scheduler.runHealthCheckForConnection(conn("codex"), deps);
+
+  assert.deepEqual(result.hidden, ["gone"]);
+  assert.equal(deps.hidden.has("gone"), true);
+  marks.clearHealthCheckHiddenMarks("codex", ["gone"]);
 });
 
 test("a provider outage (every probe 503) hides nothing and stops the pass early", async () => {

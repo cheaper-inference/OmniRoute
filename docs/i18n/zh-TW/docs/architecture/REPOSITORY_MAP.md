@@ -4,9 +4,9 @@
 
 ---
 
-> **什麼存在於哪裡：每個追蹤的頂級目錄和根文件，具有一行目的。**最後更新：2026-11-13（OmniRoute v3.8.54）
+> **什麼存在於哪裡：每個追蹤的頂級目錄和根文件，具有一行目的。**
 >
-> 使用此地圖來尋找程式碼庫，然後點擊專用文件的連結。文件計數是在上述日期使用`git ls-files`進行測量的。它們幾乎隨著每個版本的發布而變化，因此將它們視為數量級。
+> 使用此地圖來尋找程式碼庫，然後點擊專用文件的連結。檔案計數來自`git ls-files` ，幾乎每個版本都會改變。將它們視為數量級。
 
 ## 頂級樹
 
@@ -225,6 +225,8 @@ src/
 
 API路線遵循`Route → CORS → Zod validation → optional auth → policy → handler`；請參閱[ARCHITECTURE.md](ARCHITECTURE.md)和[API_REFERENCE.md](../reference/API_REFERENCE.md) 。
 
+雷達螢幕預設可見。在雷達或免費套餐畫面同意後，來源同步開始。請參閱[雷達已啟動](../frameworks/RADAR.md#flag-radar_enabled-default-off)。
+
 ### `src/lib/` —伺服器庫
 
 大約 90 個子資料夾加上大約 90 個頂級模組。主要群體：
@@ -267,7 +269,7 @@ API路線遵循`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 遷移運行者                                                                                |
 | `db/adapters/`        | SQLite驅動器（better-sqlite3、node:sqlite、bun:sqlite、 sql.js）                          |
 | `db/repositories/`    | SQLite儲存庫實作（組合、遊樂場預設、路由配置）                                            |
-| `db/<domain>.ts`      | 大約 175 個域模組（提供者、組合、 apiKeys、設定、用法等） —總是直接導入這些模組           |
+| `db/<domain>.ts`      | 大約 175 個域模組（提供者、組合、 apiKeys、設定、用法等） —總是直接匯入這些模組           |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -454,12 +456,13 @@ scripts/
 | 腳本                                                                | 目的                                                                                 |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`跑者                                                      |
-| `build/build-next-isolated.mjs`                                     | `npm run build` （Next.js獨立建構）                                                  |
+| `build/build-next-isolated.mjs`                                     | 在`npm run build`和`npm run build:fast`中進行本機依賴性檢查後建構Next.js             |
+| `build/colocate-standalone.mjs`                                     | Next.js在`npm run build`中成功後捆綁獨立工作人員                                     |
 | `build/prepublish.ts`                                               | `npm run build:cli`：組裝 npm `dist/`                                                |
 | `build/postinstall.mjs`                                             | npm `postinstall`鉤子                                                                |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                         |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` （重新產生PROVIDER_REFERENCE.md）                   |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` （生成`src/app/docs/lib/openapi.generated.ts`）                      |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` （生成`src/app/docs/lib/openapi.generated.ts`）                 |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` （文件鏡像）                                                      |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                            |
 | `release/aggregate-changelog.mjs`                                   | 將`changelog.d/`片段折疊成`CHANGELOG.md`                                             |
