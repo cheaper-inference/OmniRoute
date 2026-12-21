@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b600",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b600-785d0b40e59e",
+    "candidateSha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
+    "baseSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
+    "treeSha": "8b57fe967a6ec0326d7aa72d41cbbe5031a1c8e7",
+    "prs": [
+      {
+        "n": 23697,
+        "head": "f9184ed5cc20940a920206868d5a8e790624b46d",
+        "title": "fix(usage): fetch Kilocode Coding Plan quota windows via codingPlans API",
+        "author": "b3nw",
+        "labeledAt": "2026-12-21T21:55:39Z"
+      },
+      {
+        "n": 23733,
+        "head": "e20102a5536a7969cf72daea72bffb1922a76ce0",
+        "title": "fix(cli-tools): keep the CodeWhale legacy ~/.deepseek config in sync on Windows",
+        "author": "drdixit",
+        "labeledAt": "2026-12-21T21:55:49Z"
+      },
+      {
+        "n": 23736,
+        "head": "0f4bbe62fea8837ab6b6a3bd25e45651c9a63398",
+        "title": "test(lmarena): release the late Arena 403 deterministically instead of racing timers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T21:55:58Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T22:03:20.258Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 599,
-    "ciRuns": 479,
+    "batchSeq": 600,
+    "ciRuns": 480,
     "landedPrs": 1150,
     "landedBatches": 432,
     "redBatches": 50,
@@ -88,16 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T02:06:13.245Z",
-      "type": "checks-green",
-      "batchId": "b550",
-      "prs": [
-        22904
-      ],
-      "sha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50568433154"
-    },
     {
       "at": "2026-12-20T02:06:33.430Z",
       "type": "land-blessed",
@@ -2923,9 +2947,29 @@
       ],
       "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50908631529"
+    },
+    {
+      "at": "2026-12-21T22:03:23.620Z",
+      "type": "batch-started",
+      "batchId": "b600",
+      "prs": [
+        23697,
+        23733,
+        23736
+      ],
+      "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
+      "detail": "3 PR(s) on c66d788e359e; window 9",
+      "labeledAt": {
+        "23697": "2026-12-21T21:55:39Z",
+        "23733": "2026-12-21T21:55:49Z",
+        "23736": "2026-12-21T21:55:58Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50909786674"
     }
   ],
-  "updatedAt": "2026-12-21T21:57:31.338Z",
+  "updatedAt": "2026-12-21T22:03:50.298Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
