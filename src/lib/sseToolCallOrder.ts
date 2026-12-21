@@ -163,8 +163,9 @@ export function createToolCallOrder() {
     for (const point of points) {
       const calls = toolCallsOf(point.choice);
       const at = calls ? calls.indexOf(point.before) : -1;
+      if (!calls || at < 0) continue;
       const drained = drain(point.lane);
-      if (!calls || at < 0 || !drained) continue;
+      if (!drained) continue;
       calls.splice(at, 0, { index: point.toolIndex, function: { arguments: drained } });
     }
     for (const choice of chatChoices(json)) {

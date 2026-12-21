@@ -281,3 +281,96 @@ test("#19247: interleaved upstream deltas still accumulate correctly by index", 
   assert.equal(args.get(0), '{"x":1}');
   assert.equal(args.get(1), '{"y":2}');
 });
+
+test("#19247 guard: braces and an escaped quote inside a string keep the call held across a switch", async () => {
+  const half = Math.floor(OPENAI_KEY.length / 2);
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "edit"),
+    argsDelta(0, `{"code":"if (a) { return \\"}\\"; } token ${OPENAI_KEY.slice(0, half)}`),
+    header(1, "status"),
+    argsDelta(1, '{"ok":true}'),
+    argsDelta(0, `${OPENAI_KEY.slice(half)} }"}`),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(OPENAI_KEY.slice(0, 12)), "no clear key prefix on the wire");
+  assert.ok(!output.includes(OPENAI_KEY.slice(half)), "no clear key suffix on the wire");
+  const args = argsByIndex(toolDeltas(output));
+  assert.match(args.get(0) ?? "", /\[REDACTED:openai/);
+  assert.ok((args.get(0) ?? "").startsWith('{"code":"if (a) { return \\"}\\"; } token '));
+  assert.equal(args.get(1), '{"ok":true}');
+});
+
+test("#19247 guard: two choices (n > 1) each keep their parallel calls contiguous", async () => {
+  const frame = (choices: Array<Record<string, unknown>>, finish: string | null = null) =>
+    `data: ${JSON.stringify({
+      id: "chatcmpl-19247-n2",
+      object: "chat.completion.chunk",
+      model: "kilo-auto",
+      choices: choices.map((delta, index) => ({ index, delta, finish_reason: finish })),
+    })}\n\n`;
+  const call = (index: number, name: string, args: string) => ({
+    tool_calls: [
+      { index, id: `call_${index}`, type: "function", function: { name, arguments: args } },
+    ],
+  });
+  const output = await runTransform(createCredentialSseTransform(), [
+    frame([call(0, "a", '{"c":0,"t":0}'), call(0, "x", '{"c":1,"t":0}')]),
+    frame([call(1, "b", '{"c":0,"t":1}'), call(1, "y", '{"c":1,"t":1}')]),
+    frame([{}, {}], "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  const perChoice = new Map<number, ToolCallDelta[]>();
+  for (const line of output.split("\n")) {
+    if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+    for (const choice of JSON.parse(line.slice(6)).choices ?? []) {
+      const list = perChoice.get(choice.index) ?? [];
+      list.push(...(choice.delta?.tool_calls ?? []));
+      perChoice.set(choice.index, list);
+    }
+  }
+  for (const choiceIdx of [0, 1]) {
+    const deltas = perChoice.get(choiceIdx) ?? [];
+    const rebuilt = callsByIndexSwitch(deltas);
+    assert.deepEqual(
+      rebuilt.map((c) => c.args),
+      [0, 1].map((t) => JSON.stringify({ c: choiceIdx, t })),
+      `choice ${choiceIdx}: ${JSON.stringify(rebuilt)}`
+    );
+    assert.deepEqual(deltas.filter(isEmptyContinuation), []);
+  }
+});
+
+test("#19247 guard: a call past the 64 KB buffer limit keeps its text and order", async () => {
+  const piece = "abcdefghij ".repeat(1000);
+  const half = Math.floor(OPENAI_KEY.length / 2);
+  const frames = [header(0, "write_file"), argsDelta(0, '{"content":"')];
+  for (let i = 0; i < 7; i++) frames.push(argsDelta(0, piece));
+  frames.push(argsDelta(0, `token ${OPENAI_KEY.slice(0, half)}`));
+  frames.push(argsDelta(0, `${OPENAI_KEY.slice(half)} end"}`));
+  frames.push(header(1, "status", '{"ok":true}'), chunk({}, "tool_calls"), "data: [DONE]\n\n");
+  const output = await runTransform(createCredentialSseTransform(), frames);
+  assert.ok(!output.includes(OPENAI_KEY.slice(0, 12)), "no clear key prefix on the wire");
+  assert.ok(!output.includes(OPENAI_KEY.slice(half)), "no clear key suffix on the wire");
+  const rebuilt = callsByIndexSwitch(toolDeltas(output));
+  assert.equal(rebuilt.length, 2, `expected 2 calls, got ${rebuilt.length}`);
+  assert.ok(rebuilt[0].args.startsWith('{"content":"' + piece.repeat(7) + "token "));
+  assert.match(rebuilt[0].args, /\[REDACTED:openai/);
+  assert.ok(rebuilt[0].args.endsWith(' end"}'));
+  assert.equal(rebuilt[1].args, '{"ok":true}');
+});
+
+test("#19247 guard: a delta that returns to an earlier index is still redacted", async () => {
+  const output = await runTransform(createCredentialSseTransform(), [
+    header(0, "a", '{"a":1}'),
+    header(1, "b", '{"b":2}'),
+    argsDelta(0, ` {"k":"${AWS_KEY}"}`),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.ok(!output.includes(AWS_KEY), "raw AWS key must not reach the client");
+  const args = argsByIndex(toolDeltas(output));
+  assert.ok((args.get(0) ?? "").startsWith('{"a":1}'));
+  assert.match(args.get(0) ?? "", /\[REDACTED:aws\]/);
+  assert.equal(args.get(1), '{"b":2}');
+});
