@@ -90,6 +90,29 @@ test("AUTO: reasoning_effort none or off reaches an OpenAI-compatible target", (
         null,
         "openai-compatible-local"
       );
+      // openai-compatible-local is outside config/thinkingDisabledProviders.ts: AUTO strips the
+      // opt-out there, as before.
+      assert.equal(result.reasoning_effort, undefined, effort);
+    }
+  });
+});
+
+test("AUTO: reasoning_effort none or off reaches an OpenAI-format provider in the list", () => {
+  withAutoMode(() => {
+    for (const effort of ["none", " OFF "]) {
+      const result = translateRequest(
+        FORMATS.OPENAI,
+        FORMATS.OPENAI,
+        "deepseek-chat",
+        {
+          model: "deepseek-chat",
+          messages: [{ role: "user", content: "Hello" }],
+          reasoning_effort: effort,
+        },
+        false,
+        null,
+        "deepseek"
+      );
       assert.equal(result.reasoning_effort, effort.trim().toLowerCase(), effort);
     }
   });

@@ -38,6 +38,7 @@ import {
   supportsReasoning,
   type GeminiThinkingLevel,
 } from "@/lib/modelCapabilities";
+import { acceptsThinkingDisabled } from "../config/thinkingDisabledProviders.ts";
 import {
   jsonLengthStrippingBase64DataUris,
   rawLengthStrippingBase64DataUris,
@@ -521,12 +522,14 @@ function normalizeUnlessNativeGeminiLevel(
  * @param {object} body - Request body (supported formats)
  * @param {object} [config] - Override config (defaults to stored config)
  * @param {string} [nativeGeminiModel] - Model id when the target reads a native Gemini level
+ * @param {string} [routedProvider] - Provider the request is routed to ("" when unknown)
  * @returns {object} Modified body
  */
 export function applyThinkingBudget(
   body: unknown,
   config: Partial<ThinkingBudgetConfig> | null = null,
-  nativeGeminiModel?: string
+  nativeGeminiModel?: string,
+  routedProvider?: string
 ) {
   const cfg = config || getConfig();
   if (!body || typeof body !== "object") return body;
@@ -547,7 +550,7 @@ export function applyThinkingBudget(
 
   switch (cfg.mode) {
     case ThinkingMode.AUTO:
-      return preserveThinkingOptOut(processed, stripThinkingConfig(processed));
+      return stripForAutoMode(processed, routedProvider);
 
     case ThinkingMode.PASSTHROUGH:
       return processed;
@@ -567,6 +570,17 @@ export function applyThinkingBudget(
  * Explicit thinking opt-outs that AUTO mode must keep.
  */
 const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
+/**
+ * #19862: AUTO keeps the opt-out only for a routed provider in config/thinkingDisabledProviders.ts.
+ * translateRequest always names the route ("" when it has none), so every other provider gets the
+ * plain strip, as before. A call that names no route keeps the opt-out.
+ */
+function stripForAutoMode(processed: unknown, routedProvider: string | undefined) {
+  const stripped = stripThinkingConfig(processed);
+  if (routedProvider !== undefined && !acceptsThinkingDisabled(routedProvider)) return stripped;
+  return preserveThinkingOptOut(processed, stripped);
+}
 
 /**
  * AUTO mode exists to stop clients from forcing reasoning budgets; it must not turn an
