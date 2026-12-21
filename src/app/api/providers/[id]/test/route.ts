@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { requireRosebudAccess } from "@/lib/rosebud/authorization";
 import { testRosebudAccount } from "./rosebudConnectionTest";
 import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
@@ -1092,6 +1093,29 @@ function probedKeyStateCheck(provider: string, connection: Record<string, unknow
   };
 }
 
+// Compare only fields a connection test can supersede, not edits such as a rename
+// or routine usage counters. Null DB fields may be absent from the cached row.
+function probeHealthState(row: Record<string, unknown>): unknown[] {
+  const data = row.providerSpecificData as Record<string, unknown> | undefined;
+  return [
+    row.isActive,
+    isOperatorDisabled(row),
+    isBanDisabled(row),
+    row.testStatus,
+    row.lastTested,
+    row.lastError,
+    row.lastErrorAt,
+    row.lastErrorType,
+    row.lastErrorSource,
+    row.errorCode,
+    row.rateLimitedUntil,
+    row.backoffLevel,
+    data?.apiKeyHealth,
+    data?.codexScopeRateLimitedUntil,
+    data?.codexScopeRateLimitSource,
+  ].map((value) => value ?? null);
+}
+
 function isNeverTestedInactive(row: Record<string, unknown> | null): boolean {
   return (
     !!row &&
@@ -1187,9 +1211,18 @@ async function runConnectionTest(
     ? kimiProbeStateCheck(connectionId, provider, connection)
     : undefined;
   kimiProbeState?.(connection);
-  const validateProbeState = kimiProbeState ?? probedKeyStateCheck(provider, connection);
+  const validateTarget = kimiProbeState ?? probedKeyStateCheck(provider, connection);
+  const initialHealth = structuredClone(probeHealthState(connection));
   const persist = (id: string, update: Record<string, unknown>) =>
-    updateProviderConnection(id, update, { validateProbeState });
+    updateProviderConnection(id, update, {
+      validateProbeState(row) {
+        validateTarget(row);
+        // The DB calls this with the row it is about to update, inside the write transaction.
+        if (row && !isDeepStrictEqual(probeHealthState(row), initialHealth)) {
+          throw new DeferredKimiValidation("connection_changed");
+        }
+      },
+    });
 
   let proxyInfo: any = null;
   try {

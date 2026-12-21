@@ -18,7 +18,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
 const { selfFetchWithRetry } =
   await import("../../src/app/api/providers/[id]/sync-models/route.ts");
-const { getAllKeyHealth, recordKeyFailure, removeConnectionHealth } =
+const { getAllKeyHealth, recordKeyFailure, removeConnectionHealth, syncHealthFromDB } =
   await import("../../open-sse/services/apiKeyRotator.ts");
 
 type StoredKeyHealth = {
@@ -158,4 +158,78 @@ test("model-sync 409 remains model telemetry and cannot mutate API-key health", 
   assert.equal(response.status, 409);
   assert.deepEqual(getAllKeyHealth()[`${connectionId}:primary`], before);
   removeConnectionHealth(connectionId);
+});
+
+test("a passing probe cannot recover a primary key rejected while it was in flight", async () => {
+  const connection = await createConnection({ name: "late-rejection", primary: WARNING_HEALTH });
+  const successfulProbe = globalThis.fetch;
+  const rejectedAt = new Date().toISOString();
+  const newerHealth = {
+    ...WARNING_HEALTH,
+    status: "invalid",
+    failures: 5,
+    lastFailure: rejectedAt,
+  };
+  setCredentialHealth(connection.id, "openai", "error", "Rejected", "upstream_auth_error");
+  globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+    const row = await providersDb.getProviderConnectionById(connection.id);
+    await providersDb.updateProviderConnection(connection.id, {
+      testStatus: "error",
+      lastError: "Newer rejection",
+      lastErrorAt: rejectedAt,
+      providerSpecificData: { ...row.providerSpecificData, apiKeyHealth: { primary: newerHealth } },
+    });
+    syncHealthFromDB(connection.id, { primary: { ...newerHealth, status: "invalid" } });
+    return successfulProbe(...args);
+  }) as typeof fetch;
+  try {
+    const result = await testSingleConnection(connection.id);
+    assert.equal(result.skipped, true);
+    assert.equal(result.diagnosis?.code, "connection_changed");
+    const updated = await providersDb.getProviderConnectionById(connection.id);
+    assert.equal(updated.testStatus, "error");
+    assert.equal(updated.lastError, "Newer rejection");
+    assert.equal(updated.lastTested ?? null, null);
+    assert.deepEqual(updated.providerSpecificData.apiKeyHealth.primary, newerHealth);
+    assert.equal(getAllKeyHealth()[`${connection.id}:primary`]?.status, "invalid");
+    assert.equal(isCredentialHealthy(connection.id), false);
+  } finally {
+    removeConnectionHealth(connection.id);
+  }
+});
+
+test("a passing Codex probe preserves a scoped cooldown written during the probe", async (t) => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "codex",
+    authType: "oauth",
+    name: "concurrent Codex cooling",
+    email: "synthetic-cooldown@example.com",
+    accessToken: "synthetic-test-access-token",
+    isActive: true,
+    testStatus: "active",
+  });
+  const id = String(connection.id);
+  const until = new Date(Date.now() + 60_000).toISOString();
+  const { persistCodexChildCooldown } =
+    await import("../../open-sse/services/codexAccount/index.ts");
+  const seen: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    seen.push(String(url));
+    await persistCodexChildCooldown({
+      connectionId: id,
+      model: "gpt-5.3-codex-spark",
+      rateLimitedUntil: until,
+    });
+    return Response.json({});
+  });
+
+  const result = await testSingleConnection(id);
+
+  assert.equal(seen.length, 1);
+  assert.match(seen[0], /\/responses$/);
+  assert.equal(result.skipped, true);
+  assert.equal(result.diagnosis?.code, "connection_changed");
+  const row = await providersDb.getProviderConnectionById(id);
+  assert.equal(row.lastTested ?? null, null);
+  assert.deepEqual(row.providerSpecificData.codexScopeRateLimitedUntil, { spark: until });
 });
