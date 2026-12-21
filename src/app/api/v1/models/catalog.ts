@@ -70,6 +70,7 @@ import {
 import {
   getAllActiveSyncedModels,
   reconcileProvidersWithActiveSyncedCatalog,
+  type ActiveSyncedCatalog,
 } from "@/lib/db/models/activeSyncedCatalog";
 import { getCachedRawProviderConnections, getCachedProviderNodes } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
@@ -213,11 +214,13 @@ import { buildErrorBody } from "@omniroute/open-sse/utils/error";
  */
 async function isAliasTargetMissingFromLiveCatalog(
   providerId: string,
-  modelId: string
+  modelId: string,
+  catalogCache: Map<string, Promise<ActiveSyncedCatalog>>
 ): Promise<boolean> {
   const { excludedProviders } = await reconcileProvidersWithActiveSyncedCatalog(
     [providerId],
-    modelId
+    modelId,
+    catalogCache
   );
   return excludedProviders.length > 0;
 }
@@ -2248,16 +2251,6 @@ async function prepareCatalogBuild(
         ) {
           continue;
         }
-        // Last: it reads the provider's synced catalog, so run it only for rows that would
-        // otherwise be emitted. Same live-catalog check dispatch applies: skip built-in
-        // provider targets a fresh synced catalog no longer lists (e.g. retired models).
-        // Custom nodes keep their explicitly aliased ids.
-        if (
-          !nodePrefix &&
-          (await isAliasTargetMissingFromLiveCatalog(canonicalProviderId, modelId))
-        ) {
-          continue;
-        }
 
         // A custom row is the operator-owned overlay for the same provider/model.
         // Preserve catalog identity and discovered metadata, but let every field
@@ -2412,6 +2405,8 @@ async function prepareCatalogBuild(
   try {
     const modelAliases = await getSelectableModelAliases();
     const aliasBacked = extractAliasBackedModels(modelAliases);
+    // One synced-catalog read per provider for the stale-target check below.
+    const aliasTargetCatalogs = new Map<string, Promise<ActiveSyncedCatalog>>();
     for (const { providerKey, modelId } of aliasBacked) {
       await maybeYieldCatalogBuild();
       const canonicalProviderId = resolveCanonicalProviderId(providerKey);
@@ -2478,6 +2473,20 @@ async function prepareCatalogBuild(
         (bareModelId !== modelId && shouldHideByExposure(canonicalProviderId, bareModelId))
       )
         continue;
+      // Last: it reads the provider's synced catalog, so run it only for rows that would
+      // otherwise be emitted. Same live-catalog check dispatch applies: skip built-in
+      // provider targets a fresh synced catalog no longer lists (e.g. retired models).
+      // Custom nodes keep their explicitly aliased ids.
+      if (
+        !nodePrefix &&
+        (await isAliasTargetMissingFromLiveCatalog(
+          canonicalProviderId,
+          modelId,
+          aliasTargetCatalogs
+        ))
+      ) {
+        continue;
+      }
 
       const aliasId = `${alias}/${bareModelId}`;
       const rawPrefixedId = `${providerKey}/${modelId}`;
