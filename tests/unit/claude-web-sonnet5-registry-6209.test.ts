@@ -8,26 +8,17 @@ test("claude-web registry matches the current selectable model set", () => {
     .sort();
   assert.deepEqual(
     ids,
-    [
-      "claude-fable-5-1",
-      "claude-fable-5",
-      "claude-haiku-4-5-20251001",
-      "claude-opus-5",
-      "claude-opus-4-8",
-      "claude-opus-4-7",
-      "claude-opus-4-6",
-      "claude-sonnet-4-6",
-      "claude-sonnet-5",
-      // contract changed by #15035: Claude Sonnet 5.5 was added to the claude-web registry.
-      "claude-sonnet-5-5",
-    ].sort()
+    // contract changed: the registry lists what a free claude.ai account can pick, plus Opus 3,
+    // which Claude Code does not offer (claude.ai bootstrap, 2026-12-07).
+    ["claude-3-opus-20240229", "claude-sonnet-5-5", "claude-sonnet-5", "claude-haiku-5-5"].sort()
   );
 });
 
-test("claude-web registry excludes the requested legacy Opus models", () => {
+test("claude-web registry keeps Opus 3 and excludes the other legacy Opus models", () => {
   const ids = new Set(getModelsByProviderId("claude-web").map((model) => model.id));
 
-  assert.equal(ids.has("claude-3-opus-20240229"), false);
+  // contract changed: Opus 3 is listed because claude.ai still offers it and Claude Code does not.
+  assert.equal(ids.has("claude-3-opus-20240229"), true);
   assert.equal(ids.has("claude-opus-4-1-20250805-claude-ai"), false);
   assert.equal(ids.has("claude-opus-4-5-20251101"), false);
 });

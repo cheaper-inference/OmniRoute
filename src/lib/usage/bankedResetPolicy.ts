@@ -157,21 +157,30 @@ function checkCaps(
   return null;
 }
 
+function isExpiringCreditWithinWindow(
+  settings: BankedResetAutoApplySettings,
+  account: BankedResetAccountInput,
+  now: number
+): boolean {
+  const expiresMs = parseMs(account.creditExpiresAt);
+  if (expiresMs === null || expiresMs <= now) return false;
+  if (expiresMs - now > settings.expiringCreditHours * HOUR_MS) return false;
+  if (account.walled !== null) return true;
+  const used = [account.session?.usedPercentage, account.weekly?.usedPercentage]
+    .map(knownPercent)
+    .filter((value): value is number => value !== null);
+  return used.length > 0 && Math.max(...used) >= settings.expiringCreditMinUsedPercent;
+}
+
 function resolveTrigger(
   settings: BankedResetAutoApplySettings,
   account: BankedResetAccountInput,
   now: number
 ): BankedResetTrigger | null {
+  if (isExpiringCreditWithinWindow(settings, account, now)) return "expiring-credit";
   if (account.walled === "session") return "walled-session";
   if (account.walled === "weekly") return "walled-weekly";
-  const expiresMs = parseMs(account.creditExpiresAt);
-  if (expiresMs === null || expiresMs <= now) return null;
-  if (expiresMs - now > settings.expiringCreditHours * HOUR_MS) return null;
-  const used = [account.session?.usedPercentage, account.weekly?.usedPercentage]
-    .map(knownPercent)
-    .filter((value): value is number => value !== null);
-  if (used.length === 0) return null;
-  return Math.max(...used) >= settings.expiringCreditMinUsedPercent ? "expiring-credit" : null;
+  return null;
 }
 
 function checkNaturalReset(
@@ -192,6 +201,24 @@ function checkNaturalReset(
     if (resetMs - now <= settings.weeklyResetGuardHours * HOUR_MS) return "weekly-resets-soon";
   }
   return null;
+}
+
+function checkExpiringNaturalReset(
+  settings: BankedResetAutoApplySettings,
+  account: BankedResetAccountInput,
+  trigger: BankedResetTrigger,
+  now: number
+): string | null {
+  if (trigger !== "expiring-credit" || account.walled !== null) return null;
+  const expiresMs = parseMs(account.creditExpiresAt);
+  if (expiresMs === null) return null;
+  const sessionUsed = knownPercent(account.session?.usedPercentage) ?? -1;
+  const weeklyUsed = knownPercent(account.weekly?.usedPercentage) ?? -1;
+  // Only the weekly window: a 5-hour window always resets inside the expiry horizon.
+  if (weeklyUsed < sessionUsed) return null;
+  const resetMs = parseMs(account.weekly?.resetAt);
+  if (resetMs === null || resetMs >= expiresMs) return null;
+  return resetMs - now <= settings.weeklyResetGuardHours * HOUR_MS ? "resets-before-expiry" : null;
 }
 
 function checkWeeklyFloor(
@@ -231,7 +258,10 @@ export function decideBankedReset(input: BankedResetPolicyInput): BankedResetDec
   const trigger = resolveTrigger(settings, account, now);
   if (!trigger) return skip("not-walled");
 
-  const guard = checkNaturalReset(settings, account, now) ?? checkWeeklyFloor(settings, account);
+  const guard =
+    checkNaturalReset(settings, account, now) ??
+    checkExpiringNaturalReset(settings, account, trigger, now) ??
+    checkWeeklyFloor(settings, account);
   if (guard) return skip(guard);
 
   if (

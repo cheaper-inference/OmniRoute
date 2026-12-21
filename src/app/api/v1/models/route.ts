@@ -1,5 +1,7 @@
 import { after } from "next/server";
 
+import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
+
 import { getUnifiedModelsResponse } from "./catalog";
 import { getFilteredCatalogResponse } from "./catalogDiscovery";
 import { hasCatalogDiscoveryParams } from "./catalogFilters";
@@ -45,13 +47,13 @@ export async function GET(request: Request) {
       {},
       { scheduleBackgroundRefresh: (task) => after(task) }
     );
-  const catalog = hasCatalogDiscoveryParams(params)
+  const response = await (hasCatalogDiscoveryParams(params)
     ? getFilteredCatalogResponse(request, loadCatalog)
-    : loadCatalog(request);
-  if (params.get("catalog") !== "codex") return catalog;
+    : loadCatalog(request));
+  if (!response.ok || params.get("catalog") !== "codex") {
+    return withOmniRouteVersionHeader(response);
+  }
 
-  const response = await catalog;
-  if (!response.ok) return response;
   const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexDesktopCatalog");
-  return codexDesktopCatalogResponse(response);
+  return withOmniRouteVersionHeader(await codexDesktopCatalogResponse(response));
 }

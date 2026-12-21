@@ -50,11 +50,12 @@ export default function TokenHealthBadge() {
     // The poll is defined inside the effect (not a useCallback) so the initial
     // fetch and the interval share one function; the async fetch means no state
     // is set synchronously in the effect.
-    const poll = async () => {
+    const poll = async (signal: AbortSignal) => {
       try {
-        const res = await fetch("/api/token-health");
+        const res = await fetch("/api/token-health", { signal });
         if (res.ok) {
-          setHealth(await res.json());
+          const next = await res.json();
+          if (!signal.aborted) setHealth(next);
         }
       } catch {
         // silent

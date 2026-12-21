@@ -427,7 +427,15 @@ function getMappedOverride(model, agentId = "antigravity") {
 
 async function passthrough(req, res, bodyBuffer) {
   const targetHost = getTargetHost(req);
-  const targetIP = await resolveTargetIP(targetHost);
+  let targetIP;
+  try {
+    targetIP = await resolveTargetIP(targetHost);
+  } catch (err) {
+    console.error(`❌ Cannot resolve ${targetHost}: ${err?.code || "error"} — refusing to forward`);
+    if (!res.headersSent) res.writeHead(502);
+    res.end("Bad Gateway");
+    return;
+  }
 
   // Defense-in-depth loop guard (Gap 14). The x-omniroute-source header is the
   // primary guard; this is a structural backstop for when it is stripped: if
@@ -684,7 +692,13 @@ async function startMitmServer() {
     stats.lastRequestAt = new Date().toISOString();
     writeStats();
 
-    const bodyBuffer = await collectBodyRaw(req);
+    // A client that aborts mid-body rejects here; the socket is already gone, so just stop.
+    let bodyBuffer;
+    try {
+      bodyBuffer = await collectBodyRaw(req);
+    } catch {
+      return;
+    }
     const host = String(req.headers.host || "")
       .split(":")[0]
       .toLowerCase();
@@ -738,7 +752,7 @@ async function startMitmServer() {
       upstreamLatencyMs: 0,
     });
 
-    const isChatRequest = routeConfig.chatUrlPatterns.some((p) => req.url.includes(p));
+    const isChatRequest = standaloneRoutingShim.isChatUrl(routeConfig, req.url);
 
     if (!isChatRequest) {
       vlog(1, `[MITM] → PASSTHROUGH (URL ${req.url} does not match chat patterns)`);
@@ -948,6 +962,11 @@ async function startMitmServer() {
       console.error(`❌ ${error.message}`);
     }
     process.exit(1);
+  });
+
+  // Log, do not exit: one stray rejection must not stop interception for every client.
+  process.on("unhandledRejection", (err) => {
+    console.error("[MITM] unhandled rejection:", err?.message || err);
   });
 
   process.on("SIGTERM", () => {

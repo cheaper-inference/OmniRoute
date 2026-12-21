@@ -1,0 +1,1 @@
+- **fix(routing):** Keep Auto Combo selection and retries within the configured soft budget, using the cheapest eligible models only when none fit. ([#22587](https://github.com/cheaper-inference/OmniRoute/pull/22587)) — thanks @fabioKoruja00

@@ -116,7 +116,7 @@ for (const provider of ["gemini", "vertex"] as const) {
           turns.map((item) => [item.role === "assistant" ? "model" : item.role, item.content])
         );
         const text = systemInstruction.parts.map((part) => part.text).join("\n");
-        const memory = `Memory context: ${content}`;
+        const memory = `Memory context:\nKey: color\nValue: ${content}`;
         const expected =
           mode === "implicit" && !optOut ? [instructions, memory] : [memory, instructions];
         assert.ok(

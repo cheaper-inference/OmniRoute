@@ -1,0 +1,1 @@
+- **fix(api):** `X-OmniRoute-Decision` keeps `strategy=` on semantic-cache hits and `Idempotency-Key` replays (KEA-10839) ([#22990](https://github.com/cheaper-inference/OmniRoute/pull/22990))

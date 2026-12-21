@@ -1,0 +1,1 @@
+- **fix(antigravity):** Downgrade a `MINIMAL` `thinkingConfig.thinkingLevel` to `low` for Gemini 4 models in `applyAntigravityGenerationDefaults()`, since Gemini 4 rejects the `MINIMAL` level with an "Invalid Argument" 400.

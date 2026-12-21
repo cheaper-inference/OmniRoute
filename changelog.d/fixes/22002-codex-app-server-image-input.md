@@ -1,0 +1,1 @@
+- **fix(executors):** the codex-app-server transport now forwards `input_image` parts to `turn/start` as image inputs instead of dropping them, so vision turns no longer reach Codex as text only ([#22002](https://github.com/cheaper-inference/OmniRoute/pull/22002)) — thanks @SanderYaz
