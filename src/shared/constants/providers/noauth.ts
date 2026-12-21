@@ -3,6 +3,20 @@
  * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
  */
 export const NOAUTH_PROVIDERS = {
+  rosebud: {
+    id: "rosebud",
+    alias: "rosebud",
+    name: "Rosebud AI",
+    icon: "image",
+    color: "#EB4899",
+    textIcon: "RB",
+    website: "https://rosebud.ai",
+    noAuth: false,
+    hasFree: false,
+    serviceKinds: ["image", "video", "music", "tts"],
+    authHint:
+      "Authorize the official Rosebud CLI on this server. Each connection has isolated credentials.",
+  },
   "devin-cli-agentic": {
     id: "devin-cli-agentic",
     alias: "dva",
@@ -79,6 +93,9 @@ export const NOAUTH_PROVIDERS = {
     serviceKinds: ["video"],
     freeNote: "Free video generation — VEO 3.1, Seedance. 6 requests/hour.",
     authHint: "No auth required. Rate limited to 6 requests/hour per IP.",
+    notice: {
+      text: "The default mode needs no credentials, but veoaifree.com may ask you to log in. If generation returns an authentication error, add or refresh your wordpress_logged_in cookie as an optional connection on this provider's page.",
+    },
   },
   auggie: {
     id: "auggie",

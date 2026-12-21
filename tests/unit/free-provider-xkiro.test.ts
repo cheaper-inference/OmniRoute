@@ -51,8 +51,13 @@ test("xkiro never lists the undeclared-provenance codex-spark route", () => {
   assert.ok(!REGISTRY.xkiro.models.some((m) => /codex-spark/i.test(m.id)));
 });
 
-test("every xkiro catalog row is a pinned registry model", () => {
-  assert.equal(REGISTRY.xkiro.models.length, rows.length);
+test("xkiro pins every live free catalog model within its 42 static models", () => {
+  assert.equal(REGISTRY.xkiro.models.length, 42);
   const pinned = new Set(REGISTRY.xkiro.models.map((m) => m.id));
-  for (const r of rows) assert.ok(pinned.has(r.modelId), r.modelId);
+  assert.equal(pinned.size, REGISTRY.xkiro.models.length, "static model IDs are unique");
+  const catalogIds = new Set(rows.map((row) => row.modelId));
+  for (const id of pinned) assert.ok(catalogIds.has(id), id);
+  for (const row of rows) {
+    if (row.freeType !== "discontinued") assert.ok(pinned.has(row.modelId), row.modelId);
+  }
 });

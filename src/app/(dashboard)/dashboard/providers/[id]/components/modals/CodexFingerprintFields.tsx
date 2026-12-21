@@ -23,6 +23,7 @@ type CodexConnectionFieldsProps = {
   fingerprintMode: CodexFingerprintModeValue;
   promptCacheKeyScope: CodexPromptCacheKeyScopeValue;
   openaiStoreEnabled: boolean;
+  showOpenaiStore: boolean;
   allowPaidCredits: boolean;
   showFingerprintMode: boolean;
   onChange: (patch: {
@@ -42,6 +43,7 @@ export function CodexConnectionFields({
   fingerprintMode,
   promptCacheKeyScope,
   openaiStoreEnabled,
+  showOpenaiStore,
   allowPaidCredits,
   showFingerprintMode,
   onChange,
@@ -107,12 +109,14 @@ export function CodexConnectionFields({
           )}
         />
       )}
-      <Toggle
-        checked={openaiStoreEnabled}
-        onChange={(checked) => onChange({ codexOpenaiStoreEnabled: checked })}
-        label={t("openaiResponsesStoreLabel")}
-        description={t("openaiResponsesStoreDescription")}
-      />
+      {showOpenaiStore && (
+        <Toggle
+          checked={openaiStoreEnabled}
+          onChange={(checked) => onChange({ codexOpenaiStoreEnabled: checked })}
+          label={t("openaiResponsesStoreLabel")}
+          description={t("openaiResponsesStoreDescription")}
+        />
+      )}
       <Toggle
         checked={allowPaidCredits}
         onChange={(checked) => onChange({ allowPaidCredits: checked })}

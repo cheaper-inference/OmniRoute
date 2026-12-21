@@ -15,8 +15,8 @@ import {
   updateBatch,
 } from "@/lib/db/batches";
 import { createFile, deleteFile, getFileContent, listFiles } from "@/lib/db/files";
-import { getApiKeyById } from "@/lib/db/apiKeys";
 import { dispatch } from "@/lib/batches/dispatch";
+import { resolveBatchOwnerApiKey } from "@/lib/batches/ownerCredential";
 import type { SupportedBatchEndpoint } from "@/shared/constants/batchEndpoints";
 import { DEFAULT_BATCH_EXPIRATION_SECONDS } from "@/shared/constants/batch";
 
@@ -175,16 +175,6 @@ function getBatchOutputExpiresAt(batch: BatchRecord): number | null {
   if (!completionTime) return null;
   // Default: batch output files expire 30 days after completion
   return completionTime + DEFAULT_BATCH_EXPIRATION_SECONDS;
-}
-
-function resolveBatchApiKeyValue(batch: Pick<BatchRecord, "apiKeyId">, apiKeyRow: any): any {
-  if (typeof apiKeyRow?.key === "string" && apiKeyRow.key.length > 0) {
-    return apiKeyRow.key;
-  }
-  if (batch.apiKeyId === "env-key") {
-    return process.env.OMNIROUTE_API_KEY || process.env.ROUTER_API_KEY || null;
-  }
-  return null;
 }
 
 // Byte length of the whitespace sequence at offset i that String.trim() removes, or 0 when
@@ -446,7 +436,9 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
     listBatchItemCheckpoints(batch.id).map((checkpoint) => [checkpoint.lineNumber, checkpoint])
   );
 
-  const apiKey = await resolveApiKey(batch);
+  // Resolved once per batch, not per item — mid-batch deprovisioning of an SSO
+  // owner takes effect on the next batch or restart.
+  const apiKey = await resolveBatchOwnerApiKey(batch);
 
   for (const item of items) {
     if (isBatchCancelled(batch.id)) break;
@@ -551,11 +543,6 @@ function isBatchCancelled(batchId: string): boolean {
   const current = getBatch(batchId);
 
   return !current || current.status === "cancelling" || current.status === "cancelled";
-}
-
-async function resolveApiKey(batch: BatchRecord): Promise<any> {
-  const apiKeyRow = batch.apiKeyId ? await getApiKeyById(batch.apiKeyId) : null;
-  return resolveBatchApiKeyValue(batch, apiKeyRow);
 }
 
 async function processSingleItemWithRetry(item: BatchRequestItem, apiKey: string) {

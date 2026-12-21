@@ -1,0 +1,1 @@
+- Cache-aware combos now recognize Claude system prompts, Responses instructions, developer messages and Gemini system instructions. Round-robin and cache-optimized routing rank accounts within the API key’s connection scope.

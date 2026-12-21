@@ -1,6 +1,8 @@
 // OpenAI helper functions for translator
 
 import { geminiFunctionParameters } from "./geminiFunctionParameters.ts";
+import { foldMaxOutputTokensIntoMaxTokens } from "./outputLimitFields.ts";
+import { normalizeToolSchemaTypes } from "./toolSchemaTypeNormalizer.ts";
 
 // Valid OpenAI content block types
 // `input_audio` / `audio_url` ported from upstream decolua/9router#913 so audio
@@ -330,12 +332,7 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
   delete body.effort;
 
   // Map max_output_tokens (from Vercel AI SDK) to max_tokens logic
-  if (body.max_output_tokens !== undefined) {
-    if (body.max_tokens === undefined) {
-      body.max_tokens = body.max_output_tokens;
-    }
-    delete body.max_output_tokens;
-  }
+  foldMaxOutputTokensIntoMaxTokens(body);
 
   // Normalize tools to OpenAI format (from Claude, Gemini, etc.)
   if (body.tools && Array.isArray(body.tools) && body.tools.length > 0) {
@@ -374,6 +371,10 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
       })
       .flat();
   }
+
+  // Lowercase JSON Schema type values before strict OpenAI-compatible validators
+  // receive the translated request (see toolSchemaTypeNormalizer.ts).
+  body = normalizeToolSchemaTypes(body);
 
   // Normalize tool_choice to OpenAI format
   if (body.tool_choice && typeof body.tool_choice === "object") {

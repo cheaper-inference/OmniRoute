@@ -2,6 +2,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StoreEditionProvider } from "@/shared/hooks/useStoreEdition";
 
 const refresh = vi.fn();
 const persistLocale = vi.fn();
@@ -36,6 +37,24 @@ afterEach(() => {
 });
 
 describe("LanguageSelector on the kit DropdownMenu", () => {
+  it("loads the packaged flag in the Store edition", () => {
+    render(
+      <StoreEditionProvider value={true}>
+        <LanguageSelector />
+      </StoreEditionProvider>
+    );
+    expect(screen.getByRole("button").querySelector("img")?.getAttribute("src")).toBe(
+      "/flags/w40/us.png"
+    );
+  });
+
+  it("loads the FlagCDN flag without a Store provider", () => {
+    render(<LanguageSelector />);
+    expect(screen.getByRole("button").querySelector("img")?.getAttribute("src")).toBe(
+      "https://flagcdn.com/w40/us.png"
+    );
+  });
+
   it(
     "opens a menu of radio items with the current locale checked; picking one persists and refreshes",
     { timeout: 20_000 },

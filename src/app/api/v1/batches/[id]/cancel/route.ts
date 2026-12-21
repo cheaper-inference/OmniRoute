@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import {
   getApiKeyRequestScope,
   canAccessOwnedRecord,
-  resolveEffectiveApiKeyId,
+  resolveAuthenticatedMutationScope,
 } from "@/app/api/v1/_helpers/apiKeyScope";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -43,14 +43,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
+  // Require an authenticated API key or dashboard session before cancelling
+  // any batch even when REQUIRE_API_KEY=false (#21012). Valid bare
+  // x-api-key/x-goog-api-key callers keep policy.apiKeyInfo.id (LEDGER-27).
+  const auth = resolveAuthenticatedMutationScope(scope, policy, request);
+  if (auth.ok === false) return auth.response;
+  const effectiveApiKeyId = auth.apiKeyId;
+
   const { id } = await params;
   const batch = getBatch(id);
-
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId — fall back to the id enforceApiKeyPolicy()
-  // independently resolved, so that key can still cancel its own batch
-  // (LEDGER-27, omni-code-sec round 3).
-  const effectiveApiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
 
   // The shared 3-way rule: the operator's dashboard (session auth) may cancel
   // ANY batch — the old inline check 404'd every dashboard cancel of a

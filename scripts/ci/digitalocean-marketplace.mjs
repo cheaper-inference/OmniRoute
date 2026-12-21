@@ -23,7 +23,6 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { isIPv4 } from "node:net";
 import { setTimeout as sleepFor } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 
 const DEFAULT_IMAGE = "cheaperinference/omniroute";
 const DROPLETS_URL = "https://api.digitalocean.com/v2/droplets";
@@ -237,7 +236,7 @@ export async function verify(env, { fetch = globalThis.fetch, log = console.log 
     if (response.status !== 200) throw new Error(httpError(response, html, token));
     const listedVersion =
       /"custom_data":\{"version":"(\d+\.\d+\.\d+)"/.exec(html)?.[1] ??
-      /<strong>Version<\/strong>\s*(?:<!-- -->)?\s*(\d+\.\d+\.\d+)/.exec(html)?.[1];
+      /<strong>Version<\/strong>\s{0,20}(?:<!-- -->\s{0,20})?(\d+\.\d+\.\d+)/.exec(html)?.[1];
     if (!listedVersion) throw new Error("Version not found in the listing.");
 
     const current = listedVersion === version;
@@ -447,7 +446,7 @@ export async function submit(env, { fetch = globalThis.fetch, log = console.log 
 
 const commands = new Map(Object.entries({ guard, manifest, smoke, submit, snapshots, verify }));
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   const env = process.env;
   const command = commands.get(process.argv[2]);
   const result = command

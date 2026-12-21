@@ -8,6 +8,7 @@ import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { shouldShowKimiSponsorBanner } from "./kimiSponsorBannerGate";
 import { KIMI_BRAND_COLOR } from "./providers/featuredProviders";
 
@@ -45,7 +46,7 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener(DISMISS_EVENT, callback);
 }
 
-// SSR has no localStorage, so the server always renders the banner visible;
+// SSR has no localStorage, so the server assumes the banner was not dismissed;
 // useSyncExternalStore reconciles that against the real client-side value
 // right after hydration (mirroring useTheme's systemPrefersDark pattern),
 // with no hydration mismatch and no setState-in-effect.
@@ -58,15 +59,16 @@ function getServerSnapshot() {
  * partnership on the dashboard home page. Self-contained: reads the app's own
  * version (APP_CONFIG.version) to decide whether it is still inside the
  * agreed display window (see kimiSponsorBannerGate.ts) and persists dismissal via
- * localStorage. The logomark reuses <ProviderIcon providerId="moonshot" .../>
+ * localStorage. The logomark reuses <ProviderIcon providerId="kimi" .../>
  * so it stays theme-aware for free via the THEMED_SVGS wiring in
  * ProviderIcon.tsx.
  */
 export default function KimiSponsorBanner() {
   const t = useTranslations("kimiSponsorBanner");
+  const storeEdition = useStoreEdition();
   const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
 
-  if (!visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
+  if (storeEdition || !visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
     return null;
   }
 
@@ -92,7 +94,7 @@ export default function KimiSponsorBanner() {
     >
       <div className="flex min-w-0 items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface">
-          <ProviderIcon providerId="moonshot" size={24} type="color" />
+          <ProviderIcon providerId="kimi" size={24} type="color" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text-main">{t("foundingFriendTitle")}</p>

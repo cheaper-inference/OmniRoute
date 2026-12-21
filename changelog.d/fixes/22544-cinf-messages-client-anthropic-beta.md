@@ -1,0 +1,1 @@
+- **fix(sse):** The Cheaper Inference Messages lane forwards the client's allowlisted `anthropic-beta` values, so `dangerous-tool-use-2026-09-03` travels with the `safeguards` field Claude Code sends in auto mode ([#22544](https://github.com/cheaper-inference/OmniRoute/pull/22544))

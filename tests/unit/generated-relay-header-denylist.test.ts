@@ -23,7 +23,7 @@ const FORBIDDEN_RELAY_HEADERS = [
 ];
 
 const relays = {
-  Cloudflare: buildCloudflareWorkerScript("relay-secret"),
+  Cloudflare: buildCloudflareWorkerScript(),
   Vercel: __buildRelayFunctionForTest("relay-secret"),
   Deno: __buildRelayWorkerForTest("relay-secret"),
 };

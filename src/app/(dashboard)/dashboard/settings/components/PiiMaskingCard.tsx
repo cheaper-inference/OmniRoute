@@ -171,7 +171,8 @@ export default function PiiMaskingCard() {
           >
             {/* One inline run so the label, flag and state wrap as text at phone width. */}
             <span>
-              {t(String(labelKey))}: <code>{String(flag)}</code>{" "}
+              {t(String(labelKey))}
+              {flag === "PII_RESPONSE_SANITIZATION" ? " (HTTP)" : ""}: <code>{String(flag)}</code>{" "}
               <strong>{on ? tc("enabled") : tc("disabled")}</strong>
             </span>
           </Badge>

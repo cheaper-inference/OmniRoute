@@ -6,6 +6,8 @@ OmniRoute and Redis through Docker Compose. Caddy proxies to OmniRoute on
 `127.0.0.1:20128` and obtains a Let's Encrypt short-lived TLS certificate for the
 Droplet's public IP.
 
+For a running Droplet, see the [operations guide](OPERATIONS.md).
+
 ## Upstream and layout
 
 The kit comes from [digitalocean/droplet-1-clicks at commit `39b3c0305a00d3b184050e3d612bad4d5423c205`](https://github.com/digitalocean/droplet-1-clicks/tree/39b3c0305a00d3b184050e3d612bad4d5423c205).

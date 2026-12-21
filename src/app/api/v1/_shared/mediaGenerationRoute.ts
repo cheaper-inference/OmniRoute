@@ -10,6 +10,7 @@ import {
   recordMediaRequest,
 } from "@/lib/usage/mediaRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { v1ImageGenerationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -81,16 +82,12 @@ export async function readMediaGenerationBody(
   log: { warn: (scope: string, message: string) => void },
   logScope: string
 ): Promise<ValidatedMediaGenerationBody> {
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  const rawBody = await readRouteJsonBody(request, (tooLarge) => {
+    if (tooLarge) return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
     log.warn(logScope, "Invalid JSON body");
-    return {
-      state: "invalid",
-      response: errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body"),
-    };
-  }
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
+  });
+  if (rawBody instanceof Response) return { state: "invalid", response: rawBody };
 
   const validation = validateBody(v1ImageGenerationSchema, rawBody);
   if (isValidationFailure(validation)) {

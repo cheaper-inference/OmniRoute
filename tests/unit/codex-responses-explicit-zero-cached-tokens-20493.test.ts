@@ -14,16 +14,19 @@ const upstreamUsage = (cached?: number) => ({
   total_tokens: 6896,
 });
 
-function streamUsage(cached?: number): Usage {
+function streamUsage(cached?: number, extraUsage?: Record<string, unknown>): Usage {
   const state: { toolCalls: Map<unknown, unknown>; usage?: Usage } = { toolCalls: new Map() };
   openaiResponsesToOpenAIResponse(
-    { type: "response.completed", response: { usage: upstreamUsage(cached), output: [] } },
+    {
+      type: "response.completed",
+      response: { usage: { ...upstreamUsage(cached), ...extraUsage }, output: [] },
+    },
     state
   );
   return state.usage as Usage;
 }
 
-function nonStreamUsage(cached?: number): Usage {
+function nonStreamUsage(cached?: number, extraUsage?: Record<string, unknown>): Usage {
   const body = {
     id: "resp_1",
     object: "response",
@@ -32,7 +35,7 @@ function nonStreamUsage(cached?: number): Usage {
     output: [
       { type: "message", role: "assistant", content: [{ type: "output_text", text: "hi" }] },
     ],
-    usage: upstreamUsage(cached),
+    usage: { ...upstreamUsage(cached), ...extraUsage },
   };
   return (
     translateNonStreamingResponse(body, FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI) as {
@@ -64,5 +67,13 @@ test("absent cache counter stays absent -> evidence unknown", () => {
   for (const u of [streamUsage(), nonStreamUsage()]) {
     assert.equal(u.prompt_tokens_details, undefined);
     assert.equal(deriveUsageEvidence(u).cacheRead.source, "unknown");
+  }
+});
+
+test("the Responses pivot does not turn an ambiguous compatibility zero into measured usage", () => {
+  const invalid = { cache_read_input_tokens: 0.5 };
+  for (const usage of [streamUsage(0, invalid), nonStreamUsage(0, invalid)]) {
+    assert.equal(usage.prompt_tokens_details?.cached_tokens, undefined);
+    assert.equal(deriveUsageEvidence(usage).cacheRead.source, "unknown");
   }
 });
