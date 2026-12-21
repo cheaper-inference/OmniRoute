@@ -1,0 +1,1 @@
+- **fix(compression):** Use human user text for Auto-Clarity. On cacheable turns, opt in to stable Output Styles and Caveman placement and first-prompt Auto-Clarity and language through `cavemanOutputMode.cacheStableDecision` (off by default). ([#21969](https://github.com/cheaper-inference/OmniRoute/issues/21969)) — thanks @KiaroSama
